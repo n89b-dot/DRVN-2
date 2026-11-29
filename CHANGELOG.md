@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-28 — Cars no longer have names
+
+A car is called what it is: its year, make and model. The Name field is gone from Add a car and from the car's edit form, and every card, page, label, link preview and search result shows one title line where it used to show a name with the vehicle under it.
+- **Make is required.** With no name, the make is the least a car can be called by. Manual entry asks for it; picking from the list or decoding a VIN always gives one.
+- **Database.** `cars.name` is dropped (the names are deleted), `cars.make` is required, and search, the feed and the order snapshot no longer carry a name. Search matches a misspelt make or model the way it matched a misspelt name.
+- **The agent.** Its tools and cards say "your 2022 Volkswagen Golf R" where they used the name.
+
 ## 2026-10-21 — The agent foundation (A2), invisible to members
 
 Everything the agent needs to act, and nothing that acts yet: the agent is paused for everyone by a kill switch until the A3a beta.

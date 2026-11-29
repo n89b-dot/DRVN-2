@@ -266,7 +266,7 @@ export function AgentChat({
               ) : card.kind === "update_draft" ? (
                 <AgentResultCard
                   key={card.id}
-                  eyebrow={`Update for your ${card.carName}`}
+                  eyebrow={`Update for your ${card.carTitle}`}
                   title={card.title}
                   meta="A draft in the update composer; you publish it"
                   image={card.image ? { src: card.image, alt: card.title } : undefined}
@@ -275,7 +275,7 @@ export function AgentChat({
               ) : card.kind === "list_part" ? (
                 <AgentResultCard
                   key={card.id}
-                  eyebrow={card.listed ? "Listed" : "Came off your " + card.carName}
+                  eyebrow={card.listed ? "Listed" : "Came off your " + card.carTitle}
                   title={card.part}
                   meta={card.listed ? "Open the listing" : "List it: fitment from your car; you add condition and photos"}
                   href={card.href}
@@ -405,7 +405,7 @@ function BuildChangeCard({ card }: { card: Extract<ResolvedCard, { kind: "build_
   }
 
   const list = card.kind === "build_list";
-  const title = list ? `${card.lines} ${card.lines === 1 ? "line" : "lines"} for your ${card.carName}` : card.part;
+  const title = list ? `${card.lines} ${card.lines === 1 ? "line" : "lines"} for your ${card.carTitle}` : card.part;
   const meta = list
     ? applied
       ? "On your build"
@@ -414,11 +414,11 @@ function BuildChangeCard({ card }: { card: Extract<ResolvedCard, { kind: "build_
         : "Ready to add to your build"
     : applied
       ? card.replaces
-        ? `On your ${card.carName}; ${card.replaces} came off`
-        : `On your ${card.carName}`
+        ? `On your ${card.carTitle}; ${card.replaces} came off`
+        : `On your ${card.carTitle}`
       : card.replaces
-        ? `Add to your ${card.carName}; mark ${card.replaces} removed`
-        : `Add to your ${card.carName}`;
+        ? `Add to your ${card.carTitle}; mark ${card.replaces} removed`
+        : `Add to your ${card.carTitle}`;
   const image = !list && card.image ? { src: card.image, alt: card.part } : undefined;
   // The link the change saves, before Confirm: its host, then its full address (N124).
   const details =

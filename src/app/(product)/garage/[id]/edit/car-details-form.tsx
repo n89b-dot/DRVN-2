@@ -50,15 +50,6 @@ export function CarDetailsForm({ car, isMain }: { car: Car; isMain: boolean }) {
         });
       }}>
         <input type="hidden" name="id" value={car.id} />
-        <TextField
-          id="car-name"
-          label="Name"
-          name="name"
-          defaultValue={car.name}
-          required
-          className="max-w-none"
-          fieldClassName="!mb-0"
-        />
         <div className="grid gap-3 sm:grid-cols-3">
           <TextField
             id="car-year"
@@ -73,7 +64,9 @@ export function CarDetailsForm({ car, isMain }: { car: Car; isMain: boolean }) {
             id="car-make"
             label="Make"
             name="make"
-            defaultValue={car.make ?? ""}
+            defaultValue={car.make}
+            required
+            maxLength={120}
             className="max-w-none"
             fieldClassName="!mb-0"
           />

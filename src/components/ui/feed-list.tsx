@@ -2,7 +2,6 @@ import Link from "next/link";
 
 import type { FeedItem } from "@/lib/feed";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
-import { vehicleSubline } from "@/lib/vehicles/label";
 
 import { KindBadge, type FeedKind } from "./badge";
 import { Media } from "./primitives";
@@ -39,7 +38,7 @@ function shipText(cents: number | null): string {
 }
 
 /** One description per item, read by both layouts — so a row and a card can
- *  never disagree on what an item is called or what it says under its name. */
+ *  never disagree on what an item is called or what it says under its title. */
 function describe(item: FeedItem): Row {
   if (item.kind === "update") {
     return {
@@ -48,7 +47,7 @@ function describe(item: FeedItem): Row {
       cover: item.cover_url,
       kind: "update",
       title: item.title,
-      meta: [item.carName, item.ownerName].filter(Boolean).join(" · "),
+      meta: [item.carTitle, item.ownerName].filter(Boolean).join(" · "),
       intro: item.intro,
       when: relativeTime(item.created_at),
       engage: {
@@ -62,10 +61,6 @@ function describe(item: FeedItem): Row {
     };
   }
   if (item.kind === "car") {
-    // A nameless car is named by its model, so the model line would only say
-    // the title again ("2007 Audi RS4 Avant / 2007 Audi RS4 Avant · …").
-    const title = item.name.trim() || item.meta || "Build sheet";
-    const vehicle = vehicleSubline(title, item.vehicle);
     const rest = [
       item.ownerName,
       item.forSaleCount > 0
@@ -79,7 +74,7 @@ function describe(item: FeedItem): Row {
       href: `/cars/${item.slug}`,
       cover: item.cover_url,
       kind: "car",
-      title,
+      title: item.title,
       when: relativeTime(item.lastActivityAt ?? item.created_at),
       engage: {
         target: { kind: "car", id: item.id },
@@ -87,13 +82,7 @@ function describe(item: FeedItem): Row {
         likes: item.likeCount ?? 0,
         saved: Boolean(item.viewerSaved),
       },
-      meta: (
-        <>
-          {vehicle && <span className="vref vref--value">{vehicle}</span>}
-          {vehicle && rest ? " · " : ""}
-          {rest}
-        </>
-      ),
+      meta: rest,
     };
   }
   return {

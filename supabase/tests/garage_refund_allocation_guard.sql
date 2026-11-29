@@ -29,7 +29,7 @@ declare
 begin
   insert into auth.users(id, email, raw_user_meta_data) values
     (seller, 'refund-alloc-seller@drvn.test', '{}'), (buyer, 'refund-alloc-buyer@drvn.test', '{}');
-  insert into public.cars(id, owner_id, name, slug)
+  insert into public.cars(id, owner_id, make, slug)
   select c, seller, 'Car ' || n, 'refund-alloc-' || n || '-' || left(c::text, 8)
   from unnest(array[half_car, tiny_car, car_a, car_b, qty_car, ship_car, mixed_car]) with ordinality as t(c, n);
 

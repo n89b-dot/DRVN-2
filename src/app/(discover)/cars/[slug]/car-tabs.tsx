@@ -34,7 +34,7 @@ export type ModLine = {
   imageUrl?: string | null;
   sourceDomain?: string | null;
   /** Set when this part came from a DRVN purchase (C-1). */
-  bought?: { bought: true; sourceCar: { name: string; slug: string } | null } | null;
+  bought?: { bought: true; sourceCar: { title: string; slug: string } | null } | null;
 };
 type ModGroup = { label: string; items: ModLine[] };
 type ActivityItem = {
@@ -102,7 +102,7 @@ function ModRow({
         <>
           {" · off "}
           <Link href={`/cars/${mod.bought.sourceCar.slug}`} className="jumplink">
-            {mod.bought.sourceCar.name}
+            {mod.bought.sourceCar.title}
           </Link>
         </>
       )}
@@ -196,7 +196,7 @@ export function CarTabs({
   activityPaging,
   forSale,
   soldFrom,
-  carName,
+  carTitle,
   carId,
   slug,
   isOwner,
@@ -216,7 +216,7 @@ export function CarTabs({
   activityPaging?: { total: number; olderHref: string | null; newestHref: string | null };
   forSale: ForSaleItem[];
   soldFrom: number;
-  carName: string;
+  carTitle: string;
   carId: string;
   slug: string;
   isOwner: boolean;
@@ -245,7 +245,7 @@ export function CarTabs({
         <div className="mb-6">
           <ShowcaseExplorer
             imageUrl={showcase.imageUrl}
-            alt={`${carName} — showcase`}
+            alt={`${carTitle} — showcase`}
             pins={showcase.pins}
           />
         </div>
@@ -478,7 +478,7 @@ export function CarTabs({
 
   return (
     <div>
-      <SheetTabs tabs={tabs} initialTab={initialTab} label={`${carName} — build sections`} />
+      <SheetTabs tabs={tabs} initialTab={initialTab} label={`${carTitle} — build sections`} />
 
       <GalleryLightbox
         images={gallery}
@@ -486,7 +486,7 @@ export function CarTabs({
         onIndexChange={setLightbox}
         open={lightbox !== null}
         onClose={() => setLightbox(null)}
-        label={carName}
+        label={carTitle}
       />
     </div>
   );

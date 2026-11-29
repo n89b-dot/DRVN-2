@@ -37,7 +37,7 @@ test("activity restores a browser draft and a lost publish response cannot dupli
       .insert({
         owner_id: owner.id,
         slug: `activity-${randomUUID()}`,
-        name: "Activity recovery car",
+        make: "Activity recovery car",
         is_public: true,
       })
       .select("id,slug")

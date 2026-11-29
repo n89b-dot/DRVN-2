@@ -36,7 +36,7 @@ vi.mock("@/lib/supabase/server", () => ({
 
 const { GarageCarParts } = await import("./focused-panels");
 
-const sheet = { id: "car-1", name: "Weekend car" } as GarageSheet;
+const sheet = { id: "car-1", make: "Mazda" } as GarageSheet;
 const render = async () => renderToStaticMarkup(await GarageCarParts({ sheet }));
 const section = (html: string, label: string) =>
   html.split('<section>').find((s) => s.includes(`>${label}</span>`)) ?? "";

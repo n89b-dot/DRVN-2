@@ -17,8 +17,8 @@ it("exports paginated personal data without cross-account access and expires it 
   const stranger = createClient<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
   try {
     const cars = await admin.from("cars").insert([
-      { owner_id: ownerId, slug: `privacy-${crypto.randomUUID()}`, name: "Owner private car", is_public: false },
-      { owner_id: otherId, slug: `privacy-${crypto.randomUUID()}`, name: "Other public car", is_public: true },
+      { owner_id: ownerId, slug: `privacy-${crypto.randomUUID()}`, make: "Owner private car", is_public: false },
+      { owner_id: otherId, slug: `privacy-${crypto.randomUUID()}`, make: "Other public car", is_public: true },
     ]).select("id,owner_id").throwOnError();
     const ownerCar = cars.data.find(car => car.owner_id === ownerId)!.id;
     const otherCar = cars.data.find(car => car.owner_id === otherId)!.id;

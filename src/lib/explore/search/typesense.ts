@@ -25,7 +25,6 @@ export const EXPLORE_COLLECTIONS: Record<ExploreSearchDomain, string> = {
 
 export type CarSearchDocument = {
   id: string;
-  name: string;
   vehicle: string;
   tags: string[];
   about: string;
@@ -61,11 +60,19 @@ export type ProfileSearchDocument = {
   created_at_unix: number;
 };
 
+/**
+ * Fields a collection once required and no longer has. A collection made by
+ * an older schema keeps them until they are dropped, and would refuse a
+ * document that leaves a required one out. Cars had a name until 28 Nov 2026.
+ */
+export const EXPLORE_RETIRED_FIELDS: Record<string, string[]> = {
+  [EXPLORE_COLLECTIONS.car]: ["name"],
+};
+
 export const EXPLORE_COLLECTION_SCHEMAS = [
   {
     name: EXPLORE_COLLECTIONS.car,
     fields: [
-      { name: "name", type: "string" },
       { name: "vehicle", type: "string" },
       { name: "tags", type: "string[]" },
       { name: "about", type: "string" },
@@ -108,7 +115,7 @@ export const EXPLORE_COLLECTION_SCHEMAS = [
 ];
 
 const SEARCH_PARAMS: Record<ExploreSearchDomain, { query_by: string; query_by_weights: string }> = {
-  car: { query_by: "name,vehicle,tags,mods,about", query_by_weights: "5,4,3,2,1" },
+  car: { query_by: "vehicle,tags,mods,about", query_by_weights: "5,3,2,1" },
   update: { query_by: "title,vehicle,intro,body_text", query_by_weights: "5,4,3,2" },
   profile: { query_by: "username,display_name,headline", query_by_weights: "5,5,2" },
 };

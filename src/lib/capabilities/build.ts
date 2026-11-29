@@ -8,6 +8,7 @@ import { LOW_CONFIDENCE_THRESHOLD, MOD_CATEGORIES, parsePasteText } from "@/lib/
 import { RATE_LIMITS, allowAction } from "@/lib/rate-limit";
 
 import { CapabilityError, defineCapability } from "./types";
+import { carTitle } from "@/lib/vehicles/label";
 
 /**
  * "Update my build" (agent plan AG-9, A3c): the reads and the one draft the
@@ -22,20 +23,20 @@ const id = z.uuid();
 
 export const listMyCars = defineCapability({
   name: "list_my_cars",
-  description: "The owner's own cars: id, name, make, model, year, and which one is their main car. Use the id with read_my_car.",
+  description: "The owner's own cars: id, make, model, year, and which one is their main car. Use the id with read_my_car.",
   risk: "R0",
   scopes: ["buyer", "garage", "seller"],
   input: z.object({}),
-  output: z.array(z.object({ id, name: z.string(), make: z.string().nullable(), model: z.string().nullable(), year: z.number().int().nullable(), main: z.boolean() })),
+  output: z.array(z.object({ id, make: z.string(), model: z.string().nullable(), year: z.number().int().nullable(), main: z.boolean() })),
   async run({ supabase, context }) {
     const owner = context.principal.memberId;
     const [cars, profile] = await Promise.all([
-      supabase.from("cars").select("id,name,make,model,year").eq("owner_id", owner).order("created_at", { ascending: false }).limit(20),
+      supabase.from("cars").select("id,make,model,year").eq("owner_id", owner).order("created_at", { ascending: false }).limit(20),
       supabase.from("profiles").select("main_car_id").eq("id", owner).maybeSingle(),
     ]);
     if (cars.error) throw new CapabilityError("failed", "Cars are unavailable", cars.error);
     const main = profile.data?.main_car_id ?? null;
-    return (cars.data ?? []).map((car) => ({ id: car.id, name: car.name, make: car.make, model: car.model, year: car.year, main: car.id === main }));
+    return (cars.data ?? []).map((car) => ({ id: car.id, make: car.make, model: car.model, year: car.year, main: car.id === main }));
   },
 });
 
@@ -99,7 +100,7 @@ export const proposeBuildChange = defineCapability({
   output: z.object({
     proposalId: id,
     carId: id,
-    carName: z.string(),
+    carTitle: z.string(),
     brand: z.string().nullable(),
     product: z.string(),
     partNumber: z.string().nullable(),
@@ -119,7 +120,7 @@ export const proposeBuildChange = defineCapability({
       if (!given) throw new CapabilityError("not_allowed", "Only a link the member gave in this message can go on their build");
       productUrl = given.url;
     }
-    const car = await supabase.from("cars").select("id,name").eq("id", input.carId).eq("owner_id", owner).maybeSingle();
+    const car = await supabase.from("cars").select("id,year,make,model").eq("id", input.carId).eq("owner_id", owner).maybeSingle();
     if (car.error) throw new CapabilityError("failed", "Car is unavailable", car.error);
     if (!car.data) throw new CapabilityError("not_allowed", "Not one of the owner's cars");
 
@@ -137,7 +138,7 @@ export const proposeBuildChange = defineCapability({
     return {
       proposalId: randomUUID(),
       carId: car.data.id,
-      carName: car.data.name,
+      carTitle: carTitle(car.data),
       brand: input.brand ?? null,
       product: input.product,
       partNumber: input.partNumber ?? null,
@@ -168,7 +169,7 @@ export const draftBuildList = defineCapability({
   output: z.object({
     proposalId: id,
     carId: id,
-    carName: z.string(),
+    carTitle: z.string(),
     lines: z.array(
       z.object({
         id,
@@ -185,7 +186,7 @@ export const draftBuildList = defineCapability({
   }),
   async run({ supabase, context }, input) {
     const owner = context.principal.memberId;
-    const car = await supabase.from("cars").select("id,name").eq("id", input.carId).eq("owner_id", owner).maybeSingle();
+    const car = await supabase.from("cars").select("id,year,make,model").eq("id", input.carId).eq("owner_id", owner).maybeSingle();
     if (car.error) throw new CapabilityError("failed", "Car is unavailable", car.error);
     if (!car.data) throw new CapabilityError("not_allowed", "Not one of the owner's cars");
     const parsed = parsePasteText(input.text).filter((row) => row.brand || row.product);
@@ -202,7 +203,7 @@ export const draftBuildList = defineCapability({
     return {
       proposalId: randomUUID(),
       carId: car.data.id,
-      carName: car.data.name,
+      carTitle: carTitle(car.data),
       lines,
       truncated: parsed.length > MAX_DRAFT_LINES,
       toCheck: lines.filter((line) => line.confidence < LOW_CONFIDENCE_THRESHOLD).length,
@@ -222,12 +223,12 @@ export const findPartsToList = defineCapability({
   risk: "R0",
   scopes: ["buyer", "garage", "seller"],
   input: z.object({}),
-  output: z.array(z.object({ modId: id, carId: id, carName: z.string(), label: z.string() })),
+  output: z.array(z.object({ modId: id, carId: id, carTitle: z.string(), label: z.string() })),
   async run({ supabase, context }) {
     const owner = context.principal.memberId;
-    const cars = await supabase.from("cars").select("id,name").eq("owner_id", owner).limit(20);
+    const cars = await supabase.from("cars").select("id,year,make,model").eq("owner_id", owner).limit(20);
     if (cars.error) throw new CapabilityError("failed", "Cars are unavailable", cars.error);
-    const names = new Map((cars.data ?? []).map((car) => [car.id, car.name]));
+    const names = new Map((cars.data ?? []).map((car) => [car.id, carTitle(car)]));
     if (!names.size) return [];
     const mods = await supabase
       .from("mod_items")
@@ -241,7 +242,7 @@ export const findPartsToList = defineCapability({
     return (mods.data ?? []).map((mod) => ({
       modId: mod.id,
       carId: mod.car_id,
-      carName: names.get(mod.car_id) ?? "",
+      carTitle: names.get(mod.car_id) ?? "",
       label: [mod.brand, mod.product].filter(Boolean).join(" ") || "A part",
     }));
   },
@@ -308,10 +309,10 @@ export const draftCarUpdate = defineCapability({
     photos: photoIndexes,
     modIds: z.array(id).max(5).default([]),
   }),
-  output: z.object({ proposalId: id, carId: id, carName: z.string(), title: z.string(), body: z.string(), images: z.array(z.string()), modIds: z.array(id) }),
+  output: z.object({ proposalId: id, carId: id, carTitle: z.string(), title: z.string(), body: z.string(), images: z.array(z.string()), modIds: z.array(id) }),
   async run({ supabase, context, attachments }, input) {
     const owner = context.principal.memberId;
-    const car = await supabase.from("cars").select("id,name").eq("id", input.carId).eq("owner_id", owner).maybeSingle();
+    const car = await supabase.from("cars").select("id,year,make,model").eq("id", input.carId).eq("owner_id", owner).maybeSingle();
     if (car.error) throw new CapabilityError("failed", "Car is unavailable", car.error);
     if (!car.data) throw new CapabilityError("not_allowed", "Not one of the owner's cars");
     let modIds: string[] = [];
@@ -323,7 +324,7 @@ export const draftCarUpdate = defineCapability({
     return {
       proposalId: randomUUID(),
       carId: car.data.id,
-      carName: car.data.name,
+      carTitle: carTitle(car.data),
       title: input.title,
       body: input.body,
       images: pickPhotos(attachments, input.photos),

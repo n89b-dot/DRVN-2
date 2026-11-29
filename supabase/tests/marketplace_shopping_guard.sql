@@ -15,8 +15,8 @@ begin
  insert into public.catalog_models(make_id,name) values(fixture_make,'Golf') on conflict(make_id,lower(name)) do update set name=excluded.name returning id into fixture_model;
  vehicle_param:=fixture_make||'-'||fixture_model;
  insert into auth.users(id,email) values(seller,'shopping-seller@example.test'),(buyer,'shopping-buyer@example.test');
- insert into public.cars(owner_id,name,slug,make,model,year,is_public) values(seller,'Source','shopping-source-'||seller,'Volkswagen','Golf',2018,true) returning id into car;
- insert into public.cars(owner_id,name,slug,make,model,year,is_public) values(buyer,'Garage','shopping-garage-'||buyer,'Volkswagen','Golf',null,false) returning id into garage;
+ insert into public.cars(owner_id,slug,make,model,year,is_public) values(seller,'shopping-source-'||seller,'Volkswagen','Golf',2018,true) returning id into car;
+ insert into public.cars(owner_id,slug,make,model,year,is_public) values(buyer,'shopping-garage-'||buyer,'Volkswagen','Golf',null,false) returning id into garage;
  insert into public.listings(seller_id,title,category,subcategory,price_cents,status,currency,part_number,source_car_id) values(seller,'ShoppingGuard Turbo','performance','turbo',50000,'active','USD','06K-145-874-F',car) returning id into part;
  insert into public.listing_fitments(listing_id,make,model,year_start,year_end) values(part,'Volkswagen','Golf',2017,2020);
  perform pg_temp.role_for(null);

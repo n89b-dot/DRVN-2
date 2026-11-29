@@ -10,6 +10,7 @@ import { signedPhotoObject } from "@/lib/photo-urls";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { signedPhotoUrls } from "@/lib/supabase/photo-signing";
 import { safeProductLink, type SafeLink } from "@/lib/mods/safe-link";
+import { carTitle } from "@/lib/vehicles/label";
 
 /** A result card ready to draw: what the agent pointed at, read as the member. */
 export type ResolvedCard =
@@ -17,7 +18,7 @@ export type ResolvedCard =
   | {
       kind: "build_change";
       id: string;
-      carName: string;
+      carTitle: string;
       /** "KW V3 coilovers" — what goes on. */
       part: string;
       /** What it replaces, still named as it was. */
@@ -41,7 +42,7 @@ export type ResolvedCard =
   | {
       kind: "build_list";
       id: string;
-      carName: string;
+      carTitle: string;
       lines: number;
       /** Lines the parser wasn't sure of: flagged in the editor. */
       toCheck: number;
@@ -52,7 +53,7 @@ export type ResolvedCard =
   | {
       kind: "list_part";
       id: string;
-      carName: string;
+      carTitle: string;
       part: string;
       /** The sell form prefilled from the line, or the listing once it's up. */
       href: string;
@@ -72,7 +73,7 @@ export type ResolvedCard =
       /** "Post an update": opens the update composer filled in. */
       kind: "update_draft";
       id: string;
-      carName: string;
+      carTitle: string;
       title: string;
       image: string | null;
       href: string;
@@ -141,7 +142,7 @@ async function resolveBuildChanges(supabase: SupabaseClient<Database>, cards: Tu
   const carIds = [...new Set(drafts.map((draft) => draft.car))];
   const modIds = [...new Set(drafts.flatMap((draft) => [draft.id, ...(draft.replaces ? [draft.replaces] : [])]))];
   const [{ data: cars }, { data: mods }] = await Promise.all([
-    supabase.from("cars").select("id, name, slug").in("id", carIds).eq("owner_id", user.id),
+    supabase.from("cars").select("id, year, make, model, slug").in("id", carIds).eq("owner_id", user.id),
     supabase.from("mod_items").select("id, car_id, brand, product").in("id", modIds),
   ]);
   const carOf = new Map((cars ?? []).map((car) => [car.id, car]));
@@ -162,7 +163,7 @@ async function resolveBuildChanges(supabase: SupabaseClient<Database>, cards: Tu
       {
         kind: "build_change" as const,
         id: draft.id,
-        carName: car.name,
+        carTitle: carTitle(car),
         part: [draft.brand, draft.product].filter(Boolean).join(" "),
         replaces,
         image: draft.image_url ? (signed.get(draft.image_url) ?? draft.image_url) : draft.image_url,
@@ -193,7 +194,7 @@ async function resolveJobCards(supabase: SupabaseClient<Database>, cards: TurnCa
   const carIds = [...new Set([...lists, ...parts].map((card) => card.car))];
   const modIds = [...new Set([...lists.flatMap((list) => list.lines.map((line) => line.id)), ...parts.map((part) => part.id)])];
   const [{ data: cars }, { data: mods }] = await Promise.all([
-    supabase.from("cars").select("id, name, slug").in("id", carIds).eq("owner_id", user.id),
+    supabase.from("cars").select("id, year, make, model, slug").in("id", carIds).eq("owner_id", user.id),
     supabase.from("mod_items").select("id, car_id, brand, product, status, linked_listing_id").in("id", modIds),
   ]);
   const carOf = new Map((cars ?? []).map((car) => [car.id, car]));
@@ -205,7 +206,7 @@ async function resolveJobCards(supabase: SupabaseClient<Database>, cards: TurnCa
     out.push({
       kind: "build_list",
       id: list.id,
-      carName: car.name,
+      carTitle: carTitle(car),
       lines: list.lines.length,
       toCheck: list.lines.filter((line) => line.confidence < CHECK_BELOW).length,
       applied: list.lines.every((line) => modOf.get(line.id)?.car_id === car.id),
@@ -220,7 +221,7 @@ async function resolveJobCards(supabase: SupabaseClient<Database>, cards: TurnCa
     out.push({
       kind: "list_part",
       id: part.id,
-      carName: car.name,
+      carTitle: carTitle(car),
       part: [mod.brand, mod.product].filter(Boolean).join(" ") || "A part",
       href: mod.linked_listing_id ? `/listings/${mod.linked_listing_id}` : `/sell?car=${car.id}&mod=${mod.id}`,
       listed: Boolean(mod.linked_listing_id),
@@ -250,12 +251,12 @@ async function resolvePhotoDrafts(supabase: SupabaseClient<Database>, cards: Tur
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return out;
-  const { data: cars } = await supabase.from("cars").select("id, name").in("id", [...new Set(updates.map((card) => card.car))]).eq("owner_id", user.id);
+  const { data: cars } = await supabase.from("cars").select("id, year, make, model").in("id", [...new Set(updates.map((card) => card.car))]).eq("owner_id", user.id);
   const carOf = new Map((cars ?? []).map((car) => [car.id, car]));
   for (const card of updates) {
     const car = carOf.get(card.car);
     if (!car) continue;
-    out.push({ kind: "update_draft", id: card.id, carName: car.name, title: card.title, image: shown(card.images[0]), href: `/garage/${car.id}/update/new?agent=${card.id}` });
+    out.push({ kind: "update_draft", id: card.id, carTitle: carTitle(car), title: card.title, image: shown(card.images[0]), href: `/garage/${car.id}/update/new?agent=${card.id}` });
   }
   return out;
 }

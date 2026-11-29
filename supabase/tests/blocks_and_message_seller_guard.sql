@@ -29,7 +29,7 @@ begin
   insert into public.listings(id, seller_id, title, category, price_cents, status) values
     (part, seller, 'W32 part', 'performance', 5000, 'active'),
     (pest_part, pest, 'W32 pest part', 'performance', 5000, 'active');
-  insert into public.cars(id, owner_id, slug, name, is_public) values (car, seller, 'w32-car', 'W32 build', true);
+  insert into public.cars(id, owner_id, slug, make, is_public) values (car, seller, 'w32-car', 'W32 build', true);
   insert into public.activity_posts(id, car_id, author_id, title, body, published_at) values
     (post, car, seller, 'W32 update', '{"type":"doc","content":[]}', now()),
     (banned_post, null, banned, 'W32 banned update', '{"type":"doc","content":[]}', now());

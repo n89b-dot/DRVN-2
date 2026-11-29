@@ -11,7 +11,7 @@ test("gallery order retries converge and a failed description save keeps the dra
   try {
     const named = await admin.from("profiles").update({ username: `gallery${randomUUID().replaceAll("-", "").slice(0, 16)}` }).eq("id", user.data.user.id);
     if (named.error) throw named.error;
-    const car = await admin.from("cars").insert({ owner_id: user.data.user.id, slug: `gallery-${randomUUID()}`, name: "Gallery recovery", is_public: true }).select("id").single();
+    const car = await admin.from("cars").insert({ owner_id: user.data.user.id, slug: `gallery-${randomUUID()}`, make: "Gallery recovery", is_public: true }).select("id").single();
     if (car.error) throw car.error;
     const photos = await admin.from("car_images").insert([0, 1].map(position => ({ car_id: car.data.id, position, alt: `Original photo ${position}`, url: `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/car-images/${user.data.user.id}/${car.data.id}/${position}.webp` }))).select("id,position");
     if (photos.error) throw photos.error;

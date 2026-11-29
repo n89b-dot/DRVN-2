@@ -44,7 +44,7 @@ begin
    where pn.listing_id = p_listing_id;
 
   select jsonb_strip_nulls(jsonb_build_object(
-           'id', c.id, 'name', c.name,
+           'id', c.id,
            'year', c.year, 'make', c.make, 'model', c.model
          ))
     into v_car

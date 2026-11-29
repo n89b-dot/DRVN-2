@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/lib/database.types";
+import { carTitle } from "@/lib/vehicles/label";
 
 /**
  * "Bought on DRVN · off {car}" (C-1).
@@ -19,11 +20,11 @@ export type ModProvenance = {
   /** Always true when a mod came from a purchase. */
   bought: true;
   /** The car it came off, when that build is public right now. */
-  sourceCar: { name: string; slug: string } | null;
+  sourceCar: { title: string; slug: string } | null;
 };
 
 type Snapshot = {
-  source_car?: { id?: string; name?: string; year?: number; make?: string; model?: string };
+  source_car?: { id?: string; year?: number; make?: string; model?: string };
 };
 
 export async function fetchModProvenance(
@@ -52,7 +53,7 @@ export async function fetchModProvenance(
   const { data: cars } = carIds.size
     ? await supabase
         .from("cars")
-        .select("id, slug, name, year, make, model")
+        .select("id, slug, year, make, model")
         .in("id", [...carIds])
         .eq("is_public", true)
     : { data: [] };
@@ -64,7 +65,7 @@ export async function fetchModProvenance(
       bought: true,
       sourceCar: car
         ? {
-            name: [car.year, car.make, car.model].filter(Boolean).join(" ") || car.name,
+            title: carTitle(car),
             slug: car.slug,
           }
         : null,

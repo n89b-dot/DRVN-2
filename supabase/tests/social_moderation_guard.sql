@@ -35,7 +35,7 @@ begin
     (seller, 'w21-seller@drvn.test', '{}'),
     (admin_id, 'w21-admin@drvn.test', '{}'),
     (reporter, 'w21-reporter@drvn.test', '{}');
-  insert into public.cars(id, owner_id, slug, name, is_public) values
+  insert into public.cars(id, owner_id, slug, make, is_public) values
     (car, seller, 'w21-car', 'W21 build', true),
     (hidden_car, seller, 'w21-hidden-car', 'W21 hidden build', true);
   insert into public.activity_posts(id, car_id, author_id, title, body, published_at)
@@ -156,11 +156,11 @@ begin
 
   perform set_config('role', 'authenticated', true);
   perform set_config('request.jwt.claims', json_build_object('sub', seller, 'role', 'authenticated')::text, true);
-  update public.cars set is_public = true, name = 'W21 renamed' where id = hidden_car;
+  update public.cars set is_public = true, about = 'W21 edited' where id = hidden_car;
   if (select is_public from public.cars where id = hidden_car) then
     raise exception 'FAIL 12: the owner republished a hidden build';
   end if;
-  if (select name from public.cars where id = hidden_car) <> 'W21 renamed' then
+  if (select about from public.cars where id = hidden_car) is distinct from 'W21 edited' then
     raise exception 'FAIL 12b: the hold blocked an ordinary edit';
   end if;
   refused := false;

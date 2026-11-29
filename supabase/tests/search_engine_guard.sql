@@ -29,9 +29,9 @@ begin
   insert into auth.users(id, email) values (v_seller, 'engine-seller@drvn.test'), (v_suspended, 'engine-suspended@drvn.test');
   insert into public.profiles(id, username) values (v_seller, 'engine_seller'), (v_suspended, 'engine_suspended')
     on conflict (id) do update set username = excluded.username;
-  insert into public.cars(id, owner_id, slug, name, make, model, year, is_public) values
-    (v_car, v_seller, 'engine-public', 'Engine public', 'Zzemake', 'Zzemodel', 2012, true),
-    (v_private_car, v_seller, 'engine-private', 'Engine private', 'Zzesecret', 'Zzehidden', 2014, false);
+  insert into public.cars(id, owner_id, slug, make, model, year, is_public) values
+    (v_car, v_seller, 'engine-public', 'Zzemake', 'Zzemodel', 2012, true),
+    (v_private_car, v_seller, 'engine-private', 'Zzesecret', 'Zzehidden', 2014, false);
   -- Thirty parts with "zzengine" in the title, a minute apart, every third
   -- in "engine", every fifth a Zzebrand; plus a draft and a suspended
   -- seller's part that match too.

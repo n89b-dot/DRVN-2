@@ -20,6 +20,7 @@ import { normalizeBlocks, postLead } from "@/lib/activity-blocks";
 import { pageHeadline, postHeadline } from "@/lib/activity/headline";
 import { ListingCartButton } from "@/features/commerce/quick-commerce";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
+import { carTitle } from "@/lib/vehicles/label";
 
 /** The car and the post, read once per request and shared by the metadata
  *  and the page. React's cache is per render, never shared between users —
@@ -29,7 +30,7 @@ const loadCar = cache(async (slug: string) => {
   const supabase = await createClient();
   return supabase
     .from("cars")
-    .select("id, name, slug, owner_id, year, make, model, is_public")
+    .select("id, slug, owner_id, year, make, model, is_public")
     .eq("slug", slug)
     .single();
 });
@@ -61,9 +62,9 @@ export async function generateMetadata({
 
   const headline = postHeadline(post);
   const path = `/cars/${slug}/activity/${post.id}`;
-  const description = post.intro?.trim().slice(0, 155) || `${headline} — a build update on ${car.name}, on DRVN.`;
+  const description = post.intro?.trim().slice(0, 155) || `${headline} — a build update on a ${carTitle(car)}, on DRVN.`;
   return {
-    title: `${headline} · ${car.name} - DRVN`,
+    title: `${headline} · ${carTitle(car)} - DRVN`,
     description,
     alternates: { canonical: path },
     openGraph: { title: headline, description, url: path, type: "article" },
@@ -187,7 +188,7 @@ export default async function ActivityDetailPage({
         href={`/cars/${slug}`}
         className="jumplink inline-flex items-center gap-2"
       >
-        <Icon name="back" className="h-4 w-4" /> {car.name}
+        <Icon name="back" className="h-4 w-4" /> {carTitle(car)}
       </Link>
 
       <header className="pagehead !pt-6">
@@ -233,9 +234,7 @@ export default async function ActivityDetailPage({
             </time>
           )}
           <Link href={`/cars/${slug}`} className="chip">
-            {[car.name, [car.year, car.make, car.model].filter(Boolean).join(" ")]
-              .filter(Boolean)
-              .join(" · ")}
+            {carTitle(car)}
           </Link>
         </div>
         {/* Save and Share live on the feed card too; someone who opened the

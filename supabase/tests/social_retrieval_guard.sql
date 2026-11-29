@@ -52,10 +52,10 @@ begin
   update public.profiles p set display_name = 'Fan ' || f.n
     from unnest(fans) with ordinality f(id, n) where p.id = f.id;
 
-  insert into public.cars(id, owner_id, slug, name, is_public) values
+  insert into public.cars(id, owner_id, slug, make, is_public) values
     (car, v_owner, 'swr-build', 'SWR build', true),
     (hidden_car, v_owner, 'swr-hidden', 'SWR hidden', false);
-  insert into public.cars(owner_id, slug, name, is_public, created_at)
+  insert into public.cars(owner_id, slug, make, is_public, created_at)
     select v_owner, 'swr-saved-' || g, 'Saved build ' || g, true, now() - make_interval(mins => g)
     from generate_series(1, 130) g;
   select array_agg(c.id order by c.slug) into saved_cars from public.cars c where c.slug like 'swr-saved-%';

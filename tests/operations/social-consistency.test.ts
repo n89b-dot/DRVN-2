@@ -13,7 +13,7 @@ it("makes repeated save, like, and follow requests converge and survive a fresh 
   const targetId = targetResult.data.user.id;
   const member = createClient<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
   try {
-    const car = await admin.from("cars").insert({ owner_id: targetId, slug: `social-${crypto.randomUUID()}`, name: "Social target", is_public: true }).select("id").single().throwOnError();
+    const car = await admin.from("cars").insert({ owner_id: targetId, slug: `social-${crypto.randomUUID()}`, make: "Social target", is_public: true }).select("id").single().throwOnError();
     await member.auth.signInWithPassword({ email: memberResult.data.user.email!, password }).then(({ error }) => { if (error) throw error; });
     for (const kind of ["save", "like", "follow"] as const) {
       const writes = await Promise.all([

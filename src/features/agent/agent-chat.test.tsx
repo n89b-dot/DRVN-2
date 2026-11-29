@@ -219,7 +219,7 @@ describe("Update my build confirm card (OS-W07 N124)", () => {
   const card = {
     kind: "build_change" as const,
     id: "55555555-5555-4555-8555-555555555555",
-    carName: "Mk8 Golf R",
+    carTitle: "Mk8 Golf R",
     part: "KW V3 coilovers",
     replaces: null,
     image: null,

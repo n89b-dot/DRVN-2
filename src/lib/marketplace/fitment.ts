@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/lib/database.types";
+import { platformLabel } from "@/lib/vehicles/label";
 
 /**
  * Shared "fits your car" matching logic (PRD §7.1) — exact make+model against
@@ -14,7 +15,6 @@ import type { Database } from "@/lib/database.types";
 export type GarageFitmentIndex = Map<string, string>;
 
 export type GarageCar = {
-  name: string;
   make: string | null;
   model: string | null;
   year: number | null;
@@ -24,14 +24,14 @@ function fitKey(make: string, model: string): string {
   return `${make.toLowerCase()}|${model.toLowerCase()}`;
 }
 
-/** Builds a make+model → car name index from a viewer's garage. */
+/** Builds a make+model → car label ("Volkswagen Golf R") index from a viewer's garage. */
 export function buildGarageFitmentIndex(
-  cars: { name: string; make: string | null; model: string | null }[]
+  cars: { make: string | null; model: string | null }[]
 ): GarageFitmentIndex {
   const index: GarageFitmentIndex = new Map();
   for (const car of cars) {
     if (car.make && car.model) {
-      index.set(fitKey(car.make, car.model), car.name);
+      index.set(fitKey(car.make, car.model), platformLabel(car));
     }
   }
   return index;
@@ -49,7 +49,7 @@ export type FitmentClaim = {
  * Matches structured seller-stated fitment rows against a garage. Exact
  * case-insensitive make+model; a claim with year bounds also requires the
  * car's known year inside them. An unknown year is not evidence for a bounded
- * claim. Returns the first matching car's name, else null.
+ * claim. Returns the first matching car's make and model, else null.
  */
 export function matchFitmentClaims(cars: GarageCar[], claims: FitmentClaim[]): string | null {
   for (const car of cars) {
@@ -62,7 +62,7 @@ export function matchFitmentClaims(cars: GarageCar[], claims: FitmentClaim[]): s
         if (claim.year_start !== null && car.year < claim.year_start) continue;
         if (claim.year_end !== null && car.year > claim.year_end) continue;
       }
-      return car.name;
+      return platformLabel(car);
     }
   }
   return null;
@@ -90,7 +90,7 @@ export function explainMatch(car: Pick<GarageCar, "make" | "model" | "year"> | n
   return unknown;
 }
 
-/** Returns the garage car's name if `make`+`model` matches one, else null. */
+/** Returns the garage car's make and model if `make`+`model` matches one, else null. */
 export function matchGarageFitment(
   index: GarageFitmentIndex,
   make: string | null,
@@ -114,7 +114,7 @@ export async function fetchGarageFitment(
 }> {
   const { data: cars } = await supabase
     .from("cars")
-    .select("name, make, model, year")
+    .select("make, model, year")
     .eq("owner_id", viewerId);
 
   return { cars: cars ?? [], index: buildGarageFitmentIndex(cars ?? []) };

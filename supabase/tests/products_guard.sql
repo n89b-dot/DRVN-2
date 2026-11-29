@@ -49,8 +49,8 @@ begin
   insert into public.admin_users(user_id, note, mfa_factor_id) select v_admin, 'products guard', id from auth.mfa_factors where user_id = v_admin;
   -- Its session was raised to AAL2 with that factor (20261107200550); the claims carry it.
   insert into auth.sessions(id, user_id, factor_id, aal, created_at, updated_at) select f.user_id, f.user_id, f.id, 'aal2', now(), now() from auth.mfa_factors f where f.user_id = v_admin;
-  insert into public.cars(id, owner_id, name, slug, is_public, make, model, year)
-  values (v_car, v_seller, 'Project', 'products-guard-car', true, 'Volkswagen', 'Golf', 2016);
+  insert into public.cars(id, owner_id, slug, is_public, make, model, year)
+  values (v_car, v_seller, 'products-guard-car', true, 'Volkswagen', 'Golf', 2016);
 
   -- 1. Build lines get the listings' part-number key and a compacted brand.
   insert into public.mod_items(id, car_id, brand, product, part_number)

@@ -30,7 +30,7 @@ test("mod-sheet retry converges after a lost response and keeps adjacent draft e
       .insert({
         owner_id: user.data.user.id,
         slug: `mod-recovery-${stamp}`,
-        name: "Mod recovery fixture",
+        make: "Mod recovery fixture",
       })
       .select("id")
       .single();
@@ -134,7 +134,7 @@ test("mod-sheet retry converges after a lost response and keeps adjacent draft e
 
     const danger = page.locator("section").filter({ hasText: "Delete this car — irreversible" });
     await danger.getByRole("button", { name: "Delete this car" }).click();
-    const dialog = page.getByRole("dialog", { name: 'Delete "Mod recovery fixture"?' });
+    const dialog = page.getByRole("dialog", { name: /^Delete .*Mod recovery fixture.*\?$/ });
     await dialog.getByLabel(/Type Mod recovery fixture to confirm/).fill("Mod recovery fixture");
     let loseCarDelete = true;
     await page.route(`**${editPath}*`, async route => {

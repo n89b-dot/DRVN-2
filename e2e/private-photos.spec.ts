@@ -47,9 +47,9 @@ test("N455: a private car's photo and a draft listing's photo are refused to a v
     const cars = await admin
       .from("cars")
       .insert([
-        { owner_id: id, slug: `private-photos-${tag}`, name: "Hidden build", is_public: false, cover_image_url: canonical("car-images", paths.privateCar) },
-        { owner_id: id, slug: `public-photos-${tag}`, name: "Shown build", is_public: true, cover_image_url: canonical("car-images", paths.publicCar) },
-        { owner_id: id, slug: `copied-photos-${tag}`, name: "Copied build", is_public: true, cover_image_url: canonical("car-images", paths.copied) },
+        { owner_id: id, slug: `private-photos-${tag}`, make: "Hidden build", is_public: false, cover_image_url: canonical("car-images", paths.privateCar) },
+        { owner_id: id, slug: `public-photos-${tag}`, make: "Shown build", is_public: true, cover_image_url: canonical("car-images", paths.publicCar) },
+        { owner_id: id, slug: `copied-photos-${tag}`, make: "Copied build", is_public: true, cover_image_url: canonical("car-images", paths.copied) },
       ])
       .select("id, slug, is_public");
     if (cars.error) throw cars.error;
@@ -81,7 +81,7 @@ test("N455: a private car's photo and a draft listing's photo are refused to a v
     // The private car's page is the not-found page (#105). Next streams the
     // page, so a notFound() thrown after the first byte keeps the 200 it had
     // already sent: assert what a visitor sees, the not-found page itself,
-    // and that neither the photo nor the car's name is anywhere in it.
+    // and that neither the photo nor what the car is called is anywhere in it.
     await page.goto(`/cars/${privateCar.slug}`);
     await expect(page).toHaveTitle("Car not found - DRVN");
     await expect(page.getByText("Nothing at this address.")).toBeVisible();

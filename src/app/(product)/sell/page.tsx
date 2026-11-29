@@ -30,6 +30,7 @@ import type { TurnCard } from "@/lib/ai/run";
 import { publishChatPhotos } from "@/lib/agent/chat-photos";
 import { isOwnedStorageUrl } from "@/lib/media-url";
 import { signedPhotoUrls } from "@/lib/supabase/photo-signing";
+import { carTitle } from "@/lib/vehicles/label";
 
 /** AG-7: why "Let DRVN handle offers" can't be turned on, when it can't. */
 async function sellerAgentRefusal(userId: string): Promise<string | null> {
@@ -143,7 +144,7 @@ export default async function SellPage({
   ] = await Promise.all([
     supabase
       .from("cars")
-      .select("id, name, make, model, year, created_at")
+      .select("id, make, model, year, created_at")
       .eq("owner_id", user.id),
     getVehicleMakes(createAdminClient()),
     // Fail open for the UI gate only: a payments misconfig must not 500 the
@@ -319,7 +320,7 @@ export default async function SellPage({
           isImportReview
             ? `Imported from ${initialValues?.importReview?.sourceLabel} — not public yet`
             : initialValues?.modItemId
-              ? `Listing a part off your ${sourceCar?.name}`
+              ? `Listing a part off your ${carTitle(sourceCar) || "car"}`
               : fromAgent
                 ? "From your photos — add the price and condition; nothing is public until you publish"
                 : "New listing — draft, not public yet"

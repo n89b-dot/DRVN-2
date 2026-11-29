@@ -34,10 +34,10 @@ begin
     (v_seller, 'scale_seller'), (v_suspended, 'scale_suspended')
     on conflict (id) do update set username = excluded.username;
 
-  insert into public.cars(id, owner_id, slug, name, make, model, year, is_public) values
-    (v_car, v_seller, 'scale-guard-public', 'Zzqxcar public', 'Zzqxmake', 'Zzqxmodel', 2001, true),
-    (v_private_car, v_seller, 'scale-guard-private', 'Zzqxcar private', 'Zzqxmake', 'Zzqxmodel', 2001, false),
-    (v_suspended_car, v_suspended, 'scale-guard-suspended', 'Zzqxcar suspended', 'Zzqxmake', 'Zzqxmodel', 2001, true);
+  insert into public.cars(id, owner_id, slug, make, model, year, is_public) values
+    (v_car, v_seller, 'scale-guard-public', 'Zzqxmake', 'Zzqxmodel', 2001, true),
+    (v_private_car, v_seller, 'scale-guard-private', 'Zzqxmake', 'Zzqxmodel', 2001, false),
+    (v_suspended_car, v_suspended, 'scale-guard-suspended', 'Zzqxmake', 'Zzqxmodel', 2001, true);
   insert into public.mod_items(car_id, group_label, brand, product, raw_text, position, status) values
     (v_car, 'Performance', 'Zzqxbrand', 'manifold', 'Zzqxbrand manifold', 0, 'installed'),
     (v_private_car, 'Performance', 'Zzqxbrand', 'manifold', 'Zzqxbrand manifold', 0, 'installed');
@@ -64,7 +64,7 @@ begin
   if v_ids <> array[v_listing] then
     raise exception 'search_listing_ids must return only the active part of a visible seller, got %', v_ids;
   end if;
-  select coalesce(array_agg(id), '{}') into v_ids from public.search_car_ids('zzqxcar') id;
+  select coalesce(array_agg(id), '{}') into v_ids from public.search_car_ids('zzqxmodel') id;
   if v_ids <> array[v_car] then
     raise exception 'search_car_ids must return only the public build of a visible owner, got %', v_ids;
   end if;
@@ -103,7 +103,7 @@ begin
   if v_ids <> v_other or v_ids <> array[v_post] then
     raise exception 'Update search entry point disagrees with explore_update_rows: % vs %', v_ids, v_other;
   end if;
-  select coalesce(array_agg(id), '{}') into v_ids from public.explore_build_rows('zzqxcar');
+  select coalesce(array_agg(id), '{}') into v_ids from public.explore_build_rows('zzqxmodel');
   if v_ids <> array[v_car] then
     raise exception 'explore_build_rows returned %', v_ids;
   end if;

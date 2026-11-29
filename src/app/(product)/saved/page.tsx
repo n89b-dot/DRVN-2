@@ -27,7 +27,7 @@ import { getPageClient as createClient, getViewer } from "@/lib/supabase/page-co
 import { reportError } from "@/lib/monitoring";
 import { SavedSearchList } from "@/features/marketplace/saved-search-list";
 import { savedSearchName } from "@/features/marketplace/saved-search-name";
-import { vehicleSubline } from "@/lib/vehicles/label";
+import { carTitle } from "@/lib/vehicles/label";
 import { postHeadline } from "@/lib/activity/headline";
 import { postHref } from "@/lib/activity/href";
 import { cursorArgs, cursorPage, decodePageCursor, encodePageCursor, type PageCursor } from "@/lib/page-cursor";
@@ -37,7 +37,6 @@ export const metadata = { title: "Saved - DRVN" };
 type CarRowData = {
   id: string;
   slug: string;
-  name: string;
   make: string | null;
   model: string | null;
   year: number | null;
@@ -176,7 +175,7 @@ export default async function SavedPage({
           .in("id", pagePartIds)
       : Promise.resolve({ data: [] }),
     carIds.length
-      ? supabase.from("cars").select("id, slug, name, make, model, year, cover_image_url").in("id", carIds)
+      ? supabase.from("cars").select("id, slug, make, model, year, cover_image_url").in("id", carIds)
       : Promise.resolve({ data: [] }),
     sellers.ids.length
       ? supabase.from("profiles").select("id, username, display_name").in("id", sellers.ids)
@@ -201,7 +200,7 @@ export default async function SavedPage({
   ];
   const [{ data: savedPostCars }, { data: savedPostImages }] = await Promise.all([
     savedPostCarIds.length
-      ? supabase.from("cars").select("id, slug, name").in("id", savedPostCarIds)
+      ? supabase.from("cars").select("id, slug, year, make, model").in("id", savedPostCarIds)
       : Promise.resolve({ data: [] }),
     (savedPosts ?? []).length
       ? supabase
@@ -261,7 +260,7 @@ export default async function SavedPage({
 
   const CarRow = ({ car, kind }: { car: CarRowData; kind: "save" | "follow" }) => (
     <ObjectRow
-      media={{ src: car.cover_image_url ?? undefined, alt: car.name }}
+      media={{ src: car.cover_image_url ?? undefined, alt: carTitle(car) }}
       mediaHref={`/cars/${car.slug}`}
       actions={
         <RelationshipRemove
@@ -277,11 +276,8 @@ export default async function SavedPage({
           href={`/cars/${car.slug}`}
           className="order__name block truncate transition-colors hover:text-live"
         >
-          {car.name}
+          {carTitle(car)}
         </Link>
-        <span className="order__meta block">
-          {vehicleSubline(car.name, car) ?? "build page"}
-        </span>
       </span>
     </ObjectRow>
   );
@@ -481,7 +477,7 @@ export default async function SavedPage({
                       {postHeadline(post)}
                     </Link>
                     <span className="order__meta block truncate">
-                      {post.car?.name ?? ""}
+                      {post.car ? carTitle(post.car) : ""}
                       {post.intro ? `${post.car ? " — " : ""}${post.intro}` : ""}
                     </span>
                   </span>

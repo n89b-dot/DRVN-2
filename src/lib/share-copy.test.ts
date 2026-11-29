@@ -23,7 +23,7 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-const car = { is_public: true, name: "Weekend car", year: 1993, make: "Mazda", model: "RX-7" };
+const car = { is_public: true, year: 1993, make: "Mazda", model: "RX-7" };
 
 describe("car-provenance claims (R-overclaim)", () => {
   // A source car is optional, so none of these may come back.
@@ -99,9 +99,9 @@ describe("listing share-preview fallback (N80)", () => {
     expect(listingShareDescription({ description: null, condition: "like_new", price_cents: 5000 }, { ...car, is_public: false })).toBe(
       "Like new · $50 · for sale on DRVN.",
     );
-    // No vehicle fields: the owner's name for it.
-    expect(listingShareDescription({ description: null, condition: "for_parts", price_cents: 5000 }, { is_public: true, name: "Project car" })).toBe(
-      "For parts · $50 · off a Project car, on DRVN.",
+    // The make alone is enough to say what it came off.
+    expect(listingShareDescription({ description: null, condition: "for_parts", price_cents: 5000 }, { is_public: true, make: "Caterham" })).toBe(
+      "For parts · $50 · off a Caterham, on DRVN.",
     );
   });
 

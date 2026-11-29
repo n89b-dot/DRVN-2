@@ -25,12 +25,13 @@ export const PLATE_PHOTO_LIMIT = 6;
 export function PlateSwiper({
   photos: allPhotos,
   href,
-  name,
+  title,
   sheetNo,
 }: {
   photos: string[];
   href: string;
-  name: string;
+  /** What the car is called, for the plate's labels. */
+  title: string;
   sheetNo: string;
 }) {
   const photos = allPhotos.slice(0, PLATE_PHOTO_LIMIT);
@@ -76,7 +77,7 @@ export function PlateSwiper({
           tabIndex={0}
           role="group"
           aria-roledescription="carousel"
-          aria-label={`${name} — ${count} photos`}
+          aria-label={`${title} — ${count} photos`}
           onKeyDown={(e) => {
             if (e.key === "ArrowRight") {
               e.preventDefault();
@@ -89,7 +90,7 @@ export function PlateSwiper({
         >
           {photos.map((src, i) => (
             <span key={src} className="gsheet__slide" aria-hidden={i !== index}>
-              <Media src={src} alt={i === 0 ? "" : `${name}, photo ${i + 1}`} className="h-full w-full" role="vehicle" />
+              <Media src={src} alt={i === 0 ? "" : `${title}, photo ${i + 1}`} className="h-full w-full" role="vehicle" />
             </span>
           ))}
         </div>
@@ -102,7 +103,7 @@ export function PlateSwiper({
           role="vehicle"
         />
       )}
-      <Link href={href} className="gsheet__platelink" aria-label={`${name} — view build page`} tabIndex={-1} />
+      <Link href={href} className="gsheet__platelink" aria-label={`${title} — view build page`} tabIndex={-1} />
       <span className="gsheet__no" aria-hidden="true">
         Sheet {sheetNo}
       </span>

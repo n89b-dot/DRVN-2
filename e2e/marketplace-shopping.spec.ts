@@ -36,10 +36,10 @@ test.beforeAll(async () => {
   const first = await identity("BMW", "330i"), second = await identity("Toyota", "Supra");
   bmw = `${first.catalog_make_id}-${first.catalog_model_id}`; toyota = `${second.catalog_make_id}-${second.catalog_model_id}`;
   sourceSlug = `shopping-source-${stamp}`;
-  const source = await admin.from("cars").insert({ owner_id: seller, name: "Source BMW build", slug: sourceSlug, ...first, year: 2018, is_public: true }).select("id").single().throwOnError();
+  const source = await admin.from("cars").insert({ owner_id: seller, slug: sourceSlug, ...first, year: 2018, is_public: true }).select("id").single().throwOnError();
   await admin.from("cars").insert([
-    { owner_id: buyer, name: "My BMW", slug: `shopping-bmw-${stamp}`, ...first, year: 2018, is_public: false },
-    { owner_id: buyer, name: "My Toyota", slug: `shopping-toyota-${stamp}`, ...second, year: 2019, is_public: false },
+    { owner_id: buyer, slug: `shopping-bmw-${stamp}`, ...first, year: 2018, is_public: false },
+    { owner_id: buyer, slug: `shopping-toyota-${stamp}`, ...second, year: 2019, is_public: false },
   ]).throwOnError();
   const parts = await admin.from("listings").insert([
     { seller_id: seller, title: primaryTitle, part_number: `MKT-${stamp}-A`, category: "performance", subcategory: "turbo", price_cents: 45000, shipping_cents: 1500, shipping_mode: "flat", condition: "used", location: "New York", source_car_id: source.data.id, status: "active", currency: "USD" },
@@ -107,7 +107,7 @@ test("guest chooses a vehicle and unknown years stay uncertain", async ({ page }
 
 test("a buyer with two garage cars can select each explicitly", async ({ page }) => {
   await login(page); await page.goto(`/marketplace?q=${prefix}&min=100&sort=price_asc`);
-  for (const [label, vehicle, title] of [["My BMW", bmw, primaryTitle], ["My Toyota", toyota, `${prefix} Toyota intake`]]) {
+  for (const [label, vehicle, title] of [["2018 BMW 330i", bmw, primaryTitle], ["2019 Toyota Supra", toyota, `${prefix} Toyota intake`]]) {
     await page.getByRole("button", { name: /(Choose|Change) vehicle/ }).click();
     await page.getByRole("dialog", { name: "Choose a vehicle" }).getByLabel("Your garage").selectOption({ label });
     await expect(page.getByRole("heading", { name: "1 part found" })).toBeVisible();

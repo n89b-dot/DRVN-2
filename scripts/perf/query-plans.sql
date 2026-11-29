@@ -77,7 +77,7 @@ explain (analyze, buffers) select id from public.explore_update_search_rows('dyn
 explain (analyze, buffers) select id from public.explore_update_rows(p_make => 'Make5', p_model => 'Model3', p_make_id => 900005, p_model_id => 900503) limit 24;
 
 \echo == car page: car by slug
-explain (analyze, buffers) select id, owner_id, slug, name, make, model, year, about, cover_image_url, is_public from public.cars where slug = :'car_slug';
+explain (analyze, buffers) select id, owner_id, slug, make, model, year, about, cover_image_url, is_public from public.cars where slug = :'car_slug';
 \echo == car page: mods
 explain (analyze, buffers) select * from public.mod_items where car_id = :'car_id' order by position;
 \echo == car page: updates

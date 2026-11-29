@@ -45,8 +45,8 @@ begin
   update public.profiles set display_name = 'Snap Buyer', username = 'snap_buyer'
     where id = v_buyer;
 
-  insert into public.cars (owner_id, slug, name, make, model, year)
-  values (v_seller, 'snap-guard-car', 'Snapshot guard S4', 'Audi', 'S4', 2000)
+  insert into public.cars (owner_id, slug, make, model, year)
+  values (v_seller, 'snap-guard-car', 'Audi', 'S4', 2000)
   returning id into v_car;
 
   insert into public.listings
@@ -102,7 +102,8 @@ begin
      or v_snap->'fitment'->0->>'make' <> 'Audi' then
     raise exception 'FAIL: fitment not frozen: %', v_snap->'fitment';
   end if;
-  if v_snap->'source_car'->>'name' <> 'Snapshot guard S4' then
+  if v_snap->'source_car'->>'make' <> 'Audi' or v_snap->'source_car'->>'model' <> 'S4'
+     or (v_snap->'source_car'->>'year')::int <> 2000 or v_snap->'source_car' ? 'name' then
     raise exception 'FAIL: source car not frozen: %', v_snap->'source_car';
   end if;
   if (v_snap->'commercial'->>'price_cents')::int <> 30000

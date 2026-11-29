@@ -17,7 +17,7 @@ import { addCar, cleanupE2eUsers, enableSellerPayouts, makeUser, publishListing,
 test.describe.configure({ mode: "serial" });
 
 /**
- * This spec seeds a build whose name shares a prefix with every other run's,
+ * This spec seeds a build whose make shares a prefix with every other run's,
  * and the suggestion groups are capped at three — so without a sweep the
  * autocomplete assertions start matching last week's leftovers instead of
  * this run's car. (27 stale accounts had accumulated before this was added.)
@@ -28,13 +28,14 @@ test.afterAll(async () => {
 
 const stamp = Date.now();
 const user = makeUser("xsearch", stamp);
-// Single-token, letter-only names on purpose: search is word-wise, so a
-// two-word name ("Ghost Sedan 123") would match ANOTHER run's leftover
+// Single-token, letter-only makes on purpose (addCar types them as the make,
+// which is what the car is then called): search is word-wise, so a
+// two-word make ("Ghost Sedan 123") would match ANOTHER run's leftover
 // "Ghost Sedan 456" through the shared words — and a digit-bearing single
 // token would classify as a part identifier on the Parts lane.
 // …and the private car gets a DIFFERENT unique token: sharing a long suffix
 // with the public car would let trigram word-similarity (the typo-forgiveness
-// lane) bridge the two names.
+// lane) bridge the two.
 const uniq = String(stamp).replace(/\d/g, (d) => "abcdefghij"[Number(d)]);
 const uniq2 = String(stamp).replace(/\d/g, (d) => "klmnopqrst"[Number(d)]);
 const publicCar = `zephyrwagon${uniq}`;

@@ -32,12 +32,12 @@ begin
     (seller, 'home-rpc-seller@example.test'),
     (neighbour, 'home-rpc-neighbour@example.test');
   -- The garage spells the make in lower case; the match must still be made.
-  insert into public.cars(owner_id, name, slug, make, model, is_public)
-    values (viewer, 'Daily', 'home-rpc-daily', 'volkswagen', 'Golf R', true) returning id into viewer_car;
-  insert into public.cars(owner_id, name, slug, make, model, is_public)
-    values (seller, 'Donor', 'home-rpc-donor', 'Volkswagen', 'Golf R', true) returning id into seller_car;
-  insert into public.cars(owner_id, name, slug, make, model, is_public)
-    values (seller, 'Other', 'home-rpc-other', 'Honda', 'Civic', true) returning id into other_car;
+  insert into public.cars(owner_id, slug, make, model, is_public)
+    values (viewer, 'home-rpc-daily', 'volkswagen', 'Golf R', true) returning id into viewer_car;
+  insert into public.cars(owner_id, slug, make, model, is_public)
+    values (seller, 'home-rpc-donor', 'Volkswagen', 'Golf R', true) returning id into seller_car;
+  insert into public.cars(owner_id, slug, make, model, is_public)
+    values (seller, 'home-rpc-other', 'Honda', 'Civic', true) returning id into other_car;
   insert into public.listings(seller_id, title, category, price_cents, status, source_car_id)
     values (seller, 'HomeRpc fits', 'engine', 1000, 'active', seller_car) returning id into fits;
   insert into public.listings(seller_id, title, category, price_cents, status, source_car_id)

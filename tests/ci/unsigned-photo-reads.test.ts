@@ -55,12 +55,12 @@ describe("N1053: a member photo read with the service role is read signed, or sa
     expect(found(`${admin}await admin.from("activity_posts").select("id, body");`)).toEqual(["activity_posts.body"]);
     expect(found(`${admin}await admin.rpc("feed_hydration", { p_ids: ids });`)).toEqual(["feed_hydration()"]);
     // Not photos: other columns of a photo table, another table, another function, a Storage bucket.
-    expect(found(`${admin}await admin.from("cars").select("id, name, owner_id");`)).toEqual([]);
+    expect(found(`${admin}await admin.from("cars").select("id, make, owner_id");`)).toEqual([]);
     expect(found(`${admin}await admin.from("profiles").select("*");`)).toEqual([]);
     expect(found(`${admin}await admin.rpc("claim_order_emails", { p_limit: 5 });`)).toEqual([]);
     expect(found(`${admin}await admin.storage\n  .from("car-images").list(folder);`)).toEqual([]);
     // A write is not a read of a photo unless it asks for the row back.
-    expect(found(`${admin}await admin.from("cars").update({ name }).eq("id", id);`)).toEqual([]);
+    expect(found(`${admin}await admin.from("cars").update({ make }).eq("id", id);`)).toEqual([]);
   });
 
   it("N1053: knows a client that signs from one that does not, by how it was made and never by its name", () => {

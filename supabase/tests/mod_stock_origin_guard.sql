@@ -32,8 +32,8 @@ begin
   insert into auth.users(id, email) values (owner_id, 'stock-origin-owner@drvn.test');
   insert into public.profiles(id, username) values (owner_id, 'stock_origin_owner')
   on conflict (id) do update set username = excluded.username;
-  insert into public.cars(id, owner_id, slug, name, make)
-  values (v_car_id, owner_id, 'stock-origin-guard', 'Stock origin guard', 'Honda');
+  insert into public.cars(id, owner_id, slug, make)
+  values (v_car_id, owner_id, 'stock-origin-guard', 'Honda');
 
   perform set_config('role', 'authenticated', true);
   perform set_config('request.jwt.claims',

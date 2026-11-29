@@ -1688,11 +1688,10 @@ export type Database = {
           id: string
           identity_source: string | null
           is_public: boolean
-          make: string | null
+          make: string
           make_key: string | null
           model: string | null
           model_key: string | null
-          name: string
           owner_id: string
           slug: string
           tags: string[]
@@ -1719,11 +1718,10 @@ export type Database = {
           id?: string
           identity_source?: string | null
           is_public?: boolean
-          make?: string | null
+          make: string
           make_key?: string | null
           model?: string | null
           model_key?: string | null
-          name: string
           owner_id: string
           slug: string
           tags?: string[]
@@ -1750,11 +1748,10 @@ export type Database = {
           id?: string
           identity_source?: string | null
           is_public?: boolean
-          make?: string | null
+          make?: string
           make_key?: string | null
           model?: string | null
           model_key?: string | null
-          name?: string
           owner_id?: string
           slug?: string
           tags?: string[]
@@ -7392,10 +7389,13 @@ export type Database = {
           p_about: string
           p_make: string
           p_model: string
-          p_name: string
           p_tags: string[]
           p_year: number
         }
+        Returns: string
+      }
+      car_title: {
+        Args: { p_make: string; p_model: string; p_year: number }
         Returns: string
       }
       car_update_page: {
@@ -7729,11 +7729,10 @@ export type Database = {
           id: string
           identity_source: string | null
           is_public: boolean
-          make: string | null
+          make: string
           make_key: string | null
           model: string | null
           model_key: string | null
-          name: string
           owner_id: string
           slug: string
           tags: string[]

@@ -12,13 +12,13 @@ AS $function$
     from regexp_split_to_table(lower(coalesce(p_query, '')), '\s+') as t
     where length(t) >= 1
   ),
-  -- Cars whose name, make, model or year carry the word. The index covers
-  -- the whole car document, so the narrower test is applied to what it finds.
+  -- Cars whose make, model or year carry the word. The index covers the
+  -- whole car document, so the narrower test is applied to what it finds.
   car_hits as (
     select c.id, t.t from terms t join public.cars c
-      on public.car_search_doc(c.name, c.make, c.model, c.year, c.tags, c.about) ilike '%' || t.t || '%'
+      on public.car_search_doc(c.make, c.model, c.year, c.tags, c.about) ilike '%' || t.t || '%'
      where c.is_public
-       and concat_ws(' ', c.name, c.make, c.model, c.year::text) ilike '%' || t.t || '%'
+       and public.car_title(c.year, c.make, c.model) ilike '%' || t.t || '%'
   ),
   -- One row per (update, word it matched), each arm answered by an index.
   hits as (

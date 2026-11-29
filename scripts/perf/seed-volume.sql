@@ -103,15 +103,14 @@ select n,
        1 + floor(10 * pg_temp.u(4, n) ^ 2)::int as model_n,
        2024 - floor(40 * pg_temp.u(5, n) ^ 2)::int as yr,
        pg_temp.u(6, n) >= 0.1 as is_public,
-       pg_temp.zipf(7, n) as w_name, pg_temp.zipf(8, n) as w_about
+       pg_temp.zipf(8, n) as w_about
 from generate_series(1, :cars) n;
 alter table seed_cars add primary key (n);
 analyze seed_cars;
 
-insert into public.cars (id, owner_id, slug, name, make, model, year, about, cover_image_url, is_public, created_at,
+insert into public.cars (id, owner_id, slug, make, model, year, about, cover_image_url, is_public, created_at,
                          catalog_make_id, catalog_model_id, identity_source)
 select pg_temp.id('c', n), pg_temp.id('p', owner_n), 'perf-car-' || n,
-       yr || ' Make' || make_n || ' Model' || model_n || ' ' || pg_temp.word(w_name),
        'Make' || make_n, 'Model' || model_n, yr,
        'Street build with coilovers, an exhaust and a tune. ' || pg_temp.word(w_about) || ' track days twice a year.',
        'https://example.test/c/' || n || '.jpg', is_public, now() - pg_temp.u(9, n) * 600 * interval '1 day',

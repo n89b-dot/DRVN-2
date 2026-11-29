@@ -34,25 +34,16 @@ export function vehicleLabel(v: VehicleParts | null | undefined): string {
 }
 
 /**
- * The vehicle line that sits UNDER a car's name — or nothing.
- *
- * A personal name is optional; when a keeper leaves it blank, Add Car stores
- * the vehicle label itself as the name ("2015 Ferrari 458 Speciale"), so the
- * name and the label are the same words. Every surface that pairs the two
- * (feed card, garage sheet, home tile, saved row, build page, suggestions)
- * calls this instead of `vehicleLabel` for the second line: the label when
- * it adds information, null when it would only repeat the bold line above.
- * Compared case- and whitespace-insensitively, so "BMW M3" and "bmw  m3"
- * count as the same car.
+ * What a car is called — "2019 Volkswagen Golf R". A car has no separate
+ * name: its year, make and model are its title on every card, page, label
+ * and link. Trim is left out on purpose (decoded trims are long and uneven);
+ * surfaces that want it call `vehicleLabel` with the trim themselves.
  */
-export function vehicleSubline(
-  name: string | null | undefined,
-  v: VehicleParts | null | undefined
-): string | null {
-  const label = vehicleLabel(v);
-  if (!label) return null;
-  const fold = (s: string) => s.trim().replace(/\s+/g, " ").toLowerCase();
-  return fold(name ?? "") === fold(label) ? null : label;
+export function carTitle(
+  car: Pick<VehicleParts, "year" | "make" | "model"> | null | undefined
+): string {
+  if (!car) return "";
+  return vehicleLabel({ year: car.year, make: car.make, model: car.model });
 }
 
 /** Make + model only — the platform a part fits, year-agnostic. */
@@ -62,7 +53,7 @@ export function platformLabel(v: Pick<VehicleParts, "make" | "model"> | null | u
 }
 
 /**
- * The provenance line under a part — the source car's name, nothing more
+ * The provenance line under a part — what the source car is, nothing more
  * ("2019 Volkswagen Golf R"). The card's position under the price already
  * says "came off"; a prefix only cost characters on a phone cell. Returns
  * null when there's no source car, so callers render nothing.

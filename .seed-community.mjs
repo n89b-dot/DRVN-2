@@ -2,7 +2,7 @@
  * Seeds three fleshed-out community accounts — profiles, cars, build updates
  * with photos, and live listings — through the anon-key client so every row
  * passes the same RLS the app does. Idempotent-ish: signs in if the account
- * already exists, and skips cars/posts/listings that already exist by name.
+ * already exists, and skips cars/posts/listings that already exist.
  *
  * Usage: node .seed-community.mjs <manifest.json>
  * The manifest maps image keys → local file paths (downloaded generations).
@@ -47,7 +47,6 @@ const PEOPLE = [
     avatar: "kaito-avatar",
     cars: [
       {
-        name: "Shirayuki",
         slug: "shirayuki-s15",
         make: "Nissan",
         model: "Silvia",
@@ -114,7 +113,6 @@ const PEOPLE = [
     avatar: "marisol-avatar",
     cars: [
       {
-        name: "Lucille",
         slug: "lucille-e46-m3",
         make: "BMW",
         model: "M3",
@@ -181,7 +179,6 @@ const PEOPLE = [
     avatar: "tommy-avatar",
     cars: [
       {
-        name: "Greta",
         slug: "greta-850r",
         make: "Volvo",
         model: "850R",
@@ -290,14 +287,13 @@ for (const person of PEOPLE) {
     const existing = await sb.from("cars").select("id").eq("slug", car.slug).maybeSingle();
     if (existing.data) {
       carId = existing.data.id;
-      console.log(`   car ${car.name} exists`);
+      console.log(`   car ${car.slug} exists`);
     } else {
       const ins = await sb
         .from("cars")
         .insert({
           owner_id: userId,
           slug: car.slug,
-          name: car.name,
           make: car.make,
           model: car.model,
           year: car.year,
@@ -308,7 +304,7 @@ for (const person of PEOPLE) {
         })
         .select("id")
         .single();
-      if (ins.error) throw new Error(`car ${car.name}: ${ins.error.message}`);
+      if (ins.error) throw new Error(`car ${car.slug}: ${ins.error.message}`);
       carId = ins.data.id;
     }
 
@@ -319,7 +315,7 @@ for (const person of PEOPLE) {
       const dup = await sb.from("car_images").select("id").eq("car_id", carId).eq("url", url).maybeSingle();
       if (!dup.data) await sb.from("car_images").insert({ car_id: carId, url, position: i });
     }
-    console.log(`   car ${car.name} ok`);
+    console.log(`   car ${car.slug} ok`);
 
     for (const post of car.posts) {
       const dup = await sb

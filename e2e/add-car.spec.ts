@@ -26,7 +26,7 @@ test.describe("Add Car", () => {
     if (makeId) { const result = await fixtureAdmin().from("catalog_makes").delete().eq("id", makeId); if (result.error) throw result.error; }
   });
 
-  test("manual fallback creates a car and auto-names it by identity", async ({ page }) => {
+  test("manual fallback creates a car called by its year, make and model", async ({ page }) => {
     const user = makeUser("addcar-manual", Date.now());
     await signUp(page, user);
     await page.goto("/garage");
@@ -36,10 +36,11 @@ test.describe("Add Car", () => {
     await dialog.getByPlaceholder("Year").fill("1987");
     await dialog.getByPlaceholder("Make").fill("Lada");
     await dialog.getByPlaceholder("Model").fill("Niva");
-    // Name left blank — the car is named by what it is.
     await dialog.getByRole("button", { name: /add to garage/i }).click();
     await expect(page).toHaveURL(/\/garage\/[\w-]+\/edit/);
-    await expect(page.getByLabel(/^name/i).first()).toHaveValue("1987 Lada Niva");
+    await expect(page.getByLabel(/^make/i).first()).toHaveValue("Lada");
+    await expect(page.getByLabel(/^model/i).first()).toHaveValue("Niva");
+    await expect(page.getByText("1987 Lada Niva").first()).toBeVisible();
   });
 
   test("a VIN that will not decode explains itself and offers the way out", async ({ page }) => {

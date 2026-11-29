@@ -15,9 +15,8 @@ import { generationChoicesFor, type GenerationChoice } from "@/lib/vehicles/gene
 export type GarageSheet = {
   id: string;
   slug: string;
-  name: string;
   year: number | null;
-  make: string | null;
+  make: string;
   model: string | null;
   cover_image_url: string | null;
   is_public: boolean;
@@ -59,8 +58,7 @@ export type GarageSheet = {
 export type GarageCar = {
   id: string;
   slug: string;
-  name: string;
-  make: string | null;
+  make: string;
   model: string | null;
   year: number | null;
   cover_image_url: string | null;
@@ -87,7 +85,7 @@ export async function loadGarageCars(
   const [carsResult, profileResult] = await Promise.all([
     supabase
       .from("cars")
-      .select("id, slug, name, make, model, year, cover_image_url, is_public, created_at, trim, engine, drivetrain, catalog_model_id, generation_id")
+      .select("id, slug, make, model, year, cover_image_url, is_public, created_at, trim, engine, drivetrain, catalog_model_id, generation_id")
       .eq("owner_id", ownerId),
     supabase.from("profiles").select("main_car_id").eq("id", ownerId).maybeSingle(),
   ]);
@@ -148,7 +146,6 @@ export async function measureGarageSheets(
     return {
       id: car.id,
       slug: car.slug,
-      name: car.name,
       year: car.year,
       make: car.make,
       model: car.model,

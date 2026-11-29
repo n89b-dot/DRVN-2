@@ -15,7 +15,7 @@ import { hydrateListingCards } from "@/lib/marketplace/query";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 import { LANDING_DESCRIPTION, LANDING_SUB } from "@/lib/share-copy";
 import { createPublicClient } from "@/lib/supabase/public";
-import { vehicleLabel, vehicleSubline } from "@/lib/vehicles/label";
+import { carTitle, vehicleLabel } from "@/lib/vehicles/label";
 import { DISPUTE_WINDOW_DAYS } from "@/features/commerce/disputes";
 import { VehicleFilterField } from "@/features/marketplace/vehicle-filter-field";
 
@@ -50,7 +50,6 @@ export const metadata = {
 type CarRow = {
   id: string;
   slug: string | null;
-  name: string | null;
   make: string | null;
   model: string | null;
   year: number | null;
@@ -67,7 +66,7 @@ type PlatformCarRow = CarRow & { catalog_make_id: number | null; catalog_model_i
  *  whose sample size isn't a count worth printing. */
 type Platform = { make: string; model: string; builds: number | null; makeId: number | null; modelId: number | null };
 
-const CAR_COLUMNS = "id, slug, name, make, model, year, cover_image_url, cover_focal_x, cover_focal_y, is_public";
+const CAR_COLUMNS = "id, slug, make, model, year, cover_image_url, cover_focal_x, cover_focal_y, is_public";
 const PLATFORM_COLUMNS = `${CAR_COLUMNS}, catalog_make_id, catalog_model_id`;
 const LISTING_COLUMNS =
   "id, title, price_cents, shipping_cents, condition, location, part_number, seller_id, source_car_id, status";
@@ -479,21 +478,19 @@ export default async function LandingPage() {
             <ul className="landing-builds">
               {builds.map((car, i) => {
                 const forSale = forSaleByCar.get(car.id) ?? 0;
-                const subline = vehicleSubline(car.name, car);
                 return (
                   <Rv as="li" key={car.id} stagger={i}>
                     <Link href={`/cars/${car.slug}`} className="landing-build" prefetch={false}>
                       <span className="landing-build__media">
                         <Media
                           src={car.cover_image_url ?? undefined}
-                          alt={car.name ?? vehicleLabel(car)}
+                          alt={carTitle(car)}
                           className="h-full w-full"
                           role="card"
                           focal={{ x: car.cover_focal_x, y: car.cover_focal_y }}
                         />
                       </span>
-                      <span className="landing-build__name">{car.name || vehicleLabel(car)}</span>
-                      {subline && <span className="landing-build__sub">{subline}</span>}
+                      <span className="landing-build__name">{carTitle(car)}</span>
                       {forSale > 0 && (
                         <span className="landing-build__sale">
                           {forSale} {forSale === 1 ? "part" : "parts"} for sale

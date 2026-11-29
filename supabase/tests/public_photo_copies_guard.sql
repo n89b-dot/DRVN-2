@@ -44,7 +44,7 @@ begin
   delete from public.public_photo_copies;
   delete from public.revoked_photo_copies;
 
-  insert into public.cars(id, owner_id, slug, name, is_public, cover_image_url)
+  insert into public.cars(id, owner_id, slug, make, is_public, cover_image_url)
   values (pub_car, owner, 'copies-guard-public', 'Public build', true, base || 'car-images/' || owner || '/cover-public.webp'),
          (priv_car, owner, 'copies-guard-private', 'Private build', false, base || 'car-images/' || owner || '/cover-private.webp');
   insert into public.car_images(car_id, url, position) values

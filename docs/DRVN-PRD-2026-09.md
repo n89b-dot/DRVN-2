@@ -62,6 +62,7 @@ Home, Explore, Marketplace, Garage, Profile, Store, Selling, Agent. Not "Build /
 - Horizontal content shelves. New accent colour. New typeface. Sidebar artwork. (The bottom tab bar left this list on 2026-10-17 — see N-4.)
 - Separate shop entity, catalogue sync, stock, product ratings, brand strips, sale events, bulk edit, stats dashboards.
 - Whole-car sales. Part history across several cars.
+- Names for cars (ruled out 2026-11-28): a car is called by its year, make and model everywhere; there is no name field to fill in, show or search.
 - Build intelligence: Build Mine with AI equivalents, goal planning, similar-build search (ruled out 2026-10-18; comparing two builds is "Compare with my car", which has no AI).
 - Agents messaging other people (they may read their owner's messages for context, never reply). Automatic payment. Agent auto-accept of offers at launch. Open-ended chit-chat with the agent. Dynamic bundles. Admin and analytics agents.
 

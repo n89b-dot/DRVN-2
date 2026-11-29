@@ -46,6 +46,7 @@ import { QASection, type QAItem } from "./qa-section";
 import { postHeadline } from "@/lib/activity/headline";
 import { postHref } from "@/lib/activity/href";
 import { profileHref } from "@/lib/profile-href";
+import { carTitle } from "@/lib/vehicles/label";
 
 /** What a listing that can't be bought says about itself — the same words
  *  the cart uses, never the raw status value. */
@@ -75,7 +76,7 @@ const loadSourceCar = cache(async (carId: string) => {
   const supabase = await createClient();
   return supabase
     .from("cars")
-    .select("id, slug, name, make, model, year, is_public, cover_image_url")
+    .select("id, slug, make, model, year, is_public, cover_image_url")
     .eq("id", carId)
     .maybeSingle();
 });
@@ -167,7 +168,7 @@ export default async function ListingPage({
       supabase
         .from("activity_post_listings")
         .select(
-          "activity_posts!inner(id, title, intro, body, car_id, published_at, cars(slug, name, is_public), activity_images(url, position))"
+          "activity_posts!inner(id, title, intro, body, car_id, published_at, cars(slug, year, make, model, is_public), activity_images(url, position))"
         )
         .eq("listing_id", id)
         .not("activity_posts.published_at", "is", null)
@@ -379,11 +380,11 @@ export default async function ListingPage({
     })
     .map((post) => {
     // A post that tags a part need not be about a car at all (W-5).
-    const car = post.cars as unknown as { slug: string; name: string } | null;
+    const car = post.cars as unknown as { slug: string; year: number | null; make: string; model: string | null } | null;
     return {
       id: post.id,
       headline: postHeadline(post),
-      carName: car?.name ?? null,
+      carTitle: car ? carTitle(car) : null,
       href: postHref({ id: post.id, carSlug: car?.slug ?? null }),
       cover: postCover.get(post.id) ?? null,
     };
@@ -581,7 +582,6 @@ export default async function ListingPage({
                   vehicle={{
                     id: sourceCar.id,
                     slug: sourceCar.slug,
-                    name: sourceCar.name,
                     year: sourceCar.year,
                     make: sourceCar.make,
                     model: sourceCar.model,
@@ -652,7 +652,7 @@ export default async function ListingPage({
             <Rv className="tile" stagger={3}>
               <TileHead label="Compatibility" />
               {selectedVehicle && <p className="kv mt-2">Selected: {[shoppingState.vyear, selectedVehicle.label].filter(Boolean).join(" ")}</p>}
-              {!selectedVehicle && bestGarage && <p className="kv mt-2">Your garage: {bestGarage.car.name}</p>}
+              {!selectedVehicle && bestGarage && <p className="kv mt-2">Your garage: {carTitle(bestGarage.car)}</p>}
               <p className="mt-2"><strong>{evidence.label}</strong></p>
               <p className="spec-note mt-1">{evidence.detail}</p>
               {!selectedVehicle && <Link href={returnTo ?? `/marketplace/${listing.category}`} className="jumplink mt-3 inline-block">Choose a vehicle in the marketplace</Link>}
@@ -790,7 +790,7 @@ export default async function ListingPage({
                 href={post.href}
                 media={{ src: post.cover ?? undefined, alt: "" }}
                 title={post.headline}
-                meta={post.carName}
+                meta={post.carTitle}
               />
             ))}
           </div>

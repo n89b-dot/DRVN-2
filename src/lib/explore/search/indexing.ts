@@ -36,7 +36,7 @@ export async function indexCarNow(carId: string, assertLease: () => Promise<void
   const admin = createAdminClient();
   const { data: car } = await admin
     .from("cars")
-    .select("id, owner_id, name, make, model, year, tags, about, is_public, created_at, catalog_make_id, catalog_model_id")
+    .select("id, owner_id, make, model, year, tags, about, is_public, created_at, catalog_make_id, catalog_model_id")
     .eq("id", carId)
     .maybeSingle().throwOnError();
   if (!car) {
@@ -72,7 +72,6 @@ export async function indexCarNow(carId: string, assertLease: () => Promise<void
 
   const doc: CarSearchDocument = {
     id: car.id,
-    name: car.name,
     vehicle: vehicleLabel({
       year: car.year ?? undefined,
       make: car.make ?? undefined,
@@ -109,7 +108,7 @@ export async function indexUpdateNow(postId: string, assertLease: () => Promise<
   }
   const { data: car } = await admin
     .from("cars")
-    .select("name, make, model, year, is_public, owner_id, catalog_make_id, catalog_model_id")
+    .select("make, model, year, is_public, owner_id, catalog_make_id, catalog_model_id")
     .eq("id", post.car_id ?? "")
     .maybeSingle().throwOnError();
   const owner = car ? await admin.from("profiles").select("suspended_at").eq("id", car.owner_id).maybeSingle().throwOnError() : null;
@@ -124,16 +123,11 @@ export async function indexUpdateNow(postId: string, assertLease: () => Promise<
     title: postHeadline(post),
     intro: post.intro ?? "",
     body_text: activitySearchText(post.body),
-    vehicle: [
-      vehicleLabel({
-        year: car.year ?? undefined,
-        make: car.make ?? undefined,
-        model: car.model ?? undefined,
-      }),
-      car.name,
-    ]
-      .filter(Boolean)
-      .join(" "),
+    vehicle: vehicleLabel({
+      year: car.year ?? undefined,
+      make: car.make ?? undefined,
+      model: car.model ?? undefined,
+    }),
     published_at_unix: Math.floor(new Date(post.published_at).getTime() / 1000),
     ...vehicleFilterFields(car),
   };

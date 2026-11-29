@@ -35,7 +35,7 @@ test("a lost committed photo-upload response leaves a recoverable orphan and att
       .insert({
         owner_id: created.data.user.id,
         slug: `gallery-upload-${randomUUID()}`,
-        name: "Upload response recovery",
+        make: "Upload response recovery",
         is_public: true,
       })
       .select("id")

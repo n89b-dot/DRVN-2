@@ -73,10 +73,10 @@ begin
     on conflict (id) do update set username = excluded.username;
   insert into public.catalog_makes(name) values ('Zzpmake') returning id into v_make;
   insert into public.catalog_models(make_id, name) values (v_make, 'Zzpmodel') returning id into v_model;
-  insert into public.cars(id, owner_id, slug, name, make, model, year, is_public) values
-    (v_car, v_seller, 'pages-car', 'Pages car', 'Zzpmake', 'Zzpmodel', 2010, true);
-  insert into public.cars(owner_id, slug, name, make, model, year, is_public) values
-    (v_viewer, 'pages-garage', 'Pages garage', 'Zzpmake', 'Zzpmodel', 2010, true);
+  insert into public.cars(id, owner_id, slug, make, model, year, is_public) values
+    (v_car, v_seller, 'pages-car', 'Zzpmake', 'Zzpmodel', 2010, true);
+  insert into public.cars(owner_id, slug, make, model, year, is_public) values
+    (v_viewer, 'pages-garage', 'Zzpmake', 'Zzpmodel', 2010, true);
 
   -- Twenty-two parts: shared dates and shared prices (the tie-break must
   -- hold), awkward brands and places, a draft and a suspended seller's part.

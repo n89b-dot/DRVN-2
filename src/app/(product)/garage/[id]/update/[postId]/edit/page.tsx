@@ -10,6 +10,7 @@ import { loadTaggableParts } from "@/features/composer/taggable-parts";
 import { PostEditor } from "./post-editor";
 import { updateActivityPost } from "../../../../actions";
 import { reportError } from "@/lib/monitoring";
+import { carTitle } from "@/lib/vehicles/label";
 
 export const metadata = { title: "Edit update - DRVN" };
 
@@ -51,7 +52,7 @@ export default async function EditActivityPostPage({
 
   const { data: car } = carless
     ? { data: null }
-    : await supabase.from("cars").select("name, slug").eq("id", carId).maybeSingle();
+    : await supabase.from("cars").select("year, make, model, slug").eq("id", carId).maybeSingle();
 
   // A post from the rich composer holds image and/or multiple blocks. Those
   const bodyBlocks = normalizeBlocks(post.body);
@@ -89,7 +90,7 @@ export default async function EditActivityPostPage({
     <div className="mx-auto w-full max-w-[720px] px-5 pb-10">
       <Rv as="header" className="pagehead">
         <span className="microlabel">
-          Editing an update{car ? ` on ${car.name}` : ""} ·{" "}
+          Editing an update{car ? ` on your ${carTitle(car)}` : ""} ·{" "}
           {post.published_at
             ? new Date(post.published_at).toLocaleDateString()
             : "unpublished"}

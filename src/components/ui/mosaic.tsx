@@ -4,7 +4,7 @@ import { CardEngagement } from "@/features/social/card-actions";
 import type { FeedItem } from "@/lib/feed";
 import { cx, relativeTime } from "@/lib/format";
 import { conditionLabel, formatPrice } from "@/lib/marketplace/taxonomy";
-import { provenanceLine, vehicleLabel, vehicleSubline } from "@/lib/vehicles/label";
+import { provenanceLine } from "@/lib/vehicles/label";
 import { ListingCartButton } from "@/features/commerce/quick-commerce";
 
 import type { ListingCardData } from "./listing-card";
@@ -366,10 +366,7 @@ export function FeedMosaicCell({
 
   if (item.kind === "car") {
     const href = `/cars/${item.slug}`;
-    // The nameless car is named by what it is — the label leads, and the
-    // vehicle line under it only appears when it adds information.
-    const headline = item.name.trim() || item.meta || "Build sheet";
-    const subline = vehicleSubline(headline, item.vehicle);
+    const headline = item.title;
     const activity = [
       item.updateCount > 0
         ? `${item.updateCount} update${item.updateCount === 1 ? "" : "s"}`
@@ -391,7 +388,6 @@ export function FeedMosaicCell({
         kind="car"
         corner={item.lastActivityAt ? relativeTime(item.lastActivityAt) : null}
         headline={headline}
-        value={subline ?? undefined}
         byline={item.ownerName ? { name: item.ownerName, avatarUrl: item.ownerAvatarUrl } : null}
         meta={activity || null}
         engagement={
@@ -431,7 +427,7 @@ export function FeedMosaicCell({
       // Title → excerpt up top; byline → vehicle in the foot: the Figma
       // update card.
       lede={item.title && item.intro ? item.intro : null}
-      sub={vehicleLabel(item.carVehicle) || item.carName}
+      sub={item.carTitle}
       byline={item.ownerName ? { name: item.ownerName, avatarUrl: item.ownerAvatarUrl } : null}
       engagement={
         <CardEngagement

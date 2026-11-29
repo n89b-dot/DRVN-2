@@ -95,15 +95,19 @@ export async function watchEscapedRedirects(page: Page): Promise<() => Promise<s
     page.evaluate(() => (window as unknown as { __escapedRedirects?: string[] }).__escapedRedirects ?? []);
 }
 
-/** Adds a car through the garage dialog. Leaves the page on the car's edit view. */
-export async function addCar(page: Page, carName: string) {
+/**
+ * Adds a car through the garage dialog. Leaves the page on the car's edit view.
+ * `carTitle` is typed as the make with no year or model, so the car is called
+ * exactly that everywhere — a title a test can find.
+ */
+export async function addCar(page: Page, carTitle: string) {
   await page.goto("/garage");
   await page.getByRole("button", { name: /add a car|add car/i }).first().click();
   const dialog = page.getByRole("dialog");
-  // The picker is the primary flow (0041); tests name their cars, so take the
-  // manual fallback — always visible at the dialog's foot.
+  // The picker is the primary flow (0041); tests need a car they can tell
+  // apart, so take the manual fallback — always visible at the dialog's foot.
   await dialog.getByRole("button", { name: /enter it manually/i }).last().click();
-  await dialog.getByLabel(/^name/i).first().fill(carName);
+  await dialog.getByPlaceholder("Make").fill(carTitle);
   await dialog.getByRole("button", { name: /add to garage/i }).click();
   await expect(page).toHaveURL(/\/garage\/[\w-]+\/edit/);
 }

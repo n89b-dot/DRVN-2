@@ -25,7 +25,7 @@ begin
   insert into public.profiles(id, username) values
     (v_author, 'post_rules_author'), (v_suspended, 'post_rules_suspended'), (v_viewer, 'post_rules_viewer')
     on conflict (id) do update set username = excluded.username;
-  insert into public.cars(id, owner_id, slug, name, is_public) values
+  insert into public.cars(id, owner_id, slug, make, is_public) values
     (v_car, v_author, 'post-rules-public', 'Post rules public', true),
     (v_private_car, v_author, 'post-rules-private', 'Post rules private', false),
     (v_suspended_car, v_suspended, 'post-rules-suspended', 'Post rules suspended', true);

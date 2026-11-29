@@ -250,7 +250,7 @@ describe("eval fixtures: the model's boundary", () => {
   });
 });
 
-const CAR = { id: "33333333-3333-4333-8333-333333333333", name: "Mk8 Golf R" };
+const CAR = { id: "33333333-3333-4333-8333-333333333333", year: 2022, make: "Volkswagen", model: "Golf R" };
 const OLD_MOD = { id: "44444444-4444-4444-8444-444444444444", car_id: "33333333-3333-4333-8333-333333333333", brand: "APR", product: "Roll-Control mount", status: "installed" };
 
 /** A member client for one car and its build that records any write it's asked for. */

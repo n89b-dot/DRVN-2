@@ -33,7 +33,7 @@ begin
   insert into auth.users(id, email, raw_user_meta_data) values
     (owner_id, 'w23f-owner@drvn.test', '{}'),
     (stranger, 'w23f-stranger@drvn.test', '{}');
-  insert into public.cars(id, owner_id, slug, name, is_public) values
+  insert into public.cars(id, owner_id, slug, make, is_public) values
     (car, owner_id, 'w23f-car', 'W23 follow-up build', true),
     (spare_car, owner_id, 'w23f-spare', 'W23 follow-up second car', true);
   insert into public.listings(id, seller_id, title, category, price_cents, status) values
