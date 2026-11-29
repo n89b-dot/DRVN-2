@@ -55,7 +55,7 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 | File | Applied to |
 |---|---|
-| `20261128210000_drop_car_name.sql` | not applied |
+| `20261128210000_drop_car_name.sql` | shared-dev 2026-11-28; staging 2026-11-28 |
 
 ## November 24 — published photos get a public copy
 
