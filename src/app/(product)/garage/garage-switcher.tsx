@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { FilterGroup, FilterLink, Media } from "@/components/ui";
+import { carTitle } from "@/lib/vehicles/label";
 
 import type { GarageSheet } from "./garage-data";
 import { SwitcherFocus } from "./switcher-focus";
@@ -48,7 +49,7 @@ export function GarageSwitcher({
               className="garageswitch__thumb"
               role="avatar"
             />
-            {sheet.name}
+            {carTitle(sheet)}
           </FilterLink>
         ))}
         {add}

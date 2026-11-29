@@ -38,10 +38,12 @@ test.describe.serial("golden path (R-password: fixture accounts take a random pa
     await page.goto("/garage");
     await page.getByRole("button", { name: /add a car|add car/i }).first().click();
     const addCarDialog = page.getByRole("dialog");
-    // The picker is the primary flow (0041); tests name their cars, so take
-    // the manual fallback — always visible at the dialog's foot.
+    // The picker is the primary flow (0041); the test needs a car it can tell
+    // apart, so take the manual fallback — always visible at the dialog's
+    // foot — and type the words as the make: with no year or model, that is
+    // what the car is called.
     await addCarDialog.getByRole("button", { name: /enter it manually/i }).last().click();
-    await addCarDialog.getByLabel(/^name/i).first().fill(carName);
+    await addCarDialog.getByPlaceholder("Make").fill(carName);
     await addCarDialog.getByRole("button", { name: /add to garage/i }).click();
 
     // Lands on the car's edit page.

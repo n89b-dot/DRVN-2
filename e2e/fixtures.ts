@@ -47,7 +47,7 @@ export async function createDiscoveryFixture({ watchers = 0 }: { watchers?: numb
     await cleanupFixtureUser(userId);
   };
   try {
-    const car = await admin.from("cars").insert({ owner_id: userId, slug: `fixture-${token}`, name: "Fixture public build", is_public: true }).select("id,slug").single();
+    const car = await admin.from("cars").insert({ owner_id: userId, slug: `fixture-${token}`, make: "Fixture public build", is_public: true }).select("id,slug").single();
     if (car.error) throw car.error;
     const listing = await admin.from("listings").insert({ seller_id: userId, title: "Fixture brake set", category: "performance", price_cents: 10000, shipping_cents: 0, currency: "USD", status: "active", source_car_id: car.data.id }).select("id").single();
     if (listing.error) throw listing.error;

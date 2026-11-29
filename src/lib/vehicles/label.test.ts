@@ -1,22 +1,22 @@
 import { describe, expect, it } from "vitest";
 
-import { platformLabel, provenanceLine, vehicleLabel, vehicleSubline } from "./label";
+import { carTitle, platformLabel, provenanceLine, vehicleLabel } from "./label";
 
-describe("vehicleSubline", () => {
-  const golf = { year: 2019, make: "Volkswagen", model: "Golf R" };
-
-  it("is the label when the car has a personal name", () => {
-    expect(vehicleSubline("Zephyr", golf)).toBe("2019 Volkswagen Golf R");
+describe("carTitle", () => {
+  it("is the year, make and model — what the car is called", () => {
+    expect(carTitle({ year: 2019, make: "Volkswagen", model: "Golf R" })).toBe(
+      "2019 Volkswagen Golf R"
+    );
   });
 
-  it("is null when the name is the label — the nameless car", () => {
-    expect(vehicleSubline("2019 Volkswagen Golf R", golf)).toBeNull();
-    expect(vehicleSubline("  2019  volkswagen golf r ", golf)).toBeNull();
+  it("leaves the trim out even when the row carries one", () => {
+    const row = { year: 2022, make: "Porsche", model: "911", trim: "GT3 Touring" };
+    expect(carTitle(row)).toBe("2022 Porsche 911");
   });
 
-  it("is null when nothing is known about the vehicle", () => {
-    expect(vehicleSubline("Zephyr", {})).toBeNull();
-    expect(vehicleSubline("Zephyr", null)).toBeNull();
+  it("is the make alone when that is all there is", () => {
+    expect(carTitle({ year: null, make: "Caterham", model: null })).toBe("Caterham");
+    expect(carTitle(null)).toBe("");
   });
 });
 

@@ -40,12 +40,11 @@ function VehicleCards({ view }: { view: ProfileView }) {
           href={`/cars/${car.slug}`}
           size="sq"
           src={car.cover}
-          alt={car.name}
+          alt={car.title}
           eyebrow={index === 0 && view.vehicles.length > 1 ? "Main car" : "Build"}
           kind="car"
-          headline={car.name}
-          sub={car.platform || null}
-          meta={car.colorLabel}
+          headline={car.title}
+          meta={car.color}
           eager={index < 3}
         />
       ))}
@@ -81,7 +80,7 @@ function ActivityCards({ view, limit }: { view: ProfileView; limit?: number }) {
             corner={post.date}
             headline={post.title}
             lede={post.intro ?? undefined}
-            sub={post.carName}
+            sub={post.carTitle}
             tone={src ? "photo" : "deep"}
             eager={index < 3}
           />
@@ -98,16 +97,11 @@ function FeaturedBuild({ view }: { view: ProfileView }) {
   return (
     <Link href={`/cars/${car.slug}`} className={car.cover ? "featbuild featbuild--photo" : "featbuild"}>
       <span className="featbuild__img">
-        {car.cover && <Media src={car.cover} alt={car.name} className="h-full w-full" role="hero" />}
+        {car.cover && <Media src={car.cover} alt={car.title} className="h-full w-full" role="hero" />}
       </span>
       <span className="featbuild__cap">
         <span className="min-w-0">
-          <span className="featbuild__name block">{car.name}</span>
-          {/* On a photo the caption's own light-dim colour applies; the
-              `text-dim` utility would out-rank it and put grey on the car. */}
-          {car.platform && (
-            <span className={car.cover ? "kv mt-1 block" : "kv mt-1 block text-dim"}>{car.platform}</span>
-          )}
+          <span className="featbuild__name block">{car.title}</span>
         </span>
         <span className="jumplink">View build →</span>
       </span>
@@ -408,9 +402,9 @@ export function ProfileBody({
                   <ObjectRow
                     key={car.id}
                     href={`/cars/${car.slug}`}
-                    media={{ src: car.cover ?? undefined, alt: car.name }}
-                    title={<span className="block truncate">{car.name}</span>}
-                    meta={<span className="block truncate">{car.platform || car.colorLabel}</span>}
+                    media={{ src: car.cover ?? undefined, alt: car.title }}
+                    title={<span className="block truncate">{car.title}</span>}
+                    meta={car.color ? <span className="block truncate">{car.color}</span> : undefined}
                   />
                 ))}
               </div>

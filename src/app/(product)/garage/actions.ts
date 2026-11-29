@@ -24,6 +24,7 @@ import { signsInWithPassword } from "@/lib/reauthentication";
 
 import { decodeVin, decodeVinResult } from "@/lib/vehicles/vpic";
 import { matchCatalogByName, resolveCatalogSelection } from "@/lib/vehicles/catalog";
+import { carTitle } from "@/lib/vehicles/label";
 import type { Car, CarImage, Json, ModStatus } from "@/lib/database.types";
 import { isKnownPlace } from "@/lib/geo/regions";
 import { postHref } from "@/lib/activity/href";
@@ -86,14 +87,13 @@ function activityBlocksJson(blocks: ActivityBlock[]): Json {
  *   quietly matched against the catalog when the words happen to line up.
  *
  * The display strings (make/model/year) are the frozen snapshot; catalog ids
- * are references. A personal name is optional — absent, the car is named by
- * what it is ("2024 Volkswagen Golf R").
+ * are references. A car has no name of its own: it is called what it is
+ * ("2024 Volkswagen Golf R"), so every path must end with a make.
  */
 export async function createCar(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase, user } = await requireUser();
 
   const mode = String(formData.get("mode") ?? "manual");
-  const nameInput = String(formData.get("name") ?? "").trim();
   const yearRaw = String(formData.get("year") ?? "").trim();
   let year = yearRaw ? Number(yearRaw) : null;
   if (year !== null && (!Number.isInteger(year) || year < 1900 || year > 2100)) {
@@ -145,11 +145,9 @@ export async function createCar(_prev: ActionState, formData: FormData): Promise
   } else {
     make = String(formData.get("make") ?? "").trim() || null;
     model = String(formData.get("model") ?? "").trim() || null;
-    // An empty manual form used to create a nameless "My car".
-    if (!make && !nameInput) {
-      return { error: "Enter at least the make — or give the car a name." };
-    }
   }
+  // The make is what a car is called at the least (cars.make is required).
+  if (!make) return { error: "Enter at least the make." };
 
   // Manual words that happen to name a catalog vehicle quietly gain the
   // reference — automation without a prompt (brief principle 3).
@@ -159,17 +157,13 @@ export async function createCar(_prev: ActionState, formData: FormData): Promise
     catalogModelId = match.modelId;
   }
 
-  const label = [year, make, model].filter(Boolean).join(" ").trim();
-  const name = nameInput || label || "My car";
-
-  const slug = `${slugify(name)}-${crypto.randomUUID().slice(0, 6)}`;
+  const slug = `${slugify(carTitle({ year, make, model }))}-${crypto.randomUUID().slice(0, 6)}`;
 
   const { data, error } = await supabase
     .from("cars")
     .insert({
       owner_id: user.id,
       slug,
-      name,
       make,
       model,
       year,
@@ -198,8 +192,7 @@ export async function updateCar(_prev: ActionState, formData: FormData): Promise
   const { supabase, user } = await requireUser();
 
   const id = String(formData.get("id") ?? "");
-  const name = String(formData.get("name") ?? "").trim();
-  if (!id || !name) return { error: "Car name is required." };
+  if (!id) return { error: "Car not found." };
 
   const yearRaw = String(formData.get("year") ?? "").trim();
   const tagsRaw = String(formData.get("tags") ?? "").trim();
@@ -254,11 +247,12 @@ export async function updateCar(_prev: ActionState, formData: FormData): Promise
     // way) but drop the decode provenance.
     decodedFields = { vin_decoded_at: null };
   }
+  // The make is what a car is called at the least (cars.make is required).
+  if (!make) return { error: "Make is required." };
 
   const { data: updated, error } = await supabase
     .from("cars")
     .update({
-      name,
       make,
       model,
       year,

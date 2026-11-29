@@ -17,6 +17,7 @@ import {
   type LedgerRow,
 } from "./listings-ledger";
 import { reportError } from "@/lib/monitoring";
+import { carTitle } from "@/lib/vehicles/label";
 
 export const metadata = { title: "My Listings - DRVN" };
 
@@ -184,7 +185,7 @@ export default async function SellerListingsPage({
     // Every offer on these listings, not the first 1,000 (N718).
     offersForListings(supabase, listingIds),
     carIds.length
-      ? supabase.from("cars").select("id, name, slug").in("id", carIds)
+      ? supabase.from("cars").select("id, year, make, model, slug").in("id", carIds)
       : Promise.resolve({ data: [], error: null }),
   ]);
   if (offersRes.error)
@@ -233,7 +234,7 @@ export default async function SellerListingsPage({
       priceCents: s.price_cents,
       views: s.view_count ?? 0,
       watchers: s.watch_count ?? 0,
-      sourceCar: car ? { slug: car.slug, name: car.name } : null,
+      sourceCar: car ? { slug: car.slug, title: carTitle(car) } : null,
       topOfferCents: s.top_offer_cents,
       expiresAt: s.soonest_offer_expiry,
       offers: offersByListing.get(s.id) ?? [],

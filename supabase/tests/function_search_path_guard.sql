@@ -15,7 +15,7 @@ begin;
 do $$
 declare
   reviewed text[] := array[
-    'car_search_doc', 'explore_build_rows', 'explore_update_rows', 'explore_update_search_rows',
+    'car_search_doc', 'car_title', 'explore_build_rows', 'explore_update_rows', 'explore_update_search_rows',
     'listing_search_doc', 'marketplace_browse_rows', 'marketplace_search_browse_rows',
     'marketplace_search_rows', 'mod_search_doc', 'post_search_doc'];
   bad text;

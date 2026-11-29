@@ -94,7 +94,7 @@ begin
   end;
 
   -- ---------- R: a reference that raced the takedown is purged by the blocklist row ----------
-  insert into public.cars (owner_id, slug, name, is_public) values (seller, 'n946-' || left(seller::text, 8), 'N946 car', true)
+  insert into public.cars (owner_id, slug, make, is_public) values (seller, 'n946-' || left(seller::text, 8), 'N946 car', true)
     returning id into car;
   insert into public.car_images (car_id, position, url) values (car, 0, photo), (car, 1, other_photo);
   update public.cars set cover_image_url = photo where id = car;

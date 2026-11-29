@@ -102,8 +102,8 @@ async function recommendListingsByRule(
         .limit(CANDIDATE_CAP);
       for (const listing of platformListings ?? []) {
         picks.set(listing.id, (picks.get(listing.id) ?? 0) + 10);
-        const carName = nameByCarId.get(listing.source_car_id!);
-        if (carName && !reasons.has(listing.id)) reasons.set(listing.id, `Fits your ${carName}`);
+        const platform = nameByCarId.get(listing.source_car_id!);
+        if (platform && !reasons.has(listing.id)) reasons.set(listing.id, `Fits your ${platform}`);
       }
     }
   }

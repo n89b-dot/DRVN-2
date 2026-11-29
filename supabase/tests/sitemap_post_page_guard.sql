@@ -35,7 +35,7 @@ begin
   insert into public.profiles(id, username)
     select id, 'sitemap_guard_many_' || n from unnest(v_many) with ordinality t(id, n)
     on conflict (id) do update set username = excluded.username;
-  insert into public.cars(id, owner_id, slug, name, is_public) values
+  insert into public.cars(id, owner_id, slug, make, is_public) values
     (v_car, v_author, 'sitemap-guard-public', 'Sitemap guard public', true),
     (v_private_car, v_author, 'sitemap-guard-private', 'Sitemap guard private', false),
     (v_suspended_car, v_suspended, 'sitemap-guard-suspended', 'Sitemap guard suspended', true);

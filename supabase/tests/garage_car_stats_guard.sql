@@ -25,7 +25,7 @@ begin
     (seller, 'garage-stats-seller@drvn.test', '{}'),
     (buyer, 'garage-stats-buyer@drvn.test', '{}'),
     (stranger, 'garage-stats-stranger@drvn.test', '{}');
-  insert into public.cars(id, owner_id, name, slug) values
+  insert into public.cars(id, owner_id, make, slug) values
     (car, seller, 'Stats car', 'stats-car-' || left(car::text, 8)),
     (other_car, stranger, 'Not yours', 'not-yours-' || left(other_car::text, 8));
 

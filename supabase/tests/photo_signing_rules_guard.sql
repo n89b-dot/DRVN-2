@@ -197,10 +197,10 @@ begin
 
   insert into auth.users (id, email) values
     (seller, 'photo-rules-seller@example.test'), (other, 'photo-rules-other@example.test'), (buyer, 'photo-rules-buyer@example.test');
-  insert into public.cars (owner_id, slug, name, make, model, year)
-    values (seller, 'photo-rules-' || left(seller::text, 8), 'Rules car', 'Audi', 'S4', 2000) returning id into car;
-  insert into public.cars (owner_id, slug, name, make, model, year)
-    values (other, 'photo-rules-' || left(other::text, 8), 'Other car', 'Audi', 'S4', 2000) returning id into other_car;
+  insert into public.cars (owner_id, slug, make, model, year)
+    values (seller, 'photo-rules-' || left(seller::text, 8), 'Audi', 'S4', 2000) returning id into car;
+  insert into public.cars (owner_id, slug, make, model, year)
+    values (other, 'photo-rules-' || left(other::text, 8), 'Audi', 'S4', 2000) returning id into other_car;
   insert into public.listings (seller_id, source_car_id, title, description, category, condition, price_cents, shipping_cents, allows_collection, status, currency)
     values (seller, car, 'Rules part', 'A part', 'performance', 'used', 10000, 0, true, 'active', 'USD') returning id into listing;
   insert into public.activity_posts (author_id, car_id, title, body, published_at)

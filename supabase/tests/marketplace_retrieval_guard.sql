@@ -16,8 +16,8 @@ do $$
 declare seller uuid:=gen_random_uuid(); buyer uuid:=gen_random_uuid(); car uuid; part uuid; n int;
 begin
   insert into auth.users(id,email) values(seller,'marketplace-guard-seller@example.test'),(buyer,'marketplace-guard-buyer@example.test');
-  insert into public.cars(owner_id,name,slug,make,model,year,is_public)
-  values(seller,'Marketplace fixture','marketplace-guard-'||seller,'Volkswagen','Golf',2018,true) returning id into car;
+  insert into public.cars(owner_id,slug,make,model,year,is_public)
+  values(seller,'marketplace-guard-'||seller,'Volkswagen','Golf',2018,true) returning id into car;
   insert into public.listings(seller_id,title,category,subcategory,price_cents,status,currency,part_number,source_car_id)
   values(seller,'MarketplaceGuard Coilover','brakes-suspension','coilovers',50000,'active','USD','06K-145-874-F',car) returning id into part;
 

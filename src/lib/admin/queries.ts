@@ -24,6 +24,7 @@ import { adminReadClient } from "./guard";
 import { deletionResumable } from "./presentation";
 import { reportError } from "@/lib/monitoring";
 import { postHeadline } from "@/lib/activity/headline";
+import { carTitle } from "@/lib/vehicles/label";
 
 /**
  * Admin console read layer. Server-only, service-role.
@@ -1315,8 +1316,8 @@ export async function getReports(
       ? a.from("activity_comments").select("id, post_id, body").in("id", commentIds)
       : Promise.resolve({ data: [] }),
     carIds.length
-      ? a.from("cars").select("id, slug, name, car_moderation_holds(car_id)").in("id", carIds)
-      : Promise.resolve({ data: [] as { id: string; slug: string; name: string; car_moderation_holds: { car_id: string } | null }[] }),
+      ? a.from("cars").select("id, slug, year, make, model, car_moderation_holds(car_id)").in("id", carIds)
+      : Promise.resolve({ data: [] as { id: string; slug: string; year: number | null; make: string; model: string | null; car_moderation_holds: { car_id: string } | null }[] }),
   ]);
   const carById = new Map((cars ?? []).map((c) => [c.id, c]));
   const listingTitles = new Map((listings ?? []).map((l) => [l.id, l.title]));
@@ -1327,7 +1328,7 @@ export async function getReports(
     if (r.subject_type === "car") {
       const car = carById.get(r.subject_id);
       return {
-        subjectLabel: car ? clip(car.name) : "Build (deleted)",
+        subjectLabel: car ? clip(carTitle(car)) : "Build (deleted)",
         subjectKind: "Build",
         subjectHref: car ? `/cars/${car.slug}` : "/admin/reports",
         carHidden: Boolean(car?.car_moderation_holds),

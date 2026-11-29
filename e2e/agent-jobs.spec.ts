@@ -32,7 +32,7 @@ test("a pasted build saves only on Confirm, and a part that came off opens the s
     await admin.from("beta_memberships").insert({ user_id: memberId, invitation_id: invitationId, email_normalized: email, roles: ["buyer", "seller"] });
     await db.query("update public.agent_beta_steps set open = true where step = 'chat'");
 
-    const car = await admin.from("cars").insert({ owner_id: memberId, slug: `agent-jobs-${randomUUID()}`, name: "Jobs Civic", make: "Honda", is_public: true }).select("id").single().throwOnError();
+    const car = await admin.from("cars").insert({ owner_id: memberId, slug: `agent-jobs-${randomUUID()}`, make: "Honda", model: "Civic", is_public: true }).select("id").single().throwOnError();
     const carId = car.data!.id;
     const offMod = randomUUID();
     await admin.from("mod_items").insert({ id: offMod, car_id: carId, group_label: "Exhaust", brand: "Mugen", product: "Twin loop exhaust", category: "exhaust", raw_text: "Mugen Twin loop exhaust", position: 0, status: "removed", removed_at: new Date().toISOString() }).throwOnError();
@@ -56,7 +56,7 @@ test("a pasted build saves only on Confirm, and a part that came off opens the s
 
     await page.goto("/agent");
     const chat = page.getByRole("region", { name: "Chat with your agent" });
-    await expect(chat.getByText("2 lines for your Jobs Civic")).toBeVisible();
+    await expect(chat.getByText("2 lines for your Honda Civic")).toBeVisible();
     await expect(chat.getByText("1 to check: Edit flags them in the editor")).toBeVisible();
     expect((await admin.from("mod_items").select("id").eq("car_id", carId)).data).toHaveLength(1);
 

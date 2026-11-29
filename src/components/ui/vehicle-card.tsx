@@ -1,13 +1,12 @@
 import Link from "next/link";
 
-import { vehicleSubline } from "@/lib/vehicles/label";
+import { carTitle } from "@/lib/vehicles/label";
 
 import { Media } from "./primitives";
 
 export type VehicleSummary = {
   id: string;
   slug: string;
-  name: string;
   year?: number | null;
   make?: string | null;
   model?: string | null;
@@ -37,21 +36,20 @@ export function VehicleCard({
    *  context, e.g. a listing's "Came off this car" keeps its way back. */
   href?: string;
 }) {
-  const meta = vehicleSubline(vehicle.name, vehicle);
+  const title = carTitle(vehicle);
   return (
     <Link href={href ?? `/cars/${vehicle.slug}`} className="vehicle vehicle--row">
       <span className="vehicle__img">
         <Media
           src={vehicle.cover_image_url ?? undefined}
-          alt={vehicle.name}
+          alt={title}
           className="h-full w-full"
           fallbackClassName="plate-undrawn"
           role="vehicle"
         />
       </span>
       <span className="vehicle__body min-w-0">
-        <span className="vehicle__name block">{vehicle.name}</span>
-        {meta && <span className="vehicle__meta vref vref--lg block">{meta}</span>}
+        <span className="vehicle__name block">{title}</span>
         {stats && (
           <span className="vehicle__stats">
             <span className="vehicle__stat">

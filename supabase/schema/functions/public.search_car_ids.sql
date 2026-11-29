@@ -16,30 +16,30 @@ AS $function$
   -- index, so only matching rows are ever read.
   hits as (
     select c.id, t.t from terms t join public.cars c
-      on public.car_search_doc(c.name, c.make, c.model, c.year, c.tags, c.about) ilike '%' || t.t || '%'
+      on public.car_search_doc(c.make, c.model, c.year, c.tags, c.about) ilike '%' || t.t || '%'
      where c.is_public
     union
     select m.car_id, t.t from terms t join public.mod_items m
       on public.mod_search_doc(m.brand, m.product, m.part_number) ilike '%' || t.t || '%'
      where m.status = 'installed'
     union
-    select c.id, t.t from terms t join public.cars c on t.t <% c.name
+    select c.id, t.t from terms t join public.cars c on t.t <% public.car_title(c.year, c.make, c.model)
      where c.is_public
   ),
   scored as (
     select
       c.id,
       count(*) as hits,
-      bool_or(c.name ilike '%' || h.t || '%') as name_hit,
-      similarity(c.name, lower(coalesce(p_query, ''))) as sim
+      bool_or(public.car_title(c.year, c.make, c.model) ilike '%' || h.t || '%') as title_hit,
+      similarity(public.car_title(c.year, c.make, c.model), lower(coalesce(p_query, ''))) as sim
     from hits h
     join public.cars c on c.id = h.id
     join public.profiles o on o.id = c.owner_id
     where c.is_public and o.suspended_at is null
-    group by c.id, c.name
+    group by c.id, c.year, c.make, c.model
   )
   select id from scored
-  order by hits desc, name_hit desc, sim desc, id
+  order by hits desc, title_hit desc, sim desc, id
 $function$;
 
 grant execute on function public.search_car_ids(p_query text) to anon;

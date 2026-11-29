@@ -7,8 +7,8 @@ const GROUPS: SearchSuggestGroup[] = [
     kind: "builds",
     label: "Builds",
     items: [
-      { id: "b1", label: "Track Golf", sub: "2024 Volkswagen Golf R", href: "#track-golf" },
-      { id: "b2", label: "Mariah", sub: "2024 Volkswagen Golf R", href: "#mariah" },
+      { id: "b1", label: "2024 Volkswagen Golf R", sub: null, href: "#golf-r" },
+      { id: "b2", label: "1999 Nissan Silvia", sub: null, href: "#silvia" },
     ],
   },
   {

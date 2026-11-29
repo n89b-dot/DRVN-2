@@ -7,7 +7,7 @@ import { getExploreSearchProvider } from "@/lib/explore/search/provider";
 import { getSearchProvider } from "@/lib/marketplace/search/provider";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 import { createClient } from "@/lib/supabase/server";
-import { vehicleSubline } from "@/lib/vehicles/label";
+import { carTitle } from "@/lib/vehicles/label";
 import { postHeadline } from "@/lib/activity/headline";
 import { postHref } from "@/lib/activity/href";
 
@@ -66,7 +66,7 @@ export async function GET(request: Request): Promise<NextResponse<SuggestRespons
     carIds?.length
       ? supabase
           .from("cars")
-          .select("id, name, slug, make, model, year")
+          .select("id, slug, make, model, year")
           .eq("is_public", true)
           .in("id", carIds.slice(0, 3))
       : Promise.resolve({ data: [] }),
@@ -98,7 +98,7 @@ export async function GET(request: Request): Promise<NextResponse<SuggestRespons
   const { data: updateCars } = updateCarIds.length
     ? await supabase
         .from("cars")
-        .select("id, name, slug, is_public")
+        .select("id, slug, make, model, year, is_public")
         .eq("is_public", true)
         .in("id", updateCarIds)
     : { data: [] };
@@ -115,12 +115,8 @@ export async function GET(request: Request): Promise<NextResponse<SuggestRespons
     .sort((a, b) => (carOrder.get(a.id) ?? 99) - (carOrder.get(b.id) ?? 99))
     .map((c) => ({
       id: c.id,
-      label: c.name,
-      sub: vehicleSubline(c.name, {
-        year: c.year ?? undefined,
-        make: c.make ?? undefined,
-        model: c.model ?? undefined,
-      }),
+      label: carTitle(c),
+      sub: null,
       href: `/cars/${c.slug}`,
     }));
   if (buildItems.length) groups.push({ kind: "builds", label: "Builds", items: buildItems });
@@ -133,7 +129,7 @@ export async function GET(request: Request): Promise<NextResponse<SuggestRespons
       return {
         id: p.id,
         label: postHeadline(p),
-        sub: car?.name ?? "Update",
+        sub: car ? carTitle(car) : "Update",
         href: postHref({ id: p.id, carSlug: car?.slug ?? null }),
       };
     });

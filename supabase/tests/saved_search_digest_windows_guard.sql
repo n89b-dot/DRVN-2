@@ -47,8 +47,8 @@ begin
     on conflict (id) do update set username = excluded.username, payouts_enabled = excluded.payouts_enabled;
   insert into public.catalog_makes(name) values ('Zzwinmake') returning id into v_make;
   insert into public.catalog_models(make_id, name) values (v_make, 'Zzwinmodel') returning id into v_model;
-  insert into public.cars(id, owner_id, slug, name, make, model, year, is_public) values
-    (v_car, v_seller, 'window-car', 'Window car', 'Zzwinmake', 'Zzwinmodel', 2004, true);
+  insert into public.cars(id, owner_id, slug, make, model, year, is_public) values
+    (v_car, v_seller, 'window-car', 'Zzwinmake', 'Zzwinmodel', 2004, true);
 
   -- A. The publishing transaction's id.
   v_xact := pg_current_xact_id()::text::bigint;

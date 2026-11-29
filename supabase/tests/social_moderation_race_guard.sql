@@ -94,7 +94,7 @@ begin
     (v_owner, 'w21-race-owner@example.test', '{}'), (buyer, 'w21-race-buyer@example.test', '{}');
   insert into pg_temp.w21r_fx values ('owner', v_owner), ('buyer', buyer), ('order', o),
     ('car_a', gen_random_uuid()), ('car_b', gen_random_uuid());
-  insert into public.cars(id, owner_id, slug, name, is_public)
+  insert into public.cars(id, owner_id, slug, make, is_public)
     select f.id, v_owner, 'w21-race-' || f.k, 'W21 race ' || f.k, false from pg_temp.w21r_fx f where f.k in ('car_a', 'car_b');
   insert into public.orders(id, buyer_id, seller_id, status, subtotal_cents, total_cents)
     values (o, buyer, v_owner, 'disputed', 5000, 5000);

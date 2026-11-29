@@ -48,7 +48,6 @@ const PEOPLE = [
     avatar: "dario-avatar",
     cars: [
       {
-        name: "Rosso",
         slug: "rosso-458-speciale",
         make: "Ferrari",
         model: "458 Speciale",
@@ -115,7 +114,6 @@ const PEOPLE = [
     avatar: "imani-avatar",
     cars: [
       {
-        name: "Verde",
         slug: "verde-performante",
         make: "Lamborghini",
         model: "Huracán Performante",
@@ -182,7 +180,6 @@ const PEOPLE = [
     avatar: "felix-avatar",
     cars: [
       {
-        name: "Signal",
         slug: "signal-992-gt3",
         make: "Porsche",
         model: "911 GT3",
@@ -303,14 +300,13 @@ for (const person of PEOPLE) {
     const existing = await sb.from("cars").select("id").eq("slug", car.slug).maybeSingle();
     if (existing.data) {
       carId = existing.data.id;
-      console.log(`   car ${car.name} exists`);
+      console.log(`   car ${car.slug} exists`);
     } else {
       const ins = await sb
         .from("cars")
         .insert({
           owner_id: userId,
           slug: car.slug,
-          name: car.name,
           make: car.make,
           model: car.model,
           year: car.year,
@@ -321,7 +317,7 @@ for (const person of PEOPLE) {
         })
         .select("id")
         .single();
-      if (ins.error) throw new Error(`car ${car.name}: ${ins.error.message}`);
+      if (ins.error) throw new Error(`car ${car.slug}: ${ins.error.message}`);
       carId = ins.data.id;
     }
 
@@ -332,7 +328,7 @@ for (const person of PEOPLE) {
       const dup = await sb.from("car_images").select("id").eq("car_id", carId).eq("url", url).maybeSingle();
       if (!dup.data) await sb.from("car_images").insert({ car_id: carId, url, position: i });
     }
-    console.log(`   car ${car.name} ok`);
+    console.log(`   car ${car.slug} ok`);
 
     for (const post of car.posts) {
       const dup = await sb

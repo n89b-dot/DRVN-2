@@ -412,7 +412,7 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
     ],
     decisions: [
       "A new registered ComboField primitive (ARIA combobox on the .field/.ctl recipes) powers make/model — options ranked by catalog popularity, aliases matched as keywords ('rabbit' finds Golf).",
-      "An unnamed car is named by what it is ('2024 Volkswagen Golf'); a personal name stays optional in every mode.",
+      "A car has no name of its own (removed 28 Nov 2026): it is called what it is ('2024 Volkswagen Golf'), so every mode ends with at least a make.",
       "Manual entries that happen to name a catalog vehicle quietly gain the catalog reference — automation without a prompt.",
       "Visible data credit (VehiclesDB · NHTSA) sits as microcopy in the dialog foot, satisfying CC-BY attribution where the data is used.",
     ],

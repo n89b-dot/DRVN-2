@@ -18,6 +18,7 @@ import { agentStepOpen } from "@/lib/agent/beta";
 import { resolveAiConfig } from "@/lib/ai/config";
 import { orderCars } from "@/lib/cars/order";
 import { createPublicClient } from "@/lib/supabase/public";
+import { carTitle } from "@/lib/vehicles/label";
 
 /** Every marketplace route composes the same controls and result states. */
 export async function MarketplacePageContent({ raw, categorySlug, subcategorySlug }: {
@@ -65,7 +66,7 @@ export async function MarketplacePageContent({ raw, categorySlug, subcategorySlu
   // VehicleControl.
   const garagePromise = user
     ? Promise.all([
-        supabase.from("cars").select("id, name, make, model, year, created_at, catalog_make_id, catalog_model_id").eq("owner_id", user.id),
+        supabase.from("cars").select("id, make, model, year, created_at, catalog_make_id, catalog_model_id").eq("owner_id", user.id),
         supabase.from("profiles").select("main_car_id").eq("id", user.id).maybeSingle(),
       ]).then(([{ data }, { data: profile }]) =>
         orderCars(data ?? [], profile?.main_car_id).map(car => ({ ...car, isMain: car.id === profile?.main_car_id }))
@@ -120,7 +121,7 @@ export async function MarketplacePageContent({ raw, categorySlug, subcategorySlu
   // a search they promise parts that aren't there, so they only show without one.
   const searching = hasMarketplaceSearch(filters);
   const categoryCounts = searching ? undefined : allCategoryCounts;
-  const garageChoices = (garage ?? []).flatMap(car => car.catalog_make_id ? [{ label: car.name, vehicle: `${car.catalog_make_id}${car.catalog_model_id ? `-${car.catalog_model_id}` : ""}`, year: car.year ? String(car.year) : "", isMain: car.isMain }] : []);
+  const garageChoices = (garage ?? []).flatMap(car => car.catalog_make_id ? [{ label: carTitle(car), vehicle: `${car.catalog_make_id}${car.catalog_model_id ? `-${car.catalog_model_id}` : ""}`, year: car.year ? String(car.year) : "", isMain: car.isMain }] : []);
   const leaf = category?.subcategories.find(s => s.slug === filters.subcategory);
   const title = leaf?.label ?? category?.label ?? "Marketplace";
 

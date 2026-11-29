@@ -28,16 +28,16 @@ async function profileId(user: TestUser): Promise<string> {
 }
 
 /** Cars inserted directly — the add-car form has its own spec. */
-async function giveCars(ownerId: string, names: string[]) {
+async function giveCars(ownerId: string, makes: string[]) {
   const admin = fixtureAdmin();
   const ids: string[] = [];
-  for (const [i, name] of names.entries()) {
+  for (const [i, make] of makes.entries()) {
     const { data, error } = await admin
       .from("cars")
       .insert({
         owner_id: ownerId,
-        name,
-        slug: `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now()}-${i}`,
+        make,
+        slug: `${make.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now()}-${i}`,
         is_public: true,
         created_at: new Date(Date.UTC(2026, 0, 1 + i)).toISOString(),
       })
@@ -203,9 +203,8 @@ test("G-2 — the focused car's cover has a gradient scrim, with only the car's 
     // What sits over it is the car's own label and the actions — no
     // free-form text (description, update copy) from the member.
     const body = focus.locator(".carfocus__body");
-    await expect(body.locator(":scope > *")).toHaveCount(3);
-    await expect(body.locator(":scope > .microlabel")).toHaveText(/^1993 Mazda RX-7$/i);
-    await expect(body.locator(":scope > h1")).toHaveText("Scrim Car");
+    await expect(body.locator(":scope > *")).toHaveCount(2);
+    await expect(body.locator(":scope > h1")).toHaveText("1993 Mazda RX-7");
     await expect(body.locator(".carfocus__actions > *")).toHaveText(["Post update", "Edit the car", "View the build page →"]);
   } finally {
     await admin.storage.from("car-images").remove([path]);

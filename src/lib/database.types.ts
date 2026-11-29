@@ -67,8 +67,8 @@ export type Car = {
   id: string;
   owner_id: string;
   slug: string;
-  name: string;
-  make: string | null;
+  /** What the car is called at the least; a car has no separate name. */
+  make: string;
   model: string | null;
   year: number | null;
   color: string | null;

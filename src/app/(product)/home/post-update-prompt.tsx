@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-type CarOption = { id: string; name: string };
+type CarOption = { id: string; title: string };
 
 /**
  * Composer-entry on Home: avatar + the question, top-aligned under the tile
@@ -36,7 +36,7 @@ export function PostUpdatePrompt({ cars, initials }: { cars: CarOption[]; initia
           {initials}
         </span>
         <span className="ctl composerlite__field max-w-none text-dim">
-          {single ? `What's new with ${cars[0].name}?` : "What's new with your build?"}
+          {single ? `What's new with your ${cars[0].title}?` : "What's new with your build?"}
         </span>
       </button>
 
@@ -44,7 +44,7 @@ export function PostUpdatePrompt({ cars, initials }: { cars: CarOption[]; initia
         <div className="composerlite__cars" role="group" aria-label="Choose the car to post about">
           {cars.map((car) => (
             <Link key={car.id} href={`/garage/${car.id}/update/new`} className="btn btn--ghost">
-              {car.name}
+              {car.title}
             </Link>
           ))}
         </div>

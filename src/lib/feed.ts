@@ -5,7 +5,7 @@ import { spaceSellerRuns } from "@/lib/feed-merge";
 import type { Database } from "@/lib/database.types";
 import { buildGarageFitmentIndex, matchGarageFitment } from "@/lib/marketplace/fitment";
 import { reportError } from "@/lib/monitoring";
-import { vehicleLabel } from "@/lib/vehicles/label";
+import { carTitle, vehicleLabel } from "@/lib/vehicles/label";
 import { postHeadline } from "@/lib/activity/headline";
 
 export type FeedItem =
@@ -15,13 +15,10 @@ export type FeedItem =
       created_at: string;
       title: string;
       intro: string | null;
-      /** Null on a carless post (W-5): there is no build to name. */
-      carName: string | null;
+      /** What the post's car is called ("2023 Chevrolet Corvette Z06").
+       *  Null on a carless post (W-5): there is no build to point at. */
+      carTitle: string | null;
       carSlug: string | null;
-      /** The car's year/make/model for the vehicle line ("2023 Chevrolet
-       *  Corvette Z06"). All null when the keeper never filled them; the
-       *  card then falls back to the car's name. */
-      carVehicle: { year: number | null; make: string | null; model: string | null } | null;
       ownerName: string | null;
       /** The author's profile photo — the card's byline plate. */
       ownerAvatarUrl?: string | null;
@@ -45,13 +42,9 @@ export type FeedItem =
       kind: "car";
       id: string;
       created_at: string;
-      name: string;
+      /** What the car is called — "2019 Volkswagen Golf R". */
+      title: string;
       slug: string;
-      /** "2019 Volkswagen Golf R" — the vehicle label, for headlines. */
-      meta: string;
-      /** The label's parts, so cards can drop a subline that would only
-       *  repeat a nameless car's name (vehicleSubline). */
-      vehicle: { year: number | null; make: string | null; model: string | null };
       cover_url: string | null;
       ownerName: string | null;
       /** The owner's profile photo — the card's byline plate. */
@@ -180,8 +173,7 @@ type HydrationPost = {
 type HydrationCar = {
   id: string;
   slug: string;
-  name: string;
-  make: string | null;
+  make: string;
   model: string | null;
   year: number | null;
   cover_image_url: string | null;
@@ -204,9 +196,8 @@ type HydrationListing = {
 type HydrationPostCar = {
   id: string;
   slug: string;
-  name: string;
   year: number | null;
-  make: string | null;
+  make: string;
   model: string | null;
   is_public: boolean;
   cover_image_url: string | null;
@@ -232,7 +223,7 @@ type HydrationData = {
   posts: HydrationPost[];
   cars: HydrationCar[];
   listings: HydrationListing[];
-  garage: { name: string; make: string | null; model: string | null }[];
+  garage: { make: string | null; model: string | null }[];
   postCars: HydrationPostCar[];
   sourceCars: HydrationSourceCar[];
   owners: HydrationOwner[];
@@ -291,7 +282,7 @@ type FeedHydrationJson = {
   posts: (HydrationPost & { cover_url: string | null; image_count: number; reactions: number; comments: number })[];
   cars: (HydrationCar & { update_count: number; last_activity_at: string | null; for_sale_count: number })[];
   listings: (HydrationListing & { cover_url: string | null; watch_count: number; question_count: number })[];
-  garage: { name: string; make: string | null; model: string | null }[];
+  garage: { make: string | null; model: string | null }[];
   post_cars: HydrationPostCar[];
   source_cars: HydrationSourceCar[];
   owners: HydrationOwner[];
@@ -412,9 +403,8 @@ function buildFeedItems(rows: FeedEventRow[], data: HydrationData): FeedItem[] {
         created_at: p.published_at ?? row.happened_at,
         title: postHeadline(p),
         intro: p.intro,
-        carName: car?.name ?? null,
+        carTitle: car ? carTitle(car) : null,
         carSlug: car?.slug ?? null,
-        carVehicle: car ? { year: car.year, make: car.make, model: car.model } : null,
         ownerName: ownerById.get(p.author_id) ?? null,
         ownerAvatarUrl: avatarById.get(p.author_id) ?? null,
         cover_url: postCompare.get(p.id)?.beforeUrl ?? postCover.get(p.id) ?? null,
@@ -433,10 +423,8 @@ function buildFeedItems(rows: FeedEventRow[], data: HydrationData): FeedItem[] {
         kind: "car",
         id: c.id,
         created_at: c.created_at,
-        name: c.name,
+        title: carTitle(c),
         slug: c.slug,
-        meta: vehicleLabel(c),
-        vehicle: { year: c.year, make: c.make, model: c.model },
         cover_url: c.cover_image_url,
         ownerName: ownerById.get(c.owner_id) ?? null,
         ownerAvatarUrl: avatarById.get(c.owner_id) ?? null,

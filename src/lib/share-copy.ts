@@ -69,7 +69,6 @@ export const EXPLORE_METADATA: Metadata = {
 type ShareListing = { description: string | null; condition: string | null; price_cents: number };
 type ShareSourceCar = {
   is_public: boolean | null;
-  name: string | null;
   year?: number | string | null;
   make?: string | null;
   model?: string | null;
@@ -84,7 +83,7 @@ type ShareSourceCar = {
 export function listingShareDescription(listing: ShareListing, sourceCar: ShareSourceCar): string {
   const own = listing.description?.trim();
   if (own) return own.slice(0, 155);
-  const car = sourceCar?.is_public ? vehicleLabel(sourceCar) || sourceCar.name?.trim() || "" : "";
+  const car = sourceCar?.is_public ? vehicleLabel(sourceCar) : "";
   return [
     conditionLabel(listing.condition),
     formatPrice(listing.price_cents),

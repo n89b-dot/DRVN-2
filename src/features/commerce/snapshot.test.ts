@@ -29,7 +29,7 @@ const FULL_V1 = {
     { make: "Audi", model: "S4", year_start: 1998, year_end: 2002 },
     { make: "Audi", model: "A6", year_start: 1999, year_end: null },
   ],
-  source_car: { id: "c1", name: "The blue one", year: 2000, make: "Audi", model: "S4" },
+  source_car: { id: "c1", year: 2000, make: "Audi", model: "S4" },
   commercial: {
     price_cents: 30_000,
     listing_price_cents: 35_000,
@@ -54,7 +54,7 @@ describe("readCommercialSnapshot", () => {
     expect(snap!.part.brand).toBeNull();
     expect(readCommercialSnapshot({ ...FULL_V1, part: { ...FULL_V1.part, brand: "Garrett" } })!.part.brand).toBe("Garrett");
     expect(snap!.fitment).toHaveLength(2);
-    expect(snap!.sourceCar?.name).toBe("The blue one");
+    expect(snap!.sourceCar).toEqual({ id: "c1", year: 2000, make: "Audi", model: "S4" });
     expect(snap!.commercial.priceCents).toBe(30_000);
     // Negotiated price and listing price are distinct on purpose (offers).
     expect(snap!.commercial.listingPriceCents).toBe(35_000);

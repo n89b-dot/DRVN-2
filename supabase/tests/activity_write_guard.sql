@@ -32,7 +32,7 @@ begin
     json_build_object('sub', v_member_id, 'role', 'authenticated')::text,
     true
   );
-  insert into public.cars (id, owner_id, slug, name, is_public)
+  insert into public.cars (id, owner_id, slug, make, is_public)
   values (v_car_id, v_member_id, 'activity-write-guard', 'Activity write guard', true);
 
   perform * from public.write_activity_post(

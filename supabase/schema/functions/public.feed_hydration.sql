@@ -16,7 +16,7 @@ AS $function$
     where p.id in (select unnest(coalesce(p_post_ids, '{}'::uuid[])))
   ),
   page_cars as (
-    select c.id, c.slug, c.name, c.make, c.model, c.year, c.cover_image_url, c.owner_id, c.created_at
+    select c.id, c.slug, c.make, c.model, c.year, c.cover_image_url, c.owner_id, c.created_at
     from public.cars c
     where c.id in (select unnest(coalesce(p_car_ids, '{}'::uuid[])))
   ),
@@ -47,7 +47,7 @@ AS $function$
 
     'cars', coalesce((
       select jsonb_agg(jsonb_build_object(
-        'id', c.id, 'slug', c.slug, 'name', c.name, 'make', c.make, 'model', c.model, 'year', c.year,
+        'id', c.id, 'slug', c.slug, 'make', c.make, 'model', c.model, 'year', c.year,
         'cover_image_url', c.cover_image_url, 'owner_id', c.owner_id, 'created_at', c.created_at,
         'update_count', (select count(*) from public.activity_posts a
                           where a.car_id = c.id and a.published_at is not null),
@@ -67,11 +67,11 @@ AS $function$
         'question_count', (select count(*) from public.listing_questions q where q.listing_id = l.id)
       )) from page_listings l), '[]'::jsonb),
 
-    -- The car of each post: names the build, lends its cover, and is the
+    -- The car of each post: says which build, lends its cover, and is the
     -- visibility gate (a post on a car the caller can't see is dropped).
     'post_cars', coalesce((
       select jsonb_agg(jsonb_build_object(
-        'id', c.id, 'slug', c.slug, 'name', c.name, 'year', c.year, 'make', c.make, 'model', c.model,
+        'id', c.id, 'slug', c.slug, 'year', c.year, 'make', c.make, 'model', c.model,
         'is_public', c.is_public, 'cover_image_url', c.cover_image_url
       )) from public.cars c
       where c.id in (select car_id from page_posts where car_id is not null)), '[]'::jsonb),
@@ -98,7 +98,7 @@ AS $function$
 
     -- The viewer's garage, for "Fits your <car>" hints.
     'garage', coalesce((
-      select jsonb_agg(jsonb_build_object('name', c.name, 'make', c.make, 'model', c.model))
+      select jsonb_agg(jsonb_build_object('make', c.make, 'model', c.model))
       from public.cars c where c.owner_id = (select id from viewer)), '[]'::jsonb),
 
     -- The viewer's own marks, so every card renders its toggles pre-fired.

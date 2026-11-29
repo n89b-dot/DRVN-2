@@ -62,7 +62,7 @@ describe("N718: a database read states how many rows it expects (work review #15
     expect(verdicts(`a.from("cars").select("*").range(from, to)`)).toEqual(["one row or a stated number"]);
     expect(verdicts(`a.from("profiles").select("id, username").in("id", ids)`)).toEqual(["by key"]);
     expect(verdicts(`a.from("profiles").select("id").eq("id", id)`)).toEqual(["by key"]);
-    expect(verdicts(`a.from("cars").update({ name }).eq("owner_id", id).select("id")`)).toEqual(["a write"]);
+    expect(verdicts(`a.from("cars").update({ make }).eq("owner_id", id).select("id")`)).toEqual(["a write"]);
     expect(verdicts(`a.from("cars").insert(row)`)).toEqual(["a write"]);
     // Storage buckets are not tables.
     expect(verdicts(`admin.storage.from("car-images").list(folder)`)).toEqual([]);

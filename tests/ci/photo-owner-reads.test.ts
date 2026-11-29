@@ -93,7 +93,7 @@ describe("N940: a photo read from a table that carries its owner should carry th
     expect(places(`s.from("listings").select("id, activity_posts(author_id, activity_images(url))")`)).toEqual([]);
     // A photo table read by itself has no owner column to ask for; a read with no photo is nothing.
     expect(places(`s.from("car_images").select("url, position")`)).toEqual([]);
-    expect(places(`s.from("cars").select("id, name")`)).toEqual([]);
+    expect(places(`s.from("cars").select("id, make")`)).toEqual([]);
     expect(places(`s.storage\n  .from("car-images").list(folder)`)).toEqual([]);
   });
 

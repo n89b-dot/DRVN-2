@@ -39,7 +39,7 @@ begin
   insert into auth.users(id, email) values (v_seller, 'direction-security@drvn.test');
   insert into public.profiles(id, username) values (v_seller, 'direction_security')
     on conflict (id) do update set username = excluded.username;
-  insert into public.cars(id, owner_id, slug, name)
+  insert into public.cars(id, owner_id, slug, make)
     values (v_car, v_seller, 'direction-security-guard', 'Direction security guard');
 
   perform set_config('role', 'authenticated', true);

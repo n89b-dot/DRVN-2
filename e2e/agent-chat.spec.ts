@@ -96,7 +96,7 @@ test("the agent opens beside the page on desktop and as the full page on a phone
     await admin.from("beta_memberships").insert({ user_id: memberId, invitation_id: invitationId, email_normalized: email, roles: ["buyer"] });
     await db.query("update public.agent_beta_steps set open = true where step = 'chat'");
     const slug = `agent-panel-${randomUUID()}`;
-    const car = await admin.from("cars").insert({ owner_id: memberId, slug, name: "Panel E46", make: "BMW", is_public: true }).select("id").single().throwOnError();
+    const car = await admin.from("cars").insert({ owner_id: memberId, slug, make: "BMW", model: "E46", is_public: true }).select("id").single().throwOnError();
 
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/login");
@@ -111,7 +111,7 @@ test("the agent opens beside the page on desktop and as the full page on a phone
     const panel = page.getByRole("complementary", { name: "Your agent" });
     await expect(panel).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`/cars/${slug}$`));
-    await expect(panel.getByText("About:")).toContainText("Panel E46");
+    await expect(panel.getByText("About:")).toContainText("BMW E46");
     await expect(panel.getByRole("button", { name: "Update my build" })).toBeVisible();
     // Non-modal: the page beside it still takes clicks.
     await expect(page.getByRole("link", { name: "Manage" })).toBeVisible();
@@ -152,7 +152,7 @@ test("the agent opens beside the page on desktop and as the full page on a phone
     await page.goto(`/cars/${slug}`);
     await page.getByRole("link", { name: "Ask your agent" }).click();
     await page.waitForURL(new RegExp(`/agent\\?about=car:${car.data!.id}`));
-    await expect(page.getByRole("region", { name: "Chat with your agent" }).getByText("About:")).toContainText("Panel E46");
+    await expect(page.getByRole("region", { name: "Chat with your agent" }).getByText("About:")).toContainText("BMW E46");
   } finally {
     await db.end();
     await cleanupFixtureUser(memberId);

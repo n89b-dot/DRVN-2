@@ -5,7 +5,7 @@ import { ListingCard, Mosaic, MosaicCell } from "@/components/ui";
 import { hydrateListingCards } from "@/lib/marketplace/query";
 import { timedCopy } from "@/lib/photo-copies";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { vehicleSubline } from "@/lib/vehicles/label";
+import { carTitle } from "@/lib/vehicles/label";
 import { AuthClose } from "./auth-close";
 import { backdropKeepable } from "./backdrop-photos";
 
@@ -38,7 +38,7 @@ const getBackdropCards = timedCopy(
         .limit(5),
       supabase
         .from("cars")
-        .select("id, slug, name, make, model, year, cover_image_url")
+        .select("id, slug, make, model, year, cover_image_url")
         .eq("is_public", true)
         .not("cover_image_url", "is", null)
         .order("created_at", { ascending: false })
@@ -99,8 +99,7 @@ async function LiveBackdrop() {
                 alt=""
                 eyebrow="Build"
                 kind="car"
-                headline={card.build.name}
-                value={vehicleSubline(card.build.name, card.build) ?? undefined}
+                headline={carTitle(card.build)}
                 prefetch={false}
               />
             )

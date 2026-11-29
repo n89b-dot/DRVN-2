@@ -8,7 +8,7 @@ import { GenerationPicker } from "./generation-picker";
 import { PlateSwiper } from "./plate-swiper";
 import { SheetActions } from "./sheet-actions";
 import { SheetDetails } from "./sheet-details";
-import { vehicleSubline } from "@/lib/vehicles/label";
+import { carTitle } from "@/lib/vehicles/label";
 
 const DAY = 864e5;
 
@@ -82,7 +82,7 @@ export function GarageSheetCard({
   stagger: number;
 }) {
   const s = sheet;
-  const meta = vehicleSubline(s.name, s);
+  const title = carTitle(s);
   const orders = workOrders(s);
   const dims = [
     { label: "Updates", value: s.updates },
@@ -102,7 +102,7 @@ export function GarageSheetCard({
     >
       {/* The plate: swipe through the car's photos in place (PlateSwiper);
           the plate itself still opens the build page. */}
-      <PlateSwiper photos={s.photoUrls} href={`/cars/${s.slug}`} name={s.name} sheetNo={sheetNo} />
+      <PlateSwiper photos={s.photoUrls} href={`/cars/${s.slug}`} title={title} sheetNo={sheetNo} />
 
       <div className="gsheet__body">
         <header className="gsheet__head">
@@ -112,13 +112,12 @@ export function GarageSheetCard({
           </span>
           <h2 id={`gsheet-${s.id}`} className="gsheet__name">
             <Link href={`/cars/${s.slug}`} className="gsheet__namelink">
-              {s.name}
+              {title}
               <span className="gsheet__go" aria-hidden="true">
                 →
               </span>
             </Link>
           </h2>
-          <p className="gsheet__meta vref vref--lg">{meta || "No details yet"}</p>
         </header>
 
         {/* The measured half folds behind this digest — closed by default on

@@ -26,7 +26,7 @@ AS $function$
     where p.id = any(coalesce(p_post_ids, '{}'))
   ),
   page_cars as (
-    select c.id, c.slug, c.name, c.make, c.model, c.year, c.cover_image_url, c.owner_id, c.created_at
+    select c.id, c.slug, c.make, c.model, c.year, c.cover_image_url, c.owner_id, c.created_at
     from public.cars c
     where c.id = any(coalesce(p_car_ids, '{}'))
   ),
@@ -57,7 +57,7 @@ AS $function$
 
     'cars', coalesce((
       select jsonb_agg(jsonb_build_object(
-        'id', c.id, 'slug', c.slug, 'name', c.name, 'make', c.make, 'model', c.model, 'year', c.year,
+        'id', c.id, 'slug', c.slug, 'make', c.make, 'model', c.model, 'year', c.year,
         'cover_image_url', c.cover_image_url, 'owner_id', c.owner_id, 'created_at', c.created_at,
         'update_count', (select count(*) from public.activity_posts a
                           where a.car_id = c.id and a.published_at is not null),
@@ -81,7 +81,7 @@ AS $function$
     -- visibility gate (a post on a car the caller can't see is dropped).
     'post_cars', coalesce((
       select jsonb_agg(jsonb_build_object(
-        'id', c.id, 'slug', c.slug, 'name', c.name, 'year', c.year, 'make', c.make, 'model', c.model,
+        'id', c.id, 'slug', c.slug, 'year', c.year, 'make', c.make, 'model', c.model,
         'is_public', c.is_public, 'cover_image_url', c.cover_image_url
       )) from public.cars c
       where c.id in (select car_id from page_posts where car_id is not null)), '[]'::jsonb),
@@ -108,7 +108,7 @@ AS $function$
 
     -- The viewer's garage, for "Fits your <car>" hints.
     'garage', coalesce((
-      select jsonb_agg(jsonb_build_object('name', c.name, 'make', c.make, 'model', c.model))
+      select jsonb_agg(jsonb_build_object('make', c.make, 'model', c.model))
       from public.cars c where c.owner_id = (select id from viewer)), '[]'::jsonb),
 
     -- The viewer's own marks, so every card renders its toggles pre-fired.
@@ -182,9 +182,9 @@ begin
   from unnest(u) with ordinality t(x, o)
   on conflict (id) do update set username = excluded.username, display_name = excluded.display_name, avatar_url = excluded.avatar_url;
   update public.profiles set username = null where id = u[5];
-  insert into public.cars(id, owner_id, slug, name, make, model, year, is_public, cover_image_url, catalog_make_id, catalog_model_id)
+  insert into public.cars(id, owner_id, slug, make, model, year, is_public, cover_image_url, catalog_make_id, catalog_model_id)
   select car_ids[o], u[case when o <= 4 then 1 when o <= 7 then 2 when o <= 9 then 3 when o <= 11 then 4 when o <= 12 then 5 else 6 end],
-         'agg-car-' || o, 'Agg car ' || o, 'Zzaggmake' || (o % 3), 'Zzaggmodel' || (o % 2), 2000 + o,
+         'agg-car-' || o, 'Zzaggmake' || (o % 3), 'Zzaggmodel' || (o % 2), 2000 + o,
          o not in (3, 13), case when o = 2 then null else 'https://example.test/c' || o || '.jpg' end, null, null
   from generate_series(1, 14) o;
   posts := array(select gen_random_uuid() from generate_series(1, 30));

@@ -60,6 +60,7 @@ import {
   ShopReturnApprovalPanel,
 } from "./return-controls";
 import { reportError } from "@/lib/monitoring";
+import { carTitle } from "@/lib/vehicles/label";
 
 export async function generateMetadata({
   params,
@@ -196,7 +197,7 @@ export default async function OrderDetailPage({
       .eq("order_id", id)
       .order("created_at", { ascending: false }),
     canAddToCar
-      ? supabase.from("cars").select("id, name, created_at").eq("owner_id", user.id)
+      ? supabase.from("cars").select("id, year, make, model, created_at").eq("owner_id", user.id)
       : Promise.resolve({ data: [] }),
     canAddToCar
       ? supabase.from("profiles").select("main_car_id").eq("id", user.id).maybeSingle()
@@ -234,7 +235,7 @@ export default async function OrderDetailPage({
   // than an empty picker.
   const garageCars = orderCars(garageRows ?? [], buyerProfile?.main_car_id).map((c) => ({
     id: c.id,
-    name: c.name,
+    title: carTitle(c),
   }));
 
   // Round 2: the reads that depend on round 1's rows.
@@ -268,7 +269,7 @@ export default async function OrderDetailPage({
       canAddToCar && itemIds.length && garageCars.length
         ? supabase
             .from("mod_items")
-            .select("source_order_item_id, car:cars!mod_items_car_id_fkey(name, slug)")
+            .select("source_order_item_id, car:cars!mod_items_car_id_fkey(year, make, model, slug)")
             .in("source_order_item_id", itemIds)
             .in("car_id", garageCars.map((c) => c.id))
         : Promise.resolve({ data: [] }),
@@ -326,9 +327,9 @@ export default async function OrderDetailPage({
     Boolean(shopReturnDeadline) &&
     new Date().getTime() < (shopReturnDeadline?.getTime() ?? 0);
 
-  const addedTo = new Map<string, { name: string; slug: string }>();
+  const addedTo = new Map<string, { title: string; slug: string }>();
   for (const row of addedRows ?? []) {
-    if (row.source_order_item_id && row.car) addedTo.set(row.source_order_item_id, row.car);
+    if (row.source_order_item_id && row.car) addedTo.set(row.source_order_item_id, { title: carTitle(row.car), slug: row.car.slug });
   }
 
   // Falls back to the snapshot label, so a deleted account still reads sensibly.
@@ -594,8 +595,8 @@ export default async function OrderDetailPage({
                     snap?.fitment.length
                       ? `Fits ${snap.fitment.map(fitmentLabel).join(", ")}`
                       : null,
-                    snap?.sourceCar?.name
-                      ? `From ${snap.sourceCar.name}`
+                    snap?.sourceCar && carTitle(snap.sourceCar)
+                      ? `From a ${carTitle(snap.sourceCar)}`
                       : null,
                   ].filter(Boolean);
                   return (

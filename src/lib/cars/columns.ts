@@ -5,4 +5,4 @@
  * so pages list these instead.
  */
 export const CAR_COLUMNS =
-  "id, owner_id, slug, name, make, model, year, color, about, tags, cover_image_url, is_public, created_at, updated_at, trim, engine, drivetrain, body_class, vin_decoded_at, catalog_make_id, catalog_model_id, identity_source, cover_focal_x, cover_focal_y" as const;
+  "id, owner_id, slug, make, model, year, color, about, tags, cover_image_url, is_public, created_at, updated_at, trim, engine, drivetrain, body_class, vin_decoded_at, catalog_make_id, catalog_model_id, identity_source, cover_focal_x, cover_focal_y" as const;

@@ -9,7 +9,7 @@ const claim = { ...source, year_start: 2017, year_end: 2020 };
 describe("shopping evidence", () => {
   it("requires a known year for bounded claims and never lets provenance override a conflict", () => {
     expect(explainMatch({ ...source, year: null }, [claim], source).kind).toBe("year_needed");
-    expect(matchFitmentClaims([{ ...source, name: "My Golf", year: null }], [claim])).toBeNull();
+    expect(matchFitmentClaims([{ ...source, year: null }], [claim])).toBeNull();
     expect(explainMatch({ ...source, year: 2018 }, [claim], source).kind).toBe("seller_stated");
     expect(explainMatch({ ...source, year: 2022 }, [claim], source).kind).toBe("outside_years");
   });

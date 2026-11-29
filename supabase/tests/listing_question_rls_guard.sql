@@ -20,7 +20,7 @@ begin
   insert into auth.users (id, email, raw_user_meta_data) values
     (seller_id, 'question-policy-seller@drvn.test', '{}'),
     (buyer_id, 'question-policy-buyer@drvn.test', '{}');
-  insert into public.cars (id, owner_id, slug, name, is_public) values
+  insert into public.cars (id, owner_id, slug, make, is_public) values
     (car_id, seller_id, 'question-policy-car', 'Question policy car', true),
     (other_car_id, seller_id, 'question-policy-other-car', 'Other question policy car', true);
   insert into public.listings (

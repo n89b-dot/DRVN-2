@@ -54,7 +54,7 @@ it("rebuilds actual Typesense documents and removes private and suspended conten
   const uid = user.data.user.id;
   let carId = "", listingId = "";
   try {
-    const car = await admin.from("cars").insert({ owner_id: uid, name: "Operations fixture", slug: `ops-${crypto.randomUUID()}`, is_public: true }).select("id").single().throwOnError(); carId = car.data.id;
+    const car = await admin.from("cars").insert({ owner_id: uid, make: "Operations fixture", slug: `ops-${crypto.randomUUID()}`, is_public: true }).select("id").single().throwOnError(); carId = car.data.id;
     const listing = await admin.from("listings").insert({ seller_id: uid, title: "Operations rotor", category: "engine", price_cents: 2000, status: "active", currency: "USD" }).select("id").single().throwOnError(); listingId = listing.data.id;
     await indexCarNow(carId); await indexListingNow(listingId);
     expect((await typesenseRequest(`/collections/drvn-cars/documents/${carId}`)).ok).toBe(true);
@@ -71,7 +71,7 @@ it("rebuilds actual Typesense documents and removes private and suspended conten
     const directory = mkdtempSync(join(tmpdir(), "drvn-index-"));
     const orphans = Array.from({ length: 101 }, () => crypto.randomUUID());
     try {
-      await mapBounded(orphans, 4, async id => { const document = { id, name: "Orphan fixture", vehicle: "", tags: [], about: "", mods: "", created_at_unix: 0 }; await typesenseUpsert("drvn-cars", document); });
+      await mapBounded(orphans, 4, async id => { const document = { id, vehicle: "Orphan fixture", tags: [], about: "", mods: "", created_at_unix: 0 }; await typesenseUpsert("drvn-cars", document); });
       const env = { ...process.env, DRVN_SEARCH_PROJECT_URL: process.env.NEXT_PUBLIC_SUPABASE_URL, DRVN_SEARCH_ENGINE_URL: process.env.TYPESENSE_URL };
       const run = (mode: string) => execFileSync(process.execPath, ["scripts/reconcile-search.mjs", mode, directory], { env, stdio: "pipe" });
       run("inventory"); run("apply");

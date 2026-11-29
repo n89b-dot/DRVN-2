@@ -1015,10 +1015,6 @@
     font-weight: 600;
     overflow-wrap: anywhere;
   }
-  .landing-build__sub {
-    color: var(--dim);
-    font-size: 14px;
-  }
   .landing-build__sale {
     font-family: var(--mono);
     font-size: var(--text-micro);

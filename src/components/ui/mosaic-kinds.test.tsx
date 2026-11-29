@@ -14,12 +14,12 @@ import { FeedMosaicCell } from "./mosaic";
 
 const at = "2026-11-01T12:00:00Z";
 const build = {
-  kind: "car", id: "c1", slug: "golf-r", name: "Track Golf", meta: null, cover_url: null, created_at: at, lastActivityAt: at,
-  vehicle: { year: 2019, make: "Volkswagen", model: "Golf R" }, updateCount: 3, forSaleCount: 2, ownerName: "Dana",
+  kind: "car", id: "c1", slug: "golf-r", title: "2019 Volkswagen Golf R", cover_url: null, created_at: at, lastActivityAt: at,
+  updateCount: 3, forSaleCount: 2, ownerName: "Dana",
 } as unknown as FeedItem;
 const update = {
   kind: "update", id: "p1", carSlug: "golf-r", title: "Coilovers in", intro: "Finally fitted the KWs.", cover_url: null,
-  created_at: at, carName: "Track Golf", carVehicle: { year: 2019, make: "Volkswagen", model: "Golf R" }, reactions: 0, ownerName: "Dana",
+  created_at: at, carTitle: "2019 Volkswagen Golf R", reactions: 0, ownerName: "Dana",
 } as unknown as FeedItem;
 const part = {
   kind: "part", id: "l1", title: "Stock exhaust", price_cents: 25000, condition: "used_good", grade: null, cover_url: null,
@@ -43,8 +43,8 @@ describe("feed card kinds (E-2)", () => {
   it("build: the car and its counts — no price, no cart", () => {
     const html = render(build);
     const t = text(html);
-    expect(t).toContain("Track Golf");
-    expect(t).toContain("2019 Volkswagen Golf R");
+    // The car is called what it is, once: no second line repeating it.
+    expect(t.split("2019 Volkswagen Golf R")).toHaveLength(2);
     expect(t).toContain("3 updates · 2 parts for sale");
     expect(html).not.toContain("mcell__price");
     expect(html).not.toContain("Add to cart");

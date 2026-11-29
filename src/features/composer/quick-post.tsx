@@ -12,7 +12,7 @@ import { uploadFailureMessage, uploadImages } from "@/lib/media-upload";
 import { PartPicker, type TaggablePart } from "./part-picker";
 import { handOffToComposer } from "./recovery";
 
-export type QuickPostCar = { id: string; name: string };
+export type QuickPostCar = { id: string; title: string };
 
 /**
  * W-1 — the quick box: pick a car, one to six photos, a caption, Post.
@@ -153,7 +153,7 @@ export function QuickPost({
               !cars.length
                 ? "What are you selling?"
                 : cars.length === 1
-                  ? `What's new with ${cars[0].name}?`
+                  ? `What's new with your ${cars[0].title}?`
                   : "What's new with your build?"
             }
             className="ctl max-w-none"
@@ -184,7 +184,7 @@ export function QuickPost({
             >
               {cars.map((car) => (
                 <option key={car.id} value={car.id}>
-                  {car.name}
+                  {car.title}
                 </option>
               ))}
               {/* W-5. Last, not first: most posts are about a car, and this

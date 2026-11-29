@@ -14,6 +14,7 @@ import { ActivityComposer } from "./activity-composer";
 import { DangerZone } from "./danger-zone";
 import { postHeadline } from "@/lib/activity/headline";
 import { CAR_COLUMNS } from "@/lib/cars/columns";
+import { carTitle } from "@/lib/vehicles/label";
 import type { BuildDraft, BuildList } from "@/features/agent/build-change";
 import type { TurnCard } from "@/lib/ai/run";
 
@@ -124,7 +125,7 @@ export default async function CarEditPage({
             view build page →
           </Link>
         </span>
-        <h1>Manage {car.name}</h1>
+        <h1>Manage {carTitle(car)}</h1>
         <p className="sub">
           Everything here shows on the car&apos;s public build page — and on any part you list off
           it.
@@ -159,7 +160,7 @@ export default async function CarEditPage({
           carId={car.id}
           posts={(posts ?? []).map((p) => ({ ...p, title: postHeadline(p) }))}
         />
-        <DangerZone carId={car.id} carName={car.name} />
+        <DangerZone carId={car.id} carTitle={carTitle(car)} />
       </div>
     </div>
   );

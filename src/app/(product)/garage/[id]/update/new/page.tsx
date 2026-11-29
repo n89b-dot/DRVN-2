@@ -15,6 +15,7 @@ import { loadTaggableParts } from "@/features/composer/taggable-parts";
 import { modPickerLabel, seedChangeBlocks } from "./seed-blocks";
 
 import { createRichActivityPost, discardActivityDraft, saveActivityDraft } from "../../../actions";
+import { carTitle } from "@/lib/vehicles/label";
 
 export const metadata = { title: "New update - DRVN" };
 
@@ -34,7 +35,7 @@ export default async function NewUpdatePage({
 
   const { data: car } = await supabase
     .from("cars")
-    .select("id, name")
+    .select("id, year, make, model")
     .eq("id", id)
     .eq("owner_id", user.id)
     .single();
@@ -118,11 +119,11 @@ export default async function NewUpdatePage({
       <header className="pagehead">
         <span className="microlabel">
           <Link href={`/garage/${car.id}/edit`} className="hover:text-live">
-            ← {car.name}
+            ← {carTitle(car)}
           </Link>{" "}
           · new build update
         </span>
-        <h1>What happened on {car.name}?</h1>
+        <h1>What happened on your {carTitle(car)}?</h1>
         <p className="sub">
           Just type — or add photos, a before/after, a result. Nothing is public until you
           publish; drafts save themselves.

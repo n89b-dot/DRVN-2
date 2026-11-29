@@ -38,7 +38,7 @@ const PEOPLE = [
     bio: "Product designer by day. One red TTS, one torque wrench, zero regrets. Documenting every stage of the build here.",
     location: "Portland, OR", avatar: "lena-avatar",
     cars: [{
-      name: "Scarlet", slug: "scarlet-tts", make: "Audi", model: "TTS", year: 2022,
+      slug: "scarlet-tts", make: "Audi", model: "TTS", year: 2022,
       color: "Tango Red", tags: ["audi", "tts", "mqb", "quattro"],
       about: "2022 TTS coupé, Tango Red. Daily driven and slowly staged — intake and tune in, suspension next. MQB parts bin is a blessing and a curse.",
       cover: "tts-cover",
@@ -64,7 +64,7 @@ const PEOPLE = [
     bio: "Atlanta. Washes it more than he drives it (false). The grille grew on me, the torque grew on me faster.",
     location: "Atlanta, GA", avatar: "marcus-avatar",
     cars: [{
-      name: "Gruene", slug: "gruene-g80-m4", make: "BMW", model: "M4 Competition", year: 2021,
+      slug: "gruene-g80-m4", make: "BMW", model: "M4 Competition", year: 2021,
       color: "Isle of Man Green", tags: ["bmw", "m4", "g80", "s58"],
       about: "2021 M4 Competition in Isle of Man Green. S58 is an all-timer. Wheels and stance sorted; charge pipes and a tune on the shelf waiting for the warranty to lapse.",
       cover: "m4-marcus-cover",
@@ -88,7 +88,7 @@ const PEOPLE = [
     bio: "Houston. The LT6 revs to 8,600 and I intend to use all of them. Strip on Sundays, cars and coffee never.",
     location: "Houston, TX", avatar: "jade-avatar",
     cars: [{
-      name: "Frost", slug: "frost-c8-z06", make: "Chevrolet", model: "Corvette Z06", year: 2023,
+      slug: "frost-c8-z06", make: "Chevrolet", model: "Corvette Z06", year: 2023,
       color: "Arctic White", tags: ["chevrolet", "corvette", "c8", "z06", "lt6"],
       about: "2023 C8 Z06, Z07 aero, Arctic White. Bone stock and staying that way until the warranty says otherwise — the LT6 needs no help, just fuel and tires.",
       cover: "z06-cover",
@@ -112,7 +112,7 @@ const PEOPLE = [
     bio: "Osaka → Los Angeles. Twenty-year plan: keep the R34 forever. Everything that comes off the car gets documented and sold to a good home.",
     location: "Los Angeles, CA", avatar: "ryo-avatar",
     cars: [{
-      name: "Hagane", slug: "hagane-r34", make: "Nissan", model: "Skyline GT-R", year: 2002,
+      slug: "hagane-r34", make: "Nissan", model: "Skyline GT-R", year: 2002,
       color: "Gunmetal Grey", tags: ["nissan", "skyline", "r34", "gtr", "rb26"],
       about: "2002 R34 GT-R in Gunmetal Grey, imported 2027-legal the long way. RB26 refresh in progress — single-turbo conversion this winter, wheels off, patience on.",
       cover: "r35-cover",
@@ -169,7 +169,7 @@ const PEOPLE = [
         }],
       },
       {
-        name: "Nimbus", slug: "nimbus-g80-m4", make: "BMW", model: "M4 Competition", year: 2022,
+        slug: "nimbus-g80-m4", make: "BMW", model: "M4 Competition", year: 2022,
         color: "Brooklyn Grey", tags: ["bmw", "m4", "g80", "s58"],
         about: "The modern counterpoint to Lucille. 2022 M4 Competition in Brooklyn Grey — the daily that lets the E46 stay special.",
         cover: "m4-marisol-cover",
@@ -248,7 +248,7 @@ for (const person of PEOPLE) {
     } else {
       if (car.existing) throw new Error(`expected existing car ${car.slug}`);
       const ins = await sb.from("cars").insert({
-        owner_id: userId, slug: car.slug, name: car.name, make: car.make, model: car.model,
+        owner_id: userId, slug: car.slug, make: car.make, model: car.model,
         year: car.year, color: car.color, about: car.about, tags: car.tags, is_public: true,
       }).select("id").single();
       if (ins.error) throw new Error(`car ${car.slug}: ${ins.error.message}`);

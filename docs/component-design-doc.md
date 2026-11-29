@@ -228,7 +228,7 @@ suggested **Data interface** (TypeScript) where the component is data-driven.
 
 #### VehicleListItem
 - **Purpose:** A car row in the owner's Vehicles section.
-- **Anatomy:** `LinkedTitle` (car name) + color subtitle + `HorizontalGallery` photo strip +
+- **Anatomy:** `LinkedTitle` (the car's year, make and model) + color subtitle + `HorizontalGallery` photo strip +
   optional `MetadataTag` row.
 - **Data:**
   ```ts

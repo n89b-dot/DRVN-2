@@ -35,6 +35,7 @@ import { formatPrice } from "@/lib/marketplace/taxonomy";
 import { QuickPost } from "@/features/composer/quick-post";
 import { placeLabel } from "@/lib/geo/regions";
 import { FollowButton } from "@/features/social/buttons";
+import { carTitle } from "@/lib/vehicles/label";
 
 export const metadata = { title: "Home - DRVN" };
 
@@ -124,13 +125,13 @@ export default async function HomePage({
       // RR-12: the main car rides along with the profile, so it leads the
       // garage tile even when it is older than the newest 24 below.
       .select(
-        "display_name, username, main_car_id, country, region, main_car:cars!profiles_main_car_id_fkey(id, slug, name, make, model, year, cover_image_url, created_at, owner_id)"
+        "display_name, username, main_car_id, country, region, main_car:cars!profiles_main_car_id_fkey(id, slug, make, model, year, cover_image_url, created_at, owner_id)"
       )
       .eq("id", user.id)
       .single(),
     supabase
       .from("cars")
-      .select("id, slug, name, make, model, year, cover_image_url, created_at", { count: "exact" })
+      .select("id, slug, make, model, year, cover_image_url, created_at", { count: "exact" })
       .eq("owner_id", user.id)
       .order("created_at", { ascending: false })
       .limit(24),
@@ -249,14 +250,14 @@ export default async function HomePage({
             <Suspense
               fallback={
                 <PostUpdatePrompt
-                  cars={garage.map((c) => ({ id: c.id, name: c.name }))}
+                  cars={garage.map((c) => ({ id: c.id, title: carTitle(c) }))}
                   initials={initials}
                 />
               }
             >
               {quickContextPromise.then((ctx) => (
                 <QuickPost
-                  cars={garage.map((c) => ({ id: c.id, name: c.name }))}
+                  cars={garage.map((c) => ({ id: c.id, title: carTitle(c) }))}
                   userId={user.id}
                   initials={initials}
                   hasDraftFor={ctx.hasDraftFor}

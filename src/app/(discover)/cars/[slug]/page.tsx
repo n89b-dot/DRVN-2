@@ -16,7 +16,7 @@ import { getPublicPageClient as createClient, getViewer } from "@/lib/supabase/p
 import { CarTabs, type ForSaleItem, type ModLine } from "./car-tabs";
 import { reportError } from "@/lib/monitoring";
 import { listingHref, shoppingReturn } from "@/lib/marketplace/state";
-import { vehicleSubline } from "@/lib/vehicles/label";
+import { carTitle } from "@/lib/vehicles/label";
 import { fetchModProvenance } from "@/lib/mods/provenance";
 import { postHeadline } from "@/lib/activity/headline";
 import { CAR_COLUMNS } from "@/lib/cars/columns";
@@ -57,21 +57,19 @@ export async function generateMetadata({
   const supabase = await createClient();
   const { data: car } = await supabase
     .from("cars")
-    .select("name, make, model, year, about, cover_image_url, is_public")
+    .select("make, model, year, about, cover_image_url, is_public")
     .eq("slug", slug)
     .maybeSingle();
 
   if (!car) return { title: "Car not found - DRVN" };
 
-  // Null when the car is named by its label — "2015 Ferrari 458 Speciale —
-  // 2015 Ferrari 458 Speciale" is not a title.
-  const spec = vehicleSubline(car.name, car);
+  const title = carTitle(car);
   const description =
     car.about?.slice(0, 155) ??
-    `${spec || car.name} on DRVN — the full build, and the parts for sale off it.`;
+    `${title} on DRVN — the full build, and the parts for sale off it.`;
 
   return {
-    title: `${car.name}${spec ? ` — ${spec}` : ""} - DRVN`,
+    title: `${title} - DRVN`,
     description,
     alternates: { canonical: `/cars/${slug}` },
     robots: car.is_public ? undefined : { index: false, follow: false },
@@ -79,14 +77,14 @@ export async function generateMetadata({
     // opengraph-image.tsx file convention in this segment, which an explicit
     // images array would override with the bare cover photo.
     openGraph: {
-      title: `${car.name} on DRVN`,
+      title: `${title} on DRVN`,
       description,
       url: `/cars/${slug}`,
       type: "article",
     },
     twitter: {
       card: "summary_large_image",
-      title: `${car.name} on DRVN`,
+      title: `${title} on DRVN`,
       description,
     },
   };
@@ -321,9 +319,7 @@ export default async function CarPage({
   }));
 
   const ownerName = owner?.display_name ?? (owner?.username ? `@${owner.username}` : "");
-  // The line under the name: the vehicle when it adds information, then the
-  // colour. A nameless car's label already leads, so only the colour remains.
-  const carMeta = [vehicleSubline(car.name, car), car.color].filter(Boolean).join(" · ");
+  const title = carTitle(car);
   const isOwner = user?.id === car.owner_id;
   const agentChat = isOwner && (await agentTabOpen()) && (await agentStepOpen("chat"));
   // AG-7: the owner may have turned their agent off.
@@ -342,15 +338,15 @@ export default async function CarPage({
   return (
     <div className="wrap">
       {returnListing && <nav aria-label="Return to part" className="marketplace-breadcrumb"><Link href={returnListing}>← Back to the part</Link></nav>}
-      {/* The head holds who and what in one block — name, vehicle, owner,
+      {/* The head holds who and what in one block — the car, its owner,
           Follow and Save, and the at-a-glance line — so the capped cover
           below it and the tabs under that both reach the first screen. */}
       <Rv as="header" className="pagehead carhead">
         <span className="microlabel">{isOwner ? "Your build" : "Build"}</span>
         <div className="carhead__row">
           <div className="min-w-0">
-            <h1>{car.name}</h1>
-            {carMeta && <p className="kv mt-2 text-dim">{carMeta}</p>}
+            <h1>{title}</h1>
+            {car.color && <p className="kv mt-2 text-dim">{car.color}</p>}
           </div>
           {/* The owner gets their tools where a visitor gets Follow · Save —
               not just a link in the kicker. */}
@@ -414,7 +410,7 @@ export default async function CarPage({
         <Rv className="hero-media carhero mb-6" immediate>
           <Media
             src={car.cover_image_url}
-            alt={car.name}
+            alt={title}
             className="h-full w-full"
             role="hero"
             focal={{ x: car.cover_focal_x, y: car.cover_focal_y }}
@@ -431,7 +427,7 @@ export default async function CarPage({
         activityPaging={activityPaging}
         forSale={forSale}
         soldFrom={soldFrom}
-        carName={car.name}
+        carTitle={title}
         carId={car.id}
         slug={car.slug}
         isOwner={isOwner}
@@ -441,7 +437,7 @@ export default async function CarPage({
         agentAsk={agentChat ? { disabledReason: askDisabled } : null}
       />
 
-      {/* N53: anyone but the owner can flag a build's name, description or
+      {/* N53: anyone but the owner can flag a build's details, description or
           photos — the same quiet report link a post carries, below the
           content so the header's actions still fit a phone. */}
       {!isOwner && (

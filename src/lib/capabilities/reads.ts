@@ -98,8 +98,7 @@ export const readMyCar = defineCapability({
   input: z.object({ carId: id }),
   output: z.object({
     id,
-    name: z.string(),
-    make: z.string().nullable(),
+    make: z.string(),
     model: z.string().nullable(),
     year: z.number().int().nullable(),
     engine: z.string().nullable(),
@@ -110,7 +109,7 @@ export const readMyCar = defineCapability({
     // VIN column is never selected (my_car_vin stays owner-only and unused).
     const { data, error } = await supabase
       .from("cars")
-      .select("id,name,make,model,year,engine,owner_id")
+      .select("id,make,model,year,engine,owner_id")
       .eq("id", input.carId)
       .eq("owner_id", context.principal.memberId)
       .maybeSingle();
@@ -120,7 +119,6 @@ export const readMyCar = defineCapability({
     if (mods.error) throw new CapabilityError("failed", "Build is unavailable", mods.error);
     return {
       id: data.id,
-      name: data.name,
       make: data.make,
       model: data.model,
       year: data.year,

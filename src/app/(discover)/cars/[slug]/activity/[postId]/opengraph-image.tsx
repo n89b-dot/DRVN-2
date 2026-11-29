@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { ogImageSource } from "@/lib/media-url";
 import { postHeadline } from "@/lib/activity/headline";
 import { createPublicClient } from "@/lib/supabase/public";
+import { carTitle } from "@/lib/vehicles/label";
 
 export const alt = "Build update on DRVN";
 export const size = { width: 1200, height: 630 };
@@ -23,7 +24,7 @@ export default async function UpdateCard({
   const supabase = createPublicClient({ maxAge: 300, kinds: ["cars", "posts", "profiles"] });
   const { data: car } = await supabase
     .from("cars")
-    .select("id, name, make, model, year, is_public")
+    .select("id, make, model, year, is_public")
     .eq("slug", slug)
     .maybeSingle();
   const { data: post } = car
@@ -100,8 +101,8 @@ export default async function UpdateCard({
             >
               {post ? postHeadline(post) : "A build update on DRVN"}
             </div>
-            {car?.name && (
-              <div style={{ display: "flex", fontSize: 22, color: "#a3a6ae" }}>{car.name}</div>
+            {car && (
+              <div style={{ display: "flex", fontSize: 22, color: "#a3a6ae" }}>{carTitle(car)}</div>
             )}
           </div>
           <div style={{ display: "flex", fontSize: 20, color: "#a3a6ae" }}>

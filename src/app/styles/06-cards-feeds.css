@@ -281,7 +281,7 @@
   overflow: hidden;
   overflow-wrap: anywhere;
 }
-/* THE REFERENCE LINE — the vehicle under a build's name, the car a part
+/* THE REFERENCE LINE — the car a part
    came off, the vehicle under an update's excerpt. Mono, ink, one size:
    it names the machine, so it reads as a label rather than a footnote. */
 .mcell__value,
@@ -937,12 +937,6 @@ a.cartbtn:hover {
   letter-spacing: -0.015em;
   line-height: 1.15;
   margin-top: 8px;
-}
-.gsheet__meta {
-  font-family: var(--mono);
-  font-size: 14px;
-  color: var(--dim);
-  margin-top: 4px;
 }
 /* Five dimensions in one row; each keeps the livedim's own spine. */
 .gsheet__dims {

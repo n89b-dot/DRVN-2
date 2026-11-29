@@ -11,7 +11,7 @@ declare
   denied boolean := false;
   expected text[] := array['about','body_class','catalog_make_id','catalog_model_id','color','cover_focal_x',
     'cover_focal_y','cover_image_url','created_at','drivetrain','engine','generation_id','generation_source','id','identity_source','is_public',
-    'make','make_key','model','model_key','name','owner_id','slug','tags','trim','updated_at','vin_decoded_at','year'];
+    'make','make_key','model','model_key','owner_id','slug','tags','trim','updated_at','vin_decoded_at','year'];
   -- make_key / model_key (20261011120000): make and model lower-cased, for
   -- the vehicle filter's index; no more than make and model say.
   -- generation_id / generation_source (20261020100000): the generation
@@ -19,7 +19,7 @@ declare
   readable text[];
 begin
   insert into auth.users(id, email) values (owner_id, 'vin-owner@example.test'), (stranger, 'vin-stranger@example.test');
-  insert into public.cars(id, owner_id, name, slug, is_public, vin)
+  insert into public.cars(id, owner_id, make, slug, is_public, vin)
   values (car, owner_id, 'Public build', 'vin-guard-' || left(car::text, 8), true, '1HGCM82633A004352');
 
   -- The client-readable columns are exactly the reviewed set.
@@ -37,7 +37,7 @@ begin
   -- A guest reads the public build, but not its VIN.
   perform set_config('role', 'anon', true);
   perform set_config('request.jwt.claims', '{"role":"anon"}', true);
-  if not exists (select 1 from public.cars where id = car and name = 'Public build') then
+  if not exists (select 1 from public.cars where id = car and make = 'Public build') then
     raise exception 'FAIL 3: a guest can no longer read a public build';
   end if;
   begin

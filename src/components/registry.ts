@@ -476,7 +476,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     layer: "pattern",
     category: "card",
     status: "active",
-    description: "A feed item (part / build / update) as a mosaic card, the Figma card set — one tile for all three. Update: title → excerpt (two lines on wider cells, one on phone cells), then owner byline → full vehicle label in the foot. Part (always 1×1): FOR SALE pill + time, title → price row (price alone, no ship line on the discovery wall; condition chip + grade beside it), then seller byline → source car in the foot, with ListingCartButton at the end of the strip. Build: name → vehicle, then owner byline → activity line in the foot. An update that leads with a before/after plate shows the pair as a static split; a nameless build leads with its vehicle label and drops the duplicate subline (vehicleSubline).",
+    description: "A feed item (part / build / update) as a mosaic card, the Figma card set — one tile for all three. Update: title → excerpt (two lines on wider cells, one on phone cells), then owner byline → full vehicle label in the foot. Part (always 1×1): FOR SALE pill + time, title → price row (price alone, no ship line on the discovery wall; condition chip + grade beside it), then seller byline → source car in the foot, with ListingCartButton at the end of the strip. Build: the car's title (year make model), then owner byline → activity line in the foot. An update that leads with a before/after plate shows the pair as a static split.",
     use: "Explore and mixed feeds, via MasonryFeed.",
   },
   {
@@ -507,7 +507,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     layer: "pattern",
     category: "card",
     status: "active",
-    description: "A vehicle as a dashboard row — 3:2 media, identity (name; vehicle line only when it adds to the name), pulse stats, whole-row link.",
+    description: "A vehicle as a dashboard row — 3:2 media, the car's title (year make model, from carTitle), pulse stats, whole-row link.",
     use: "Home garage tile; a listing's source car (pass `href` to carry the way back). (The Garage's management card is the feature-level GarageSheetCard.)",
     cssRecipe: ".vehicle--row",
   },

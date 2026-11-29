@@ -22,7 +22,7 @@ begin
   insert into auth.users(id, email) values (v_owner, 'quick-post-owner@drvn.test');
   insert into public.profiles(id, username) values (v_owner, 'quick_post_owner')
     on conflict (id) do update set username = excluded.username;
-  insert into public.cars(id, owner_id, slug, name)
+  insert into public.cars(id, owner_id, slug, make)
     values (v_car, v_owner, 'quick-post-guard', 'Quick post guard');
 
   perform set_config('role', 'authenticated', true);

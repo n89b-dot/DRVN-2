@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/lib/database.types";
 import type { GalleryImage } from "@/components/ui";
-import { platformLabel } from "@/lib/vehicles/label";
+import { carTitle } from "@/lib/vehicles/label";
 import { orderCars } from "@/lib/cars/order";
 import { postHeadline } from "@/lib/activity/headline";
 import { boundedPage, MAX_PAGE } from "@/lib/page-param";
@@ -10,22 +10,21 @@ import { boundedPage, MAX_PAGE } from "@/lib/page-param";
 export type ProfileVehicle = {
   id: string;
   slug: string;
-  name: string;
-  year: string;
-  colorLabel: string;
+  /** What the car is called — "2019 Volkswagen Golf R". */
+  title: string;
+  /** The colour the owner gave, if any — the one line under the title. */
+  color: string | null;
   tags: string[];
   gallery: GalleryImage[];
   /** The card's photo: the chosen cover, else the first gallery image. */
   cover: string | null;
-  /** Year make model — the line under the name on a garage card. */
-  platform: string;
 };
 
 export type ProfileActivity = {
   id: string;
   carSlug: string;
   /** The car the update is about — the chip on its card. */
-  carName: string | null;
+  carTitle: string | null;
   /** That car's cover — the card's photo when the post has none of its own
    *  (legacy posts predate "every post has a photo"). */
   carCover: string | null;
@@ -134,7 +133,7 @@ export async function loadProfileView(
   let carsQuery = supabase
     .from("cars")
     .select(
-      "id, slug, name, year, make, model, color, tags, created_at, cover_image_url, is_public, car_images(url, alt, position)"
+      "id, slug, year, make, model, color, tags, created_at, cover_image_url, is_public, car_images(url, alt, position)"
     )
     .eq("owner_id", profileId)
     .order("position", { referencedTable: "car_images" });
@@ -212,7 +211,7 @@ export async function loadProfileView(
   );
 
   const slugByCar = new Map(carList.map((c) => [c.id, c.slug]));
-  const nameByCar = new Map(carList.map((c) => [c.id, c.name]));
+  const titleByCar = new Map(carList.map((c) => [c.id, carTitle(c)]));
   const coverByCar = new Map(
     carList.map((c) => [c.id, c.cover_image_url ?? galleryByCar.get(c.id)?.[0]?.url ?? null])
   );
@@ -220,19 +219,17 @@ export async function loadProfileView(
   const vehicles: ProfileVehicle[] = carList.map((c) => ({
     id: c.id,
     slug: c.slug,
-    name: c.name,
-    year: c.year ? String(c.year) : "—",
-    colorLabel: c.color ?? platformLabel(c),
+    title: carTitle(c),
+    color: c.color,
     tags: c.tags ?? [],
     gallery: galleryByCar.get(c.id) ?? [],
     cover: c.cover_image_url ?? galleryByCar.get(c.id)?.[0]?.url ?? null,
-    platform: platformLabel(c),
   }));
 
   const activity: ProfileActivity[] = (posts ?? []).map((p) => ({
     id: p.id,
     carSlug: p.car_id ? (slugByCar.get(p.car_id) ?? "") : "",
-    carName: p.car_id ? (nameByCar.get(p.car_id) ?? null) : null,
+    carTitle: p.car_id ? (titleByCar.get(p.car_id) ?? null) : null,
     carCover: p.car_id ? (coverByCar.get(p.car_id) ?? null) : null,
     date: formatDate(p.published_at),
     title: postHeadline(p),

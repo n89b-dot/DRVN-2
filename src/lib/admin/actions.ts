@@ -31,6 +31,7 @@ import {
   type ClosedReport,
   type ReporterOutcome,
 } from "./report-outcome";
+import { carTitle } from "@/lib/vehicles/label";
 
 /**
  * Admin mutations. Every action:
@@ -883,7 +884,7 @@ export async function adminHideReportedCar(
       async () => {
         const { data: car } = await ctx.admin
           .from("cars")
-          .select("id, owner_id, slug, name")
+          .select("id, owner_id, slug, year, make, model")
           .eq("id", report.subject_id)
           .maybeSingle();
         if (!car) throw new Error("That build is already gone.");
@@ -909,7 +910,7 @@ export async function adminHideReportedCar(
           user_id: car.owner_id,
           kind: "car_hidden",
           section: "engagement",
-          title: `DRVN hid your build ${car.name}`,
+          title: `DRVN hid your ${carTitle(car)}`,
           body: reason,
           href: `/garage/${car.id}/edit`,
           actor_id: null,
@@ -965,13 +966,13 @@ export async function adminUnhideCar(
           .select("car_id");
         if (error) throw new Error(error.message);
         if (!lifted?.length) throw new Error("This build isn't hidden.");
-        const { data: car } = await ctx.admin.from("cars").select("id, owner_id, name").eq("id", carId).maybeSingle();
+        const { data: car } = await ctx.admin.from("cars").select("id, owner_id, year, make, model").eq("id", carId).maybeSingle();
         if (!car) throw new Error("That build is gone.");
         const { error: noteError } = await ctx.admin.from("notifications").insert({
           user_id: car.owner_id,
           kind: "car_restored",
           section: "engagement",
-          title: `${car.name} can be public again`,
+          title: `Your ${carTitle(car)} can be public again`,
           body: "DRVN lifted the hold. It's still private — make it public from Manage when you're ready.",
           href: `/garage/${car.id}/edit`,
           actor_id: null,

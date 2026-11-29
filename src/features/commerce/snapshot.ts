@@ -49,7 +49,6 @@ export type CommercialSnapshot = {
   fitment: SnapshotFitmentRow[];
   sourceCar: {
     id: string | null;
-    name: string | null;
     year: number | null;
     make: string | null;
     model: string | null;
@@ -146,7 +145,6 @@ export function readCommercialSnapshot(json: Json | null | undefined): Commercia
     sourceCar: car
       ? {
           id: str(car.id),
-          name: str(car.name),
           year: num(car.year),
           make: str(car.make),
           model: str(car.model),

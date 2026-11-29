@@ -39,7 +39,7 @@ test("photos go with a message, and the agent's photo drafts open the real pages
     await admin.from("beta_memberships").insert({ user_id: memberId, invitation_id: invitationId, email_normalized: email, roles: ["buyer", "seller"] });
     await db.query("update public.agent_beta_steps set open = true where step in ('chat', 'jobs')");
 
-    const car = await admin.from("cars").insert({ owner_id: memberId, slug: `agent-photos-${randomUUID()}`, name: "Photo S2000", make: "Honda", is_public: true }).select("id").single().throwOnError();
+    const car = await admin.from("cars").insert({ owner_id: memberId, slug: `agent-photos-${randomUUID()}`, make: "Honda", model: "S2000", is_public: true }).select("id").single().throwOnError();
     const carId = car.data!.id;
     const modId = randomUUID();
     await admin.from("mod_items").insert({ id: modId, car_id: carId, group_label: "Performance", brand: "Garrett", product: "G25-660 turbo", category: "turbo", raw_text: "Garrett G25-660 turbo", position: 0, status: "installed" }).throwOnError();

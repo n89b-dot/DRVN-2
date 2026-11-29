@@ -37,7 +37,7 @@ begin
     on conflict (id) do update set username = excluded.username,
                                    country = excluded.country,
                                    region = excluded.region;
-  insert into public.cars(id, owner_id, slug, name, is_public)
+  insert into public.cars(id, owner_id, slug, make, is_public)
     values (v_car, v_author, 'carless-guard-car', 'Carless guard car', true);
   insert into public.listings(id, seller_id, title, category, subcategory, price_cents, currency, status)
     values (v_listing, v_author, 'Spare turbo manifold', 'performance', 'turbo', 20000, 'USD', 'active');

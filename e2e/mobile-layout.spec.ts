@@ -135,7 +135,7 @@ test.describe.serial("mobile layout @ 375x812", () => {
       const box = await label.boundingBox();
       expect(box!.height).toBeLessThanOrEqual(18);
     }
-    // The car's name is the way to its build page.
+    // The car's title is the way to its build page.
     await sheet.locator(".gsheet__namelink").click();
     await expect(page).toHaveURL(/\/cars\/[\w-]+/);
   });
