@@ -215,3 +215,4 @@ Every pull request merged since #61, and whether GPT (through the Codex CLI) has
 | #272 | 2026-11-24 | Published photos get a public copy; drafts and private cars stay signed | waived | — | waived (ruling, 10 Nov) |
 | #273 | 2026-11-24 | Review-queue rows for the photo split and this pull request | skipped | — | docs only (ruling, 7 Nov) |
 | #276 | 2026-11-28 | Cars no longer have names: a car is called by its year, make and model | waived | — | waived (ruling, 10 Nov) |
+| #277 | 2026-11-28 | The car-name migration recorded as applied; review-queue rows for #276 and this pull request | skipped | — | docs only (ruling, 7 Nov) |
