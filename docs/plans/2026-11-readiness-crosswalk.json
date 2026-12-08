@@ -601,10 +601,6 @@
     ],
     "proving_tests": [
       {
-        "file": "src/features/activity/actions.test.ts",
-        "name": "what reactions and replies refresh (N58) › ignores a path the browser sends with a reply"
-      },
-      {
         "file": "src/lib/revalidate.test.ts",
         "name": "no action revalidates a path read from its arguments or form (N58)"
       }

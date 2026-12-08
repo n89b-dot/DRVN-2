@@ -276,7 +276,7 @@ test.describe.serial("authenticated matrix @ 390x844", () => {
   // The garage rebuild (Aug 2026) replaced dense management rows with build
   // sheets, folded on phones. SYS-04's intent — every car manageable, tools
   // reachable without hunting — now means: all three sheets render, and the
-  // first sheet's full three-tool rail (44px targets) sits inside the first
+  // first sheet's two-tool rail (Manage, List a part; 44px targets) sits inside the first
   // viewport. The sheet anatomy itself is covered in mobile-layout.spec.
   test("garage: first sheet's management rail inside the first viewport", async ({ page }) => {
     await signIn(page, seller);
@@ -286,7 +286,7 @@ test.describe.serial("authenticated matrix @ 390x844", () => {
     await expect(sheets).toHaveCount(3);
 
     const rail = sheets.first().locator(".gsheet__rail a");
-    await expect(rail).toHaveCount(3);
+    await expect(rail).toHaveCount(2);
     for (const tool of await rail.all()) {
       await expect(tool).toBeVisible();
       const box = await tool.boundingBox();

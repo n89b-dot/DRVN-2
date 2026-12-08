@@ -5,7 +5,6 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { cx } from "@/lib/format";
-import { ButtonLink } from "./button";
 import { Icon, type IconName } from "./icons";
 import {
   BAR_ROUTES,
@@ -268,16 +267,6 @@ export function LivesheetBar({
                 </Link>
               ))}
 
-            {/* N-3. A Post button, not a create menu: there are two things
-                to make and one of them ("List a part") already lives in the
-                rail, so a menu would be a menu of one. */}
-            {signedIn && (
-              /* It opens the quick post, which lives on Home (H-3). */
-              <ButtonLink href="/home#quick-post" variant="live" className="bar__post">
-                Post
-              </ButtonLink>
-            )}
-
             {/* Guests can fill a cart and check out, so the cart is theirs
                 too; notifications and saved need an account. */}
             {(signedIn ? UTILITY_ROUTES : GUEST_UTILITY_ROUTES).map((route) => {
@@ -371,20 +360,6 @@ export function LivesheetBar({
             {/* Mounted only while the menu is open: the closed panel stays in
                 the document, and a field in it would still take a Tab stop. */}
             {open && <BarSearch className="index__search" pathname={pathname} />}
-
-            {/* N-3 at compact widths: the bar has no room for the Post button
-                there, so it leads the menu instead of disappearing. */}
-            {signedIn && (
-              <ButtonLink
-                href="/home#quick-post"
-                variant="live"
-                className="index__post"
-                tabIndex={open ? undefined : -1}
-                onClick={() => setOpen(false)}
-              >
-                Post
-              </ButtonLink>
-            )}
 
             <nav className="index__rows" aria-label="All sections">
               {indexEntries.map((entry, i) => {

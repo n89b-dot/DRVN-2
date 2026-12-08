@@ -1,6 +1,6 @@
 import { riskAtMost, type AgentScope, type Risk } from "@/lib/agent/context";
 
-import { draftBuildList, draftCarUpdate, draftListingFromPhotos, findPartsToList, listMyCars, proposeBuildChange, readPartLink } from "./build";
+import { draftBuildList, draftListingFromPhotos, findPartsToList, listMyCars, proposeBuildChange, readPartLink } from "./build";
 import { moveOffer, setAgentLimits } from "./negotiation";
 import { browseMarketplace, fitmentEvidence, readListingMessages, priceComparables, readListing, readMyCar, readProduct, searchParts } from "./reads";
 import { MODEL_TOOLS, UNADVERTISED_TOOLS } from "./allow-list";
@@ -17,7 +17,7 @@ export { JOB_TOOLS, MODEL_TOOLS, UNADVERTISED_TOOLS, modelToolNames } from "./al
  * left out until they answer (OS-R73).
  * An MCP adapter (A6) will wrap this same registry.
  */
-export const CAPABILITIES: readonly Capability[] = [searchParts, browseMarketplace, readListingMessages, readListing, readMyCar, readProduct, fitmentEvidence, priceComparables, listMyCars, readPartLink, proposeBuildChange, draftBuildList, findPartsToList, draftListingFromPhotos, draftCarUpdate, moveOffer, setAgentLimits];
+export const CAPABILITIES: readonly Capability[] = [searchParts, browseMarketplace, readListingMessages, readListing, readMyCar, readProduct, fitmentEvidence, priceComparables, listMyCars, readPartLink, proposeBuildChange, draftBuildList, findPartsToList, draftListingFromPhotos, moveOffer, setAgentLimits];
 
 export const MODEL_MAX_RISK: Risk = "R1";
 

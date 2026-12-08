@@ -15,7 +15,7 @@ begin
     raise exception 'Target and desired state are required' using errcode = '22023';
   end if;
 
-  if p_kind = 'save' and p_target_type in ('listing', 'car', 'profile', 'post') then
+  if p_kind = 'save' and p_target_type in ('listing', 'car', 'profile') then
     if p_active then
       insert into public.saves(user_id, target_type, target_id)
       values(uid, p_target_type, p_target_id)

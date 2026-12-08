@@ -1439,20 +1439,6 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     cssRecipe: ".modline / .perfcard / .milestone",
   },
 
-  {
-    name: "BuildStoryComposer",
-    importPath: "@/features/composer/composer",
-    file: "src/features/composer/composer.tsx",
-    layer: "feature",
-    category: "media",
-    status: "active",
-    description:
-      "The one build-update editor (Tiptap runtime, DRVN-owned document): immediate writing surface, optional starter chips, / and + insert menus, draggable automotive blocks, quiet autosave, explicit publish.",
-    use: "Creating and editing build updates — pass the route's server actions as props. `parts` (+ `initialTagged` when editing) adds the quick box's \"Tag a part\" picker; `discardAction` adds \"Discard draft\" once a draft exists.",
-    avoid: "Anything that isn't an activity post. Message threads use MessageComposer.",
-    cssRecipe: ".bsc / .cblock / .cgal",
-  },
-
   /* ---------------- social (feature layer, documented) ---------------- */
   {
     name: "CardEngagement",
@@ -1461,7 +1447,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     layer: "feature",
     category: "social",
     status: "active",
-    description: "Like · comment · share · save strip on cards; optimistic with rollback; guest → AuthIntentDialog. On a post the like IS its 🔥 reaction: the count and lit state read 🔥 only, and the tap sets the state asked for (on/off), never a toggle.",
+    description: "Like · comment · share · save strip on a part or a build card; optimistic with rollback; guest → AuthIntentDialog. Each tap sets the state asked for (on/off), never a toggle. An update card has no strip: posting is off.",
     use: "Via the mosaic card family's engagement slot, and under each Home feed card (FeedList `engagement`).",
     cssRecipe: ".cardeng",
   },
@@ -1472,8 +1458,8 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     layer: "feature",
     category: "social",
     status: "active",
-    description: "A quiet \"Report …\" link that opens the report dialog (reason + detail) and files to the admin review queue. Subjects: listing, user, post, comment — the wording follows the subject (\"Report this post\", \"Report\" on a reply). Guests get the sign-in explanation instead.",
-    use: "Listing pages, profiles, post pages, each reply (engagement.tsx) and a conversation header. Never on the viewer's own content.",
+    description: "A quiet \"Report …\" link that opens the report dialog (reason + detail) and files to the admin review queue. Subjects: listing, user, car — the wording follows the subject (\"Report this listing\", \"Report this build\"). Guests get the sign-in explanation instead.",
+    use: "Listing pages, profiles, build pages and a conversation header. Never on the viewer's own content.",
   },
   {
     name: "SaveButton",
@@ -1633,7 +1619,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     category: "row",
     status: "active",
     description: "Home's feed over one description per item: `cards` (photo-first, Home's column) or `rows` (dense `.order`-based rows).",
-    use: "Home feeds — `cards` for the main column, `rows` where a photo column would be too loud. Pass `eagerFirst` when the list leads the page so its first photo loads at high priority. Pass `engagement` ({ path, isLoggedIn }) to give each card the CardEngagement strip (like · comment · share · save). Photo-less legacy updates are left off `cards`.",
+    use: "Home feeds — `cards` for the main column, `rows` where a photo column would be too loud. Pass `eagerFirst` when the list leads the page so its first photo loads at high priority. Pass `engagement` ({ path, isLoggedIn }) to give each part and build card the CardEngagement strip (like · comment · share · save); an update card never has one. Photo-less legacy updates are left off `cards`.",
     avoid: "Browse surfaces — that's the mosaic family.",
     variants: ["cards", "rows"],
     cssRecipe: ".feedcards / .feedcard; .feedrow on .order",

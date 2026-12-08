@@ -3,7 +3,6 @@ import { expect, test } from "@playwright/test";
 import { fixtureAdmin } from "./fixtures";
 import {
   addCar,
-  addComposerPhoto,
   cleanupE2eUsers,
   enableSellerPayouts,
   makeUser,
@@ -15,13 +14,10 @@ import {
 /**
  * Phase 6 authed flows, end to end against a real server + Supabase:
  *
- * 1. The garage activity composer's empty → form → list lifecycle — closed at
- *    rest, live character counter, closes itself on publish, the list gaining
- *    the row as the receipt.
- * 2. The gallery DropZone — uploads through the picker path, rejects
+ * 1. The gallery DropZone — uploads through the picker path, rejects
  *    non-image files with a human message instead of the storage bucket's
  *    raw mime error (setInputFiles bypasses accept=, same as drag-and-drop).
- * 3. The sell form's payouts gate — checklist names the blocker up front,
+ * 2. The sell form's payouts gate — checklist names the blocker up front,
  *    the publish CTA is aria-disabled but still focusable/announced, and the
  *    gate lifts once payouts are enabled.
  */
@@ -30,7 +26,7 @@ const stamp = Date.now();
 const seller = makeUser("craft", stamp);
 const carName = `E2E Craft Car ${stamp}`;
 
-// One user, one car, three dependent tests — strictly in order.
+// One user, one car, two dependent tests — strictly in order.
 test.describe.configure({ mode: "serial" });
 
 let editPath: string;
@@ -54,50 +50,6 @@ async function signInFresh(page: import("@playwright/test").Page) {
   await page.getByRole("button", { name: /log in|sign in/i }).click();
   await page.waitForURL(/\/home/);
 }
-
-test("build updates: link-only section, composer publishes to the public post", async ({
-  page,
-}) => {
-  await signInFresh(page);
-  await page.goto(editPath);
-
-  const section = page.locator("section", { has: page.getByText("Build updates") });
-
-  // At rest: no inline form — one link into the Build Story Composer (§M3),
-  // plus the empty hint.
-  await expect(section.getByRole("link", { name: /post an update/i })).toBeVisible();
-  await expect(section.getByLabel(/^title$/i)).toHaveCount(0);
-  await expect(section.getByText(/nothing posted yet/i)).toBeVisible();
-
-  // The link opens the composer for this car.
-  await section.getByRole("link", { name: /post an update/i }).click();
-  await expect(page).toHaveURL(/\/garage\/[\w-]+\/update\/new/);
-
-  // A one-liner stays a one-liner: title, a sentence, publish.
-  const title = page.getByLabel(/^title$/i);
-  await title.fill("Downpipe + tune installed");
-  const body = page.getByLabel(/update body/i);
-  await body.click();
-  await page.keyboard.type("Cat-back on, tune flashed — pulls clean to redline.");
-  // W-2: every new publish carries a photo.
-  await addComposerPhoto(page);
-  await expect(page.getByRole("button", { name: /^\[?\s*publish\s*\]?$/i })).toBeEnabled();
-  await page.getByRole("button", { name: /^\[?\s*publish\s*\]?$/i }).click();
-
-  // Publishing lands on the public post.
-  await expect(page).toHaveURL(/\/cars\/[\w-]+\/activity\/[\w-]+/);
-  await expect(
-    page.getByRole("heading", { name: /downpipe \+ tune installed/i })
-  ).toBeVisible();
-
-  // Back on the editor, the section filed the post — exactly once (a racing
-  // autosave must not leave a duplicate draft) — and dropped the hint.
-  await page.goto(editPath);
-  const filed = section.getByRole("link", { name: /downpipe \+ tune installed/i });
-  await expect(filed).toHaveCount(1);
-  await expect(filed).toBeVisible();
-  await expect(section.getByText(/nothing posted yet/i)).toHaveCount(0);
-});
 
 test("gallery drop zone: uploads images, refuses non-images with a human message", async ({
   page,

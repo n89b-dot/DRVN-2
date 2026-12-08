@@ -51,12 +51,12 @@ export async function readChatPhoto(admin: Admin, url: string, maxBytes: number)
 
 /**
  * Where a chat photo's public copy goes, per bucket. staged_uploads.path is
- * unique across every bucket (0029: one upload, one fresh path), so a photo
- * used for both a listing and an update must not land at the same path in
- * both: the second ledger row would be swallowed and its copy never swept.
- * listing-images keeps the name copies have had since 20261107220300.
+ * unique across every bucket (0029: one upload, one fresh path), so a second
+ * bucket here needs a prefix of its own: at the same path the second ledger
+ * row would be swallowed and its copy never swept. listing-images keeps the
+ * name copies have had since 20261107220300.
  */
-const COPY_PREFIX = { "listing-images": "chat-", "activity-images": "chat-update-" } as const;
+const COPY_PREFIX = { "listing-images": "chat-" } as const;
 
 /**
  * A photo on a draft from before private chat photos: the member's own
@@ -69,9 +69,9 @@ function legacyPublicPhoto(url: string, ownerId: string): boolean {
 }
 
 /**
- * "Listing from photos" and "Post an update" put chat photos on public
- * pages: each is copied, at that moment, into the member's own folder of the
- * public bucket the page uses, under a name derived from the chat photo and
+ * "Listing from photos" puts chat photos on a public page: each is copied,
+ * at that moment, into the member's own folder of the public bucket the page
+ * uses, under a name derived from the chat photo and
  * the bucket, so opening the draft again reuses the copy, even once the
  * private original has gone. The chat copy stays private and goes when the
  * chat is cleared. A draft made before chat photos were private keeps its

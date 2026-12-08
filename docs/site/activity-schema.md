@@ -1,5 +1,12 @@
 # Activity document schema & the Build Story Composer
 
+> **Posting is off (8 December 2026).** The composer, the update pages and every
+> action that wrote a post were deleted in step 2 of
+> [the December plan](../plans/2026-12-marketplace-first-plan.md), and the
+> database refuses new posts, replies and reactions. What follows describes
+> how the posts already stored were written; the renderer and the stored
+> format stay until the posts are deleted. This page goes with them.
+
 > DRVN's content model for build updates and the composer that edits it.
 > Code: `src/lib/activity-blocks.ts` (the model),
 > `src/features/composer/` (the editor), `src/features/activity/blocks-view.tsx`

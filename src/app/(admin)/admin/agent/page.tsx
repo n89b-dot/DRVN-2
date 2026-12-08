@@ -34,7 +34,7 @@ const AGENTS_BETA_STEPS = [
   { step: "seller", label: "A3a · Seller negotiation", what: "Let DRVN handle offers, the Agent tab, offer history with via agent." },
   { step: "buyer", label: "A3b · Buyer negotiation", what: "Negotiate for me on listings whose total is known before checkout." },
   { step: "chat", label: "A3c · Chat", what: "The model for the first time: setting up and checking negotiations in words." },
-  { step: "jobs", label: "A3d · More jobs", what: "Post an update, list parts that came off, paste a build, listing from photos." },
+  { step: "jobs", label: "A3d · More jobs", what: "List parts that came off, paste a build, listing from photos." },
 ] as const;
 
 const HEALTH_LABEL: Record<string, string> = {

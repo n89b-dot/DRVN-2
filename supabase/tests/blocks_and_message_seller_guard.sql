@@ -75,9 +75,10 @@ begin
   exception when sqlstate 'BL403' then refused := 'yes'; end;
   if refused is null then raise exception 'FAIL 5: a blocked member asked a question'; end if;
   refused := null;
+  -- Posting is off (20261208140000): nobody replies to a post, blocked or not.
   begin insert into public.activity_comments(post_id, author_id, body) values (post, pest, 'nice');
-  exception when sqlstate 'BL403' then refused := 'yes'; end;
-  if refused is null then raise exception 'FAIL 6: a blocked member replied to the blocker''s post'; end if;
+  exception when insufficient_privilege then refused := 'yes'; end;
+  if refused is null then raise exception 'FAIL 6: a blocked member replied to the blocker''s post (N54)'; end if;
   refused := null;
   begin insert into public.follows(follower_id, target_type, target_id) values (pest, 'profile', seller);
   exception when sqlstate 'BL403' then refused := 'yes'; end;

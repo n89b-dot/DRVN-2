@@ -4,8 +4,6 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 
 import { Avatar, EmbeddedVideo, Icon, Media, NarrowColumn, ObjectRow, ShareButton } from "@/components/ui";
-import { SaveButton } from "@/features/social/buttons";
-import { ReportButton } from "@/features/moderation/report-button";
 import { ActivityBlocksView } from "@/features/activity/blocks-view";
 import { ActivityEngagement } from "@/features/activity/engagement";
 import { loadPostEngagement, REPLIES_PARAM, replyPageLinks } from "@/features/activity/load-engagement";
@@ -91,19 +89,10 @@ export default async function ActivityDetailPage({
 
   const user = await getViewer();
 
-  const [{ data: owner }, { data: images }, engagement, { data: saveRow }] = await Promise.all([
+  const [{ data: owner }, { data: images }, engagement] = await Promise.all([
     supabase.from("profiles").select("display_name, username, avatar_url").eq("id", car.owner_id).single(),
     supabase.from("activity_images").select("url, alt, position").eq("post_id", postId).order("position"),
     loadPostEngagement(supabase, postId, user?.id ?? null, { before: repliesBefore }),
-    user
-      ? supabase
-          .from("saves")
-          .select("target_id")
-          .eq("user_id", user.id)
-          .eq("target_type", "post")
-          .eq("target_id", postId)
-          .maybeSingle()
-      : Promise.resolve({ data: null }),
   ]);
   const path = `/cars/${slug}/activity/${post.id}`;
 
@@ -194,19 +183,6 @@ export default async function ActivityDetailPage({
       <header className="pagehead !pt-6">
         <span className="microlabel">
           Build update
-          {/* Owner controls: the public post page previously offered none, so a
-              published update could not be edited from where you were reading it. */}
-          {user?.id === car.owner_id && (
-            <>
-              {" · "}
-              <Link
-                href={`/garage/${car.id}/update/${post.id}/edit`}
-                className="hover:text-live"
-              >
-                edit this update →
-              </Link>
-            </>
-          )}
         </span>
         <h1 className="!text-[clamp(22px,3vw,32px)]">{headline}</h1>
         {/* Whose update, when, and on which car — the car-centred model
@@ -237,17 +213,8 @@ export default async function ActivityDetailPage({
             {carTitle(car)}
           </Link>
         </div>
-        {/* Save and Share live on the feed card too; someone who opened the
-            post from a link can keep it or pass it on from here. */}
+        {/* Posting is off: the update can be read and passed on, nothing more. */}
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <SaveButton
-            targetType="post"
-            targetId={post.id}
-            path={path}
-            initialSaved={Boolean(saveRow)}
-            isLoggedIn={Boolean(user)}
-            itemLabel="this update"
-          />
           <ShareButton url={path} title={headline} />
         </div>
       </header>
@@ -306,23 +273,11 @@ export default async function ActivityDetailPage({
       )}
 
       <ActivityEngagement
-        postId={post.id}
-        path={`/cars/${slug}/activity/${post.id}`}
-        authorName={ownerName || "the owner"}
-        isLoggedIn={Boolean(user)}
         reactions={engagement.reactions}
         comments={engagement.comments}
         replyCount={engagement.replyCount}
         {...replyPageLinks(path, engagement, Boolean(repliesBefore))}
       />
-
-      {/* Anyone but the author can flag a post for review — the same quiet
-          report link a listing and a profile carry. */}
-      {user?.id !== post.author_id && (
-        <div className="mt-8 border-t border-[color:var(--rule-soft)] pt-4">
-          <ReportButton subjectType="post" subjectId={post.id} subjectLabel="this post" isLoggedIn={Boolean(user)} />
-        </div>
-      )}
     </NarrowColumn>
   );
 }

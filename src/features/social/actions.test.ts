@@ -75,7 +75,7 @@ describe("social relationship actions", () => {
   it("uses the same idempotent write for saved-page removals", async () => {
     mocks.rpc.mockResolvedValue({ data: false, error: null });
     const save = new FormData();
-    save.set("target_type", "post");
+    save.set("target_type", "listing");
     save.set("target_id", "target-1");
     const follow = new FormData();
     follow.set("target_type", "profile");
@@ -86,5 +86,14 @@ describe("social relationship actions", () => {
     expect(mocks.rpc.mock.calls.map(([, args]) => args.p_active)).toEqual([false, false]);
     expect(mocks.revalidatePath).toHaveBeenNthCalledWith(1, "/saved");
     expect(mocks.revalidatePath).toHaveBeenNthCalledWith(2, "/saved");
+  });
+
+  it("a saved post cannot be removed through the action: posting is off and the database refuses it", async () => {
+    const save = new FormData();
+    save.set("target_type", "post");
+    save.set("target_id", "target-1");
+
+    await expect(removeSave({}, save)).resolves.toEqual({ error: "That saved item couldn't be removed." });
+    expect(mocks.rpc).not.toHaveBeenCalled();
   });
 });

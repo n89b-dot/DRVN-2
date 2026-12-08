@@ -29,14 +29,11 @@ import { HomeFeedMore } from "./feed-more";
 import { splitHomeFeed } from "./fold";
 import { Greeting } from "./greeting";
 import { HOME_FEED_PAGE_SIZE, homeTabHref, homeTabs, resolveHomeTab, type HomeTab } from "./tabs";
-import { PostUpdatePrompt } from "./post-update-prompt";
 import { orderCars, withMainCar } from "@/lib/cars/order";
 import { AccountRowList, ListingRow } from "@/components/commerce";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
-import { QuickPost } from "@/features/composer/quick-post";
 import { placeLabel } from "@/lib/geo/regions";
 import { FollowButton } from "@/features/social/buttons";
-import { carTitle } from "@/lib/vehicles/label";
 
 export const metadata = { title: "Home - DRVN" };
 
@@ -80,37 +77,6 @@ export default async function HomePage({
   // H-4's rail: people worth following, ranked by what they've actually
   // built and posted rather than by follower count, so the same five
   // accounts don't win forever. Deterministic, so it doesn't reshuffle.
-  // W-1's handoff needs to know which cars already have a draft, and W-3's
-  // picker needs the author's own active listings.
-  const quickContextPromise = Promise.all([
-    supabase
-      .from("activity_posts")
-      .select("car_id")
-      .eq("author_id", user.id)
-      .is("published_at", null)
-      .is("draft_archived_at", null),
-    // The picker shows each part by its photo — without the covers every
-    // row was an empty grey square. The covers ride along as an embed.
-    supabase
-      .from("listings")
-      .select("id, title, price_cents, source_car_id, listing_images(url, position)")
-      .eq("seller_id", user.id)
-      .eq("status", "active")
-      .order("created_at", { ascending: false })
-      .order("position", { referencedTable: "listing_images" })
-      .limit(1, { referencedTable: "listing_images" })
-      .limit(40),
-  ]).then(([drafts, listings]) => ({
-    hasDraftFor: (drafts.data ?? []).flatMap((d) => (d.car_id ? [d.car_id] : [])),
-    parts: (listings.data ?? []).map((l) => ({
-      id: l.id,
-      title: l.title,
-      price: formatPrice(l.price_cents),
-      cover: l.listing_images?.[0]?.url ?? null,
-      sourceCarId: l.source_car_id,
-    })),
-  }));
-
   // A suggestion with no photo and no name reads as a broken row (placeholder
   // and test accounts), so only people who have put a face and a name on
   // their profile are offered. Asked for a few more to cover the ones dropped.
@@ -203,12 +169,6 @@ export default async function HomePage({
   const tabs = homeTabs(place?.label);
   const hrefFor = (key: HomeTab) => homeTabHref(key, followsNothing);
 
-  const initials = (profile?.display_name ?? "?")
-    .split(" ")
-    .map((w: string) => w[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
   const firstName = profile?.display_name?.split(" ")[0];
   // H-5: the feed in three runs, so the rail's tiles can fold in between
   // them on a phone (./fold.ts).
@@ -243,31 +203,6 @@ export default async function HomePage({
           beneath it. A tile with nothing in it doesn't render at all. */}
       <div className="deck deck--main">
         <div className="deck--main__feeds">
-          {/* H-3 / W-1: the quick box, on top of the feed. The bar's Post
-              button lands here (N-3). */}
-          <Rv className="tile tile--deep deck--main__post">
-            <span id="quick-post" className="scroll-mt-24" />
-            <TileHead label="Post an update" />
-            <Suspense
-              fallback={
-                <PostUpdatePrompt
-                  cars={garage.map((c) => ({ id: c.id, title: carTitle(c) }))}
-                  initials={initials}
-                />
-              }
-            >
-              {quickContextPromise.then((ctx) => (
-                <QuickPost
-                  cars={garage.map((c) => ({ id: c.id, title: carTitle(c) }))}
-                  userId={user.id}
-                  initials={initials}
-                  hasDraftFor={ctx.hasDraftFor}
-                  parts={ctx.parts}
-                />
-              ))}
-            </Suspense>
-          </Rv>
-
           <div className="deck--main__feed deck--main__feed--lead">
             {leadItems.length > 0 ? (
               <Rv immediate>

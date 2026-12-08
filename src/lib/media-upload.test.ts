@@ -143,7 +143,7 @@ describe("upload failures stay per file and readable (N64)", () => {
     const fetch = vi.fn();
     vi.stubGlobal("fetch", fetch);
     // No createImageBitmap here (as in a browser without HEIC support).
-    const result = await uploadImages({ files: [new File(["x"], "IMG_3.HEIC", { type: "image/heic" })], bucket: "activity-images", pathPrefix: "u1" });
+    const result = await uploadImages({ files: [new File(["x"], "IMG_3.HEIC", { type: "image/heic" })], bucket: "car-images", pathPrefix: "u1" });
     expect(fetch).not.toHaveBeenCalled();
     expect(result.failed).toEqual([expect.objectContaining({ reason: expect.stringMatching(/IMG_3\.HEIC is a HEIC photo this browser can't convert/), retryable: false })]);
   });

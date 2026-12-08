@@ -313,33 +313,22 @@ begin
     end;
     if not blocked then raise exception 'FAIL 5: an avatar accepted %', evidence; end if;
   end loop;
-  -- Posts are written through write_activity_post as the member; both its
-  -- photo list and media embedded in the body are checked.
-  blocked := false;
-  begin
-    perform public.write_activity_post('quick', post, car, null,
-      jsonb_build_array(jsonb_build_object('type', 'images', 'urls', jsonb_build_array(base || 'activity-images/' || buyer || '/x.webp'))),
-      array[base || 'activity-images/' || seller || '/post.webp']);
-  exception when insufficient_privilege then
-    blocked := sqlerrm like 'Photos must be your own uploads%';
-  end;
-  if not blocked then raise exception 'FAIL 5: a post body embedded another member''s photo'; end if;
-  blocked := false;
-  begin
-    perform public.write_activity_post('quick', post, car, null, '[]'::jsonb,
-      array[base || 'activity-images/' || buyer || '/x.webp']);
-  exception when insufficient_privilege then
-    blocked := sqlerrm like 'Photos must be your own uploads%';
-  end;
-  if not blocked then raise exception 'FAIL 5: a post''s photos took another member''s upload'; end if;
   -- Positive control: the member's own canonical uploads are accepted.
   update public.cars set cover_image_url = photo where id = car;
-  perform public.write_activity_post('quick', post, car, null,
-    jsonb_build_array(jsonb_build_object('type', 'before_after', 'beforeUrl', base || 'activity-images/' || seller || '/before.webp', 'afterUrl', base || 'activity-images/' || seller || '/after.webp')),
-    array[base || 'activity-images/' || seller || '/post.webp']);
   perform set_config('role', 'none', true);
-  if not exists (select 1 from public.activity_images where post_id = post) then
-    raise exception 'FAIL 5: the member''s own post photo was not saved';
+  -- Posting is off (20261208140000): a member can no longer write a post, so
+  -- there is no member post write left to check here. The posts already
+  -- written stay until they are deleted, and deleting one must still queue
+  -- its photos (check 6), so one is filed here as the old writer left it.
+  insert into public.activity_posts(id, car_id, author_id, title, body, published_at)
+    values (post, car, seller, null,
+      jsonb_build_array(jsonb_build_object('type', 'before_after', 'beforeUrl', base || 'activity-images/' || seller || '/before.webp', 'afterUrl', base || 'activity-images/' || seller || '/after.webp')),
+      now());
+  insert into public.activity_images(post_id, url, position)
+    values (post, base || 'activity-images/' || seller || '/post.webp', 0);
+  if has_table_privilege('authenticated', 'public.activity_posts', 'insert')
+     or has_table_privilege('authenticated', 'public.activity_images', 'insert') then
+    raise exception 'FAIL 5: a member can still write a post or a post photo (N55)';
   end if;
   -- Server writers are not members: the service role is unaffected.
   perform set_config('role', 'service_role', true);

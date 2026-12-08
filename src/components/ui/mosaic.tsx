@@ -429,20 +429,7 @@ export function FeedMosaicCell({
       lede={item.title && item.intro ? item.intro : null}
       sub={item.carTitle}
       byline={item.ownerName ? { name: item.ownerName, avatarUrl: item.ownerAvatarUrl } : null}
-      engagement={
-        <CardEngagement
-          target={{ kind: "post", id: item.id }}
-          path={path}
-          isLoggedIn={isLoggedIn}
-          initialLiked={Boolean(item.viewerLiked)}
-          likeCount={item.reactions}
-          commentHref={href}
-          commentCount={item.commentCount ?? 0}
-          shareUrl={href}
-          initialSaved={Boolean(item.viewerSaved)}
-          compact
-        />
-      }
+      // Posting is off: an update has nothing to like, reply to or save.
     />
   );
 }

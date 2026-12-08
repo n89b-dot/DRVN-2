@@ -24,8 +24,8 @@ const REPLY_POLL_MS = 3_000;
 const REPLY_WAIT_MS = 150_000;
 const MAX_PHOTOS = 4;
 /** R-photos: photos go to the model only for one of these jobs, chosen here. */
-const PHOTO_JOB_STARTERS: Record<string, PhotoJob> = { "List this part from my photos": "listing", "Post an update": "update" };
-const PHOTO_JOB_LABEL: Record<PhotoJob, string> = { listing: "List this part", update: "Post an update" };
+const PHOTO_JOB_STARTERS: Record<string, PhotoJob> = { "List this part from my photos": "listing" };
+const PHOTO_JOB_LABEL: Record<PhotoJob, string> = { listing: "List this part" };
 
 /**
  * The agent thread on /agent and in the desktop side panel (A3c): the member's messages and the agent's
@@ -179,7 +179,7 @@ export function AgentChat({
     const text = draft.trim();
     if ((!text && !ready.length) || pending || uploading) return;
     if (ready.length && !photoJob) {
-      setError("Choose what the photos are for: a listing or an update.");
+      setError("Choose what the photos are for first.");
       return;
     }
     setError(null);
@@ -260,15 +260,6 @@ export function AgentChat({
                   eyebrow="Listing from your photos"
                   title={card.title}
                   meta={`${card.photos} ${card.photos === 1 ? "photo" : "photos"} · you add the price and condition`}
-                  image={card.image ? { src: card.image, alt: card.title } : undefined}
-                  href={card.href}
-                />
-              ) : card.kind === "update_draft" ? (
-                <AgentResultCard
-                  key={card.id}
-                  eyebrow={`Update for your ${card.carTitle}`}
-                  title={card.title}
-                  meta="A draft in the update composer; you publish it"
                   image={card.image ? { src: card.image, alt: card.title } : undefined}
                   href={card.href}
                 />

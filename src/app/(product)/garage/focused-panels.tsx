@@ -70,19 +70,15 @@ export async function GarageCarOverview({
 
   const installed = mods.filter((m) => m.status !== "removed");
   const modsHavePhotos = installed.slice(0, 6).some((m) => m.image_url);
-  // Next says only what the tiles beside it don't: the hero already offers
-  // Post an update and the Parts tile already says nothing is listed.
-  const orders = workOrders(sheet).filter(
-    (o) => !o.href.endsWith("/update/new") && !o.href.startsWith("/sell")
-  );
+  // Next says only what the tiles beside it don't: the Parts tile already
+  // says nothing is listed.
+  const orders = workOrders(sheet).filter((o) => !o.href.startsWith("/sell"));
   const tab = (view: string) => `/garage?car=${sheet.id}&view=${view}`;
 
   return (
     <div className="deck deck--two mt-8">
       <div className="grid content-start gap-5">
         <section className="tile">
-          {/* The hero already carries Post an update; this tile's link goes
-              to the whole log instead of repeating it a third time. */}
           <TileHead
             label="Recent updates"
             end={

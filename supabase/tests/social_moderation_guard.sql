@@ -47,23 +47,22 @@ begin
   select array_agg(c.relname::text order by c.relname) into quota_tables
     from pg_trigger t join pg_class c on c.oid = t.tgrelid
    where not t.tgisinternal and t.tgfoid = 'private.member_write_quota()'::regprocedure;
-  if quota_tables is distinct from array['activity_comments','activity_reactions','follows','likes','listing_questions','messages','reports','saves'] then
-    raise exception 'FAIL 1: write quota triggers are on %', quota_tables;
+  -- Replies and reactions lost theirs with their write grants (20261208140000):
+  -- a table no member can write to needs no quota.
+  if quota_tables is distinct from array['follows','likes','listing_questions','messages','reports','saves'] then
+    raise exception 'FAIL 1: write quota triggers are on % (N247)', quota_tables;
   end if;
 
   perform set_config('role', 'authenticated', true);
   perform set_config('request.jwt.claims', json_build_object('sub', member, 'role', 'authenticated')::text, true);
 
-  -- Replies: 20 per 10 minutes, then refused with RL429.
-  for i in 1..20 loop
-    insert into public.activity_comments(post_id, author_id, body) values (post, member, 'reply ' || i);
-  end loop;
+  -- Replies: none at all. Posting is off, so the first direct reply is refused.
   refused := false;
   begin
-    insert into public.activity_comments(post_id, author_id, body) values (post, member, 'reply 21');
-  exception when sqlstate 'RL429' then refused := true;
+    insert into public.activity_comments(post_id, author_id, body) values (post, member, 'reply 1');
+  exception when insufficient_privilege then refused := true;
   end;
-  if not refused then raise exception 'FAIL 2: a 21st direct reply in 10 minutes was accepted'; end if;
+  if not refused then raise exception 'FAIL 2: a direct reply to a post was accepted (N247)'; end if;
 
   -- Listing questions: 10 per 10 minutes.
   for i in 1..10 loop
@@ -108,14 +107,14 @@ begin
   select count(*) into n from public.notifications where user_id = seller and actor_id = member and kind = 'follow';
   if n <> 1 then raise exception 'FAIL 6: re-following sent % follow notifications, not 1', n; end if;
   -- A different kind from the same person still arrives.
-  insert into public.activity_reactions(post_id, user_id, emoji) values (post, member, '🔥');
-  select count(*) into n from public.notifications where user_id = seller and actor_id = member and kind = 'reaction';
-  if n <> 1 then raise exception 'FAIL 7: a reaction after a follow was not notified (%)', n; end if;
+  insert into public.saves(user_id, target_type, target_id) values (member, 'car', car);
+  select count(*) into n from public.notifications where user_id = seller and actor_id = member and kind = 'save';
+  if n <> 1 then raise exception 'FAIL 7: a save after a follow was not notified (%) (N247)', n; end if;
 
   -- Trusted server paths carry no auth.uid() and are limited where they run.
   perform set_config('request.jwt.claims', json_build_object('role', 'service_role')::text, true);
   for i in 1..30 loop
-    insert into public.activity_comments(post_id, author_id, body) values (post, member, 'server reply ' || i);
+    insert into public.listing_questions(listing_id, author_id, body) values (part, member, 'server question ' || i);
   end loop;
 
   -- ---------- N247: dispute-evidence folder cap ----------

@@ -27,7 +27,7 @@ export type UploadImagesResult = { uploaded: UploadedImage[]; failed: UploadFail
  * the database refuses browser uploads into any of them. Dispute evidence is
  * deliberately not in this list — it is kept exactly as uploaded, as a record.
  */
-const SERVER_NORMALIZED_BUCKETS = ["avatars", "car-images", "activity-images", "listing-images", "message-photos", "agent-chat-photos"];
+const SERVER_NORMALIZED_BUCKETS = ["avatars", "car-images", "listing-images", "message-photos", "agent-chat-photos"];
 
 import { PHOTO_SHRINK, SERVER_UPLOAD_MAX_BYTES, serverUploadMaxBytes, shrinkFor } from "@/lib/upload-limits";
 

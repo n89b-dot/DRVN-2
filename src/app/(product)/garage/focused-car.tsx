@@ -66,9 +66,6 @@ export function FocusedCar({
           {!sheet.is_public && <span className="microlabel">Private</span>}
           <h1 className="carfocus__name">{carTitle(sheet)}</h1>
           <div className="carfocus__actions">
-            <ButtonLink href={`/garage/${sheet.id}/update/new`} variant="live">
-              Post update
-            </ButtonLink>
             <ButtonLink href={`/garage/${sheet.id}/edit`} variant="ghost">
               Edit the car
             </ButtonLink>

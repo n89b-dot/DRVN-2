@@ -352,9 +352,6 @@ export default async function CarPage({
               not just a link in the kicker. */}
           {isOwner && (
             <span className="carhead__actions">
-              <ButtonLink href={`/garage/${car.id}/update/new`} variant="ghost">
-                Post an update
-              </ButtonLink>
               <ButtonLink href={`/garage/${car.id}/edit`} variant="ghost">
                 Manage
               </ButtonLink>

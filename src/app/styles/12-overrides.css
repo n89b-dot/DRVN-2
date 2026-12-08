@@ -1141,20 +1141,13 @@ a.byline:hover {
     margin-left: 0;
   }
 }
-.bar__post {
-  flex: none;
-  padding: 8px 16px;
-}
-/* The menu's own search and Post button — only where the bar's are hidden. */
+/* The menu's own search — only where the bar's is hidden. */
 .index__search { display: none; margin: 12px 0 0; }
-.index__post { display: none; margin: 12px 0 4px; }
 @media (max-width: 979.98px) {
   .bar__search { display: none; }
-  .bar__post { display: none; }
   /* The menu carries the theme switch at these widths — one is enough. */
   .bar__theme { display: none; }
   .index__search { display: block; }
-  .index__post { display: flex; }
 }
 
 /* On the Marketplace the bar's field is the page's search (N-2, M-1), so at

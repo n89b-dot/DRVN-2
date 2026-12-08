@@ -36,12 +36,6 @@ test.afterAll(async () => {
   await cleanupE2eUsers();
 });
 
-/** A one-pixel PNG, for the surfaces where a photo is now mandatory (W-2). */
-const PIXEL = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
-  "base64"
-);
-
 /**
  * A second browser context, rather than clearing cookies on the first.
  * Signing up while a stale session is still around lands on /home instead
@@ -60,14 +54,6 @@ const freshContexts: BrowserContext[] = [];
 test.afterEach(async () => {
   await Promise.all(freshContexts.splice(0).map((context) => context.close()));
 });
-
-async function attachPhoto(page: Page) {
-  await page.locator('input[type="file"]').first().setInputFiles({
-    name: "part.png",
-    mimeType: "image/png",
-    buffer: PIXEL,
-  });
-}
 
 // ---------------------------------------------------------------------------
 // 1. Replace a part and list the old one (WS2)
@@ -328,82 +314,6 @@ test("journey 4 — a sold part stays in the store, and drafts never leak", asyn
   // And the sold part is unbuyable rather than merely unlabelled.
   await guest.goto(soldPath);
   await expect(guest.getByRole("button", { name: /add to cart|buy it now/i })).toHaveCount(0);
-});
-
-// ---------------------------------------------------------------------------
-// 5. Quick post without losing a long draft (WS14a) — release-blocking
-// ---------------------------------------------------------------------------
-// The database guard proves the row survives. This proves the member sees it
-// survive: the handoff link reads "Continue your draft" and opens the draft
-// with its text intact.
-test("journey 5 — a quick post leaves a half-written update exactly where it was", async ({
-  browser,
-}) => {
-  test.setTimeout(180_000);
-  const page = await freshPage(browser);
-  const stamp = Date.now();
-  const user = makeUser("j5", stamp);
-  const draftTitle = `The head is off ${stamp}`;
-  const draftText = "Two thousand words about a cylinder head, and I am not finished.";
-
-  await signUp(page, user);
-  await addCar(page, "Journey Five Car");
-  const carId = page.url().match(/\/garage\/([\w-]+)\/edit/)![1];
-
-  // A long update, left as a draft.
-  await page.goto(`/garage/${carId}/update/new`);
-  await page.getByLabel(/title/i).first().fill(draftTitle);
-  await page.locator(".ProseMirror").first().click();
-  await page.keyboard.type(draftText);
-  // Without a photo the status line names what publishing still needs, ahead
-  // of the save state (composer.tsx) — so confirm the autosave landed on the
-  // server: an unpublished post with this title.
-  await expect(page.locator("#composer-status")).toHaveText("Add a photo to publish");
-  await expect.poll(async () => {
-    const draft = await fixtureAdmin()
-      .from("activity_posts")
-      .select("id")
-      .eq("title", draftTitle)
-      .is("published_at", null);
-    if (draft.error) throw draft.error;
-    return draft.data.length;
-  }, { timeout: 20_000 }).toBe(1);
-
-  // A quick post about something else entirely.
-  await page.goto("/home");
-  const quick = page.locator(".composerlite");
-  await quick.getByLabel(/what's new/i).fill("New wheels turned up.");
-  await attachPhoto(page);
-  await expect(quick.getByRole("button", { name: /photos \(1\)/i })).toBeVisible({
-    timeout: 30_000,
-  });
-  await quick.getByRole("button", { name: /^post$/i }).click();
-  await page.waitForURL(/\/cars\/[\w-]+\/activity\/|\/posts\//, { timeout: 30_000 });
-  // Twice on the page, and both are the point: postHeadline() put the
-  // member's own first line in the heading rather than inventing one.
-  await expect(page.getByRole("heading", { name: "New wheels turned up." })).toBeVisible();
-
-  // THE contract: the draft is still a draft, and still says what it said.
-  await page.goto("/home");
-  await expect(page.locator(".composerlite").getByRole("link", { name: /continue your draft/i })).toBeVisible();
-  await page.goto(`/garage/${carId}/update/new`);
-  await expect(page.getByLabel(/title/i).first()).toHaveValue(draftTitle);
-  await expect(page.getByText(draftText)).toBeVisible();
-
-  // And both posts exist — the quick one published, the long one not.
-  const admin = fixtureAdmin();
-  const { data: profile } = await admin
-    .from("profiles")
-    .select("id")
-    .eq("username", user.username)
-    .single();
-  const { data: posts } = await admin
-    .from("activity_posts")
-    .select("id, title, published_at")
-    .eq("author_id", profile!.id);
-  expect(posts).toHaveLength(2);
-  expect(posts!.filter((p) => p.published_at).map((p) => p.title)).toEqual([null]);
-  expect(posts!.filter((p) => !p.published_at).map((p) => p.title)).toEqual([draftTitle]);
 });
 
 // ---------------------------------------------------------------------------

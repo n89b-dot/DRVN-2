@@ -219,3 +219,4 @@ Every pull request merged since #61, and whether GPT (through the Codex CLI) has
 | #278 | 2026-12-08 | The December 2026 direction: the PRD, the build plan and the record of rulings | skipped | — | docs only (ruling, 7 Nov) |
 | #279 | 2026-12-08 | A part that came off the same model is not called a fit | waived | — | waived (ruling, 10 Nov) |
 | #280 | 2026-12-08 | Step 1: search moves out of Explore and finds parts, then sellers, then cars | waived | — | waived (ruling, 10 Nov) |
+| #281 | 2026-12-08 | Step 2: posting is off | waived | — | waived (ruling, 10 Nov) |

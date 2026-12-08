@@ -14,7 +14,6 @@
     "1": {
       "chromium": [
         "account-export.spec.ts",
-        "activity-recovery.spec.ts",
         "agent-nudges.spec.ts",
         "agent-photos.spec.ts",
         "buyer-agent.spec.ts",

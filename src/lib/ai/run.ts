@@ -9,7 +9,7 @@ import { riskAtMost, type AgentContext, type AgentScope } from "@/lib/agent/cont
 import { agentModelHalted } from "@/lib/agent/controls";
 import type { z } from "zod";
 
-import type { draftBuildList, draftCarUpdate, draftListingFromPhotos, findPartsToList, proposeBuildChange, readPartLink } from "@/lib/capabilities/build";
+import type { draftBuildList, draftListingFromPhotos, findPartsToList, proposeBuildChange, readPartLink } from "@/lib/capabilities/build";
 import type { browseMarketplace } from "@/lib/capabilities/reads";
 import { JOB_TOOLS, modelToolsFor } from "@/lib/capabilities/registry";
 import { photoToolAllowed, type PhotoJob } from "@/lib/agent/photo-job";
@@ -156,16 +156,6 @@ export type TurnCard =
       part_number: string | null;
       category: string | null;
       images: string[];
-    }
-  | {
-      /** "Post an update" (A3d): a draft for the update composer. */
-      kind: "update_draft";
-      id: string;
-      car: string;
-      title: string;
-      body: string;
-      images: string[];
-      mods: string[];
     };
 
 /** "Ask about DRVN" (A4): a Marketplace search it counted, as a link. */
@@ -259,7 +249,7 @@ export function agentSystemPrompt(scope: AgentScope, jobs = false): string {
     ...(jobs
       ? [
           "When they paste a whole build list, use draft_build_list with their text as it is; when they want to sell what came off, use find_parts_to_list. Each ends in a card they act on; you never list, price or describe a part's condition for them.",
-          "Photos on their message are numbered from 0 in the order sent. To list a part from them use draft_listing_from_photos; to post about their car use draft_car_update. Say only what the photos show; ask about anything you can't see, such as condition or mileage, rather than guessing.",
+          "Photos on their message are numbered from 0 in the order sent. To list a part from them use draft_listing_from_photos. Say only what the photos show; ask about anything you can't see, such as condition or mileage, rather than guessing.",
         ]
       : []),
     UNTRUSTED_RULE,
@@ -461,10 +451,6 @@ export async function runAgentTurn(options: {
             if (capability.name === "draft_listing_from_photos") {
               const draft = result as z.infer<typeof draftListingFromPhotos.output>;
               addCard({ kind: "listing_draft", id: draft.proposalId, title: draft.title, brand: draft.brand, part_number: draft.partNumber, category: draft.category, images: draft.images });
-            }
-            if (capability.name === "draft_car_update") {
-              const draft = result as z.infer<typeof draftCarUpdate.output>;
-              addCard({ kind: "update_draft", id: draft.proposalId, car: draft.carId, title: draft.title, body: draft.body, images: draft.images, mods: draft.modIds });
             }
             if (capability.name === "find_parts_to_list") {
               for (const part of (result as z.infer<typeof findPartsToList.output>).slice(0, MAX_CARDS)) addCard({ kind: "list_part", id: part.modId, car: part.carId });

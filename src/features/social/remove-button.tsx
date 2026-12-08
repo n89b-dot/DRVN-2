@@ -11,7 +11,7 @@ export function RelationshipRemove({
   label,
 }: {
   kind: "save" | "follow";
-  targetType: "listing" | "car" | "profile" | "post";
+  targetType: "listing" | "car" | "profile";
   targetId: string;
   label: string;
 }) {

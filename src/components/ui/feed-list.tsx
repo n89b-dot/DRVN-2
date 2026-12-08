@@ -20,8 +20,9 @@ type Row = {
   intro?: string | null;
   /** "4w ago" — the card's time stamp. */
   when: string;
-  /** What the card's like · comment · share · save strip acts on. */
-  engage: {
+  /** What the card's like · comment · share · save strip acts on. An update
+   *  has none: posting is off, so nothing about a post can be changed. */
+  engage?: {
     target: EngagementTarget;
     liked: boolean;
     likes: number;
@@ -50,14 +51,6 @@ function describe(item: FeedItem): Row {
       meta: [item.carTitle, item.ownerName].filter(Boolean).join(" · "),
       intro: item.intro,
       when: relativeTime(item.created_at),
-      engage: {
-        target: { kind: "post", id: item.id },
-        liked: Boolean(item.viewerLiked),
-        likes: item.reactions,
-        saved: Boolean(item.viewerSaved),
-        commentCount: item.commentCount ?? 0,
-        commentHref: postHref({ id: item.id, carSlug: item.carSlug }),
-      },
     };
   }
   if (item.kind === "car") {
@@ -184,7 +177,7 @@ export function FeedList({
                 {row.intro && <span className="feedrow__intro">{row.intro}</span>}
               </span>
             </Link>
-            {engagement && (
+            {engagement && row.engage && (
               <div className="feedcard__eng">
                 <CardEngagement
                   target={row.engage.target}
