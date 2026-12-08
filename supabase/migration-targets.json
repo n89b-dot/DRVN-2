@@ -15,7 +15,7 @@
   "dynamicSqlAllowed_description": "Files allowed to run risky SQL on a database that already has tables: a top-level TRUNCATE or DROP TABLE, or dynamic SQL (EXECUTE in a DO block, or in a function the file creates and calls) that the runner can't show to be safe. Each entry names the file, the sha256 of its exact bytes (the dry run prints the first 12 characters; `shasum -a 256 <file>` gives all of it) and why it's safe. A destructive baseline can't be allowed here. The two files allowed before plan 2 item A6 (20261011100000_listing_vehicle_fit.sql, 20261107220800_open_beta_and_guest_holds.sql) are in supabase/migrations-archive/, out of the runner's path.",
   "dynamicSqlAllowed": {
     "20261208160000_delete_posts.sql": {
-      "sha256": "406a3cc072ac216f7c45543d654118266cd01c4a7c1cb68081d3d3d2ca4c99fc",
+      "sha256": "69e630dee9f91fcf737b864c62626b0487e96302cdd30a9d2488d36921485526",
       "reason": "build plan step 5 (Neil's ruling, 7 December 2026: delete the posts): drops public.explore_builder_rankings and public.explore_trending_models, two tables of rankings recomputed from posts by timers this file stops, which nothing reads since Explore was removed. The file also deletes every post; that is confirmed by Neil for each database after a counted copy (supabase/MIGRATIONS.md)"
     }
   }

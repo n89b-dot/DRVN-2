@@ -26,9 +26,37 @@
 --   6. The photo signing list loses the two functions dropped here.
 --   7. The two Explore ranking timers stop and their tables are dropped.
 --
+-- Before any of it, (0) stops the file if a row that stays, or a quarantined
+-- photo reference on one, still points into the post-photo folder.
+--
 -- Safe against the app before this file: steps 3 and 4 took every read of a
 -- post, the feed, Explore and the rankings out of it, and it no longer offers
 -- a follow of a car.
+
+-- 0. Stop if a row that stays still points at a post photo -------------------
+-- Deleting the posts queues every post photo for the cleanup job, which
+-- removes the file. A row that stays and points into the post-photo folder
+-- would be left pointing at nothing, and so would a photo reference set
+-- aside in the quarantine that can still be put back on its row (the
+-- cleanup job does not read the quarantine; Codex's check, 8 December 2026).
+-- Each is moved or settled by hand first; this stops the file until then.
+do $$
+declare
+  n bigint;
+begin
+  select count(*) into n from private.storage_reference_rows()
+   where bucket in ('activity-images', 'public-activity-images')
+     and source not in ('activity_images', 'activity_posts.body');
+  if n > 0 then
+    raise exception '% row(s) that stay point into the post-photo folder: move each file first (remap_public_media)', n;
+  end if;
+  select count(*) into n from private.photo_refs_quarantined
+   where relation not in ('activity_posts', 'activity_images')
+     and (value like '%activity-images%' or row_data::text like '%activity-images%');
+  if n > 0 then
+    raise exception '% quarantined photo reference(s) on rows that stay name the post-photo folder: settle each by hand first', n;
+  end if;
+end $$;
 
 -- 1. The search queue ---------------------------------------------------------
 drop trigger search_post on public.activity_posts;
