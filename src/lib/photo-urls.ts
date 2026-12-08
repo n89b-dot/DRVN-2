@@ -185,15 +185,9 @@ export const PHOTO_POSITIONS: readonly PhotoPosition[] = [
   { kind: "column", relation: "activity_images", field: "url", source: null },
   { kind: "column", relation: "order_item_snapshot_images", field: "url", source: null },
   { kind: "body", relation: "activity_posts", field: "body", source: null },
-  { kind: "rpc", relation: "feed_hydration", field: "posts.cover_url", source: "activity_images.url" },
-  { kind: "rpc", relation: "feed_hydration", field: "posts.body", source: "activity_posts.body" },
-  { kind: "rpc", relation: "feed_hydration", field: "cars.cover_image_url", source: "cars.cover_image_url" },
-  { kind: "rpc", relation: "feed_hydration", field: "listings.cover_url", source: "listing_images.url" },
-  { kind: "rpc", relation: "feed_hydration", field: "post_cars.cover_image_url", source: "cars.cover_image_url" },
   { kind: "rpc", relation: "garage_car_stats", field: "latest_update.cover_url", source: "activity_images.url" },
   { kind: "rpc", relation: "garage_car_stats", field: "latest_update.body", source: "activity_posts.body" },
   { kind: "rpc", relation: "seller_listing_stats", field: "cover_url", source: "listing_images.url" },
-  { kind: "rpc", relation: "car_update_page", field: "body", source: "activity_posts.body" },
 ];
 
 /**

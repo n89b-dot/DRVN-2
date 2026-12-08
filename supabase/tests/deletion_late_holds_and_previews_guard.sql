@@ -113,10 +113,11 @@ begin
   insert into public.follows (follower_id, target_type, target_id) values (leaver, 'profile', other);
   -- A message notification as the legacy messages trigger wrote it, an order
   -- notification in DRVN's own words, and a comment notification as its
-  -- trigger wrote it until posting was turned off (20261208140000): those
-  -- notices stay in members' lists until the posts are deleted.
+  -- trigger wrote it until posting was turned off (20261208140000). Those
+  -- notices were deleted with the posts (20261208160000); the scrub still
+  -- knows the kind, so its rule is still proved here.
   insert into public.notifications (user_id, kind, section, title, body, href, actor_id) values
-    (other, 'comment', 'engagement', 'Alice Leaver commented on your update', 'Great car, text me on 07123 456789', public.post_href(their_post), leaver),
+    (other, 'comment', 'engagement', 'Alice Leaver commented on your update', 'Great car, text me on 07123 456789', '/posts/' || their_post, leaver),
     (other, 'message', 'marketplace', 'Message from Alice Leaver', 'My number is 07123 456789', '/orders/' || sold, leaver),
     (other, 'order_sold', 'marketplace', 'Order ' || left(sold::text, 8) || ' — dispatch when ready', null, '/orders/' || sold, leaver);
   if not exists (select 1 from public.notifications where user_id = other and kind = 'comment'
@@ -152,7 +153,7 @@ begin
   if (select count(*) from public.notifications where user_id = other and kind in ('comment', 'question', 'follow', 'message', 'order_sold')) <> 5
      or (select title from public.notifications where user_id = other and kind = 'comment') <> 'A member who has since left DRVN commented on your update'
      or (select body from public.notifications where user_id = other and kind = 'comment') <> '(removed)'
-     or (select href from public.notifications where user_id = other and kind = 'comment') is distinct from public.post_href(their_post)
+     or (select href from public.notifications where user_id = other and kind = 'comment') is distinct from '/posts/' || their_post
      or (select href from public.notifications where user_id = other and kind = 'question') is distinct from '/listings/' || their_part
      or (select title from public.notifications where user_id = other and kind = 'message') <> 'Message from a member who has since left DRVN' then
     fails := fails || 'FAIL P3: the other member''s notifications were not kept with neutral text and their links (N418)'::text;

@@ -196,11 +196,10 @@ every table in `public`.
      → both. (0020 swallows a pg_net install failure with a NOTICE; if it is
      missing, enable it under Database → Extensions and re-apply
      `0020_transfer_scheduling.sql`.)
-   - `select jobname, schedule from cron.job order by 1;` → the twenty-one
+   - `select jobname, schedule from cron.job order by 1;` → the nineteen
      `drvn-*` jobs in runbook §4 (`private.scheduled_job_inventory()`).
-     Staging listed 19 on 7 Nov 2026, before `20261107200300` and
-     `20261107210100` added `drvn-saved-search-digests` and
-     `drvn-ledger-reconciliation`; apply them and the count is twenty-one.
+     It was twenty-one until `20261208160000` stopped the two Explore
+     ranking jobs.
    - `select id, public from storage.buckets order by 1;` → `account-exports`
      f, `activity-images` t, `avatars` t, `car-images` t, `dispute-evidence`
      f, `listing-images` t, `message-photos` f. **Buckets and their policies
@@ -409,7 +408,7 @@ Only if staging declares `shippingMode: "easypost-test"`.
 
 ## 7. Scheduler → app [ENGINEER]
 
-The migrations already created the pg_cron jobs (twenty-one, listed in runbook §4); the HTTP ones do
+The migrations already created the pg_cron jobs (nineteen, listed in runbook §4); the HTTP ones do
 nothing until the database knows where the app is. In the SQL editor:
 
 ```sql

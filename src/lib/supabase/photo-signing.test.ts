@@ -211,9 +211,8 @@ describe("only photo fields are signed, never a URL a member wrote (N940, #178 r
       ["listing_questions?select=id,body,parent_id", [{ id: 1, body: other, parent_id: null }, { id: 2, body: `${other}`, parent_id: 1 }]],
       ["listings?select=id,title,description", [{ id: 1, title: other, description: `see ${other}` }]],
       ["profiles?select=id,bio,links", [{ id: 1, bio: other, links: [{ label: "website", url: other }] }]],
-      // The same through `*`, and through a database function that answers with comments.
+      // The same through `*`.
       ["activity_comments?select=*", [{ id: 1, body: other }]],
-      ["rpc/post_comment_page", { comments: [{ id: 1, body: other, author: { bio: other } }] }],
     ];
     for (const [at, value] of written) {
       const out = await readAt(at, value);

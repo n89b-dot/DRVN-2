@@ -12,11 +12,6 @@ import type { ObjectSearchDomain, ObjectSearchProvider } from "./provider";
  * and the coordinator still re-checks visibility on hydration,
  * so a stale index can degrade ranking but can never leak.
  *
- * The `update` collection held posts for Explore's search. Nothing writes
- * to it or searches it now; it is kept, with its place in the domain list,
- * until the database's search queue stops naming posts (the post tables are
- * dropped in a later step), so a queued post can still be removed from it.
- *
  * PostgreSQL remains canonical: every human query unions the Postgres
  * answer in behind the engine's hits (not-yet-indexed objects stay
  * findable), and any engine failure falls back entirely.
@@ -24,7 +19,6 @@ import type { ObjectSearchDomain, ObjectSearchProvider } from "./provider";
 
 export const OBJECT_COLLECTIONS: Record<ObjectSearchDomain, string> = {
   car: "drvn-cars",
-  update: "drvn-updates",
   profile: "drvn-profiles",
 };
 
@@ -64,6 +58,14 @@ export const OBJECT_RETIRED_FIELDS: Record<string, string[]> = {
   [OBJECT_COLLECTIONS.car]: ["name"],
 };
 
+/**
+ * Collections an engine may still hold that nothing reads or writes. Each is
+ * removed where it exists (collections.ts). `drvn-updates` held the text of
+ * posts for Explore's search; the posts were deleted in December 2026
+ * (20261208160000), and their words must not stay searchable in an engine.
+ */
+export const OBJECT_RETIRED_COLLECTIONS: readonly string[] = ["drvn-updates"];
+
 export const OBJECT_COLLECTION_SCHEMAS = [
   {
     name: OBJECT_COLLECTIONS.car,
@@ -82,22 +84,6 @@ export const OBJECT_COLLECTION_SCHEMAS = [
     default_sorting_field: "created_at_unix",
   },
   {
-    name: OBJECT_COLLECTIONS.update,
-    fields: [
-      { name: "title", type: "string" },
-      { name: "intro", type: "string" },
-      { name: "body_text", type: "string" },
-      { name: "vehicle", type: "string" },
-      { name: "published_at_unix", type: "int64" },
-      { name: "make_key", type: "string", optional: true },
-      { name: "model_key", type: "string", optional: true },
-      { name: "catalog_make_id", type: "int64", optional: true },
-      { name: "catalog_model_id", type: "int64", optional: true },
-      { name: "year", type: "int32", optional: true },
-    ],
-    default_sorting_field: "published_at_unix",
-  },
-  {
     name: OBJECT_COLLECTIONS.profile,
     fields: [
       { name: "username", type: "string" },
@@ -111,7 +97,6 @@ export const OBJECT_COLLECTION_SCHEMAS = [
 
 const SEARCH_PARAMS: Record<ObjectSearchDomain, { query_by: string; query_by_weights: string }> = {
   car: { query_by: "vehicle,tags,mods,about", query_by_weights: "5,3,2,1" },
-  update: { query_by: "title,vehicle,intro,body_text", query_by_weights: "5,4,3,2" },
   profile: { query_by: "username,display_name,headline", query_by_weights: "5,5,2" },
 };
 

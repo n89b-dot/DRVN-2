@@ -15,7 +15,7 @@ const headers = { 'X-TYPESENSE-API-KEY': process.env.TYPESENSE_API_KEY };
 mkdirSync(directory, { recursive: true, mode: 0o700 });
 const manifestPath = join(directory, 'manifest.json');
 const save = manifest => { writeFileSync(`${manifestPath}.tmp`, JSON.stringify(manifest, null, 2), { mode: 0o600 }); renameSync(`${manifestPath}.tmp`, manifestPath); };
-const collections = { listing: 'drvn-listings', car: 'drvn-cars', profile: 'drvn-profiles', update: 'drvn-updates' };
+const collections = { listing: 'drvn-listings', car: 'drvn-cars', profile: 'drvn-profiles' };
 if (mode === 'inventory') {
   if (existsSync(manifestPath)) throw new Error('Use a new directory for a new inventory; existing progress is preserved');
   const manifest = { project: url, engine, collections: [] };

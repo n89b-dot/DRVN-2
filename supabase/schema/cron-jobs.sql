@@ -6,8 +6,6 @@ select cron.schedule('drvn-cron-history-prune', '27 4 * * *', 'select private.pr
 select cron.schedule('drvn-deletion-worker', '*/5 * * * *', 'select public.invoke_remediation_worker(''account-deletions'');');
 select cron.schedule('drvn-delivery-auto-confirm', '23 * * * *', 'select public.auto_confirm_untracked_deliveries();');
 select cron.schedule('drvn-dispute-sla', '5 8 * * *', 'select public.escalate_stale_disputes();');
-select cron.schedule('drvn-explore-builders', '*/10 * * * *', 'select public.refresh_explore_builders();');
-select cron.schedule('drvn-explore-trending', '*/2 * * * *', 'select public.refresh_explore_trending();');
 select cron.schedule('drvn-grow-products', '17 * * * *', 'select public.grow_products()');
 select cron.schedule('drvn-grow-products-full', '47 4 * * *', 'select public.grow_products(true)');
 select cron.schedule('drvn-ledger-reconciliation', '50 5 * * *', 'select public.invoke_remediation_worker(''ledger-reconciliation'');');

@@ -149,7 +149,7 @@ Then verify:
   suites; each must print `all … checks passed`). Confirm that job is green
   for the exact commit you applied.
 - On the hosted project: every file's self-check NOTICEs appeared with no
-  error; `select jobname, schedule from cron.job order by 1;` lists the twenty-one
+  error; `select jobname, schedule from cron.job order by 1;` lists the nineteen
   jobs in §4; `select id, public from storage.buckets order by 1;` lists the
   buckets the migrations create (avatars, car-images, activity-images,
   listing-images public; dispute-evidence, message-photos, account-exports
@@ -330,10 +330,10 @@ on conflict (key) do update set value = excluded.value, updated_at = now();
 CI's stub jobs and the SQL guard runner record it; the Stripe test lane
 doesn't. Never set it on a database that takes real payments.
 
-Confirm the twenty-one pg_cron jobs (times are the database's UTC). This is
-`private.scheduled_job_inventory()` (latest `20261107210100`), mirrored in
+Confirm the nineteen pg_cron jobs (times are the database's UTC). This is
+`private.scheduled_job_inventory()` (latest `20261208160000`), mirrored in
 `src/lib/job-inventory.ts`; `job-inventory.test.ts` holds both copies and
-every migration's `cron.schedule` call to the same set, and worker health
+every migration's `cron.schedule` and `cron.unschedule` call to the same set, and worker health
 judges each job against its budget:
 
 | Job | Schedule | Runs |
@@ -350,8 +350,6 @@ judges each job against its budget:
 | `drvn-listing-import-sweep` | `37 3 * * *` | `invoke_remediation_worker('listing-imports')` → `/api/jobs/listing-imports` (20261004150000) |
 | `drvn-delivery-auto-confirm` | `23 * * * *` | `auto_confirm_untracked_deliveries()` (SQL) — the 21-day untracked auto-confirm (20261006100100) |
 | `drvn-marketplace-counts` | `30 seconds` | `refresh_marketplace_facet_counts()` (SQL) — the Marketplace's precomputed facet counts (20261011120000) |
-| `drvn-explore-trending` | `*/2 * * * *` | `refresh_explore_trending()` (SQL) — Explore's trending rows (20261011120000) |
-| `drvn-explore-builders` | `*/10 * * * *` | `refresh_explore_builders()` (SQL) — Explore's builders rows (20261011120000) |
 | `drvn-search-words` | `23 * * * *` | `refresh_search_words()` (SQL) — the search vocabulary (20261011130000) |
 | `drvn-grow-products` | `17 * * * *` | `grow_products()` (SQL) — incremental products growth from new part keys (20261020120000) |
 | `drvn-grow-products-full` | `47 4 * * *` | `grow_products(true)` (SQL) — the daily full pass (20261020120000) |
@@ -383,7 +381,7 @@ every family below.
 <!-- job-families:end -->
 
 `select jobname, schedule from cron.job order by 1;` must return exactly
-these twenty-one. Without the `job_config` rows the SQL jobs still run, but every
+these nineteen. Without the `job_config` rows the SQL jobs still run, but every
 HTTP worker returns immediately without calling the app.
 
 ## 5. Seed the first admin (and every later one)
@@ -1335,9 +1333,9 @@ time for planned work: nothing is sent until then, and an incident still open
 when it ends pages at once.
 
 **Stop a job deliberately (staging).** `select cron.alter_job((select jobid
-from cron.job where jobname = 'drvn-explore-trending'), active := false);`
+from cron.job where jobname = 'drvn-search-words'), active := false);`
 — within one check the endpoint returns 503 naming
-`job drvn-explore-trending: inactive`, and after the confirmation checks the
+`job drvn-search-words: inactive`, and after the confirmation checks the
 destination receives `unhealthy`. Re-activate it (`active := true`); once it
 runs again the destination receives `recovered`.
 

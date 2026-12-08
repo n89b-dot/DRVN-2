@@ -5,16 +5,15 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import type { ObjectSearchDomain, ObjectSearchProvider } from "./provider";
 
 /**
- * The always-available search for cars, members and posts: the three word-wise
+ * The always-available search for cars and members: the two word-wise
  * pg_trgm RPCs from migration 0057, one per object family. Visibility is
- * enforced inside each function (public cars, published posts on public
- * cars, unsuspended profiles), which is why calling through the service-role
- * client is safe — the same pattern as search_listing_ids.
+ * enforced inside each function (public cars, unsuspended profiles), which
+ * is why calling through the service-role client is safe — the same pattern
+ * as search_listing_ids.
  */
 
-const RPC_BY_DOMAIN: Record<ObjectSearchDomain, "search_car_ids" | "search_update_ids" | "search_profile_ids"> = {
+const RPC_BY_DOMAIN: Record<ObjectSearchDomain, "search_car_ids" | "search_profile_ids"> = {
   car: "search_car_ids",
-  update: "search_update_ids",
   profile: "search_profile_ids",
 };
 

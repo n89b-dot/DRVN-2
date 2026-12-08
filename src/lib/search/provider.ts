@@ -11,15 +11,13 @@ import { typesenseConfigured } from "./typesense";
  * produces a ranked candidate id set per DOMAIN, which the caller (the
  * suggestions route) then filters, re-checks for visibility and hydrates.
  * Domains rank independently on purpose: one relevance score cannot honestly
- * compare a person and a car (brief §9). The `update` domain is posts:
- * nothing searches it now, and it stays in the list only until the
- * database's search queue stops naming posts.
+ * compare a person and a car (brief §9).
  *
  * Contract per domain: ranked ids ([] = genuinely nothing), or null = "this
  * provider can't answer" → the caller falls through to its own ilike lane.
  */
 
-export type ObjectSearchDomain = "car" | "update" | "profile";
+export type ObjectSearchDomain = "car" | "profile";
 
 export interface ObjectSearchProvider {
   readonly name: string;

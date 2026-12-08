@@ -4,10 +4,10 @@ import { cronAuthorized } from "@/lib/cron-auth";
 import { jobHeartbeat } from "@/lib/job-lease";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { indexListingNow, indexListingsNow } from "@/lib/marketplace/search/indexing";
-import { indexCarNow, indexProfileNow, indexUpdateNow } from "@/lib/search/indexing";
+import { indexCarNow, indexProfileNow } from "@/lib/search/indexing";
 import { typesenseConfigured } from "@/lib/search/typesense";
 import { reportError } from "@/lib/monitoring";
-const sync = { listing: indexListingNow, car: indexCarNow, profile: indexProfileNow, update: indexUpdateNow };
+const sync = { listing: indexListingNow, car: indexCarNow, profile: indexProfileNow };
 type Job = { id: string; lease_id: string; payload: { entity: keyof typeof sync; id: string } };
 const BATCH = 500;
 /** Stop starting batches after this long; maxDuration is 300 s. */

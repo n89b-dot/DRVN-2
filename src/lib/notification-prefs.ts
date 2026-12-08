@@ -104,10 +104,6 @@ export function prefEnabled(prefs: unknown, key: NotificationPrefKey): boolean {
 export function prefKeyForKind(kind: string): NotificationPrefKey | null {
   const key = (() => {
     if (kind === "follow") return "profile_follows";
-    // A car can no longer be followed (December 2026). Notices already sent
-    // stay under this switch until they are deleted with the car follows, so
-    // one a member muted does not come back in the meantime.
-    if (kind === "car_follow") return "car_engagement";
     // A saved part is governed by the marketplace preference; a saved car or
     // profile by the engagement one.
     if (kind === "listing_save") return "listing_saves";
@@ -138,7 +134,7 @@ export function kindIsShown(prefs: unknown, kind: string): boolean {
  *  exact kinds plus kind prefixes, minus exact kinds a prefix must not take. */
 const PREF_KIND_RULES: Record<NotificationPrefKey, { kinds?: string[]; prefixes?: string[]; except?: string[] }> = {
   profile_follows: { kinds: ["follow"] },
-  car_engagement: { kinds: ["car_follow", "save"] },
+  car_engagement: { kinds: ["save"] },
   comments: { kinds: ["comment", "reaction"] },
   reviews: { kinds: ["review"] },
   listing_saves: { kinds: ["listing_save"] },

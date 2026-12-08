@@ -26,25 +26,17 @@ actually multiply.
 
 ## Where a notification points
 
-Three trigger functions — `notify_on_save`, `notify_on_activity_comment`,
-`notify_on_activity_reaction` — used to build a post's permalink by hand as
-`'/cars/' || c.slug || '/activity/' || p.id`, joining `cars` INNER to get the
-slug. When `activity_posts.car_id` became nullable (W-5), that join found no
-row for a carless post: the owner variable stayed null, the branch that sends
-the notification never ran, and the save, comment or reaction **worked while
-the author was never told**. A silent nothing is the worst failure mode a
-notification can have.
+Each trigger that writes a notice sets its address: a saved or liked car
+opens the car, a saved part opens the part, a follow opens the follower's
+profile. `notifications_set_target` reads the subject's id back out of that
+address, which is how a deleted car, part or member takes its notices with
+it (`forget_deleted_social_target`).
 
-All three now call `public.post_href(post_id)` (migration 198000), the SQL
-twin of `postHref()` in `src/lib/activity/href.ts`. One function, two
-languages, one answer: `/cars/{slug}/activity/{id}` with a car,
-`/posts/{id}` without. `supabase/tests/carless_post_reach_guard.sql` asserts
-that a save, a comment and a reaction on a carless post each reach the author
-at that URL, and that no notification anywhere holds a `/cars//activity/`
-href. (December 2026: posting is off, those three triggers no longer fire
-for a post, the guard is retired with them, and the post pages and
-`postHref()` are deleted. A notice already holding one of these addresses
-opens the notifications list; see "Notices for pages that are gone" below.)
+Posts had notices too (a reply, a reaction, a saved update), addressed by
+`public.post_href()`. The posts, those notices and that function were deleted
+in December 2026 (`20261208160000`); no notice points at a post page now.
+The route that opens a notice still sends an address with no page to the
+notifications list; see "Notices for pages that are gone" below.
 
 ## Adding a kind
 
@@ -188,10 +180,9 @@ Source of truth: `src/lib/notifications/kinds.ts`.
   (`offer_counter_accepted`, "Your counter was accepted", linking to the order
   it created). Before, it told the buyer and not the seller.
 - `follow` is profile follows only. A car can no longer be followed
-  (December 2026): the app offers no way to, so `car_follow` is out of the
-  list of kinds, and the switch is "Car saves" (`car_engagement`). Notices
-  already sent stay muted by that switch until they are deleted with the car
-  follows (build plan step 5); `prefKeyForKind` keeps the mapping until then.
+  (December 2026): the database refuses it, `car_follow` is out of the list
+  of kinds, and the switch is "Car saves" (`car_engagement`). The car follows
+  and the notices they sent were deleted with the posts (`20261208160000`).
 
 **Notices for pages that are gone** (December 2026): opening a notification
 goes through `notificationDestination` (`src/lib/notifications/destination.ts`).

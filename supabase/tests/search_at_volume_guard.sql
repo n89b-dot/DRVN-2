@@ -1,4 +1,4 @@
--- Search, browse and the Explore wall at volume (migration 20261010100100).
+-- Search and browse at volume (migration 20261010100100).
 -- Transactional; disposable local database only.
 --
 -- That migration rewrote how search finds rows, not which rows it finds. The
@@ -7,6 +7,8 @@
 -- inside them the only thing between a signed-out visitor and a draft part,
 -- a private build or a suspended member. This holds them to it, and holds
 -- each new entry point to the answer of the function it stands in for.
+-- (Update search, Explore's build search and the paged wall, which this file
+-- also held to their answers, were dropped by 20261208160000.)
 begin;
 
 do $$
@@ -19,9 +21,6 @@ declare
   v_listing uuid := gen_random_uuid();
   v_draft uuid := gen_random_uuid();
   v_suspended_listing uuid := gen_random_uuid();
-  v_post uuid := gen_random_uuid();
-  v_private_post uuid := gen_random_uuid();
-  v_suspended_post uuid := gen_random_uuid();
   v_ids uuid[];
   v_other uuid[];
   v_fn text;
@@ -48,11 +47,6 @@ begin
     (v_suspended_listing, v_suspended, v_suspended_car, 'Zzqxpart suspended', 'performance', 'turbo', 20000, 'USD', 'active', null);
   insert into public.listing_fitments(listing_id, make, model) values (v_listing, 'Zzqxmake', 'Zzqxmodel');
 
-  insert into public.activity_posts(id, car_id, author_id, title, body, published_at) values
-    (v_post, v_car, v_seller, 'Zzqxpost public', '{"type":"doc","content":[]}'::jsonb, now()),
-    (v_private_post, v_private_car, v_seller, 'Zzqxpost private', '{"type":"doc","content":[]}'::jsonb, now()),
-    (v_suspended_post, v_suspended_car, v_suspended, 'Zzqxpost suspended', '{"type":"doc","content":[]}'::jsonb, now());
-
   update public.profiles set suspended_at = now(), suspended_reason = 'guard' where id = v_suspended;
 
   -- ── As a signed-out visitor ─────────────────────────────────────────────
@@ -73,15 +67,6 @@ begin
   if v_ids <> array[v_car] then
     raise exception 'A mod on a private build surfaced it in search: %', v_ids;
   end if;
-  select coalesce(array_agg(id), '{}') into v_ids from public.search_update_ids('zzqxpost') id;
-  if v_ids <> array[v_post] then
-    raise exception 'search_update_ids must return only the update on a visible public build, got %', v_ids;
-  end if;
-  -- Updates are found by their car's make, too — and only the visible one.
-  select coalesce(array_agg(id), '{}') into v_ids from public.search_update_ids('zzqxmake') id;
-  if v_ids <> array[v_post] then
-    raise exception 'Update search by car make returned %', v_ids;
-  end if;
   select coalesce(array_agg(id), '{}') into v_ids from public.marketplace_search_ids('ZQ-77119') id;
   if v_ids <> array[v_listing] then
     raise exception 'Part-number search returned %', v_ids;
@@ -98,39 +83,11 @@ begin
   if v_ids <> v_other or v_ids <> array[v_listing] then
     raise exception 'Part-number search entry point disagrees with browse: % vs %', v_ids, v_other;
   end if;
-  select coalesce(array_agg(id order by id), '{}') into v_ids from public.explore_update_search_rows('zzqxpost');
-  select coalesce(array_agg(id order by id), '{}') into v_other from public.explore_update_rows('zzqxpost');
-  if v_ids <> v_other or v_ids <> array[v_post] then
-    raise exception 'Update search entry point disagrees with explore_update_rows: % vs %', v_ids, v_other;
-  end if;
-  select coalesce(array_agg(id), '{}') into v_ids from public.explore_build_rows('zzqxmodel');
-  if v_ids <> array[v_car] then
-    raise exception 'explore_build_rows returned %', v_ids;
-  end if;
   -- An empty search through the entry point is nothing, not everything.
   select count(*) into v_count from public.marketplace_search_browse_rows('   ');
   if v_count <> 0 then raise exception 'A blank search returned % parts', v_count; end if;
 
-  -- 3. The paged wall is the view, read another way.
-  select coalesce(array_agg(id), '{}') into v_ids from public.feed_event_page(array['car','update','part'], 50, 0);
-  select coalesce(array_agg(id), '{}') into v_other from (
-    select id from public.feed_events where kind in ('car','update','part')
-    order by happened_at desc, id desc limit 50) v;
-  if v_ids <> v_other then
-    raise exception 'feed_event_page and feed_events disagree';
-  end if;
-  if not (v_car = any(v_ids) and v_listing = any(v_ids) and v_post = any(v_ids)) then
-    raise exception 'The wall is missing the visible car, part or update';
-  end if;
-  if v_private_post = any(v_ids) or v_suspended_listing = any(v_ids) or v_suspended_car = any(v_ids) or v_draft = any(v_ids) then
-    raise exception 'The wall shows a private, suspended or draft row';
-  end if;
-  select coalesce(array_agg(id), '{}') into v_ids from public.feed_event_page(array['car','update','part'], 50, 0, v_seller);
-  if v_car = any(v_ids) or v_listing = any(v_ids) or v_post = any(v_ids) then
-    raise exception 'feed_event_page did not leave the excluded owner out';
-  end if;
-
-  -- 4. Vehicle filter still finds the part by its stated fitment.
+  -- 3. Vehicle filter still finds the part by its stated fitment.
   perform set_config('role', 'supabase_admin', true);
   insert into public.catalog_makes(name) values ('Zzqxmake');
   perform set_config('role', 'anon', true);
@@ -140,10 +97,10 @@ begin
 
   perform set_config('role', 'supabase_admin', true);
 
-  -- 5. Shape. The id functions are definer with a pinned search_path; the
+  -- 4. Shape. The id functions are definer with a pinned search_path; the
   --    row-returning wrappers carry NO settings, because a SET clause stops
   --    the planner reading a page off an index (the reason for the migration).
-  foreach v_fn in array array['search_car_ids(text)', 'search_update_ids(text)', 'search_listing_ids(text)', 'marketplace_search_ids(text)'] loop
+  foreach v_fn in array array['search_car_ids(text)', 'search_listing_ids(text)', 'marketplace_search_ids(text)'] loop
     if not exists (select 1 from pg_proc p where p.oid = ('public.' || v_fn)::regprocedure and p.prosecdef
                      and exists (select 1 from unnest(p.proconfig) c where c like 'search_path=%')) then
       raise exception '% must be SECURITY DEFINER with a pinned search_path', v_fn;
@@ -151,10 +108,7 @@ begin
   end loop;
   foreach v_fn in array array[
     'marketplace_browse_rows(text,text,integer,integer,integer,boolean,uuid)',
-    'marketplace_search_browse_rows(text,text,integer,integer,integer,boolean,uuid)',
-    'explore_build_rows(text)',
-    'explore_update_rows(text,text,text,integer,integer,integer,integer)',
-    'explore_update_search_rows(text,text,text,integer,integer,integer,integer)'] loop
+    'marketplace_search_browse_rows(text,text,integer,integer,integer,boolean,uuid)'] loop
     if exists (select 1 from pg_proc p where p.oid = ('public.' || v_fn)::regprocedure and (p.prosecdef or p.proconfig is not null)) then
       raise exception '% must stay SECURITY INVOKER with no SET clause, or it stops being inlined', v_fn;
     end if;

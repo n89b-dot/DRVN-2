@@ -220,10 +220,6 @@ select pg_temp.id('p', 1 + floor(:members * pg_temp.u(60 + g, l.n))::bigint), 'l
 from seed_listings l, generate_series(1, 2) g where l.n % 2 = 1
 on conflict do nothing;
 insert into public.follows (follower_id, target_type, target_id)
-select pg_temp.id('p', 1 + floor(:members * pg_temp.u(70 + g, c.n))::bigint), 'car', pg_temp.id('c', c.n)
-from seed_cars c, generate_series(1, 3) g
-on conflict do nothing;
-insert into public.follows (follower_id, target_type, target_id)
 select pg_temp.id('p', n), 'profile', pg_temp.id('p', 1 + floor(:members * pg_temp.u(80 + g, n) ^ 2)::bigint)
 from generate_series(1, :members) n, generate_series(1, 3) g
 where 1 + floor(:members * pg_temp.u(80 + g, n) ^ 2)::bigint <> n
@@ -243,11 +239,10 @@ select to_regprocedure('public.refresh_listing_vehicle_fit(uuid[],boolean)') is 
 \if :has_fit
   select public.refresh_listing_vehicle_fit(array(select id from public.listings where status = 'active'), false);
 \endif
--- And the totals and rankings the pg_cron jobs keep (20261011120000).
-select to_regprocedure('public.refresh_explore_rankings()') is not null as has_rankings \gset
-\if :has_rankings
+-- And the totals the pg_cron job keeps (20261011120000).
+select to_regprocedure('public.refresh_marketplace_facet_counts()') is not null as has_counts \gset
+\if :has_counts
   select public.refresh_marketplace_facet_counts();
-  select public.refresh_explore_rankings();
 \endif
 
 vacuum analyze;

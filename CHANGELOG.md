@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-08 — The posts are deleted
+
+Step 5 of [the December plan](docs/plans/2026-12-marketplace-first-plan.md): no post, reply, reaction or car follow exists, and the database refuses a follow of a car. `20261208160000_delete_posts.sql` deletes data and is applied to each database only after a counted copy and Neil's confirmation (`supabase/MIGRATIONS.md`).
+- **Deleted.** Every post with its replies, reactions, photo rows and tagged parts; saved posts; reply, reaction and "your update was removed" notices; reports on posts and replies; car follows and their notices. The post photos are queued for the cleanup job; the five post tables stay, empty, until step 6.
+- **Following.** A member only. The table, the follow function, the notice and the read rule have no car branch.
+- **Dropped.** The feed view and twenty-one feed, Explore, post and ranking functions, the two Explore ranking tables and their two timers. Nineteen timers run; the job list, the monitor and the runbook say so.
+- **Search.** The queue, the job and the engine's collections no longer know a post. An engine that still holds the post collection has it removed the next time the search job runs.
+- **App.** The lists pinned to the database follow it (cacheable functions, photo positions, timers). The admin report queue and its counts no longer filter out post reports, there being none. The "followed your car" notice no longer maps to a Settings switch.
+
 ## 2026-12-08 — Home is a page of parts
 
 Step 4 of [the December plan](docs/plans/2026-12-marketplace-first-plan.md): Home shows parts, Explore and the feed are deleted, and the navigation is the Marketplace's.
