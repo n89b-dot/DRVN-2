@@ -11,7 +11,7 @@
 
 Source of truth: `src/lib/docs/implementation-registry.ts` (rendered live at `/docs/implementation`).
 
-**Progress:** 72 initiatives — 1 in progress · 26 implemented · 38 validated · 6 deferred · 1 blocked externally
+**Progress:** 62 initiatives — 1 in progress · 24 implemented · 30 validated · 6 deferred · 1 blocked externally
 
 ### 01 · Engineering foundations
 
@@ -285,12 +285,12 @@ Source of truth: `src/lib/docs/implementation-registry.ts` (rendered live at `/d
 - **Brief:** PRD 2026-09 A-1…A-3 (build plan WS2)
 - **Exists today:** A mod line exists only while the part is on the car: the editor drops the row, save_mod_items deletes anything the payload omits, and the part is gone — along with the fact it was ever fitted, and along with the provenance behind any listing released off it. People also type over rows to record a replacement, which silently rewrites what past updates and live listings refer to.
 - **Changing:** mod_items gains status (installed / removed) and removed_at. Remove keeps the id and marks the row; Replace is its own editor action that marks the old line removed and files a new one in its position; editing in place stays what it is — a fix for typos; a true delete is still 'omit the row', and is only offered where nothing points at the line. Removing asks inline what happens to the old part: List it, or just remove it. The parts that came off get their own section on the editor and on the public build sheet.
-- **Surfaces:** `/garage/[id]/edit`, `/cars/[slug]`, `supabase/migrations/20260919170000_mod_record_identity.sql`, `supabase/migrations/20260919171500_car_search_installed_mods.sql`, `src/features/activity/mod-actions.ts`
+- **Surfaces:** `/garage/[id]/edit`, `/cars/[slug]`, `supabase/migrations/20260919170000_mod_record_identity.sql`, `supabase/migrations/20260919171500_car_search_installed_mods.sql`
 - **User benefit:** A used part's provenance becomes checkable: a buyer can read the build it came off and see that the build says so. The first loop of the product — change a part, sell the old one — stops destroying its own evidence.
 - **Approach:** One migration for the state plus the columns two neighbouring workstreams need, so save_mod_items is re-created once. Its delete statement is byte-identical to the previous version, because the editor keeps sending removed rows with their status. Every reader then had to choose: the build sheet and the garage show what came off, while search, the OG count and the index describe only what is fitted.
 - **Depends on:** remove-to-sell
-- **UX rules:** Neither answer to 'what happens to the old part?' loses the record — 'just remove it' still keeps the line. Delete is only offered on a line with no linked listing. 'List it' commits the sheet before opening the sell form, so abandoning the form leaves the part under 'came off this car' rather than losing both. An update that says a part came off OFFERS to mark it off the sheet; it never does so silently.
-- **Decisions:** removed_at is derived by the database, never sent by the client — re-saving a sheet can't drag the date a part came off forward to today. A part that came off is excluded from car search text and the search index: a build should not keep matching a part it no longer has. The listing provenance line, post mod blocks and the sell prefill deliberately do NOT filter by status — a removed part is the normal case for all three. markModRemoved lives in features/activity rather than the garage's actions because the surface that offers it is the public post page, and a route may not reach into another route's actions.
+- **UX rules:** Neither answer to 'what happens to the old part?' loses the record — 'just remove it' still keeps the line. Delete is only offered on a line with no linked listing. 'List it' commits the sheet before opening the sell form, so abandoning the form leaves the part under 'came off this car' rather than losing both.
+- **Decisions:** removed_at is derived by the database, never sent by the client — re-saving a sheet can't drag the date a part came off forward to today. A part that came off is excluded from car search text and the search index: a build should not keep matching a part it no longer has. The listing provenance line and the sell prefill deliberately do NOT filter by status — a removed part is the normal case for both.
 - **Validation:** Migration applied to the shared dev project and the local test database; mod_sheet_atomic_guard gained a record-identity block (remove keeps the id, replace files a new line in position, re-saving doesn't move the removal date, an omitted row still deletes, a price with no currency and an unknown state are both refused) and the whole SQL guard suite passes. Walked end to end on the dev server at desktop width: the inline ask renders in-row with 44px targets, the line moves to 'Came off this car', the save keeps the row's id and sets removed_at, the build sheet drops to six entries and grows a 'Came off this car' section carrying the owner's Sell it. Phone width for this editor was NOT visually confirmed this session.
 
 #### Profile & Store — Implemented
@@ -437,105 +437,6 @@ Source of truth: `src/lib/docs/implementation-registry.ts` (rendered live at `/d
 - **UX rules:** Never retroactive. A live listing keeps the floor it was published with.
 - **Validation:** Column grants applied with the H-2 migration; the settings field and the sell-form prefill verified in the running app; full unit suite and typecheck green.
 
-### 05 · Build Story Composer
-
-#### Editor engine & DRVN-owned schema — Validated
-
-- **Brief:** M1–M2
-- **Exists today:** Posts store an ordered block array (text/images/embed) in `activity_posts.body` with `normalizeBlocks()` upgrading the legacy shape; editing is a hand-rolled block form (↑/↓ moves, bottom-only insertion).
-- **Changing:** One editor engine (Tiptap and Yoopta evaluated; decision recorded here) rendering DRVN's own versioned `ActivityDocumentV2`; editor state is transformed at the boundary and never stored as canonical data. Old posts keep rendering via the existing normalization path.
-- **Surfaces:** `src/lib/activity-blocks.ts`, `src/app/(product)/garage/[id]/update/`
-- **User benefit:** Build updates gain a modern, reorderable writing experience without tying DRVN's data to any editor library.
-- **Approach:** Engine chosen after inspecting current code; DRVN block model extended (V2) with serializers both ways; renderer stays DRVN-owned.
-- **Decisions:** Engine: Tiptap v3 (MIT, headless ProseMirror) — full Livesheet styling ownership, atom NodeViews for the automotive set; Yoopta kept as a UX reference only, per M1 one-engine rule. The stored format stays the self-describing body array (V0 legacy sections and V1 blocks still normalize on read); no schemaVersion column needed. No inline marks in V2 — bold/italic/link deliberately off (brief O: no arbitrary typography); text blocks stay plain.
-- **Validation:** Serializer round-trip unit-tested (4 tests, every block type); live end-to-end run: typed text + slash-inserted blocks published and the stored body verified as clean DRVN V2 JSON with zero editor state.
-
-#### One progressively enhanced composer — Validated
-
-- **Brief:** M3, N
-- **Exists today:** A simple quick composer (title + text + video) in the Garage editor and a separate full block editor — two products for one job.
-- **Changing:** One composer with an immediate writing surface: place cursor, type, publish. `+` / `/` menus, insertion between blocks, drag reorder and keyboard accessibility appear when wanted.
-- **Surfaces:** `/garage/[id]/update/new`, `/garage/[id]/update/[postId]/edit`, `garage editor`
-- **User benefit:** "Installed the new wheels today" is publishable in seconds, and richer stories don't require learning a CMS first.
-- **Approach:** The engine from composer-engine wrapped in DRVN chrome; quick-composer entry points route into the same surface.
-- **Depends on:** composer-engine
-- **UX rules:** Typing must work before any block/template decision. No mandatory template screen.
-- **Decisions:** The quick/full split is gone: one BuildStoryComposer serves create and edit; server actions ride in as props so features/ never imports route code. Legacy intro/video fields ride through edits as hidden values — a body edit can never silently strip them.
-- **Validation:** Live browser run: title + typed paragraph + / menu + + menu + publish landed on the public page; the garage editor's quick form is retired — 'Post an update' opens the one composer. Console clean.
-
-#### Automotive blocks — Validated
-
-- **Brief:** O
-- **Exists today:** Blocks are text (normal/heading), images and YouTube embeds only.
-- **Changing:** Core blocks refined (paragraph, heading, photos, video, divider) plus a restrained automotive set: Modification change (linked to real mod_items), Before/After comparison, Performance result (owner-reported), optional Mileage milestone, Removed part with a contextual sell path.
-- **Surfaces:** `src/lib/activity-blocks.ts`, `composer`, `public post renderer`
-- **User benefit:** An update about coilovers can show the mod, the before/after and the numbers — machine-readable and visually distinct from a generic social post.
-- **Approach:** Each block is a DRVN document node + renderer + editor node; mod blocks reference existing mod_items rather than duplicating data; performance data clearly labeled owner-reported.
-- **Depends on:** composer-engine
-- **UX rules:** No arbitrary typography/layout controls. Block library stays small.
-- **Decisions:** One Mod block covers installed/removed/replaced/updated — 'removed' doubles as the Sell-this-part bridge; no separate removed-part block. BeforeAfter is a registered ui primitive (keyboard slider); ActivityBlocksView is the one renderer for every post version, publicly and in previews.
-- **Validation:** normalizeBlocks V2 coverage unit-tested (malformed-field defense included); performance + mod blocks exercised live end-to-end; renderer verified on the public page (owner-reported label, INSTALLED chip). Before/after upload path pending photo-based visual pass (Group 10).
-
-#### Optional update templates — Implemented
-
-- **Brief:** Q
-- **Exists today:** No templates; every update starts blank.
-- **Changing:** Optional starter chips (General update, Installed something, Removed something, Photos, Dyno result, Issue/fix) that visibly and reversibly seed blocks — never a mandatory selection screen.
-- **Surfaces:** `composer`
-- **User benefit:** The blank page gets easier without the empty composer becoming harder.
-- **Approach:** Inline chips above the empty surface; applying one is explained, obvious and undoable.
-- **Depends on:** unified-composer
-- **UX rules:** Empty composer is already usable. No unexplained transformations.
-- **Validation:** Starter chips render only on the empty composer with explanatory tooltips; application is one undo away. Interactive template pass rides with Group 10 visual validation.
-
-#### Drafts & autosave — Validated
-
-- **Brief:** R
-- **Exists today:** The full editor relies on an explicit Save draft action.
-- **Changing:** Debounced remote autosave with quiet `Saved` status and local recovery; publishing stays explicit.
-- **Surfaces:** `composer`, `server actions`
-- **User benefit:** A ten-photo update survives a mobile browser reload instead of vanishing.
-- **Approach:** Debounced draft mutation + localStorage recovery buffer; no save spam.
-- **Depends on:** unified-composer
-- **Validation:** Live run: 1.6s-debounced draft save fired with the quiet 'Saved — only you can see it' status; localStorage recovery buffer written per keystroke and cleared on publish; publish stays explicit.
-
-#### Composer motion & polish — Implemented
-
-- **Brief:** P
-- **Exists today:** The current editor has no motion language.
-- **Changing:** Subtle, branded motion for block insertion/removal/reorder, menu opening, template application, upload completion and before/after interaction — reinforcing causality, never decorating.
-- **Surfaces:** `composer`, `src/app/globals.css`
-- **User benefit:** The composer feels premium and unmistakably DRVN rather than like a form.
-- **Approach:** Livesheet-consistent transitions (Higgsfield references where useful); `prefers-reduced-motion` respected everywhere.
-- **Depends on:** unified-composer
-- **Validation:** Block rise-in on insert, hover-revealed tool rails (always-on for coarse pointers), live dropcursor, transition tokens from Livesheet; prefers-reduced-motion disables the entrance animation. Visual pass in Group 10.
-
-#### Quick post, the photo rule, tagging a part — Validated
-
-- **Brief:** PRD 2026-09 W-1…W-3 (build plan WS14a)
-- **Exists today:** Posting meant the full editor: a required title, blocks, a draft. 'New wheels turned up' had nowhere to go, and every post needed a heading whether or not the member had one in mind.
-- **Changing:** A quick box — photos, a caption, Post — with no title and no draft. A title becomes optional in the database and every reader goes through postHeadline() instead of assuming a string. A published post needs at least one photo. A post can tag up to three of the author's own active parts.
-- **Surfaces:** `src/features/composer/quick-post.tsx`, `src/features/composer/part-picker.tsx`, `src/lib/activity/headline.ts`, `supabase/migrations/20260919194000_quick_post_and_tagged_parts.sql`
-- **User benefit:** The gap between 'something happened to my car' and 'it is on DRVN' becomes about fifteen seconds.
-- **Approach:** A new `quick` write mode that returns before the draft lookup the publish path performs — the release-blocking contract, since publish converts a car's existing draft into the published post. Retry-safety comes from the same operation id publishing already uses.
-- **Depends on:** unified-composer
-- **UX rules:** A quick post never touches a saved draft. With no draft, 'Write a full update' carries the caption over; with one, the link says 'Continue your draft' and nothing is merged. The photo rule applies to new publishes only — a post published before the rule can still be edited without one. Three tagged parts at most. A post with eight is a shop window, and the feed is not the marketplace.
-- **Decisions:** No generated headings. 'Update from the Silvia' is DRVN's sentence, not the member's — the fallback is their own first line. sync_activity_post_listings is SECURITY DEFINER and checks the author itself, so a direct call can't tag parts onto somebody else's post.
-- **Validation:** activity_quick_post_guard.sql (release-blocking) proves the draft is byte-identical after a quick post, both posts exist, the quick post has no title, a replay returns 'replayed', a photoless publish is refused and a draft may still have none. Whole SQL guard suite green; full unit suite and typecheck green; the box verified in the running app.
-
-#### Posting without a car — Validated
-
-- **Brief:** PRD 2026-09 W-5 (build plan WS14b)
-- **Exists today:** activity_posts.car_id was NOT NULL, so a member who had sold their car, or who was selling parts before buying one, could not post at all. Principle 1 says the car gives context and is never a gate.
-- **Changing:** car_id becomes optional, and a post must be about a car, a tagged part, or both. A carless post lives at /posts/[postId] with its own share card, and postHref() replaces the hand-built permalink in every reader.
-- **Surfaces:** `src/app/(discover)/posts/[postId]/page.tsx`, `src/lib/activity/href.ts`, `supabase/migrations/20260919197000_posts_without_a_car.sql`, `supabase/migrations/20260919198000_carless_posts_reach.sql`, `supabase/migrations/20260919199000_carless_quick_post.sql`, `supabase/migrations/20260919200000_carless_post_policies.sql`
-- **User benefit:** Between cars, you are still a member. The gate that said otherwise is gone without weakening the rule that everything is about a car or a part.
-- **Approach:** Dropping the NOT NULL is the small half. Every reader, the writer and the RLS policies expressed the car requirement as a join or an EXISTS against cars, and each would have dropped a carless post silently — which to the member is indistinguishable from posting into nothing. Four migrations: the column and the subject rule, the readers, the writer, the policies.
-- **Depends on:** quick-post
-- **UX rules:** A post with a car keeps the URL it has always had — every link already in the world still resolves. 'No car — about a part' is the last option in the picker, not the first: it is the exception, not the default.
-- **Decisions:** A published post with no car is public. There is no private car to hide behind, and publishing is the act of making it public; the alternative is a post its author can see and nobody else can. The subject rule is a deferred constraint trigger rather than composer validation — a rule about what the product IS belongs where it can't be forgotten. The car stays required in the full editor: it is reached from a car sheet and its draft machinery is keyed by car.
-- **Validation:** carless_post_reach_guard.sql: a carless post publishes, one about neither a car nor a part is refused, it appears in feed_events with the right owner, search finds it, Local finds it in the author's region and not another, post_href gives /posts/<id> for it and leaves a post with a car untouched, and a save, a comment and a reaction each notify the author at that URL. Whole SQL guard suite green; full unit suite and typecheck green.
-
 ### 06 · Media & galleries
 
 #### Better upload queue — Implemented
@@ -543,7 +444,7 @@ Source of truth: `src/lib/docs/implementation-registry.ts` (rendered live at `/d
 - **Brief:** S1
 - **Exists today:** `uploadImages` centralizes validation/storage/staging, but uploads run sequentially with no per-image progress, retry or continued-editing affordance.
 - **Changing:** Immediate local previews, per-image progress, partial-failure handling, retry, cancel where possible, and editing while uploads run — on top of the untouched staged-upload lifecycle.
-- **Surfaces:** `src/lib/media-upload.ts`, `garage gallery`, `/sell`, `composer`
+- **Surfaces:** `src/lib/media-upload.ts`, `garage gallery`, `/sell`
 - **User benefit:** Adding twelve photos feels fast and visible instead of a silent wait that might fail wholesale.
 - **Approach:** A queue layer (Uppy evaluated vs extending the existing helper — decision recorded) beneath a DRVN-designed surface; storage and GC unchanged.
 - **Decisions:** Uppy evaluated and not adopted: byte-level progress would require switching to TUS resumable uploads; after §S4 normalization files are small, so an honest queued/uploading/done/failed ladder beats a simulated percent bar.
@@ -554,7 +455,7 @@ Source of truth: `src/lib/docs/implementation-registry.ts` (rendered live at `/d
 - **Brief:** S2
 - **Exists today:** Photo ordering is ↑/↓ buttons only.
 - **Changing:** Accessible drag-and-drop sorting (dnd-kit or equivalent) for garage photos, listing photos and composer galleries, with keyboard controls retained.
-- **Surfaces:** `garage gallery`, `/sell`, `composer`
+- **Surfaces:** `garage gallery`, `/sell`
 - **User benefit:** Arranging a photo set takes seconds instead of button-mashing.
 - **Approach:** One sortable primitive registered in the design system, applied consistently.
 - **Validation:** SortableGrid/SortableItem (dnd-kit pointer+touch+keyboard) registered and applied to the garage gallery (optimistic order + full-order server action) and sell photos; ↑↓ controls retained as the explicit accessible path. Composer galleries keep ←/→ — in-gallery dnd nested inside a draggable ProseMirror node is conflict-prone (documented).
@@ -606,29 +507,6 @@ Source of truth: `src/lib/docs/implementation-registry.ts` (rendered live at `/d
 - **UX rules:** Default photo experience stays clean. Not a marketplace navigation system.
 - **Decisions:** Pins snapshot their label and reference mod_items while it exists; a pinned part that's for sale links its live listing ('For sale · $x →'), otherwise the card just names the part. Hard bounds by construction: one image, 8 pins, reveal-on-request — the default photo experience stays clean.
 - **Validation:** 0045 applied twice (8-pin trigger cap, visibility-following RLS); live run on a public build: 'Explore this build' toggle → staggered pins → part card with label verified by screenshot; owner editor (photo picker, click-to-pin, mod-linked labels) code-complete under the car edit sheet.
-
-#### Build Evolution timeline — Validated
-
-- **Brief:** V
-- **Exists today:** Activity is a list; there is no visual chronology of the car.
-- **Changing:** A visual chronological story derived from dated updates and their images — representative photos, major titles, thoughtful transitions. No snapshots, no diffs, no extra data entry.
-- **Surfaces:** `/cars/[slug]`
-- **User benefit:** Visitors can watch a build evolve instead of scrolling a feed backwards.
-- **Approach:** Derived entirely from existing posts/images; motion respects reduced-motion.
-- **Decisions:** A milestone is simply a published update with a photo — zero new data entry, no snapshots, no diffs (§V/§AJ honored by construction).
-- **Validation:** Derived-only strip (published, dated, photographed updates → milestones) rendered on the Activity tab when ≥2 exist; verified live with three seeded dated updates; scroll-snap horizontal track with year ticks; hover lift disabled under reduced motion.
-
-#### Passive creation suggestions — Validated
-
-- **Brief:** W
-- **Exists today:** Editing the build or adding photos never connects to posting an update.
-- **Changing:** After a meaningful build edit or a batch of new photos, a quiet inline affordance offers `Create an update from these changes` / `Share these in an update`, prepopulating the composer when chosen.
-- **Surfaces:** `/garage/[id]/edit`, `garage gallery`
-- **User benefit:** Real changes become content with one click — and the affordance is entirely ignorable.
-- **Approach:** Inline dismissible row, no modals, no repeat nagging; state remembered so it doesn't re-offer.
-- **Depends on:** unified-composer
-- **UX rules:** No popups. Ignorable forever without cost.
-- **Validation:** Both affordances are inline, dismissible rows — no modals, no repeats: the mods editor diffs labels on save and offers 'Create an update from these changes →'; the gallery offers 'Share these in an update →' after a ≥2-photo batch. The composer seeds visible, editable blocks from the links and never clobbers an in-flight draft. Typecheck/lint/unit green.
 
 #### Shareable build/update cards — Validated
 

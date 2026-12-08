@@ -1426,18 +1426,6 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     description: "One draggable cell inside a SortableGrid.",
     use: "Only inside SortableGrid.",
   },
-  {
-    name: "ActivityBlocksView",
-    importPath: "@/features/activity/blocks-view",
-    file: "src/features/activity/blocks-view.tsx",
-    layer: "feature",
-    category: "media",
-    status: "active",
-    description:
-      "The one renderer for DRVN's activity document model (V0–V2): text, images, embeds, divider, mod change, before/after, performance result, mileage.",
-    use: "Anywhere a post body renders — feed it normalizeBlocks output.",
-    cssRecipe: ".modline / .perfcard / .milestone",
-  },
 
   /* ---------------- social (feature layer, documented) ---------------- */
   {
@@ -1479,7 +1467,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     category: "social",
     status: "active",
     description: "Follow toggle with configurable labels.",
-    use: "Profiles and car sheets.",
+    use: "A member's profile and rows that suggest a member to follow. Only a member can be followed, not a car.",
   },
   {
     name: "ListingCartButton",
@@ -1583,7 +1571,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     layer: "feature",
     category: "profile",
     status: "active",
-    description: "The public profile's tabbed body (vehicles, activity, listings, reviews). The Updates tab counts every published post (including posts about a part with no car) and pages with \"Show more updates\" (`?view=updates&updatesPage=`).",
+    description: "The public profile's tabbed body: Overview, Garage, Parts (the member's store) and Reviews. A member with nothing to show gets the empty state on Overview.",
     use: "Profile routes.",
   },
   {

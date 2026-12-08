@@ -12,7 +12,7 @@ import { Badge, KindBadge } from "./badge";
 import { IntentLink } from "./intent-link";
 import { Media } from "./primitives";
 import { ratingLine } from "./rating";
-import { postHref } from "@/lib/activity/href";
+import { updateCardHref } from "@/lib/activity/href";
 
 /**
  * Mosaic — the photo-wall grid (Best Buy customer images). Cells sit on one
@@ -406,7 +406,10 @@ export function FeedMosaicCell({
     );
   }
 
-  const href = postHref({ id: item.id, carSlug: item.carSlug });
+  // An update's card opens its car (post pages are gone). One with no car has
+  // nowhere to lead and draws nothing.
+  const href = updateCardHref(item);
+  if (!href) return null;
   return (
     <MosaicCell
         eager={eager}

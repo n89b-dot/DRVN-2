@@ -22,7 +22,6 @@ export type NotificationKind = {
 
 export const NOTIFICATION_KINDS: NotificationKind[] = [
   { kind: "follow", section: "engagement", pref: "profile_follows", source: "trigger", description: "Someone followed your profile." },
-  { kind: "car_follow", section: "engagement", pref: "car_engagement", source: "trigger", description: "Someone followed one of your cars (20260928160000)." },
   { kind: "save", section: "engagement", pref: "car_engagement", source: "trigger", description: "Someone saved your car, profile or post." },
   { kind: "comment", section: "engagement", pref: "comments", source: "trigger", description: "A comment on your build update." },
   { kind: "reaction", section: "engagement", pref: "comments", source: "trigger", description: "A reaction on your build update." },

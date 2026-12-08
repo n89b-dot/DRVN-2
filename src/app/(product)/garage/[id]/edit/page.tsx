@@ -10,9 +10,7 @@ import { CarDetailsForm } from "./car-details-form";
 import { GalleryManager } from "./gallery-manager";
 import { ShowcaseEditor } from "./showcase-editor";
 import { ModsEditor } from "./mods-editor";
-import { ActivityComposer } from "./activity-composer";
 import { DangerZone } from "./danger-zone";
-import { postHeadline } from "@/lib/activity/headline";
 import { CAR_COLUMNS } from "@/lib/cars/columns";
 import { carTitle } from "@/lib/vehicles/label";
 import type { BuildDraft, BuildList } from "@/features/agent/build-change";
@@ -61,7 +59,7 @@ export default async function CarEditPage({
   const { data: modRevision, error: revisionError } = await supabase.rpc("mod_sheet_revision", { p_car: id });
   if (revisionError || !modRevision) throw new Error("Couldn't load this build sheet.");
 
-  const [imagesResult, modsResult, postsResult, hotspotsResult, profileResult] =
+  const [imagesResult, modsResult, hotspotsResult, profileResult] =
     await Promise.all([
       supabase.from("car_images").select("*").eq("car_id", id).order("position"),
       supabase
@@ -69,12 +67,6 @@ export default async function CarEditPage({
         .select("*, linked_listing:listings!mod_items_linked_listing_id_fkey(status)")
         .eq("car_id", id)
         .order("position"),
-      supabase
-        .from("activity_posts")
-        .select("id, title, intro, body, published_at")
-        .eq("car_id", id)
-        .is("draft_archived_at", null)
-        .order("published_at", { ascending: false }),
       supabase.from("car_hotspots").select("*").eq("car_id", id).order("created_at"),
       supabase.from("profiles").select("main_car_id").eq("id", user.id).maybeSingle(),
     ]);
@@ -97,21 +89,6 @@ export default async function CarEditPage({
   const mods = requiredRead(modsResult, "this car's mod list");
   const hotspots = requiredRead(hotspotsResult, "this car's showcase");
   const profile = requiredRead(profileResult, "your profile");
-  // An error here was read as "no posts", so a car with three published
-  // updates said "Nothing posted yet". Where the archive column isn't there
-  // (a database behind its migrations) nothing can have been archived, so
-  // the unfiltered list is the right one.
-  let posts = postsResult.data;
-  if (postsResult.error) {
-    posts = requiredRead(
-      await supabase
-        .from("activity_posts")
-        .select("id, title, intro, body, published_at")
-        .eq("car_id", id)
-        .order("published_at", { ascending: false }),
-      "this car's updates"
-    );
-  }
 
   return (
     <div className="wrap">
@@ -155,9 +132,6 @@ export default async function CarEditPage({
           images={images ?? []}
           mods={mods ?? []}
           initial={hotspots ?? []}
-        />
-        <ActivityComposer
-          posts={(posts ?? []).map((p) => ({ ...p, title: postHeadline(p) }))}
         />
         <DangerZone carId={car.id} carTitle={carTitle(car)} />
       </div>

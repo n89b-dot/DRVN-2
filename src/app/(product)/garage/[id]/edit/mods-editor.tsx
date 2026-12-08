@@ -299,10 +299,6 @@ export function ModsEditor({
   const [, startSave] = useTransition();
   const pending = saving || unlinkPending;
   const [unlinkingKey, setUnlinkingKey] = useState<string | null>(null);
-  // Passive post-save affordance (brief §W1): when a save meaningfully changed
-  // the build, one quiet inline line offers to turn it into an update. Never a
-  // modal, never repeated — dismissing it (or saving again without changes)
-  // clears it, and ignoring it costs nothing.
   // A-1's inline ask. One row at a time: "What happens to the old part?" is a
   // question about a specific line, and two open at once would be a dialog
   // pretending to be a row.
@@ -384,8 +380,8 @@ export function ModsEditor({
 
   /**
    * Replace is its own action because people were typing over rows, which
-   * silently rewrote history: the listing released from that line, and every
-   * past update naming it, ended up describing the new part. The old row is
+   * silently rewrote history: the listing released from that line ended up
+   * describing the new part. The old row is
    * marked removed and keeps its id; a fresh row takes its position.
    */
   function replaceRow(key: string) {

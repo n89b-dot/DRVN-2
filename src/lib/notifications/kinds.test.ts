@@ -80,7 +80,7 @@ describe("N1069: every notification kind says whose words it carries (work revie
   it("N1069: every kind the app writes is classified", () => {
     const written = appWrittenKinds();
     // The scan finds the writers it is meant to.
-    for (const kind of ["offer_accepted", "refund_offered", "payout_sent", "account_suspended", "account_restored", "post_removed", "comment_removed", "saved_search", "password_changed"]) {
+    for (const kind of ["offer_accepted", "refund_offered", "payout_sent", "account_suspended", "account_restored", "saved_search", "password_changed"]) {
       expect(written.has(kind), kind).toBe(true);
     }
     expect([...written].filter(([kind]) => !classified.has(kind)).map(([kind, file]) => `${kind} (${file})`)).toEqual([]);

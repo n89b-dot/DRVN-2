@@ -41,7 +41,10 @@ languages, one answer: `/cars/{slug}/activity/{id}` with a car,
 `/posts/{id}` without. `supabase/tests/carless_post_reach_guard.sql` asserts
 that a save, a comment and a reaction on a carless post each reach the author
 at that URL, and that no notification anywhere holds a `/cars//activity/`
-href.
+href. (December 2026: posting is off, those three triggers no longer fire
+for a post, the guard is retired with them, and the post pages and
+`postHref()` are deleted. A notice already holding one of these addresses
+opens the notifications list; see "Notices for pages that are gone" below.)
 
 ## Adding a kind
 
@@ -70,7 +73,6 @@ Source of truth: `src/lib/notifications/kinds.ts`.
 | Kind | Section | Preference | Written by | What it means |
 | --- | --- | --- | --- | --- |
 | `follow` | engagement | `profile_follows` | DB trigger | Someone followed your profile. |
-| `car_follow` | engagement | `car_engagement` | DB trigger | Someone followed one of your cars (20260928160000). |
 | `save` | engagement | `car_engagement` | DB trigger | Someone saved your car, profile or post. |
 | `comment` | engagement | `comments` | DB trigger | A comment on your build update. |
 | `reaction` | engagement | `comments` | DB trigger | A reaction on your build update. |
@@ -124,14 +126,16 @@ Source of truth: `src/lib/notifications/kinds.ts`.
 - A buyer taking the seller's counter tells the **seller**
   (`offer_counter_accepted`, "Your counter was accepted", linking to the order
   it created). Before, it told the buyer and not the seller.
-- Following a car is `car_follow`, governed by "Car follows & saves"
-  (`car_engagement`); `follow` is profile follows only. Existing car-follow
-  rows were moved over. Before, "New followers" muted both and the car
-  switch muted neither.
+- `follow` is profile follows only. A car can no longer be followed
+  (December 2026): the app offers no way to, so `car_follow` is out of the
+  list of kinds, and the switch is "Car saves" (`car_engagement`). Notices
+  already sent stay muted by that switch until they are deleted with the car
+  follows (build plan step 5); `prefKeyForKind` keeps the mapping until then.
 
-The generated table above comes from `NOTIFICATION_KINDS` and does not yet
-list `car_follow` or the per-outcome offer kinds; `prefKeyForKind` already
-maps them.
+**Notices for pages that are gone** (December 2026): opening a notification
+goes through `notificationDestination` (`src/lib/notifications/destination.ts`).
+A notice whose stored address is a post page, which no longer exists, is
+marked read and opens the notifications list.
 
 **Messages are not notifications** (since 20260928140000). The `message` kind
 and its "Messages" preference are retired: chat no longer reaches the bell,

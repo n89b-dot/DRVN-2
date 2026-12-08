@@ -51,7 +51,7 @@ describe("social relationship actions", () => {
     await expect(toggleSave("car", "target-1", "/home", true)).resolves.toEqual({ saved: true });
     await expect(toggleSave("car", "target-1", "/home", true)).resolves.toEqual({ saved: true });
     await expect(toggleLike("car", "target-1", "/home", false)).resolves.toEqual({ liked: false });
-    await expect(toggleFollow("car", "target-1", "/home", true)).resolves.toEqual({ following: true });
+    await expect(toggleFollow("profile", "target-1", "/home", true)).resolves.toEqual({ following: true });
 
     expect(mocks.rpc.mock.calls.map(([, args]) => args.p_active)).toEqual([true, true, false, true]);
     expect(mocks.revalidatePath).toHaveBeenCalledTimes(4);
@@ -95,5 +95,19 @@ describe("social relationship actions", () => {
 
     await expect(removeSave({}, save)).resolves.toEqual({ error: "That saved item couldn't be removed." });
     expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it("a car cannot be followed or unfollowed through the app: only a member can be followed", async () => {
+    // The argument's type is not enforced over the wire.
+    const followCar = toggleFollow as unknown as (type: string, id: string, path: string, on: boolean) => ReturnType<typeof toggleFollow>;
+    await expect(followCar("car", "car-1", "/cars/rx7", true)).resolves.toEqual({ error: "Only a member can be followed." });
+
+    const follow = new FormData();
+    follow.set("target_type", "car");
+    follow.set("target_id", "car-1");
+    await expect(removeFollow({}, follow)).resolves.toEqual({ error: "That follow couldn't be removed." });
+
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(mocks.allowAction).not.toHaveBeenCalled();
   });
 });

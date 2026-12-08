@@ -45,7 +45,7 @@ vi.mock("@/lib/monitoring", () => ({ reportError: vi.fn() }));
 vi.mock("@/lib/evidence-urls", () => ({ signEvidenceUrls: vi.fn() }));
 // The pages' mutation imports aren't under test here.
 vi.mock("@/lib/admin/actions", () => Object.fromEntries(
-  ["adminForceRefund", "adminResolveForSeller", "adminRemoveListing", "adminRestoreListing", "adminSuspendUser", "adminUnsuspendUser", "adminResolveReport", "adminResolveIdentityReview", "adminRemoveReportedContent", "adminRunTransferWorker", "adminReplaceFailedRefund", "adminResolveRecovery", "adminRetryCarryPayout", "adminCancelCarryPayout", "adminAddNote", "adminReconcileOperation", "adminMessageParties", "adminResolveReports", "adminReplayWebhookEvent", "adminSendTestAlert", "adminCaseClaim", "adminCaseUpdate"].map((name) => [name, vi.fn()])
+  ["adminForceRefund", "adminResolveForSeller", "adminRemoveListing", "adminRestoreListing", "adminSuspendUser", "adminUnsuspendUser", "adminResolveReport", "adminResolveIdentityReview", "adminRunTransferWorker", "adminReplaceFailedRefund", "adminResolveRecovery", "adminRetryCarryPayout", "adminCancelCarryPayout", "adminAddNote", "adminReconcileOperation", "adminMessageParties", "adminResolveReports", "adminReplayWebhookEvent", "adminSendTestAlert", "adminCaseClaim", "adminCaseUpdate"].map((name) => [name, vi.fn()])
 ));
 vi.mock("next/link", () => ({ default: () => null }));
 

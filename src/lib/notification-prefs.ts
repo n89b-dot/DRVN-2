@@ -18,8 +18,8 @@ export const NOTIFICATION_PREFS = [
   {
     key: "car_engagement",
     group: "Profile",
-    label: "Car follows & saves",
-    hint: "Someone follows or saves one of your cars",
+    label: "Car saves",
+    hint: "Someone saves one of your cars",
   },
   {
     key: "comments",
@@ -95,7 +95,9 @@ export function prefEnabled(prefs: unknown, key: NotificationPrefKey): boolean {
 export function prefKeyForKind(kind: string): NotificationPrefKey | null {
   const key = (() => {
     if (kind === "follow") return "profile_follows";
-    // Someone following a car is build engagement, not a follow of you.
+    // A car can no longer be followed (December 2026). Notices already sent
+    // stay under this switch until they are deleted with the car follows, so
+    // one a member muted does not come back in the meantime.
     if (kind === "car_follow") return "car_engagement";
     // A saved part is governed by the marketplace preference; a saved car or
     // profile by the engagement one.

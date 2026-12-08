@@ -19,11 +19,10 @@ import {
   type SheetTab,
 } from "@/components/ui";
 import type { ProfileView } from "@/lib/profile-data";
-import { postHref } from "@/lib/activity/href";
 
 type ProfileLink = { label: string; url: string };
 
-/** The garage as cards — the same cell the Explore wall uses for a build. */
+/** The garage as cards: one photo cell per car. */
 function VehicleCards({ view }: { view: ProfileView }) {
   if (view.vehicles.length === 0) {
     return (
@@ -48,44 +47,6 @@ function VehicleCards({ view }: { view: ProfileView }) {
           eager={index < 3}
         />
       ))}
-    </Mosaic>
-  );
-}
-
-/** Updates as photo cards — the car chip, the date, the title, the first line. */
-function ActivityCards({ view, limit }: { view: ProfileView; limit?: number }) {
-  const posts = limit ? view.activity.slice(0, limit) : view.activity;
-  if (posts.length === 0) {
-    return (
-      <EmptyState mark="✎" title="No updates yet" className="mt-5">
-        Build updates show up here as they are posted.
-      </EmptyState>
-    );
-  }
-  return (
-    <Mosaic uniform label="Build updates">
-      {posts.map((post, index) => {
-        // A post without photos (older ones predate the rule that every post
-        // has one) borrows its car's cover rather than showing a tall blank.
-        const src = post.gallery[0]?.url ?? post.carCover;
-        return (
-          <MosaicCell
-            key={post.id}
-            href={postHref({ id: post.id, carSlug: post.carSlug })}
-            size="sq"
-            src={src}
-            alt={post.title}
-            eyebrow="Update"
-            kind="update"
-            corner={post.date}
-            headline={post.title}
-            lede={post.intro ?? undefined}
-            sub={post.carTitle}
-            tone={src ? "photo" : "deep"}
-            eager={index < 3}
-          />
-        );
-      })}
     </Mosaic>
   );
 }
@@ -183,7 +144,7 @@ function ReviewRows({ view, basePath }: { view: ProfileView; basePath: string })
 }
 
 /**
- * Profile body: Overview · Garage · Updates · Parts · Reviews (P-3).
+ * Profile body: Overview · Garage · Parts · Reviews (P-3).
  *
  * The old shape was About / For sale / Reviews / Activity, which read as a
  * seller's page with some cars attached. The new one reads as a person with
@@ -232,10 +193,14 @@ export function ProfileBody({
   const railParts = forSale.length > 0 && tab !== "parts";
   const showRail = tab !== "parts" && (railGarage || railParts);
 
+  // With no car, no bio and no links the Overview's own column would be
+  // blank (parts for sale sit in the rail from 1024px up), so it says so.
+  const overviewBare = view.vehicles.length === 0 && !bio && contactLinks.length === 0;
+
   const overviewPanel = (
     <div className="mt-8 grid gap-10">
-      {/* P-4: the car they lead with, then what they've been doing to it.
-          What's for sale is in the rail beside this, and one tab away. */}
+      {/* P-4: the car they lead with. What's for sale is in the rail beside
+          this, and one tab away. */}
       {view.vehicles.length > 0 && (
         <section className="grid gap-4">
           <SectionHeading>Featured build</SectionHeading>
@@ -245,9 +210,8 @@ export function ProfileBody({
       {/* The bio follows the car: with the header's headline above, a second
           paragraph first meant the Overview opened on prose, not a car. */}
       {bio && <p className="max-w-[62ch] text-body leading-7">{bio}</p>}
-      {/* Phones have no rail, and the rail used to follow the whole panel —
-          a visitor who came to buy scrolled past every update first. Below
-          1024px the parts come straight after the featured build instead. */}
+      {/* Phones have no rail, so below 1024px the parts come straight after
+          the featured build. */}
       {forSale.length > 0 && (
         <section className="deck--aside__inline tile">
           <TileHead
@@ -265,16 +229,10 @@ export function ProfileBody({
           </div>
         </section>
       )}
-      {view.activity.length > 0 && (
-        <section className="profupdates grid gap-4">
-          <div className="flex items-baseline justify-between gap-3">
-            <SectionHeading>Latest updates</SectionHeading>
-            <Link href={`${basePath}?view=updates`} className="jumplink">
-              View all →
-            </Link>
-          </div>
-          <ActivityCards view={view} limit={3} />
-        </section>
+      {overviewBare && (
+        <EmptyState mark="◇" title="No cars yet">
+          Cars added to the garage show up here.
+        </EmptyState>
       )}
       {contactLinks.length > 0 && (
         <section>
@@ -313,27 +271,6 @@ export function ProfileBody({
       panel: (
         <div className="mt-8">
           <VehicleCards view={view} />
-        </div>
-      ),
-    },
-    {
-      key: "updates",
-      label: "Updates",
-      count: view.activityTotal || null,
-      panel: (
-        <div className="mt-8">
-          <ActivityCards view={view} />
-          {view.activityHasMore && (
-            <div className="pt-4">
-              <Link
-                href={`${basePath}?view=updates&updatesPage=${view.activityPage + 1}`}
-                className="jumplink"
-                scroll={false}
-              >
-                Show more updates →
-              </Link>
-            </div>
-          )}
         </div>
       ),
     },

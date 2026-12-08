@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-08 — Posts are off the pages that stay
+
+Step 3 of [the December plan](docs/plans/2026-12-marketplace-first-plan.md): no page that stays reads or links to a post, and a car can no longer be followed. No database change. Home's and Explore's feeds still show update cards until step 4.
+- **Post pages are gone.** `/cars/<car>/activity/<post>` and `/posts/<post>` answer "not found" and are not redirected. An update card in a feed opens its car's page; an update with no car has no card.
+- **Car page.** Three tabs: The build, For sale, Gallery. No Activity tab, build timeline, update count or Follow button. Saving and liking a car stay. The car's share image has no update count.
+- **Garage.** No "Recent updates", "Latest" note, update tally or Followers figure. The car editor has no "Build updates" section.
+- **Profile.** Overview, Garage, Parts, Reviews. A member with parts for sale and no public car opens on Parts, as a shop does. An old link to the Updates tab opens the default tab.
+- **Item page.** No "Posts about this part".
+- **Saved.** Parts, builds and sellers. No "Saved updates", no "Builds you follow"; the empty states lead to the Marketplace.
+- **Following.** The app follows a member only. A request to follow a car is refused before it reaches the database.
+- **Notifications.** A notice that pointed at a post page is marked read and opens the notifications list. The "followed your car" kind is off the list and the Settings switch is "Car saves"; notices already sent stay under that switch until they are deleted with the car follows.
+- **Sitemap.** No post pages and no Explore. The catalogue sitemap reads cars, listings and members only.
+- **Admin.** Reports on posts and replies are out of the queue and its counts; "Remove post" and "Remove reply" and the action behind them are deleted. The record of past removals is unchanged.
+
 ## 2026-12-08 — Posting is off
 
 Step 2 of [the December plan](docs/plans/2026-12-marketplace-first-plan.md): nobody can write a post, a reply or a reaction. Home, the feed and the post pages still show what was posted; they go in steps 3 and 4.

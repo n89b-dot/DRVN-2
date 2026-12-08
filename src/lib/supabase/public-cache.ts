@@ -57,7 +57,6 @@ const KINDS_BY_PATH: [prefix: string, kinds: PublicDataKind[]][] = [
   ["/offers", ["listings"]],
   ["/garage", ["cars", "posts", "listings"]],
   ["/cars", ["cars", "posts", "engagement"]],
-  ["/posts", ["posts", "engagement"]],
   ["/explore", ["posts", "cars", "engagement"]],
   ["/home", ["posts", "cars", "engagement"]],
   ["/saved", ["engagement"]],

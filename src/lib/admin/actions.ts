@@ -25,10 +25,8 @@ import { copyrightHosts } from "@/lib/copyright/hosts";
 import type { ReportSubjectType } from "@/lib/database.types";
 import {
   closeSiblingReports,
-  notifyReporters,
   outcomeForResolution,
   reporterNotice,
-  type ClosedReport,
   type ReporterOutcome,
 } from "./report-outcome";
 import { carTitle } from "@/lib/vehicles/label";
@@ -745,102 +743,6 @@ export async function adminResolveIdentityReview(
   return {
     ok: decision === "merge" ? "Merged into one product." : decision === "keep_separate" ? "Kept separate." : "Dismissed.",
   };
-}
-
-/**
- * Removes a reported post or reply (admin-11) — the post/comment equivalent
- * of a listing takedown, run from the report's row. The row is deleted (a
- * post has no "removed" state the feeds could honour); its text goes in the
- * audit metadata, the author is told why, the report is marked actioned and
- * the reporter is told it was reviewed.
- */
-export async function adminRemoveReportedContent(
-  _prev: AdminActionState,
-  formData: FormData
-): Promise<AdminActionState> {
-  const ctx = await requireAdmin();
-  if (!ctx) return { error: "Not found." };
-  if (!isCtx(ctx)) return ctx;
-
-  const reportId = field(formData, "report_id");
-  const reason = field(formData, "reason");
-  if (!reportId) return { error: "Missing report." };
-  if (!reason) return { error: "A reason is required — it is shown to the author." };
-
-  const { data: report } = await ctx.admin
-    .from("reports")
-    .select("id, subject_type, subject_id, status")
-    .eq("id", reportId)
-    .maybeSingle();
-  if (!report) return { error: "Report not found." };
-  if (report.subject_type !== "post" && report.subject_type !== "comment") {
-    return { error: "Only a reported post or reply is removed from here." };
-  }
-  const isPost = report.subject_type === "post";
-
-  // Every report the takedown closed, kept out of the audit record (which
-  // gets the count) so it doesn't grow with the thread.
-  let closed: ClosedReport[] = [];
-  try {
-    const { removed } = await auditedAction(
-      ctx.admin,
-      {
-        actorId: ctx.userId,
-        action: isPost ? "report.remove_post" : "report.remove_comment",
-        subjectType: "report",
-        subjectId: reportId,
-        reason,
-        metadata: { subjectType: report.subject_type, subjectId: report.subject_id },
-      },
-      async () => {
-        // One transaction (20261108130100): every open report on the thing
-        // and, for a post, on all of its replies is closed through a join
-        // before the delete takes the replies with it. Listing the replies
-        // here first was capped at PostgREST's max_rows (1,000), which left
-        // reports on a big thread open and their reporters untold.
-        const { data, error } = await ctx.admin.rpc("take_down_reported_content", {
-          p_actor: ctx.userId,
-          p_report: reportId,
-          p_reason: reason,
-        });
-        if (error) throw new Error(error.message);
-        const result = data as unknown as {
-          removed: { author_id: string };
-          replyCount: number;
-          closed: ClosedReport[];
-        };
-
-        const { error: noteError } = await ctx.admin.from("notifications").insert({
-          user_id: result.removed.author_id,
-          kind: isPost ? "post_removed" : "comment_removed",
-          section: "engagement",
-          title: isPost ? "A post of yours was removed" : "A reply of yours was removed",
-          body: reason,
-          href: null,
-          actor_id: null,
-        });
-        if (noteError) reportError("[admin] removal notification failed", { reportId, noteError });
-        closed = result.closed;
-        return { removed: result.removed, replyCount: result.replyCount, closedReports: result.closed.length };
-      }
-    );
-    // Deleting the post queued its photos (20261107203000, N51); taken-down
-    // content shouldn't stay reachable by link until the daily job.
-    if (isPost) scheduleMediaCleanup(removed.author_id);
-    // The report this ran from is told even if it had already been closed.
-    if (!closed.some((r) => r.id === reportId)) await notifyReporter(ctx.admin, reportId, "removed");
-    try {
-      await notifyReporters(ctx.admin, closed, "removed");
-    } catch (error) {
-      reportError("[admin] reporter notifications failed", { reportId, closed: closed.length, error });
-    }
-    revalidatePath("/admin", "layout");
-    revalidatePath("/home");
-    revalidatePath("/explore");
-    return { ok: isPost ? "Post removed; the author and the reporter were told." : "Reply removed; the author and the reporter were told." };
-  } catch (error) {
-    return { error: error instanceof Error ? error.message : "Could not remove it." };
-  }
 }
 
 /**

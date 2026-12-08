@@ -134,7 +134,7 @@ test("P-2 and P-3 — a visitor gets Follow, Store and share, and the profile's 
   const [carId] = await giveCars(id, ["Profile Car"]);
   await givePublicListing(id, "Profile fixture part", carId);
 
-  const TABS = ["Overview", "Garage", "Updates", "Parts", "Reviews"];
+  const TABS = ["Overview", "Garage", "Parts", "Reviews"];
   // Tab labels may carry a count after the name ("Parts 1").
   const expectTabs = (p: Page, names: string[]) =>
     expect(p.getByRole("tablist", { name: "Profile sections" }).getByRole("tab")).toHaveText(

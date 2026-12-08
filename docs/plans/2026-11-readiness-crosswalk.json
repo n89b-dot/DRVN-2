@@ -400,10 +400,6 @@
         "name": "N30: card likes, questions and seller ratings come counted from the database, past 1,000"
       },
       {
-        "file": "src/features/activity/load-engagement.test.ts",
-        "name": "N56: counts every reaction and reply past 1,000 instead of the rows it fetched"
-      },
-      {
         "file": "src/app/(admin)/admin/export/route.test.ts",
         "name": "orders export (N133) › exports all 2,500 orders, past the 1,000-row cap, each exactly once"
       }

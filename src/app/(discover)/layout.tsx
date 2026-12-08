@@ -46,11 +46,10 @@ export default async function DiscoverLayout({ children }: { children: ReactNode
       {/* No blanket footer here — every (discover) page renders its own
           contextual page-level <Foot> (see src/components/ui/livesheet-bar.tsx)
           with page-specific left/right content, and stacking a second generic
-          one under it read as two footers on one sheet. Two routes currently
-          render no <Foot> at all — cars/[slug]/activity/[postId]/page.tsx and
-          u/[username]/page.tsx — and so have no footer for now; their owners
-          should add a page-level <Foot left="…" right={…} /> to match the
-          rest of this route group. */}
+          one under it read as two footers on one sheet. One route currently
+          renders no <Foot> at all — u/[username]/page.tsx — and so has no
+          footer for now; its owner should add a page-level
+          <Foot left="…" right={…} /> to match the rest of this route group. */}
       {children}
     </AppShell>
   );

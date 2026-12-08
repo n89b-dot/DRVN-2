@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { PROFILE_VIEWS, profileHref, resolveProfileView } from "./profile-href";
+import { PROFILE_VIEWS, defaultProfileView, profileHref, resolveProfileView } from "./profile-href";
 
 describe("profileHref (R2-06)", () => {
   it("links a tab with the key the profile route reads", () => {
@@ -39,7 +39,13 @@ describe("resolveProfileView", () => {
   it("still resolves the old tab names (P-3)", () => {
     expect(resolveProfileView("forsale")).toBe("parts");
     expect(resolveProfileView("about")).toBe("overview");
-    expect(resolveProfileView("activity")).toBe("updates");
+  });
+
+  it("has no Updates tab: a link to it gets the default tab", () => {
+    expect(PROFILE_VIEWS).toEqual(["overview", "garage", "parts", "reviews"]);
+    expect(resolveProfileView("updates")).toBeUndefined();
+    expect(resolveProfileView("activity")).toBeUndefined();
+    expect(resolveProfileView(undefined, "updates")).toBeUndefined();
   });
 
   it("accepts the legacy ?tab= key when ?view= is absent", () => {
@@ -55,5 +61,21 @@ describe("resolveProfileView", () => {
     expect(resolveProfileView(undefined)).toBeUndefined();
     expect(resolveProfileView("store")).toBeUndefined();
     expect(resolveProfileView(undefined, "store")).toBeUndefined();
+  });
+});
+
+describe("defaultProfileView", () => {
+  it("opens a shop on Parts", () => {
+    expect(defaultProfileView({ isShop: true, carCount: 2, partsForSale: 0 })).toBe("parts");
+  });
+
+  it("opens a member with parts for sale and no cars on Parts", () => {
+    expect(defaultProfileView({ isShop: false, carCount: 0, partsForSale: 3 })).toBe("parts");
+  });
+
+  it("opens everyone else on Overview", () => {
+    expect(defaultProfileView({ isShop: false, carCount: 1, partsForSale: 3 })).toBe("overview");
+    expect(defaultProfileView({ isShop: false, carCount: 0, partsForSale: 0 })).toBe("overview");
+    expect(defaultProfileView({ isShop: false, carCount: 2, partsForSale: 0 })).toBe("overview");
   });
 });

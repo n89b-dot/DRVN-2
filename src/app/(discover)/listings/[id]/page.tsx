@@ -14,7 +14,6 @@ import {
   ListingCard,
   Media,
   Mosaic,
-  ObjectRow,
   ratingLine,
   TileHead,
   VehicleCard,
@@ -43,8 +42,6 @@ import { agentStepOpen, agentTabOpen } from "@/lib/agent/beta";
 import { loadAgentMode } from "@/lib/agent/member-mode";
 import { agentModeAllowsChat, agentModeAllowsMandates, agentModeRefusal } from "@/lib/agent/mode";
 import { QASection, type QAItem } from "./qa-section";
-import { postHeadline } from "@/lib/activity/headline";
-import { postHref } from "@/lib/activity/href";
 import { profileHref } from "@/lib/profile-href";
 import { carTitle } from "@/lib/vehicles/label";
 
@@ -150,39 +147,11 @@ export default async function ListingPage({
   const agentMode = user && (await agentTabOpen()) ? await loadAgentMode(user.id) : "act";
 
   // Round 1: everything that needs only the listing id or the viewer.
-  const [{ data: listing }, { data: images }, selectedVehicle, { data: taggedPostRows }] =
+  const [{ data: listing }, { data: images }, selectedVehicle] =
     await Promise.all([
       loadListing(id),
       loadListingImages(id),
       shoppingState.vehicle ? resolveVehicleFilter(shoppingState.vehicle) : Promise.resolve(null),
-      // W-4: updates that tagged this part, with their photos, in one read.
-      // Only ever posts on public builds — see the filter below. A LEFT join
-      // to cars: a post about this part may have no car at all (W-5), and an
-      // inner join dropped exactly those — the posts for which the part is
-      // the whole subject. Which posts may be seen is the post policy's
-      // business (a private build's posts never arrive here).
-      //
-      // Read from the tag rows (indexed by part), not from posts: asked the
-      // other way round, the database gathered every post's photos before
-      // it looked for this part's tags, and timed out at volume.
-      supabase
-        .from("activity_post_listings")
-        .select(
-          "activity_posts!inner(id, title, intro, body, car_id, published_at, cars(slug, year, make, model, is_public), activity_images(url, position))"
-        )
-        .eq("listing_id", id)
-        .not("activity_posts.published_at", "is", null)
-        .order("position", { referencedTable: "activity_posts.activity_images" })
-        .limit(50)
-        .then(({ data, error }) => ({
-          error,
-          data: data
-            ? data
-                .map((row) => row.activity_posts)
-                .sort((a, b) => (b.published_at ?? "").localeCompare(a.published_at ?? ""))
-                .slice(0, 6)
-            : null,
-        })),
     ]);
   if (!listing) notFound();
   const isOwn = user?.id === listing.seller_id;
@@ -313,7 +282,7 @@ export default async function ListingPage({
   // Members only: the function counts one look per member per hour and is
   // closed to signed-out callers, so asking for a visitor is a wasted request.
   // OS-R-arrival: the counted look also records the surface it came from
-  // (a build, a profile, a post, the marketplace…), read from the Referer.
+  // (a build, a profile, the marketplace…), read from the Referer.
   const requestHeaders = await headers();
   const arrival = classifyArrival(requestHeaders.get("referer"), requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host"));
   if (user && user.id !== listing.seller_id) {
@@ -364,31 +333,6 @@ export default async function ListingPage({
     .join(" · ");
 
   const gallery = images ?? [];
-
-  const taggedPosts = taggedPostRows ?? [];
-  const postCover = new Map<string, string>();
-  for (const post of taggedPosts) {
-    const first = post.activity_images?.[0];
-    if (first) postCover.set(post.id, first.url);
-  }
-  const postsAboutPart = taggedPosts
-    // Belt and braces beside the policy: a car that is there but not public
-    // is never named or linked from a public part page.
-    .filter((post) => {
-      const car = post.cars as unknown as { is_public: boolean } | null;
-      return !post.car_id || Boolean(car?.is_public);
-    })
-    .map((post) => {
-    // A post that tags a part need not be about a car at all (W-5).
-    const car = post.cars as unknown as { slug: string; year: number | null; make: string; model: string | null } | null;
-    return {
-      id: post.id,
-      headline: postHeadline(post),
-      carTitle: car ? carTitle(car) : null,
-      href: postHref({ id: post.id, carSlug: car?.slug ?? null }),
-      cover: postCover.get(post.id) ?? null,
-    };
-  });
 
   return (
     <div className="wrap">
@@ -774,28 +718,6 @@ export default async function ListingPage({
           </div>
         )}
       </div>
-
-      {postsAboutPart.length > 0 && (
-        /* W-4's other half. A part that somebody wrote about — fitted it,
-           took it off, photographed it on the car — is a better-understood
-           part than one with only a listing, and those updates are already
-           public. This is the link between the two halves of the product,
-           pointing the way the marketplace rarely does. */
-        <section className="deck" aria-labelledby="posts-about-part">
-          <TileHead label="Posts about this part" />
-          <div className="rowlist">
-            {postsAboutPart.map((post) => (
-              <ObjectRow
-                key={post.id}
-                href={post.href}
-                media={{ src: post.cover ?? undefined, alt: "" }}
-                title={post.headline}
-                meta={post.carTitle}
-              />
-            ))}
-          </div>
-        </section>
-      )}
 
       {/* Streams in after the page — two more reads that nothing above waits on. */}
       <Suspense fallback={null}>

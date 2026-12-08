@@ -19,8 +19,8 @@ export const metadata = { title: "Garage - DRVN" };
 
 /**
  * The garage is the owner's drawer of build sheets — one sheet per car,
- * each measured (updates, parts live, sold, earned, following) and each
- * carrying its open work orders. The page's job is "what's happening to
+ * each measured (parts live, sold, earned) and each carrying its open
+ * work orders. The page's job is "what's happening to
  * my cars and what do I do next", not "confirm I own a car".
  */
 export default async function GaragePage({
@@ -83,18 +83,16 @@ export default async function GaragePage({
   // The garage's own tally — what the whole drawer has done.
   const totals = sheets.reduce(
     (t, s) => ({
-      updates: t.updates + s.updates,
       live: t.live + s.partsLive,
       sales: t.sales + s.salesCents,
       offers: t.offers + s.openOffers,
     }),
-    { updates: 0, live: 0, sales: 0, offers: 0 }
+    { live: 0, sales: 0, offers: 0 }
   );
   const tally =
     sheets.length > 0
       ? [
           `${sheets.length} car${sheets.length === 1 ? "" : "s"}`,
-          `${totals.updates} update${totals.updates === 1 ? "" : "s"}`,
           `${totals.live} live`,
         ]
           .filter(Boolean)

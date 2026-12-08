@@ -30,8 +30,6 @@ export function GalleryManager({
   coverFocal?: { x: number | null; y: number | null };
 }) {
   const [framing, setFraming] = useState(false);
-  // Passive post-upload affordance (§W2): a quiet inline offer to share a
-  // fresh photo batch as an update. Never a popup; ignoring it costs nothing.
   const [error, setError] = useState<string | null>(null);
   const [failedFiles, setFailedFiles] = useState<File[]>([]);
   const [uploading, setUploading] = useState(false);

@@ -28,8 +28,6 @@ import { reportError } from "@/lib/monitoring";
 import { SavedSearchList } from "@/features/marketplace/saved-search-list";
 import { savedSearchName } from "@/features/marketplace/saved-search-name";
 import { carTitle } from "@/lib/vehicles/label";
-import { postHeadline } from "@/lib/activity/headline";
-import { postHref } from "@/lib/activity/href";
 import { cursorArgs, cursorPage, decodePageCursor, encodePageCursor, type PageCursor } from "@/lib/page-cursor";
 
 export const metadata = { title: "Saved - DRVN" };
@@ -53,12 +51,12 @@ const SECTION_SIZE = 24;
 
 /** A Saved section, as saved_page (20261107180000) names it, and the query
  *  parameter that holds its position. Each section reads on independently,
- *  so paging one leaves the others where they were. */
+ *  so paging one leaves the others where they were. saved_page also knows
+ *  'post' and 'followed_build'; this page asks for neither (December 2026:
+ *  no posts, and only a member can be followed). */
 const SECTION_PARAM = {
-  post: "updates",
   build: "builds",
   unavailable_part: "unavailable",
-  followed_build: "following_builds",
   followed_seller: "sellers",
 } as const;
 type SectionKey = keyof typeof SECTION_PARAM;
@@ -131,7 +129,7 @@ export default async function SavedPage({
   if (!user) redirect("/login");
 
   const onSaved = tab === "saved";
-  const [countsResult, { data: savedSearches, error: searchesError }, partsResult, posts, builds, unavailable, followedBuilds, sellers] =
+  const [countsResult, { data: savedSearches, error: searchesError }, partsResult, builds, unavailable, sellers] =
     await Promise.all([
       supabase.rpc("saved_counts").maybeSingle(),
       supabase
@@ -147,27 +145,25 @@ export default async function SavedPage({
             p_offset: from,
           })
         : Promise.resolve({ data: [] as { listing_id: string; total: number }[], error: null }),
-      onSaved ? loadSection(supabase, "post", positionOf("post")) : NO_SECTION,
       onSaved ? loadSection(supabase, "build", positionOf("build")) : NO_SECTION,
       onSaved && !query ? loadSection(supabase, "unavailable_part", positionOf("unavailable_part")) : NO_SECTION,
-      onSaved ? NO_SECTION : loadSection(supabase, "followed_build", positionOf("followed_build")),
       onSaved ? NO_SECTION : loadSection(supabase, "followed_seller", positionOf("followed_seller")),
     ]);
 
   const countsError = countsResult.error;
   if (countsError) reportError("[saved] failed to count saves", countsError);
   const counts = countsResult.data;
-  const savesError = Boolean(countsError) || posts.failed || builds.failed || unavailable.failed;
-  const followsError = Boolean(countsError) || followedBuilds.failed || sellers.failed;
+  const savesError = Boolean(countsError) || builds.failed || unavailable.failed;
+  const followsError = Boolean(countsError) || sellers.failed;
   const listingsError = partsResult.error;
   if (listingsError) reportError("[saved] failed to load saved parts", listingsError);
 
   // Only this page's parts: at most PAGE_SIZE ids, in the page's own order.
   const pagePartIds = (partsResult.data ?? []).map((row) => row.listing_id);
   const listingsTotal = partsResult.data?.[0]?.total ?? (from > 0 ? null : 0);
-  const carIds = [...new Set([...builds.ids, ...followedBuilds.ids])];
+  const carIds = builds.ids;
 
-  const [{ data: listings }, { data: cars }, { data: profiles }, { data: savedPosts }] = await Promise.all([
+  const [{ data: listings }, { data: cars }, { data: profiles }] = await Promise.all([
     pagePartIds.length
       ? supabase
           .from("listings")
@@ -180,47 +176,7 @@ export default async function SavedPage({
     sellers.ids.length
       ? supabase.from("profiles").select("id, username, display_name").in("id", sellers.ids)
       : Promise.resolve({ data: [] }),
-    // Saved build updates (0037): the post, its car (for the deep link), and
-    // its first photo — this page's posts only.
-    posts.ids.length
-      ? supabase
-          .from("activity_posts")
-          // `body` too: a quick post has no title, and its caption is the
-          // only thing that tells one saved post from another.
-          .select("id, title, intro, body, car_id, published_at")
-          .in("id", posts.ids)
-          .not("published_at", "is", null)
-      : Promise.resolve({ data: [] }),
   ]);
-
-  // W-5: a saved post may have no car. It still belongs in the list — it
-  // just has no build to name beside it.
-  const savedPostCarIds = [
-    ...new Set((savedPosts ?? []).flatMap((p) => (p.car_id ? [p.car_id] : []))),
-  ];
-  const [{ data: savedPostCars }, { data: savedPostImages }] = await Promise.all([
-    savedPostCarIds.length
-      ? supabase.from("cars").select("id, slug, year, make, model").in("id", savedPostCarIds)
-      : Promise.resolve({ data: [] }),
-    (savedPosts ?? []).length
-      ? supabase
-          .from("activity_images")
-          .select("post_id, url, position")
-          .in("post_id", (savedPosts ?? []).map((p) => p.id))
-          .order("position")
-      : Promise.resolve({ data: [] }),
-  ]);
-  const savedPostCarById = new Map((savedPostCars ?? []).map((c) => [c.id, c]));
-  const savedPostCover = new Map<string, string>();
-  for (const img of savedPostImages ?? []) {
-    if (!savedPostCover.has(img.post_id)) savedPostCover.set(img.post_id, img.url);
-  }
-  // Keep the save order (newest first). saved_page already left out posts
-  // the member can no longer see.
-  const savedUpdates = posts.ids
-    .map((id) => (savedPosts ?? []).find((p) => p.id === id))
-    .filter((p): p is NonNullable<typeof p> => Boolean(p))
-    .map((p) => ({ ...p, car: p.car_id ? savedPostCarById.get(p.car_id) : undefined }));
 
   // Same hydration as the Marketplace grid, so a saved part is the same card
   // it was when it was saved — cover, source car, seller trust, state flag.
@@ -235,7 +191,6 @@ export default async function SavedPage({
 
   const carById = new Map<string, CarRowData>((cars ?? []).map((c) => [c.id, c]));
   const savedCars = builds.ids.map((id) => carById.get(id)).filter((c): c is CarRowData => Boolean(c));
-  const followedCars = followedBuilds.ids.map((id) => carById.get(id)).filter((c): c is CarRowData => Boolean(c));
   const profileById = new Map((profiles ?? []).map((p) => [p.id, p]));
   const followedSellers = sellers.ids.map((id) => profileById.get(id)).filter((p): p is NonNullable<typeof p> => Boolean(p));
 
@@ -243,12 +198,8 @@ export default async function SavedPage({
   const totalListingSaves = counts?.parts ?? 0;
   const totalUnavailable = counts?.unavailable_parts ?? 0;
   const totalCarSaves = counts?.builds ?? 0;
-  const totalPostSaves = counts?.posts ?? 0;
-  const totalFollowedCars = counts?.followed_builds ?? 0;
   const sellerCount = counts?.followed_sellers ?? 0;
-  const buildCount = totalCarSaves + totalFollowedCars;
-  const postCount = totalPostSaves;
-  const isEmpty = !savesError && !followsError && !searchesError && !totalListingSaves && !totalUnavailable && !buildCount && !sellerCount && !postCount && !(savedSearches ?? []).length;
+  const isEmpty = !savesError && !followsError && !searchesError && !totalListingSaves && !totalUnavailable && !totalCarSaves && !sellerCount && !(savedSearches ?? []).length;
   const hasMoreListings = onSaved && (listingsTotal ?? 0) > from + PAGE_SIZE;
 
   // Every link keeps every other section where it is.
@@ -258,17 +209,12 @@ export default async function SavedPage({
     olderHref: section.next ? withParams(currentParams, { [SECTION_PARAM[key]]: encodePageCursor(section.next) }) : null,
   });
 
-  const CarRow = ({ car, kind }: { car: CarRowData; kind: "save" | "follow" }) => (
+  const CarRow = ({ car }: { car: CarRowData }) => (
     <ObjectRow
       media={{ src: car.cover_image_url ?? undefined, alt: carTitle(car) }}
       mediaHref={`/cars/${car.slug}`}
       actions={
-        <RelationshipRemove
-          kind={kind}
-          targetType="car"
-          targetId={car.id}
-          label={kind === "save" ? "Unsave" : "Unfollow"}
-        />
+        <RelationshipRemove kind="save" targetType="car" targetId={car.id} label="Unsave" />
       }
     >
       <span className="min-w-0">
@@ -289,9 +235,8 @@ export default async function SavedPage({
     <div className="wrap wrap--wide">
       <Rv as="header" className="pagehead pagehead--task">
         <span className="microlabel">
-          Saved · {totalListingSaves} part{totalListingSaves === 1 ? "" : "s"} · {buildCount}{" "}
-          build{buildCount === 1 ? "" : "s"} · {postCount} post{postCount === 1 ? "" : "s"} ·{" "}
-          {sellerCount} seller{sellerCount === 1 ? "" : "s"}
+          Saved · {totalListingSaves} part{totalListingSaves === 1 ? "" : "s"} · {totalCarSaves}{" "}
+          build{totalCarSaves === 1 ? "" : "s"} · {sellerCount} seller{sellerCount === 1 ? "" : "s"}
         </span>
         <h1>
           Everything you&apos;re
@@ -299,7 +244,7 @@ export default async function SavedPage({
           keeping an eye on.
         </h1>
         <p className="sub sub--keep">
-          The parts you&apos;re watching, and the builds and sellers you follow. Sold listings stay
+          The parts and builds you&apos;ve saved, and the sellers you follow. Sold listings stay
           here so you can see what things actually went for.
         </p>
       </Rv>
@@ -322,7 +267,7 @@ export default async function SavedPage({
       {(savesError || searchesError) && <p role="alert" className="field__err">Some saved items couldn’t be loaded. Reload this page to try again.</p>}
       {/* An unread follows list is not an empty one: say so on the tab it
           feeds instead of offering "Not following anyone yet". */}
-      {followsError && tab === "following" && <p role="alert" className="field__err">The builds and sellers you follow couldn’t be loaded. Reload this page to try again.</p>}
+      {followsError && tab === "following" && <p role="alert" className="field__err">The sellers you follow couldn’t be loaded. Reload this page to try again.</p>}
       {/* Nothing anywhere: one empty state, and nothing around it — no
           section heads, search or sort over lists with nothing in them. */}
       {isEmpty && (
@@ -333,17 +278,12 @@ export default async function SavedPage({
               className="undrawn--hero"
               title="Nothing saved yet"
               action={
-                <>
-                  <ButtonLink href="/marketplace" variant="live">
-                    Browse parts
-                  </ButtonLink>
-                  <ButtonLink href="/explore" variant="ghost">
-                    Explore builds
-                  </ButtonLink>
-                </>
+                <ButtonLink href="/marketplace" variant="live">
+                  Browse parts
+                </ButtonLink>
               }
             >
-              Save parts and follow builds and sellers as you browse — they all collect here.
+              Save parts and builds and follow sellers as you browse — they all collect here.
             </EmptyState>
           </Rv>
         </section>
@@ -444,48 +384,6 @@ export default async function SavedPage({
         </section>
       )}
 
-      {tab === "saved" && totalPostSaves > 0 && (
-        <section className="deck">
-          <Rv className="tile">
-            <div className="tile__head">
-              <span className="microlabel microlabel--ink">Saved updates</span>
-              <span className="chip">{totalPostSaves}</span>
-            </div>
-            <div className="rowlist">
-              {savedUpdates.map((post) => (
-                <ObjectRow
-                  key={post.id}
-                  media={
-                    savedPostCover.get(post.id)
-                      ? { src: savedPostCover.get(post.id), alt: postHeadline(post) }
-                      : undefined
-                  }
-                  mediaHref={
-                    savedPostCover.get(post.id)
-                      ? postHref({ id: post.id, carSlug: post.car?.slug ?? null })
-                      : undefined
-                  }
-                >
-                  <span className="min-w-0">
-                    <Link
-                      href={postHref({ id: post.id, carSlug: post.car?.slug ?? null })}
-                      className="order__name block truncate transition-colors hover:text-live"
-                    >
-                      {postHeadline(post)}
-                    </Link>
-                    <span className="order__meta block truncate">
-                      {post.car ? carTitle(post.car) : ""}
-                      {post.intro ? `${post.car ? " — " : ""}${post.intro}` : ""}
-                    </span>
-                  </span>
-                </ObjectRow>
-              ))}
-            </div>
-            <CursorPagination label="Saved updates" {...sectionLinks("post", posts)} />
-          </Rv>
-        </section>
-      )}
-
       {tab === "saved" && (savedSearches ?? []).length > 0 && (
         <section className="deck">
           <Rv className="tile">
@@ -510,27 +408,10 @@ export default async function SavedPage({
             </div>
             <div className="rowlist">
               {savedCars.map((car) => (
-                <CarRow key={car.id} car={car} kind="save" />
+                <CarRow key={car.id} car={car} />
               ))}
             </div>
             <CursorPagination label="Builds you've saved" {...sectionLinks("build", builds)} />
-          </Rv>
-        </section>
-      )}
-
-      {tab === "following" && totalFollowedCars > 0 && (
-        <section className="deck">
-          <Rv className="tile">
-            <div className="tile__head">
-              <span className="microlabel microlabel--ink">Builds you follow</span>
-              <span className="chip">{totalFollowedCars}</span>
-            </div>
-            <div className="rowlist">
-              {followedCars.map((car) => (
-                <CarRow key={car.id} car={car} kind="follow" />
-              ))}
-            </div>
-            <CursorPagination label="Builds you follow" {...sectionLinks("followed_build", followedBuilds)} />
           </Rv>
         </section>
       )}
@@ -573,19 +454,19 @@ export default async function SavedPage({
         </section>
       )}
 
-      {!isEmpty && !followsError && tab === "following" && totalFollowedCars === 0 && sellerCount === 0 && (
+      {!isEmpty && !followsError && tab === "following" && sellerCount === 0 && (
         <section className="deck">
           <Rv>
             <EmptyState
               mark="◎"
               title="Not following anyone yet"
               action={
-                <ButtonLink href="/explore" variant="ghost">
-                  Explore builds
+                <ButtonLink href="/marketplace" variant="ghost">
+                  Browse parts
                 </ButtonLink>
               }
             >
-              Follow a build or a seller and their updates show up here.
+              Follow a seller from their profile and they&apos;re listed here.
             </EmptyState>
           </Rv>
         </section>

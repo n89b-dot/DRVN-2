@@ -2,7 +2,6 @@ import Link from "next/link";
 
 import { ListingRow } from "@/components/commerce";
 import { Media, MEDIA_SIZES, ObjectRow, TileHead } from "@/components/ui";
-import { postHeadline } from "@/lib/activity/headline";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 import { createClient } from "@/lib/supabase/server";
 import { requiredRead } from "@/lib/supabase/required-read";
@@ -22,9 +21,9 @@ type OverviewMod = {
 };
 
 /**
- * G-4's Overview: the car at a glance, in two columns — what's been posted
- * and what's for sale on the left; what's on the car, its photos and what
- * needs doing on the right. Every tile is a summary of a tab (or a page) and
+ * G-4's Overview: the car at a glance, in two columns — what's for sale and
+ * its photos on the left; what's on the car and what needs doing on the
+ * right. Every tile is a summary of a tab (or a page) and
  * links to it; a tile with nothing to show says so in one line rather than
  * disappearing, because on your own car "nothing yet" is a prompt.
  */
@@ -36,34 +35,17 @@ export async function GarageCarOverview({
   mods: OverviewMod[];
 }) {
   const supabase = await createClient();
-  const [{ data: posts }, { data: listings }] = await Promise.all([
-    supabase
-      .from("activity_posts")
-      .select("id, title, intro, published_at")
-      .eq("car_id", sheet.id)
-      .not("published_at", "is", null)
-      .order("published_at", { ascending: false })
-      .limit(3),
-    supabase
-      .from("listings")
-      .select("id, title, price_cents, status")
-      .eq("source_car_id", sheet.id)
-      .in("status", ["active", "reserved"])
-      .order("created_at", { ascending: false })
-      .limit(4),
-  ]);
-  const postIds = (posts ?? []).map((p) => p.id);
+  const { data: listings } = await supabase
+    .from("listings")
+    .select("id, title, price_cents, status")
+    .eq("source_car_id", sheet.id)
+    .in("status", ["active", "reserved"])
+    .order("created_at", { ascending: false })
+    .limit(4);
   const listingIds = (listings ?? []).map((l) => l.id);
-  const [{ data: postImages }, { data: listingImages }] = await Promise.all([
-    postIds.length
-      ? supabase.from("activity_images").select("post_id, url, position").in("post_id", postIds).order("position")
-      : Promise.resolve({ data: [] as { post_id: string; url: string }[] }),
-    listingIds.length
-      ? supabase.from("listing_images").select("listing_id, url, position").in("listing_id", listingIds).order("position")
-      : Promise.resolve({ data: [] as { listing_id: string; url: string }[] }),
-  ]);
-  const postCover = new Map<string, string>();
-  for (const img of postImages ?? []) if (!postCover.has(img.post_id)) postCover.set(img.post_id, img.url);
+  const { data: listingImages } = listingIds.length
+    ? await supabase.from("listing_images").select("listing_id, url, position").in("listing_id", listingIds).order("position")
+    : { data: [] as { listing_id: string; url: string }[] };
   const listingCover = new Map<string, string>();
   for (const img of listingImages ?? [])
     if (!listingCover.has(img.listing_id)) listingCover.set(img.listing_id, img.url);
@@ -78,38 +60,6 @@ export async function GarageCarOverview({
   return (
     <div className="deck deck--two mt-8">
       <div className="grid content-start gap-5">
-        <section className="tile">
-          <TileHead
-            label="Recent updates"
-            end={
-              sheet.is_public && sheet.updates > 0 ? (
-                <Link href={`/cars/${sheet.slug}?view=activity`} className="jumplink">
-                  All updates →
-                </Link>
-              ) : undefined
-            }
-          />
-          {posts?.length ? (
-            <div className="rowlist">
-              {posts.map((post) => (
-                <ObjectRow
-                  key={post.id}
-                  href={sheet.is_public ? `/cars/${sheet.slug}/activity/${post.id}` : undefined}
-                  media={{ src: postCover.get(post.id), alt: "" }}
-                  title={<span className="block truncate">{postHeadline(post)}</span>}
-                  meta={new Date(post.published_at!).toLocaleDateString(undefined, {
-                    month: "short",
-                    day: "numeric",
-                    year: "numeric",
-                  })}
-                />
-              ))}
-            </div>
-          ) : (
-            <p className="text-body text-dim">Nothing posted about this car yet.</p>
-          )}
-        </section>
-
         <section className="tile">
           <TileHead
             label="Parts for sale"
