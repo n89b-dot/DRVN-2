@@ -1,8 +1,7 @@
 /**
  * Member photos are private objects since 20261108160000 (N455): a private
- * car's photos, a draft listing's photos and a private car's post photos used
- * to be readable by anyone holding their public URL, though the pages that
- * showed them were not.
+ * car's photos and a draft listing's photos used to be readable by anyone
+ * holding their public URL, though the pages that showed them were not.
  *
  * The database keeps every photo in its one canonical spelling,
  * `<origin>/storage/v1/object/public/<bucket>/<path>`, which stays the
@@ -17,7 +16,7 @@
  */
 
 /** The buckets whose objects are read through signed URLs. Avatars stay public. */
-export const SIGNED_PHOTO_BUCKETS = ["car-images", "listing-images", "activity-images"] as const;
+export const SIGNED_PHOTO_BUCKETS = ["car-images", "listing-images"] as const;
 
 /** One signing window: URLs minted inside it are reused until it ends. */
 export const SIGNING_WINDOW_SECONDS = 3600;
@@ -149,7 +148,7 @@ export function isUnsignedMemberPhoto(src: string | null | undefined): boolean {
  * #196 reviews). The rule: a value is signed only when it sits at a place
  * the database guards, and the database guards a place only if every value
  * written there, by any writer, names an object in the folder of the row's
- * owner, resolved from the row's parent (its car, listing, post or order),
+ * owner, resolved from the row's parent (its car, listing or order),
  * never from the row's own text (20261110190000). So the signer needs no
  * owner column in the select, and a reader who may see the row may see its
  * photo: a buyer reading an order, an offer or a conversation sees the
@@ -163,8 +162,6 @@ export function isUnsignedMemberPhoto(src: string | null | undefined): boolean {
  *
  *  - column: `relation.field` is a photo column, signed when a table read
  *    (`/rest/v1/<relation>`, or an embed of that relation) returns it whole;
- *  - body: `relation.field` is a post body, signed only in bodyPhotoUrls'
- *    shape;
  *  - rpc: `field` is a dotted path in the RPC's answer (arrays are walked
  *    through) holding a copy of `source`.
  *
@@ -173,7 +170,7 @@ export function isUnsignedMemberPhoto(src: string | null | undefined): boolean {
  * the storage layer refuses.
  */
 export type PhotoPosition =
-  | { kind: "column" | "body"; relation: string; field: string; source: null }
+  | { kind: "column"; relation: string; field: string; source: null }
   | { kind: "rpc"; relation: string; field: string; source: string };
 
 export const PHOTO_POSITIONS: readonly PhotoPosition[] = [
@@ -182,11 +179,7 @@ export const PHOTO_POSITIONS: readonly PhotoPosition[] = [
   { kind: "column", relation: "car_hotspots", field: "image_url", source: null },
   { kind: "column", relation: "mod_items", field: "image_url", source: null },
   { kind: "column", relation: "listing_images", field: "url", source: null },
-  { kind: "column", relation: "activity_images", field: "url", source: null },
   { kind: "column", relation: "order_item_snapshot_images", field: "url", source: null },
-  { kind: "body", relation: "activity_posts", field: "body", source: null },
-  { kind: "rpc", relation: "garage_car_stats", field: "latest_update.cover_url", source: "activity_images.url" },
-  { kind: "rpc", relation: "garage_car_stats", field: "latest_update.body", source: "activity_posts.body" },
   { kind: "rpc", relation: "seller_listing_stats", field: "cover_url", source: "listing_images.url" },
 ];
 
@@ -197,7 +190,6 @@ export const PHOTO_POSITIONS: readonly PhotoPosition[] = [
  * neither this list nor PHOTO_POSITIONS (N940).
  */
 export const NOT_SIGNED_PHOTO_LIKE_COLUMNS: Readonly<Record<string, string>> = {
-  "activity_posts.video_url": "a video link, not a member object",
   "agent_messages.images": "agent-chat-photos objects, signed for their owner by signChatPhotos",
   "copyright_notices.content_urls": "the URLs a notice names, shown to staff as text",
   "dispute_evidence.url": "dispute-evidence objects, signed for the case's parties by evidence-urls",
@@ -210,49 +202,13 @@ export const NOT_SIGNED_PHOTO_LIKE_COLUMNS: Readonly<Record<string, string>> = {
   "staged_uploads.url": "the upload ledger, read by the server only",
 };
 
-const BODY_SOURCES = new Set(PHOTO_POSITIONS.filter((p) => p.kind === "body").map((p) => `${p.relation}.${p.field}`));
-const positionKind = (relation: string, field: string): "column" | "body" | null => {
-  const found = PHOTO_POSITIONS.find((p) => p.kind !== "rpc" && p.relation === relation && p.field === field);
-  return found ? (found.kind as "column" | "body") : null;
-};
+const isPhotoColumn = (relation: string, field: string) =>
+  PHOTO_POSITIONS.some((p) => p.kind === "column" && p.relation === relation && p.field === field);
 const rpcPaths = (fn: string) =>
-  PHOTO_POSITIONS.flatMap((p) => (p.kind === "rpc" && p.relation === fn ? [{ path: p.field.split("."), body: BODY_SOURCES.has(p.source) }] : []));
+  PHOTO_POSITIONS.flatMap((p) => (p.kind === "rpc" && p.relation === fn ? [p.field.split(".")] : []));
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === "object" && !Array.isArray(value);
-
-/**
- * A post body's photos, the one shape private.activity_body_media checks on
- * write (20261110190000): the top-level array's blocks of type "images" with
- * an array `urls` (its string elements), and blocks of type "before_after"
- * (string `beforeUrl` / `afterUrl`). Nothing nested, nothing in any other
- * block. supabase/tests/photo_signing_rules_guard.sql runs the same cases.
- */
-export function mapBodyPhotos(body: unknown, onPhoto: (url: string) => string | void): unknown {
-  if (!Array.isArray(body)) return body;
-  return body.map((block) => {
-    if (!isPlainObject(block)) return block;
-    if (block.type === "images" && Array.isArray(block.urls)) {
-      return { ...block, urls: block.urls.map((u) => (typeof u === "string" && u !== "" ? (onPhoto(u) ?? u) : u)) };
-    }
-    if (block.type === "before_after") {
-      const out = { ...block };
-      for (const key of ["beforeUrl", "afterUrl"] as const) {
-        const u = block[key];
-        if (typeof u === "string" && u !== "") out[key] = onPhoto(u) ?? u;
-      }
-      return out;
-    }
-    return block;
-  });
-}
-
-/** The distinct photo strings a post body holds, in bodyPhotoUrls' shape. */
-export function bodyPhotoUrls(body: unknown): string[] {
-  const found = new Set<string>();
-  mapBodyPhotos(body, (url) => { found.add(url); });
-  return [...found];
-}
 
 /**
  * A PostgREST select, as far as the signer needs it: which response key is
@@ -397,8 +353,8 @@ function isWholeCanonicalPhoto(value: string, origin: string): boolean {
  * treated as a mismatch.
  */
 /** The tables whose rows carry their owner, and the column that does. A photo table's rows take the owner of the row they hang from. */
-export const OWNER_COLUMN: Readonly<Record<string, string>> = { cars: "owner_id", listings: "seller_id", activity_posts: "author_id", orders: "seller_id" };
-const RPC_OWNER_KEYS = ["owner_id", "seller_id", "author_id"] as const;
+export const OWNER_COLUMN: Readonly<Record<string, string>> = { cars: "owner_id", listings: "seller_id", orders: "seller_id" };
+const RPC_OWNER_KEYS = ["owner_id", "seller_id"] as const;
 
 type OnPhoto = (url: string, owner: string | undefined) => string | void;
 
@@ -420,34 +376,31 @@ function walkRows(node: unknown, table: string, selection: Selection, photo: OnP
   for (const [key, value] of Object.entries(node)) {
     const at = resolveKey(selection, key);
     if (at && "relation" in at) out[key] = walkRows(value, at.relation, at.selection, photo, owner);
-    else if (at?.column && positionKind(table, at.column) === "column") out[key] = typeof value === "string" ? (photo(value, owner) ?? value) : value;
-    else if (at?.column && positionKind(table, at.column) === "body") out[key] = mapBodyPhotos(value, (url) => photo(url, owner));
+    else if (at?.column && isPhotoColumn(table, at.column)) out[key] = typeof value === "string" ? (photo(value, owner) ?? value) : value;
     else out[key] = value;
   }
   return out;
 }
 
-function walkPath(node: unknown, path: string[], body: boolean, photo: OnPhoto, owner: string | undefined): unknown {
-  // The leaf first: a body is itself an array, walked in its own shape.
-  if (!path.length && body) return mapBodyPhotos(node, (url) => photo(url, owner));
-  if (Array.isArray(node)) return node.map((item) => walkPath(item, path, body, photo, owner));
+function walkPath(node: unknown, path: string[], photo: OnPhoto, owner: string | undefined): unknown {
+  if (Array.isArray(node)) return node.map((item) => walkPath(item, path, photo, owner));
   if (!path.length) return typeof node === "string" ? (photo(node, owner) ?? node) : node;
   if (!isPlainObject(node) || !(path[0] in node)) return node;
   const key = RPC_OWNER_KEYS.find((k) => typeof node[k] === "string");
   const here = key ? (node[key] as string) : owner;
-  return { ...node, [path[0]]: walkPath(node[path[0]], path.slice(1), body, photo, here) };
+  return { ...node, [path[0]]: walkPath(node[path[0]], path.slice(1), photo, here) };
 }
 
 function walkRpc(node: unknown, fn: string, selection: Selection | null, photo: OnPhoto): unknown {
   let out = node;
-  for (const { path, body } of rpcPaths(fn)) {
+  for (const path of rpcPaths(fn)) {
     // A select on an RPC renames its columns: follow the first segment to whichever key now holds it.
     const keys = selection
       ? [...selection.keys].flatMap(([key, at]) => ("column" in at && at.column === path[0] ? [key] : [])).concat(
           selection.star && !selection.spread && !selection.keys.has(path[0]) ? [path[0]] : [],
         )
       : [path[0]];
-    for (const key of keys) out = walkPath(out, [key, ...path.slice(1)], body, photo, undefined);
+    for (const key of keys) out = walkPath(out, [key, ...path.slice(1)], photo, undefined);
   }
   return out;
 }

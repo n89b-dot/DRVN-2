@@ -14,7 +14,7 @@ begin
     end if;
     return new;
   end if;
-  if new.bucket not in ('avatars', 'car-images', 'activity-images', 'listing-images', 'dispute-evidence', 'message-photos')
+  if new.bucket not in ('avatars', 'car-images', 'listing-images', 'dispute-evidence', 'message-photos')
      or not coalesce(private.media_path_ok(new.path), false)
      or split_part(new.path, '/', 1) <> new.owner_id::text
      or private.media_object_key(new.url) is distinct from new.bucket || '/' || new.path then

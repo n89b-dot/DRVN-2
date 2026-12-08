@@ -22,7 +22,7 @@ alter table public.reports add constraint reports_reason_check CHECK (reason = A
 alter table public.reports add constraint reports_reporter_id_fkey FOREIGN KEY (reporter_id) REFERENCES public.profiles(id) ON DELETE SET NULL;
 alter table public.reports add constraint reports_resolved_by_fkey FOREIGN KEY (resolved_by) REFERENCES public.profiles(id) ON DELETE SET NULL;
 alter table public.reports add constraint reports_status_check CHECK (status = ANY (ARRAY['open'::text, 'actioned'::text, 'dismissed'::text]));
-alter table public.reports add constraint reports_subject_type_check CHECK (subject_type = ANY (ARRAY['listing'::text, 'user'::text, 'post'::text, 'comment'::text, 'car'::text]));
+alter table public.reports add constraint reports_subject_type_check CHECK (subject_type = ANY (ARRAY['listing'::text, 'user'::text, 'car'::text]));
 
 -- Indexes
 CREATE INDEX reports_open_idx ON public.reports USING btree (created_at) WHERE (status = 'open'::text);

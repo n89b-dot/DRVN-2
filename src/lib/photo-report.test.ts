@@ -56,7 +56,7 @@ describe("N1053: what the browser tells monitoring about an unsigned member phot
     const { sent, page, report } = reporter("/a");
     for (const path of ["/garage", "/cars/x", "/garage/2/edit", "/home", "/saved", "/sell"]) {
       page.path = path;
-      report(`${O}/activity-images/${MEMBER}/1.webp`);
+      report(`${O}/car-images/${MEMBER}/1.webp`);
     }
     expect(sent.map((r) => r.area)).toEqual(["garage", "cars", "home"]);
     expect(sent).toHaveLength(UNSIGNED_PHOTO_REPORTS_PER_LOAD);

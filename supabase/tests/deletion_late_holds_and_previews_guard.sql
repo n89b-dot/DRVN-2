@@ -100,15 +100,10 @@ begin
   -- ---------- P: what the leaver wrote, as the other member's notifications copied it ----------
   insert into public.orders (id, buyer_id, seller_id, status, subtotal_cents, shipping_cents, platform_fee_cents, total_cents, currency, completed_at)
   values (sold, other, leaver, 'completed', 5000, 0, 500, 5000, 'USD', now() - interval '1 day');
-  -- Bob's post is about his part (a published post needs a car or a part,
-  -- checked here at each statement).
+  -- Bob's part. There are no posts or replies (20261208180000); their_post is
+  -- only the id an old comment notice's link still carries.
   insert into public.listings (id, seller_id, title, category, price_cents, status)
     values (their_part, other, 'Bob''s wheels', 'performance', 80000, 'active');
-  insert into public.activity_posts (id, car_id, author_id, title, body, published_at)
-    values (their_post, null, other, 'Bob''s update', '{"type":"doc","content":[]}', null);
-  insert into public.activity_post_listings (post_id, listing_id, position) values (their_post, their_part, 0);
-  update public.activity_posts set published_at = now() where id = their_post;
-  insert into public.activity_comments (post_id, author_id, body) values (their_post, leaver, 'Great car, text me on 07123 456789');
   insert into public.listing_questions (listing_id, author_id, body) values (their_part, leaver, 'Still for sale? Call 07123 456789');
   insert into public.follows (follower_id, target_type, target_id) values (leaver, 'profile', other);
   -- A message notification as the legacy messages trigger wrote it, an order

@@ -4,4 +4,4 @@ create policy "public photos require server normalization update" on storage.obj
   as restrictive
   for update
   to authenticated
-  using (bucket_id <> ALL (ARRAY['avatars'::text, 'car-images'::text, 'activity-images'::text, 'listing-images'::text]));
+  using (bucket_id <> ALL (ARRAY['avatars'::text, 'car-images'::text, 'listing-images'::text]));

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-08 — The post tables are dropped
+
+Step 6 of [the December plan](docs/plans/2026-12-marketplace-first-plan.md), the second of its two pull requests: nothing in the database or the app knows what a post was. `20261208180000_drop_post_tables.sql` drops tables and is applied to each database only after the first pull request's app is running, the post-photo folders are checked empty and Neil has confirmed (`supabase/MIGRATIONS.md`).
+- **Dropped.** The five post tables, the two post-photo buckets and the fourteen functions only they used.
+- **Kept, without posts.** Twenty-seven functions behind photo signing, photo cleanup, public copies, copyright takedown, account deletion, blocks and saves are re-created with the post branch cut out. A save is of a part, a car or a member; a report is of a listing, a member or a car.
+- **Garage and Saved.** The functions behind them no longer return update, follower, saved-post or followed-build figures. No page read them.
+- **Photos.** The signer's list of photo places is the database's again, with no post rows; the kind of place that was a post's text is gone from the signer altogether. The member photo folders are cars and listings.
+
 ## 2026-12-08 — The app no longer reads the post tables
 
 Step 6 of [the December plan](docs/plans/2026-12-marketplace-first-plan.md), the first of its two pull requests: the app stops reading the five post tables before the database drops them.

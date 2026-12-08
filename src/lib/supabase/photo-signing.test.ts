@@ -71,7 +71,7 @@ describe("photo signing at the database boundary (N455)", () => {
   });
 
   it("N455: reuses a minted URL for the rest of its window", async () => {
-    const url = canonical("activity-images", "reuse.webp");
+    const url = canonical("listing-images", "reuse.webp");
     const now = START + 5 * 60_000;
     const first = await signedPhotoUrls([url], now);
     const again = await signedPhotoUrls([url], now + 30 * 60_000);
@@ -83,10 +83,10 @@ describe("photo signing at the database boundary (N455)", () => {
 
   it("N455: the database only ever receives canonical photo URLs, from any client", async () => {
     const base = vi.fn(async () => new Response("[]", { headers: { "content-type": "application/json" } }));
-    const body = JSON.stringify({ p_image_urls: [signedFor("activity-images", `${ME}/x.webp`)] });
-    await photoFetch(base as unknown as typeof fetch, { sign: false })(`${O}/rest/v1/rpc/write_activity_post`, { method: "POST", body });
+    const body = JSON.stringify({ p_images: [signedFor("listing-images", `${ME}/x.webp`)] });
+    await photoFetch(base as unknown as typeof fetch, { sign: false })(`${O}/rest/v1/rpc/save_listing_creation`, { method: "POST", body });
     const sent = JSON.parse((base.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
-    expect(sent.p_image_urls).toEqual([canonical("activity-images", "x.webp")]);
+    expect(sent.p_images).toEqual([canonical("listing-images", "x.webp")]);
   });
 
   it("N455: without sign, responses stay canonical (workers and cleanup act on identities)", async () => {
@@ -187,8 +187,8 @@ describe("one signed URL per photo per window across instances (N954, report fiv
 
   it("signs on its own when the shared memo is unavailable, reports it, and remembers nothing it couldn't share", async () => {
     mocks.rpc.mockImplementation(async () => ({ data: null, error: { message: "function public.photo_signatures_read does not exist" } }));
-    const url = canonical("activity-images", "no-shared.webp");
-    expect((await signedPhotoUrls([url], at(4))).get(url)).toBe(signedFor("activity-images", `${ME}/no-shared.webp`));
+    const url = canonical("listing-images", "no-shared.webp");
+    expect((await signedPhotoUrls([url], at(4))).get(url)).toBe(signedFor("listing-images", `${ME}/no-shared.webp`));
     expect(mocks.reportError).toHaveBeenCalledWith("[photos] shared signing memo failed; signing per response", expect.objectContaining({ failures: 1 }));
     expect(mocks.signals.at(-1)).toBeInstanceOf(AbortSignal);
   });
@@ -205,14 +205,14 @@ describe("only photo fields are signed, never a URL a member wrote (N940, #178 r
     return res.json();
   };
 
-  it("N940: leaves a photo URL a member wrote canonical, in each place members write: a comment, a question, a listing, a profile", async () => {
+  it("N940: leaves a photo URL a member wrote canonical, in each place members write: a message, a question, a listing, a profile", async () => {
     const written: [at: string, value: unknown][] = [
-      ["activity_comments?select=id,body", [{ id: 1, body: `look at this ${other} nice` }, { id: 2, body: other }]],
+      ["messages?select=id,body", [{ id: 1, body: `look at this ${other} nice` }, { id: 2, body: other }]],
       ["listing_questions?select=id,body,parent_id", [{ id: 1, body: other, parent_id: null }, { id: 2, body: `${other}`, parent_id: 1 }]],
       ["listings?select=id,title,description", [{ id: 1, title: other, description: `see ${other}` }]],
       ["profiles?select=id,bio,links", [{ id: 1, bio: other, links: [{ label: "website", url: other }] }]],
       // The same through `*`.
-      ["activity_comments?select=*", [{ id: 1, body: other }]],
+      ["messages?select=*", [{ id: 1, body: other }]],
     ];
     for (const [at, value] of written) {
       const out = await readAt(at, value);
@@ -236,7 +236,7 @@ describe("only photo fields are signed, never a URL a member wrote (N940, #178 r
     expect(mocks.sign).not.toHaveBeenCalled();
   });
 
-  it("signs the photo fields of a table read: its guarded columns, its embeds' and a post's image and before/after blocks", async () => {
+  it("signs the photo fields of a table read: its guarded columns and its embeds'", async () => {
     const value = [{
       cover_image_url: mine,
       gallery: [{ url: canonical("car-images", "g1.webp") }],
@@ -248,22 +248,13 @@ describe("only photo fields are signed, never a URL a member wrote (N940, #178 r
     expect(car.cover_image_url).toBe(signedFor("car-images", `${ME}/my-cover.webp`));
     expect(car.gallery[0].url).toBe(signedFor("car-images", `${ME}/g1.webp`));
     expect(car.image).toBe(canonical("listing-images", "card.webp"));
-    const post = [{ body: [
-      { type: "images", urls: [canonical("activity-images", "p1.webp")] },
-      { type: "before_after", beforeUrl: canonical("activity-images", "b.webp"), afterUrl: canonical("activity-images", "a.webp") },
-      { type: "text", text: `see ${other}` },
-    ] }];
-    const out = await (await photoFetch((async () => json(post)) as unknown as typeof fetch, { sign: true })(`${O}/rest/v1/activity_posts?select=body`, { method: "GET" })).json();
-    expect(out[0].body[0].urls[0]).toBe(signedFor("activity-images", `${ME}/p1.webp`));
-    expect(out[0].body[1].beforeUrl).toBe(signedFor("activity-images", `${ME}/b.webp`));
-    expect(out[0].body[2].text).toBe(`see ${other}`);
   });
 
-  it("the export links the member's photo fields for seven days and not a URL they wrote in a comment", async () => {
+  it("the export links the member's photo fields for seven days and not a URL they wrote in a question", async () => {
     const cars = await signPhotosForExport([{ cover_image_url: mine }], ME, tableContext("cars", "id,cover_image_url"));
     expect(cars[0].cover_image_url).toBe(signedFor("car-images", `${ME}/my-cover.webp`));
-    const comments = await signPhotosForExport([{ body: other }], ME, tableContext("activity_comments", "id,body"));
-    expect(comments[0].body).toBe(other);
+    const questions = await signPhotosForExport([{ body: other }], ME, tableContext("listing_questions", "id,body"));
+    expect(questions[0].body).toBe(other);
   });
 
   it("another schema's same-named table is not signed", async () => {
@@ -302,8 +293,8 @@ describe("each leak route stays closed (N940, #178 review)", () => {
   };
 
   it.each([
-    ["a comment", { body: `nice ${theirs}` }],
-    ["a comment that is only the link", { body: theirs }],
+    ["a message", { body: `nice ${theirs}` }],
+    ["a message that is only the link", { body: theirs }],
     ["a bio", { bio: theirs }],
     ["a listing description", { description: theirs }],
     ["a profile link", { links: [{ label: "website", url: theirs }] }],
@@ -331,8 +322,6 @@ describe("only database-guarded places are signed (N940, #196 review)", () => {
   };
 
   it.each([
-    ["an embed block's url in a post body", "activity_posts?select=body", [{ body: [{ type: "embed", videoId: "x", url: theirs }] }]],
-    ["an images block nested in another block", "activity_posts?select=body", [{ body: [{ type: "text", x: { type: "images", urls: [theirs] } }] }]],
     ["a label-less profile link", "profiles?select=links", [{ links: [{ url: theirs }] }]],
     ["an import's image entry", "listing_imports?select=imported_images", [{ imported_images: [{ sourceUrl: "https://shop.example/a.jpg", url: theirs, path: "x" }] }]],
     ["a condition snapshot that names its own owner", "order_items?select=condition_snapshot", [{ condition_snapshot: { owner_id: STRANGER, url: theirs } }]],
@@ -412,13 +401,11 @@ describe("N1052: a slow or failing photo store does not hold every page, or blan
     const first = await signedPhotoUrls([car, part]);
     expect(first.has(car)).toBe(false);
     expect(first.get(part)).toBe(signedFor("listing-images", `${ME}/part.webp`));
-    // During the car bucket's pause, photos in the other buckets that were never signed before still are.
+    // During the car bucket's pause, a photo in the other bucket that was never signed before still is.
     clock.now = START + 500;
-    const post = canonical("activity-images", "post.webp");
     const second = canonical("listing-images", "second.webp");
-    const next = await signedPhotoUrls([car, post, second]);
+    const next = await signedPhotoUrls([car, second]);
     expect(next.has(car)).toBe(false);
-    expect(next.get(post)).toBe(signedFor("activity-images", `${ME}/post.webp`));
     expect(next.get(second)).toBe(signedFor("listing-images", `${ME}/second.webp`));
     // And the paused bucket was not called again.
     expect(mocks.sign.mock.calls.filter(([bucket]) => bucket === "car-images")).toHaveLength(1);
@@ -533,9 +520,10 @@ describe("N1062: an export page is written only when the photo store answered fo
 
   it("N1062: one bucket failing fails the whole page; nothing half-linked is returned", async () => {
     mocks.sign.mockImplementation(async (bucket: string, paths: string[]) =>
-      bucket === "activity-images" ? down() : { data: paths.map((path) => ({ path, signedUrl: signedFor(bucket, path), error: null })), error: null });
-    const post = [{ author_id: ME, body: [{ type: "images", urls: [canonical("activity-images", "p.webp")] }], activity_images: [{ url: canonical("activity-images", "q.webp") }] }];
-    await expect(signPhotosForExport(post, ME, tableContext("activity_posts", "author_id,body,activity_images(url)"))).rejects.toThrow(EXPORT_NOT_SIGNED);
+      bucket === "listing-images" ? down() : { data: paths.map((path) => ({ path, signedUrl: signedFor(bucket, path), error: null })), error: null });
+    // A car whose cover signs, with a part whose photo is in the bucket that is down.
+    const car = [{ owner_id: ME, cover_image_url: canonical("car-images", "p.webp"), listings: [{ seller_id: ME, listing_images: [{ url: canonical("listing-images", "q.webp") }] }] }];
+    await expect(signPhotosForExport(car, ME, tableContext("cars", "owner_id,cover_image_url,listings(seller_id,listing_images(url))"))).rejects.toThrow(EXPORT_NOT_SIGNED);
   });
 
   it("N1062: a photo whose object is gone does not hold the export for ever: the store answered, and its address stays as stored", async () => {

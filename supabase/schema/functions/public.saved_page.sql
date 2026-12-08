@@ -17,14 +17,6 @@ begin
       and exists (select 1 from public.cars c where c.id = s.target_id)
       and (not v_positioned or (s.created_at, s.target_id) < (p_before_at, p_before_id))
     order by s.created_at desc, s.target_id desc limit v_limit;
-  elsif p_collection = 'post' then
-    return query
-    select s.target_id, s.created_at from public.saves s
-    where s.user_id = auth.uid() and s.target_type = 'post'
-      and exists (select 1 from public.activity_posts p
-                   where p.id = s.target_id and p.published_at is not null)
-      and (not v_positioned or (s.created_at, s.target_id) < (p_before_at, p_before_id))
-    order by s.created_at desc, s.target_id desc limit v_limit;
   elsif p_collection = 'unavailable_part' then
     return query
     select s.target_id, s.created_at from public.saves s
@@ -32,13 +24,6 @@ begin
       and not exists (select 1 from public.listings l where l.id = s.target_id)
       and (not v_positioned or (s.created_at, s.target_id) < (p_before_at, p_before_id))
     order by s.created_at desc, s.target_id desc limit v_limit;
-  elsif p_collection = 'followed_build' then
-    return query
-    select f.target_id, f.created_at from public.follows f
-    where f.follower_id = auth.uid() and f.target_type = 'car'
-      and exists (select 1 from public.cars c where c.id = f.target_id)
-      and (not v_positioned or (f.created_at, f.target_id) < (p_before_at, p_before_id))
-    order by f.created_at desc, f.target_id desc limit v_limit;
   elsif p_collection = 'followed_seller' then
     return query
     select f.target_id, f.created_at from public.follows f
@@ -52,7 +37,7 @@ begin
 end;
 $function$;
 
-comment on function public.saved_page(p_collection text, p_limit integer, p_before_at timestamp with time zone, p_before_id uuid) is 'One page of a Saved section (build, post, unavailable_part, followed_build, followed_seller) the caller can see, newest first from a (saved_at, id) position (N68).';
+comment on function public.saved_page(p_collection text, p_limit integer, p_before_at timestamp with time zone, p_before_id uuid) is 'One page of a Saved section (build, unavailable_part, followed_seller) the caller can see, newest first from a (saved_at, id) position (N68).';
 
 grant execute on function public.saved_page(p_collection text, p_limit integer, p_before_at timestamp with time zone, p_before_id uuid) to authenticated;
 grant execute on function public.saved_page(p_collection text, p_limit integer, p_before_at timestamp with time zone, p_before_id uuid) to service_role;

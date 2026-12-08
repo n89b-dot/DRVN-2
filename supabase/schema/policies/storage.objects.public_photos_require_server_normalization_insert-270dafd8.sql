@@ -4,4 +4,4 @@ create policy "public photos require server normalization insert" on storage.obj
   as restrictive
   for insert
   to authenticated
-  with check (bucket_id <> ALL (ARRAY['avatars'::text, 'car-images'::text, 'activity-images'::text, 'listing-images'::text]));
+  with check (bucket_id <> ALL (ARRAY['avatars'::text, 'car-images'::text, 'listing-images'::text]));

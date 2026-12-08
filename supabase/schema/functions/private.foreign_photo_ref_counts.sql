@@ -9,7 +9,6 @@ AS $function$
   select coalesce(jsonb_object_agg(k, n), '{}'::jsonb) from (
     select case when owner_id is null then 'owner_unknown'
                 when relation in ('cars', 'mod_items') then relation || '.' || field
-                when relation = 'activity_posts' then 'activity_posts.body'
                 else relation end as k,
            count(*) as n
       from private.photo_ref_candidates()

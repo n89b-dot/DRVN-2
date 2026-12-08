@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 
 import { MEMBER_JSON_COLUMNS, SERVER_JSON_COLUMNS } from "./json-columns";
 import {
-  bodyPhotoUrls,
   canonicalizePhotoUrlsInText,
   canonicalPhotoUrl,
   canonicalPhotoUrlsInText,
@@ -30,7 +29,7 @@ const signed = (bucket: string, file = "a.webp") => `${O}/storage/v1/object/sign
 
 describe("member photo spellings (N455)", () => {
   it("N455: a signed photo URL in a signed bucket turns back into its canonical URL; nothing else changes", () => {
-    for (const bucket of ["car-images", "listing-images", "activity-images"]) {
+    for (const bucket of ["car-images", "listing-images"]) {
       expect(canonicalPhotoUrl(signed(bucket), O)).toBe(canonical(bucket));
     }
     expect(canonicalPhotoUrl(signed("avatars"), O)).toBe(signed("avatars"));
@@ -43,9 +42,9 @@ describe("member photo spellings (N455)", () => {
   });
 
   it("N455: a request body's signed photo URLs are all canonical before the database sees them", () => {
-    const body = JSON.stringify({ p_image_urls: [signed("activity-images"), signed("activity-images", "b.webp")], cover: signed("car-images"), avatar: signed("avatars") });
+    const body = JSON.stringify({ p_image_urls: [signed("listing-images"), signed("listing-images", "b.webp")], cover: signed("car-images"), avatar: signed("avatars") });
     const out = JSON.parse(canonicalizePhotoUrlsInText(body, O));
-    expect(out).toEqual({ p_image_urls: [canonical("activity-images"), canonical("activity-images", "b.webp")], cover: canonical("car-images"), avatar: signed("avatars") });
+    expect(out).toEqual({ p_image_urls: [canonical("listing-images"), canonical("listing-images", "b.webp")], cover: canonical("car-images"), avatar: signed("avatars") });
   });
 
   it("N455: a response's canonical photo URLs are found once each and replaced with their signed spelling", () => {
@@ -94,11 +93,11 @@ describe("the signable places are the database's list (N940, #196 review A)", ()
     const values = body.slice(body.indexOf("values", start), end);
     const rows = [...values.matchAll(/\('(\w+)', '(\w+)', '([\w.]+)', (?:null::text|'([\w.]+)')\)/g)]
       .map((m) => `${m[1]} ${m[2]} ${m[3]} ${m[4] ?? "-"}`);
-    expect(rows.length).toBeGreaterThan(10);
+    expect(rows.length).toBeGreaterThan(5);
     expect(rows.sort()).toEqual(PHOTO_POSITIONS.map((p) => `${p.kind} ${p.relation} ${p.field} ${p.source ?? "-"}`).sort());
   });
 
-  it("only a post body is signed inside a JSON column, and every JSON column is classified, per table (A2)", () => {
+  it("no signable place is inside a JSON column, and every JSON column is classified, per table (A2)", () => {
     const types = read("database.generated.ts");
     const tables = types.slice(types.indexOf("    Tables: {"), types.indexOf("    Views: {"));
     const json: string[] = [];
@@ -111,34 +110,12 @@ describe("the signable places are the database's list (N940, #196 review A)", ()
     const known = new Set([...MEMBER_JSON_COLUMNS, ...SERVER_JSON_COLUMNS]);
     expect(json.filter((c) => !known.has(c)), "classify these JSON columns in src/lib/json-columns.ts").toEqual([]);
     const places = PHOTO_POSITIONS.filter((p) => p.kind !== "rpc").map((p) => `${p.relation}.${p.field}`);
-    expect(places.filter((p) => json.includes(p))).toEqual(["activity_posts.body"]);
-    expect(PHOTO_POSITIONS.filter((p) => p.kind === "body").map((p) => `${p.relation}.${p.field}`)).toEqual(["activity_posts.body"]);
+    expect(places.filter((p) => json.includes(p))).toEqual([]);
   });
 
-  it("every RPC path copies a listed column or body", () => {
+  it("every RPC path copies a listed column", () => {
     const places = new Set(PHOTO_POSITIONS.filter((p) => p.kind !== "rpc").map((p) => `${p.relation}.${p.field}`));
     for (const p of PHOTO_POSITIONS.filter((p) => p.kind === "rpc")) expect(places.has(p.source!), `${p.relation} ${p.field}`).toBe(true);
-  });
-});
-
-describe("a post body's photos are the shape its guard checks (N940, #196 review B)", () => {
-  it("bodyPhotoUrls gives the guard's expected list for every case in photo_signing_rules_guard.sql", () => {
-    const guard = read("../../supabase/tests/photo_signing_rules_guard.sql");
-    const block = guard.slice(guard.indexOf("-- body-cases:begin"), guard.indexOf("-- body-cases:end"));
-    const cases = [...block.matchAll(/^\s*\(\$c\$(.*)\$c\$, \$c\$(.*)\$c\$\),?$/gm)];
-    expect(cases.length).toBeGreaterThan(10);
-    for (const [, body, expected] of cases) {
-      expect(bodyPhotoUrls(JSON.parse(body)).sort(), body).toEqual(JSON.parse(expected));
-    }
-  });
-
-  it("a nested images block, a string urls, a non-array body and other block types are never signed", () => {
-    const at = (body: unknown) => signedAt("activity_posts?select=id,body", [{ id: "p", body }]);
-    expect(at([{ type: "text", x: { type: "images", urls: [theirs] } }])).toEqual([]);
-    expect(at([{ type: "images", urls: theirs }])).toEqual([]);
-    expect(at({ type: "images", urls: [theirs] })).toEqual([]);
-    expect(at([{ type: "embed", url: theirs }])).toEqual([]);
-    expect(at([{ type: "images", urls: [theirs] }])).toEqual([theirs]);
   });
 });
 
@@ -160,7 +137,7 @@ describe("only the places the database guards are signed, by table and by RPC (N
     expect(signedAt("mod_items?select=image_url:product_url", [{ image_url: theirs }])).toEqual([]);
     expect(signedAt("mod_items?select=*,image_url:product_url", [{ image_url: theirs }])).toEqual([]);
     expect(signedAt("car_images?select=url::text", [{ url: mine }])).toEqual([mine]);
-    expect(signedAt("activity_posts?select=url:body->0->>url", [{ url: theirs }])).toEqual([]);
+    expect(signedAt("listing_imports?select=url:imported_images->0->>url", [{ url: theirs }])).toEqual([]);
   });
 
   it("follows embeds by relation, whatever the response key", () => {
@@ -177,7 +154,7 @@ describe("only the places the database guards are signed, by table and by RPC (N
     expect(signedAt("rpc/seller_listing_stats", [{ cover_url: mine, title: theirs, image: theirs, seller: { avatar_url: theirs } }])).toEqual([mine]);
     expect(signedAt("rpc/seller_listing_stats", [{ cover_url: theirs }])).toEqual([theirs]);
     expect(signedAt("rpc/seller_listing_stats", [{ image: theirs, photos: [{ cover_url: theirs }] }])).toEqual([]);
-    expect(signedAt("rpc/garage_car_stats", [{ latest_update: { cover_url: mine, body: [{ type: "before_after", beforeUrl: mine }] } }])).toEqual([mine]);
+    expect(signedAt("rpc/garage_car_stats", [{ car_id: "c", cover_url: theirs, cover_image_url: theirs }])).toEqual([]);
     expect(signedAt("rpc/agent_chat_turn_status", { member: { cards: [{ image: theirs, image_url: theirs, url: theirs }] } })).toEqual([]);
     expect(signedAt("rpc/edit_car_gallery", { image: { url: theirs } })).toEqual([]);
     expect(signedAt("rpc/seller_listing_stats?select=cover:cover_url", [{ cover: mine }])).toEqual([mine]);
@@ -281,18 +258,18 @@ describe("where a read carries its owner, a photo outside the owner's folder isn
   });
 
   it("an embedded owning table answers for itself, never for its parent's owner", () => {
-    // A listing (seller ME) embedding a post by someone else: the post's photo is its author's.
-    const select = encodeURIComponent("seller_id,activity_posts(author_id,activity_images(url))");
-    expect(signedAt(`listings?select=${select}`, [{ seller_id: ME, activity_posts: [{ author_id: STRANGER, activity_images: [{ url: theirs }] }] }])).toEqual([theirs]);
-    const noAuthor = encodeURIComponent("seller_id,activity_posts(activity_images(url))");
-    expect(signedAt(`listings?select=${noAuthor}`, [{ seller_id: ME, activity_posts: [{ activity_images: [{ url: theirs }] }] }])).toEqual([theirs]);
+    // A listing (seller ME) embedding a car owned by someone else: the car's photo is its owner's.
+    const select = encodeURIComponent("seller_id,cars(owner_id,car_images(url))");
+    expect(signedAt(`listings?select=${select}`, [{ seller_id: ME, cars: [{ owner_id: STRANGER, car_images: [{ url: theirs }] }] }])).toEqual([theirs]);
+    expect(signedAt(`listings?select=${select}`, [{ seller_id: ME, cars: [{ owner_id: ME, car_images: [{ url: theirs }] }] }])).toEqual([]);
+    const noOwner = encodeURIComponent("seller_id,cars(car_images(url))");
+    expect(signedAt(`listings?select=${noOwner}`, [{ seller_id: ME, cars: [{ car_images: [{ url: theirs }] }] }])).toEqual([theirs]);
     // An alias of the owner column still counts.
     expect(signedAt(`cars?select=${encodeURIComponent("who:owner_id,cover_image_url")}`, [{ who: ME, cover_image_url: theirs }])).toEqual([]);
   });
 
   it("an RPC path checks the owner on the object that holds it", () => {
     expect(signedAt("rpc/seller_listing_stats", [{ id: "a", seller_id: ME, cover_url: theirs }, { id: "b", seller_id: STRANGER, cover_url: theirs }])).toEqual([theirs]);
-    expect(signedAt("rpc/garage_car_stats", [{ latest_update: { author_id: ME, body: [{ type: "images", urls: [theirs, mine] }] } }])).toEqual([mine]);
   });
 
   it("says why an answer has no context, so the boundary can report it", () => {
@@ -415,17 +392,17 @@ describe("every select the app sends, constant and template ones too, parses and
         const row: Record<string, unknown> = {};
         const items = plainItems(select);
         if (!items) { readable = false; return row; }
-        const place = (key: string, kind: string) => {
+        const place = (key: string) => {
           const url = `${O}/storage/v1/object/public/car-images/${ME}/sample-${urls.length}.webp`;
           urls.push(url);
-          row[key] = kind === "body" ? [{ type: "images", urls: [url] }] : url;
+          row[key] = url;
         };
         for (const item of items) {
           if ("relation" in item) row[item.key] = [sample(item.relation, item.inner)];
-          else if (item.column === "*") for (const p of photoFields(table)) place(p.field, p.kind);
+          else if (item.column === "*") for (const p of photoFields(table)) place(p.field);
           else {
             const p = photoFields(table).find((field) => field.field === item.column);
-            if (p) place(item.key, p.kind);
+            if (p) place(item.key);
           }
         }
         return row;
@@ -443,20 +420,11 @@ describe("every select the app sends, constant and template ones too, parses and
   });
 });
 
-describe("an RPC's body path is walked as a body (N940, review of #210)", () => {
-  it("signs the photos in garage_car_stats' body, which is an array itself", () => {
-    const mine = `${O}/storage/v1/object/public/activity-images/${ME}/update.webp`;
-    expect(signedAt("rpc/garage_car_stats", [{ latest_update: { body: [{ type: "images", urls: [mine] }, { type: "text", text: theirs }] } }])).toEqual([mine]);
-    expect(signedAt("rpc/garage_car_stats", [{ latest_update: { body: [{ type: "before_after", beforeUrl: mine }] } }])).toEqual([mine]);
-    expect(signedAt("rpc/garage_car_stats", [{ latest_update: { body: [{ type: "text", x: { type: "images", urls: [theirs] } }] } }])).toEqual([]);
-  });
-});
-
 describe("a published photo's public copy (20261124220000)", () => {
   const copy = (bucket: string, file = "a.webp") => `${O}/storage/v1/object/public/public-${bucket}/${ME}/${file}`;
 
   it("turns back into the member photo's own address before the database sees it, alone or in a body", () => {
-    for (const bucket of ["car-images", "listing-images", "activity-images"]) {
+    for (const bucket of ["car-images", "listing-images"]) {
       expect(canonicalPhotoUrl(copy(bucket), O)).toBe(canonical(bucket));
     }
     const body = JSON.stringify({ urls: [copy("listing-images"), signed("listing-images", "b.webp")], cover: copy("car-images", "c.webp") });
@@ -465,7 +433,7 @@ describe("a published photo's public copy (20261124220000)", () => {
     );
   });
 
-  it("is only that for our own three buckets, on our own origin, with a path that can be named", () => {
+  it("is only that for our own two buckets, on our own origin, with a path that can be named", () => {
     expect(canonicalPhotoUrl(copy("avatars"), O)).toBe(copy("avatars"));
     expect(canonicalPhotoUrl(copy("car-images").replace(O, "https://evil.example"), O)).toBe(copy("car-images").replace(O, "https://evil.example"));
     expect(canonicalPhotoUrl(`${O}/storage/v1/object/public/public-car-images/${ME}/../x.webp`, O)).toBe(`${O}/storage/v1/object/public/public-car-images/${ME}/../x.webp`);

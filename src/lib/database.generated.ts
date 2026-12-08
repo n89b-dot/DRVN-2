@@ -213,218 +213,6 @@ export type Database = {
         }
         Relationships: []
       }
-      activity_comments: {
-        Row: {
-          author_id: string
-          body: string
-          created_at: string
-          id: string
-          post_id: string
-        }
-        Insert: {
-          author_id: string
-          body: string
-          created_at?: string
-          id?: string
-          post_id: string
-        }
-        Update: {
-          author_id?: string
-          body?: string
-          created_at?: string
-          id?: string
-          post_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "activity_comments_author_id_fkey"
-            columns: ["author_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "activity_comments_post_id_fkey"
-            columns: ["post_id"]
-            isOneToOne: false
-            referencedRelation: "activity_posts"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      activity_images: {
-        Row: {
-          alt: string | null
-          created_at: string
-          id: string
-          position: number
-          post_id: string
-          url: string
-        }
-        Insert: {
-          alt?: string | null
-          created_at?: string
-          id?: string
-          position?: number
-          post_id: string
-          url: string
-        }
-        Update: {
-          alt?: string | null
-          created_at?: string
-          id?: string
-          position?: number
-          post_id?: string
-          url?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "activity_images_post_id_fkey"
-            columns: ["post_id"]
-            isOneToOne: false
-            referencedRelation: "activity_posts"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      activity_post_listings: {
-        Row: {
-          created_at: string
-          listing_id: string
-          position: number
-          post_id: string
-        }
-        Insert: {
-          created_at?: string
-          listing_id: string
-          position?: number
-          post_id: string
-        }
-        Update: {
-          created_at?: string
-          listing_id?: string
-          position?: number
-          post_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "activity_post_listings_listing_id_fkey"
-            columns: ["listing_id"]
-            isOneToOne: false
-            referencedRelation: "listings"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "activity_post_listings_post_id_fkey"
-            columns: ["post_id"]
-            isOneToOne: false
-            referencedRelation: "activity_posts"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      activity_posts: {
-        Row: {
-          author_id: string
-          body: Json
-          car_id: string | null
-          created_at: string
-          draft_archived_at: string | null
-          draft_key: string | null
-          id: string
-          intro: string | null
-          publish_operation_id: string | null
-          published_at: string | null
-          search_text: string | null
-          title: string | null
-          updated_at: string
-          video_url: string | null
-        }
-        Insert: {
-          author_id: string
-          body?: Json
-          car_id?: string | null
-          created_at?: string
-          draft_archived_at?: string | null
-          draft_key?: string | null
-          id?: string
-          intro?: string | null
-          publish_operation_id?: string | null
-          published_at?: string | null
-          search_text?: string | null
-          title?: string | null
-          updated_at?: string
-          video_url?: string | null
-        }
-        Update: {
-          author_id?: string
-          body?: Json
-          car_id?: string | null
-          created_at?: string
-          draft_archived_at?: string | null
-          draft_key?: string | null
-          id?: string
-          intro?: string | null
-          publish_operation_id?: string | null
-          published_at?: string | null
-          search_text?: string | null
-          title?: string | null
-          updated_at?: string
-          video_url?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "activity_posts_author_id_fkey"
-            columns: ["author_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "activity_posts_car_id_fkey"
-            columns: ["car_id"]
-            isOneToOne: false
-            referencedRelation: "cars"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      activity_reactions: {
-        Row: {
-          created_at: string
-          emoji: string
-          post_id: string
-          user_id: string
-        }
-        Insert: {
-          created_at?: string
-          emoji: string
-          post_id: string
-          user_id: string
-        }
-        Update: {
-          created_at?: string
-          emoji?: string
-          post_id?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "activity_reactions_post_id_fkey"
-            columns: ["post_id"]
-            isOneToOne: false
-            referencedRelation: "activity_posts"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "activity_reactions_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       admin_alert_outbox: {
         Row: {
           amount_cents: number | null
@@ -6832,8 +6620,6 @@ export type Database = {
         Args: { p_job: string; p_lease: string; p_user: string }
         Returns: Json
       }
-      activity_post_search_text: { Args: { body: Json }; Returns: string }
-      activity_post_visible: { Args: { p_post_id: string }; Returns: boolean }
       actor_name: { Args: { p_id: string }; Returns: string }
       admin_audit_page: {
         Args: {
@@ -7678,8 +7464,6 @@ export type Database = {
         Args: { p_cars: string[] }
         Returns: {
           car_id: string
-          followers: number
-          latest_update: Json
           likes: number
           mods: number
           open_offers: number
@@ -7688,7 +7472,6 @@ export type Database = {
           parts_sold: number
           sales_cents: number
           sales_count: number
-          updates: number
         }[]
       }
       grow_products: { Args: { p_full?: boolean }; Returns: Json }
@@ -8455,10 +8238,6 @@ export type Database = {
         Args: { p_hash: string; p_order_id: string; p_seller_id: string }
         Returns: Json
       }
-      post_search_doc: {
-        Args: { p_intro: string; p_search_text: string; p_title: string }
-        Returns: string
-      }
       prepare_outbound_label: {
         Args: {
           p_actor: string
@@ -8899,10 +8678,8 @@ export type Database = {
         Args: never
         Returns: {
           builds: number
-          followed_builds: number
           followed_sellers: number
           parts: number
-          posts: number
           unavailable_parts: number
         }[]
       }

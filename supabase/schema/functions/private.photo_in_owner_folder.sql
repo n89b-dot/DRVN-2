@@ -9,7 +9,7 @@ AS $function$
   select case
     when p_url is null then true
     when private.media_object_key(p_url) is null then true
-    when split_part(private.media_object_key(p_url), '/', 1) not in ('car-images', 'listing-images', 'activity-images') then true
+    when split_part(private.media_object_key(p_url), '/', 1) not in ('car-images', 'listing-images') then true
     else p_owner is not null and split_part(private.media_object_key(p_url), '/', 2) = p_owner::text
   end;
 $function$;

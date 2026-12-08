@@ -1,5 +1,7 @@
--- 20261108160000 (N455): car, listing and post photos are private objects.
---   1. The three photo buckets are private; avatars stay public.
+-- 20261108160000 (N455): car and listing photos are private objects. (Post
+-- photos were too, until the post-photo bucket went with the posts,
+-- 20261208180000.)
+--   1. The two photo buckets are private; avatars stay public.
 --   2. No visitor or member can read a photo object through storage policies;
 --      an avatar still reads.
 --   3. Stored references are unchanged: a canonical public-route URL is still
@@ -22,7 +24,7 @@ declare
   v_canonical text;
 begin
   -- 1. Buckets.
-  if exists (select 1 from storage.buckets where id in ('car-images', 'listing-images', 'activity-images') and public) then
+  if exists (select 1 from storage.buckets where id in ('car-images', 'listing-images') and public) then
     raise exception 'FAIL 1: a member photo bucket is still public (N455)';
   end if;
   if not exists (select 1 from storage.buckets where id = 'avatars' and public) then
@@ -34,7 +36,6 @@ begin
   insert into storage.objects (bucket_id, name, owner) values
     ('car-images', v_member || '/private-car.webp', v_member),
     ('listing-images', v_member || '/draft.webp', v_member),
-    ('activity-images', v_member || '/post.webp', v_member),
     ('avatars', v_member || '/me.webp', v_member);
 
   perform set_config('role', 'anon', true);

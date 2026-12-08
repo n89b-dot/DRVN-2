@@ -652,7 +652,7 @@
     "proving_tests": [
       {
         "file": "supabase/tests/social_retrieval_guard.sql",
-        "name": "N61: a deleted update left saves or notifications behind"
+        "name": "N61: a deleted part left saves, likes or notifications behind"
       },
       {
         "file": "supabase/tests/social_retrieval_guard.sql",

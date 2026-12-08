@@ -12,11 +12,7 @@ AS $function$
     ('column', 'car_hotspots', 'image_url', null::text),
     ('column', 'mod_items', 'image_url', null::text),
     ('column', 'listing_images', 'url', null::text),
-    ('column', 'activity_images', 'url', null::text),
     ('column', 'order_item_snapshot_images', 'url', null::text),
-    ('body', 'activity_posts', 'body', null::text),
-    ('rpc', 'garage_car_stats', 'latest_update.cover_url', 'activity_images.url'),
-    ('rpc', 'garage_car_stats', 'latest_update.body', 'activity_posts.body'),
     ('rpc', 'seller_listing_stats', 'cover_url', 'listing_images.url')
 $function$;
 

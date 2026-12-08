@@ -27,8 +27,8 @@ describe("N1053: the intake for an unsigned member photo on a page (review of #2
   it("N1053: an area written by hand is cut down as the sender cuts it; an unknown bucket or the docs record nothing", async () => {
     await POST(post({ bucket: "listing-images", area: "account-deletion/9f2c4e7a-51b6-4d0e-a3c8-7e1f0b2d6a94" }));
     expect(capture).toHaveBeenLastCalledWith(expect.any(String), "warning", { tags: { source: "unsigned-photo", bucket: "listing-images", area: "account-deletion" } });
-    await POST(post({ bucket: "activity-images", area: "9f2c4e7a-51b6-4d0e-a3c8-7e1f0b2d6a94" }));
-    expect(capture).toHaveBeenLastCalledWith(expect.any(String), "warning", { tags: { source: "unsigned-photo", bucket: "activity-images", area: "other" } });
+    await POST(post({ bucket: "car-images", area: "9f2c4e7a-51b6-4d0e-a3c8-7e1f0b2d6a94" }));
+    expect(capture).toHaveBeenLastCalledWith(expect.any(String), "warning", { tags: { source: "unsigned-photo", bucket: "car-images", area: "other" } });
     capture.mockClear();
     for (const body of [{ bucket: "avatars", area: "garage" }, { bucket: "car-images\n<script>", area: "garage" }, { area: "garage" }, { bucket: "car-images", area: "docs" }, [], "null", "not json"]) {
       expect((await POST(post(body))).status).toBe(204);

@@ -151,8 +151,8 @@ Then verify:
 - On the hosted project: every file's self-check NOTICEs appeared with no
   error; `select jobname, schedule from cron.job order by 1;` lists the nineteen
   jobs in §4; `select id, public from storage.buckets order by 1;` lists the
-  buckets the migrations create (avatars, car-images, activity-images,
-  listing-images public; dispute-evidence, message-photos, account-exports
+  buckets the migrations create (avatars, car-images, listing-images
+  public; dispute-evidence, message-photos, account-exports
   private).
 
 ## 3. The migration history
@@ -885,7 +885,7 @@ now, so afterwards:
 | a photo was re-encoded (N627 job) | row back, bytes are the re-encoded ones | nothing: same path, metadata already gone |
 
 **Backup.** Keep a separate, versioned copy of every bucket in step with the
-database recovery points: at least `avatars`, `car-images`, `activity-images`,
+database recovery points: at least `avatars`, `car-images`,
 `listing-images`, `dispute-evidence`, `message-photos` and `agent-chat-photos`
 (and `account-exports` if exports must survive). Use Supabase's S3-compatible
 access (Storage → Settings → S3 access keys) with a sync tool into a bucket

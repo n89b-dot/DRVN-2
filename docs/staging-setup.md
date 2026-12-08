@@ -201,7 +201,7 @@ every table in `public`.
      It was twenty-one until `20261208160000` stopped the two Explore
      ranking jobs.
    - `select id, public from storage.buckets order by 1;` → `account-exports`
-     f, `activity-images` t, `avatars` t, `car-images` t, `dispute-evidence`
+     f, `avatars` t, `car-images` t, `dispute-evidence`
      f, `listing-images` t, `message-photos` f. **Buckets and their policies
      are created by the migrations** — create nothing by hand.
    - The CI `sql-guard` job is green for this exact commit (guards are never
