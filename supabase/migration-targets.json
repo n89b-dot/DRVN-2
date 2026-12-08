@@ -15,11 +15,11 @@
   "dynamicSqlAllowed_description": "Files allowed to run risky SQL on a database that already has tables: a top-level TRUNCATE or DROP TABLE, or dynamic SQL (EXECUTE in a DO block, or in a function the file creates and calls) that the runner can't show to be safe. Each entry names the file, the sha256 of its exact bytes (the dry run prints the first 12 characters; `shasum -a 256 <file>` gives all of it) and why it's safe. A destructive baseline can't be allowed here. The two files allowed before plan 2 item A6 (20261011100000_listing_vehicle_fit.sql, 20261107220800_open_beta_and_guest_holds.sql) are in supabase/migrations-archive/, out of the runner's path.",
   "dynamicSqlAllowed": {
     "20261208160000_delete_posts.sql": {
-      "sha256": "49a7ab6f2da79fabaac701992891f632065292029fc7783c2eb8b79f6b588cfd",
+      "sha256": "3d3ed12291dff891cac93fd7bee2721b88c00387af9512ead58dd23167a77913",
       "reason": "build plan step 5 (Neil's ruling, 7 December 2026: delete the posts): drops public.explore_builder_rankings and public.explore_trending_models, two tables of rankings recomputed from posts by timers this file stops, which nothing reads since Explore was removed. The file also deletes every post; that is confirmed by Neil for each database after a counted copy (supabase/MIGRATIONS.md)"
     },
     "20261208180000_drop_post_tables.sql": {
-      "sha256": "a14fd79c0822e263c4fc318d1667971b75658a225b0f15455388e7ad87d2f24d",
+      "sha256": "4808edc14bff05fb02776798c6012757dd8669da21c22f49a267490288c90b19",
       "reason": "build plan step 6 (Neil's ruling, 7 December 2026: delete the posts, then drop the empty tables): drops the five post tables (activity_posts, activity_images, activity_post_listings, activity_comments, activity_reactions). The file itself stops, changing nothing, unless all five hold no row and storage holds no file in either post-photo bucket; the posts were deleted by 20261208160000 after a counted copy. Applied to a database only after the app that reads no post table is running there and Neil has confirmed (supabase/MIGRATIONS.md)"
     }
   }
