@@ -1,2 +1,3 @@
 import { rebuild } from './search-rebuild.mjs';
-await rebuild(['car', 'profile', 'update']);
+// Cars and members. Posts are no longer indexed (December 2026).
+await rebuild(['car', 'profile']);

@@ -429,10 +429,6 @@
     ],
     "proving_tests": [
       {
-        "file": "src/lib/feed-followed.test.ts",
-        "name": "N31: the database joins the follows — no follow list is read and no id list is sent"
-      },
-      {
         "file": "supabase/tests/social_retrieval_guard.sql",
         "name": "N31: the Following feed read % rows"
       }

@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/lib/database.types";
 import { orderCars } from "@/lib/cars/order";
+import { carMarketplaceHref } from "@/lib/home/rules";
 import { reportError } from "@/lib/monitoring";
 import { requiredRead } from "@/lib/supabase/required-read";
 import { generationChoicesFor, type GenerationChoice } from "@/lib/vehicles/generation-choices";
@@ -49,6 +50,11 @@ export type GarageSheet = {
   salesCount: number;
   openOffers: number;
   likes: number;
+  /** G-6, "Parts for this car": the Marketplace opened on this car, by the
+   *  same `vehicle` and `vyear` its own car picker writes, and the same
+   *  address Home's row for the car opens. A car the catalogue does not know
+   *  opens the "Fits my garage" filter. */
+  partsHref: string;
 };
 
 export type GarageCar = {
@@ -63,6 +69,7 @@ export type GarageCar = {
   trim: string | null;
   engine: string | null;
   drivetrain: string | null;
+  catalog_make_id: number | null;
   catalog_model_id: number | null;
   generation_id: number | null;
 };
@@ -81,7 +88,7 @@ export async function loadGarageCars(
   const [carsResult, profileResult] = await Promise.all([
     supabase
       .from("cars")
-      .select("id, slug, make, model, year, cover_image_url, is_public, created_at, trim, engine, drivetrain, catalog_model_id, generation_id")
+      .select("id, slug, make, model, year, cover_image_url, is_public, created_at, trim, engine, drivetrain, catalog_make_id, catalog_model_id, generation_id")
       .eq("owner_id", ownerId),
     supabase.from("profiles").select("main_car_id").eq("id", ownerId).maybeSingle(),
   ]);
@@ -157,6 +164,7 @@ export async function measureGarageSheets(
       drivetrain: car.drivetrain,
       generationId: car.generation_id,
       generationChoices: generationChoicesFor(car, generations),
+      partsHref: carMarketplaceHref(car),
       mods: row?.mods ?? 0,
       partsLive: row?.parts_live ?? 0,
       partsHeld: row?.parts_held ?? 0,

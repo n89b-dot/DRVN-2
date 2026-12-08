@@ -9,10 +9,11 @@ import { typesenseConfigured } from "./typesense";
  * provider doctrine (src/lib/marketplace/search/provider.ts) extended to
  * cars and members. PostgreSQL is canonical truth; a provider only ever
  * produces a ranked candidate id set per DOMAIN, which the caller (the
- * suggestions route, and Explore's results until it is removed) then
- * filters, re-checks for visibility and hydrates. Domains rank independently
- * on purpose: one relevance score cannot honestly compare a person and a
- * car (brief §9). The `update` domain is posts; it goes with posting.
+ * suggestions route) then filters, re-checks for visibility and hydrates.
+ * Domains rank independently on purpose: one relevance score cannot honestly
+ * compare a person and a car (brief §9). The `update` domain is posts:
+ * nothing searches it now, and it stays in the list only until the
+ * database's search queue stops naming posts.
  *
  * Contract per domain: ranked ids ([] = genuinely nothing), or null = "this
  * provider can't answer" → the caller falls through to its own ilike lane.

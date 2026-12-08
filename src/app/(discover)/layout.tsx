@@ -39,7 +39,6 @@ export default async function DiscoverLayout({ children }: { children: ReactNode
       initialMktOpen={mktOpen}
       cartCount={cartCount}
       counts={counts}
-      agentTab={agentTab}
       aside={agentPanel ? <AgentPanel /> : null}
       initialPanel={jar.get("ls-panel")?.value ?? null}
     >

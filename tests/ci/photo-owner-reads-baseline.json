@@ -6,10 +6,8 @@
   "src/app/(discover)/u/[username]/page.tsx": 1,
   "src/app/(product)/garage/garage-data.ts": 1,
   "src/app/(product)/garage/page.tsx": 1,
-  "src/app/(product)/home/page.tsx": 1,
   "src/app/(product)/profile/page.tsx": 1,
   "src/app/(product)/saved/page.tsx": 1,
   "src/app/(product)/selling/page.tsx": 1,
-  "src/lib/profile-data.ts": 3,
-  "src/lib/search/indexing.ts": 1
+  "src/lib/profile-data.ts": 3
 }

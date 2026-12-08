@@ -95,34 +95,6 @@ test("legacy category URLs resolve to the canonical category with their context"
   await expect(page.getByRole("heading", { name: "No parts match this search" })).toBeVisible();
 });
 
-test("Explore Parts uses the restored query and count", async ({ page }) => {
-  await page.goto("/login");
-  await page.getByLabel(/email/i).fill(email);
-  await page.getByLabel(/^password$/i).fill(password);
-  await page.getByRole("button", { name: /log in|sign in/i }).click();
-  await page.waitForURL(/\/home/);
-  await page.goto(`/explore?tab=parts&${query}`);
-  await expect(page.getByRole("heading", { name: "27 parts found" })).toBeVisible();
-  await expect(page.locator("article.mcell").first()).toBeVisible();
-  await page.goto(`/explore?tab=parts&${query}&min=100&max=500`);
-  await page.getByRole("button", { name: /Filters/ }).click();
-  const sheet = page.getByRole("dialog", { name: "Filters", exact: true });
-  await sheet.getByLabel("Maximum price", { exact: true }).fill("1");
-  await page.keyboard.press("Escape");
-  await expect(sheet).toBeHidden();
-  await page.getByLabel("Sort results", { exact: true }).selectOption("price_desc");
-  await expect(page).toHaveURL(/sort=price_desc/);
-  expect(new URL(page.url()).searchParams.get("max")).toBe("500");
-  await page.getByRole("button", { name: /Filters/ }).click();
-  await expect(sheet.getByLabel("Maximum price", { exact: true })).toHaveValue("500");
-  await sheet.getByRole("button", { name: /^\[?\s*Reset\s*\]?$/ }).click();
-  await sheet.getByRole("button", { name: /Apply filters/ }).click();
-  await expect(page.getByRole("heading", { name: "27 parts found" })).toBeVisible();
-  expect(new URL(page.url()).searchParams.get("max")).toBeFalsy();
-  expect(new URL(page.url()).searchParams.get("q")).toBe(title);
-  expect(new URL(page.url()).searchParams.get("sort")).toBe("price_desc");
-});
-
 test("invalid draft prices explain the problem and Cancel restores a usable search", async ({ page }) => {
   // The filter panel is inline from 1024px (WS9, M-3), so the sheet and its
   // draft/Cancel semantics — which are what this test is about — live below

@@ -3,8 +3,6 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import {
-  EXPLORE_DESCRIPTION,
-  EXPLORE_METADATA,
   LANDING_DESCRIPTION,
   LANDING_SUB,
   MARKETPLACE_DESCRIPTION,
@@ -57,23 +55,6 @@ describe("car-provenance claims (R-overclaim)", () => {
       expect(text).toMatch(/came off,? when the seller links one/);
     }
     expect(MARKETPLACE_SHARE_TITLE).not.toMatch(/real builds/i);
-  });
-});
-
-describe("Explore share metadata (N63)", () => {
-  it("has its own description, canonical address and share card with a picture", () => {
-    expect(EXPLORE_METADATA.description).toBe(EXPLORE_DESCRIPTION);
-    expect(EXPLORE_DESCRIPTION.length).toBeGreaterThan(50);
-    expect(EXPLORE_DESCRIPTION.length).toBeLessThanOrEqual(160);
-    expect(EXPLORE_METADATA.alternates?.canonical).toBe("/explore");
-    expect(EXPLORE_METADATA.openGraph).toMatchObject({ url: "/explore", description: EXPLORE_DESCRIPTION });
-    expect(EXPLORE_METADATA.openGraph?.images).toEqual([expect.objectContaining({ url: "/landing/rx7-garage.jpg", width: 2400, height: 1357 })]);
-    expect(EXPLORE_METADATA.twitter).toMatchObject({ card: "summary_large_image", description: EXPLORE_DESCRIPTION });
-  });
-
-  it("is the metadata the Explore page exports", () => {
-    const page = readFileSync(join(process.cwd(), "src/app/(discover)/explore/page.tsx"), "utf8");
-    expect(page).toContain("export const metadata = EXPLORE_METADATA;");
   });
 });
 

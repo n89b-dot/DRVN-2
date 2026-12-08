@@ -2,74 +2,51 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/features/social/card-actions", () => ({
-  CardEngagement: ({ trailing }: { trailing?: React.ReactNode }) => <div className="engage">{trailing}</div>,
-}));
-vi.mock("@/features/commerce/quick-commerce", () => ({
-  ListingCartButton: ({ title }: { title: string }) => <button type="button" aria-label={`Add to cart — ${title}`}>Cart</button>,
+  CardEngagement: () => <div className="engage" />,
 }));
 
-import type { FeedItem } from "@/lib/feed";
+import type { ListingCardData } from "./listing-card";
+import { ListingMosaicCell, MosaicCell } from "./mosaic";
 
-import { FeedMosaicCell } from "./mosaic";
-
-const at = "2026-11-01T12:00:00Z";
-const build = {
-  kind: "car", id: "c1", slug: "golf-r", title: "2019 Volkswagen Golf R", cover_url: null, created_at: at, lastActivityAt: at,
-  updateCount: 3, forSaleCount: 2, ownerName: "Dana",
-} as unknown as FeedItem;
-const update = {
-  kind: "update", id: "p1", carSlug: "golf-r", title: "Coilovers in", intro: "Finally fitted the KWs.", cover_url: null,
-  created_at: at, carTitle: "2019 Volkswagen Golf R", reactions: 0, ownerName: "Dana",
-} as unknown as FeedItem;
-const part = {
-  kind: "part", id: "l1", title: "Stock exhaust", price_cents: 25000, condition: "used_good", grade: null, cover_url: null,
-  created_at: at, sellerName: "Dana", sourceCarName: "2019 Volkswagen Golf R",
-} as unknown as FeedItem;
-
-const render = (item: FeedItem) => renderToStaticMarkup(<FeedMosaicCell item={item} />);
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 
-// E-2: the three post kinds are one card; they differ by their label and one
-// line — build → car + counts, update → title + car, part → price + car + cart.
-describe("feed card kinds (E-2)", () => {
-  it("labels each kind and keeps the same card for all three", () => {
-    for (const [item, label] of [[build, "Build"], [update, "Update"], [part, "For sale"]] as const) {
-      const html = render(item);
+// A card is a part or a car, and nothing else: posting is off (PRD 2026-12
+// N-3), so there is no update card.
+describe("mosaic card kinds", () => {
+  it("labels a car and a part with the one kind badge", () => {
+    for (const [kind, label] of [["car", "Build"], ["part", "For sale"]] as const) {
+      const html = renderToStaticMarkup(
+        <MosaicCell href="/x" size="sq" alt="" eyebrow={label} kind={kind} headline="2019 Volkswagen Golf R" />,
+      );
       expect(html).toMatch(/class="mcell[ "]/);
+      expect(html).toContain("mcell__kind");
       expect(text(html)).toContain(label);
     }
   });
 
-  it("build: the car and its counts — no price, no cart", () => {
-    const html = render(build);
+  it("car: the car and its one dim line, no price", () => {
+    const html = renderToStaticMarkup(
+      <MosaicCell href="/cars/golf-r" size="sq" alt="2019 Volkswagen Golf R" eyebrow="Build" kind="car" headline="2019 Volkswagen Golf R" meta="Lapiz Blue" />,
+    );
     const t = text(html);
     // The car is called what it is, once: no second line repeating it.
     expect(t.split("2019 Volkswagen Golf R")).toHaveLength(2);
-    expect(t).toContain("3 updates · 2 parts for sale");
+    expect(t).toContain("Lapiz Blue");
     expect(html).not.toContain("mcell__price");
-    expect(html).not.toContain("Add to cart");
   });
 
-  it("update: the title and the car — no counts, no price, no cart", () => {
-    const html = render(update);
+  it("part: the price, the seller and the car it came off", () => {
+    const listing = {
+      id: "l1", title: "Stock exhaust", price_cents: 25000, condition: "used_good", cover_url: null,
+      source_car_name: "2019 Volkswagen Golf R", seller: { name: "Dana" },
+    } as unknown as ListingCardData;
+    const html = renderToStaticMarkup(<ListingMosaicCell listing={listing} />);
     const t = text(html);
-    expect(t).toContain("Coilovers in");
-    expect(t).toContain("2019 Volkswagen Golf R");
-    expect(t).not.toMatch(/\d+ updates?/);
-    expect(html).not.toContain("mcell__price");
-    expect(html).not.toContain("Add to cart");
-    // With no title, the first line leads instead.
-    expect(text(render({ ...update, title: "" } as FeedItem))).toContain("Finally fitted the KWs.");
-  });
-
-  it("part: the price, the car it came off and the cart", () => {
-    const html = render(part);
-    const t = text(html);
+    expect(html).toContain("mcell__price");
     expect(t).toContain("$250");
+    expect(t).toContain("Dana");
     expect(t).toContain("2019 Volkswagen Golf R");
-    expect(html).toContain('aria-label="Add to cart — Stock exhaust"');
-    expect(t).not.toMatch(/\d+ updates?/);
     // A part with no source car simply has no car line.
-    expect(text(render({ ...part, sourceCarName: null } as FeedItem))).not.toContain("Golf R");
+    expect(text(renderToStaticMarkup(<ListingMosaicCell listing={{ ...listing, source_car_name: null }} />))).not.toContain("Golf R");
   });
 });

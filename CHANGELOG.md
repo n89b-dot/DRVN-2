@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-08 — Home is a page of parts
+
+Step 4 of [the December plan](docs/plans/2026-12-marketplace-first-plan.md): Home shows parts, Explore and the feed are deleted, and the navigation is the Marketplace's.
+- **Home.** Four sections of the Marketplace's own card, in this order: For your cars (a block per car, main car first, each with "See all" on the Marketplace for that car), From sellers you follow (newest first, at most three in a row from one seller), More for your makes, Newly listed (with "See all", newest first). A section with nothing to show is not drawn; no part is on the first screen twice; a member's own parts are left out. A card under a followed seller says "You follow {name}"; a card for a car says why in the fit wording, and never more than the listing's own fitment shows.
+- **Beside it, on a wide screen.** Your cars, each with how many parts are listed for it, and Sellers to follow, owners of your model first. On a phone both sit lower on the page, full width. Categories are one tap away.
+- **No car.** One line asks what you drive and opens the Garage. Newly listed is still there.
+- **Search on a phone.** Below 980px the top bar has no search field, so it is the first thing on Home, and on the Marketplace it sits above the title.
+- **Explore is gone.** `/explore` answers with a redirect to the Marketplace that keeps the search words and the filters the Marketplace also has (vehicle, category, condition, price, fits my garage). The feeds, their cards and their code are deleted; posts are no longer indexed for search.
+- **Navigation.** The rail: Home, Marketplace, Garage, Selling, Messages, Profile, Settings, with a filled "List a part". The phone bar: Home · Marketplace · List a part · Garage · Messages; List a part is the one filled item and Messages carries a dot when something is unread. Signed out: Marketplace · Sell · Join, where Sell opens sign-up and comes back to the sell form. The agent has no rail row and no tab; it is opened from Selling.
+- **Garage.** Each car has "Parts for this car", opening the Marketplace on it.
+- **A followed seller's new parts.** One in-app notice per seller per half-hourly run ("Kaito listed 3 new parts"), opening the part or the seller's store, with its own switch in Settings, on by default. Only members already following when the part went on sale are told; never about a member's own parts, across a block, or for an edit. No email. `20261208150000_followed_seller_notices.sql` adds the function, its marker and one index; its first run after the migration only places the marker, so nothing listed before is announced.
+
 ## 2026-12-08 — Posts are off the pages that stay
 
 Step 3 of [the December plan](docs/plans/2026-12-marketplace-first-plan.md): no page that stays reads or links to a post, and a car can no longer be followed. No database change. Home's and Explore's feeds still show update cards until step 4.

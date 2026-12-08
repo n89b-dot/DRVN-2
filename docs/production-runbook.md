@@ -345,7 +345,7 @@ judges each job against its budget:
 | `drvn-search-worker` | `*/2 * * * *` | `invoke_remediation_worker('search')` → `/api/jobs/search` |
 | `drvn-deletion-worker` | `*/5 * * * *` | `invoke_remediation_worker('account-deletions')` → `/api/jobs/account-deletions` (deletions and exports) |
 | `drvn-media-gc` | `*/10 * * * *` | `invoke_remediation_worker('media-gc')` → `/api/jobs/media-gc`. Every ten minutes since 20261124220000: it withdraws and makes the public copies of published photos, then does its older work (photos of deleted content, uploads nobody attached) |
-| `drvn-saved-search-worker` | `*/30 * * * *` | `invoke_remediation_worker('saved-searches')` → `/api/jobs/saved-searches` |
+| `drvn-saved-search-worker` | `*/30 * * * *` | `invoke_remediation_worker('saved-searches')` → `/api/jobs/saved-searches` (saved-search matches, then followed-seller notices: §9) |
 | `drvn-saved-search-digests` | `41 * * * *` | `invoke_remediation_worker('saved-search-digests')` → `/api/jobs/saved-search-digests` (20261107200300) |
 | `drvn-listing-import-sweep` | `37 3 * * *` | `invoke_remediation_worker('listing-imports')` → `/api/jobs/listing-imports` (20261004150000) |
 | `drvn-delivery-auto-confirm` | `23 * * * *` | `auto_confirm_untracked_deliveries()` (SQL) — the 21-day untracked auto-confirm (20261006100100) |
@@ -1160,6 +1160,14 @@ saved search for listings created since its last check and raises at most one
 in-app notification per search per pass. A search's first pass after opt-in
 only stamps the baseline — nobody is alerted about inventory that predates
 their opt-in.
+
+The same run also writes the followed-seller notices (PRD 2026-12 B-2,
+20261208150000): one database call, `deliver_followed_seller_notices`, tells
+each member which sellers they follow listed parts since the last run, one
+in-app notice per seller with the count. Its first run after the migration
+only places its marker and announces nothing. The two passes share the timer
+and the `savedSearches` health record; either can fail without stopping the
+other, and the run reports unhealthy if either did. No email is sent.
 
 Email digests (N78, `drvn-saved-search-digests`, hourly): at most one email
 per saved search per day. Each alerting search has its own email window

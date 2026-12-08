@@ -205,7 +205,7 @@ test("G-2 — the focused car's cover has a gradient scrim, with only the car's 
     const body = focus.locator(".carfocus__body");
     await expect(body.locator(":scope > *")).toHaveCount(2);
     await expect(body.locator(":scope > h1")).toHaveText("1993 Mazda RX-7");
-    await expect(body.locator(".carfocus__actions > *")).toHaveText(["Edit the car", "View the build page →"]);
+    await expect(body.locator(".carfocus__actions > *")).toHaveText(["Edit the car", "Parts for this car", "View the build page →"]);
   } finally {
     await admin.storage.from("car-images").remove([path]);
   }

@@ -61,10 +61,9 @@ type CarRow = {
 
 type PlatformCarRow = CarRow & { catalog_make_id: number | null; catalog_model_id: number | null };
 
-/** A make + model shown as a "What do you drive?" tile. `builds` is the
- *  trending count; null when the tile came from the recent-cars fallback,
- *  whose sample size isn't a count worth printing. */
-type Platform = { make: string; model: string; builds: number | null; makeId: number | null; modelId: number | null };
+/** A make + model shown as a "What do you drive?" tile: one of the cars
+ *  that turn up most among recent public cars. */
+type Platform = { make: string; model: string; makeId: number | null; modelId: number | null };
 
 const CAR_COLUMNS = "id, slug, make, model, year, cover_image_url, cover_focal_x, cover_focal_y, is_public";
 const PLATFORM_COLUMNS = `${CAR_COLUMNS}, catalog_make_id, catalog_model_id`;
@@ -98,7 +97,6 @@ export default async function LandingPage() {
     { data: provenRows },
     { data: soldRows },
     { data: buildRows },
-    { data: trendingRows },
     { count: liveListingCount },
     { count: publicCarCount },
   ] = await Promise.all([
@@ -129,11 +127,6 @@ export default async function LandingPage() {
       .not("cover_image_url", "is", null)
       .order("updated_at", { ascending: false })
       .limit(4),
-    // The same ranking Explore's Trending chips use, cached for five minutes.
-    createPublicClient({ maxAge: 300, tags: ["explore-trending"] }).rpc("trending_models", {
-      p_days: 45,
-      p_limit: 6,
-    }),
     supabase.from("listings").select("id", { count: "exact", head: true }).eq("status", "active"),
     supabase.from("cars").select("id", { count: "exact", head: true }).eq("is_public", true),
   ]);
@@ -146,15 +139,12 @@ export default async function LandingPage() {
   const cardById = new Map(cards.map((card) => [card.id, card]));
 
   const builds = (buildRows ?? []) as CarRow[];
-  const trending = (trendingRows ?? []).slice(0, 6);
   const sourceCarIds = [...new Set((provenRows ?? []).map((row) => row.source_car_id).filter(Boolean))] as string[];
   const buildIds = builds.map((car) => car.id);
-  const trendingModels = [...new Set(trending.map((p) => p.model))];
 
   // Second round: the source cars' photos, how many parts each shown car
-  // has for sale, and a member's photo for each car tile. With no trending
-  // models (a quiet 45 days), the tiles fall back to the cars that turn up
-  // most among recent public cars, so the picker never stands alone.
+  // has for sale, and a member's photo for each car tile. The tiles are
+  // the cars that turn up most among recent public cars.
   const [{ data: sourceCarRows }, { data: buildListingRows }, { data: platformCarRows }] = await Promise.all([
     sourceCarIds.length
       ? supabase.from("cars").select(CAR_COLUMNS).in("id", sourceCarIds).eq("is_public", true)
@@ -162,24 +152,15 @@ export default async function LandingPage() {
     buildIds.length
       ? supabase.from("listings").select("source_car_id").eq("status", "active").in("source_car_id", buildIds).limit(200)
       : Promise.resolve({ data: [] as { source_car_id: string | null }[] }),
-    trendingModels.length
-      ? supabase
-          .from("cars")
-          .select(PLATFORM_COLUMNS)
-          .eq("is_public", true)
-          .not("cover_image_url", "is", null)
-          .in("model", trendingModels)
-          .order("updated_at", { ascending: false })
-          .limit(60)
-      : supabase
-          .from("cars")
-          .select(PLATFORM_COLUMNS)
-          .eq("is_public", true)
-          .not("cover_image_url", "is", null)
-          .not("make", "is", null)
-          .not("model", "is", null)
-          .order("updated_at", { ascending: false })
-          .limit(200),
+    supabase
+      .from("cars")
+      .select(PLATFORM_COLUMNS)
+      .eq("is_public", true)
+      .not("cover_image_url", "is", null)
+      .not("make", "is", null)
+      .not("model", "is", null)
+      .order("updated_at", { ascending: false })
+      .limit(200),
   ]);
 
   const sourceCarById = new Map(((sourceCarRows ?? []) as CarRow[]).map((car) => [car.id, car]));
@@ -218,28 +199,19 @@ export default async function LandingPage() {
     if (!named || (!/^[A-Z0-9]/.test(named.make ?? "") && /^[A-Z0-9]/.test(car.make ?? ""))) labelByPlatform.set(key, car);
     seenByPlatform.set(key, (seenByPlatform.get(key) ?? 0) + 1);
   }
-  const platforms: Platform[] = trending.length
-    ? trending.map((p) => ({
-        make: p.make,
-        model: p.model,
-        builds: Number(p.builds),
-        makeId: p.catalog_make_id,
-        modelId: p.catalog_model_id,
-      }))
-    : [...seenByPlatform.entries()]
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 6)
-        .map(([key]) => {
-          const car = labelByPlatform.get(key)!;
-          return { make: car.make!, model: car.model!, builds: null, makeId: car.catalog_make_id, modelId: car.catalog_model_id };
-        });
+  const platforms: Platform[] = [...seenByPlatform.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(([key]) => {
+      const car = labelByPlatform.get(key)!;
+      return { make: car.make!, model: car.model!, makeId: car.catalog_make_id, modelId: car.catalog_model_id };
+    });
   const platformTiles = platforms
     .map((p) => ({
       label: `${p.make} ${p.model}`,
-      builds: p.builds,
       car: coverByPlatform.get(platformKey(p.make, p.model)) ?? null,
       // Exactly this make + model when the cars are matched to the catalog;
-      // a text search otherwise (the same fallback Explore's chips use).
+      // a text search otherwise.
       href:
         p.makeId && p.modelId
           ? `/marketplace?vehicle=${p.makeId}-${p.modelId}`
@@ -340,7 +312,7 @@ export default async function LandingPage() {
                     <span className="landing-platform__cap">
                       <span className="landing-platform__name">{tile.label}</span>
                       <span className="landing-platform__meta">
-                        {tile.builds ? `${tile.builds} ${tile.builds === 1 ? "car" : "cars"} on DRVN · ` : ""}Shop parts →
+                        Shop parts →
                       </span>
                     </span>
                   </Link>
@@ -473,7 +445,7 @@ export default async function LandingPage() {
                 <h2 id="landing-cars" className="landing-sec__title">Every seller has a car you can look at.</h2>
                 <p className="landing-sec__sub">Show off yours, and follow the cars whose parts you want.</p>
               </div>
-              <Link href="/explore" className="jumplink">See the cars →</Link>
+              <Link href="/marketplace" className="jumplink">See the cars →</Link>
             </div>
             <ul className="landing-builds">
               {builds.map((car, i) => {
@@ -565,10 +537,6 @@ export default async function LandingPage() {
           left="DRVN — the parts marketplace for modified cars"
           right={
             <>
-              <Link href="/explore" className="hover:text-live">
-                Explore
-              </Link>
-              {" · "}
               <Link href="/marketplace" className="hover:text-live">
                 Marketplace
               </Link>

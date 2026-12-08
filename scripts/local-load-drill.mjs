@@ -5,7 +5,7 @@ const origin=process.env.DRVN_LOAD_ORIGIN??'http://127.0.0.1:3000';
 if(!/^http:\/\/127\.0\.0\.1:(3000|3001)$/.test(origin))throw new Error('Load drill requires an isolated loopback DRVN build on port 3000 or 3001');
 const output=process.argv[2];
 if(!output)throw new Error('Usage: node scripts/local-load-drill.mjs REPORT.json');
-const paths=['/','/explore','/login'];
+const paths=['/','/marketplace','/login'];
 const percentile=(values,p)=>values[Math.min(values.length-1,Math.ceil(values.length*p)-1)]??null;
 const stages=[];
 for(const concurrency of [1,5,20]){

@@ -789,6 +789,25 @@
     display: grid;
     place-items: center;
   }
+  /* The bar's one filled item — "List a part", in the centre (PRD 2026-12
+     N-3, N-4). An action, not a place: its icon rides a filled plate the
+     width of a touch target, and its label reads at full ink beside the dim
+     places around it. The plate is 28px tall so plate, gap and label still
+     fit the 56px tab. */
+  .bnav__item--primary {
+    color: var(--ink);
+  }
+  .bnav__item--primary .bnav__ico {
+    width: var(--touch);
+    height: 28px; /* size */
+    border-radius: var(--r-ctl);
+    background: var(--live);
+    color: var(--on-ink);
+    transition: background var(--t-fast) ease;
+  }
+  .bnav__item--primary:hover .bnav__ico {
+    background: var(--live-hover);
+  }
   .bnav__label {
     /* A label at 12px: Plex Sans, as the tabs are, not the mono data face. */
     font-family: var(--sans);
@@ -851,6 +870,13 @@
     }
     body:not(:has(.buybar, .savebar, .chatbox:not(.sidepanel *))):has(.bnav:not([hidden])) .toast {
       bottom: calc(var(--bottom-surface-h, 80px) + 8px + env(safe-area-inset-bottom, 0px));
+    }
+  }
+  /* Five tabs on the narrowest phones (320px): the bar gives its side
+     padding to the columns, so "Marketplace" and "List a part" do not touch. */
+  @media (max-width: 340px) {
+    .bnav {
+      padding-inline: 0;
     }
   }
 }

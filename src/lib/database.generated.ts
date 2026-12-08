@@ -7671,6 +7671,10 @@ export type Database = {
         Args: { p_buyer: string; p_order: string; p_reason?: string }
         Returns: Json
       }
+      deliver_followed_seller_notices: {
+        Args: { p_max_parts?: number }
+        Returns: Json
+      }
       delivery_auto_confirm_eligible: {
         Args: { p_order: string }
         Returns: boolean

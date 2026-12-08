@@ -19,11 +19,10 @@
 export const NO_STORE = "private, no-store";
 export const VISITOR_BROWSE = "private, no-cache";
 
-/** Public browse pages: the two front doors, a part, a build, a profile. */
+/** Public browse pages: the front page, the Marketplace, a part, a build, a profile. */
 const BROWSE_PATHS = [
   /^\/$/,
   /^\/marketplace$/,
-  /^\/explore$/,
   /^\/listings\/[^/]+$/,
   /^\/cars\/[^/]+$/,
   /^\/u\/[^/]+$/,

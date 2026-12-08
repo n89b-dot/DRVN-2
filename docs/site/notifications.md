@@ -54,8 +54,13 @@ opens the notifications list; see "Notices for pages that are gone" below.)
 2. If preference-governed, ensure the pref key exists in
    `NOTIFICATION_PREFS`.
 3. Write it: a trigger migration for reactive kinds, or
-   `deliverNotification()` from app code.
-4. Regenerate this page's table: `npm run docs:systems`.
+   `deliverNotification()` from app code. A kind written by a database
+   function a job calls is registered as a database-written kind, with the
+   function named in its description.
+4. Say whose words it carries in `private.notification_member_text` (a
+   migration). The account-deletion scrub reads it, and the unit tests and
+   the SQL guards refuse a kind it does not classify.
+5. Regenerate this page's table: `npm run docs:systems`.
 
 ## Alert etiquette (brief §C/§D)
 
@@ -63,6 +68,61 @@ Non-transactional alerts (saved searches) are **opt-in only**: saving is
 silent; alerts are a separate explicit toggle; the worker raises at most one
 summary notification per search per pass; the first pass after opt-in only
 stamps a baseline so nobody is alerted about inventory that predates it.
+
+## New parts from sellers you follow (December 2026, PRD B-2)
+
+A member is told in the app when a seller they follow lists a part. No email,
+no push. One notice per seller per run of the job, never one per part:
+
+| Parts | Title | Body | Opens |
+| --- | --- | --- | --- |
+| One | `Kaito listed a new part: <title>` | none | the part, `/listings/<id>` |
+| Several | `Kaito listed 3 new parts` | the newest three titles, joined by ` · ` | the seller's store, `/u/<username>?view=parts` |
+
+The count is all of the seller's new parts. The notice's record
+(`listing_refs`) keeps the newest ten, which is all the column holds. The
+name is the seller's display name, or `@username` without one.
+
+**Who is told.** A member who followed the seller (a member follow; nothing
+else can be followed) at or before the moment the part went on sale, has the
+"New parts from sellers you follow" switch on (`followed_sellers`, on by
+default), is not suspended, and is on neither side of a block with the
+seller. **About what.** Parts that are for sale when the job runs, from a
+seller who is not suspended. Never a member's own parts. A part that also
+matches one of the member's saved searches raises both notices: the two
+switches are separate.
+
+**How it runs.** It is a second pass in `/api/jobs/saved-searches`, on that
+route's half-hourly timer (`drvn-saved-search-worker`) and health record
+(`savedSearches`): no new timer. The whole pass is one database call,
+`public.deliver_followed_seller_notices()` (`20261208150000`, server only).
+Either pass can fail without stopping the other, and the run is unhealthy if
+either did.
+
+**The marker.** `private.followed_seller_notice_cursor` is one row holding a
+transaction id: how far the job has read. A part carries the id of the
+transaction that first put it on sale (`listings.published_xact`). A run
+takes the parts from the marker up to the oldest transaction still open, and
+leaves the marker there, so a part whose transaction has not finished waits
+for the next run and nothing is skipped or read twice. The notices and the
+marker are written by the one call, in one transaction: if it fails neither
+is kept and the next run reads the same parts again. The job's first run
+only places the marker, so nothing listed before then is announced.
+A run reads at most 2,000 parts and says when more are waiting.
+
+**An edit never re-sends.** `published_at` and `published_xact` are set once,
+at first publication, by the database. Editing a part, pausing it, or
+relisting it changes neither, so a part is announced at most once. A part
+that was reserved, paused or sold when the job read past it is not announced
+later.
+
+**When the seller leaves.** The kind is classified `actor` in
+`private.notification_member_text`, and the notice's actor is the seller. The
+account-deletion scrub rewrites the title to "A member who has since left
+DRVN listed new parts", removes the body and the link, and clears the record
+of them.
+
+`supabase/tests/followed_seller_notice_guard.sql` proves each rule above.
 
 ## The kinds
 
@@ -109,6 +169,7 @@ Source of truth: `src/lib/notifications/kinds.ts`.
 | `account_restored` | marketplace | always shown | app (deliver.ts) | Your suspension was lifted. |
 | `password_changed` | marketplace | always shown | app (deliver.ts) | Your password was changed from Settings (readiness 53). Always sent: Supabase Auth's own password-changed email is off unless the project turns it on. Never muted. |
 | `saved_search` | marketplace | `saved_searches` | app (deliver.ts) | New inventory matching a saved search with alerts on. |
+| `followed_seller_listing` | marketplace | `followed_sellers` | DB trigger | A seller you follow listed parts: one notice per seller per run of the half-hourly job, with the count, opening the part or the seller's store (database function deliver_followed_seller_notices, called by /api/jobs/saved-searches; 20261208150000). |
 | `copyright_takedown` | marketplace | always shown | app (deliver.ts) | Your listing or photos were removed after a copyright notice, with the admin's note and how to dispute it (R69-dmca, 20261107231002). Never muted. |
 | `policy_updated` | marketplace | always shown | DB trigger | DRVN's Terms or Privacy Policy changed materially: the in-app announcement both pages promise, linking to what changed (announce_policy_update, 20261107231003). Never muted. |
 

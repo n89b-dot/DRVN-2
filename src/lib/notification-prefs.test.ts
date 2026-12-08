@@ -89,3 +89,30 @@ describe("saved-search emails (N78)", () => {
     expect(prefKeyForKind("saved_search")).toBe("saved_searches");
   });
 });
+
+describe("new parts from sellers you follow (PRD 2026-12 B-2)", () => {
+  it("has its own switch on the settings page, in the Marketplace group", () => {
+    const pref = NOTIFICATION_PREFS.find((p) => p.key === "followed_sellers");
+    expect(pref).toMatchObject({ group: "Marketplace", label: "New parts from sellers you follow" });
+    expect(prefKeyForKind("followed_seller_listing")).toBe("followed_sellers");
+  });
+
+  it("is on unless exactly false, the rule the database applies when it writes the notice", () => {
+    expect(prefEnabled(null, "followed_sellers")).toBe(true);
+    expect(prefEnabled({}, "followed_sellers")).toBe(true);
+    expect(prefEnabled({ saved_searches: false }, "followed_sellers")).toBe(true);
+    expect(prefEnabled({ followed_sellers: "false" }, "followed_sellers")).toBe(true);
+    expect(prefEnabled({ followed_sellers: false }, "followed_sellers")).toBe(false);
+  });
+
+  it("switched off, hides its own kind and nothing else", () => {
+    const prefs = { followed_sellers: false };
+    expect(mutedKindFilter(prefs)).toBe("and(kind.not.in.(followed_seller_listing))");
+    for (const kind of KINDS) expect([kind, kindIsShown(prefs, kind)]).toEqual([kind, kind !== "followed_seller_listing"]);
+  });
+
+  it("is not governed by the saved-search switch: a member can have one without the other", () => {
+    expect(kindIsShown({ saved_searches: false }, "followed_seller_listing")).toBe(true);
+    expect(kindIsShown({ followed_sellers: false }, "saved_search")).toBe(true);
+  });
+});

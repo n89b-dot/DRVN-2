@@ -276,7 +276,7 @@ test.describe.serial("authenticated matrix @ 390x844", () => {
   // The garage rebuild (Aug 2026) replaced dense management rows with build
   // sheets, folded on phones. SYS-04's intent — every car manageable, tools
   // reachable without hunting — now means: all three sheets render, and the
-  // first sheet's two-tool rail (Manage, List a part; 44px targets) sits inside the first
+  // first sheet's three-tool rail (Manage, List a part, Parts for this car; 44px targets) sits inside the first
   // viewport. The sheet anatomy itself is covered in mobile-layout.spec.
   test("garage: first sheet's management rail inside the first viewport", async ({ page }) => {
     await signIn(page, seller);
@@ -286,7 +286,7 @@ test.describe.serial("authenticated matrix @ 390x844", () => {
     await expect(sheets).toHaveCount(3);
 
     const rail = sheets.first().locator(".gsheet__rail a");
-    await expect(rail).toHaveCount(2);
+    await expect(rail).toHaveCount(3);
     for (const tool of await rail.all()) {
       await expect(tool).toBeVisible();
       const box = await tool.boundingBox();
@@ -312,8 +312,8 @@ test.describe.serial("authenticated matrix @ 390x844", () => {
     // signed-in visitor straight back to /home.
     await page.context().clearCookies();
 
-    // Seller: the attention stack lives on Selling now (H-6) — Home is the
-    // feed and what's around it; a seller's to-dos are where they went to work.
+    // Seller: the attention stack lives on Selling (H-6) — Home is parts to
+    // buy; a seller's to-dos are where they went to work.
     await signIn(page, seller);
     await page.goto("/selling");
     // The card's own label — the page's subtitle says "what needs you" too,

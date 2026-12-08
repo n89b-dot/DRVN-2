@@ -3,23 +3,17 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { vehicleLabel } from "@/lib/vehicles/label";
 
-import { postHeadline } from "@/lib/activity/headline";
-
-// Post text for the `update` documents; it goes with posting.
-import { activitySearchText } from "@/lib/explore/search/extract";
-
 import { enqueueSearch } from "./enqueue";
 import {
   OBJECT_COLLECTIONS,
   type CarSearchDocument,
   type ProfileSearchDocument,
-  type UpdateSearchDocument,
   type VehicleFilterFields,
 } from "./object-collections";
 import { typesenseConfigured, typesenseDelete, typesenseUpsert } from "./typesense";
 
 /**
- * Index lifecycle for cars, members and posts (brief §28) — the same doctrine as
+ * Index lifecycle for cars and members (brief §28) — the same doctrine as
  * syncListingToSearch: durable queue delivery, no-op
  * without an engine, retry on query or delivery failure, and delete-on-
  * ineligibility so the index only ever holds public material. Full rebuilds:
@@ -27,11 +21,14 @@ import { typesenseConfigured, typesenseDelete, typesenseUpsert } from "./typesen
  *
  * Call sites:
  *   syncCarToSearch      car created / edited / visibility toggled / mods
- *                        changed — a car turning private also cascades a
- *                        resync of its posts (they become ineligible).
- *   syncUpdateToSearch   post published / edited / deleted / unpublished.
+ *                        changed.
  *   syncProfileToSearch  username, display name or headline changed;
  *                        suspension state changes.
+ *
+ * Posts are no longer indexed (December 2026): only Explore's search read
+ * their documents, and Explore is gone. `indexUpdateNow` stays because the
+ * database's search queue can still hand the worker a post until the post
+ * tables are dropped; it removes that post's document and writes nothing.
  */
 export async function indexCarNow(carId: string, assertLease: () => Promise<void> = async () => {}): Promise<void> {
   if (!typesenseConfigured()) return;
@@ -48,8 +45,7 @@ export async function indexCarNow(carId: string, assertLease: () => Promise<void
   }
   const owner = await admin.from("profiles").select("suspended_at").eq("id", car.owner_id).maybeSingle().throwOnError();
   if (!car.is_public || !owner.data || owner.data.suspended_at) {
-    // Ineligible car: remove it AND its posts — a published post on a
-    // now-private build is no longer search material either.
+    // Ineligible car: remove it.
     await assertLease();
     await typesenseDelete(OBJECT_COLLECTIONS.car, carId);
     return;
@@ -90,51 +86,14 @@ export async function indexCarNow(carId: string, assertLease: () => Promise<void
   };
   await assertLease();
   await typesenseUpsert(OBJECT_COLLECTIONS.car, doc);
-
-  // Transactional queue triggers schedule dependent posts.
-
 }
 
+/** A queued post: take its document out of the index. Nothing is read from
+ *  the post tables and nothing is written. */
 export async function indexUpdateNow(postId: string, assertLease: () => Promise<void> = async () => {}): Promise<void> {
   if (!typesenseConfigured()) return;
-  const admin = createAdminClient();
-  const { data: post } = await admin
-    .from("activity_posts")
-    .select("id, title, intro, body, published_at, car_id")
-    .eq("id", postId)
-    .maybeSingle().throwOnError();
-  if (!post || !post.published_at) {
-    await assertLease();
-    await typesenseDelete(OBJECT_COLLECTIONS.update, postId);
-    return;
-  }
-  const { data: car } = await admin
-    .from("cars")
-    .select("make, model, year, is_public, owner_id, catalog_make_id, catalog_model_id")
-    .eq("id", post.car_id ?? "")
-    .maybeSingle().throwOnError();
-  const owner = car ? await admin.from("profiles").select("suspended_at").eq("id", car.owner_id).maybeSingle().throwOnError() : null;
-  if (!car?.is_public || !owner?.data || owner.data.suspended_at) {
-    await assertLease();
-    await typesenseDelete(OBJECT_COLLECTIONS.update, postId);
-    return;
-  }
-
-  const doc: UpdateSearchDocument = {
-    id: post.id,
-    title: postHeadline(post),
-    intro: post.intro ?? "",
-    body_text: activitySearchText(post.body),
-    vehicle: vehicleLabel({
-      year: car.year ?? undefined,
-      make: car.make ?? undefined,
-      model: car.model ?? undefined,
-    }),
-    published_at_unix: Math.floor(new Date(post.published_at).getTime() / 1000),
-    ...vehicleFilterFields(car),
-  };
   await assertLease();
-  await typesenseUpsert(OBJECT_COLLECTIONS.update, doc);
+  await typesenseDelete(OBJECT_COLLECTIONS.update, postId);
 }
 
 export async function indexProfileNow(profileId: string, assertLease: () => Promise<void> = async () => {}): Promise<void> {
@@ -161,7 +120,7 @@ export async function indexProfileNow(profileId: string, assertLease: () => Prom
   await typesenseUpsert(OBJECT_COLLECTIONS.profile, doc);
 }
 
-/** The fields the engine filters a vehicle and year by (searchExplorePage). */
+/** The car's identity as the engine stores it. */
 function vehicleFilterFields(car: { make: string | null; model: string | null; year: number | null; catalog_make_id: number | null; catalog_model_id: number | null }): VehicleFilterFields {
   return {
     make_key: (car.make ?? "").toLowerCase(),
@@ -174,4 +133,3 @@ function vehicleFilterFields(car: { make: string | null; model: string | null; y
 
 export function syncCarToSearch(id: string) { return enqueueSearch("car", id); }
 export function syncProfileToSearch(id: string) { return enqueueSearch("profile", id); }
-export function syncUpdateToSearch(id: string) { return enqueueSearch("update", id); }

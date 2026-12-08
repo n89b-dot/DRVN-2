@@ -16,8 +16,8 @@ export type AgentAboutRef = { kind: "listing" | "car"; id: string };
 
 /**
  * The agent beside the page on desktop (A3c design 02): the same thread as
- * /agent in a non-modal SidePanel, opened from the rail's Agent row or an
- * object's "Ask your agent". It loads when first opened and keeps its place
+ * /agent in a non-modal SidePanel, opened from the Selling page ("Your
+ * agent", PRD 2026-12 AG-8) or an object's "Ask your agent". It loads when first opened and keeps its place
  * while closed. Rendered by the layouts only when the chat step is open.
  */
 export function AgentPanel() {

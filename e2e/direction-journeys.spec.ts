@@ -119,12 +119,11 @@ test("journey 1 — replacing a part keeps the old record, and listing it keeps 
 });
 
 // ---------------------------------------------------------------------------
-// 2. That listing reaches followers once (WS3)
+// 2. That listing reaches followers once (PRD 2026-12 H-8, H-9)
 // ---------------------------------------------------------------------------
-// Following the seller AND the car is the ordinary case, not an edge case:
-// you follow the build you like and the person who made it. The feed union
-// has to dedupe, or the same part appears twice in one scroll.
-test("journey 2 — following the seller and the car gives one card, not two", async ({
+// A followed seller's new part is on the follower's Home, in the section for
+// sellers they follow, and nowhere else on the page.
+test("journey 2 — a followed seller's part is on Home once, and says why", async ({
   browser,
 }) => {
   test.setTimeout(180_000);
@@ -169,15 +168,19 @@ test("journey 2 — following the seller and the car gives one card, not two", a
     .select("id")
     .eq("username", follower.username)
     .single();
-  // Both edges at once — the ordinary case, and the point of the test.
+  // Only a member can be followed (PRD 2026-12 B-1).
   const follows = await admin.from("follows").insert([
     { follower_id: followerProfile!.id, target_type: "profile", target_id: sellerProfile!.id },
-    { follower_id: followerProfile!.id, target_type: "car", target_id: car!.id },
   ]);
   expect(follows.error).toBeNull();
 
+  // H-8, H-9: the part is under "From sellers you follow", its card says
+  // who, and Newly listed does not show it a second time.
   await followerPage.goto("/home");
-  await expect(followerPage.getByText(title)).toHaveCount(1, { timeout: 30_000 });
+  const followed = followerPage.getByRole("region", { name: "From sellers you follow" });
+  await expect(followed.getByText(title)).toHaveCount(1, { timeout: 30_000 });
+  await expect(followed.getByText(/^You follow /).first()).toBeVisible();
+  await expect(followerPage.getByText(title)).toHaveCount(1);
 });
 
 // ---------------------------------------------------------------------------
@@ -215,12 +218,12 @@ test("journey 3 — a signed-out visitor finds a part four different ways", asyn
 
   const guest = await freshPage(browser);
 
-  // (a) the Parts segment of Explore
-  await guest.goto("/explore?tab=parts");
-  await expect(guest.getByText(title)).toBeVisible({ timeout: 30_000 });
+  // (a) the Marketplace
+  await guest.goto("/marketplace");
+  await expect(guest.getByText(title).first()).toBeVisible({ timeout: 30_000 });
 
   // (b) search results
-  await guest.goto(`/explore?q=${encodeURIComponent(`intercooler ${stamp}`)}`);
+  await guest.goto(`/marketplace?q=${encodeURIComponent(`intercooler ${stamp}`)}`);
   await expect(guest.getByText(title).first()).toBeVisible({ timeout: 30_000 });
 
   // (c) suggestions — the endpoint reads no session at all
@@ -231,7 +234,7 @@ test("journey 3 — a signed-out visitor finds a part four different ways", asyn
   expect(JSON.stringify(await suggest.json())).toContain("Journey three intercooler");
 
   // (d) the item page — the private car is named, and is not a link
-  await guest.goto("/explore?tab=parts");
+  await guest.goto(`/marketplace?q=${encodeURIComponent(`intercooler ${stamp}`)}`);
   await guest.getByText(title).first().click();
   await expect(guest).toHaveURL(/\/listings\//, { timeout: 30_000 });
   const carMention = guest.getByText("Journey Three Car").first();

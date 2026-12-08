@@ -1,5 +1,6 @@
 import { PassThrough } from "node:stream";
-import { renderToPipeableStream } from "react-dom/server";
+import { JSDOM } from "jsdom";
+import { renderToPipeableStream, renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import { AppShell } from "./app-shell";
 import type { ShellCounts } from "./streamed-shell-counts";
@@ -37,4 +38,36 @@ it("streams primary content and navigation before badges, then delivers the coun
     expect(html).toContain("2 conversations with unread messages");
     expect(errors).toEqual([]);
   } finally { stream.abort(); }
+});
+
+/**
+ * PRD 2026-12 N-1 and N-4: the rail and the bottom bar a signed-in member
+ * gets. No Explore, and the agent has no row or tab: it is opened from the
+ * Selling page.
+ */
+it("draws a rail and a bottom bar with no Explore and no Agent", () => {
+  const host = new JSDOM(
+    renderToStaticMarkup(
+      <AppShell signedIn initialNight={false} initialRailOpen messagesCount={2}>
+        <h1>Page</h1>
+      </AppShell>,
+    ),
+  ).window.document;
+  const top = [...host.querySelectorAll(".rail__rows > .railrow, .rail__rows > .railfamily .railfam__link")].map(
+    (row) => row.querySelector(".railrow__label")?.firstChild?.textContent,
+  );
+  expect(top).toEqual(["Home", "Marketplace", "Garage", "Selling", "Messages", "Profile", "Settings"]);
+  expect([...host.querySelectorAll(".bnav__label")].map((el) => el.textContent)).toEqual([
+    "Home",
+    "Marketplace",
+    "List a part",
+    "Garage",
+    "Messages",
+  ]);
+  const hrefs = [...host.querySelectorAll(".rail a, .bnav a")].map((a) => a.getAttribute("href"));
+  expect(hrefs.join(" ")).not.toMatch(/\/(explore|agent)/);
+  // N-3: List a part is the shell's one filled action.
+  expect(host.querySelector(".rail__cta")?.className).toContain("btn--live");
+  // N-4: the unread count the shell was handed reaches the bar's Messages dot.
+  expect(host.querySelector('.bnav a[href="/messages"] .railrow__dot')).not.toBeNull();
 });

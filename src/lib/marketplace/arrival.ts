@@ -13,6 +13,10 @@
  * The list is the contract: `listing_view_arrivals.arrival` in
  * `supabase/migrations/20261107220200_listing_view_arrivals.sql` accepts
  * exactly these values (arrival.test.ts reads the migration).
+ *
+ * "explore" stays in the list because the database's check names it and old
+ * rows hold it. No view is given it any more: Explore is gone (December
+ * 2026) and `/explore` only redirects to the Marketplace.
  */
 export const LISTING_ARRIVALS = [
   "car",
@@ -72,8 +76,6 @@ export function classifyArrival(referer: string | null | undefined, host: string
     case "marketplace":
     case "catalog":
       return "marketplace";
-    case "explore":
-      return "explore";
     case "home":
       return "home";
     case "saved":

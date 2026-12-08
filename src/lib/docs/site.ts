@@ -105,7 +105,7 @@ export const REFERENCE_DOCS: DocEntry[] = [
     slug: "search",
     title: "DRVN search",
     description:
-      "Marketplace and Explore search: lanes, object families, filters, providers, indexing lifecycle, hydration and privacy model.",
+      "Marketplace search and the search field: lanes, cars and members, providers, indexing lifecycle, hydration and privacy model.",
     file: "docs/site/search.md",
     kind: "reference",
   },

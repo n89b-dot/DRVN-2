@@ -13,7 +13,7 @@ import {
 /**
  * Targeted phone-layout assertions (375x812) for the remediated surfaces:
  * the listing detail purchase order + sticky buybar, the Home/Garage vehicle
- * presentation, marketplace filter chips and the Explore grid. Data is
+ * presentation and the marketplace filter chips. Data is
  * created through the real signup/garage/sell flows, golden-path style.
  */
 
@@ -101,7 +101,7 @@ test.describe.serial("mobile layout @ 375x812", () => {
     expect(layoutWidth).toBeGreaterThanOrEqual(96);
   });
 
-  test("garage: build sheet — full-width plate, folded details, two-tool rail", async ({ page }) => {
+  test("garage: build sheet — full-width plate, folded details, three-tool rail", async ({ page }) => {
     await signIn(page, seller);
     // /garage opens on the main car; the sheet list is ?car=all.
     await page.goto("/garage?car=all");
@@ -113,12 +113,13 @@ test.describe.serial("mobile layout @ 375x812", () => {
     const sheetBox = await sheet.boundingBox();
     expect(plate!.width).toBeGreaterThanOrEqual(sheetBox!.width - 40);
     // The measured half is folded behind a digest on phones; the tool rail
-    // stays visible regardless: Manage and List a part, each a 44px tool.
+    // stays visible regardless: Manage, List a part and Parts for this car,
+    // each a 44px tool.
     const toggle = sheet.getByRole("button", { expanded: false });
     await expect(toggle).toBeVisible();
     await expect(sheet.locator(".gsheet__dims")).toBeHidden();
     const rail = sheet.locator(".gsheet__rail a");
-    await expect(rail).toHaveCount(2);
+    await expect(rail).toHaveCount(3);
     for (const tool of await rail.all()) {
       await expect(tool).toBeVisible();
       const box = await tool.boundingBox();
@@ -158,20 +159,6 @@ test.describe.serial("mobile layout @ 375x812", () => {
 
     await page.goto("/marketplace");
     await expect(page.locator(".filterchips")).toHaveCount(0);
-  });
-
-  test("explore: mosaic wall, two columns on phones", async ({ page }) => {
-    // Design decision (revised 22 Aug 2026): the feed is a dense photo
-    // mosaic (.mosaic — Best Buy customer-images pattern). Kinds are
-    // interleaved across the page, two columns at phone width, 2-wide and
-    // 2×2 cells only on phones.
-    await page.goto("/explore");
-    const wall = page.locator(".mosaic").first();
-    await expect(wall, "explore wall (needs at least one feed item)").toBeVisible();
-    const cols = await wall.evaluate(
-      (el) => getComputedStyle(el).gridTemplateColumns.split(" ").length
-    );
-    expect(cols).toBe(2);
   });
 });
 

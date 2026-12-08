@@ -7,8 +7,8 @@ import { MarketplaceViewEvent } from "./view-events";
 import { ListingCartButton } from "@/features/commerce/quick-commerce";
 import type { ReactNode } from "react";
 
-/** Shared result count, empty/error recovery, cards and pagination.
- * Marketplace uses the shopping variant; Explore retains its feed variant.
+/** Result count, empty/error recovery, shopping cards and pagination: the
+ * Marketplace's results, and the Parts tab on a profile (`store`).
  */
 export function MarketplaceResults({
   page,
@@ -18,7 +18,6 @@ export function MarketplaceResults({
   emptyBody = "Try widening the filters, or check back — parts arrive as people pull them off.",
   isLoggedIn = false,
   viewerId = null,
-  shopping,
   store,
   ownerActions,
   headEnd,
@@ -36,10 +35,6 @@ export function MarketplaceResults({
   isLoggedIn?: boolean;
   /** Lets a card hide purchase controls on the viewer's own listing. */
   viewerId?: string | null;
-  /** Force the shopping card off the marketplace — the Parts tab on a
-   *  profile IS the marketplace grid for one seller (P-6), so it must not
-   *  fall back to the feed card just because its path starts with /u/. */
-  shopping?: boolean;
   /** A member's store (P-6): the marketplace's grid and card, and none of
    *  its state. It pages on its own key (the profile has two paged tabs),
    *  returns to the store rather than to /marketplace, logs no marketplace
@@ -53,14 +48,11 @@ export function MarketplaceResults({
   // A filtered view is counted up to COUNT_CAP; past it the count reads "10,000+".
   const capped = page.totalIsCapped === true;
   const countLabel = capped ? `${(page.totalCap ?? COUNT_CAP).toLocaleString("en-US")}+` : total.toLocaleString("en-US");
-  const isMarketplace = shopping ?? basePath.startsWith("/marketplace");
   const hasFilters = hasMarketplaceSearch(params);
-  const resetHref = isMarketplace
-    ? marketplaceHref(clearRefinements(params))
-    : withParams(basePath, params, { condition: undefined, min: undefined, max: undefined, fit: undefined, ymin: undefined, ymax: undefined, page: undefined });
+  const resetHref = marketplaceHref(clearRefinements(params));
   const pageParam = store?.pageParam ?? "page";
-  const returnPath = store || !isMarketplace ? withParams(basePath, params) : marketplaceHref(params);
-  const viewEvent = isMarketplace && !store && current === 1 ? <MarketplaceViewEvent viewKey={marketplaceHref(params)} entry={{ kind: "results", count: total, hasQuery: Boolean(params.q), filters: refinementCount(params), category: Boolean(params.category) }} /> : null;
+  const returnPath = store ? withParams(basePath, params) : marketplaceHref(params);
+  const viewEvent = !store && current === 1 ? <MarketplaceViewEvent viewKey={marketplaceHref(params)} entry={{ kind: "results", count: total, hasQuery: Boolean(params.q), filters: refinementCount(params), category: Boolean(params.category) }} /> : null;
   const summary = (
     <div className="marketplace-results-head" role="status" aria-live="polite" aria-atomic="true">
       <h2>{store ? store.heading(total) : `${countLabel} ${total === 1 && !capped ? "part" : "parts"}${hasFilters ? " found" : " available"}`}</h2>
@@ -82,9 +74,9 @@ export function MarketplaceResults({
         mark="⌕"
         title={total > 0 ? "No parts on this page" : hasFilters ? "No parts match this search" : emptyTitle}
         action={
-          total > 0 ? <ButtonLink href={withParams(basePath, params, { [pageParam]: undefined, category: isMarketplace ? undefined : params.category, subcategory: undefined })} variant="ghost">Back to page one</ButtonLink>
+          total > 0 ? <ButtonLink href={withParams(basePath, params, { [pageParam]: undefined, category: undefined, subcategory: undefined })} variant="ghost">Back to page one</ButtonLink>
           : refinementCount(params) > 0 ? <ButtonLink href={resetHref} variant="ghost">Clear filters</ButtonLink>
-          : params.q ? <ButtonLink href={withParams(basePath, params, { q: undefined, page: undefined, category: isMarketplace ? undefined : params.category, subcategory: undefined })} variant="ghost">Clear search</ButtonLink>
+          : params.q ? <ButtonLink href={withParams(basePath, params, { q: undefined, page: undefined, category: undefined, subcategory: undefined })} variant="ghost">Clear search</ButtonLink>
           : undefined
         }
       >
@@ -100,7 +92,7 @@ export function MarketplaceResults({
       {summary}
       {page.searchTruncated && <p role="status" className="order__meta mb-4">More matches may be available. Add a make, model or part number to narrow your search.</p>}
       {page.corrections?.length ? <p className="order__meta mb-4">Including results for {page.corrections.map(c => `“${c.correction}”`).join(", ")}.</p> : null}
-      <div className={isMarketplace ? "marketplace-grid" : undefined}>
+      <div className="marketplace-grid">
       <Mosaic commerce label="Parts for sale">
         {results.map((listing, index) => {
           // Your own part in the results is marked as yours (the image flag)
@@ -112,7 +104,7 @@ export function MarketplaceResults({
               key={listing.id}
               listing={own && !store ? { ...listing, status_flag: listing.status_flag ?? "Yours", match_evidence: null } : listing}
               eager={index === 0}
-              variant={isMarketplace ? "shopping" : "feed"}
+              variant="shopping"
               save={own ? undefined : { isLoggedIn, path: returnPath }}
               /* M-5: add to cart on the card, never Buy now. Deciding to buy
                  happens on the item page; this is for the part you already
@@ -150,8 +142,8 @@ export function MarketplaceResults({
             // one, and any page without a position, skips as before.
             after: p === current + 1 && page.nextCursor ? page.nextCursor : undefined,
             before: p === current - 1 && p > 1 && page.prevCursor ? page.prevCursor : undefined,
-            category: isMarketplace ? undefined : params.category,
-            subcategory: isMarketplace ? undefined : params.subcategory,
+            category: undefined,
+            subcategory: undefined,
           })
         }
         className="!mt-8"
