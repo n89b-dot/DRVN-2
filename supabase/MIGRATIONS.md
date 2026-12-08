@@ -55,7 +55,7 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 | File | Applied to |
 | --- | --- |
-| `20261208150000_followed_seller_notices.sql` | not applied |
+| `20261208150000_followed_seller_notices.sql` | shared-dev 2026-12-08; staging 2026-12-08 |
 
 ## December 8 — posting is off: the database is closed to posts, replies, reactions, saved posts and reports of a post
 
