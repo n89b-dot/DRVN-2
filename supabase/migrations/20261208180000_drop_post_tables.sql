@@ -63,6 +63,16 @@ begin
   if n > 0 then
     raise exception '% kept row(s) still point into the post-photo folder: move each file first (remap_public_media)', n;
   end if;
+  -- Two places that inventory does not read (Codex's review, 8 December
+  -- 2026): a photo reference set aside in the quarantine, which can be put
+  -- back on its row, and an order's frozen snapshot naming the folder in any
+  -- spelling.
+  select (select count(*) from private.photo_refs_quarantined
+           where value like '%activity-images%' or row_data::text like '%activity-images%')
+       + (select count(*) from public.order_items where commercial_snapshot::text like '%activity-images%') into n;
+  if n > 0 then
+    raise exception '% quarantined photo reference(s) or order snapshot(s) still name the post-photo folder: settle each by hand first', n;
+  end if;
   select count(*) into n from public.media_cleanup_queue where reason = 'post_deleted';
   if n > 0 then
     raise exception '% post photo(s) are still waiting in the cleanup queue: let the media job finish first', n;
@@ -1504,10 +1514,24 @@ drop function private.json_media_urls(jsonb);
 -- ── 8. The two buckets ───────────────────────────────────────────────────
 -- One statement, so the setting that lets a row leave a storage table lasts
 -- for this delete and no longer. Both buckets hold nothing (checked in 0).
+--
+-- The checks in (0) ran before the write guards were replaced in (2), and
+-- until this file commits other sessions still run the guards that accepted
+-- the folder (Codex's review, 8 December 2026). So the six tables a member
+-- writes a photo address to are held against writes from here to the end of
+-- the transaction, a moment, and the two checks are made again under that
+-- hold. After the commit the new guards refuse the folder. The hold is taken
+-- inside the block so the file also applies where each statement is its own
+-- transaction.
 do $$
 begin
+  lock table public.profiles, public.cars, public.car_images, public.car_hotspots, public.mod_items, public.listing_images
+    in share row exclusive mode;
   if exists (select 1 from storage.objects where bucket_id in ('activity-images', 'public-activity-images')) then
     raise exception 'The post-photo buckets are not empty';
+  end if;
+  if exists (select 1 from private.storage_reference_rows() where bucket in ('activity-images', 'public-activity-images')) then
+    raise exception 'A kept row was pointed into the post-photo folder while this file ran: move its file, then apply again';
   end if;
   perform set_config('storage.allow_delete_query', 'true', true);
   delete from storage.buckets where id in ('activity-images', 'public-activity-images');
