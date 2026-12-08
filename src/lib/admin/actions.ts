@@ -168,8 +168,8 @@ async function notifyAccountState(
     title: state === "suspended" ? "Your account is suspended" : "Your account is restored",
     body:
       state === "suspended"
-        ? `Reason: ${reason}. While it lasts you can't post, reply or make offers, and your listings are paused.`
-        : "You can post, reply and make offers again. Listings paused by the suspension are live again.",
+        ? `Reason: ${reason}. While it lasts you can't list parts, message, ask questions or make offers, and your listings are paused.`
+        : "You can list parts, message, ask questions and make offers again. Listings paused by the suspension are live again.",
     href: null,
     actor_id: null,
   });
@@ -1812,7 +1812,7 @@ export async function adminCopyrightTakedown(
 
   const removed = `${result.removedListings.length} listing(s) and ${result.objects.length} photo(s) taken down`;
   return result.stillReferenced.length
-    ? { ok: `${removed}. Still named elsewhere (a post's text or a message), remove by hand: ${result.stillReferenced.join(", ")}` }
+    ? { ok: `${removed}. Still named elsewhere (a message), remove by hand: ${result.stillReferenced.join(", ")}` }
     : { ok: `${removed}, order snapshots included.` };
 }
 

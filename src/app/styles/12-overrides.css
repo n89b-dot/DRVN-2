@@ -220,14 +220,9 @@
     --cap-tight: 4px;
     --cap-group: 8px;
   }
-  .mcell--wide .mcell__title,
-  .mcell--wide.mcell--story .mcell__title {
+  .mcell--wide .mcell__title {
     font-size: 15px;
     line-height: 1.3;
-  }
-  .mcell--wide .mcell__lede {
-    font-size: 12.5px;
-    line-height: 1.35;
   }
   .mcell--wide .mcell__meta {
     font-size: 11.5px;
@@ -519,179 +514,6 @@
   font-weight: 500;
 }
 
-/* ---------- home feed rows ----------
-   The Discovery / followed list on Home. A ruled row, but set like a feed,
-   not a ledger: a plate you can actually read (112×84), a 15px headline, one
-   13px sans line of context, an intro clamped to two lines, the kind chip
-   quiet at the end. Overrides the `.order` ledger metrics it sits on. */
-.feedrows .feedrow {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 16px;
-  padding: 16px 2px;
-}
-.feedrows .feedrow:first-child {
-  padding-top: 8px;
-}
-.feedrow__img {
-  flex: none;
-  width: 112px;
-  height: 84px; /* size */
-  border-radius: var(--r-ctl);
-}
-.feedrow__body {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.feedrow__name {
-  display: block;
-  font-size: 15.5px;
-  font-weight: 600;
-  line-height: 1.3;
-  letter-spacing: -0.008em;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  transition: color var(--t-fast) ease;
-}
-.feedrows a.feedrow:hover .feedrow__name {
-  color: var(--live);
-}
-.feedrow__meta {
-  display: block;
-  font-family: var(--sans);
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--dim);
-  max-width: 60ch;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.feedrow__meta .vref {
-  font-size: 12.5px;
-}
-.feedrow__price {
-  font-family: var(--mono);
-  font-size: 13.5px;
-  font-weight: 500;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
-.feedrow__intro {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--dim);
-  max-width: 60ch;
-}
-.feedrow__end {
-  flex: none;
-  margin-left: auto;
-  align-self: center;
-}
-.feedrow__kind {
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  padding: 4px 8px;
-}
-
-/* ---------- home feed cards ----------
-   Home's column, photo first. Every post has a photo, so the feed leads with
-   it: a full-width plate on the tile, then the kind as a small outline tag,
-   the headline, and one quiet line of context (the `.feedrow__meta` /
-   `__intro` voices, shared with the rows). One card per item, a gap between
-   — the column reads as cars, not as an inbox. */
-.feedcards {
-  display: grid;
-  gap: clamp(16px, 2vw, 20px);
-}
-.feedcard {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  overflow: hidden;
-  border-radius: var(--r);
-  background: var(--tile);
-  color: var(--ink);
-  transition: background var(--t-fast) ease;
-}
-.feedcard__link {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  color: inherit;
-}
-.feedcard__img {
-  position: relative;
-  display: block;
-  aspect-ratio: 16 / 10;
-  background: var(--img-fallback);
-  overflow: hidden;
-}
-.feedcard__img > * {
-  position: absolute;
-  inset: 0;
-}
-.feedcard__img img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.feedcard__body {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 16px clamp(16px, 2vw, 20px) 20px;
-  min-width: 0;
-}
-.feedcard__body > * {
-  max-width: 100%;
-}
-.feedcard__top {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.feedcard__kind {
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  padding: 4px 8px;
-}
-.feedcard__title {
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 1.3;
-  letter-spacing: -0.01em;
-  overflow-wrap: anywhere;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  transition: color var(--t-fast) ease;
-}
-a.feedcard:hover .feedcard__title,
-.feedcard__link:hover .feedcard__title {
-  color: var(--live);
-}
-/* The like · comment · share · save strip (CardEngagement) under the
-   card's link — a sibling, never inside it, at the body's text edge. */
-.feedcard__eng {
-  padding: 0 clamp(16px, 2vw, 20px) 8px;
-}
-.feedcard__eng .cardeng {
-  margin-top: 0;
-}
-
 /* The prefixed field's input fills its plate and draws no ring of its own —
    `.ctl__prefix:focus-within` rings the whole control. */
 .ctl__prefix .ctl {
@@ -703,7 +525,7 @@ a.feedcard:hover .feedcard__title,
   box-shadow: none;
 }
 
-/* ---------- people rows (Builders to follow) ----------
+/* ---------- people rows (Sellers to follow) ----------
    AccountRowList inside a list of people: the avatar, the name with who
    they are under it in the sans voice (not 16px mono), then Follow at the
    end — on a phone too, where the ledger's `.order:has(...)` grid dropped
@@ -741,28 +563,6 @@ a.feedcard:hover .feedcard__title,
   min-height: 40px;
   padding: 8px 16px;
 }
-@media (max-width: 640px) {
-  .feedrows .feedrow {
-    gap: 12px;
-    padding: 12px 0;
-  }
-  .feedrow__img {
-    width: 84px;
-    height: 64px;
-  }
-  .feedrow__name {
-    font-size: 14.5px;
-  }
-  .feedrow__meta,
-  .feedrow__intro {
-    font-size: 12.5px;
-  }
-  /* The chip tucks under the text on a phone; the row stays one line of
-     thumb + words. */
-  .feedrow__end {
-    display: none;
-  }
-}
 
 /* ---------- skip link (R3): visually hidden until focused ---------- */
 .skip-link {
@@ -795,7 +595,7 @@ a.feedcard:hover .feedcard__title,
 }
 
 /* Marketplace's first browsing slice: compact context before inventory.
-   Scoped so Explore and the existing card/feed variants keep their rhythm. */
+   Scoped so the other card variants keep their rhythm. */
 .marketplace-page .marketplace-head { padding: 16px 0 20px; }
 .marketplace-page .marketplace-head h1 { margin-top: 0; }
 .marketplace-page .finder { margin-bottom: 16px; }
@@ -939,7 +739,7 @@ a.feedcard:hover .feedcard__title,
   flex: none;
 }
 /* A row of who/when/what under a page title — the owner or author, then
-   dates, counts or a car chip. Shared by the build page and the post page. */
+   dates, counts or a car chip. Used by the build page. */
 .byrow {
   display: flex;
   flex-wrap: wrap;
@@ -974,36 +774,6 @@ a.byline:hover {
   width: 100%;
   height: 100%;
   font-size: 11px;
-}
-/* Reactions on a post: one row of equal 44px chips above the reply. The
-   glyphs are desaturated until you pick one, so four colour emoji don't
-   out-shout a monochrome page. */
-.reactrow {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 72px));
-  gap: 8px;
-}
-.reactchip {
-  justify-content: center;
-  min-height: var(--touch);
-  padding: 0 12px;
-  font-size: 16px;
-  letter-spacing: 0;
-}
-.reactchip__glyph {
-  filter: grayscale(1);
-  opacity: 0.8;
-  transition: filter var(--t-fast) ease, opacity var(--t-fast) ease;
-}
-.reactchip:hover .reactchip__glyph,
-.reactchip[aria-pressed="true"] .reactchip__glyph {
-  filter: none;
-  opacity: 1;
-}
-.reactchip__n {
-  font-family: var(--mono);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
 }
 /* Explicit width: with aspect-ratio and an auto width, max-height would
    shrink the width to keep the ratio instead of cropping the photo. */
@@ -1043,44 +813,23 @@ a.byline:hover {
   .carstats .livedim .val { font-size: 15px; font-weight: 600; }
 }
 
-/* W-1's quick box: the photos it has so far, as a strip of thumbnails. Not
-   a gallery — they are pending state, and the post itself is where they
-   become a gallery. */
-.quickpost__photos {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 8px 0 0;
-}
-.quickpost__thumb {
-  width: 64px;
-  height: 64px;
-  object-fit: cover;
-  border-radius: var(--r-ctl);
-  background: var(--img-fallback);
-}
-
 /* H-4. Main column plus a rail — the `.deck` family's main+aside modifier
    rather than a component, because it is a layout and nothing about it needs
    state or behaviour.
 
-   H-5 is the interesting half: on phones there is no rail, and the tiles do
-   not simply stack underneath the whole feed (nobody would ever reach them).
-   They interleave — after the third post and after the eighth — which is
-   what `order` on a single-column grid buys us. Nothing scrolls sideways. */
+   H-5: on phones there is no rail. The page is one column, and `order` on a
+   single-column grid sets what comes first. Nothing scrolls sideways. */
 .deck--main {
   display: grid;
-  /* An explicit fraction track: without one the implicit column sized to
-     the widest min-content child (the composer's nowrap button row), and
-     Home ran 445px wide on a 390px phone. */
+  /* An explicit fraction track: without one the implicit column sizes to
+     the widest min-content child, and Home ran wider than a 390px phone. */
   grid-template-columns: minmax(0, 1fr);
   gap: clamp(20px, 3vw, 24px);
 }
-/* Two wrappers — the feed column and the rail — that only exist as boxes
+/* Two wrappers — the main column and the rail — that only exist as boxes
    from 1024px. Below it they dissolve and their children become cells of
-   `.deck--main` itself, so `order` can fold the rail's tiles into the feed.
-   (An earlier version placed both feed blocks in the same grid rows at
-   desktop widths, and the second painted over the first.) */
+   `.deck--main` itself, so `order` can place the rail's tiles in the one
+   column. */
 .deck--main__feeds,
 .deck--main__rail,
 .deck--main__aside {
@@ -1095,11 +844,10 @@ a.byline:hover {
     grid-template-columns: minmax(0, 1fr) 320px;
     align-items: start;
   }
-  /* The rail runs the feed's full height and only its LAST tile sticks.
-     Sticking the whole rail pinned a 1320px column in a 900px window, so
-     "Builders to follow" sat below the fold for the length of an endless
-     feed. Now the garage and parts tiles scroll away with the page and the
-     last tile holds at the top. */
+  /* The rail runs the main column's full height and only its LAST tile
+     sticks. Sticking the whole rail pinned a column taller than the window,
+     so its last tile sat below the fold. Now the first tile scrolls away
+     with the page and the last tile holds at the top. */
   .deck--main__rail {
     align-self: stretch;
   }
@@ -1111,16 +859,11 @@ a.byline:hover {
 @media (max-width: 1023.98px) {
   .deck--main__feeds,
   .deck--main__rail { display: contents; }
-  /* The two folds (src/app/(product)/home/fold.ts): posts 1–3, the garage
-     and parts tile, posts 4–8, Builders to follow, then the endless rest.
-     A short feed has no middle or rest run, so each tile follows the last
-     post there is. */
-  .deck--main__post { order: 0; }
+  /* One column: the sections, the categories (`.homecats`, order 2), then
+     the rail's tiles. */
   .deck--main__feed--lead { order: 1; }
   .deck--main__aside--first { order: 2; }
-  .deck--main__feed--middle { order: 3; }
   .deck--main__aside--rest { order: 4; }
-  .deck--main__feed--rest { order: 5; }
 }
 
 /* Home is a page of parts (PRD 2026-12, H-7 to H-13): sections of the

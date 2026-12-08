@@ -29,7 +29,7 @@ export const PUBLIC_TAGS = {
   cars: "public:cars",
   /** Names, handles, avatars, bios. */
   profiles: "public:profiles",
-  /** Counts other people cause: likes, comments, questions, reviews, follows. */
+  /** Counts other people cause: likes, saves, questions, reviews, follows. */
   engagement: "public:engagement",
 } as const;
 export type PublicDataKind = keyof typeof PUBLIC_TAGS;

@@ -44,7 +44,7 @@ const KINDS = [...NOTIFICATION_KINDS.map((k) => k.kind), "order_refunded", "offe
 describe("mutedKindFilter", () => {
   it("filters nothing when nothing is muted", () => {
     expect(mutedKindFilter(null)).toBeNull();
-    expect(mutedKindFilter({ comments: true })).toBeNull();
+    expect(mutedKindFilter({ reviews: true })).toBeNull();
   });
 
   // Every single mute and a few combinations must agree with kindIsShown,
@@ -52,7 +52,7 @@ describe("mutedKindFilter", () => {
   const combos: Record<string, boolean>[] = [
     ...NOTIFICATION_PREFS.map((p) => ({ [p.key]: false })),
     { offers_sales: false, order_updates: false },
-    { comments: false, order_updates: false },
+    { reviews: false, order_updates: false },
     Object.fromEntries(NOTIFICATION_PREFS.map((p) => [p.key, false])),
   ];
   for (const prefs of combos) {

@@ -59,7 +59,7 @@ export default async function SettingsPage({
     supabase
       .from("profiles")
       .select(
-        "username, display_name, headline, bio, location, country, region, store_note, links, payouts_enabled, profile_type"
+        "username, display_name, headline, bio, location, country, store_note, links, payouts_enabled, profile_type"
       )
       .eq("id", user.id)
       .single(),
@@ -154,7 +154,6 @@ export default async function SettingsPage({
           bio: profile?.bio ?? "",
           location: profile?.location ?? "",
           country: profile?.country ?? null,
-          region: profile?.region ?? null,
           default_offer_floor_pct: offerFloorPct ?? null,
           store_note: profile?.store_note ?? null,
           links,

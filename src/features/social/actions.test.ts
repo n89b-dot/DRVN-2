@@ -88,9 +88,9 @@ describe("social relationship actions", () => {
     expect(mocks.revalidatePath).toHaveBeenNthCalledWith(2, "/saved");
   });
 
-  it("a saved post cannot be removed through the action: posting is off and the database refuses it", async () => {
+  it("refuses a save of a kind DRVN does not have before asking the database", async () => {
     const save = new FormData();
-    save.set("target_type", "post");
+    save.set("target_type", "wheel");
     save.set("target_id", "target-1");
 
     await expect(removeSave({}, save)).resolves.toEqual({ error: "That saved item couldn't be removed." });

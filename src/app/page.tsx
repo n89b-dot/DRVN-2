@@ -78,7 +78,7 @@ const LISTING_COLUMNS =
  * ties that to the visitor's own car, both ways: shop parts for it, sell
  * what comes off it. The community comes in as the reason a part can be
  * trusted (every seller has a car you can look at), not as a second
- * headline. In-app vocabulary (build page, provenance, feed) stays off the
+ * headline. In-app vocabulary (build page, provenance) stays off the
  * front door.
  *
  * Content is live data: the parts, cars, platforms and sales are real, and
@@ -343,7 +343,7 @@ export default async function LandingPage() {
                     it to the parts you sell, so buyers see where they came from.
                   </span>
                 </li>
-                <li><span>People who follow your car see the part first.</span></li>
+                <li><span>People who follow you see the part first.</span></li>
                 <li><span>Get paid two days after it’s delivered. Free to list, 10% when it sells.</span></li>
               </ol>
               <ButtonLink href={SELL_HREF}>Sell my parts</ButtonLink>
@@ -425,7 +425,7 @@ export default async function LandingPage() {
             </li>
             <li>
               <strong>Buyers who know cars</strong>
-              <span>Your listing reaches the people who follow your car.</span>
+              <span>Your listing reaches the people who follow you.</span>
             </li>
           </ul>
           <p className="landing-trust">
@@ -443,7 +443,7 @@ export default async function LandingPage() {
             <div className="landing-sec__head landing-sec__head--row">
               <div>
                 <h2 id="landing-cars" className="landing-sec__title">Every seller has a car you can look at.</h2>
-                <p className="landing-sec__sub">Show off yours, and follow the cars whose parts you want.</p>
+                <p className="landing-sec__sub">Show off yours, and follow the sellers whose parts you want.</p>
               </div>
               <Link href="/marketplace" className="jumplink">See the cars →</Link>
             </div>

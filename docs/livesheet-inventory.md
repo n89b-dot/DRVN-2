@@ -104,23 +104,22 @@ print final, ticks never start — countdowns keep running (information, not dec
 | Mockup | App route | Notes |
 |---|---|---|
 | `home.html` (public landing) | `/` | band stats, hero callouts, steps 01–03, sheets/parts strips |
-| `index.html` (Sheet 01) | `/home` | 2026-09: two columns — the quick post box above the feed (Following · For you · Local) and a rail of what needs an answer. The KPI deck moved to `/selling` |
+| `index.html` (Sheet 01) | `/home` | 2026-12: a page of parts — For your cars, From sellers you follow, More for your makes, Newly listed — with a side column of your cars and sellers to follow. No feed and no post box. The KPI deck moved to `/selling` |
 | `dashboard.html` (Sheet 02 workbench) | `/home` (seller ops section) + `/orders` seller | listings-by-heat rowlist, jobs in motion + pipe, payout ledger |
-| `explore.html` | `/explore` | 2026-09: one wall, one cell footprint per kind, breakers at ≥3 results, segments, filters |
+| `explore.html` | — | Removed 2026-12: Explore is gone; `/explore` redirects to the Marketplace |
 | `market.html` | `/marketplace` (+ `[category]`) | search + fits-switch + drop capsule + fbtn row + mkt grid |
 | `listing.html` | `/listings/[id]` | measured spec table, buy box (capsule + buy/offer), off-this-car, keeper livedims, Q&A |
-| `car.html` (public sheet) | `/cars/[slug]` | hero callouts + leaders, jumprow, KPI tiles, for-sale rowlist, build blines by section (fitted, then "Came off this car"), activity feed |
-| — (no mockup) | `/posts/[postId]` | 2026-09 (W-5): a post with no car. Its own route — no build to sit inside, and the tagged parts are the subject |
+| `car.html` (public sheet) | `/cars/[slug]` | hero callouts + leaders, jumprow, KPI tiles, for-sale rowlist, build blines by section (fitted, then "Came off this car") |
 | `garage.html` (owner desk) | `/garage?car=` | 2026-09: a car switcher into a focused view — stat strip and Overview · Mods · Parts · Media tabs mounting the existing editors |
 | `add-car.html` | `/garage` add-car | steps, identify fields, photos drop, build seed entries, publish radios |
 | `sell.html` | `/sell` | draft autosave head, photos→part→provenance→condition→price→review; live preview card + completeness rail |
 | `orders.html` (job card) | `/orders` (seller job detail) | pipe + dispatch form + payout math + past jobs |
 | `buyer-orders.html` | `/orders` (buyer side) | KPI, transit pipe + countdown, tracking spec, inspection alert, past purchases |
 | `buyer-offers.html` | `/offers` + `/offers/[id]` (shipped) | live/countered/won/lapsed rowlists, negotiation thread |
-| `watchlist.html` | `/saved` | watched part tiles + saved searches + followed sheets |
+| `watchlist.html` | `/saved` | saved part tiles + saved searches + saved builds + sellers you follow |
 | `notifications.html` | `/notifications` | actionable rows, policy blines, mail previews, prefs pointer |
 | `messages.html` | `/messages` + `/messages/[orderId]` (shipped) | thread list + msg spine thread + composer + safety alert |
-| `profile.html` (keeper sheet) | `/u/[username]` + `/profile` | 2026-09: banner + trust strip, then Overview · Garage · Updates · **Parts (the member's store)** · Reviews |
+| `profile.html` (keeper sheet) | `/u/[username]` + `/profile` | 2026-09: banner + trust strip, then Overview · Garage · **Parts (the member's store)** · Reviews |
 | `settings.html` | `/settings` | config blines by section, signals matrix (sq checks), savebar, theme select |
 | `auth.html` | `/login`, `/signup`, reset, verify | authwrap 420px, field states, OAuth ghosts, verify listening capsule |
 | `first-run.html` | `/home` empty + `/onboarding` | blank-sheet hero (undrawn), KPI blanks ("—", $0), how-it-fills steps, ghost work orders |

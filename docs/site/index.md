@@ -1,10 +1,14 @@
 # DRVN documentation
 
-DRVN is the home for your car and its build — follow what others are building,
-and buy or sell the parts that come off. One product, two front doors (Explore
-and the Marketplace), with the car in the middle: a profile has a garage, each
-car has its updates and its parts, and the parts a member sells are their store.
-The marketplace is fully public, including for signed-out visitors.
+DRVN is the marketplace for parts for modified cars: you shop by the car you
+drive, every seller has a garage you can look at, and the part that comes off
+one car goes on to the next. One way in, parts for sale, with the car as
+context: a profile has a garage, each car has what is on it and the parts that
+came off it, and the parts a member sells are their store (the Parts tab on
+their profile). Home, signed in, is a page of parts for the member's cars and
+from sellers they follow. There is no Explore, no feed and no posting; the
+community is added later. The marketplace is fully public, including for
+signed-out visitors.
 
 This microsite is the single front door to everything you need to know about
 the product's design and documentation. It is served in two forms:
@@ -38,8 +42,11 @@ Deeper source documents, served verbatim:
 | Livesheet component & page inventory | `/docs/md/livesheet-inventory` |
 | Component design doc | `/docs/md/component-design-doc` |
 | Product overview | `/docs/md/product-overview` |
-| PRD — September 2026 direction (current) | `/docs/md/prd` |
-| Build plan — September 2026 direction | `/docs/md/build-plan-2026-09` |
+| PRD — December 2026 direction (current) | `/docs/md/prd` |
+| Build plan — marketplace first (December 2026) | `/docs/md/build-plan-2026-12` |
+| Decision — marketplace first (8 Dec 2026) | `/docs/md/decision-marketplace-first` |
+| PRD — September 2026 direction (historical, superseded) | `/docs/md/prd-2026-09` |
+| Build plan — September 2026 direction (historical) | `/docs/md/build-plan-2026-09` |
 | PRD v3.1 (historical, superseded) | `/docs/md/prd-v3-1` |
 | Production runbook | `/docs/md/production-runbook` |
 | Remediation status (Aug 2026 hardening pass, issues 1–54) | `/docs/md/remediation-status` |

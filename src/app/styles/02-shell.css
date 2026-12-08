@@ -299,7 +299,7 @@
      the parent row alone, so Marketplace hung 6px low and its children ran
      straight into Garage. */
   /* No margin: Marketplace is an ordinary top-level row, so it must sit on
-     exactly the same rhythm as Home/Explore/Garage/Messages. A 6px band above
+     exactly the same rhythm as Home/Garage/Messages. A 6px band above
      and below put it in a slot 12px taller than every other row, which reads
      as a row that isn't quite aligned with its neighbours. The family reads as
      a group from the indent and margin rule on its children, not from air. */

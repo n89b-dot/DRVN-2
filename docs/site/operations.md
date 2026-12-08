@@ -143,15 +143,14 @@ trace.
   "Deleting", not suspended, and can't be unsuspended. CSV export writes
   cells starting `=`, `+`, `-` or `@` as plain text.
 - **Reports and moderation** (`f57b5c7`, migration `20260928182300`).
-  Members can report a listing, a user, a post or a reply (`ReportButton`;
-  never on their own content). The report queue lists Post and Reply rows
-  with "Remove post" / "Remove reply": it deletes the content, keeps its text
-  in the audit log, tells the author (`post_removed` / `comment_removed`),
-  marks the report actioned and tells the reporter (`report_reviewed`).
-  Resolving starts on "Choose…" — there is no default outcome — and the
-  reporter hears the outcome either way.
+  Members can report a listing, a member or a car (`ReportButton`; never
+  their own). Resolving a report marks it actioned and tells the reporter
+  (`report_reviewed`). Resolving starts on "Choose…" — there is no default
+  outcome — and the reporter hears the outcome either way. (Reports on posts
+  and replies, and the queue's "Remove post" / "Remove reply", went with
+  posting in December 2026.)
 - **Suspension stops activity.** Restrictive RLS blocks a suspended member
-  from posting, replying and making offers; they see a plain notice
+  from listing parts and making offers; they see a plain notice
   (`src/lib/suspension.ts`) and are told when they're suspended, with the
   reason, and when it's lifted (`account_suspended` / `account_restored`).
   Messages (`20260929110000`) and listing Q&A (`20260929120000`) carry the

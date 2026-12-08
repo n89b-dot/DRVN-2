@@ -1,10 +1,9 @@
 /**
  * Where a listing view arrived from (OS-W28, OS-R-arrival).
  *
- * PRD §6 "Is it one product?" measures "listing views arriving from a car,
- * profile or post", and "Does the second door work?" measures store visits.
- * Neither could be computed: a listing view was a bare counter on the
- * listing. Each counted view now names the surface it came from, classified
+ * The product measures listing views arriving from a car or a profile, and
+ * store visits. Neither could be computed while a listing view was a bare
+ * counter on the listing. Each counted view names the surface it came from, classified
  * from the request's Referer (the app sends `strict-origin-when-cross-origin`,
  * so a same-site referrer keeps its path — on soft navigations too, where the
  * browser sends the current page as the referrer of the RSC request — and an
@@ -14,9 +13,10 @@
  * `supabase/migrations/20261107220200_listing_view_arrivals.sql` accepts
  * exactly these values (arrival.test.ts reads the migration).
  *
- * "explore" stays in the list because the database's check names it and old
- * rows hold it. No view is given it any more: Explore is gone (December
- * 2026) and `/explore` only redirects to the Marketplace.
+ * "explore" and "post" stay in the list because the database's check names
+ * them and old rows hold them. No view is given either any more (December
+ * 2026): Explore is gone and `/explore` only redirects to the Marketplace;
+ * posts are gone and their addresses no longer exist.
  */
 export const LISTING_ARRIVALS = [
   "car",
@@ -58,15 +58,12 @@ export function classifyArrival(referer: string | null | undefined, host: string
   if (!host || url.host.toLowerCase() !== host.toLowerCase()) return "external";
 
   const path = url.pathname.replace(/\/+$/, "") || "/";
-  const [first, second, third] = path.split("/").filter(Boolean);
+  const [first] = path.split("/").filter(Boolean);
   switch (first) {
     case undefined:
       return "front";
     case "cars":
-      // A build's update lives under it: /cars/<slug>/activity/<post>.
-      return second && third === "activity" ? "post" : "car";
-    case "posts":
-      return "post";
+      return "car";
     case "u": {
       const view = url.searchParams.get("view") ?? url.searchParams.get("tab");
       return view === "parts" || view === "forsale" ? "store" : "profile";

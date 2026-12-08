@@ -188,7 +188,7 @@ export default function DesignSystemPage() {
                 </tr>
                 <tr>
                   <td>Grid gap</td>
-                  <td>16px (.deck / .mkt / .feedcols — the one gap)</td>
+                  <td>16px (.deck / .mkt — the one gap)</td>
                 </tr>
                 <tr>
                   <td>Tile padding</td>

@@ -11,8 +11,6 @@ const at = (path: string) => `https://${HOST}${path}`;
 describe("OS-R-arrival: a listing view names the surface it came from", () => {
   it.each([
     ["/cars/r34-gtr", "car"],
-    ["/cars/r34-gtr/activity/8c1f", "post"],
-    ["/posts/8c1f", "post"],
     ["/u/neil", "profile"],
     ["/u/neil?view=parts", "store"],
     ["/u/neil?tab=parts", "store"],
@@ -22,6 +20,9 @@ describe("OS-R-arrival: a listing view names the surface it came from", () => {
     ["/marketplace/suspension/coilovers", "marketplace"],
     // Explore is gone: its address only redirects, so it is no surface.
     ["/explore", "other"],
+    // Posts are gone: an old post address is no surface either.
+    ["/posts/8c1f", "other"],
+    ["/cars/r34-gtr/activity/8c1f", "car"],
     ["/home", "home"],
     ["/", "front"],
     ["/saved", "saved"],

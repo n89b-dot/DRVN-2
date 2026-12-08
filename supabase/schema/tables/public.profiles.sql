@@ -70,6 +70,6 @@ CREATE INDEX profiles_username_trgm_idx ON public.profiles USING gin (username p
 grant delete, insert on table public.profiles to anon;
 grant delete, insert on table public.profiles to authenticated;
 grant all on table public.profiles to service_role;
-grant select (id, username, display_name, avatar_url, bio, location, links, profile_type, created_at, updated_at, headline, payouts_enabled, main_car_id, store_note, country, region) on table public.profiles to anon;
-grant select (id, username, display_name, avatar_url, bio, location, links, profile_type, created_at, updated_at, headline, payouts_enabled, import_attested_at, main_car_id, store_note, country, region) on table public.profiles to authenticated;
+grant select (id, username, display_name, avatar_url, bio, location, links, profile_type, created_at, updated_at, headline, payouts_enabled, main_car_id, store_note, country) on table public.profiles to anon;
+grant select (id, username, display_name, avatar_url, bio, location, links, profile_type, created_at, updated_at, headline, payouts_enabled, import_attested_at, main_car_id, store_note, country) on table public.profiles to authenticated;
 grant update (username, display_name, avatar_url, bio, location, links, headline, notification_prefs, import_attested_at, main_car_id, store_note, default_offer_floor_pct, country, region) on table public.profiles to authenticated;

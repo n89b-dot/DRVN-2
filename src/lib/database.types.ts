@@ -902,9 +902,8 @@ export type ReportReason =
   | "copyright"
   | "other";
 
-/** 'post' and 'comment' since 20260928182300 (a post, or a reply on one);
- *  'car' since 20261107220010 (N53). */
-export type ReportSubjectType = "listing" | "user" | "post" | "comment" | "car";
+/** 'car' since 20261107220010 (N53). */
+export type ReportSubjectType = "listing" | "user" | "car";
 
 export type Report = {
   id: string;

@@ -71,7 +71,7 @@ const getBackdropCards = timedCopy(
 /**
  * Recent real listings, rendered inert behind the auth card under the sheet
  * scrim — the marketplace is the pitch, the way read.cv floats its gates
- * over the live feed. Fails to a plain paper ground on any error; streams in
+ * over the live site. Fails to a plain paper ground on any error; streams in
  * after the card so it never delays the form.
  */
 async function LiveBackdrop() {

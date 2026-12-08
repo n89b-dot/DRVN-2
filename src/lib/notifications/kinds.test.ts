@@ -66,7 +66,7 @@ describe("N1069: every notification kind says whose words it carries (work revie
 
   it("N1069: reads the database's classification", () => {
     expect(classified.size).toBeGreaterThan(40);
-    expect(classified.get("comment")).toBe("actor");
+    expect(classified.get("review")).toBe("actor");
     expect(classified.get("offer_declined")).toBe("listing_title");
     expect(classified.get("order_disputed")).toBe("order_reason");
     expect(classified.get("saved_search")).toBe("matched_titles");

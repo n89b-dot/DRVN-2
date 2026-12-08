@@ -13,13 +13,13 @@ import { cx } from "@/lib/format";
 import { toggleLike, toggleSave } from "./actions";
 
 /**
- * The engagement strip — like · comment · share · save, one quiet row at the
- * foot of every card (Explore deck, marketplace grid), the Instagram/Twitter
- * grammar in Livesheet's voice. One component so every card kind renders the
+ * The engagement strip — like · questions · share · save, one quiet row at
+ * the foot of every card (Home, the Marketplace grid, a profile's wall), the
+ * Instagram/Twitter grammar in Livesheet's voice. One component so every card kind renders the
  * same row in the same order with the same behaviour:
  *
  *   like    — listings and cars write `likes` (0037, public counts).
- *   comment — navigation, not a toggle: a part's questions live on its page.
+ *   questions — navigation, not a toggle: a part's questions live on its page.
  *   share   — navigator.share where it exists, clipboard elsewhere.
  *   save    — the private bookmark (`saves`).
  *
@@ -48,8 +48,8 @@ export function CardEngagement({
   isLoggedIn,
   initialLiked,
   likeCount = 0,
-  commentHref,
-  commentCount = 0,
+  questionsHref,
+  questionCount = 0,
   shareUrl,
   initialSaved,
   compact = false,
@@ -61,9 +61,9 @@ export function CardEngagement({
   isLoggedIn: boolean;
   initialLiked: boolean;
   likeCount?: number;
-  /** Where the conversation lives (a part's questions). Omit to hide. */
-  commentHref?: string;
-  commentCount?: number;
+  /** Where a part's questions live (its page). Omit to hide the link. */
+  questionsHref?: string;
+  questionCount?: number;
   /** Absolute or root-relative URL this card shares. */
   shareUrl: string;
   initialSaved: boolean;
@@ -116,9 +116,9 @@ export function CardEngagement({
     });
   }
 
-  function onComment(e: MouseEvent) {
+  function onQuestions(e: MouseEvent) {
     stop(e);
-    if (commentHref) router.push(commentHref);
+    if (questionsHref) router.push(questionsHref);
   }
 
   function onShare(e: MouseEvent) {
@@ -182,17 +182,17 @@ export function CardEngagement({
         </motion.span>
         {likes > 0 && <span className="cardeng__count">{likes}</span>}
       </motion.button>
-      {commentHref && (
+      {questionsHref && (
         <motion.button
           type="button"
-          onClick={onComment}
+          onClick={onQuestions}
           className="cardeng__act"
-          aria-label={commentCount > 0 ? `Comments (${commentCount})` : "Comment"}
-          data-tip="Comment"
+          aria-label={questionCount > 0 ? `Questions (${questionCount})` : "Ask a question"}
+          data-tip="Questions"
           {...press}
         >
           <Icon name="comment" className="cardeng__ico" />
-          {commentCount > 0 && <span className="cardeng__count">{commentCount}</span>}
+          {questionCount > 0 && <span className="cardeng__count">{questionCount}</span>}
         </motion.button>
       )}
       <motion.button

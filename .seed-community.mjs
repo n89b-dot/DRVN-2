@@ -1,8 +1,9 @@
 /**
- * Seeds three fleshed-out community accounts — profiles, cars, build updates
- * with photos, and live listings — through the anon-key client so every row
- * passes the same RLS the app does. Idempotent-ish: signs in if the account
- * already exists, and skips cars/posts/listings that already exist.
+ * Seeds three fleshed-out accounts — profiles, cars with photos, and live
+ * listings — through the anon-key client so every row passes the same RLS
+ * the app does. Idempotent-ish: signs in if the account already exists, and
+ * skips cars and listings that already exist. (It seeded build updates too
+ * until December 2026, when posting was removed.)
  *
  * Usage: node .seed-community.mjs <manifest.json>
  * The manifest maps image keys → local file paths (downloaded generations).
@@ -34,7 +35,6 @@ if (!PASSWORD) {
   throw new Error("Set DRVN_SEED_PASSWORD (shell or .env.local) to the seeded accounts' test password.");
 }
 
-const daysAgo = (n) => new Date(Date.now() - n * 864e5).toISOString();
 
 const PEOPLE = [
   {
@@ -57,21 +57,6 @@ const PEOPLE = [
         tags: ["s15", "sr20det", "track", "jdm"],
         cover: "kaito-car",
         gallery: ["kaito-car"],
-        posts: [
-          {
-            title: "Head's back from the machine shop",
-            intro:
-              "Fresh valve job, new stem seals, decked flat. The SR goes back together this month — cams are staying stock until the bottom end proves itself.",
-            image: "kaito-post-engine",
-            ago: 2,
-          },
-          {
-            title: "Coilovers in, alignment booked",
-            intro: "Swapped the blown rears in the driveway. Ride height is a placeholder until corner weights.",
-            image: "kaito-post-coilover",
-            ago: 9,
-          },
-        ],
         listings: [
           {
             title: "Rays bronze 17x9 +22 square set, tires included",
@@ -123,21 +108,6 @@ const PEOPLE = [
         tags: ["e46", "m3", "track", "cota"],
         cover: "marisol-car",
         gallery: ["marisol-car"],
-        posts: [
-          {
-            title: "Brakes done before the enduro",
-            intro:
-              "New rotors and pads all around, fresh RBF600 through the lines. Bedding procedure tomorrow morning before the weekend.",
-            image: "marisol-post-brakes",
-            ago: 4,
-          },
-          {
-            title: "Bucket and harness in at last",
-            intro: "Side mounts took two attempts, but the seating position is finally right. Harness angles checked against the bar.",
-            image: "marisol-post-seat",
-            ago: 16,
-          },
-        ],
         listings: [
           {
             title: "E46 M3 front sport seats, black leather, pair",
@@ -189,21 +159,6 @@ const PEOPLE = [
         tags: ["volvo", "850r", "wagon", "turbo"],
         cover: "tommy-car",
         gallery: ["tommy-car"],
-        posts: [
-          {
-            title: "Rear arch rust cut out and welded",
-            intro:
-              "Found the usual crust behind the liner. Cut back to clean metal, welded in fresh steel, seam sealed. Paint next dry weekend.",
-            image: "tommy-post-rust",
-            ago: 6,
-          },
-          {
-            title: "Intercooler piping finally sealed",
-            intro: "Chased a boost leak for two weeks. It was the one clamp I swore I'd already checked.",
-            image: "tommy-post-piping",
-            ago: 20,
-          },
-        ],
         listings: [
           {
             title: "Thule roof box + rack, fits most wagons",
@@ -316,47 +271,6 @@ for (const person of PEOPLE) {
       if (!dup.data) await sb.from("car_images").insert({ car_id: carId, url, position: i });
     }
     console.log(`   car ${car.slug} ok`);
-
-    for (const post of car.posts) {
-      const dup = await sb
-        .from("activity_posts")
-        .select("id")
-        .eq("car_id", carId)
-        .eq("title", post.title)
-        .maybeSingle();
-      if (dup.data) {
-        console.log(`   post "${post.title}" exists`);
-        continue;
-      }
-      const url = await uploadImage(
-        sb,
-        "activity-images",
-        `${userId}/${carId}/seed-${post.image}.jpg`,
-        post.image
-      );
-      const publishedAt = daysAgo(post.ago);
-      const postIns = await sb
-        .from("activity_posts")
-        .insert({
-          car_id: carId,
-          author_id: userId,
-          title: post.title,
-          intro: post.intro,
-          body: [
-            { type: "text", style: "normal", text: post.intro },
-            { type: "images", urls: [url] },
-          ],
-          published_at: publishedAt,
-        })
-        .select("id")
-        .single();
-      if (postIns.error) throw new Error(`post ${post.title}: ${postIns.error.message}`);
-      const imgIns = await sb
-        .from("activity_images")
-        .insert({ post_id: postIns.data.id, url, position: 0 });
-      if (imgIns.error) throw new Error(`post image ${post.title}: ${imgIns.error.message}`);
-      console.log(`   post "${post.title}" ok`);
-    }
 
     for (const listing of car.listings) {
       const dup = await sb

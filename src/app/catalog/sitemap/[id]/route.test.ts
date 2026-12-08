@@ -43,14 +43,14 @@ it("returns a retryable uncached failure instead of publishing an empty sitemap"
   expect(response.status).toBe(503);
   expect(response.headers.get("cache-control")).toBe("no-store");
 });
-it("lists every counted page, posts included, in the sitemap index", async () => {
-  vi.mocked(sitemapPages).mockResolvedValue([{ id: "cars-0" }, { id: "listings-0" }, { id: "profiles-0" }, { id: "posts-0" }, { id: "posts-1" }]);
+it("lists every counted page in the sitemap index", async () => {
+  vi.mocked(sitemapPages).mockResolvedValue([{ id: "cars-0" }, { id: "listings-0" }, { id: "listings-1" }, { id: "profiles-0" }]);
   const response = await request("index.xml");
   expect(response.status).toBe(200);
   expect(response.headers.get("content-type")).toContain("application/xml");
   const body = await response.text();
   expect(body).toContain('<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">');
-  for (const id of ["cars-0", "listings-0", "profiles-0", "posts-0", "posts-1"]) expect(body).toContain(`<sitemap><loc>https://example.test/catalog/sitemap/${id}.xml</loc></sitemap>`);
+  for (const id of ["cars-0", "listings-0", "listings-1", "profiles-0"]) expect(body).toContain(`<sitemap><loc>https://example.test/catalog/sitemap/${id}.xml</loc></sitemap>`);
   expect(catalogSitemap).not.toHaveBeenCalled();
 });
 it("answers the index with a retryable 503 when the counts fail", async () => {

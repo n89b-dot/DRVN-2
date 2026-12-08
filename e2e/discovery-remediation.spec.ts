@@ -85,7 +85,6 @@ test.describe.serial("discovery + marketplace remediation", () => {
     // H-7: no feed and no tabs. Newly listed is always drawn (H-8), with its
     // way to the Marketplace sorted the same way (D-10).
     await expect(page.getByRole("group", { name: /which feed to show/i })).toHaveCount(0);
-    await expect(page.locator(".feedcards")).toHaveCount(0);
     const newest = page.getByRole("region", { name: "Newly listed" });
     await expect(newest).toBeVisible();
     await expect(newest.getByRole("link", { name: "See all newly listed parts" })).toHaveAttribute("href", /\/marketplace\?.*sort=newest/);

@@ -77,7 +77,7 @@ Scope: R09a with the minimum retrieval, classification and navigation repairs. U
 | Page family | One shared server composition for entrance, parent and leaf | Prevent behavior drifting between routes |
 | Header spacing | 16px top; 20px bottom on desktop, 16px on mobile | Reduce the distance to inventory |
 | Breadcrumb | Existing 12px/16px micro type token; wraps; semantic ordered navigation | Retain hierarchy on narrow screens |
-| Refinement position | Existing Finder sheet at every width; Apply commits, Cancel discards | Reuse the established Marketplace/Explore idiom |
+| Refinement position | Existing Finder sheet at every width; Apply commits, Cancel discards | Reuse the established Marketplace idiom |
 | Mobile toolbar | Below 640px: full-row search, then Filters / Categories / Sort; filter button minimum 40px height | Keep browse access visible without a tile wall |
 | Category presentation | Existing tiles for unfiltered entrance/parent; compact native disclosure for filtered/leaf desktop results; sheet on mobile | Preserve browsing without pushing results down |
 | Desktop category tree | Auto-fit columns, 180px minimum; 16px row / 24px column gaps; 36px minimum link height | Expose parent, child and sibling destinations |
@@ -108,13 +108,13 @@ Source: the recorded P1/P2 Etsy/Faire results references and P3 Depop continuati
 | Card body | 16px padding, 8px gaps; 16px/24px title, 20px/28px price, 12px/16px supporting text | Existing type scale, readable facts |
 | Card actions | Main content opens detail; separate Save button with 40px minimum height | Valid independent targets; social actions retained on detail |
 | Vehicle control | Below search: explicit catalog vehicle, optional vehicle year; signed-in garage choices; Change/Clear | No private garage IDs in URLs; source-year refinements remain separate |
-| Filter sheet | Existing Finder; Apply, Cancel and Reset draft; seller-location label; item-price sort label | Shared behavior with Explore; no decorative unsupported controls |
+| Filter sheet | Existing Finder; Apply, Cancel and Reset draft; seller-location label; item-price sort label | No decorative unsupported controls |
 | Saved searches | Versioned normalized state; save from any category/search; page resets; explicit alert opt-in | Same criteria on reopen and alert destination |
 | Detail return | Visible Back to results preserving normalized local URL; same context carried through sign-in and source build | Complete shopping loop |
 | Compatibility | Seller-stated match / source-model similarity / year needed / outside stated years / unknown | No verified-fit promise; unknown is not a mismatch |
 | Sparse inventory | Available categories first, full tree remains accessible; distinct live related parts only | No empty promotional sections or fabricated popularity |
 
-Deliberate divergences: retain the existing DRVN feed card variant on Home/Explore. Use the new shopping variant only for marketplace comparison and related shopping rails. New technical facets, managed synonyms, and curated collections remain conditional on real supported data as specified in the revised plan; any retirement or deferral must be explicit in the final coverage record.
+Deliberate divergences: none on cards since December 2026 — Home, the Marketplace and a member's store all use the shopping variant (Explore and the feed card it kept are gone). New technical facets, managed synonyms, and curated collections remain conditional on real supported data as specified in the revised plan; any retirement or deferral must be explicit in the final coverage record.
 
 P5 audit reconciliation: the seller block deliberately aligns toward the card bottom, with 16px minimum separation from evidence (8px gap + 8px padding). Shopping images use their own responsive size hint; keyboard focus draws inward so card clipping does not hide it. Missing delivery evidence says “Delivery details not provided”; known rated shipping says it is calculated at checkout, and pickup-only listings say so explicitly.
 

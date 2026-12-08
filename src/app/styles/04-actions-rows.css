@@ -182,7 +182,7 @@
      `--card` gives the Garage a generous leading image. */
   .vehicle {
     display: grid;
-    gap: 16px; /* unified card gutter — matches .deck/.mkt/.feedcols */
+    gap: 16px; /* unified card gutter — matches .deck/.mkt */
     min-width: 0;
   }
   .vehicle__img {
@@ -391,7 +391,7 @@
     }
   }
 
-  /* ---------- activity feed ---------- */
+  /* ---------- dated list (the notifications page) ---------- */
   .feed {
     list-style: none;
     margin: 0;

@@ -7,7 +7,7 @@ CREATE OR REPLACE FUNCTION private.notification_member_text(p_kind text)
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
   select case
-    when p_kind in ('follow', 'car_follow', 'save', 'listing_save', 'comment', 'reaction', 'review', 'question', 'message',
+    when p_kind in ('follow', 'save', 'listing_save', 'review', 'question', 'message',
                     'followed_seller_listing') then 'actor'
     when p_kind in ('offer_new', 'offer_countered', 'offer_declined', 'offer_accepted', 'offer_counter_accepted', 'offer_withdrawn',
                     'offer_countered_back', 'offer_expired', 'offer_agent_recommends_accept', 'offer_agent_deal_reached',
@@ -18,7 +18,7 @@ AS $function$
                     'order_requires_action', 'order_payment_failed',
                     'receipt_due', 'receipt_auto_confirmed', 'dispute_resolved', 'dispute_escalated',
                     'refund_offered', 'refund_offer_expired', 'payout_sent', 'payout_blocked',
-                    'report_reviewed', 'post_removed', 'comment_removed', 'listing_removed', 'car_hidden', 'car_restored',
+                    'report_reviewed', 'listing_removed', 'car_hidden', 'car_restored',
                     'account_suspended', 'account_restored', 'password_changed', 'copyright_takedown', 'policy_updated',
                     'admin_action',
                     'payout_setup_reminder', 'order_partially_refunded', 'dispatch_reminder') then 'none'
