@@ -49,6 +49,18 @@ do $$
 declare
   n bigint;
 begin
+  -- First, before this file touches anything else: every table that can hold
+  -- a photo address is held against writes to the end of the transaction, so
+  -- nothing checked below can change under it. Taken before the cleanup
+  -- queue is touched in (1), which is the order the app takes them in (a
+  -- car deletion writes the car, then queues its photos), so the two cannot
+  -- wait on each other. A hold that cannot be had in five seconds stops the
+  -- file, changing nothing: apply again when the database is quieter.
+  perform set_config('lock_timeout', '5s', true);
+  lock table public.profiles, public.cars, public.car_images, public.car_hotspots, public.mod_items,
+             public.listing_images, public.order_items, public.order_item_snapshot_images,
+             public.messages, public.agent_messages, public.dispute_evidence, private.photo_refs_quarantined
+    in share row exclusive mode;
   select (select count(*) from public.activity_posts) + (select count(*) from public.activity_images)
        + (select count(*) from public.activity_post_listings) + (select count(*) from public.activity_comments)
        + (select count(*) from public.activity_reactions) into n;
@@ -1517,20 +1529,25 @@ drop function private.json_media_urls(jsonb);
 --
 -- The checks in (0) ran before the write guards were replaced in (2), and
 -- until this file commits other sessions still run the guards that accepted
--- the folder (Codex's review, 8 December 2026). So the six tables a member
--- writes a photo address to are held against writes from here to the end of
--- the transaction, a moment, and the two checks are made again under that
--- hold. After the commit the new guards refuse the folder. The hold is taken
--- inside the block so the file also applies where each statement is its own
--- transaction.
+-- the folder (Codex's review, 8 December 2026). Applied in one transaction,
+-- as the runner does, the hold taken in (0) is still held here and nothing
+-- can have changed. Where each statement is its own transaction (a database
+-- being built from the migrations) that hold is gone, so it is taken again
+-- here, inside the block, and the checks are made again under it. After the
+-- commit the new guards refuse the folder.
 do $$
 begin
-  lock table public.profiles, public.cars, public.car_images, public.car_hotspots, public.mod_items, public.listing_images
+  lock table public.profiles, public.cars, public.car_images, public.car_hotspots, public.mod_items,
+             public.listing_images, public.order_items, public.order_item_snapshot_images,
+             public.messages, public.agent_messages, public.dispute_evidence, private.photo_refs_quarantined
     in share row exclusive mode;
   if exists (select 1 from storage.objects where bucket_id in ('activity-images', 'public-activity-images')) then
     raise exception 'The post-photo buckets are not empty';
   end if;
-  if exists (select 1 from private.storage_reference_rows() where bucket in ('activity-images', 'public-activity-images')) then
+  if exists (select 1 from private.storage_reference_rows() where bucket in ('activity-images', 'public-activity-images'))
+     or exists (select 1 from private.photo_refs_quarantined
+                 where value like '%activity-images%' or row_data::text like '%activity-images%')
+     or exists (select 1 from public.order_items where commercial_snapshot::text like '%activity-images%') then
     raise exception 'A kept row was pointed into the post-photo folder while this file ran: move its file, then apply again';
   end if;
   perform set_config('storage.allow_delete_query', 'true', true);
