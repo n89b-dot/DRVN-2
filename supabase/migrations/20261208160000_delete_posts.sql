@@ -309,13 +309,18 @@ as $function$
 $function$;
 
 -- 7. The Explore ranking timers -----------------------------------------------
--- By name, from the jobs that exist: cron.unschedule raises on a name it does
--- not know, and a database that never scheduled one of these must not stop
--- the whole file for it.
+-- Each only where it exists: cron.unschedule raises on a name it does not
+-- know, and a database that never scheduled one of these must not stop the
+-- whole file for it. The names are written out in the call so the timer
+-- test (src/lib/job-inventory.test.ts) reads them as unscheduled.
 do $$
 begin
-  perform cron.unschedule(j.jobname) from cron.job j
-   where j.jobname in ('drvn-explore-builders', 'drvn-explore-trending');
+  if exists (select 1 from cron.job where jobname = 'drvn-explore-builders') then
+    perform cron.unschedule('drvn-explore-builders');
+  end if;
+  if exists (select 1 from cron.job where jobname = 'drvn-explore-trending') then
+    perform cron.unschedule('drvn-explore-trending');
+  end if;
 end $$;
 
 drop function public.refresh_explore_rankings();
