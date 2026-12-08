@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 
 import { Rv } from "@/components/livesheet";
 import { AccountRowList } from "@/components/commerce";
-import { FilterGroup, FilterLink, Foot, ObjectRow, PageHead, SuggestingSearchField, TileHead } from "@/components/ui";
+import { FilterGroup, FilterLink, Foot, PageHead, SuggestingSearchField, TileHead, VehicleCard } from "@/components/ui";
 import { FollowButton } from "@/features/social/buttons";
 import { loadHome } from "@/lib/home/reads";
 import { carCountLabel, NEWEST_HREF } from "@/lib/home/rules";
@@ -182,15 +182,9 @@ export default async function HomePage() {
               <aside className="deck--main__aside deck--main__aside--first" aria-label="Your cars">
                 <Rv className="tile" stagger={0}>
                   <TileHead label="Your cars" />
-                  <div className="rowlist mt-2">
+                  <div className="vlist mt-2">
                     {home.cars.map(({ car, href, count }) => (
-                      <ObjectRow
-                        key={car.id}
-                        href={href}
-                        media={{ src: car.cover_image_url ?? undefined, alt: "" }}
-                        title={carTitle(car) || "Your car"}
-                        meta={carCountLabel(count) ?? "See parts for it"}
-                      />
+                      <VehicleCard key={car.id} vehicle={car} href={href} meta={carCountLabel(count) ?? "See parts for it"} />
                     ))}
                   </div>
                   <div className="mt-3">

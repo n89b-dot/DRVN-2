@@ -487,8 +487,8 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     layer: "pattern",
     category: "card",
     status: "active",
-    description: "A vehicle as a dashboard row — 3:2 media, the car's title (year make model, from carTitle), pulse stats, whole-row link.",
-    use: "Home garage tile; a listing's source car (pass `href` to carry the way back). (The Garage's management card is the feature-level GarageSheetCard.)",
+    description: "A vehicle as a dashboard row — 3:2 media, the car's title (year make model, from carTitle), one optional `meta` line, whole-row link.",
+    use: "Home's Your cars (pass `href` to open the Marketplace on the car and `meta` for the parts count); a listing's source car (pass `href` to carry the way back). (The Garage's management card is the feature-level GarageSheetCard.)",
     cssRecipe: ".vehicle--row",
   },
 

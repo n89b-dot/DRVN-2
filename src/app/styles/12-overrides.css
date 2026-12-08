@@ -1337,7 +1337,11 @@ a.byline:hover {
   font-size: var(--text-micro);
   color: var(--dim);
 }
-.marketplace-card__source a { text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; }
+/* The link is a target of its own beside the card's link and the Save and
+   cart buttons: 24px tall (WCAG 2.5.8), which a line of micro text is not.
+   The paragraph gives the height back from its bottom padding. */
+.marketplace-card__source a { display: inline-flex; align-items: center; min-height: 24px; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; }
+.marketplace-card__source:has(a) { padding-bottom: 4px; }
 .marketplace-card__source a:hover { color: var(--live); }
 @container mktgrid (max-width: 559px) { .marketplace-card__source { padding: 0 12px 12px; } }
 .marketplace-card__save { padding: 0 16px 16px; }
