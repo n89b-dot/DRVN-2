@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { ListingCardData } from "@/components/ui";
+import { explainMatch, fitIsStated, matchEvidenceForCar, shownForCar, type FitmentClaim } from "@/lib/marketplace/fitment";
 import { hydrateListingCards } from "@/lib/marketplace/query";
 import { reportError } from "@/lib/monitoring";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -8,10 +9,34 @@ import { platformLabel } from "@/lib/vehicles/label";
 
 const CANDIDATE_CAP = 50;
 
+/** Why `recommend_listings` picked a part: a kind of evidence, never a
+ *  sentence (PRD FT-3). The first two are about one of the member's cars. */
+export type RecommendationEvidence = "seller_stated" | "source_model" | "saved_alike" | "popular";
+
+type GarageCarRef = { make: string | null; model: string | null };
+
+/**
+ * What a recommended card says about the member's car, written from the one
+ * fit vocabulary (FT-1). "Fits {car}" is set only for a seller-stated fit that
+ * covers the car (FT-2); the co-save and popularity picks say nothing.
+ */
+export function recommendationEvidence(
+  kind: string | null | undefined,
+  car: GarageCarRef | null | undefined
+): Pick<ListingCardData, "match_evidence" | "fits_car_name"> {
+  if ((kind === "seller_stated" || kind === "source_model") && car?.make) {
+    const evidence = matchEvidenceForCar(kind, car);
+    return { match_evidence: evidence, fits_car_name: fitIsStated(evidence) ? platformLabel(car) : null };
+  }
+  return { match_evidence: null, fits_car_name: null };
+}
+
 /**
  * P1 rule-based recommendations (PRD §7.6 — no LLM):
- *  1. Platform match: active listings whose source car shares make+model with
- *     a car in the user's garage (car metadata, never seller notes).
+ *  1. For the member's cars, by the Marketplace's own fit rule
+ *     (`listing_vehicle_fit`): parts whose seller-stated fitment covers a car
+ *     in the garage, year included, then parts that came off the same make
+ *     and model with no stated fitment for it. The second is never a fit.
  *  2. Co-save: listings saved by people who saved the same things as you.
  *  3. Fallback: most-saved active listings.
  * Uses the admin client for aggregate save counts (RLS keeps individual saves
@@ -34,9 +59,19 @@ export async function recommendListings(
   const { data: ranked, error } = await admin.rpc("recommend_listings", { p_user: userId, p_limit: limit });
   if (!error && ranked) {
     if (!ranked.length) return [];
-    const cards = await hydrateListingCards(admin, ranked);
-    const reasons = new Map(ranked.map((r) => [r.id, r.reason]));
-    return cards.map((card): ListingCardData => ({ ...card, reason: reasons.get(card.id) ?? null }));
+    const carIds = [...new Set(ranked.map((r) => r.car_id).filter(Boolean))] as string[];
+    const [cards, { data: cars }] = await Promise.all([
+      hydrateListingCards(admin, ranked),
+      carIds.length
+        ? admin.from("cars").select("id, make, model").in("id", carIds)
+        : Promise.resolve({ data: [] as { id: string; make: string | null; model: string | null }[] }),
+    ]);
+    const carById = new Map((cars ?? []).map((c) => [c.id, c]));
+    const rowById = new Map(ranked.map((r) => [r.id, r]));
+    return cards.map((card): ListingCardData => {
+      const row = rowById.get(card.id);
+      return { ...card, ...recommendationEvidence(row?.evidence, row?.car_id ? carById.get(row.car_id) : null) };
+    });
   }
   reportError("[recommendations] recommend_listings unavailable, falling back to per-rule reads", error);
   return recommendListingsByRule(admin, userId, limit);
@@ -50,10 +85,11 @@ async function recommendListingsByRule(
   limit: number
 ): Promise<ListingCardData[]> {
   const picks = new Map<string, number>(); // listing_id → score
-  const reasons = new Map<string, string>(); // listing_id → why it was picked
+  // listing_id → the fit evidence and the garage car it is about (rule 1 only)
+  const garageEvidence = new Map<string, { kind: RecommendationEvidence; car: GarageCarRef }>();
 
   const [{ data: garage }, { data: mySaves }] = await Promise.all([
-    admin.from("cars").select("make, model").eq("owner_id", userId),
+    admin.from("cars").select("make, model, year").eq("owner_id", userId).order("created_at", { ascending: false }),
     // The member's newest saved listings: rule 2 uses CANDIDATE_CAP of them,
     // so that is all that is asked for (N718: it read every save of every
     // kind, which stops at 1,000 rows, and then kept the listings among them).
@@ -66,44 +102,56 @@ async function recommendListingsByRule(
       .limit(CANDIDATE_CAP),
   ]);
 
-  // Rule 1 — platform match via source car metadata. Resolve which source
-  // cars actually match the user's garage first (make+model is not a
-  // single indexable equality, so this is a superset-then-refine narrowing:
-  // fetch cars sharing a make or model with the garage, then keep exact
-  // pairs — a far smaller set than every car in the table), then query only
-  // the listings built on those cars.
+  // Rule 1 — parts for the member's cars. Candidates come from the
+  // Marketplace's fit index (the newest parts that name a garage car's make
+  // and model, stated or by source car); each is then judged by the same
+  // `explainMatch` the cards use, so a part whose stated years miss the car
+  // is not a pick, and a part off the same model is never called a fit.
   const platforms = (garage ?? []).filter((c) => c.make && c.model);
   if (platforms.length) {
-    const makes = [...new Set(platforms.map((c) => c.make!))];
-    const models = [...new Set(platforms.map((c) => c.model!))];
-    const platformKeys = new Set(
-      platforms.map((c) => `${c.make!.toLowerCase()}|${c.model!.toLowerCase()}`)
-    );
-    const { data: candidateCars } = await admin
-      .from("cars")
-      .select("id, make, model")
-      .in("make", makes)
-      .in("model", models);
-    const matchedCars = (candidateCars ?? []).filter(
-      (c) =>
-        c.make && c.model && platformKeys.has(`${c.make.toLowerCase()}|${c.model.toLowerCase()}`)
-    );
-    const matchedCarIds = matchedCars.map((c) => c.id);
-    const nameByCarId = new Map(matchedCars.map((c) => [c.id, platformLabel(c)]));
+    const key = (make: string, model: string) => `${make.toLowerCase()}|${model.toLowerCase()}`;
+    const platformKeys = new Set(platforms.map((c) => key(c.make!, c.model!)));
+    const { data: fitRows } = await admin
+      .from("listing_vehicle_fit")
+      .select("listing_id, make_key, model_key")
+      .in("make_key", [...new Set(platforms.map((c) => c.make!.toLowerCase()))])
+      .in("model_key", [...new Set(platforms.map((c) => c.model!.toLowerCase()))])
+      .neq("seller_id", userId)
+      .order("published_at", { ascending: false })
+      .limit(CANDIDATE_CAP * 4);
+    const candidateIds = [
+      ...new Set((fitRows ?? []).filter((r) => platformKeys.has(`${r.make_key}|${r.model_key}`)).map((r) => r.listing_id)),
+    ].slice(0, CANDIDATE_CAP);
 
-    if (matchedCarIds.length) {
-      const { data: platformListings } = await admin
-        .from("listings")
-        .select("id, source_car_id")
-        .eq("status", "active")
-        .neq("seller_id", userId)
-        .in("source_car_id", matchedCarIds)
-        .order("created_at", { ascending: false })
-        .limit(CANDIDATE_CAP);
-      for (const listing of platformListings ?? []) {
-        picks.set(listing.id, (picks.get(listing.id) ?? 0) + 10);
-        const platform = nameByCarId.get(listing.source_car_id!);
-        if (platform && !reasons.has(listing.id)) reasons.set(listing.id, `Fits your ${platform}`);
+    if (candidateIds.length) {
+      const [{ data: claims }, { data: candidates }] = await Promise.all([
+        admin
+          .from("listing_fitments")
+          .select("listing_id, make, model, year_start, year_end")
+          .in("listing_id", candidateIds)
+          .limit(CANDIDATE_CAP * 20),
+        admin.from("listings").select("id, source_car_id").in("id", candidateIds),
+      ]);
+      const sourceIds = [...new Set((candidates ?? []).map((l) => l.source_car_id).filter(Boolean))] as string[];
+      const { data: sourceCars } = sourceIds.length
+        ? await admin.from("cars").select("id, make, model, is_public").in("id", sourceIds)
+        : { data: [] as { id: string; make: string | null; model: string | null; is_public: boolean }[] };
+      const sourceById = new Map((sourceCars ?? []).map((c) => [c.id, c]));
+      const claimsByListing = new Map<string, FitmentClaim[]>();
+      for (const claim of claims ?? []) {
+        claimsByListing.set(claim.listing_id, [...(claimsByListing.get(claim.listing_id) ?? []), claim]);
+      }
+      for (const listing of candidates ?? []) {
+        const source = listing.source_car_id ? sourceById.get(listing.source_car_id) : null;
+        for (const car of platforms) {
+          // A private source car is not evidence, as in the Marketplace.
+          const evidence = explainMatch(car, claimsByListing.get(listing.id) ?? [], source?.is_public ? source : null);
+          if (!shownForCar(evidence)) continue;
+          const stated = fitIsStated(evidence);
+          picks.set(listing.id, (picks.get(listing.id) ?? 0) + (stated ? 12 : 10));
+          garageEvidence.set(listing.id, { kind: stated ? "seller_stated" : "source_model", car });
+          break;
+        }
       }
     }
   }
@@ -134,9 +182,6 @@ async function recommendListingsByRule(
         .limit(CANDIDATE_CAP);
       for (const save of neighborSaves ?? []) {
         picks.set(save.target_id, (picks.get(save.target_id) ?? 0) + 3);
-        if (!reasons.has(save.target_id)) {
-          reasons.set(save.target_id, "Because you saved similar parts");
-        }
       }
     }
   }
@@ -150,9 +195,6 @@ async function recommendListingsByRule(
       .limit(CANDIDATE_CAP);
     for (const save of popular ?? []) {
       picks.set(save.target_id, (picks.get(save.target_id) ?? 0) + 1);
-      if (!reasons.has(save.target_id)) {
-        reasons.set(save.target_id, "Popular with the DRVN community");
-      }
     }
   }
 
@@ -163,7 +205,7 @@ async function recommendListingsByRule(
   // Keep only active listings not sold by the user themselves, in rank
   // order, then hydrate through the same path as the Marketplace grid so a
   // recommendation carries the identical card data — cover, source car,
-  // seller trust, watch count — plus its reason.
+  // seller trust, watch count — plus its fit evidence, when it has any.
   const { data: listings } = await admin
     .from("listings")
     .select(
@@ -181,5 +223,8 @@ async function recommendListingsByRule(
   if (!chosen.length) return [];
 
   const cards = await hydrateListingCards(admin, chosen);
-  return cards.map((card): ListingCardData => ({ ...card, reason: reasons.get(card.id) ?? null }));
+  return cards.map((card): ListingCardData => {
+    const picked = garageEvidence.get(card.id);
+    return { ...card, ...recommendationEvidence(picked?.kind, picked?.car) };
+  });
 }

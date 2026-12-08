@@ -3,7 +3,6 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { leadingBeforeAfter, normalizeBlocks } from "@/lib/activity-blocks";
 import { spaceSellerRuns } from "@/lib/feed-merge";
 import type { Database } from "@/lib/database.types";
-import { buildGarageFitmentIndex, matchGarageFitment } from "@/lib/marketplace/fitment";
 import { reportError } from "@/lib/monitoring";
 import { carTitle, vehicleLabel } from "@/lib/vehicles/label";
 import { postHeadline } from "@/lib/activity/headline";
@@ -79,8 +78,6 @@ export type FeedItem =
       partNumber: string | null;
       /** null = unknown (count failed), 0+ = actual watchers. */
       watchCount: number | null;
-      /** Garage make+model match for the viewer, when they have one. */
-      fitsCarName?: string | null;
       /** The car this part came off — the provenance line. */
       sourceCarName?: string | null;
       /** Its public build-sheet slug, when the build is public. */
@@ -368,7 +365,6 @@ function buildFeedItems(rows: FeedEventRow[], data: HydrationData): FeedItem[] {
     viewerLikedPosts,
     viewerLikedKeys,
   } = data;
-  const garageIndex = buildGarageFitmentIndex(data.garage);
   const postById = new Map(posts.map((p) => [p.id, p]));
   const carItemById = new Map(cars.map((c) => [c.id, c]));
   const listingById = new Map(listings.map((l) => [l.id, l]));
@@ -454,9 +450,6 @@ function buildFeedItems(rows: FeedEventRow[], data: HydrationData): FeedItem[] {
         sellerAvatarUrl: avatarById.get(l.seller_id) ?? null,
         partNumber: l.part_number,
         watchCount: watchCounts?.get(l.id) ?? null,
-        fitsCarName: sourceCar
-          ? matchGarageFitment(garageIndex, sourceCar.make, sourceCar.model)
-          : null,
         sourceCarName: sourceCar ? vehicleLabel(sourceCar) || null : null,
         sourceCarSlug: sourceCar?.is_public && vehicleLabel(sourceCar) ? sourceCar.slug : null,
         viewerSaved: viewerSavedKeys.has(`listing:${l.id}`),

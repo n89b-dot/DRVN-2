@@ -23,7 +23,7 @@ import { DISPUTE_WINDOW_DAYS, SELLER_RESPONSE_DAYS } from "@/features/commerce/d
 import { MarketplaceViewEvent } from "@/features/marketplace/view-events";
 import { SaveButton } from "@/features/social/buttons";
 import { parseAuthIntent } from "@/lib/auth-intent";
-import { fetchGarageFitment, explainMatch } from "@/lib/marketplace/fitment";
+import { fetchGarageFitment, explainMatch, shownForCar } from "@/lib/marketplace/fitment";
 import { checklistRows, gradeLabel, gradeMeaning } from "@/lib/marketplace/grading";
 import { fetchWatchCounts, hydrateListingCards } from "@/lib/marketplace/query";
 import { conditionLabel, formatPrice, getCategory } from "@/lib/marketplace/taxonomy";
@@ -327,7 +327,7 @@ export default async function ListingPage({
   const fitmentClaims = fitments ?? [];
   const selectedEvidence = selectedVehicle ? explainMatch({ make: selectedVehicle.make, model: selectedVehicle.model, year: shoppingState.vyear ? Number(shoppingState.vyear) : null }, fitmentClaims, sourceCar) : null;
   const garageEvidence = garageFitment.cars.map(car => ({ car, evidence: explainMatch(car, fitmentClaims, sourceCar) }));
-  const bestGarage = garageEvidence.find(entry => ["seller_stated", "source_model"].includes(entry.evidence.kind)) ?? garageEvidence.find(entry => entry.evidence.kind === "year_needed");
+  const bestGarage = garageEvidence.find(entry => shownForCar(entry.evidence)) ?? garageEvidence.find(entry => entry.evidence.kind === "year_needed");
   const evidence = selectedEvidence ?? bestGarage?.evidence ?? explainMatch(null, fitmentClaims, sourceCar);
 
   const checklist = checklistRows(listing.category, listing.subcategory, listing.condition_checklist);

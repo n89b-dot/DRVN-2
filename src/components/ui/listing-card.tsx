@@ -43,8 +43,11 @@ export type ListingCardData = {
   condition: string | null;
   location: string | null;
   cover_url: string | null;
-  /** Seller-stated garage match for the viewer ("Fits your E46"). */
+  /** The viewer's car that the seller's own fitment covers, year included
+   *  ("Fits Golf R"). Never set from a shared make and model alone (FT-2). */
   fits_car_name?: string | null;
+  /** Why this part is shown for a car, in the one vocabulary of
+   *  `src/lib/marketplace/fitment.ts` (FT-1). Group on its kind, not its words. */
   match_evidence?: MatchEvidence | null;
   allows_collection?: boolean;
   shipping_mode?: "flat" | "drvn" | "pickup_only";
@@ -73,8 +76,6 @@ export type ListingCardData = {
   /** Non-active state ("sold", "reserved") — rendered as an ink flag on the
    *  image corner, reference-marketplace style, never in the text stack. */
   status_flag?: string | null;
-  /** Why this card was recommended, e.g. "Fits your BMW E46". Recommendations only. */
-  reason?: string | null;
   /** Whether the viewer has saved (is watching) this listing. */
   viewer_saved?: boolean;
   /** Public likes (0037). */

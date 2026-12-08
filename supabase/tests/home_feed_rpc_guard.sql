@@ -52,11 +52,13 @@ begin
     (viewer, 'listing', seed), (neighbour, 'listing', seed), (neighbour, 'listing', cosaved);
 
   select * into r from public.recommend_listings(viewer, 20) where id = fits;
-  if r.id is null or r.score < 10 or r.reason <> 'Fits your Volkswagen Golf R' then
-    raise exception 'Platform match missing or wrong: %', row_to_json(r);
+  -- A part off the same model is that, by kind, and names the member's car.
+  -- It is never worded as a fit (PRD FT-2, FT-3; recommend_fit_evidence_guard).
+  if r.id is null or r.score < 10 or r.evidence <> 'source_model' or r.car_id is distinct from viewer_car then
+    raise exception 'Same-model pick missing or wrong (FT-3): %', row_to_json(r);
   end if;
   select * into r from public.recommend_listings(viewer, 20) where id = cosaved;
-  if r.id is null or r.reason <> 'Because you saved similar parts' then
+  if r.id is null or r.evidence <> 'saved_alike' or r.car_id is not null then
     raise exception 'Co-save pick missing or wrong: %', row_to_json(r);
   end if;
   select count(*) into n from public.recommend_listings(viewer, 20) where id = own;
