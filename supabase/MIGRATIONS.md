@@ -69,7 +69,9 @@ What it does. (1) `private.notification_member_text`, the list of whose words a 
 
 | File | Applied to |
 | --- | --- |
-| `20261208190000_notices_without_posts.sql` | not applied |
+| `20261208190000_notices_without_posts.sql` | shared-dev 2026-12-08; staging 2026-12-08 |
+
+Done on 8 December 2026, at source 76ca9792, after every check was green on it. On each: the four functions no longer name a retired kind, `private.notification_member_text('comment')` answers nothing, and the four column descriptions read as above. Shared dev's 134 notices are the same before and after; staging holds none.
 
 ## December 8 — the post tables and the post-photo buckets are dropped
 
@@ -83,7 +85,9 @@ Every re-created function keeps its owner's rights and pinned `search_path`, has
 
 | File | Applied to |
 | --- | --- |
-| `20261208180000_drop_post_tables.sql` | not applied |
+| `20261208180000_drop_post_tables.sql` | shared-dev 2026-12-08; staging 2026-12-08 |
+
+Done on 8 December 2026, at source 3bcdc11e, with Neil's yes for step 6 on both. On each: the five post tables and the two post-photo buckets are gone (131 tables to 126, 11 buckets to 9), no function names a post table, nineteen timers. Shared dev's kept rows are the same before and after: 27 profiles, 19 cars, 24 listings, 128 orders, 134 notices, 3 follows, 4 saves. Before it, checked by exact path: none of the 24 archived post-photo paths was named by a quarantined reference, an order snapshot, a snapshot image or a message.
 
 ## December 8 — the account export has no post sections
 
