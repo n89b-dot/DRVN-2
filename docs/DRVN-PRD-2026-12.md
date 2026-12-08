@@ -133,7 +133,7 @@ State is measured against the September PRD: **Carried** no change asked, as Sep
 | N-5 | Messages shows an unread count | P1 | Carried |
 | N-6 | `/explore` leaves every navigation surface and the sitemap. The address redirects to the Marketplace, carrying search words across. Public car pages and profiles keep their addresses | P0 | New |
 | F-1 | The landing page keeps its headline, **the parts marketplace for modified cars**, the "What do you drive?" picker and its two actions. Its first screen shows real parts for sale and a search field. The pitch leads with fit and buyer protection; the car a part came off is one supporting point lower down (Neil, 2026-12-04). A signed-in member who opens `/` goes to Home | P0 | Change |
-| F-2 | The landing page's title and description say "parts marketplace for modified cars". The lockup line ("Builds and parts") is left as it is; whether it changes is Neil's call | P1 | Carried |
+| F-2 | The landing page's title and description say "parts marketplace for modified cars". The lockup is the wordmark alone: the line beside it ("Builds and parts") was removed on 8 December 2026 (Neil's call: change it to what makes sense, or remove it) | P1 | Carried |
 | F-3 | Sign-up, onboarding and return-to-where-you-were are unchanged. Onboarding still ends on add-a-car with "Skip — just browsing", and Skip goes to Home | P0 | Carried |
 
 ### 4.2 Home

@@ -9,8 +9,9 @@ any statement. The questions we need answered are in §12.
 pages on which members wrote about a build were removed, and what had been
 written on them, with its photos, was deleted; a car can no longer be
 followed. One thing is kept: where an admin had removed a post or a reply
-after a report, the admin log's record of that removal, which can hold the
-removed text (the privacy policy's note says so). The terms, the privacy
+after a report, the admin log's record that it was removed (who acted, when
+and the reason given). What was removed, with its author and its car, was
+taken out of those records the same day (the privacy policy's note says so). The terms, the privacy
 policy and the copyright page were reworded the same day to describe only
 what remains, and each carries a dated note of the change. In this packet that touches §1, §4, §5, §6, §9 and Q13.
 

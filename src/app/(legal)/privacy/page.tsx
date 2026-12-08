@@ -330,10 +330,11 @@ export default function PrivacyPage() {
           <strong>8 December 2026:</strong> DRVN is a marketplace for parts. The pages for writing
           about a build are gone; what members had written on them, and the photos attached, were
           deleted from DRVN. Where an admin had removed a post or a reply after a report, our
-          record of that removal is kept, and it can include the text that was removed. A car can
-          no longer be followed, so those follows were deleted too. Settings no longer asks for a
-          region: one you entered earlier is kept with your profile, is no longer public, is in
-          your data export, and is cleared if you change your country or delete your account.
+          record that it was removed is kept, without what was removed: the text, its author and
+          its car were taken out of that record. A car can no longer be followed, so those follows
+          were deleted too. Settings no longer asks for a region: one you entered earlier is kept
+          with your profile, is no longer public, is in your data export, and is cleared if you
+          change your country or delete your account.
         </p>
         <p>
           <strong>7 November 2026:</strong> we now keep when you confirmed you&apos;re 18 or over,

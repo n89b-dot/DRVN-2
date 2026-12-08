@@ -9,10 +9,9 @@
 - The wordmark is set in IBM Plex Sans at weight 600 with tight tracking; it is
   typography, not a drawn logo. There is no separate icon mark — in tight
   spaces (favicons, monograms) use a `D` on an ink plate with radius 10px.
-- Beside the wordmark, chrome may carry the microlabel `BUILDS AND PARTS`
-  (mono, 12px, uppercase, 0.14em tracking, dim). It read `PARTS MARKETPLACE`
-  until September 2026. The December 2026 PRD leaves the line as it is;
-  whether it changes is Neil's call (F-2).
+- The wordmark stands alone: no line beside it. Until 8 December 2026 the bar
+  carried a microlabel there (`PARTS MARKETPLACE` until September 2026, then
+  `BUILDS AND PARTS`); Neil's call that day removed it (F-2).
 
 ## Positioning
 

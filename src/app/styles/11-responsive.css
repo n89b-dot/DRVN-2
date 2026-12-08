@@ -329,9 +329,6 @@
     flex: none;
     white-space: nowrap;
   }
-  .bar__logo .microlabel {
-    display: none;
-  }
   .bar__nav {
     flex-wrap: nowrap;
     gap: 0;
