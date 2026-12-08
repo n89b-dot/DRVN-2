@@ -7,8 +7,13 @@
 >   Code: `src/lib/marketplace/search/` and the `q` branch of
 >   `src/lib/marketplace/query.ts`.
 > - **Explore search** — community/content/object discovery over Builds,
->   Updates, Accounts and Parts. Code: `src/lib/explore/search/`, the
->   `/explore` route, and `src/app/api/explore/suggest/`.
+>   Updates, Accounts and Parts. Code: `src/lib/explore/search/` and the
+>   `/explore` route. Explore is being removed (PRD 2026-12); until it is,
+>   its results page still works as described below.
+> - **The search field and its suggestions** — on every page, and they find
+>   parts (PRD 2026-12 N-2). Code: `src/app/api/search/suggest/` and
+>   `src/lib/search/`, which is also where the id search and indexing for
+>   cars and members live. Nothing here depends on Explore.
 >
 > They share infrastructure (the provider doctrine, the Typesense transport,
 > Postgres-canonical truth) but deliberately not ranking, filters or result
@@ -140,27 +145,40 @@ the href builder run through the same allow-list, so a pasted URL and a tab
 switch land on the same valid state. Browse mode (no query, no refinement) is
 the untouched Explore feed — search never replaces it silently.
 
-### Autocomplete
+### Suggestions
 
-`GET /api/explore/suggest?q=` returns at most 3 builds + 3 updates + 2
-accounts + 3 parts as direct destinations. Every lane is public, parts
-included, matching the feed taxonomy (PRD 2026-09 E-5) — the endpoint reads no
-session at all. A part whose source car is private is still named; only the
-link to that car is withheld. An update with no car skips the public-car gate
-entirely — publishing it is the whole of its visibility — and is offered
-under its own headline with "Update" where the build name would go. The client is `SuggestingSearchField`
+`GET /api/search/suggest?q=` returns at most 3 parts, 3 sellers and 3 cars,
+in that order, as direct destinations (PRD 2026-12 N-2). No posts, and no
+member who sells nothing.
+
+- **Parts** are for sale only, with the price. The part search answers with
+  parts for sale and cuts to three in the database
+  (`search_listings_for_sale`), so a sold or reserved match never takes one
+  of the three places.
+- **Sellers** are members whose username or display name matches and who
+  have a part for sale, with how many (`search_seller_ids`, read through
+  `src/lib/search/sellers.ts`).
+- **Cars** are public cars (`search_car_ids`).
+
+Every group is public, the same for a signed-out visitor, so the endpoint
+reads no session at all. Each id search applies its own read rule and the
+rows are read again under the row policies before anything is shown. A part
+whose source car is private is still named; only the link to that car is
+withheld. The client is `SuggestingSearchField`
 (`src/components/ui/search-suggest.tsx`): ARIA combobox over the `.combo`
 popover, ≥2-character threshold enforced on both sides, 150 ms debounce,
 stale requests aborted, Enter without a selection submits the GET form.
-The client reorders the groups to builds, parts, accounts, updates (parts
-used to fall below the popover's cut on a phone), shows two per group below
-640px, and always ends on a pinned "Search for …" option that submits the
-form. Suggestions orient; the results page answers.
+The client holds the same order (parts, sellers, cars) whatever arrives,
+shows two per group below 640px, and always ends on a pinned "Search for …"
+option that submits the form. Suggestions orient; the results page answers.
 
-The field appears in the top bar on every page — the bar is identical
-everywhere, so Explore and the Marketplace show it too, above their own
-scoped search. It also appears in the phone's index menu, with the same
-suggestions. Both submit to `/explore`.
+The field is in the top bar on every page, labelled "Search parts", and in
+the phone's index menu with the same suggestions. Both open `/marketplace`
+on the words typed. On the Marketplace the bar's field is that page's
+search: it shows the current words, a new search keeps the category, the car
+and the filters already chosen, and the page's own field is not drawn at the
+widths where the bar's is (980px and up). The two "page not found" screens
+carry the same field.
 
 ## Providers
 
@@ -168,15 +186,16 @@ Both surfaces use the same seam: `searchIds(...)` returns ranked ids (`[]` =
 genuinely nothing) or `null` = "can't answer" → the caller falls through to
 its own `ilike` lane. Search can degrade; it cannot break the product.
 
-- **postgres** — always available (`marketplace/search/postgres.ts`,
-  `explore/search/postgres.ts`). **Typesense is optional; Postgres search is
+- **postgres** — always available (`marketplace/search/postgres.ts` for
+  parts, `search/postgres.ts` for cars, members and posts). **Typesense is optional; Postgres search is
   first-class and must stay correct on its own.**
 - **typesense** — optional, self-hosted, enabled by `TYPESENSE_URL` +
   `TYPESENSE_API_KEY`; shared transport in `src/lib/search/typesense.ts`
   (plain `fetch`, 3 s timeouts, fail-soft). Marketplace keeps the
   `drvn-listings` collection (`num_typos=0` on part numbers — the identifier
-  rule; identifier queries are ALWAYS answered by Postgres). Explore adds
-  `drvn-cars`, `drvn-updates`, `drvn-profiles` — one collection per family so
+  rule; identifier queries are ALWAYS answered by Postgres).
+  `search/object-collections.ts` adds `drvn-cars`, `drvn-updates`,
+  `drvn-profiles` — one collection per family so
   rankings stay separate. Only public/published/eligible material is ever
   indexed; engine hits are unioned with Postgres' answer so a
   not-yet-indexed object stays findable; **any failure falls back to
@@ -188,8 +207,8 @@ its own `ilike` lane. Search can degrade; it cannot break the product.
   (`marketplace/search/indexing.ts`) runs fire-and-forget after
   create/edit/status change in the sell actions. Non-active listings are
   deleted from the index.
-- **Explore objects** — `syncCarToSearch` / `syncUpdateToSearch` /
-  `syncProfileToSearch` (`explore/search/indexing.ts`), fire-and-forget from
+- **Cars, members and posts** — `syncCarToSearch` / `syncUpdateToSearch` /
+  `syncProfileToSearch` (`search/indexing.ts`), fire-and-forget from
   the garage actions (create/edit/delete car, mods saved, visibility
   toggled), the composer actions (publish/edit/delete), profile settings and
   onboarding. Ineligibility deletes: a car flipping private also sweeps its

@@ -6,7 +6,7 @@ import { admin, anon } from "./environment";
 import { mapBounded } from "@/lib/map-bounded";
 import { expect, it } from "vitest";
 import { ensureSearchCollections } from "@/lib/search/collections";
-import { indexCarNow } from "@/lib/explore/search/indexing";
+import { indexCarNow } from "@/lib/search/indexing";
 import { indexListingNow } from "@/lib/marketplace/search/indexing";
 import { typesenseRequest, typesenseUpsert } from "@/lib/search/typesense";
 

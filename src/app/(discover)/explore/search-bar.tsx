@@ -55,7 +55,7 @@ export function ExploreSearchBar({
           label="Search DRVN"
           defaultValue={params.q}
           placeholder="Search…"
-          endpoint="/api/explore/suggest"
+          endpoint="/api/search/suggest"
         />
 
         <FinderRefineSheet

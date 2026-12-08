@@ -239,7 +239,7 @@ test("journey 3 — a signed-out visitor finds a part four different ways", asyn
 
   // (c) suggestions — the endpoint reads no session at all
   const suggest = await guest.request.get(
-    `/api/explore/suggest?q=${encodeURIComponent(`intercooler ${stamp}`)}`
+    `/api/search/suggest?q=${encodeURIComponent(`intercooler ${stamp}`)}`
   );
   expect(suggest.ok()).toBeTruthy();
   expect(JSON.stringify(await suggest.json())).toContain("Journey three intercooler");

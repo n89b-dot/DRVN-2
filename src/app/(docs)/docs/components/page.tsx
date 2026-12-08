@@ -402,14 +402,14 @@ export default function ComponentsPage() {
         <Specimen
           name="Suggesting search field"
           klass="SuggestingSearchField"
-          note="Production component. The .search plate with grouped autocomplete (ARIA combobox over the .combo popover): debounced fetch from a suggest endpoint, stale requests aborted, arrow keys walk the flattened options, Enter on an option navigates, Enter without one submits the surrounding GET form. This live specimen queries Explore's real suggest endpoint — type two or more characters."
+          note="Production component. The .search plate with grouped autocomplete (ARIA combobox over the .combo popover): debounced fetch from a suggest endpoint, stale requests aborted, arrow keys walk the flattened options, Enter on an option navigates, Enter without one submits the surrounding GET form. This live specimen queries the real suggest endpoint, which answers with parts, then sellers, then cars — type two or more characters."
         >
-          <form role="search" className="finder" action="/explore" method="get">
+          <form role="search" className="finder" action="/marketplace" method="get">
             <div className="finder__main">
               <SuggestingSearchField
-                label="Search DRVN"
-                placeholder="Search…"
-                endpoint="/api/explore/suggest"
+                label="Search parts"
+                placeholder="Search parts"
+                endpoint="/api/search/suggest"
               />
             </div>
           </form>

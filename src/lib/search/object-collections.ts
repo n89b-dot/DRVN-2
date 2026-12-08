@@ -1,12 +1,12 @@
 import "server-only";
 
 import { reportError } from "@/lib/monitoring";
-import { typesenseConfigured, typesenseRequest } from "@/lib/search/typesense";
+import { typesenseConfigured, typesenseRequest } from "./typesense";
 
-import type { ExploreSearchDomain, ExploreSearchProvider } from "./provider";
+import type { ObjectSearchDomain, ObjectSearchProvider } from "./provider";
 
 /**
- * Optional Typesense projections for the Explore families — one collection
+ * Optional Typesense projections for cars, members and posts — one collection
  * per domain so each ranks within itself (brief §27). Only material that is
  * public at index time is ever written (indexing.ts deletes on privacy or
  * unpublish), and the coordinator still re-checks visibility on hydration,
@@ -17,7 +17,7 @@ import type { ExploreSearchDomain, ExploreSearchProvider } from "./provider";
  * findable), and any engine failure falls back entirely.
  */
 
-export const EXPLORE_COLLECTIONS: Record<ExploreSearchDomain, string> = {
+export const OBJECT_COLLECTIONS: Record<ObjectSearchDomain, string> = {
   car: "drvn-cars",
   update: "drvn-updates",
   profile: "drvn-profiles",
@@ -65,13 +65,13 @@ export type ProfileSearchDocument = {
  * an older schema keeps them until they are dropped, and would refuse a
  * document that leaves a required one out. Cars had a name until 28 Nov 2026.
  */
-export const EXPLORE_RETIRED_FIELDS: Record<string, string[]> = {
-  [EXPLORE_COLLECTIONS.car]: ["name"],
+export const OBJECT_RETIRED_FIELDS: Record<string, string[]> = {
+  [OBJECT_COLLECTIONS.car]: ["name"],
 };
 
-export const EXPLORE_COLLECTION_SCHEMAS = [
+export const OBJECT_COLLECTION_SCHEMAS = [
   {
-    name: EXPLORE_COLLECTIONS.car,
+    name: OBJECT_COLLECTIONS.car,
     fields: [
       { name: "vehicle", type: "string" },
       { name: "tags", type: "string[]" },
@@ -87,7 +87,7 @@ export const EXPLORE_COLLECTION_SCHEMAS = [
     default_sorting_field: "created_at_unix",
   },
   {
-    name: EXPLORE_COLLECTIONS.update,
+    name: OBJECT_COLLECTIONS.update,
     fields: [
       { name: "title", type: "string" },
       { name: "intro", type: "string" },
@@ -103,7 +103,7 @@ export const EXPLORE_COLLECTION_SCHEMAS = [
     default_sorting_field: "published_at_unix",
   },
   {
-    name: EXPLORE_COLLECTIONS.profile,
+    name: OBJECT_COLLECTIONS.profile,
     fields: [
       { name: "username", type: "string" },
       { name: "display_name", type: "string" },
@@ -114,19 +114,19 @@ export const EXPLORE_COLLECTION_SCHEMAS = [
   },
 ];
 
-const SEARCH_PARAMS: Record<ExploreSearchDomain, { query_by: string; query_by_weights: string }> = {
+const SEARCH_PARAMS: Record<ObjectSearchDomain, { query_by: string; query_by_weights: string }> = {
   car: { query_by: "vehicle,tags,mods,about", query_by_weights: "5,3,2,1" },
   update: { query_by: "title,vehicle,intro,body_text", query_by_weights: "5,4,3,2" },
   profile: { query_by: "username,display_name,headline", query_by_weights: "5,5,2" },
 };
 
-export class ExploreTypesenseProvider implements ExploreSearchProvider {
+export class ObjectTypesenseProvider implements ObjectSearchProvider {
   readonly name = "typesense";
 
-  constructor(private readonly fallback: ExploreSearchProvider) {}
+  constructor(private readonly fallback: ObjectSearchProvider) {}
 
   async searchIds(
-    domain: ExploreSearchDomain,
+    domain: ObjectSearchDomain,
     rawQuery: string,
     opts: { limit?: number } = {}
   ): Promise<string[] | null> {
@@ -140,7 +140,7 @@ export class ExploreTypesenseProvider implements ExploreSearchProvider {
         include_fields: "id",
       });
       const res = await typesenseRequest(
-        `/collections/${EXPLORE_COLLECTIONS[domain]}/documents/search?${params}`
+        `/collections/${OBJECT_COLLECTIONS[domain]}/documents/search?${params}`
       );
       const body = (await res.json()) as { hits?: { document: { id: string } }[] };
       // The engine's answer alone. Postgres' answer used to be unioned in
@@ -199,7 +199,7 @@ export async function searchExplorePage(domain: "car" | "update", query: {
       per_page: String(query.perPage),
       include_fields: "id",
     });
-    const res = await typesenseRequest(`/collections/${EXPLORE_COLLECTIONS[domain]}/documents/search?${params}`);
+    const res = await typesenseRequest(`/collections/${OBJECT_COLLECTIONS[domain]}/documents/search?${params}`);
     const body = (await res.json()) as { found?: number; hits?: { document: { id: string } }[] };
     return { ids: (body.hits ?? []).map((hit) => hit.document.id), found: body.found ?? 0 };
   } catch (error) {

@@ -262,7 +262,8 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
     surfaces: [
       "/explore",
       "src/lib/explore/search/",
-      "src/app/api/explore/suggest/",
+      "src/lib/search/",
+      "src/app/api/search/suggest/",
       "src/lib/marketplace/query.ts",
       "supabase/migrations/0057_explore_search.sql",
     ],
@@ -303,7 +304,7 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
       "src/components/ui/livesheet-bar.tsx",
       "src/lib/feed.ts",
       "src/lib/explore/search/query.ts",
-      "src/app/api/explore/suggest/route.ts",
+      "src/app/api/search/suggest/route.ts",
       "src/lib/marketplace/metadata.ts",
     ],
     benefit:

@@ -106,7 +106,7 @@ Source of truth: `src/lib/docs/implementation-registry.ts` (rendered live at `/d
 - **Brief:** Explore search brief (Aug 2026)
 - **Exists today:** Search existed only for marketplace listings; /explore was a browse-only feed with a tab param and no query surface.
 - **Changing:** One coherent DRVN search ecosystem: Explore gains free-text search with grouped autocomplete over Builds, Updates, Accounts and Parts, plus a deliberately small Advanced Search (vehicle, owner-location for Builds, the marketplace refinement set for Parts). Parts reuse marketplace search wholesale; browse mode stays the untouched feed.
-- **Surfaces:** `/explore`, `src/lib/explore/search/`, `src/app/api/explore/suggest/`, `src/lib/marketplace/query.ts`, `supabase/migrations/0057_explore_search.sql`
+- **Surfaces:** `/explore`, `src/lib/explore/search/`, `src/lib/search/`, `src/app/api/search/suggest/`, `src/lib/marketplace/query.ts`, `supabase/migrations/0057_explore_search.sql`
 - **User benefit:** "Bilstein B16 Golf R" finds the build carrying that mod, "@kaito" finds the person, and a part number still hits exact-identifier semantics — all from one search field, shareable as a URL.
 - **Approach:** The marketplace provider doctrine extended per object family: three word-wise pg_trgm RPCs (0057) as canonical truth, optional per-family Typesense collections behind the shared transport, ranked-ids-only providers, and hydration through the same hydrateFeedItems/fetchListings paths the feed already uses.
 - **Depends on:** search-architecture
@@ -119,7 +119,7 @@ Source of truth: `src/lib/docs/implementation-registry.ts` (rendered live at `/d
 - **Brief:** PRD 2026-09 F-1, F-2, N-1, E-5 (build plan WS1)
 - **Exists today:** The landing page, the lockup and the root metadata described DRVN as a parts marketplace, and Explore hid the Parts segment, parts results and part suggestions from signed-out visitors.
 - **Changing:** The front door leads with the car and offers two equal actions (Add your car · Shop parts), builds before parts; the lockup and root metadata describe the product rather than one door, while marketplace routes gain their own marketplace wording; the signed-out parts gate is lifted everywhere; and the rail's top level is reordered so Garage sits above the Selling family.
-- **Surfaces:** `/`, `src/app/layout.tsx`, `src/components/ui/nav-routes.ts`, `src/components/ui/livesheet-bar.tsx`, `src/lib/feed.ts`, `src/lib/explore/search/query.ts`, `src/app/api/explore/suggest/route.ts`, `src/lib/marketplace/metadata.ts`
+- **Surfaces:** `/`, `src/app/layout.tsx`, `src/components/ui/nav-routes.ts`, `src/components/ui/livesheet-bar.tsx`, `src/lib/feed.ts`, `src/lib/explore/search/query.ts`, `src/app/api/search/suggest/route.ts`, `src/lib/marketplace/metadata.ts`
 - **User benefit:** A first-time visitor understands DRVN at / and can go either way in one click; a stranger with no account can find a part in Explore, in the Parts segment, in search and in the suggestions, and buy it as a guest.
 - **Approach:** Copy, order and metadata only — no new components and no schema. The parts gate came from retired PRD v3.1 §8.2 and lived in six places (FEED_TABS' loggedInOnly flag, kindsForTab, the legacy feed fallback, searchAll, the suggest route, and the All view's view-all link); lifting it made the isLoggedIn plumbing through fetchFeed dead, so it was removed rather than left as a re-gating hint. Category routes get generateMetadata from one shared helper, since both routes need identical wording.
 - **Depends on:** explore-search

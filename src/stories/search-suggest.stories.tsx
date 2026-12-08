@@ -4,23 +4,23 @@ import { SuggestingSearchField, type SearchSuggestGroup } from "@/components/ui"
 
 const GROUPS: SearchSuggestGroup[] = [
   {
-    kind: "builds",
-    label: "Builds",
-    items: [
-      { id: "b1", label: "2024 Volkswagen Golf R", sub: null, href: "#golf-r" },
-      { id: "b2", label: "1999 Nissan Silvia", sub: null, href: "#silvia" },
-    ],
-  },
-  {
-    kind: "accounts",
-    label: "Accounts",
-    items: [{ id: "a1", label: "Kaito Ishikawa", sub: "@kaito", href: "#kaito" }],
-  },
-  {
     kind: "parts",
     label: "Parts",
     items: [
       { id: "p1", label: "APR carbon intake — MK8 Golf R", sub: "$385.00", href: "#apr" },
+    ],
+  },
+  {
+    kind: "sellers",
+    label: "Sellers",
+    items: [{ id: "s1", label: "Kaito Ishikawa", sub: "4 parts for sale", href: "#kaito" }],
+  },
+  {
+    kind: "cars",
+    label: "Cars",
+    items: [
+      { id: "c1", label: "2024 Volkswagen Golf R", sub: null, href: "#golf-r" },
+      { id: "c2", label: "1999 Nissan Silvia", sub: null, href: "#silvia" },
     ],
   },
 ];
@@ -43,7 +43,7 @@ function Demo() {
     <form role="search" className="finder" onSubmit={(event) => event.preventDefault()}>
       <div className="finder__main">
         <SuggestingSearchField
-          label="Search DRVN"
+          label="Search parts"
           placeholder="Try “golf”, “kaito” or “apr”…"
           endpoint="/unused-in-story"
           fetcher={storyFetcher}

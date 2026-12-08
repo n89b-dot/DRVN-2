@@ -340,8 +340,10 @@ test("the bar's search keeps text typed while its client code is loading", async
     await route.continue();
   });
   try {
-    await page.goto("/explore", { waitUntil: "commit" });
-    const search = page.getByPlaceholder("Search DRVN");
+    // On the Marketplace, where the bar's field reads the address to show
+    // the current search: the case with the most to lose at hydration.
+    await page.goto("/marketplace", { waitUntil: "commit" });
+    const search = page.getByPlaceholder("Search parts");
     await expect(search).toBeEnabled();
     await search.click();
     await search.pressSequentially("early search");
@@ -351,7 +353,7 @@ test("the bar's search keeps text typed while its client code is loading", async
     // the proof that React took over — and that it took the typed text with it.
     const suggested = page.waitForResponse((response) => {
       const url = new URL(response.url());
-      return url.pathname === "/api/explore/suggest" && url.searchParams.get("q") === "early search";
+      return url.pathname === "/api/search/suggest" && url.searchParams.get("q") === "early search";
     });
     release();
     expect((await suggested).ok()).toBe(true);
@@ -361,7 +363,9 @@ test("the bar's search keeps text typed while its client code is loading", async
     await search.pressSequentially(" text");
     await expect(search).toHaveValue("early search text");
     await search.press("Enter");
-    await page.waitForURL((url) => url.pathname === "/explore" && url.searchParams.get("q") === "early search text");
+    await page.waitForURL((url) => url.pathname === "/marketplace" && url.searchParams.get("q") === "early search text");
+    // The bar is the Marketplace's search: it shows the words it searched.
+    await expect(page.getByPlaceholder("Search parts")).toHaveValue("early search text");
   } finally {
     release();
   }
@@ -375,13 +379,14 @@ test("the bar's search submits as a plain GET form before its client code loads"
     await route.continue();
   });
   try {
-    await page.goto("/explore", { waitUntil: "commit" });
-    const search = page.getByPlaceholder("Search DRVN");
+    // From a page that is not the Marketplace: every search field opens it.
+    await page.goto("/protection", { waitUntil: "commit" });
+    const search = page.getByPlaceholder("Search parts");
     await search.click();
     await search.pressSequentially("no script yet");
     await search.press("Enter");
     await page.waitForURL(
-      (url) => url.pathname === "/explore" && url.searchParams.get("q") === "no script yet",
+      (url) => url.pathname === "/marketplace" && url.searchParams.get("q") === "no script yet",
       { waitUntil: "commit" },
     );
   } finally {

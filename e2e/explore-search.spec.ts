@@ -236,7 +236,7 @@ test("a signed-out visitor finds parts in the segment, in search and in suggesti
   // The suggesting field is the shell bar's (the page's own is a plain
   // "Search…" field); the phone index's copy only mounts while the menu is
   // open, so the bar's placeholder picks exactly one.
-  const input = page.getByPlaceholder("Search DRVN");
+  const input = page.getByPlaceholder("Search parts");
   await input.click();
   await input.fill(partTitle);
   await expect(page.getByRole("listbox")).toBeVisible();
@@ -262,7 +262,7 @@ test("autocomplete suggests, supports the keyboard, and excludes private builds"
   page,
 }) => {
   await page.goto("/explore");
-  const input = page.getByPlaceholder("Search DRVN");
+  const input = page.getByPlaceholder("Search parts");
   await input.click();
   await input.fill(publicCar.slice(0, 12));
 
@@ -288,21 +288,22 @@ test("autocomplete suggests, supports the keyboard, and excludes private builds"
   const privateQuery = privateCar.slice(0, 12);
   const privateSuggestions = page.waitForResponse((response) => {
     const url = new URL(response.url());
-    return url.pathname === "/api/explore/suggest" && url.searchParams.get("q") === privateQuery;
+    return url.pathname === "/api/search/suggest" && url.searchParams.get("q") === privateQuery;
   });
   await input.fill(privateQuery);
   expect((await privateSuggestions).ok()).toBe(true);
   await expect(suggestion(page, privateCar)).toHaveCount(0);
 });
 
-test("plain Enter submits the query as a URL search", async ({ page }) => {
+test("plain Enter in the bar's field opens the Marketplace on the words", async ({ page }) => {
   await page.goto("/explore");
-  const input = page.getByPlaceholder("Search DRVN");
+  const input = page.getByPlaceholder("Search parts");
   await input.click();
   await input.fill(publicCar);
-  // No option selected: Enter is a normal GET submit.
+  // No option selected: Enter is a normal GET submit, and the bar's search
+  // finds parts (PRD 2026-12 N-2), so it leaves Explore for the Marketplace.
   await Promise.all([
-    page.waitForURL(/\/explore\?/),
+    page.waitForURL(/\/marketplace\?/),
     input.press("Enter"),
   ]);
   expect(new URL(page.url()).searchParams.get("q")).toBe(publicCar);
