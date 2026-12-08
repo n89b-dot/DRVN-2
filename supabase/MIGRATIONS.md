@@ -63,7 +63,9 @@ What it leaves for step 6: the five tables themselves, empty, with their read ru
 
 | File | Applied to |
 | --- | --- |
-| `20261208160000_delete_posts.sql` | not applied |
+| `20261208160000_delete_posts.sql` | shared-dev 2026-12-08; staging 2026-12-08 |
+
+Done on 8 December 2026, at source 19e33e34. Shared dev: 23 posts, 19 photo rows, 1 reply, 2 reactions, 1 saved post, 2 car follows and 18 notices deleted, matching the copy; 134 notices, 3 member follows and the one listing report kept. Its media job then removed the 23 queued photo files and their 23 public copies; one photo never attached to a post was removed through the Storage API; both post-photo buckets hold nothing and all 47 public addresses refuse. Staging held none of it. Nineteen timers on both.
 
 ## December 8 — a member is told when a seller they follow lists a part
 
