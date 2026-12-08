@@ -332,8 +332,8 @@ export default function PrivacyPage() {
           deleted from DRVN. Where an admin had removed a post or a reply after a report, our
           record of that removal is kept, and it can include the text that was removed. A car can
           no longer be followed, so those follows were deleted too. Settings no longer asks for a
-          region: one you entered earlier is kept with your profile, is in your data export, and
-          is cleared if you change your country or delete your account.
+          region: one you entered earlier is kept with your profile, is no longer public, is in
+          your data export, and is cleared if you change your country or delete your account.
         </p>
         <p>
           <strong>7 November 2026:</strong> we now keep when you confirmed you&apos;re 18 or over,

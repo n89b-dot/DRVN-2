@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-08 — A member's region is no longer public
+
+The last part of step 7 of [the December plan](docs/plans/2026-12-marketplace-first-plan.md), in its own pull request because it has to follow the app. `20261208200000_region_not_public.sql` takes `profiles.region` out of what visitors and members can read through the API. Settings stopped asking for it in the pull request before; no page showed it. What members entered is kept, is in their export, and is cleared when they change country or delete their account. The privacy page's note of 8 December says so.
+
 ## 2026-12-08 — The product describes itself as a marketplace
 
 Step 7 of [the December plan](docs/plans/2026-12-marketplace-first-plan.md): the words and the leftovers.

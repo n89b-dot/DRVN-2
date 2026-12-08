@@ -210,8 +210,8 @@ Where: `src/features/commerce/disputes.ts` (30 / 3 / 10 days),
 
 In short: account (email, username, display name, sign-in method), optional
 profile (bio, free-text location, country, links, avatar; and a region where
-a member entered one before 8 December 2026, which is no longer asked
-for), cars (including VIN if added), photos, saves, likes, follows,
+a member entered one before 8 December 2026, which is no longer asked for
+or public), cars (including VIN if added), photos, saves, likes, follows,
 listings, reviews, reports, messages (including photos), orders (name, delivery address, phone
 given at checkout; seller ship-from and return address and phone), offers,
 refunds, returns, disputes and evidence photos, payout status, and listing
