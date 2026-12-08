@@ -851,9 +851,9 @@ export default function ComponentsPage() {
           </div>
         </Specimen>
         <Specimen
-          name="The Explore card family, one footprint"
-          klass="MosaicCell kind=car / update / part"
-          note="E-1: one wall, every card the same footprint with a fixed caption block \u2014 no double-width cells, no text-only cells. E-2: the kinds differ by label and one line only (build \u2192 car and counts; update \u2192 title or first line and the car; part \u2192 price, Off {car}, cart). Shown here at the phone wall's two-column width with the longest content each kind can carry, so the caption block is tested where it is tightest rather than on a comfortable desktop row. OBSERVED on /explore at 375px (2026-09-19): the wall is already two columns on a phone, but the cells are NOT one footprint \u2014 a build cell sits noticeably shorter than the update beside it and the rows run ragged, which is exactly what E-1 rules out. The caption block has to become a fixed height per kind, not a natural one, and that is WS13's first job. DONE 2026-11-07 (OS-R-e1): on `.mosaic--uniform` the caption is one fixed, clipped height (144px narrow, 184px desktop) and every strip control is the cart square's height, so every card on the wall is one height; cards without a photo stay off the wall (photoWallItems). This specimen grid is not `.mosaic--uniform`, so it still shows natural captions."
+          name="The card family, one footprint"
+          klass="MosaicCell kind=car / part"
+          note="One card, two kinds: they differ by label and one line only (build \u2192 the car and its dim line; part \u2192 price and the car it came off). Shown here at the phone wall's two-column width with the longest content each kind can carry, so the caption block is tested where it is tightest rather than on a comfortable desktop row. On `.mosaic--uniform` (the profile's Garage tab) the caption is one fixed, clipped height (144px narrow, 184px desktop), so every card on the wall is one height. This specimen grid is not `.mosaic--uniform`, so it shows natural captions."
         >
           <div className="mx-auto w-[375px] border border-dashed border-[color:var(--rule-mid)] px-4 py-4">
             <div className="grid grid-cols-2 gap-3">
@@ -868,20 +868,7 @@ export default function ComponentsPage() {
                 headline="Gruene"
                 value="2021 BMW M4 Competition xDrive"
                 byline={{ name: "Aleksandra Wiśniewska-Nowak" }}
-                meta="14 updates · 6 parts for sale"
-              />
-              <MosaicCell
-                href="#commerce"
-                size="sq"
-                src="/seed/golf-r-1.jpg"
-                alt="First real pass in the quarter"
-                eyebrow="Update"
-                kind="update"
-                corner="4d ago"
-                headline="First real pass in the quarter after the rebuild"
-                lede="Stopped babying it. The flat-plane scream past the tree is worth every penny of the tire bill."
-                byline={{ name: "Jade Whitfield" }}
-                sub="2023 Chevrolet Corvette Z06"
+                meta="6 parts for sale"
               />
               <MosaicCell
                 href="#commerce"
@@ -921,46 +908,11 @@ export default function ComponentsPage() {
           </div>
         </Specimen>
         <Specimen
-          name="Before / after card"
-          klass="MosaicCell compareSrc"
-          note="An update that leads with a before/after plate keeps the pair on the wall: before under, after clipped to the right half over it, the plate's own divider and grip at the midline. Static on purpose — the slider lives on the post page — and no composite image is ever made; the card reuses the two originals. FeedMosaicCell derives it from the post's first media block (lib/activity-blocks leadingBeforeAfter)."
+          name="Card anatomy"
+          klass="MosaicCell price / detail / byline / foot"
+          note="One tile for both kinds: kind pill and time, a fixed 5:3 plate, a caption head, and a foot anchored to the caption's floor. Build: name, then owner byline \u2192 its dim line in the foot. For sale: title \u2192 price row (price in the OK colour, condition chip + grade beside it), then seller byline \u2192 source car in the foot. From a 232px content box the caption takes the rest of the row and the strip sits on the card's floor."
         >
-          <div className="grid max-w-[520px] grid-cols-2 gap-3">
-            <MosaicCell
-              href="#commerce"
-              size="sq"
-              src="/seed/golf-r-1.jpg"
-              compareSrc="/seed/golf-r-2.jpg"
-              alt="Coilovers in"
-              eyebrow="Update"
-              kind="update"
-              corner="6d ago"
-              headline="Coilovers in — finally sits right"
-              lede="HKS Hipermax in, alignment done, wheel gap gone."
-              sub="1999 Nissan Silvia"
-              meta="Kaito Nakamura"
-            />
-            <MosaicCell
-              href="#commerce"
-              size="sq"
-              src="/seed/golf-r-3.jpg"
-              alt="Track day"
-              eyebrow="Update · 2 photos"
-              kind="update"
-              corner="1w ago"
-              headline="Track day, first launch"
-              lede="New PB and a master cylinder on order."
-              sub="2022 Porsche 911 GT3"
-              meta="Felix Brandt"
-            />
-          </div>
-        </Specimen>
-        <Specimen
-          name="Feed cards"
-          klass="MosaicCell lede / price / detail / byline / foot"
-          note="The three discovery kinds from the Figma card set, one tile: kind pill and time, a fixed 5:3 plate, a caption head, and a foot anchored to the caption's floor. Build: name, then owner byline → activity line in the foot. Update: title → two-line excerpt, then owner byline → vehicle (mono) in the foot. For sale: title → price row (price in the OK colour, condition chip + grade beside it), then seller byline → source car in the foot, with the cart square at the end of the engagement strip. From a 232px content box the caption takes the rest of the row and the strip sits on the card's floor."
-        >
-          <div className="grid max-w-[880px] grid-cols-3 gap-3">
+          <div className="grid max-w-[587px] grid-cols-2 gap-3">
             <MosaicCell
               href="#commerce"
               size="sq"
@@ -972,20 +924,7 @@ export default function ComponentsPage() {
               headline="Gruene"
               value="2021 BMW M4 Competition"
               byline={{ name: "Marcus Reid" }}
-              meta="3 updates · 2 parts for sale"
-            />
-            <MosaicCell
-              href="#commerce"
-              size="sq"
-              src="/seed/golf-r-1.jpg"
-              alt="First real pass in the quarter"
-              eyebrow="Update"
-              kind="update"
-              corner="4d ago"
-              headline="First real pass in the quarter"
-              lede="Stopped babying it. The flat-plane scream past the tree is worth the tire bill."
-              byline={{ name: "Jade Whitfield" }}
-              sub="2023 Chevrolet Corvette Z06"
+              meta="2 parts for sale"
             />
             <MosaicCell
               href="#commerce"
@@ -1058,20 +997,22 @@ export default function ComponentsPage() {
         <Specimen
           name="Bottom nav"
           klass="BottomNav / .bnav"
-          note="The phone tab bar below 1081px: Explore · Marketplace · Home · Garage (signed out: Explore · Marketplace · Join). The current tab takes the rail's live tick on its top edge. One bottom surface per route, so it stands down on pages with a buybar, savebar or composer, on focused screens, and while the keyboard is up. Drawn static here; live at phone width."
+          note="The phone tab bar below 1081px: Home · Marketplace · List a part · Garage · Messages (signed out: Marketplace · Sell · Join). List a part is the centre and the one filled item; Messages carries a dot when something is unread. The current tab takes the rail's live tick on its top edge. One bottom surface per route, so it stands down on pages with a buybar, savebar or composer, on checkout and the sell form, and while the keyboard is up. Drawn static here; live at phone width."
         >
           <div className="rounded-ctl border-t border-[color:var(--rule-mid)] bg-tile px-2">
             <ul className="bnav__rows">
               {([
-                ["Explore", "compass", false],
-                ["Marketplace", "market", false],
-                ["Home", "home", true],
-                ["Garage", "garage", false],
-              ] as const).map(([label, icon, here]) => (
+                ["Home", "home", "here"],
+                ["Marketplace", "market", null],
+                ["List a part", "sell", "primary"],
+                ["Garage", "garage", null],
+                ["Messages", "comment", "unread"],
+              ] as const).map(([label, icon, state]) => (
                 <li key={label}>
-                  <span className={here ? "bnav__item is-here" : "bnav__item"}>
+                  <span className={state === "here" ? "bnav__item is-here" : state === "primary" ? "bnav__item bnav__item--primary" : "bnav__item"}>
                     <span className="bnav__ico" aria-hidden="true">
                       <Icon name={icon} className="h-[20px] w-[20px]" />
+                      {state === "unread" && <span className="railrow__dot" />}
                     </span>
                     <span className="bnav__label">{label}</span>
                   </span>
@@ -1108,7 +1049,7 @@ export default function ComponentsPage() {
         <Specimen
           name="Side panel"
           klass="SidePanel / .sidepanel"
-          note="The sheet plate on its side, beside the page on desktop (≥1081px) and non-modal: no scrim, no focus trap, the page keeps working and gives up the panel's width. One open at a time by key, remembered across pages; Esc closes it from inside and focus returns to the opener. First consumer: the agent, opened from the rail's Agent row or an object's Ask your agent. Drawn static here."
+          note="The sheet plate on its side, beside the page on desktop (≥1081px) and non-modal: no scrim, no focus trap, the page keeps working and gives up the panel's width. One open at a time by key, remembered across pages; Esc closes it from inside and focus returns to the opener. First consumer: the agent, opened from Selling's Your agent button or an object's Ask your agent. Drawn static here."
         >
           <div className="sidepanel__specimen" style={{ maxWidth: 400 }}>
             <div className="sidepanel__head">
@@ -1572,11 +1513,10 @@ export default function ComponentsPage() {
         <Specimen
           name="Badges — kind and state"
           klass="Badge / KindBadge → @/components/ui"
-          note="One badge system for cards. Kind (Build · Update · For sale) is a neutral outline with the segment icon, the same everywhere. State is a tint: neutral for a plain fact (Used, Grade B), colour only for real state (live, sold)."
+          note="One badge system for cards. Kind (Build · For sale) is a neutral outline with the segment icon, the same everywhere. State is a tint: neutral for a plain fact (Used, Grade B), colour only for real state (live, sold)."
         >
           <div className="flex flex-wrap items-center gap-3">
             <KindBadge kind="car" />
-            <KindBadge kind="update" />
             <KindBadge kind="part" />
             <Badge>Used</Badge>
             <Badge>Grade B</Badge>

@@ -1123,6 +1123,63 @@ a.byline:hover {
   .deck--main__feed--rest { order: 5; }
 }
 
+/* Home is a page of parts (PRD 2026-12, H-7 to H-13): sections of the
+   Marketplace's own grid in `.deck--main`'s main column, the side column
+   beside them. On a phone it is one column in this order: the sections
+   (--lead, order 1), the categories, then the side column's blocks
+   (order 2 and 4 above). Parts come first there (H-7). */
+/* A member with no car and nobody suggested has no side column to leave room for. */
+@media (min-width: 1024px) {
+  .deck--main--solo { grid-template-columns: minmax(0, 1fr); }
+}
+/* N-2: search is the first thing on Home wherever the top bar has no field
+   (below 980px, the one switch width, see `.bar__search`). */
+.homesearch { margin-top: var(--space-4); }
+@media (min-width: 980px) {
+  .homesearch { display: none; }
+}
+/* H-13: the category links, one tap from Home. They wrap. A row across both
+   columns on a wide screen; under the sections on a phone. */
+.homecats { margin: 0; }
+@media (min-width: 1024px) {
+  .deck--main > .homecats { grid-column: 1 / -1; }
+}
+@media (max-width: 1023.98px) {
+  .homecats { order: 2; }
+}
+/* A column of sections, and one section: its head, its grid, its one line. */
+.homesecs,
+.homesec,
+.homesec__block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.homesecs { gap: var(--space-8); }
+.homesec { gap: var(--space-6); }
+.homesec__block { gap: var(--space-3); }
+.homesec__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+.homesec__head h2 {
+  font-size: var(--text-section);
+  line-height: var(--text-section--line-height);
+  font-weight: 600;
+}
+.homesec__head h3 {
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  font-weight: 600;
+}
+/* H-10, H-11: the one line a section says about itself. */
+.homesec__note { color: var(--dim); }
+.homesec__note a { color: var(--ink); text-decoration: underline; }
+.homesec__more { display: flex; justify-content: center; }
+
 /* N-2's global search: one field on every page, and it finds parts. It takes
    the middle of the bar and yields it back at compact widths, where the
    lockup and the index button need every pixel; there the menu leads with
@@ -1155,6 +1212,27 @@ a.byline:hover {
    stays in the form, so applying a filter still carries the words. */
 @media (min-width: 980px) {
   .marketplace-page .finder .search { display: none; }
+}
+/* Below that width the bar has no search, so the page's own field is the
+   first thing on the Marketplace (N-2): the search line leads, the title and
+   the category follow it. One switch, 980px, for both halves: where the bar
+   shows its field the page hides its own, and where the bar hides it the
+   page leads with it. The order is the only thing changed: the field stays
+   in the form whose filters it submits with, and the form stays where the
+   sidebar layout (1024px and up) expects it. The margins that met the search
+   line where it used to sit are set for where it sits now. */
+@media (max-width: 979.98px) {
+  .marketplace-page {
+    display: flex;
+    flex-direction: column;
+  }
+  .marketplace-layout { display: contents; }
+  .marketplace-page .finder {
+    order: -1;
+    margin: 16px 0 0;
+  }
+  .marketplace-page .filterchips { margin-top: 0; }
+  .marketplace-page .catnav { margin-top: 0; }
 }
 
 /* P-8. One short line above a member's parts grid — their voice in a grid
@@ -1259,7 +1337,11 @@ a.byline:hover {
   font-size: var(--text-micro);
   color: var(--dim);
 }
-.marketplace-card__source a { text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; }
+/* The link is a target of its own beside the card's link and the Save and
+   cart buttons: 24px tall (WCAG 2.5.8), which a line of micro text is not.
+   The paragraph gives the height back from its bottom padding. */
+.marketplace-card__source a { display: inline-flex; align-items: center; min-height: 24px; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; }
+.marketplace-card__source:has(a) { padding-bottom: 4px; }
 .marketplace-card__source a:hover { color: var(--live); }
 @container mktgrid (max-width: 559px) { .marketplace-card__source { padding: 0 12px 12px; } }
 .marketplace-card__save { padding: 0 16px 16px; }

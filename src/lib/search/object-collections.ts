@@ -1,16 +1,21 @@
 import "server-only";
 
 import { reportError } from "@/lib/monitoring";
-import { typesenseConfigured, typesenseRequest } from "./typesense";
+import { typesenseRequest } from "./typesense";
 
 import type { ObjectSearchDomain, ObjectSearchProvider } from "./provider";
 
 /**
- * Optional Typesense projections for cars, members and posts — one collection
+ * Optional Typesense projections for cars and members — one collection
  * per domain so each ranks within itself (brief §27). Only material that is
- * public at index time is ever written (indexing.ts deletes on privacy or
- * unpublish), and the coordinator still re-checks visibility on hydration,
+ * public at index time is ever written (indexing.ts deletes on privacy),
+ * and the coordinator still re-checks visibility on hydration,
  * so a stale index can degrade ranking but can never leak.
+ *
+ * The `update` collection held posts for Explore's search. Nothing writes
+ * to it or searches it now; it is kept, with its place in the domain list,
+ * until the database's search queue stops naming posts (the post tables are
+ * dropped in a later step), so a queued post can still be removed from it.
  *
  * PostgreSQL remains canonical: every human query unions the Postgres
  * answer in behind the engine's hits (not-yet-indexed objects stay
@@ -32,9 +37,8 @@ export type CarSearchDocument = {
   created_at_unix: number;
 } & VehicleFilterFields;
 
-/** The car's identity, for the vehicle and year filters inside the engine —
- *  the same match Explore's SQL makes (catalogue ids, or make and model by
- *  name, case-insensitive). On an update document, its car's. */
+/** The car's identity, for a vehicle or year filter inside the engine
+ *  (catalogue ids, or make and model by name, case-insensitive). */
 export type VehicleFilterFields = {
   make_key?: string;
   model_key?: string;
@@ -42,15 +46,6 @@ export type VehicleFilterFields = {
   catalog_model_id?: number | null;
   year?: number | null;
 };
-
-export type UpdateSearchDocument = {
-  id: string;
-  title: string;
-  intro: string;
-  body_text: string;
-  vehicle: string;
-  published_at_unix: number;
-} & VehicleFilterFields;
 
 export type ProfileSearchDocument = {
   id: string;
@@ -156,54 +151,5 @@ export class ObjectTypesenseProvider implements ObjectSearchProvider {
       });
       return this.fallback.searchIds(domain, rawQuery, opts);
     }
-  }
-}
-
-/** An Explore results page from the engine: ids in order and the total. */
-export type ExploreEnginePage = { ids: string[]; found: number };
-
-/**
- * One page of a Builds or Updates search, filtered inside the engine by
- * vehicle and year (the same rules as Explore's SQL), in relevance or
- * newest order. Null when the engine can't answer; the caller uses Postgres.
- */
-export async function searchExplorePage(domain: "car" | "update", query: {
-  q: string;
-  vehicle?: { makeId: number; modelId: number | null; make: string; model: string | null } | null;
-  ymin?: number;
-  ymax?: number;
-  sort: "relevance" | "newest";
-  page: number;
-  perPage: number;
-}): Promise<ExploreEnginePage | null> {
-  const term = query.q.replace(/[,()]/g, " ").trim();
-  if (!term || !typesenseConfigured()) return null;
-  const filters: string[] = [];
-  if (query.vehicle) {
-    const make = query.vehicle.make.toLowerCase();
-    const model = (query.vehicle.model ?? "").toLowerCase();
-    if (make.includes("`") || model.includes("`")) return null;
-    filters.push(query.vehicle.modelId
-      ? `(catalog_model_id:=${query.vehicle.modelId} || (make_key:=\`${make}\` && model_key:=\`${model}\`))`
-      : `(catalog_make_id:=${query.vehicle.makeId} || make_key:=\`${make}\`)`);
-  }
-  if (query.ymin || query.ymax) filters.push(`year:[${query.ymin || 0}..${query.ymax || 9999}]`);
-  const at = domain === "car" ? "created_at_unix" : "published_at_unix";
-  try {
-    const params = new URLSearchParams({
-      q: term,
-      ...SEARCH_PARAMS[domain],
-      ...(filters.length ? { filter_by: filters.join(" && ") } : {}),
-      sort_by: query.sort === "newest" ? `${at}:desc` : `_text_match:desc,${at}:desc`,
-      page: String(query.page),
-      per_page: String(query.perPage),
-      include_fields: "id",
-    });
-    const res = await typesenseRequest(`/collections/${OBJECT_COLLECTIONS[domain]}/documents/search?${params}`);
-    const body = (await res.json()) as { found?: number; hits?: { document: { id: string } }[] };
-    return { ids: (body.hits ?? []).map((hit) => hit.document.id), found: body.found ?? 0 };
-  } catch (error) {
-    reportError("[explore-search] typesense page failed — falling back", { domain, error: String(error) });
-    return null;
   }
 }

@@ -5,7 +5,6 @@ export const metadata = { title: "Patterns" };
 const ROUTES = [
   ["Public landing", "/", "car-led head, two equal actions (Add your car · Shop parts), steps 01–03, builds before a 4-up parts strip, closing “two ways in”"],
   ["Home", "/home", "one-line head + Following / For you, quick post, photo-first feed, rail folding into the feed on a phone"],
-  ["Explore", "/explore", "one uniform wall (4:3 photos, KindBadge), segments that fit a phone, trending + builder breakers"],
   ["Marketplace", "/marketplace", "≥1024px: filter panel beside four-across shopping cards; phone: search, then Filters · Category · Sort"],
   ["Listing", "/listings/[id]", "item-sized title over the gallery, one primary action, came-off-this-car, seller as a person; owner panel for the seller"],
   ["Car sheet", "/cars/[slug]", "capped hero, tabs on the first screen, one row shape per build line, for-sale parts"],

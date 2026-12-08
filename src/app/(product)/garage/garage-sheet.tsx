@@ -156,7 +156,7 @@ export function GarageSheetCard({
           </div>
         </SheetDetails>
 
-        <SheetActions carId={s.id} />
+        <SheetActions carId={s.id} partsHref={s.partsHref} />
       </div>
     </Rv>
   );

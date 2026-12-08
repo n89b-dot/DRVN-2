@@ -49,6 +49,9 @@ export type ListingCardData = {
   /** Why this part is shown for a car, in the one vocabulary of
    *  `src/lib/marketplace/fitment.ts` (FT-1). Group on its kind, not its words. */
   match_evidence?: MatchEvidence | null;
+  /** Why this card is in a section, when the reason is not about fit: Home's
+   *  "You follow {name}" (H-9). One line, drawn in place of the fit line. */
+  shown_because?: string | null;
   allows_collection?: boolean;
   shipping_mode?: "flat" | "drvn" | "pickup_only";
   /** The car this part came off — "2003 BMW M3". The provenance line. */
@@ -86,7 +89,7 @@ export type ListingCardData = {
 };
 
 /** Shared listing data with an explicit shopping comparison or social feed variant.
- * Marketplace and detail rails use shopping; Home, Explore and Saved retain feed.
+ * Marketplace and detail rails use shopping; Saved and the sign-in backdrop retain feed.
  * Save is independent of the shopping link so it cannot open the detail page.
  */
 export function ListingCard({
@@ -145,8 +148,8 @@ export function ListingCard({
             {/* Fitment only speaks when there is evidence. "Compatibility not
                 confirmed" on every card before a vehicle is even chosen was
                 noise, and a negative one. */}
-            {listing.match_evidence?.label && (
-              <span className="marketplace-card__meta marketplace-card__fit">{listing.match_evidence.label}</span>
+            {(listing.shown_because || listing.match_evidence?.label) && (
+              <span className="marketplace-card__meta marketplace-card__fit">{listing.shown_because || listing.match_evidence?.label}</span>
             )}
             <span className="marketplace-card__seller">
               {listing.seller?.avatar_url ? (

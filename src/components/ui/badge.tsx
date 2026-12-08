@@ -50,13 +50,11 @@ export function Badge({
   );
 }
 
-/** The feed's three kinds, named and drawn the same way everywhere (the
- *  icons are Explore's segment icons). */
-export type FeedKind = "car" | "update" | "part";
+/** The two kinds a card can be, named and drawn the same way everywhere. */
+export type FeedKind = "car" | "part";
 
 const KIND: Record<FeedKind, { label: string; icon: IconName }> = {
   car: { label: "Build", icon: "garage" },
-  update: { label: "Update", icon: "image" },
   part: { label: "For sale", icon: "market" },
 };
 

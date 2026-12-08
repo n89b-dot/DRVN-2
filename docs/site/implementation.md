@@ -11,7 +11,7 @@
 
 Source of truth: `src/lib/docs/implementation-registry.ts` (rendered live at `/docs/implementation`).
 
-**Progress:** 62 initiatives — 1 in progress · 24 implemented · 30 validated · 6 deferred · 1 blocked externally
+**Progress:** 58 initiatives — 1 in progress · 20 implemented · 30 validated · 6 deferred · 1 blocked externally
 
 ### 01 · Engineering foundations
 
@@ -101,32 +101,6 @@ Source of truth: `src/lib/docs/implementation-registry.ts` (rendered live at `/d
 - **Decisions:** Saving and alerting are separate columns and separate gestures; duplicate saves quietly succeed; 50-search cap enforced by a DB trigger. The worker (/api/jobs/saved-searches, CRON_SECRET) raises at most one notification per search per pass — a summary, never a per-listing flood; 'fits my garage' searches reuse the marketplace's exact fitment matcher.
 - **Validation:** Full loop verified live: silent save from the marketplace UI (toast receipt), row + alert toggle on /saved, worker baseline pass, a new matching listing produced exactly one summary notification with a deep link; first-pass baseline prevents pre-opt-in alerts. RLS guard (cross-user invisibility, forge refusal) executed green live; 0044 applied twice.
 
-#### Unified Explore search — Implemented
-
-- **Brief:** Explore search brief (Aug 2026)
-- **Exists today:** Search existed only for marketplace listings; /explore was a browse-only feed with a tab param and no query surface.
-- **Changing:** One coherent DRVN search ecosystem: Explore gains free-text search with grouped autocomplete over Builds, Updates, Accounts and Parts, plus a deliberately small Advanced Search (vehicle, owner-location for Builds, the marketplace refinement set for Parts). Parts reuse marketplace search wholesale; browse mode stays the untouched feed.
-- **Surfaces:** `/explore`, `src/lib/explore/search/`, `src/lib/search/`, `src/app/api/search/suggest/`, `src/lib/marketplace/query.ts`, `supabase/migrations/0057_explore_search.sql`
-- **User benefit:** "Bilstein B16 Golf R" finds the build carrying that mod, "@kaito" finds the person, and a part number still hits exact-identifier semantics — all from one search field, shareable as a URL.
-- **Approach:** The marketplace provider doctrine extended per object family: three word-wise pg_trgm RPCs (0057) as canonical truth, optional per-family Typesense collections behind the shared transport, ranked-ids-only providers, and hydration through the same hydrateFeedItems/fetchListings paths the feed already uses.
-- **Depends on:** search-architecture
-- **UX rules:** Browse mode is the feed; a query or refinement — not a sort — activates search mode. Domains rank within themselves and present as groups; one relevance score never compares a person to a part. Accounts are discoverable by identity only — no account filters, and location/vehicle filters can never retrieve people. Scope changes shed incompatible filters by construction; location never crosses a scope boundary (owner location ≠ listing location).
-- **Decisions:** Build location filters through cars.owner_id → profiles.location; no location column was added to cars. Updates index a deliberate extractor (activity_post_search_text, generated column) — text blocks, mod labels/details, performance notes; never raw document JSON. Vehicle filtering is canonical catalog identity ("<makeId>-<modelId>"), implemented centrally in fetchListings for listings (fitment rows + source car, seller-stated only). Explore saved searches, alerts, and advanced filters beyond the brief's set are deliberately out of scope.
-- **Validation:** Migration 0057 applied and RPC-smoke-tested against dev data; params/extractor unit tests green; full vitest suite, typecheck and lint green; anon visual QA on the dev server (search, autocomplete keyboard flow, filter-only vehicle search, chips, empty state); explore-search e2e spec covers signed-in Parts scope, privacy exclusions and scope transitions.
-
-#### Front door — one product, two doors — Implemented
-
-- **Brief:** PRD 2026-09 F-1, F-2, N-1, E-5 (build plan WS1)
-- **Exists today:** The landing page, the lockup and the root metadata described DRVN as a parts marketplace, and Explore hid the Parts segment, parts results and part suggestions from signed-out visitors.
-- **Changing:** The front door leads with the car and offers two equal actions (Add your car · Shop parts), builds before parts; the lockup and root metadata describe the product rather than one door, while marketplace routes gain their own marketplace wording; the signed-out parts gate is lifted everywhere; and the rail's top level is reordered so Garage sits above the Selling family.
-- **Surfaces:** `/`, `src/app/layout.tsx`, `src/components/ui/nav-routes.ts`, `src/components/ui/livesheet-bar.tsx`, `src/lib/feed.ts`, `src/lib/explore/search/query.ts`, `src/app/api/search/suggest/route.ts`, `src/lib/marketplace/metadata.ts`
-- **User benefit:** A first-time visitor understands DRVN at / and can go either way in one click; a stranger with no account can find a part in Explore, in the Parts segment, in search and in the suggestions, and buy it as a guest.
-- **Approach:** Copy, order and metadata only — no new components and no schema. The parts gate came from retired PRD v3.1 §8.2 and lived in six places (FEED_TABS' loggedInOnly flag, kindsForTab, the legacy feed fallback, searchAll, the suggest route, and the All view's view-all link); lifting it made the isLoggedIn plumbing through fetchFeed dead, so it was removed rather than left as a re-gating hint. Category routes get generateMetadata from one shared helper, since both routes need identical wording.
-- **Depends on:** explore-search
-- **UX rules:** Neither front-door action is a ghost button: one is the accent, the other the ink fill, so they read as a genuine choice. Parts are public everywhere — feed, Parts segment, search, suggestions — signed in or not. A part whose source car is private is still named; only the link to that car is withheld. Marketplace routes keep marketplace wording for search engines; the root description describes the product.
-- **Decisions:** The lockup microlabel reads BUILDS AND PARTS — it names both doors in three words. The landing band leads with public build pages before parts for sale; the offer window moved off the front door because the recipe is three columns. Garage sits above Selling in the rail: the car is the middle of the product, Selling is a workspace entered on purpose. Settings stays last as account plumbing. visibleFeedTabs() was deleted rather than kept as a zero-argument passthrough — callers read FEED_TABS directly.
-- **Validation:** Full vitest suite (105 files), typecheck and lint green; feed-tabs and nav-routes tests rewritten to pin the public taxonomy and the N-1 order; explore-search e2e green including a new signed-out journey (segment, Parts scope, All view, autocomplete) and a cleanup sweep the spec previously lacked; landing visual baselines regenerated at five viewports (darwin); verified signed out and signed in on the dev server in both themes and at phone width.
-
 #### Part aliases, supersessions & interchange (groundwork) — Validated
 
 - **Brief:** H
@@ -148,46 +122,21 @@ Source of truth: `src/lib/docs/implementation-registry.ts` (rendered live at `/d
 - **Surfaces:** `/marketplace`, `src/components/ui/listing-card.tsx`, `src/lib/marketplace/query.ts`, `supabase/migrations/20260919190000_listing_brand_and_miles.sql`, `supabase/migrations/20260919190500_save_listing_creation_brand.sql`, `supabase/migrations/20260919191000_seller_active_counts.sql`
 - **User benefit:** A used-parts marketplace you can shop by brand instead of by scrolling, on a card that answers the questions a buyer actually has — what is it, what state is it in, how far has it been driven, who is selling and what else have they got.
 - **Approach:** The design proof measured the card before it was rebuilt: 163.5px columns, 523–571px cards, titles running to six lines because nothing clamped them. The clamp came first; the two-across phone column followed from it.
-- **Depends on:** listings-to-followers, search-architecture
+- **Depends on:** search-architecture
 - **UX rules:** No seller rating on a browse card — it invites comparing people rather than parts. It stays on the item page and the store's trust strip. Add to cart, never Buy now: deciding to buy happens on the item page. Miles are offered on used parts only — on a new part they would be a contradiction rather than a detail. One line of the seller's own description, never a generated summary: a card that paraphrases is a card that can be wrong about somebody else's part.
 - **Decisions:** save_listing_creation enumerates columns in three places; all three were updated in one migration. Missing one drops the field silently on publish while everything looks correct. brand joined SAVED_SEARCH_KEYS in the same change — without it a saved search drops the brand and the alert job, which runs the same query, mails the member about every coilover on the site. The backfill only matches the curated brand list anchored at the start of a title, longest name first. A wrong brand is worse than none: it silently excludes the listing from the filter its seller wanted. The brand filter is an exact match, not ilike — the value comes from a facet built out of the brands actually stored, so a partial match could only widen it. The phone column drops back to one below 340px, not 480px: at 375px the columns are 165px, which the proof showed works once the title is clamped.
 - **Validation:** Four migrations applied to the shared dev project and the local test database; types regenerated and hand-edited. Verified in the browser at 1280px and 375px: two columns on the phone with titles clamped to two lines and the price above the fold, 'N for sale' and the seller avatar rendering, the cart button present, and the filter panel inline rather than a sheet at desktop width. NOT done: M-3's left-column placement — the panel and the results live in different subtrees, so moving it beside them needs page-content restructured around a sidebar slot.
 
-#### A listing reaches the people following you — Implemented
+#### Home is a page of parts — Implemented
 
-- **Brief:** PRD 2026-09 B-1 (build plan WS3)
-- **Exists today:** The followed feed carries cars and build updates only. A followed seller's new listing shows up nowhere: `follows` has no seller-listing edge, and the feed never asked the listings table.
-- **Changing:** A new listing reaches anyone following that seller or the car the part came off. Two queries feed it — seller lane and source-car lane — and one pure merge makes them a single ordered feed.
-- **Surfaces:** `src/lib/feed-merge.ts`, `src/lib/feed.ts`, `/home`, `supabase/migrations/20260919180000_listings_seller_status_created_idx.sql`
-- **User benefit:** Selling a part stops being an act of shouting into the marketplace: the people who already care about this build or this seller see it, which is the whole argument for the community and the marketplace being one product.
-- **Approach:** Two indexed queries rather than one `or`, because only the seller lane can use (seller_id, status, created_at desc) and an `or` would give up the index for the half that has one. Everything hard — dedupe, stable order, per-seller fairness — is a pure function with no database.
-- **Depends on:** front-door
-- **UX rules:** Following a seller AND the car a part came off gives one card, not two. At most three of one seller's listings sit together; the fourth waits for someone else and then returns.
-- **Decisions:** The per-seller cap defers rather than drops: a seller alone in your feed still shows you everything. It is a cap on adjacency, not on presence. Order breaks ties on id. Equal timestamps are ordinary — a bulk insert stamps rows together — and without a total order page one and page two disagree, which shows a card twice or skips it. No push or email for new listings (B-2). This is a feed, not a broadcast.
-- **Validation:** Seven unit tests on the merge, covering follow-both-see-once, ids colliding across kinds, identical output from differently-ordered inputs, a six-row page walk on one shared timestamp, and the run cap deferring rather than dropping. Index applied to the shared dev project and the local test database. Typecheck, lint and the full unit suite green; NOT yet walked with a real follow graph in the browser.
-
-#### Explore — one wall, one footprint — Implemented
-
-- **Brief:** PRD 2026-09 E-1…E-4 (build plan WS13)
-- **Exists today:** The wall was two columns on a phone but the cells were not one footprint — a build cell sat shorter than the update beside it and the rows ran ragged, which is exactly what the direction rules out.
-- **Changing:** A uniform cell footprint per kind, and breakers (trending models, builders worth following) woven into the wall at fixed positions. Legacy posts with no photo are left off the photo walls rather than borrowing a car's cover, and stay everywhere else.
-- **Surfaces:** `src/components/ui/mosaic.tsx`, `src/components/ui/masonry-feed.tsx`, `src/app/(discover)/explore/breakers.tsx`, `supabase/migrations/20260919195000_trending_models.sql`
-- **User benefit:** The wall scans. A ragged grid reads as a broken page, and the eye stops at the first gap.
-- **Approach:** The caption block is a fixed height per kind rather than a natural one — the design proof's finding, made before the breakers were built.
-- **UX rules:** A breaker renders only with at least three results. Two 'builders worth following' is not a section. A post with no photo is never given somebody else's photo.
-- **Validation:** Measured in the running app: one footprint (229x355) across twenty cells, one breaker rendered, the Builders breaker correctly suppressed below three. Full unit suite green.
-
-#### Local — what's happening near me — Implemented
-
-- **Brief:** PRD 2026-09 H-2 (build plan WS15)
-- **Exists today:** DRVN knew a member's free-text 'location' and did nothing with it. There was no way to see the builds and parts around you.
-- **Changing:** profiles gains country and region from a curated list, settings asks for them, and Home grows a Local tab backed by local_feed_rows.
-- **Surfaces:** `src/lib/geo/regions.ts`, `src/app/(product)/settings/settings-panel.tsx`, `src/app/(product)/home/page.tsx`, `supabase/migrations/20260919196000_seller_defaults_and_region.sql`
-- **User benefit:** Cars are a local hobby. The person with the part you need is often forty minutes away, and nothing in the product knew that.
-- **Approach:** Coarse on purpose — a country and a region, never a town. A build sheet plus a town is close to an address, and the PRD rules location tags out.
-- **UX rules:** Local only appears once the member has said where they are; it is never inferred. Changing the country clears the region rather than leaving an impossible pair.
-- **Decisions:** One more column on feed_events rather than a second view: Local is the same feed with one more filter, and two views would drift.
-- **Validation:** Verified in the running app: the country and region rows in settings, the dependent region select appearing on choosing a country, and Local on Home. Covered by the geo unit tests and carless_post_reach_guard's region assertions.
+- **Brief:** PRD 2026-12 §4.2, H-7 to H-14 (marketplace-first plan step 4)
+- **Exists today:** Home was a feed of posts with tabs (Following, For you, Local) and a post box; parts appeared in one tile beside it.
+- **Changing:** Four sections of the Marketplace's own card, in a fixed order: For your cars (a block per car, main car first), From sellers you follow (newest first, at most three in a row from one seller), More for your makes, and Newly listed, which pages on. A section with nothing to show is not drawn, no part appears twice on the first screen, and a member's own parts are left out. Wide screens add Your cars and Sellers to follow beside them; a member with no car is asked what they drive, as an offer.
+- **Surfaces:** `/home`, `src/lib/home/`, `src/app/(product)/home/`
+- **User benefit:** The first thing a member sees is parts they could buy for the cars they own.
+- **Approach:** Fixed rules over the member's cars, follows and listing dates (src/lib/home/rules.ts); no model and no learned ranking. Every part is read the way the Marketplace reads parts, so a block, its See all and its count agree with the Marketplace.
+- **UX rules:** A card in a section for a reason says why in one line: the fit wording, or You follow {name}. Never more fit than the listing's own fitment shows. See all only where the Marketplace has the same filter: For your cars and Newly listed. The other two show more in place. Nothing on Home scrolls sideways.
+- **Validation:** Unit tests over the rules and the reads against a pretend database; seen in a browser at phone width and wide for a member with cars, with none, and following nobody.
 
 ### 03 · Vehicle identity & fitment
 
@@ -530,18 +479,6 @@ Source of truth: `src/lib/docs/implementation-registry.ts` (rendered live at `/d
 - **Decisions:** No garage intelligence dashboard (§Z honored): the existing sheet already answers 'what matters about this car right now'.
 - **Validation:** Reviewed against the simplify-before-add rule: the Aug-2026 garage sheet already leads with the car, its latest update, selling counts and a bounded work-order list — reorganizing further would only move furniture. Preserved deliberately; the passive suggestions (§W) are the only additions, and they live on the edit surfaces, not the sheet.
 
-#### Home — what changed since you were last here — Implemented
-
-- **Brief:** PRD 2026-09 H-1, H-4…H-6 (build plan WS11)
-- **Exists today:** Home was a wall of tiles: an attention list, seller KPIs, a prompt to post, and a feed underneath. It described the account rather than showing what had happened.
-- **Changing:** Two columns — the feed with the quick box on top, and a rail of the few things that genuinely need an answer. The seller KPIs move to /selling, where somebody actually goes to run a shop. Empty tiles don't render; a member with no car gets 'Add your car' instead of an empty garage tile; with fewer than three posts the first rail card follows the last post rather than sitting in a column of its own.
-- **Surfaces:** `src/app/(product)/home/page.tsx`, `src/app/(product)/selling/page.tsx`, `supabase/migrations/20260919193000_suggested_builders.sql`
-- **User benefit:** Home answers the question people actually open it with, and a sparse account looks deliberate rather than broken.
-- **Approach:** suggested_builders takes a nullable viewer so the same RPC serves a signed-out preview; the feed scrolls to load using the Explore wall's existing mechanism rather than a second one.
-- **Depends on:** app-shell
-- **UX rules:** A tile with nothing in it does not render. An empty box is a bug that looks like a design. Local only appears once the member has said where they are.
-- **Validation:** Verified in the running app: the two-column 605px/320px grid, the quick box on top of the feed, the rail's cards, and the sparse fallbacks. Full unit suite and typecheck green.
-
 #### Garage — one car at a time — Implemented
 
 - **Brief:** PRD 2026-09 G-1…G-5 (build plan WS12)
@@ -567,6 +504,19 @@ Source of truth: `src/lib/docs/implementation-registry.ts` (rendered live at `/d
 - **UX rules:** Alerts only ever arrive by explicit opt-in for non-transactional kinds.
 - **Decisions:** Novu evaluated and not adopted: one in-app channel needs no workflow orchestration and DRVN must not depend on a hosted notification service; deliver.ts is the documented seam where email/push/Novu would fan out.
 - **Validation:** Typed kinds registry consistent with prefKeyForKind (unit-tested — caught and fixed ungoverned dispute kinds); deliverNotification enforces preferences at write time for app-sourced kinds and delivered the live saved-search alert; Novu decision recorded at the seam.
+
+#### A followed seller's new parts — Implemented
+
+- **Brief:** PRD 2026-12 B-2 (marketplace-first plan step 4)
+- **Exists today:** Following a member changed what Home's feed showed and nothing else; a seller's new part reached nobody who was not looking.
+- **Changing:** A member gets one in-app notice per followed seller per run of the half-hourly job, with the count and a link to the part or the seller's store. Its own switch in Settings, on by default. Never about a member's own parts, across a block, or for an edit. No email and no push.
+- **Surfaces:** `supabase/migrations/20261208150000_followed_seller_notices.sql`, `/api/jobs/saved-searches`, `src/lib/notifications/kinds.ts`, `src/lib/notification-prefs.ts`, `/settings`
+- **User benefit:** Following a seller means hearing when they list something, without a notice for every part.
+- **Approach:** One database call writes the notices and moves a marker in one transaction. The marker is a transaction id over listings.published_xact, cut at the oldest open transaction, so no part is announced twice and none is skipped; the first run only places the marker.
+- **Depends on:** notification-domain
+- **Decisions:** A second pass in the saved-search job, not a new timer. Only members already following when the part went on sale are told. A part that also matches a saved search raises both notices.
+- **Validation:** followed_seller_notice_guard.sql on a throwaway Postgres 17, seen failing against 23 deliberately broken versions; route unit tests. Not measured at volume.
+- **Docs:** docs/site/notifications.md
 
 ### 09 · Admin operations
 
@@ -617,15 +567,15 @@ Source of truth: `src/lib/docs/implementation-registry.ts` (rendered live at `/d
 - **Decisions:** Storybook 9 + nextjs-vite beside the docs site — /docs stays the narrative + registry inventory, Storybook is the isolated-state lab. Local/static only, no paid services. Accepted dev-only advisory: image-size (DoS in ICNS/JXL parsers) inside vite-plugin-storybook-nextjs — no fix exists, devDependency only, never in the production bundle. Stories use local data-URI imagery — no network, no CSP surprises.
 - **Validation:** Static build green in ~4s; nine story files cover the priority list (Button states, ListingCard incl. no-photo/long-title/sold/fitment, order status chips+pipeline, MetricCard, Alert/EmptyState/Skeletons, ComboField, BeforeAfter, the full automotive block set, MessageThread); a11y addon on; day/night toolbar mirrors the app's data-theme; story render verified by screenshot.
 
-#### The shell — search, Post, unread — Implemented
+#### The shell — search, List a part, unread — Implemented
 
-- **Brief:** PRD 2026-09 N-2, N-3, N-5 (build plan WS8)
-- **Exists today:** The bar carried a plain search input that went to a results page, no way to start a post from anywhere, and a Messages link that never said whether anyone had written.
-- **Changing:** The suggesting search field is mounted in the bar itself, a Post button sits beside it, and unread message counts stream into the rail and the menu as badges.
-- **Surfaces:** `src/components/ui/livesheet-bar.tsx`, `src/lib/shell-counts.ts`, `src/components/ui/app-shell.tsx`
-- **User benefit:** The two things a member does most often — look for something, say something — are one reach away on every page, and a message no longer waits to be discovered.
+- **Brief:** PRD 2026-12 N-1 to N-5 (marketplace-first plan step 4; first built for PRD 2026-09, WS8)
+- **Exists today:** The bar carried a plain search input that went to a results page and a Messages link that never said whether anyone had written. From September to December 2026 it also carried a Post button, the rail an Explore and an Agent row, and the phone bar read Explore · Marketplace · Home · Garage · Agent.
+- **Changing:** The suggesting search field is mounted in the bar itself and finds parts; unread message counts stream into the rail and the menu as badges. Nothing starts a post: List a part is the one filled action, at the foot of the rail and in the centre of the phone bar (Home · Marketplace · List a part · Garage · Messages, with a dot on Messages when something is unread). There is no Explore and no Agent row or tab; the agent is opened from Selling.
+- **Surfaces:** `src/components/ui/livesheet-bar.tsx`, `src/lib/shell-counts.ts`, `src/components/ui/app-shell.tsx`, `src/components/ui/nav-routes.ts`, `src/components/ui/bottom-nav.tsx`
+- **User benefit:** The two things a member does most often — look for a part, list one — are one reach away on every page, and a message no longer waits to be discovered.
 - **Approach:** Counts stream through a Suspense boundary so the shell renders immediately and the badge arrives when the query does; nothing in the bar blocks first paint.
-- **UX rules:** A badge shows a number, never a dot with no meaning. The Post button goes to the quick box, not the full editor — the short path is the default.
+- **UX rules:** A badge shows a number; the phone bar's one dot means unread messages and has a spoken name. One filled action in the shell: List a part (Sell when signed out).
 - **Validation:** Typecheck and the full unit suite green; verified in the running app at desktop and phone width in both themes.
 
 ### 11 · Documentation

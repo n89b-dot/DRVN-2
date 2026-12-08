@@ -825,7 +825,6 @@ export async function adminHideReportedCar(
     await settleSiblingReports(ctx, [{ type: "car", ids: [car.id] }], reportId, `Hidden: ${reason}`);
     revalidatePath("/admin", "layout");
     revalidatePath(`/cars/${car.slug}`);
-    revalidatePath("/explore");
     return { ok: "Build hidden; the owner and the reporter were told." };
   } catch (error) {
     return { error: error instanceof Error ? error.message : "Could not hide that build." };

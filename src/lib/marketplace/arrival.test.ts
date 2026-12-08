@@ -20,7 +20,8 @@ describe("OS-R-arrival: a listing view names the surface it came from", () => {
     ["/profile", "profile"],
     ["/marketplace?q=coilovers", "marketplace"],
     ["/marketplace/suspension/coilovers", "marketplace"],
-    ["/explore", "explore"],
+    // Explore is gone: its address only redirects, so it is no surface.
+    ["/explore", "other"],
     ["/home", "home"],
     ["/", "front"],
     ["/saved", "saved"],

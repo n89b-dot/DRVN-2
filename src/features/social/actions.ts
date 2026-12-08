@@ -22,7 +22,7 @@ const ALLOWED_PATHS = [
   /^\/listings\/[\w-]+$/,
   /^\/cars\/[\w-]+$/,
   /^\/u\/[\w.-]+$/,
-  /^\/(home|explore|marketplace|saved|profile)$/,
+  /^\/(home|marketplace|saved|profile)$/,
   /^\/marketplace\/[\w-]+(\/[\w-]+)?$/,
 ];
 

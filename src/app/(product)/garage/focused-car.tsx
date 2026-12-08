@@ -67,6 +67,12 @@ export function FocusedCar({
             <ButtonLink href={`/garage/${sheet.id}/edit`} variant="ghost">
               Edit the car
             </ButtonLink>
+            {/* G-6: the Marketplace opened on this car. */}
+            {sheet.partsHref && (
+              <ButtonLink href={sheet.partsHref} variant="ghost">
+                Parts for this car
+              </ButtonLink>
+            )}
             {sheet.is_public && (
               <Link href={`/cars/${sheet.slug}`} className="jumplink">
                 View the build page →

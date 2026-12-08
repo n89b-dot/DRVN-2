@@ -1154,21 +1154,6 @@ export type PaymentRecovery = {
   resolution_note: string | null;
 };
 
-/** One row of the Explore timeline view (migration 0032) — a UNION of
- *  public cars, published activity posts, and active listings, ordered by
- *  `happened_at`. security_invoker, so RLS on the underlying tables applies. */
-export type FeedEvent = {
-  kind: "car" | "update" | "part";
-  id: string;
-  happened_at: string;
-  /** The car the event hangs off: itself, the post's car, or the listing's
-   *  source car (null for listings without one, and for carless posts). */
-  car_id: string | null;
-  /** Whose event it is — the car's owner, the post's author, the seller.
-   *  Added by 198000 so Local (H-2) can ask the timeline "near me". */
-  owner_id: string;
-};
-
 /** Shape returned by the `purchase_begin` RPC. */
 export type PurchaseBeginResult = {
   orders: {

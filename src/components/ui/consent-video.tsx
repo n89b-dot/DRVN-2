@@ -15,7 +15,7 @@ export function ConsentVideo({
   title,
   className,
 }: {
-  /** The 11-character YouTube id (youtubeId in lib/activity-blocks). */
+  /** The 11-character YouTube id. */
   videoId: string;
   /** What the video is, for the play button and the player's title. */
   title?: string | null;

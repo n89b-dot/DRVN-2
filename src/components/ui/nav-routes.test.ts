@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import {
   BAR_ROUTES,
+  BOTTOM_NAV,
+  BOTTOM_NAV_PUBLIC,
+  bottomNavActive,
+  bottomNavHiddenOn,
   FAMILY_KEYS,
   SELLING_FAMILY,
   isMarketplaceFamily,
@@ -9,6 +13,7 @@ import {
   matchesFamily,
   PRIMARY_NAV,
   PUBLIC_ROUTES,
+  SELL_SIGNUP_HREF,
 } from "./nav-routes";
 
 describe("family membership", () => {
@@ -25,7 +30,7 @@ describe("family membership", () => {
   });
 
   it("keeps non-family routes out", () => {
-    for (const path of ["/home", "/explore", "/garage", "/messages", "/settings", "/sell", "/cart"]) {
+    for (const path of ["/home", "/garage", "/messages", "/settings", "/sell", "/cart"]) {
       expect(isSellingFamily(path), path).toBe(false);
       expect(isMarketplaceFamily(path), path).toBe(false);
     }
@@ -82,18 +87,18 @@ describe("the register", () => {
   });
 
   /**
-   * N-1. The rail's top level is a fixed order, and Garage sits above the
-   * Selling family — the car is the middle of the product, Selling is a
-   * workspace. Settings is account plumbing and stays last.
+   * PRD 2026-12 N-1. The rail's top level is a fixed order, and Garage sits
+   * above the Selling family — the car is the middle of the product, Selling
+   * is a workspace. Settings is account plumbing and stays last. No Explore
+   * row and no Agent row.
    */
-  it("orders the top level Home · Explore · Marketplace · Garage · Selling · Messages · Profile", () => {
+  it("orders the top level Home · Marketplace · Garage · Selling · Messages · Profile · Settings", () => {
     const sellingChildren = new Set(SELLING_FAMILY.map((r) => r.href));
     const topLevel = PRIMARY_NAV.filter(
       (e) => e.kind === "group" || !sellingChildren.has(e.href)
     ).map((e) => (e.kind === "group" ? e.label : e.label));
     expect(topLevel).toEqual([
       "Home",
-      "Explore",
       "Marketplace",
       "Garage",
       "Selling",
@@ -131,5 +136,75 @@ describe("the register", () => {
       expect(hrefs).not.toContain(surface);
     }
     expect(hrefs).toContain("/marketplace");
+  });
+
+  it("offers a signed-out visitor the Marketplace and nothing else", () => {
+    expect(PUBLIC_ROUTES.map((r) => r.label)).toEqual(["Marketplace"]);
+  });
+
+  /**
+   * PRD 2026-12 N-1, N-6 and AG-8: Explore is on no navigation surface, and
+   * the agent has no row or tab — it is opened from the Selling page.
+   */
+  it("lists neither Explore nor the agent anywhere", () => {
+    const every = [...BAR_ROUTES, ...PUBLIC_ROUTES, ...BOTTOM_NAV, ...BOTTOM_NAV_PUBLIC];
+    for (const route of every) {
+      expect(route.href, route.label).not.toMatch(/^\/(explore|agent)(\/|\?|$)/);
+      expect(route.label).not.toMatch(/explore|agent/i);
+    }
+  });
+});
+
+/** PRD 2026-12 N-4: the bottom bar below 1081px. */
+describe("the bottom bar", () => {
+  it("is Home · Marketplace · List a part · Garage · Messages when signed in", () => {
+    expect(BOTTOM_NAV.map((r) => r.label)).toEqual(["Home", "Marketplace", "List a part", "Garage", "Messages"]);
+    expect(BOTTOM_NAV.map((r) => r.href)).toEqual(["/home", "/marketplace", "/sell", "/garage", "/messages"]);
+  });
+
+  it("fills one item, List a part, and it is the centre", () => {
+    const filled = BOTTOM_NAV.filter((r) => r.primary);
+    expect(filled.map((r) => r.label)).toEqual(["List a part"]);
+    expect(BOTTOM_NAV.indexOf(filled[0])).toBe((BOTTOM_NAV.length - 1) / 2);
+  });
+
+  it("is Marketplace · Sell · Join when signed out", () => {
+    expect(BOTTOM_NAV_PUBLIC.map((r) => r.label)).toEqual(["Marketplace", "Sell", "Join"]);
+    expect(BOTTOM_NAV_PUBLIC.filter((r) => r.primary).map((r) => r.label)).toEqual(["Sell"]);
+  });
+
+  it("sends a signed-out Sell to sign-up, coming back to the sell form", () => {
+    const sell = BOTTOM_NAV_PUBLIC.find((r) => r.label === "Sell");
+    expect(sell?.href).toBe(SELL_SIGNUP_HREF);
+    const url = new URL(SELL_SIGNUP_HREF, "https://drvn.test");
+    expect(url.pathname).toBe("/signup");
+    // The return path sign-up hands back to: the sell form, with the intent.
+    expect(url.searchParams.get("next")).toBe("/sell?action=sell");
+  });
+
+  it("hides on checkout and the sell form", () => {
+    for (const path of ["/checkout", "/checkout/pay", "/orders/abc/checkout", "/sell", "/sell/import"]) {
+      expect(bottomNavHiddenOn(path), path).toBe(true);
+    }
+  });
+
+  it("hides on the listing editor and inside a conversation, where the page is the task", () => {
+    expect(bottomNavHiddenOn("/listings/abc/edit")).toBe(true);
+    expect(bottomNavHiddenOn("/messages/abc")).toBe(true);
+  });
+
+  it("shows on every place it lists, and on the pages around them", () => {
+    for (const path of ["/home", "/marketplace", "/marketplace/suspension", "/garage", "/garage/abc/edit", "/messages", "/listings/abc", "/orders/abc", "/cart", "/selling", "/profile"]) {
+      expect(bottomNavHiddenOn(path), path).toBe(false);
+    }
+  });
+
+  it("lights Marketplace on a category and on a part's page, and nothing on Selling", () => {
+    expect(bottomNavActive("/marketplace/suspension", "/marketplace")).toBe(true);
+    expect(bottomNavActive("/listings/abc", "/marketplace")).toBe(true);
+    expect(bottomNavActive("/messages", "/messages")).toBe(true);
+    for (const route of BOTTOM_NAV) {
+      expect(bottomNavActive("/selling", route.match ?? route.href), route.label).toBe(false);
+    }
   });
 });

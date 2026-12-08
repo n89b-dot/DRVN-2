@@ -6,8 +6,8 @@ import { Client } from "pg";
 import { cleanupFixtureUser, fixtureAdmin } from "./fixtures";
 
 /**
- * R-audit-composer: on a phone, /agent keeps the bottom bar (Explore ·
- * Marketplace · Home · Garage · Agent) and the chat composer has to sit
+ * R-audit-composer: on a phone, /agent keeps the bottom bar (Home ·
+ * Marketplace · List a part · Garage · Messages) and the chat composer has to sit
  * above it. It used to sit under the bar, so the field and Send were
  * covered whenever the chat section's top edge was near the bottom of the
  * screen. At 375×812 the whole composer must be on screen, clear of the bar,

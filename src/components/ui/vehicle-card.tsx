@@ -14,10 +14,10 @@ export type VehicleSummary = {
 };
 
 /**
- * The vehicle-as-a-row presentation (Home dashboard). A user's car is a
+ * The vehicle-as-a-row presentation (Home's Your cars). A user's car is a
  * primary object — it gets prominent section media (large enough to read
  * body shape, stance and colour), never an order-thumbnail: a medium 3:2
- * image leading a whole-row link to the build page.
+ * image leading a whole-row link (the build page unless `href` says where).
  *
  * The Garage's management card is deliberately NOT this component — it's the
  * feature-level `GarageSheetCard` (`.gsheet`), which carries dims, notes,
@@ -26,14 +26,15 @@ export type VehicleSummary = {
  */
 export function VehicleCard({
   vehicle,
-  stats,
+  meta,
   href,
 }: {
   vehicle: VehicleSummary;
-  /** The build's pulse: updates posted and followers. */
-  stats?: { updates: number; followers: number };
+  /** One quiet line under the title: what the row is for ("12 parts listed"). */
+  meta?: string | null;
   /** Overrides the build-page link when the caller carries navigation
-   *  context, e.g. a listing's "Came off this car" keeps its way back. */
+   *  context, e.g. a listing's "Came off this car" keeps its way back, or
+   *  Home's row opening the Marketplace on the car. */
   href?: string;
 }) {
   const title = carTitle(vehicle);
@@ -50,19 +51,7 @@ export function VehicleCard({
       </span>
       <span className="vehicle__body min-w-0">
         <span className="vehicle__name block">{title}</span>
-        {stats && (
-          <span className="vehicle__stats">
-            <span className="vehicle__stat">
-              {stats.updates} update{stats.updates === 1 ? "" : "s"}
-            </span>
-            <span className="vehicle__statdot" aria-hidden="true">
-              ·
-            </span>
-            <span className="vehicle__stat">
-              {stats.followers} follower{stats.followers === 1 ? "" : "s"}
-            </span>
-          </span>
-        )}
+        {meta && <span className="vehicle__stats">{meta}</span>}
       </span>
       <span className="vehicle__go" aria-hidden="true">
         →

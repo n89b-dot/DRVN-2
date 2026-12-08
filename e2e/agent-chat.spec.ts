@@ -129,9 +129,12 @@ test("the agent opens beside the page on desktop and as the full page on a phone
     await expect(panel).toBeHidden();
     await expect(ask).toBeFocused();
 
-    // The rail's Agent row toggles it, and it stays open across pages.
-    const railAgent = page.getByRole("complementary", { name: "Sections" }).getByRole("link", { name: /^Agent/ });
-    await railAgent.click();
+    // The agent has no rail row (AG-8): Selling's "Your agent" opens it
+    // beside the page, and it stays open across pages.
+    await expect(page.getByRole("complementary", { name: "Sections" }).getByRole("link", { name: /^Agent/ })).toHaveCount(0);
+    await page.goto("/selling");
+    await page.getByRole("link", { name: /^Your agent/ }).click();
+    await expect(page).toHaveURL(/\/selling$/);
     await expect(panel).toBeVisible();
     await page.goto("/garage");
     await expect(page.getByRole("complementary", { name: "Your agent" })).toBeVisible();

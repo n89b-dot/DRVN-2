@@ -70,7 +70,6 @@ export async function StorePanel({
         store={{ pageParam: "listingsPage", heading: (total) => storeHeading(tab, total) }}
         isLoggedIn={Boolean(viewerId)}
         viewerId={viewerId}
-        shopping
         ownerActions={(listing) => (
           /* The owner's own store gets the edit link where a stranger gets
              Add to cart — you can't buy your own part. */

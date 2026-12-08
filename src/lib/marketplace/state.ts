@@ -109,11 +109,24 @@ export function hasMarketplaceSearch(state: ListingFilters): boolean {
   return Boolean(state.q || state.vehicle || refinementCount(state));
 }
 
+/** What an old `/explore` link carries over to the Marketplace (PRD 2026-12
+ *  N-6): the search and the filters both pages understood. Its tab, the
+ *  builders view, its page number and anything else are dropped. */
+export const EXPLORE_CARRIED_KEYS = ["q", "vehicle", "category", "condition", "min", "max", "fit"] as const;
+
+/** Where an old `/explore` address goes: the Marketplace, with the carried
+ *  filters read by the Marketplace's own rules (an unknown category or a bad
+ *  price is dropped, an old category name lands on the current one). */
+export function exploreRedirectHref(raw: RawMarketplaceParams): string {
+  const carried: RawMarketplaceParams = {};
+  for (const key of EXPLORE_CARRIED_KEYS) carried[key] = raw[key];
+  return marketplaceHref(normalizeMarketplaceState(carried));
+}
+
 /** Accept only shopping destinations; never forward arbitrary return URLs. */
 export function shoppingReturn(value: unknown): string | null {
-  if (typeof value !== "string" || value.length > 3000 || !/^\/(?:marketplace(?:\/|\?|$)|explore(?:\?|$))/.test(value) || /[\\\r\n]/.test(value)) return null;
+  if (typeof value !== "string" || value.length > 3000 || !/^\/marketplace(?:\/|\?|$)/.test(value) || /[\\\r\n]/.test(value)) return null;
   const url = new URL(value, "https://drvn.invalid");
-  if (url.pathname === "/explore") return url.pathname + url.search;
   const [, , category, subcategory, extra] = url.pathname.split("/");
   if (extra || (category && !getCategory(CATEGORY_REDIRECTS[category] ?? category))) return null;
   return marketplaceHref(normalizeMarketplaceState({ ...Object.fromEntries(url.searchParams), ...(category ? { category, subcategory } : {}) }));

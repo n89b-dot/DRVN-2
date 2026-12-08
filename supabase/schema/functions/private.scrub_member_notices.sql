@@ -29,6 +29,7 @@ begin
            when nt.kind = 'review' then left_drvn || ' left you a review'
            when nt.kind = 'question' then left_drvn || ' wrote about your part'
            when nt.kind = 'message' then 'Message from a member who has since left DRVN'
+           when nt.kind = 'followed_seller_listing' then left_drvn || ' listed new parts'
            else left_drvn
          end,
          body = case
@@ -39,6 +40,8 @@ begin
          end,
          href = case
            when nt.target_id = p_user or (p_username is not null and nt.href = '/u/' || p_username) then null
+           -- Their store or their part: neither is there any more (20261208150000).
+           when nt.kind = 'followed_seller_listing' then null
            else nt.href
          end,
          actor_id = null

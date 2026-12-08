@@ -168,8 +168,8 @@ opens it on Sales.
 `/payouts` is the one money view: the Connect account's state and the action
 that sets it up, then the ledger. Settings → Payments keeps fees and saved
 cards and links to `/payouts` (an old `/settings#payouts` link redirects
-there). Mobile keeps the Index sheet (no bottom nav): the family
-is a labeled group, every register one tap deep.
+there). On a phone the family is in the Index sheet, not the bottom bar: a labeled
+group, every register one tap deep.
 
 ## Analytics (§AE)
 

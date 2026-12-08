@@ -15,8 +15,8 @@ import { PHONE_TIERS, VIEWPORTS } from "./viewports";
  * The marketplace + discovery remediation (22 Aug 2026) as contracts:
  *
  *   · "My Listings" is what the seller's register is called, everywhere.
- *   · Home Discovery is segmented (All · Builds · Updates · Parts), URL-
- *     addressable, and separate from the followed feed.
+ *   · Home is a page of parts (December 2026): no feed and no tabs,
+ *     categories one tap away.
  *   · Categories are navigation: a tile grid ≥640px, a Browse sheet on
  *     phones, real /marketplace/[category] routes either way.
  *   · Marketplace cards emphasize the part and Save; purchase continues on detail,
@@ -76,39 +76,41 @@ test.describe.serial("discovery + marketplace remediation", () => {
     ).toContainText("My Listings");
   });
 
-  // ---------- Home tabs (H-1) ----------
+  // ---------- Home is a page of parts (PRD 2026-12 H-7 to H-13) ----------
 
-  test("Home is one feed with URL-addressable tabs, and says nothing twice", async ({ page }) => {
+  test("Home is a page of parts: no feed, no tabs, categories one tap away", async ({ page }) => {
     await signIn(page, seller);
     await page.goto("/home");
 
-    const tabs = page.getByRole("group", { name: /which feed to show/i });
-    await expect(tabs).toBeVisible();
-    // Local only exists once a member has said where they are.
-    await expect(tabs.getByRole("link")).toHaveText(["Following", "For you"]);
+    // H-7: no feed and no tabs. Newly listed is always drawn (H-8), with its
+    // way to the Marketplace sorted the same way (D-10).
+    await expect(page.getByRole("group", { name: /which feed to show/i })).toHaveCount(0);
+    await expect(page.locator(".feedcards")).toHaveCount(0);
+    const newest = page.getByRole("region", { name: "Newly listed" });
+    await expect(newest).toBeVisible();
+    await expect(newest.getByRole("link", { name: "See all newly listed parts" })).toHaveAttribute("href", /\/marketplace\?.*sort=newest/);
 
-    await tabs.getByRole("link", { name: "For you" }).click();
-    await expect(
-      page.getByRole("group", { name: /which feed to show/i }).getByRole("link", { name: "For you" })
-    ).toHaveAttribute("aria-current", "true");
-    // Cards, rows, or the tab's own named empty state — never a blank column.
-    // (Home's lead feed renders FeedList as cards; an empty database shows
-    // the empty state, which is why this only failed on a populated stack.)
-    await expect(page.locator(".deck--main__feed--lead").locator(".feedcards, .rowlist, .undrawn").first()).toBeVisible();
+    // H-9: a member's own parts are left out.
+    await expect(page.locator(".deck--main__feed--lead").getByText(partTitle)).toHaveCount(0);
 
-    // An unknown tab is the default, not an empty page.
+    // H-13: categories are one tap from Home.
+    const categories = page.getByRole("group", { name: "Marketplace categories" });
+    await expect(categories.getByRole("link").first()).toHaveAttribute("href", /^\/marketplace\/[a-z0-9-]+$/);
+
+    // An old tab link is Home, not an empty page.
     await page.goto("/home?tab=for-sale");
-    await expect(page.getByRole("group", { name: /which feed to show/i })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Newly listed" })).toBeVisible();
 
-    // The new layout REPLACED the old one: one garage tile, and no Buy now
-    // anywhere on Home (a ruling — buying is decided on the part's page).
-    await expect(page.getByText("Your garage", { exact: true })).toHaveCount(1);
+    // No Buy now anywhere on Home (a ruling: buying is decided on the part's
+    // page), and nothing starts a post.
     await expect(page.getByRole("link", { name: /buy now/i })).toHaveCount(0);
     await expect(page.getByRole("button", { name: /buy now/i })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /^post/i })).toHaveCount(0);
 
-    // Phones: nothing scrolls sideways once the rail folds into the feed.
+    // Phones: search is the first thing on Home, and nothing scrolls sideways.
     await page.setViewportSize(VIEWPORTS.compactShort);
     await page.goto("/home");
+    await expect(page.locator(".homesearch").getByPlaceholder("Search parts")).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow, "Home must not scroll sideways at 320px").toBeLessThanOrEqual(0);
   });
@@ -221,30 +223,6 @@ test.describe.serial("discovery + marketplace remediation", () => {
     await expect(card.getByRole("button", { name: /add to cart/i })).toHaveCount(0);
     await card.locator("a.marketplace-card__link").click();
     await expect(page.getByRole("button", { name: /buy now|add to cart/i })).toHaveCount(0);
-  });
-
-  test("Explore cards stay discovery-only and name their icons on focus", async ({ page }) => {
-    await page.context().clearCookies();
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/explore");
-    await assertNoNestedInteractives(page, "/explore");
-    await expect(page.getByRole("button", { name: /buy now/i })).toHaveCount(0);
-    // No checkout CTA on the wall: the only cart control is the compact
-    // square in a part card's engagement strip (c2a332b, bcc7bd5).
-    const cartControls = page.getByRole("button", { name: /add to cart/i });
-    await expect(cartControls).toHaveCount(await page.locator(".cardeng .cartbtn").count());
-
-    const like = page.locator(".cardeng__act[data-tip]").first();
-    await expect(like).toBeVisible();
-    await like.focus();
-    // The tooltip is the ::after of the focused control — visible (opacity 1)
-    // only while focused, and it adds no height to the card.
-    const before = await like.evaluate((el) => el.closest(".mcell")!.getBoundingClientRect().height);
-    const shown = await like.evaluate((el) => getComputedStyle(el, "::after").opacity);
-    expect(shown).toBe("1");
-    const after = await like.evaluate((el) => el.closest(".mcell")!.getBoundingClientRect().height);
-    expect(after).toBe(before);
-    await expect(like).toHaveAttribute("aria-label", /like/i);
   });
 
   test.afterAll(async () => {

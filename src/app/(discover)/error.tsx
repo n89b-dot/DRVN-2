@@ -1,12 +1,9 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 
 import { Alert, Button, ButtonLink } from "@/components/ui";
 
-/** Shopping pages exit to the marketplace; cars, posts and people to Explore. */
-const SHOPPING = ["/marketplace", "/listings", "/cart", "/checkout", "/order-placed"];
 
 export default function GroupError({
   error,
@@ -17,8 +14,6 @@ export default function GroupError({
    *  re-rendered, which can't recover from a failed server read. */
   retry: () => void;
 }) {
-  const pathname = usePathname() ?? "";
-  const shopping = SHOPPING.some((root) => pathname === root || pathname.startsWith(`${root}/`));
   useEffect(() => {
     console.error("[route-error]", error);
     // Server-relayed Sentry capture — the DSN never ships to the browser.
@@ -49,8 +44,8 @@ export default function GroupError({
         <Button variant="live" onClick={() => retry()}>
           Try again
         </Button>
-        <ButtonLink href={shopping ? "/marketplace" : "/explore"} variant="ghost">
-          {shopping ? "Back to the marketplace" : "Back to Explore"}
+        <ButtonLink href="/marketplace" variant="ghost">
+          Back to the marketplace
         </ButtonLink>
       </div>
     </div>

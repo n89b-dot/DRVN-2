@@ -72,6 +72,15 @@ export const NOTIFICATION_PREFS = [
     label: "Saved-search emails",
     hint: "One email a day at most for each search, listing its new matches",
   },
+  {
+    // PRD 2026-12 B-2. In the app only. The database reads this key when it
+    // writes the notice (deliver_followed_seller_notices, 20261208150000),
+    // so the name is fixed there too.
+    key: "followed_sellers",
+    group: "Marketplace",
+    label: "New parts from sellers you follow",
+    hint: "A seller you follow lists parts. One notice per seller, however many they list",
+  },
 ] as const;
 
 export const NOTIFICATION_PREF_GROUPS = ["Profile", "Marketplace"] as const;
@@ -111,6 +120,7 @@ export function prefKeyForKind(kind: string): NotificationPrefKey | null {
     if (kind.startsWith("order")) return "order_updates";
     if (kind.startsWith("dispute")) return "order_updates";
     if (kind === "saved_search") return "saved_searches";
+    if (kind === "followed_seller_listing") return "followed_sellers";
     return null;
   })();
 
@@ -138,6 +148,7 @@ const PREF_KIND_RULES: Record<NotificationPrefKey, { kinds?: string[]; prefixes?
   order_updates: { prefixes: ["order", "dispute"], except: ["order_sold", "order_paid"] },
   saved_searches: { kinds: ["saved_search"] },
   saved_search_emails: {},
+  followed_sellers: { kinds: ["followed_seller_listing"] },
 };
 
 /**

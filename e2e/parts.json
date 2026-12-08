@@ -19,7 +19,6 @@
         "buyer-agent.spec.ts",
         "copyright-takedown.spec.ts",
         "direction-journeys.spec.ts",
-        "explore-search.spec.ts",
         "feature-regression.spec.ts",
         "feedback-settings-recovery.spec.ts",
         "golden-path.spec.ts",

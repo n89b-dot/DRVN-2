@@ -52,7 +52,7 @@ try{
  }
  if(!ready)throw new Error('Rollback build failed readiness');
  const results=[];
- for(const route of ['/','/login','/marketplace','/explore']){
+ for(const route of ['/','/login','/marketplace']){
   const begun=Date.now();const response=await fetch('http://127.0.0.1:3001'+route,{redirect:'manual',signal:AbortSignal.timeout(10000)});const body=await response.text();
   if(response.status!==200||!body.includes('<html'))throw new Error(`Rollback route ${route} failed (${response.status})`);
   results.push({route,status:response.status,elapsedMs:Date.now()-begun});
