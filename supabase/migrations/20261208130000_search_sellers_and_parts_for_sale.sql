@@ -35,6 +35,15 @@
 -- them; the app after it, on a database without this file, gets an error from
 -- each call and treats it as no suggestions for that group.
 
+-- Loads pg_trgm into this session. search_seller_ids below is created with
+-- "set pg_trgm.word_similarity_threshold", and until the library is loaded
+-- that name is only a placeholder, which a role that is not a superuser may
+-- not set: the hosted database refused this file with "permission denied to
+-- set parameter" (nothing was applied; it runs in one transaction). Earlier
+-- files that create such a function touched a trigram index first, which
+-- loads the library as a side effect. Changes nothing.
+do $$ begin perform public.similarity('a', 'a'); end $$;
+
 create function public.search_listings_for_sale(p_query text, p_limit integer default 3)
 returns setof uuid
 language sql
