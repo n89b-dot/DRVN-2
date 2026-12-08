@@ -78,8 +78,7 @@ declare
     'request_account_export()',                        -- the caller's own export
     'seller_payout_dates(uuid[])',                     -- payout dates of the caller's own sales only
     'set_analytics_consent(boolean)',                  -- the caller's own consent
-    'set_listing_offer_floor(uuid,integer)',           -- the caller's own listing's minimum; the one writer of it (20261019120000)
-    'sync_activity_post_listings(uuid,uuid[])'         -- parts tagged on the caller's own post
+    'set_listing_offer_floor(uuid,integer)'            -- the caller's own listing's minimum; the one writer of it (20261019120000)
   ];
   exposed text[];
   internal text;

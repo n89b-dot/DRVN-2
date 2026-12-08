@@ -59,16 +59,6 @@ export function workOrders(s: GarageSheet): WorkOrder[] {
     out.push({ label: "Mod list is empty", href: `/garage/${s.id}/edit` });
   if (!s.is_public)
     out.push({ label: "Build page is private", href: `/garage/${s.id}/edit` });
-  if (s.updates === 0)
-    out.push({
-      label: "No updates posted yet",
-      href: `/garage/${s.id}/update/new`,
-    });
-  else if (s.latestUpdate && daysSince(s.latestUpdate.published_at) > 30)
-    out.push({
-      label: `Quiet for ${ago(s.latestUpdate.published_at).replace(" ago", "")} — post an update`,
-      href: `/garage/${s.id}/update/new`,
-    });
   if (s.partsLive === 0 && s.partsHeld === 0 && s.mods > 0)
     out.push({ label: "Nothing listed off it yet", href: `/sell?car=${s.id}` });
   return out.slice(0, 3);

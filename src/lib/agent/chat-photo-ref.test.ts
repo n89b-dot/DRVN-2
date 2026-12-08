@@ -24,9 +24,10 @@ describe("R81 a private chat photo's name", () => {
 });
 
 describe("R-photos the photo-job mode", () => {
-  it("accepts only the two photo jobs", () => {
+  it("accepts only the photo job", () => {
     expect(parsePhotoJob("listing")).toBe("listing");
-    expect(parsePhotoJob("update")).toBe("update");
+    // "Post an update" went with posting (December 2026).
+    expect(parsePhotoJob("update")).toBeNull();
     expect(parsePhotoJob("chat")).toBeNull();
     expect(parsePhotoJob(undefined)).toBeNull();
   });
@@ -34,8 +35,6 @@ describe("R-photos the photo-job mode", () => {
   it("offers a photo tool only in its own job, and other tools always", () => {
     expect(photoToolAllowed("draft_listing_from_photos", null)).toBe(false);
     expect(photoToolAllowed("draft_listing_from_photos", "listing")).toBe(true);
-    expect(photoToolAllowed("draft_car_update", "listing")).toBe(false);
-    expect(photoToolAllowed("draft_car_update", "update")).toBe(true);
     expect(photoToolAllowed("search_parts", null)).toBe(true);
   });
 });

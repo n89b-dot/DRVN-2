@@ -9439,10 +9439,6 @@ export type Database = {
           username: string
         }[]
       }
-      sync_activity_post_listings: {
-        Args: { p_listing_ids: string[]; p_post_id: string }
-        Returns: undefined
-      }
       take_down_reported_content: {
         Args: { p_actor: string; p_reason: string; p_report: string }
         Returns: Json
@@ -9498,23 +9494,6 @@ export type Database = {
           p_request: string
         }
         Returns: undefined
-      }
-      write_activity_post: {
-        Args: {
-          p_body?: Json
-          p_car_id: string
-          p_image_urls?: string[]
-          p_intro?: string
-          p_listing_ids?: string[]
-          p_mode: string
-          p_post_id: string
-          p_title: string
-          p_video_url?: string
-        }
-        Returns: {
-          outcome: string
-          post_id: string
-        }[]
       }
     }
     Enums: {

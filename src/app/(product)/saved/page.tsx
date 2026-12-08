@@ -465,9 +465,6 @@ export default async function SavedPage({
                       ? postHref({ id: post.id, carSlug: post.car?.slug ?? null })
                       : undefined
                   }
-                  actions={
-                    <RelationshipRemove kind="save" targetType="post" targetId={post.id} label="Unsave" />
-                  }
                 >
                   <span className="min-w-0">
                     <Link

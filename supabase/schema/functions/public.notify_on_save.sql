@@ -25,12 +25,6 @@ begin
     v_title := public.actor_name(new.user_id) || ' saved your part';
     v_kind := 'listing_save';
     v_section := 'marketplace';
-  elsif new.target_type = 'post' then
-    select p.author_id, public.post_href(p.id)
-      into v_owner, v_href
-    from public.activity_posts p
-    where p.id = new.target_id;
-    v_title := public.actor_name(new.user_id) || ' saved your update';
   elsif new.target_type = 'profile' then
     v_owner := new.target_id;
     v_title := public.actor_name(new.user_id) || ' saved your profile';

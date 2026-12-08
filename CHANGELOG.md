@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-08 — Posting is off
+
+Step 2 of [the December plan](docs/plans/2026-12-marketplace-first-plan.md): nobody can write a post, a reply or a reaction. Home, the feed and the post pages still show what was posted; they go in steps 3 and 4.
+- **Gone.** The quick post box on Home, the update editor and its two pages, the Post button in the top bar and the phone menu, "Post update" in the Garage and on your own car's page, and the two prompts in the car editor that offered to turn a change into an update.
+- **Read-only.** A post page shows the post, its replies and its reaction counts. There is no reply box, no reaction, edit, delete, save or report control. An update card in a feed has no like, comment or save strip. A saved update has no Unsave.
+- **Reports.** A listing, a member or a build can be reported; a post or a reply cannot.
+- **Uploads.** The photo route no longer accepts photos for posts.
+- **The agent.** Its "Post an update" job is removed: the tool, its place on the allow-list, the starter, the card and the line in its instructions.
+- **Database.** `20261208140000_close_post_writes.sql` takes insert, update and delete on the five post tables away from members and visitors, drops the rules, the two functions that wrote a post and the reply and reaction notifications, refuses a save of a post and a report of a post or a reply. No row is changed or deleted. `posting_off_guard.sql` proves each refusal for a signed-in member and a visitor writing straight to the data API.
+
 ## 2026-12-08 — One search, and it finds parts
 
 Step 1 of [the December plan](docs/plans/2026-12-marketplace-first-plan.md): search moves out of Explore. Explore still works; nothing is deleted yet.

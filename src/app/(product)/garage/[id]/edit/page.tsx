@@ -157,7 +157,6 @@ export default async function CarEditPage({
           initial={hotspots ?? []}
         />
         <ActivityComposer
-          carId={car.id}
           posts={(posts ?? []).map((p) => ({ ...p, title: postHeadline(p) }))}
         />
         <DangerZone carId={car.id} carTitle={carTitle(car)} />

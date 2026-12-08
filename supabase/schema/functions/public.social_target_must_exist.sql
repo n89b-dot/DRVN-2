@@ -12,7 +12,10 @@ begin
   elsif new.target_type = 'car' then
     perform 1 from public.cars c where c.id = new.target_id for key share;
   elsif new.target_type = 'post' then
-    perform 1 from public.activity_posts p where p.id = new.target_id for key share;
+    -- Posting is off (December 2026). Refused here and not left to the branch
+    -- below, which lets through what it does not recognise: the saves table
+    -- still lists 'post' until the post tables are dropped.
+    raise exception 'Posts can no longer be saved' using errcode = '22023';
   elsif new.target_type = 'profile' then
     perform 1 from public.profiles pr where pr.id = new.target_id for key share;
   else

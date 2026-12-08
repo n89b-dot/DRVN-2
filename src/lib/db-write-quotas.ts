@@ -20,8 +20,6 @@ export type DbWriteQuota = {
 
 export const DB_WRITE_QUOTAS: readonly DbWriteQuota[] = [
   { table: "messages", action: "message", limit: 40, windowSeconds: 600, appRule: "sendMessage" },
-  { table: "activity_comments", action: "comment", limit: 20, windowSeconds: 600, appRule: "addComment" },
-  { table: "activity_reactions", action: "react", limit: 60, windowSeconds: 300, appRule: "react" },
   { table: "likes", action: "react", limit: 60, windowSeconds: 300, appRule: "react" },
   { table: "follows", action: "follow", limit: 60, windowSeconds: 600, appRule: "follow" },
   // Saves have no app rule; the database one is deliberately generous.

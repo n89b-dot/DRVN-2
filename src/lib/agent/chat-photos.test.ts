@@ -96,17 +96,6 @@ describe("R81 private chat photos", () => {
     expect(uploads).toEqual([{ bucket: "listing-images", path: `${ME}/chat-${FILE}.webp` }]);
   });
 
-  it("one photo used for a listing and an update: every public copy has its own ledger row, so an abandoned draft's copy is swept", async () => {
-    const { admin, uploads, ledger } = fakeAdmin();
-    const listing = await publishChatPhotos(admin, ME, [ref], "listing-images");
-    const update = await publishChatPhotos(admin, ME, [ref], "activity-images");
-    expect(listing).toHaveLength(1);
-    expect(update).toHaveLength(1);
-    expect(uploads).toHaveLength(2);
-    // Two objects, two different ledger paths: neither upsert was swallowed.
-    for (const copy of uploads) expect(ledger).toContainEqual(copy);
-  });
-
   it("never makes a public copy the ledger doesn't track", async () => {
     const { admin, uploads, ledger } = fakeAdmin();
     // A row for the destination's path already exists, in another bucket.

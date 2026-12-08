@@ -32,7 +32,6 @@ export function GalleryManager({
   const [framing, setFraming] = useState(false);
   // Passive post-upload affordance (§W2): a quiet inline offer to share a
   // fresh photo batch as an update. Never a popup; ignoring it costs nothing.
-  const [shareCount, setShareCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [failedFiles, setFailedFiles] = useState<File[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -88,7 +87,6 @@ export function GalleryManager({
 
   async function attachUploads(uploads: { url: string; file: File }[]) {
     const remaining: typeof uploads = [];
-    let count = 0;
     for (const upload of uploads) {
       try {
         const saved = await addCarImage(carId, upload.url);
@@ -98,7 +96,6 @@ export function GalleryManager({
         } else {
           const image = saved.image;
           setOrdered(current => current.some(item => item.id === image.id) ? current : [...current, image]);
-          count += 1;
         }
       } catch {
         setError("Your photo uploaded, but the gallery save wasn't confirmed. Retry to finish adding it.");
@@ -106,7 +103,6 @@ export function GalleryManager({
       }
     }
     setPendingUploads(remaining);
-    noteUploaded(count);
   }
 
   async function handleFiles(files: FileList | null) {
@@ -140,10 +136,6 @@ export function GalleryManager({
       setUploading(false);
       setFailedFiles(failed);
     }
-  }
-
-  function noteUploaded(count: number) {
-    if (count >= 2) setShareCount(count);
   }
 
   function retryFailed() {
@@ -301,25 +293,6 @@ export function GalleryManager({
 
       {/* The documented `.drop` pattern is the upload control — it doubles
           as the section's empty-state invitation. */}
-      {shareCount > 0 && (
-        <p className="mt-3 flex flex-wrap items-center gap-3 text-micro text-dim" role="status">
-          <span>
-            {shareCount} photo{shareCount === 1 ? "" : "s"} added.
-          </span>
-          <a href={`/garage/${carId}/update/new?photos=${shareCount}`} className="jumplink">
-            Share these in an update →
-          </a>
-          <button
-            type="button"
-            className="jumplink"
-            aria-label="Dismiss this suggestion"
-            onClick={() => setShareCount(0)}
-          >
-            ✕
-          </button>
-        </p>
-      )}
-
       <DropZone
         onFiles={(files) => startTransition(async () => { await handleFiles(files); })}
         busy={uploading || pending || pendingUploads.length > 0}

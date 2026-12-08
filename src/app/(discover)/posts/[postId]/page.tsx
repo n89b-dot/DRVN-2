@@ -1,13 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { NarrowColumn, ObjectRow, PageHead, ShareButton } from "@/components/ui";
-import { SaveButton } from "@/features/social/buttons";
-import { ReportButton } from "@/features/moderation/report-button";
 import { ActivityGallery } from "@/features/activity/activity-gallery";
 import { ActivityBlocksView } from "@/features/activity/blocks-view";
-import { DeletePostButton } from "@/features/activity/delete-post-button";
 import { ActivityEngagement } from "@/features/activity/engagement";
 import { decodePageCursor } from "@/lib/page-cursor";
 import { loadPostEngagement, REPLIES_PARAM, replyPageLinks } from "@/features/activity/load-engagement";
@@ -77,22 +73,13 @@ export default async function PostPage({
   const car = post.cars as unknown as { slug: string } | null;
   if (car?.slug) redirect(`/cars/${car.slug}/activity/${post.id}`);
 
-  const [{ data: author }, { data: images }, { data: taggedRows }, engagement, { data: saveRow }] = await Promise.all([
+  const [{ data: author }, { data: images }, { data: taggedRows }, engagement] = await Promise.all([
     supabase.from("profiles").select("display_name, username, avatar_url").eq("id", post.author_id).maybeSingle(),
     supabase.from("activity_images").select("url, alt, position").eq("post_id", post.id).order("position"),
     supabase.from("activity_post_listings").select("listing_id, position").eq("post_id", post.id).order("position"),
     // A post without a car is still a post: people react to it and talk
     // under it. 200000 made that possible; this page had never asked.
     loadPostEngagement(supabase, post.id, user?.id ?? null, { before: repliesBefore }),
-    user
-      ? supabase
-          .from("saves")
-          .select("target_id")
-          .eq("user_id", user.id)
-          .eq("target_type", "post")
-          .eq("target_id", post.id)
-          .maybeSingle()
-      : Promise.resolve({ data: null }),
   ]);
 
   const taggedIds = (taggedRows ?? []).map((r) => r.listing_id);
@@ -113,7 +100,6 @@ export default async function PostPage({
   for (const img of covers ?? []) if (!coverFor.has(img.listing_id)) coverFor.set(img.listing_id, img.url);
   // In the order the author tagged them, not the order the database felt like.
   const parts = taggedIds.flatMap((id) => (tagged ?? []).filter((l) => l.id === id && l.status !== "draft"));
-  const authorName = author?.display_name ?? (author?.username ? `@${author.username}` : "the author");
 
   // The caption is the heading OR the first line of the body — not both.
   const { headline, blocks } = pageHeadline(post, normalizeBlocks(post.body));
@@ -129,17 +115,8 @@ export default async function PostPage({
         sub={author?.username ? `@${author.username}` : undefined}
         reveal={false}
       />
-      {/* Save and Share live on the feed card too; someone who opened the
-          post from a link can keep it or pass it on from here. */}
+      {/* Posting is off: the post can be read and passed on, nothing more. */}
       <div className="mb-6 flex flex-wrap items-center gap-2">
-        <SaveButton
-          targetType="post"
-          targetId={post.id}
-          path={`/posts/${post.id}`}
-          initialSaved={Boolean(saveRow)}
-          isLoggedIn={Boolean(user)}
-          itemLabel="this update"
-        />
         <ShareButton url={`/posts/${post.id}`} title={headline} />
       </div>
 
@@ -177,32 +154,11 @@ export default async function PostPage({
       )}
 
       <ActivityEngagement
-        postId={post.id}
-        path={`/posts/${post.id}`}
-        authorName={authorName}
-        isLoggedIn={Boolean(user)}
         reactions={engagement.reactions}
         comments={engagement.comments}
         replyCount={engagement.replyCount}
         {...replyPageLinks(`/posts/${post.id}`, engagement, Boolean(repliesBefore))}
       />
-
-      {user?.id === post.author_id && (
-        <div className="mt-8 flex flex-wrap items-center gap-4 border-t border-[color:var(--rule-soft)] pt-4">
-          <Link href={`/garage/no-car/update/${post.id}/edit`} className="jumplink">
-            Edit this post →
-          </Link>
-          <DeletePostButton postId={post.id} />
-        </div>
-      )}
-
-      {/* Anyone but the author can flag a post for review — the same quiet
-          report link a listing and a profile carry. */}
-      {user?.id !== post.author_id && (
-        <div className="mt-8 border-t border-[color:var(--rule-soft)] pt-4">
-          <ReportButton subjectType="post" subjectId={post.id} subjectLabel="this post" isLoggedIn={Boolean(user)} />
-        </div>
-      )}
     </NarrowColumn>
   );
 }

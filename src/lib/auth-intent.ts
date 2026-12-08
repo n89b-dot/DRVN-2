@@ -20,8 +20,6 @@ export const AUTH_INTENTS = [
   "follow",
   "sell",
   "like",
-  "reply",
-  "react",
 ] as const;
 
 export type AuthIntent = (typeof AUTH_INTENTS)[number];
@@ -79,9 +77,9 @@ export const AUTH_INTENT_COPY: Record<AuthIntent, AuthIntentCopy> = {
   },
   follow: {
     title: "Sign in to follow",
-    lead: "Following is how DRVN knows whose builds to put in front of you.",
+    lead: "Following is how DRVN knows whose parts to show you first.",
     reasons: [
-      "New activity from who you follow shows up on Home",
+      "New parts from sellers you follow show up on Home",
       "Kept across devices, not just this browser",
     ],
     signIn: "Sign in",
@@ -102,48 +100,26 @@ export const AUTH_INTENT_COPY: Record<AuthIntent, AuthIntentCopy> = {
     title: "Sign in to like this",
     lead: "A like tells the person behind it that someone noticed — so it comes from an account.",
     reasons: [
-      "They see who liked their build, update or part",
-      "What you like helps shape what Explore shows you",
+      "They see who liked their build or part",
+      "One like per person, so the count means something",
     ],
     signIn: "Sign in",
     returnNote: "You'll come straight back to this page when you're in.",
-  },
-  reply: {
-    title: "Sign in to reply",
-    lead: "Replies are signed with your name, so the conversation knows who's talking.",
-    reasons: [
-      "Your reply shows under this update with your name on it",
-      "You're notified when someone answers you",
-    ],
-    signIn: "Sign in",
-    returnNote: "You'll come straight back to this update when you're in.",
-  },
-  react: {
-    title: "Sign in to react",
-    lead: "A reaction is a quick nod to the builder, and it's counted against your account.",
-    reasons: [
-      "The builder sees who reacted",
-      "One reaction per person, so the counts mean something",
-    ],
-    signIn: "Sign in",
-    returnNote: "You'll come straight back to this update when you're in.",
   },
 };
 
 /** What a signed-out save is about — the dialog names it rather than
  *  calling every build a part. */
-export type AuthIntentSubject = "part" | "build" | "update";
+export type AuthIntentSubject = "part" | "build";
 
 const SAVE_LEAD: Record<AuthIntentSubject, string> = {
   part: "Saved parts live on your account so they're there on your next visit.",
   build: "Saved builds live on your account, so you can find this car again.",
-  update: "Saved updates live on your account, so you can come back to this one.",
 };
 
 const LIKE_TITLE: Record<AuthIntentSubject, string> = {
   part: "Sign in to like this part",
   build: "Sign in to like this build",
-  update: "Sign in to like this update",
 };
 
 /** The copy for an intent, worded for what it's about when that's known. */

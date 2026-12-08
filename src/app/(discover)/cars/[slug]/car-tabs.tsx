@@ -413,20 +413,8 @@ export function CarTabs({
           ))}
         </ul>
       ) : activityPaging?.newestHref ? null : (
-        <EmptyState
-          mark="✎"
-          title="No updates yet"
-          action={
-            isOwner && (
-              <Link href={`/garage/${carId}/update/new`} className="btn btn--ghost">
-                Post an update
-              </Link>
-            )
-          }
-        >
-          {isOwner
-            ? "Post an update from your garage and the build log starts here."
-            : "The owner hasn't posted any updates for this car yet."}
+        <EmptyState mark="✎" title="No updates">
+          {isOwner ? "This car has no updates." : "The owner hasn't posted any updates for this car."}
         </EmptyState>
       )}
       <CursorPagination

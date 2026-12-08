@@ -8,7 +8,7 @@ import { allowAction, RATE_LIMITS, rateLimitMessage } from "@/lib/rate-limit";
 import { BLOCKED_MESSAGE, isBlockedError } from "@/lib/blocks";
 import { isDatabaseQuotaError } from "@/lib/db-write-quotas";
 
-export type SaveTargetType = "listing" | "car" | "profile" | "post";
+export type SaveTargetType = "listing" | "car" | "profile";
 export type LikeTargetType = "listing" | "car";
 export type FollowTargetType = "car" | "profile";
 
@@ -83,8 +83,7 @@ export async function toggleSave(
   return { saved: result.active };
 }
 
-/** Public like on a listing or car (0037). Posts like through
- *  activity/actions' toggleReaction instead — same gesture, existing row. */
+/** Public like on a listing or car (0037). */
 export async function toggleLike(
   targetType: LikeTargetType,
   targetId: string,
@@ -115,7 +114,7 @@ export type SocialRemovalState = { error?: string };
 export async function removeSave(_previous: SocialRemovalState, formData: FormData): Promise<SocialRemovalState> {
   const targetType = String(formData.get("target_type") ?? "") as SaveTargetType;
   const targetId = String(formData.get("target_id") ?? "");
-  if (!targetId || !["listing", "car", "profile", "post"].includes(targetType)) return { error: "That saved item couldn't be removed." };
+  if (!targetId || !["listing", "car", "profile"].includes(targetType)) return { error: "That saved item couldn't be removed." };
 
   const result = await setRelationship("save", targetType, targetId, false);
   if ("error" in result) return { error: result.error === "login" ? "Sign in again to remove this." : result.error };

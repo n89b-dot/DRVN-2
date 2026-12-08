@@ -29,7 +29,9 @@ describe("one agent per member (AG-1)", () => {
     expect(names("seller")).toEqual(expect.arrayContaining(["read_listing_messages", "browse_marketplace"]));
     for (const scope of SCOPES) for (const stub of ["read_product", "fitment_evidence", "price_comparables"]) expect(names(scope)).not.toContain(stub);
     expect(names("buyer")).toEqual(expect.arrayContaining(["search_parts", "browse_marketplace"]));
-    expect(names("garage")).toEqual(expect.arrayContaining(["propose_build_change", "draft_car_update", "list_my_cars"]));
+    expect(names("garage")).toEqual(expect.arrayContaining(["propose_build_change", "draft_build_list", "list_my_cars"]));
+    // Posting is off (December 2026): no scope has a tool that drafts a post.
+    for (const scope of SCOPES) expect(names(scope)).not.toContain("draft_car_update");
   });
 
   it("is switched by one member-level setting for all of it", () => {

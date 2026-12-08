@@ -22,9 +22,11 @@ begin
   end if;
 
   -- Execute grants that were lost when functions were re-created.
-  if has_function_privilege('anon',
-       'public.write_activity_post(text, uuid, uuid, text, jsonb, text[], text, text, uuid[])', 'execute') then
-    raise exception 'write_activity_post is callable signed-out';
+  -- Posting is off (20261208140000): the function that wrote a post is gone,
+  -- for everyone, not only closed to visitors.
+  if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+              where n.nspname = 'public' and p.proname in ('write_activity_post', 'sync_activity_post_listings')) then
+    raise exception 'a function that writes a post still exists';
   end if;
   if has_function_privilege('anon', 'public.post_href(uuid)', 'execute')
      or has_function_privilege('authenticated', 'public.post_href(uuid)', 'execute') then

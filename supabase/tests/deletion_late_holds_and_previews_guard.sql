@@ -111,16 +111,19 @@ begin
   insert into public.activity_comments (post_id, author_id, body) values (their_post, leaver, 'Great car, text me on 07123 456789');
   insert into public.listing_questions (listing_id, author_id, body) values (their_part, leaver, 'Still for sale? Call 07123 456789');
   insert into public.follows (follower_id, target_type, target_id) values (leaver, 'profile', other);
-  -- A message notification as the legacy messages trigger wrote it, and an
-  -- order notification in DRVN's own words.
+  -- A message notification as the legacy messages trigger wrote it, an order
+  -- notification in DRVN's own words, and a comment notification as its
+  -- trigger wrote it until posting was turned off (20261208140000): those
+  -- notices stay in members' lists until the posts are deleted.
   insert into public.notifications (user_id, kind, section, title, body, href, actor_id) values
+    (other, 'comment', 'engagement', 'Alice Leaver commented on your update', 'Great car, text me on 07123 456789', public.post_href(their_post), leaver),
     (other, 'message', 'marketplace', 'Message from Alice Leaver', 'My number is 07123 456789', '/orders/' || sold, leaver),
     (other, 'order_sold', 'marketplace', 'Order ' || left(sold::text, 8) || ' — dispatch when ready', null, '/orders/' || sold, leaver);
   if not exists (select 1 from public.notifications where user_id = other and kind = 'comment'
                   and body like '%07123 456789%' and title like 'Alice Leaver%')
      or not exists (select 1 from public.notifications where user_id = other and kind = 'question' and body like '%07123 456789%')
      or not exists (select 1 from public.notifications where user_id = other and kind = 'follow' and href = '/u/n418_alice') then
-    raise exception 'Fixture: the comment, question and follow triggers did not notify the other member (N418)';
+    raise exception 'Fixture: the question and follow triggers did not notify the other member, or the comment notice is missing (N418)';
   end if;
   select count(*) into sent from public.notifications where actor_id = leaver;
 

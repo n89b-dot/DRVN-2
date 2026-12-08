@@ -299,7 +299,16 @@ begin
 
   -- Real events, through the real triggers: the stranger saves and follows.
   insert into public.saves(user_id, target_type, target_id) values
-    (stranger, 'post', busy_post), (stranger, 'listing', part), (stranger, 'car', car);
+    (stranger, 'listing', part), (stranger, 'car', car);
+  -- A post can no longer be saved (20261208140000), but posts saved before
+  -- that stay until the posts are deleted, and deleting one must still forget
+  -- them. So this one is filed as the old triggers left it: the save row, and
+  -- the notice its author got.
+  perform set_config('session_replication_role', 'replica', true);
+  insert into public.saves(user_id, target_type, target_id) values (stranger, 'post', busy_post);
+  perform set_config('session_replication_role', 'origin', true);
+  insert into public.notifications(user_id, kind, section, title, href, actor_id, target_id)
+    values (v_owner, 'save', 'engagement', 'A member saved your update', '/posts/' || busy_post, stranger, busy_post);
   insert into public.follows(follower_id, target_type, target_id) values (stranger, 'car', car);
   insert into public.likes(user_id, target_type, target_id) values (stranger, 'car', car);
   select count(*) into n from public.notifications where user_id = v_owner and actor_id = stranger and target_id is not null;
@@ -343,7 +352,7 @@ begin
   -- thing are refused, through the action and straight into the table.
   perform set_config('role', 'authenticated', true);
   perform set_config('request.jwt.claims', jsonb_build_object('sub', viewer, 'role', 'authenticated')::text, true);
-  for r in select * from (values ('save', 'listing', part), ('save', 'post', busy_post), ('save', 'car', car),
+  for r in select * from (values ('save', 'listing', part), ('save', 'car', car),
                                  ('save', 'profile', gone), ('follow', 'car', car), ('follow', 'profile', gone),
                                  ('like', 'listing', part), ('like', 'car', car)) v(kind, target_type, target_id)
   loop
@@ -368,6 +377,17 @@ begin
     insert into public.follows(follower_id, target_type, target_id) values (viewer, 'car', car);
     raise exception 'N61: a follow of a deleted build went straight into the table';
   exception when foreign_key_violation then null;
+  end;
+  -- A post is never saved again, deleted or not: posting is off.
+  begin
+    perform public.set_social_relationship('save', 'post', hidden_post, true);
+    raise exception 'N61: a save of a post was accepted through the action';
+  exception when invalid_parameter_value then null;
+  end;
+  begin
+    insert into public.saves(user_id, target_type, target_id) values (viewer, 'post', gen_random_uuid());
+    raise exception 'N61: a save of a post went straight into the table';
+  exception when invalid_parameter_value then null;
   end;
   -- Things that exist are still saved as before.
   perform public.set_social_relationship('save', 'car', saved_cars[1], false);
