@@ -33,7 +33,7 @@ begin
       delete from public.likes
       where user_id = uid and target_type = p_target_type and target_id = p_target_id;
     end if;
-  elsif p_kind = 'follow' and p_target_type in ('car', 'profile') then
+  elsif p_kind = 'follow' and p_target_type = 'profile' then
     if p_active then
       insert into public.follows(follower_id, target_type, target_id)
       values(uid, p_target_type, p_target_id)

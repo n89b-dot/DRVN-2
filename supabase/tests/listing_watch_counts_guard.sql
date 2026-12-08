@@ -17,7 +17,6 @@ declare
   ids uuid[];
   n integer;
   rejected boolean := false;
-  hydrated jsonb;
 begin
   insert into auth.users(id, email, raw_user_meta_data) values
     (seller, 'watch-seller@drvn.test', '{}'), (banned, 'watch-banned@drvn.test', '{}'),
@@ -66,15 +65,10 @@ begin
     raise exception 'Seller cannot count their own draft';
   end if;
 
-  -- 4. Feed cards carry the same public count.
+  -- 4. Bounded, for a visitor too. (Feed cards carried the same count
+  --    until the feed was dropped: 20261208160000.)
   perform set_config('role', 'anon', true);
   perform set_config('request.jwt.claims', '{"role":"anon"}', true);
-  hydrated := public.feed_hydration(null, null, array[watched, draft]);
-  if (select (x->>'watch_count')::int from jsonb_array_elements(hydrated->'listings') x where x->>'id' = watched::text) is distinct from 2 then
-    raise exception 'Feed hydration did not carry the watcher count: %', hydrated->'listings';
-  end if;
-
-  -- 5. Bounded.
   begin
     perform public.listing_watch_counts(array(select gen_random_uuid() from generate_series(1, 201)));
   exception when invalid_parameter_value then rejected := true; end;

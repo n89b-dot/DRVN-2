@@ -7,7 +7,7 @@ CREATE OR REPLACE FUNCTION public.enqueue_search_document(p_entity text, p_id uu
  SET search_path TO 'public', 'pg_temp'
 AS $function$
 begin
- if p_entity not in ('listing','car','profile','update') then raise exception 'Unknown search family'; end if;
+ if p_entity not in ('listing','car','profile') then raise exception 'Unknown search family'; end if;
  insert into public.remediation_jobs(kind,dedup_key,payload) values('search','search:explicit:'||p_entity||':'||p_id||':'||txid_current(),jsonb_build_object('entity',p_entity,'id',p_id)) on conflict(dedup_key) do nothing;
 end $function$;
 

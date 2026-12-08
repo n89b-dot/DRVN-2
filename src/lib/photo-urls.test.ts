@@ -174,11 +174,9 @@ describe("only the places the database guards are signed, by table and by RPC (N
   });
 
   it("an RPC is signed only at its listed paths, and an RPC not listed not at all", () => {
-    const feed = { posts: [{ cover_url: mine, body: [{ type: "images", urls: [mine] }], image: theirs }], cars: [{ cover_image_url: mine }], owners: [{ avatar_url: theirs }], garage: [{ url: theirs }] };
-    expect(signedAt("rpc/feed_hydration", feed)).toEqual([mine]);
-    expect(signedAt("rpc/feed_hydration", { posts: [{ cover_url: theirs }] })).toEqual([theirs]);
-    expect(signedAt("rpc/feed_hydration", { owners: [{ cover_url: theirs }], listings: [{ image: theirs }] })).toEqual([]);
-    expect(signedAt("rpc/seller_listing_stats", [{ cover_url: mine, title: theirs }])).toEqual([mine]);
+    expect(signedAt("rpc/seller_listing_stats", [{ cover_url: mine, title: theirs, image: theirs, seller: { avatar_url: theirs } }])).toEqual([mine]);
+    expect(signedAt("rpc/seller_listing_stats", [{ cover_url: theirs }])).toEqual([theirs]);
+    expect(signedAt("rpc/seller_listing_stats", [{ image: theirs, photos: [{ cover_url: theirs }] }])).toEqual([]);
     expect(signedAt("rpc/garage_car_stats", [{ latest_update: { cover_url: mine, body: [{ type: "before_after", beforeUrl: mine }] } }])).toEqual([mine]);
     expect(signedAt("rpc/agent_chat_turn_status", { member: { cards: [{ image: theirs, image_url: theirs, url: theirs }] } })).toEqual([]);
     expect(signedAt("rpc/edit_car_gallery", { image: { url: theirs } })).toEqual([]);
@@ -293,8 +291,8 @@ describe("where a read carries its owner, a photo outside the owner's folder isn
   });
 
   it("an RPC path checks the owner on the object that holds it", () => {
-    expect(signedAt("rpc/feed_hydration", { posts: [{ author_id: ME, cover_url: theirs }], cars: [{ owner_id: STRANGER, cover_image_url: theirs }] })).toEqual([theirs]);
-    expect(signedAt("rpc/feed_hydration", { posts: [{ author_id: ME, body: [{ type: "images", urls: [theirs, mine] }] }] })).toEqual([mine]);
+    expect(signedAt("rpc/seller_listing_stats", [{ id: "a", seller_id: ME, cover_url: theirs }, { id: "b", seller_id: STRANGER, cover_url: theirs }])).toEqual([theirs]);
+    expect(signedAt("rpc/garage_car_stats", [{ latest_update: { author_id: ME, body: [{ type: "images", urls: [theirs, mine] }] } }])).toEqual([mine]);
   });
 
   it("says why an answer has no context, so the boundary can report it", () => {
@@ -446,11 +444,11 @@ describe("every select the app sends, constant and template ones too, parses and
 });
 
 describe("an RPC's body path is walked as a body (N940, review of #210)", () => {
-  it("signs the photos in car_update_page's and garage_car_stats' bodies, which are arrays themselves", () => {
+  it("signs the photos in garage_car_stats' body, which is an array itself", () => {
     const mine = `${O}/storage/v1/object/public/activity-images/${ME}/update.webp`;
-    expect(signedAt("rpc/car_update_page", [{ id: "p", body: [{ type: "images", urls: [mine] }, { type: "text", text: theirs }] }])).toEqual([mine]);
+    expect(signedAt("rpc/garage_car_stats", [{ latest_update: { body: [{ type: "images", urls: [mine] }, { type: "text", text: theirs }] } }])).toEqual([mine]);
     expect(signedAt("rpc/garage_car_stats", [{ latest_update: { body: [{ type: "before_after", beforeUrl: mine }] } }])).toEqual([mine]);
-    expect(signedAt("rpc/car_update_page", [{ id: "p", body: [{ type: "text", x: { type: "images", urls: [theirs] } }] }])).toEqual([]);
+    expect(signedAt("rpc/garage_car_stats", [{ latest_update: { body: [{ type: "text", x: { type: "images", urls: [theirs] } }] } }])).toEqual([]);
   });
 });
 

@@ -120,13 +120,6 @@ async function moneyWindow(a: Admin, from: string, to: string): Promise<MoneyWin
   return w as MoneyWindow;
 }
 
-/**
- * What a report can name. Posts and replies could be reported until December
- * 2026; their pages are gone, so those reports are in no queue or count here,
- * and the rows are deleted with the posts (build plan step 5).
- */
-const REPORT_SUBJECTS: Report["subject_type"][] = ["listing", "user", "car"];
-
 
 /** Every overview read is checked: a failed count must not render as 0. */
 export async function getOverview(): Promise<AdminOverview> {
@@ -151,7 +144,7 @@ export async function getOverview(): Promise<AdminOverview> {
         .order("disputed_at", { ascending: true })
         .limit(1)
         .maybeSingle(),
-      a.from("reports").select("id", { count: "exact", head: true }).eq("status", "open").in("subject_type", REPORT_SUBJECTS),
+      a.from("reports").select("id", { count: "exact", head: true }).eq("status", "open"),
       a.from("payment_recoveries").select("id", { count: "exact", head: true }).eq("status", "open"),
       a
         .from("transfer_intents")
@@ -1299,7 +1292,6 @@ export async function getReports(
     .order("created_at", { ascending: scope === "open" })
     .range(page * REPORTS_PAGE_SIZE, page * REPORTS_PAGE_SIZE + REPORTS_PAGE_SIZE - 1);
   builder = scope === "open" ? builder.eq("status", "open") : builder.neq("status", "open");
-  builder = builder.in("subject_type", REPORT_SUBJECTS);
   if (opts.reason) builder = builder.eq("reason", opts.reason);
 
   const { data: reports, count } = await builder;
@@ -1714,7 +1706,7 @@ export async function getNavCounts(): Promise<NavCounts> {
   const a = await admin();
   const [disputes, reports, recoveries, stuck, products] = await Promise.all([
     a.from("orders").select("id", { count: "exact", head: true }).eq("status", "disputed"),
-    a.from("reports").select("id", { count: "exact", head: true }).eq("status", "open").in("subject_type", REPORT_SUBJECTS),
+    a.from("reports").select("id", { count: "exact", head: true }).eq("status", "open"),
     a.from("payment_recoveries").select("id", { count: "exact", head: true }).eq("status", "open"),
     a
       .from("transfer_intents")

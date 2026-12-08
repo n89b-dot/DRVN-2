@@ -80,7 +80,6 @@ export const PUBLIC_MAX_AGE = { commerce: 60, content: 300 } as const;
  * cached.
  */
 export const PUBLIC_READ_FUNCTIONS: ReadonlySet<string> = new Set([
-  "car_update_page",
   "listing_engagement_counts",
   "listing_public_offer_floor",
   "listing_watch_counts",
@@ -91,15 +90,12 @@ export const PUBLIC_READ_FUNCTIONS: ReadonlySet<string> = new Set([
   "marketplace_page",
   "marketplace_search_browse_rows",
   "mod_purchase_sources",
-  "post_comment_page",
-  "post_reaction_counts",
   "profile_follow_counts",
   "profile_sales_count",
   "search_listing_ids",
   "seller_active_counts",
   "seller_review_summaries",
   "settlement_hold_policy",
-  "suggested_builders",
 ]);
 
 /** Whether this request may be answered from the shared copy. */

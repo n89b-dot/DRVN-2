@@ -6,8 +6,8 @@
 --      wording, link and record: several parts, one part, and more than ten.
 --   B. Nobody else is told: not the seller, not across a block in either
 --      direction, not from a suspended seller, not a suspended member, not
---      with the switch off, not for a car follow, not a member who followed
---      after the part went on sale. A sold, reserved, paused or draft part
+--      with the switch off, not a member who followed after the part went
+--      on sale. (A car can no longer be followed: 20261208160000.) A sold, reserved, paused or draft part
 --      is not counted. A different switch being off changes nothing.
 --   C. A part whose transaction has not finished is left for the next run:
 --      the marker stops at or below it.
@@ -43,7 +43,6 @@ declare
   blockee uuid := gen_random_uuid();
   gone uuid := gen_random_uuid();
   late uuid := gen_random_uuid();
-  carfan uuid := gen_random_uuid();
   cast_ids uuid[];
   v_base bigint;
   v_xmin bigint;
@@ -60,14 +59,14 @@ declare
   v_refused boolean;
   left_drvn constant text := 'A member who has since left DRVN';
 begin
-  cast_ids := array[kaito, mari, bulk, banned, fan, fan2, muted, blocker, blockee, gone, late, carfan];
+  cast_ids := array[kaito, mari, bulk, banned, fan, fan2, muted, blocker, blockee, gone, late];
   insert into auth.users(id, email, confirmed_at)
   select u, 'fsn-guard-' || ord || '@drvn.test', now() from unnest(cast_ids) with ordinality as c(u, ord);
   insert into public.profiles(id, username, display_name, payouts_enabled) values
     (kaito, 'fsn_kaito', 'Kaito', true), (mari, 'fsn_mari', null, true), (bulk, 'fsn_bulk', 'Bulk', true),
     (banned, 'fsn_banned', 'Banned', true), (fan, 'fsn_fan', null, false), (fan2, 'fsn_fan2', null, false),
     (muted, 'fsn_muted', null, false), (blocker, 'fsn_blocker', null, false), (blockee, 'fsn_blockee', null, false),
-    (gone, 'fsn_gone', null, false), (late, 'fsn_late', null, false), (carfan, 'fsn_carfan', null, false)
+    (gone, 'fsn_gone', null, false), (late, 'fsn_late', null, false)
   on conflict (id) do update set username = excluded.username, display_name = excluded.display_name, payouts_enabled = excluded.payouts_enabled;
   update public.profiles set display_name = null where id = mari;
   update public.profiles set suspended_at = now(), suspended_reason = 'guard' where id in (banned, gone);
@@ -112,8 +111,8 @@ begin
    where seller_id = any(cast_ids) and title like 'Fsn %' and title not in ('Fsn draft', 'Fsn in flight');
 
   -- From here the triggers are off where the guard has to write what they
-  -- own: a part's first publication, follows across a block, a self-follow
-  -- and a car follow.
+  -- own: a part's first publication, follows across a block and a
+  -- self-follow.
   perform set_config('session_replication_role', 'replica', true);
 
   insert into public.follows(follower_id, target_type, target_id, created_at)
@@ -125,8 +124,6 @@ begin
     (fan, 'profile', banned, now() - interval '1 day'),
     -- Followed after the parts went on sale.
     (late, 'profile', kaito, now()),
-    -- A car follow whose target happens to be the seller's id.
-    (carfan, 'car', kaito, now() - interval '1 day'),
     -- Their own parts.
     (kaito, 'profile', kaito, now() - interval '1 day');
   insert into public.member_blocks(blocker_id, blocked_id) values (blocker, kaito), (kaito, blockee);
@@ -264,8 +261,7 @@ begin
     select c.who, c.label from (values
       (kaito, 'the seller, about their own parts'), (muted, 'a member with the switch off'),
       (blocker, 'a member who blocked the seller'), (blockee, 'a member the seller blocked'),
-      (gone, 'a suspended member'), (late, 'a member who followed after the parts went on sale'),
-      (carfan, 'a member who follows a car')) as c(who, label)
+      (gone, 'a suspended member'), (late, 'a member who followed after the parts went on sale')) as c(who, label)
      where exists (select 1 from public.notifications n where n.user_id = c.who and n.kind = 'followed_seller_listing')
   loop
     raise exception 'FAIL B2: % was told', v_row.label;

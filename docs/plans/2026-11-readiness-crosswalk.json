@@ -430,7 +430,7 @@
     "proving_tests": [
       {
         "file": "supabase/tests/social_retrieval_guard.sql",
-        "name": "N31: the Following feed read % rows"
+        "name": "Saved %: paged % (expected %)"
       }
     ],
     "inferred": false,
@@ -622,10 +622,6 @@
     ],
     "proving_tests": [
       {
-        "file": "supabase/tests/social_retrieval_guard.sql",
-        "name": "N60: paging read % updates in % pages; expected 61 in 2"
-      },
-      {
         "file": "src/lib/page-cursor.test.ts",
         "name": "page cursors (OS-W22) › pages a list far past every old cap completely, each row once"
       }
@@ -660,7 +656,7 @@
       },
       {
         "file": "supabase/tests/social_retrieval_guard.sql",
-        "name": "N61: a deleted build left saves, follows, likes or notifications behind"
+        "name": "N61: a deleted build left saves, likes or notifications behind"
       }
     ],
     "inferred": false,

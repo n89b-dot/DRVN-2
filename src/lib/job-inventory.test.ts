@@ -11,11 +11,20 @@ const MIGRATIONS = resolve(__dirname, "..", "..", "supabase", "migrations");
 const files = readdirSync(MIGRATIONS).filter((name) => name.endsWith(".sql")).sort();
 const read = (name: string) => readFileSync(join(MIGRATIONS, name), "utf8");
 
-/** What pg_cron runs after every migration in order: the last schedule of each name. */
+/**
+ * What pg_cron runs after every migration in order: the last schedule of each
+ * name, less the names a later statement unschedules. Statements are read in
+ * the order they appear, so a job stopped and started again is running.
+ */
 function scheduledByMigrations(): Map<string, string> {
   const jobs = new Map<string, string>();
-  const pattern = /cron\.schedule\(\s*'([^']+)'\s*,\s*'([^']+)'/g;
-  for (const name of files) for (const match of read(name).matchAll(pattern)) jobs.set(match[1], match[2]);
+  const pattern = /cron\.(?:schedule\(\s*'([^']+)'\s*,\s*'([^']+)'|unschedule\(\s*'([^']+)'\s*\))/g;
+  for (const name of files) {
+    for (const match of read(name).matchAll(pattern)) {
+      if (match[3]) jobs.delete(match[3]);
+      else jobs.set(match[1], match[2]);
+    }
+  }
   return jobs;
 }
 

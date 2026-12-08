@@ -24,11 +24,6 @@ import { typesenseConfigured, typesenseDelete, typesenseUpsert } from "./typesen
  *                        changed.
  *   syncProfileToSearch  username, display name or headline changed;
  *                        suspension state changes.
- *
- * Posts are no longer indexed (December 2026): only Explore's search read
- * their documents, and Explore is gone. `indexUpdateNow` stays because the
- * database's search queue can still hand the worker a post until the post
- * tables are dropped; it removes that post's document and writes nothing.
  */
 export async function indexCarNow(carId: string, assertLease: () => Promise<void> = async () => {}): Promise<void> {
   if (!typesenseConfigured()) return;
@@ -86,14 +81,6 @@ export async function indexCarNow(carId: string, assertLease: () => Promise<void
   };
   await assertLease();
   await typesenseUpsert(OBJECT_COLLECTIONS.car, doc);
-}
-
-/** A queued post: take its document out of the index. Nothing is read from
- *  the post tables and nothing is written. */
-export async function indexUpdateNow(postId: string, assertLease: () => Promise<void> = async () => {}): Promise<void> {
-  if (!typesenseConfigured()) return;
-  await assertLease();
-  await typesenseDelete(OBJECT_COLLECTIONS.update, postId);
 }
 
 export async function indexProfileNow(profileId: string, assertLease: () => Promise<void> = async () => {}): Promise<void> {

@@ -35,7 +35,7 @@ begin
     (banned_post, null, banned, 'W32 banned update', '{"type":"doc","content":[]}', now());
   insert into public.activity_comments(post_id, author_id, body) values (post, banned, 'banned reply');
   insert into public.follows(follower_id, target_type, target_id) values
-    (pest, 'profile', seller), (seller, 'profile', pest), (pest, 'car', car);
+    (pest, 'profile', seller), (seller, 'profile', pest);
   insert into public.orders(id, buyer_id, seller_id, status, subtotal_cents, total_cents)
     values (shared_order, pest, seller, 'paid', 5000, 5000);
 
@@ -58,7 +58,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', pest, 'role', 'authenticated')::text, true);
   if exists (select 1 from public.member_blocks) then raise exception 'FAIL 2: the blocked member can see the block'; end if;
   perform set_config('role', 'none', true);
-  if exists (select 1 from public.follows where (follower_id = pest and target_id in (seller, car)) or (follower_id = seller and target_id = pest)) then
+  if exists (select 1 from public.follows where (follower_id = pest and target_id = seller) or (follower_id = seller and target_id = pest)) then
     raise exception 'FAIL 3: blocking left follows between them';
   end if;
 

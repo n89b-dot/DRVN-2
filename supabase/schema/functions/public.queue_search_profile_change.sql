@@ -21,11 +21,6 @@ begin
     select 'search', 'search:car:' || id || ':' || txid_current(), jsonb_build_object('entity', 'car', 'id', id)
     from public.cars where owner_id = target
     on conflict (dedup_key) do nothing;
-    insert into public.remediation_jobs(kind, dedup_key, payload)
-    select 'search', 'search:update:' || p.id || ':' || txid_current(), jsonb_build_object('entity', 'update', 'id', p.id)
-    from public.activity_posts p join public.cars c on c.id = p.car_id
-    where c.owner_id = target or p.author_id = target
-    on conflict (dedup_key) do nothing;
   end if;
   return null;
 end;

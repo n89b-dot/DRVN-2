@@ -7,25 +7,13 @@ CREATE OR REPLACE FUNCTION public.notify_on_follow()
  SET search_path TO 'public'
 AS $function$
 declare
-  v_owner uuid;
   v_href text;
-  v_title text;
-  v_kind text;
 begin
-  if new.target_type = 'profile' then
-    v_owner := new.target_id;
-    v_kind := 'follow';
-    v_title := public.actor_name(new.follower_id) || ' followed you';
-    select '/u/' || username into v_href from public.profiles where id = new.follower_id;
-  else
-    select c.owner_id, '/cars/' || c.slug into v_owner, v_href
-    from public.cars c where c.id = new.target_id;
-    v_kind := 'car_follow';
-    v_title := public.actor_name(new.follower_id) || ' is following your build';
-  end if;
-
+  -- Only a member can be followed (follows_target_type_check).
+  select '/u/' || username into v_href from public.profiles where id = new.follower_id;
   perform public.notify(
-    v_owner, v_kind, 'engagement', v_title, null, v_href, new.follower_id
+    new.target_id, 'follow', 'engagement',
+    public.actor_name(new.follower_id) || ' followed you', null, v_href, new.follower_id
   );
   return new;
 end;

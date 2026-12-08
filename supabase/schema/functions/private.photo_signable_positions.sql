@@ -15,15 +15,9 @@ AS $function$
     ('column', 'activity_images', 'url', null::text),
     ('column', 'order_item_snapshot_images', 'url', null::text),
     ('body', 'activity_posts', 'body', null::text),
-    ('rpc', 'feed_hydration', 'posts.cover_url', 'activity_images.url'),
-    ('rpc', 'feed_hydration', 'posts.body', 'activity_posts.body'),
-    ('rpc', 'feed_hydration', 'cars.cover_image_url', 'cars.cover_image_url'),
-    ('rpc', 'feed_hydration', 'listings.cover_url', 'listing_images.url'),
-    ('rpc', 'feed_hydration', 'post_cars.cover_image_url', 'cars.cover_image_url'),
     ('rpc', 'garage_car_stats', 'latest_update.cover_url', 'activity_images.url'),
     ('rpc', 'garage_car_stats', 'latest_update.body', 'activity_posts.body'),
-    ('rpc', 'seller_listing_stats', 'cover_url', 'listing_images.url'),
-    ('rpc', 'car_update_page', 'body', 'activity_posts.body')
+    ('rpc', 'seller_listing_stats', 'cover_url', 'listing_images.url')
 $function$;
 
 -- No role is granted execute on private.photo_signable_positions().

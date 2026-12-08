@@ -87,9 +87,12 @@ number and description (M-6, migration 190000): brand is a column, a facet
 query without adding it to `SAVED_SEARCH_KEYS` would have made saved searches
 silently drop the refinement and their alerts over-match.
 
-`search_update_ids` and `activity_post_search_text` (0057) searched posts for
-Explore. Nothing in the app calls them; they are dropped with the post
-tables.
+`search_update_ids` (0057) searched posts for Explore and was dropped with
+the posts (`20261208160000`). The search queue no longer knows a post: the
+`update` family is out of the queue's functions, the job and the engine's
+collections, and an engine that still holds `drvn-updates` has it removed the
+next time the job runs. `activity_post_search_text` stays until the post
+tables are dropped; a column on them is built from it.
 
 ### Suggestions
 

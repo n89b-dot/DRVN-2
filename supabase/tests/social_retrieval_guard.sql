@@ -2,13 +2,15 @@
 -- every cap they used to stop at, and what pointed at a deleted thing goes
 -- with it.
 --
---   N30  counts past 1,000 rows: likes, questions, reviews, reactions
---   N31  the Following feed for a member following 1,100 people; Saved's
---        sections and totals without an id list
---   N56  1,120 replies paged completely, each with its author's name
---   N60  a build with 63 updates, three on one timestamp, paged completely
+--   N30  counts past 1,000 rows: likes, questions, reviews
+--   N31  Saved's sections and totals without an id list, for a member
+--        following 1,100 people
 --   N61  saves, follows, likes and notifications of deleted things go
 --   N68  130 saved builds, each Saved section paged on its own
+--
+-- The Following feed (N31), reply and reaction pages (N56) and a build's
+-- update page (N60) were proved here until their functions were dropped with
+-- the posts, and a car could be followed until then (20261208160000).
 begin;
 
 do $$
@@ -33,7 +35,6 @@ declare
   pages integer;
   v_at timestamptz;
   last_id uuid;
-  tie timestamptz := '2026-06-01 12:00:00.123456+00';
   gone uuid := gen_random_uuid();
   note uuid;
   refused boolean;
@@ -49,6 +50,7 @@ begin
   select array_agg(u.id order by u.email) into fans from auth.users u where u.email like 'swr-fan-%@drvn.test';
   if cardinality(fans) <> 1200 then raise exception 'fixture: % fans', cardinality(fans); end if;
   update public.profiles set username = 'swr_owner', display_name = 'Owner Person' where id = v_owner;
+  update public.profiles set username = 'swr_stranger' where id = stranger;
   update public.profiles p set display_name = 'Fan ' || f.n
     from unnest(fans) with ordinality f(id, n) where p.id = f.id;
 
@@ -71,11 +73,6 @@ begin
   insert into public.activity_posts(id, car_id, author_id, title, body, published_at) values
     (busy_post, car, v_owner, 'SWR busy update', '{"type":"doc","content":[]}', now() - interval '1 day'),
     (hidden_post, hidden_car, v_owner, 'SWR hidden update', '{"type":"doc","content":[]}', now());
-  -- 60 more updates on the build, three of them sharing one timestamp.
-  insert into public.activity_posts(car_id, author_id, title, body, published_at)
-    select car, v_owner, 'SWR update ' || g, '{"type":"doc","content":[]}',
-           case when g <= 3 then tie else now() - make_interval(days => 2, hours => g) end
-    from generate_series(1, 60) g;
 
   -- Engagement rows in bulk, past 1,000 each. Replica mode skips the
   -- notification triggers for these (they're not what is tested here) and
@@ -86,36 +83,26 @@ begin
     select part, f, 'Does it fit?' from unnest(fans[1:1100]) f;
   insert into public.reviews(order_id, reviewer_id, reviewee_id, rating, body)
     select gen_random_uuid(), f.id, v_owner, 1 + (f.n % 5), null from unnest(fans[1:1050]) with ordinality f(id, n);
-  insert into public.activity_reactions(post_id, user_id, emoji) select busy_post, f, '🔥' from unnest(fans[1:1150]) f;
-  insert into public.activity_reactions(post_id, user_id, emoji) select busy_post, f, '🤙' from unnest(fans[1:30]) f;
-  insert into public.activity_comments(post_id, author_id, body, created_at)
-    select busy_post, f.id, 'Reply ' || f.n, case when f.n <= 4 then tie else now() - make_interval(secs => f.n::integer) end
-    from unnest(fans[1:1120]) with ordinality f(id, n);
-  -- The viewer follows 1,100 people with nothing to show, then the owner and
-  -- the build: the old read stopped at 1,000 follows.
+  -- The viewer follows 1,100 people, then the owner: the old read stopped
+  -- at 1,000 follows.
   insert into public.follows(follower_id, target_type, target_id, created_at)
     select viewer, 'profile', f, now() - interval '1 year' from unnest(fans[1:1100]) f;
   insert into public.saves(user_id, target_type, target_id, created_at)
-    select viewer, 'car', c.id, now() - make_interval(mins => c.n::integer) from unnest(saved_cars) with ordinality c(id, n);
-  insert into public.follows(follower_id, target_type, target_id, created_at)
     select viewer, 'car', c.id, now() - make_interval(mins => c.n::integer) from unnest(saved_cars) with ordinality c(id, n);
   insert into public.saves(user_id, target_type, target_id)
     select viewer, 'listing', l from unnest(saved_parts) l;
   insert into public.saves(user_id, target_type, target_id) values
     (viewer, 'listing', draft_part), (viewer, 'post', busy_post), (viewer, 'post', hidden_post);
   perform set_config('session_replication_role', 'origin', true);
-  insert into public.follows(follower_id, target_type, target_id) values
-    (viewer, 'profile', v_owner), (viewer, 'car', car);
+  insert into public.follows(follower_id, target_type, target_id) values (viewer, 'profile', v_owner);
 
   -- ── Shape and rights ────────────────────────────────────────────────────
   select count(*) into n from pg_proc
    where pronamespace = 'public'::regnamespace and prosecdef
-     and proname in ('listing_engagement_counts', 'seller_review_summaries', 'post_reaction_counts',
-                     'post_comment_page', 'car_update_page', 'followed_feed_rows', 'saved_counts',
+     and proname in ('listing_engagement_counts', 'seller_review_summaries', 'saved_counts',
                      'saved_listing_page', 'saved_page');
   if n <> 0 then raise exception 'Retrieval functions must run with the caller''s rights'; end if;
-  if has_function_privilege('anon', 'public.followed_feed_rows(integer,integer,timestamptz,uuid)', 'execute')
-     or has_function_privilege('anon', 'public.saved_counts()', 'execute')
+  if has_function_privilege('anon', 'public.saved_counts()', 'execute')
      or has_function_privilege('anon', 'public.saved_page(text,integer,timestamptz,uuid)', 'execute')
      or has_function_privilege('anon', 'public.saved_listing_page(text,text,integer,integer)', 'execute') then
     raise exception 'A signed-out caller can read a member''s follows or saves';
@@ -145,101 +132,12 @@ begin
   exception when invalid_parameter_value then null;
   end;
 
-  -- ── N56: reactions and every reply ──────────────────────────────────────
-  select x.total into n from public.post_reaction_counts(busy_post) x where x.emoji = '🔥';
-  if n is distinct from 1150 then raise exception 'N56: % fire reactions, expected 1150', n; end if;
-  if exists (select 1 from public.post_reaction_counts(busy_post) x where x.reacted) then
-    raise exception 'N56: a guest is marked as having reacted';
-  end if;
-  perform set_config('role', 'authenticated', true);
-  perform set_config('request.jwt.claims', jsonb_build_object('sub', fans[10], 'role', 'authenticated')::text, true);
-  if not (select x.reacted from public.post_reaction_counts(busy_post) x where x.emoji = '🤙') then
-    raise exception 'N56: the viewer''s own reaction is not marked';
-  end if;
-  perform set_config('role', 'anon', true);
-  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
-
-  seen := '{}'; v_at := null; last_id := null; pages := 0;
-  loop
-    select array_agg(c.id order by c.created_at desc, c.id desc), count(*) filter (where c.author_display_name is null)
-      into page_ids, n
-      from public.post_comment_page(busy_post, 100, v_at, last_id) c;
-    exit when page_ids is null;
-    if n > 0 then raise exception 'N56: % replies on a page came without their author''s name', n; end if;
-    pages := pages + 1;
-    seen := seen || page_ids;
-    select c.created_at, c.id into v_at, last_id
-      from public.post_comment_page(busy_post, 100, v_at, last_id) c
-      order by c.created_at, c.id limit 1;
-    exit when pages > 20;
-  end loop;
-  if cardinality(seen) <> 1120 or (select count(distinct x) from unnest(seen) x) <> 1120 or pages <> 12 then
-    raise exception 'N56: paging read % replies (% distinct) in % pages; expected 1120 in 12',
-      cardinality(seen), (select count(distinct x) from unnest(seen) x), pages;
-  end if;
-  if (select count(*) from public.post_comment_page(busy_post, 5000)) <> 101 then
-    raise exception 'N56: a reply page is not bounded';
-  end if;
-
-  -- ── N60: every update on a long build ───────────────────────────────────
-  seen := '{}'; v_at := null; last_id := null; pages := 0;
-  loop
-    select array_agg(p.id order by p.published_at desc, p.id desc) into page_ids
-      from public.car_update_page(car, 50, v_at, last_id) p;
-    exit when page_ids is null;
-    pages := pages + 1;
-    seen := seen || page_ids;
-    select p.published_at, p.id into v_at, last_id
-      from public.car_update_page(car, 50, v_at, last_id) p
-      order by p.published_at, p.id limit 1;
-    exit when pages > 5;
-  end loop;
-  if cardinality(seen) <> 61 or (select count(distinct x) from unnest(seen) x) <> 61 or pages <> 2 then
-    raise exception 'N60: paging read % updates in % pages; expected 61 in 2', cardinality(seen), pages;
-  end if;
-  if exists (select 1 from public.car_update_page(hidden_car, 50)) then
-    raise exception 'N60: a guest read a private build''s updates';
-  end if;
-
-  -- ── N31: the Following feed, 1,100 follows deep ─────────────────────────
-  perform set_config('role', 'authenticated', true);
-  perform set_config('request.jwt.claims', jsonb_build_object('sub', viewer, 'role', 'authenticated')::text, true);
-  -- Expected: the owner's 61 published updates on public builds (the hidden
-  -- build's is not visible), the owner's 131 public cars, and 111 active
-  -- parts — the busy part reached by seller and by car, once.
-  seen := '{}'; v_at := null; last_id := null; pages := 0;
-  loop
-    select array_agg(f.id order by f.happened_at desc, f.id desc) into page_ids
-      from public.followed_feed_rows(20, 0, v_at, last_id) f;
-    exit when page_ids is null;
-    pages := pages + 1;
-    seen := seen || page_ids;
-    select f.happened_at, f.id into v_at, last_id
-      from public.followed_feed_rows(20, 0, v_at, last_id) f
-      order by f.happened_at, f.id limit 1;
-    exit when pages > 40;
-  end loop;
-  if cardinality(seen) <> 303 or (select count(distinct x) from unnest(seen) x) <> 303 then
-    raise exception 'N31: the Following feed read % rows (% distinct); expected 303',
-      cardinality(seen), (select count(distinct x) from unnest(seen) x);
-  end if;
-  if not (part = any(seen)) or hidden_post = any(seen) then
-    raise exception 'N31: the Following feed lost the busy part or showed a private build''s update';
-  end if;
-  -- Offset paging gives the same rows as the cursor walk.
-  select array_agg(f.id order by f.happened_at desc, f.id desc) into page_ids from public.followed_feed_rows(20, 20) f;
-  if page_ids is distinct from seen[21:40] then raise exception 'N31: offset page 2 differs from the cursor walk'; end if;
-  -- Only the caller's own follows: a stranger follows nothing.
-  perform set_config('request.jwt.claims', jsonb_build_object('sub', stranger, 'role', 'authenticated')::text, true);
-  if exists (select 1 from public.followed_feed_rows(20)) then
-    raise exception 'N31: the Following feed read someone else''s follows';
-  end if;
-
   -- ── N31 / N61 / N68: Saved ──────────────────────────────────────────────
+  perform set_config('role', 'authenticated', true);
   perform set_config('request.jwt.claims', jsonb_build_object('sub', viewer, 'role', 'authenticated')::text, true);
   select * into r from public.saved_counts();
   if r.parts <> 110 or r.unavailable_parts <> 1 or r.builds <> 130 or r.posts <> 1
-     or r.followed_builds <> 131 or r.followed_sellers <> 1101 then
+     or r.followed_sellers <> 1101 then
     raise exception 'Saved counts %', row_to_json(r);
   end if;
 
@@ -254,7 +152,7 @@ begin
     raise exception 'Saved parts price pages overlap or skip';
   end if;
 
-  for r in select * from (values ('build', 130), ('followed_build', 131), ('followed_seller', 1101),
+  for r in select * from (values ('build', 130), ('followed_seller', 1101),
                                  ('post', 1), ('unavailable_part', 1)) v(collection, expected)
   loop
     seen := '{}'; v_at := null; last_id := null; pages := 0;
@@ -309,7 +207,7 @@ begin
   perform set_config('session_replication_role', 'origin', true);
   insert into public.notifications(user_id, kind, section, title, href, actor_id, target_id)
     values (v_owner, 'save', 'engagement', 'A member saved your update', '/posts/' || busy_post, stranger, busy_post);
-  insert into public.follows(follower_id, target_type, target_id) values (stranger, 'car', car);
+  insert into public.follows(follower_id, target_type, target_id) values (stranger, 'profile', v_owner);
   insert into public.likes(user_id, target_type, target_id) values (stranger, 'car', car);
   select count(*) into n from public.notifications where user_id = v_owner and actor_id = stranger and target_id is not null;
   if n < 4 then raise exception 'N61: the stranger''s saves and follow raised % targeted notifications', n; end if;
@@ -327,10 +225,9 @@ begin
   end if;
   delete from public.cars where id = car;
   if exists (select 1 from public.saves where target_type = 'car' and target_id = car)
-     or exists (select 1 from public.follows where target_type = 'car' and target_id = car)
      or exists (select 1 from public.likes where target_type = 'car' and target_id = car)
      or exists (select 1 from public.notifications where target_id = car) then
-    raise exception 'N61: a deleted build left saves, follows, likes or notifications behind';
+    raise exception 'N61: a deleted build left saves, likes or notifications behind';
   end if;
   -- A member's own deletion: what pointed at them goes too.
   insert into auth.users(id, email, raw_user_meta_data) values (gone, 'swr-gone@drvn.test', '{}');
@@ -353,7 +250,7 @@ begin
   perform set_config('role', 'authenticated', true);
   perform set_config('request.jwt.claims', jsonb_build_object('sub', viewer, 'role', 'authenticated')::text, true);
   for r in select * from (values ('save', 'listing', part), ('save', 'car', car),
-                                 ('save', 'profile', gone), ('follow', 'car', car), ('follow', 'profile', gone),
+                                 ('save', 'profile', gone), ('follow', 'profile', gone),
                                  ('like', 'listing', part), ('like', 'car', car)) v(kind, target_type, target_id)
   loop
     refused := false;
@@ -373,10 +270,16 @@ begin
     raise exception 'N61: a like of a deleted build went straight into the table';
   exception when foreign_key_violation then null;
   end;
+  -- A build is never followed, deleted or not: only a member can be.
   begin
-    insert into public.follows(follower_id, target_type, target_id) values (viewer, 'car', car);
-    raise exception 'N61: a follow of a deleted build went straight into the table';
-  exception when foreign_key_violation then null;
+    perform public.set_social_relationship('follow', 'car', saved_cars[1], true);
+    raise exception 'N61: a follow of a build was accepted through the action';
+  exception when invalid_parameter_value then null;
+  end;
+  begin
+    insert into public.follows(follower_id, target_type, target_id) values (viewer, 'car', saved_cars[1]);
+    raise exception 'N61: a follow of a build went straight into the table';
+  exception when check_violation then null;
   end;
   -- A post is never saved again, deleted or not: posting is off.
   begin
@@ -423,7 +326,7 @@ begin
   perform set_config('role', 'authenticated', true);
   perform set_config('request.jwt.claims', jsonb_build_object('sub', viewer, 'role', 'authenticated')::text, true);
   select * into r from public.saved_counts();
-  if r.posts <> 0 or r.followed_builds <> 130 then
+  if r.posts <> 0 or r.followed_sellers <> 1101 then
     raise exception 'N61: Saved still counts deleted things: %', row_to_json(r);
   end if;
   perform set_config('role', 'supabase_admin', true);

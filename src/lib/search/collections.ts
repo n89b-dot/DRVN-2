@@ -1,6 +1,6 @@
 import "server-only";
 import { COLLECTION_SCHEMA } from "@/lib/marketplace/search/typesense";
-import { OBJECT_COLLECTION_SCHEMAS, OBJECT_RETIRED_FIELDS } from "./object-collections";
+import { OBJECT_COLLECTION_SCHEMAS, OBJECT_RETIRED_COLLECTIONS, OBJECT_RETIRED_FIELDS } from "./object-collections";
 import { typesenseHeaders } from "./typesense";
 
 /**
@@ -8,9 +8,17 @@ import { typesenseHeaders } from "./typesense";
  * add fields a newer schema declares to a collection made by an older one
  * (Typesense alters a collection in place; documents indexed before simply
  * lack the field until they are next indexed). A field the schema has
- * retired is dropped from a collection that still holds it.
+ * retired is dropped from a collection that still holds it, and a retired
+ * collection is removed with everything in it.
  */
 export async function ensureSearchCollections() {
+  await Promise.all(OBJECT_RETIRED_COLLECTIONS.map(async (name) => {
+    const response = await fetch(`${process.env.TYPESENSE_URL}/collections/${name}`, {
+      method: "DELETE", headers: typesenseHeaders(), signal: AbortSignal.timeout(60000),
+    });
+    // 404: already gone, which is every run after the first.
+    if (!response.ok && response.status !== 404) throw new Error(`Retired search collection could not be removed: ${response.status}`);
+  }));
   await Promise.all([COLLECTION_SCHEMA, ...OBJECT_COLLECTION_SCHEMAS].map(async (schema) => {
     const response = await fetch(`${process.env.TYPESENSE_URL}/collections`, {
       method: "POST", headers: typesenseHeaders(), body: JSON.stringify(schema), signal: AbortSignal.timeout(3000),

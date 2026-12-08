@@ -1,6 +1,8 @@
 -- 20261128210000: a car has no name. It is called by its year, make and
 -- model, so a make is required, search matches those words (typos and all),
--- and nothing the feed or an order's snapshot returns carries a name.
+-- and nothing an order's snapshot returns carries a name. (The feed and
+-- Explore's build search, which this file also covered, were dropped by
+-- 20261208160000.)
 -- Disposable database only; everything rolls back.
 begin;
 
@@ -11,7 +13,6 @@ declare
   v_private_car uuid := gen_random_uuid();
   v_listing uuid;
   v_ids uuid[];
-  v_feed jsonb;
   v_snap jsonb;
   refused boolean;
 begin
@@ -63,33 +64,18 @@ begin
   if v_ids <> array[v_car] then raise exception 'FAIL 4d: a misspelt make returned %', v_ids; end if;
   select coalesce(array_agg(id), '{}') into v_ids from public.search_car_ids('zzcnmodl') id;
   if v_ids <> array[v_car] then raise exception 'FAIL 4e: a misspelt model returned %', v_ids; end if;
-  select coalesce(array_agg(id), '{}') into v_ids from public.explore_build_rows('zzcnmodl');
-  if v_ids <> array[v_car] then raise exception 'FAIL 4f: explore_build_rows returned %', v_ids; end if;
 
-  -- 5. The feed's cars, and the car of a post, carry no name.
-  insert into public.activity_posts(car_id, author_id, title, body, published_at)
-    values (v_car, v_owner, 'Zzcn update', '{"type":"doc","content":[]}'::jsonb, now());
-  v_feed := public.feed_hydration(
-    array(select id from public.activity_posts where car_id = v_car), array[v_car], '{}'::uuid[], null);
-  if jsonb_array_length(v_feed->'cars') <> 1 or v_feed->'cars'->0->>'make' <> 'Zzcnmake' then
-    raise exception 'FAIL 5a: the feed did not return the car: %', v_feed->'cars';
-  end if;
-  if v_feed->'cars'->0 ? 'name' then raise exception 'FAIL 5b: a feed car carries a name: %', v_feed->'cars'->0; end if;
-  if jsonb_array_length(v_feed->'post_cars') <> 1 or v_feed->'post_cars'->0 ? 'name' then
-    raise exception 'FAIL 5c: a post''s car is missing or carries a name: %', v_feed->'post_cars';
-  end if;
-
-  -- 6. An order's snapshot says which car a part came off by year, make and
+  -- 5. An order's snapshot says which car a part came off by year, make and
   --    model, with no name.
   insert into public.listings(seller_id, source_car_id, title, category, price_cents, currency, status)
     values (v_owner, v_car, 'Zzcn part', 'performance', 10000, 'USD', 'active') returning id into v_listing;
   v_snap := public.listing_commercial_snapshot(v_listing, 10000, 0);
   if v_snap->'source_car'->>'make' <> 'Zzcnmake' or v_snap->'source_car'->>'model' <> 'Zzcnmodel'
      or (v_snap->'source_car'->>'year')::int <> 1987 then
-    raise exception 'FAIL 6a: the snapshot does not say which car: %', v_snap->'source_car';
+    raise exception 'FAIL 5a: the snapshot does not say which car: %', v_snap->'source_car';
   end if;
   if v_snap->'source_car' ? 'name' then
-    raise exception 'FAIL 6b: the snapshot''s car carries a name: %', v_snap->'source_car';
+    raise exception 'FAIL 5b: the snapshot''s car carries a name: %', v_snap->'source_car';
   end if;
 
   raise notice 'PASS: car_name_removed_guard — all checks passed (rolling back)';

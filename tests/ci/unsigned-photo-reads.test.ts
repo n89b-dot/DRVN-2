@@ -53,7 +53,7 @@ describe("N1053: a member photo read with the service role is read signed, or sa
     expect(found(`${admin}await admin.from("orders").select("id, listings(id, images:listing_images(*))");`)).toEqual(["listing_images.*"]);
     // A post's body carries photos; a database function that answers with photos.
     expect(found(`${admin}await admin.from("activity_posts").select("id, body");`)).toEqual(["activity_posts.body"]);
-    expect(found(`${admin}await admin.rpc("feed_hydration", { p_ids: ids });`)).toEqual(["feed_hydration()"]);
+    expect(found(`${admin}await admin.rpc("seller_listing_stats", { p_ids: ids });`)).toEqual(["seller_listing_stats()"]);
     // Not photos: other columns of a photo table, another table, another function, a Storage bucket.
     expect(found(`${admin}await admin.from("cars").select("id, make, owner_id");`)).toEqual([]);
     expect(found(`${admin}await admin.from("profiles").select("*");`)).toEqual([]);
@@ -84,19 +84,19 @@ describe("N1053: a member photo read with the service role is read signed, or sa
   it("N1053: follows an unsigned client into the function it is handed to, and on from there (review of #244)", () => {
     const helpers = photoHelpers(new Map([
       ["src/lib/cards.ts", `export async function hydrateListingCards(supabase: Client, rows: Row[]) {\n  const { data } = await supabase.from("listing_images").select("listing_id, url").in("listing_id", ids);\n  return data;\n}\nexport const decorate = async (rows: Row[], client: Client) => hydrateListingCards(client, rows);\nexport function titles(supabase: Client) {\n  return supabase.from("listings").select("id, title");\n}`],
-      ["src/lib/feed.ts", `export async function fetchFeed(db: Client) {\n  return db.rpc("feed_hydration", { p_ids: [] });\n}`],
+      ["src/lib/stats.ts", `export async function fetchStats(db: Client) {\n  return db.rpc("seller_listing_stats", { p_ids: [] });\n}`],
     ]));
     // What each function reads through the client it is given, by parameter position.
     expect([...helpers.get("hydrateListingCards")!]).toEqual([[0, "listing_images.url"]]);
     expect([...helpers.get("decorate")!]).toEqual([[1, "listing_images.url (through hydrateListingCards())"]]);
-    expect([...helpers.get("fetchFeed")!]).toEqual([[0, "feed_hydration()"]]);
+    expect([...helpers.get("fetchStats")!]).toEqual([[0, "seller_listing_stats()"]]);
     expect(helpers.has("titles")).toBe(false);
 
     const at = (source: string) => unsignedPhotoReads(source, helpers).map((r) => r.what);
     // The reviewer's case: a new page hands a fresh service-role client to the card helper.
     expect(at(`const cards = await hydrateListingCards(createAdminClient(), rows);`)).toEqual(["listing_images.url, read by hydrateListingCards() through the client it is given"]);
     expect(at(`const admin = createAdminClient();\nconst cards = await decorate(rows, admin);`)).toEqual(["listing_images.url (through hydrateListingCards()), read by decorate() through the client it is given"]);
-    expect(at(`const feed = await fetchFeed(createAdminClient());`)).toEqual(["feed_hydration(), read by fetchFeed() through the client it is given"]);
+    expect(at(`const stats = await fetchStats(createAdminClient());`)).toEqual(["seller_listing_stats(), read by fetchStats() through the client it is given"]);
     // Signed, the request's own, a helper that reads no photo, or the client at a position the helper does not read through: not counted.
     expect(at(`await hydrateListingCards(createAdminClient({ signPhotos: true }), rows);`)).toEqual([]);
     expect(at(`const supabase = await createClient();\nawait hydrateListingCards(supabase, rows);`)).toEqual([]);

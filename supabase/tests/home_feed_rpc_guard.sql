@@ -1,6 +1,7 @@
--- Guards for the two Home performance functions (20260928120500 feed_hydration,
--- 20260928121000 recommend_listings): who may call them, that they run with
--- the caller's own rights, and that the rules and the viewer check hold.
+-- Guard for recommend_listings (20260928121000): who may call it, that it
+-- runs with the caller's own rights, and that its rules hold. The other Home
+-- function this file covered, feed_hydration, was dropped with the feed
+-- (20261208160000).
 begin;
 do $$
 declare
@@ -9,9 +10,9 @@ declare
   neighbour uuid := gen_random_uuid();
   viewer_car uuid; seller_car uuid; other_car uuid;
   fits uuid; cosaved uuid; seed uuid; own uuid;
-  r record; n int; payload jsonb;
+  r record; n int;
 begin
-  -- Only the server may rank from everyone's saves; the feed is for anyone.
+  -- Only the server may rank from everyone's saves.
   if has_function_privilege('anon', 'public.recommend_listings(uuid,integer)', 'execute')
      or has_function_privilege('authenticated', 'public.recommend_listings(uuid,integer)', 'execute') then
     raise exception 'recommend_listings must not be callable by anon or authenticated';
@@ -19,13 +20,10 @@ begin
   if not has_function_privilege('service_role', 'public.recommend_listings(uuid,integer)', 'execute') then
     raise exception 'recommend_listings must be callable by service_role';
   end if;
-  if not has_function_privilege('anon', 'public.feed_hydration(uuid[],uuid[],uuid[],uuid)', 'execute') then
-    raise exception 'feed_hydration must be callable by anon';
-  end if;
   -- Invoker rights: RLS keeps deciding what each caller sees.
   select count(*) into n from pg_proc
-   where proname in ('feed_hydration', 'recommend_listings') and pronamespace = 'public'::regnamespace and prosecdef;
-  if n <> 0 then raise exception 'feed_hydration and recommend_listings must be SECURITY INVOKER'; end if;
+   where proname = 'recommend_listings' and pronamespace = 'public'::regnamespace and prosecdef;
+  if n <> 0 then raise exception 'recommend_listings must be SECURITY INVOKER'; end if;
 
   insert into auth.users(id, email) values
     (viewer, 'home-rpc-viewer@example.test'),
@@ -69,23 +67,6 @@ begin
   if n <> 0 then raise exception 'Co-save offered a listing the viewer already saved'; end if;
   select count(*) into n from public.recommend_listings(viewer, 1);
   if n <> 1 then raise exception 'p_limit not honoured: % rows', n; end if;
-
-  -- Counts come back made, and the viewer's own marks only for the caller.
-  perform set_config('request.jwt.claims', json_build_object('sub', viewer, 'role', 'authenticated')::text, true);
-  payload := public.feed_hydration('{}', array[seller_car], array[seed], viewer);
-  if (payload->'listings'->0->>'watch_count')::int <> 2 then
-    raise exception 'watch_count wrong: %', payload->'listings';
-  end if;
-  if (payload->'cars'->0->>'for_sale_count')::int <> 1 then
-    raise exception 'for_sale_count wrong: %', payload->'cars';
-  end if;
-  if jsonb_array_length(payload->'viewer_saves') <> 1 or jsonb_array_length(payload->'garage') <> 1 then
-    raise exception 'Caller''s own marks missing: %', payload;
-  end if;
-  payload := public.feed_hydration('{}', array[seller_car], array[seed], neighbour);
-  if jsonb_array_length(payload->'viewer_saves') <> 0 or jsonb_array_length(payload->'garage') <> 0 then
-    raise exception 'feed_hydration returned another member''s marks: %', payload;
-  end if;
 
   raise notice 'home_feed_rpc_guard: all checks passed';
 end $$;

@@ -29,15 +29,10 @@ describe("what may be answered from the shared copy", () => {
   });
 
   it("the public counts and pages (OS-W22), never a member's own saves or follows", () => {
-    for (const name of ["listing_engagement_counts", "seller_review_summaries", "post_reaction_counts", "post_comment_page", "car_update_page"]) {
+    for (const name of ["listing_engagement_counts", "seller_review_summaries", "listing_watch_counts", "profile_follow_counts", "seller_active_counts"]) {
       expect(isCacheablePublicRead("POST", `${REST}/rpc/${name}`), name).toBe(true);
     }
     for (const name of ["saved_counts", "saved_listing_page", "saved_page"]) {
-      expect(PUBLIC_READ_FUNCTIONS.has(name), name).toBe(false);
-    }
-    // Explore and the feed are gone (December 2026): nothing calls their
-    // functions, so none of them is answered from the shared copy.
-    for (const name of ["explore_build_rows", "explore_update_rows", "explore_update_search_rows", "feed_event_page", "feed_hydration", "local_feed_rows", "followed_feed_rows", "trending_models"]) {
       expect(PUBLIC_READ_FUNCTIONS.has(name), name).toBe(false);
     }
   });
