@@ -1,23 +1,25 @@
-import { enqueueSearch } from "@/lib/search/enqueue";
 import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
-import { typesenseConfigured, typesenseDelete, typesenseUpsert } from "@/lib/search/typesense";
 import { vehicleLabel } from "@/lib/vehicles/label";
 
 import { postHeadline } from "@/lib/activity/headline";
 
-import { activitySearchText } from "./extract";
+// Post text for the `update` documents; it goes with posting.
+import { activitySearchText } from "@/lib/explore/search/extract";
+
+import { enqueueSearch } from "./enqueue";
 import {
-  EXPLORE_COLLECTIONS,
+  OBJECT_COLLECTIONS,
   type CarSearchDocument,
   type ProfileSearchDocument,
   type UpdateSearchDocument,
   type VehicleFilterFields,
-} from "./typesense";
+} from "./object-collections";
+import { typesenseConfigured, typesenseDelete, typesenseUpsert } from "./typesense";
 
 /**
- * Explore index lifecycle (brief §28) — the same doctrine as
+ * Index lifecycle for cars, members and posts (brief §28) — the same doctrine as
  * syncListingToSearch: durable queue delivery, no-op
  * without an engine, retry on query or delivery failure, and delete-on-
  * ineligibility so the index only ever holds public material. Full rebuilds:
@@ -41,7 +43,7 @@ export async function indexCarNow(carId: string, assertLease: () => Promise<void
     .maybeSingle().throwOnError();
   if (!car) {
     await assertLease();
-    await typesenseDelete(EXPLORE_COLLECTIONS.car, carId);
+    await typesenseDelete(OBJECT_COLLECTIONS.car, carId);
     return;
   }
   const owner = await admin.from("profiles").select("suspended_at").eq("id", car.owner_id).maybeSingle().throwOnError();
@@ -49,7 +51,7 @@ export async function indexCarNow(carId: string, assertLease: () => Promise<void
     // Ineligible car: remove it AND its posts — a published post on a
     // now-private build is no longer search material either.
     await assertLease();
-    await typesenseDelete(EXPLORE_COLLECTIONS.car, carId);
+    await typesenseDelete(OBJECT_COLLECTIONS.car, carId);
     return;
   }
 
@@ -87,7 +89,7 @@ export async function indexCarNow(carId: string, assertLease: () => Promise<void
     ...vehicleFilterFields(car),
   };
   await assertLease();
-  await typesenseUpsert(EXPLORE_COLLECTIONS.car, doc);
+  await typesenseUpsert(OBJECT_COLLECTIONS.car, doc);
 
   // Transactional queue triggers schedule dependent posts.
 
@@ -103,7 +105,7 @@ export async function indexUpdateNow(postId: string, assertLease: () => Promise<
     .maybeSingle().throwOnError();
   if (!post || !post.published_at) {
     await assertLease();
-    await typesenseDelete(EXPLORE_COLLECTIONS.update, postId);
+    await typesenseDelete(OBJECT_COLLECTIONS.update, postId);
     return;
   }
   const { data: car } = await admin
@@ -114,7 +116,7 @@ export async function indexUpdateNow(postId: string, assertLease: () => Promise<
   const owner = car ? await admin.from("profiles").select("suspended_at").eq("id", car.owner_id).maybeSingle().throwOnError() : null;
   if (!car?.is_public || !owner?.data || owner.data.suspended_at) {
     await assertLease();
-    await typesenseDelete(EXPLORE_COLLECTIONS.update, postId);
+    await typesenseDelete(OBJECT_COLLECTIONS.update, postId);
     return;
   }
 
@@ -132,7 +134,7 @@ export async function indexUpdateNow(postId: string, assertLease: () => Promise<
     ...vehicleFilterFields(car),
   };
   await assertLease();
-  await typesenseUpsert(EXPLORE_COLLECTIONS.update, doc);
+  await typesenseUpsert(OBJECT_COLLECTIONS.update, doc);
 }
 
 export async function indexProfileNow(profileId: string, assertLease: () => Promise<void> = async () => {}): Promise<void> {
@@ -145,7 +147,7 @@ export async function indexProfileNow(profileId: string, assertLease: () => Prom
     .maybeSingle().throwOnError();
   if (!profile || profile.suspended_at || (!profile.username && !profile.display_name)) {
     await assertLease();
-    await typesenseDelete(EXPLORE_COLLECTIONS.profile, profileId);
+    await typesenseDelete(OBJECT_COLLECTIONS.profile, profileId);
     return;
   }
   const doc: ProfileSearchDocument = {
@@ -156,7 +158,7 @@ export async function indexProfileNow(profileId: string, assertLease: () => Prom
     created_at_unix: Math.floor(new Date(profile.created_at).getTime() / 1000),
   };
   await assertLease();
-  await typesenseUpsert(EXPLORE_COLLECTIONS.profile, doc);
+  await typesenseUpsert(OBJECT_COLLECTIONS.profile, doc);
 }
 
 /** The fields the engine filters a vehicle and year by (searchExplorePage). */

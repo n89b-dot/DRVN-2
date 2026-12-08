@@ -138,10 +138,12 @@ test.describe.serial("discovery + marketplace remediation", () => {
       "aria-current",
       "page"
     );
-    // Search/refine survive on the category route.
-    await page.getByLabel(/search parts/i).fill("coil");
-    // The submit's accessible name carries the `[ ]` bracket glyphs.
-    await page.getByLabel(/search parts/i).press("Enter");
+    // Search/refine survive on the category route. At this width the page's
+    // own field is not drawn: the bar's is the Marketplace's search (PRD
+    // 2026-12 N-2), and it keeps the category you are in.
+    await expect(page.locator(".finder").getByLabel(/search parts/i)).toBeHidden();
+    await page.getByPlaceholder("Search parts").fill("coil");
+    await page.getByPlaceholder("Search parts").press("Enter");
     await expect(page).toHaveURL(/\/marketplace\/brakes-suspension\/coilovers\?q=coil/);
 
     // Phones: the grid retires, the Browse sheet carries the whole taxonomy.

@@ -79,7 +79,9 @@ for (const tier of PHONE_TIERS) {
 
       // Discovery controls: search, Refine, Sort — all present, all on the
       // compact toolbar, all real touch targets.
-      const search = page.getByLabel(/search parts/i);
+      // The page's own field; the bar's, with the same label, is not drawn
+      // on a phone.
+      const search = page.locator(".finder").getByLabel(/search parts/i);
       await expect(search).toBeVisible();
       const refine = page.getByRole("button", { name: /filters/i });
       await expect(refine).toBeVisible();

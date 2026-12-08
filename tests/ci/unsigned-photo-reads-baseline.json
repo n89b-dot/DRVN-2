@@ -7,7 +7,7 @@
     "reads": 1,
     "why": "A member's own data export. Rows are read in the canonical spelling and then signed for their owner alone, with links that last as long as the export does (signPhotosForExport)."
   },
-  "src/lib/explore/search/indexing.ts": {
+  "src/lib/search/indexing.ts": {
     "reads": 1,
     "why": "The search index takes the words of a post's body and never its pictures; nothing read here is shown to anyone."
   }

@@ -83,7 +83,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     layer: "primitive",
     category: "foundation",
     status: "active",
-    description: "The top bar — wordmark, primary nav, global search (on every page — the bar is identical everywhere; Explore and Marketplace add their own scoped search below it), compact count badges, account. The cart icon and its count show to everyone (guests can fill a cart and buy); notifications and saved are members-only. Opaque-frosted (`.bar`, unprefixed backdrop-filter declared last). On phones the index menu is 48px single-line rows with search leading; visitors get Cart in it too. The index foot carries the theme switch and, for members, Log out (a form POST to /logout).",
+    description: "The top bar — wordmark, primary nav, global search (one field on every page, labelled “Search parts”: it opens the Marketplace on the words typed and suggests parts, then sellers, then cars; on the Marketplace it is that page's search, shows the current words and keeps the category and filters, and the page's own field is not drawn at the widths where the bar's is), compact count badges, account. The cart icon and its count show to everyone (guests can fill a cart and buy); notifications and saved are members-only. Opaque-frosted (`.bar`, unprefixed backdrop-filter declared last). On phones the index menu is 48px single-line rows with search leading; visitors get Cart in it too. The index foot carries the theme switch and, for members, Log out (a form POST to /logout).",
     use: "Via AppShell / group layouts only.",
     cssRecipe: ".bar",
   },
@@ -629,8 +629,8 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     category: "form",
     status: "active",
     description:
-      "The `.search` plate with grouped autocomplete (ARIA combobox over a `.combo` popover): builds, then parts, then people, then updates — two per group on phones — and a pinned “Search for …” row. Progressive enhancement on a GET search form: debounced fetch from a suggest endpoint, stale requests aborted, Enter without a selection submits. One focus ring, on the pill.",
-    use: "A search field whose short queries should surface direct destinations — Explore's cross-family search.",
+      "The `.search` plate with grouped autocomplete (ARIA combobox over a `.combo` popover): parts, then sellers, then cars — two per group on phones — and a pinned “Search for …” row. Progressive enhancement on a GET search form: debounced fetch from a suggest endpoint, stale requests aborted, Enter without a selection submits. One focus ring, on the pill.",
+    use: "A search field whose short queries should surface direct destinations — the bar's search, on every page.",
     avoid:
       "Plain filter search where results are the page anyway (SearchField), and picking one option from a bounded list (ComboField).",
     states: ["open/closed", "loading (silent)", "empty (closed)"],

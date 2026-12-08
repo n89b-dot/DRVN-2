@@ -1123,9 +1123,10 @@ a.byline:hover {
   .deck--main__feed--rest { order: 5; }
 }
 
-/* N-2's global search. It takes the middle of the bar and yields it back at
-   compact widths, where the lockup and the index button need every pixel —
-   searching from a phone starts on Explore, which is one tap away. */
+/* N-2's global search: one field on every page, and it finds parts. It takes
+   the middle of the bar and yields it back at compact widths, where the
+   lockup and the index button need every pixel; there the menu leads with
+   the same field. */
 .bar__search {
   flex: 1;
   min-width: 0;
@@ -1154,6 +1155,13 @@ a.byline:hover {
   .bar__theme { display: none; }
   .index__search { display: block; }
   .index__post { display: flex; }
+}
+
+/* On the Marketplace the bar's field is the page's search (N-2, M-1), so at
+   the widths where the bar shows it the page's own field is not drawn. It
+   stays in the form, so applying a filter still carries the words. */
+@media (min-width: 980px) {
+  .marketplace-page .finder .search { display: none; }
 }
 
 /* P-8. One short line above a member's parts grid — their voice in a grid

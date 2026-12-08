@@ -16,8 +16,8 @@ import { reportError } from "@/lib/monitoring";
 import { resolveVehicleFilter, type VehicleFilterSelection } from "@/lib/vehicles/catalog";
 
 import { activeFilterCount, effectiveSort, type ExploreSearchParams } from "./params";
-import { getExploreSearchProvider } from "./provider";
-import { searchExplorePage } from "./typesense";
+import { getObjectSearchProvider } from "@/lib/search/provider";
+import { searchExplorePage } from "@/lib/search/object-collections";
 
 /**
  * The Explore search coordinator (brief §24) — turns validated URL state
@@ -232,7 +232,7 @@ export async function searchAccounts(
   limit = ALL_GROUP_LIMITS.accounts
 ): Promise<AccountResult[]> {
   if (!q.trim()) return [];
-  const ids = await getExploreSearchProvider()
+  const ids = await getObjectSearchProvider()
     .searchIds("profile", q, { limit: 30 })
     .catch(() => null);
 

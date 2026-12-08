@@ -137,7 +137,9 @@ test("invalid draft prices explain the problem and Cancel restores a usable sear
   expect(await max.evaluate((element: HTMLInputElement) => element.validationMessage)).toContain("Maximum price");
   expect(new URL(page.url()).searchParams.get("max")).toBe("500");
   await page.keyboard.press("Escape");
-  await page.getByLabel("Search parts", { exact: true }).press("Enter");
+  // The page's own field: the bar's has the same label and is not drawn at
+  // this width.
+  await page.locator(".finder").getByLabel("Search parts", { exact: true }).press("Enter");
   await expect(page.getByRole("heading", { name: "26 parts found" })).toBeVisible();
 });
 

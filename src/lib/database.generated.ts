@@ -9248,7 +9248,18 @@ export type Database = {
         }[]
       }
       search_listing_ids: { Args: { p_query: string }; Returns: string[] }
+      search_listings_for_sale: {
+        Args: { p_limit?: number; p_query: string }
+        Returns: string[]
+      }
       search_profile_ids: { Args: { p_query: string }; Returns: string[] }
+      search_seller_ids: {
+        Args: { p_limit?: number; p_query: string }
+        Returns: {
+          for_sale: number
+          id: string
+        }[]
+      }
       search_update_ids: { Args: { p_query: string }; Returns: string[] }
       search_user_messages: { Args: { p_query: string }; Returns: string[] }
       search_word_corrections: {
@@ -9413,6 +9424,18 @@ export type Database = {
           headline: string
           id: string
           update_count: number
+          username: string
+        }[]
+      }
+      suggested_sellers: {
+        Args: { p_limit?: number; p_viewer: string }
+        Returns: {
+          avatar_url: string
+          display_name: string
+          for_sale: number
+          headline: string
+          id: string
+          same_model: boolean
           username: string
         }[]
       }

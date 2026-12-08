@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-08 — One search, and it finds parts
+
+Step 1 of [the December plan](docs/plans/2026-12-marketplace-first-plan.md): search moves out of Explore. Explore still works; nothing is deleted yet.
+- **Every search field opens the Marketplace** and is labelled "Search parts": the top bar, the phone menu and the two "page not found" screens, which lose their "Explore builds" button.
+- **Suggestions** are parts with the price, then sellers with how many parts they have for sale, then cars. No posts, and no member who sells nothing. A sold or reserved part never takes one of the three places.
+- **On the Marketplace the bar is the page's search.** It shows the words being searched and keeps the category, car and filters; the page's own field is not drawn from 980px up.
+- **Code.** Suggestions are served by `/api/search/suggest`; the id search and indexing for cars and members live in `src/lib/search`. Nothing that search needs is under Explore's folders.
+- **Database.** `20261208130000_search_sellers_and_parts_for_sale.sql` adds `search_listings_for_sale`, `search_seller_ids` and `suggested_sellers` (the last for Home's "Sellers to follow", used from step 4). Server only. No row changes.
+
 ## 2026-12-08 — A part that came off the same model is not called a fit
 
 One vocabulary for why a part is shown for a car (PRD 2026-12 FT-1 to FT-4), in before Home is rebuilt on it.

@@ -14,7 +14,8 @@ import { TypesenseSearchProvider, typesenseConfigured } from "./typesense";
  *   typesense — optional self-hosted engine (TYPESENSE_URL/_API_KEY), reached
  *               over plain fetch; any failure falls back to postgres.
  *
- * Contract: searchIds returns ranked ids ([] = genuinely nothing), or null =
+ * Contract: searchIds returns ranked ids of parts that are for sale, already
+ * cut to the limit ([] = genuinely nothing), or null =
  * "this provider can't answer" → the caller falls through (engine → postgres
  * → the legacy ilike clause).
  */

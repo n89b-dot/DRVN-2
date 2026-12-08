@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { cx } from "@/lib/format";
 import { ButtonLink } from "./button";
@@ -32,6 +32,62 @@ const UTILITY_ROUTES: IconRoute[] = [
 ];
 
 const GUEST_UTILITY_ROUTES = UTILITY_ROUTES.filter((route) => route.href === "/cart");
+
+/** Where every search field sends you, and what suggests under it (PRD
+ *  2026-12 N-2): one search, and it finds parts. */
+const SEARCH_ACTION = "/marketplace";
+const SEARCH_LABEL = "Search parts";
+const SEARCH_ENDPOINT = "/api/search/suggest";
+
+const onMarketplace = (pathname: string) => pathname === SEARCH_ACTION || pathname.startsWith(`${SEARCH_ACTION}/`);
+
+/** The search form as it is on every page but the Marketplace: no reading of
+ *  the address, so it is in the first HTML of a prerendered page and what a
+ *  visitor types before the page's code arrives is kept. */
+function SearchForm({ className, action = SEARCH_ACTION }: { className: string; action?: string }) {
+  return (
+    <form action={action} role="search" className={className}>
+      <SuggestingSearchField label={SEARCH_LABEL} placeholder={SEARCH_LABEL} endpoint={SEARCH_ENDPOINT} />
+    </form>
+  );
+}
+
+/** On the Marketplace the bar is that page's search (N-2, M-1): it shows the
+ *  words being searched, and a new search keeps the category you are in and
+ *  the car and filters already chosen, exactly as the page's own field does.
+ *  `page` is not carried: a new search starts at page one. Keyed on the
+ *  words, so clearing the search on the page clears this field too. */
+function MarketplaceSearchForm({ className, pathname }: { className: string; pathname: string }) {
+  const params = useSearchParams();
+  const q = params.get("q") ?? "";
+  const carried = [...params.entries()].filter(([key, value]) => key !== "q" && key !== "page" && value);
+  return (
+    <form action={pathname} role="search" className={className}>
+      {carried.map(([key, value], index) => (
+        <input key={`${key}:${index}`} type="hidden" name={key} value={value} />
+      ))}
+      <SuggestingSearchField
+        key={q}
+        label={SEARCH_LABEL}
+        placeholder={SEARCH_LABEL}
+        defaultValue={q}
+        endpoint={SEARCH_ENDPOINT}
+      />
+    </form>
+  );
+}
+
+/** The bar's search field, and the menu's at compact widths. Reading the
+ *  address suspends on a prerendered page, so only the Marketplace's own
+ *  pages do it, inside a boundary whose fallback is the plain form. */
+function BarSearch({ className, pathname }: { className: string; pathname: string }) {
+  if (!onMarketplace(pathname)) return <SearchForm className={className} />;
+  return (
+    <Suspense fallback={<SearchForm className={className} action={pathname} />}>
+      <MarketplaceSearchForm className={className} pathname={pathname} />
+    </Suspense>
+  );
+}
 
 /** Theme — an icon switch, not a labelled control. */
 function ThemeToggle({ night, toggle }: { night: boolean; toggle: () => void }) {
@@ -192,18 +248,11 @@ export function LivesheetBar({
             DRVN<em>.</em> <span className="microlabel">Builds and parts</span>
           </Link>
 
-          {/* N-2: one search field on every page, not just Explore — the bar
-              is the same everywhere, including Explore and the Marketplace,
-              which also carry their own scoped search below it. It submits
-              to /explore, the federated view, so searching from the bar
-              never makes you choose a scope first. */}
-          <form action="/explore" role="search" className="bar__search">
-            <SuggestingSearchField
-              label="Search DRVN"
-              placeholder="Search DRVN"
-              endpoint="/api/explore/suggest"
-            />
-          </form>
+          {/* N-2: one search field on every page, and it finds parts. It
+              opens the Marketplace on the words typed; on the Marketplace it
+              is that page's search, whose own field is not drawn at the
+              widths where this one is. */}
+          <BarSearch className="bar__search" pathname={pathname} />
 
           <nav className="bar__nav" aria-label="Primary">
             {/* Signed-out visitors keep text links; signed-in navigation is the rail. */}
@@ -317,20 +366,11 @@ export function LivesheetBar({
 
             {/* N-2 at compact widths: the bar has no room for the search
                 field there, so it leads the menu instead of disappearing.
-                It's a phone's only global search outside Explore, and the
-                panel is full width, so it suggests exactly like the bar's;
-                it submits to the same federated /explore. */}
+                The panel is full width, so it suggests exactly like the
+                bar's, and it opens the Marketplace the same way. */}
             {/* Mounted only while the menu is open: the closed panel stays in
                 the document, and a field in it would still take a Tab stop. */}
-            {open && (
-              <form action="/explore" role="search" className="index__search">
-                <SuggestingSearchField
-                  label="Search DRVN"
-                  placeholder="Search builds, parts, people"
-                  endpoint="/api/explore/suggest"
-                />
-              </form>
-            )}
+            {open && <BarSearch className="index__search" pathname={pathname} />}
 
             {/* N-3 at compact widths: the bar has no room for the Post button
                 there, so it leads the menu instead of disappearing. */}
