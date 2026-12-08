@@ -73,7 +73,9 @@ Done on 8 December 2026, at source f35c5692, after every check was green on it. 
 
 | File | Applied to |
 | --- | --- |
-| `20261208200000_region_not_public.sql` | not applied |
+| `20261208200000_region_not_public.sql` | shared-dev 2026-12-08; staging 2026-12-08 |
+
+Done on 8 December 2026, at source 20bf8910, after every check was green on it and with the shared dev server running the app of `20261208190000`'s pull request (the main checkout was fast-forwarded to its merge first). On each: a visitor and a member can no longer read `profiles.region`; the member can still write it and the server can still read it. On shared dev, through the API as a signed-in test member: the Settings page's own read of the profile answers, and a read of the region is refused (403); as a visitor it is refused too and the country still answers. No profile on either database holds a region.
 
 ## December 8 — notices without posts
 
