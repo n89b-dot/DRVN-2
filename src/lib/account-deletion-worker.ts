@@ -178,7 +178,7 @@ export async function processAccountDeletions() {
         const digest = !deletionRequest.data.email_digest && email ? accountEmailDigest(email) : null;
         // One transaction under the deletion lock, the same however often it
         // runs (20261107220510): Auth email and metadata, addresses, order
-        // party labels, message, question and comment bodies, the profile,
+        // party labels, message and question bodies, the profile,
         // and the retained-key clock. Rows are removed before media checks;
         // frozen order and evidence references still protect retained media.
         const scrub = await admin.rpc("scrub_deleted_account", {

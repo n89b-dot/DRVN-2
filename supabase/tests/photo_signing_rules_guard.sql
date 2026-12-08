@@ -6,19 +6,19 @@
 -- list; src/lib/photo-urls.test.ts compares them). This proves, on the
 -- applied schema, that the list is exactly what the database guards:
 --
---   1. every listed column and body has an owner-folder trigger that fires on
---      insert and on update of that column, and every such trigger is listed;
+--   1. every listed column has an owner-folder trigger that fires on insert
+--      and on update of that column, and every such trigger is listed;
 --   2. the member guards (20261107203000) cover the same columns;
---   3. every RPC path's source is a listed column or body, and the RPC still
---      copies it (its definition reads that source);
---   4. a post body's photos are the shape the signer walks (the body-cases
---      block below, which the vitest also runs through bodyPhotoUrls);
+--   3. every RPC path's source is a listed column, and the RPC still copies
+--      it (its definition reads that source);
+--   4. (a post body's photos: gone with the posts, 20261208180000; no place
+--      of kind 'body' is listed any more, which section 1 holds);
 --   5. a write naming another member's object is refused for every writer;
 --   6. rows that already broke the rule are moved aside, whole; a row whose
 --      owner is unknown (a deleted seller) is counted and left alone, and
 --      takes no new photo;
---   7. a real moved row comes back only where the rule now holds, into the
---      post's current body, and never over an edit made since;
+--   7. a real moved row comes back only where the rule now holds, and never
+--      over a value set since;
 --   8. moved rows last 90 days and go with either member's deletion scrub;
 --   9. photo_signing_ready() says the guards are there.
 --
@@ -31,12 +31,12 @@ do $$
 declare
   missing text;
 begin
-  -- 1. Listed columns and bodies <-> owner-folder triggers, per (table, column).
+  -- 1. Listed columns <-> owner-folder triggers, per (table, column). A listed
+  -- place of kind 'body' has no trigger to match, so it fails here.
   create temp table guarded on commit drop as
   select c.relname::text as relation,
-         case when p.proname = 'guard_photo_owner_folder_body' then 'body'
-              else (string_to_array(encode(t.tgargs, 'escape'), '\000'))[1] end as field,
-         case when p.proname = 'guard_photo_owner_folder_body' then 'body' else 'column' end as kind,
+         (string_to_array(encode(t.tgargs, 'escape'), '\000'))[1] as field,
+         'column'::text as kind,
          t.tgtype, t.tgattr, t.tgrelid
     from pg_trigger t
     join pg_class c on c.oid = t.tgrelid
@@ -44,7 +44,7 @@ begin
     join pg_proc p on p.oid = t.tgfoid
     join pg_namespace pn on pn.oid = p.pronamespace and pn.nspname = 'private'
    where not t.tgisinternal and t.tgenabled <> 'D'
-     and p.proname in ('guard_photo_owner_folder', 'guard_photo_owner_folder_body');
+     and p.proname = 'guard_photo_owner_folder';
 
   select string_agg(kind || ' ' || relation || '.' || field, ', ') into missing from (
     (select kind, relation, field from private.photo_signable_positions() where kind in ('column', 'body')
@@ -87,10 +87,7 @@ begin
   if missing is not null then
     raise exception 'FAIL 2: the member photo guards and the signable columns differ: % (N940)', missing;
   end if;
-  if not exists (select 1 from pg_trigger t join pg_proc p on p.oid = t.tgfoid
-                  where t.tgrelid = 'public.activity_posts'::regclass and p.proname = 'guard_member_post_body_media' and t.tgenabled <> 'D') then
-    raise exception 'FAIL 2b: a post body has no member photo guard (N940)';
-  end if;
+  -- FAIL 2b held a post body to the member photo guard; the posts are gone.
 
   -- 3. RPC paths: a listed source, and the RPC still reads it.
   select string_agg(r.relation || ' ' || r.field || ' <- ' || r.source, ', ') into missing
@@ -104,15 +101,7 @@ begin
 
   create temp table rpc_reads (relation text, field text, pattern text) on commit drop;
   insert into rpc_reads values
-    ('feed_hydration', 'posts.cover_url', '''cover_url'', \(select i\.url from public\.activity_images i where i\.post_id = p\.id'),
-    ('feed_hydration', 'posts.body', '''body'', p\.body'),
-    ('feed_hydration', 'cars.cover_image_url', '''cover_image_url'', c\.cover_image_url, ''owner_id'''),
-    ('feed_hydration', 'listings.cover_url', '''cover_url'', \(select i\.url from public\.listing_images i where i\.listing_id = l\.id'),
-    ('feed_hydration', 'post_cars.cover_image_url', '''is_public'', c\.is_public, ''cover_image_url'', c\.cover_image_url'),
-    ('garage_car_stats', 'latest_update.cover_url', '''cover_url'', \(\s*select ai\.url from public\.activity_images ai'),
-    ('garage_car_stats', 'latest_update.body', '''body'', p\.body'),
-    ('seller_listing_stats', 'cover_url', '\(select li\.url from listing_images li\s+where li\.listing_id = l\.id[\s\S]*?\) as cover_url'),
-    ('car_update_page', 'body', 'select p\.id, p\.title, p\.intro, p\.body, p\.published_at\s+from public\.activity_posts p');
+    ('seller_listing_stats', 'cover_url', '\(select li\.url from listing_images li\s+where li\.listing_id = l\.id[\s\S]*?\) as cover_url');
 
   select string_agg(r.relation || ' ' || r.field, ', ') into missing
     from private.photo_signable_positions() r
@@ -129,44 +118,9 @@ begin
   raise notice 'PASS: the signable places are exactly the guarded ones';
 end $$;
 
--- 4. A body's photos. src/lib/photo-urls.test.ts reads the lines between the
--- markers and runs each body through bodyPhotoUrls: both must give the
--- expected list (distinct, sorted).
-create temp table body_cases (body text, expected text) on commit drop;
-insert into body_cases (body, expected) values
--- body-cases:begin
-  ($c$[{"type":"images","urls":["U1","U2"]}]$c$, $c$["U1","U2"]$c$),
-  ($c$[{"type":"text","x":{"type":"images","urls":["V"]}}]$c$, $c$[]$c$),
-  ($c$[{"type":"images","urls":"V"}]$c$, $c$[]$c$),
-  ($c${"type":"images","urls":["V"]}$c$, $c$[]$c$),
-  ($c$[{"type":"before_after","beforeUrl":"B","afterUrl":"A"}]$c$, $c$["A","B"]$c$),
-  ($c$[{"type":"before_after","beforeUrl":{"u":"B"},"afterUrl":5}]$c$, $c$[]$c$),
-  ($c$[{"type":"images","urls":["U",5,{"u":"V"},["W"],null,""]}]$c$, $c$["U"]$c$),
-  ($c$[{"type":["images"],"urls":["U"]}]$c$, $c$[]$c$),
-  ($c$[{"type":"embed","url":"U","urls":["V"]}]$c$, $c$[]$c$),
-  ($c$[[{"type":"images","urls":["U"]}]]$c$, $c$[]$c$),
-  ($c$[{"type":"images","urls":["U","U"]},{"type":"before_after","beforeUrl":"U"}]$c$, $c$["U"]$c$),
-  ($c$[{"type":"images","url":"X","urls":["U"],"cover":"Y"}]$c$, $c$["U"]$c$),
-  ($c$[{"type":"before_after","beforeUrl":"B","urls":["V"]},{"type":"images","beforeUrl":"W"}]$c$, $c$["B"]$c$),
-  ($c$["U",{"type":"text","text":"U2"}]$c$, $c$[]$c$),
-  ($c$null$c$, $c$[]$c$)
--- body-cases:end
-;
-
-do $$
-declare
-  r record;
-  got text;
-begin
-  for r in select * from body_cases loop
-    select coalesce(jsonb_agg(u order by u collate "C"), '[]'::jsonb)::text into got
-      from unnest(private.activity_body_media(r.body::jsonb)) u;
-    if got::jsonb is distinct from r.expected::jsonb then
-      raise exception 'FAIL 4: activity_body_media(%) = %, expected % (N940)', r.body, got, r.expected;
-    end if;
-  end loop;
-  raise notice 'PASS: a body''s photos are the shape the signer walks';
-end $$;
+-- 4. A post body's photos were walked here (private.activity_body_media and
+-- the body-cases block the vitest read). Both went with the posts
+-- (20261208180000).
 
 -- 5 and 6. Writes, by every writer, and the one-time move.
 do $$
@@ -175,18 +129,16 @@ declare
   other uuid := gen_random_uuid();
   buyer uuid := gen_random_uuid();
   car uuid;
+  car2 uuid;
   other_car uuid;
   listing uuid;
-  post uuid;
   item uuid;
   v_result jsonb;
   photo text;
   foreign_photo text;
   refused boolean;
   n integer;
-  v_body jsonb;
   t text;
-  post2 uuid;
   listing2 uuid;
   item2 uuid;
   order2 uuid;
@@ -201,10 +153,11 @@ begin
     values (seller, 'photo-rules-' || left(seller::text, 8), 'Audi', 'S4', 2000) returning id into car;
   insert into public.cars (owner_id, slug, make, model, year)
     values (other, 'photo-rules-' || left(other::text, 8), 'Audi', 'S4', 2000) returning id into other_car;
+  -- A second car of the seller's: section 7 hands it to the other member.
+  insert into public.cars (owner_id, slug, make, model, year)
+    values (seller, 'photo-rules-2-' || left(seller::text, 8), 'Audi', 'S4', 2000) returning id into car2;
   insert into public.listings (seller_id, source_car_id, title, description, category, condition, price_cents, shipping_cents, allows_collection, status, currency)
     values (seller, car, 'Rules part', 'A part', 'performance', 'used', 10000, 0, true, 'active', 'USD') returning id into listing;
-  insert into public.activity_posts (author_id, car_id, title, body, published_at)
-    values (seller, car, 'Rules update', '[]'::jsonb, now()) returning id into post;
   insert into public.listings (seller_id, source_car_id, title, description, category, condition, price_cents, shipping_cents, allows_collection, status, currency)
     values (seller, car, 'Rules part two', 'A part', 'performance', 'used', 10000, 0, true, 'active', 'USD') returning id into listing2;
   insert into public.listing_images (listing_id, url, position)
@@ -219,8 +172,6 @@ begin
   insert into public.car_hotspots (car_id, image_url, x, y, label) values (car, photo, 0.5, 0.5, 'pin');
   insert into public.mod_items (car_id, group_label, category, product, position, image_url) values (car, 'Other', 'other', 'Part', 0, photo);
   insert into public.listing_images (listing_id, url, position) values (listing, replace(photo, 'car-images', 'listing-images'), 0);
-  insert into public.activity_images (post_id, url, position) values (post, replace(photo, 'car-images', 'activity-images'), 0);
-  update public.activity_posts set body = jsonb_build_array(jsonb_build_object('type', 'images', 'urls', jsonb_build_array(photo))) where id = post;
   -- Another bucket, or something that names no object, is not this rule's business.
   update public.cars set cover_image_url = 'https://proj.supabase.co/storage/v1/object/public/avatars/' || other || '/a.webp' where id = car;
   update public.cars set cover_image_url = 'https://shop.example/part.jpg' where id = car;
@@ -232,14 +183,11 @@ begin
     'insert into public.car_hotspots (car_id, image_url, x, y, label) values ($2, $1, 0.1, 0.1, ''x'')',
     'update public.mod_items set image_url = $1 where car_id = $2',
     'insert into public.listing_images (listing_id, url, position) values ($3, replace($1, ''car-images'', ''listing-images''), 1)',
-    'insert into public.activity_images (post_id, url, position) values ($4, replace($1, ''car-images'', ''activity-images''), 1)',
-    'update public.activity_posts set body = jsonb_build_array(jsonb_build_object(''type'', ''images'', ''urls'', jsonb_build_array($1))) where id = $4',
-    'update public.activity_posts set body = jsonb_build_array(jsonb_build_object(''type'', ''before_after'', ''beforeUrl'', $1, ''afterUrl'', $1)) where id = $4',
     'update public.cars set cover_image_url = replace($1, ''/private.webp'', ''/%70rivate.webp'') where id = $2'
   ] loop
     refused := false;
     begin
-      execute t using foreign_photo, car, listing, post;
+      execute t using foreign_photo, car, listing;
     exception when insufficient_privilege then refused := true;
     end;
     if not refused then raise exception 'FAIL 5: a server write put another member''s photo in a guarded place: % (N940)', t; end if;
@@ -285,53 +233,46 @@ begin
   perform set_config('session_replication_role', 'replica', true);
   insert into public.car_images (car_id, url, position) values (car, foreign_photo, 5);
   update public.cars set cover_image_url = foreign_photo where id = car;
-  update public.activity_posts
-     set body = jsonb_build_array(
-       jsonb_build_object('type', 'images', 'urls', jsonb_build_array(photo, foreign_photo)),
-       jsonb_build_object('type', 'before_after', 'beforeUrl', photo, 'afterUrl', foreign_photo),
-       jsonb_build_object('type', 'images', 'urls', jsonb_build_array(foreign_photo)),
-       jsonb_build_object('type', 'text', 'text', foreign_photo))
-   where id = post;
+  update public.mod_items set image_url = foreign_photo where car_id = car;
   insert into public.order_item_snapshot_images (order_item_id, url, alt, position)
     values (item, replace(foreign_photo, 'car-images', 'listing-images'), 'x', 9);
-  -- A second post, both of whose photos are someone else's (section 7 restores them).
-  insert into public.activity_posts (author_id, car_id, title, body, published_at)
-    values (seller, car, 'Two foreign', jsonb_build_array(
-      jsonb_build_object('type', 'images', 'urls', jsonb_build_array(foreign_photo)),
-      jsonb_build_object('type', 'text', 'text', 'between'),
-      jsonb_build_object('type', 'before_after', 'beforeUrl', replace(foreign_photo, 'private', 'before'), 'afterUrl', replace(foreign_photo, 'private', 'after'))),
-      now())
-    returning id into post2;
+  -- A photo of the other member's on the seller's second car (section 7 restores it).
+  insert into public.car_images (car_id, url, position) values (car2, replace(foreign_photo, 'private', 'second'), 0);
   -- An order whose seller account is gone (orders.seller_id is set null on
   -- delete): its frozen gallery has no known owner.
   update public.orders set seller_id = null where id = order2;
   perform set_config('session_replication_role', 'origin', true);
 
   v_result := private.foreign_photo_ref_counts();
-  -- car_images 1, cover 1, the first post's body 1, snapshot 1, the second post's body 3.
-  if (select sum(value::integer) from jsonb_each_text(v_result) where key <> 'owner_unknown') <> 7
-     or (v_result ->> 'car_images')::int <> 1 or (v_result ->> 'activity_posts.body')::int <> 4
+  -- car_images 2 (one on each car), cover 1, mod item 1, snapshot 1.
+  if (select sum(value::integer) from jsonb_each_text(v_result) where key <> 'owner_unknown') <> 5
+     or (v_result ->> 'car_images')::int <> 2 or (v_result ->> 'cars.cover_image_url')::int <> 1
+     or (v_result ->> 'mod_items.image_url')::int <> 1 or (v_result ->> 'order_item_snapshot_images')::int <> 1
      or (v_result ->> 'owner_unknown')::int <> (select count(*) from public.order_item_snapshot_images where order_item_id = item2) then
     raise exception 'FAIL 6f: the counts before the move were wrong: % (N940)', v_result;
   end if;
   n := private.quarantine_foreign_photo_refs();
-  if n <> 7 then raise exception 'FAIL 6: expected 7 references moved aside, got % (N940)', n; end if;
-  if exists (select 1 from public.car_images where url = foreign_photo)
+  if n <> 5 then raise exception 'FAIL 6: expected 5 references moved aside, got % (N940)', n; end if;
+  if exists (select 1 from public.car_images where url like '%' || other || '%')
      or (select cover_image_url from public.cars where id = car) is not null
+     or exists (select 1 from public.mod_items where car_id = car and image_url is not null)
      or exists (select 1 from public.order_item_snapshot_images where url like '%' || other || '%') then
     raise exception 'FAIL 6b: a foreign photo reference survived the move (N940)';
   end if;
   if not exists (select 1 from public.car_images where car_id = car and url = photo) then
     raise exception 'FAIL 6c: the move took an own photo too (N940)';
   end if;
-  select body into v_body from public.activity_posts where id = post;
-  if v_body is distinct from jsonb_build_array(
-       jsonb_build_object('type', 'images', 'urls', jsonb_build_array(photo)),
-       jsonb_build_object('type', 'text', 'text', foreign_photo)) then
-    raise exception 'FAIL 6d: the body was not stripped of just the foreign photos: % (N940)', v_body;
+  -- FAIL 6d held a post body to losing just its foreign photos; the posts are
+  -- gone. A cleared column keeps its row: the mod item is still there.
+  if not exists (select 1 from public.mod_items where car_id = car and image_url is null) then
+    raise exception 'FAIL 6d: clearing a mod item''s foreign photo took the item too (N940)';
+  end if;
+  if (select count(*) from private.photo_refs_quarantined where owner_id = seller and action = 'cleared') <> 2
+     or (select count(*) from private.photo_refs_quarantined where owner_id = seller and action = 'deleted') <> 3 then
+    raise exception 'FAIL 6k: the moved rows are not two cleared columns and three deleted rows (N940)';
   end if;
   if (select count(*) from private.photo_refs_quarantined where folder_owner = other::text and row_data ? 'id' and owner_id = seller
-        and expires_at > now() + interval '89 days') <> 7 then
+        and expires_at > now() + interval '89 days') <> 5 then
     raise exception 'FAIL 6e: the moved rows were not kept whole, with both members and a 90-day expiry (N940)';
   end if;
   if not exists (select 1 from public.order_item_snapshot_images where order_item_id = item2) then
@@ -353,44 +294,32 @@ begin
   -- Still foreign: refused by the triggers.
   refused := false;
   begin
-    perform private.restore_quarantined_photo_ref((select id from private.photo_refs_quarantined where relation = 'car_images'));
+    perform private.restore_quarantined_photo_ref((select id from private.photo_refs_quarantined
+      where relation = 'car_images' and row_data ->> 'car_id' = car::text));
   exception when insufficient_privilege then refused := true;
   end;
   if not refused then raise exception 'FAIL 7b: restoring a foreign photo was not refused (N940)'; end if;
-  -- The second post passes to the photos' owner (the rule now holds for it).
-  update public.activity_posts set author_id = other where id = post2;
-  -- An edit since the move: refused, nothing changes.
-  perform set_config('drvn.activity_write', 'v1', true);
-  update public.activity_posts set body = body || jsonb_build_array(jsonb_build_object('type', 'text', 'text', 'edited')) where id = post2;
+  -- The second car passes to the photo's owner (the rule now holds for it),
+  -- and its moved photo row comes back whole. (FAIL 7c to 7f restored photos
+  -- into a post's body; the posts are gone.)
+  update public.cars set owner_id = other where id = car2;
+  t := private.restore_quarantined_photo_ref((select id from private.photo_refs_quarantined
+    where relation = 'car_images' and row_data ->> 'car_id' = car2::text));
+  if t is distinct from 'car_images.url deleted reference restored'
+     or (select count(*) from public.car_images where car_id = car2 and url = replace(foreign_photo, 'private', 'second') and position = 0) <> 1 then
+    raise exception 'FAIL 7d: a moved photo row did not come back as it was once the rule held: % (N940)', t;
+  end if;
+  if exists (select 1 from private.photo_refs_quarantined where row_data ->> 'car_id' = car2::text) then
+    raise exception 'FAIL 7g: a restored reference stayed in quarantine (N940)';
+  end if;
+  -- A mod item's cleared photo is still someone else's: refused, and kept aside.
   refused := false;
   begin
-    perform private.restore_quarantined_photo_ref((select min(id) from private.photo_refs_quarantined where row_data ->> 'id' = post2::text));
-  exception when object_not_in_prerequisite_state then refused := true;
+    perform private.restore_quarantined_photo_ref((select id from private.photo_refs_quarantined where relation = 'mod_items'));
+  exception when insufficient_privilege then refused := true;
   end;
-  if not refused then raise exception 'FAIL 7c: a restore overwrote a post edited since the move (N940)'; end if;
-  update public.activity_posts set body = body - (jsonb_array_length(body) - 1) where id = post2;
-  -- One photo back: only it returns; the before/after pair stays out.
-  t := private.restore_quarantined_photo_ref((select id from private.photo_refs_quarantined where row_data ->> 'id' = post2::text and value = foreign_photo));
-  if (select body from public.activity_posts where id = post2) is distinct from jsonb_build_array(
-       jsonb_build_object('type', 'images', 'urls', jsonb_build_array(foreign_photo)),
-       jsonb_build_object('type', 'text', 'text', 'between')) then
-    raise exception 'FAIL 7d: restoring one photo did not put back exactly that photo: % (N940)', (select body from public.activity_posts where id = post2);
-  end if;
-  -- One half of the pair back: the pair stays out until both are.
-  t := private.restore_quarantined_photo_ref((select id from private.photo_refs_quarantined where row_data ->> 'id' = post2::text and value like '%/before.webp'));
-  if jsonb_array_length((select body from public.activity_posts where id = post2)) <> 2 then
-    raise exception 'FAIL 7e: half a before/after pair came back (N940)';
-  end if;
-  t := private.restore_quarantined_photo_ref((select id from private.photo_refs_quarantined where row_data ->> 'id' = post2::text));
-  select body into v_body from public.activity_posts where id = post2;
-  if v_body is distinct from jsonb_build_array(
-       jsonb_build_object('type', 'images', 'urls', jsonb_build_array(foreign_photo)),
-       jsonb_build_object('type', 'text', 'text', 'between'),
-       jsonb_build_object('type', 'before_after', 'beforeUrl', replace(foreign_photo, 'private', 'before'), 'afterUrl', replace(foreign_photo, 'private', 'after'))) then
-    raise exception 'FAIL 7f: the post did not come back exactly as it was: % (N940)', v_body;
-  end if;
-  if exists (select 1 from private.photo_refs_quarantined where row_data ->> 'id' = post2::text) then
-    raise exception 'FAIL 7g: a restored reference stayed in quarantine (N940)';
+  if not refused or not exists (select 1 from private.photo_refs_quarantined where relation = 'mod_items') then
+    raise exception 'FAIL 7e: a cleared foreign photo was restored, or dropped from quarantine (N940)';
   end if;
   -- A cleared cover comes back only while the column is still empty.
   update public.cars set cover_image_url = photo where id = car;

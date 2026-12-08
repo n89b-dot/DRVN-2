@@ -251,14 +251,12 @@ export type ModOrigin = "aftermarket" | "stock";
 
 export type Save = {
   user_id: string;
-  /** 'post' since 0037 — a bookmarked build update. */
-  target_type: "listing" | "car" | "profile" | "post";
+  target_type: "listing" | "car" | "profile";
   target_id: string;
   created_at: string;
 };
 
-/** Public "this is great" signal on listings/cars (migration 0037). Posts
- *  express the same gesture through activity_reactions instead. */
+/** Public "this is great" signal on listings/cars (migration 0037). */
 export type Like = {
   user_id: string;
   target_type: "listing" | "car";
@@ -268,7 +266,7 @@ export type Like = {
 
 export type Follow = {
   follower_id: string;
-  target_type: "car" | "profile";
+  target_type: "profile";
   target_id: string;
   created_at: string;
 };

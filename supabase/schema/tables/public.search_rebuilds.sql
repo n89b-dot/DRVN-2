@@ -11,7 +11,7 @@ create table public.search_rebuilds (
 alter table public.search_rebuilds enable row level security;
 
 -- Constraints
-alter table public.search_rebuilds add constraint search_rebuilds_entity_check CHECK (entity = ANY (ARRAY['listing'::text, 'car'::text, 'profile'::text, 'update'::text]));
+alter table public.search_rebuilds add constraint search_rebuilds_entity_check CHECK (entity = ANY (ARRAY['listing'::text, 'car'::text, 'profile'::text]));
 alter table public.search_rebuilds add constraint search_rebuilds_pkey PRIMARY KEY (id);
 alter table public.search_rebuilds add constraint search_rebuilds_status_check CHECK (status = ANY (ARRAY['pending'::text, 'completed'::text]));
 

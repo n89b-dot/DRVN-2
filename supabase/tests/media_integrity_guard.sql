@@ -11,9 +11,10 @@
 --   N100 evidence uploads only into an open dispute the uploader is party to.
 --   N55  a member's photo columns only take their own canonical uploads, on
 --        the recorded storage origin, and none while it's unrecorded.
---   N51  deleting a car, post or listing queues its photos for cleanup,
+--   N51  deleting a car or listing queues its photos for cleanup,
 --        including a pin's photo no longer in the gallery, as the row's real
---        owner: never another member's upload named in its text.
+--        owner. (A post's photos were queued too, and a photo named only in
+--        a post's text never was, until the posts went: 20261208180000.)
 -- Transactional; disposable local or CI database only.
 begin;
 -- Hosted Supabase grants these; the CI image's storage stand-in doesn't.
@@ -28,7 +29,6 @@ declare
   dispute uuid;
   calm uuid;
   car uuid := gen_random_uuid();
-  post uuid := gen_random_uuid();
   listing uuid;
   base text := 'https://proj.supabase.co/storage/v1/object/public/';
   photo text;
@@ -250,13 +250,13 @@ begin
   if not public.media_object_referenced('car-images', seller || '/../' || seller || '/x.webp') then
     raise exception 'FAIL 4: an unnameable path read as safe to delete';
   end if;
-  -- A legacy post body that alone references a photo, spelled with an
-  -- escape, still keeps it (no activity_images row, no plain substring).
-  insert into public.activity_posts(id, car_id, author_id, title, body, published_at)
-    values (gen_random_uuid(), car, seller, 'Legacy body', jsonb_build_array(jsonb_build_object('type', 'images', 'urls',
-      jsonb_build_array(base || 'car-images/' || seller || '/' || car || '/%62ody-only.webp'))), now());
-  if not public.media_object_referenced('car-images', seller || '/' || car || '/body-only.webp') then
-    raise exception 'FAIL 4: an escaped, body-only reference hid an in-use photo';
+  -- A legacy row that alone references a photo, spelled with an escape,
+  -- still keeps it (no plain substring). It was a post's body until the
+  -- posts went (20261208180000); a pin's photo is spelled the same way here.
+  insert into public.car_hotspots(car_id, image_url, x, y, label)
+    values (car, base || 'car-images/' || seller || '/' || car || '/%65scaped-only.webp', 0.2, 0.2, 'Legacy');
+  if not public.media_object_referenced('car-images', seller || '/' || car || '/escaped-only.webp') then
+    raise exception 'FAIL 4: an escaped reference hid an in-use photo';
   end if;
   raise notice 'PASS 4: references and deletion targets share one (bucket, path) identity (N12, N99)';
 
@@ -316,20 +316,8 @@ begin
   -- Positive control: the member's own canonical uploads are accepted.
   update public.cars set cover_image_url = photo where id = car;
   perform set_config('role', 'none', true);
-  -- Posting is off (20261208140000): a member can no longer write a post, so
-  -- there is no member post write left to check here. The posts already
-  -- written stay until they are deleted, and deleting one must still queue
-  -- its photos (check 6), so one is filed here as the old writer left it.
-  insert into public.activity_posts(id, car_id, author_id, title, body, published_at)
-    values (post, car, seller, null,
-      jsonb_build_array(jsonb_build_object('type', 'before_after', 'beforeUrl', base || 'activity-images/' || seller || '/before.webp', 'afterUrl', base || 'activity-images/' || seller || '/after.webp')),
-      now());
-  insert into public.activity_images(post_id, url, position)
-    values (post, base || 'activity-images/' || seller || '/post.webp', 0);
-  if has_table_privilege('authenticated', 'public.activity_posts', 'insert')
-     or has_table_privilege('authenticated', 'public.activity_images', 'insert') then
-    raise exception 'FAIL 5: a member can still write a post or a post photo (N55)';
-  end if;
+  -- There is no post or post photo for a member to write: the tables are
+  -- gone (20261208180000; post_tables_dropped_guard.sql).
   -- Server writers are not members: the service role is unaffected.
   perform set_config('role', 'service_role', true);
   perform set_config('request.jwt.claims', json_build_object('role', 'service_role')::text, true);
@@ -338,20 +326,15 @@ begin
   raise notice 'PASS 5: member photo writes take only their own canonical uploads (N55)';
 
   -- ------------------------------------------------------------------
-  -- 6. N51: deleting a car, a post or a listing queues its photos
+  -- 6. N51: deleting a car or a listing queues its photos
   -- ------------------------------------------------------------------
   perform set_config('request.jwt.claims', '', true);
   insert into public.listings(seller_id, title, category, price_cents, shipping_cents, status, currency)
     values (seller, 'Media guard part', 'engine', 5000, 500, 'draft', 'USD') returning id into listing;
   insert into public.listing_images(listing_id, url, position) values (listing, base || 'listing-images/' || seller || '/part.webp', 0);
-  -- Second review: a member puts someone else's upload URL, and an
-  -- off-origin URL shaped like their own, in a post's ordinary text block.
-  -- Deleting the post must not queue either: cleanup acts only as the
-  -- deleted row's real owner, on our own storage origin.
-  insert into public.activity_posts(id, car_id, author_id, title, body, published_at)
-    values (gen_random_uuid(), car, seller, 'Bait', jsonb_build_array(
-      jsonb_build_object('type', 'text', 'text', base || 'car-images/' || buyer || '/victim.webp'),
-      jsonb_build_object('type', 'text', 'text', 'https://evil.example/storage/v1/object/public/car-images/' || seller || '/offsite.webp')), now());
+  -- Second review baited the cleanup with someone else's upload URL in a
+  -- post's text; there is no post text any more. The row-level bait below
+  -- and the "queued another member's upload" check after the deletes stay.
   -- Since 20261110190000 a gallery row naming someone else's upload can't
   -- exist, whoever writes it, so it can't bait the cleanup either.
   blocked := false;
@@ -378,9 +361,6 @@ begin
   for evidence in
     select unnest(array[
       'car-images/' || seller || '/' || car || '/photo.webp',
-      'activity-images/' || seller || '/post.webp',
-      'activity-images/' || seller || '/before.webp',
-      'activity-images/' || seller || '/after.webp',
       'listing-images/' || seller || '/part.webp',
       'car-images/' || seller || '/' || car || '/pin.webp'])
   loop
@@ -392,8 +372,12 @@ begin
     end if;
   end loop;
   select count(*) into n from public.media_cleanup_queue where owner_id = seller;
-  -- 6 named above plus the legacy body-only photo from check 4.
-  if n <> 7 then raise exception 'FAIL 6: expected 7 queued photos, found %', n; end if;
+  -- 3 named above plus the legacy escaped pin photo from check 4.
+  if n <> 4 then raise exception 'FAIL 6: expected 4 queued photos, found %', n; end if;
+  if not exists (select 1 from public.media_cleanup_queue q
+                  where q.bucket = 'car-images' and q.path = seller || '/' || car || '/escaped-only.webp' and q.owner_id = seller) then
+    raise exception 'FAIL 6: a photo spelled with an escape was not queued under its real path';
+  end if;
   if exists (select 1 from public.media_cleanup_queue where owner_id = seller and (next_attempt_at > now() or attempts <> 0)) then
     raise exception 'FAIL 6: newly queued photos are not due straight away';
   end if;

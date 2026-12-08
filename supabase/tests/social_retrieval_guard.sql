@@ -10,7 +10,9 @@
 --
 -- The Following feed (N31), reply and reaction pages (N56) and a build's
 -- update page (N60) were proved here until their functions were dropped with
--- the posts, and a car could be followed until then (20261208160000).
+-- the posts, and a car could be followed until then (20261208160000). Saved
+-- posts, their count and their Saved section went with the post tables
+-- (20261208180000).
 begin;
 
 do $$
@@ -22,8 +24,6 @@ declare
   hidden_car uuid := gen_random_uuid();
   part uuid := gen_random_uuid();
   draft_part uuid := gen_random_uuid();
-  busy_post uuid := gen_random_uuid();
-  hidden_post uuid := gen_random_uuid();
   fans uuid[];
   saved_cars uuid[];
   saved_parts uuid[];
@@ -70,10 +70,6 @@ begin
     from generate_series(1, 110) g;
   select array_agg(l.id) into saved_parts from public.listings l where l.title like 'SWR saved part %';
 
-  insert into public.activity_posts(id, car_id, author_id, title, body, published_at) values
-    (busy_post, car, v_owner, 'SWR busy update', '{"type":"doc","content":[]}', now() - interval '1 day'),
-    (hidden_post, hidden_car, v_owner, 'SWR hidden update', '{"type":"doc","content":[]}', now());
-
   -- Engagement rows in bulk, past 1,000 each. Replica mode skips the
   -- notification triggers for these (they're not what is tested here) and
   -- lets reviews stand without orders behind them.
@@ -91,8 +87,7 @@ begin
     select viewer, 'car', c.id, now() - make_interval(mins => c.n::integer) from unnest(saved_cars) with ordinality c(id, n);
   insert into public.saves(user_id, target_type, target_id)
     select viewer, 'listing', l from unnest(saved_parts) l;
-  insert into public.saves(user_id, target_type, target_id) values
-    (viewer, 'listing', draft_part), (viewer, 'post', busy_post), (viewer, 'post', hidden_post);
+  insert into public.saves(user_id, target_type, target_id) values (viewer, 'listing', draft_part);
   perform set_config('session_replication_role', 'origin', true);
   insert into public.follows(follower_id, target_type, target_id) values (viewer, 'profile', v_owner);
 
@@ -136,7 +131,7 @@ begin
   perform set_config('role', 'authenticated', true);
   perform set_config('request.jwt.claims', jsonb_build_object('sub', viewer, 'role', 'authenticated')::text, true);
   select * into r from public.saved_counts();
-  if r.parts <> 110 or r.unavailable_parts <> 1 or r.builds <> 130 or r.posts <> 1
+  if r.parts <> 110 or r.unavailable_parts <> 1 or r.builds <> 130
      or r.followed_sellers <> 1101 then
     raise exception 'Saved counts %', row_to_json(r);
   end if;
@@ -153,7 +148,7 @@ begin
   end if;
 
   for r in select * from (values ('build', 130), ('followed_seller', 1101),
-                                 ('post', 1), ('unavailable_part', 1)) v(collection, expected)
+                                 ('unavailable_part', 1)) v(collection, expected)
   loop
     seen := '{}'; v_at := null; last_id := null; pages := 0;
     loop
@@ -179,13 +174,22 @@ begin
     raise exception 'saved_page took an unknown collection';
   exception when invalid_parameter_value then null;
   end;
+  -- Saved posts and followed builds are not collections any more.
+  begin
+    perform public.saved_page('post', 24);
+    raise exception 'saved_page still pages saved posts';
+  exception when invalid_parameter_value then null;
+  end;
+  begin
+    perform public.saved_page('followed_build', 24);
+    raise exception 'saved_page still pages followed builds';
+  exception when invalid_parameter_value then null;
+  end;
   perform set_config('role', 'supabase_admin', true);
 
   -- ── N61: deleting a thing forgets what pointed at it ────────────────────
   -- Notifications name their subject from their link.
-  if public.notification_href_target('/posts/' || busy_post) is distinct from busy_post
-     or public.notification_href_target('/cars/swr-build/activity/' || busy_post || '?r=1') is distinct from busy_post
-     or public.notification_href_target('/listings/' || part || '#questions') is distinct from part
+  if public.notification_href_target('/listings/' || part || '#questions') is distinct from part
      or public.notification_href_target('/cars/swr-build') is distinct from car
      or public.notification_href_target('/cars/swr-hidden/') is distinct from hidden_car
      or public.notification_href_target('/u/swr_owner') is distinct from v_owner
@@ -198,25 +202,13 @@ begin
   -- Real events, through the real triggers: the stranger saves and follows.
   insert into public.saves(user_id, target_type, target_id) values
     (stranger, 'listing', part), (stranger, 'car', car);
-  -- A post can no longer be saved (20261208140000), but posts saved before
-  -- that stay until the posts are deleted, and deleting one must still forget
-  -- them. So this one is filed as the old triggers left it: the save row, and
-  -- the notice its author got.
-  perform set_config('session_replication_role', 'replica', true);
-  insert into public.saves(user_id, target_type, target_id) values (stranger, 'post', busy_post);
-  perform set_config('session_replication_role', 'origin', true);
-  insert into public.notifications(user_id, kind, section, title, href, actor_id, target_id)
-    values (v_owner, 'save', 'engagement', 'A member saved your update', '/posts/' || busy_post, stranger, busy_post);
   insert into public.follows(follower_id, target_type, target_id) values (stranger, 'profile', v_owner);
   insert into public.likes(user_id, target_type, target_id) values (stranger, 'car', car);
   select count(*) into n from public.notifications where user_id = v_owner and actor_id = stranger and target_id is not null;
-  if n < 4 then raise exception 'N61: the stranger''s saves and follow raised % targeted notifications', n; end if;
+  -- Three: the part save, the build save and the follow (a fourth, filed by
+  -- hand for a saved post, went with the posts).
+  if n < 3 then raise exception 'N61: the stranger''s saves and follow raised % targeted notifications', n; end if;
 
-  delete from public.activity_posts where id = busy_post;
-  if exists (select 1 from public.saves where target_type = 'post' and target_id = busy_post)
-     or exists (select 1 from public.notifications where target_id = busy_post) then
-    raise exception 'N61: a deleted update left saves or notifications behind';
-  end if;
   delete from public.listings where id = part;
   if exists (select 1 from public.saves where target_type = 'listing' and target_id = part)
      or exists (select 1 from public.likes where target_type = 'listing' and target_id = part)
@@ -281,16 +273,16 @@ begin
     raise exception 'N61: a follow of a build went straight into the table';
   exception when check_violation then null;
   end;
-  -- A post is never saved again, deleted or not: posting is off.
+  -- A post is never saved: there are none, and the table's check says so.
   begin
-    perform public.set_social_relationship('save', 'post', hidden_post, true);
+    perform public.set_social_relationship('save', 'post', gen_random_uuid(), true);
     raise exception 'N61: a save of a post was accepted through the action';
   exception when invalid_parameter_value then null;
   end;
   begin
     insert into public.saves(user_id, target_type, target_id) values (viewer, 'post', gen_random_uuid());
     raise exception 'N61: a save of a post went straight into the table';
-  exception when invalid_parameter_value then null;
+  exception when check_violation then null;
   end;
   -- Things that exist are still saved as before.
   perform public.set_social_relationship('save', 'car', saved_cars[1], false);
@@ -326,7 +318,7 @@ begin
   perform set_config('role', 'authenticated', true);
   perform set_config('request.jwt.claims', jsonb_build_object('sub', viewer, 'role', 'authenticated')::text, true);
   select * into r from public.saved_counts();
-  if r.posts <> 0 or r.followed_sellers <> 1101 then
+  if r.followed_sellers <> 1101 then
     raise exception 'N61: Saved still counts deleted things: %', row_to_json(r);
   end if;
   perform set_config('role', 'supabase_admin', true);

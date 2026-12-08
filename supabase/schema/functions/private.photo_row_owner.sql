@@ -15,8 +15,6 @@ begin
     select c.owner_id into v_owner from public.cars c where c.id = (p_row ->> 'car_id')::uuid;
   elsif p_kind = 'listing' then
     select l.seller_id into v_owner from public.listings l where l.id = (p_row ->> 'listing_id')::uuid;
-  elsif p_kind = 'post' then
-    select p.author_id into v_owner from public.activity_posts p where p.id = (p_row ->> 'post_id')::uuid;
   elsif p_kind = 'order_item' then
     select o.seller_id into v_owner
       from public.order_items oi join public.orders o on o.id = oi.order_id

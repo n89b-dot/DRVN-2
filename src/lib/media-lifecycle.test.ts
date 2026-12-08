@@ -497,17 +497,17 @@ describe("processMediaCleanupQueue (N51)", () => {
   });
 
   /**
-   * Codex P2 (fifth review): photo X is in posts A and B. Deleting A queues
+   * Codex P2 (fifth review): photo X is on rows A and B. Deleting A queues
    * X; the worker finds it referenced (B still exists); before the worker
    * dequeues, B is deleted and its trigger refreshes the same row. The
    * unconditional dequeue then swallowed B's request and X stayed public.
    * Each enqueue now has a fresh generation, and the ack names the one read.
    */
   it("an older worker's acknowledgement never swallows a request queued again meanwhile", async () => {
-    const x = { bucket: "activity-images", path: `${ME}/shared.webp` };
+    const x = { bucket: "car-images", path: `${ME}/shared.webp` };
     state.queue = [{ ...x, owner_id: ME, attempts: 0, generation: "g1" }];
     rpc.mockImplementationOnce(async () => {
-      // While the worker checks X (post B still uses it), B is deleted:
+      // While the worker checks X (row B still uses it), B is deleted:
       // its trigger refreshes the row with a new generation.
       Object.assign(state.queue[0], { generation: "g2", attempts: 0 });
       return { data: { status: "referenced" }, error: null };
@@ -524,7 +524,7 @@ describe("processMediaCleanupQueue (N51)", () => {
   });
 
   it("an older worker's retry bookkeeping doesn't rewrite a request queued again meanwhile", async () => {
-    const x = { bucket: "activity-images", path: `${ME}/flaky.webp` };
+    const x = { bucket: "car-images", path: `${ME}/flaky.webp` };
     state.queue = [{ ...x, owner_id: ME, attempts: 3, generation: "g1" }];
     rpc.mockImplementationOnce(async () => {
       Object.assign(state.queue[0], { generation: "g2", attempts: 0 });

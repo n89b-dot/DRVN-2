@@ -15,7 +15,7 @@ alter table public.public_photo_copies enable row level security;
 comment on table public.public_photo_copies is 'A member photo that has a copy in its public bucket (public-<bucket>, same path), because something public shows it. bucket is the member''s private bucket. state unavailable: a row names the photo but its bytes are not in storage, so there is no copy. Service role only (20261124220000).';
 
 -- Constraints
-alter table public.public_photo_copies add constraint public_photo_copies_bucket_check CHECK (bucket = ANY (ARRAY['car-images'::text, 'listing-images'::text, 'activity-images'::text]));
+alter table public.public_photo_copies add constraint public_photo_copies_bucket_check CHECK (bucket = ANY (ARRAY['car-images'::text, 'listing-images'::text]));
 alter table public.public_photo_copies add constraint public_photo_copies_path_check CHECK (length(path) >= 3 AND length(path) <= 512 AND path ~ '^[A-Za-z0-9][A-Za-z0-9/_.-]+$'::text AND path !~ '//'::text AND path !~ '(^|/)\.{1,2}(/|$)'::text);
 alter table public.public_photo_copies add constraint public_photo_copies_pkey PRIMARY KEY (bucket, path);
 alter table public.public_photo_copies add constraint public_photo_copies_state_check CHECK (state = ANY (ARRAY['copying'::text, 'live'::text, 'removing'::text, 'unavailable'::text]));

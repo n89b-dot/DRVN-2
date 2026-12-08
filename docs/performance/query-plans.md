@@ -1,5 +1,12 @@
 # Query plans at volume
 
+> **December 2026.** Explore, the feed and build updates were deleted
+> (`docs/plans/2026-12-marketplace-first-plan.md`, steps 4 to 6): the pages, their
+> functions and the five post tables no longer exist, and `scripts/perf/` no
+> longer seeds or measures them. The Explore, feed and update figures below are
+> the record of what was measured at the time and cannot be re-run. Everything
+> about the Marketplace, cars, parts, saved items and writes still can.
+
 ## The car-and-parts graph at two million parts (B1, October 18, 2026)
 
 The B1 gate: product coverage measured, `listing_vehicle_fit` output
@@ -259,7 +266,8 @@ Every replacement was compared with what it replaced before it shipped:
 - `precomputed_aggregates_guard.sql`: each table against the function it
   replaced, the cards against their old answer, the wall by position against
   the wall by skipping.
-- `update_read_rule_guard.sql` passes against the old policy and the new.
+- `update_read_rule_guard.sql` passed against the old policy and the new (the
+  guard was retired with the post tables in December 2026).
 - The search engine's vehicle and year filters were checked against
   Postgres' rule on the same 200,000 parts: identical counts for every
   vehicle and year tried.

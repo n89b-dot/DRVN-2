@@ -5,8 +5,10 @@
 --   B  a blocked object can't be attached again, by any writer (this guard
 --      writes as the database owner, not as a member)
 --   R  a reference written after the takedown's purge but before its
---      blocklist row is purged by that row, a post body's included
---   M  a mention in a post's text can't pin a taken-down object for ever
+--      blocklist row is purged by that row
+--   M  a taken-down object stops counting as referenced; an ordinary one
+--      still does (the post-text mention case went with the posts,
+--      20261208180000)
 --   L  a listing the takedown removed can't be restored or re-published:
 --      refused, with the reason
 -- Every failed check is collected and reported together at the end.
@@ -19,7 +21,6 @@ declare
   sold_later uuid := gen_random_uuid();
   free uuid := gen_random_uuid();
   car uuid;
-  post uuid := gen_random_uuid();
   gone uuid := gen_random_uuid();
   msg text;
   v_notice uuid;
@@ -98,18 +99,9 @@ begin
     returning id into car;
   insert into public.car_images (car_id, position, url) values (car, 0, photo), (car, 1, other_photo);
   update public.cars set cover_image_url = photo where id = car;
-  insert into public.activity_posts (id, car_id, author_id, title, body, published_at) values
-    (post, car, seller, 'N946 update', jsonb_build_array(
-       jsonb_build_object('type', 'text', 'text', 'Fitted it'),
-       jsonb_build_object('type', 'images', 'urls', jsonb_build_array(photo, other_photo)),
-       jsonb_build_object('type', 'before_after', 'beforeUrl', photo, 'afterUrl', other_photo),
-       jsonb_build_object('type', 'images', 'urls', jsonb_build_array(photo))), now());
+  -- FAIL R3 proved a post body lost the blocked photo; there are no posts
+  -- (20261208180000).
   insert into public.copyright_blocked_media (object_key, notice_id) values (k, v_notice);
-  if (select body from public.activity_posts where id = post) is distinct from jsonb_build_array(
-       jsonb_build_object('type', 'text', 'text', 'Fitted it'),
-       jsonb_build_object('type', 'images', 'urls', jsonb_build_array(other_photo))) then
-    fails := fails || format('FAIL R3: a post body kept the blocked photo, or lost what it didn''t name (%s) (N946)', (select body from public.activity_posts where id = post));
-  end if;
   if exists (select 1 from public.car_images where url = photo)
      or (select cover_image_url from public.cars where id = car) is not null then
     fails := fails || 'FAIL R1: a reference written before the blocklist row survived it (N946)'::text;
@@ -118,11 +110,9 @@ begin
     fails := fails || 'FAIL R2: the blocklist row purged a photo it doesn''t name (N946)'::text;
   end if;
 
-  -- ---------- M: a mention can't pin a taken-down object ----------
-  insert into public.activity_posts (car_id, author_id, title, body, published_at) values
-    (car, seller, 'N946 mention', jsonb_build_array(jsonb_build_object('type', 'text', 'text', 'see ' || photo || ' and ' || other_photo)), now());
+  -- ---------- M: a taken-down object no longer counts as referenced ----------
   if public.media_object_referenced('car-images', seller || '/taken-down.webp') then
-    fails := fails || 'FAIL M1: a mention in a post''s text kept a taken-down photo from being deleted (N946)'::text;
+    fails := fails || 'FAIL M1: a taken-down photo still counts as referenced, so it is never deleted (N946)'::text;
   end if;
   if not public.media_object_referenced('car-images', seller || '/fine.webp') then
     fails := fails || 'FAIL M2: an ordinary photo stopped counting as referenced (N946)'::text;
@@ -146,11 +136,8 @@ begin
     fails := fails || 'FAIL B4: a taken-down photo became an avatar again (N946)'::text;
   exception when insufficient_privilege then null;
   end;
-  begin
-    update public.activity_posts set body = body || jsonb_build_array(jsonb_build_object('type', 'images', 'urls', jsonb_build_array(photo))) where id = post;
-    fails := fails || 'FAIL B5: a taken-down photo was written into a post body again (N946)'::text;
-  exception when insufficient_privilege then null;
-  end;
+  -- FAIL B5 proved a taken-down photo could not be written into a post body;
+  -- there are no posts (20261208180000).
 
   if cardinality(fails) > 0 then
     raise exception '%', array_to_string(fails, E'\n');

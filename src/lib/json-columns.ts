@@ -1,15 +1,14 @@
 /**
  * The public schema's JSON columns, as `table.column`, split by whose text
  * can reach them (src/lib/database.generated.ts). The photo signer never
- * signs anything inside a JSON column except a post body's image blocks
- * (activity_posts.body, PHOTO_POSITIONS in src/lib/photo-urls.ts), and never
- * takes a row's owner from inside one. src/lib/photo-urls.test.ts fails when
- * the schema gains a JSON column neither list names (N940).
+ * signs anything inside a JSON column (PHOTO_POSITIONS in
+ * src/lib/photo-urls.ts) and never takes a row's owner from inside one.
+ * src/lib/photo-urls.test.ts fails when the schema gains a JSON column
+ * neither list names (N940).
  */
 
 /** A member, the model acting for one, or a page a member pointed at writes text into these. */
 export const MEMBER_JSON_COLUMNS: readonly string[] = [
-  "activity_posts.body", // blocks; only images.urls and before/after are guarded
   "profiles.links",
   "profiles.notification_prefs",
   "listing_imports.imported_images", // not owner-checked by the database

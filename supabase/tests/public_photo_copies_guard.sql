@@ -2,9 +2,9 @@
 -- is rolled back.
 --
 --   1. What counts as shown publicly: a public car's and a live listing's
---      photos, a published post's; never a private car's, a draft's, a post
---      on a private car, a photo in someone else's folder, or one a
---      copyright notice took down.
+--      photos; never a private car's, a draft's, a photo in someone else's
+--      folder, or one a copyright notice took down. (A published post's
+--      photo was shown too until the posts went, 20261208180000.)
 --   2. A copy is handed out only once it is confirmed, and its address is
 --      the public bucket's, at the same path.
 --   3. Hiding the car withdraws the copy in one statement: it stops being
@@ -29,8 +29,6 @@ declare
   live_listing uuid;
   draft_listing uuid;
   paused_listing uuid;
-  post_pub uuid;
-  post_hidden uuid;
   v_notice uuid;
   n int;
   r text;
@@ -49,6 +47,7 @@ begin
          (priv_car, owner, 'copies-guard-private', 'Private build', false, base || 'car-images/' || owner || '/cover-private.webp');
   insert into public.car_images(car_id, url, position) values
     (pub_car, base || 'car-images/' || owner || '/gallery-public.webp', 0),
+    (pub_car, base || 'car-images/' || owner || '/gallery-second.webp', 1),
     (priv_car, base || 'car-images/' || owner || '/gallery-private.webp', 0);
 
   insert into public.listings(seller_id, title, category, price_cents, shipping_cents, status, currency)
@@ -62,20 +61,12 @@ begin
     (draft_listing, base || 'listing-images/' || owner || '/part-draft.webp', 0),
     (paused_listing, base || 'listing-images/' || owner || '/part-paused.webp', 0);
 
-  insert into public.activity_posts(author_id, car_id, title, body, published_at)
-  values (owner, pub_car, 'Shown', '[]'::jsonb, now()) returning id into post_pub;
-  insert into public.activity_posts(author_id, car_id, title, body, published_at)
-  values (owner, priv_car, 'On a private car', '[]'::jsonb, now()) returning id into post_hidden;
-  insert into public.activity_images(post_id, url, position) values
-    (post_pub, base || 'activity-images/' || owner || '/post-shown.webp', 0),
-    (post_hidden, base || 'activity-images/' || owner || '/post-hidden.webp', 0);
-
   -- 1. What is shown publicly.
   select array_agg(x.bucket || '/' || x.path order by x.bucket, x.path) into shown from private.public_photo_refs(owner) x;
   if shown is distinct from array[
-       'activity-images/' || owner || '/post-shown.webp',
        'car-images/' || owner || '/cover-public.webp',
        'car-images/' || owner || '/gallery-public.webp',
+       'car-images/' || owner || '/gallery-second.webp',
        'listing-images/' || owner || '/part-live.webp',
        'listing-images/' || owner || '/part-paused.webp'] then
     raise exception 'FAIL 1a: shown publicly is not what it should be: %', shown;
@@ -86,7 +77,7 @@ begin
   if (select count(*) from private.public_photo_refs(null) x where x.owner_id = owner) <> 5 then
     raise exception 'FAIL 1c: asked for everyone, this member''s photos are not the same five';
   end if;
-  raise notice 'PASS 1: shown publicly is a public car, a live or paused listing and a published post, in the owner''s own folder';
+  raise notice 'PASS 1: shown publicly is a public car and a live or paused listing, in the owner''s own folder';
 
   -- 2. Claimed, then confirmed, then handed out.
   select array_agg(c.bucket || '/' || c.path order by c.bucket, c.path) into claimed from public.public_photo_copies_claim(owner, 50) c;
@@ -111,9 +102,9 @@ begin
   perform public.public_photo_copy_confirm('car-images', owner || '/gallery-public.webp');
   update public.cars set is_public = false where id = pub_car;
   n := public.public_photo_copies_retire(owner);
-  -- The cover, the gallery photo and the post on the car that is now private.
+  -- The cover and both gallery photos of the car that is now private.
   if n <> 3 then raise exception 'FAIL 3a: hiding the car retired % copies, expected 3', n; end if;
-  if exists (select 1 from public.public_photo_copies c where c.bucket in ('car-images', 'activity-images') and c.state <> 'removing') then
+  if exists (select 1 from public.public_photo_copies c where c.bucket = 'car-images' and c.state <> 'removing') then
     raise exception 'FAIL 3b: a hidden car''s copy is not marked for removal';
   end if;
   if exists (select 1 from public.photo_signatures_read(1, jsonb_build_array(jsonb_build_object('bucket', 'car-images', 'path', owner || '/cover-public.webp')))) then
@@ -130,7 +121,7 @@ begin
     raise exception 'FAIL 3f: hiding a car touched a listing''s copies';
   end if;
   -- A copy withdrawn while it was being made is never confirmed.
-  r := public.public_photo_copy_confirm('activity-images', owner || '/post-shown.webp');
+  r := public.public_photo_copy_confirm('car-images', owner || '/gallery-second.webp');
   if r <> 'gone' then raise exception 'FAIL 3g: a copy withdrawn mid-way was confirmed (%)', r; end if;
   -- Removed, then shown again: claimed afresh, and no longer refused.
   if not public.public_photo_copy_removed('car-images', owner || '/cover-public.webp') then

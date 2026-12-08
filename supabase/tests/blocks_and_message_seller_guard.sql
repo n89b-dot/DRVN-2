@@ -12,8 +12,6 @@ declare
   part uuid := gen_random_uuid();
   pest_part uuid := gen_random_uuid();
   car uuid := gen_random_uuid();
-  post uuid := gen_random_uuid();
-  banned_post uuid := gen_random_uuid();
   shared_order uuid := gen_random_uuid();
   conv uuid;
   targets uuid[];
@@ -30,10 +28,6 @@ begin
     (part, seller, 'W32 part', 'performance', 5000, 'active'),
     (pest_part, pest, 'W32 pest part', 'performance', 5000, 'active');
   insert into public.cars(id, owner_id, slug, make, is_public) values (car, seller, 'w32-car', 'W32 build', true);
-  insert into public.activity_posts(id, car_id, author_id, title, body, published_at) values
-    (post, car, seller, 'W32 update', '{"type":"doc","content":[]}', now()),
-    (banned_post, null, banned, 'W32 banned update', '{"type":"doc","content":[]}', now());
-  insert into public.activity_comments(post_id, author_id, body) values (post, banned, 'banned reply');
   insert into public.follows(follower_id, target_type, target_id) values
     (pest, 'profile', seller), (seller, 'profile', pest);
   insert into public.orders(id, buyer_id, seller_id, status, subtotal_cents, total_cents)
@@ -75,11 +69,8 @@ begin
   exception when sqlstate 'BL403' then refused := 'yes'; end;
   if refused is null then raise exception 'FAIL 5: a blocked member asked a question'; end if;
   refused := null;
-  -- Posting is off (20261208140000): nobody replies to a post, blocked or not.
-  begin insert into public.activity_comments(post_id, author_id, body) values (post, pest, 'nice');
-  exception when insufficient_privilege then refused := 'yes'; end;
-  if refused is null then raise exception 'FAIL 6: a blocked member replied to the blocker''s post (N54)'; end if;
-  refused := null;
+  -- FAIL 6 proved a blocked member could not reply to the blocker's post; the
+  -- reply table went with the posts (20261208180000).
   begin insert into public.follows(follower_id, target_type, target_id) values (pest, 'profile', seller);
   exception when sqlstate 'BL403' then refused := 'yes'; end;
   if refused is null then raise exception 'FAIL 7: a blocked member followed the blocker'; end if;
@@ -144,15 +135,14 @@ begin
   update public.profiles set suspended_at = now(), suspended_reason = 'guard' where id = banned;
   perform set_config('role', 'anon', true);
   perform set_config('request.jwt.claims', json_build_object('role', 'anon')::text, true);
-  if exists (select 1 from public.activity_posts where id = banned_post) then raise exception 'FAIL 14: a suspended member''s post is public'; end if;
-  if exists (select 1 from public.activity_comments where author_id = banned) then raise exception 'FAIL 15: a suspended member''s reply is public'; end if;
+  -- FAIL 14 and 15 proved a suspended member's post and reply were hidden;
+  -- there are no posts or replies (20261208180000).
   if exists (select 1 from public.profiles where id = banned) then raise exception 'FAIL 16: a suspended member''s profile is public'; end if;
   if not exists (select 1 from public.profiles where id = seller) then raise exception 'FAIL 17: an ordinary profile disappeared'; end if;
   perform set_config('role', 'authenticated', true);
   perform set_config('request.jwt.claims', json_build_object('sub', banned, 'role', 'authenticated')::text, true);
-  if not exists (select 1 from public.activity_posts where id = banned_post)
-     or not exists (select 1 from public.profiles where id = banned) then
-    raise exception 'FAIL 18: a suspended member can''t see their own post or profile';
+  if not exists (select 1 from public.profiles where id = banned) then
+    raise exception 'FAIL 18: a suspended member can''t see their own profile';
   end if;
   perform set_config('role', 'none', true);
   insert into public.orders(buyer_id, seller_id, status, subtotal_cents, total_cents) values (buyer, banned, 'paid', 5000, 5000);

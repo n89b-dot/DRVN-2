@@ -37,7 +37,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 type AdminClient = ReturnType<typeof createAdminClient>;
 
 export const PUBLIC_COPY_PREFIX = "public-";
-const MEMBER_BUCKETS = new Set(["car-images", "listing-images", "activity-images"]);
+const MEMBER_BUCKETS = new Set(["car-images", "listing-images"]);
 
 export type PublicCopySync = {
   /** Copies withdrawn because their photo is no longer shown publicly. */

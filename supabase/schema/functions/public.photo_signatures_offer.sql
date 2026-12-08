@@ -13,7 +13,7 @@ begin
   insert into private.photo_signatures (bucket, path, signing_window, signed_url)
   select distinct on (o.bucket, o.path) o.bucket, o.path, p_window, o.signed_url
     from jsonb_to_recordset(coalesce(p_signed, '[]'::jsonb)) as o(bucket text, path text, signed_url text)
-   where o.bucket in ('car-images', 'listing-images', 'activity-images')
+   where o.bucket in ('car-images', 'listing-images')
      and o.path is not null and length(o.path) between 3 and 512 and o.signed_url is not null
    order by o.bucket, o.path
   on conflict on constraint photo_signatures_pkey do nothing;

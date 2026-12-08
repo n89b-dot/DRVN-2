@@ -11,7 +11,7 @@ alter table public.saves enable row level security;
 
 -- Constraints
 alter table public.saves add constraint saves_pkey PRIMARY KEY (user_id, target_type, target_id);
-alter table public.saves add constraint saves_target_type_check CHECK (target_type = ANY (ARRAY['listing'::text, 'car'::text, 'profile'::text, 'post'::text]));
+alter table public.saves add constraint saves_target_type_check CHECK (target_type = ANY (ARRAY['listing'::text, 'car'::text, 'profile'::text]));
 alter table public.saves add constraint saves_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
 
 -- Indexes

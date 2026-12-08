@@ -1,10 +1,10 @@
 -- Every post is deleted and a car can no longer be followed (PRD 2026-12 W-8,
 -- D-5, D-6; build plan step 5; migration 20261208160000). The feed, Explore
 -- and post functions are gone with the two ranking timers; the search queue
--- no longer knows what a post is; a follow names a member or is refused; and
--- deleting a post still clears what pointed at it and queues its photos,
--- which is the rule that migration leaned on. The five post tables stay,
--- empty, until step 6.
+-- no longer knows what a post is; and a follow names a member or is refused.
+-- Check 5 proved that deleting a post cleared what pointed at it and queued
+-- its photos, the rule that migration leaned on, until the five post tables
+-- were dropped (20261208180000; post_tables_dropped_guard.sql).
 begin;
 do $$
 declare
@@ -14,11 +14,6 @@ declare
   car uuid := gen_random_uuid();
   author_car uuid := gen_random_uuid();
   part uuid := gen_random_uuid();
-  post uuid := gen_random_uuid();
-  old_post uuid := gen_random_uuid();
-  rebuild uuid;
-  answer jsonb;
-  origin text := 'https://example.supabase.co';
   name text; n int; refused boolean;
 begin
   insert into auth.users(id, email, raw_user_meta_data) values
@@ -64,11 +59,9 @@ begin
     raise exception 'FAIL 2b: the job inventory still lists an Explore timer';
   end if;
 
-  -- 3. The search queue does not name a post. A post the server wrote sits
-  --    on the car; changing the car and suspending its owner queue work for
-  --    the car, the part and the member, and none for the post.
-  insert into public.activity_posts(id, car_id, author_id, title, body, published_at)
-    values (post, car, owner, 'Posts deleted update', '[]'::jsonb, now());
+  -- 3. The search queue does not name a post. Changing the car and
+  --    suspending its owner queue work for the car, the part and the
+  --    member, and none for a post.
   update public.cars set about = 'Posts deleted, edited' where id = car;
   update public.profiles set suspended_at = now(), suspended_reason = 'guard' where id = owner;
   if exists (select 1 from public.remediation_jobs where kind = 'search' and payload ->> 'entity' = 'update') then
@@ -80,20 +73,19 @@ begin
     raise exception 'FAIL 3b: the car, the part or the member was not queued for search';
   end if;
   refused := false;
-  begin perform public.enqueue_search_document('update', post);
+  begin perform public.enqueue_search_document('update', gen_random_uuid());
   exception when raise_exception then refused := true; end;
   if not refused then raise exception 'FAIL 3c: a post was queued for search by name'; end if;
   perform public.enqueue_search_document('car', car);
-  -- A rebuild of the post index left behind is closed, not failed: the job
-  -- advances the oldest unfinished rebuild first and would stall on it.
-  insert into public.search_rebuilds(entity) values ('update') returning id into rebuild;
-  answer := public.advance_search_rebuild(rebuild);
-  if (answer ->> 'completed')::boolean is distinct from true or (answer ->> 'queued')::int <> 0
-     or (select status from public.search_rebuilds where id = rebuild) <> 'completed' then
-    raise exception 'FAIL 3d: a rebuild of the post index was not closed: %', answer;
-  end if;
+  -- A rebuild of the post index cannot be filed any more (it was closed, not
+  -- failed, while the table's check still listed it: 20261208180000 took it
+  -- off the list).
+  refused := false;
+  begin insert into public.search_rebuilds(entity) values ('update');
+  exception when check_violation then refused := true; end;
+  if not refused then raise exception 'FAIL 3d: a rebuild of the post index was filed'; end if;
   if exists (select 1 from public.remediation_jobs where kind = 'search' and payload ->> 'entity' = 'update') then
-    raise exception 'FAIL 3e: closing the rebuild queued a post';
+    raise exception 'FAIL 3e: a post was queued for search';
   end if;
 
   -- 4. Only a member can be followed.
@@ -146,46 +138,9 @@ begin
     raise exception 'FAIL 4i: a block left a follow between the two members';
   end if;
 
-  -- 5. The rule the migration leaned on: deleting a post removes its
-  --    replies, reactions, photo rows, tagged parts, saves and notices, and
-  --    queues its photo files, the attached one and the one only its text
-  --    names. The post is filed as the old app left it; a post can no longer
-  --    be saved, so the save goes in with the triggers off.
-  insert into public.job_config(key, value) values ('media_storage_origin', origin)
-    on conflict (key) do update set value = excluded.value;
-  insert into public.activity_posts(id, car_id, author_id, title, body, published_at)
-    values (old_post, author_car, author, 'Posts deleted old update',
-            jsonb_build_array(jsonb_build_object('type', 'image', 'url',
-              origin || '/storage/v1/object/public/activity-images/' || author || '/body-only.webp')), now());
-  insert into public.activity_comments(post_id, author_id, body) values (old_post, owner, 'An old reply');
-  insert into public.activity_reactions(post_id, user_id, emoji) values (old_post, owner, '🔥');
-  insert into public.activity_images(post_id, url, position)
-    values (old_post, origin || '/storage/v1/object/public/activity-images/' || author || '/attached.webp', 0);
-  insert into public.activity_post_listings(post_id, listing_id, position) values (old_post, part, 0);
-  perform set_config('session_replication_role', 'replica', true);
-  insert into public.saves(user_id, target_type, target_id) values (owner, 'post', old_post);
-  perform set_config('session_replication_role', 'origin', true);
-  insert into public.notifications(user_id, kind, section, title, href, actor_id)
-    values (author, 'comment', 'engagement', 'A member commented on your update', '/cars/posts-deleted-author-car/activity/' || old_post, owner);
-  if not exists (select 1 from public.notifications where user_id = author and target_id = old_post) then
-    raise exception 'FAIL 5: a notice about a post did not record the post it names';
-  end if;
-
-  delete from public.activity_posts where id = old_post;
-  if exists (select 1 from public.activity_comments where post_id = old_post)
-     or exists (select 1 from public.activity_reactions where post_id = old_post)
-     or exists (select 1 from public.activity_images where post_id = old_post)
-     or exists (select 1 from public.activity_post_listings where post_id = old_post) then
-    raise exception 'FAIL 5b: a deleted post left replies, reactions, photo rows or tagged parts';
-  end if;
-  if exists (select 1 from public.saves where target_type = 'post' and target_id = old_post)
-     or exists (select 1 from public.notifications where target_id = old_post) then
-    raise exception 'FAIL 5c: a deleted post left a save or a notice';
-  end if;
-  select count(*) into n from public.media_cleanup_queue q
-   where q.bucket = 'activity-images' and q.owner_id = author and q.reason = 'post_deleted'
-     and q.path in (author || '/attached.webp', author || '/body-only.webp');
-  if n <> 2 then raise exception 'FAIL 5d: a deleted post queued % of its 2 photos for cleanup', n; end if;
+  -- 5. (Deleting a post removed its replies, reactions, photo rows, tagged
+  --    parts, saves and notices and queued its photo files. There is no post
+  --    to delete: the tables are gone.)
 
   -- 6. The photo signing list no longer names the two functions dropped.
   if exists (select 1 from private.photo_signable_positions() p where p.relation in ('feed_hydration', 'car_update_page')) then

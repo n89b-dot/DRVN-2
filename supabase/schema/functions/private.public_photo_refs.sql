@@ -24,22 +24,11 @@ AS $function$
     union all select private.media_object_key(m.image_url), c.owner_id
       from public.mod_items m join public.cars c on c.id = m.car_id
      where c.is_public and (p_owner is null or c.owner_id = p_owner)
-    -- A published post, on no car or on a public one (activity_post_visible).
-    union all select private.media_object_key(ai.url), p.author_id
-      from public.activity_images ai
-      join public.activity_posts p on p.id = ai.post_id
-      left join public.cars c on c.id = p.car_id
-     where p.published_at is not null and (p.car_id is null or c.is_public) and (p_owner is null or p.author_id = p_owner)
-    union all select unnest(private.json_media_keys(p.body)), p.author_id
-      from public.activity_posts p
-      left join public.cars c on c.id = p.car_id
-     where p.published_at is not null and (p.car_id is null or c.is_public) and (p_owner is null or p.author_id = p_owner)
-       and strpos(p.body::text, '/storage/v1/') > 0
   )
   select distinct split_part(s.k, '/', 1), substr(s.k, length(split_part(s.k, '/', 1)) + 2), s.owner
     from shown s
    where s.k is not null
-     and split_part(s.k, '/', 1) in ('car-images', 'listing-images', 'activity-images')
+     and split_part(s.k, '/', 1) in ('car-images', 'listing-images')
      -- Only a photo in its owner's own folder is copied on their account.
      and split_part(s.k, '/', 2) = s.owner::text
      -- A path the copy's address can carry as it is.

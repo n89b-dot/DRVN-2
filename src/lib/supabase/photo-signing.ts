@@ -402,7 +402,7 @@ export function createPhotoSigner({
    * rows were selected for the requesting member only, by the export's own
    * ownership filters, from `context` (the section's table and projection).
    * Only guarded photo places are linked, and only objects in the member's own
-   * folder: another member's photo URL the member wrote into a comment, or
+   * folder: another member's photo URL the member wrote into a message, or
    * another member's photo on a row the export carries, is not (#178 review).
    */
   async function signPhotosForExport<T>(value: T, ownerId: string, context: SigningContext | null): Promise<T> {

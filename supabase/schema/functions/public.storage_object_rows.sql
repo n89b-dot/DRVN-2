@@ -18,7 +18,7 @@ AS $function$
          end
     from storage.objects o
    where o.bucket_id = p_bucket
-     and p_bucket in ('avatars', 'car-images', 'activity-images', 'listing-images',
+     and p_bucket in ('avatars', 'car-images', 'listing-images',
                       'dispute-evidence', 'message-photos', 'agent-chat-photos')
      and (p_after is null or o.name > p_after)
    order by o.name

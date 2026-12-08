@@ -52,7 +52,6 @@ export function isOwnStorageUrl(value: unknown): value is string {
 export const OWNED_STORAGE_BUCKETS = [
   "avatars",
   "car-images",
-  "activity-images",
   "listing-images",
   "dispute-evidence",
   // Private conversation photos, `<sender>/<recipient>/<file>` (20260928140000)
@@ -61,7 +60,7 @@ export const OWNED_STORAGE_BUCKETS = [
 ];
 
 /** The public buckets: the only ones a stored photo URL may point into. */
-export const PUBLIC_MEDIA_BUCKETS = ["avatars", "car-images", "activity-images", "listing-images"];
+export const PUBLIC_MEDIA_BUCKETS = ["avatars", "car-images", "listing-images"];
 
 /** One storage object: its bucket and decoded object path. */
 export type StorageObjectRef = { bucket: string; path: string };

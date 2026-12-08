@@ -14,7 +14,7 @@ import { chainAfter } from "./unbounded-reads";
  * The signer has a second look at each photo it signs: is this object in the
  * folder of the member who owns the row? It can only look where the answer
  * carries the owner column (cars.owner_id, listings.seller_id,
- * activity_posts.author_id, orders.seller_id). A read of one of those tables
+ * orders.seller_id). A read of one of those tables
  * that asks for its photos and not its owner is signed on the database's word
  * alone. That is safe (the database's trigger is the rule), but each such
  * read is a place the second look does not happen. There were 30 when this
@@ -83,14 +83,13 @@ describe("N940: a photo read from a table that carries its owner should carry th
     expect(places(`s.from("cars").select("id, owner_id, cover_image_url")`)).toEqual([]);
     expect(places(`s.from("cars").select("who:owner_id, cover_image_url")`)).toEqual([]);
     expect(places(`s.from("cars").select("*")`)).toEqual([]);
-    expect(places(`s.from("activity_posts").select("id, body")`)).toEqual(["activity_posts.body"]);
     // A photo table under an owning table takes that table's owner.
     expect(places(`s.from("listings").select("id, listing_images(url)")`)).toEqual(["listing_images.url"]);
     expect(places(`s.from("listings").select("id, seller_id, images:listing_images(url, position)")`)).toEqual([]);
     expect(places(`s.from("cars").select("id, car_images(*)")`)).toEqual(["car_images.*"]);
     // An owning table embedded in another answers for itself, not for its parent.
-    expect(places(`s.from("listings").select("seller_id, activity_posts(body)")`)).toEqual(["activity_posts.body"]);
-    expect(places(`s.from("listings").select("id, activity_posts(author_id, activity_images(url))")`)).toEqual([]);
+    expect(places(`s.from("listings").select("seller_id, cars(cover_image_url)")`)).toEqual(["cars.cover_image_url"]);
+    expect(places(`s.from("listings").select("id, cars(owner_id, car_images(url))")`)).toEqual([]);
     // A photo table read by itself has no owner column to ask for; a read with no photo is nothing.
     expect(places(`s.from("car_images").select("url, position")`)).toEqual([]);
     expect(places(`s.from("cars").select("id, make")`)).toEqual([]);

@@ -8,8 +8,7 @@ CREATE OR REPLACE FUNCTION public.has_embedded_media_reference(p_url text)
 AS $function$
  select exists(select 1 from public.car_hotspots where image_url=p_url)
  or exists(select 1 from public.dispute_evidence where url=p_url)
- or exists(select 1 from public.order_items where position(trim(both '"' from to_jsonb(p_url)::text) in commercial_snapshot::text)>0)
- or exists(select 1 from public.activity_posts where position(trim(both '"' from to_jsonb(p_url)::text) in body::text)>0);
+ or exists(select 1 from public.order_items where position(trim(both '"' from to_jsonb(p_url)::text) in commercial_snapshot::text)>0);
 $function$;
 
 grant execute on function public.has_embedded_media_reference(p_url text) to service_role;

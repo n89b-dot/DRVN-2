@@ -67,7 +67,7 @@ begin
 
   -- 3. The keys the readiness review named are covered by name.
   select string_agg(k, ', ') into bad
-  from unnest(array['notifications.actor_id', 'transfer_intents.seller_id', 'activity_comments.author_id',
+  from unnest(array['notifications.actor_id', 'transfer_intents.seller_id',
                     'reviews.reviewer_id', 'listing_questions.author_id', 'payment_recoveries.order_id',
                     'offer_rounds.buyer_id']) k
   where not exists (select 1 from fk_coverage f where f.fk = k and f.covered);

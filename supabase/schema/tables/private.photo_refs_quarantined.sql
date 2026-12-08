@@ -17,7 +17,7 @@ create table private.photo_refs_quarantined (
 comment on table private.photo_refs_quarantined is 'Photo references that named another member''s object, moved aside by 20261110190000 (N940). The whole row is kept for 90 days, and no longer than either member''s account.';
 
 -- Constraints
-alter table private.photo_refs_quarantined add constraint photo_refs_quarantined_action_check CHECK (action = ANY (ARRAY['deleted'::text, 'cleared'::text, 'stripped'::text]));
+alter table private.photo_refs_quarantined add constraint photo_refs_quarantined_action_check CHECK (action = ANY (ARRAY['deleted'::text, 'cleared'::text]));
 alter table private.photo_refs_quarantined add constraint photo_refs_quarantined_pkey PRIMARY KEY (id);
 
 -- Indexes

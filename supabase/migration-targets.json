@@ -17,6 +17,10 @@
     "20261208160000_delete_posts.sql": {
       "sha256": "49a7ab6f2da79fabaac701992891f632065292029fc7783c2eb8b79f6b588cfd",
       "reason": "build plan step 5 (Neil's ruling, 7 December 2026: delete the posts): drops public.explore_builder_rankings and public.explore_trending_models, two tables of rankings recomputed from posts by timers this file stops, which nothing reads since Explore was removed. The file also deletes every post; that is confirmed by Neil for each database after a counted copy (supabase/MIGRATIONS.md)"
+    },
+    "20261208180000_drop_post_tables.sql": {
+      "sha256": "a14fd79c0822e263c4fc318d1667971b75658a225b0f15455388e7ad87d2f24d",
+      "reason": "build plan step 6 (Neil's ruling, 7 December 2026: delete the posts, then drop the empty tables): drops the five post tables (activity_posts, activity_images, activity_post_listings, activity_comments, activity_reactions). The file itself stops, changing nothing, unless all five hold no row and storage holds no file in either post-photo bucket; the posts were deleted by 20261208160000 after a counted copy. Applied to a database only after the app that reads no post table is running there and Neil has confirmed (supabase/MIGRATIONS.md)"
     }
   }
 }

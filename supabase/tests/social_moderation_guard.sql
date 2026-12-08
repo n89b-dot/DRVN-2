@@ -8,7 +8,8 @@
 -- too (FAIL 23); the hold and evidence-count definitions take the locks the
 -- two-session checks in social_moderation_race_guard.sql prove (FAIL 29–30).
 -- FAIL 24–28 proved the post takedown, take_down_reported_content, which was
--- dropped with the posts (20261208160000).
+-- dropped with the posts (20261208160000). FAIL 2 proved a direct reply to a
+-- post was refused; the reply table is gone (20261208180000).
 begin;
 
 do $$
@@ -16,7 +17,6 @@ declare
   member uuid := gen_random_uuid();
   seller uuid := gen_random_uuid();
   car uuid := gen_random_uuid();
-  post uuid := gen_random_uuid();
   part uuid := gen_random_uuid();
   hidden_car uuid := gen_random_uuid();
   order_id uuid := gen_random_uuid();
@@ -30,8 +30,6 @@ begin
   insert into public.cars(id, owner_id, slug, make, is_public) values
     (car, seller, 'w21-car', 'W21 build', true),
     (hidden_car, seller, 'w21-hidden-car', 'W21 hidden build', true);
-  insert into public.activity_posts(id, car_id, author_id, title, body, published_at)
-    values (post, car, seller, 'W21 update', '{"type":"doc","content":[]}', now());
   insert into public.listings(id, seller_id, title, category, price_cents, status, source_car_id)
     values (part, seller, 'W21 part', 'performance', 5000, 'active', car);
 
@@ -39,22 +37,14 @@ begin
   select array_agg(c.relname::text order by c.relname) into quota_tables
     from pg_trigger t join pg_class c on c.oid = t.tgrelid
    where not t.tgisinternal and t.tgfoid = 'private.member_write_quota()'::regprocedure;
-  -- Replies and reactions lost theirs with their write grants (20261208140000):
-  -- a table no member can write to needs no quota.
+  -- Replies and reactions lost theirs with their write grants (20261208140000)
+  -- and the tables went after (20261208180000).
   if quota_tables is distinct from array['follows','likes','listing_questions','messages','reports','saves'] then
     raise exception 'FAIL 1: write quota triggers are on % (N247)', quota_tables;
   end if;
 
   perform set_config('role', 'authenticated', true);
   perform set_config('request.jwt.claims', json_build_object('sub', member, 'role', 'authenticated')::text, true);
-
-  -- Replies: none at all. Posting is off, so the first direct reply is refused.
-  refused := false;
-  begin
-    insert into public.activity_comments(post_id, author_id, body) values (post, member, 'reply 1');
-  exception when insufficient_privilege then refused := true;
-  end;
-  if not refused then raise exception 'FAIL 2: a direct reply to a post was accepted (N247)'; end if;
 
   -- Listing questions: 10 per 10 minutes.
   for i in 1..10 loop
