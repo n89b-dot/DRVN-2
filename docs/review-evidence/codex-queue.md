@@ -227,3 +227,4 @@ Every pull request merged since #61, and whether GPT (through the Codex CLI) has
 | #286 | 2026-12-08 | Step 6 (2 of 2): the post tables and post-photo buckets are dropped | waived | — | waived (ruling, 10 Nov) |
 | #287 | 2026-12-08 | Step 7: words and leftovers | waived | — | waived (ruling, 10 Nov) |
 | #288 | 2026-12-08 | Step 7 (2 of 2): a member's region is no longer public | waived | — | waived (ruling, 10 Nov) |
+| #289 | 2026-12-08 | Step 7 (3 of 3): the admin log holds no removed post, and the wordmark stands alone | waived | — | waived (ruling, 10 Nov) |
