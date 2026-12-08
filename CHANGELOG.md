@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-08 — Direction: DRVN launches as a marketplace for car parts
+
+Neil approved [the December 2026 PRD](docs/DRVN-PRD-2026-12.md). It supersedes [September's](docs/DRVN-PRD-2026-09.md). Documents only: no app code and no database has changed.
+- **The product.** The marketplace for parts for modified cars. Posting (the quick post, the editor, updates, comments, reactions), Explore and the Home feed are removed; the community is added later. Home becomes a page of parts for your cars and from sellers you follow. Only a member can be followed.
+- **The plan.** [`docs/plans/2026-12-marketplace-first-plan.md`](docs/plans/2026-12-marketplace-first-plan.md): eight steps, written from an audit of everything the removals touch (81 findings, each with its fix), checked by a second review. The app stops using a thing before the database stops offering it.
+- **The record.** [`docs/decisions/marketplace-first.md`](docs/decisions/marketplace-first.md) has Neil's rulings by date and what the Intelligence OS should close as removed.
+- **Pointers.** `CLAUDE.md`, the docs site and `docs/product-overview.md` name the December PRD as current.
+
 ## 2026-11-28 — Cars no longer have names
 
 A car is called what it is: its year, make and model. The Name field is gone from Add a car and from the car's edit form, and every card, page, label, link preview and search result shows one title line where it used to show a name with the vehicle under it.

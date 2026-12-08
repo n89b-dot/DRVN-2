@@ -1,10 +1,16 @@
 # DRVN — Product Overview & Design Rationale
 
 > **What to read this for:** the plain-English "what and why" behind DRVN. The
-> [PRD (DRVN-PRD-2026-09.md)](DRVN-PRD-2026-09.md) is the authoritative spec; this document is
+> [PRD (DRVN-PRD-2026-12.md)](DRVN-PRD-2026-12.md) is the authoritative spec; this document is
 > the narrative companion — what the app essentially is, what we're trying to build, and *why*
 > the pages and design choices are the way they are. Where this and the PRD ever disagree,
 > the PRD wins.
+>
+> **Direction changed on 2026-12-08.** DRVN launches as the marketplace for parts for modified
+> cars; Explore, the Home feed and posting are removed and the community is added later
+> ([decision](decisions/marketplace-first.md), [build plan](plans/2026-12-marketplace-first-plan.md)).
+> Everything below about Explore, the feed, posts and "two front doors" is as-built history
+> until the plan's last step rewrites it.
 >
 > The framing below was rewritten on 2026-09-19 (workstream 1 of the
 > [build plan](plans/2026-09-direction-build-plan.md)). Before then this document, like

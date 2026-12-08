@@ -1,6 +1,8 @@
 # DRVN Product Requirements — September 2026 direction
 
-> **Status (2026-09-19): current.** This is the product definition DRVN is being built towards. It supersedes `DRVN-PRD-v3.1.md` (retained as design rationale and as-built history). Where the two disagree, this document wins. The work that delivers it is in [`plans/2026-09-direction-build-plan.md`](plans/2026-09-direction-build-plan.md).
+> **SUPERSEDED (2026-12-08):** the current product definition is [DRVN-PRD-2026-12.md](DRVN-PRD-2026-12.md): DRVN launches as a marketplace for car parts, and Explore, the Home feed and posting are removed. This document is retained as history. Requirements the December PRD marks "Carried" are restated there; where the two disagree, December wins.
+>
+> **Status (2026-09-19 to 2026-12-08): was current.** It superseded `DRVN-PRD-v3.1.md`. The work that delivered it is in [`plans/2026-09-direction-build-plan.md`](plans/2026-09-direction-build-plan.md).
 >
 > Living artifacts (private to Neil): Direction — https://claude.ai/artifact/RtxJD7miquRrULqpnkowxw · Build plan — https://claude.ai/artifact/1tSqTJ2YTC5nTDGv1EApqY
 >
