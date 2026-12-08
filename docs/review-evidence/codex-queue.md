@@ -221,3 +221,4 @@ Every pull request merged since #61, and whether GPT (through the Codex CLI) has
 | #280 | 2026-12-08 | Step 1: search moves out of Explore and finds parts, then sellers, then cars | waived | — | waived (ruling, 10 Nov) |
 | #281 | 2026-12-08 | Step 2: posting is off | waived | — | waived (ruling, 10 Nov) |
 | #282 | 2026-12-08 | Step 3: posts are off the pages that stay | waived | — | waived (ruling, 10 Nov) |
+| #283 | 2026-12-08 | Step 4: Home is a page of parts; Explore and the feed are deleted | waived | — | waived (ruling, 10 Nov) |
