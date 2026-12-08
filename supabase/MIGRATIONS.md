@@ -55,7 +55,7 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 | File | Applied to |
 |---|---|
-| `20261208130000_search_sellers_and_parts_for_sale.sql` | not applied |
+| `20261208130000_search_sellers_and_parts_for_sale.sql` | shared-dev 2026-12-08; staging 2026-12-08 |
 
 ## December 8 — the recommender says why by kind, and a shared model is not a fit
 
