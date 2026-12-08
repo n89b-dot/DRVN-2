@@ -223,3 +223,4 @@ Every pull request merged since #61, and whether GPT (through the Codex CLI) has
 | #282 | 2026-12-08 | Step 3: posts are off the pages that stay | waived | — | waived (ruling, 10 Nov) |
 | #283 | 2026-12-08 | Step 4: Home is a page of parts; Explore and the feed are deleted | waived | — | waived (ruling, 10 Nov) |
 | #284 | 2026-12-08 | Step 5: every post is deleted and a car can no longer be followed | waived | — | waived (ruling, 10 Nov) |
+| #285 | 2026-12-08 | Step 6 (1 of 2): the app no longer reads the post tables | waived | — | waived (ruling, 10 Nov) |
