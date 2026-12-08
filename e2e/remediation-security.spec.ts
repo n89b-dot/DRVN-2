@@ -382,6 +382,10 @@ test("the bar's search submits as a plain GET form before its client code loads"
     // From a page that is not the Marketplace: every search field opens it.
     await page.goto("/protection", { waitUntil: "commit" });
     const search = page.getByPlaceholder("Search parts");
+    // The bar arrives in the page's stream and is put in place by an inline
+    // script, with no downloaded code. Until that has run there are two
+    // copies in the document (one hidden) or none; wait for the one.
+    await expect(search).toHaveCount(1);
     await search.click();
     await search.pressSequentially("no script yet");
     await search.press("Enter");
