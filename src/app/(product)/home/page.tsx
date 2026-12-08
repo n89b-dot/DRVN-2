@@ -20,6 +20,7 @@ import {
   type FeedCursor,
   type FeedItem,
 } from "@/lib/feed";
+import { shownForCar } from "@/lib/marketplace/fitment";
 import { recommendListings } from "@/lib/recommendations";
 import { getPageClient as createClient, getViewer } from "@/lib/supabase/page-context";
 import { requiredRead } from "@/lib/supabase/required-read";
@@ -362,12 +363,13 @@ export default async function HomePage({
             </Rv>
 
             {/* Rows that open the part — no Buy now here (a ruling): deciding
-                to buy happens on the part's own page. The tile only claims
-                "for your cars" when a part really came off the same platform;
-                otherwise it says what the picks are. */}
+                to buy happens on the part's own page. The tile is "for your
+                cars" only for parts the fit evidence ties to one of them (a
+                seller-stated fit, or off the same model); it groups on the
+                kind of evidence, never on wording (FT-3). */}
             <Suspense fallback={null}>
               {recommendations.then((recommended) => {
-                const fits = recommended.filter((l) => l.reason?.startsWith("Fits your"));
+                const fits = recommended.filter((l) => shownForCar(l.match_evidence));
                 const shown = fits.length > 0 ? fits : recommended;
                 return shown.length > 0 ? (
                   <Rv className="tile" stagger={1}>

@@ -8869,12 +8869,13 @@ export type Database = {
       recommend_listings: {
         Args: { p_limit?: number; p_user: string }
         Returns: {
+          car_id: string
           condition: string
+          evidence: string
           id: string
           location: string
           part_number: string
           price_cents: number
-          reason: string
           score: number
           seller_id: string
           shipping_cents: number

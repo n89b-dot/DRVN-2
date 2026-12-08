@@ -51,14 +51,14 @@
   "src/lib/explore/search/query.ts": 1,
   "src/lib/feed.ts": 1,
   "src/lib/marketplace/fitment.ts": 1,
-  "src/lib/marketplace/query.ts": 6,
+  "src/lib/marketplace/query.ts": 5,
   "src/lib/marketplace/search/indexing.ts": 2,
   "src/lib/payments/adjustments.ts": 1,
   "src/lib/payments/chargeback-state.ts": 1,
   "src/lib/payments/settlement.ts": 5,
   "src/lib/payments/transfer-worker.ts": 1,
   "src/lib/profile-data.ts": 1,
-  "src/lib/recommendations.ts": 2,
+  "src/lib/recommendations.ts": 1,
   "src/lib/shipping/apply-tracking.ts": 1,
   "src/lib/vehicles/vpic.ts": 2
 }

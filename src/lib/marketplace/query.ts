@@ -5,6 +5,9 @@ import type { ListingCardData } from "@/components/ui";
 import {
   buildGarageFitmentIndex,
   explainMatch,
+  fitIsStated,
+  matchEvidenceForCar,
+  shownForCar,
   type MatchEvidence,
   type GarageCar,
 } from "@/lib/marketplace/fitment";
@@ -648,9 +651,11 @@ async function decorateListings(
       } else {
         for (const car of garageCars) {
           const evidence = explainMatch(car, claims, source);
-          if (["seller_stated", "source_model"].includes(evidence.kind)) {
-            fitByListing.set(listing.id, platformLabel(car));
-            evidenceByListing.set(listing.id, { ...evidence, label: `${evidence.label} · ${platformLabel(car)}` });
+          if (shownForCar(evidence)) {
+            // "Fits {car}" only when the seller's own fitment covers this car
+            // (FT-2); a part off the same model is described, never called a fit.
+            if (fitIsStated(evidence)) fitByListing.set(listing.id, platformLabel(car));
+            evidenceByListing.set(listing.id, matchEvidenceForCar(evidence.kind, car));
             break;
           }
         }

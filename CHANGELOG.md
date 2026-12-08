@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-08 — A part that came off the same model is not called a fit
+
+One vocabulary for why a part is shown for a car (PRD 2026-12 FT-1 to FT-4), in before Home is rebuilt on it.
+- **The words.** "Fits your {car}" is said only when the seller's own fitment covers that car, year included. A part that came off the same make and model says "From the same vehicle model". A part whose stated years miss the car is no longer picked for it at all.
+- **The recommender.** `recommend_listings` and its fallback return a kind of evidence (`seller_stated`, `source_model`, `saved_alike`, `popular`) and the car it is about, never a sentence. They read `listing_vehicle_fit`, the Marketplace's own fit index, with the Marketplace's rule. Each screen writes its words from `src/lib/marketplace/fitment.ts`.
+- **One more place.** The feed-style part card printed "Fits {car}" for a shared model too; it now does so only for a seller-stated fit.
+- **Database.** `20261208120000_recommend_listings_evidence.sql` re-creates `recommend_listings` with `evidence` and `car_id` in place of `reason`. Server only, as before. No row changes.
+
 ## 2026-12-08 — Direction: DRVN launches as a marketplace for car parts
 
 Neil approved [the December 2026 PRD](docs/DRVN-PRD-2026-12.md). It supersedes [September's](docs/DRVN-PRD-2026-09.md). Documents only: no app code and no database has changed.
