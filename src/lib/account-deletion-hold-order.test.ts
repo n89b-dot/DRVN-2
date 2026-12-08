@@ -110,7 +110,7 @@ const HOLD: Answer = { financial_hold: true, retained_identity: true };
 const CLEAR: Answer = { financial_hold: false, retained_identity: false };
 
 // The scrub (N16, OS-W34) is the first destructive step since 20261107220510.
-const DESTRUCTIVE = ["scrub_deleted_account", "activity_posts.delete", "listings.delete", "cars.delete", "agent_purge_member", "delete-auth-user"];
+const DESTRUCTIVE = ["scrub_deleted_account", "listings.delete", "cars.delete", "agent_purge_member", "delete-auth-user"];
 
 beforeEach(() => {
   state.events = [];

@@ -22,7 +22,7 @@ create table public.account_export_requests (
 alter table public.account_export_requests enable row level security;
 
 -- Constraints
-alter table public.account_export_requests add constraint account_export_requests_contract_version_check CHECK (contract_version = ANY (ARRAY['2026-09-05.v1'::text, '2026-09-05.v2'::text, '2026-09-19.v4'::text, '2026-10-08.v5'::text, '2026-10-17.v6'::text, '2026-10-17.v7'::text, '2026-10-18.v8'::text, '2026-10-19.v9'::text, '2026-10-21.v10'::text, '2026-10-25.v11'::text, '2026-10-25.v12'::text]));
+alter table public.account_export_requests add constraint account_export_requests_contract_version_check CHECK (contract_version = ANY (ARRAY['2026-09-05.v1'::text, '2026-09-05.v2'::text, '2026-09-19.v4'::text, '2026-10-08.v5'::text, '2026-10-17.v6'::text, '2026-10-17.v7'::text, '2026-10-18.v8'::text, '2026-10-19.v9'::text, '2026-10-21.v10'::text, '2026-10-25.v11'::text, '2026-10-25.v12'::text, '2026-12-08.v13'::text]));
 alter table public.account_export_requests add constraint account_export_requests_current_offset_check CHECK (current_offset >= 0);
 alter table public.account_export_requests add constraint account_export_requests_current_section_check CHECK (current_section >= 0);
 alter table public.account_export_requests add constraint account_export_requests_pkey PRIMARY KEY (id);

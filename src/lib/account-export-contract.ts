@@ -1,4 +1,4 @@
-export const ACCOUNT_EXPORT_CONTRACT_VERSION = "2026-10-25.v12";
+export const ACCOUNT_EXPORT_CONTRACT_VERSION = "2026-12-08.v13";
 export const ACCOUNT_EXPORT_PAGE_SIZE = 250;
 
 export type ExportAccess =
@@ -45,11 +45,6 @@ export const ACCOUNT_EXPORT_SECTIONS: readonly ExportSection[] = [
   { key: "car_images", table: "car_images", projection: "id,car_id,url,alt,position,created_at,cars!inner(owner_id)", access: "owner", filter: "cars.owner_id", cursor: "id", cutoffColumn: "created_at" },
   { key: "car_hotspots", table: "car_hotspots", projection: "id,car_id,image_url,x,y,mod_item_id,label,created_at,cars!inner(owner_id)", access: "owner", filter: "cars.owner_id", cursor: "id", cutoffColumn: "created_at" },
   { key: "mod_items", table: "mod_items", projection: "id,car_id,group_label,category,brand,product,part_number,raw_text,linked_listing_id,confidence,position,status,removed_at,source_order_item_id,product_url,image_url,source_domain,ref_price_cents,ref_price_currency,origin,created_at,updated_at,cars!inner(owner_id)", access: "owner", filter: "cars.owner_id", cursor: "id", cutoffColumn: "created_at" },
-  { key: "activity_posts", table: "activity_posts", projection: "id,car_id,author_id,title,intro,body,video_url,published_at,created_at,updated_at", access: "author", filter: "author_id", cursor: "id", cutoffColumn: "created_at" },
-  { key: "activity_post_listings", table: "activity_post_listings", projection: "post_id,listing_id,position,activity_posts!inner(author_id)", access: "author", filter: "activity_posts.author_id", cursor: "post_id,listing_id" },
-  { key: "activity_images", table: "activity_images", projection: "id,post_id,url,alt,position,created_at,activity_posts!inner(author_id)", access: "author", filter: "activity_posts.author_id", cursor: "id", cutoffColumn: "created_at" },
-  { key: "activity_comments", table: "activity_comments", projection: "id,post_id,author_id,body,created_at", access: "author", filter: "author_id", cursor: "id", cutoffColumn: "created_at" },
-  { key: "activity_reactions", table: "activity_reactions", projection: "post_id,user_id,emoji,created_at", access: "owner", filter: "user_id", cursor: "post_id,emoji", cutoffColumn: "created_at" },
   { key: "listings", table: "listings", projection: "id,seller_id,source_car_id,title,description,category,subcategory,condition,price_cents,currency,location,compatibility_notes,status,shipping_cents,allows_collection,show_offer_floor,sold_at,reserved_until,part_number,brand,part_miles,part_miles_unit,removed_at,grade,condition_checklist,shipping_mode,weight_oz,length_in,width_in,height_in,created_at,updated_at", access: "seller", filter: "seller_id", cursor: "id", cutoffColumn: "created_at" },
   // The offer minimum, private to the seller (20261017130000).
   { key: "listing_private_terms", table: "listing_private_terms", projection: "listing_id,seller_id,offer_floor_cents,updated_at", access: "seller", filter: "seller_id", cursor: "listing_id" },

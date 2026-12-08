@@ -136,36 +136,6 @@ export type CarImage = {
   created_at: string;
 };
 
-export type ActivityPost = {
-  id: string;
-  /** Optional since W-5: a post must be about a car, a tagged part, or both
-   *  — the database enforces the pair, not the composer. */
-  car_id: string | null;
-  author_id: string;
-  /** Optional since the 2026-09 direction (W-1): a quick post is a photo and
-   *  a caption, and inventing a heading would be writing on somebody's
-   *  behalf. Read it through `postHeadline()`, never directly. */
-  title: string | null;
-  intro: string | null;
-  body: Json;
-  video_url: string | null;
-  published_at: string | null;
-  /** Generated column (0057): the user-visible text of `body`, extracted by
-   *  activity_post_search_text() for the Explore search RPCs. Read-only. */
-  search_text: string | null;
-  created_at: string;
-  updated_at: string;
-};
-
-export type ActivityImage = {
-  id: string;
-  post_id: string;
-  url: string;
-  alt: string | null;
-  position: number;
-  created_at: string;
-};
-
 export type ListingStatus =
   | "draft"
   | "active"
@@ -278,21 +248,6 @@ export type ModItem = {
 };
 
 export type ModOrigin = "aftermarket" | "stock";
-
-export type ActivityReaction = {
-  post_id: string;
-  user_id: string;
-  emoji: string;
-  created_at: string;
-};
-
-export type ActivityComment = {
-  id: string;
-  post_id: string;
-  author_id: string;
-  body: string;
-  created_at: string;
-};
 
 export type Save = {
   user_id: string;
@@ -1211,10 +1166,6 @@ type DomainRows = {
   account_emails: AccountEmail;
   cars: Car;
   car_images: CarImage;
-  activity_posts: ActivityPost;
-  activity_images: ActivityImage;
-  activity_reactions: ActivityReaction;
-  activity_comments: ActivityComment;
   listings: Listing;
   listing_images: ListingImage;
   mod_items: ModItem;
