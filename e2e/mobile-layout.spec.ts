@@ -101,7 +101,7 @@ test.describe.serial("mobile layout @ 375x812", () => {
     expect(layoutWidth).toBeGreaterThanOrEqual(96);
   });
 
-  test("garage: build sheet — full-width plate, folded details, three-tool rail", async ({ page }) => {
+  test("garage: build sheet — full-width plate, folded details, two-tool rail", async ({ page }) => {
     await signIn(page, seller);
     // /garage opens on the main car; the sheet list is ?car=all.
     await page.goto("/garage?car=all");
@@ -113,12 +113,12 @@ test.describe.serial("mobile layout @ 375x812", () => {
     const sheetBox = await sheet.boundingBox();
     expect(plate!.width).toBeGreaterThanOrEqual(sheetBox!.width - 40);
     // The measured half is folded behind a digest on phones; the tool rail
-    // stays visible regardless, three equal 44px tools.
+    // stays visible regardless: Manage and List a part, each a 44px tool.
     const toggle = sheet.getByRole("button", { expanded: false });
     await expect(toggle).toBeVisible();
     await expect(sheet.locator(".gsheet__dims")).toBeHidden();
     const rail = sheet.locator(".gsheet__rail a");
-    await expect(rail).toHaveCount(3);
+    await expect(rail).toHaveCount(2);
     for (const tool of await rail.all()) {
       await expect(tool).toBeVisible();
       const box = await tool.boundingBox();
