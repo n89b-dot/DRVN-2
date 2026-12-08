@@ -17,11 +17,24 @@
 --      the member's posts, which no longer exist; the hourly export job
 --      removes an expired package's files. The member can ask for a new one.
 --
--- An unfinished request of an earlier version needs nothing here: the export
--- job ends any unfinished request whose version is not its own and removes
--- its files (account-export-worker.ts), and the member asks again.
+-- It is applied when no export is under way, and checks that itself: an
+-- export that an earlier version's job is still writing could finish after
+-- (3) has run and leave a package this file meant to expire, and a member
+-- with such a request would be handed it back instead of a new one. The
+-- export job is left to finish or end what is open first.
 --
 -- Drops nothing. Touches rows only in (3).
+
+do $$
+declare
+  n bigint;
+begin
+  select count(*) into n from public.account_export_requests
+   where status in ('pending', 'processing') and expires_at > now();
+  if n > 0 then
+    raise exception '% account export(s) are still under way: let the export job finish them before applying this file', n;
+  end if;
+end $$;
 
 alter table public.account_export_requests
   drop constraint account_export_requests_contract_version_check;

@@ -309,8 +309,14 @@ as $function$
 $function$;
 
 -- 7. The Explore ranking timers -----------------------------------------------
-select cron.unschedule('drvn-explore-builders');
-select cron.unschedule('drvn-explore-trending');
+-- By name, from the jobs that exist: cron.unschedule raises on a name it does
+-- not know, and a database that never scheduled one of these must not stop
+-- the whole file for it.
+do $$
+begin
+  perform cron.unschedule(j.jobname) from cron.job j
+   where j.jobname in ('drvn-explore-builders', 'drvn-explore-trending');
+end $$;
 
 drop function public.refresh_explore_rankings();
 drop function public.refresh_explore_builders();
