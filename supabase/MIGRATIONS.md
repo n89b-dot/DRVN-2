@@ -55,7 +55,7 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 | File | Applied to |
 | --- | --- |
-| `20261208170000_export_without_posts.sql` | not applied |
+| `20261208170000_export_without_posts.sql` | shared-dev 2026-12-08; staging 2026-12-08 |
 
 ## December 8 — every post is deleted and a car can no longer be followed
 
