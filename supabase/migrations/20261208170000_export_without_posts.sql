@@ -30,8 +30,12 @@ declare
   n bigint;
 begin
   -- Held to the end of the transaction, so no request can arrive at the old
-  -- version between this count and the new function below.
-  lock table public.account_export_requests in share row exclusive mode;
+  -- version between this count and the new function below. The strongest
+  -- hold, taken here rather than by the alter below: a request already being
+  -- written finishes first and is then counted. Five seconds to get it, or
+  -- the file stops, changing nothing, and is applied again.
+  perform set_config('lock_timeout', '5s', true);
+  lock table public.account_export_requests in access exclusive mode;
   select count(*) into n from public.account_export_requests
    where status in ('pending', 'processing') and expires_at > now();
   if n > 0 then
