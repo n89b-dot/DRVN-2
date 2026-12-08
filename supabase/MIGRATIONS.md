@@ -61,7 +61,9 @@ What it does. On every record of the kinds `report.remove_post` and `report.remo
 
 | File | Applied to |
 | --- | --- |
-| `20261208210000_removed_post_text_scrubbed.sql` | not applied |
+| `20261208210000_removed_post_text_scrubbed.sql` | shared-dev 2026-12-08; staging 2026-12-08 |
+
+Done on 8 December 2026, at source f35c5692, after every check was green on it. Shared dev held two records of a removed post, one of them with the removed row; that one no longer holds it and carries the `scrubbed` line. All 13 of its admin records have the same admin, time and reason before and after, the other eleven the same metadata, and the append-only trigger is on. Staging has no admin records; the file changed none there.
 
 ## December 8 — a member's region is no longer public
 
