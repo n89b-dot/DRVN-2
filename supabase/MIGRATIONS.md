@@ -49,6 +49,16 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 8 — a member's region is no longer public
+
+`20261208200000_region_not_public.sql`. One statement: `revoke select (region) on public.profiles from anon, authenticated`. Drops nothing and changes no row. Step 7 of the December 2026 build plan (PRD §8; Neil's ruling of 7 December 2026; finding F7). Settings no longer asks for a region and no page shows it; what showed it was the API, to anyone. What members entered is kept. It stays in the member's export, which the server reads; account deletion clears it; the member keeps the right to write the column, because changing their country clears a region that belonged to the old one.
+
+**The order is the reverse of the usual rule: the app first.** The app before `20261208190000_notices_without_posts.sql`'s pull request selects `profiles.region` on the Settings page as the signed-in member, and that page fails to load once this file is on the database. So this file is applied only where the app that no longer reads the column is what is running: after that pull request is merged, and on shared dev after the shared dev server runs it. Then this pull request is merged. Proved on a throwaway database built from every migration; `region_not_public_guard.sql` proves what it leaves, as the roles themselves.
+
+| File | Applied to |
+| --- | --- |
+| `20261208200000_region_not_public.sql` | not applied |
+
 ## December 8 — notices without posts
 
 `20261208190000_notices_without_posts.sql`. Re-creates four functions and rewrites four column descriptions; drops nothing, changes no row and changes no right. Step 7 of the December 2026 build plan (findings D4, D5). The plan gave step 7 no migration; these are the last places the database named a post, so the file is here and says so.
