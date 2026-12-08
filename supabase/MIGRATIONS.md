@@ -59,7 +59,9 @@ What it does. (1) `private.notification_member_text`, the list of whose words a 
 
 | File | Applied to |
 | --- | --- |
-| `20261208190000_notices_without_posts.sql` | not applied |
+| `20261208190000_notices_without_posts.sql` | shared-dev 2026-12-08; staging 2026-12-08 |
+
+Done on 8 December 2026, at source 76ca9792, after every check was green on it. On each: the four functions no longer name a retired kind, `private.notification_member_text('comment')` answers nothing, and the four column descriptions read as above. Shared dev's 134 notices are the same before and after; staging holds none.
 
 ## December 8 — the post tables and the post-photo buckets are dropped
 
