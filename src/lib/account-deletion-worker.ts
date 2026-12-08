@@ -12,7 +12,7 @@ type Job = { id: string; lease_id: string; payload: { user_id: string; stripe_cu
 // message-photos: the sender's own folder; the scrub clears the attachments
 // first, so only photos nothing else references (dispute evidence) go.
 // deletion_storage_tasks allows it from 20261107220520.
-const buckets = ["avatars", "car-images", "activity-images", "listing-images", "message-photos"];
+const buckets = ["avatars", "car-images", "listing-images", "message-photos"];
 
 /** Inventory pages commit before any deletions, so object removal cannot shift offsets. */
 async function drainStorage(admin: ReturnType<typeof createAdminClient>, job: Job, heartbeat: () => Promise<void>) {
@@ -189,7 +189,6 @@ export async function processAccountDeletions() {
         if (scrub.error) throw new Error("Personal data scrub failed");
         scrubbed = true;
         for (const operation of [
-          admin.from("activity_posts").delete().eq("author_id", uid),
           // Listings kept for completed orders keep their private terms row;
           // the member's minimums go either way.
           admin.from("listing_private_terms").update({ offer_floor_cents: null }).eq("seller_id", uid),

@@ -99,8 +99,6 @@ async function readPage(admin: UntypedAdmin, request: ExportRequest, section: Ex
     query = query.in(related.field, related.values);
   } else if (["car_images", "car_hotspots", "mod_items"].includes(section.key)) {
     query = query.eq("cars.owner_id", request.user_id);
-  } else if (section.key === "activity_images") {
-    query = query.eq("activity_posts.author_id", request.user_id);
   } else if (["listing_images", "listing_fitments", "listing_part_numbers", "offers_received", "offer_rounds_received"].includes(section.key)) {
     query = query.eq("listings.seller_id", request.user_id);
   } else if (["order_items", "payments", "refunds", "returns", "dispute_evidence", "shipments", "pickup_confirmations"].includes(section.key)) {

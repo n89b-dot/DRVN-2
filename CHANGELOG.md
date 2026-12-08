@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-08 — The app no longer reads the post tables
+
+Step 6 of [the December plan](docs/plans/2026-12-marketplace-first-plan.md), the first of its two pull requests: the app stops reading the five post tables before the database drops them.
+- **Your data.** The account export has no post sections. Its version is `2026-12-08.v13`: a finished package made before it is expired, because it may hold posts that no longer exist, and an unfinished one is ended by the export job; the member asks again. `20261208170000_export_without_posts.sql` moves the database's half of the version.
+- **Deleting an account** no longer deletes the member's posts or lists their post-photo folder. There are none.
+- **Scripts and docs.** The performance harness seeds and measures no post; the storage check and the public-photo backfill skip the post-photo folder; the page on the post format is deleted.
+
 ## 2026-12-08 — The posts are deleted
 
 Step 5 of [the December plan](docs/plans/2026-12-marketplace-first-plan.md): no post, reply, reaction or car follow exists, and the database refuses a follow of a car. `20261208160000_delete_posts.sql` deletes data and is applied to each database only after a counted copy and Neil's confirmation (`supabase/MIGRATIONS.md`).

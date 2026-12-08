@@ -6,8 +6,8 @@ engine but localhost.
 
 ```bash
 # 1. A disposable Postgres 17 with every migration applied and the seed loaded,
-#    plus a real PostgREST on PORT+1. PARTS sets the scale (members, cars and
-#    updates follow from it — see the top of seed-volume.sql); UPTO stops the
+#    plus a real PostgREST on PORT+1. PARTS sets the scale (members and cars
+#    follow from it — see the top of seed-volume.sql); UPTO stops the
 #    migrations early for a "before" database.
 PARTS=2000000 bash scripts/perf/fresh-db.sh                        # :55441, PostgREST :55442
 UPTO=20261010100100 PARTS=200000 NAME=drvn-scale-200k PORT=55443 bash scripts/perf/fresh-db.sh

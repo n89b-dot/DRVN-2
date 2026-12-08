@@ -118,14 +118,6 @@ export const REFERENCE_DOCS: DocEntry[] = [
     kind: "reference",
   },
   {
-    slug: "activity-schema",
-    title: "Activity document schema",
-    description:
-      "DRVN's content model for build updates: versions, every block type, the editor seam, autosave and rendering.",
-    file: "docs/site/activity-schema.md",
-    kind: "reference",
-  },
-  {
     slug: "notifications",
     title: "Notifications",
     description:

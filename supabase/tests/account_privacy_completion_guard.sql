@@ -5,6 +5,7 @@ begin
  insert into auth.users(id,email,raw_user_meta_data) values(uid,'privacy-guard@drvn.test','{}');
  perform set_config('request.jwt.claims',json_build_object('sub',uid,'role','authenticated')::text,true);
  rid:=public.request_account_export();
+ if (select contract_version from public.account_export_requests where id=rid)<>'2026-12-08.v13' then raise exception 'A new export must be stamped with the version that has no post sections (2026-12-08.v13)'; end if;
  if public.request_account_export()<>rid then raise exception 'Active export must be reused'; end if;
  select * into job from public.remediation_jobs where dedup_key='export:'||rid;
  update public.remediation_jobs set status='processing',lease_id=gen_random_uuid(),locked_until=now()+interval '5 minutes' where id=job.id returning * into job;

@@ -66,7 +66,7 @@ export async function createDiscoveryFixture({ watchers = 0 }: { watchers?: numb
 export async function cleanupFixtureUser(userId: string) {
   const admin = fixtureAdmin();
   const ids = [userId];
-  for (const [table, owner] of [["listings", "seller_id"], ["cars", "owner_id"], ["activity_posts", "author_id"]]) {
+  for (const [table, owner] of [["listings", "seller_id"], ["cars", "owner_id"]]) {
     for (let offset = 0; ; offset += 500) {
       const result = await admin.from(table).select("id").eq(owner, userId).order("id").range(offset, offset + 499);
       if (result.error) throw result.error;

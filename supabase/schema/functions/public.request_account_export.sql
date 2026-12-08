@@ -22,7 +22,7 @@ begin
    order by requested_at desc limit 1;
   if found then return request_id; end if;
   insert into public.account_export_requests(user_id,contract_version)
-    values(uid,'2026-10-25.v12') returning id into request_id;
+    values(uid,'2026-12-08.v13') returning id into request_id;
   insert into public.remediation_jobs(kind,dedup_key,payload)
     values('account_export','export:'||request_id,jsonb_build_object('request_id',request_id,'user_id',uid))
     on conflict(dedup_key) do nothing;

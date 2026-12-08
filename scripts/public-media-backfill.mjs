@@ -24,7 +24,7 @@ if (mode === "inventory") {
    if(listed.data.length<100) break;
   }
  }
- for(const bucket of ["avatars","car-images","activity-images","listing-images"]) await walk(bucket);
+ for(const bucket of ["avatars","car-images","listing-images"]) await walk(bucket);
  save(manifest); console.log(`Inventoried ${manifest.objects.length} objects; no storage writes performed.`);
 } else {
  const manifest=JSON.parse(readFileSync(manifestPath,"utf8"));

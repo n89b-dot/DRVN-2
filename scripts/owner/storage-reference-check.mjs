@@ -38,7 +38,6 @@ import { fileURLToPath } from "node:url";
 export const MEDIA_BUCKETS = [
   "avatars",
   "car-images",
-  "activity-images",
   "listing-images",
   "dispute-evidence",
   "message-photos",
