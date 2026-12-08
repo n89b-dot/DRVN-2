@@ -55,7 +55,7 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 | File | Applied to |
 |---|---|
-| `20261208140000_close_post_writes.sql` | not applied |
+| `20261208140000_close_post_writes.sql` | shared-dev 2026-12-08; staging 2026-12-08 |
 
 ## December 8 — search suggests parts for sale and the members who sell them
 
