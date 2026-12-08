@@ -217,3 +217,4 @@ Every pull request merged since #61, and whether GPT (through the Codex CLI) has
 | #276 | 2026-11-28 | Cars no longer have names: a car is called by its year, make and model | waived | — | waived (ruling, 10 Nov) |
 | #277 | 2026-11-28 | The car-name migration recorded as applied; review-queue rows for #276 and this pull request | skipped | — | docs only (ruling, 7 Nov) |
 | #278 | 2026-12-08 | The December 2026 direction: the PRD, the build plan and the record of rulings | skipped | — | docs only (ruling, 7 Nov) |
+| #279 | 2026-12-08 | A part that came off the same model is not called a fit | waived | — | waived (ruling, 10 Nov) |
