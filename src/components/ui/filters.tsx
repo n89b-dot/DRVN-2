@@ -21,7 +21,7 @@ import { cx } from "@/lib/format";
  * - `sub`          — a quieter secondary axis beneath a primary one.
  * - `scroll`       — compact widths scroll sideways in the page gutter
  *                    instead of wrapping; pair with `sub` for dense axes.
- * - `fit`          — a short, fixed set of segments (Explore's five) that
+ * - `fit`          — a short, fixed set of segments that
  *                    must all be visible on a phone: below 640px they share
  *                    the row in equal columns, icon over word, and the
  *                    leading label steps aside. Never a sideways scroll.

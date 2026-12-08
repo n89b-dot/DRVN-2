@@ -4,7 +4,7 @@
  * (engagement) first, Marketplace second.
  *
  * Widened alongside migration 0009: the old list covered four events, so the
- * majority of what the product now raises — questions, comments, reviews,
+ * majority of what the product now raises — questions, reviews,
  * dispatch updates — had no toggle, and `offers_sales` rendered a
  * checkbox that governed nothing.
  */
@@ -20,12 +20,6 @@ export const NOTIFICATION_PREFS = [
     group: "Profile",
     label: "Car saves",
     hint: "Someone saves one of your cars",
-  },
-  {
-    key: "comments",
-    group: "Profile",
-    label: "Comments & reactions",
-    hint: "Someone responds to one of your build updates",
   },
   {
     key: "reviews",
@@ -108,7 +102,6 @@ export function prefKeyForKind(kind: string): NotificationPrefKey | null {
     // profile by the engagement one.
     if (kind === "listing_save") return "listing_saves";
     if (kind === "save") return "car_engagement";
-    if (kind === "comment" || kind === "reaction") return "comments";
     if (kind === "review") return "reviews";
     if (kind === "question") return "questions";
     if (kind.startsWith("offer")) return "offers_sales";
@@ -135,7 +128,6 @@ export function kindIsShown(prefs: unknown, kind: string): boolean {
 const PREF_KIND_RULES: Record<NotificationPrefKey, { kinds?: string[]; prefixes?: string[]; except?: string[] }> = {
   profile_follows: { kinds: ["follow"] },
   car_engagement: { kinds: ["save"] },
-  comments: { kinds: ["comment", "reaction"] },
   reviews: { kinds: ["review"] },
   listing_saves: { kinds: ["listing_save"] },
   questions: { kinds: ["question"] },

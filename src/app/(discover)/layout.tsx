@@ -8,7 +8,7 @@ import { cartCount as getCartCount } from "@/lib/cart";
 import { loadShellCounts } from "@/lib/shell-counts";
 import { getPageClient as createClient, getViewer } from "@/lib/supabase/page-context";
 
-// Public discovery surfaces (Explore, Marketplace, car and listing sheets) are
+// Public discovery surfaces (Marketplace, car and listing sheets) are
 // not auth-gated, but a signed-in visitor gets the same dashboard shell here as
 // anywhere else — the rail follows you across the whole app.
 export default async function DiscoverLayout({ children }: { children: ReactNode }) {

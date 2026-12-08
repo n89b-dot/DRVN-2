@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-08 — The product describes itself as a marketplace
+
+Step 7 of [the December plan](docs/plans/2026-12-marketplace-first-plan.md): the words and the leftovers.
+- **Legal.** Terms, Privacy and Copyright speak only of what remains (listings, cars, photos, questions, offers, messages), each with a note dated 8 December 2026 saying what changed and that what members had written was deleted. The counsel packet follows, with the same note at its top and its question about the video player withdrawn. They are to go to counsel.
+- **The site's own words.** The default page title and share description are the marketplace line. The landing page says people follow a seller, not a car. The notifications page, the suspension notices and the sign-in prompt for a like no longer speak of comments or posting; the like prompt no longer promises a notice that was never sent.
+- **Settings.** The "Comments & reactions" switch is gone (the notices it governed were deleted in step 5). The region field is gone; a region a member entered earlier is kept, and cleared only when they change country. A failed read of the stored country stops the save rather than clearing it.
+- **Notices in the database.** `20261208190000_notices_without_posts.sql`: the four notification functions that still named a comment, a reaction, a followed car or a removed post no longer do, and four column descriptions are reworded. Drops nothing.
+- **Leftovers.** About 1,100 lines of styles for the composer, the feed, Explore's bar and quick post; three analytics events for posting; the `post` source of a part view; the components, docs pages, seed and preview scripts that still described or made posts. The four rich text editor packages, which only the composer used, are out of the manifest and the lockfile.
+
 ## 2026-12-08 — The post tables are dropped
 
 Step 6 of [the December plan](docs/plans/2026-12-marketplace-first-plan.md), the second of its two pull requests: nothing in the database or the app knows what a post was. `20261208180000_drop_post_tables.sql` drops tables and is applied to each database only after the first pull request's app is running, the post-photo folders are checked empty and Neil has confirmed (`supabase/MIGRATIONS.md`).

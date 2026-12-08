@@ -1,5 +1,5 @@
 {
-  "total": 16,
+  "total": 15,
   "selectors": {
     "@layer components| .railrow:hover .railrow__ico": 2,
     "@layer components| .railrow.is-here .railrow__ico": 2,
@@ -8,7 +8,6 @@
     "@layer components| .gsheet__no": 2,
     "@layer components| .gsheet__no--ledger": 2,
     "@layer components| .gsheet__body": 2,
-    "@layer components| .gsheet__latest": 2,
     "@layer components| .gsheet__orders": 2,
     "@layer components| .search input": 2,
     "@media (max-width: 640px)| .deck--kpi": 2,

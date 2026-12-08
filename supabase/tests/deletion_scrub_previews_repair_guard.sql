@@ -295,7 +295,7 @@ begin
 
   -- ---------- R: a member scrubbed before 20261108180000 ----------
   insert into public.notifications (user_id, kind, section, title, body, href, actor_id) values
-    (fan, 'comment', 'engagement', 'Bob Old commented on your update', 'great car, text me on 07999 111222', '/posts/x', old_leaver),
+    (fan, 'review', 'engagement', 'Bob Old left you a review', 'great buyer, text me on 07999 111222', '/u/n181fan', old_leaver),
     (fan, 'follow', 'engagement', 'Bob Old followed you', null, '/u/n181oldhandle', old_leaver),
     (buyer, 'offer_countered', 'marketplace', 'The seller countered', 'Bob''s wheels, text 07999 111222', '/offers/' || old_offer, null);
   insert into private.username_tombstones (username) values ('n181oldhandle') on conflict do nothing;

@@ -26,7 +26,7 @@ import { ratingLine } from "./rating";
  *   └────────────────────────────────────────────────────────────┘
  *   trust             seller · rating (wide cells)
  *   actions           Buy now · Add to cart (Marketplace only)
- *   engagement        like · comment · share · save
+ *   engagement        like · questions · share · save
  *
  * A listing reads title → the car it came off → price → condition, all in
  * one caption run inside the link region. The car line is plain text, not
@@ -83,8 +83,7 @@ export function Mosaic({
    *  the photo keeps its share of the card. */
   commerce?: boolean;
   /** E-1: one footprint for every card, and a fixed caption block, so the
-   *  wall reads as one wall. Full-width breakers may still be placed
-   *  between rows — those are the deliberate exception. */
+   *  wall reads as one wall. */
   uniform?: boolean;
   /** Accessible name for the wall as a list of cards. */
   label?: string;
@@ -311,7 +310,7 @@ export function ListingMosaicCell({
   prefetch = false,
 }: {
   listing: ListingCardData;
-  /** Renders the engagement strip (like · comment · share · save). */
+  /** Renders the engagement strip (like · questions · share · save). */
   save?: { isLoggedIn: boolean; path: string };
   /** Context-owned controls under the card — quick commerce on the
    *  Marketplace, Unsave on Saved. Omitted elsewhere. */
@@ -357,8 +356,8 @@ export function ListingMosaicCell({
             isLoggedIn={save.isLoggedIn}
             initialLiked={Boolean(listing.viewer_liked)}
             likeCount={listing.like_count ?? 0}
-            commentHref={href}
-            commentCount={listing.question_count ?? 0}
+            questionsHref={href}
+            questionCount={listing.question_count ?? 0}
             shareUrl={href}
             initialSaved={Boolean(listing.viewer_saved)}
             compact

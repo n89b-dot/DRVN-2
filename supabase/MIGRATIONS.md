@@ -49,6 +49,20 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 8 — notices without posts
+
+`20261208190000_notices_without_posts.sql`. Re-creates four functions and rewrites four column descriptions; drops nothing, changes no row and changes no right. Step 7 of the December 2026 build plan (findings D4, D5). The plan gave step 7 no migration; these are the last places the database named a post, so the file is here and says so.
+
+What it does. (1) `private.notification_member_text`, the list of whose words a notice kind carries, loses `car_follow`, `comment`, `reaction`, `post_removed` and `comment_removed`. A kind the list does not know is scrubbed as a member's words when that member leaves, and is refused where `drvn.strict_notification_kinds` is on, so a notice of a retired kind cannot be written by mistake. (2) `private.scrub_member_notices` loses the three titles for those kinds. (3) `private.dedupe_relationship_notification` loses `car_follow` and `reaction`. (4) `public.notification_href_target` no longer reads a post's two addresses; a notice's target is read from a part, a car or a member's address. Each function is the one that stood, with only those names cut out, the same rights, pinned `search_path`, execute revoked from everyone and granted back by name. (5) Four column descriptions that still spoke of a post, an update or Home's Local tab are rewritten (`profiles.country`, `mod_items.status`, `agent_messages.cards`, `notifications.target_id`).
+
+**Order with the other files:** after `20261208160000_delete_posts.sql` on the same database. The file checks this itself and stops, changing nothing, if a notice of a retired kind is still there. **Order with the app:** applied, then the pull request merged, like any file that adds: the app before it and the app after it both run on it. The region's read right is not changed here; that is `20261208200000_region_not_public.sql`, its own pull request, after this one's app is merged. Proved on a throwaway database built from every migration; `notices_without_posts_guard.sql` proves what it leaves.
+
+| File | Applied to |
+| --- | --- |
+| `20261208190000_notices_without_posts.sql` | shared-dev 2026-12-08; staging 2026-12-08 |
+
+Done on 8 December 2026, at source 76ca9792, after every check was green on it. On each: the four functions no longer name a retired kind, `private.notification_member_text('comment')` answers nothing, and the four column descriptions read as above. Shared dev's 134 notices are the same before and after; staging holds none.
+
 ## December 8 — the post tables and the post-photo buckets are dropped
 
 `20261208180000_drop_post_tables.sql`. **Drops five tables and two storage buckets and cannot be undone.** Step 6 of the December 2026 build plan, the second of its two pull requests (PRD W-8, §5; findings B8, B9, B11, B12, B15, F5).

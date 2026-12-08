@@ -1,12 +1,13 @@
 # DRVN
 
-The home for your car and its build — follow what others are building, and buy
-or sell the parts that come off. One product with two front doors (Explore and
-the Marketplace, both public) and the car in the middle: builders document
-their cars (digital garages, build updates, modification histories), and parts
-listed for sale carry the provenance of the car they came off — what the
-vehicle was, how the part was used, what condition it is in, and what the
-seller disclosed. **Provenance creates trust.**
+The marketplace for parts for modified cars. You shop by the car you drive,
+every seller has a garage you can look at, and the part that comes off one car
+goes on to the next. One way in, parts for sale, with the car as context:
+members keep their cars and what is on them (digital garages, modification
+histories), and parts listed for sale carry the provenance of the car they
+came off — what the vehicle was, how the part was used, what condition it is
+in, and what the seller disclosed. **Provenance creates trust.** The product
+definition is `docs/DRVN-PRD-2026-12.md`; the community is added later.
 
 The product distinguishes three kinds of claim everywhere it speaks:
 *source-vehicle facts* (recorded from the car), *seller claims* (grades,

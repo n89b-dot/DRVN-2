@@ -16,7 +16,7 @@ alter table public.agent_messages enable row level security;
 
 -- Comments
 comment on table public.agent_messages is 'Messages in the agent chat (20261021100000). Card numbers are removed before storing.';
-comment on column public.agent_messages.cards is 'Result cards on an agent reply, up to five (20261025100000–20261025130000): a listing, a drafted build change, a parsed build list, a part to list, or a listing or update drafted from photos. Never a price or a limit.';
+comment on column public.agent_messages.cards is 'Result cards on an agent reply, up to five (20261025100000–20261025130000): a listing, a drafted build change, a parsed build list, a part to list, or a listing drafted from photos. Never a price or a limit.';
 comment on column public.agent_messages.images is 'Photos on a member''s message to their agent (20261025130000): up to four of their own listing-images uploads.';
 
 -- Constraints

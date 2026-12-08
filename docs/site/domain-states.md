@@ -205,4 +205,4 @@ Enforced by: CHECK (20261021100000); agent_claim_jobs / agent_finish_job / agent
   (15 min) or an accepted offer (24 h) — is publicly readable with its
   photos, fitment, part numbers and Q&A (`20260928150000`), and the listing
   page shows it as **Reserved** with a line explaining the hold. Browse,
-  feed, store and search queries still show `active` parts only.
+  Home, store and search queries still show `active` parts only.

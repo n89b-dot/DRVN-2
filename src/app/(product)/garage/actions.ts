@@ -23,7 +23,7 @@ import { decodeVin, decodeVinResult } from "@/lib/vehicles/vpic";
 import { matchCatalogByName, resolveCatalogSelection } from "@/lib/vehicles/catalog";
 import { carTitle } from "@/lib/vehicles/label";
 import type { Car, CarImage, ModStatus } from "@/lib/database.types";
-import { isKnownPlace } from "@/lib/geo/regions";
+import { isKnownPlace, placeWrite } from "@/lib/geo/regions";
 
 export type ActionState = {
   error?: string;
@@ -750,17 +750,26 @@ export async function updateProfile(_prev: ActionState, formData: FormData): Pro
     previousAvatarUrl = current?.avatar_url ?? null;
   }
 
-  // H-2: Settings carries country/region; the profile editor doesn't. Only
-  // write them when the submitting form actually holds them, so the shorter
-  // form can't blank a place the member set elsewhere.
-  let place: { country: string | null; region: string | null } | null = null;
+  // Settings carries the country; the profile editor doesn't. Only write it
+  // when the submitting form holds it, so the shorter form can't blank it.
+  // Settings no longer asks for a region (PRD 2026-12 §8): one a member
+  // entered earlier is kept, and cleared only when they change the country
+  // it belonged to (profiles_region_needs_country).
+  let place: { country: string | null; region?: null } | null = null;
   if (formData.has("country")) {
     const country = String(formData.get("country") ?? "").trim() || null;
-    const region = String(formData.get("region") ?? "").trim() || null;
-    if (country && !isKnownPlace(country, region)) {
-      return { error: "Pick a country and region from the list." };
+    if (country && !isKnownPlace(country)) {
+      return { error: "Pick a country from the list." };
     }
-    place = { country, region: country ? region : null };
+    // A lookup that failed is not a changed country: stop, rather than
+    // clear a region the member never touched.
+    const { data: stored, error: storedError } = await supabase
+      .from("profiles")
+      .select("country")
+      .eq("id", user.id)
+      .maybeSingle();
+    place = placeWrite(storedError ? undefined : stored, country);
+    if (!place) return { error: "Couldn't save your settings. Try again." };
   }
 
   // P-9: a default for the sell form. Percent of the asking price, and a
@@ -816,8 +825,6 @@ export async function updateProfile(_prev: ActionState, formData: FormData): Pro
   // projection — resync. Location/bio changes are indexed nowhere (§22).
   revalidatePath("/profile");
   revalidatePath("/settings");
-  // Local reads the member's region, so a place change changes Home.
-  if (place) revalidatePath("/home");
 
   const { data: profile } = await supabase
     .from("profiles")

@@ -90,22 +90,22 @@ export default function ComponentsPage() {
         <Specimen
           name="Top bar"
           klass=".bar"
-          note="Sticky, 86% paper + blur(14px) — the -webkit- declaration goes BEFORE the unprefixed one (the build keeps only the last of the pair). Logo carries the live full stop; the inner edge lines up with the content column; a 560px global search on every page (the bar is identical everywhere; Explore and Marketplace add their own scoped search below it); compact count badges on the icons. The shell's one red fill is Post."
+          note="Sticky, 86% paper + blur(14px) — the -webkit- declaration goes BEFORE the unprefixed one (the build keeps only the last of the pair). Logo carries the live full stop; the inner edge lines up with the content column; one global search on every page, which finds parts and opens the Marketplace (on the Marketplace it is that page's search); compact count badges on the icons. The shell's one red fill is Join DRVN for visitors and List a part for members."
         >
           <div className="flex items-center justify-between rounded-ctl bg-paper px-4 py-3">
             <span className="bar__logo !text-body">
               DRVN<em>.</em> <span className="microlabel">Builds and parts</span>
             </span>
             <span className="flex gap-2">
-              <span className="bar__link bar__link--text is-active">Explore</span>
-              <span className="bar__link bar__link--text">Marketplace</span>
+              <span className="bar__link bar__link--text is-active">Marketplace</span>
+              <span className="bar__link bar__link--text">Sign in</span>
             </span>
           </div>
         </Specimen>
         <Specimen
           name="Index rows"
           klass=".indexrow"
-          note="The phone menu is a second sheet unrolled over the page: search and Post lead, then one 48px single-line row per destination (stroke icon + label; notes are hidden so the whole menu fits in about 1.5 screens); the current row chips 'Here'. The numbered form survives in the admin console."
+          note="The phone menu is a second sheet unrolled over the page: search leads, then one 48px single-line row per destination (stroke icon + label; notes are hidden so the whole menu fits in about 1.5 screens); the current row chips 'Here'. The numbered form survives in the admin console."
         >
           <div>
             <div className="indexrow !animate-none !opacity-100">
@@ -124,7 +124,7 @@ export default function ComponentsPage() {
         <Specimen
           name="Jumprow"
           klass=".jumprow / .jumplink"
-          note="In-page references on a long sheet — every section keeps a real anchor. Panels that switch use SheetTabs (.tabstrip: Sans labels, accent underline); feed segments are .fbtn chips in a FilterGroup."
+          note="In-page references on a long sheet — every section keeps a real anchor. Panels that switch use SheetTabs (.tabstrip: Sans labels, accent underline); filter segments are .fbtn chips in a FilterGroup."
         >
           <nav className="jumprow">
             <span className="microlabel">On this sheet</span>
@@ -147,7 +147,7 @@ export default function ComponentsPage() {
           <SheetTabs
             label="Specimen tabs"
             tabs={[
-              { key: "overview", label: "Overview", panel: <p className="text-body text-dim">The featured build and the latest updates.</p> },
+              { key: "overview", label: "Overview", panel: <p className="text-body text-dim">The featured build and its parts.</p> },
               { key: "garage", label: "Garage", count: 2, panel: <p className="text-body text-dim">Every car, as photo cards.</p> },
               { key: "parts", label: "Parts", count: 1, live: true, panel: <p className="text-body text-dim">The store, four across.</p> },
               { key: "reviews", label: "Reviews", panel: <p className="text-body text-dim">What buyers said.</p> },
@@ -354,7 +354,7 @@ export default function ComponentsPage() {
           klass="CursorPagination"
           note="For a list read from a position, not a page number: back to the newest, on to the next older page. Renders nothing when the list fits on one page."
         >
-          <CursorPagination newestHref="#newest" olderHref="#older" label="Updates" olderLabel="Older updates →" />
+          <CursorPagination newestHref="#newest" olderHref="#older" label="Saved parts" olderLabel="Older saves →" />
         </Specimen>
         <Specimen
           name="Chip"
@@ -499,7 +499,7 @@ export default function ComponentsPage() {
         <Specimen
           name="Feed"
           klass=".feed / .amt"
-          note="The activity register: mono time rail, sans entry, amount pinned right — live amounts in red only while the money is in motion."
+          note="The notifications register: mono time rail, sans entry, amount pinned right — live amounts in red only while the money is in motion."
         >
           <ul className="feed">
             <li>
@@ -1087,9 +1087,9 @@ export default function ComponentsPage() {
           </div>
         </Specimen>
         <Specimen
-          name="Discussion (Q&A, comments)"
+          name="Discussion (Q&A)"
           klass=".msg / --me / --sys / .composer"
-          note="Public discussion only — listing Q&A and comments. A message here is an annotation in the margin: 2px left spine, mono author, sans body. --me turns the spine live; --sys dashes it. Private conversations use the Conversation grammar below."
+          note="Public discussion only — listing Q&A. A message here is an annotation in the margin: 2px left spine, mono author, sans body. --me turns the spine live; --sys dashes it. Private conversations use the Conversation grammar below."
         >
           <div className="thread">
             <div className="msg">
@@ -1458,7 +1458,7 @@ export default function ComponentsPage() {
         <Specimen
           name="Message thread"
           klass="MessageThread / Message / ThreadDivider → .thread / .msg"
-          note="The conversation grammar shared by order messages, offer threads, Q&A and comments. Features decide what me means (current user, or the seller in Q&A). The send row is MessageComposer (.composer__row) — it needs a live action, so it isn&rsquo;t mounted here."
+          note="The conversation grammar shared by order messages, offer threads and Q&A. Features decide what me means (current user, or the seller in Q&A). The send row is MessageComposer (.composer__row) — it needs a live action, so it isn&rsquo;t mounted here."
         >
           <MessageThread>
             <ThreadDivider>Today</ThreadDivider>

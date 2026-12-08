@@ -8,21 +8,21 @@ can't reach any of that.
 
 ## The acceptance journeys
 
-`direction-journeys.spec.ts` holds the six journeys from
-`docs/plans/2026-09-direction-build-plan.md`. Each workstream has its own
+`direction-journeys.spec.ts` holds five of the six journeys from
+`docs/plans/2026-09-direction-build-plan.md`; the fifth, a quick post, went
+with posting (December 2026). Each workstream has its own
 tests; these are the ones that only pass if several workstreams agree — the
 seams nobody owns, which is where a change lands that is individually correct
 and collectively wrong.
 
 1. Replace a part and list the old one — the old part keeps its id.
-2. That listing reaches followers once — following the seller *and* the car
-   still gives one card.
-3. A stranger finds it signed out — Explore, search, suggestions, item page,
+2. That listing reaches followers once — a followed seller's part is on Home
+   once, and says why.
+3. A stranger finds it signed out — Marketplace, search, suggestions, item page,
    with a private source car named but never linked.
 4. It sells and the store shows it — under Sold and All, never under the
    default For sale view, with no cart button; and `?status=draft` (or the
    owner's own `hidden` tab) on somebody else's store shows nothing.
-5. Quick post without losing a long draft — release-blocking.
 6. The buyer finishes the loop — a delivered order becomes a build line, once.
 
 They run only against the isolated local stack

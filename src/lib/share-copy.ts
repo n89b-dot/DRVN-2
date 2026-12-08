@@ -13,9 +13,9 @@ import { vehicleLabel } from "@/lib/vehicles/label";
  * everywhere it appears.
  */
 
-/** Root layout: the product, not one door (F-2). */
+/** Root layout: every page without a description of its own (PRD 2026-12 F-2). */
 export const SITE_DESCRIPTION =
-  "DRVN is the home for your car and its build. Document what you've done, follow what others are building, and buy or sell the parts that come off — with the car a part came off, when the seller links one.";
+  "DRVN is the parts marketplace for modified cars. Sell what comes off yours, and buy parts off cars like it — with the car a part came off, when the seller links one.";
 
 /** Landing page: the parts marketplace, tied to the visitor's own car (F-1). */
 export const LANDING_DESCRIPTION =

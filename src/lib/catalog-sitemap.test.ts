@@ -41,15 +41,10 @@ it("lists cars, listings and members, and nothing else", () => {
   expect([...SITEMAP_ENTITIES]).toEqual(["cars", "listings", "profiles"]);
 });
 
-it("has no page of posts: the family is unknown, and no post table or function is read", async () => {
-  expect(await catalogSitemap("posts-0")).toEqual([]);
-  expect(fake.calls).toEqual([]);
-  expect(fake.client.rpc).not.toHaveBeenCalled();
-});
-
-it("ignores unknown page families", async () => {
+it("ignores unknown page families, and reads nothing for one", async () => {
   expect(await catalogSitemap("secrets-0")).toEqual([]);
   expect(fake.calls).toEqual([]);
+  expect(fake.client.rpc).not.toHaveBeenCalled();
 });
 
 it("pages cars from the public ones, in id order", async () => {

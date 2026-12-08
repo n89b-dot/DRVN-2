@@ -3,8 +3,8 @@ import { DocsJumprow, DocsPagehead, Rule, Specimen } from "../../_components/doc
 export const metadata = { title: "Patterns" };
 
 const ROUTES = [
-  ["Public landing", "/", "car-led head, two equal actions (Add your car · Shop parts), steps 01–03, builds before a 4-up parts strip, closing “two ways in”"],
-  ["Home", "/home", "one-line head + Following / For you, quick post, photo-first feed, rail folding into the feed on a phone"],
+  ["Public landing", "/", "marketplace-led head, two actions (Shop parts for my car · Sell my parts), a vehicle picker, the selling and buying steps, parts with their car, sellers’ cars, a closing block"],
+  ["Home", "/home", "a page of parts: For your cars · From sellers you follow · More for your makes · Newly listed, shopping cards; side column of your cars and sellers to follow from 1024px"],
   ["Marketplace", "/marketplace", "≥1024px: filter panel beside four-across shopping cards; phone: search, then Filters · Category · Sort"],
   ["Listing", "/listings/[id]", "item-sized title over the gallery, one primary action, came-off-this-car, seller as a person; owner panel for the seller"],
   ["Car sheet", "/cars/[slug]", "capped hero, tabs on the first screen, one row shape per build line, for-sale parts"],
@@ -14,13 +14,13 @@ const ROUTES = [
   ["Orders", "/orders", "Sales first for sellers; rows lead with the part photo; pipe, dispatch, payout math"],
   ["Cart", "/cart", "review surface only — P20"],
   ["Checkout", "/checkout", "2-step stepper + summary rail — P21"],
-  ["Saved", "/saved", "saved parts, searches and followed sheets; one empty state"],
+  ["Saved", "/saved", "saved parts, searches, saved builds and sellers you follow; one empty state"],
   ["Notifications", "/notifications", "actionable rows; filters only when there is something to filter"],
   ["Profile", "/u/[username] · /profile", "banner + overlapping avatar, stats (zeros dim), Follow · Store · Share, tabs + rail, store four-across"],
   ["Settings", "/settings", "one section at a time (picker on phones), Privacy section, per-section Save; payouts on /payouts"],
   ["Auth", "/login · /signup", "420px authwrap on a paper plate, inline field errors, intent carried through"],
   ["Legal", "/terms · /privacy · /fees", "prose + toc"],
-  ["Not found", "any unknown URL", "shell, page head, search and the two doors"],
+  ["Not found", "any unknown URL", "shell, page head, search and Shop parts"],
   ["Admin console", "/admin/*", "gated — 404 to non-admins; own nav, same tokens"],
   ["This microsite", "/docs/*", "gated like the console; markdown twins at /docs/md/*"],
 ];

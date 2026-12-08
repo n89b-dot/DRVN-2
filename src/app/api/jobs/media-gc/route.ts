@@ -24,8 +24,8 @@ import { cronAuthorized } from "@/lib/cron-auth";
  * and only for an object in its owner's own folder, and this sweep removes
  * an object only as that verified owner — a row naming anyone else's object
  * (registered before the lockdown) is dropped from the ledger without
- * touching storage. The same run works the cleanup queue of deleted cars,
- * posts and listings (N51).
+ * touching storage. The same run works the cleanup queue of deleted cars
+ * and listings (N51).
  */
 
 const STALE_AFTER_MS = 48 * 60 * 60 * 1000;

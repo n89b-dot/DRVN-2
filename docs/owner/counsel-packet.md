@@ -5,6 +5,15 @@ lawyer reading it cold. It describes what the product does today, not what it
 should do. Every section ends with where it lives, so an engineer can confirm
 any statement. The questions we need answered are in §12.
 
+**Changed 8 December 2026.** DRVN is now only a marketplace for parts. The
+pages on which members wrote about a build were removed, and what had been
+written on them, with its photos, was deleted; a car can no longer be
+followed. One thing is kept: where an admin had removed a post or a reply
+after a report, the admin log's record of that removal, which can hold the
+removed text (the privacy policy's note says so). The terms, the privacy
+policy and the copyright page were reworded the same day to describe only
+what remains, and each carries a dated note of the change. In this packet that touches §1, §4, §5, §6, §9 and Q13.
+
 Two companion documents:
 
 - `docs/legal-review-checklist.md`: the original list of open legal points.
@@ -18,9 +27,8 @@ The draft terms and privacy policy are at `/terms` and `/privacy` on the site
 
 ## 1. What DRVN is
 
-A website for people who modify cars. Members show their cars and build
-projects, post about them, follow each other, and buy and sell parts. The
-marketplace is peer-to-peer: individual members and self-declared "shops"
+A marketplace for parts for modified cars. Members show their cars, follow
+each other, and buy and sell parts. The marketplace is peer-to-peer: individual members and self-declared "shops"
 list parts; DRVN never owns stock. The terms state that DRVN is not the
 seller and that the contract of sale is between buyer and seller.
 
@@ -201,9 +209,10 @@ Where: `src/features/commerce/disputes.ts` (30 / 3 / 10 days),
 ## 4. Data held
 
 In short: account (email, username, display name, sign-in method), optional
-profile (bio, free-text location, country, region, links, avatar), cars
-(including VIN if added), photos, posts, comments, follows, listings, reviews,
-reports, messages (including photos), orders (name, delivery address, phone
+profile (bio, free-text location, country, links, avatar; and a region where
+a member entered one before 8 December 2026, which is no longer asked
+for), cars (including VIN if added), photos, saves, likes, follows,
+listings, reviews, reports, messages (including photos), orders (name, delivery address, phone
 given at checkout; seller ship-from and return address and phone), offers,
 refunds, returns, disputes and evidence photos, payout status, and listing
 imports (the page text fetched from another site and the draft made from it).
@@ -239,12 +248,9 @@ Derived from the code. "Status" says whether it is in use for the beta.
 | Search provider (Typesense) | Public listings, cars and profile names | Search | Optional | `src/lib/search/` |
 | NHTSA vPIC (US government) | A VIN the member enters | Decode the car | In use | `src/lib/vehicles/vpic.ts` |
 | Google | Only for members who choose Google sign-in | Sign-in | Optional | `src/app/(auth)/oauth-button.tsx` |
-| YouTube (`youtube-nocookie.com`) | The visitor's browser loads an embedded video when a post contains one, so the visitor's IP reaches Google | Video embeds in posts | In use | `src/features/activity/blocks-view.tsx` |
 | Operator alert destination (e.g. Slack webhook) | Order ids and amounts in alerts | Operations | Required in live mode | `src/lib/admin/alerts.ts`, `ADMIN_ALERT_WEBHOOK_URL` |
 | Other members | Public profile content; for a transaction, the seller sees the buyer's delivery details; both sides see the order, messages and evidence | The service | In use | RLS policies in `supabase/migrations/` |
 | Third-party websites | The listing importer fetches the public page a seller links to (e.g. a Facebook Marketplace or forum page) | Listing import | Optional | `src/lib/listing-import/fetch/` |
-
-The YouTube embed is not mentioned in the privacy policy today (§12, Q13).
 
 ## 6. Cookies and consent
 
@@ -252,13 +258,12 @@ Cookies set by DRVN: sign-in (`sb-…`, essential), cart (`drvn_cart`, 30
 days), guest checkout (`drvn_guest_orders` 6 hours, `drvn_checkout_identity`
 24 hours, both signed), analytics choice (`drvn_analytics_consent`, 180
 days), display preferences (`ls-theme`, `ls-rail`, `ls-mkt`, one year), time
-zone (`drvn-tz`, one year). The browser also stores an unsent post draft and
-a short note of which listings were viewed (to count views once).
+zone (`drvn-tz`, one year). The browser also stores a short note of which
+listings were viewed (to count views once).
 
 Analytics is **off unless the member opts in** under Settings → Privacy. The
 opt-in lapses after 180 days. There is **no consent banner**, on the basis
-that nothing optional runs without the opt-in. No advertising trackers. The
-YouTube embed (§5) is the one third-party load that happens without a choice.
+that nothing optional runs without the opt-in. No advertising trackers.
 
 Where: `src/lib/cart.ts`, `src/lib/guest-checkout.ts`,
 `src/app/(product)/settings/analytics-consent-actions.ts`; policy section
@@ -305,7 +310,7 @@ migration `20260905190032_invited_beta_boundaries.sql`.
 - **Deletion:** Settings → Danger zone. The member is signed out everywhere at
   once. If an order, payment, refund or payout is in progress, deletion waits
   until it finishes. Then the profile is cleared ("Deleted member"), cars,
-  posts, listings and their photos are removed, saved cards are deleted at
+  listings and their photos are removed, saved cards are deleted at
   Stripe, and the sign-in is deleted. Orders and payment records stay on the
   other party's record with the name removed; where a record must be kept, a
   minimal disabled identity stays with it. Copies at EasyPost, PostHog and
@@ -366,7 +371,7 @@ Each points to where it lives. Q1–Q11 come from
 | Q10 | Content licence scope; notice-and-takedown for third-party IP, including imported listings | terms §9; §5 importer |
 | Q11 | Privacy: lawful bases per purpose; international transfer mechanism (US processors); DPAs; provider erasure; internal policy on staff reading messages; whether opt-in-in-Settings without a banner is enough for analytics | §5, §6, §9 |
 | Q12 | Retention: approve or change `docs/owner/retention-proposal.md`, in particular financial records (6 years proposed), personal details on orders (2 years), dispute evidence (2 years), raw webhook payloads (90 days), and the backup statement (30 days) | proposal §3–4 |
-| Q13 | YouTube embeds load from Google without a choice. Disclose, or switch to click-to-load? | §5, §6 |
+| Q13 | Withdrawn 8 December 2026: the embedded video player was removed with the pages it appeared on | §5, §6 |
 | Q14 | If the owner keeps a short hold: paying sellers on day 2 while buyers can report problems for 30 days (and change-of-mind returns run to 60), given recovery depends on the seller's Stripe balance. If auto-confirm is turned on: the wording for "marked delivered after N days without a reported problem", and whether an in-app-only warning is enough notice | §3.5, §3.6 |
 | Q15 | Guest checkout: is creating an account from a typed email, and telling a visitor that an address is already registered, acceptable? What should the guest's email say? | §7 |
 | Q16 | Offers: the terms call an offer "a promise you intend to keep" but nothing binds the buyer. Is that the wording you want? | §3.2 |

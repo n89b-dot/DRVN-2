@@ -87,7 +87,7 @@ Shared variants in `src/lib/motion` — spread these, never re-type numbers:
 - `reveal` — the Rv scroll reveal (rise + fade, `move` timing, optional
   per-index delay via `custom`).
 - `surface` — dialog/popover-scale surfaces appearing in place.
-- `listItem` — insertion/removal in lists and feeds.
+- `listItem` — insertion/removal in lists.
 - `expand` — height-auto disclosure (offer counter composer, ledger detail
   rows, the sell-form publish checklist).
 - `press` — `whileTap` scale 0.97 with the snappy spring (engagement

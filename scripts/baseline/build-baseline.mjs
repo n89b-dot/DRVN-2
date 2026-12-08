@@ -182,9 +182,10 @@ export function restoreLeadingBetween(line) {
  * is not on this list, or if one on the list is no longer there to rewrite.
  * A new constraint of that shape is a decision somebody makes here, with the
  * second pg_dump (scripts/baseline/compare.sh, comparison 4) as its proof.
+ * (`activity_posts_text_bounds` was the seventh until 20261208180000 dropped
+ * the post tables.)
  */
 export const BETWEEN_CONSTRAINTS = [
-  "public.activity_posts activity_posts_text_bounds",
   "public.beta_invitations beta_invitations_roles",
   "public.beta_memberships beta_memberships_roles",
   "public.cars cars_text_bounds",

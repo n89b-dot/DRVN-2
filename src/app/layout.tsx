@@ -35,7 +35,7 @@ export const metadata: Metadata = {
   // nothing, so shared links unfurled without artwork.
   metadataBase: new URL(siteUrl()),
   title: {
-    default: "DRVN — The home for your car and its build",
+    default: "DRVN — The parts marketplace for modified cars",
     template: "%s",
   },
   description,

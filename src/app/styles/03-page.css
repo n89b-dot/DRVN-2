@@ -85,8 +85,8 @@
      Garage, Listings, Offers, Orders, Messages, Notifications, Saved,
      Settings, Payouts, Cart, Checkout, Sell) are instruments: the user
      arrives mid-job and the first row of real content has to land inside the
-     first half of a phone viewport. Editorial surfaces (landing, Explore,
-     build sheets, public profiles) keep the display head. */
+     first half of a phone viewport. Editorial surfaces (landing, build
+     sheets, public profiles) keep the display head. */
   .pagehead--task {
     /* The bottom runway matches the page's own section rhythm — at 20px the
        standfirst sat closer to the first deck than any two sections sit to
@@ -103,8 +103,7 @@
     max-width: 60ch;
     margin-top: 12px;
   }
-  /* Home: one greeting line with the feed switch on the same row, and a
-     short runway to the composer. */
+  /* Home: one greeting line, and a short runway to the first section. */
   .pagehead--home {
     padding-bottom: clamp(16px, 2vw, 24px);
   }
@@ -113,9 +112,6 @@
   }
   .pagehead--home h1 {
     margin-top: 0;
-  }
-  .pagehead--home .filters {
-    margin: 0;
   }
   /* The landing page (`/`): the one place the display head is bigger than
      the product's — it has to say what DRVN is to someone who has never

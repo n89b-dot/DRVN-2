@@ -62,3 +62,18 @@ export function placeLabel(code: string | null | undefined, region?: string | nu
   if (!country) return null;
   return region ? `${region}, ${country.name}` : country.name;
 }
+
+/**
+ * What a saved country writes to a profile. Settings no longer asks for a
+ * region (PRD 2026-12 §8): one entered earlier is kept while the country it
+ * belongs to is kept, and cleared when the country changes. `stored` is the
+ * profile's country as read just now; `undefined` means the read failed, and
+ * a failed read is never treated as a changed country.
+ */
+export function placeWrite(
+  stored: { country: string | null } | null | undefined,
+  country: string | null,
+): { country: string | null; region?: null } | null {
+  if (!stored) return null;
+  return (stored.country ?? null) === country ? { country } : { country, region: null };
+}

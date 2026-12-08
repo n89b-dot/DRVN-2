@@ -80,8 +80,6 @@ The contract. When a change violates one of these, the change is wrong.
   don't read cookies in layouts that could otherwise stay static.
 - Reusable UI goes in `src/components/ui` and is exported from its
   `index.ts`; product pages and this microsite import the same source.
-  (Current exceptions: `feed-list.tsx` and `skeleton.tsx` live in `ui/` but
-  are not in the barrel — import them from their files directly.)
 - Server actions re-verify auth/membership themselves; layouts are
   convenience gates only. Admin (and this microsite) 404 — never 403 — to
   non-members.

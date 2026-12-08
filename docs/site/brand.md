@@ -10,19 +10,19 @@
   typography, not a drawn logo. There is no separate icon mark — in tight
   spaces (favicons, monograms) use a `D` on an ink plate with radius 10px.
 - Beside the wordmark, chrome may carry the microlabel `BUILDS AND PARTS`
-  (mono, 12px, uppercase, 0.14em tracking, dim). It names both front doors in
-  three words; it read `PARTS MARKETPLACE` until September 2026, when the
-  lockup stopped describing DRVN as only a marketplace (F-2).
+  (mono, 12px, uppercase, 0.14em tracking, dim). It read `PARTS MARKETPLACE`
+  until September 2026. The December 2026 PRD leaves the line as it is;
+  whether it changes is Neil's call (F-2).
 
 ## Positioning
 
-DRVN is **the home for your car and its build** — follow what others are
-building, and buy or sell the parts that come off. One product, two front
-doors (Explore and the Marketplace), with the car in the middle. Provenance —
-every part pointing back at the build it came off — is what makes both doors
-work, and it is now load-bearing rather than a supporting fact. Marketplace
-routes keep marketplace wording for the people and search engines arriving to
-shop. The product leads; the story follows.
+DRVN is **the marketplace for parts for modified cars** — you shop by the car
+you drive, every seller has a garage you can look at, and the part that comes
+off one car goes on to the next. One way in, parts for sale, with the car as
+context; the community is added later. Provenance — every part pointing back
+at the build it came off — supports the pitch; it is not the pitch. Never
+claim more fit than a listing's own fitment shows. The product leads; the
+story follows.
 
 ## Voice
 
@@ -125,7 +125,7 @@ gained a little room.
   alarm.
 - One red fill per surface: the primary action (the only bracketed button).
   Card cart buttons are outlined and the rail's List a part is a ghost
-  button; the top bar's Post is the shell's red.
+  button.
 - Hairlines come from alpha ink (`rule-soft`, `rule-mid`); `dimline` is for
   dimension/leader lines only, never card borders.
 - All text/ground pairs must clear WCAG AA 4.5:1 in both lightings (dim, live

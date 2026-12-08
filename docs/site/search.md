@@ -91,8 +91,8 @@ silently drop the refinement and their alerts over-match.
 the posts (`20261208160000`). The search queue no longer knows a post: the
 `update` family is out of the queue's functions, the job and the engine's
 collections, and an engine that still holds `drvn-updates` has it removed the
-next time the job runs. `activity_post_search_text` stays until the post
-tables are dropped; a column on them is built from it.
+next time the job runs. `activity_post_search_text` went with the post
+tables (`20261208180000`).
 
 ### Suggestions
 
@@ -146,9 +146,9 @@ its own `ilike` lane. Search can degrade; it cannot break the product.
   rule; identifier queries are ALWAYS answered by Postgres).
   `search/object-collections.ts` adds `drvn-cars` and `drvn-profiles` —
   one collection per family so rankings stay separate. (`drvn-updates`, the
-  posts collection, is no longer written or searched; it keeps its name in
-  the list only so a post still waiting in the database's search queue can
-  be removed from it, until the post tables are dropped.) Only public,
+  old posts collection, is never written or searched; its name is kept only
+  in `OBJECT_RETIRED_COLLECTIONS`, so an engine that still holds it has it
+  removed the next time the search job runs.) Only public,
   eligible material is ever indexed; engine hits are unioned with Postgres' answer so a
   not-yet-indexed object stays findable; **any failure falls back to
   Postgres**.

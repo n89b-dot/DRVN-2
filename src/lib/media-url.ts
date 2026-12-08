@@ -236,16 +236,3 @@ export function keepValidGalleryImages(
   }
   return out;
 }
-
-/** Embeddable video links — currently YouTube only, matching the renderer. */
-export function isAllowedVideoUrl(value: unknown): value is string {
-  if (typeof value !== "string" || !value) return false;
-  try {
-    const parsed = new URL(value);
-    const isolatedLocal = process.env.E2E_TEST_PROJECT_REF === "local-drvn-remediation" && ["127.0.0.1", "localhost"].includes(parsed.hostname) && parsed.port === "54321";
-  if (parsed.protocol !== "https:" && !(isolatedLocal && parsed.protocol === "http:")) return false;
-    return ["youtube.com", "www.youtube.com", "youtu.be", "m.youtube.com"].includes(parsed.host);
-  } catch {
-    return false;
-  }
-}

@@ -68,7 +68,6 @@ declare
   queued_sale uuid := gen_random_uuid();
   plain_sale uuid := gen_random_uuid();
   old_sale uuid := gen_random_uuid();
-  their_post uuid := gen_random_uuid();
   their_part uuid := gen_random_uuid();
   leaver_job uuid; leaver_lease uuid := gen_random_uuid();
   queued_job uuid; queued_lease uuid := gen_random_uuid();
@@ -100,26 +99,23 @@ begin
   -- ---------- P: what the leaver wrote, as the other member's notifications copied it ----------
   insert into public.orders (id, buyer_id, seller_id, status, subtotal_cents, shipping_cents, platform_fee_cents, total_cents, currency, completed_at)
   values (sold, other, leaver, 'completed', 5000, 0, 500, 5000, 'USD', now() - interval '1 day');
-  -- Bob's part. There are no posts or replies (20261208180000); their_post is
-  -- only the id an old comment notice's link still carries.
+  -- Bob's part.
   insert into public.listings (id, seller_id, title, category, price_cents, status)
     values (their_part, other, 'Bob''s wheels', 'performance', 80000, 'active');
   insert into public.listing_questions (listing_id, author_id, body) values (their_part, leaver, 'Still for sale? Call 07123 456789');
   insert into public.follows (follower_id, target_type, target_id) values (leaver, 'profile', other);
   -- A message notification as the legacy messages trigger wrote it, an order
-  -- notification in DRVN's own words, and a comment notification as its
-  -- trigger wrote it until posting was turned off (20261208140000). Those
-  -- notices were deleted with the posts (20261208160000); the scrub still
-  -- knows the kind, so its rule is still proved here.
+  -- notification in DRVN's own words, and a review notification in the
+  -- reviewer's words.
   insert into public.notifications (user_id, kind, section, title, body, href, actor_id) values
-    (other, 'comment', 'engagement', 'Alice Leaver commented on your update', 'Great car, text me on 07123 456789', '/posts/' || their_post, leaver),
+    (other, 'review', 'engagement', 'Alice Leaver left you a review', 'Great seller, text me on 07123 456789', '/orders/' || sold, leaver),
     (other, 'message', 'marketplace', 'Message from Alice Leaver', 'My number is 07123 456789', '/orders/' || sold, leaver),
     (other, 'order_sold', 'marketplace', 'Order ' || left(sold::text, 8) || ' — dispatch when ready', null, '/orders/' || sold, leaver);
-  if not exists (select 1 from public.notifications where user_id = other and kind = 'comment'
+  if not exists (select 1 from public.notifications where user_id = other and kind = 'review'
                   and body like '%07123 456789%' and title like 'Alice Leaver%')
      or not exists (select 1 from public.notifications where user_id = other and kind = 'question' and body like '%07123 456789%')
      or not exists (select 1 from public.notifications where user_id = other and kind = 'follow' and href = '/u/n418_alice') then
-    raise exception 'Fixture: the question and follow triggers did not notify the other member, or the comment notice is missing (N418)';
+    raise exception 'Fixture: the question and follow triggers did not notify the other member, or the review notice is missing (N418)';
   end if;
   select count(*) into sent from public.notifications where actor_id = leaver;
 
@@ -145,10 +141,10 @@ begin
   if exists (select 1 from public.notifications where actor_id = leaver) then
     fails := fails || 'FAIL P2: a notification still names the deleted member as its actor (N418)'::text;
   end if;
-  if (select count(*) from public.notifications where user_id = other and kind in ('comment', 'question', 'follow', 'message', 'order_sold')) <> 5
-     or (select title from public.notifications where user_id = other and kind = 'comment') <> 'A member who has since left DRVN commented on your update'
-     or (select body from public.notifications where user_id = other and kind = 'comment') <> '(removed)'
-     or (select href from public.notifications where user_id = other and kind = 'comment') is distinct from '/posts/' || their_post
+  if (select count(*) from public.notifications where user_id = other and kind in ('review', 'question', 'follow', 'message', 'order_sold')) <> 5
+     or (select title from public.notifications where user_id = other and kind = 'review') <> 'A member who has since left DRVN left you a review'
+     or (select body from public.notifications where user_id = other and kind = 'review') <> '(removed)'
+     or (select href from public.notifications where user_id = other and kind = 'review') is distinct from '/orders/' || sold
      or (select href from public.notifications where user_id = other and kind = 'question') is distinct from '/listings/' || their_part
      or (select title from public.notifications where user_id = other and kind = 'message') <> 'Message from a member who has since left DRVN' then
     fails := fails || 'FAIL P3: the other member''s notifications were not kept with neutral text and their links (N418)'::text;

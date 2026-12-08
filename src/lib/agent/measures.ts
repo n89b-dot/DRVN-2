@@ -115,7 +115,7 @@ export const AGENT_MEASURES: readonly MeasureDef[] = [
     basis: COMPUTED },
   { scope: "all", measure: "reports_on_agent_rounds", label: "Buyer reports naming an agent round", kind: "count", role: "gate",
     definition: "Reports from buyers about a move the agent made in a negotiation.",
-    basis: { kind: "unavailable_instrumentation", reason: "A report names a listing, member, post or comment, never an offer round, so a report about an agent's move can't be told apart." } },
+    basis: { kind: "unavailable_instrumentation", reason: "A report names a listing, a member or a car, never an offer round, so a report about an agent's move can't be told apart." } },
   { scope: "all", measure: "incorrect_action_rate", label: "Incorrect-action rate", kind: "share", role: "watch",
     definition: "Agent moves followed by a sign the move was wrong, over all agent moves.",
     basis: { kind: "missing_computation", reason: "Its signals are counted one by one above; nothing combines them into a rate over agent moves yet." } },

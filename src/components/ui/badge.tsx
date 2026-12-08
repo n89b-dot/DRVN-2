@@ -16,7 +16,7 @@ import { Icon, type IconName } from "./icons";
  *   something happening now, `spent` for over (sold, archived).
  *
  * Emits the `.chip` recipe (`.chip--kind` / `.chip--state` + tone), so a
- * context sizes it with a class (`.mcell__kind`, `.feedrow__kind`) rather
+ * context sizes it with a class (`.mcell__kind`) rather
  * than a second recipe.
  */
 export type BadgeTone = "neutral" | "ok" | "live" | "spent";
@@ -51,14 +51,14 @@ export function Badge({
 }
 
 /** The two kinds a card can be, named and drawn the same way everywhere. */
-export type FeedKind = "car" | "part";
+export type CardKind = "car" | "part";
 
-const KIND: Record<FeedKind, { label: string; icon: IconName }> = {
+const KIND: Record<CardKind, { label: string; icon: IconName }> = {
   car: { label: "Build", icon: "garage" },
   part: { label: "For sale", icon: "market" },
 };
 
-export function KindBadge({ kind, className }: { kind: FeedKind; className?: string }) {
+export function KindBadge({ kind, className }: { kind: CardKind; className?: string }) {
   const { label, icon } = KIND[kind];
   return (
     <Badge variant="kind" icon={icon} className={className}>

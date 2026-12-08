@@ -98,10 +98,10 @@ export const AUTH_INTENT_COPY: Record<AuthIntent, AuthIntentCopy> = {
   },
   like: {
     title: "Sign in to like this",
-    lead: "A like tells the person behind it that someone noticed — so it comes from an account.",
+    lead: "A like is counted once per person, so it comes from an account.",
     reasons: [
-      "They see who liked their build or part",
       "One like per person, so the count means something",
+      "It stays on your account, and you can take it back",
     ],
     signIn: "Sign in",
     returnNote: "You'll come straight back to this page when you're in.",

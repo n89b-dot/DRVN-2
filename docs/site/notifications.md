@@ -125,9 +125,7 @@ Source of truth: `src/lib/notifications/kinds.ts`.
 | Kind | Section | Preference | Written by | What it means |
 | --- | --- | --- | --- | --- |
 | `follow` | engagement | `profile_follows` | DB trigger | Someone followed your profile. |
-| `save` | engagement | `car_engagement` | DB trigger | Someone saved your car, profile or post. |
-| `comment` | engagement | `comments` | DB trigger | A comment on your build update. |
-| `reaction` | engagement | `comments` | DB trigger | A reaction on your build update. |
+| `save` | engagement | `car_engagement` | DB trigger | Someone saved your car or profile. |
 | `review` | engagement | `reviews` | DB trigger | A review after a completed trade. |
 | `listing_save` | marketplace | `listing_saves` | DB trigger | Someone saved your listing. |
 | `question` | marketplace | `questions` | DB trigger | A question on one of your parts. |
@@ -155,9 +153,7 @@ Source of truth: `src/lib/notifications/kinds.ts`.
 | `dispute_resolved` | marketplace | `order_updates` | DB trigger | A dispute was resolved. |
 | `dispute_escalated` | marketplace | `order_updates` | DB trigger | A dispute was escalated to support. |
 | `report_reviewed` | engagement | always shown | app (deliver.ts) | A report you filed was reviewed (marketplace section for listing/user reports). |
-| `post_removed` | engagement | always shown | app (deliver.ts) | Moderation removed one of your posts; its text is kept in the audit log. |
-| `comment_removed` | engagement | always shown | app (deliver.ts) | Moderation removed one of your replies. |
-| `account_suspended` | marketplace | always shown | app (deliver.ts) | Your account was suspended, with the reason. Posting, replying, messaging, Q&A and offers are blocked. |
+| `account_suspended` | marketplace | always shown | app (deliver.ts) | Your account was suspended, with the reason. Listing a part, messaging, questions and offers are blocked. |
 | `account_restored` | marketplace | always shown | app (deliver.ts) | Your suspension was lifted. |
 | `password_changed` | marketplace | always shown | app (deliver.ts) | Your password was changed from Settings (readiness 53). Always sent: Supabase Auth's own password-changed email is off unless the project turns it on. Never muted. |
 | `saved_search` | marketplace | `saved_searches` | app (deliver.ts) | New inventory matching a saved search with alerts on. |

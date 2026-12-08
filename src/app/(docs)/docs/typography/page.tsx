@@ -98,7 +98,7 @@ export default function TypographyPage() {
               Search by part, category or car, and see the build each part came off.
             </span>
           </TypeRow>
-          <TypeRow tier="Body-sm" spec="sans 400 · 16px · feed, reviews, spec cells">
+          <TypeRow tier="Body-sm" spec="sans 400 · 16px · lists, reviews, spec cells">
             <span className="text-body">
               Offer accepted — payout releases when delivery confirms.
             </span>
@@ -131,7 +131,7 @@ export default function TypographyPage() {
               214 watching · $1,240.00 · 0:41:09
             </span>
           </TypeRow>
-          <TypeRow tier="Mono-meta" spec="mono 400 · 12px · dim · order meta, feed times">
+          <TypeRow tier="Mono-meta" spec="mono 400 · 12px · dim · order meta, notification times">
             <span className="font-mono text-micro text-dim">SEP 12 · 14:02 · REF 88-D</span>
           </TypeRow>
         </div>
