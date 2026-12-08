@@ -30,7 +30,7 @@ create table public.mod_items (
 alter table public.mod_items enable row level security;
 
 -- Comments
-comment on column public.mod_items.status is 'installed | removed. Removal is a state, not a delete: the row keeps its id so listings, updates and the public build sheet can still name the part.';
+comment on column public.mod_items.status is 'installed | removed. Removal is a state, not a delete: the row keeps its id so listings and the public build sheet can still name the part.';
 comment on column public.mod_items.removed_at is 'When the part came off. Set exactly when status = removed.';
 comment on column public.mod_items.source_order_item_id is 'The order item this mod was built from (C-1). Unique, so adding a purchase to a car twice is a no-op.';
 comment on column public.mod_items.product_url is 'Where the owner pasted this part from. Displayed as a plain link out; never used as a listing photo source.';

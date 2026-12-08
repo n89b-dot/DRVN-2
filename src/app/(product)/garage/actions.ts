@@ -23,7 +23,7 @@ import { decodeVin, decodeVinResult } from "@/lib/vehicles/vpic";
 import { matchCatalogByName, resolveCatalogSelection } from "@/lib/vehicles/catalog";
 import { carTitle } from "@/lib/vehicles/label";
 import type { Car, CarImage, ModStatus } from "@/lib/database.types";
-import { isKnownPlace } from "@/lib/geo/regions";
+import { isKnownPlace, placeWrite } from "@/lib/geo/regions";
 
 export type ActionState = {
   error?: string;
@@ -761,8 +761,15 @@ export async function updateProfile(_prev: ActionState, formData: FormData): Pro
     if (country && !isKnownPlace(country)) {
       return { error: "Pick a country from the list." };
     }
-    const { data: stored } = await supabase.from("profiles").select("country").eq("id", user.id).maybeSingle();
-    place = (stored?.country ?? null) === country ? { country } : { country, region: null };
+    // A lookup that failed is not a changed country: stop, rather than
+    // clear a region the member never touched.
+    const { data: stored, error: storedError } = await supabase
+      .from("profiles")
+      .select("country")
+      .eq("id", user.id)
+      .maybeSingle();
+    place = placeWrite(storedError ? undefined : stored, country);
+    if (!place) return { error: "Couldn't save your settings. Try again." };
   }
 
   // P-9: a default for the sell form. Percent of the asking price, and a

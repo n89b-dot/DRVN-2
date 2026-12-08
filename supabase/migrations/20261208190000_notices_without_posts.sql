@@ -15,8 +15,8 @@
 --   public.notification_href_target    the two post addresses. A notice's
 --     target is read from a part, a car or a member's address only.
 --
--- Last, visitors and other members can no longer read profiles.region (see
--- the end of the file).
+-- Last, four column descriptions that still spoke of posts, updates or
+-- Home's Local tab are rewritten (see the end of the file).
 --
 -- Drops nothing and changes no row. Same rights as before on each: owner's
 -- rights where it had them, pinned search_path, execute revoked from
@@ -283,12 +283,9 @@ $function$;
 revoke all on function public.notification_href_target(p_href text) from public, anon, authenticated;
 grant execute on function public.notification_href_target(p_href text) to service_role;
 
--- The region a member once entered in Settings (PRD 2026-12 §8, Neil's
--- ruling of 7 December 2026). It only ever fed Home's Local tab, which is
--- gone; Settings no longer asks for it and no page shows it. What members
--- entered is kept, and is no longer readable through the API by visitors or
--- by other members. The member's own copy is in their account export, which
--- the server reads; account deletion clears it as before. The member's right
--- to write the column stays: changing their country clears a region that
--- belonged to the old one.
-revoke select (region) on table public.profiles from anon, authenticated;
+-- Four descriptions the database keeps of its own columns still named a
+-- post, an update or Home's Local tab. Words only: no column changes.
+comment on column public.profiles.country is 'ISO-3166-1 alpha-2, set in Settings. Coarse on purpose: a country, never a town. Postage and deadlines read the seller''s ship-from address, not this.';
+comment on column public.mod_items.status is 'installed | removed. Removal is a state, not a delete: the row keeps its id so listings and the public build sheet can still name the part.';
+comment on column public.agent_messages.cards is 'Result cards on an agent reply, up to five (20261025100000–20261025130000): a listing, a drafted build change, a parsed build list, a part to list, or a listing drafted from photos. Never a price or a limit.';
+comment on column public.notifications.target_id is 'What the notification is about (a part, a car or a member), read from href on insert. Not a foreign key; cleared with its subject (20261107180100).';

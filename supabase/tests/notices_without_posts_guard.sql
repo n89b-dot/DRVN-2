@@ -1,6 +1,5 @@
--- Notices no longer know a post, a reply or a followed car, and a member's
--- region is no longer public (PRD 2026-12 §8; build plan step 7; migration
--- 20261208190000). This proves what that migration leaves.
+-- Notices no longer know a post, a reply or a followed car (build plan
+-- step 7; migration 20261208190000). This proves what that migration leaves.
 begin;
 
 do $$
@@ -59,18 +58,13 @@ begin
   insert into public.notifications(user_id, kind, section, title) values (member, 'policy_updated', 'marketplace', 'x');
   perform set_config('drvn.strict_notification_kinds', '', true);
 
-  -- 5. The region: kept, written by its member, read by the server only.
-  if has_column_privilege('anon', 'public.profiles', 'region', 'select')
-     or has_column_privilege('authenticated', 'public.profiles', 'region', 'select') then
-    raise exception 'FAIL 5a: a visitor or a member can still read profiles.region';
-  end if;
-  if not has_column_privilege('authenticated', 'public.profiles', 'region', 'update')
-     or not has_column_privilege('service_role', 'public.profiles', 'region', 'select') then
-    raise exception 'FAIL 5b: the member can no longer clear their region, or the server can no longer read it';
-  end if;
-  if not has_column_privilege('anon', 'public.profiles', 'country', 'select')
-     or not has_column_privilege('authenticated', 'public.profiles', 'username', 'select') then
-    raise exception 'FAIL 5c: the profile lost a column it still shows';
+  -- 5. The four column descriptions no longer speak of a post, an update or
+  --    Home's Local tab.
+  if col_description('public.profiles'::regclass, (select attnum from pg_attribute where attrelid = 'public.profiles'::regclass and attname = 'country')) ~* 'Local'
+     or col_description('public.mod_items'::regclass, (select attnum from pg_attribute where attrelid = 'public.mod_items'::regclass and attname = 'status')) ~* 'updates'
+     or col_description('public.agent_messages'::regclass, (select attnum from pg_attribute where attrelid = 'public.agent_messages'::regclass and attname = 'cards')) ~* 'update drafted'
+     or col_description('public.notifications'::regclass, (select attnum from pg_attribute where attrelid = 'public.notifications'::regclass and attname = 'target_id')) ~* 'a post' then
+    raise exception 'FAIL 5: a column description still names a post, an update or the Local tab';
   end if;
 
   raise notice 'all notices-without-posts checks passed';

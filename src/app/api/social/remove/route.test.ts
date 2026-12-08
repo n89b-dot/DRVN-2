@@ -15,8 +15,9 @@ it("delegates exact removals to the existing authenticated mutation", async () =
   save.mockResolvedValue({}); follow.mockResolvedValue({});
   expect((await POST(request())).status).toBe(200);
   expect(save.mock.calls[0][1].get("target_id")).toBe("fixture");
-  expect((await POST(request("kind=follow&target_type=car&target_id=fixture"))).status).toBe(200);
+  expect((await POST(request("kind=follow&target_type=profile&target_id=fixture"))).status).toBe(200);
   expect(follow).toHaveBeenCalledOnce();
+  expect(follow.mock.calls[0][1].get("target_type")).toBe("profile");
 });
 it("returns unsuccessful removals and transport failures honestly", async () => {
   save.mockResolvedValueOnce({ error: "Sign in again." });

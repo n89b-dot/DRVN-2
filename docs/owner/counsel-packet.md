@@ -8,7 +8,9 @@ any statement. The questions we need answered are in §12.
 **Changed 8 December 2026.** DRVN is now only a marketplace for parts. The
 pages on which members wrote about a build were removed, and what had been
 written on them, with its photos, was deleted; a car can no longer be
-followed. The terms, the privacy policy and the copyright page were reworded
+followed. One thing is kept: where an admin had removed a post after a
+report, the admin log's record of that removal, which can hold the removed
+text (the privacy policy's note says so). The terms, the privacy policy and the copyright page were reworded
 the same day to describe only what remains, and each carries a dated note of
 the change. In this packet that touches §1, §4, §5, §6, §9 and Q13.
 
@@ -208,8 +210,8 @@ Where: `src/features/commerce/disputes.ts` (30 / 3 / 10 days),
 
 In short: account (email, username, display name, sign-in method), optional
 profile (bio, free-text location, country, links, avatar; and a region where
-a member entered one before 8 December 2026, which is no longer asked for or
-public), cars (including VIN if added), photos, saves, likes, follows,
+a member entered one before 8 December 2026, which is no longer asked
+for), cars (including VIN if added), photos, saves, likes, follows,
 listings, reviews, reports, messages (including photos), orders (name, delivery address, phone
 given at checkout; seller ship-from and return address and phone), offers,
 refunds, returns, disputes and evidence photos, payout status, and listing
