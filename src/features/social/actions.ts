@@ -10,7 +10,8 @@ import { isDatabaseQuotaError } from "@/lib/db-write-quotas";
 
 export type SaveTargetType = "listing" | "car" | "profile";
 export type LikeTargetType = "listing" | "car";
-export type FollowTargetType = "car" | "profile";
+/** Only a member can be followed (PRD 2026-12 P-10): not a car. */
+export type FollowTargetType = "profile";
 
 /**
  * `path` arrives from the client, and `revalidatePath` on an arbitrary string
@@ -20,7 +21,6 @@ export type FollowTargetType = "car" | "profile";
 const ALLOWED_PATHS = [
   /^\/listings\/[\w-]+$/,
   /^\/cars\/[\w-]+$/,
-  /^\/cars\/[\w-]+\/activity\/[\w-]+$/,
   /^\/u\/[\w.-]+$/,
   /^\/(home|explore|marketplace|saved|profile)$/,
   /^\/marketplace\/[\w-]+(\/[\w-]+)?$/,
@@ -102,6 +102,9 @@ export async function toggleFollow(
   path: string,
   following: boolean,
 ): Promise<{ following: boolean } | { error: string }> {
+  // The type is not enforced over the wire: a car is refused here, before the
+  // database, which still accepts one until its rule is narrowed.
+  if (targetType !== "profile") return { error: "Only a member can be followed." };
   const result = await setRelationship("follow", targetType, targetId, following);
   if ("error" in result) return result;
   revalidateIfAllowed(path);
@@ -126,7 +129,7 @@ export async function removeSave(_previous: SocialRemovalState, formData: FormDa
 export async function removeFollow(_previous: SocialRemovalState, formData: FormData): Promise<SocialRemovalState> {
   const targetType = String(formData.get("target_type") ?? "") as FollowTargetType;
   const targetId = String(formData.get("target_id") ?? "");
-  if (!targetId || !["car", "profile"].includes(targetType)) return { error: "That follow couldn't be removed." };
+  if (!targetId || targetType !== "profile") return { error: "That follow couldn't be removed." };
 
   const result = await setRelationship("follow", targetType, targetId, false);
   if ("error" in result) return { error: result.error === "login" ? "Sign in again to remove this." : result.error };

@@ -108,7 +108,7 @@ describe("N1048: a share image is an address that does not run out (work review 
     expect(offenders, "Give the segment an opengraph-image.tsx instead: a member photo's link is signed and stops working within two hours. If the scan could not read how the image is given, write it inline.").toEqual([]);
   });
 
-  const SEGMENTS = ["src/app/(discover)/listings/[id]", "src/app/(discover)/cars/[slug]", "src/app/(discover)/posts/[postId]", "src/app/(discover)/cars/[slug]/activity/[postId]"];
+  const SEGMENTS = ["src/app/(discover)/listings/[id]", "src/app/(discover)/cars/[slug]"];
 
   it("N1048: every public page that shows a member's photos has a generated share image", () => {
     for (const segment of SEGMENTS) {
@@ -122,7 +122,7 @@ describe("N1048: a share image is an address that does not run out (work review 
 
   it("N1048: each card, run, waits for a request before it reads anything, and declares no stored lifetime", async () => {
     const routes = files("src/app", /^(opengraph|twitter)-image\.tsx$/);
-    // The four above at least; a card added later is held to the same rule.
+    // The two above at least; a card added later is held to the same rule.
     expect(routes).toEqual(expect.arrayContaining(SEGMENTS.map((segment) => `${segment}/opengraph-image.tsx`)));
     for (const route of routes) {
       const card = (await import(/* @vite-ignore */ path.join(root, route))) as Record<string, unknown>;
@@ -138,7 +138,7 @@ describe("N1048: a share image is an address that does not run out (work review 
       expect([undefined, "force-dynamic"], route).toContain(card.dynamic);
       calls.order.length = 0;
       const rendered = await (card.default as (props: { params: Promise<Record<string, string>> }) => Promise<unknown>)({
-        params: Promise.resolve({ id: "00000000-0000-4000-8000-000000000000", slug: "none", postId: "00000000-0000-4000-8000-000000000000" }),
+        params: Promise.resolve({ id: "00000000-0000-4000-8000-000000000000", slug: "none" }),
       });
       expect(rendered, route).toBeTruthy();
       // The first thing it does is wait for a request; only then does it read, and then draw.

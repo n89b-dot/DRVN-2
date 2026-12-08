@@ -5,7 +5,7 @@ import { NO_STORE, VISITOR_BROWSE, isSessionCookie, pageCacheControl } from "./p
 const visitor = { method: "GET", cookieNames: [] as string[], status: 200, setsCookie: false };
 
 describe("page Cache-Control", () => {
-  it.each(["/", "/marketplace", "/explore", "/listings/abc", "/cars/e30-m3", "/cars/e30-m3/activity/p1", "/posts/p1", "/u/kaito"])(
+  it.each(["/", "/marketplace", "/explore", "/listings/abc", "/cars/e30-m3", "/u/kaito"])(
     "lets a signed-out visitor's browser keep %s for Back",
     (pathname) => {
       expect(pageCacheControl({ ...visitor, pathname })).toBe(VISITOR_BROWSE);

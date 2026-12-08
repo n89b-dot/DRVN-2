@@ -5,7 +5,7 @@ import { formatPrice } from "@/lib/marketplace/taxonomy";
 
 import { KindBadge, type FeedKind } from "./badge";
 import { Media } from "./primitives";
-import { postHref } from "@/lib/activity/href";
+import { updateCardHref } from "@/lib/activity/href";
 import { relativeTime } from "@/lib/format";
 import { CardEngagement, type EngagementTarget } from "@/features/social/card-actions";
 
@@ -44,7 +44,8 @@ function describe(item: FeedItem): Row {
   if (item.kind === "update") {
     return {
       key: `update-${item.id}`,
-      href: postHref({ id: item.id, carSlug: item.carSlug }),
+      // The list below leaves out an update with no car, so this is its car.
+      href: updateCardHref(item) ?? "/home",
       cover: item.cover_url,
       kind: "update",
       title: item.title,
@@ -148,7 +149,10 @@ export function FeedList({
   // W-2: posts from before the photo rule keep their pages, but the cards
   // column is a photo wall and a photo-less update on it is a blank plate —
   // they are left off here, as on Explore's wall (MasonryFeed).
-  const shown = variant === "cards" ? items.filter((item) => item.kind !== "update" || item.cover_url) : items;
+  // An update's card opens its car (post pages are gone), so one with no car
+  // has nowhere to lead and is left out.
+  const linked = items.filter((item) => item.kind !== "update" || updateCardHref(item));
+  const shown = variant === "cards" ? linked.filter((item) => item.kind !== "update" || item.cover_url) : linked;
   if (!shown.length) return null;
   const rows = shown.map(describe);
 

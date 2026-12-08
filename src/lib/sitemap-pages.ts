@@ -2,7 +2,7 @@ import "server-only";
 import { createPublicClient } from "@/lib/supabase/public";
 export const SITEMAP_PAGE_SIZE = 1000;
 /** The public objects the catalog sitemaps enumerate, one page family each. */
-export const SITEMAP_ENTITIES = ["cars", "listings", "profiles", "posts"] as const;
+export const SITEMAP_ENTITIES = ["cars", "listings", "profiles"] as const;
 export type SitemapEntity = (typeof SITEMAP_ENTITIES)[number];
 /**
  * The catalog sitemap pages that exist right now, counted live. Only the
@@ -11,8 +11,7 @@ export type SitemapEntity = (typeof SITEMAP_ENTITIES)[number];
  * say "try again" instead of publishing a shorter list.
  *
  * Counts are anonymous reads, so they only see what a signed-out visitor
- * could: public cars, active listings, published updates whose car (if any)
- * is public. A page can come out shorter than SITEMAP_PAGE_SIZE once
+ * could: public cars, active listings, members with a profile address. A page can come out shorter than SITEMAP_PAGE_SIZE once
  * catalogSitemap drops the rows it excludes; it is never longer.
  */
 export async function sitemapPages() {
@@ -21,7 +20,6 @@ export async function sitemapPages() {
     client.from("cars").select("id", { count: "exact", head: true }).eq("is_public", true),
     client.from("listings").select("id", { count: "exact", head: true }).eq("status", "active"),
     client.from("profiles").select("id", { count: "exact", head: true }).not("username", "is", null),
-    client.from("activity_posts").select("id", { count: "exact", head: true }).not("published_at", "is", null),
   ]);
   return counts.flatMap((result, i) => {
     if (result.error) throw new Error("Sitemap enumeration unavailable");

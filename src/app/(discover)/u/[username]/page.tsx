@@ -15,13 +15,13 @@ import { initialsFrom, splitLinks } from "@/components/profile/helpers";
 import { FollowButton } from "@/features/social/buttons";
 import { ReportButton } from "@/features/moderation/report-button";
 import { BlockButton } from "@/features/social/block-button";
-import { loadProfileView, PROFILE_UPDATES_MAX_PAGE } from "@/lib/profile-data";
+import { loadProfileView } from "@/lib/profile-data";
 import { parsePageParam } from "@/lib/page-param";
 import { getPublicPageClient as createClient, getViewer } from "@/lib/supabase/page-context";
 import { reportError } from "@/lib/monitoring";
 import { StorePanel, forSaleCount } from "@/features/store/store-panel";
 import { profileBannerUrl } from "@/lib/cars/banner";
-import { profileHref, resolveProfileView } from "@/lib/profile-href";
+import { defaultProfileView, profileHref, resolveProfileView } from "@/lib/profile-href";
 
 /** One profile read per request, shared by the metadata and the page (they
  *  each used to fetch it). React's cache is per render, never cross-user. */
@@ -70,7 +70,7 @@ export default async function PublicProfilePage({
   searchParams,
 }: {
   params: Promise<{ username: string }>;
-  searchParams: Promise<{ view?: string; tab?: string; listingsPage?: string; reviewsPage?: string; updatesPage?: string; status?: string }>;
+  searchParams: Promise<{ view?: string; tab?: string; listingsPage?: string; reviewsPage?: string; status?: string }>;
 }) {
   const { username } = await params;
   const {
@@ -78,22 +78,21 @@ export default async function PublicProfilePage({
     tab: legacyTabParam,
     listingsPage: listingsPageParam,
     reviewsPage: reviewsPageParam,
-    updatesPage: updatesPageParam,
     status: storeTab,
   } = await searchParams;
   // N38 (OS-W34): handles are lowercase, and old mixed-case ones were
   // lowercased, so a link written as /u/Neil lands on /u/neil.
   const canonical = canonicalProfilePath(username, {
     view: viewParam, tab: legacyTabParam, listingsPage: listingsPageParam,
-    reviewsPage: reviewsPageParam, updatesPage: updatesPageParam, status: storeTab,
+    reviewsPage: reviewsPageParam, status: storeTab,
   });
   if (canonical) permanentRedirect(canonical);
   const listingsPage = parsePageParam(listingsPageParam);
   const reviewsPage = parsePageParam(reviewsPageParam);
-  const updatesPage = parsePageParam(updatesPageParam, PROFILE_UPDATES_MAX_PAGE);
   // `view` is the key; `?tab=` is a legacy alias read only without it — the
   // listing page's seller link used it, and those links are out there.
-  // Old tab names (?view=forsale) still resolve too — see profile-href.
+  // Old tab names (?view=forsale) still resolve too — see profile-href. A
+  // link to the removed Updates tab resolves to nothing and gets the default.
   const requestedTab = resolveProfileView(viewParam, legacyTabParam);
   const supabase = await createClient();
 
@@ -122,7 +121,6 @@ export default async function PublicProfilePage({
       publicOnly: true,
       listingsPage,
       reviewsPage,
-      updatesPage,
     }),
     // The number on the Parts tab is what is FOR SALE — not the page's
     // total, which on "All" counts sold parts and, for the owner, drafts.
@@ -149,6 +147,11 @@ export default async function PublicProfilePage({
   // marketplace never does, and the allowed statuses come from who is
   // looking rather than from the URL.
   const isOwner = user?.id === profile.id;
+  // §36: a shop is storefront-first and opens on its parts. So does a member
+  // with parts for sale and no car to lead with. Everyone else: Overview.
+  const openTab =
+    requestedTab ??
+    defaultProfileView({ isShop, carCount: view.vehicles.length, partsForSale: partsForSale ?? 0 });
   const bannerUrl = profileBannerUrl(bannerCars ?? [], profile.main_car_id);
 
   const { website, rest } = splitLinks(profile.links);
@@ -215,7 +218,7 @@ export default async function PublicProfilePage({
               />
             )}
             {/* Not while you are already standing in it. */}
-            {(partsForSale ?? 0) > 0 && requestedTab !== "parts" && (
+            {(partsForSale ?? 0) > 0 && openTab !== "parts" && (
               <ButtonLink href={profileHref(profile.username ?? username, "parts")} variant="live">
                 Store
               </ButtonLink>
@@ -228,15 +231,11 @@ export default async function PublicProfilePage({
         /* Remount on a server-side tab change (the Store button links to
            ?view=parts): the tabs hold their own state, and without a new key
            the URL changed but the Overview stayed on screen. */
-        key={requestedTab ?? "overview"}
+        key={openTab}
         bio={profile.bio}
         view={view}
         contactLinks={rest}
-        initialTab={
-          requestedTab ??
-          // §36: a shop is storefront-first — it opens on its parts.
-          (isShop ? "parts" : undefined)
-        }
+        initialTab={openTab}
         basePath={`/u/${profile.username}`}
         /* P-3: the owner also sees Saved — only theirs, never a visitor's. */
         savedHref={isOwner ? "/saved" : undefined}

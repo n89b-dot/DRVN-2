@@ -11,7 +11,7 @@ export const contentType = "image/png";
 
 /**
  * The shareable build card (brief §AB) — generated from data the car already
- * has: cover photo, identity line, build/update counts. No manual card
+ * has: cover photo, identity line, mod count. No manual card
  * workflow; every share link gets this automatically.
  */
 export default async function BuildCard({ params }: { params: Promise<{ slug: string }> }) {
@@ -20,29 +20,22 @@ export default async function BuildCard({ params }: { params: Promise<{ slug: st
   // card everyone gets afterwards (src/lib/photo-copies.ts).
   await connection();
   const { slug } = await params;
-  const supabase = createPublicClient({ maxAge: 300, kinds: ["cars", "posts", "profiles"] });
+  const supabase = createPublicClient({ maxAge: 300, kinds: ["cars", "profiles"] });
   const { data: car } = await supabase
     .from("cars")
     .select("id, make, model, year, cover_image_url, is_public")
     .eq("slug", slug)
     .maybeSingle();
 
-  const [{ count: modCount }, { count: updateCount }] = car
-    ? await Promise.all([
-        // Installed only: the share card's mod count is what the car has now,
-        // not a tally of everything ever bolted to it.
-        supabase
-          .from("mod_items")
-          .select("id", { count: "exact", head: true })
-          .eq("car_id", car.id)
-          .eq("status", "installed"),
-        supabase
-          .from("activity_posts")
-          .select("id", { count: "exact", head: true })
-          .eq("car_id", car.id)
-          .not("published_at", "is", null),
-      ])
-    : [{ count: 0 }, { count: 0 }];
+  // Installed only: the share card's mod count is what the car has now, not a
+  // tally of everything ever bolted to it.
+  const { count: modCount } = car
+    ? await supabase
+        .from("mod_items")
+        .select("id", { count: "exact", head: true })
+        .eq("car_id", car.id)
+        .eq("status", "installed")
+    : { count: 0 };
 
   // The card renderer fetches the photo from our server, so only our own
   // public storage is ever a destination (N55): a cover URL written straight
@@ -94,7 +87,6 @@ export default async function BuildCard({ params }: { params: Promise<{ slug: st
             </div>
             <div style={{ display: "flex", gap: 28, fontSize: 22, color: "#a3a6ae" }}>
               {(modCount ?? 0) > 0 && <span>{modCount} mod{modCount === 1 ? "" : "s"}</span>}
-              {(updateCount ?? 0) > 0 && <span>{updateCount} update{updateCount === 1 ? "" : "s"}</span>}
             </div>
           </div>
           <div style={{ display: "flex", fontSize: 20, color: "#a3a6ae" }}>

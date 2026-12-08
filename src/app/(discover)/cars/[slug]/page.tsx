@@ -8,7 +8,7 @@ import { AskAgentButton } from "@/features/agent/ask-agent-button";
 import { agentStepOpen, agentTabOpen } from "@/lib/agent/beta";
 import { loadAgentMode } from "@/lib/agent/member-mode";
 import { agentModeAllowsChat, agentModeRefusal } from "@/lib/agent/mode";
-import { FollowButton, SaveButton } from "@/features/social/buttons";
+import { SaveButton } from "@/features/social/buttons";
 import { ReportButton } from "@/features/moderation/report-button";
 import { formatPrice } from "@/lib/payments/fee";
 import { getPublicPageClient as createClient, getViewer } from "@/lib/supabase/page-context";
@@ -18,16 +18,11 @@ import { reportError } from "@/lib/monitoring";
 import { listingHref, shoppingReturn } from "@/lib/marketplace/state";
 import { carTitle } from "@/lib/vehicles/label";
 import { fetchModProvenance } from "@/lib/mods/provenance";
-import { postHeadline } from "@/lib/activity/headline";
 import { CAR_COLUMNS } from "@/lib/cars/columns";
-import { cursorArgs, cursorPage, decodePageCursor, encodePageCursor } from "@/lib/page-cursor";
 
-const TAB_KEYS = ["build", "forsale", "activity", "gallery"];
-
-/** Updates on the Activity tab per page (N60), and the parameter that holds
- *  a page's position. */
-const UPDATES_PAGE_SIZE = 50;
-const UPDATES_PARAM = "updates";
+/** A view the page no longer has (the old Activity tab, say) falls back to
+ *  the build. */
+const TAB_KEYS = ["build", "forsale", "gallery"];
 
 /** The build panel absorbed the old About and The-build sections. */
 const TAB_ALIASES: Record<string, string> = { about: "build", mods: "build", parts: "forsale" };
@@ -36,11 +31,6 @@ function resolveView(value: string | undefined): string | undefined {
   if (!value) return undefined;
   const resolved = TAB_ALIASES[value] ?? value;
   return TAB_KEYS.includes(resolved) ? resolved : undefined;
-}
-
-function formatDate(iso: string | null): string {
-  if (!iso) return "";
-  return new Date(iso).toLocaleDateString("en-US", { month: "short", year: "numeric" });
 }
 
 /**
@@ -95,13 +85,10 @@ export default async function CarPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ view?: string; fromListing?: string; from?: string; updates?: string }>;
+  searchParams: Promise<{ view?: string; fromListing?: string; from?: string }>;
 }) {
   const { slug } = await params;
-  const { view, fromListing, from, updates: updatesParam } = await searchParams;
-  // N60: the Activity tab reads a page of updates from a position, so a long
-  // build's older updates are a link away instead of cut off at 50.
-  const updatesBefore = decodePageCursor(updatesParam);
+  const { view, fromListing, from } = await searchParams;
   const returnTo = shoppingReturn(from);
   const returnListing = typeof fromListing === "string" && /^[\da-f-]{36}$/i.test(fromListing) ? listingHref(fromListing, returnTo ?? undefined) : null;
   const supabase = await createClient();
@@ -119,7 +106,7 @@ export default async function CarPage({
   if (!car) notFound();
 
   const user = await getViewer();
-  const [{ data: owner }, { data: images }, { data: mods }, updatePage, { count: updateTotal }, { data: released }] =
+  const [{ data: owner }, { data: images }, { data: mods }, { data: released }] =
     await Promise.all([
       supabase
         .from("profiles")
@@ -132,16 +119,6 @@ export default async function CarPage({
         .eq("car_id", car.id)
         .order("position"),
       supabase.from("mod_items").select("*").eq("car_id", car.id).order("position"),
-      // Published only — RLS lets the author read their own drafts, which
-      // then counted and listed here with no date (the garage filters too).
-      // One row past the page says whether there are older ones.
-      supabase.rpc("car_update_page", { p_car: car.id, p_limit: UPDATES_PAGE_SIZE + 1, ...cursorArgs(updatesBefore) }),
-      // Every published update, for the tab and the at-a-glance line.
-      supabase
-        .from("activity_posts")
-        .select("id", { count: "exact", head: true })
-        .eq("car_id", car.id)
-        .not("published_at", "is", null),
       // The marketplace payload of this page. The build page never queried
       // listings at all, so "what came off this car" — the product's own thesis
       // — was missing from the one page that should carry it.
@@ -156,26 +133,10 @@ export default async function CarPage({
         .limit(50),
     ]);
 
-  if (updatePage.error) reportError("[cars] failed to load updates", { slug, error: updatePage.error });
-  const { rows: posts, next: olderUpdates } = cursorPage(updatePage.data, UPDATES_PAGE_SIZE, (p) => ({
-    at: p.published_at,
-    id: p.id,
-  }));
-  const activityPaging = {
-    total: updateTotal ?? posts.length,
-    olderHref: olderUpdates
-      ? `/cars/${car.slug}?view=activity&${UPDATES_PARAM}=${encodePageCursor(olderUpdates)}`
-      : null,
-    newestHref: updatesBefore ? `/cars/${car.slug}?view=activity` : null,
-  };
-
-  const postIds = posts.map(p => p.id);
   const linkedListingIds = (mods ?? []).map(m => m.linked_listing_id).filter((id): id is string => Boolean(id));
   const releasedIds = (released ?? []).map(l => l.id);
-  const [{ data: save }, { data: follow }, { data: postImages }, { data: linkedListings }, { data: listingImages }, { data: hotspots }, provenance] = await Promise.all([
+  const [{ data: save }, { data: linkedListings }, { data: listingImages }, { data: hotspots }, provenance] = await Promise.all([
     user ? supabase.from("saves").select("target_id").eq("user_id", user.id).eq("target_type", "car").eq("target_id", car.id).maybeSingle() : Promise.resolve({ data: null }),
-    user ? supabase.from("follows").select("target_id").eq("follower_id", user.id).eq("target_type", "car").eq("target_id", car.id).maybeSingle() : Promise.resolve({ data: null }),
-    postIds.length ? supabase.from("activity_images").select("post_id, url, alt, position").in("post_id", postIds).order("position") : Promise.resolve({ data: [] }),
     linkedListingIds.length ? supabase.from("listings").select("id, price_cents, status").in("id", linkedListingIds) : Promise.resolve({ data: [] }),
     releasedIds.length ? supabase.from("listing_images").select("listing_id, url, position").in("listing_id", releasedIds).order("position") : Promise.resolve({ data: [] }),
     supabase.from("car_hotspots").select("id, image_url, x, y, mod_item_id, label").eq("car_id", car.id).order("created_at"),
@@ -188,14 +149,6 @@ export default async function CarPage({
     ),
   ]);
   const isSaved = Boolean(save);
-  const isFollowing = Boolean(follow);
-
-  const galleryByPost = new Map<string, { url: string; alt: string | null }[]>();
-  for (const img of postImages ?? []) {
-    const list = galleryByPost.get(img.post_id) ?? [];
-    list.push({ url: img.url, alt: img.alt });
-    galleryByPost.set(img.post_id, list);
-  }
 
   // A-2. Removal is a state, so the sheet arrives holding both: what is on
   // the car, and what came off it. The build reads as the car's current spec;
@@ -298,25 +251,6 @@ export default async function CarPage({
       : null;
 
   const gallery = (images ?? []).map((i) => ({ url: i.url, alt: i.alt }));
-  // Build Evolution (§V): a milestone is any dated published update with a
-  // photo — derived, never entered.
-  const evolution = posts
-    .filter((p) => p.published_at && (galleryByPost.get(p.id) ?? []).length > 0)
-    .map((p) => ({
-      id: p.id,
-      publishedAt: p.published_at as string,
-      title: postHeadline(p),
-      imageUrl: (galleryByPost.get(p.id) ?? [])[0].url,
-      href: `/cars/${car.slug}/activity/${p.id}`,
-    }));
-
-  const activity = posts.map((p) => ({
-    id: p.id,
-    date: formatDate(p.published_at),
-    title: postHeadline(p),
-    intro: p.intro,
-    gallery: galleryByPost.get(p.id) ?? [],
-  }));
 
   const ownerName = owner?.display_name ?? (owner?.username ? `@${owner.username}` : "");
   const title = carTitle(car);
@@ -326,11 +260,10 @@ export default async function CarPage({
   const agentMode = agentChat && user ? await loadAgentMode(user.id) : "act";
   const askDisabled = agentModeAllowsChat(agentMode) ? null : agentModeRefusal(agentMode);
   const liveCount = forSale.filter((i) => i.status !== "sold").length;
-  // The at-a-glance line the garage has: what's on it, what's been posted,
-  // what you could buy off it. Zeroes are left out rather than shouted.
+  // The at-a-glance line the garage has: what's on it and what you could buy
+  // off it. Zeroes are left out rather than shouted.
   const glance = [
     fittedMods.length ? `${fittedMods.length} mod${fittedMods.length === 1 ? "" : "s"}` : null,
-    activityPaging.total ? `${activityPaging.total} update${activityPaging.total === 1 ? "" : "s"}` : null,
     liveCount ? `${liveCount} part${liveCount === 1 ? "" : "s"} for sale` : null,
     gallery.length ? `${gallery.length} photo${gallery.length === 1 ? "" : "s"}` : null,
   ].filter(Boolean);
@@ -339,7 +272,7 @@ export default async function CarPage({
     <div className="wrap">
       {returnListing && <nav aria-label="Return to part" className="marketplace-breadcrumb"><Link href={returnListing}>← Back to the part</Link></nav>}
       {/* The head holds who and what in one block — the car, its owner,
-          Follow and Save, and the at-a-glance line — so the capped cover
+          Save, and the at-a-glance line — so the capped cover
           below it and the tabs under that both reach the first screen. */}
       <Rv as="header" className="pagehead carhead">
         <span className="microlabel">{isOwner ? "Your build" : "Build"}</span>
@@ -348,8 +281,8 @@ export default async function CarPage({
             <h1>{title}</h1>
             {car.color && <p className="kv mt-2 text-dim">{car.color}</p>}
           </div>
-          {/* The owner gets their tools where a visitor gets Follow · Save —
-              not just a link in the kicker. */}
+          {/* The owner gets their tools where a visitor gets Save — not just
+              a link in the kicker. */}
           {isOwner && (
             <span className="carhead__actions">
               <ButtonLink href={`/garage/${car.id}/edit`} variant="ghost">
@@ -361,13 +294,6 @@ export default async function CarPage({
           )}
           {!isOwner && (
             <span className="carhead__actions">
-              <FollowButton
-                targetType="car"
-                targetId={car.id}
-                path={`/cars/${car.slug}`}
-                initialFollowing={isFollowing}
-                isLoggedIn={Boolean(user)}
-              />
               <SaveButton
                 targetType="car"
                 targetId={car.id}
@@ -420,23 +346,19 @@ export default async function CarPage({
         gallery={gallery}
         modGroups={modGroups}
         cameOff={cameOff}
-        activity={activity}
-        activityPaging={activityPaging}
         forSale={forSale}
         soldFrom={soldFrom}
         carTitle={title}
         carId={car.id}
-        slug={car.slug}
         isOwner={isOwner}
-        initialTab={resolveView(view) ?? (updatesBefore ? "activity" : undefined)}
+        initialTab={resolveView(view)}
         showcase={showcase}
-        evolution={evolution}
         agentAsk={agentChat ? { disabledReason: askDisabled } : null}
       />
 
       {/* N53: anyone but the owner can flag a build's details, description or
-          photos — the same quiet report link a post carries, below the
-          content so the header's actions still fit a phone. */}
+          photos — a quiet report link below the content, so the header's
+          actions still fit a phone. */}
       {!isOwner && (
         <div className="mt-8 border-t border-[color:var(--rule-soft)] pt-4">
           <ReportButton subjectType="car" subjectId={car.id} subjectLabel="this build" isLoggedIn={Boolean(user)} />
@@ -449,8 +371,8 @@ export default async function CarPage({
         <section className="tile mt-10">
           <TileHead label="Your car deserves a page like this" />
           <p className="max-w-[56ch] text-body text-dim">
-            Put your car on DRVN: the build, the updates, and every part you sell off it — with the
-            car attached.
+            Put your car on DRVN: the build, and every part you sell off it — with the car
+            attached.
           </p>
           <div className="mt-4">
             <ButtonLink href="/signup?next=%2Fgarage" variant="live">

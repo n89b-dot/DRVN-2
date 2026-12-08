@@ -1,8 +1,6 @@
 import Link from "next/link";
 
 import { LiveDim, Rv } from "@/components/livesheet";
-import { Media } from "@/components/ui";
-
 import type { GarageSheet } from "./garage-data";
 import { GenerationPicker } from "./generation-picker";
 import { PlateSwiper } from "./plate-swiper";
@@ -14,16 +12,6 @@ const DAY = 864e5;
 
 function daysSince(iso: string): number {
   return Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / DAY));
-}
-
-/** "today" / "3d ago" / "2w ago" / "4mo ago" — a sheet date is a feel. */
-function ago(iso: string): string {
-  const d = daysSince(iso);
-  if (d === 0) return "today";
-  if (d < 7) return `${d}d ago`;
-  if (d < 35) return `${Math.floor(d / 7)}w ago`;
-  if (d < 365) return `${Math.floor(d / 30)}mo ago`;
-  return `${Math.floor(d / 365)}y ago`;
 }
 
 /** "in the garage 3 months" — how long this car has been on the sheet. */
@@ -42,7 +30,7 @@ type WorkOrder = { label: string; href: string; live?: boolean };
 /**
  * What's next for this car — the sheet's open work orders, in the order a
  * workshop would take them: money waiting beats housekeeping, and the
- * build page's gaps come before a reminder to post. Stops at three so the
+ * build page's gaps come before a reminder to list. Stops at three so the
  * list is a plan, not a backlog. Empty when the sheet is in good order.
  */
 export function workOrders(s: GarageSheet): WorkOrder[] {
@@ -75,11 +63,9 @@ export function GarageSheetCard({
   const title = carTitle(s);
   const orders = workOrders(s);
   const dims = [
-    { label: "Updates", value: s.updates },
     { label: "Parts live", value: s.partsLive, live: s.openOffers > 0 },
     { label: "In checkout", value: s.partsHeld },
     { label: "Sold", value: s.partsSold },
-    { label: "Followers", value: s.followers },
   ].filter((d) => d.value > 0);
   const sheetNo = String(s.index).padStart(2, "0");
 
@@ -115,7 +101,6 @@ export function GarageSheetCard({
             stays out when it's folded. */}
         <SheetDetails
           digest={[
-            `${s.updates} update${s.updates === 1 ? "" : "s"}`,
             `${s.partsLive} live`,
             s.partsSold > 0 ? `${s.partsSold} sold` : null,
             orders.length ? `${orders.length} to do` : "in order",
@@ -135,42 +120,9 @@ export function GarageSheetCard({
           )}
 
           <div className="gsheet__notes">
-            {/* Latest — the last thing that happened to this car. */}
-            <div className="gsheet__note">
-              <span className="microlabel microlabel--ink">Latest</span>
-              {s.latestUpdate ? (
-                <Link
-                  href={`/cars/${s.slug}/activity/${s.latestUpdate.id}`}
-                  className="gsheet__latest"
-                >
-                  {s.latestUpdate.cover_url && (
-                    <span className="gsheet__thumb" aria-hidden="true">
-                      <Media
-                        src={s.latestUpdate.cover_url}
-                        alt=""
-                        className="h-full w-full"
-                        role="row"
-                      />
-                    </span>
-                  )}
-                  <span className="min-w-0">
-                    <span className="gsheet__latesttitle">
-                      &ldquo;{s.latestUpdate.title}&rdquo;
-                    </span>
-                    <span className="gsheet__latestwhen">
-                      {ago(s.latestUpdate.published_at)}
-                    </span>
-                  </span>
-                </Link>
-              ) : (
-                <p className="gsheet__empty">
-                  Nothing posted yet. The first update starts the log.
-                </p>
-              )}
-            </div>
-
-            {/* Next — open work orders, or the all-clear. */}
-            <div className="gsheet__note">
+            {/* Next — open work orders, or the all-clear. The only note, so
+                it takes both of the grid's columns. */}
+            <div className="gsheet__note col-span-full">
               <span className="microlabel microlabel--ink">Next</span>
               {/* A changeover year: which generation is it? Asked here, once,
                   before the work orders — fitment hangs on the answer. */}

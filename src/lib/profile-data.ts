@@ -4,7 +4,6 @@ import type { Database } from "@/lib/database.types";
 import type { GalleryImage } from "@/components/ui";
 import { carTitle } from "@/lib/vehicles/label";
 import { orderCars } from "@/lib/cars/order";
-import { postHeadline } from "@/lib/activity/headline";
 import { boundedPage, MAX_PAGE } from "@/lib/page-param";
 
 export type ProfileVehicle = {
@@ -18,20 +17,6 @@ export type ProfileVehicle = {
   gallery: GalleryImage[];
   /** The card's photo: the chosen cover, else the first gallery image. */
   cover: string | null;
-};
-
-export type ProfileActivity = {
-  id: string;
-  carSlug: string;
-  /** The car the update is about — the chip on its card. */
-  carTitle: string | null;
-  /** That car's cover — the card's photo when the post has none of its own
-   *  (legacy posts predate "every post has a photo"). */
-  carCover: string | null;
-  date: string;
-  title: string;
-  intro: string | null;
-  gallery: GalleryImage[];
 };
 
 export type ProfileListing = {
@@ -53,7 +38,6 @@ export type ProfileReview = {
 
 export type ProfileView = {
   vehicles: ProfileVehicle[];
-  activity: ProfileActivity[];
   /** The shopfront: what this keeper currently has for sale. */
   listings: ProfileListing[];
   reviews: ProfileReview[];
@@ -63,11 +47,6 @@ export type ProfileView = {
   salesCount: number;
   followerCount: number;
   followingCount: number;
-  /** Every published post (the Updates tab's number), and whether the
-   *  loaded list stops short of it — "Show more updates". */
-  activityTotal: number;
-  activityPage: number;
-  activityHasMore: boolean;
   /** Pagination — "Show more" on the For sale / Reviews tabs. */
   listingsPage: number;
   listingsPageSize: number;
@@ -79,10 +58,6 @@ export type ProfileView = {
 
 export const PROFILE_LISTINGS_PAGE_SIZE = 24;
 export const PROFILE_REVIEWS_PAGE_SIZE = 20;
-export const PROFILE_UPDATES_PAGE_SIZE = 12;
-/** "Show more updates" reads every page so far in one query (page × size),
- *  so its pages stop sooner than the offset-paged lists: 600 updates. */
-export const PROFILE_UPDATES_MAX_PAGE = 50;
 
 const currency = new Intl.NumberFormat("en-US", {
   style: "currency",
@@ -98,7 +73,7 @@ function formatDate(iso: string | null): string {
 /**
  * Loads everything a keeper's page shows.
  *
- * This used to return vehicles and activity only, which meant a buyer who
+ * This used to return vehicles only, which meant a buyer who
  * clicked the seller from a listing landed on a page that could not answer
  * "what else are they selling?" or "are they credible?" — the two questions the
  * whole trust layer exists to answer. Listings, reviews, rating and sales count
@@ -113,21 +88,19 @@ export async function loadProfileView(
     publicOnly,
     listingsPage: listingsPageAsked = 1,
     reviewsPage: reviewsPageAsked = 1,
-    updatesPage: updatesPageAsked = 1,
-  }: { publicOnly: boolean; listingsPage?: number; reviewsPage?: number; updatesPage?: number }
+  }: { publicOnly: boolean; listingsPage?: number; reviewsPage?: number }
 ): Promise<ProfileView> {
   // Whole pages within bounds before any offset or limit is computed (N79).
   const listingsPage = boundedPage(listingsPageAsked);
   const reviewsPage = boundedPage(reviewsPageAsked);
-  const updatesPage = boundedPage(updatesPageAsked, PROFILE_UPDATES_MAX_PAGE);
   const listingsFrom = (listingsPage - 1) * PROFILE_LISTINGS_PAGE_SIZE;
   const reviewsFrom = (reviewsPage - 1) * PROFILE_REVIEWS_PAGE_SIZE;
 
   // Everything below depends only on the profile id, so it goes out as one
   // parallel round, with photos and reviewer names embedded in the rows that
-  // own them. This used to be seven dependent round trips (cars → images and
-  // posts → post images → listings and reviews → all ratings → listing
-  // covers → reviewer names), the deepest chain on the site.
+  // own them. This used to be a chain of dependent round trips (cars →
+  // images → listings and reviews → all ratings → listing covers → reviewer
+  // names), the deepest chain on the site.
   // P-5: main car first, then newest. Sorting by model year had the
   // profile lead with whichever car happened to be oldest on paper.
   let carsQuery = supabase
@@ -138,24 +111,6 @@ export async function loadProfileView(
     .eq("owner_id", profileId)
     .order("position", { referencedTable: "car_images" });
   if (publicOnly) carsQuery = carsQuery.eq("is_public", true);
-
-  // Posts this keeper wrote — by author, not by car, so a post about a part
-  // (no car) is on their profile too. On /u/… a post about a private car
-  // stays off: the car is embedded only when it is public, and a post keeps
-  // its place only if it has no car or its car came through. The Updates tab
-  // shows them a page at a time; the count is every published post.
-  const updatesLimit = updatesPage * PROFILE_UPDATES_PAGE_SIZE;
-  let postsQuery = supabase
-    .from("activity_posts")
-    .select("id, car_id, title, body, intro, published_at, cars(is_public), activity_images(url, alt, position)", {
-      count: "exact",
-    })
-    .eq("author_id", profileId)
-    .not("published_at", "is", null)
-    .order("published_at", { ascending: false })
-    .order("position", { referencedTable: "activity_images" })
-    .limit(updatesLimit);
-  if (publicOnly) postsQuery = postsQuery.eq("cars.is_public", true).or("car_id.is.null,cars.not.is.null");
 
   // ---- Shopfront and credibility ----
   let listingsQuery = supabase
@@ -172,7 +127,6 @@ export async function loadProfileView(
   const [
     { data: cars },
     { data: mainCar },
-    { data: posts, count: postsTotal },
     { data: listingRows, count: listingsTotal },
     { data: reviewRows, count: reviewsTotal },
     { data: salesCount },
@@ -181,7 +135,6 @@ export async function loadProfileView(
   ] = await Promise.all([
     carsQuery,
     supabase.from("profiles").select("main_car_id").eq("id", profileId).maybeSingle(),
-    postsQuery,
     listingsQuery,
     supabase
       .from("reviews")
@@ -210,12 +163,6 @@ export async function loadProfileView(
     carList.map((c) => [c.id, (c.car_images ?? []).map((img) => ({ url: img.url, alt: img.alt }))])
   );
 
-  const slugByCar = new Map(carList.map((c) => [c.id, c.slug]));
-  const titleByCar = new Map(carList.map((c) => [c.id, carTitle(c)]));
-  const coverByCar = new Map(
-    carList.map((c) => [c.id, c.cover_image_url ?? galleryByCar.get(c.id)?.[0]?.url ?? null])
-  );
-
   const vehicles: ProfileVehicle[] = carList.map((c) => ({
     id: c.id,
     slug: c.slug,
@@ -224,17 +171,6 @@ export async function loadProfileView(
     tags: c.tags ?? [],
     gallery: galleryByCar.get(c.id) ?? [],
     cover: c.cover_image_url ?? galleryByCar.get(c.id)?.[0]?.url ?? null,
-  }));
-
-  const activity: ProfileActivity[] = (posts ?? []).map((p) => ({
-    id: p.id,
-    carSlug: p.car_id ? (slugByCar.get(p.car_id) ?? "") : "",
-    carTitle: p.car_id ? (titleByCar.get(p.car_id) ?? null) : null,
-    carCover: p.car_id ? (coverByCar.get(p.car_id) ?? null) : null,
-    date: formatDate(p.published_at),
-    title: postHeadline(p),
-    intro: p.intro,
-    gallery: (p.activity_images ?? []).map((img) => ({ url: img.url, alt: img.alt })),
   }));
 
   const coverByListing = new Map<string, string>();
@@ -269,7 +205,6 @@ export async function loadProfileView(
 
   return {
     vehicles,
-    activity,
     listings,
     reviews,
     rating,
@@ -277,9 +212,6 @@ export async function loadProfileView(
     salesCount: Number(salesCount ?? 0),
     followerCount: Number(followCounts?.followers ?? 0),
     followingCount: Number(followCounts?.following ?? 0),
-    activityTotal: postsTotal ?? activity.length,
-    activityPage: updatesPage,
-    activityHasMore: updatesPage < PROFILE_UPDATES_MAX_PAGE && (postsTotal ?? 0) > activity.length,
     listingsPage,
     listingsPageSize: PROFILE_LISTINGS_PAGE_SIZE,
     listingsHasMore: listingsPage < MAX_PAGE && (listingsTotal ?? 0) > listingsFrom + PROFILE_LISTINGS_PAGE_SIZE,

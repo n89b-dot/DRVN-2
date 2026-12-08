@@ -1,5 +1,5 @@
 /**
- * Page numbers from a URL (`?listingsPage=`, `?reviewsPage=`, `?updatesPage=`).
+ * Page numbers from a URL (`?listingsPage=`, `?reviewsPage=`).
  *
  * `Number(param) || 1` let `1.5` and `1e12` through: a fractional or
  * astronomically large page went straight into a range offset or a limit

@@ -101,7 +101,7 @@ export function AddCarForm({ quiet = false }: { quiet?: boolean } = {}) {
         <div className="sheet text-left">
           <span className="microlabel microlabel--ink">Add a car</span>
           <p className="field__hint mt-1">
-            {mode === "picker" && "Find the actual vehicle — photos, mods and updates come next."}
+            {mode === "picker" && "Find the actual vehicle — photos and mods come next."}
             {mode === "vin" && "Your VIN stays private. Decoding it identifies the car."}
             {mode === "manual" &&
               "Type it your way — kit cars, imports and one-offs are welcome here."}
