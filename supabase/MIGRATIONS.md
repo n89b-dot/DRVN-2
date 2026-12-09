@@ -49,6 +49,22 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 8 — the admin log no longer holds a removed post or reply
+
+`20261208210000_removed_post_text_scrubbed.sql`. **Changes rows and cannot be undone.** Drops nothing and changes no right. Step 7 of the December 2026 build plan; Neil's ruling of 8 December 2026 ("scrub the admin records"). When an admin removed a reported post or reply, the admin log's record kept the removed row under `metadata.result.removed`: its words, its author, its car and when it was posted. Posts are deleted and their tables dropped; this was the last copy of a post's words in the database.
+
+What it does. On every record of the kinds `report.remove_post` and `report.remove_comment` it takes out `metadata.result.removed` and writes a `scrubbed` line beside it saying so. Who acted, when, the reason given, the report and the counts stay. Nothing writes either kind any more (the app that did went in step 3). Records of any other kind are not touched.
+
+**It switches the log's append-only trigger off and back on.** `admin_audit_log` refuses every update and delete. The file locks the table (five seconds a lock, then it stops), disables `admin_audit_log_append_only`, changes the records, enables it, and then checks that the trigger is on and that an update is refused again. It all happens in the one transaction the runner gives it: if anything fails, no record is changed and the trigger is as it was. The table is owned by `postgres` on both databases, which is who the runner connects as.
+
+**Order with the app:** applied, then the pull request merged. The privacy page's note and the counsel packet say the record is kept without what was removed; that is true once this is on the database, which is why the file is applied first. Proved on a throwaway database built from every migration and seeded with records of both kinds and one of another kind: two changed, the other left alone, a second run changes nothing; `removed_post_text_scrubbed_guard.sql` proves what it leaves.
+
+| File | Applied to |
+| --- | --- |
+| `20261208210000_removed_post_text_scrubbed.sql` | shared-dev 2026-12-08; staging 2026-12-08 |
+
+Done on 8 December 2026, at source f35c5692, after every check was green on it. Shared dev held two records of a removed post, one of them with the removed row; that one no longer holds it and carries the `scrubbed` line. All 13 of its admin records have the same admin, time and reason before and after, the other eleven the same metadata, and the append-only trigger is on. Staging has no admin records; the file changed none there.
+
 ## December 8 — a member's region is no longer public
 
 `20261208200000_region_not_public.sql`. One statement: `revoke select (region) on public.profiles from anon, authenticated`. Drops nothing and changes no row. Step 7 of the December 2026 build plan (PRD §8; Neil's ruling of 7 December 2026; finding F7). Settings no longer asks for a region and no page shows it; what showed it was the API, to anyone. What members entered is kept. It stays in the member's export, which the server reads; account deletion clears it; the member keeps the right to write the column, because changing their country clears a region that belonged to the old one.

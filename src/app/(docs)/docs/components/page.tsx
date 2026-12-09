@@ -94,7 +94,7 @@ export default function ComponentsPage() {
         >
           <div className="flex items-center justify-between rounded-ctl bg-paper px-4 py-3">
             <span className="bar__logo !text-body">
-              DRVN<em>.</em> <span className="microlabel">Builds and parts</span>
+              DRVN<em>.</em>
             </span>
             <span className="flex gap-2">
               <span className="bar__link bar__link--text is-active">Marketplace</span>

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-08 — The admin log holds no removed post, and the wordmark stands alone
+
+Two calls Neil made on 8 December, after step 7 of [the December plan](docs/plans/2026-12-marketplace-first-plan.md).
+- **Admin records.** Where an admin had removed a reported post or reply, the admin log kept what was removed: its words, its author and its car. `20261208210000_removed_post_text_scrubbed.sql` takes that out of every such record and leaves who acted, when and why. The log's append-only trigger is switched off for that one change and back on in the same transaction; a guard proves it is on. The privacy page's note of 8 December and the counsel packet now say the record is kept without what was removed.
+- **The bar.** The line beside the wordmark, "Builds and parts", is removed; the wordmark stands alone. It dated from when DRVN had two halves, and it sat in a bar whose search field ("Search parts") and Marketplace link already say what DRVN is, above a landing page that says it again. Its two style rules go with it; the brand and component pages show the wordmark alone, and PRD F-2 records the call.
+
 ## 2026-12-08 — A member's region is no longer public
 
 The last part of step 7 of [the December plan](docs/plans/2026-12-marketplace-first-plan.md), in its own pull request because it has to follow the app. `20261208200000_region_not_public.sql` takes `profiles.region` out of what visitors and members can read through the API. Settings stopped asking for it in the pull request before; no page showed it. What members entered is kept, is in their export, and is cleared when they change country or delete their account. The privacy page's note of 8 December says so.

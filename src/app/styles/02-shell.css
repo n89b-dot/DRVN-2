@@ -29,9 +29,6 @@
     font-style: normal;
     color: var(--live);
   }
-  .bar__logo .microlabel {
-    margin-left: 8px;
-  }
   .bar__nav {
     display: flex;
     align-items: center;

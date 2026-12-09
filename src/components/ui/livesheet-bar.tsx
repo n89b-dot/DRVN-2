@@ -244,7 +244,7 @@ export function LivesheetBar({
       <header className="bar">
         <div className="bar__inner">
           <Link className="bar__logo" href={signedIn ? "/home" : "/"} aria-label="DRVN home">
-            DRVN<em>.</em> <span className="microlabel">Builds and parts</span>
+            DRVN<em>.</em>
           </Link>
 
           {/* N-2: one search field on every page, and it finds parts. It

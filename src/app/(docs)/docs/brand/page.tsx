@@ -81,13 +81,12 @@ export default function BrandPage() {
         <Specimen
           name="The wordmark"
           klass=".bar__logo idiom"
-          note="Always uppercase, IBM Plex Sans 600, tight tracking. The terminal dot is set in the live color — the recording light on the sheet. Beside it, chrome may carry a mono microlabel."
+          note="Always uppercase, IBM Plex Sans 600, tight tracking. The terminal dot is set in the live color — the recording light on the sheet. It stands alone: no line beside it."
         >
           <div className="flex items-end gap-6">
             <span className="text-display font-semibold leading-none tracking-tight">
               DRVN<em className="not-italic" style={{ color: "var(--live)" }}>.</em>
             </span>
-            <span className="microlabel !mb-1">Builds and parts</span>
           </div>
         </Specimen>
         <Specimen
