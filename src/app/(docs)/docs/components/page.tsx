@@ -1375,12 +1375,13 @@ export default function ComponentsPage() {
         </Specimen>
         <Specimen
           name="Alert"
-          klass="Alert → .alert / --live / --ok"
-          note="tone=live when the reader must act now, ok for confirmation. role=alert only when raised by an action."
+          klass="Alert → .alert / --live / --ok / --warn"
+          note="tone=live when the reader must act now, warn for held money and due work, ok for confirmation. role=alert only when raised by an action."
         >
           <div className="grid gap-3">
             <Alert ico="✓" tone="ok" title="Draft saved">Your listing is safe — publish when ready.</Alert>
             <Alert tone="live" title="Payouts aren&rsquo;t set up yet">Publishing needs somewhere to send the money.</Alert>
+            <Alert tone="warn" title="Stripe is checking your details">You can keep selling. Money from sales waits until the check is done.</Alert>
           </div>
         </Specimen>
         <Specimen
@@ -1521,6 +1522,9 @@ export default function ComponentsPage() {
             <Badge>Used</Badge>
             <Badge>Grade B</Badge>
             <Badge tone="live">Live</Badge>
+            <Badge tone="warn">Held</Badge>
+            <Badge tone="info">Imported</Badge>
+            <Badge tone="danger">Cancelled</Badge>
             <Badge tone="spent">Sold</Badge>
           </div>
         </Specimen>
