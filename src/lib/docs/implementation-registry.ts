@@ -1,10 +1,9 @@
 /**
  * Living implementation registry — the typed source of truth for the
  * August 2026 platform-evolution workstream (the "DRVN Platform Evolution"
- * brief). `/docs/implementation` renders from this file, and the markdown
- * twin block in `docs/site/implementation.md` is generated from it
- * (`npm run docs:implementation`, guarded by implementation-docs.test.ts) —
- * there is exactly one place implementation status lives.
+ * brief). `/docs/implementation` renders from this file, so there is exactly
+ * one place implementation status lives. (A generated markdown copy,
+ * `docs/site/implementation.md`, was removed in December 2026.)
  *
  * Statuses are honest: an initiative is "implemented" only when the code
  * exists and compiles green, and "validated" only after the relevant tests
@@ -300,7 +299,7 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
     ],
     validation:
       "vehicle_generations_guard, products_guard and price_comparables_guard on CI's database image; the admin review list end to end (e2e/admin-product-identity.spec.ts); a rehearsal on a copy of shared dev's catalog; the 2M-part gate in docs/performance/query-plans.md (vehicle fit unchanged, plans rechecked); applied to shared dev.",
-    docs: ["docs/site/vehicles.md", "docs/plans/2026-10-agent-and-graph-plan.md", "supabase/MIGRATIONS.md"],
+    docs: ["docs/site/vehicles.md", "supabase/MIGRATIONS.md"],
     decisions: [
       "Generation year ranges are the union of production and main-market model years, so overlaps resolve to nothing rather than to the wrong generation.",
       "Products and their membership are internal (service role only): a product named from a private car's build line must not be readable as a catalog.",
@@ -1002,12 +1001,12 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
     brief: "First deliverable",
     existsToday: "The docs microsite documents design and components; implementation status lived in ad-hoc markdown files.",
     changing:
-      "This page: /docs/implementation rendered from `src/lib/docs/implementation-registry.ts`, with a generated markdown twin — one source of truth, updated continuously through the workstream.",
-    surfaces: ["/docs/implementation", "src/lib/docs/implementation-registry.ts", "docs/site/implementation.md"],
+      "This page: /docs/implementation rendered from `src/lib/docs/implementation-registry.ts` — one source of truth, updated continuously through the workstream.",
+    surfaces: ["/docs/implementation", "src/lib/docs/implementation-registry.ts"],
     benefit: "Anyone can see at a glance what is changing, why it matters, and how far along it actually is.",
-    approach: "Same governance pattern as the component registry: typed source, rendered page, generated markdown, drift-guarded by tests.",
+    approach: "Same governance pattern as the component registry: typed source, rendered page, checked by tests.",
     validation:
-      "Living since Group 1 and updated at every milestone: /docs/implementation renders from the typed registry, the markdown twin is drift-guarded (npm run docs:implementation), and the shareable board republishes from the same source. Statuses audited against the repository at each commit.",
+      "Living since Group 1 and updated at every milestone: /docs/implementation renders from the typed registry (its generated markdown copy was removed in December 2026), and the shareable board republishes from the same source. Statuses audited against the repository at each commit.",
   },
   {
     id: "generated-docs",
@@ -1127,7 +1126,7 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
     dependsOn: ["offer-floor-private"],
     validation:
       "Merged (#27–#29) and on the shared dev project since 18 Oct (probes in supabase/MIGRATIONS.md). offer_rounds_guard and offer_move_guard pass, the four-race negotiation-concurrency suite passes, and e2e/negotiation-three-rounds.spec.ts runs offer → counter → counter-back → accept in a browser. The contract step, 20261019120000, retires create_offer_with_message and the client write policies on offers; its shared-dev apply waits until every running app copy has the switched code.",
-    docs: ["docs/decisions/negotiation-v2.md", "docs/decisions/agent-foundations.md", "docs/plans/2026-10-agent-and-graph-plan.md"],
+    docs: ["docs/decisions/negotiation-v2.md", "docs/decisions/agent-foundations.md"],
   },
   {
     id: "member-agent",
@@ -1145,7 +1144,7 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
       "Rules set prices, never the model; agents speak only to their owner; no auto-accept or automatic payment at launch. The shapes are fixed in docs/decisions/agent-foundations.md.",
     dependsOn: ["negotiation-v2"],
     validation: "A2: supabase/tests/agent_worker_guard.sql (the security regression set) run as the real worker role. A3a: offer-history.test.ts (roles, via agent, the owner-only reason), agent_notifications_guard.sql, and e2e/seller-agent.spec.ts — a person against the seller agent: counters within limits, no minimum in anything the buyer can load, Needs you accept, Cancel before checkout only before checkout. A3c: e2e/agent-chat.spec.ts — a member's message and the agent's reply are stored, come back on reload, and members can't write chat rows; the evals check the reply's result cards. e2e/agent-build.spec.ts — a drafted build change saves only on Confirm, replaces the old part (kept, marked removed), offers List the old one, and Edit opens the editor unsaved; the evals check a draft writes nothing and a link is read only when the member pasted it. e2e/agent-jobs.spec.ts — a pasted build saves only on Confirm with its confidence kept, and a part that came off opens the sell form; the evals check the job tools reach the model only once the jobs step is open. e2e/agent-photos.spec.ts — a photo goes with a message as the member's own, and the photo draft opens the sell form (no price); the evals check drafts use only that message's photos and the model never gets their addresses. e2e/agent-nudges.spec.ts — a stale listing gets a suggested price on /agent that opens the editor filled in, and nothing changes until save.",
-    docs: ["docs/decisions/agent-foundations.md", "docs/plans/2026-10-agent-and-graph-plan.md", "docs/decisions/agent-data-rules.md"],
+    docs: ["docs/decisions/agent-foundations.md", "docs/decisions/agent-data-rules.md"],
   },
 
   {

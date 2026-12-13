@@ -12,7 +12,7 @@ List every id this PR closes on the Resolves line above, items and batches both,
 
 
 <!--
-Working rules R5 and R6 (docs/plans/2026-11-work-review-remediation-plan.md, workstream 1):
+Working rules R5 and R6 (docs/plans/2026-11-work-review-remediation-plan.md (in git history), workstream 1):
 - For each new or changed test, say how it was seen failing once before it was trusted (for example: run against the code without the fix, and which assertion failed). A test that has never failed proves nothing.
 - No test uses a fixed calendar date. Take the time from the test's own fake clock or relative to now.
 - If this pull request is based on another pull request and not on main, open it as a draft and say which one. It stays a draft until that one merges and this is re-pointed at main.

@@ -11,7 +11,7 @@ import {
 } from "./helpers";
 
 /**
- * The six acceptance journeys from `docs/plans/2026-09-direction-build-plan.md`.
+ * The six acceptance journeys from `docs/plans/2026-09-direction-build-plan.md` (in git history).
  *
  * Each workstream has its own tests. These are the ones that only pass if
  * several workstreams agree — the seams nobody owns, which is exactly where

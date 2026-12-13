@@ -26,7 +26,7 @@ inferences* (potential fitment matches — never presented as verified).
   soon after delivery (`settlement_settings`; `docs/decisions/payout-hold.md`),
   refunds via a durable state machine. Separate
   charges and transfers; the platform account is merchant of record.
-- **Design system** — "Livesheet" (`docs/livesheet-inventory.md`; the
+- **Design system** — "Livesheet" (components in `src/components/registry.ts`; the
   stylesheet is split by recipe family in `src/app/styles/`, tokens in
   `00-tokens-base.css`, imported in order by `src/app/globals.css`;
   primitives in `src/components/ui/`). Internal design microsite at `/docs`
@@ -167,8 +167,11 @@ Every admin action lands in the append-only `admin_audit_log`.
 
 See `docs/production-runbook.md` — environment validation, webhook/Connect
 setup, worker scheduling, reconciliation procedures, recovery queues, backup
-and restore rehearsal, launch checklist. Remediation history and current
-workstream status: `docs/remediation-status.md`.
+and restore rehearsal, launch checklist.
+
+Older plans, reports and evidence were removed from the tree in December 2026.
+Where a document says a file is "in git history", read it with
+`git show 3ac1dfec:<path>`.
 
 ## Known limitations
 
