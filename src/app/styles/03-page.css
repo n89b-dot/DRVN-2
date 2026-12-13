@@ -283,7 +283,7 @@
     padding-top: 4px;
   }
   .console-main .auditrow__actor {
-    font-weight: 640;
+    font-weight: 700;
     font-size: 16px;
   }
   .console-main .auditrow__action {
@@ -348,7 +348,7 @@
   }
   .console-main .setrow__name {
     font-size: 16px;
-    font-weight: 570;
+    font-weight: 600;
   }
   .console-main .setrow__desc {
     font-family: var(--mono);
