@@ -1,7 +1,7 @@
 /**
  * Registry for the DRVN docs microsite (/docs).
  *
- * Every HTML page under /docs has a markdown twin so agents and LLMs can read
+ * Every HTML page under /docs but the landing page has a markdown twin so agents and LLMs can read
  * the same documentation as plain text: the twin is served at /docs/md/<slug>
  * with a text/markdown content type, and /docs/llms.txt indexes all of them.
  *
@@ -22,13 +22,6 @@ export type DocEntry = {
 };
 
 export const SITE_PAGES: DocEntry[] = [
-  {
-    slug: "index",
-    title: "DRVN documentation",
-    description: "What this microsite covers and how to read it (humans and LLMs).",
-    file: "docs/site/index.md",
-    kind: "site",
-  },
   {
     slug: "brand",
     title: "Brand",
@@ -115,14 +108,6 @@ export const REFERENCE_DOCS: DocEntry[] = [
     description:
       "Every notification kind, its governing preference and source (generated table), the delivery seam, and alert etiquette.",
     file: "docs/site/notifications.md",
-    kind: "reference",
-  },
-  {
-    slug: "domain-states",
-    title: "Domain states & transitions",
-    description:
-      "Generated transition tables for orders, listings, offers, transfers and refunds — with what enforces each.",
-    file: "docs/site/domain-states.md",
     kind: "reference",
   },
   {

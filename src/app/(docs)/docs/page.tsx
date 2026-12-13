@@ -64,7 +64,6 @@ export default function DocsHome() {
         index="00"
         liveWord="Everything"
         titleRest="about how DRVN is drawn"
-        mdSlug="index"
         sub="Brand, design system, type, components, patterns and rules — one front door, in HTML for people and markdown for agents."
       />
 
@@ -134,7 +133,7 @@ export default function DocsHome() {
               {SITE_PAGES.map((page) => (
                 <tr key={page.slug}>
                   <td>
-                    <Link className="jumplink" href={page.slug === "index" ? "/docs" : `/docs/${page.slug}`}>
+                    <Link className="jumplink" href={`/docs/${page.slug}`}>
                       {page.title}
                     </Link>
                   </td>

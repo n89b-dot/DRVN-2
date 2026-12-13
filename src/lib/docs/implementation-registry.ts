@@ -1063,14 +1063,14 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
       "Statuses for orders/offers/listings/disputes/refunds/transfers are enforced piecemeal across SQL and actions; no single TypeScript definition exists.",
     changing:
       "Typed state/transition definitions per domain used for developer clarity, UI mapping, docs generation and tests — with PostgreSQL protections staying authoritative. Medusa-style step/compensation ideas borrowed only where they clarify existing workflows.",
-    surfaces: ["src/lib/domain/", "/docs"],
+    surfaces: ["src/lib/domain/"],
     benefit: "\"Which states can reach which states\" becomes one readable definition instead of archaeology.",
     approach: "Declarative transition maps + doc generation; no state-machine framework.",
     decisions: [
       "Deliberately not a state-machine framework: PostgreSQL stays authoritative; the maps are documentation with teeth (consistency tests + generated docs). Medusa/Vendure informed the shape only.",
     ],
     validation:
-      "Transition maps for orders/listings/offers/transfers/refunds with per-domain enforcement notes; 5 unit tests (no dangling targets, terminals exist, covers every status the product's own grouping knows, load-bearing money rules, moderation-only takedown clearing); generated into docs/site/domain-states.md.",
+      "Transition maps for orders/listings/offers/transfers/refunds with per-domain enforcement notes; 5 unit tests (no dangling targets, terminals exist, covers every status the product's own grouping knows, load-bearing money rules, moderation-only takedown clearing). The maps are read in src/lib/domain/states.ts; the generated page was removed in December 2026.",
   },
   {
     id: "background-jobs",
