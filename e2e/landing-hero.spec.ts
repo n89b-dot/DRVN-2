@@ -1,4 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
+import { assertIsolatedTestTarget } from "../tests/support/test-target";
 
 /**
  * The front door (`/`), on the unmodified page (PRD F-1; Tuner 6.5).
@@ -7,9 +9,65 @@ import { expect, test, type Page } from "@playwright/test";
  * one search field (the page's own where the top bar has only an icon, the
  * bar's where it draws a field), offers "What do you drive?", and starts the
  * parts for sale before the fold; nothing covers the controls and nothing
- * scrolls sideways. The parts depend on what the stack has listed, so their
- * place is checked whenever they are drawn.
+ * scrolls sideways. Ten parts are listed first (photos, long titles, one
+ * with no photo), so "For sale now" is drawn and pictured at every width.
  */
+
+assertIsolatedTestTarget({ url: process.env.NEXT_PUBLIC_SUPABASE_URL, projectRef: process.env.E2E_TEST_PROJECT_REF });
+const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
+const stamp = Date.now();
+let seller = "";
+const uploaded: string[] = [];
+
+/** Ten parts, in the order the page shows them: real photos (the repo's
+ *  seed pictures), two long titles that must wrap, and one with no photo,
+ *  third, so it is in the first two rows on a phone. */
+const FOR_SALE: { title: string; category: string; subcategory: string; photo: string | null; cents: number }[] = [
+  { title: "Titanium cat-back exhaust", category: "performance", subcategory: "exhaust", photo: "part-exhaust.jpg", cents: 184000 },
+  { title: "18x9.5 forged wheels, set of four", category: "wheels-tires", subcategory: "wheels", photo: "part-wheels.jpg", cents: 210000 },
+  { title: "Short shifter", category: "interior-lighting", subcategory: "interior-trim", photo: null, cents: 18500 },
+  { title: "Forged monoblock wheels with Michelin Pilot Sport 4S tires, barely used, centre caps included", category: "wheels-tires", subcategory: "wheels", photo: "part-wheels-upright.jpg", cents: 345000 },
+  { title: "Front lip splitter", category: "exterior-body", subcategory: "aero", photo: "golf-r-1.jpg", cents: 42000 },
+  { title: "Rear diffuser", category: "exterior-body", subcategory: "aero", photo: "golf-r-2.jpg", cents: 38000 },
+  { title: "Coilover kit with adjustable damping and camber plates, fronts and rears, fifteen thousand miles", category: "brakes-suspension", subcategory: "coilovers", photo: "golf-r-3.jpg", cents: 129000 },
+  { title: "Carbon mirror caps", category: "exterior-body", subcategory: "mirrors-trim", photo: "golf-r-4.jpg", cents: 26000 },
+  { title: "Rear wing", category: "exterior-body", subcategory: "spoilers", photo: "mr2-1.jpg", cents: 61000 },
+  { title: "Carbon bonnet", category: "exterior-body", subcategory: "hoods", photo: "mr2-2.jpg", cents: 95000 },
+];
+
+test.beforeAll(async () => {
+  const user = await admin.auth.admin.createUser({ email: `door-${stamp}@example.test`, email_confirm: true });
+  if (user.error) throw user.error;
+  seller = user.data.user.id;
+  await admin.from("profiles").update({ username: `door${stamp}`, display_name: "Front door seller" }).eq("id", seller).throwOnError();
+  const { default: sharp } = await import("sharp");
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL!.replace(/\/$/, "");
+  // Listed one after another, the first last, so the page (newest first)
+  // shows them in this order.
+  for (const [index, part] of [...FOR_SALE].reverse().entries()) {
+    const listing = await admin
+      .from("listings")
+      .insert({ seller_id: seller, title: part.title, category: part.category, subcategory: part.subcategory, condition: "used", price_cents: part.cents, shipping_cents: 2500, currency: "USD", status: "active" })
+      .select("id")
+      .single();
+    if (listing.error) throw listing.error;
+    if (!part.photo) continue;
+    const path = `${seller}/door-${stamp}-${index}.jpg`;
+    const bytes = await sharp(`public/seed/${part.photo}`).resize({ width: 1200, withoutEnlargement: true }).jpeg().toBuffer();
+    const put = await admin.storage.from("listing-images").upload(path, bytes, { contentType: "image/jpeg", upsert: true });
+    if (put.error) throw put.error;
+    uploaded.push(path);
+    await admin.from("listing_images").insert({ listing_id: listing.data.id, url: `${base}/storage/v1/object/public/listing-images/${path}`, position: 0 }).throwOnError();
+  }
+});
+
+test.afterAll(async () => {
+  if (!seller) return;
+  if (uploaded.length) await admin.storage.from("listing-images").remove(uploaded);
+  await admin.from("listings").delete().eq("seller_id", seller).throwOnError();
+  const removed = await admin.auth.admin.deleteUser(seller);
+  if (removed.error) throw removed.error;
+});
 
 const WIDTHS = [
   { width: 390, height: 844 },
@@ -87,13 +145,14 @@ for (const viewport of WIDTHS) {
 
         // The parts for sale start before the fold whenever there are any.
         const parts = main.getByRole("region", { name: "For sale now", exact: true });
-        if (await parts.count()) {
+        await expect(parts).toBeVisible();
+        {
           const first = parts.getByRole("list", { name: "Parts for sale now", exact: true }).getByRole("listitem").first();
           const top = await first.evaluate((element) => element.getBoundingClientRect().top);
           expect(top, "the first part starts on the first screen").toBeLessThan(viewport.height);
           // On a phone the first row of photos shows whole, above the bar.
           if (viewport.width <= 900) {
-            const photoBottom = await first.getByRole("img").first().evaluate((element) => element.getBoundingClientRect().bottom);
+            const photoBottom = await first.locator("img").first().evaluate((element) => element.getBoundingClientRect().bottom);
             const barTop = await bar.evaluate((element) => element.getBoundingClientRect().top);
             expect(photoBottom, "the first photos clear the bottom bar").toBeLessThanOrEqual(barTop);
           }
@@ -108,6 +167,59 @@ for (const viewport of WIDTHS) {
           clientWidth: document.documentElement.clientWidth,
         }));
         expect(scrollWidth, "no sideways scroll").toBeLessThanOrEqual(clientWidth + 1);
+
+        // The categories' photographs are not preloaded (on a phone they sit
+        // under the first parts), but wide they are on the first screen and
+        // load at once, without a scroll.
+        const tilePhotos = main.getByRole("list", { name: "Categories", exact: true }).locator("img");
+        await expect(tilePhotos).toHaveCount(6);
+        await expect(tilePhotos.first()).not.toHaveAttribute("fetchpriority", "high");
+        if (viewport.width >= 1440) {
+          await expect
+            .poll(() => tilePhotos.evaluateAll((images) => images.every((image) => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0)), {
+              message: "the six category photos have loaded without a scroll",
+            })
+            .toBe(true);
+        }
+
+        // Wide, Show parts stands as tall as the fields beside it, and
+        // Selling and Buying line up: label, heading and buttons level.
+        if (viewport.width >= 1440) {
+          const picker = main.getByRole("form", { name: "What do you drive?", exact: true });
+          const fieldHeight = await picker.getByRole("combobox", { name: "Make" }).evaluate((element) => element.getBoundingClientRect().height);
+          const buttonHeight = await picker.getByRole("button", { name: "Show parts", exact: true }).evaluate((element) => element.getBoundingClientRect().height);
+          expect(Math.abs(buttonHeight - fieldHeight), "Show parts is as tall as Make").toBeLessThanOrEqual(1);
+          const tops = async (lane: string) =>
+            main.locator(`[aria-labelledby="${lane}"]`).evaluate((element) =>
+              [element.querySelector("p"), element.querySelector("h3"), [...element.querySelectorAll("a")].at(-1)].map((part) => Math.round(part?.getBoundingClientRect().top ?? -1)),
+            );
+          const [selling, buying] = [await tops("door-selling"), await tops("door-buying")];
+          for (const [index, what] of ["label", "heading", "buttons"].entries()) {
+            expect(Math.abs(selling[index] - buying[index]), `Selling's and Buying's ${what} line up`).toBeLessThanOrEqual(1);
+          }
+        }
+
+        // On a phone each footer link is a full touch target tall.
+        if (viewport.width <= 639) {
+          const heights = await page
+            .getByRole("navigation", { name: "Site", exact: true })
+            .getByRole("link")
+            .evaluateAll((links) => links.map((link) => link.getBoundingClientRect().height));
+          expect(heights.length).toBeGreaterThan(0);
+          for (const height of heights) expect(height, "a footer link's touch height").toBeGreaterThanOrEqual(40);
+        }
+
+        // The whole page for review, signed out, at each width and theme.
+        // Scrolled through first, so the photos further down have loaded.
+        await page.evaluate(async () => {
+          for (let y = 0; y < document.documentElement.scrollHeight; y += window.innerHeight) {
+            window.scrollTo(0, y);
+            await new Promise((resolve) => setTimeout(resolve, 150));
+          }
+          window.scrollTo(0, 0);
+        });
+        await page.waitForLoadState("networkidle").catch(() => undefined);
+        await page.screenshot({ path: `test-results/design/landing/landing-${viewport.width}-${theme}.png`, fullPage: true });
       });
     }
   });
