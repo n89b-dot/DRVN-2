@@ -18,7 +18,7 @@ describe("front-door wording (F-2)", () => {
   it("shows the wordmark alone in the lockup, signed in and signed out: no line beside it", () => {
     for (const signedIn of [true, false]) {
       const html = renderToStaticMarkup(<LivesheetBar signedIn={signedIn} />);
-      const logo = html.match(/<a[^>]*class="bar__logo"[^>]*>([\s\S]*?)<\/a>/)?.[1] ?? "";
+      const logo = html.match(/<a[^>]*class="bar__logo[^"]*"[^>]*>([\s\S]*?)<\/a>/)?.[1] ?? "";
       expect(logo).toContain("DRVN");
       expect(logo).not.toContain("microlabel");
       expect(logo).not.toContain("Builds and parts");

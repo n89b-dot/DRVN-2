@@ -53,8 +53,8 @@ it("draws a rail and a bottom bar with no Explore and no Agent", () => {
       </AppShell>,
     ),
   ).window.document;
-  const top = [...host.querySelectorAll(".rail__rows > .railrow, .rail__rows > .railfamily .railfam__link")].map(
-    (row) => row.querySelector(".railrow__label")?.firstChild?.textContent,
+  const top = [...host.querySelectorAll(".rail__rows > .railrow:not(.railrow--child)")].map(
+    (row) => row.querySelector(".railrow__label")?.textContent,
   );
   expect(top).toEqual(["Home", "Marketplace", "Garage", "Selling", "Messages", "Profile", "Settings"]);
   expect([...host.querySelectorAll(".bnav__label")].map((el) => el.textContent)).toEqual([

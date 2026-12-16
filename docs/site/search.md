@@ -126,7 +126,8 @@ the phone's index menu with the same suggestions. Both open `/marketplace`
 on the words typed. On the Marketplace the bar's field is that page's
 search: it shows the current words, a new search keeps the category, the car
 and the filters already chosen, and the page's own field is not drawn at the
-widths where the bar's is (980px and up). The two "page not found" screens
+widths where the bar's is (901px and up). On a phone the bar has a search
+button that opens the same field, left out where the page draws its own. The two "page not found" screens
 carry the same field.
 
 ## Providers

@@ -69,7 +69,7 @@ export function FilterBar({
   const activeCount = refinementCount(filters);
 
   return (
-    <form ref={formRef} action={action} method="get" className="finder" role="search" onSubmit={event => {
+    <form ref={formRef} action={action} method="get" className="finder" role="search" data-parts-search onSubmit={event => {
       const form = event.currentTarget;
       const min = form.elements.namedItem("min") as HTMLInputElement;
       const max = form.elements.namedItem("max") as HTMLInputElement;

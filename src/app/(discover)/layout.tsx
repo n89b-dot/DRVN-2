@@ -5,7 +5,7 @@ import { AppShell } from "@/components/ui";
 import { AgentPanel } from "@/features/agent/agent-panel";
 import { agentStepOpen, agentTabOpen } from "@/lib/agent/beta";
 import { cartCount as getCartCount } from "@/lib/cart";
-import { loadShellCounts } from "@/lib/shell-counts";
+import { loadShellCounts, loadShellMember } from "@/lib/shell-counts";
 import { getPageClient as createClient, getViewer } from "@/lib/supabase/page-context";
 
 // Public discovery surfaces (Marketplace, car and listing sheets) are
@@ -25,7 +25,11 @@ export default async function DiscoverLayout({ children }: { children: ReactNode
   // /orders showed the count. The loader already computes it for a signed-in
   // user (and short-circuits to 0 for a visitor) — the shell just has to pass
   // it on.
-  const counts = loadShellCounts(supabase, user?.id ?? null);
+  // The member's name and photo come with the counts, after the frame shows.
+  const counts = Promise.all([
+    loadShellCounts(supabase, user?.id ?? null),
+    loadShellMember(supabase, user?.id ?? null),
+  ]).then(([values, me]) => ({ ...values, me }));
   const cartCount = await getCartCount();
   const agentTab = Boolean(user) && (await agentTabOpen());
   // The agent beside the page on desktop (A3c), once the chat step is open.

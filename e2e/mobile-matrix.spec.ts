@@ -206,14 +206,14 @@ test.describe("anatomy transitions land on documented thresholds", () => {
     );
   });
 
-  test("register rail exists only above 1080px", async ({ page }) => {
-    // Signed-out shells never show the rail; this probes the compact bar's
-    // index trigger instead, which must exist ≤1080 and go ≥1081.
+  test("the phone menu exists only at 900px and down", async ({ page }) => {
+    // Signed-out shells never show the side menu; this probes the phone
+    // menu's button instead, which must exist ≤900 and go ≥901.
     await page.goto("/marketplace");
-    await page.setViewportSize({ width: 1080, height: 900 });
-    await expect(page.getByRole("button", { name: "Open the index", exact: true })).toBeVisible();
-    await page.setViewportSize({ width: 1081, height: 900 });
-    await expect(page.getByRole("button", { name: "Open the index", exact: true })).toBeHidden();
+    await page.setViewportSize({ width: 900, height: 900 });
+    await expect(page.getByRole("button", { name: "Open the menu", exact: true })).toBeVisible();
+    await page.setViewportSize({ width: 901, height: 900 });
+    await expect(page.getByRole("button", { name: "Open the menu", exact: true })).toBeHidden();
     for (const width of [639, 640, 641]) {
       await page.setViewportSize({ width, height: 900 });
       await assertNoHorizontalOverflow(page);
