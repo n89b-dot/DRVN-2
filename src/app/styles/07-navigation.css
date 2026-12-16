@@ -601,4 +601,66 @@
     text-decoration: underline;
     text-underline-offset: 4px;
   }
+
+  /* FormSectionNav: a long form's sections as a band under the top bar, on
+     a Ruler. A name is grey until its section is done, then ink; the needle
+     stands under the one on screen. It sticks under the top bar (64px, 56px
+     on a phone) on the page's own colour, edge to edge across the column,
+     and scrolls with the page on a short screen. While it sticks, a field
+     taken into view (by Tab, or a jump) stops clear of it and of a floating
+     commit bar at the foot. */
+  .secnav {
+    position: sticky;
+    top: 64px;
+    z-index: 40;
+    min-width: 0; /* a grid item that scrolls its row, never the page */
+    margin: 0 calc(var(--gutter, 16px) * -1);
+    padding: 12px var(--gutter, 16px) 0;
+    background: var(--canvas);
+  }
+  .secnav__row {
+    display: flex;
+    gap: 32px;
+  }
+  .secnav__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch);
+    font-size: var(--text-control);
+    font-weight: 600;
+    letter-spacing: -0.012em;
+    white-space: nowrap;
+    color: var(--ink-3);
+    transition: color var(--t-fast) ease;
+  }
+  .secnav__link:hover,
+  .secnav__link[data-done] {
+    color: var(--ink);
+  }
+  html:has(.secnav) {
+    scroll-padding-top: 148px;
+    scroll-padding-bottom: 96px;
+  }
+  @media (max-width: 900px) {
+    .secnav {
+      top: 56px;
+      padding-top: 8px;
+    }
+    .secnav__row {
+      gap: 24px;
+    }
+    html:has(.secnav) {
+      scroll-padding-top: 128px;
+      scroll-padding-bottom: 88px;
+    }
+  }
+  @media (max-height: 560px) {
+    .secnav {
+      position: static;
+    }
+    html:has(.secnav) {
+      scroll-padding-top: 80px;
+      scroll-padding-bottom: 16px;
+    }
+  }
 }

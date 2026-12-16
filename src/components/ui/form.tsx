@@ -184,6 +184,7 @@ export function TextField({
   status,
   row,
   prefix,
+  money = false,
   className,
   fieldClassName,
   required,
@@ -191,7 +192,11 @@ export function TextField({
 }: SharedFieldProps & {
   /** Joined mono prefix ("PN", "$") rendered inside the control plate. */
   prefix?: string;
+  /** The one large amount on a form (an asking price): "$" in the second
+   *  tone and the figures at a statement's size. One to a form. */
+  money?: boolean;
 } & Omit<ComponentPropsWithoutRef<"input">, "id" | "prefix">) {
+  const mark = money ? "$" : prefix;
   const input = (
     <input
       id={id}
@@ -216,9 +221,9 @@ export function TextField({
       row={row}
       className={fieldClassName}
     >
-      {prefix ? (
-        <span className="ctl__prefix">
-          <span aria-hidden="true">{prefix}</span>
+      {mark ? (
+        <span className={cx("ctl__prefix", money && "ctl__prefix--money")}>
+          <span aria-hidden="true">{mark}</span>
           {input}
         </span>
       ) : (

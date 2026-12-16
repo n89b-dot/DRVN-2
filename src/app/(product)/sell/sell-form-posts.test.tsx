@@ -23,6 +23,12 @@ vi.mock("@/lib/media-staging", () => ({ deleteStagedIfUnconsumed: vi.fn() }));
 vi.mock("@/lib/media-upload", () => ({ uploadImages: vi.fn() }));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+// jsdom draws no layout: the band's Ruler watches sizes, which here never change.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
 
 const { SellForm } = await import("./sell-form");
 type Props = Parameters<typeof SellForm>[0];

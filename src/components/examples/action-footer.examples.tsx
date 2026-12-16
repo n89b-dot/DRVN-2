@@ -35,3 +35,36 @@ export const Busy: Example = {
     </ActionFooter>
   ),
 };
+
+export const Floating: Example = {
+  name: "Floating, at the foot of a long form",
+  render: () => (
+    <ActionFooter
+      floating
+      label="Publish listing"
+      aux="Draft, not public yet"
+      auxLine="Free to list. 10% when it sells. Paid two days after delivery."
+    >
+      <Button>Save draft</Button>
+      <Button variant="live">Publish</Button>
+    </ActionFooter>
+  ),
+};
+
+export const FloatingBlocked: Example = {
+  name: "Floating, with publishing held back",
+  render: () => (
+    <ActionFooter
+      floating
+      label="Publish listing"
+      aux="Payouts needed to publish"
+      auxLine="Publish is off until payouts are set up. Save draft keeps your work."
+      status={{ kind: "error", message: "Couldn’t confirm the save. Your draft is still here; try again." }}
+    >
+      <Button>Save draft</Button>
+      <Button variant="live" aria-disabled>
+        Publish
+      </Button>
+    </ActionFooter>
+  ),
+};

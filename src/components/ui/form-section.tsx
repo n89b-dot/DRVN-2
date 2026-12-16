@@ -6,42 +6,56 @@ import { Block } from "./block";
 import { FieldError, FieldHint } from "./field-message";
 
 /**
- * Numbered form section — a `.tile` with a mono step numeral (01, 02…) and a
- * heading/hint pair, fields stacked below. Extracted from the Sell form,
- * where every long editing workflow's section head was born.
+ * Numbered form section: a white block, its number and name at a section
+ * heading's size, an optional grey hint, then its fields. The number's
+ * leading zero is grey ("01"), so the digit that counts reads first. With
+ * `id`, the section is a place a FormSectionNav can jump to, and it stops
+ * clear of the sticky band and top bar when it is jumped to.
  */
 export function FormSection({
+  id,
   step,
   title,
   hint,
   className,
   children,
 }: {
-  /** Zero-padded structural numeral. Omit for unnumbered sections. */
+  /** The section's anchor, for FormSectionNav's jump links. */
+  id?: string;
+  /** Its place in the form, drawn as two figures. Omit for an unnumbered section. */
   step?: number;
   title: ReactNode;
   hint?: ReactNode;
   className?: string;
   children: ReactNode;
 }) {
+  const figures = step === undefined ? null : String(step).padStart(2, "0");
+  const headingId = id ? `${id}-h` : undefined;
   return (
-    <Block as="section" className={cx("formsec", className)}>
-      <div className="flex items-baseline gap-3">
-        {/* Step numerals are structure, not live state — signal red is
-            reserved for things happening now. */}
-        {step !== undefined && (
-          <span className="font-mono text-label tracking-[0.1em] text-dim">
-            {String(step).padStart(2, "0")}
-          </span>
-        )}
-        <div>
-          <h2 className="text-body font-semibold tracking-[-0.01em]">{title}</h2>
-          {hint && <FieldHint className="mt-0.5">{hint}</FieldHint>}
-        </div>
+    <Block as="section" id={id} aria-labelledby={headingId} className={cx("formsec", className)}>
+      <div className="formsec__head">
+        <h2 id={headingId} className="formsec__title">
+          {/* The number is the section's place, not its name: read for the
+              eye, left out of the heading a screen reader announces. */}
+          {figures && (
+            <span className="formsec__n" aria-hidden="true">
+              {figures.startsWith("0") ? (
+                <>
+                  <span className="formsec__zero">0</span>
+                  {figures.slice(1)}
+                </>
+              ) : (
+                figures
+              )}
+            </span>
+          )}
+          {title}
+        </h2>
+        {hint && <FieldHint className="!mt-0">{hint}</FieldHint>}
       </div>
       {/* The body's gap owns the vertical rhythm — fields inside it drop
-          their own bottom margin (`.formsec__body` in globals.css), so no
-          caller has to pass `!mb-0` field by field. */}
+          their own bottom margin (`.formsec__body`), so no caller has to
+          pass `!mb-0` field by field. */}
       <div className="formsec__body">{children}</div>
     </Block>
   );
