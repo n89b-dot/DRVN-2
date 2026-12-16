@@ -291,6 +291,13 @@
     font-size: var(--text-label);
     color: var(--dim);
   }
+  /* The order link in a row is small type: give it a 24px target (WCAG 2.5.8)
+     with the underline still under the words. */
+  .console-main .auditrow .jumplink {
+    display: inline-flex;
+    align-items: flex-end;
+    min-height: 24px;
+  }
   .console-main .auditrow__dot {
     width: 7px;
     height: 7px; /* size */
