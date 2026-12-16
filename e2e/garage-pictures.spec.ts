@@ -156,7 +156,11 @@ test("garage pictures: one car and many, Manage with and without a photo, at 390
             // Nothing pushes the page sideways.
             expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
             const file = `test-results/design/garage/${shot.name}-${width}-${theme}.png`;
-            await page.screenshot({ path: file, fullPage: true, animations: "disabled" });
+            // The window is made as tall as the page and drawn as it is:
+            // a full-page capture slides the main column under the fixed
+            // rail in the picture only (seen on Manage at 1440).
+            await page.setViewportSize({ width, height: await page.evaluate(() => document.documentElement.scrollHeight) });
+            await page.screenshot({ path: file, animations: "disabled" });
             await testInfo.attach(`garage, ${shot.name}, ${width}px, ${theme}`, { path: file, contentType: "image/png" });
           } catch (error) {
             failures.push(`${shot.name} at ${width}px, ${theme}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);

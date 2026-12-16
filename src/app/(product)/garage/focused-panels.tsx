@@ -102,7 +102,8 @@ export async function GarageCarOverview({
         <section>
           <TileHead
             label="Parts for this car"
-            end={vehicle ? <TextLink href={sheet.partsHref}>Shop them →</TextLink> : undefined}
+            // With nothing to show, the line below has the one link to shop.
+            end={vehicle && partsForIt?.length ? <TextLink href={sheet.partsHref}>Shop them →</TextLink> : undefined}
           />
           {!vehicle ? (
             // A car the catalogue doesn't know: nothing can be matched to it.

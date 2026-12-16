@@ -54,13 +54,17 @@ export default async function GaragePage({
     ]);
     return (
       <PageFrame>
-        <header className="mb-6 grid gap-3 md:mb-8">
+        {/* The same space under the top bar as the Marketplace's head. */}
+        <header className="mb-6 grid gap-3 pt-4 md:mb-8">
           <Statement size="m">
             Your cars, <strong>and the parts for them.</strong>
           </Statement>
-          <PageSub keep className="max-w-[640px]">
-            Add the car you drive and DRVN shows you the parts listed for it.
-          </PageSub>
+          {/* With no cars the empty state says this, so it's said once. */}
+          {sheets.length > 0 && (
+            <PageSub keep className="max-w-[640px]">
+              Add the car you drive and DRVN shows you the parts listed for it.
+            </PageSub>
+          )}
           {/* G-1: one Add a car on the page. With no cars it is the empty
               state's own action instead. */}
           {sheets.length > 0 && (

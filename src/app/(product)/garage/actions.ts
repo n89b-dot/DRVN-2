@@ -22,6 +22,7 @@ import { signsInWithPassword } from "@/lib/reauthentication";
 import { decodeVin, decodeVinResult } from "@/lib/vehicles/vpic";
 import { matchCatalogByName, resolveCatalogSelection } from "@/lib/vehicles/catalog";
 import { carTitle } from "@/lib/vehicles/label";
+import { nextCatalogIds, type CatalogIds } from "@/lib/cars/catalog-identity";
 import type { Car, CarImage, ModStatus } from "@/lib/database.types";
 import { isKnownPlace, placeWrite } from "@/lib/geo/regions";
 
@@ -174,7 +175,7 @@ export async function updateCar(_prev: ActionState, formData: FormData): Promise
   }
   const { data: existingCar, error: existingError } = await supabase
     .from("cars")
-    .select("slug, catalog_make_id, catalog_model_id")
+    .select("slug, make, model, catalog_make_id, catalog_model_id")
     .eq("id", id)
     .maybeSingle();
   if (existingError || !existingCar) return { error: "Car not found." };
@@ -215,14 +216,26 @@ export async function updateCar(_prev: ActionState, formData: FormData): Promise
   }
   // The make is what a car is called at the least (cars.make is required).
   if (!make) return { error: "Make is required." };
-  // A car typed by hand that the catalogue never matched has no parts matched
-  // to it (G-7 links here to fix that): words that now name a catalogue make
-  // and model quietly gain its ids, as they do when a car is added. A car
-  // already in the catalogue keeps the ids it has.
-  let catalogIds: Partial<Pick<Car, "catalog_make_id" | "catalog_model_id">> = {};
-  if (!existingCar.catalog_model_id) {
-    const match = await matchCatalogByName(make, model);
-    if (match.makeId && match.modelId) catalogIds = { catalog_make_id: match.makeId, catalog_model_id: match.modelId };
+  // The catalogue's ids follow the words (src/lib/cars/catalog-identity.ts):
+  // kept, retaken, or cleared, never left naming another car. A car typed by
+  // hand that the catalogue never matched gains them here once its words
+  // name a catalogue make and model (G-7 links here to fix that).
+  let catalogIds: Partial<CatalogIds>;
+  try {
+    catalogIds = await nextCatalogIds(
+      { make: existingCar.make, model: existingCar.model, makeId: existingCar.catalog_make_id, modelId: existingCar.catalog_model_id },
+      { make, model },
+      {
+        match: matchCatalogByName,
+        modelName: async (modelId) => {
+          const { data, error: nameError } = await supabase.from("catalog_models").select("name").eq("id", modelId).maybeSingle();
+          if (nameError) throw nameError;
+          return data?.name ?? null;
+        },
+      },
+    );
+  } catch {
+    return { error: "Couldn't check the car's make and model. Nothing was changed — try again." };
   }
 
   const { data: updated, error } = await supabase
