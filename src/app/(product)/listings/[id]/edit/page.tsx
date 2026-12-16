@@ -89,7 +89,9 @@ export default async function EditListingPage({
         .order("created_at"),
       supabase
         .from("listing_images")
-        .select("url, alt, position")
+        // The whole row: with the photo's size where it was recorded (Tuner
+        // 5.1), and still a working read on a database without those columns.
+        .select("*")
         .eq("listing_id", id)
         .order("position"),
       supabase
@@ -255,7 +257,7 @@ export default async function EditListingPage({
             source_car_id: listing.source_car_id,
             updated_at: listing.updated_at,
             status: listing.status,
-            images: (images ?? []).map((i) => ({ url: i.url, alt: i.alt })),
+            images: (images ?? []).map((i) => ({ url: i.url, alt: i.alt, width: i.width ?? null, height: i.height ?? null })),
             fitments: fitments ?? [],
             alt_part_numbers: (altNumbers ?? []).map((n) => n.number),
           }}

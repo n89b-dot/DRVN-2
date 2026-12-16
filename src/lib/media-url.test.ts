@@ -6,6 +6,7 @@ import {
   isCanonicalPublicStorageUrl,
   isOwnedDisputeEvidenceRef,
   isOwnedStorageUrl,
+  keepValidGalleryImages,
   keepValidImageUrls,
   ogImageSource,
   parseStorageObject,
@@ -179,3 +180,28 @@ describe("signed member photos come back canonical (N455)", () => {
   });
 });
 
+
+describe("keepValidGalleryImages keeps a photo's size when it is sensible (Tuner 5.1)", () => {
+  const listingPhoto = (name: string) => `${ORIGIN}/storage/v1/object/public/listing-images/${ME}/${name}.webp`;
+  it("keeps both sides, or neither", () => {
+    expect(
+      keepValidGalleryImages(
+        [
+          { url: listingPhoto("a"), alt: " Front ", width: 1600, height: 1200 },
+          { url: listingPhoto("b"), alt: null, width: 1600 },
+          { url: listingPhoto("c"), alt: null, width: "1080", height: "1080" },
+          { url: listingPhoto("d"), alt: null, width: 0, height: 0 },
+          { url: listingPhoto("e"), alt: null },
+        ],
+        12,
+        ME,
+      ),
+    ).toEqual([
+      { url: listingPhoto("a"), alt: "Front", width: 1600, height: 1200 },
+      { url: listingPhoto("b"), alt: null },
+      { url: listingPhoto("c"), alt: null },
+      { url: listingPhoto("d"), alt: null },
+      { url: listingPhoto("e"), alt: null },
+    ]);
+  });
+});

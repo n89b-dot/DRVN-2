@@ -36,6 +36,16 @@ describe("public photo trust boundary", () => {
     expect(result.format).toBe("webp"); expect(result.exif).toBeUndefined(); expect(result.icc).toBeUndefined();
     expect(fixture.staged).toHaveBeenCalledOnce();
   });
+  it("says the stored photo's size, after it is turned upright and shrunk (Tuner 5.1)", async () => {
+    // A camera photo taken on its side: 3000 by 2000, marked to be turned.
+    const source = await sharp({ create: { width: 3000, height: 2000, channels: 3, background: "red" } }).jpeg().withMetadata({ orientation: 6 }).toBuffer();
+    const response = await POST(request(source));
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect([body.width, body.height]).toEqual([1707, 2560]);
+    const stored = await sharp(fixture.bytes).metadata();
+    expect([stored.width, stored.height]).toEqual([body.width, body.height]);
+  });
   it("records the storage origin the database checks member photo URLs against (N55)", async () => {
     process.env.NEXT_PUBLIC_SUPABASE_URL = "https://proj.supabase.co";
     fixture.origin.mockClear();

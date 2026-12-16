@@ -2280,26 +2280,32 @@ export type Database = {
         Row: {
           alt: string | null
           created_at: string
+          height: number | null
           id: string
           listing_id: string
           position: number
           url: string
+          width: number | null
         }
         Insert: {
           alt?: string | null
           created_at?: string
+          height?: number | null
           id?: string
           listing_id: string
           position?: number
           url: string
+          width?: number | null
         }
         Update: {
           alt?: string | null
           created_at?: string
+          height?: number | null
           id?: string
           listing_id?: string
           position?: number
           url?: string
+          width?: number | null
         }
         Relationships: [
           {
@@ -7563,6 +7569,13 @@ export type Database = {
       listing_enquiry_reply_allowed: {
         Args: { p_buyer: string; p_listing: string }
         Returns: boolean
+      }
+      listing_photo_size: {
+        Args: { p_photo: Json }
+        Returns: {
+          height: number
+          width: number
+        }[]
       }
       listing_public_offer_floor: {
         Args: { p_listing: string }

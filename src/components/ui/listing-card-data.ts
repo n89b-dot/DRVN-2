@@ -33,8 +33,9 @@ export type ListingCardData = {
   condition: string | null;
   location: string | null;
   cover_url: string | null;
-  /** The cover photo's shape, once photos record their size (Tuner 5.1):
-   *  "square" for a square or upright photo. Unset draws 4:3. */
+  /** The cover photo's shape from its recorded size (Tuner 5.1,
+   *  `photoShape`): "square" only when its sides are close to equal; 4:3
+   *  otherwise, and when the size isn't known. Unset draws 4:3. */
   cover_shape?: "wide" | "square" | null;
   /** What is known about fit for one of the viewer's cars: the kind of
    *  evidence and which car (FT-3). The card says it in the words of

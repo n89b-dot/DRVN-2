@@ -57,7 +57,7 @@ export function useUploadQueue({
   target?: string;
   /** Fires once per file the moment its public URL exists. Throwing fails
    *  that item (retryable); it never stops the queue. */
-  onUploaded?: (item: { id: string; url: string }) => void;
+  onUploaded?: (item: { id: string; url: string; width?: number; height?: number }) => void;
 }) {
   const [items, setItems] = useState<QueuedUpload[]>([]);
   // The queue's source of truth, updated synchronously. Uploads are side
@@ -90,7 +90,7 @@ export function useUploadQueue({
       if (uploaded[0]) {
         next = { status: "done", url: uploaded[0].url, error: undefined };
         try {
-          onUploadedRef.current?.({ id, url: uploaded[0].url });
+          onUploadedRef.current?.({ id, url: uploaded[0].url, width: uploaded[0].width, height: uploaded[0].height });
         } catch (error) {
           // The file is up but the editor didn't take it. Fail the item so
           // the person sees it and can retry; the unconsumed upload is the

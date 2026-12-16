@@ -49,6 +49,16 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 16 — a part photo records its width and height
+
+`20261216090000_listing_photo_size.sql`. Changes no row and drops nothing. Tuner build 5.1: a part's card shows a square photo square and every other photo at 4:3, so it needs to know the photo's size. `public.listing_images` gets `width` and `height` (integers, both empty or both a whole number from 1 to 20,000; constraint `listing_images_size_sensible`, added `not valid` and then validated, so adding it takes no stronger lock than a read). No default and no backfill: a photo already there keeps both empty and shows at 4:3, as before. New `public.listing_photo_size(jsonb)` reads a size from one photo as the sell form sends it, both sides or neither; it never refuses, so an odd size from a member's browser is dropped and the listing is saved all the same. `save_listing_creation` and `update_listing_atomic` are restated with one change each: they store that size with each photo, and an edit keeps a kept photo's stored size when the page sends none. Members gain `insert (width, height)` on the table, beside the `url`, `alt` and `position` they already insert, because both functions run with the member's rights; the read policies, the update grant and who may write a photo are unchanged. Nothing but the card's shape reads the size, and nothing relies on it.
+
+**Order with the app:** either way round. The app before this sends no size and reads none; the functions take the same arguments and store empty sizes for it. The app with this file reads the photo row whole for cards and on the edit page, so it works on a database without the columns too. Proved on a throwaway database built from every migration (all 176 SQL guards pass); `listing_photo_size_guard.sql` runs the saves as the member.
+
+| File | Applied to |
+| --- | --- |
+| `20261216090000_listing_photo_size.sql` | not applied |
+
 ## December 8 — the admin log no longer holds a removed post or reply
 
 `20261208210000_removed_post_text_scrubbed.sql`. **Changes rows and cannot be undone.** Drops nothing and changes no right. Step 7 of the December 2026 build plan; Neil's ruling of 8 December 2026 ("scrub the admin records"). When an admin removed a reported post or reply, the admin log's record kept the removed row under `metadata.result.removed`: its words, its author, its car and when it was posted. Posts are deleted and their tables dropped; this was the last copy of a post's words in the database.
