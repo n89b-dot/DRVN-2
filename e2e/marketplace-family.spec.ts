@@ -255,7 +255,10 @@ test.describe.serial("Marketplace family", () => {
     await page.waitForURL(/\/onboarding\?next=/);
     await page.getByLabel(/handle|username/i).fill(newcomer.username);
     await page.getByLabel(/display name|keeper name/i).fill(newcomer.displayName);
-    await page.getByRole("button", { name: /continue|finish|save|let.s go/i }).click();
+    // Both steps carry it: the car step's "Skip for now" goes on to it (7.2).
+    await page.getByRole("button", { name: "Next: your car" }).click();
+    await page.waitForURL(/\/onboarding\/car\?next=/);
+    await page.getByRole("link", { name: "Skip for now" }).click();
 
     await expect(page).toHaveURL(new RegExp(listingPath));
     await expect(page.getByRole("dialog", { name: /make an offer/i })).toBeVisible();
@@ -269,7 +272,8 @@ test.describe.serial("Marketplace family", () => {
     await page.getByRole("link", { name: /create an account/i }).click();
     await expect(page).toHaveURL(/\/signup\?next=/);
 
-    await page.getByRole("link", { name: /already have an account/i }).click();
+    // "Already have an account? Sign in", in the page: the bar has a Sign in too.
+    await page.getByRole("main").getByRole("link", { name: "Sign in", exact: true }).click();
     await expect(page).toHaveURL(/\/login\?next=/);
   });
 

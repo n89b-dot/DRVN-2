@@ -169,3 +169,27 @@ describe("offerWaitsOnReader: the decision is the reader's (6.4c)", () => {
     expect(offerWaitsOnReader({ incoming: false, status: "open", counterAmountCents: null })).toBe(false);
   });
 });
+
+/** An offer waiting on the reader says how long they have, not just "Your move." (6.4e). */
+describe("the time left to answer", () => {
+  it("says it in timeLeftSaid's words", () => {
+    act(() => {
+      root ??= createRoot(host);
+      root.render(
+        <OfferDecision
+          offerId="00000000-0000-4000-8000-000000000001"
+          status="open"
+          amountCents={8000}
+          counterAmountCents={null}
+          expiresAt={new Date(Date.now() + 20.5 * 3_600_000).toISOString()}
+          incoming
+          counterpartyName="@buyer"
+          round={1}
+          block
+        />,
+      );
+    });
+    expect(host.textContent).toContain("Answer in 20 hours.");
+    expect(host.textContent).not.toContain("Your move.");
+  });
+});

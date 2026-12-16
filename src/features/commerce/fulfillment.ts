@@ -87,6 +87,22 @@ export async function loadFulfillmentProfile(
   return data ?? null;
 }
 
+/** The seller's profile, saying when the read failed: Settings must not draw
+ *  an empty form over an address it couldn't load, since saving it would
+ *  write blanks over the real one. `loadFulfillmentProfile` reads a failure
+ *  as "none", which is right where only a ready label flow is at stake. */
+export async function readFulfillmentProfile(
+  sellerId: string
+): Promise<{ ok: true; profile: SellerFulfillmentProfile | null } | { ok: false }> {
+  const admin = createAdminClient();
+  const { data, error } = await admin
+    .from("seller_fulfillment_profiles")
+    .select("*")
+    .eq("seller_id", sellerId)
+    .maybeSingle();
+  return error ? { ok: false } : { ok: true, profile: data ?? null };
+}
+
 /** True once the seller can rate/buy DRVN Shipping labels: a saved profile
  *  whose address a provider has verified. */
 export function fulfillmentProfileReady(

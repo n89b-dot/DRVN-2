@@ -17,6 +17,13 @@ import { cleanupFixtureUser, fixtureAdmin } from "./fixtures";
  *   - seller-dispute: a problem reported (and Offer a refund's dialog)
  *   - buyer-refunded: nothing left to do
  *   - seller-pickup / buyer-pickup: a collection, to make ready and to show
+ *   - buyer-pickup-late: marked ready, past its date: the pass, and Report
+ *     it never arrived in grey
+ *   - buyer-offer / seller-offer: a refund offer standing, Accept black
+ *     for the buyer, nothing black for the seller
+ *   - seller-escalated: DRVN support deciding, nothing black
+ *   - buyer-return / seller-return: a part to send back; the buyer's black
+ *     button is the return tile's own
  *
  * Each also checks what the top says: the state's word, at most one black
  * button and it is the one drawn, the page never pushed sideways, and axe
@@ -51,7 +58,11 @@ test.describe("order pictures (7.1c)", () => {
     word: string;
     black: string | null;
     dialog?: { open: string; named: string };
+    /** The black button sits in a tile below the top, not in it. */
+    blackBelow?: boolean;
     order: Record<string, unknown>;
+    /** A return under way on the order (0055). */
+    ret?: Record<string, unknown>;
     paid?: Record<string, unknown>;
   };
   const STATES: State[] = [
@@ -63,6 +74,17 @@ test.describe("order pictures (7.1c)", () => {
     { name: "seller-pickup", as: "seller", word: "Paid", black: "Mark ready for pickup", order: { status: "paid", is_collection: true, available_by: at(3), shipping_cents: 0 } },
     { name: "buyer-pickup", as: "buyer", word: "Paid", black: "Show pickup pass", order: { status: "paid", is_collection: true, available_by: at(3), pickup_ready_at: at(0), shipping_cents: 0 } },
   ];
+  const dispute = { status: "disputed", pre_dispute_status: "shipped", shipped_at: at(-6), dispute_category: "wrong_item", dispute_reason: "The caps are 68 mm, not 70.", disputed_at: at(-1), dispute_respond_by: at(2) };
+  const offer = { ...dispute, refund_offer_cents: 5000, refund_offered_at: at(0), refund_offer_expires_at: at(2) };
+  const sendBack = { return_type: "protection", responsibility: "seller", status: "awaiting_shipment", ship_by: at(5), refund_amount_cents: 14000 };
+  STATES.push(
+    { name: "buyer-pickup-late", as: "buyer", word: "Late", black: "Show pickup pass", order: { status: "paid", is_collection: true, available_by: at(-2), pickup_ready_at: at(-3), shipping_cents: 0 } },
+    { name: "buyer-offer", as: "buyer", word: "Disputed", black: "Accept $50 refund", order: offer },
+    { name: "seller-offer", as: "seller", word: "Disputed", black: null, order: offer },
+    { name: "seller-escalated", as: "seller", word: "Disputed", black: null, order: { ...dispute, disputed_at: at(-5), dispute_respond_by: at(-2), dispute_escalated_at: at(-1) } },
+    { name: "buyer-return", as: "buyer", word: "Disputed", black: "Get a prepaid return label", blackBelow: true, order: dispute, ret: sendBack },
+    { name: "seller-return", as: "seller", word: "Disputed", black: null, order: dispute, ret: sendBack },
+  );
   const orderIds = new Map<string, string>();
 
   test.beforeAll(async () => {
@@ -98,6 +120,7 @@ test.describe("order pictures (7.1c)", () => {
         .from("payments")
         .insert({ order_id: order.data.id, provider: "stub", provider_reference: `stub_${randomUUID()}`, status: "succeeded", amount_cents: 15200, currency: "USD", ...state.paid })
         .throwOnError();
+      if (state.ret) await admin.from("returns").insert({ order_id: order.data.id, ...state.ret }).throwOnError();
       orderIds.set(state.name, order.data.id);
     }
   });
@@ -169,8 +192,16 @@ test.describe("order pictures (7.1c)", () => {
               // At most one black button on the page, and it is the drawn one,
               // on screen without scrolling.
               await expect.poll(() => blackButtons(page)).toEqual(state.black ? [state.black] : []);
-              if (state.black) await expect(top.getByRole("button", { name: state.black, exact: true })).toBeInViewport();
-              await expect(top.getByRole("link", { name: state.as === "buyer" ? "Message the seller" : "Message the buyer", exact: true })).toBeVisible();
+              if (state.black && !state.blackBelow) await expect(top.getByRole("button", { name: state.black, exact: true })).toBeInViewport();
+              if (state.black && state.blackBelow) await expect(main.getByRole("button", { name: state.black, exact: true })).toBeVisible();
+              const message = top.getByRole("link", { name: state.as === "buyer" ? "Message the seller" : "Message the buyer", exact: true });
+              await expect(message).toBeVisible();
+              // The black button comes first: never below the grey ones.
+              if (state.black && !state.blackBelow) {
+                const black = (await top.getByRole("button", { name: state.black, exact: true }).boundingBox())!;
+                const grey = (await message.boundingBox())!;
+                expect(black.y, `${state.black} comes before Message`).toBeLessThanOrEqual(grey.y);
+              }
 
               expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
               if (width === 1440) await assertAccessible(page, `/orders/[id] ${state.name} (${theme})`);

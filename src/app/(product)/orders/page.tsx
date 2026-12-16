@@ -25,10 +25,9 @@ import {
   TileHead,
 } from "@/components/ui";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
-import { loadOffersNeedingAttention } from "@/lib/shell-counts";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 
-import { StatusChip } from "@/components/commerce";
+import { StatusChip, statusWord } from "@/components/commerce";
 import { cx } from "@/lib/format";
 import {
   GROUP_LABELS,
@@ -176,13 +175,8 @@ export default async function OrdersPage({
   // an explicit ?status= still shows everything (the operational escape hatch).
   if (view === "sales" && !rawStatus) ordersQuery = hideUnpaidCheckouts(ordersQuery);
 
-  // The offers counts that fed the promo card are gone — the family nav puts
-  // Offers one click away on every surface, so a card duplicating navigation
-  // inside page content had nothing left to do. The attention count is still
-  // read, but now only to badge the nav.
   const [
     { data: orders, count, error: ordersError },
-    offersCount,
     { count: needsDispatchCount },
     { count: viewTotal },
   ] = await Promise.all([
@@ -190,7 +184,6 @@ export default async function OrdersPage({
       .order("created_at", { ascending: false })
       .order("position", { referencedTable: "order_items.order_item_snapshot_images" })
       .range(from, from + PAGE_SIZE - 1),
-    loadOffersNeedingAttention(supabase, user.id),
     supabase
       .from("orders")
       .select("id", { count: "exact", head: true })
@@ -278,7 +271,7 @@ export default async function OrdersPage({
   };
 
   const OrderRow = ({ order }: { order: (typeof rows)[number] }) => {
-    const action = nextAction(order, isSale);
+    const action = nextAction(order, isSale, nowMs);
     // The one milestone worth a list row: the latest thing that happened.
     // The full stamp history belongs on the order, not on every line here.
     const stamps = milestones(order);
@@ -307,7 +300,7 @@ export default async function OrdersPage({
               a dot when it is yours to do, grey with a ring when it is theirs. */}
           {action && (
             <span
-              className={cx("ordernext !mt-0", !nextActionIsYours(order, isSale) && "ordernext--wait")}
+              className={cx("ordernext !mt-0", !nextActionIsYours(order, isSale, nowMs) && "ordernext--wait")}
               data-testid="order-next-action"
             >
               <span className="ordernext__mark" aria-hidden="true" />
@@ -324,7 +317,13 @@ export default async function OrdersPage({
             {isSale
               ? `Buyer — ${name(order.buyer_id, order.buyer_label)}`
               : `Seller — ${name(order.seller_id, order.seller_label)}`}
-            {latest && ` · ${latest.label} ${latest.date}`}
+            {/* The stamp moves down whole ("Placed Nov 24"), never split. */}
+            {latest && (
+              <>
+                {" · "}
+                <span className="whitespace-nowrap">{`${latest.label} ${latest.date}`}</span>
+              </>
+            )}
           </RowMeta>
           <span className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <StatusChip status={order.status} late={isLate(order, nowMs)} />
@@ -339,7 +338,7 @@ export default async function OrdersPage({
 
   return (
     <PageFrame>
-      <SellingNav current="orders" offersCount={offersCount} />
+      <SellingNav current="orders" />
       <PageHead
         reveal
         task
@@ -423,11 +422,11 @@ export default async function OrdersPage({
                 status: s,
                 page: undefined,
               })}>
-              {s.replace(/_/g, " ")}
+              {statusWord(s)}
             </FilterLink>
           ))}
         {rawStatus && !state && (
-          <CurrentFilter>{rawStatus.replace(/_/g, " ")}</CurrentFilter>
+          <CurrentFilter>{statusWord(rawStatus)}</CurrentFilter>
         )}
       </FilterGroup>
       )}
@@ -444,7 +443,7 @@ export default async function OrdersPage({
             </ButtonLink>
           }
         >
-          Nothing has changed with them. Try again in a moment.
+          This page couldn&apos;t read them just now. Your orders themselves aren&apos;t affected.
         </Alert>
       ) : rows.length > 0 ? (
         // A white block: the rows are the page's content, not a summary

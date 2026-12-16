@@ -47,6 +47,7 @@ const NAMES: Record<IconName, true> = {
   more: true,
   close: true,
   "chevron-down": true,
+  "chevron-right": true,
   grid: true,
   people: true,
   turn: true,

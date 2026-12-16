@@ -22,18 +22,12 @@ import { ScrollActiveIntoView } from "./scroll-active";
  * pathname, so a detail route can name its own family member (an offer thread
  * is Offers) without shipping a client bundle to do it.
  *
+ * No counts: a count on a control is not shown (PRD, 7.2); what waits on
+ * the seller is said on the page it waits on, and on the rail.
+ *
  * Signed-out visitors never see this: everything here is account management.
  */
-export function SellingNav({
-  current,
-  offersCount = 0,
-  className = "",
-}: {
-  current: FamilyKey;
-  /** Offers genuinely waiting on this user — the same count the rail badges. */
-  offersCount?: number;
-  className?: string;
-}) {
+export function SellingNav({ current, className = "" }: { current: FamilyKey; className?: string }) {
   return (
     <nav className={cx("familynav", className)} aria-label="Selling sections">
       <div className="familynav__rows">
@@ -41,7 +35,6 @@ export function SellingNav({
         {SELLING_FAMILY.map((route) => {
           const key = FAMILY_HREFS[route.href];
           const here = key === current;
-          const badge = key === "offers" ? offersCount : 0;
           return (
             <Link
               key={route.href}
@@ -50,11 +43,6 @@ export function SellingNav({
               aria-current={here ? "page" : undefined}
             >
               {route.label}
-              {badge > 0 && (
-                <span className="familynav__n" role="img" aria-label={`${badge} needing your attention`}>
-                  {badge > 9 ? "9+" : badge}
-                </span>
-              )}
             </Link>
           );
         })}

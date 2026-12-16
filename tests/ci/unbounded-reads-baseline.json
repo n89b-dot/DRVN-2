@@ -15,7 +15,6 @@
   "src/app/(product)/listings/[id]/edit/page.tsx": 4,
   "src/app/(product)/notifications/page.tsx": 1,
   "src/app/(product)/offers/[id]/page.tsx": 1,
-  "src/app/(product)/offers/page.tsx": 3,
   "src/app/(product)/orders/[id]/checkout/page.tsx": 3,
   "src/app/(product)/orders/[id]/page.tsx": 9,
   "src/app/(product)/orders/page.tsx": 1,

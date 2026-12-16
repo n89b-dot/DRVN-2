@@ -4,9 +4,11 @@
  * thread reads the negotiation as it happened instead of rebuilding it from
  * the offer row's columns — which can't show more than one counter.
  *
- * Who acted is a role, not a name (A3 design, docs/design/agent-a3 04): You,
- * Your agent, Buyer, Buyer's agent (Seller, Seller's agent from the buyer's
- * side). A round an agent made carries `actor_task_id` (A2, 20261021100100),
+ * Who acted is named: You, Your agent, the other member ("Lena Park"), or
+ * their agent ("Lena Park's agent"); "Buyer" or "Seller" only when the name
+ * isn't known. Each line says the move and its figure in one sentence
+ * ("Lena Park offered $1,300", "You countered at $1,400"), so the amount
+ * is also on the entry for anything that wants it alone. A round an agent made carries `actor_task_id` (A2, 20261021100100),
  * and says so in a muted "via agent" on its timestamp line. Only the
  * viewer's own agent's rounds get a one-line reason.
  */
@@ -78,10 +80,15 @@ function sellerAgentReason(
  */
 export function offerHistoryFromRounds(
   rounds: OfferRound[],
-  { incoming, mandate, endedReason }: { incoming: boolean; mandate?: HistoryMandate | null; endedReason?: string | null },
+  {
+    incoming,
+    mandate,
+    endedReason,
+    otherName: named,
+  }: { incoming: boolean; mandate?: HistoryMandate | null; endedReason?: string | null; otherName?: string | null },
 ): OfferHistoryEntry[] {
   const viewerRole = incoming ? "seller" : "buyer";
-  const otherName = incoming ? "Buyer" : "Seller";
+  const otherName = named?.trim() || (incoming ? "Buyer" : "Seller");
   let buyerOffers = 0;
   let lastBuyer: number | null = null;
   let lastSeller: number | null = null;
@@ -113,11 +120,12 @@ export function offerHistoryFromRounds(
         ...(viaAgent ? { viaAgent } : {}),
         ...(reason ? { reason } : {}),
       });
+      const figure = amount !== undefined ? dollars(amount) : "";
       switch (round.kind) {
         case "offer":
-          return entry(`${who} made an offer${last}`, true);
+          return entry(figure ? `${who} offered ${figure}${last}` : `${who} made an offer${last}`, true);
         case "counter":
-          return entry(`${who} countered${last}`, true);
+          return entry(figure ? `${who} countered at ${figure}${last}` : `${who} countered${last}`, true);
         case "accept":
           // A buyer accepting is always a counter they were sent.
           return entry(round.actor_role === "buyer" ? `${who} accepted the counter` : `${who} accepted`);
@@ -135,7 +143,12 @@ export function offerHistoryFromRounds(
           return entry("Offer expired unanswered");
         case "below_minimum":
           // The seller learns why; the buyer is never told the minimum.
-          return entry(incoming ? "Declined automatically: below your minimum" : "Declined", true);
+          return entry(
+            incoming
+              ? `${who} offered ${figure}, declined automatically: below your minimum`
+              : `You offered ${figure}, declined`,
+            true,
+          );
       }
     });
 }

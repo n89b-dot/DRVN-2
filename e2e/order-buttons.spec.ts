@@ -5,8 +5,8 @@ import { cleanupFixtureUser, confirmAdminAuthenticator, fixtureAdmin } from "./f
 
 /**
  * Three buttons that move money or end a dispute had no browser test that
- * pressed them (7.1c): a buyer reporting that a late part never arrived, a
- * seller cancelling a paid order (a full refund), and DRVN support closing a
+ * pressed them (7.1c): a buyer reporting that a late part never arrived (and
+ * a collection marked ready but never handed over), a seller cancelling a paid order (a full refund), and DRVN support closing a
  * dispute in the seller's favour ("Close dispute", in the console). They are
  * pressed here by the names a person reads, wherever on the page they sit,
  * so the tests hold while 7.1c moves the order page's buttons to the top.
@@ -109,6 +109,28 @@ test.describe("order page buttons that move money (7.1c)", () => {
     await page.getByRole("button", { name: /open dispute/i }).click();
     await expect.poll(async () => status(orderId)).toEqual({ status: "disputed", dispute_category: "item_not_received" });
     await expect(page.getByText("Nothing has come and there is no tracking.")).toBeVisible();
+  });
+
+  test("a buyer reports that a collection marked ready was never handed over", async ({ page }) => {
+    // Marked ready, then past the date it had to be available: the Pickup
+    // Pass is still shown, and reporting it stays a (grey) button beside it.
+    const orderId = await paidOrder({
+      is_collection: true,
+      available_by: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+      pickup_ready_at: new Date(Date.now() - 3 * 86_400_000).toISOString(),
+    });
+    await signIn(page, "buyer");
+    await page.goto(`/orders/${orderId}`);
+    await expect(page.getByRole("button", { name: /show pickup pass/i })).toBeVisible();
+    await expect(async () => {
+      await page.getByRole("button", { name: "Report it never arrived", exact: true }).click({ timeout: 2_000 });
+      await expect(page.locator('select[name="category"]')).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
+    await expect(page.locator('select[name="category"]')).toHaveValue("item_not_received");
+    await page.locator('textarea[name="reason"]').fill("The seller never turned up at the handoff.");
+    await page.getByRole("button", { name: /open dispute/i }).click();
+    await expect.poll(async () => status(orderId)).toEqual({ status: "disputed", dispute_category: "item_not_received" });
+    await expect(page.getByText("The seller never turned up at the handoff.")).toBeVisible();
   });
 
   test("a seller cancels a paid order, refunding the buyer in full", async ({ page }) => {

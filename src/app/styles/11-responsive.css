@@ -87,9 +87,6 @@
     /* …and matching clearance (bar + air + safe area) on the page. */
     padding-bottom: calc(var(--bottom-surface-h, 80px) + 12px + env(safe-area-inset-bottom, 0px));
   }
-  .band__stats {
-    grid-template-columns: 1fr;
-  }
   .ghostrow {
     grid-template-columns: 44px 1fr;
   }
@@ -257,7 +254,8 @@
   .field--row {
     grid-template-columns: 1fr;
   }
-  .step {
+  /* The list Stepper only: the row Stepper keeps its mark over its name. */
+  .steps:not(.steps--row) > .step {
     grid-template-columns: 28px 1fr;
   }
   .step > .chip {
@@ -320,6 +318,17 @@
   }
   .alert + .deck--kpi {
     margin-top: 8px;
+  }
+}
+
+/* Under 360px (a 320 phone), an order's five steps (a dispute after
+   delivery) fit only with the names a size smaller and the gaps halved. */
+@media (max-width: 359.98px) {
+  .steps--row {
+    gap: 4px;
+  }
+  .steps--row .step__t {
+    font-size: var(--text-label);
   }
 }
 

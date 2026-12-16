@@ -3,7 +3,7 @@ import { createHmac } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 
 import { fixtureAdmin } from "./fixtures";
-import { chooseOnSellForm, cleanupE2eUsers, enableSellerPayouts, makeUser, publishListing, signUp } from "./helpers";
+import { cleanupE2eUsers, enableSellerPayouts, makeUser, publishListing, signUp } from "./helpers";
 
 /**
  * Transaction-completion golden paths (brief §44), against the stub payment
@@ -155,7 +155,7 @@ async function clickUntil(page: Page, button: RegExp, done: () => Promise<boolea
 async function openDisputeAs(page: Page, orderPath: string, category: string) {
   await page.goto(orderPath);
   await page.getByRole("button", { name: /report a problem/i }).click();
-  await chooseOnSellForm(page, "category", category);
+  await page.locator('select[name="category"]').selectOption(category);
   await page.getByRole("button", { name: /open dispute/i }).click();
   await expect(page.getByText(/in dispute|with drvn support/i).first()).toBeVisible({
     timeout: 15_000,
@@ -229,7 +229,7 @@ test("Flow A — DRVN Shipping: rates → label → webhook delivery", async ({ 
   await signUp(buyer, buyerA);
 
   // Seller ship-from profile (stub provider verifies instantly).
-  await seller.goto("/settings#shipping");
+  await seller.goto("/settings/shipping");
   await seller.getByLabel(/^name$/i).fill("E2E Seller");
   await seller.getByLabel(/street address/i).fill("2 Seller Way");
   await seller.getByLabel(/^city$/i).fill("Boise");
@@ -394,7 +394,7 @@ test("Flow E — return for refund: item travels back before money", async ({ br
   await signUp(seller, s);
   await enableSellerPayouts(s.username);
   // Return labels rate from the seller's ship-from profile.
-  await seller.goto("/settings#shipping");
+  await seller.goto("/settings/shipping");
   await seller.getByLabel(/^name$/i).fill("E2E Seller E");
   await seller.getByLabel(/street address/i).fill("3 Seller Way");
   await seller.getByLabel(/^city$/i).fill("Boise");

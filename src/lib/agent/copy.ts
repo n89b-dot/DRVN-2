@@ -24,5 +24,3 @@ export const AGENT_ACCEPT_RULE =
 export const SELLER_AGENT_HINT =
   "Your agent answers each offer within the limits below, usually within a few minutes, so offers don't sit waiting for you. It never accepts for you: when an offer reaches your target, it tells you why and you tap Accept.";
 
-/** /agent's footer. */
-export const AGENT_FOOT = "DRVN — your agent acts only within your limits and never messages the other side";

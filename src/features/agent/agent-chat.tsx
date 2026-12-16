@@ -15,6 +15,7 @@ import {
   MessageRun,
   MessageThread,
   ResultNote,
+  TileHead,
 } from "@/components/ui";
 import { confirmBuildChange } from "./build";
 import { AGENT_CHAT_CLEARED, useAgentEvent } from "./chat-events";
@@ -302,7 +303,8 @@ export function AgentChat({
       )}
 
       {/* Starters (design 02): each fills the box, never sends. Built from the tools the agent has (starters.ts). */}
-      <div className="agentchat__starters mt-4 flex flex-wrap gap-2" role="group" aria-label="Starters">
+      <TileHead as="h2" label="Ask it to do a job" className="mt-6" />
+      <div className="agentchat__starters flex flex-wrap gap-2" role="group" aria-label="Starters">
         {startersFor(context, jobs).map((starter) => (
           <FilterButton
             key={starter}

@@ -44,6 +44,16 @@ describe("Content Security Policy header (N25)", () => {
     expect(policy.get("connect-src")).toEqual(expect.arrayContaining(["https://api.stripe.com", "https://project.supabase.co", "wss://project.supabase.co"]));
   });
 
+  it("leaves /confirm's own stricter policy in place, and sets the app's everywhere else (7.2)", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://project.supabase.co");
+    const confirm = await proxy(new NextRequest("https://drvn.example/confirm?token_hash=abc&type=email"));
+    expect(confirm.headers.get("Content-Security-Policy")).toBeNull();
+    for (const path of ["/confirmed", "/confirm/x", "/login"]) {
+      const response = await proxy(new NextRequest(`https://drvn.example${path}`));
+      expect(response.headers.get("Content-Security-Policy"), path).toContain("default-src 'self'");
+    }
+  });
+
   it("stays narrow: no wildcard Stripe origin beyond js.stripe.com, no unsafe script sources in production", async () => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://project.supabase.co");
     vi.stubEnv("NODE_ENV", "production");

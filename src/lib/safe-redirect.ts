@@ -61,3 +61,9 @@ export function onboardingPath(requested?: unknown): string {
   const next = safeRedirectPath(requested, "");
   return next ? `/onboarding?next=${encodeURIComponent(next)}` : "/onboarding";
 }
+
+/** Onboarding's second step, the car (7.2, PRD F-3), keeping the destination. */
+export function onboardingCarPath(requested?: unknown): string {
+  const next = safeRedirectPath(requested, "");
+  return next ? `/onboarding/car?next=${encodeURIComponent(next)}` : "/onboarding/car";
+}

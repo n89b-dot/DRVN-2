@@ -191,6 +191,10 @@
   --panel-tone: #8e8e8b;
   /* The panel's fine vertical lines: one pixel in four. */
   --panel-lines: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.075) 0 1px, rgba(255, 255, 255, 0) 1px 4px);
+  /* The category shapes behind a photographed part (CategoryTiles): "a"
+     for bare metal, "b" for black parts. */
+  --shape-a: var(--ink);
+  --shape-b: color-mix(in srgb, var(--ink) 15%, var(--canvas));
   /* The state colours behind their own words: a quiet wash. Each state's
      words clear 4.5 to 1 on it. */
   --danger-tint: rgba(176, 35, 24, 0.1);
@@ -338,6 +342,11 @@
   --panel-ink: #0a0a0a;
   --panel-tone: #666663;
   --panel-lines: repeating-linear-gradient(90deg, rgba(10, 10, 10, 0.07) 0 1px, rgba(10, 10, 10, 0) 1px 4px);
+  /* The category shapes behind a photographed part (CategoryTiles): "a"
+     for bare metal, "b" for black parts, so a part never vanishes into its
+     shape in either theme. */
+  --shape-a: color-mix(in srgb, var(--ink) 27%, var(--canvas));
+  --shape-b: var(--ink);
   --danger-tint: rgba(255, 122, 110, 0.14);
   --ok-tint: rgba(124, 199, 154, 0.14);
   --warn-tint: rgba(224, 178, 82, 0.14);
