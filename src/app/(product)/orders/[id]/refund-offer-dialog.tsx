@@ -9,11 +9,20 @@ import { RefundOfferForm } from "./disputes";
 /** The seller's answer to a dispute, from the top of the order: "Offer a
  *  refund" opens the amount in a dialog. Money moves only once the buyer
  *  accepts; the form is the dispute's own (RefundOfferForm). */
-export function RefundOfferDialog({ orderId, totalCents }: { orderId: string; totalCents: number }) {
+export function RefundOfferDialog({
+  orderId,
+  totalCents,
+  variant,
+}: {
+  orderId: string;
+  totalCents: number;
+  /** Black when it is the order's next move; grey beside another. */
+  variant?: "live";
+}) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button variant="live" onClick={() => setOpen(true)}>
+      <Button variant={variant} onClick={() => setOpen(true)}>
         Offer a refund
       </Button>
       <Dialog open={open} onClose={() => setOpen(false)} label="Offer a refund">
@@ -24,7 +33,7 @@ export function RefundOfferDialog({ orderId, totalCents }: { orderId: string; to
           </div>
           <DialogActions>
             <Button variant="ghost" onClick={() => setOpen(false)}>
-              Keep it
+              Not now
             </Button>
           </DialogActions>
         </DialogPanel>

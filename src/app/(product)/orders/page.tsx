@@ -271,7 +271,7 @@ export default async function OrdersPage({
   };
 
   const OrderRow = ({ order }: { order: (typeof rows)[number] }) => {
-    const action = nextAction(order, isSale);
+    const action = nextAction(order, isSale, nowMs);
     // The one milestone worth a list row: the latest thing that happened.
     // The full stamp history belongs on the order, not on every line here.
     const stamps = milestones(order);
@@ -300,7 +300,7 @@ export default async function OrdersPage({
               a dot when it is yours to do, grey with a ring when it is theirs. */}
           {action && (
             <span
-              className={cx("ordernext !mt-0", !nextActionIsYours(order, isSale) && "ordernext--wait")}
+              className={cx("ordernext !mt-0", !nextActionIsYours(order, isSale, nowMs) && "ordernext--wait")}
               data-testid="order-next-action"
             >
               <span className="ordernext__mark" aria-hidden="true" />

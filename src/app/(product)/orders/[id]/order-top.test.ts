@@ -19,6 +19,9 @@ function input(order: Partial<OrderTopInput["order"]>, rest: Partial<Omit<OrderT
       dispute_escalated_at: null,
       refunded_cents: 0,
       refunded_at: null,
+      refund_offer_cents: null,
+      refund_offered_at: null,
+      refund_offer_expires_at: null,
       ...order,
     },
     isSeller: false,
@@ -32,6 +35,7 @@ function input(order: Partial<OrderTopInput["order"]>, rest: Partial<Omit<OrderT
     notReceivedClosesAt: null,
     sellerResponseDueBy: null,
     liveOffer: false,
+    activeReturn: null,
     paymentRefundedCents: null,
     ...rest,
   };
@@ -109,3 +113,103 @@ describe("the top of an order (7.1c)", () => {
     expect(orderTop(input({ dispatch_by: iso(-1) }, { isSeller: true, canDispatch: true })).when).toBeUndefined();
   });
 });
+
+describe("a ready collection keeps the way to report it never arrived (7.1c review)", () => {
+  const ready = { is_collection: true, pickup_ready_at: iso(-3), available_by: iso(-2) };
+
+  it("while the window is open: the pass, and Report it never arrived in grey with the days left", () => {
+    const top = orderTop(
+      input(ready, { notReceivedOpen: true, notReceivedOpensAt: new Date(NOW - 2 * DAY), notReceivedClosesAt: new Date(NOW + 28 * DAY) }),
+    );
+    expect(top).toMatchObject({ lead: "Show your Pickup Pass", body: "pickup_pass", quiet: ["report_not_received"], note: "not_received_open" });
+    expect(top.action).toBeUndefined();
+    expect(top.when).toEqual({ value: 28, unit: "days", label: "left to report it never arrived" });
+  });
+
+  it("before it opens: the pass, and the note saying when it can be reported", () => {
+    const top = orderTop(input({ ...ready, available_by: iso(2) }, { notReceivedOpensAt: new Date(NOW + 2 * DAY), notReceivedClosesAt: new Date(NOW + 32 * DAY) }));
+    expect(top).toMatchObject({ body: "pickup_pass", note: "not_received_before" });
+    expect(top.quiet).toBeUndefined();
+  });
+
+  it("after it closes: the pass, and the closed note", () => {
+    const top = orderTop(input(ready, { notReceivedOpensAt: new Date(NOW - 40 * DAY), notReceivedClosesAt: new Date(NOW - 10 * DAY) }));
+    expect(top).toMatchObject({ body: "pickup_pass", note: "not_received_closed" });
+    expect(top.quiet).toBeUndefined();
+  });
+});
+
+describe("a dispute's top says whose move it is (7.1c review)", () => {
+  const offer = { status: "disputed" as const, refund_offer_cents: 5000, refund_offered_at: iso(-1), refund_offer_expires_at: iso(1) };
+
+  it("an offer standing: the buyer is told the amount and when it ends, with Accept black", () => {
+    const top = orderTop(input(offer, { liveOffer: true }));
+    expect(top.lead).toBe("The seller offered $50.");
+    expect(top.rest).toMatch(/^The offer ends /);
+    expect(top.action).toBe("accept_refund");
+    expect(top.when).toEqual({ value: 1, unit: "day", label: "left to accept" });
+  });
+
+  it("an offer standing: the seller is told what they offered, waiting on the buyer, nothing black", () => {
+    const top = orderTop(input(offer, { isSeller: true, liveOffer: true }));
+    expect(top).toMatchObject({ lead: "You offered $50.", rest: "Waiting on the buyer" });
+    expect(top.action).toBeUndefined();
+    expect(top.quiet).toBeUndefined();
+  });
+
+  it("an expired offer is no offer: the seller is asked to respond again", () => {
+    const top = orderTop(input({ ...offer, refund_offer_expires_at: iso(-1) }, { isSeller: true }));
+    expect(top).toMatchObject({ lead: "Respond to the dispute", action: "offer_refund" });
+  });
+
+  it("escalated: both sides read DRVN support is deciding, nothing black, the seller's offer grey", () => {
+    const escalated = { status: "disputed" as const, dispute_escalated_at: iso(-1) };
+    const buyer = orderTop(input(escalated));
+    expect(buyer).toMatchObject({ lead: "DRVN support is deciding." });
+    expect(buyer.action).toBeUndefined();
+    const seller = orderTop(input(escalated, { isSeller: true }));
+    expect(seller).toMatchObject({ lead: "DRVN support is deciding.", quiet: ["offer_refund"] });
+    expect(seller.action).toBeUndefined();
+  });
+
+  it("escalated wins over a standing offer: the buyer's Accept is grey", () => {
+    const top = orderTop(input({ ...offer, dispute_escalated_at: iso(-1) }, { liveOffer: true }));
+    expect(top).toMatchObject({ lead: "DRVN support is deciding.", quiet: ["accept_refund"] });
+    expect(top.action).toBeUndefined();
+  });
+
+  it("a return under way names its own next step and whose it is, links to it, and nothing is black", () => {
+    const ret = { status: "awaiting_shipment", ship_by: iso(5), seller_respond_by: null };
+    const buyer = orderTop(input({ status: "disputed" }, { activeReturn: ret }));
+    expect(buyer.lead).toBe("Send the part back");
+    expect(buyer.rest).toMatch(/^by /);
+    expect(buyer.when).toEqual({ value: 5, unit: "days", label: "left" });
+    expect(buyer.quiet).toEqual(["return_jump"]);
+    expect(buyer.action).toBeUndefined();
+    const seller = orderTop(input({ status: "disputed" }, { isSeller: true, activeReturn: ret }));
+    expect(seller.lead).toBe("Return agreed.");
+    expect(seller.rest).toMatch(/^Waiting on the buyer to send it back/);
+    expect(seller.when).toBeUndefined();
+    // Offer a refund stays, grey, while the part is on its way back.
+    expect(seller.quiet).toEqual(["return_jump", "offer_refund"]);
+    expect(seller.action).toBeUndefined();
+  });
+
+  it("a returned part waiting to be checked is the seller's move", () => {
+    const ret = { status: "delivered", ship_by: null, seller_respond_by: iso(2) };
+    expect(orderTop(input({ status: "disputed" }, { isSeller: true, activeReturn: ret }))).toMatchObject({
+      lead: "Check the returned part",
+      when: { value: 2, unit: "days", label: "left" },
+    });
+    expect(orderTop(input({ status: "disputed" }, { activeReturn: ret })).lead).toBe("The part is back with the seller.");
+  });
+
+  it("goes escalated, then return, then offer", () => {
+    const ret = { status: "in_transit", ship_by: null, seller_respond_by: null };
+    expect(orderTop(input({ ...offer, dispute_escalated_at: iso(-1) }, { liveOffer: true, activeReturn: ret })).lead).toBe("DRVN support is deciding.");
+    const returning = orderTop(input(offer, { liveOffer: true, activeReturn: ret }));
+    expect(returning.lead).toBe("The part is on its way back.");
+    expect(returning.quiet).toEqual(["return_jump", "accept_refund"]);
+  });
+});
+

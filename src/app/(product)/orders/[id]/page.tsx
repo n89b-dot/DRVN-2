@@ -418,6 +418,7 @@ export default async function OrderDetailPage({
     notReceivedClosesAt,
     sellerResponseDueBy,
     liveOffer,
+    activeReturn,
     paymentRefundedCents: payment?.refunded_cents ?? null,
   });
   // The Dispatch tile stays for what the top can't hold: a label to buy or
@@ -519,9 +520,26 @@ export default async function OrderDetailPage({
               />
             )}
             {top.action === "offer_refund" && (
-              <RefundOfferDialog orderId={id} totalCents={order.total_cents} />
+              <RefundOfferDialog orderId={id} totalCents={order.total_cents} variant="live" />
+            )}
+            {top.action === "accept_refund" && order.refund_offer_cents && (
+              <AcceptRefundButton orderId={id} offerCents={order.refund_offer_cents} variant="live" />
             )}
             {top.action === "ready_pickup" && <ReadyForPickupButton orderId={id} withNote={false} />}
+            {/* Moves still open beside the one to make: grey. */}
+            {top.quiet?.includes("report_not_received") && (
+              <ReportProblemForm
+                orderId={id}
+                categories={disputeCategoriesFor("undispatched")}
+                label="Report it never arrived"
+                className="basis-full"
+              />
+            )}
+            {top.quiet?.includes("accept_refund") && order.refund_offer_cents && (
+              <AcceptRefundButton orderId={id} offerCents={order.refund_offer_cents} />
+            )}
+            {top.quiet?.includes("return_jump") && <ButtonLink href="#return">See the return</ButtonLink>}
+            {top.quiet?.includes("offer_refund") && <RefundOfferDialog orderId={id} totalCents={order.total_cents} />}
             <ButtonLink href={`/messages/${id}`}>
               {isBuyer ? "Message the seller" : "Message the buyer"}
             </ButtonLink>
@@ -553,7 +571,11 @@ export default async function OrderDetailPage({
             </>
           ) : top.note === "not_received_before" && notReceivedOpensAt ? (
             <>
-              {order.is_collection ? "The seller should make it available by " : "It should arrive by "}
+              {order.is_collection
+                ? order.pickup_ready_at
+                  ? "It should be handed over by "
+                  : "The seller should make it available by "
+                : "It should arrive by "}
               {notReceivedOpensAt.toLocaleDateString()}. If it hasn&apos;t, you can report it from then.
             </>
           ) : top.note === "not_received_closed" ? (
@@ -1136,12 +1158,6 @@ export default async function OrderDetailPage({
                       ? ` The offer expires ${offerExpiresAt.toLocaleString()} (${REFUND_OFFER_HOURS} hours).`
                       : ""}
                   </Note>
-                  {isBuyer && (
-                    <AcceptRefundButton
-                      orderId={id}
-                      offerCents={order.refund_offer_cents}
-                    />
-                  )}
                 </div>
               ) : (
                 isSeller && (
@@ -1189,7 +1205,7 @@ export default async function OrderDetailPage({
           {/* Return / RMA (0055): its own tile — goods moving back is a
               domain, not another order status. */}
           {activeReturn && (
-            <Block quiet stagger={5}>
+            <Block id="return" quiet stagger={5} className="jumptarget">
               <TileHead
                 label="Return"
                 end={
