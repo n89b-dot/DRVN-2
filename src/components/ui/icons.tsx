@@ -33,7 +33,10 @@ export type IconName =
   | "search"
   | "eye"
   | "eye-off"
-  | "agent";
+  | "agent"
+  | "plus"
+  | "menu"
+  | "close";
 
 export function Icon({ name, className = "h-5 w-5" }: { name: IconName; className?: string }) {
   const paths: Record<IconName, ReactNode> = {
@@ -161,6 +164,11 @@ export function Icon({ name, className = "h-5 w-5" }: { name: IconName; classNam
         <circle cx="12" cy="12" r="2.9" />
       </>
     ),
+    /* The frame's three: List a part on the phone's bar, the phone menu, and
+       closing what it opened. */
+    plus: <path d="M12 5v14M5 12h14" />,
+    menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+    close: <path d="m6 6 12 12M18 6 6 18" />,
     "eye-off": (
       <>
         <path d="M10.7 5.9a9.6 9.6 0 0 1 1.3-.3c6-.7 9.5 6.4 9.5 6.4a17.4 17.4 0 0 1-3 3.8M6.5 6.5A17 17 0 0 0 2.5 12S6 18.4 12 18.4a9.3 9.3 0 0 0 5.3-1.7" />

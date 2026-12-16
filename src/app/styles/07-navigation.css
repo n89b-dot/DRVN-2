@@ -112,10 +112,11 @@
      This is the only definition: an older ruled-strip version used to sit
      here with a second block near the end of the file overriding most of it.
 
-     Where it shows: wherever the rail doesn't already list the family. At
-     ≥1081px the signed-in rail carries the same five destinations (expanded,
-     or as the 68px icon rail), so the plate stands down rather than printing
-     the navigation twice (rule below, beside the rail). On phones it scrolls
+     Where it shows: wherever the side menu doesn't already list the family.
+     From 901px the signed-in menu carries the same five destinations (open
+     with Selling unfolded, or folded to its icons), so the plate stands down
+     rather than printing the navigation twice (02-shell.css, "the three
+     arrangements"). On phones it scrolls
      away with the page — a sticky plate under the bar held ~270px of an
      844px screen — and five members (plus an Offers badge) scroll sideways
      under the shared edge fade instead of being squeezed into 375px. */

@@ -27,7 +27,7 @@ export default async function ProductLayout({ children }: { children: ReactNode 
   // "no profile", so it never sends anyone to onboarding.
   // OS-W11: except a member whose deletion is paused on a hold. Cleanup may
   // have cleared their handle; they are here to settle the order holding it.
-  const { data: me, error: meError } = await supabase.from("profiles").select("username").eq("id", user.id).maybeSingle();
+  const { data: me, error: meError } = await supabase.from("profiles").select("username, display_name, avatar_url").eq("id", user.id).maybeSingle();
   if (!meError && !me?.username && !(await loadHeldDeletion(supabase, user.id))) redirect("/onboarding");
 
   // Both preferences are cookies so the shell renders correctly server-side —
@@ -43,9 +43,13 @@ export default async function ProductLayout({ children }: { children: ReactNode 
   // The agent beside the page on desktop (A3c), once the chat step is open.
   const agentPanel = agentTab && (await agentStepOpen("chat"));
 
+  const name = me?.display_name?.trim() || me?.username?.trim();
+  const member = name ? { name, avatarUrl: me?.avatar_url ?? null } : null;
+
   return (
     <AppShell
       signedIn
+      me={member}
       initialNight={night}
       initialRailOpen={railOpen}
       initialMktOpen={mktOpen}

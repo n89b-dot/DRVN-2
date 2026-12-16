@@ -25,10 +25,10 @@ The frame every page sits in, its heading, and how things arrive on screen.
 
 ### AppShell
 
-- **Job:** The signed-in application frame: bar, content column, foot.
+- **Job:** The one frame every page sits in (PRD N-1 to N-7, DESIGN.md "Layout"): the side menu signed in (232px, or 72 folded; folded by itself from 901 to 1180px; the black pill travels to the page you are on; Selling folds; the member and List a part at its foot), the top bar, the content column, and the phone's bar of icons at 900px and down. Signed out there is no side menu and the top bar is the public header.
 - **Use it for:** Product route-group layouts.
 - **Not for:** Docs and marketing surfaces, which own their chrome.
-- **Built from:** [Badge](#badge), [BottomNav](#bottomnav), [Icon](#icon), [LivesheetBar](#livesheetbar), [SidePanelProvider](#sidepanelprovider)
+- **Built from:** [BottomNav](#bottomnav), [ButtonLink](#buttonlink), [ChosenPiece](#chosenpiece), [Icon](#icon), [LivesheetBar](#livesheetbar), [SidePanelProvider](#sidepanelprovider)
 - **Used by:** pages `(discover) frame`, `(legal) frame`, `(product) frame`
 - **Import:** `@/components/ui` (Page frame)
 
@@ -77,10 +77,10 @@ The frame every page sits in, its heading, and how things arrive on screen.
 
 ### LivesheetBar
 
-- **Job:** The top bar — wordmark, primary nav, global search (one field on every page, labelled “Search parts”: it opens the Marketplace on the words typed and suggests parts, then sellers, then cars; on the Marketplace it is that page's search, shows the current words and keeps the category and filters, and the page's own field is not drawn at the widths where the bar's is), compact count badges, account. The cart icon and its count show to everyone (guests can fill a cart and buy); notifications and saved are members-only. Opaque-frosted (`.bar`, unprefixed backdrop-filter declared last). On phones the index menu is 48px single-line rows with search leading; visitors get Cart in it too. The index foot carries the theme switch and, for members, Log out (a form POST to /logout).
+- **Job:** The top bar (64px; 56 on a phone). One search to a page, labelled “Search parts”: a field from 901px (on the Marketplace it is that page's search, and the page's own field is not drawn), and on a phone a button that opens the field over the bar, not drawn where the page has its own search. Cart for everyone, bell and saved for members, counts in black, the theme switch. Signed out it is the public header: wordmark, search, Marketplace, Sell, Sign in, Join DRVN. On a phone the round menu button opens the phone menu, a drawer from the left: the member (or Join DRVN and Sell my parts), every section in two tones, the theme, Log out (a form POST to /logout) and List a part.
 - **Use it for:** Via AppShell / group layouts only.
-- **Built from:** [Badge](#badge), [Icon](#icon), [SectionLabel](#sectionlabel)
-- **Used by:** components [AppShell](#appshell); pages `(legal) frame`, `/`
+- **Built from:** [ButtonLink](#buttonlink), [Icon](#icon)
+- **Used by:** components [AppShell](#appshell); pages `/`
 - **Import:** `@/components/ui` (Page frame)
 
 ### MotionPolicy
@@ -141,7 +141,7 @@ The frame every page sits in, its heading, and how things arrive on screen.
 - **Use it for:** Every label on a page. A fieldset's legend is `as="legend"`; a label tied to a control is `as="label" htmlFor`.
 - **Not for:** Typing `.microlabel` on a page. A whole tile heading row is `TileHead`; a field's own label is `FormField` / `TextField`.
 - **Built from:** no other shared component
-- **Used by:** components [AgentResultCard](#agentresultcard), [AuthIntentDialog](#authintentdialog), [CheckoutSteps](#checkoutsteps), [ConditionSummary](#conditionsummary), [ConfirmDialog](#confirmdialog), [CountedField](#countedfield), [DangerPanel](#dangerpanel), [FieldGroup](#fieldgroup), [FilterLabel](#filterlabel), [FinderLabel](#finderlabel), [Foot](#foot), [GarageSheetCard](#garagesheetcard), [ImportFlow](#importflow), [LiveDim](#livedim), [LivesheetBar](#livesheetbar), [MetricCard](#metriccard), [MobileActionBar](#mobileactionbar), [OfferCard](#offercard), [PageHead](#pagehead), [Pagination](#pagination), [ProfileBody](#profilebody), [ReportButton](#reportbutton), [SellForm](#sellform), [SkeletonCardGrid](#skeletoncardgrid), [SkeletonLedger](#skeletonledger), [SkeletonPage](#skeletonpage), [SkeletonPdp](#skeletonpdp), [ThreadDivider](#threaddivider), [TileHead](#tilehead); pages `(admin) frame`, `/`, `/account-deletion/[reference]`, `/admin`, `/admin/cases`, `/admin/orders/[id]`, `/admin/payments`, `/admin/settings`, `/admin/users/[id]`, `/cars/[slug]`, `/cart`, `/checkout`, `/email-change`, `/garage`, `/garage/[id]/edit`, `/home`, `/listings`, `/listings/[id]`, `/listings/[id]/edit`, `/login`, `/login/forgot`, `/login/reset`, `/marketplace`, `/messages`, `/offers`, `/onboarding`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/profile`, `/protection`, `/settings`, `/signup`, `/u/[username]`; also `src/features/commerce/message-seller.tsx`, `src/features/marketplace/results.tsx`, `src/features/marketplace/retrieval-error.tsx`
+- **Used by:** components [AgentResultCard](#agentresultcard), [AuthIntentDialog](#authintentdialog), [CheckoutSteps](#checkoutsteps), [ConditionSummary](#conditionsummary), [ConfirmDialog](#confirmdialog), [CountedField](#countedfield), [DangerPanel](#dangerpanel), [FieldGroup](#fieldgroup), [FilterLabel](#filterlabel), [FinderLabel](#finderlabel), [Foot](#foot), [GarageSheetCard](#garagesheetcard), [ImportFlow](#importflow), [LiveDim](#livedim), [MetricCard](#metriccard), [MobileActionBar](#mobileactionbar), [OfferCard](#offercard), [PageHead](#pagehead), [Pagination](#pagination), [ProfileBody](#profilebody), [ReportButton](#reportbutton), [SellForm](#sellform), [SkeletonCardGrid](#skeletoncardgrid), [SkeletonLedger](#skeletonledger), [SkeletonPage](#skeletonpage), [SkeletonPdp](#skeletonpdp), [ThreadDivider](#threaddivider), [TileHead](#tilehead); pages `(admin) frame`, `/`, `/account-deletion/[reference]`, `/admin`, `/admin/cases`, `/admin/orders/[id]`, `/admin/payments`, `/admin/settings`, `/admin/users/[id]`, `/cars/[slug]`, `/cart`, `/checkout`, `/email-change`, `/garage`, `/garage/[id]/edit`, `/home`, `/listings`, `/listings/[id]`, `/listings/[id]/edit`, `/login`, `/login/forgot`, `/login/reset`, `/marketplace`, `/messages`, `/offers`, `/onboarding`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/profile`, `/protection`, `/settings`, `/signup`, `/u/[username]`; also `src/features/commerce/message-seller.tsx`, `src/features/marketplace/results.tsx`, `src/features/marketplace/retrieval-error.tsx`
 - **Import:** `@/components/ui` (Page frame)
 
 ### SplitView
@@ -186,7 +186,7 @@ Menus, tabs, filters, steps and pages of results.
 
 ### BottomNav
 
-- **Job:** The phone and tablet tab bar, fixed to the bottom edge below 1081px where the rail goes away. One item may be `primary`: the bar's one filled item (List a part; Sell when signed out). An item can carry a dot (Messages, when something is unread). Stands down while the keyboard is up and wherever another bottom surface (buybar, savebar, chatbox) owns the edge; `hidden` takes it off focused screens.
+- **Job:** The phone's bar of icons (N-7), fixed to the bottom edge at 900px and down, clear of the safe area. Icons only, each named for a screen reader; a dot under the one you are on. One item may be `primary`: the one black pill (List a part, with a plus; Sell when signed out). An item can carry the red unread dot (Messages). Stands down while the keyboard is up and wherever another bottom surface (buybar, savebar, chatbox) owns the edge; `hidden` takes it off focused screens.
 - **Use it for:** Via AppShell only, fed from BOTTOM_NAV / BOTTOM_NAV_PUBLIC in nav-routes.ts.
 - **Not for:** Page-level actions (MobileActionBar) and in-page section switching (SheetTabs).
 - **Built from:** [Icon](#icon)
@@ -201,7 +201,7 @@ Menus, tabs, filters, steps and pages of results.
 - **Use it for:** Drawn by FilterGroup, SheetTabs and SellingNav as the first child of their row. `remember` names a row each page draws afresh, so the piece slides on from the page before.
 - **Not for:** Placing it on a page, or in a row of toggles where several can be chosen at once (it stands down there anyway).
 - **Built from:** no other shared component
-- **Used by:** components [FilterGroup](#filtergroup), [Finder](#finder), [SellingNav](#sellingnav), [SheetTabs](#sheettabs)
+- **Used by:** components [AppShell](#appshell), [FilterGroup](#filtergroup), [Finder](#finder), [SellingNav](#sellingnav), [SheetTabs](#sheettabs)
 - **Import:** `@/components/ui` (Moving around)
 
 ### CurrentFilter
@@ -356,7 +356,7 @@ Things a person presses.
 - **Job:** The action contract as a real link.
 - **Use it for:** CTAs that navigate — keeps middle-click/new-tab semantics.
 - **Built from:** no other shared component
-- **Used by:** components [AuthIntentDialog](#authintentdialog), [PartCard](#partcard), [ProfileBody](#profilebody); pages `/`, `/account-deletion/[reference]`, `/admin`, `/admin/agent`, `/agent`, `/cars/[slug]`, `/cart`, `/email-change`, `/garage`, `/listings`, `/listings/[id]`, `/listings/[id]/edit`, `/login/reset`, `/messages`, `/messages/[id]`, `/notifications`, `/offers`, `/offers/[id]`, `/order-placed`, `/orders`, `/orders/[id]`, `/saved`, `/selling`, `/u/[username]`; also `src/features/agent/agent-chat.tsx`, `src/features/agent/agent-panel.tsx`, `src/features/agent/approval-actions.tsx`, `src/features/agent/ask-agent-button.tsx`, `src/features/agent/open-agent-button.tsx`, `src/features/commerce/message-seller.tsx`, `src/features/marketplace/results.tsx`
+- **Used by:** components [AppShell](#appshell), [AuthIntentDialog](#authintentdialog), [LivesheetBar](#livesheetbar), [PartCard](#partcard), [ProfileBody](#profilebody); pages `/`, `/account-deletion/[reference]`, `/admin`, `/admin/agent`, `/agent`, `/cars/[slug]`, `/cart`, `/email-change`, `/garage`, `/listings`, `/listings/[id]`, `/listings/[id]/edit`, `/login/reset`, `/messages`, `/messages/[id]`, `/notifications`, `/offers`, `/offers/[id]`, `/order-placed`, `/orders`, `/orders/[id]`, `/saved`, `/selling`, `/u/[username]`; also `src/features/agent/agent-chat.tsx`, `src/features/agent/agent-panel.tsx`, `src/features/agent/approval-actions.tsx`, `src/features/agent/ask-agent-button.tsx`, `src/features/agent/open-agent-button.tsx`, `src/features/commerce/message-seller.tsx`, `src/features/marketplace/results.tsx`
 - **Import:** `@/components/ui` (Actions)
 
 ### Disclosure
@@ -765,7 +765,7 @@ Figures, ratings, labelled values and the small marks that say what state someth
 - **Use it for:** A card's condition or grade, a listing's sold/live state, a saved or failed notice, anything that labels what a thing is or what state it is in.
 - **Not for:** Order/offer lifecycle — StatusChip. Filters — FilterLink/ActiveFilterChip.
 - **Built from:** [Icon](#icon)
-- **Used by:** components [ActionFooter](#actionfooter), [AgentHeader](#agentheader), [AppShell](#appshell), [CheckoutSteps](#checkoutsteps), [ConditionSummary](#conditionsummary), [GarageSheetCard](#garagesheetcard), [KindBadge](#kindbadge), [ListingRow](#listingrow), [LivesheetBar](#livesheetbar), [MetadataTags](#metadatatags), [ReportButton](#reportbutton), [SellForm](#sellform), [StatusChip](#statuschip); pages `(admin) frame`, `/admin`, `/admin/agent`, `/admin/agent/members/[id]`, `/admin/cases`, `/admin/copyright`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/orders/[id]`, `/admin/payments`, `/admin/products`, `/admin/reports`, `/admin/settings`, `/admin/users`, `/admin/users/[id]`, `/cars/[slug]`, `/garage/[id]/edit`, `/listings`, `/listings/[id]`, `/notifications`, `/offers`, `/orders`, `/orders/[id]`, `/saved`, `/settings`, `/u/[username]`; also `src/features/agent/agent-panel.tsx`, `src/features/agent/ask-agent-button.tsx`, `src/features/agent/open-agent-button.tsx`
+- **Used by:** components [ActionFooter](#actionfooter), [AgentHeader](#agentheader), [CheckoutSteps](#checkoutsteps), [ConditionSummary](#conditionsummary), [GarageSheetCard](#garagesheetcard), [KindBadge](#kindbadge), [ListingRow](#listingrow), [MetadataTags](#metadatatags), [ReportButton](#reportbutton), [SellForm](#sellform), [StatusChip](#statuschip); pages `(admin) frame`, `/admin`, `/admin/agent`, `/admin/agent/members/[id]`, `/admin/cases`, `/admin/copyright`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/orders/[id]`, `/admin/payments`, `/admin/products`, `/admin/reports`, `/admin/settings`, `/admin/users`, `/admin/users/[id]`, `/cars/[slug]`, `/garage/[id]/edit`, `/listings`, `/listings/[id]`, `/notifications`, `/offers`, `/orders`, `/orders/[id]`, `/saved`, `/settings`, `/u/[username]`; also `src/features/agent/agent-panel.tsx`, `src/features/agent/ask-agent-button.tsx`, `src/features/agent/open-agent-button.tsx`
 - **Import:** `@/components/ui` (Facts and states)
 
 ### Countdown

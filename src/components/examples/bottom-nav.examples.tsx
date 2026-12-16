@@ -3,7 +3,7 @@ import { BottomNav, type BottomNavItem } from "@/components/ui";
 import type { Example, ExampleMeta } from "./types";
 
 /**
- * The phone's bottom bar. It only shows below 1081px, where it is fixed to
+ * The phone's bottom bar. It only shows at 900px and down, where it is fixed to
  * the bottom edge: each example sits in a phone-sized box that holds it
  * (`contain: paint`), so at desktop widths the box is empty. Narrow the
  * window, or view the docs on a phone, to see it.

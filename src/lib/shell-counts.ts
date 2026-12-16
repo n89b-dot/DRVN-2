@@ -152,3 +152,26 @@ export async function loadOffersNeedingAttention(
 
   return (received.count ?? 0) + (made.count ?? 0);
 }
+
+/**
+ * Who the frame names (the side menu's foot, the phone menu's head): the
+ * member's display name, or their handle, and their photo. Null signed out,
+ * or when the read fails: the frame then draws no name rather than a wrong one.
+ */
+export async function loadShellMember(
+  supabase: SupabaseClient<Database>,
+  userId: string | null
+): Promise<{ name: string; avatarUrl: string | null } | null> {
+  if (!userId) return null;
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("username, display_name, avatar_url")
+    .eq("id", userId)
+    .maybeSingle();
+  if (error) {
+    reportError("[shell] member read failed", error);
+    return null;
+  }
+  const name = data?.display_name?.trim() || data?.username?.trim();
+  return name ? { name, avatarUrl: data?.avatar_url ?? null } : null;
+}

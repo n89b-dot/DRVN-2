@@ -154,7 +154,7 @@ export const SELL_SIGNUP_HREF = authHref("/signup", authReturnTo(SELL_HREF, "sel
 export type BottomNavRoute = NavRoute & { primary?: boolean; match?: string };
 
 /**
- * The phone tab bar (BottomNav, below 1081px; PRD 2026-12 N-4): Home ·
+ * The phone tab bar (BottomNav, 900px and down; PRD 2026-12 N-7): Home ·
  * Marketplace · List a part · Garage · Messages. "List a part" sits in the
  * centre and is the one filled item; Messages carries a dot when something is
  * unread. Profile, notifications and the cart stay in the top bar; the rest of
@@ -164,7 +164,7 @@ export type BottomNavRoute = NavRoute & { primary?: boolean; match?: string };
 export const BOTTOM_NAV: BottomNavRoute[] = [
   { href: "/home", label: "Home", note: "Parts for your cars and from sellers you follow", icon: "home" },
   { href: "/marketplace", label: "Marketplace", note: "Used parts off modified cars", icon: "market" },
-  { href: SELL_HREF, label: "List a part", note: "Put a part up for sale", icon: "sell", primary: true },
+  { href: SELL_HREF, label: "List a part", note: "Put a part up for sale", icon: "plus", primary: true },
   { href: "/garage", label: "Garage", note: "Your cars and their builds", icon: "garage" },
   { href: "/messages", label: "Messages", note: "Every order and offer thread, in one list", icon: "comment" },
 ];
@@ -202,3 +202,13 @@ export function bottomNavActive(pathname: string, href: string): boolean {
   if (href === "/marketplace") return matchesFamily(pathname, "marketplace");
   return pathname === href || pathname.startsWith(`${href}/`);
 }
+
+/**
+ * The widest screen that gets the phone's frame (the top bar's icons, the
+ * phone menu and the bar of icons at the bottom); one pixel wider the side
+ * menu appears, folded. The stylesheet's frame rules (02-shell.css, and the
+ * three page rules that switch with it) are held to this number by
+ * `src/app/styles/frame-width.test.ts`.
+ */
+export const PHONE_FRAME_MAX = 900;
+export const PHONE_FRAME_QUERY = `(max-width: ${PHONE_FRAME_MAX}px)`;

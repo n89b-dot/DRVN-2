@@ -30,6 +30,11 @@ describe("the bottom bar, signed in", () => {
     expect(links.indexOf(filled[0])).toBe(2);
   });
 
+  it("draws icons only: each name is for a screen reader (N-7)", () => {
+    const links = render({ signedIn: true, pathname: "/home" });
+    expect(links.every((link) => link.querySelector(".bnav__label")?.classList.contains("sr-only"))).toBe(true);
+  });
+
   it("marks the place you are on", () => {
     const links = render({ signedIn: true, pathname: "/garage" });
     const here = links.filter((link) => link.getAttribute("aria-current") === "page");

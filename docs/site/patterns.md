@@ -42,8 +42,8 @@ Selling. Garage sits above the Selling family because the car is the context
 for everything sold, while Selling is a workspace entered on purpose; the family's five
 children stay expanded beneath their group heading so none costs a second
 click on selling pages — elsewhere the group stays folded to one row with a count. Signed out, the register advertises only the Marketplace —
-management surfaces have no signed-out reading. Below 1081px a bottom bar
-takes the rail's place: **Home · Marketplace · List a part · Garage ·
+management surfaces have no signed-out reading. At 900px and down a bar of icons
+takes the side menu's place: **Home · Marketplace · List a part · Garage ·
 Messages**, with List a part the one filled item and a dot on Messages when
 something is unread; signed out it is **Marketplace · Sell · Join**. The bar
 hides on checkout, the sell form, the listing editor and an open

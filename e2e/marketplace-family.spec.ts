@@ -70,12 +70,12 @@ test.describe.serial("Marketplace family", () => {
     }
 
     // And the public index offers no route to them. The index button only
-    // exists at ≤1080px — above that the bar carries text links instead.
+    // exists at 900px and down; above that the bar carries text links instead.
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/marketplace");
     await expect(familyNav(page)).toHaveCount(0);
-    await page.getByRole("button", { name: /open the index/i }).click();
-    const index = page.getByRole("dialog", { name: /navigation index/i });
+    await page.getByRole("button", { name: /open the menu/i }).click();
+    const index = page.getByRole("dialog", { name: "Menu", exact: true });
     // Index rows carry their register number and note in the accessible name,
     // so the destination itself is the stable thing to assert on.
     const hrefs = await index.locator("a").evaluateAll((els) =>
@@ -92,7 +92,7 @@ test.describe.serial("Marketplace family", () => {
   test("signed in: every Selling child is one interaction away, from anywhere in the family", async ({
     page,
   }) => {
-    // The Selling plate is the family nav below 1081px; at desktop widths the
+    // The Selling plate is the family nav wherever the open side menu does not list the family; there the
     // rail carries the same links and the plate stands down (selling-nav.tsx).
     await page.setViewportSize({ width: 768, height: 1024 });
     await signIn(page, seller);
@@ -128,12 +128,12 @@ test.describe.serial("Marketplace family", () => {
     await signIn(page, seller);
     await page.goto("/home");
 
-    const index = page.getByRole("dialog", { name: /navigation index/i });
+    const index = page.getByRole("dialog", { name: "Menu", exact: true });
     // A click that lands before the bar has hydrated does nothing, and
     // `evaluateAll` below doesn't wait — so open it until it IS open.
     await expect(async () => {
       if (!(await index.locator('a[href="/marketplace"]').isVisible())) {
-        await page.getByRole("button", { name: /open the index/i }).click();
+        await page.getByRole("button", { name: /open the menu/i }).click();
       }
       await expect(index.locator('a[href="/marketplace"]')).toBeVisible({ timeout: 2_000 });
     }).toPass({ timeout: 20_000 });
@@ -154,7 +154,7 @@ test.describe.serial("Marketplace family", () => {
   test("signed in: a public listing sheet reads as Marketplace, the seller's register as My Listings", async ({
     page,
   }) => {
-    // The Selling plate is the family nav below 1081px (selling-nav.tsx).
+    // The Selling plate is the family nav on a phone and beside the folded side menu (selling-nav.tsx).
     await page.setViewportSize({ width: 768, height: 1024 });
     await signIn(page, seller);
 
@@ -291,7 +291,7 @@ test.describe.serial("Marketplace family", () => {
   // ---------- Orders no longer carries Offers' furniture ----------
 
   test("Orders drops the offers promo card and the offer-expiry footer", async ({ page }) => {
-    // The Selling plate is the family nav below 1081px (selling-nav.tsx).
+    // The Selling plate is the family nav on a phone and beside the folded side menu (selling-nav.tsx).
     await page.setViewportSize({ width: 768, height: 1024 });
     await signIn(page, buyer);
     await page.goto("/orders");

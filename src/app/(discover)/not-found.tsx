@@ -14,7 +14,7 @@ export default function DiscoverNotFound() {
         sub="This car, part or profile isn't around — it may have sold, been taken down, or never existed. Search for what you were after."
       >
         <div className="notfound__actions">
-          <form action="/marketplace" role="search" className="notfound__search">
+          <form action="/marketplace" role="search" data-parts-search className="notfound__search">
             <SuggestingSearchField label="Search parts" placeholder="Search parts" endpoint="/api/search/suggest" />
           </form>
           <div className="flex flex-wrap gap-3">

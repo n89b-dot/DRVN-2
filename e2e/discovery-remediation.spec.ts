@@ -56,7 +56,7 @@ test.describe.serial("discovery + marketplace remediation", () => {
     await signIn(page, seller);
     // The register moved into the Selling family (§J): discovery pages carry
     // no operational strip; sellers reach their stock from /selling.
-    // From 1081px the rail lists the same children and the plate stands down
+    // Where the open side menu lists the same rows the plate stands down
     // (11-responsive.css, selling-nav.tsx), so read the plate below that.
     await page.setViewportSize(VIEWPORTS.tabletPortrait);
     await page.goto("/selling");
@@ -69,13 +69,13 @@ test.describe.serial("discovery + marketplace remediation", () => {
       page.getByRole("navigation", { name: /selling sections/i }).getByRole("link", { name: "My Listings" })
     ).toHaveAttribute("aria-current", "page");
 
-    // Desktop rail (≥1081px) and the phone index read the same register.
+    // The side menu and the phone menu read the same register.
     await page.setViewportSize({ width: 1440, height: 900 });
     await expect(page.getByRole("complementary", { name: /sections/i }).getByRole("link", { name: "My Listings" })).toBeVisible();
     await page.setViewportSize(VIEWPORTS.phone);
-    await page.getByRole("button", { name: /open the index/i }).click();
+    await page.getByRole("button", { name: /open the menu/i }).click();
     await expect(
-      page.getByRole("dialog", { name: /navigation index/i }).locator('a[href="/listings"]')
+      page.getByRole("dialog", { name: "Menu", exact: true }).locator('a[href="/listings"]')
     ).toContainText("My Listings");
   });
 
