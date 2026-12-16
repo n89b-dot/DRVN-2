@@ -7710,10 +7710,12 @@ export type Database = {
           p_category?: string
           p_condition?: string
           p_fit?: boolean
+          p_fit_via?: string
           p_ids?: string[]
           p_location?: string
           p_max_cents?: number
           p_min_cents?: number
+          p_not_seller?: string
           p_query?: string
           p_subcategory?: string
           p_vehicle?: string
@@ -7801,11 +7803,13 @@ export type Database = {
           p_category?: string
           p_condition?: string
           p_fit?: boolean
+          p_fit_via?: string
           p_ids?: string[]
           p_limit?: number
           p_location?: string
           p_max_cents?: number
           p_min_cents?: number
+          p_not_seller?: string
           p_offset?: number
           p_query?: string
           p_sort?: string
@@ -7873,12 +7877,14 @@ export type Database = {
           p_category: string
           p_condition: string
           p_fit: boolean
+          p_fit_via?: string
           p_ids?: string[]
           p_limit: number
           p_location: string
           p_max_cents: number
           p_min_cents: number
           p_mode: string
+          p_not_seller?: string
           p_offset: number
           p_query: string
           p_sort: string
