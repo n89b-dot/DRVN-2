@@ -72,7 +72,7 @@ The frame every page sits in, its heading, and how things arrive on screen.
 - **Job:** The stroke icon set.
 - **Use it for:** Any inline icon; never ad-hoc SVGs.
 - **Built from:** no other shared component
-- **Used by:** components [AppShell](#appshell), [Badge](#badge), [BottomNav](#bottomnav), [CarBand](#carband), [CardEngagement](#cardengagement), [ChatComposer](#chatcomposer), [EmptyState](#emptystate), [FinderRefineSheet](#finderrefinesheet), [FitLine](#fitline), [ListingCartButton](#listingcartbutton), [LivesheetBar](#livesheetbar), [Media](#media), [Menu](#menu), [PasswordField](#passwordfield), [SaveButton](#savebutton), [SearchField](#searchfield), [SuggestingSearchField](#suggestingsearchfield); pages `/`, `/admin`, `/admin/settings`, `/home`, `/listings`
+- **Used by:** components [AppShell](#appshell), [Badge](#badge), [BottomNav](#bottomnav), [CardEngagement](#cardengagement), [ChatComposer](#chatcomposer), [EmptyState](#emptystate), [FinderRefineSheet](#finderrefinesheet), [FitLine](#fitline), [ListingCartButton](#listingcartbutton), [LivesheetBar](#livesheetbar), [Media](#media), [Menu](#menu), [PasswordField](#passwordfield), [SaveButton](#savebutton), [SearchField](#searchfield), [SuggestingSearchField](#suggestingsearchfield); pages `/`, `/admin`, `/admin/settings`, `/home`, `/listings`
 - **Import:** `@/components/ui` (Page frame)
 
 ### LivesheetBar
@@ -216,7 +216,7 @@ Menus, tabs, filters, steps and pages of results.
 - **Job:** Your cars as a line of large words with their photos, on a Ruler (DESIGN.md, "Band"): All parts, each car by its full name, then Following. The chosen one is ink with its photo in colour; the rest are grey. A car with no photo has the grey block with the garage mark.
 - **Use it for:** Home's first step, whose parts the wall shows (PRD H-15). The caller keeps the choice (`all`, `car:<slug>`, `following`) and reads the wall.
 - **Not for:** Filters or categories (FilterGroup), tabs between pages, or anywhere but Home. Never a count of parts.
-- **Built from:** [Icon](#icon), [Media](#media), [Ruler](#ruler)
+- **Built from:** [Media](#media), [Ruler](#ruler)
 - **Used by:** pages `/home`
 - **Import:** `@/components/commerce` (Moving around)
 

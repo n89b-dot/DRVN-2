@@ -203,11 +203,7 @@ function whosePicture(whose: Whose, cars: VehicleSummary[]): ReactNode {
   if (whose === "all") return <Icon name="grid" className="h-5 w-5" />;
   if (whose === "following") return <Icon name="people" className="h-5 w-5" />;
   const photo = cars.find((c) => `car:${c.slug}` === whose)?.cover_image_url;
-  return photo ? (
-    <Media src={photo} alt="" sizes="48px" />
-  ) : (
-    <Icon name="garage" className="h-5 w-5" />
-  );
+  return <Media src={photo ?? undefined} alt="" sizes="48px" fallback="car" className="h-full w-full" />;
 }
 
 /**

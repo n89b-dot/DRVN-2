@@ -2,7 +2,7 @@
 
 import { useRef, type KeyboardEvent } from "react";
 
-import { Icon, Media, Ruler } from "@/components/ui";
+import { Media, Ruler } from "@/components/ui";
 import type { VehicleSummary } from "@/components/ui/vehicle-card";
 import { carTitle } from "@/lib/vehicles/label";
 
@@ -60,14 +60,7 @@ export function CarBand({
       aria-pressed={chosen === value}
       onClick={() => onChoose(value)}
     >
-      {car &&
-        (car.cover_image_url ? (
-          <Media src={car.cover_image_url} alt="" sizes="56px" className="carband__img" />
-        ) : (
-          <span className="carband__img carband__img--none" aria-hidden="true" data-testid="no-photo">
-            <Icon name="garage" className="carband__mark" />
-          </span>
-        ))}
+      {car && <Media src={car.cover_image_url ?? undefined} alt="" sizes="56px" fallback="car" className="carband__img" />}
       <span className="carband__name clamp2">{name}</span>
     </button>
   );

@@ -1940,15 +1940,6 @@
     filter: none;
     opacity: 1;
   }
-  .carband__img--none {
-    display: grid;
-    place-items: center;
-    color: var(--ink-3);
-  }
-  .carband__mark {
-    width: 20px;
-    height: 20px;
-  }
   @media (min-width: 768px) {
     .carband__in {
       gap: 32px;

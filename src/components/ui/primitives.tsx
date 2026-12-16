@@ -136,8 +136,10 @@ export function Media({
     return (
       <span
         className={cx("block bg-img-fallback", marked && "plate-undrawn", fallbackClassName, framed)}
-        aria-label={alt}
-        role="img"
+        // With no words (alt=""), the picture is decoration, as the photo would be.
+        aria-label={alt || undefined}
+        role={alt ? "img" : undefined}
+        aria-hidden={alt ? undefined : true}
       >
         {/* The mark on the plain block (`.undrawn__mark`, drawn without its
             circle here), so a missing photograph is held the same way
