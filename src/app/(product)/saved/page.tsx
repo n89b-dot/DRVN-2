@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { PartCard, PartGrid } from "@/components/commerce";
 import { Rv } from "@/components/livesheet";
 import {
   Avatar,
@@ -18,8 +19,6 @@ import {
   FinderClear,
   FinderLabel,
   Foot,
-  ListingCard,
-  Mosaic,
   ObjectRow,
   PageFrame,
   PageHead,
@@ -32,7 +31,7 @@ import {
 import { RelationshipRemove } from "@/features/social/remove-button";
 import { initialsOf } from "@/lib/format";
 import { withParams as buildParams } from "@/lib/url-params";
-import { hydrateListingCards } from "@/lib/marketplace/query";
+import { hydrateListingCards, withViewerMarks } from "@/lib/marketplace/query";
 import { getPageClient as createClient, getViewer } from "@/lib/supabase/page-context";
 import { reportError } from "@/lib/monitoring";
 import { SavedSearchList } from "@/features/marketplace/saved-search-list";
@@ -191,12 +190,18 @@ export default async function SavedPage({
   // Same hydration as the Marketplace grid, so a saved part is the same card
   // it was when it was saved — cover, source car, seller trust, state flag.
   const listingById = new Map((listings ?? []).map((l) => [l.id, l]));
-  const savedCards = await hydrateListingCards(
+  // Every part here is saved; the read also says which are liked.
+  const savedCards = await withViewerMarks(
     supabase,
-    pagePartIds.flatMap((id) => {
-      const listing = listingById.get(id);
-      return listing ? [listing] : [];
-    })
+    user.id,
+    await hydrateListingCards(
+      supabase,
+      pagePartIds.flatMap((id) => {
+        const listing = listingById.get(id);
+        return listing ? [listing] : [];
+      })
+    ),
+    "saved"
   );
 
   const carById = new Map<string, CarRowData>((cars ?? []).map((c) => [c.id, c]));
@@ -346,17 +351,11 @@ export default async function SavedPage({
 
             {listingsError ? <FieldError>Saved parts couldn’t be loaded. Reload this page to try again.</FieldError> : savedCards.length > 0 ? (
               <div className="mt-4">
-                <Mosaic label="Saved parts">
+                <PartGrid label="Saved parts">
                   {savedCards.map((card) => (
-                    <ListingCard
-                      key={card.id}
-                      listing={card}
-                      actions={
-                        <RelationshipRemove kind="save" targetType="listing" targetId={card.id} label="Unsave" />
-                      }
-                    />
+                    <PartCard key={card.id} part={card} isLoggedIn viewerId={user.id} path="/saved" />
                   ))}
-                </Mosaic>
+                </PartGrid>
               </div>
             ) : (
               <p className="py-4 font-mono text-label uppercase tracking-[0.1em] text-dim">

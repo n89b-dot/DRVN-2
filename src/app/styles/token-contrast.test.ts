@@ -122,6 +122,9 @@ describe("Tuner colours can be read (DESIGN.md: 4.5 to 1, 3 to 1 at 24px and up)
       const pairs = [
         ["--on-ink", "--ink"],
         ["--panel-ink", "--panel"],
+        // A control's plate on a part's photo, at rest and once chosen.
+        ["--photo-plate-ink", "--photo-plate"],
+        ["--photo-plate", "--photo-plate-ink"],
       ] as const;
       for (const [text, ground] of pairs) {
         const ratio = contrastRatio(opaque(t, text), opaque(t, ground));

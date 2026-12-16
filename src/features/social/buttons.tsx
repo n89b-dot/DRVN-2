@@ -3,12 +3,13 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 
 
-import { AuthIntentDialog, buttonClass, FieldError, Pressable } from "@/components/ui";
+import { Alert, AuthIntentDialog, buttonClass, FieldError, Pressable } from "@/components/ui";
 import { Icon } from "@/components/ui/icons";
 import { cx } from "@/lib/format";
 
 import {
   toggleFollow,
+  toggleLike,
   toggleSave,
   type FollowTargetType,
   type SaveTargetType,
@@ -112,6 +113,124 @@ export function SaveButton({
         returnPath={path}
       />
     </>
+  );
+}
+
+/**
+ * Like a part, as an icon on its card (PRD M-12). Named for the part it
+ * likes, so a screen reader can tell one card's from the next. Signed out it
+ * explains, through the shared auth-intent dialog, rather than doing nothing.
+ */
+export function LikeButton({
+  targetId,
+  path,
+  initialLiked,
+  isLoggedIn,
+  itemLabel,
+}: {
+  targetId: string;
+  /** The page the like revalidates, and where signing in returns to. */
+  path: string;
+  initialLiked: boolean;
+  isLoggedIn: boolean;
+  /** The part's title. */
+  itemLabel: string;
+}) {
+  const [liked, setLiked] = useState(initialLiked);
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const [askAuth, setAskAuth] = useState(false);
+
+  function onClick() {
+    if (!isLoggedIn) {
+      setAskAuth(true);
+      return;
+    }
+    const next = !liked;
+    setError(null);
+    setLiked(next);
+    startTransition(async () => {
+      try {
+        const result = await toggleLike("listing", targetId, path, next);
+        if ("liked" in result) setLiked(result.liked);
+        else {
+          setLiked(!next);
+          setError(result.error === "login" ? "Sign in again to like this." : "Couldn't update that like. Try again.");
+        }
+      } catch {
+        setLiked(!next);
+        setError("Couldn't update that like. Try again.");
+      }
+    });
+  }
+
+  return (
+    <>
+      <Pressable pressFeedback type="button" onClick={onClick} disabled={pending} className={cx("likebtn", liked && "is-on")} aria-pressed={liked} aria-label={`Like ${itemLabel}`} data-tip={liked ? "Liked" : "Like"}>
+        <Icon name="heart" className="likebtn__ico" />
+      </Pressable>
+      {error && <FieldError as="span" aria-live="polite">{error}</FieldError>}
+      <AuthIntentDialog open={askAuth} onClose={() => setAskAuth(false)} intent="like" returnPath={path} />
+    </>
+  );
+}
+
+/**
+ * A like asked for while signed out, finished on the part page after signing
+ * in (`?action=like`, which a Like on a card sends there). Once, and the
+ * intent is used up, so a reload or a later unlike never likes it again. A
+ * like is set, not toggled, so a part already liked stays liked. The part
+ * page has no Like button, so this says it was done.
+ */
+export function ResumeLike({
+  targetId,
+  path,
+  resume,
+  isLoggedIn,
+  itemLabel,
+}: {
+  targetId: string;
+  /** The part page's own address, as the card sent it. */
+  path: string;
+  /** The page was opened with `action=like`. The page draws this whenever a
+   *  like could be resumed and passes this, as SaveButton takes `resumeSave`:
+   *  the like's own save refreshes the page without `action`, and a piece
+   *  drawn only while it is there would go, and its message with it. */
+  resume: boolean;
+  isLoggedIn: boolean;
+  itemLabel: string;
+}) {
+  const [state, setState] = useState<"waiting" | "liked" | "failed">("waiting");
+  const resumed = useRef(false);
+  useEffect(() => {
+    if (!resume || !isLoggedIn || resumed.current) return;
+    resumed.current = true;
+    const clearIntent = () => {
+      const url = new URL(window.location.href);
+      if (url.pathname === path.split("?")[0] && url.searchParams.get("action") === "like") {
+        url.searchParams.delete("action");
+        window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+      }
+    };
+    toggleLike("listing", targetId, path, true)
+      .then((result) => {
+        if ("liked" in result) {
+          clearIntent();
+          setState("liked");
+        } else setState("failed");
+      })
+      .catch(() => setState("failed"));
+  }, [resume, isLoggedIn, targetId, path]);
+
+  if (state === "waiting") return null;
+  return (
+    <Alert
+      tone={state === "liked" ? "ok" : "warn"}
+      role="status"
+      title={state === "liked" ? `You liked ${itemLabel}.` : "Couldn't like this part."}
+    >
+      {state === "liked" ? null : "Try again from its card on the Marketplace."}
+    </Alert>
   );
 }
 

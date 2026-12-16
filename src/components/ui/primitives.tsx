@@ -124,7 +124,7 @@ export function Media({
             without its circle here), so a missing photograph is held the
             same way everywhere. */}
         {marked && (
-          <span className="undrawn__mark" aria-hidden="true">
+          <span className="undrawn__mark" aria-hidden="true" data-testid="no-photo">
             <Icon name="image" />
           </span>
         )}

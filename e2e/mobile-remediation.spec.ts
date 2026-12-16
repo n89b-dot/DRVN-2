@@ -66,7 +66,7 @@ async function finderContentWidth(finder: Locator) {
 /** Adds this suite's own listing through the real guest cart UI. */
 async function seedGuestCart(page: Page): Promise<void> {
   await page.goto(discovery.listingPath);
-  await page.getByRole("button", { name: /add to cart/i }).click();
+  await page.getByRole("button", { name: "Add to cart", exact: true }).click();
   await expect(page.getByRole("link", { name: /in cart/i })).toBeVisible();
 }
 

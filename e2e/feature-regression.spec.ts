@@ -58,7 +58,9 @@ test.describe.serial("feature regressions", () => {
     await expect(partsForSale(page).getByText(pnTitle)).toBeVisible();
     // The shopping card and detail both preserve the original identifier.
     await partsForSale(page).getByRole("listitem").getByRole("link").filter({ hasText: pnTitle }).first().click();
-    await expect(page.getByRole("heading", { name: pnTitle, exact: true })).toBeVisible();
+    // The card's own title is a heading too: wait for the part's page first.
+    await expect(page).toHaveURL(/\/listings\/[\w-]+/);
+    await expect(page.getByRole("heading", { level: 1, name: pnTitle, exact: true })).toBeVisible();
     await expect(page.getByText(PART_NUMBER).first()).toBeVisible();
     expect(prefetchedListings).toEqual([]);
   });
@@ -74,15 +76,14 @@ test.describe.serial("feature regressions", () => {
 
   test("marketplace cards state the shipping cost", async ({ page }) => {
     await page.goto(`/marketplace?q=${encodeURIComponent(pnTitle)}`);
-    const paidCard = partsForSale(page).getByRole("listitem").getByRole("link").filter({ hasText: pnTitle }).first();
+    const paidCard = partsForSale(page).getByRole("listitem").filter({ hasText: pnTitle }).first();
     // formatPrice drops trailing .00 for whole dollars — accept either form.
-    // The card says "ship", not "shipping": the line truncates in a card
-    // footer, so the copy is deliberately terse.
-    await expect(paidCard.getByText(/shipping/)).toHaveText(/\+ \$25(\.00)? ship/);
+    // The shipping cost is on the card's own line, under the price.
+    await expect(paidCard.getByText(/shipping/)).toHaveText(/^\$25(\.00)? shipping/);
 
     await page.goto(`/marketplace?q=${encodeURIComponent(freeShipTitle)}`);
-    const freeCard = partsForSale(page).getByRole("listitem").getByRole("link").filter({ hasText: freeShipTitle }).first();
-    await expect(freeCard.getByText(/Shipping included/)).toHaveText(/Shipping included/i);
+    const freeCard = partsForSale(page).getByRole("listitem").filter({ hasText: freeShipTitle }).first();
+    await expect(freeCard.getByText(/Free shipping/)).toHaveText(/Free shipping/);
   });
 
   test("messages inbox filters by side of the deal", async ({ page }) => {

@@ -1678,3 +1678,294 @@ a.cartbtn:hover {
     line-height: var(--text-small--line-height);
   }
 }
+
+/* ---------- the part card (PRD M-14, Tuner 3.5) ----------
+   A white block on the grey page: the photo in it with corners parallel to
+   the block's, then the words. On the photo's corner sit only its round
+   controls, on solid plates that read on a pale or a dark photo. Like is a
+   line heart that fills black when liked, never red. */
+@layer components {
+  .partgrid {
+    container: partgrid / inline-size;
+  }
+  .partgrid__list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @container partgrid (min-width: 640px) {
+    .partgrid__list {
+      grid-template-columns: repeat(auto-fill, minmax(224px, 1fr));
+      gap: 24px 20px;
+    }
+  }
+  .partgrid__item {
+    display: flex;
+    min-width: 0;
+  }
+
+  .partcard {
+    container: partcard / inline-size;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    padding: 8px 8px 16px;
+    border-radius: var(--radius-block);
+    background: var(--raised);
+    color: var(--ink);
+  }
+  .partcard__media {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 4 / 3;
+    border-radius: var(--radius-photo);
+    background: var(--canvas-3);
+  }
+  .partcard__media--square {
+    aspect-ratio: 1;
+  }
+  .partcard__photo {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .partcard__photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  /* Through the photo filter, which the dark theme sets on every photo
+     outside the layers (00-tokens-base.css): a plain filter here would lose
+     to it, and a sold part's photo kept its colour in dark. */
+  .partcard.is-gone .partcard__photo img {
+    --photo-filter: var(--photo-filter-gone);
+    filter: var(--photo-filter);
+  }
+
+  /* The controls on the photo's corner. Each is a 40px target whose plate
+     is drawn 36px inside it, so neighbouring targets meet, never overlap. */
+  .partcard__onphoto {
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
+    display: flex;
+  }
+  .partcard__onphoto .savebtn,
+  .partcard__onphoto .cartbtn {
+    position: relative;
+    isolation: isolate;
+    display: inline-grid;
+    place-items: center;
+    width: var(--touch);
+    height: var(--touch);
+    margin: 0;
+    flex: none;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    box-shadow: none;
+    color: var(--photo-plate-ink);
+  }
+  .partcard__onphoto .savebtn::before,
+  .partcard__onphoto .cartbtn::before {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    z-index: -1;
+    border-radius: var(--radius-pill);
+    background: var(--photo-plate);
+    transition: scale var(--t-press-back) var(--ease-spring);
+  }
+  .partcard__onphoto .savebtn__ico,
+  .partcard__onphoto .cartbtn__ico {
+    width: 18px;
+    height: 18px; /* size */
+  }
+  .partcard__onphoto .savebtn:hover,
+  .partcard__onphoto .cartbtn:hover {
+    background: transparent;
+  }
+  .partcard__onphoto .savebtn:active::before,
+  .partcard__onphoto .cartbtn:active::before {
+    scale: var(--press-scale);
+    transition-duration: var(--t-press);
+  }
+  .partcard__onphoto .savebtn.is-on,
+  .partcard__onphoto a.cartbtn {
+    background: transparent;
+    color: var(--photo-plate);
+  }
+  .partcard__onphoto .savebtn.is-on::before,
+  .partcard__onphoto a.cartbtn::before {
+    background: var(--photo-plate-ink);
+  }
+  .partcard__onphoto .partcard__edit {
+    min-height: var(--touch);
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--photo-plate);
+    box-shadow: none;
+    color: var(--photo-plate-ink);
+    font-size: var(--text-small);
+    font-weight: 600;
+  }
+  .partcard__onphoto .partcard__edit::before,
+  .partcard__onphoto .partcard__edit::after {
+    display: none;
+  }
+
+  .partcard__body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    padding: 12px 4px 0;
+  }
+  .partcard__car {
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    color: var(--ink);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .partcard__off {
+    color: var(--ink-3);
+    font-weight: 400;
+  }
+  .partcard__car a {
+    position: relative;
+  }
+  .partcard__car a::after {
+    content: "";
+    position: absolute;
+    inset: -8px 0;
+  }
+  .partcard__title {
+    font-size: var(--text-body);
+    line-height: 1.25;
+    font-weight: 600;
+    letter-spacing: var(--text-control--letter-spacing);
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .partcard__title a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  /* The price, large, with the condition (or Sold) beside it. */
+  .partcard__priceline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 8px;
+  }
+  .partcard--home .partcard__priceline {
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .partcard__price {
+    font-size: var(--text-price-22);
+    line-height: var(--text-price--line-height);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .partcard.is-gone .partcard__price {
+    color: var(--ink-3);
+  }
+  .partcard__beside,
+  .partcard__meta {
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    color: var(--ink-3);
+  }
+  .partcard__fit {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    color: var(--ink-3);
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+  }
+  .partcard__fit.is-stated {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .partcard__tick {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-top: 2px; /* size */
+  }
+  .partcard__foot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 8px;
+  }
+  .partcard__seller {
+    display: inline-flex;
+    flex: 1;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    min-height: var(--touch);
+    font-size: var(--text-small);
+    color: var(--ink);
+  }
+  .partcard__sellername {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .partcard__face {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    border-radius: var(--radius-pill);
+    overflow: hidden;
+  }
+  .partcard__face--none {
+    display: grid;
+    place-items: center;
+    background: var(--canvas-2);
+    font-size: var(--text-label);
+    font-weight: 600;
+  }
+  /* Like: a line heart in a 40px target, black and filled once liked. Its
+     target reaches past the line's ends so the heart sits on the text edge. */
+  .likebtn {
+    display: inline-grid;
+    place-items: center;
+    width: var(--touch);
+    height: var(--touch);
+    margin: -8px -12px -8px 0;
+    flex: none;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--ink-3);
+  }
+  .likebtn.is-on {
+    color: var(--ink);
+  }
+  .likebtn__ico {
+    width: 20px;
+    height: 20px;
+  }
+  .likebtn.is-on .likebtn__ico {
+    fill: currentColor;
+  }
+}

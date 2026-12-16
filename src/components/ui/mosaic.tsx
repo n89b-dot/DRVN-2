@@ -1,15 +1,10 @@
 import type { ReactNode } from "react";
 
-import { CardEngagement } from "@/features/social/card-actions";
 import { cx } from "@/lib/format";
-import { conditionLabel, formatPrice } from "@/lib/marketplace/taxonomy";
-import { provenanceLine } from "@/lib/vehicles/label";
 
-import type { ListingCardData } from "./listing-card";
-import { Badge, KindBadge } from "./badge";
+import { KindBadge } from "./badge";
 import { IntentLink } from "./intent-link";
 import { Media } from "./primitives";
-import { ratingLine } from "./rating";
 
 /**
  * Mosaic — the photo-wall grid (Best Buy customer images). Cells sit on one
@@ -64,8 +59,7 @@ function hashOf(id: string): number {
  *  filled the whole viewport with one card. The wide shape only takes
  *  effect on the two-column phone wall (see .mcell--wide in globals.css);
  *  at 3–4 columns every cell is one card, so no photo ever grows past its
- *  4-column size. The commerce wall folds wide to square in CSS: part
- *  photos are often portrait and a 2×1 letterboxes them. */
+ *  4-column size. */
 export function mosaicSize(id: string, hasPhoto: boolean, uniform = false): MosaicSize {
   // On a uniform wall every card is the same footprint.
   if (uniform || !hasPhoto) return "sq";
@@ -74,14 +68,10 @@ export function mosaicSize(id: string, hasPhoto: boolean, uniform = false): Mosa
 
 export function Mosaic({
   children,
-  commerce = false,
   uniform = false,
   label,
 }: {
   children: ReactNode;
-  /** Cells carry an action row (Buy now · Add to cart) — the unit grows so
-   *  the photo keeps its share of the card. */
-  commerce?: boolean;
   /** E-1: one footprint for every card, and a fixed caption block, so the
    *  wall reads as one wall. */
   uniform?: boolean;
@@ -91,7 +81,7 @@ export function Mosaic({
   return (
     <div className="mosaicwrap">
       <div
-        className={cx("mosaic", commerce && "mosaic--commerce", uniform && "mosaic--uniform")}
+        className={cx("mosaic", uniform && "mosaic--uniform")}
         role="list"
         aria-label={label}
       >
@@ -261,11 +251,6 @@ export function MosaicCell({
   );
 }
 
-function shipLine(cents: number | null | undefined): string | null {
-  if (typeof cents !== "number") return null;
-  return cents > 0 ? `+ ${formatPrice(cents)} ship` : "ships free";
-}
-
 function initialsOf(name: string): string {
   return (
     name
@@ -274,96 +259,5 @@ function initialsOf(name: string): string {
       .slice(0, 2)
       .map((w) => w[0]!.toUpperCase())
       .join("") || "?"
-  );
-}
-
-/**
- * The listing meta line: the condition as a small chip so it can be picked
- * out at a glance, the remaining facts (grade, fit, location) as quiet
- * dot-separated text after it. Null when there's nothing to say.
- */
-function listingMetaLine(condition: string | null | undefined, rest: (string | null)[]): ReactNode {
-  const chip = conditionLabel(condition ?? null);
-  const tail = rest.filter(Boolean).join(" · ");
-  if (!chip && !tail) return null;
-  return (
-    <>
-      {chip && <Badge className="mcell__cond">{chip}</Badge>}
-      {chip && tail && " · "}
-      {tail}
-    </>
-  );
-}
-
-/**
- * One marketplace listing as a mosaic cell — the canonical listing card.
- * Home recommendations, Marketplace results, the PDP rails and Saved all
- * render this; what differs per context is the action row, never the
- * anatomy.
- */
-export function ListingMosaicCell({
-  listing,
-  save,
-  actions,
-  // Fetch this dynamic route on activation. Racing partial prefetch payloads
-  // can otherwise leave a navigation with metadata but an empty page body.
-  prefetch = false,
-}: {
-  listing: ListingCardData;
-  /** Renders the engagement strip (like · questions · share · save). */
-  save?: { isLoggedIn: boolean; path: string };
-  /** Context-owned controls under the card — quick commerce on the
-   *  Marketplace, Unsave on Saved. Omitted elsewhere. */
-  actions?: ReactNode;
-  prefetch?: boolean;
-}) {
-  const href = `/listings/${listing.id}`;
-  const ship = shipLine(listing.shipping_cents);
-  const meta = listingMetaLine(listing.condition, [
-    listing.fits_car_name ? `Fits ${listing.fits_car_name}` : null,
-    listing.location,
-  ]);
-  const seller = listing.seller;
-  // `rating` is already a display string ("4.8"); ratingLine only ever
-  // interpolates it, so the cast is safe and keeps "4.0"-style strings intact.
-  const sellerRating = seller?.rating
-    ? ratingLine(seller.rating, seller.review_count ?? 0)
-    : null;
-  return (
-    <MosaicCell
-      href={href}
-      prefetch={prefetch}
-      size={mosaicSize(listing.id, Boolean(listing.cover_url))}
-      src={listing.cover_url}
-      alt={listing.title}
-      flag={listing.status_flag}
-      headline={listing.title}
-      price={
-        <>
-          {formatPrice(listing.price_cents)}
-          {ship && <span className="mcell__ship"> {ship}</span>}
-        </>
-      }
-      detail={meta}
-      sub={provenanceLine(listing.source_car_name)}
-      byline={seller ? { name: seller.name, note: sellerRating ?? undefined, avatarUrl: seller.avatar_url } : null}
-      actions={actions}
-      engagement={
-        save && (
-          <CardEngagement
-            target={{ kind: "listing", id: listing.id }}
-            path={save.path}
-            isLoggedIn={save.isLoggedIn}
-            initialLiked={Boolean(listing.viewer_liked)}
-            likeCount={listing.like_count ?? 0}
-            questionsHref={href}
-            questionCount={listing.question_count ?? 0}
-            shareUrl={href}
-            initialSaved={Boolean(listing.viewer_saved)}
-            compact
-          />
-        )
-      }
-    />
   );
 }

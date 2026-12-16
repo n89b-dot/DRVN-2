@@ -1,4 +1,4 @@
-import type { ListingCardData } from "@/components/ui/listing-card";
+import type { ListingCardData } from "@/components/ui/listing-card-data";
 import type { VehicleSummary } from "@/components/ui/vehicle-card";
 
 /**
@@ -83,7 +83,7 @@ export const LISTINGS = {
     location: "Austin, TX",
     cover_url: PHOTO.wheels,
     brand: "Volk Racing",
-    fits_car_name: "Golf R",
+    fit: { kind: "seller_stated", car: { year: 2019, make: "Volkswagen", model: "Golf R" } },
     watch_count: 14,
     seller: { name: MEMBERS.marisol.name, username: MEMBERS.marisol.username, active_count: 3 },
   },

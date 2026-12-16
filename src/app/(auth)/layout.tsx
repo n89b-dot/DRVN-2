@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 
-import { ListingCard, Mosaic, MosaicCell, PageFrame } from "@/components/ui";
+import { PartCard } from "@/components/commerce";
+import { Mosaic, MosaicCell, PageFrame } from "@/components/ui";
 import { hydrateListingCards } from "@/lib/marketplace/query";
 import { timedCopy } from "@/lib/photo-copies";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -89,7 +90,7 @@ async function LiveBackdrop() {
         <Mosaic>
           {cards.map((card) =>
             card.kind === "listing" ? (
-              <ListingCard key={card.listing.id} listing={card.listing} prefetch={false} />
+              <PartCard key={card.listing.id} part={card.listing} inert />
             ) : (
               <MosaicCell
                 key={card.build.id}

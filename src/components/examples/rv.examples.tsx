@@ -3,7 +3,8 @@
 import { useState, type ReactNode } from "react";
 
 import { Rv } from "@/components/livesheet";
-import { Button, ListingCard, PageHead } from "@/components/ui";
+import { PartCard } from "@/components/commerce";
+import { Button, PageHead } from "@/components/ui";
 
 import { LISTINGS } from "./fixtures";
 import type { Example, ExampleMeta } from "./types";
@@ -29,10 +30,10 @@ function Staggered() {
   return (
     <Replay>
       {(run) => (
-        <div role="list" className="grid grid-cols-2 gap-2 md:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
           {[LISTINGS.wheels, LISTINGS.exhaust, LISTINGS.intake].map((listing, index) => (
             <Rv key={`${run}-${listing.id}`} stagger={index}>
-              <ListingCard variant="shopping" listing={listing} />
+              <PartCard part={listing} />
             </Rv>
           ))}
         </div>
@@ -66,9 +67,9 @@ export const OneBlock: Example = {
 export const Immediate: Example = {
   name: "Immediate: a page's leading part, drawn settled",
   render: () => (
-    <div className="max-w-[280px]" role="list">
+    <div className="max-w-[280px]">
       <Rv immediate>
-        <ListingCard variant="shopping" listing={LISTINGS.exhaust} eager />
+        <PartCard part={LISTINGS.exhaust} eager />
       </Rv>
     </div>
   ),

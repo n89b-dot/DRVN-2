@@ -101,16 +101,18 @@ async function givePublicListing(sellerId: string, title: string, carId?: string
   return data.id as string;
 }
 
-test("M-4 — the marketplace grid is four, three or two cards across by breakpoint", async ({ page }) => {
+test("M-15 — the Marketplace grid: three across at 1440 beside the filters, two on a phone, as many as fit between", async ({ page }) => {
   test.setTimeout(120_000);
   const { id } = await newMember(page, "grid");
   await givePublicListing(id, "Grid fixture part");
-  // The columns follow the grid's own width (a container query), so each
-  // step is checked at a viewport that lands in it, with the width it got.
+  // The columns follow the grid's own width (a container query): two below
+  // 640px of grid, and from there as many 224px cards as fit with 20px
+  // between. 1440 is fixed at three (the drawing, beside the filters) and
+  // phones at two; 1024 and 768 take what their grid's width gives.
   for (const [width, columns] of [
-    [1440, 4],
-    [1024, 3],
-    [768, 3],
+    [1440, 3],
+    [1024, null],
+    [768, null],
     [390, 2],
     [360, 2],
     // The smallest supported phone keeps two across too.
@@ -118,10 +120,14 @@ test("M-4 — the marketplace grid is four, three or two cards across by breakpo
   ] as const) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/marketplace");
-    const grid = page.getByRole("region", { name: "Parts for sale" }).or(page.getByRole("list", { name: "Parts for sale", exact: true })).first();
+    const grid = page.getByRole("list", { name: "Parts for sale", exact: true }).first();
     await expect(grid).toBeVisible();
-    const across = await grid.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length);
-    expect(across, `cards across at ${width}px`).toBe(columns);
+    const { across, gridWidth } = await grid.evaluate((el) => ({
+      across: getComputedStyle(el).gridTemplateColumns.split(" ").length,
+      gridWidth: el.getBoundingClientRect().width,
+    }));
+    const fits = gridWidth < 640 ? 2 : Math.max(1, Math.floor((gridWidth + 20) / (224 + 20)));
+    expect(across, `cards across at ${width}px (grid ${Math.round(gridWidth)}px)`).toBe(columns ?? fits);
   }
 });
 

@@ -1,0 +1,203 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+
+import { ButtonLink, type ListingCardData } from "@/components/ui";
+import { Icon } from "@/components/ui/icons";
+import { IntentLink } from "@/components/ui/intent-link";
+import { Media } from "@/components/ui/primitives";
+import { ListingCartButton } from "@/features/commerce/quick-commerce";
+import { LikeButton, SaveButton } from "@/features/social/buttons";
+import { cx } from "@/lib/format";
+import { cardDeliveryLabel } from "@/lib/marketplace/delivery";
+import { fitLine } from "@/lib/marketplace/fitment";
+import { listingHref } from "@/lib/marketplace/state";
+import { conditionLabel, formatPrice } from "@/lib/marketplace/taxonomy";
+
+export type PartCardForm = "marketplace" | "home";
+
+/** The word for a part that is not for sale any more, said beside its price
+ *  in place of its condition. */
+function stateWord(flag: string | null | undefined): string | null {
+  if (!flag) return null;
+  return flag.charAt(0).toUpperCase() + flag.slice(1);
+}
+
+/**
+ * The part card (PRD M-14): one card wherever a part is for sale, in two forms.
+ *
+ * Marketplace: the photo, with Save and Add to cart on its corner; the car it
+ * came off, as a link; the title; the price with the condition beside it;
+ * shipping or pickup; the fit line when there is one; the seller's photo and
+ * name with Like.
+ * Home: the photo, with Save on its corner; the price with Like; the title;
+ * why it is there (the fit line, or "You follow {name}").
+ *
+ * The photo is 4:3, or square when the part says its photo is (`cover_shape`,
+ * 5.1). On it are only the round controls, on solid plates, never words about
+ * the part: a car's photo carries nothing (DESIGN.md), and a part's carries
+ * only these. The fit line takes its words from `fitLine` (FT-1) and says
+ * nothing without evidence (FT-2, FT-4). Every action is named for its part,
+ * so one card's buttons are told from the next card's.
+ */
+export function PartCard({
+  part,
+  form = "marketplace",
+  isLoggedIn = false,
+  viewerId = null,
+  path = "/marketplace",
+  eager = false,
+  prefetch = false,
+  inert = false,
+}: {
+  part: ListingCardData;
+  form?: PartCardForm;
+  isLoggedIn?: boolean;
+  /** Your own part has no Save, cart or Like: it offers Edit instead. */
+  viewerId?: string | null;
+  /** The page the card is on: what a save or like revalidates, and where
+   *  the part page's back link returns to. */
+  path?: string;
+  /** The first photo on a page loads first. */
+  eager?: boolean;
+  prefetch?: boolean;
+  /** Drawn as a picture only (the sign-in page's backdrop): no actions. */
+  inert?: boolean;
+}) {
+  const href = listingHref(part.id, path);
+  const own = Boolean(viewerId && part.seller_id === viewerId);
+  const gone = stateWord(part.status_flag);
+  // Your own part says nothing about fit: your garage matching the part you
+  // are selling tells you nothing (the part page holds the same rule).
+  const fit = own ? null : fitLine(part.fit);
+  const why = fit ? null : form === "home" ? part.shown_because ?? null : null;
+  const beside = gone ?? conditionLabel(part.condition);
+  // A part that has sold or is held for a buyer has no shipping to offer.
+  const delivery = gone ? null : cardDeliveryLabel(part);
+  const square = part.cover_shape === "square";
+  const acts = !own && !inert;
+
+  // Signed out, Save and Like ask to sign in and come back to the part's own
+  // page, which finishes the save or the like (`?action=`). The wall cannot:
+  // nothing there knows which part it was.
+  const save = acts && (
+    <SaveButton variant="icon" targetType="listing" targetId={part.id} itemLabel={part.title} path={href} initialSaved={Boolean(part.viewer_saved)} isLoggedIn={isLoggedIn} />
+  );
+  const like = acts && (
+    <LikeButton targetId={part.id} path={href} initialLiked={Boolean(part.viewer_liked)} isLoggedIn={isLoggedIn} itemLabel={part.title} />
+  );
+  const cart = acts && form === "marketplace" && !gone && <ListingCartButton listingId={part.id} title={part.title} />;
+  const edit = own && !inert && (
+    <ButtonLink href={`/listings/${part.id}/edit`} variant="ghost" className="partcard__edit" aria-label={`Edit ${part.title}`}>
+      Edit
+    </ButtonLink>
+  );
+  const onPhoto = save || cart || edit;
+
+  return (
+    <article className={cx("partcard", `partcard--${form}`, gone && "is-gone")} data-part={part.id}>
+      <div className={cx("partcard__media", square && "partcard__media--square")}>
+        {/* The photo opens the part too, for a pointer; the title is the one
+            link a keyboard or screen reader meets. */}
+        <IntentLink href={href} prefetch={prefetch} tabIndex={-1} aria-hidden="true" className="partcard__photo" data-testid="partcard-photo">
+          {/* No photo, or one that fails to load, shows the no-photo mark. */}
+          <Media src={part.cover_url ?? undefined} alt="" eager={eager} role="card" className="h-full w-full" fallbackClassName="plate-undrawn" />
+        </IntentLink>
+        {onPhoto ? (
+          <div className="partcard__onphoto">
+            {save}
+            {cart}
+            {edit}
+          </div>
+        ) : null}
+      </div>
+      <div className="partcard__body">
+        {form === "marketplace" && part.source_car_name ? (
+          <p className="partcard__car">
+            <span className="partcard__off">Off a </span>
+            {part.source_car_slug ? (
+              <Link href={`/cars/${part.source_car_slug}`} prefetch={false}>
+                {part.source_car_name}
+              </Link>
+            ) : (
+              <span className="partcard__carname">{part.source_car_name}</span>
+            )}
+          </p>
+        ) : null}
+        {form === "home" ? (
+          <div className="partcard__priceline">
+            <p className="partcard__price">{formatPrice(part.price_cents)}</p>
+            {like}
+          </div>
+        ) : null}
+        <h3 className="partcard__title">
+          <IntentLink href={href} prefetch={prefetch}>
+            {part.title}
+          </IntentLink>
+        </h3>
+        {form === "marketplace" ? (
+          <>
+            <p className="partcard__priceline">
+              <span className="partcard__price">{formatPrice(part.price_cents)}</span>
+              {beside ? <span className="partcard__beside">{beside}</span> : null}
+            </p>
+            {delivery ? <p className="partcard__meta">{delivery}</p> : null}
+          </>
+        ) : null}
+        {fit ? (
+          <p className={cx("partcard__fit", fit.stated && "is-stated")}>
+            {fit.stated ? <Icon name="check" className="partcard__tick" /> : null}
+            <span>{fit.text}</span>
+          </p>
+        ) : why ? (
+          <p className="partcard__fit">{why}</p>
+        ) : null}
+        {form === "marketplace" && (part.seller || like) ? (
+          <div className="partcard__foot">
+            {part.seller ? <Seller seller={part.seller} /> : <span />}
+            {like}
+          </div>
+        ) : null}
+      </div>
+    </article>
+  );
+}
+
+function Seller({ seller }: { seller: NonNullable<ListingCardData["seller"]> }) {
+  const face = seller.avatar_url ? (
+    <Media src={seller.avatar_url} alt="" role="avatar" className="partcard__face" />
+  ) : (
+    <span className="partcard__face partcard__face--none" aria-hidden="true">
+      {(seller.name.trim()[0] ?? "?").toUpperCase()}
+    </span>
+  );
+  return seller.username ? (
+    <Link href={`/u/${seller.username}`} prefetch={false} className="partcard__seller">
+      {face}
+      <span className="partcard__sellername">{seller.name}</span>
+    </Link>
+  ) : (
+    <span className="partcard__seller">
+      {face}
+      <span className="partcard__sellername">{seller.name}</span>
+    </span>
+  );
+}
+
+/**
+ * Part cards in rows (PRD M-15): two across on a phone; on a wider screen as
+ * many as fit, each keeping its width, so one card alone stays a card.
+ */
+export function PartGrid({ label, children }: { label: string; children: ReactNode }) {
+  const items = Array.isArray(children) ? children : [children];
+  return (
+    <div className="partgrid">
+      <ul className="partgrid__list" aria-label={label}>
+        {items.filter(Boolean).map((child, i) => (
+          <li key={(child as { key?: string | null })?.key ?? i} className="partgrid__item">
+            {child}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
