@@ -1750,60 +1750,153 @@
     color: var(--dim);
   }
 
-  /* ---------- legal / long-form prose ---------- */
-  .prose {
-    max-width: 68ch;
+  /* ---------- Prose: long text to read (the policies) ----------
+     Inter Tight at reading size in a 720px column. Only the text's own
+     paragraphs, lists and h2s take this type (child selectors), so a notice,
+     a row or a form set inside it keeps its own. With `--contents`, the
+     contents list sits beside the text from 1024px and folds above it on a
+     phone. */
+  .prose__text {
+    max-width: 720px;
+    min-width: 0;
   }
-  .prose h2 {
-    font-size: var(--text-section);
-    font-weight: 600; /* was 650, not a loaded Plex Sans cut */
-    letter-spacing: -0.01em;
-    margin: 32px 0 8px;
+  .prose__text > h2 {
+    font-size: var(--text-title);
+    font-weight: 600;
+    line-height: var(--text-title--line-height);
+    letter-spacing: var(--text-title--letter-spacing);
+    margin: 48px 0 16px;
+    scroll-margin-top: 96px;
   }
-  .prose h2:first-child {
+  .prose__text > h2:first-child {
     margin-top: 0;
   }
-  .prose h3 {
-    font-size: var(--text-body);
-    font-weight: 600; /* was 650, not a loaded Plex Sans cut */
-    margin: 24px 0 8px;
+  .prose__text > h3 {
+    font-size: var(--text-section);
+    font-weight: 600;
+    line-height: var(--text-section--line-height);
+    margin: 32px 0 8px;
   }
-  .prose p,
-  .prose li {
-    font-size: var(--text-body);
-    line-height: 1.7;
+  .prose__text > p,
+  .prose__text > ul > li,
+  .prose__text > ol > li {
+    font-size: var(--text-body-17);
+    line-height: 1.6;
     color: var(--ink);
-    margin-bottom: 12px;
   }
-  .prose ul,
-  .prose ol {
+  .prose__text > p {
+    margin-bottom: 16px;
+  }
+  .prose__text > ul,
+  .prose__text > ol {
     padding-left: 20px;
-    margin-bottom: 12px;
+    margin-bottom: 16px;
   }
-  .prose li {
+  .prose__text > ul {
+    list-style: disc;
+  }
+  .prose__text > ol {
+    list-style: decimal;
+  }
+  .prose__text > ul > li,
+  .prose__text > ol > li {
     margin-bottom: 8px;
+    padding-left: 4px;
   }
-  .prose .microlabel {
-    display: block;
-    margin-top: 24px;
+  .prose__text > p a,
+  .prose__text > ul > li a,
+  .prose__text > ol > li a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
   }
-  .toc {
-    display: grid;
-    gap: 2px;
-  }
-  .toc a {
-    font-family: var(--mono);
-    font-size: var(--text-body);
-    padding: 8px 0;
-    color: var(--dim);
+  .prose__foot {
+    margin-top: 48px;
+    padding-top: 32px;
     border-top: 1px solid var(--rule-soft);
-    transition: color var(--t-fast) ease;
   }
-  .toc a:first-child {
-    border-top: 0;
+  @media (min-width: 1024px) {
+    .prose--contents {
+      display: grid;
+      grid-template-columns: 232px minmax(0, 720px);
+      gap: 48px;
+      align-items: start;
+    }
   }
-  .toc a:hover {
-    color: var(--live);
+
+  /* The contents list (Prose `contents`). Beside the text from 1024px,
+     held in view, the section being read a black pill; folded at the top
+     of the text on a phone, saying how many sections there are. */
+  .toc__list {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .toc__link {
+    display: block;
+    padding: 8px 12px;
+    border-radius: var(--r-pill);
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    color: var(--dim);
+    transition:
+      background-color var(--t-fast) ease,
+      color var(--t-fast) ease;
+  }
+  .toc__link:hover {
+    color: var(--ink);
+  }
+  .toc__link.is-on {
+    background: var(--ink);
+    color: var(--on-ink);
+    font-weight: 600;
+  }
+  .toc__label {
+    padding: 0 12px;
+    margin-bottom: 8px;
+    font-size: var(--text-label);
+    color: var(--dim);
+  }
+  .toc--side {
+    display: none;
+  }
+  .toc--fold {
+    margin-bottom: 24px;
+    border-radius: var(--r-field);
+    background: var(--canvas-2);
+  }
+  .toc__summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 20px;
+    min-height: 48px;
+    list-style: none;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .toc__summary::-webkit-details-marker {
+    display: none;
+  }
+  .toc__count {
+    font-weight: 400;
+    color: var(--dim);
+  }
+  .toc--fold .toc__list {
+    padding: 0 8px 12px;
+  }
+  @media (min-width: 1024px) {
+    .toc--side {
+      display: block;
+      position: sticky;
+      top: 96px;
+    }
+    .toc--fold {
+      display: none;
+    }
   }
 
   /* ---------- AuthFrame: the sign-in pages, sign-up, the emailed links

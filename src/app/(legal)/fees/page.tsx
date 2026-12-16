@@ -1,8 +1,10 @@
 
-import { Alert, Block, Deck, Note, PageHead, TextLink, TileHead } from "@/components/ui";
+import { Alert, Block, Deck, Note, PageHead, Prose, TextLink, TileHead } from "@/components/ui";
 import { PLATFORM_FEE_BPS, platformFeeCents } from "@/lib/payments/fee";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 import { paymentsAreLive } from "@/lib/payments/provider";
+
+import { LegalPages } from "../_components/legal-pages";
 
 export const metadata = {
   title: "Fees - DRVN",
@@ -41,6 +43,7 @@ export default function FeesPage() {
         }
       />
 
+      <Prose foot={<LegalPages current="fees" />}>
       {/* Test mode is something a buyer needs before the maths, not in a
           tile at the bottom where it read like a bug report. */}
       {!paymentsAreLive() && (
@@ -133,6 +136,7 @@ export default function FeesPage() {
           </Block>
         )}
       </Deck>
+      </Prose>
     </>
   );
 }

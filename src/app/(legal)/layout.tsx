@@ -1,8 +1,7 @@
 import { cookies } from "next/headers";
-import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { AppShell, Foot, PageFrame } from "@/components/ui";
+import { AppShell, PageFrame } from "@/components/ui";
 import { AgentPanel } from "@/features/agent/agent-panel";
 import { agentStepOpen, agentTabOpen } from "@/lib/agent/beta";
 import { loadShellCounts, loadShellMember } from "@/lib/shell-counts";
@@ -26,21 +25,8 @@ export default async function LegalLayout({ children }: { children: ReactNode })
   ]).then(([values, me]) => ({ ...values, me }));
 
   const page = (
-    <PageFrame width="narrow" className="pb-10">
-      {children}
-      <Foot
-        left="DRVN"
-        right={
-          <span className="flex flex-wrap gap-4">
-            <Link href="/terms">Terms</Link>
-            <Link href="/privacy">Privacy</Link>
-            <Link href="/fees">Fees</Link>
-            <Link href="/protection">Protection</Link>
-            <Link href="/copyright">Copyright</Link>
-          </span>
-        }
-      />
-    </PageFrame>
+    // Each page closes with the five policies as pills, under its text.
+    <PageFrame className="pb-10">{children}</PageFrame>
   );
 
   // One frame signed in or out, as on the Marketplace: a visitor gets the

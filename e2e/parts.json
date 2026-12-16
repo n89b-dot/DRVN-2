@@ -84,6 +84,7 @@
         "dispute-recovery-matrix.spec.ts",
         "gallery-upload-response-loss.spec.ts",
         "garage-pictures.spec.ts",
+        "legal-docs-pictures.spec.ts",
         "listing-withdrawal.spec.ts",
         "messages-page.spec.ts",
         "notifications-page.spec.ts",

@@ -127,7 +127,7 @@ image upload loop: validation, storage placement, GC staging).
 
 Source of truth: `src/components/registry.ts` (validated by `src/components/registry.test.ts`).
 
-### Primitives (141)
+### Primitives (142)
 
 | Component | Layer | Import from | What it is | Use it for |
 | --- | --- | --- | --- | --- |
@@ -227,6 +227,7 @@ Source of truth: `src/components/registry.ts` (validated by `src/components/regi
 | `PlainSelect` | Primitive | `@/components/ui` | The native select without a label; it draws the field look itself. `unstyled` turns it off for one drawn some other way (the conversation picker). — `.ctl` | A select inside a row or toolbar the labelled Select cannot sit in. *Not for:* A labelled select — Select. |
 | `PlainTextArea` | Primitive | `@/components/ui` | The native text area without a label; it draws the field look itself. `unstyled` turns it off. — `.ctl` | A text area inside a layout the labelled TextArea cannot take. *Not for:* A labelled text area — TextArea. |
 | `Pressable` | Primitive | `@/components/ui` | A real button with no look of its own, for a control drawn by its own recipe: a star in a rating, a swatch, an icon in a card's action row. `type="button"` unless told otherwise; `pressFeedback` adds the press movement. | Anything pressed that does not read as a button or a link. *Not for:* An action that reads as a button — Button. One that reads as a link — TextLink. |
+| `Prose` | Primitive | `@/components/ui` | Long text to read: Inter Tight at reading size in a 720px column, real bullets, headings with room above. Only the text's own paragraphs, lists and h2s take its type, so a notice, a row or a form inside keeps its own. `contents` builds a contents list from the text's h2s (giving an id to any without one): beside the text and held in view on a wide screen, the section being read a black pill; folded at the top on a phone with its count of sections. `foot` sits under the text, in its column, over a rule. — `.prose / .toc` | The policies (Terms, Privacy, Copyright), and the column the other policy pages sit in. *Not for:* A short explanation in a block (Note, or a plain paragraph). Settings and forms (FormPage). |
 | `Radio` | Primitive | `@/components/ui` | Radio in the square-mark language. — `.sq` | Exclusive options. |
 | `RatingStars` | Primitive | `@/components/ui` | Read-only five-star display with sr-only value. — `.review__stars` | Displaying a rating. (The interactive picker is the review form's `.star-pick`.) |
 | `Readout` | Primitive | `@/components/ui` | A very large figure whose digits roll, units (or cents) first, when it changes. A price is given in cents, as stored, and drawn exactly as `formatPrice` writes it: "$130", "$129.99". Padding zeros and the marks before it ("$", "-") are in the second tone. A figure it cannot draw exactly draws nothing. | A figure that is always there and never grows: a price, an offer, "2 days", "30 days". The words it belongs to sit beside it. *Not for:* A number of parts, ever (a count is a word in a sentence), a figure that can grow without limit, or several on one view. |
