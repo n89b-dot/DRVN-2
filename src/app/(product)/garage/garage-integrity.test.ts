@@ -28,7 +28,7 @@ vi.mock("@/lib/supabase/server", () => ({
 
 import { STALE_MOD_SHEET } from "@/lib/mods/sheet-revision";
 
-import { confirmLostModSave, saveModItems, saveShowcase, unlinkModListing } from "./actions";
+import { confirmLostModSave, saveModItems, unlinkModListing } from "./actions";
 
 const line = {
   id: "12345678-1234-4234-8234-123456789012",
@@ -68,25 +68,6 @@ describe("N65 a stale build sheet can't overwrite a newer one", () => {
   it("refuses to save with no revision at all", async () => {
     expect((await saveModItems("car", [line], "")).error).toBeTruthy();
     expect(mocks.rpc).not.toHaveBeenCalled();
-  });
-});
-
-describe("N66 the showcase is replaced in one database call", () => {
-  it("never deletes pins in one request and inserts them in another", async () => {
-    mocks.rpc.mockReturnValue({ data: 1, error: null });
-    const result = await saveShowcase("car", "https://x/photo.jpg", [{ x: 0.5, y: 0.25, modItemId: null, label: " Intake " }]);
-    expect(result.ok).toBe("Showcase saved");
-    expect(mocks.rpc).toHaveBeenCalledTimes(1);
-    expect(mocks.rpc).toHaveBeenCalledWith("replace_car_showcase", {
-      p_car: "car",
-      p_image_url: "https://x/photo.jpg",
-      p_pins: [{ x: 0.5, y: 0.25, mod_item_id: null, label: "Intake" }],
-    });
-  });
-
-  it("tells the member the old showcase is untouched when the save fails", async () => {
-    mocks.rpc.mockReturnValue({ data: null, error: { code: "XX000", message: "boom" } });
-    expect((await saveShowcase("car", "u", [{ x: 0.1, y: 0.1, modItemId: null, label: "a" }])).error).toContain("previous one is unchanged");
   });
 });
 

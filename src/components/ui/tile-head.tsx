@@ -16,8 +16,13 @@ export function TileHead({
   end,
   optional,
   names = "section",
+  as,
   className,
 }: {
+  /** A section head a screen reader moves between: the label is drawn as
+   *  this heading, looking the same. Give the level under the page's own
+   *  headings (`h2` under the page's h1). Left off, it is a plain label. */
+  as?: "h2" | "h3";
   label: ReactNode;
   /** What the label names: the section (default, a heading label), or the
    *  one thing the box is about (a part's name, in a row title's type). */
@@ -34,7 +39,7 @@ export function TileHead({
       {names === "item" ? (
         <RowTitle as="span">{named}</RowTitle>
       ) : (
-        <SectionLabel variant="heading">{named}</SectionLabel>
+        <SectionLabel as={as} variant="heading">{named}</SectionLabel>
       )}
       {end}
     </div>
