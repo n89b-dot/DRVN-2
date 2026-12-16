@@ -7,6 +7,7 @@ import {
   Badge,
   Button,
   Dialog,
+  DialogPanel,
   FieldError,
   FieldHint,
   HiddenField,
@@ -106,7 +107,7 @@ export function ReportButton({
         label={`Report ${subjectLabel}`}
         align="center"
       >
-        <div className="sheet text-left">
+        <DialogPanel className="text-left">
           <SectionLabel variant="heading">Report {subjectLabel}</SectionLabel>
           <FieldHint className="mt-1">
             Goes straight to DRVN&apos;s review queue. The {SUBJECT_WORDS[subjectType].owner}{" "}
@@ -168,7 +169,7 @@ export function ReportButton({
               </Button>
             )}
           </form>
-        </div>
+        </DialogPanel>
       </Dialog>
     </>
   );

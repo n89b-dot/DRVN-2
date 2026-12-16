@@ -21,8 +21,10 @@ import {
   Badge,
   buttonClass,
   Disclosure,
+  FactText,
   ObjectRow,
   PageHead,
+  RowList,
   RowMeta,
   RowTitle,
   SearchField,
@@ -71,13 +73,11 @@ export default async function AdminPaymentsPage({
 
   return (
     <>
-      <PageHead reveal>
-        <h1>Payments ops</h1>
-        <p className="pagehead__sub">
-          Recovery cases need an audited resolution. Late refund failures require verified seller
-          recredit and a settled replacement buyer refund before they can close.
-        </p>
-      </PageHead>
+      <PageHead
+        reveal
+        title="Payments ops"
+        sub="Recovery cases need an audited resolution. Late refund failures require verified seller recredit and a settled replacement buyer refund before they can close."
+      />
 
       <form method="get" className="finder mb-6" role="search">
         <div className="finder__main">
@@ -91,14 +91,14 @@ export default async function AdminPaymentsPage({
           {!q && openRecoveries.length < ops.openRecoveryTotal ? `, newest ${openRecoveries.length} shown` : ""})
         </SectionLabel>
         {openRecoveries.length ? (
-          <div className="rowlist">
+          <RowList>
             {openRecoveries.map((r) => (
               <div key={r.id} className="jobrow" data-testid="recovery-case">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <span className="flex items-baseline gap-2">
                     <Badge tone="live">{KIND_LABEL[r.kind] ?? r.kind}</Badge>
                     {r.amount_cents != null && (
-                      <span className="kv font-medium">{formatPrice(r.amount_cents)}</span>
+                      <FactText className="font-medium">{formatPrice(r.amount_cents)}</FactText>
                     )}
                   </span>
                   <RowMeta as="span">{new Date(r.created_at).toLocaleString()}</RowMeta>
@@ -170,7 +170,7 @@ export default async function AdminPaymentsPage({
                 </div>
               </div>
             ))}
-          </div>
+          </RowList>
         ) : (
           <ConsoleEmpty
             className="mt-2"
@@ -184,7 +184,7 @@ export default async function AdminPaymentsPage({
             className="mt-3"
             summary={`${closedRecoveries.length} closed case${closedRecoveries.length === 1 ? "" : "s"}`}
           >
-            <div className="rowlist mt-2">
+            <RowList className="mt-2">
               {closedRecoveries.map((r) => (
                 <div key={r.id} className="jobrow">
                   <RowMeta>
@@ -194,7 +194,7 @@ export default async function AdminPaymentsPage({
                   </RowMeta>
                 </div>
               ))}
-            </div>
+            </RowList>
           </Disclosure>
         )}
       </section>
@@ -293,7 +293,7 @@ export default async function AdminPaymentsPage({
       <section aria-label="Seller credit payouts" className="mb-8">
         <SectionLabel>Seller credit payouts stuck ({ops.stuckCarryPayouts.length})</SectionLabel>
         {ops.stuckCarryPayouts.length ? (
-          <div className="rowlist">
+          <RowList>
             {ops.stuckCarryPayouts.map((p) => (
               <ObjectRow
                 key={p.id}
@@ -301,7 +301,7 @@ export default async function AdminPaymentsPage({
                   <>
                     <span className={cx(isPersonStub(p.seller) && "person--stub")}>{personLabel(p.seller)}</span>
                     {" · "}
-                    <span className="kv">{formatPrice(p.amount_cents)}</span>
+                    <FactText>{formatPrice(p.amount_cents)}</FactText>
                   </>
                 }
                 meta={
@@ -343,7 +343,7 @@ export default async function AdminPaymentsPage({
                 }
               />
             ))}
-          </div>
+          </RowList>
         ) : (
           <ConsoleEmpty
             className="mt-2"
@@ -410,7 +410,7 @@ export default async function AdminPaymentsPage({
       <section aria-label="Alert delivery" className="mb-8">
         <SectionLabel>Alert delivery backlog ({ops.alertBacklog.length})</SectionLabel>
         {ops.alertBacklog.length ? (
-          <div className="rowlist">
+          <RowList>
             {ops.alertBacklog.map((alertRow) => (
               <div key={alertRow.id} className="jobrow">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -433,7 +433,7 @@ export default async function AdminPaymentsPage({
                 </RowMeta>
               </div>
             ))}
-          </div>
+          </RowList>
         ) : (
           <ConsoleEmpty
             className="mt-2"
@@ -447,11 +447,11 @@ export default async function AdminPaymentsPage({
       <section aria-label="Webhook events">
         <SectionLabel>Webhook events — not yet applied first, then recent</SectionLabel>
         {ops.recentEvents.length ? (
-          <div className="rowlist">
+          <RowList>
             {ops.recentEvents.map((e) => (
               <div key={e.id} className="jobrow">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <span className="kv">{e.type}</span>
+                  <FactText>{e.type}</FactText>
                   <span className="flex items-baseline gap-2">
                     <RowMeta as="span">
                       {new Date(e.receivedAt).toLocaleString()} ·{" "}
@@ -490,7 +490,7 @@ export default async function AdminPaymentsPage({
                 )}
               </div>
             ))}
-          </div>
+          </RowList>
         ) : (
           <ConsoleEmpty
             className="mt-2"

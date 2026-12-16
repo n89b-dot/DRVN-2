@@ -1068,7 +1068,10 @@ a.byline:hover {
   box-shadow: inset 0 0 0 1px var(--rule-mid), inset 3px 0 0 var(--live);
 }
 .catside__row--sub { min-height: 32px; color: var(--dim); }
-.catside__row.is-empty:not([aria-current]) { opacity: 0.55; }
+/* An empty category is grey, not faded: faded ink fell under 4.5 to 1 on the
+   Tuner page colour. */
+.catside__row.is-empty:not([aria-current]) { color: var(--ink-3); }
+.catside__row.is-empty .catside__n { opacity: 1; }
 .catside__ico { display: grid; place-items: center; width: 20px; height: 20px; flex: none; }
 .catside__ico svg { width: 18px; height: 18px; /* size */ }
 .catside__label { flex: 1; min-width: 0; }

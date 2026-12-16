@@ -8,7 +8,15 @@ import { marketplaceHref } from "@/lib/marketplace/state";
 import type { SavedSearch } from "@/lib/database.types";
 
 import { deleteSavedSearch, setSavedSearchAlert } from "./saved-search-actions";
-import { FieldError, HiddenField, PlainInput, RowMeta, RowTitle, TextLink } from "@/components/ui";
+import {
+  FieldError,
+  HiddenField,
+  PlainInput,
+  RowList,
+  RowMeta,
+  RowTitle,
+  TextLink,
+} from "@/components/ui";
 
 /**
  * Saved searches on /saved (brief §C): each row is the kept marketplace
@@ -39,7 +47,7 @@ export function SavedSearchList({ searches }: { searches: SavedSearch[] }) {
   if (local.length === 0) return null;
 
   return (
-    <div className="rowlist">
+    <RowList>
       {error && <FieldError>{error}</FieldError>}
       {local.map((search) => (
         <div key={search.id} className="jobrow flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -91,6 +99,6 @@ export function SavedSearchList({ searches }: { searches: SavedSearch[] }) {
           </form>
         </div>
       ))}
-    </div>
+    </RowList>
   );
 }

@@ -7,6 +7,7 @@ import {
   Button,
   buttonClass,
   Dialog,
+  DialogPanel,
   FieldError,
   HiddenField,
   Pressable,
@@ -140,7 +141,7 @@ export function ActionDialog({
         {trigger}
       </Pressable>
       <Dialog open={open} onClose={() => { if (!pending) setOpen(false); }} label={title} align="center">
-        <div className="sheet">
+        <DialogPanel>
           <h2 className="mb-1 font-display text-body font-semibold tracking-tight">{title}</h2>
           {confirmNote && <p className="mb-3 text-micro text-dim">{confirmNote}</p>}
 
@@ -254,7 +255,7 @@ export function ActionDialog({
               </Button>
             )}
           </form>
-        </div>
+        </DialogPanel>
       </Dialog>
     </>
   );

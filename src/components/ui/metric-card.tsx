@@ -20,6 +20,8 @@ export function MetricCard({
   blank = false,
   stagger = 0,
   footer,
+  href,
+  valueTitle,
   className,
   children,
 }: {
@@ -37,18 +39,27 @@ export function MetricCard({
   stagger?: number;
   /** Floor-pinned slot — a `jumplink` to the surface being measured. */
   footer?: ReactNode;
+  /** The whole card is a door to what it counts, with an arrow in its corner. */
+  href?: string;
+  /** The exact figure on hover, when `value` is rounded ("$12.4k"). */
+  valueTitle?: string;
   className?: string;
   /** The measured line(s) under the numeral — typically a `LiveDim`. */
   children?: ReactNode;
 }) {
   return (
-    <Block stagger={stagger} className={cx(footer ? "flex flex-col" : undefined, className)}>
+    <Block href={href} stagger={stagger} className={cx(footer ? "flex flex-col" : undefined, className)}>
       <SectionLabel variant={live ? "attention" : "label"}>{label}</SectionLabel>
-      <p className={cx("num-giant mt-1", blank && "num-giant--blank", valueLive && !blank && "text-live")}>
+      <p className={cx("num-giant mt-1", blank && "num-giant--blank", valueLive && !blank && "text-live")} title={valueTitle}>
         {value}
       </p>
       {children}
       {footer}
+      {href && (
+        <span className="tile__go" aria-hidden="true">
+          →
+        </span>
+      )}
     </Block>
   );
 }

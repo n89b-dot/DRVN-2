@@ -8,7 +8,9 @@ import {
   Block,
   Button,
   Checkbox,
+  Deck,
   HiddenField,
+  Note,
   SectionLabel,
   Stepper,
   TextArea,
@@ -187,7 +189,7 @@ export function ImportFlow({
   if (!importId && !progress) {
     const pasteRequired = urlState?.pasteRequired;
     return (
-      <div className="deck !pb-0">
+      <Deck className="!pb-0">
         {fatal && (
           <div ref={errorRef} tabIndex={-1}>
             <Alert tone="live" role="alert" title="That import didn't make it">
@@ -256,14 +258,14 @@ export function ImportFlow({
             </div>
           </form>
         )}
-      </div>
+      </Deck>
     );
   }
 
   // ---------------------------------------------------------- multi-item
   if (progress?.status === "ready" && progress.multipleItems && progress.items?.length) {
     return (
-      <div className="deck !pb-0">
+      <Deck className="!pb-0">
         <Alert title={`We found ${progress.items.length} parts in this post`} role="status">
           Which one are you listing? You can import the others afterwards.
         </Alert>
@@ -287,7 +289,7 @@ export function ImportFlow({
             </li>
           ))}
         </ul>
-      </div>
+      </Deck>
     );
   }
 
@@ -295,7 +297,7 @@ export function ImportFlow({
   if (progress?.status === "failed" || progress?.status === "expired") {
     const expired = progress.status === "expired";
     return (
-      <div className="deck !pb-0">
+      <Deck className="!pb-0">
         <div ref={errorRef} tabIndex={-1}>
           <Alert
             tone="live"
@@ -348,20 +350,20 @@ export function ImportFlow({
             Start a different import →
           </TextLink>
         </div>
-      </div>
+      </Deck>
     );
   }
 
   // --------------------------------------------------------------- working
   return (
-    <div className="deck !pb-0" role="status" aria-live="polite">
+    <Deck role="status" aria-live="polite" className="!pb-0">
       <SectionLabel as="p" variant="heading">
         {ready ? "Ready — opening your listing…" : `Reading from ${progress?.sourceLabel ?? "your source"}`}
       </SectionLabel>
       <Stepper steps={progressSteps(progress)} label="Import progress" />
-      <p className="spec-note">
+      <Note>
         This usually takes under half a minute. Nothing publishes without your say-so.
-      </p>
-    </div>
+      </Note>
+    </Deck>
   );
 }

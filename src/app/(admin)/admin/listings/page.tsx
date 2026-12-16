@@ -59,12 +59,11 @@ export default async function AdminListingsPage({
 
   return (
     <>
-      <PageHead reveal>
-        <h1>Listings</h1>
-        <p className="pagehead__sub">
-          Takedowns are recorded with a reason the seller sees; restores land as paused.
-        </p>
-      </PageHead>
+      <PageHead
+        reveal
+        title="Listings"
+        sub="Takedowns are recorded with a reason the seller sees; restores land as paused."
+      />
 
       <div className="finder mb-4">
         <form method="get" className="finder__main" role="search">

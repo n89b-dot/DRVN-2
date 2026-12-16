@@ -7,7 +7,7 @@ import type { AdminReportRow } from "@/lib/admin/queries";
 import { useHydrated } from "@/lib/hooks/useHydrated";
 
 import { ActionDialog } from "../_components/action-dialog";
-import { Badge, buttonClass, PlainInput, RowMeta, RowTitle } from "@/components/ui";
+import { Badge, buttonClass, PlainInput, RowList, RowMeta, RowTitle } from "@/components/ui";
 
 const REASON_LABEL: Record<string, string> = {
   prohibited_item: "Prohibited item",
@@ -80,7 +80,7 @@ export function OpenReportsList({ rows }: { rows: AdminReportRow[] }) {
           submitLabel="Resolve selected"
         />
       </div>
-      <div className="rowlist mt-4">
+      <RowList className="mt-4">
         {rows.map((r) => (
           <div key={r.id} className="jobrow" data-testid="report-row">
             <div className="flex flex-wrap items-start justify-between gap-2">
@@ -125,7 +125,7 @@ export function OpenReportsList({ rows }: { rows: AdminReportRow[] }) {
             </div>
           </div>
         ))}
-      </div>
+      </RowList>
     </>
   );
 }

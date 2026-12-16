@@ -100,7 +100,8 @@ export async function InboxPane({
         </div>
       ) : (
         <PageHead
-          className="pagehead--task !pb-0"
+          task
+          className="!pb-0"
           title="Messages"
           eyebrow={unreadPeople > 0 ? <AttentionText>{unreadPeople} waiting on you</AttentionText> : undefined}
         />

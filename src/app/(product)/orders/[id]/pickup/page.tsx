@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 
-import { Block, PageHead, TextLink } from "@/components/ui";
+import { Block, Note, PageHead, TextLink } from "@/components/ui";
 import { pickupHandoffState } from "@/lib/domain/pickup-handoff";
 import { orderHasUnresolvedChargeback } from "@/lib/payments/chargeback-state";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -49,7 +49,7 @@ export default async function PickupRedeemPage({
   return (
     <div className="mx-auto w-full max-w-[480px] px-5 pb-10">
       <PageHead
-        className="pagehead--task"
+        task
         eyebrow={
           <>
             <TextLink href={`/orders/${id}`}>
@@ -58,25 +58,22 @@ export default async function PickupRedeemPage({
             / pickup
           </>
         }
-        title={
-          <>
-            Hand it <span className="live-word">over.</span>
-          </>
-        }
+        title="Hand it"
+      mark="over."
       />
 
       <Block reveal>
         {handoff === "done" ? (
-          <p className="spec-note">This pickup is already confirmed — all done.</p>
+          <Note>This pickup is already confirmed — all done.</Note>
         ) : handoff === "not_waiting" ? (
-          <p className="spec-note">This order isn&apos;t waiting for a pickup handoff.</p>
+          <Note>This order isn&apos;t waiting for a pickup handoff.</Note>
         ) : (
           <>
             {order.status === "disputed" && (
-              <p className="spec-note">
+              <Note>
                 The buyer reported a problem with this order. Handing it over is recorded on the
                 case, which stays open until it&apos;s closed.
-              </p>
+              </Note>
             )}
             <RedeemPickupForm orderId={id} initialToken={token} />
           </>
