@@ -681,6 +681,40 @@
     height: 1.15em;
     flex: none;
   }
+  /* An order's or offer's state (StatusChip): the word in ink after a dot
+     in the state's colour. The colour is on the dot only, so an amber word
+     never comes out brown on the light canvas. */
+  .statusword {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: var(--text-small);
+    font-weight: 500;
+    line-height: 1.35;
+    color: var(--ink);
+    white-space: nowrap;
+    flex: none;
+  }
+  .statusword::before {
+    content: "";
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: var(--radius-pill);
+    background: var(--ink-3);
+  }
+  .statusword--ok::before {
+    background: var(--ok);
+  }
+  .statusword--warn::before {
+    background: var(--warn);
+  }
+  .statusword--info::before {
+    background: var(--info);
+  }
+  .statusword--danger::before {
+    background: var(--danger);
+  }
   /* ---------- the front door (/) ----------
      Three blocks. The intro: the statement, its line, the search and two
      buttons, with the categories under it on a phone and beside it from

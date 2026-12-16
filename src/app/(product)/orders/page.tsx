@@ -27,12 +27,15 @@ import {
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 
-import { OrderPipeline } from "@/components/commerce";
+import { StatusChip, statusWord } from "@/components/commerce";
+import { cx } from "@/lib/format";
 import {
   GROUP_LABELS,
+  isLate,
   isRawStatus,
   isStateGroup,
   nextAction,
+  nextActionIsYours,
   STATE_GROUPS,
 } from "./next-action";
 import { ReceivedButton } from "./[id]/fulfilment";
@@ -198,6 +201,8 @@ export default async function OrdersPage({
   ]);
 
   if (ordersError) reportError("[orders] failed to load orders", ordersError);
+  // Computed here, not in JSX — `new Date()`, the purity lint's house pattern.
+  const nowMs = new Date().getTime();
 
   const rows = orders ?? [];
   const isSale = view === "sales";
@@ -278,30 +283,31 @@ export default async function OrdersPage({
     const cover = lines.map((i) => coverByItem.get(i.id)).find(Boolean);
 
     // The shared dense row: the part's photo leads, then what the order
-    // wants next, the part, who and when, and the pipeline as a strip.
+    // wants next, the part across the full width, who and when, and its
+    // state with the amount on a line of their own (on a phone the amount
+    // beside the title had squeezed it to two words). Where it is in full
+    // is the order's own page; the row says it in a word.
     return (
       <ObjectRow
         // An unpaid purchase has one thing to do — pay — so its row goes
         // straight to checkout (which sends a paid order back here).
         href={!isSale && order.status === "pending" ? `/orders/${order.id}/checkout` : `/orders/${order.id}`}
         media={{ src: cover, alt: leadTitle }}
-        actionsUnder
-        actions={
-          <FactText className="font-medium">
-            {isSale ? payoutLabel(order) : formatPrice(order.total_cents)}
-          </FactText>
-        }
       >
         <span className="min-w-0">
           {/* What this order wants next LEADS the row (SYS — orders triage by
-              next action, not by record): the ask, then the item. */}
+              next action, not by record): the ask, then the item. In ink with
+              a dot when it is yours to do, grey with a ring when it is theirs. */}
           {action && (
-            <span className="ordernext !mt-0" data-testid="order-next-action">
+            <span
+              className={cx("ordernext !mt-0", !nextActionIsYours(order, isSale) && "ordernext--wait")}
+              data-testid="order-next-action"
+            >
               <span className="ordernext__mark" aria-hidden="true" />
               {action}
             </span>
           )}
-          <RowTitle as="span" className="mt-1 block truncate">
+          <RowTitle as="span" className="mt-1 block line-clamp-2">
             {leadTitle}
             {lines.length > 1 && (
               <span className="text-dim"> + {lines.length - 1} more</span>
@@ -313,8 +319,11 @@ export default async function OrdersPage({
               : `Seller — ${name(order.seller_id, order.seller_label)}`}
             {latest && ` · ${latest.label} ${latest.date}`}
           </RowMeta>
-          <span className="mt-2 block">
-            <OrderPipeline status={order.status} progressStatus={order.pre_dispute_status} />
+          <span className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <StatusChip status={order.status} late={isLate(order, nowMs)} />
+            <FactText className="font-medium">
+              {isSale ? payoutLabel(order) : formatPrice(order.total_cents)}
+            </FactText>
           </span>
         </span>
       </ObjectRow>
@@ -407,17 +416,33 @@ export default async function OrdersPage({
                 status: s,
                 page: undefined,
               })}>
-              {s.replace(/_/g, " ")}
+              {statusWord(s)}
             </FilterLink>
           ))}
         {rawStatus && !state && (
-          <CurrentFilter>{rawStatus.replace(/_/g, " ")}</CurrentFilter>
+          <CurrentFilter>{statusWord(rawStatus)}</CurrentFilter>
         )}
       </FilterGroup>
       )}
 
-      {rows.length > 0 ? (
-        <Block quiet stagger={1}>
+      {ordersError ? (
+        // A read that failed is said, not drawn as an empty list: "No sales
+        // yet" when there are sales would be wrong about the member's money.
+        <Alert
+          role="alert"
+          title="Your orders didn't load"
+          after={
+            <ButtonLink variant="live" href={withParams("/orders", params, {})} className="mt-3">
+              Try again
+            </ButtonLink>
+          }
+        >
+          This page couldn&apos;t read them just now. Your orders themselves aren&apos;t affected.
+        </Alert>
+      ) : rows.length > 0 ? (
+        // A white block: the rows are the page's content, not a summary
+        // beside it (they had looked grey beside Offers' white).
+        <Block stagger={1}>
           <TileHead
             label={
               <>
@@ -438,7 +463,8 @@ export default async function OrdersPage({
                 {view === "purchases" && o.status === "shipped" && (
                   <div className="flex items-center justify-between gap-3 border-t border-[color:var(--rule-soft)] px-1 py-2">
                     <RowMeta as="span">Has this arrived?</RowMeta>
-                    <ReceivedButton orderId={o.id} />
+                    {/* Grey here: a list can hold several. */}
+                    <ReceivedButton orderId={o.id} quiet />
                   </div>
                 )}
               </Fragment>

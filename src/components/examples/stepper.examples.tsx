@@ -43,3 +43,35 @@ export const NotStarted: Example = {
     />
   ),
 };
+
+export const Row: Example = {
+  name: "Side by side: where an order is",
+  render: () => (
+    <Stepper
+      flow="row"
+      label="Where this order is"
+      steps={[
+        { label: "Placed", state: "done" },
+        { label: "Paid", state: "done" },
+        { label: "Dispatch", state: "now" },
+        { label: "Delivery", state: "todo" },
+      ]}
+    />
+  ),
+};
+
+export const Stopped: Example = {
+  name: "Side by side, stopped by a dispute",
+  render: () => (
+    <Stepper
+      flow="row"
+      label="Where this order is"
+      steps={[
+        { label: "Placed", state: "done" },
+        { label: "Paid", state: "done" },
+        { label: "Dispatched", state: "done" },
+        { label: "In dispute", state: "stop" },
+      ]}
+    />
+  ),
+};

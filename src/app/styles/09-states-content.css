@@ -805,6 +805,42 @@
   .step.is-done .step__n::before {
     content: "✓";
   }
+  .step.is-stop .step__n {
+    color: var(--ink);
+  }
+  .step.is-stop .step__n::before {
+    content: "—";
+  }
+
+  /* Side by side (Stepper flow="row"): where an order is. Each step sits
+     under a short rule, ink once reached and grey still to come, with the
+     numeral over the word. */
+  .steps--row {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .steps--row .step {
+    grid-template-columns: none;
+    align-content: start;
+    gap: 4px;
+    padding: 12px 0 0;
+    border-top: 2px solid var(--rule-soft);
+  }
+  .steps--row .step.is-done,
+  .steps--row .step.is-now,
+  .steps--row .step.is-stop {
+    border-top-color: var(--ink);
+  }
+  .steps--row .step__t {
+    font-size: var(--text-small);
+    overflow-wrap: anywhere;
+  }
+  .steps--row .step__d {
+    grid-column: auto;
+    font-size: var(--text-label);
+  }
 
   /* ---------- message thread — annotations, not chat bubbles ---------- */
   .thread {
