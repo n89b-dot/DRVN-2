@@ -1048,6 +1048,23 @@
       position: static;
     }
   }
+  /* A sentence about the save (it failed, it went through) gets a row of its
+     own above the buttons on a phone, never a narrow column beside them; the
+     bar's corners ease to fit two rows. */
+  @media (max-width: 520px) {
+    .saverow--said {
+      flex-wrap: wrap;
+      padding: 16px 8px 8px 20px;
+      border-radius: var(--r-block);
+    }
+    .saverow--said .saverow__main {
+      display: grid;
+      flex: 1 1 100%;
+    }
+    .saverow--said .saverow__acts {
+      margin-left: auto;
+    }
+  }
 
   /* sticky save bar */
   .savebar {
@@ -1265,6 +1282,11 @@
     border-radius: var(--radius-field);
     text-align: left;
   }
+  /* A row with no photo (no car behind it, a grade) starts its words at the
+     field's own text start. */
+  .choice--row:not(:has(> .choice__photo)) {
+    padding: 12px 16px;
+  }
   .choice__photo {
     flex: none;
     width: 60px; /* size */
@@ -1276,6 +1298,22 @@
   .choice__label {
     min-width: 0;
     overflow-wrap: anywhere;
+  }
+  /* A grade: its name in weight, what it means under it, seen before a
+     choice is made. */
+  .choice__name,
+  .choice__meaning {
+    display: block;
+  }
+  .choice__meaning {
+    margin-top: 4px;
+    font-size: var(--text-small);
+    font-weight: var(--text-small--font-weight);
+    line-height: var(--text-small--line-height);
+    color: var(--ink-2);
+  }
+  .choice--row.is-on .choice__meaning {
+    color: inherit;
   }
   /* Until the form is ready (its fieldset is disabled while it hydrates),
      the choices read as waiting, not as chosen and dead. */

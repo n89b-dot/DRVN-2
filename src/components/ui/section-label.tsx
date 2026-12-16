@@ -24,7 +24,7 @@ const VARIANT_CLASS: Record<SectionLabelVariant, string> = {
   attention: "microlabel microlabel--live",
 };
 
-type SectionLabelElement = "span" | "p" | "div" | "legend" | "label" | "figcaption" | "dt" | "h2" | "h3";
+type SectionLabelElement = "span" | "p" | "div" | "legend" | "label" | "figcaption" | "dt" | "h1" | "h2" | "h3";
 
 export function SectionLabel<E extends SectionLabelElement = "span">({
   as,

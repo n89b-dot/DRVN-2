@@ -45,6 +45,7 @@ export function FilterGroup({
   sub = false,
   scroll = false,
   fit = false,
+  segmented = false,
   sticky = false,
   tiles = false,
   lead,
@@ -66,6 +67,9 @@ export function FilterGroup({
   sub?: boolean;
   scroll?: boolean;
   fit?: boolean;
+  /** Two or three links that split one list (Received · Made): one grey
+   *  pill the width of its column, the black piece under the chosen half. */
+  segmented?: boolean;
   /** Stays under the top bar while the page scrolls. */
   sticky?: boolean;
   /** A grid of FilterLink tiles, three across. */
@@ -84,6 +88,7 @@ export function FilterGroup({
         sub && "filters--sub",
         scroll && "filters--scroll",
         fit && "filters--fit",
+        segmented && "filters--seg",
         sticky && "filters--sticky",
         tiles && "filters--tiles",
         className

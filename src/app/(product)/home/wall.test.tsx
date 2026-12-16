@@ -30,12 +30,16 @@ vi.mock("@/components/commerce", async (original) => ({
   ...(await original<typeof import("@/components/commerce")>()),
   PartCard: ({ part }: { part: ListingCardData }) => (
     <article data-id={part.id} data-saved={part.viewer_saved ? "yes" : "no"}>
-      {part.title}
+      {/* As Next's Link does: the page changes without the document leaving. */}
+      <a href={`/listings/${part.id}`} onClick={(event) => event.preventDefault()}>
+        {part.title}
+      </a>
+      <button type="button">Save</button>
     </article>
   ),
 }));
 
-const { WallParts, WallProvider } = await import("./wall");
+const { WallParts, WallProvider, leavesTheWall } = await import("./wall");
 const { forgetWalls } = await import("./wall-memory");
 
 const card = (n: number, saved = false): ListingCardData =>
@@ -226,5 +230,107 @@ describe("a tap's wall glides; a Back, a Forward or a fresh visit draws still (5
     expect(wasTapped("/home?cat=performance")).toBe(true);
     tapAnswered("/home?cat=performance");
     expect(wasTapped("/home?cat=performance")).toBe(false);
+  });
+});
+
+describe("Home's wall: the place a tap leaves from wins (5.2b)", () => {
+  // Frames run only when the test says so.
+  let frames: Map<number, FrameRequestCallback>;
+  let restore: () => void;
+  beforeEach(() => {
+    frames = new Map();
+    let id = 0;
+    const raf = vi.spyOn(window, "requestAnimationFrame").mockImplementation((run) => {
+      frames.set(++id, run);
+      return id;
+    });
+    const caf = vi.spyOn(window, "cancelAnimationFrame").mockImplementation((n) => {
+      frames.delete(n);
+    });
+    restore = () => {
+      raf.mockRestore();
+      caf.mockRestore();
+    };
+  });
+  afterEach(() => restore());
+  const runFrames = () => {
+    const due = [...frames.values()];
+    frames.clear();
+    for (const run of due) run(0);
+  };
+  const scrollTo = async (y: number) => {
+    Object.defineProperty(window, "scrollY", { value: y, configurable: true });
+    await act(async () => window.dispatchEvent(new Event("scroll")));
+    runFrames();
+  };
+  const tile = (n: number) => host.querySelector<HTMLElement>(`[data-id="${card(n).id}"]`)!;
+  const backToTheWall = () => {
+    act(() => root.render(<p>a part</p>));
+    draw();
+  };
+
+  it("a tap on a part keeps the place at the tap, though the page moves while the part loads", async () => {
+    draw();
+    await loadSecondPage();
+    await scrollTo(1630);
+    act(() => tile(30).querySelector("a")!.click());
+    // Home is still on screen while the part's page loads, and slides 38px.
+    await scrollTo(1592);
+    backToTheWall();
+    expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1630, behavior: "instant" });
+  });
+
+  it("a tap that stays on the wall (Save) lets the next scroll be written down", async () => {
+    draw();
+    await loadSecondPage();
+    await scrollTo(1630);
+    act(() => tile(30).querySelector("button")!.click());
+    await scrollTo(1700);
+    backToTheWall();
+    expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1700, behavior: "instant" });
+  });
+
+  it("a click with a key held (a new tab) stays, so the next scroll is written down", async () => {
+    draw();
+    await loadSecondPage();
+    await scrollTo(1630);
+    act(() => {
+      tile(30).querySelector("a")!.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, metaKey: true }));
+    });
+    await scrollTo(1700);
+    backToTheWall();
+    expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1700, behavior: "instant" });
+  });
+
+  it("when the part never comes, the member's own next scroll is written down", async () => {
+    draw();
+    await loadSecondPage();
+    await scrollTo(1630);
+    act(() => tile(30).querySelector("a")!.click());
+    // The navigation was cancelled; the member scrolls on with the wheel.
+    act(() => {
+      window.dispatchEvent(new Event("wheel"));
+    });
+    await scrollTo(1800);
+    backToTheWall();
+    expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1800, behavior: "instant" });
+  });
+
+  it("only a plain click on a link to this site, opened here, leaves", () => {
+    const link = (attrs: Record<string, string>) => {
+      const a = document.createElement("a");
+      for (const [name, value] of Object.entries(attrs)) a.setAttribute(name, value);
+      a.append(document.createElement("span"));
+      return a.firstElementChild!;
+    };
+    const plain = { button: 0, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false };
+    expect(leavesTheWall({ ...plain, target: link({ href: "/listings/1" }) })).toBe(true);
+    expect(leavesTheWall({ ...plain, button: 1, target: link({ href: "/listings/1" }) })).toBe(false);
+    expect(leavesTheWall({ ...plain, ctrlKey: true, target: link({ href: "/listings/1" }) })).toBe(false);
+    expect(leavesTheWall({ ...plain, shiftKey: true, target: link({ href: "/listings/1" }) })).toBe(false);
+    expect(leavesTheWall({ ...plain, target: link({ href: "/listings/1", target: "_blank" }) })).toBe(false);
+    expect(leavesTheWall({ ...plain, target: link({ href: "/listings/1", download: "" }) })).toBe(false);
+    expect(leavesTheWall({ ...plain, target: link({ href: "https://elsewhere.example/part" }) })).toBe(false);
+    expect(leavesTheWall({ ...plain, target: document.createElement("button") })).toBe(false);
   });
 });
