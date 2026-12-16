@@ -118,6 +118,7 @@ import * as PlainSelect from "./plain-select.examples";
 import * as PlainTextArea from "./plain-text-area.examples";
 import * as Pressable from "./pressable.examples";
 import * as ProfileHeader from "./profile-header.examples";
+import * as QueueRow from "./queue-row.examples";
 import * as Radio from "./radio.examples";
 import * as RatingStars from "./rating-stars.examples";
 import * as Readout from "./readout.examples";
@@ -284,6 +285,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   PlainTextArea,
   Pressable,
   ProfileHeader,
+  QueueRow,
   Radio,
   RatingStars,
   Readout,

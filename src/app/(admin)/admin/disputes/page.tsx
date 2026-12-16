@@ -1,13 +1,12 @@
-import Link from "next/link";
 
+import { QueueRow, StatusChip } from "@/components/commerce";
 import {
-  Badge,
   FilterGroup,
   FilterLink,
   HiddenField,
   PageHead,
+  RowList,
   RowMeta,
-  RowTitle,
   SearchField,
   SheetTabs,
   TextLink,
@@ -16,7 +15,7 @@ import { getDisputeQueue, DISPUTE_SLA_DAYS, DISPUTES_PAGE_SIZE, type DisputeQueu
 import type { DisputeCategory } from "@/lib/database.types";
 import { gradeLabel } from "@/lib/marketplace/grading";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
-import { cx, isPersonStub, personLabel } from "@/lib/format";
+import { personLabel } from "@/lib/format";
 
 import { ConsoleEmpty } from "../_components/console-empty";
 import { Pager } from "../_components/pager";
@@ -32,6 +31,18 @@ const CATEGORY_LABEL: Record<string, string> = {
   does_not_fit: "Doesn't fit",
   other: "Other",
 };
+
+/** Where a dispute stands: the row's one dot. */
+function DisputeState({ row }: { row: DisputeQueueRow }) {
+  if (row.overSla) return <StatusChip tone="danger">Over SLA</StatusChip>;
+  // The buyer pressed "ask DRVN to step in" (or the day-4 cron flagged it) —
+  // support owes this row a decision.
+  if (row.escalated) return <StatusChip tone="warn">{row.buyerEscalated ? "Buyer escalated" : "Escalated"}</StatusChip>;
+  // Money already left for the seller — a refund here means a clawback.
+  if (row.transferred && !row.refundOfferCents) return <StatusChip tone="warn">Paid out</StatusChip>;
+  if (row.refundOfferCents) return <StatusChip tone="info">Offer out</StatusChip>;
+  return <StatusChip tone="warn">Funds held</StatusChip>;
+}
 
 function DisputeTable({
   rows,
@@ -64,107 +75,25 @@ function DisputeTable({
       <RowMeta className="mt-3">
         Showing {page * DISPUTES_PAGE_SIZE + 1}–{page * DISPUTES_PAGE_SIZE + rows.length} of {total}
       </RowMeta>
-      <table className="ledger mt-2">
-      <thead>
-        <tr>
-          <th scope="col">Order</th>
-          <th scope="col">Category</th>
-          <th scope="col">Grade</th>
-          <th scope="col">Buyer</th>
-          <th scope="col">Seller</th>
-          <th scope="col" className="text-right">
-            Value
-          </th>
-          <th scope="col" className="text-right">
-            Age
-          </th>
-          <th scope="col">State</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((r) => (
-          <tr key={r.orderId}>
-            <td>
-              <RowTitle href={`/admin/orders/${r.orderId}`} className="block transition-colors">
-                {r.title}
-              </RowTitle>
-              {/* Id-fallback titles already carry the prefix — repeating it says nothing. */}
-              {r.title !== `Order ${r.orderId.slice(0, 8)}` && (
-                <RowMeta as="span">{r.orderId.slice(0, 8)}</RowMeta>
-              )}
-            </td>
-            <td>
-              <span className="status-plain">{CATEGORY_LABEL[r.category ?? "other"]}</span>
-              {r.reason && (
-                <RowMeta as="span" title={r.reason} className="mt-1 block max-w-[44ch] truncate">
-                  “{r.reason}”
-                </RowMeta>
-              )}
-            </td>
-            <td data-label="Purchased grade">
-              {r.purchasedGrade ? (
-                <Badge tone="muted">{gradeLabel(r.purchasedGrade)}</Badge>
-              ) : (
-                <RowMeta as="span">—</RowMeta>
-              )}
-            </td>
-            <td data-label="Buyer">
-              {r.buyer?.id ? (
-                <Link
-                  href={`/admin/users/${r.buyer.id}`}
-                  className={cx("hover:text-live", isPersonStub(r.buyer) && "person--stub")}
-                >
-                  {personLabel(r.buyer)}
-                </Link>
-              ) : (
-                <span className={cx(isPersonStub(r.buyer) && "person--stub")}>
-                  {personLabel(r.buyer)}
-                </span>
-              )}
-            </td>
-            <td data-label="Seller">
-              {r.seller?.id ? (
-                <Link
-                  href={`/admin/users/${r.seller.id}`}
-                  className={cx("hover:text-live", isPersonStub(r.seller) && "person--stub")}
-                >
-                  {personLabel(r.seller)}
-                </Link>
-              ) : (
-                <span className={cx(isPersonStub(r.seller) && "person--stub")}>
-                  {personLabel(r.seller)}
-                </span>
-              )}
-            </td>
-            <td className="ledger__num" data-label="Value">
-              {formatPrice(r.totalCents)}
-            </td>
-            <td className={cx("ledger__num", r.overSla && "text-live")} data-label="Age">
-              {r.ageDays}d
-            </td>
-            <td data-label="State">
-              {r.overSla ? (
-                <Badge tone="live">Over SLA</Badge>
-              ) : r.escalated ? (
-                // The buyer pressed "ask DRVN to step in" (or the day-4 cron
-                // flagged it) — support owes this row a decision.
-                <Badge tone="warn">
-                  {r.buyerEscalated ? "Buyer escalated" : "Escalated"}
-                </Badge>
-              ) : r.transferred && !r.refundOfferCents ? (
-                // Money already left for the seller — a refund here means a
-                // clawback, so this is the state worth noticing.
-                <Badge tone="warn">Paid out</Badge>
-              ) : (
-                <span className="status-plain">
-                  {r.refundOfferCents ? "offer out" : "funds held"}
-                </span>
-              )}
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+      <RowList className="mt-2">
+        {rows.map((r) => {
+          const grade = r.purchasedGrade ? ` · bought as ${gradeLabel(r.purchasedGrade)}` : "";
+          return (
+            <QueueRow
+              key={r.orderId}
+              href={`/admin/orders/${r.orderId}`}
+              title={r.title}
+              // Id-fallback titles already carry the prefix — repeating it says nothing.
+              reference={r.title !== `Order ${r.orderId.slice(0, 8)}` ? r.orderId.slice(0, 8) : undefined}
+              who={`${personLabel(r.buyer)} against ${personLabel(r.seller)} · ${CATEGORY_LABEL[r.category ?? "other"]}${grade}`}
+              quote={r.reason}
+              money={formatPrice(r.totalCents)}
+              age={`${r.ageDays} ${r.ageDays === 1 ? "day" : "days"}`}
+              state={<DisputeState row={r} />}
+            />
+          );
+        })}
+      </RowList>
     <Pager page={page} hasMore={hasMore} href={pagerHref} prevLabel="← Back" nextLabel="More →" />
     </>
   );
@@ -255,8 +184,6 @@ export default async function AdminDisputesPage({
           {
             key: "open",
             label: "Open",
-            count: open.rows.length,
-            live: open.rows.some((r) => r.overSla),
             panel: (
               <DisputeTable
                 rows={open.rows}

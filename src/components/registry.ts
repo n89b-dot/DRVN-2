@@ -1854,6 +1854,19 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
 
   /* ---------------- commerce domain (shared) ---------------- */
   {
+    name: "QueueRow",
+    importPath: COMMERCE,
+    file: "src/components/commerce/queue-row.tsx",
+    layer: "pattern",
+    category: "data",
+    status: "active",
+    description: "One case waiting in a staff queue, on ObjectRow: the thing and its grey reference, who and why, the person's own words, and at the right the money, the wait and its state (a StatusChip, the row's one dot). The whole row opens the record.",
+    use: "The console's queues (disputes, reports, copyright, recovery, reconciliation). The actions live on the record, so nothing in the row is a control. `testId` keeps a test's row id (report-row, case-row).",
+    avoid: "Rows compared by their figures — DataTable. A member's own orders or listings — ObjectRow.",
+    states: ["with a quote", "with money and age", "no state"],
+    cssRecipe: ".order.queuerow",
+  },
+  {
     name: "StatusChip",
     importPath: COMMERCE,
     file: "src/components/commerce/order-status.tsx",

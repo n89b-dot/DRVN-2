@@ -94,6 +94,7 @@ export function ObjectRow({
   meta,
   actions,
   actionsUnder = false,
+  testId = "object-row",
   className,
   children,
 }: {
@@ -122,6 +123,8 @@ export function ObjectRow({
    *  offer's status), which had squeezed a part's title to a few words. */
   actionsUnder?: boolean;
   className?: string;
+  /** The row's test id, for a row a test finds by what it is ("report-row"). */
+  testId?: string;
   /** Extra direct children after the meta line (rare). */
   children?: ReactNode;
 }) {
@@ -189,17 +192,17 @@ export function ObjectRow({
   const rowClass = cx("order", state && `is-${state}`, actionsUnder && "order--under", className);
   if (href) {
     return (
-      <Link href={href} className={rowClass} data-testid="object-row">
+      <Link href={href} className={rowClass} data-testid={testId}>
         {body}
       </Link>
     );
   }
   if (onClick) {
     return (
-      <button type="button" className={rowClass} data-testid="object-row" onClick={onClick}>
+      <button type="button" className={rowClass} data-testid={testId} onClick={onClick}>
         {body}
       </button>
     );
   }
-  return <Tag className={rowClass} data-testid="object-row">{body}</Tag>;
+  return <Tag className={rowClass} data-testid={testId}>{body}</Tag>;
 }

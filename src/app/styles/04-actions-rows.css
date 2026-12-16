@@ -1140,4 +1140,54 @@
       text-align: left;
     }
   }
+
+  /* QueueRow (Tuner 7.3): a case waiting in a staff queue, on ObjectRow. The
+     reference in grey after the title, the person's words under who and why,
+     and at the right the money, the wait and the state (the row's one dot). */
+  .queuerow__ref {
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-3);
+  }
+  .queuerow__quote {
+    display: block;
+    max-width: 72ch;
+    margin-top: 4px;
+    font-size: var(--text-small);
+    line-height: 1.45;
+    color: var(--ink-2);
+  }
+  .queuerow__end {
+    display: grid;
+    justify-items: end;
+    gap: 4px;
+    text-align: right;
+  }
+  .queuerow__money {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+  .queuerow__age {
+    font-size: var(--text-small);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-2);
+  }
+  @media (max-width: 640px) {
+    /* On a phone the money, wait and state drop under the words. */
+    .order.queuerow:not(:has(.order__img)) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .order.queuerow:not(:has(.order__img)) .order__actions {
+      grid-column: 1;
+      justify-self: start;
+    }
+    .queuerow__end {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 4px 16px;
+      text-align: left;
+    }
+  }
 }

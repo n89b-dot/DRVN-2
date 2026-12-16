@@ -1,0 +1,67 @@
+import type { ReactNode } from "react";
+
+import { ObjectRow } from "@/components/ui";
+
+/**
+ * One case waiting in a staff queue (Tuner 7.3): the thing and its
+ * reference, who and why, the person's own words, and at the right the money,
+ * how long it has waited and its state. The whole row opens the record; the
+ * actions live there, so nothing in the row is a control. Built on ObjectRow.
+ */
+export function QueueRow({
+  href,
+  title,
+  reference,
+  who,
+  quote,
+  money,
+  age,
+  state,
+  testId,
+}: {
+  /** The record this case opens. */
+  href: string;
+  /** The thing: a part, an order, a listing. */
+  title: ReactNode;
+  /** Its short reference, after the title in grey ("a1b2c3d4"). */
+  reference?: string;
+  /** Who and why, plain words ("Marisol against Tommy · Not as described"). */
+  who?: ReactNode;
+  /** The person's own words, quoted. */
+  quote?: string | null;
+  /** The money at stake, at the right. */
+  money?: ReactNode;
+  /** How long it has waited ("4 days"). */
+  age?: ReactNode;
+  /** Its state: a StatusChip, the one dot in the row. */
+  state?: ReactNode;
+  /** A test id for the row ("report-row"). */
+  testId?: string;
+}) {
+  return (
+    <ObjectRow
+      href={href}
+      testId={testId}
+      className="queuerow"
+      actionsUnder
+      title={
+        <>
+          {title}
+          {reference && <span className="queuerow__ref"> {reference}</span>}
+        </>
+      }
+      meta={who}
+      actions={
+        money != null || age != null || state != null ? (
+          <span className="queuerow__end">
+            {money != null && <span className="queuerow__money">{money}</span>}
+            {age != null && <span className="queuerow__age">{age}</span>}
+            {state}
+          </span>
+        ) : undefined
+      }
+    >
+      {quote && <span className="queuerow__quote">“{quote}”</span>}
+    </ObjectRow>
+  );
+}
