@@ -942,16 +942,28 @@
     overflow-wrap: anywhere;
     min-width: 0;
   }
+  /* Every bubble has the block's corners. Where a run joins, the corners
+     that meet on the sender's side are a field's: theirs on the left, yours
+     on the right. A bubble on its own is round all over. (The older
+     "chip" corner here was a pill's 999px, which the browser shared out
+     against the bubble's height: one huge curve, the far side square.) */
   .msgrun > .bubble + .bubble {
-    border-top-left-radius: var(--r-chip);
+    border-top-left-radius: var(--radius-field);
+  }
+  .msgrun > .bubble:has(+ .bubble) {
+    border-bottom-left-radius: var(--radius-field);
   }
   .msgrun--me > .bubble {
     background: var(--ink);
     color: var(--on-ink);
   }
   .msgrun--me > .bubble + .bubble {
-    border-top-left-radius: var(--r);
-    border-top-right-radius: var(--r-chip);
+    border-top-left-radius: var(--radius-block);
+    border-top-right-radius: var(--radius-field);
+  }
+  .msgrun--me > .bubble:has(+ .bubble) {
+    border-bottom-left-radius: var(--radius-block);
+    border-bottom-right-radius: var(--radius-field);
   }
   .bubble--photos {
     padding: 4px;
@@ -1051,7 +1063,10 @@
     border-radius: var(--radius-block);
     background: var(--canvas-2);
   }
-  .chatbox__row:focus-within {
+  /* Writing, the pill draws the one ring round all of it (the field's own is
+     off: see `.chatbox__input:focus-visible` in 00-tokens-base.css). The
+     photo button and Send keep their own rings, so the pill has none then. */
+  .chatbox__row:has(.chatbox__input:focus) {
     outline: 2px solid var(--live);
     outline-offset: 2px;
   }
@@ -1077,10 +1092,6 @@
   .chatbox__input::placeholder {
     color: var(--ink-3);
   }
-  /* The pill draws the focus ring around all of it. */
-  .chatbox__input:focus-visible {
-    outline: none;
-  }
   .chatbox__attach {
     flex: none;
     width: var(--touch);
@@ -1091,6 +1102,11 @@
     background: transparent;
     color: var(--ink-2);
     cursor: pointer;
+  }
+  /* The file input inside is out of sight: its focus rings the round button. */
+  .chatbox__attach:has(input:focus-visible) {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
   }
   .chatbox__attach:hover {
     background: var(--canvas-3);
@@ -1184,7 +1200,8 @@
     grid-template-columns: 40px minmax(0, 1fr);
     gap: 12px;
     padding: 12px 12px 12px 16px;
-    border-radius: var(--r-ctl);
+    /* A block's corners, as the drawing's chosen row and every other block. */
+    border-radius: var(--radius-block);
     position: relative;
     color: inherit;
     text-decoration: none;
@@ -1237,6 +1254,12 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .convrow__end {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
   .convrow__when {
     flex: none;
     font-family: var(--mono);
@@ -1265,12 +1288,16 @@
   }
   .convrow__dot {
     display: inline-block;
+    flex: none;
     width: 8px;
     height: 8px;
-    margin-left: 8px;
     border-radius: 50%;
     background: var(--signal);
     vertical-align: middle;
+  }
+  /* On the chosen row's black the red would be lost: the dot is white. */
+  .convrow.is-on .convrow__dot {
+    background: var(--canvas);
   }
   .convrow__deals {
     display: flex;
@@ -1303,10 +1330,11 @@
     text-overflow: ellipsis;
     color: var(--ink-2);
   }
-  /* A deal waiting on the member ("Ship it"): work that is due. The tag stays
-     grey; the state's colour is on its words. */
+  /* A deal waiting on the member ("Ship it"): their turn is said in ink
+     and weight, not a colour (6.4c). The tag stays grey. */
   .dealchip--move {
-    color: var(--warn);
+    color: var(--ink);
+    font-weight: 600;
   }
   .dealchip--move .dealchip__title {
     color: inherit;
@@ -1351,7 +1379,8 @@
     color: var(--ink-3);
   }
   .dealcard--move .dealcard__eyebrow {
-    color: var(--warn);
+    color: var(--ink);
+    font-weight: 600;
   }
   .dealcard__title {
     font-size: var(--text-small);
@@ -1412,8 +1441,14 @@
   }
 
   /* ---------- SplitView inbox: a list beside the one thing open ----------
-     Messages, and an offer beside the offers list. Narrow, the route shows
-     one: the list (--list) or the thing open (--detail). */
+     Messages, and an offer beside the offers list. Two columns only when
+     the content has the room (860px of its own width, not the window's: the
+     side menu takes some). Narrower, the route shows one: the list (--list)
+     or the thing open (--detail). The thing open sits in one white block,
+     and what is raised inside it turns grey. */
+  .splitinbox-room {
+    container-type: inline-size;
+  }
   .splitinbox {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -1426,24 +1461,44 @@
   .splitinbox__pane {
     min-width: 0;
     display: grid;
-    gap: 16px;
+    gap: var(--space-4);
     align-content: start;
+    padding: var(--space-4);
+    border-radius: var(--radius-block);
+    background: var(--raised);
+  }
+  .splitinbox__pane :is(.dealcard, .offercard) {
+    background: var(--canvas-2);
+  }
+  /* A grey button on the card's grey is drawn white, as Send is on the
+     composer's grey, so its fill still shows; the black one stays black. */
+  .splitinbox__pane :is(.dealcard, .offercard) .btn:not(.btn--live, .btn--ghost) {
+    background: var(--raised);
+  }
+  .splitinbox__pane :is(.dealcard, .offercard) .btn:not(.btn--live, .btn--ghost):hover {
+    background: var(--canvas-3);
+  }
+  .splitinbox__pane .chatbox {
+    background: var(--raised);
   }
   .splitinbox__empty {
     display: none;
   }
-  @media (max-width: 980px) {
+  @container (max-width: 859.98px) {
     .splitinbox--detail > .splitinbox__list {
       display: none;
     }
     .splitinbox--list > .splitinbox__pane {
       display: none;
     }
+    .splitinbox__head--detail {
+      display: none;
+    }
   }
-  @media (min-width: 981px) {
+  @container (min-width: 860px) {
     .splitinbox {
       grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
-      gap: 32px;
+      gap: var(--space-6);
     }
     .splitinbox__list {
       position: sticky;
@@ -1451,7 +1506,10 @@
       max-height: calc(100dvh - 104px);
       overflow-y: auto;
       overscroll-behavior: contain;
-      padding-right: 4px;
+      padding-right: var(--space-1);
+    }
+    .splitinbox__pane {
+      padding: var(--space-6);
     }
     .splitinbox__empty {
       display: grid;
@@ -1468,7 +1526,10 @@
     gap: 12px;
     min-width: 0;
   }
+  /* Who takes the room left beside More, on a phone too: More stays on
+     the name's line, and the grey line under the name wraps instead. */
   .convhead__who {
+    flex: 1 1 0;
     display: grid;
     min-width: 0;
     line-height: 1.25;
@@ -1492,23 +1553,6 @@
     gap: 12px;
     flex: none;
   }
-  /* On a phone the person's name keeps the line: Profile, Report and Block
-     (a 44px pill now) take their own line beneath it. */
-  @media (max-width: 479.98px) {
-    .convhead {
-      flex-wrap: wrap;
-      row-gap: 4px;
-    }
-    .convhead__who {
-      flex: 1 1 0;
-    }
-    .convhead__end {
-      flex: 1 1 100%;
-      margin-left: 0;
-      justify-content: flex-end;
-    }
-  }
-
   /* ---------- email / transactional preview ---------- */
   .mail {
     border: 1px solid var(--rule-mid);

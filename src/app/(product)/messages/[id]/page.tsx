@@ -2,17 +2,17 @@ import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 
 import { ConversationHead, DealCard } from "@/components/commerce";
-import { ButtonLink, PageFrame, SplitView, TextLink } from "@/components/ui";
+import { ButtonLink, PageFrame, SplitView } from "@/components/ui";
 import { loadThread, markConversationRead, resolveThreadTarget } from "@/features/commerce/conversations";
-import { defaultDealKey, shortTitle, type Deal } from "@/features/commerce/deals";
-import { ReportButton } from "@/features/moderation/report-button";
-import { BlockButton } from "@/features/social/block-button";
+import { composerAbout, defaultDealKey, shortTitle, type Deal } from "@/features/commerce/deals";
 import { markNotificationsReadForPage } from "@/lib/notifications-read";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
-import { loadUnreadMessages } from "@/lib/shell-counts";
+import { readUnreadMessages } from "@/lib/shell-counts";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 import { validTimeZone, VIEWER_TZ_COOKIE } from "@/lib/viewer-timezone";
 
+import { MessagesHead } from "../messages-head";
+import { PersonMore } from "./person-more";
 import { InboxPane, inboxQuery, parseInboxParams } from "../inbox-pane";
 import { ThreadView } from "./thread-view";
 
@@ -26,9 +26,6 @@ function stripDeals(deals: Deal[]): Deal[] {
   return (active.length ? active : deals.slice(0, 1)).slice(0, STRIP_MAX);
 }
 
-function composerLabel(deal: Deal) {
-  return `${deal.side === "buying" ? "Buying" : "Selling"} · ${shortTitle(deal.title)} · ${deal.label}`;
-}
 
 /**
  * One conversation — one person. `[id]` is the conversation; an order or offer
@@ -67,7 +64,7 @@ export default async function ConversationPage({
 
   const markRead = target.conversationId ? markConversationRead(supabase, user.id, target.conversationId) : Promise.resolve();
   const [thread] = await Promise.all([loadThread(supabase, user.id, target, raw.before), markRead]);
-  const unreadPeople = await loadUnreadMessages(supabase, user.id);
+  const unread = await readUnreadMessages(supabase, user.id);
 
   const { person, deals } = thread;
   const about = raw.about && deals.some((d) => d.key === raw.about) ? raw.about : null;
@@ -101,16 +98,17 @@ export default async function ConversationPage({
   return (
     <PageFrame className="pb-6">
       <SplitView
+        // Beside the list only: a phone's open conversation starts at the way back.
+        head={<MessagesHead unread={unread} as="p" />}
         show="detail"
         paneLabel={`Conversation with ${person.name}`}
-        back={{ href: `/messages${inboxQuery(inboxParams)}`, label: "Messages" }}
+        back={{ href: `/messages${inboxQuery(inboxParams)}`, label: "All conversations" }}
         inbox={
           <InboxPane
             supabase={supabase}
             me={user.id}
             params={inboxParams}
             activeId={target.conversationId ?? id}
-            unreadPeople={unreadPeople}
           />
         }
       >
@@ -120,19 +118,12 @@ export default async function ConversationPage({
           avatar={person.avatar}
           sub={subline}
           end={
-            <>
-              {person.username && <TextLink href={`/u/${person.username}`}>Profile</TextLink>}
-              <ReportButton
-                subjectType="user"
-                subjectId={person.id}
-                subjectLabel={person.name}
-                isLoggedIn
-                triggerLabel="Report"
-                context={target.conversationId ? `From conversation ${target.conversationId}` : "From messages"}
-              />
-              {/* N54: messages about an order you share still go through. */}
-              <BlockButton memberId={person.id} memberName={person.name} />
-            </>
+            <PersonMore
+              personId={person.id}
+              name={person.name}
+              username={person.username}
+              context={target.conversationId ? `From conversation ${target.conversationId}` : "From messages"}
+            />
           }
         />
 
@@ -145,7 +136,7 @@ export default async function ConversationPage({
                 title={deal.title}
                 image={deal.image}
                 tone={deal.tone}
-                eyebrow={`${deal.side === "buying" ? "Buying" : "Selling"} · ${deal.label}`}
+                eyebrow={`${deal.side === "buying" ? "Buying" : "Selling"} · ${deal.state ?? deal.label}`}
                 amount={formatPrice(deal.amountCents)}
                 action={
                   deal.action && deal.kind === "order" ? (
@@ -169,7 +160,7 @@ export default async function ConversationPage({
           events={thread.events}
           aboutLabels={aboutLabels}
           liveOffers={liveOffers}
-          composerDeals={deals.map((d) => ({ key: d.key, label: composerLabel(d) }))}
+          composerDeals={composerAbout(deals)}
           composerDefault={composerDefault}
           hasEarlier={thread.hasEarlier}
           earliest={thread.earliest}

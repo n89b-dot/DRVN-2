@@ -1,9 +1,10 @@
 import { redirect } from "next/navigation";
 
 import { EmptyState, PageFrame, SplitView } from "@/components/ui";
-import { loadUnreadMessages } from "@/lib/shell-counts";
+import { readUnreadMessages } from "@/lib/shell-counts";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 
+import { MessagesHead } from "./messages-head";
 import { InboxPane, parseInboxParams } from "./inbox-pane";
 
 export const metadata = { title: "Messages - DRVN" };
@@ -24,14 +25,15 @@ export default async function MessagesPage({
   const user = await getViewer();
   if (!user) redirect("/login");
 
-  const unreadPeople = await loadUnreadMessages(supabase, user.id);
+  const unread = await readUnreadMessages(supabase, user.id);
 
   return (
     <PageFrame className="pb-6">
       <SplitView
+        head={<MessagesHead unread={unread} as="h1" />}
         show="list"
         paneLabel="Conversation"
-        inbox={<InboxPane supabase={supabase} me={user.id} params={params} unreadPeople={unreadPeople} />}
+        inbox={<InboxPane supabase={supabase} me={user.id} params={params} />}
       >
         <EmptyState icon="comment" title="Pick someone to talk to">
           Each conversation is one person — every order and offer between you, in one place.
