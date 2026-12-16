@@ -214,6 +214,9 @@
   --lightbox: #0a0a0a;
   --on-photo-dim: rgba(255, 255, 255, 0.78);
   --photo-filter: none;
+  /* A sold or reserved part's photo: grey, through the same filter, so the
+     dark theme's own photo filter can't put its colour back. */
+  --photo-filter-gone: grayscale(1);
 
   /* Older names, still used by the stylesheet until phase 3 gives each
      piece its Tuner shape. Each is a Tuner value, so a page that has not
@@ -342,6 +345,7 @@
   --scrim: rgba(0, 0, 0, 0.62);
   /* Unchanged by the theme's colours: how bright a photo sits on a dark page. */
   --photo-filter: brightness(0.86) contrast(1.05);
+  --photo-filter-gone: grayscale(1) brightness(0.86) contrast(1.05);
   --dimline: rgba(243, 243, 241, 0.3);
   --live-tint: rgba(243, 243, 241, 0.1);
   --rule-soft: rgba(243, 243, 241, 0.09);
