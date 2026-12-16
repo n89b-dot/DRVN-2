@@ -28,7 +28,7 @@ import {
 } from "@/components/ui";
 import { DISPUTE_WINDOW_DAYS, SELLER_RESPONSE_DAYS } from "@/features/commerce/disputes";
 import { MarketplaceViewEvent } from "@/features/marketplace/view-events";
-import { SaveButton } from "@/features/social/buttons";
+import { ResumeLike, SaveButton } from "@/features/social/buttons";
 import { parseAuthIntent } from "@/lib/auth-intent";
 import { fetchGarageFitment, explainMatch, fitLine, matchEvidence, shownForCar } from "@/lib/marketplace/fitment";
 import { checklistRows, gradeLabel, gradeMeaning } from "@/lib/marketplace/grading";
@@ -422,6 +422,13 @@ export default async function ListingPage({
               <p className="mb-3">
                 <Badge tone="live">Your listing · Live</Badge>
               </p>
+            )}
+            {/* A like asked for from a card while signed out finishes here.
+                Drawn whatever the address says, so it stays, with its
+                message, when the like's save refreshes the page without
+                `action=like`; it acts only when `resume` was true. */}
+            {!isOwn && user && (
+              <ResumeLike targetId={listing.id} path={detailPath} resume={resumeAction === "like"} isLoggedIn itemLabel={listing.title} />
             )}
             <div className="pdp__ask">
               <SectionLabel>Asking</SectionLabel>

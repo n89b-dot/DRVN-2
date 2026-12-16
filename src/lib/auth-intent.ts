@@ -104,7 +104,7 @@ export const AUTH_INTENT_COPY: Record<AuthIntent, AuthIntentCopy> = {
       "It stays on your account, and you can take it back",
     ],
     signIn: "Sign in",
-    returnNote: "You'll come straight back to this page when you're in.",
+    returnNote: "You'll come back to this part, liked, when you're in.",
   },
 };
 

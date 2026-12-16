@@ -57,11 +57,12 @@ const LINK_CLASS = "jumplink";
 
 const TONE_CLASS: Record<TextLinkTone, string> = {
   default: LINK_CLASS,
-  quiet: "microlabel underline decoration-dotted transition hover:text-live disabled:opacity-50",
+  quiet: "jumplink jumplink--quiet disabled:opacity-50",
   inline: "underline",
 };
 
-const CURRENT_CLASS = "!border-live !text-live";
+// The chosen one: its line is drawn in the ink, and a little heavier.
+const CURRENT_CLASS = "!text-ink !decoration-ink decoration-2";
 
 function linkClass(tone: TextLinkTone, current: boolean | undefined, className?: string) {
   return cx(TONE_CLASS[tone], current && CURRENT_CLASS, className);

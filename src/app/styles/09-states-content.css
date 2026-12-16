@@ -129,14 +129,27 @@
   .field > .microlabel {
     display: block;
   }
+  /* A field's label: a short grey line above the field, in sentence case
+     (DESIGN.md, Type). */
   .field__label {
-    display: block; /* recipe shared with .microlabel — see type utilities */
+    display: block;
+    font-family: var(--sans);
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    font-weight: 600;
+    color: var(--ink);
+  }
+  /* "optional", a quiet word after the label (DESIGN.md: never a dash and
+     never capitals). */
+  .field__opt {
+    font-weight: 400;
+    color: var(--ink-3);
   }
   .field__hint {
-    font-family: var(--mono);
-    font-size: var(--text-label);
-    color: var(--dim);
-    line-height: 1.5;
+    font-family: var(--sans);
+    font-size: var(--text-small);
+    color: var(--ink-3);
+    line-height: var(--text-small--line-height);
   }
   /* Label row with a live character counter on the right — only on fields
      with a real server-enforced limit ("12 of 160"). */
@@ -146,10 +159,15 @@
     justify-content: space-between;
     gap: 12px;
   }
+  /* What sits at the end of a label's row (Forgot?, a counter) is set at the
+     label's size. */
+  .field__labelrow > :not(.field__label) {
+    font-size: var(--text-small);
+  }
   .field__count {
-    font-family: var(--mono);
-    font-size: var(--text-label);
-    color: var(--dim);
+    font-family: var(--sans);
+    font-size: var(--text-small);
+    color: var(--ink-3);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
@@ -157,11 +175,14 @@
      default to display:none and be revealed only by .field.is-invalid, which
      meant every server-action error site had to force it open with an inline
      style. Empty errors are hidden via :empty instead. */
+  /* An error is said in words, in the danger colour; the field takes a
+     thin ring of the same colour. Never a red block. */
   .field__err {
-    font-family: var(--mono);
-    font-size: var(--text-label);
+    font-family: var(--sans);
+    font-size: var(--text-small);
+    font-weight: 500;
     color: var(--danger);
-    line-height: 1.5;
+    line-height: var(--text-small--line-height);
     display: flex;
     align-items: baseline;
     gap: 8px;
@@ -169,19 +190,17 @@
   .field__err:empty {
     display: none;
   }
-  .field__err::before {
-    content: "▸";
-  }
-  .field.is-invalid .ctl {
-    border-color: var(--danger);
-    background: var(--danger-tint);
+  .field.is-invalid .ctl,
+  .ctl[aria-invalid="true"] {
+    box-shadow: inset 0 0 0 1.5px var(--danger);
   }
   .field.is-ok .ctl {
-    border-color: var(--ok);
+    box-shadow: inset 0 0 0 1.5px var(--ok);
   }
   .field__ok {
-    font-family: var(--mono);
-    font-size: var(--text-label);
+    font-family: var(--sans);
+    font-size: var(--text-small);
+    font-weight: 500;
     color: var(--ok);
     display: none;
   }
@@ -210,11 +229,11 @@
   /* A prefixed control ("$") paints its whole plate on error, prefix
      included — the input alone tinting left the "$" looking valid. */
   .field.is-invalid .ctl__prefix {
-    border-color: var(--danger);
-    background: var(--danger-tint);
+    box-shadow: inset 0 0 0 1.5px var(--danger);
   }
   .field.is-invalid .ctl__prefix .ctl {
     background: transparent;
+    box-shadow: none;
   }
   /* Photo grid with the cover as a 2×2 slot — the cover is the listing's
      face on every card, so it is edited at a size where you can judge it. */
@@ -244,15 +263,18 @@
     display: flex;
     align-items: center;
     gap: 0;
-    border: 1px solid var(--rule-mid);
-    border-radius: var(--r-ctl);
-    background: var(--paper-deep);
+    border: 1px solid transparent;
+    border-radius: var(--radius-field);
+    background: var(--canvas-2);
     overflow: hidden;
+    transition:
+      background var(--t-fade-out) var(--ease-fade),
+      box-shadow var(--t-fade-out) var(--ease-fade);
   }
   .ctl__prefix span {
-    font-family: var(--mono);
-    font-size: var(--text-label);
-    color: var(--dim);
+    font-family: var(--sans);
+    font-size: var(--text-body);
+    color: var(--ink-3);
     padding: 0 4px 0 16px;
     flex: none;
   }
@@ -268,42 +290,47 @@
      inner input's reset is unlayered, beside `.peoplerows`: the global
      `:focus-visible` ring is unlayered and would win from in here.) */
   .ctl__prefix:focus-within {
-    outline: 2px solid var(--live);
-    outline-offset: 2px;
+    background: var(--raised);
+    box-shadow: inset 0 0 0 1.5px var(--ink);
   }
 
-  /* ---------- dropzone — the blank-sheet dashed language ---------- */
+  /* ---------- dropzone — a grey block that holds photos to come: a
+     round white mark, what to do in bold, and a line on what makes a
+     good photo. Darker while hovered or while photos are held over it. */
   .drop {
-    border: 1px dashed var(--dimline);
-    border-radius: var(--r);
-    background: var(--ghost);
+    border-radius: var(--radius-photo);
+    background: var(--canvas-2);
     display: grid;
     place-items: center;
     text-align: center;
-    gap: 8px;
-    padding: clamp(20px, 4vw, 32px) 20px;
+    gap: 4px;
+    padding: 32px 16px;
     cursor: pointer;
-    transition:
-      border-color var(--t-fast) ease,
-      background var(--t-fast) ease;
+    transition: background var(--t-fade-out) var(--ease-fade);
   }
   .drop:hover,
   .drop:focus-visible,
   .drop.is-over {
-    border-color: var(--live);
-    background: var(--live-tint);
+    background: var(--canvas-3);
   }
   .drop__mark {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    margin-bottom: 8px;
+    border-radius: var(--radius-pill);
+    background: var(--raised);
     font-size: var(--text-title);
-    color: var(--dim);
+    color: var(--ink);
   }
   .drop h4 {
-    font-size: var(--text-body);
-    font-weight: 600; /* was 650, not a loaded Plex Sans cut */
+    font-size: var(--text-body-17);
+    font-weight: 600;
   }
   .drop p {
-    font-size: var(--text-body);
-    color: var(--dim);
+    font-size: var(--text-small);
+    color: var(--ink-2);
   }
 
   .thumbs {

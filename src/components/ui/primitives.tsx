@@ -106,7 +106,7 @@ export function Media({
             photograph is spoken in the identical voice as a missing order or
             a missing build entry. */}
         {marked && (
-          <span className="undrawn__mark" aria-hidden="true">
+          <span className="undrawn__mark" aria-hidden="true" data-testid="no-photo">
             <Icon name="image" />
           </span>
         )}

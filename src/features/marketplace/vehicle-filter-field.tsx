@@ -97,7 +97,7 @@ export function VehicleFilterField({
           setModelsFor(null);
           setCatalogError(null);
         }}
-        className="w-full max-w-none"
+        wide
       />
       {catalogError && <span className="sm:col-span-2"><FieldError as="span">{catalogError}</FieldError><Button variant="ghost" type="button" onClick={() => { setCatalogError(null); setRetry(value => value + 1); }}>Retry vehicle list</Button></span>}
       <ComboField
@@ -110,7 +110,7 @@ export function VehicleFilterField({
         placeholder={makeId ? "Any model" : "Pick a make first"}
         optional
         onChange={(option) => setModelId(option ? Number(option.id) : null)}
-        className="w-full max-w-none"
+        wide
       />
     </span>
   );

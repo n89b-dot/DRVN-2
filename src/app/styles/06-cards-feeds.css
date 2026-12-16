@@ -1736,8 +1736,12 @@ a.cartbtn:hover {
     height: 100%;
     object-fit: cover;
   }
+  /* Through the photo filter, which the dark theme sets on every photo
+     outside the layers (00-tokens-base.css): a plain filter here would lose
+     to it, and a sold part's photo kept its colour in dark. */
   .partcard.is-gone .partcard__photo img {
-    filter: grayscale(1);
+    --photo-filter: var(--photo-filter-gone);
+    filter: var(--photo-filter);
   }
 
   /* The controls on the photo's corner. Each is a 40px target whose plate
