@@ -138,10 +138,12 @@ test.describe("orders pictures (7.1a, 7.1b)", () => {
     const [tyres, turbo, wheel, swaybar] = live.data!.map((row) => row.id);
     await admin
       .from("offers")
+      // Every row names every key: in one insert PostgREST writes null, not
+      // the column's default, for a key a row leaves out.
       .insert([
-        { listing_id: tyres, buyer_id: people.buyer, amount_cents: 46000, expires_at: at(1) },
-        { listing_id: turbo, buyer_id: people.buyer, amount_cents: 160000, status: "countered", counter_amount_cents: 175000, countered_at: at(0), expires_at: at(2) },
-        { listing_id: wheel, buyer_id: people.buyer, amount_cents: 15000, status: "declined", responded_at: at(-1) },
+        { listing_id: tyres, buyer_id: people.buyer, amount_cents: 46000, status: "open", counter_amount_cents: null, countered_at: null, responded_at: null, expires_at: at(1) },
+        { listing_id: turbo, buyer_id: people.buyer, amount_cents: 160000, status: "countered", counter_amount_cents: 175000, countered_at: at(0), responded_at: at(0), expires_at: at(2) },
+        { listing_id: wheel, buyer_id: people.buyer, amount_cents: 15000, status: "declined", counter_amount_cents: null, countered_at: null, responded_at: at(-1), expires_at: null },
       ])
       .throwOnError();
     guestListing = swaybar;
