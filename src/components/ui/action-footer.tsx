@@ -28,7 +28,7 @@ export function ActionFooter({
   children: ReactNode;
 }) {
   return (
-    <div className={cx("saverow", className)}>
+    <div className={cx("saverow", className)} data-testid="action-footer">
       {aux && <span className="saverow__aux flex items-center">{aux}</span>}
       {status &&
         (status.kind === "ok" ? (

@@ -64,7 +64,7 @@ export default async function AdminListingsPage({
           {activeCategory && <input type="hidden" name="category" value={activeCategory} />}
         </form>
 
-        <div className="filters" aria-label="Filter by status">
+        <div className="filters" role="group" aria-label="Filter by status">
           <SectionLabel className="filters__label">Status</SectionLabel>
           <Link
             href={`/admin/listings?${linkParams({ status: undefined })}`}
@@ -83,7 +83,7 @@ export default async function AdminListingsPage({
           ))}
         </div>
 
-        <div className="filters" aria-label="Filter by category">
+        <div className="filters" role="group" aria-label="Filter by category">
           <SectionLabel className="filters__label">Category</SectionLabel>
           <Link
             href={`/admin/listings?${linkParams({ category: undefined })}`}

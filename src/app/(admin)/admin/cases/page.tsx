@@ -88,7 +88,7 @@ export default async function AdminCasesPage({
       ) : (
         <div className="rowlist mt-4">
           {rows.map((row: OpsCaseRow) => (
-            <div key={row.id} className="jobrow flex flex-wrap items-center gap-x-4 gap-y-2">
+            <div key={row.id} className="jobrow flex flex-wrap items-center gap-x-4 gap-y-2" data-testid="case-row">
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="flex flex-wrap items-center gap-2">
                   <Badge tone={row.kind === "dispute" ? "live" : "warn"}>

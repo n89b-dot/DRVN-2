@@ -27,7 +27,7 @@ test("a new coilover line offers the stock parts it replaced, and they save as s
 
   const editor = page.locator("section").filter({ hasText: "The build — seed the lines" });
   await editor.getByRole("button", { name: "+ Add a line manually" }).click();
-  const line = editor.locator(".modrow:not(.modrow--cols):not(.modrow--off)").first();
+  const line = editor.getByTestId("mod-line").first();
   await line.getByLabel("Brand").fill("KW");
   await line.getByLabel("Product").fill("V3 coilovers");
 
@@ -42,7 +42,7 @@ test("a new coilover line offers the stock parts it replaced, and they save as s
   await expect(editor.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
 
   await page.reload();
-  const cameOff = editor.locator(".modrow--off");
+  const cameOff = editor.getByTestId("came-off-line");
   await expect(cameOff).toHaveCount(2);
   await expect(cameOff.filter({ hasText: "Stock springs ×4" })).toContainText("Stock · Off since");
   await expect(cameOff.filter({ hasText: "Stock shocks ×4" }).getByRole("button", { name: "List it" })).toBeVisible();
@@ -58,7 +58,7 @@ test("a line the name can't place asks what it is, and 'Nothing came off' closes
 
   const editor = page.locator("section").filter({ hasText: "The build — seed the lines" });
   await editor.getByRole("button", { name: "+ Add a line manually" }).click();
-  const line = editor.locator(".modrow:not(.modrow--cols):not(.modrow--off)").first();
+  const line = editor.getByTestId("mod-line").first();
   await line.getByLabel("Brand").fill("Mystery");
   await line.getByLabel("Product").fill("Widget 3000");
 

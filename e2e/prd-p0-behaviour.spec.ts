@@ -118,7 +118,7 @@ test("M-4 — the marketplace grid is four, three or two cards across by breakpo
   ] as const) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/marketplace");
-    const grid = page.getByRole("region", { name: "Parts for sale" }).or(page.locator(".marketplace-grid .mosaic")).first();
+    const grid = page.getByRole("region", { name: "Parts for sale" }).or(page.getByRole("list", { name: "Parts for sale", exact: true })).first();
     await expect(grid).toBeVisible();
     const across = await grid.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length);
     expect(across, `cards across at ${width}px`).toBe(columns);
@@ -191,21 +191,21 @@ test("G-2 — the focused car's cover has a gradient scrim, with only the car's 
     if (set.error) throw set.error;
 
     await page.goto(`/garage?car=${carId}`);
-    const focus = page.locator("section.carfocus");
-    await expect(focus).toHaveClass(/carfocus--photo/);
-    const scrim = await focus
-      .locator(".carfocus__cover")
-      .evaluate((el) => getComputedStyle(el, "::after").backgroundImage);
+    const focus = page.getByTestId("focused-car");
+    const coverPlate = focus.getByTestId("car-cover");
+    // The cover is drawn from the car's own photo.
+    await expect(coverPlate.locator("img")).toHaveAttribute("src", /cover\.png/);
+    const scrim = await coverPlate.evaluate((el) => getComputedStyle(el, "::after").backgroundImage);
     expect(scrim).toContain("linear-gradient");
     // The photo itself carries no text: decorative, no caption.
-    await expect(focus.locator(".carfocus__cover img")).toHaveAttribute("alt", "");
-    await expect(focus.locator(".carfocus__cover")).toHaveText("");
+    await expect(coverPlate.locator("img")).toHaveAttribute("alt", "");
+    await expect(coverPlate).toHaveText("");
     // What sits over it is the car's own label and the actions — no
     // free-form text (description, update copy) from the member.
-    const body = focus.locator(".carfocus__body");
+    const body = focus.locator(":scope > div");
     await expect(body.locator(":scope > *")).toHaveCount(2);
     await expect(body.locator(":scope > h1")).toHaveText("1993 Mazda RX-7");
-    await expect(body.locator(".carfocus__actions > *")).toHaveText(["Edit the car", "Parts for this car", "View the build page →"]);
+    await expect(body.getByRole("link")).toHaveText(["Edit the car", "Parts for this car", "View the build page →"]);
   } finally {
     await admin.storage.from("car-images").remove([path]);
   }
@@ -227,7 +227,7 @@ test("A-4 — List it saves the sheet, opens the sell form prefilled, keeps the 
 
   const editor = page.locator("section").filter({ hasText: "The build — seed the lines" });
   await editor.getByRole("button", { name: "+ Add a line manually" }).click();
-  const line = editor.locator(".modrow:not(.modrow--cols):not(.modrow--off)").first();
+  const line = editor.getByTestId("mod-line").first();
   await line.getByLabel("Brand").fill("Tein");
   await line.getByLabel("Product").fill("Flex Z coilovers");
   // A line the name can't place may ask about stock parts; that is not this test.
@@ -260,7 +260,7 @@ test("A-4 — List it saves the sheet, opens the sell form prefilled, keeps the 
 
   // Abandon the form: the part waits under Came off this car, with List it.
   await page.goto(editUrl);
-  const cameOff = editor.locator(".modrow--off").filter({ hasText: "Tein Flex Z coilovers" });
+  const cameOff = editor.getByTestId("came-off-line").filter({ hasText: "Tein Flex Z coilovers" });
   await expect(cameOff).toBeVisible();
   await expect(cameOff.getByRole("button", { name: "List it" })).toBeVisible();
 

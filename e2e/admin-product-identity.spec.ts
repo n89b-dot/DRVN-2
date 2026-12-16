@@ -99,7 +99,7 @@ test("admin decides an ambiguous product identity from the review list", async (
 
     await expect(page.getByRole("heading", { name: "Products" })).toBeVisible();
     await expect(page.getByLabel("Product coverage")).toContainText("Listings with a product");
-    const row = page.locator(".order").filter({ hasText: number });
+    const row = page.getByTestId("object-row").filter({ hasText: number });
     await expect(row).toContainText("One number, several brands");
     await expect(row).toContainText(`Bosch ${tag} · EV14 injector — ${number.toUpperCase()}`);
     await expect(row).toContainText(`Delphi ${tag}`);
@@ -109,7 +109,7 @@ test("admin decides an ambiguous product identity from the review list", async (
     await dialog.getByLabel("Decision").selectOption("keep_separate");
     await dialog.getByLabel(/Why/).fill(`Different makers ${stamp}`);
     await dialog.getByRole("button", { name: "Record decision" }).click();
-    await expect(page.locator("output.toast").filter({ hasText: "Kept separate." })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Kept separate." })).toBeVisible();
 
     await expect
       .poll(async () => {
@@ -127,7 +127,7 @@ test("admin decides an ambiguous product identity from the review list", async (
     expect(audit.data).toEqual({ action: "product.keep_separate", subject_type: "product_review", reason: `Different makers ${stamp}` });
 
     await page.goto("/admin/products?view=closed");
-    const decided = page.locator(".order").filter({ hasText: number });
+    const decided = page.getByTestId("object-row").filter({ hasText: number });
     await expect(decided).toContainText("Kept separate");
     await expect(decided).toContainText(`Different makers ${stamp}`);
     await expect(decided.getByRole("button", { name: "Decide" })).toHaveCount(0);

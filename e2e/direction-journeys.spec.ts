@@ -73,7 +73,7 @@ test("journey 1 — replacing a part keeps the old record, and listing it keeps 
 
   const editor = page.locator("section").filter({ hasText: "The build — seed the lines" });
   await editor.getByRole("button", { name: "+ Add a line manually" }).click();
-  const rows = editor.locator(".modrow:not(.modrow--cols):not(.modrow--off)");
+  const rows = editor.getByTestId("mod-line");
   await rows.nth(0).getByLabel("Brand").fill("KW");
   await rows.nth(0).getByLabel("Product").fill("V3 coilovers");
   await editor.getByRole("button", { name: "Save the build" }).click();
@@ -81,8 +81,8 @@ test("journey 1 — replacing a part keeps the old record, and listing it keeps 
 
   // Replace: the old line is marked off and a new one takes its position.
   await page.reload();
-  await editor.locator(".modrow:not(.modrow--cols):not(.modrow--off)").first().getByRole("button", { name: "Replace" }).click();
-  const fresh = editor.locator(".modrow:not(.modrow--cols):not(.modrow--off)").first();
+  await editor.getByTestId("mod-line").first().getByRole("button", { name: "Replace" }).click();
+  const fresh = editor.getByTestId("mod-line").first();
   await fresh.getByLabel("Brand").fill("Öhlins");
   await fresh.getByLabel("Product").fill("Road & Track");
   await editor.getByRole("button", { name: "Save the build" }).click();
@@ -91,9 +91,9 @@ test("journey 1 — replacing a part keeps the old record, and listing it keeps 
   await page.reload();
   await expect(page.getByText("Came off this car")).toBeVisible();
   // The old part is a record now — read-only text under "Came off this car".
-  await expect(editor.locator(".modrow--off")).toContainText("KW V3 coilovers");
+  await expect(editor.getByTestId("came-off-line")).toContainText("KW V3 coilovers");
   // The new one is a live row in its position, so it is an input value.
-  const replacement = editor.locator(".modrow:not(.modrow--cols):not(.modrow--off)").first();
+  const replacement = editor.getByTestId("mod-line").first();
   await expect(replacement.getByLabel("Brand")).toHaveValue("Öhlins");
   await expect(replacement.getByLabel("Product")).toHaveValue("Road & Track");
 
@@ -109,13 +109,13 @@ test("journey 1 — replacing a part keeps the old record, and listing it keeps 
 
   // Abandoning the sell form loses nothing: the part is already off the sheet.
   await editor
-    .locator(".modrow--off")
+    .getByTestId("came-off-line")
     .filter({ hasText: "KW V3 coilovers" })
     .getByRole("button", { name: "List it" })
     .click();
   await page.waitForURL(/\/sell/, { timeout: 30_000 });
   await page.goto(editUrl);
-  await expect(editor.locator(".modrow--off")).toContainText("KW V3 coilovers");
+  await expect(editor.getByTestId("came-off-line")).toContainText("KW V3 coilovers");
 });
 
 // ---------------------------------------------------------------------------

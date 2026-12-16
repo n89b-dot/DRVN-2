@@ -70,7 +70,7 @@ export function Badge({
   const cls = cx("chip", variant === "kind" ? "chip--kind" : TONE_CLASS[tone] || undefined, className);
   if (href) {
     return (
-      <Link href={href} className={cls} title={rest.title} aria-label={rest["aria-label"]}>
+      <Link href={href} className={cls} {...(rest as Omit<ComponentPropsWithoutRef<"a">, "href">)}>
         {icon && <Icon name={icon} className="chip__ico" />}
         {children}
       </Link>

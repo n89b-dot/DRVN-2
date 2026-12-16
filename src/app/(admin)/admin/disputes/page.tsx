@@ -225,7 +225,7 @@ export default async function AdminDisputesPage({
           {view === "resolved" && <input type="hidden" name="view" value="resolved" />}
         </form>
 
-        <div className="filters" aria-label="Filter by category">
+        <div className="filters" role="group" aria-label="Filter by category">
           <SectionLabel className="filters__label">Category</SectionLabel>
           <Link href={linkFor()} className={cx("fbtn", !activeCategory && "is-on")}>
             All

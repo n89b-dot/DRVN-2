@@ -37,6 +37,7 @@ export function Alert({
         className,
       )}
       role={role}
+      data-testid="alert"
     >
       <span className="alert__ico" aria-hidden="true">
         {ico}

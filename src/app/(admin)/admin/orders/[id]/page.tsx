@@ -418,7 +418,7 @@ export default async function AdminOrderPage({
               const category = item.currentListing?.category;
               const subcategory = item.currentListing?.subcategory;
               return (
-                <Block key={item.id} aria-label={item.title ?? "Item"}>
+                <Block key={item.id} role="group" aria-label={item.title ?? "Item"}>
                   <div className="tile__head">
                     <RowTitle as="span">{item.title ?? "Part"}</RowTitle>
                     {changed && <Badge tone="warn">Changed since sale</Badge>}

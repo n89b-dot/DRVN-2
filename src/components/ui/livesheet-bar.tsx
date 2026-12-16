@@ -409,6 +409,7 @@ export function LivesheetBar({
                       badge > 0 && (
                         <Badge
                           tone="live"
+                          role="img"
                           aria-label={`${badge} needing your attention`}
                           className="indexrow__end"
                         >

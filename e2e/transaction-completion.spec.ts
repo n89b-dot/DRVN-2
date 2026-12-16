@@ -194,7 +194,7 @@ test("Flow C — local pickup: ready → pass → redeem → delivered", async (
 
   // Buyer opens the pass and reads the six-digit code.
   await buyer.goto(orderPath);
-  const codeEl = buyer.locator("p.font-mono");
+  const codeEl = buyer.getByTestId("pickup-code");
   await clickUntil(buyer, /show pickup pass/i, () => codeEl.isVisible());
   const code = ((await codeEl.textContent()) ?? "").replace(/\D/g, "");
   expect(code).toHaveLength(6);

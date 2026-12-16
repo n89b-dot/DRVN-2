@@ -76,7 +76,7 @@ export function CategoryNav({
           <SectionLabel>Browse {category.label}</SectionLabel>
           <CategorySheet currentCategory={category?.slug} currentSubcategory={subcategory} filters={filters} />
         </div>
-        <div className="catgrid">
+        <div className="catgrid" data-testid="category-tiles">
           <Link
             href={categoryHref(filters, category.slug)}
             className="cattile is-here"
@@ -114,7 +114,7 @@ export function CategoryNav({
         <SectionLabel>Browse available categories</SectionLabel>
         <CategorySheet filters={filters} />
       </div>
-      <div className="catgrid">
+      <div className="catgrid" data-testid="category-tiles">
         <Link href={categoryHref(filters)} className="cattile cattile--all is-here" aria-current="page">
           <span className="cattile__ico" aria-hidden="true">
             ∀

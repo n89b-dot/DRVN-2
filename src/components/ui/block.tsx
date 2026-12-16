@@ -1,7 +1,9 @@
 import Link from "next/link";
-import { createElement, type ComponentPropsWithoutRef, type ReactNode } from "react";
+import { createElement, type ComponentProps, type ComponentPropsWithoutRef, type ReactNode } from "react";
 
 import { Rv, type RvTag } from "@/components/livesheet";
+
+type RvPassThrough = Omit<ComponentProps<typeof Rv>, "as" | "stagger" | "immediate" | "className" | "children">;
 import { cx } from "@/lib/format";
 
 /**
@@ -48,14 +50,15 @@ export function Block({
   const cls = cx("tile", quiet && "tile--deep", href && "tile--hover block", className);
   if (href) {
     return (
-      <Link href={href} className={cls} id={rest.id}>
+      <Link href={href} className={cls} {...(rest as Omit<ComponentPropsWithoutRef<"a">, "href">)}>
         {children}
       </Link>
     );
   }
   if (reveal || stagger !== undefined || immediate) {
     return (
-      <Rv as={as as RvTag} stagger={stagger} immediate={immediate} id={rest.id} style={rest.style} className={cls}>
+      // Every prop reaches the element: names, roles and test ids included.
+      <Rv as={as as RvTag} stagger={stagger} immediate={immediate} {...(rest as RvPassThrough)} className={cls}>
         {children}
       </Rv>
     );

@@ -100,7 +100,7 @@ test("listing create, publish and delete retries converge after committed respon
     // idempotent, so it also re-resolves the row after a refresh.
     const detail = page.locator(`#offers-${created.data[0].id}`);
     const openDetail = async () => {
-      const toggle = page.locator("tr.ledger__row").filter({ hasText: title }).locator(".ledger__toggle");
+      const toggle = page.getByRole("row").filter({ hasText: title }).getByRole("button", { name: /^(Show|Hide) offers on / });
       if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
       await expect(detail).toBeVisible();
     };

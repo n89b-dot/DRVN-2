@@ -189,7 +189,7 @@ export default async function CheckoutPage({
           </div>
         </div>
 
-        <aside className="max-lg:hidden">
+        <aside className="max-lg:hidden" aria-label="Order summary">
           <Block reveal quiet className="lg:sticky lg:top-20">
             <div className="tile__head">
               <SectionLabel variant="heading">Order summary</SectionLabel>

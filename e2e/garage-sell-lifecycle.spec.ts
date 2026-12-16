@@ -97,14 +97,14 @@ test("sell publish: respects the configured payment mode and payout readiness", 
   // R-audit-sell: the blocker is named before the first field, with its fix,
   // on a phone as on a desktop — not only in the checklist above Publish.
   await page.setViewportSize({ width: 375, height: 812 });
-  const notice = page.locator(".alert", { hasText: "Set up payouts to publish" });
+  const notice = page.getByTestId("alert").filter({ hasText: "Set up payouts to publish" });
   await expect(notice).toBeVisible();
   await expect(notice.getByRole("link", { name: /set up payouts/i })).toHaveAttribute("href", "/payouts");
   const noticeTop = (await notice.boundingBox())!.y;
   const photosTop = (await page.locator("#sell-photos").boundingBox())!.y;
   expect(noticeTop).toBeLessThan(photosTop);
   // The pinned bar says why its Publish is greyed out.
-  await expect(page.locator(".buybar")).toContainText(/payouts needed to publish/i);
+  await expect(page.getByRole("region", { name: "Publish listing", exact: true })).toContainText(/payouts needed to publish/i);
   await page.setViewportSize({ width: 1280, height: 900 });
 
   // The CTA is aria-disabled — present, focusable, described by the visible
@@ -149,7 +149,7 @@ test("sell: a listing without a photo can't publish, but saves as a draft", asyn
   await expect(page.getByText(/add at least one photo/i).first()).toBeVisible();
 
   // Drafts are where the photos get added, so a draft saves without one.
-  await page.locator(".saverow").getByRole("button", { name: /save draft/i }).click();
+  await page.getByTestId("action-footer").getByRole("button", { name: /save draft/i }).click();
   await expect(page).toHaveURL(/\/listings\/[\w-]+\/edit\?saved=draft/);
 });
 

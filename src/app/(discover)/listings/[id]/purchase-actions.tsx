@@ -330,9 +330,10 @@ export function PurchaseActions({
           tech while the real ones are on screen. */}
       <div
         className="buybar"
+        data-testid="buy-bar"
         data-hidden={buybarHidden ? "true" : undefined}
         inert={buybarHidden}
-        aria-label="Purchase"
+        role="region" aria-label="Purchase"
       >
         <span className="buybar__price">
           {formatPrice(priceCents)}

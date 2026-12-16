@@ -1,5 +1,5 @@
 import { createDiscoveryFixture, fixtureAdmin } from "./fixtures";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { addCar, cleanupE2eUsers, makeUser, signIn, signUp } from "./helpers";
 
@@ -56,8 +56,8 @@ async function resizeTo(page: Page, width: number) {
 }
 
 /** The inner (padding-excluded) width a `.finder` plate offers its controls. */
-async function finderContentWidth(page: Page) {
-  return page.locator(".finder").first().evaluate((el) => {
+async function finderContentWidth(finder: Locator) {
+  return finder.evaluate((el) => {
     const cs = getComputedStyle(el);
     return el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
   });
@@ -84,7 +84,7 @@ test.describe.serial("mobile remediation", () => {
 
   test("car sheet: the tab strip holds one scrolling line on phones", async ({ page }) => {
     await page.goto(discovery.carPath);
-    const strip = page.locator(".tabstrip");
+    const strip = page.getByRole("tablist", { name: /build sections$/ });
     await expect(strip, "the car sheet must render its tab strip").toBeVisible();
 
     for (const width of [320, 375, 430, 1440]) {
@@ -133,7 +133,7 @@ test.describe.serial("mobile remediation", () => {
     await seedGuestCart(page);
 
     await page.goto("/cart");
-    const bar = page.locator(".buybar--wide");
+    const bar = page.getByTestId("action-bar");
     await expect(bar, "a cart with something buyable must offer the fixed bar").toBeVisible();
 
     for (const width of [320, 375, 430, 768, 1440]) {
@@ -167,8 +167,8 @@ test.describe.serial("mobile remediation", () => {
       // the last content clears the bar instead of sitting under it.
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
       const { footBottom, barTop } = await page.evaluate(() => {
-        const foot = document.querySelector("footer.foot")!.getBoundingClientRect();
-        const el = document.querySelector(".buybar--wide")!.getBoundingClientRect();
+        const foot = document.querySelector("footer")!.getBoundingClientRect();
+        const el = document.querySelector("[data-testid=action-bar]")!.getBoundingClientRect();
         return { footBottom: foot.bottom, barTop: el.top };
       });
       expect(footBottom, "Foot must clear the fixed cart bar @ 375").toBeLessThanOrEqual(
@@ -183,7 +183,7 @@ test.describe.serial("mobile remediation", () => {
     await page.goto(carEditPath);
 
     // Editable lines only — the column-caption header shares `.modrow`.
-    const rows = page.locator(".modrow:not(.modrow--cols)");
+    const rows = page.getByTestId("mod-line");
     if ((await rows.count()) === 0) {
       await page.getByRole("button", { name: /add a line manually/i }).click();
     }
@@ -195,9 +195,9 @@ test.describe.serial("mobile remediation", () => {
       await assertNoHorizontalOverflow(page, `${carEditPath} @ ${width}`);
 
       const shape = await row.evaluate((el) => {
-        const labels = [...el.querySelectorAll<HTMLElement>(".modrow__lab")];
-        const ctls = [...el.querySelectorAll<HTMLElement>(".ctl")];
-        const remove = el.querySelector<HTMLElement>(".modrow__rm");
+        const labels = [...el.querySelectorAll<HTMLElement>("label")];
+        const ctls = [...el.querySelectorAll<HTMLElement>("input, select")];
+        const remove = el.querySelector<HTMLElement>('button[aria-label$=" off this car"]');
         return {
           display: getComputedStyle(el).display,
           visibleLabels: labels
@@ -246,14 +246,14 @@ test.describe.serial("mobile remediation", () => {
     await signIn(page, owner);
     await page.goto(carEditPath);
 
-    const saverow = page.locator(".saverow").first();
+    const saverow = page.getByTestId("action-footer").first();
     await expect(saverow).toBeVisible();
 
     for (const width of [375, 1024]) {
       await resizeTo(page, width);
 
       const shape = await saverow.evaluate((el) => {
-        const btn = el.querySelector<HTMLElement>(".btn")!;
+        const btn = [...el.querySelectorAll<HTMLElement>("button")].find((b) => b.textContent?.includes("Save the build"))!;
         return {
           flexDirection: getComputedStyle(el).flexDirection,
           rowWidth: el.getBoundingClientRect().width,
@@ -284,13 +284,13 @@ test.describe.serial("mobile remediation", () => {
     }).throwOnError();
     await signIn(page, owner);
     await page.goto("/saved");
-    const finder = page.locator(".finder").first();
+    const finder = page.getByRole("search").filter({ has: page.getByLabel("Search saved parts") });
     await expect(finder).toBeVisible();
-    const search = finder.locator(".search");
+    const search = finder.locator("label", { has: page.getByRole("searchbox") });
     for (const width of [320, 375, 430, 768]) {
       await resizeTo(page, width);
       await assertNoHorizontalOverflow(page, `/saved @ ${width}`);
-      const content = await finderContentWidth(page);
+      const content = await finderContentWidth(finder);
       const searchWidth = (await search.boundingBox())!.width;
       if (width === 375) expect(searchWidth / content).toBeGreaterThanOrEqual(0.9);
       if (width === 768) expect(searchWidth).toBeGreaterThan(300);
@@ -332,7 +332,7 @@ test.describe.serial("mobile remediation", () => {
         ["type", type],
       ] as const) {
         const rowCount = await group.evaluate((el) => {
-          const chips = [...el.querySelectorAll<HTMLElement>(".fbtn")];
+          const chips = [...el.querySelectorAll<HTMLElement>("a, button")];
           return new Set(chips.map((c) => Math.round(c.getBoundingClientRect().top))).size;
         });
         expect(rowCount, `the ${label} chips must stay on one row @ ${width}`).toBe(1);
@@ -378,13 +378,13 @@ test.describe.serial("mobile remediation", () => {
     }).throwOnError();
     await signIn(page, owner);
     await page.goto("/messages");
-    const finder = page.locator(".finder").first();
+    const finder = page.getByRole("search").filter({ has: page.getByLabel("Search people, parts and messages") });
     await expect(finder).toBeVisible();
-    const search = finder.locator(".search");
+    const search = finder.locator("label", { has: page.getByRole("searchbox") });
     for (const width of [320, 375, 430, 768]) {
       await resizeTo(page, width);
       await assertNoHorizontalOverflow(page, `/messages @ ${width}`);
-      const content = await finderContentWidth(page);
+      const content = await finderContentWidth(finder);
       if (width === 375) expect((await search.boundingBox())!.width / content).toBeGreaterThanOrEqual(0.9);
     }
     const field = page.getByLabel("Search people, parts and messages");
@@ -399,13 +399,13 @@ test.describe.serial("mobile remediation", () => {
     await page.goto("/checkout");
     await expect(page).toHaveURL(/\/checkout/);
 
-    const aside = page.locator("aside.max-lg\\:hidden");
-    const compact = page.locator("details.ordersum");
+    const aside = page.getByRole("complementary", { name: "Order summary" });
+    const compact = page.locator("details");
 
     await resizeTo(page, 375);
     await expect(aside, "the desktop rail must be gone on a phone").toBeHidden();
     await expect(compact, "the compact summary stands in for it").toBeVisible();
-    const total = await compact.locator(".ordersum__total").innerText();
+    const total = await compact.locator("summary b").innerText();
     expect(total, "the order total must stay on screen @ 375").toMatch(/\$[\d,]+/);
 
     await resizeTo(page, 1440);

@@ -120,7 +120,7 @@ export default async function AdminProductsPage({
         </MetricCard>
       </section>
 
-      <div className="filters mb-2" aria-label="Filter by kind">
+      <div className="filters mb-2" role="group" aria-label="Filter by kind">
         <Link href={kindHref()} className={cx("fbtn", !activeKind && "is-on")}>
           All
         </Link>
