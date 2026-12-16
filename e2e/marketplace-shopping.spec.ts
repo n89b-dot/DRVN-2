@@ -568,7 +568,15 @@ test("marketplace pictures: every state, at 390 and 1440, light and dark (6.1b)"
       }
     });
 
-    await state({ name: "nothing-chosen", path: "/marketplace" });
+    await state({ name: "nothing-chosen", path: "/marketplace", act: async (page) => {
+      // The made parts' own photos have loaded: a photo that fails draws
+      // the no-photo mark instead.
+      for (const name of ["titanium cat-back exhaust", "forged wheels, set of four"]) {
+        const card = partCards(page).filter({ hasText: `${prefix} ${name}` });
+        await expect(card.getByTestId("no-photo")).toHaveCount(0);
+        await expect.poll(() => card.locator("img").first().evaluate((img) => (img as HTMLImageElement).naturalWidth), { timeout: 15_000 }).toBeGreaterThan(0);
+      }
+    } });
     await state({ name: "vehicle-chosen", path: `/marketplace?vehicle=${bmw}&vyear=2018`, act: async (page) => {
       await expect(page.getByRole("heading", { level: 2, name: /^\d[\d,]* parts? found$/ })).toBeVisible();
     } });
