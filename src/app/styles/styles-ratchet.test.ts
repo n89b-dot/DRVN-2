@@ -98,10 +98,10 @@ describe("stylesheet", () => {
     ).toEqual([]);
   });
 
-  it("uses only loaded IBM Plex font weights (400, 500, 600, 700)", () => {
-    // A weight that is not loaded is painted as the nearest loaded one (640 as 700, 570 as 600),
+  it("uses only the loaded Inter Tight weights (400, 500, 600)", () => {
+    // A weight that is not loaded is painted as the nearest loaded one (700 as 600, 570 as 600),
     // so the number in the stylesheet says one thing and the page shows another.
-    const allowed = new Set(["400", "500", "600", "700", "normal", "bold", "inherit"]);
+    const allowed = new Set(["400", "500", "600", "normal", "inherit"]);
     const violations: string[] = [];
     for (const f of styleFiles()) {
       const root = postcss.parse(readFileSync(join(DIR, f), "utf8"));
@@ -112,7 +112,7 @@ describe("stylesheet", () => {
         }
       });
     }
-    expect(violations, "Faux font weights are banned — IBM Plex loads 400, 500, 600, 700 only.").toEqual([]);
+    expect(violations, "Faux font weights are banned — Inter Tight loads 400, 500 and 600 only (src/app/layout.tsx).").toEqual([]);
   });
 
   it("never adds hardcoded hex colors outside 00-tokens-base.css (ratchet: 6 existing #fff over-photo rules)", () => {

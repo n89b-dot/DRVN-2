@@ -135,7 +135,7 @@
     padding-bottom: clamp(20px, 2.4vw, 32px);
   }
   .pagehead--item h1 {
-    font-size: var(--text-statement-s-24-32-22);
+    font-size: var(--text-statement-s-24-32);
     line-height: 1.2;
     max-width: 40ch;
   }
@@ -172,7 +172,7 @@
     padding: 24px 0 24px;
   }
   .console-main .pagehead h1 {
-    font-size: var(--text-statement-s-24-32-26);
+    font-size: var(--text-statement-s-24-32);
     font-weight: 600; /* was 620 — not a loaded Plex Sans cut, silently snapped to 600 */
     letter-spacing: -0.008em;
     line-height: 1.25;
@@ -189,7 +189,7 @@
      .num-giant (up to 64px) filled a KPI tile edge-to-edge and shouted.
      A stat should be the loudest thing in its card by a step, not a wall. */
   .console-main .num-giant {
-    font-size: var(--text-statement-s-24-32-21);
+    font-size: var(--text-statement-s-24-32);
     line-height: 1.1;
     letter-spacing: -0.015em;
     margin: 8px 0 2px;
@@ -283,7 +283,7 @@
     padding-top: 4px;
   }
   .console-main .auditrow__actor {
-    font-weight: 700;
+    font-weight: 600;
     font-size: var(--text-body);
   }
   .console-main .auditrow__action {
@@ -594,7 +594,7 @@
     width: 7px;
     height: 7px; /* size */
     border-radius: 50%;
-    background: var(--live);
+    background: var(--signal);
     animation: pulse 2.2s infinite;
   }
   .capsule .cd {
@@ -658,7 +658,7 @@
      you. Solid fill instead of tint gives it more weight than a live badge so
      the two never read as the same signal at a glance. */
   .chip--danger {
-    background: var(--live);
+    background: var(--danger);
     color: var(--on-ink);
   }
   /* What a thing IS (Build · Update · For sale) — a neutral outline, the
@@ -697,7 +697,7 @@
     gap: var(--space-4);
   }
   .landing-sec__title {
-    font-size: var(--text-statement-s-24-32-30);
+    font-size: var(--text-statement-s-24-32);
     line-height: 1.2;
     font-weight: 600;
     letter-spacing: -0.015em;

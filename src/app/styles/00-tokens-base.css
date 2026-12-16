@@ -1,84 +1,106 @@
-/* Tokens and base — part of the Livesheet stylesheet, imported in order by
-   src/app/globals.css. Theme tokens, day/night palettes and element defaults. */
+/* Tokens and base — the first part of the stylesheet, imported in order by
+   src/app/globals.css: the values every other rule draws from, both themes,
+   and element defaults. */
 
 /* ============================================================
-   LIVESHEET — DRVN design system (ported from
-   design-mockups/livesheet/livesheet.css — the source of truth).
-   "A drawing that knows what's happening."
-   DAY on :root, NIGHT as a token remap under [data-theme="dark"].
+   TUNER — DRVN's design system (DESIGN.md, approved 15 Dec 2026).
+   "Black is what you have chosen. Grey is everything else. One red
+   needle shows where you are."
+   The light theme is on :root; dark redefines the same names under
+   [data-theme="dark"]. No component has a dark rule of its own.
    ============================================================ */
 
-/* ---------- scale tokens → Tailwind v4 utilities ---------- */
+/* ---------- values that are also Tailwind utilities ---------- */
 @theme {
-  --color-paper: #efede6; /* canvas */
-  --color-paper-deep: #e5e2d8; /* recessed */
-  --color-tile: #f8f6f0; /* raised widget plate */
-  --color-tile-2: #f1efe8; /* secondary plate */
-  --color-ink: #20232a; /* text */
-  --color-dim: var(--dim); /* secondary text — derives from the R3-audited :root value */
-  --color-live: var(--live); /* THE signal — live states only; single source: :root --live */
-  --color-ok: var(--ok); /* terminal states: settled / done / verified; single source: :root --ok */
-  --color-on-ink: #f8f6f0; /* text on ink surfaces */
-  --color-img-fallback: #e2dfd5; /* media box before an image */
-
-  /* Legacy aliases — old utility names now resolve to Livesheet tones so the
-     whole app shifts palette in one move. Remove per-route as pages convert. */
-  --color-background: var(--color-paper);
-  --color-foreground: var(--color-ink);
-  --color-app: var(--color-paper);
-  --color-surface: var(--color-tile-2);
-  --color-raised: var(--color-tile);
-  --color-media: var(--color-img-fallback);
-  --color-border: var(--rule-mid);
-  --color-text-primary: var(--color-ink);
-  --color-text-secondary: var(--color-dim);
-  --color-text-muted: var(--color-dim);
-  --color-accent: var(--color-live);
-  --color-success: var(--color-ok);
-
-  /* State tokens beyond live/ok — `--live` was carrying primary CTA, "happening
-     now", unread and error/destructive all at once. These give error/warn/info
-     their own names without touching what's actually painted where nothing
-     else has changed yet: --warn and --info are genuinely new hues, while
-     --destructive stays the same red as --live on purpose (it's still "the
-     signal colour"), the DISTINCTION is semantic — components read
-     `.chip--danger` / `.btn--destructive` for "this is destructive", never
-     `.chip--live` / `.btn--live` for that meaning, even though the paint often
-     matches today. */
+  /* Colours, by DESIGN.md's names. Each points at the theme value below, so
+     `bg-canvas` or `text-ink-3` follows the theme. */
+  --color-canvas: var(--canvas);
+  --color-canvas-2: var(--canvas-2);
+  --color-canvas-3: var(--canvas-3);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-tone: var(--tone);
+  --color-on-ink: var(--on-ink);
+  --color-signal: var(--signal);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
   --color-warn: var(--warn);
   --color-info: var(--info);
-  --color-destructive: var(--color-live);
+  --color-panel: var(--panel);
+  --color-panel-ink: var(--panel-ink);
+  --color-panel-tone: var(--panel-tone);
 
-  --font-sans: var(--font-plex-sans), -apple-system, "Helvetica Neue", sans-serif;
-  --font-mono: var(--font-plex-mono), "SF Mono", monospace;
+  /* Older names, still used by pages until phase 3 gives each piece its
+     Tuner shape. Each is a Tuner value: paper is the canvas, a tile is a
+     raised block, dim is the small grey, live is black (what is chosen or
+     next), and the image fallback is canvas-3. */
+  --color-paper: var(--canvas);
+  --color-paper-deep: var(--canvas-2);
+  --color-tile: var(--raised);
+  --color-tile-2: var(--canvas-2);
+  --color-dim: var(--dim);
+  --color-live: var(--live);
+  --color-img-fallback: var(--img-fallback);
+  --color-destructive: var(--danger);
+
+  /* One typeface: Inter Tight, from the app's own files (next/font, in
+     src/app/layout.tsx). `font-mono` and `--mono` are the same face until
+     phase 3 takes the last mono labels away. */
+  --font-sans: var(--font-inter-tight), -apple-system, "Helvetica Neue", sans-serif;
+  --font-mono: var(--font-inter-tight), -apple-system, "Helvetica Neue", sans-serif;
 
   /* Text sizes — the only font sizes in the product. Every stylesheet rule
      and every page draws its size from this list, by name; a size typed as a
      number is refused (src/app/styles/text-sizes.test.ts). The base names are
-     DESIGN.md's eleven jobs. A size that is not yet one of them carries the
-     job it will become plus its own size (`label-10`, `small-13`), and a
+     DESIGN.md's eleven jobs, with its line height, tracking and weight, so
+     `text-title` sets all four. A size that is not yet one of them carries
+     the job it will become plus its own size (`label-10`, `small-13`), and a
      fluid size carries its job plus its range (`statement-l-32-48`), so the
-     Tuner type pass can fold each into its job by name. Line heights stay
-     what the pages already use until that pass. */
+     pieces of phase 3 can fold each into its job by name. */
   --text-statement-xl: 64px;
-  --text-statement-xl--line-height: 1.1;
+  --text-statement-xl--line-height: 1;
+  --text-statement-xl--letter-spacing: -0.035em;
+  --text-statement-xl--font-weight: 600;
   --text-statement-l: 48px;
-  --text-statement-l--line-height: 56px;
+  --text-statement-l--line-height: 1;
+  --text-statement-l--letter-spacing: -0.035em;
+  --text-statement-l--font-weight: 600;
   --text-statement: 40px;
-  --text-statement--line-height: 48px;
+  --text-statement--line-height: 1;
+  --text-statement--letter-spacing: -0.035em;
+  --text-statement--font-weight: 600;
   --text-statement-s: 32px;
-  --text-statement-s--line-height: 40px;
+  --text-statement-s--line-height: 1.05;
+  --text-statement-s--letter-spacing: -0.035em;
+  --text-statement-s--font-weight: 600;
   --text-title: 24px;
-  --text-title--line-height: 32px;
+  --text-title--line-height: 1.15;
+  --text-title--letter-spacing: -0.025em;
+  --text-title--font-weight: 600;
   --text-section: 20px;
-  --text-section--line-height: 28px;
+  --text-section--line-height: 1.2;
+  --text-section--letter-spacing: -0.025em;
+  --text-section--font-weight: 600;
   --text-price: 18px;
+  --text-price--line-height: 1.2;
+  --text-price--letter-spacing: -0.025em;
+  --text-price--font-weight: 600;
   --text-body: 16px;
-  --text-body--line-height: 24px;
+  --text-body--line-height: 1.45;
+  --text-body--letter-spacing: -0.006em;
+  --text-body--font-weight: 400;
   --text-control: 16px;
+  --text-control--line-height: 1.2;
+  --text-control--letter-spacing: -0.012em;
+  --text-control--font-weight: 600;
   --text-small: 14px;
+  --text-small--line-height: 1.4;
+  --text-small--font-weight: 400;
   --text-label: 12px;
-  --text-label--line-height: 16px;
+  --text-label--line-height: 1.35;
+  --text-label--font-weight: 500;
 
   /* Sizes on their way to a job: the job, then the size. */
   --text-title-26: 26px;
@@ -103,13 +125,11 @@
   --text-statement-26-40: clamp(26px, 4vw, 40px);
   --text-statement-s-26-34: clamp(26px, 2.6vw, 34px);
   --text-statement-s-24-34: clamp(24px, 2.6vw, 34px);
-  --text-statement-s-24-32-30: clamp(24px, 3vw, 32px);
-  --text-statement-s-24-32-26: clamp(24px, 2.6vw, 32px);
-  --text-statement-s-24-32-22: clamp(24px, 2.2vw, 32px);
-  --text-statement-s-24-32-21: clamp(24px, 2.1vw, 32px);
+  --text-statement-s-24-32: clamp(24px, 2.6vw, 32px);
   --text-title-22-28: clamp(22px, 2.2vw, 28px);
   --text-title-20-28: clamp(20px, 2.4vw, 28px);
   --text-section-16-20: clamp(16px, 1.6vw, 20px);
+
 
   /* Old names, still used by page markup until the page half of row 1.6
      renames them by script; they go then, with no alias left behind. */
@@ -125,83 +145,109 @@
   --text-display-lg--line-height: 56px;
   --text-display-xl: 64px;
   --text-display-xl--line-height: 1.1;
-  /* Legacy font aliases (concept pages) */
-  --font-display: var(--font-plex-sans), sans-serif;
-  --font-ui: var(--font-plex-sans), sans-serif;
-  --font-brand: var(--font-plex-sans), sans-serif;
 
-  /* Geometry — radius descends with the size of the thing. Nothing is a pill. */
-  --radius-r: 16px; /* plates, tiles, sheets, hero frames, bands */
-  --radius-ctl: 10px; /* buttons, controls, inner media, monograms, callouts */
-  --radius-chip: 6px; /* chips, badges, small tags */
-  --radius-meter: 3px; /* bars and tracks */
-  /* Legacy radius aliases */
-  --radius-card: 16px;
-  --radius-tile: 16px;
-  --radius-input: 10px;
-  --radius-pill: 10px; /* pills are banned — soft rectangle instead */
+  /* Corners (DESIGN.md, "Shape"): anything you press is a pill; anything
+     that holds things is a block with soft corners; a photo inside a block
+     runs parallel to it (24 less the block's 8 of padding). */
+  --radius-pill: 999px;
+  --radius-stage: 28px; /* dialogs, sheets, the largest photos */
+  --radius-block: 24px; /* blocks, cards, the panel */
+  --radius-photo: 16px; /* a photo inside a block */
+  --radius-field: 12px; /* fields, thumbnails */
+  /* Older names, until phase 3: a plate or tile is a block, a control is a
+     field until its piece becomes a pill, a chip and a meter are pills. */
+  --radius-r: var(--radius-block);
+  --radius-ctl: var(--radius-field);
+  --radius-chip: var(--radius-pill);
+  --radius-meter: var(--radius-pill);
 
   --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-/* ---------- alpha + state tokens (theme-remapped, not utilities) ---------- */
+/* ---------- the light theme (and every value that is not a colour) ---------- */
 :root {
-  --paper: #efede6;
-  --paper-deep: #e5e2d8;
-  --tile: #f8f6f0;
-  --tile-2: #f1efe8;
-  --ink: #20232a;
-  /* R3 contrast pass: dim/live/ok are used as text on paper and tile, so all
-     three must clear WCAG 4.5:1 there. Measured: dim 5.97, live 4.96, ok 5.5
-     against --paper (higher on --tile). Dark theme was already passing. */
-  --dim: #565963;
-  --dimline: rgba(32, 35, 42, 0.28); /* dimension/leader lines only — never card borders */
-  --grid-line: rgba(32, 35, 42, 0.03);
-  --live: #c02c14;
-  --live-tint: rgba(203, 49, 24, 0.14);
-  --ok: #256b42;
-  --ok-tint: rgba(34, 128, 74, 0.16);
-  --warn: #8a5a00; /* held money, due work — attention without alarm; 5.1:1 on paper */
-  --warn-tint: rgba(196, 140, 20, 0.18);
-  --info: #1d5c8a; /* neutral explainer/status, never a call to action; 6.1:1 on paper */
-  --info-tint: rgba(38, 113, 163, 0.15);
-  /* Chip text — one step deeper than the status hues so type stays ≥4.5:1 on
-     the strengthened tints above (measured 5.0–5.9 on paper+tint). The base
-     status tokens keep their audited values because they double as button
-     fills and plain text on paper. */
-  --live-text: #a82410;
-  --ok-text: #145c35;
-  --warn-text: #6f4a00;
-  --info-text: #14527f;
-  --destructive: var(--live); /* same hue as --live by design — see @theme note */
-  --on-ink: #f8f6f0;
-  --scrim: rgba(32, 35, 42, 0.45);
+  /* DESIGN.md's colours. Every text colour clears 4.5 to 1 on the canvas,
+     canvas-2 and a raised block in both themes; tone is for type of 24px
+     and up, and clears 3 to 1 on the canvas and a block
+     (src/app/styles/token-contrast.test.ts). */
+  --canvas: #ececea; /* the page */
+  --canvas-2: #e0e0dd; /* grey buttons, fields, quiet blocks */
+  --canvas-3: #d2d2cf; /* hover on canvas-2, and the space a photo loads into. No small text on it */
+  --raised: #f8f8f7; /* blocks and cards */
+  --ink: #0b0b0b; /* text, and anything chosen */
+  --ink-2: #3e3e3c; /* secondary text */
+  --ink-3: #636361; /* labels and small grey text */
+  --tone: #858582; /* the second tone of a statement. 24px and up only */
+  --on-ink: #f8f8f7;
+  --hair: rgba(11, 11, 11, 0.1);
+  --signal: #ee3124; /* the needle, an unread dot, the wordmark's dot. Never words, never a surface */
+  --danger: #b02318; /* an error, in words */
+  --ok: #1f5f39; /* done, paid, delivered */
+  --warn: #7a4f00; /* held money, work that is due */
+  --info: #1d5c8a; /* on its way, a neutral note */
+  --panel: #0b0b0b;
+  --panel-ink: #f8f8f7;
+  --panel-tone: #8e8e8b;
+  /* The state colours behind their own words: a quiet wash. Each state's
+     words clear 4.5 to 1 on it. */
+  --danger-tint: rgba(176, 35, 24, 0.1);
+  --ok-tint: rgba(31, 95, 57, 0.1);
+  --warn-tint: rgba(122, 79, 0, 0.1);
+  --info-tint: rgba(29, 92, 138, 0.1);
+  /* Black, one step lighter: a black button under the pointer. */
+  --ink-hover: #2b2b2a;
+  /* Things that float (menus, dialogs) are the only things with a shadow. */
+  --shadow-float: 0 28px 64px -30px rgba(0, 0, 0, 0.34), 0 0 0 1px rgba(11, 11, 11, 0.07);
+  --scrim: rgba(11, 11, 11, 0.46);
   /* Text laid over a photograph: the same in both themes, because the
      photo underneath doesn't change with the theme. */
-  --photo-scrim: rgba(10, 11, 14, 0.74);
+  --photo-scrim: rgba(8, 8, 8, 0.74);
   --on-photo: #ffffff;
   /* The lightbox stage: near-opaque, so the page behind a photo is gone. */
-  --lightbox: #0a0b0e;
+  --lightbox: #0a0a0a;
   --on-photo-dim: rgba(255, 255, 255, 0.78);
-  --img-fallback: #e2dfd5;
-  --ink-hover: #33363e;
-  --live-hover: #a52410;
-  --ghost-hover: #dbd8cd;
-  /* Secondary (ghost) button fill: recessed on day paper. */
-  --ghost-fill: var(--paper-deep);
-  --rule-soft: rgba(32, 35, 42, 0.07);
-  --rule-mid: rgba(32, 35, 42, 0.09);
   --photo-filter: none;
-  --ghost: rgba(32, 35, 42, 0.055);
-  --ghost-strong: rgba(32, 35, 42, 0.1);
 
-  --sans: var(--font-plex-sans), -apple-system, "Helvetica Neue", sans-serif;
-  --mono: var(--font-plex-mono), "SF Mono", monospace;
+  /* Older names, still used by the stylesheet until phase 3 gives each
+     piece its Tuner shape. Each is a Tuner value, so a page that has not
+     moved yet shows Tuner's colours in its old arrangement. `--live` was
+     "chosen, here, next, hover, focus" and is black now; the red marks it
+     drew (unread dots, the wordmark) use --signal, and errors --danger. */
+  --paper: var(--canvas);
+  --paper-deep: var(--canvas-2);
+  --tile: var(--raised);
+  --tile-2: var(--canvas-2);
+  --dim: var(--ink-3);
+  --dimline: rgba(11, 11, 11, 0.28); /* dimension and leader lines only */
+  --live: var(--ink);
+  --live-text: var(--ink);
+  --live-tint: rgba(11, 11, 11, 0.07);
+  --live-hover: var(--ink-hover);
+  --destructive: var(--danger);
+  --ok-text: var(--ok);
+  --warn-text: var(--warn);
+  --info-text: var(--info);
+  --img-fallback: var(--canvas-3);
+  --ghost-fill: var(--canvas-2);
+  --ghost-hover: var(--canvas-3);
+  --rule-soft: rgba(11, 11, 11, 0.07);
+  --rule-mid: var(--hair);
+  --ghost: rgba(11, 11, 11, 0.055);
+  --ghost-strong: rgba(11, 11, 11, 0.1);
 
-  --r: 16px;
-  --r-ctl: 10px;
-  --r-chip: 6px;
-  --r-meter: 3px;
+  --sans: var(--font-sans);
+  --mono: var(--font-mono);
+
+  --r-pill: var(--radius-pill);
+  --r-stage: var(--radius-stage);
+  --r-block: var(--radius-block);
+  --r-photo: var(--radius-photo);
+  --r-field: var(--radius-field);
+  /* Older names, until phase 3 (see --radius-r above). */
+  --r: var(--r-block);
+  --r-ctl: var(--r-field);
+  --r-chip: var(--r-pill);
+  --r-meter: var(--r-pill);
 
   /* Motion timing — mirrored in src/lib/motion (the Motion for React
      foundation); the two systems share one vocabulary. See /docs/motion. */
@@ -211,14 +257,14 @@
   --t-move: 380ms;
   --t-draw: 650ms;
 
-  --maxw: 1200px;
+  /* Content is at most 1240px wide (DESIGN.md, "Layout"). */
+  --maxw: 1240px;
 
-  /* Spacing — an 8px grid with 4px half-steps where a whole step is too
-     coarse. N is the value in 4px units, the same numbers Tailwind's
-     gap-N / p-N / mt-N utilities use, so `gap: var(--space-3)` and
-     `className="gap-3"` are the same 12px. Permitted values: 4 · 8 · 12 · 16
-     · 20 · 24, then multiples of 8. 0, 1 and 2px are hairlines, not spacing.
-     Enforced by spacing-ratchet.test.ts. */
+  /* Spacing (DESIGN.md): 4 · 8 · 12 · 16 · 20 · 24 · 32 · 40 · 48 · 64 · 80
+     · 96. N is the value in 4px units, the same numbers Tailwind's gap-N /
+     p-N / mt-N utilities use, so `gap: var(--space-3)` and
+     `className="gap-3"` are the same 12px. 0, 1 and 2px are hairlines, not
+     spacing. Enforced by spacing-ratchet.test.ts. */
   --space-1: 4px; /* tight: binds a line to the one above */
   --space-2: 8px; /* group: opens a new line; chip/control inner air */
   --space-3: 12px; /* control padding, row gaps */
@@ -230,9 +276,10 @@
   --space-12: 48px;
   --space-16: 64px;
   --space-20: 80px;
-  /* Touch floor — every primary control, chip and bar icon is at least this
-     tall. Was 44px until October 2026; 40 sits on the grid. */
+  --space-24: 96px;
+  /* Touch: nothing a thumb has to hit is under 40px; a control is 44. */
   --touch: 40px;
+  --touch-control: 44px;
 
   /* Bottom-surface contract — one number every fixed bottom bar (buybar,
      savebar, thread composer) and every page-clearance rule agree on: the
@@ -241,92 +288,43 @@
      bottom edge on a route at a time. z-index ladder (bottom-relevant):
      toast 120 > sheets 90 > savebar 50 > buybar/composer 40. */
   --bottom-surface-h: 80px;
-
-  /* Legacy token aliases (pre-Livesheet product code) */
-  --bg-app: var(--paper);
-  --bg-surface: var(--tile-2);
-  --bg-raised: var(--tile);
-  --bg-media: var(--img-fallback);
-  --border-subtle: var(--rule-mid);
-  --text-primary: var(--ink);
-  --text-secondary: var(--dim);
-  --text-muted: var(--dim);
-  --accent-primary: var(--live);
-  --accent-success: var(--ok);
-  --bg-canvas: var(--tile);
-  --text-soft: var(--ink);
-  --text-tertiary: var(--dim);
-  --background: var(--paper);
-  --foreground: var(--ink);
 }
 
-/* ============ NIGHT SHEET — the drawing office after hours ============
-   Cooler paper since September 2026 (PRD 2026-09 §3). The night sheet used
-   to be warm sepia (#15130c paper, #f0eee5 ink) — a lit drawing board. It
-   now reads as a cool graphite sheet, which sits better under car
-   photography: warm paper tinted every photo's shadows towards brown.
-   The day theme, the accent and the status hues are unchanged.
-
-   Contrast re-measured against the new paper on the switch; every pairing
-   held or improved. Ink 15.87:1 on paper, 14.21:1 on tile; dim 5.74:1 on
-   paper (was 5.52) and 5.14:1 on tile (was 4.95); on-ink 15.59:1 on ink and
-   5.30:1 on the live fill; each status text token clears 5.7:1 on its own
-   tint over paper. */
+/* ---------- the dark theme: the same names, other values ---------- */
 [data-theme="dark"] {
-  --paper: #121418;
-  --paper-deep: #0c0e11;
-  --tile: #1c1f25;
-  --tile-2: #171a1f;
-  --ink: #eceef2;
-  --dim: #8a909b;
-  --dimline: rgba(236, 238, 242, 0.3);
-  --grid-line: rgba(236, 238, 242, 0.035);
-  --live: #ff4530;
-  --live-tint: rgba(255, 69, 48, 0.2);
-  --ok: #57b983;
-  --ok-tint: rgba(87, 185, 131, 0.18);
-  --warn: #d9a13c;
-  --warn-tint: rgba(217, 161, 60, 0.18);
-  --info: #6cb2df; /* 8.0:1 on night paper */
-  --info-tint: rgba(108, 178, 223, 0.2);
-  /* Chip text — brightened a step over the night status hues for legibility
-     on the stronger night tints. */
-  --live-text: #ff7a66;
-  --ok-text: #6cc794;
-  --warn-text: #e6b45e;
-  --info-text: #8ec4ea;
-  --destructive: var(--live);
-  --on-ink: #14161a;
-  /* Scrim and ink-hover aren't in the PRD's list because they aren't
-     decisions — they're derived: the scrim is a step under paper-deep, and
-     ink-hover is ink at the same ~0.91 step the day sheet uses. Left warm,
-     they would have been the two brown edges on a cool sheet. */
-  --scrim: rgba(5, 6, 7, 0.62);
-  --img-fallback: #22262d;
-  --ink-hover: #d7d8dc;
-  --live-hover: #ff6047;
-  /* Night: a ghost button sits ABOVE the graphite, not below it — the
-     recessed paper-deep fill read as black slabs cut into the sheet. */
-  --ghost-fill: #242830;
-  --ghost-hover: #2e333b;
-  --rule-soft: rgba(236, 238, 242, 0.09);
-  --rule-mid: rgba(236, 238, 242, 0.12);
-  /* Unchanged with the cooler paper: the filter answers how bright a photo
-     sits on a dark page, not what colour the page is. */
+  --canvas: #0a0a0a;
+  --canvas-2: #191919;
+  --canvas-3: #262625;
+  --raised: #131313;
+  --ink: #f3f3f1;
+  --ink-2: #bdbdba;
+  --ink-3: #949491;
+  --tone: #767673;
+  --on-ink: #0a0a0a;
+  --hair: rgba(243, 243, 241, 0.12);
+  --signal: #ff4a3d;
+  --danger: #ff7a6e;
+  --ok: #7cc79a;
+  --warn: #e0b252;
+  --info: #7db8e0;
+  /* The panel turns over: the one white block on a black page. */
+  --panel: #e9e9e6;
+  --panel-ink: #0a0a0a;
+  --panel-tone: #666663;
+  --danger-tint: rgba(255, 122, 110, 0.14);
+  --ok-tint: rgba(124, 199, 154, 0.14);
+  --warn-tint: rgba(224, 178, 82, 0.14);
+  --info-tint: rgba(125, 184, 224, 0.14);
+  --ink-hover: #d6d6d3;
+  --shadow-float: 0 28px 64px -30px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(243, 243, 241, 0.1);
+  --scrim: rgba(0, 0, 0, 0.62);
+  /* Unchanged by the theme's colours: how bright a photo sits on a dark page. */
   --photo-filter: brightness(0.86) contrast(1.05);
-  --ghost: rgba(236, 238, 242, 0.06);
-  --ghost-strong: rgba(236, 238, 242, 0.11);
-
-  /* Tailwind scale tokens follow the remap */
-  --color-paper: #121418;
-  --color-paper-deep: #0c0e11;
-  --color-tile: #1c1f25;
-  --color-tile-2: #171a1f;
-  --color-ink: #eceef2;
-  /* --color-dim / --color-live / --color-ok derive from the :root tokens
-     redefined above, so night values have a single source. */
-  --color-on-ink: #14161a;
-  --color-img-fallback: #22262d;
+  --dimline: rgba(243, 243, 241, 0.3);
+  --live-tint: rgba(243, 243, 241, 0.1);
+  --rule-soft: rgba(243, 243, 241, 0.09);
+  --ghost: rgba(243, 243, 241, 0.06);
+  --ghost-strong: rgba(243, 243, 241, 0.11);
 }
 
 /* `--live` remains the accent fill/border token. Tailwind's generated
@@ -353,7 +351,7 @@
 
 /* ---------- base ---------- */
 html {
-  background: var(--paper);
+  background: var(--canvas);
 }
 /* In-page jumps (the order's "Mark dispatched" → #dispatch) glide, unless the
    member asked for less motion: then every scroll is instant, as the motion
@@ -369,12 +367,11 @@ html {
 body {
   font-family: var(--sans);
   font-size: var(--text-body);
-  line-height: 1.5; /* 24px — on the 4px grid */
+  line-height: var(--text-body--line-height);
+  letter-spacing: var(--text-body--letter-spacing);
   color: var(--ink);
-  background-color: var(--paper);
-  background-image:
-    repeating-linear-gradient(0deg, var(--grid-line) 0 1px, transparent 1px 40px),
-    repeating-linear-gradient(90deg, var(--grid-line) 0 1px, transparent 1px 40px);
+  /* Plain canvas: the drawn grid of the older look is gone. */
+  background-color: var(--canvas);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -384,9 +381,8 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--live);
+  outline: 2px solid var(--ink);
   outline-offset: 3px;
-  border-radius: 4px;
 }
 /* The search pill draws its own ring (`.search:focus-within`). This has to
    sit unlayered beside the global rule above — the components-layer

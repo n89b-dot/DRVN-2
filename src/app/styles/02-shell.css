@@ -21,13 +21,13 @@
     gap: clamp(12px, 3vw, 32px);
   }
   .bar__logo {
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: 0.02em;
     font-size: var(--text-body);
   }
   .bar__logo em {
     font-style: normal;
-    color: var(--live);
+    color: var(--signal);
   }
   .bar__nav {
     display: flex;
@@ -103,7 +103,7 @@
     width: 6px;
     height: 6px; /* size */
     border-radius: 50%;
-    background: var(--live);
+    background: var(--signal);
     animation: pulse 2.2s ease-in-out infinite;
   }
 
@@ -167,7 +167,7 @@
     flex: none;
   }
   .rail__logo {
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: 0.02em;
     font-size: var(--text-body);
     height: 40px;
@@ -176,7 +176,7 @@
   }
   .rail__logo em {
     font-style: normal;
-    color: var(--live);
+    color: var(--signal);
   }
   .rail__logo-mark {
     display: none;
@@ -228,7 +228,7 @@
     width: 6px;
     height: 6px; /* size */
     border-radius: 50%;
-    background: var(--live);
+    background: var(--signal);
     /* A paper ring so the dot reads against any icon stroke behind it. */
     box-shadow: 0 0 0 2px var(--paper);
   }
@@ -542,9 +542,6 @@
     overscroll-behavior: contain;
     padding: 80px 0 calc(40px + env(safe-area-inset-bottom, 0px));
     background-color: var(--paper);
-    background-image:
-      repeating-linear-gradient(0deg, var(--grid-line) 0 1px, transparent 1px 40px),
-      repeating-linear-gradient(90deg, var(--grid-line) 0 1px, transparent 1px 40px);
     /* the sheet unrolls downward */
     clip-path: inset(0 0 100% 0);
     transition: clip-path var(--t-move) var(--spring);

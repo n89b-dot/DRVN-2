@@ -167,7 +167,7 @@
   .field__err {
     font-family: var(--mono);
     font-size: var(--text-label);
-    color: var(--live);
+    color: var(--danger);
     line-height: 1.5;
     display: flex;
     align-items: baseline;
@@ -180,8 +180,8 @@
     content: "▸";
   }
   .field.is-invalid .ctl {
-    border-color: var(--live);
-    background: var(--live-tint);
+    border-color: var(--danger);
+    background: var(--danger-tint);
   }
   .field.is-ok .ctl {
     border-color: var(--ok);
@@ -217,8 +217,8 @@
   /* A prefixed control ("$") paints its whole plate on error, prefix
      included — the input alone tinting left the "$" looking valid. */
   .field.is-invalid .ctl__prefix {
-    border-color: var(--live);
-    background: var(--live-tint);
+    border-color: var(--danger);
+    background: var(--danger-tint);
   }
   .field.is-invalid .ctl__prefix .ctl {
     background: transparent;
@@ -1104,7 +1104,7 @@
     height: 8px;
     margin-left: 8px;
     border-radius: 50%;
-    background: var(--live);
+    background: var(--signal);
     vertical-align: middle;
   }
   .convrow__deals {
@@ -1394,10 +1394,10 @@
     max-width: 62ch;
   }
   .alert--live {
-    background: var(--live-tint);
+    background: var(--danger-tint);
   }
   .alert--live .alert__ico {
-    color: var(--live);
+    color: var(--danger);
   }
   .alert--ok {
     background: var(--ok-tint);

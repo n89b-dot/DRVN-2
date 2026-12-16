@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
+import { Inter_Tight } from "next/font/google";
 
 import { MotionPolicy } from "@/components/ui";
 import { SITE_DESCRIPTION } from "@/lib/share-copy";
@@ -10,16 +10,13 @@ import "./globals.css";
 // Runs before paint; a request nonce authorizes the theme bootstrap.
 const THEME_INIT_SCRIPT = `(function(){try{var m=document.cookie.match(/(?:^|; )ls-theme=([^;]*)/);if(m&&decodeURIComponent(m[1])==="night"){document.documentElement.dataset.theme="dark";}}catch(e){}})();`;
 
-const plexSans = IBM_Plex_Sans({
-  variable: "--font-plex-sans",
+// DRVN's one typeface (DESIGN.md, "Type"). next/font copies the files into the
+// build and serves them from the app's own address, so a visit never asks
+// Google for them. The three weights DESIGN.md uses: 400, 500 and 600.
+const interTight = Inter_Tight({
+  variable: "--font-inter-tight",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-});
-
-const plexMono = IBM_Plex_Mono({
-  variable: "--font-plex-mono",
-  subsets: ["latin"],
-  weight: ["400", "500"],
+  weight: ["400", "500", "600"],
 });
 
 /**
@@ -59,7 +56,7 @@ export default async function RootLayout({
     <html
       lang="en"
       data-scroll-behavior="smooth"
-      className={`${plexSans.variable} ${plexMono.variable} h-full antialiased`}
+      className={`${interTight.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>
