@@ -1070,9 +1070,6 @@
     font-size: var(--text-small);
     color: var(--dim);
   }
-  .marketplace-head__visitor .jumplink {
-    font-size: var(--text-label-11);
-  }
 
   /* public monogram plate */
   .monogram {

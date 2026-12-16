@@ -242,21 +242,28 @@
   .jumprow .microlabel {
     flex: none;
   }
+  /* A text link is words with a fine underline, in the type around it and
+     in sentence case (DESIGN.md: nothing is in capitals). The line darkens
+     to the ink on hover. */
   .jumplink {
-    font-family: var(--mono);
-    font-size: var(--text-label);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    font-family: var(--sans);
+    font-weight: 500;
     color: var(--ink);
-    border-bottom: 1px solid var(--dimline);
-    padding-bottom: 2px;
+    text-decoration: underline;
+    text-decoration-color: var(--hair-strong);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
     transition:
       color var(--t-fast) ease,
-      border-color var(--t-fast) ease;
+      text-decoration-color var(--t-fast) ease;
   }
   .jumplink:hover {
-    color: var(--live);
-    border-color: var(--live);
+    color: var(--ink);
+    text-decoration-color: var(--ink);
+  }
+  /* The quieter one, for a secondary action beside a field or a row. */
+  .jumplink--quiet {
+    color: var(--ink-2);
   }
 
   /* ---------- BUILD SHEET — ruled rows, no boxes ---------- */

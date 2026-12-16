@@ -139,6 +139,13 @@
     font-weight: 500;
     color: var(--ink-2);
   }
+  /* "optional", a quiet word after the label (DESIGN.md: never a dash and
+     never capitals). */
+  .field__opt {
+    margin-left: 4px;
+    font-weight: 400;
+    color: var(--ink-3);
+  }
   .field__hint {
     font-family: var(--sans);
     font-size: var(--text-small);
