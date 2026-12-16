@@ -2,7 +2,10 @@ import { Icon, type IconName } from "@/components/ui";
 
 import type { Example, ExampleMeta } from "./types";
 
-export default { title: "Page frame/Icon", component: Icon } satisfies ExampleMeta;
+export default {
+  title: "Page frame/Icon",
+  component: Icon,
+} satisfies ExampleMeta;
 
 /** Every name in the set. A record, so a name added to `IconName` and missing here fails the typecheck. */
 const NAMES: Record<IconName, true> = {
@@ -42,6 +45,9 @@ const NAMES: Record<IconName, true> = {
   plus: true,
   menu: true,
   close: true,
+  "chevron-down": true,
+  grid: true,
+  people: true,
 };
 
 const ALL = Object.keys(NAMES) as IconName[];

@@ -73,6 +73,7 @@ import * as ListingRow from "./listing-row.examples";
 import * as LiveDim from "./live-dim.examples";
 import * as LivesheetBar from "./livesheet-bar.examples";
 import * as Media from "./media.examples";
+import * as Menu from "./menu.examples";
 import * as MessageBubble from "./message-bubble.examples";
 import * as MessageComposer from "./message-composer.examples";
 import * as MessageRun from "./message-run.examples";
@@ -229,6 +230,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   LiveDim,
   LivesheetBar,
   Media,
+  Menu,
   MessageBubble,
   MessageComposer,
   MessageRun,
