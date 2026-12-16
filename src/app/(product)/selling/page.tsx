@@ -292,7 +292,9 @@ export default async function SellingPage() {
       <Deck as="section" layout={recent.length > 0 ? "split" : "stack"}>
         {recent.length > 0 && (
           <Block>
+            {/* An h2, as the blocks' labels above it are. */}
             <TileHead
+              as="h2"
               label="Your parts"
               end={
                 <TextLink href="/listings">
