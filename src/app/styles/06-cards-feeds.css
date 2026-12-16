@@ -791,22 +791,34 @@ a.cartbtn:hover {
     }
   }
 
-  /* The one thing an order row is waiting on. */
+  /* The one thing an order row is waiting on: in ink after a solid dot when
+     it is the reader's to do, grey after a ring when it is the other side's. */
   .ordernext {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 8px;
     margin-top: 8px;
-    font-family: var(--mono);
-    font-size: var(--text-label);
-    letter-spacing: 0.06em;
+    font-size: var(--text-small);
+    font-weight: 600;
+    line-height: 16px;
     color: var(--ink);
   }
+  /* Centred on the first line (16px tall): 4px above an 8px dot. */
   .ordernext__mark {
     flex: none;
     width: 8px;
-    height: 1px;
-    background: var(--live);
+    height: 8px;
+    margin-top: 4px;
+    border-radius: var(--radius-pill);
+    background: var(--ink);
+  }
+  .ordernext--wait {
+    font-weight: 500;
+    color: var(--ink-2);
+  }
+  .ordernext--wait .ordernext__mark {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--ink-3);
   }
 
   /* Listing-scoped offers — the context line above a filtered list. */

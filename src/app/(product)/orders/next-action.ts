@@ -89,6 +89,45 @@ export function nextAction(order: NextActionInput, isSale: boolean): string | nu
 }
 
 /**
+ * Whether the next thing on this order is the reader's to do (drawn in ink
+ * with a solid dot) or the other side's (grey, with a ring). Read with
+ * `nextAction`: the two say the same thing about the same order.
+ */
+export function nextActionIsYours(order: NextActionInput, isSale: boolean): boolean {
+  switch (order.status) {
+    case "pending":
+    case "requires_action":
+      return !isSale;
+    case "paid":
+      if (order.is_collection && order.pickup_ready_at) return true;
+      return isSale;
+    case "shipped":
+    case "delivered":
+      return !isSale;
+    case "disputed":
+      return isSale;
+    default:
+      return false;
+  }
+}
+
+/**
+ * Late: paid or on its way, and past the latest delivery date frozen at
+ * purchase (`deliver_by`), or for a collection past the date it had to be
+ * ready (`available_by`). Said on the row as "Late".
+ */
+export function isLate(
+  order: { status: OrderStatus; is_collection: boolean; deliver_by: string | null; available_by: string | null },
+  nowMs: number,
+): boolean {
+  if (order.status !== "paid" && order.status !== "shipped") return false;
+  const by = order.is_collection ? order.available_by : order.deliver_by;
+  if (!by) return false;
+  const at = new Date(by).getTime();
+  return Number.isFinite(at) && at < nowMs;
+}
+
+/**
  * OS-W17 (N87): where a pending order's "Finish checkout" goes. An accepted
  * offer is paid on its own page; a cart order resumes the cart checkout. The
  * button used to send both to the offer page, which refuses a cart order

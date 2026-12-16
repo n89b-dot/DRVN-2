@@ -943,7 +943,7 @@ Figures, ratings, labelled values and the small marks that say what state someth
 - **Use it for:** Orders, offers, and anywhere an order-family status appears; OrderNext's label.
 - **Not for:** Any other state — Badge with a tone.
 - **Built from:** no other shared component
-- **Used by:** pages `/offers`, `/offers/[id]`, `/orders/[id]`
+- **Used by:** pages `/offers`, `/offers/[id]`, `/orders`, `/orders/[id]`
 - **Import:** `@/components/commerce` (Facts and states)
 
 ### SummaryLine
@@ -1442,7 +1442,7 @@ Offers, orders, deals and the agent.
 - **Job:** The order lifecycle as a `.pipe` stage rail, terminal states included.
 - **Use it for:** Order rows and order detail.
 - **Built from:** no other shared component
-- **Used by:** pages `/orders`, `/orders/[id]`
+- **Used by:** pages `/orders/[id]`
 - **Import:** `@/components/commerce` (Buying and selling)
 
 ### PaymentModeNotice
