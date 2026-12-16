@@ -308,3 +308,38 @@ test("sold and unavailable saved parts stay understandable and can be removed", 
   await row.getByRole("button", { name: /Unsave/ }).click();
   await expect(page.getByText("Unavailable saved part", { exact: true })).toHaveCount(0);
 });
+
+// Pictures of the part page for review (Tuner 6.1a), kept with the run in
+// test-results/design/part-page/ (uploaded in the part's e2e-part artifact)
+// and attached to the test. Not compared. The primary part has a stated fit
+// for a 2018 BMW 330i, no photo, a long title, and the car it came off.
+test("part page pictures: a stated fit with no photo, and your own part (6.1a)", async ({ browser }, testInfo) => {
+  test.setTimeout(240_000);
+  const from = encodeURIComponent(`/marketplace?vehicle=${bmw}&vyear=2018`);
+  const shots: [string, string, boolean][] = [
+    ["stated-fit-no-photo", `/listings/${primary}?from=${from}`, false],
+    ["your-own-part", `/listings/${primary}`, true],
+  ];
+  for (const colorScheme of ["light", "dark"] as const) {
+    for (const width of [390, 1440]) {
+      for (const [name, path, asSeller] of shots) {
+        const context = await browser.newContext({ baseURL: testInfo.project.use.baseURL, viewport: { width, height: 900 }, colorScheme });
+        const page = await context.newPage();
+        if (asSeller) {
+          await page.goto("/login");
+          await page.getByLabel(/email/i).fill(`shopping-seller-${stamp}@example.test`); await page.getByLabel(/^password$/i).fill(password);
+          await page.getByRole("button", { name: /log in|sign in/i }).click();
+          await expect(page).not.toHaveURL(/\/login/);
+        }
+        await page.goto(path);
+        await expect(page.getByRole("heading", { level: 1, name: primaryTitle })).toBeVisible();
+        if (!asSeller) await expect(page.getByTestId("listing-rail").getByText("Fits your 2018 BMW 330i", { exact: true })).toBeVisible();
+        else await expect(page.getByTestId("listing-rail").getByRole("link", { name: "Edit listing", exact: true })).toBeVisible();
+        const file = `test-results/design/part-page/${name}-${width}-${colorScheme}.png`;
+        await page.screenshot({ path: file, fullPage: true, animations: "disabled" });
+        await testInfo.attach(`part page, ${name}, ${width}px, ${colorScheme}`, { path: file, contentType: "image/png" });
+        await context.close();
+      }
+    }
+  }
+});
