@@ -3,7 +3,9 @@ import type { ReactNode } from "react";
 import { Rv } from "@/components/livesheet";
 import { cx } from "@/lib/format";
 
+import { Block } from "./block";
 import { Icon, type IconName } from "./icons";
+import { Note } from "./note";
 import { SectionLabel } from "./section-label";
 
 /**
@@ -55,10 +57,11 @@ export function EmptyState({
 }
 
 /**
- * The panel that holds one action that cannot be undone (delete a car):
- * set apart on the dashed plate, its warning label first, then what it
- * removes, then the action. Keep the action itself a destructive button
- * behind a confirm step.
+ * The block that holds one action that takes something away (delete a car,
+ * take a listing down): a grey block set apart from the page's white ones,
+ * its name as a heading, what the action does in a sentence or two, then
+ * the action, a white button that opens its confirm. The heading names the
+ * section for a screen reader.
  */
 export function DangerPanel({
   label,
@@ -66,18 +69,19 @@ export function DangerPanel({
   action,
   className,
 }: {
-  /** "Delete this car — irreversible". */
-  label: ReactNode;
-  /** What the action removes, in a sentence or two. */
+  /** "Delete this car". */
+  label: string;
+  /** What the action does, in a sentence or two. */
   children: ReactNode;
   action: ReactNode;
+  /** Layout only. */
   className?: string;
 }) {
   return (
-    <section className={cx("undrawn !place-items-start text-left", className)}>
-      <SectionLabel variant="attention">{label}</SectionLabel>
-      <p className="!m-0 max-w-[62ch]">{children}</p>
-      {action}
-    </section>
+    <Block quiet as="section" aria-label={label} className={className}>
+      <SectionLabel variant="heading">{label}</SectionLabel>
+      <Note>{children}</Note>
+      <div className="mt-3">{action}</div>
+    </Block>
   );
 }

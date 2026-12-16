@@ -44,9 +44,9 @@ test("mod-sheet retry converges after a lost response and keeps adjacent draft e
     const editPath = `/garage/${car.data.id}/edit`;
     await page.goto(editPath);
 
-    const editor = page.locator("section").filter({ hasText: "The build — seed the lines" });
-    await editor.getByRole("button", { name: "+ Add a line manually" }).click();
-    await editor.getByRole("button", { name: "+ Add a line manually" }).click();
+    const editor = page.getByRole("region", { name: "What's on it" });
+    await editor.getByRole("button", { name: "+ Add a line" }).click();
+    await editor.getByRole("button", { name: "+ Add a line" }).click();
     // Editable lines only — not the column-caption header.
     const rows = editor.getByTestId("mod-line");
     await expect(rows).toHaveCount(2);
@@ -69,8 +69,9 @@ test("mod-sheet retry converges after a lost response and keeps adjacent draft e
       return route.continue();
     });
 
-    await editor.getByRole("button", { name: "Save the build" }).click();
-    await expect(editor.getByRole("alert")).toContainText("Your changes are still here");
+    await page.getByTestId("action-footer").getByRole("button", { name: "Save changes" }).click();
+    const bar = page.getByTestId("action-footer");
+    await expect(bar.getByRole("alert")).toContainText("Your lines are still here");
     await expect(rows.nth(0).getByLabel("Product")).toHaveValue("Intake");
     await expect(rows.nth(1).getByLabel("Product")).toHaveValue("Coilovers");
 
@@ -87,13 +88,13 @@ test("mod-sheet retry converges after a lost response and keeps adjacent draft e
     // the complete current sheet using the same client UUIDs.
     await rows.nth(0).getByLabel("Product").fill("Carbon intake");
     await rows.nth(1).getByLabel("Product").fill("V3 coilovers");
-    await editor.getByRole("button", { name: "Save the build" }).click();
-    await expect(editor.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
-    await expect(editor.getByRole("button", { name: "Save the build" })).toBeEnabled();
+    await page.getByTestId("action-footer").getByRole("button", { name: "Save changes" }).click();
+    await expect(page.getByTestId("action-footer").getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
+    await expect(page.getByTestId("action-footer").getByRole("button", { name: "Save changes" })).toBeEnabled();
 
-    await editor.getByRole("button", { name: "Save the build" }).click();
-    await expect(editor.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
-    await expect(editor.getByRole("button", { name: "Save the build" })).toBeEnabled();
+    await page.getByTestId("action-footer").getByRole("button", { name: "Save changes" }).click();
+    await expect(page.getByTestId("action-footer").getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
+    await expect(page.getByTestId("action-footer").getByRole("button", { name: "Save changes" })).toBeEnabled();
     const replayed = await admin
       .from("mod_items")
       .select("id,brand,product,position")
@@ -105,8 +106,8 @@ test("mod-sheet retry converges after a lost response and keeps adjacent draft e
       { id: stableIds[1], brand: "KW", product: "V3 coilovers", position: 1 },
     ]);
 
-    const details = page.locator("section").filter({ hasText: "Details — shown on the build page" });
-    await details.getByLabel("Color").fill("Sepang Blue");
+    const details = page.getByRole("region", { name: "Details" });
+    await details.getByLabel("Colour").fill("Sepang Blue");
     let loseCarEdit = true;
     await page.route(`**${editPath}*`, async route => {
       if (loseCarEdit && route.request().method() === "POST" && route.request().headers()["next-action"]) {
@@ -116,9 +117,9 @@ test("mod-sheet retry converges after a lost response and keeps adjacent draft e
       }
       return route.continue();
     });
-    await details.getByRole("button", { name: "Save changes" }).click();
-    await expect(details.getByRole("alert")).toContainText("changes are still here");
-    await expect(details.getByLabel("Color")).toHaveValue("Sepang Blue");
+    await bar.getByRole("button", { name: "Save changes" }).click();
+    await expect(bar.getByRole("alert")).toContainText("What you typed is still here");
+    await expect(details.getByLabel("Colour")).toHaveValue("Sepang Blue");
     await expect
       .poll(async () => {
         const result = await admin.from("cars").select("color").eq("id", car.data.id).single();
@@ -126,13 +127,14 @@ test("mod-sheet retry converges after a lost response and keeps adjacent draft e
         return result.data.color;
       })
       .toBe("Sepang Blue");
-    await details.getByRole("button", { name: "Save changes" }).click();
-    await expect(details.getByRole("status")).toContainText("Changes saved.");
-    await details.getByLabel("Color").fill("Sepang Blue Metallic");
-    // A new edit retires the stale confirmation; the form says it's dirty.
-    await expect(details.getByRole("status")).toHaveText("Unsaved changes");
+    await bar.getByRole("button", { name: "Save changes" }).click();
+    await expect(bar.getByRole("status")).toContainText("Saved.");
+    await details.getByLabel("Colour").fill("Sepang Blue Metallic");
+    // A new edit retires the stale confirmation; the bar says it's unsaved.
+    await expect(bar.getByRole("status")).toHaveCount(0);
+    await expect(bar).toContainText("Unsaved changes");
 
-    const danger = page.locator("section").filter({ hasText: "Delete this car — irreversible" });
+    const danger = page.getByRole("region", { name: "Delete this car" });
     await danger.getByRole("button", { name: "Delete this car" }).click();
     const dialog = page.getByRole("dialog", { name: /^Delete .*Mod recovery fixture.*\?$/ });
     await dialog.getByLabel(/Type Mod recovery fixture to confirm/).fill("Mod recovery fixture");

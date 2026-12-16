@@ -25,8 +25,8 @@ test("a new coilover line offers the stock parts it replaced, and they save as s
   await signUp(page, user);
   await addCar(page, "Stock Parts Car");
 
-  const editor = page.locator("section").filter({ hasText: "The build — seed the lines" });
-  await editor.getByRole("button", { name: "+ Add a line manually" }).click();
+  const editor = page.getByRole("region", { name: "What's on it" });
+  await editor.getByRole("button", { name: "+ Add a line" }).click();
   const line = editor.getByTestId("mod-line").first();
   await line.getByLabel("Brand").fill("KW");
   await line.getByLabel("Product").fill("V3 coilovers");
@@ -38,8 +38,8 @@ test("a new coilover line offers the stock parts it replaced, and they save as s
   await offer.getByRole("button", { name: "Add to Came off" }).click();
   await expect(offer).toBeHidden();
 
-  await editor.getByRole("button", { name: "Save the build" }).click();
-  await expect(editor.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
+  await page.getByTestId("action-footer").getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByTestId("action-footer").getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
 
   await page.reload();
   const cameOff = editor.getByTestId("came-off-line");
@@ -56,8 +56,8 @@ test("a line the name can't place asks what it is, and 'Nothing came off' closes
   await signUp(page, user);
   await addCar(page, "Stock Pick Car");
 
-  const editor = page.locator("section").filter({ hasText: "The build — seed the lines" });
-  await editor.getByRole("button", { name: "+ Add a line manually" }).click();
+  const editor = page.getByRole("region", { name: "What's on it" });
+  await editor.getByRole("button", { name: "+ Add a line" }).click();
   const line = editor.getByTestId("mod-line").first();
   await line.getByLabel("Brand").fill("Mystery");
   await line.getByLabel("Product").fill("Widget 3000");

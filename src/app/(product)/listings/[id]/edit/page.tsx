@@ -9,14 +9,13 @@ import {
   Block,
   Breadcrumb,
   ButtonLink,
-  Deck,
+  DangerPanel,
   Foot,
   FormPage,
   Note,
   ObjectRow,
   PageHead,
   PageSub,
-  SectionLabel,
   TextLink,
 } from "@/components/ui";
 import { dateSaid } from "@/lib/format";
@@ -327,19 +326,15 @@ export default async function EditListingPage({
       {/* With offers it is withdrawn, never deleted (N77); a withdrawn one
           with offers has nothing left to take down. */}
       {!(hasOffers && listing.status === "archived") && (
-        <Deck as="section" className="mt-10">
-          <Block quiet>
-            <SectionLabel variant="heading">{hasOffers ? "Take it down" : "Remove it"}</SectionLabel>
-            <Note>
-              {hasOffers
-                ? "It has offers, so it can't be deleted. Withdrawing takes it off the market, ends its offers and tells each buyer; the history stays."
-                : "Nobody has made an offer, so it can be deleted for good."}
-            </Note>
-            <div className="mt-3">
-              <DeleteListing listingId={listing.id} hasOffers={hasOffers} draft={listing.status === "draft"} />
-            </div>
-          </Block>
-        </Deck>
+        <DangerPanel
+          className="mt-10"
+          label={hasOffers ? "Take it down" : "Remove it"}
+          action={<DeleteListing listingId={listing.id} hasOffers={hasOffers} draft={listing.status === "draft"} />}
+        >
+          {hasOffers
+            ? "It has offers, so it can't be deleted. Withdrawing takes it off the market, ends its offers and tells each buyer; the history stays."
+            : "Nobody has made an offer, so it can be deleted for good."}
+        </DangerPanel>
       )}
 
       {foot}

@@ -773,7 +773,7 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
     existsToday: "Car photos are a plain gallery; nothing links an image region to build data.",
     changing:
       "An optional advanced feature on one (or very few) selected showcase images: hotspots linked to existing build entries, revealed through an `Explore this build`-style interaction.",
-    surfaces: ["/cars/[slug]", "/garage/[id]/edit"],
+    surfaces: [],
     benefit: "A build becomes explorable through the car itself — tap the wheel, see the wheel spec.",
     approach:
       "Percentage-positioned hotspots referencing mod_items, accessible keyboard/touch interaction; explicitly not a post block, never on every photo.",
@@ -784,7 +784,7 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
       "Taken out of the app in 6.2c: nothing is drawn inside a car's photo (W-9, DESIGN.md). The pins already stored, their table and replace_car_showcase are kept; nothing reads or writes them.",
     ],
     validation:
-      "0045 applied twice (8-pin trigger cap, visibility-following RLS); live run on a public build: 'Explore this build' toggle → staggered pins → part card with label verified by screenshot; owner editor (photo picker, click-to-pin, mod-linked labels) code-complete under the car edit sheet.",
+      "Taken out of the app in 6.2c: no page draws or edits pins, and the app's own types for them went in 7.2c. Built and checked before then (0045), and kept here as history.",
   },
   {
     id: "share-cards",

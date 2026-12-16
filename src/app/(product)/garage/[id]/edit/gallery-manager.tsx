@@ -175,10 +175,11 @@ export function GalleryManager({
   }
 
   return (
-    <Block as="section">
+    <Block as="section" aria-label="Photos">
       {/* The instructions were the heading, and on a phone they pushed
           "Frame the cover" into a three-line column beside them. */}
       <TileHead
+        as="h2"
         label="Photos"
         end={
           currentCoverUrl ? (
@@ -188,7 +189,7 @@ export function GalleryManager({
           ) : undefined
         }
       />
-      <FieldHint className="-mt-2 mb-3">Drag (or ↑↓) to reorder, ★ to set the cover.</FieldHint>
+      <FieldHint className="-mt-2 mb-3">Drag to reorder. The first is the cover; each photo&apos;s own buttons move it, make it the cover, describe it or delete it.</FieldHint>
 
       {currentCoverUrl && (
         <FramingDialog

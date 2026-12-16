@@ -1,0 +1,176 @@
+// @vitest-environment jsdom
+import { act, type ReactNode } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { Car } from "@/lib/database.types";
+
+/**
+ * Manage's one Save changes (7.2c, ruling 6): the details and what's on the
+ * car together, never half-saved in silence.
+ */
+
+vi.mock("next/link", () => ({
+  default: ({ href, children, ...rest }: { href: string; children: ReactNode }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
+}));
+vi.mock("next/navigation", () => ({ unstable_rethrow: () => {}, useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+const updateCar = vi.fn();
+const setMainCar = vi.fn();
+const saveModItems = vi.fn();
+vi.mock("../../actions", () => ({
+  updateCar: (...args: unknown[]) => updateCar(...args),
+  setMainCar: (...args: unknown[]) => setMainCar(...args),
+  saveModItems: (...args: unknown[]) => saveModItems(...args),
+  confirmLostModSave: vi.fn(),
+  readPartLink: vi.fn(),
+  unlinkModListing: vi.fn(),
+}));
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const { CarEditor } = await import("./car-editor");
+
+const CAR = {
+  id: "car-1",
+  owner_id: "user-1",
+  slug: "2003-bmw-m3",
+  make: "BMW",
+  model: "M3",
+  year: 2003,
+  vin: null,
+  vin_decoded_at: null,
+  trim: null,
+  engine: null,
+  drivetrain: null,
+  color: "Phoenix Yellow",
+  tags: ["Track car"],
+  about: null,
+  is_public: true,
+} as unknown as Car;
+
+let root: Root | null = null;
+let host: HTMLDivElement;
+
+beforeEach(() => {
+  host = document.createElement("div");
+  document.body.append(host);
+  for (const fn of [updateCar, setMainCar, saveModItems]) fn.mockReset();
+});
+afterEach(() => {
+  act(() => root?.unmount());
+  root = null;
+  host.remove();
+});
+
+async function draw(held = false) {
+  await act(async () => {
+    root = createRoot(host);
+    root.render(
+      <CarEditor details={{ car: CAR, isMain: false, held }} mods={{ carId: "car-1", carMake: "BMW", initialMods: [], initialRevision: "rev-1" }} />,
+    );
+  });
+}
+
+function type(selector: string, value: string) {
+  const input = host.querySelector<HTMLInputElement>(selector)!;
+  act(() => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+    setter.call(input, value);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+}
+
+const buttons = (name: string) => [...host.querySelectorAll<HTMLButtonElement>("button")].filter((b) => b.textContent === name);
+const bar = () => host.querySelector<HTMLElement>("[data-testid=action-footer]")!;
+
+async function save() {
+  await act(async () => {
+    buttons("Save changes")[0]!.click();
+  });
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
+
+async function addLine(product: string) {
+  await act(async () => {
+    [...host.querySelectorAll<HTMLElement>("a, button")].find((el) => el.textContent === "+ Add a line")!.click();
+  });
+  const products = host.querySelectorAll<HTMLInputElement>('input[placeholder="Product"]');
+  type(`[id="${products[products.length - 1].id}"]`, product);
+}
+
+describe("Manage's one Save changes (7.2c)", () => {
+  it("has one Save changes, in the floating bar", async () => {
+    await draw();
+    expect(buttons("Save changes")).toHaveLength(1);
+    expect(buttons("Save the build")).toHaveLength(0);
+    expect(bar().textContent).toContain("Saves the details and what's on it together.");
+  });
+
+  it("saves the details and the lines together", async () => {
+    await draw();
+    type("#car-color", "Laguna Seca Blue");
+    await addLine("Öhlins Road & Track coilovers");
+    expect(bar().textContent).toContain("Unsaved changes");
+    updateCar.mockResolvedValueOnce({ ok: "Changes saved." });
+    saveModItems.mockResolvedValueOnce({ ok: "Build saved.", revision: "rev-2" });
+    await save();
+    expect((updateCar.mock.calls[0][1] as FormData).get("color")).toBe("Laguna Seca Blue");
+    expect(saveModItems.mock.calls[0][1]).toEqual([expect.objectContaining({ product: "Öhlins Road & Track coilovers" })]);
+    expect(bar().textContent).toContain("Saved.");
+    expect(bar().textContent).toContain("Everything is saved");
+  });
+
+  it("details saved and lines refused: says exactly that, and keeps the typed lines", async () => {
+    await draw();
+    type("#car-color", "Laguna Seca Blue");
+    await addLine("Akrapovič Evolution line");
+    updateCar.mockResolvedValueOnce({ ok: "Changes saved." });
+    saveModItems.mockResolvedValueOnce({ error: "This list changed in another tab. Reload to see it, then make your change again." });
+    await save();
+    expect(bar().textContent).toContain("The details saved, but what's on it didn't: This list changed in another tab.");
+    expect(bar().textContent).toContain("Your lines are still here.");
+    const products = [...host.querySelectorAll<HTMLInputElement>('input[placeholder="Product"]')].map((i) => i.value);
+    expect(products).toContain("Akrapovič Evolution line");
+    expect(bar().textContent).toContain("Unsaved changes");
+  });
+
+  it("only what changed is saved", async () => {
+    await draw();
+    type("#car-color", "Laguna Seca Blue");
+    updateCar.mockResolvedValueOnce({ ok: "Changes saved." });
+    await save();
+    expect(updateCar).toHaveBeenCalledTimes(1);
+    expect(saveModItems).not.toHaveBeenCalled();
+  });
+
+  it("My main car is saved by the same button", async () => {
+    await draw();
+    const main = [...host.querySelectorAll<HTMLInputElement>('input[role="switch"]')].find((input) => input.closest(".switchrow")?.textContent?.includes("My main car"))!;
+    await act(async () => {
+      main.click();
+    });
+    expect(setMainCar).not.toHaveBeenCalled();
+    updateCar.mockResolvedValueOnce({ ok: "Changes saved." });
+    setMainCar.mockResolvedValueOnce({ ok: "Main car set." });
+    await save();
+    expect((setMainCar.mock.calls[0][1] as FormData).get("car_id")).toBe("car-1");
+  });
+
+  it("while DRVN holds the car, Public is off and can't move, and the stored answer is sent unchanged", async () => {
+    await draw(true);
+    const pub = [...host.querySelectorAll<HTMLInputElement>('input[role="switch"]')].find((input) => input.closest(".switchrow")?.textContent?.includes("Public"))!;
+    expect(pub.checked).toBe(false);
+    expect(pub.disabled).toBe(true);
+    type("#car-color", "Laguna Seca Blue");
+    updateCar.mockResolvedValueOnce({ ok: "Changes saved." });
+    await save();
+    expect((updateCar.mock.calls[0][1] as FormData).get("is_public")).toBe("on");
+  });
+});

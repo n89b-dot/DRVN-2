@@ -24,6 +24,7 @@ export function CarHead({
   tags,
   actions,
   facts,
+  titleAs = "h1",
   className,
 }: {
   car: Pick<VehicleParts, "year" | "make" | "model"> & {
@@ -41,6 +42,8 @@ export function CarHead({
   actions?: ReactNode;
   /** "3 mods on it · 2 photos". Zeros are left out. */
   facts?: LineFact[];
+  /** `h2` where the page has its own h1 above (Manage: "Manage", then the car). */
+  titleAs?: "h1" | "h2";
   /** Spacing from what sits above it. */
   className?: string;
 }) {
@@ -71,7 +74,7 @@ export function CarHead({
         ) : label ? (
           <p className="carintro__label">{label}</p>
         ) : null}
-        <Statement as="h1" size="l" className="carintro__name">
+        <Statement as={titleAs} size="l" className="carintro__name">
           {year ? `${year} ` : null}
           {rest ? <strong>{rest}</strong> : null}
         </Statement>

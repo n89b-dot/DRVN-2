@@ -1,14 +1,13 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
-
-import { Alert, Deck, PageFrame, PageHead } from "@/components/ui";
+import { CarHead, StatusChip } from "@/components/commerce";
+import { Alert, Block, Breadcrumb, Deck, Foot, PageFrame, PageHead, TextLink } from "@/components/ui";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 import { requiredRead } from "@/lib/supabase/required-read";
 
-import { CarDetailsForm } from "./car-details-form";
+import { CarEditor } from "./car-editor";
 import { GalleryManager } from "./gallery-manager";
-import { ModsEditor } from "./mods-editor";
 import { DangerZone } from "./danger-zone";
 import { CAR_COLUMNS } from "@/lib/cars/columns";
 import { carTitle } from "@/lib/vehicles/label";
@@ -87,34 +86,47 @@ export default async function CarEditPage({
   const mods = requiredRead(modsResult, "this car's mod list");
   const profile = requiredRead(profileResult, "your profile");
 
+  const isMain = profile?.main_car_id === car.id;
+
   return (
     <PageFrame>
-      <PageHead
-        eyebrow={
-          <>
-            <Link href="/garage" className="hover:text-live">
-              The garage
-            </Link>{" "}
-            / manage ·{" "}
-            <Link href={`/cars/${car.slug}`} className="hover:text-live">
-              view build page →
-            </Link>
-          </>
-        }
-        title={<>Manage {carTitle(car)}</>}
-        sub={<>Everything here shows on the car&apos;s public build page — and on any part you list off it.</>}
-      />
+      <Breadcrumb label="Back to the garage" crumbs={[{ href: "/garage", label: "Garage" }]} here="manage" />
+      <PageHead task title="Manage" />
 
-      {/* N53: an admin hid this build. It stays private, and the switch to
-          public does nothing, until DRVN lifts the hold. */}
+      {/* N53: an admin hid this car. It stays private, and the Public switch
+          can't be moved, until DRVN lifts the hold. */}
       {hold && (
-        <Alert tone="live" title="DRVN has hidden this build" className="mb-4">
+        <Alert tone="live" ico="!" title="DRVN has hidden this car" className="mb-4">
           Only you can see it, and it can&apos;t be made public while it&apos;s hidden. Reason: {hold.reason}
         </Alert>
       )}
 
       <Deck>
-        <CarDetailsForm car={car} isMain={profile?.main_car_id === car.id} />
+        <Block as="section" aria-label="This car">
+          <CarHead
+            titleAs="h2"
+            car={{ ...car, cover_focal: { x: car.cover_focal_x, y: car.cover_focal_y } }}
+            actions={
+              <span className="grid gap-2">
+                <span className="flex flex-wrap gap-x-4 gap-y-1">
+                  {hold ? (
+                    <StatusChip tone="danger">Hidden by DRVN</StatusChip>
+                  ) : car.is_public ? (
+                    <StatusChip tone="ok">Public</StatusChip>
+                  ) : (
+                    <StatusChip tone="quiet">Only you can see it</StatusChip>
+                  )}
+                  {isMain && <StatusChip tone="quiet">Your main car</StatusChip>}
+                </span>
+                <TextLink href={`/cars/${car.slug}`}>View its page →</TextLink>
+              </span>
+            }
+          />
+        </Block>
+        <CarEditor
+          details={{ car, isMain, held: Boolean(hold) }}
+          mods={{ carId: car.id, carMake: car.make, initialMods: mods ?? [], initialRevision: modRevision, draft }}
+        />
         <GalleryManager
           carId={car.id}
           userId={user.id}
@@ -122,9 +134,9 @@ export default async function CarEditPage({
           coverImageUrl={car.cover_image_url}
           coverFocal={{ x: car.cover_focal_x, y: car.cover_focal_y }}
         />
-        <ModsEditor carId={car.id} carMake={car.make} initialMods={mods ?? []} initialRevision={modRevision} draft={draft} />
         <DangerZone carId={car.id} carTitle={carTitle(car)} />
       </Deck>
+      <Foot left="DRVN — your garage" right={<Link href="/garage">← Garage</Link>} />
     </PageFrame>
   );
 }
