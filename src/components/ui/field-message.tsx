@@ -20,7 +20,7 @@ type MessageProps = {
 
 /** What a field or a form wants, said before it is filled in. */
 export function FieldHint({ as = "p", className, children, ...rest }: MessageProps) {
-  return createElement(as, { ...rest, className: cx("field__hint", className) }, children);
+  return createElement(as, { ...rest, className: cx("field__hint", className), children });
 }
 
 /**
@@ -29,12 +29,12 @@ export function FieldHint({ as = "p", className, children, ...rest }: MessagePro
  * it in.
  */
 export function FieldError({ as = "p", role = "alert", className, children, ...rest }: MessageProps) {
-  return createElement(as, { role, ...rest, className: cx("field__err", className) }, children);
+  return createElement(as, { role, ...rest, className: cx("field__err", className), children });
 }
 
 /** That something worked ("Saved", "Looks good"), where saying so means something. */
 export function FieldSuccess({ as = "p", className, children, ...rest }: MessageProps) {
-  return createElement(as, { ...rest, className: cx("field__ok", className) }, children);
+  return createElement(as, { ...rest, className: cx("field__ok", className), children });
 }
 
 /**

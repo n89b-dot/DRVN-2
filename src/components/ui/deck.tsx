@@ -34,5 +34,5 @@ export function Deck(
     | (DeckOwn & { as: "form" } & Omit<ComponentPropsWithoutRef<"form">, "className" | "children">)
 ) {
   const { as = "div", layout = "stack", className, children, ...rest } = props;
-  return createElement(as, { ...rest, className: cx("deck", LAYOUT[layout], className) }, children);
+  return createElement(as, { ...rest, className: cx("deck", LAYOUT[layout], className), children });
 }

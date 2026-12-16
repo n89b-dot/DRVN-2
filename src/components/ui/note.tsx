@@ -22,5 +22,5 @@ export function Note({
   className?: string;
   children: ReactNode;
 } & Omit<ComponentPropsWithoutRef<"p">, "className" | "children">) {
-  return createElement(as, { ...rest, className: cx("spec-note", className) }, children);
+  return createElement(as, { ...rest, className: cx("spec-note", className), children });
 }
