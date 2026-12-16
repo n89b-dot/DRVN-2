@@ -49,6 +49,16 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 16 — the Marketplace's read asks for one kind of fit and leaves a seller out
+
+`20261216100000_marketplace_fit_via_not_seller.sql`. Changes no row. Tuner build 5.2a, for Home's wall (PRD H-16, H-9): `marketplace_query_sql`, `marketplace_page` and `marketplace_count` each gain two last arguments, both defaulted. `p_fit_via` is `''` (any fit row, as before), `stated` (only the seller's own fitment) or `source` (only the car the part came off, where the seller stated nothing for that make and model), and anything else is refused (`22023`). It applies where a fit row is read: a chosen vehicle or "fits my garage". `p_not_seller` leaves that seller's parts out of pages and counts on every path. With both at their defaults each function writes the same query text as before, byte for byte (checked on 432 calls, signed out and in, each mode, sort and position). A new argument list is a new function, so the old three are dropped and the new three created in the one transaction, each given exactly the access its old one had, copied from the catalogue, then checked; still SECURITY INVOKER, and one function of each name. Guard: `supabase/tests/marketplace_fit_via_guard.sql`.
+
+**Order with the app:** this file first. The app before it calls by name with the old arguments, which the new functions take unchanged, so its pages read the same before, during and after; a call that lands inside the transaction waits for the commit. An app that sends `p_fit_via` or `p_not_seller` must go out after this file is applied.
+
+| File | Applied to |
+| --- | --- |
+| `20261216100000_marketplace_fit_via_not_seller.sql` | not applied |
+
 ## December 16 — a part photo records its width and height
 
 `20261216090000_listing_photo_size.sql`. Changes no row and drops nothing. Tuner build 5.1: a part's card shows a wide photo at 4:3 and a square or upright one square, so it needs to know the photo's size. `public.listing_images` gets `width` and `height` (integers, both empty or both a whole number from 1 to 20,000; constraint `listing_images_size_sensible`, added `not valid` and then validated, so adding it takes no stronger lock than a read). No default and no backfill: a photo already there keeps both empty and shows at 4:3, as before. New `public.listing_photo_size(jsonb)` reads a size from one photo as the sell form sends it, both sides or neither; it never refuses, so an odd size from a member's browser is dropped and the listing is saved all the same. `save_listing_creation` and `update_listing_atomic` are restated with one change each: they store that size with each photo, and an edit keeps a kept photo's stored size when the page sends none. Members gain `insert (width, height)` on the table, beside the `url`, `alt` and `position` they already insert, because both functions run with the member's rights; the read policies, the update grant and who may write a photo are unchanged. Nothing but the card's shape reads the size, and nothing relies on it.
