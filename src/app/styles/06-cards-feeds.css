@@ -1639,7 +1639,11 @@ a.cartbtn:hover {
   .wallbar__rows {
     flex: 1;
     min-width: 0;
+    /* As tall as whose (48px), so the bar keeps its height when whose
+       appears as the band scrolls away: the wall under it never jumps. */
+    min-height: 48px;
     display: grid;
+    align-content: start;
     gap: var(--space-2);
     margin-right: calc(var(--gutter, 0px) * -1);
   }
