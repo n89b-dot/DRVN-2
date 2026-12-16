@@ -95,8 +95,7 @@ async function readForSale(supabase: ReturnType<typeof createPublicClient>): Pro
  * Three blocks, in order at every width: the intro (the statement, its line,
  * the search, the two buttons, with the categories beside it from 1024 and
  * under it on a phone); "What do you drive?" as a section of its own; then
- * the newest parts for sale. The last two each carry their own spacing, so
- * swapping them is moving one block. The search field is the page's own
+ * the newest parts for sale. The search field is the page's own
  * only where the bar has just an icon (900px and down); wider, the bar's
  * field is the one.
  *
@@ -149,8 +148,6 @@ export default async function LandingPage() {
           </section>
         </div>
 
-        {/* What do you drive? and For sale now are blocks of their own, each
-            with its own spacing: swapping their order is moving one block. */}
         <section className="door__drive" aria-labelledby="door-drive">
           <div className="door__words">
             <Statement as="h2" size="l" id="door-drive">

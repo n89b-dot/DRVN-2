@@ -682,8 +682,7 @@
   /* ---------- the front door (/) ----------
      Three blocks. The intro: the statement, its line, the search and two
      buttons, with the categories under it on a phone and beside it from
-     1024. Then "What do you drive?" and "For sale now", each a block with
-     its own space above it, so either can go first. */
+     1024. Then "What do you drive?", then "For sale now". */
   .door {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
