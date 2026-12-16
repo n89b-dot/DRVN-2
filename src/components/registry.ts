@@ -2079,18 +2079,6 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     cssRecipe: ".statement",
   },
   {
-    name: "OrderPipeline",
-    importPath: COMMERCE,
-    file: "src/components/commerce/order-status.tsx",
-    layer: "pattern",
-    category: "commerce",
-    status: "active",
-    description: "The order lifecycle as a `.pipe` stage rail, terminal states included.",
-    use: "Order rows and order detail.",
-    cssRecipe: ".pipe",
-    a11y: "role=img with a spoken status label.",
-  },
-  {
     name: "ListingRow",
     importPath: COMMERCE,
     file: "src/components/commerce/listing-row.tsx",
