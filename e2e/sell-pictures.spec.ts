@@ -163,7 +163,8 @@ test("sell pictures: a new listing, an imported draft and an edit, at 390, 1024 
                 // came from and what to look at, and the two ways in are gone.
                 await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Check your\s*listing\./);
                 await expect(main.getByText("Imported from forum.example.com — check the details before publishing.")).toBeVisible();
-                await expect(main.getByText("The post says $1,850 shipped: check the price and shipping.")).toBeVisible();
+                // Said in the import's list, and again under the price it is about.
+                await expect(main.getByRole("status").getByText("The post says $1,850 shipped: check the price and shipping.", { exact: true })).toBeVisible();
                 await expect(main.getByRole("heading", { name: "Start from scratch", exact: true })).toHaveCount(0);
                 await expect(page.locator("#sell-title")).toHaveValue("Akrapovič titanium slip-on exhaust");
               }
@@ -205,7 +206,7 @@ test("sell pictures: a new listing, an imported draft and an edit, at 390, 1024 
               if (state === "new") {
                 await page.locator("#sell-price").fill("1450");
                 await page.locator('input[name="shipping"]').fill("65");
-                await expect(band.getByRole("link", { name: "Price, shipping & location, done", exact: true })).toBeVisible();
+                await expect(band.getByRole("link", { name: /^Price, shipping & location\s*, done$/ })).toBeVisible();
               }
               await page.evaluate(() => window.scrollTo(0, 0));
               await fieldClear(page, "#sell-price");

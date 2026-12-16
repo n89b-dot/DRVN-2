@@ -13,7 +13,7 @@ async function attachSellPhoto(page: Page) {
       "base64"
     ),
   });
-  await expect(page.getByRole("button", { name: /add more photos/i })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("button", { name: /photos? of \d+\. Add more/i })).toBeVisible({ timeout: 30_000 });
 }
 
 /** The in-flow commit button (the phone's pinned bar repeats it). */

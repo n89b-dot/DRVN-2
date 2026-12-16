@@ -127,8 +127,9 @@ export async function attachSellPhoto(page: Page) {
       "base64"
     ),
   });
-  // The drop zone retitles itself once the form holds an uploaded URL.
-  await expect(page.getByRole("button", { name: /add more photos/i })).toBeVisible({
+  // The drop zone retitles itself once the form holds an uploaded URL
+  // ("1 photo of 8. Add more").
+  await expect(page.getByRole("button", { name: /photos? of \d+\. Add more/i })).toBeVisible({
     timeout: 30_000,
   });
 }
