@@ -107,6 +107,16 @@ test.afterAll(async () => {
   if (deleted.error) throw deleted.error;
 });
 
+/** A failure in one line, naming what it looked for: Playwright's first
+ *  line only says what kind of check failed. */
+function failure(error: unknown): string {
+  // Playwright colours its messages; the colour codes go.
+  const lines = (error instanceof Error ? error.message : String(error)).replace(/\u001b\[[0-9;]*m/g, "").split("\n");
+  const looked = lines.find((line) => /^\s*Locator:/.test(line))?.trim();
+  const got = lines.find((line) => /^\s*(Received|Error):/.test(line) && line !== lines[0])?.trim();
+  return [lines[0], looked, got].filter(Boolean).join(" · ");
+}
+
 /** The focused field stands clear of the sticky band above and the floating bar below. */
 async function fieldClear(page: Page, field: string) {
   await page.locator(field).focus();
@@ -251,7 +261,7 @@ test("sell pictures: a new listing, an imported draft and an edit, at 390, 1024 
             await page.screenshot({ path: file, animations: "disabled" });
             await testInfo.attach(`sell, ${state}, ${width}px, ${theme}`, { path: file, contentType: "image/png" });
           } catch (error) {
-            failures.push(`${state} at ${width}px, ${theme}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
+            failures.push(`${state} at ${width}px, ${theme}: ${failure(error)}`);
           } finally {
             await context?.close();
           }
