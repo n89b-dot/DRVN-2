@@ -1519,6 +1519,10 @@ a.cartbtn:hover {
     font-weight: var(--text-control--font-weight);
     letter-spacing: var(--text-control--letter-spacing);
     text-transform: none;
+    /* It holds what the member typed, so unlike a tag it wraps and shrinks
+       rather than running off a narrow screen. */
+    white-space: normal;
+    flex: 0 1 auto;
     transition:
       transform var(--t-press-back) var(--ease-spring),
       background var(--t-fade-out) var(--ease-fade);
