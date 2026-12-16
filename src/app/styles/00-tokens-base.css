@@ -43,7 +43,6 @@
   --color-dim: var(--dim);
   --color-live: var(--live);
   --color-img-fallback: var(--img-fallback);
-  --color-destructive: var(--danger);
 
   /* One typeface: Inter Tight, from the app's own files (next/font, in
      src/app/layout.tsx). `font-mono` and `--mono` are the same face until
@@ -259,7 +258,6 @@
   --live-text: var(--ink);
   --live-tint: rgba(11, 11, 11, 0.07);
   --live-hover: var(--ink-hover);
-  --destructive: var(--danger);
   --ok-text: var(--ok);
   --warn-text: var(--warn);
   --info-text: var(--info);
@@ -372,6 +370,13 @@
 }
 .\!text-live {
   color: var(--live-text) !important;
+}
+/* An error message coloured with `text-live` (role="alert") reads as an
+   error, in danger, until row 1.3b moves those few places to the shared
+   error piece. */
+[role="alert"].text-live,
+[role="alert"] .text-live {
+  color: var(--danger);
 }
 @media (hover: hover) {
   .hover\:text-live:hover,
