@@ -1,8 +1,9 @@
 import { OfferList, OfferRow, StatusChip } from "@/components/commerce";
 import { AskAgentButton } from "@/features/agent/ask-agent-button";
-import { Alert, ButtonLink, EmptyState, FilterGroup, FilterLink, Note, Pagination, TextLink, TileHead } from "@/components/ui";
+import { Alert, ButtonLink, EmptyState, FilterGroup, FilterLink, Note, Pagination, RowMeta, TextLink } from "@/components/ui";
 import { timeLeftSaid } from "@/lib/format";
 import { reportError } from "@/lib/monitoring";
+import { liveAmountCents } from "@/lib/offer-amount";
 import { readOffersNeedingAttention } from "@/lib/shell-counts";
 import { offersWithUnread } from "@/lib/seller-page-reads";
 import type { createClient } from "@/lib/supabase/server";
@@ -94,32 +95,52 @@ export type OffersListData = {
 export async function loadOffersList(supabase: Supabase, me: string, params: OffersParams, role: OfferRole): Promise<OffersListData> {
   const from = (params.page - 1) * OFFERS_PAGE_SIZE;
   const columns = "*, listings!inner(id, title, seller_id, price_cents)";
-  let query =
-    role === "received"
-      ? supabase
-          .from("offers")
-          // rows-bounded: one page, by .range() where it is read below
-          .select(columns, { count: "exact" })
-          .eq("listings.seller_id", me)
-      : supabase
-          .from("offers")
-          // rows-bounded: one page, by .range() where it is read below
-          .select(columns, { count: "exact" })
-          .eq("buyer_id", me);
-  if (params.status) query = query.eq("status", params.status);
-  // Narrowing to a listing composes with role and status, and can't widen
-  // access: `received` is still bounded by the seller's own listings.
-  if (params.listing) query = query.eq("listing_id", params.listing);
+  const filtered = (head = false) => {
+    let query =
+      role === "received"
+        ? supabase
+            .from("offers")
+            // rows-bounded: one page, by .range() where it is read below
+            .select(columns, { count: "exact", head })
+            .eq("listings.seller_id", me)
+        : supabase
+            .from("offers")
+            // rows-bounded: one page, by .range() where it is read below
+            .select(columns, { count: "exact", head })
+            .eq("buyer_id", me);
+    if (params.status) query = query.eq("status", params.status);
+    // Narrowing to a listing composes with role and status, and can't widen
+    // access: `received` is still bounded by the seller's own listings.
+    if (params.listing) query = query.eq("listing_id", params.listing);
+    return query;
+  };
   const roleTotalQuery =
     role === "received"
       ? supabase.from("offers").select("id, listings!inner(id)", { count: "exact", head: true }).eq("listings.seller_id", me)
       : supabase.from("offers").select("id", { count: "exact", head: true }).eq("buyer_id", me);
 
-  const [page, attention, roleTotal] = await Promise.all([
-    query.order("created_at", { ascending: false }).range(from, from + OFFERS_PAGE_SIZE - 1),
+  // What waits on the reader comes first, on every page: the same states the
+  // rail counts (an open offer received, a counter on one made). Each group
+  // is newest first. The waiting group's count says where the rest starts,
+  // so an offer waiting on the reader is never left on a later page.
+  const waiting = role === "received" ? "open" : "countered";
+  const pageEnd = from + OFFERS_PAGE_SIZE - 1;
+  const unsplit = Boolean(params.status);
+  const [first, restCount, attention, roleTotal] = await Promise.all([
+    (unsplit ? filtered() : filtered().eq("status", waiting)).order("created_at", { ascending: false }).range(from, pageEnd),
+    unsplit ? Promise.resolve({ count: 0, error: null }) : filtered(true).neq("status", waiting),
     readOffersNeedingAttention(supabase, me),
     roleTotalQuery,
   ]);
+  const waitingTotal = first.count ?? 0;
+  const firstRows = first.data ?? [];
+  // The rest fill the page once the waiting offers run out.
+  const restAt = unsplit || first.error ? null : restRange(from, waitingTotal, firstRows.length);
+  const rest = restAt
+    ? await filtered().neq("status", waiting).order("created_at", { ascending: false }).range(restAt[0], restAt[1])
+    : null;
+  const pageError = first.error ?? restCount.error ?? rest?.error ?? null;
+  const page = { error: pageError, data: pageError ? null : [...firstRows, ...(rest?.data ?? [])], count: waitingTotal + (restCount.count ?? 0) };
   if (page.error) reportError("[offers] failed to load offers", page.error);
 
   const rows = page.data ?? [];
@@ -186,6 +207,17 @@ export async function loadOffersList(supabase: Supabase, me: string, params: Off
   };
 }
 
+/**
+ * Where the offers that don't wait on the reader start and end on a page,
+ * after `got` of the `waitingTotal` waiting ones filled its top; null when
+ * the waiting ones fill the whole page.
+ */
+export function restRange(from: number, waitingTotal: number, got: number): [number, number] | null {
+  if (got >= OFFERS_PAGE_SIZE) return null;
+  const start = Math.max(0, from - waitingTotal);
+  return [start, start + OFFERS_PAGE_SIZE - got - 1];
+}
+
 function shortDate(iso: string) {
   return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 }
@@ -221,7 +253,7 @@ export function OffersListPane({
   const filtered = Boolean(params.listing || params.status);
 
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-3">
       {/* Arrived from a listing: name the scope and give it a way out, so a
           narrowed list never reads as an empty inbox. */}
       {params.listing && (
@@ -232,7 +264,7 @@ export function OffersListPane({
       )}
 
       {/* No counts on controls: what is open is said in the page's head. */}
-      <FilterGroup ariaLabel="Offer role" fit>
+      <FilterGroup ariaLabel="Offer role" segmented className="!m-0">
         <FilterLink selected={data.role === "received"} href={link({ role: "received" })}>
           Received
         </FilterLink>
@@ -244,7 +276,7 @@ export function OffersListPane({
       {/* Status refines a list; over a side with no offers at all it is chrome
           over nothing. A status already in the URL keeps its row to clear it. */}
       {(data.roleTotal > 0 || params.status) && (
-        <FilterGroup ariaLabel="Offer status" sub scroll>
+        <FilterGroup ariaLabel="Offer status" sub scroll className="!m-0">
           <FilterLink selected={!params.status} href={link({ status: undefined })}>
             All
           </FilterLink>
@@ -261,19 +293,16 @@ export function OffersListPane({
           Refresh the page to try again.
         </Alert>
       ) : data.items.length > 0 ? (
-        <div>
-          <TileHead
-            label={
-              <>
-                {data.total === 1 ? "1 offer" : `${data.total} offers`}
-                {data.total > OFFERS_PAGE_SIZE && <> · showing {from + 1}–{from + data.items.length}</>}
-              </>
-            }
-            end={ask ? <AskAgentButton about={params.listing ? { kind: "listing", id: params.listing } : null} /> : undefined}
-          />
+        <div className="grid gap-2">
+          <div className="flex items-center justify-between gap-3">
+            <RowMeta as="p">
+              {data.total === 1 ? "1 offer" : `${data.total} offers`}
+              {data.total > OFFERS_PAGE_SIZE && <> · showing {from + 1}–{from + data.items.length}</>}
+            </RowMeta>
+            {ask && <AskAgentButton about={params.listing ? { kind: "listing", id: params.listing } : null} />}
+          </div>
           <OfferList label="Offers">
             {data.items.map((offer) => {
-              const counterLive = offer.counterCents != null && offer.status === "countered";
               const live = offer.status === "open" || offer.status === "countered";
               const flag = offer.needsYou ? "Needs you" : offer.unread ? "New message" : null;
               return (
@@ -283,8 +312,8 @@ export function OffersListPane({
                   active={offer.id === activeId}
                   photo={offer.cover}
                   title={offer.title}
-                  leadCents={counterLive ? offer.counterCents! : offer.amountCents}
-                  firstCents={counterLive ? offer.amountCents : null}
+                  leadCents={liveAmountCents({ amount_cents: offer.amountCents, counter_amount_cents: offer.counterCents })}
+                  offeredCents={offer.counterCents != null ? offer.amountCents : null}
                   askingCents={offer.askingCents}
                   flag={flag}
                   meta={

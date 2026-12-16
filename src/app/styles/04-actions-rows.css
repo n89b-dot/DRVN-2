@@ -84,6 +84,13 @@
       opacity var(--t-move) ease,
       background var(--t-fast) ease;
   }
+  /* ObjectRow `quiet`: one row on a white block, on grey. */
+  .order--quiet {
+    background: var(--canvas-2);
+  }
+  a.order--quiet:hover {
+    background: var(--canvas-3);
+  }
   /* 10rem, not 17: in a 320px rail the text column couldn't sit beside a
      56px thumbnail at 17rem, so every rail row stacked photo over title. */
   /* Every other child is the row's body; a face (Avatar) keeps its size. */
@@ -364,11 +371,23 @@
     border-top: 0;
     padding-top: 4px;
   }
-  a.order:hover {
+  a.order:hover,
+  button.order:hover {
     background: transparent;
   }
-  .rowlist a.order:hover .order__name {
+  .rowlist a.order:hover .order__name,
+  .rowlist button.order:hover .order__name {
     color: var(--live);
+  }
+  /* A row that is a button (ObjectRow onClick): the whole row, drawn as the
+     other rows are. */
+  button.order {
+    width: 100%;
+    border: 0;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
   }
   .jobrow {
     display: block;

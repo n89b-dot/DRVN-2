@@ -122,6 +122,7 @@ export { ChatComposer, type ChatPhoto } from "./chat-composer";
 export { ResultNote } from "./result-note";
 export { UnconfirmedOutcome } from "./unconfirmed-outcome";
 export { FormSection, ValidationSummary, type ValidationEntry } from "./form-section";
+export { FormSectionNav, sectionInView, type FormSectionNavItem } from "./form-section-nav";
 export {
   SkeletonRows,
   SkeletonCardGrid,

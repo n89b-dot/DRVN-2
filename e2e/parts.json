@@ -62,6 +62,7 @@
         "landing-hero.spec.ts",
         "listing-edit-atomic.spec.ts",
         "listing-import.spec.ts",
+        "import-pictures.spec.ts",
         "listing-recovery.spec.ts",
         "marketplace-browsing.spec.ts",
         "marketplace-family.spec.ts",
@@ -87,6 +88,7 @@
         "offers-page.spec.ts",
         "page-fade.spec.ts",
         "profile-page.spec.ts",
+        "sell-pictures.spec.ts",
         "seller-agent.spec.ts",
         "selling-pictures.spec.ts",
         "thread-reading.spec.ts"

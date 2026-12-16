@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { OffersAttention, OffersListPane, offersQuery, parseOffersParams, type OffersListData } from "./offers-list";
+import { OffersAttention, OffersListPane, offersQuery, parseOffersParams, restRange, type OffersListData } from "./offers-list";
 
 const empty: OffersListData = {
   role: "received",
@@ -106,5 +106,22 @@ describe("the list's state", () => {
     expect(html).toContain('aria-current="page"');
     // No counts on controls.
     expect(html).not.toMatch(/Received \(/);
+  });
+});
+
+/** What waits on the reader leads every page, so none sits on a later one (6.4e). */
+describe("waiting first, across pages of 25", () => {
+  it("fills the rest of page one after the waiting offers", () => {
+    expect(restRange(0, 3, 3)).toEqual([0, 21]);
+    expect(restRange(0, 0, 0)).toEqual([0, 24]);
+  });
+  it("leaves no room for the rest while waiting offers fill the page", () => {
+    expect(restRange(0, 30, 25)).toBeNull();
+  });
+  it("carries on from where the rest left off on later pages", () => {
+    // 30 waiting: page two shows the last 5 of them, then the rest from the start.
+    expect(restRange(25, 30, 5)).toEqual([0, 19]);
+    // Page three is all rest, picking up after the 20 page two showed.
+    expect(restRange(50, 30, 0)).toEqual([20, 44]);
   });
 });

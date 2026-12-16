@@ -111,7 +111,7 @@ test("keyboard-only signup order and announced authentication error", async ({ p
 test("authenticated account, settings and garage dialog meet automated WCAG A/AA", async ({page}) => {
   const user=makeUser("a11y-member",Date.now());
   await signUp(page,user);
-  for (const path of ["/home","/settings","/garage","/orders","/selling"]) {
+  for (const path of ["/home","/settings","/garage","/orders","/selling","/sell","/sell/import"]) {
     await page.goto(path);
     await expect(page.locator("main")).toBeVisible();
     await assertAccessible(page,path);
@@ -223,7 +223,7 @@ test.describe("agent surfaces meet automated WCAG A/AA", () => {
       await page.getByRole("link", { name: /view offer/i }).click();
       await expect(page).toHaveURL(/\/offers\//);
       // The loading placeholder has a main too: wait for the offer itself.
-      await expect(page.getByRole("heading", { level: 1, name: /Your offer/ })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: /^Offer to / })).toBeVisible();
       await assertAccessible(page, "offer page");
     } finally {
       await listing.cleanup();

@@ -213,5 +213,6 @@ The curves and times live in `src/lib/motion` and the CSS values, and are shared
 - A long car name ("2019 Alfa Romeo Giulia Quadrifoglio"), a car with no photo.
 - Nothing to show, one thing, and very many.
 - By keyboard: every control can be reached, and the ring that shows where you are follows the control's own corners.
+- Text and boxes that only a script focuses (a failure message, a heading a panel opens on) are not controls and draw no ring; focus still goes there for screen readers.
 - With reduced movement switched on.
 - Nothing a thumb has to hit is smaller than 40px.

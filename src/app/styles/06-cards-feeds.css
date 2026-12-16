@@ -1045,6 +1045,34 @@ a.cartbtn:hover {
       text-align: center;
     }
   }
+  /* A segmented pair (FilterGroup `segmented`): one grey pill the width of
+     its column, its halves equal, the black piece under the chosen one, as
+     the tab strip draws it. */
+  .filters--seg {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 2px;
+    padding: 4px;
+    border-radius: var(--radius-pill);
+    background: var(--canvas-2);
+  }
+  .filters--seg .fbtn {
+    min-width: 0;
+    background: transparent;
+    color: var(--ink-2);
+  }
+  .filters--seg .fbtn:hover {
+    background: transparent;
+    color: var(--ink);
+  }
+  .filters--seg .fbtn.is-on {
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+  .filters--seg.has-piece .fbtn.is-on {
+    background: transparent;
+  }
   /* A primary chip row that has a secondary row under it closes the gap, so
      the two read as one control block rather than two unrelated bands. */
   .filters--stack {

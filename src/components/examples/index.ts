@@ -67,6 +67,7 @@ import * as FitLine from "./fit-line.examples";
 import * as Foot from "./foot.examples";
 import * as FormField from "./form-field.examples";
 import * as FormPage from "./form-page.examples";
+import * as FormSectionNav from "./form-section-nav.examples";
 import * as FormSection from "./form-section.examples";
 import * as FormStatus from "./form-status.examples";
 import * as GalleryLightbox from "./gallery-lightbox.examples";
@@ -233,6 +234,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   Foot,
   FormField,
   FormPage,
+  FormSectionNav,
   FormSection,
   FormStatus,
   GalleryLightbox,

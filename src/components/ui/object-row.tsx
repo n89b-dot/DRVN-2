@@ -84,6 +84,7 @@ export function RowMeta({
  */
 export function ObjectRow({
   href,
+  onClick,
   as: Tag = "div",
   state,
   media,
@@ -93,11 +94,15 @@ export function ObjectRow({
   meta,
   actions,
   actionsUnder = false,
+  quiet = false,
   className,
   children,
 }: {
   /** Makes the whole row a navigation (`<Link className="order">`). */
   href?: string;
+  /** Makes the whole row a button that does something here (choose one of
+   *  several). Its words are its name; keep `actions` empty. */
+  onClick?: () => void;
   /** Row element when not a link — "div", "li", or "label" (radio rows). */
   as?: "div" | "li" | "label";
   /** Lifecycle tint: `is-done`, `is-gone`, `is-invalid`. */
@@ -117,6 +122,9 @@ export function ObjectRow({
    *  column from it. For a trailing figure or state (an order's payout, an
    *  offer's status), which had squeezed a part's title to a few words. */
   actionsUnder?: boolean;
+  /** On grey instead of white: a single row on a white block (the part an
+   *  offer is about), where a white row would vanish or sit in a grey card. */
+  quiet?: boolean;
   className?: string;
   /** Extra direct children after the meta line (rare). */
   children?: ReactNode;
@@ -141,15 +149,36 @@ export function ObjectRow({
   // different grid columns on phones — which is why callers took to nesting
   // meta spans inside `title`, where they inherited the name's weight.
   const hasMeta = meta !== undefined && meta !== null;
+  // Inside a button only phrasing content is allowed: spans, drawn as blocks.
+  const inline = Boolean(onClick);
+  const rowTitle =
+    title !== undefined &&
+    (inline ? (
+      <RowTitle as="span" className="block">
+        {title}
+      </RowTitle>
+    ) : (
+      <RowTitle>{title}</RowTitle>
+    ));
   const text = hasMeta ? (
-    <div className="min-w-0">
-      {title !== undefined && <RowTitle>{title}</RowTitle>}
-      <RowMeta>{meta}</RowMeta>
-      {children}
-    </div>
+    inline ? (
+      <span className="min-w-0">
+        {rowTitle}
+        <RowMeta as="span" className="block">
+          {meta}
+        </RowMeta>
+        {children}
+      </span>
+    ) : (
+      <div className="min-w-0">
+        {rowTitle}
+        <RowMeta>{meta}</RowMeta>
+        {children}
+      </div>
+    )
   ) : (
     <>
-      {title !== undefined && <RowTitle>{title}</RowTitle>}
+      {rowTitle}
       {children}
     </>
   );
@@ -161,12 +190,19 @@ export function ObjectRow({
     </>
   );
 
-  const rowClass = cx("order", state && `is-${state}`, actionsUnder && "order--under", className);
+  const rowClass = cx("order", state && `is-${state}`, actionsUnder && "order--under", quiet && "order--quiet", className);
   if (href) {
     return (
       <Link href={href} className={rowClass} data-testid="object-row">
         {body}
       </Link>
+    );
+  }
+  if (onClick) {
+    return (
+      <button type="button" className={rowClass} data-testid="object-row" onClick={onClick}>
+        {body}
+      </button>
     );
   }
   return <Tag className={rowClass} data-testid="object-row">{body}</Tag>;

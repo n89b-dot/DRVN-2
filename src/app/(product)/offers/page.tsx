@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { Block, Foot, PageFrame, PageHead, SellingNav, SplitView } from "@/components/ui";
+import { Block, Foot, PageFrame, SellingNav, SplitView } from "@/components/ui";
 import { showAskAgent } from "@/lib/agent/show-ask";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 
 import { HowOffersWork } from "./how-offers-work";
-import { loadOffersList, OffersAttention, OffersListPane, parseOffersParams } from "./offers-list";
+import { OffersHead } from "./offers-head";
+import { loadOffersList, OffersListPane, parseOffersParams } from "./offers-list";
 
 export const metadata = { title: "Offers - DRVN" };
 
@@ -45,22 +46,13 @@ export default async function OffersPage({
   return (
     <PageFrame>
       <SellingNav current="offers" offersCount={attention} />
-      <PageHead
-        task
-        eyebrow={
-          <>
-            Negotiations
-            <OffersAttention waiting={data.attention} />
-          </>
-        }
-        title="Offers"
-        sub="Answer what's come in, track what you've sent, open any thread."
-      />
       <SplitView
         show="list"
+        idleTop
         paneLabel="How offers work"
+        head={<OffersHead waiting={data.attention} as="h1" />}
         inbox={
-          <div className="grid gap-6">
+          <div className="grid gap-3">
             <OffersListPane data={data} params={params} ask={await showAskAgent(user.id)} />
             {/* On a phone the pane is gone: the rules sit under the list. */}
             <Block className="@min-[860px]:hidden">

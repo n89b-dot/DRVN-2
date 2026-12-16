@@ -408,7 +408,10 @@ export function WallParts({
   // history entry is this one; and, after a Back, the member's place.
   useLayoutEffect(() => {
     memory.current = wallMemoryKey(viewer, wallHref(drawn));
-    if (start) window.scrollTo(0, start.scrollY);
+    // At once, not a glide: the page's `scroll-behavior: smooth` would
+    // otherwise slide Home down from the top on every Back, and the slide
+    // was cut short (left at 1630, landed at 1592). As in Messages.
+    if (start) window.scrollTo({ top: start.scrollY, behavior: "instant" });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the wall appears
   }, []);
 
@@ -434,6 +437,20 @@ export function WallParts({
     });
   }, [start]);
 
+  // Write the place down where the wall is kept.
+  function keepPlace() {
+    const kept = recallWall(memory.current);
+    if (kept) keepWall(memory.current, { ...kept, scrollY: scrollY.current });
+  }
+  // A tap on the wall writes the place down at once, before the tap can
+  // take the member away: a part opened straight after a scroll is left
+  // from where the page was, not from where the scroll before it ended.
+  // Enter on a link is a click too.
+  function keepPlaceAtTap() {
+    scrollY.current = window.scrollY;
+    keepPlace();
+  }
+
   // Keep what is loaded, and the scroll, for a later Back.
   useEffect(() => {
     keepWall(memory.current, {
@@ -443,21 +460,25 @@ export function WallParts({
       scrollY: scrollY.current,
     });
   }, [cards, cursor, incomplete]);
-  // Taken off as the wall leaves, before the next page scrolls to its top.
+  // The scroll is written down once a frame. Taken off as the wall leaves,
+  // before the next page scrolls to its top; a scroll whose frame has not
+  // run yet is still written down then, at the place the scroll saw.
   useLayoutEffect(() => {
     let frame = 0;
     const onScroll = () => {
+      scrollY.current = window.scrollY;
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        scrollY.current = window.scrollY;
-        const kept = recallWall(memory.current);
-        if (kept)
-          keepWall(memory.current, { ...kept, scrollY: scrollY.current });
+        frame = 0;
+        keepPlace();
       });
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
-      cancelAnimationFrame(frame);
+      if (frame) {
+        cancelAnimationFrame(frame);
+        keepPlace();
+      }
       window.removeEventListener("scroll", onScroll);
     };
   }, []);
@@ -542,6 +563,7 @@ export function WallParts({
   return (
     <div
       className="wall"
+      onClickCapture={keepPlaceAtTap}
       aria-busy={pending || loading}
       data-pending={pending || undefined}
     >
