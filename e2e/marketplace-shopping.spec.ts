@@ -490,18 +490,33 @@ test("marketplace pictures: every state, at 390 and 1440, light and dark (6.1b)"
   const files: [string, string][] = [];
   const made: string[] = [];
   type Shot = { name: string; path: string; widths?: number[]; act?: (page: Page) => Promise<void>; whole?: boolean };
+  // The buyer signs in once and every picture reuses the session: the app
+  // limits how often one email may sign in.
+  let signedIn: Awaited<ReturnType<import("@playwright/test").BrowserContext["storageState"]>> | undefined;
+  const session = async () => {
+    if (signedIn) return signedIn;
+    const context = await browser.newContext({ baseURL });
+    try {
+      const page = await context.newPage();
+      await page.goto("/login");
+      await page.getByLabel(/email/i).fill(email);
+      await page.getByLabel(/^password$/i).fill(password);
+      await page.getByRole("button", { name: /log in|sign in/i }).click();
+      await expect(page).not.toHaveURL(/\/login/);
+      signedIn = await context.storageState();
+      return signedIn;
+    } finally {
+      await context.close();
+    }
+  };
   const picture = async (shot: Shot) => {
     for (const theme of ["light", "dark"] as const) {
       for (const width of shot.widths ?? [390, 1440]) {
-        const context = await browser.newContext({ baseURL, viewport: { width, height: 900 } });
+        let context;
         try {
+          context = await browser.newContext({ baseURL, viewport: { width, height: 900 }, storageState: await session() });
           if (theme === "dark") await context.addCookies([{ name: "ls-theme", value: "night", url: baseURL }]);
           const page = await context.newPage();
-          await page.goto("/login");
-          await page.getByLabel(/email/i).fill(email);
-          await page.getByLabel(/^password$/i).fill(password);
-          await page.getByRole("button", { name: /log in|sign in/i }).click();
-          await expect(page).not.toHaveURL(/\/login/);
           await page.goto(shot.path);
           await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
           if (theme === "dark") await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
@@ -520,7 +535,7 @@ test("marketplace pictures: every state, at 390 and 1440, light and dark (6.1b)"
         } catch (error) {
           failures.push(`${shot.name} at ${width}px, ${theme}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
         } finally {
-          await context.close();
+          await context?.close();
         }
       }
     }
