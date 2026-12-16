@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "motion/react";
 
 import { OfferCard } from "@/components/commerce";
 import { Button, ResultNote, TextField } from "@/components/ui";
+import { timeLeftSaid } from "@/lib/format";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 import { expand } from "@/lib/motion";
 
@@ -260,11 +261,8 @@ export function OfferDecision({
   );
 }
 
+/** "in 20 hours", in the words timeLeftSaid uses everywhere; null once passed. */
 function expiryLabel(iso: string): string | null {
-  const ms = new Date(iso).getTime() - Date.now();
-  if (ms <= 0) return null;
-  const hours = Math.round(ms / 3_600_000);
-  if (hours < 1) return "within the hour";
-  if (hours < 48) return `in ${hours}h`;
-  return `in ${Math.round(hours / 24)} days`;
+  const left = timeLeftSaid(iso);
+  return left ? `in ${left}` : null;
 }

@@ -1,4 +1,4 @@
-import { Avatar, Badge, Button, ObjectRow, RowList } from "@/components/ui";
+import { Avatar, Badge, Block, Button, ObjectRow, RowList } from "@/components/ui";
 
 import { LISTINGS, PHOTO } from "./fixtures";
 import type { Example, ExampleMeta } from "./types";
@@ -79,6 +79,21 @@ export const ActionsUnder: Example = {
         actionsUnder
       />
     </div>
+  ),
+};
+
+export const Quiet: Example = {
+  name: "One row on a white block, on grey",
+  render: () => (
+    <Block className="grid max-w-[640px]">
+      <ObjectRow
+        quiet
+        href={`/listings/${LISTINGS.exhaust.id}`}
+        media={{ src: PHOTO.exhaust, alt: LISTINGS.exhaust.title }}
+        title={LISTINGS.exhaust.title}
+        meta="Asking $1,895 · $45 shipping · From a 2018 BMW M3"
+      />
+    </Block>
   ),
 };
 

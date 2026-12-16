@@ -79,7 +79,7 @@ test.describe("listing withdrawal keeps the buyer's offer history", () => {
     const buyer = await signedIn(browser, buyerEmail);
     const response = await buyer.goto(notice.data.href!);
     expect(response?.status()).toBe(200);
-    await expect(buyer.getByRole("heading", { name: /your offer/i })).toBeVisible();
+    await expect(buyer.getByRole("heading", { level: 1, name: /^Offer to / })).toBeVisible();
     await expect(buyer.getByText(title).first()).toBeVisible();
     await expect(buyer.getByText("The seller withdrew this listing, so the offer ended")).toBeVisible();
     await expect(buyer.getByText(/withdrew the offer/)).toHaveCount(0);
