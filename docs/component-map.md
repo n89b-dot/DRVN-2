@@ -72,7 +72,7 @@ The frame every page sits in, its heading, and how things arrive on screen.
 - **Job:** The stroke icon set.
 - **Use it for:** Any inline icon; never ad-hoc SVGs.
 - **Built from:** no other shared component
-- **Used by:** components [AppShell](#appshell), [Badge](#badge), [BottomNav](#bottomnav), [CarBand](#carband), [CardEngagement](#cardengagement), [ChatComposer](#chatcomposer), [EmptyState](#emptystate), [FinderRefineSheet](#finderrefinesheet), [ListingCartButton](#listingcartbutton), [LivesheetBar](#livesheetbar), [Media](#media), [Menu](#menu), [PartCard](#partcard), [PasswordField](#passwordfield), [SaveButton](#savebutton), [SearchField](#searchfield), [SuggestingSearchField](#suggestingsearchfield); pages `/`, `/admin`, `/admin/settings`, `/listings`
+- **Used by:** components [AppShell](#appshell), [Badge](#badge), [BottomNav](#bottomnav), [CarBand](#carband), [CardEngagement](#cardengagement), [ChatComposer](#chatcomposer), [EmptyState](#emptystate), [FinderRefineSheet](#finderrefinesheet), [ListingCartButton](#listingcartbutton), [LivesheetBar](#livesheetbar), [Media](#media), [Menu](#menu), [PartCard](#partcard), [PasswordField](#passwordfield), [SaveButton](#savebutton), [SearchField](#searchfield), [SuggestingSearchField](#suggestingsearchfield); pages `/`, `/admin`, `/admin/settings`, `/home`, `/listings`
 - **Import:** `@/components/ui` (Page frame)
 
 ### LivesheetBar
@@ -1061,7 +1061,7 @@ Things that open over the page.
 - **Use it for:** Home's whose parts once the band has scrolled away; a member's Profile, Report and Block in Messages.
 - **Not for:** A filter with fields and Apply (FilterPopover), or a choice that should stay on screen (FilterGroup).
 - **Built from:** [Icon](#icon)
-- **Used by:** nothing yet: waiting for its page (row 5.2, Home's whose parts once the band has scrolled away)
+- **Used by:** pages `/home`
 - **Import:** `@/components/ui` (Dialogs and sheets)
 
 ### MobileActionBar
@@ -1124,7 +1124,7 @@ Member photos, galleries and uploads.
 - **Use it for:** Every product image. Pick a `role` (hero/card/row/thumb/avatar…).
 - **Not for:** Raw <img> tags anywhere.
 - **Built from:** [Icon](#icon)
-- **Used by:** components [Avatar](#avatar), [CarBand](#carband), [DealCard](#dealcard), [ListingRow](#listingrow), [MosaicCell](#mosaiccell), [ObjectRow](#objectrow), [PartCard](#partcard), [ProfileBody](#profilebody), [ProfileHeader](#profileheader), [SellForm](#sellform), [VehicleCard](#vehiclecard), [VehicleGallery](#vehiclegallery); pages `/`, `/cars/[slug]`, `/garage`, `/garage/[id]/edit`, `/listings`, `/listings/[id]`, `/listings/[id]/edit`, `/offers/[id]`, `/orders/[id]`
+- **Used by:** components [Avatar](#avatar), [CarBand](#carband), [DealCard](#dealcard), [ListingRow](#listingrow), [MosaicCell](#mosaiccell), [ObjectRow](#objectrow), [PartCard](#partcard), [ProfileBody](#profilebody), [ProfileHeader](#profileheader), [SellForm](#sellform), [VehicleCard](#vehiclecard), [VehicleGallery](#vehiclegallery); pages `/`, `/cars/[slug]`, `/garage`, `/garage/[id]/edit`, `/home`, `/listings`, `/listings/[id]`, `/listings/[id]/edit`, `/offers/[id]`, `/orders/[id]`
 - **Import:** `@/components/ui` (Photos)
 
 ### PhotoGrid

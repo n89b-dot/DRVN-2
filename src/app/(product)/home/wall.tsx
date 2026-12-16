@@ -20,11 +20,13 @@ import {
   CategoryShape,
   FilterButton,
   FilterGroup,
+  Icon,
+  Media,
+  Menu,
   Panel,
   Statement,
   type ListingCardData,
 } from "@/components/ui";
-import { FilterPopover } from "@/components/ui/filter-popover";
 import type { VehicleSummary } from "@/components/ui/vehicle-card";
 import { historyMode, unseen, wallHref, type SaidPiece, type WallState, type Whose, type Wider } from "@/lib/home/rules";
 import { CATEGORIES, getCategory } from "@/lib/marketplace/taxonomy";
@@ -44,8 +46,10 @@ import { loadMoreWall } from "./actions";
 type Wall = {
   state: WallState;
   pending: boolean;
-  go: (next: WallState) => void;
+  /** Choose: `toWall` also puts the member at the top of the wall, under the top bar. */
+  go: (next: WallState, options?: { toWall?: boolean }) => void;
   band: RefObject<HTMLDivElement | null>;
+  wallTop: RefObject<HTMLDivElement | null>;
 };
 
 const WallContext = createContext<Wall | null>(null);
@@ -60,15 +64,18 @@ export function WallProvider({ state, children }: { state: WallState; children: 
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const band = useRef<HTMLDivElement>(null);
+  const wallTop = useRef<HTMLDivElement>(null);
   const go = useCallback(
-    (next: WallState) => {
+    (next: WallState, options?: { toWall?: boolean }) => {
       const href = wallHref(next);
       const mode = historyMode(state, next);
       startTransition(() => (mode === "push" ? router.push(href, { scroll: false }) : router.replace(href, { scroll: false })));
+      // Chosen from far down the wall: the new wall starts where the member is looking.
+      if (options?.toWall) wallTop.current?.scrollIntoView({ block: "start" });
     },
     [router, state]
   );
-  return <WallContext.Provider value={{ state, pending, go, band }}>{children}</WallContext.Provider>;
+  return <WallContext.Provider value={{ state, pending, go, band, wallTop }}>{children}</WallContext.Provider>;
 }
 
 /** The sentence: grey, with the words that carry it in black (H-17). */
@@ -97,9 +104,20 @@ function whoseName(whose: Whose, cars: VehicleSummary[]): string {
   return car ? carTitle(car) : "All parts";
 }
 
+/** A whose choice's picture: the car's own photo, or a mark. */
+function whosePicture(whose: Whose, cars: VehicleSummary[]): ReactNode {
+  if (whose === "all") return <Icon name="grid" className="h-5 w-5" />;
+  if (whose === "following") return <Icon name="people" className="h-5 w-5" />;
+  const photo = cars.find((c) => `car:${c.slug}` === whose)?.cover_image_url;
+  return photo ? <Media src={photo} alt="" sizes="48px" /> : <Icon name="garage" className="h-5 w-5" />;
+}
+
 /**
  * Whose, made small: once the band has scrolled away it stands at the start
  * of the category bar, so the first step is still one tap away (ruling 5).
+ * While the band is in view it is not drawn, so it is never a hidden stop
+ * for the keyboard. Choosing from it is choosing in the band, through the
+ * same address, and puts the member at the top of the new wall.
  */
 function WhoseButton({ cars }: { cars: VehicleSummary[] }) {
   const { state, go, band } = useWall();
@@ -107,31 +125,38 @@ function WhoseButton({ cars }: { cars: VehicleSummary[] }) {
   useEffect(() => {
     const el = band.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
-    const watch = new IntersectionObserver(([entry]) => setAway(!entry.isIntersecting && entry.boundingClientRect.top < 0));
+    // The top bar covers the first 64px: the band is gone once it is under it.
+    const watch = new IntersectionObserver(([entry]) => setAway(!entry.isIntersecting && entry.boundingClientRect.top < 64), { rootMargin: "-64px 0px 0px 0px" });
     watch.observe(el);
     return () => watch.disconnect();
   }, [band]);
   if (!away) return null;
   const choices: Whose[] = ["all", ...cars.map((car) => `car:${car.slug}` as Whose), "following"];
   return (
-    <FilterPopover label="Whose parts" valueLabel={whoseName(state.whose, cars)}>
-      <div className="wallwhose" role="group" aria-label="Whose parts to show">
-        {choices.map((whose) => (
-          <FilterButton key={whose} pressed={state.whose === whose} onClick={() => go({ ...state, whose })}>
-            {whoseName(whose, cars)}
-          </FilterButton>
-        ))}
-      </div>
-    </FilterPopover>
+    <Menu
+      label={`Showing ${whoseName(state.whose, cars)}. Change whose parts`}
+      picture={whosePicture(state.whose, cars)}
+      chevron
+      openerClassName="wallwhose"
+      form="choice"
+      chosen={state.whose}
+      items={choices.map((whose) => ({
+        key: whose,
+        label: whoseName(whose, cars),
+        picture: whosePicture(whose, cars),
+        onSelect: () => go({ ...state, whose }, { toWall: true }),
+      }))}
+    />
   );
 }
 
 /** H-15's second and third steps: what kind, then which exactly. It stays at the top as the wall scrolls. */
 export function WallBar({ cars }: { cars: VehicleSummary[] }) {
-  const { state, go } = useWall();
+  const { state, go, wallTop } = useWall();
   const category = state.cat ? getCategory(state.cat) : null;
   return (
     <div className="wallbar">
+      <div ref={wallTop} className="wallbar__top" />
       <FilterGroup ariaLabel="What kind of part" sticky scroll lead={<WhoseButton cars={cars} />}>
         <FilterButton pressed={!state.cat} onClick={() => go({ ...state, cat: null, sub: null })}>
           All kinds

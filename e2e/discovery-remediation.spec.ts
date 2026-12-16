@@ -257,7 +257,8 @@ test.describe.serial("discovery + marketplace remediation", () => {
 // different ways: stated for a 2018 BMW 330i, off the seller's own 330i, stated
 // for a 2019 Toyota Supra and for a car with a very long name, and parts for
 // no car. Three members look at them: one with no car, one with the 330i, and
-// one with all three cars, the Supra with no photo.
+// one with all three cars, the Supra with no photo. Photos are wide (4:3)
+// and square.
 //
 // Dark is the theme cookie (`ls-theme=night`), and each picture waits for the
 // page to say it is dark. Each state is its own step, and a state that fails
@@ -271,9 +272,9 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
   const wallStamp = Date.now();
   const password = "home-wall-fixture-password-only";
   const made = { users: [] as string[], files: [] as [string, string][], makes: [] as number[], models: [] as number[] };
-  const upload = async (bucket: string, path: string, file: string) => {
+  const upload = async (bucket: string, path: string, file: string, square = false) => {
     const { default: sharp } = await import("sharp");
-    const bytes = await sharp(`public/seed/${file}`).resize(1200, 900, { fit: "cover" }).jpeg().toBuffer();
+    const bytes = await sharp(`public/seed/${file}`).resize(square ? 900 : 1200, 900, { fit: "cover" }).jpeg().toBuffer();
     const done = await admin.storage.from(bucket).upload(path, bytes, { contentType: "image/jpeg", upsert: true });
     if (done.error) throw done.error;
     made.files.push([bucket, path]);
@@ -324,10 +325,10 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
     await admin.from("profiles").update({ main_car_id: mainCar }).eq("id", three.id).throwOnError();
 
     // Parts, newest last: what fits comes first on the wall whatever its age.
-    type Spec = { title: string; category: string; subcategory?: string; fits?: typeof bmw; offCar?: boolean; photo?: string; price: number };
+    type Spec = { title: string; category: string; subcategory?: string; fits?: typeof bmw; offCar?: boolean; photo?: string; square?: boolean; price: number };
     const specs: Spec[] = [
       { title: "Coilover kit, adjustable damping", category: "brakes-suspension", fits: bmw, photo: "part-wheels.jpg", price: 89000 },
-      { title: "Stainless cat-back exhaust", category: "performance", subcategory: "exhaust", fits: bmw, photo: "part-exhaust.jpg", price: 64000 },
+      { title: "Stainless cat-back exhaust", category: "performance", subcategory: "exhaust", fits: bmw, photo: "part-exhaust.jpg", square: true, price: 64000 },
       { title: "Cold air intake with heat shield", category: "performance", subcategory: "intake", fits: bmw, price: 21000 },
       { title: "18-inch forged wheels, set of four", category: "wheels-tires", subcategory: "wheels", fits: bmw, photo: "part-wheels-upright.jpg", price: 120000 },
       { title: "Front lip, carbon", category: "exterior-body", offCar: true, photo: "golf-r-3.jpg", price: 35000 },
@@ -335,11 +336,11 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
       { title: "Downpipe, catless", category: "performance", subcategory: "exhaust", offCar: true, photo: "part-exhaust.jpg", price: 42000 },
       { title: "Big brake kit, six-piston front", category: "brakes-suspension", fits: supra, photo: "golf-r-4.jpg", price: 210000 },
       { title: "Intercooler, front mount", category: "performance", subcategory: "intercoolers", fits: supra, price: 55000 },
-      { title: "Bucket seats, pair", category: "interior-lighting", fits: alfa, photo: "mr2-2.jpg", price: 99000 },
+      { title: "Bucket seats, pair", category: "interior-lighting", fits: alfa, photo: "mr2-2.jpg", square: true, price: 99000 },
       { title: "Roof rack bars", category: "exterior-body", photo: "mr2-3.jpg", price: 15000 },
       { title: "Floor mats, all weather", category: "interior-lighting", price: 6000 },
       { title: "Tow strap, red", category: "exterior-body", price: 2500 },
-      { title: "Wheel spacers, 15mm", category: "wheels-tires", subcategory: "wheels", photo: "part-wheels.jpg", price: 9000 },
+      { title: "Wheel spacers, 15mm", category: "wheels-tires", subcategory: "wheels", photo: "part-wheels.jpg", square: true, price: 9000 },
       { title: "Oil catch can", category: "engine", price: 12000 },
       { title: "Steering wheel, suede", category: "interior-lighting", photo: "golf-r-5.jpg", price: 45000 },
     ];
@@ -356,8 +357,8 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
         .throwOnError();
       if (spec.fits) await admin.from("listing_fitments").insert({ listing_id: part.data.id, make: spec.fits.make, model: spec.fits.model, year_start: 2015, year_end: 2021 }).throwOnError();
       if (spec.photo) {
-        const url = await upload("listing-images", `${seller.id}/wall-${wallStamp}-${part.data.id}.jpg`, spec.photo);
-        await admin.from("listing_images").insert({ listing_id: part.data.id, position: 0, url, alt: spec.title, width: 1200, height: 900 }).throwOnError();
+        const url = await upload("listing-images", `${seller.id}/wall-${wallStamp}-${part.data.id}.jpg`, spec.photo, spec.square);
+        await admin.from("listing_images").insert({ listing_id: part.data.id, position: 0, url, alt: spec.title, width: spec.square ? 900 : 1200, height: 900 }).throwOnError();
       }
     }
 
@@ -375,7 +376,7 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
       await context.close();
     }
 
-    type Shot = { name: string; who: string; path: string; check?: RegExp; scrolled?: boolean; end?: boolean };
+    type Shot = { name: string; who: string; path: string; check?: RegExp; scrolled?: boolean; menu?: boolean; end?: boolean };
     const picture = async (shot: Shot) => {
       for (const theme of ["light", "dark"] as const) {
         for (const width of [390, 1440]) {
@@ -395,7 +396,13 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
             if (shot.scrolled) {
               // Far enough that the band has gone and the kinds bar holds at the top, with whose at its start.
               await page.mouse.wheel(0, 700);
-              await expect(page.getByRole("button", { name: /whose parts/i })).toBeVisible();
+              const whose = page.getByRole("button", { name: /whose parts/i });
+              await expect(whose).toBeVisible();
+              if (shot.menu) {
+                await whose.click();
+                await expect(page.getByRole("menu", { name: /whose parts/i })).toBeVisible();
+                await page.locator("[role=menu] img").evaluateAll((imgs) => Promise.all(imgs.map((img) => (img as HTMLImageElement).decode().catch(() => null))));
+              }
               await page.screenshot({ path: file, animations: "disabled" });
             } else {
               await page.screenshot({ path: file, fullPage: true, animations: "disabled" });
@@ -419,6 +426,7 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
       { name: "category-chosen", who: three.id, path: "/home?cat=performance", check: /Performance parts for sale/ },
       { name: "end-of-the-wall", who: three.id, path: `/home?whose=car:${slugs.bmw}&cat=performance`, end: true },
       { name: "scrolled-kinds-bar-holds", who: three.id, path: "/home", scrolled: true },
+      { name: "whose-menu-open", who: three.id, path: "/home", scrolled: true, menu: true },
     ];
     for (const shot of shots) await test.step(shot.name, () => picture(shot));
   } catch (error) {

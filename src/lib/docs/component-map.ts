@@ -25,10 +25,9 @@ export const MAP_PATH = join(ROOT, "docs", "component-map.md");
  * it is longer than WAITING_FOR_PAGE_MOST, which only goes down.
  */
 export const WAITING_FOR_PAGE: Record<string, string> = {
-  Menu: "5.2, Home's whose parts once the band has scrolled away",
   Readout: "6.1, the part page's price",
 };
-export const WAITING_FOR_PAGE_MOST = 2;
+export const WAITING_FOR_PAGE_MOST = 1;
 
 /** A file that uses components. */
 export type Use = { file: string; names: string[] };
