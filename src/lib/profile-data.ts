@@ -1,30 +1,24 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/lib/database.types";
-import type { GalleryImage } from "@/components/ui";
-import { carTitle } from "@/lib/vehicles/label";
 import { orderCars } from "@/lib/cars/order";
+import { reportError } from "@/lib/monitoring";
 import { boundedPage, MAX_PAGE } from "@/lib/page-param";
 
 export type ProfileVehicle = {
   id: string;
   slug: string;
-  /** What the car is called — "2019 Volkswagen Golf R". */
-  title: string;
-  /** The colour the owner gave, if any — the one line under the title. */
-  color: string | null;
-  tags: string[];
-  gallery: GalleryImage[];
-  /** The card's photo: the chosen cover, else the first gallery image. */
+  year: number | null;
+  make: string | null;
+  model: string | null;
+  /** The card's photo: the chosen cover, else the first photo. */
   cover: string | null;
-};
-
-export type ProfileListing = {
-  id: string;
-  title: string;
-  price: string;
-  status: string;
-  cover: string | null;
+  /** Parts off it for sale now; null when they could not all be counted. */
+  partsForSale: number | null;
+  /** What is on it, in build order: each mod's brand, else its product. */
+  modNames: string[];
+  /** How many mods are on it. */
+  modCount: number;
 };
 
 export type ProfileReview = {
@@ -36,34 +30,31 @@ export type ProfileReview = {
   reviewerUsername: string | null;
 };
 
+/**
+ * A count is null when it could not be read: its fact is left out of the
+ * line rather than shown as a zero. A list that could not be read says so
+ * (`carsFailed`, `reviewsFailed`) rather than showing as empty.
+ */
 export type ProfileView = {
   vehicles: ProfileVehicle[];
-  /** The shopfront: what this keeper currently has for sale. */
-  listings: ProfileListing[];
+  carsFailed: boolean;
   reviews: ProfileReview[];
-  /** Null until they've been reviewed at least once. */
+  reviewsFailed: boolean;
+  /** Null until they've been reviewed at least once, or when it can't be read. */
   rating: number | null;
-  reviewCount: number;
-  salesCount: number;
-  followerCount: number;
-  followingCount: number;
-  /** Pagination — "Show more" on the For sale / Reviews tabs. */
-  listingsPage: number;
-  listingsPageSize: number;
-  listingsHasMore: boolean;
+  reviewCount: number | null;
+  salesCount: number | null;
+  followerCount: number | null;
+  followingCount: number | null;
+  /** Pagination: "Show more reviews". */
   reviewsPage: number;
   reviewsPageSize: number;
   reviewsHasMore: boolean;
 };
 
-export const PROFILE_LISTINGS_PAGE_SIZE = 24;
 export const PROFILE_REVIEWS_PAGE_SIZE = 20;
-
-const currency = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  maximumFractionDigits: 0,
-});
+/** How many parts for sale are read to count them by the car they came off. */
+export const SOURCE_COUNT_ROWS = 500;
 
 function formatDate(iso: string | null): string {
   if (!iso) return "";
@@ -71,29 +62,19 @@ function formatDate(iso: string | null): string {
 }
 
 /**
- * Loads everything a keeper's page shows.
+ * Loads what a member's profile shows besides their parts (the store reads
+ * those itself): their cars, with what is on each and how many parts off it
+ * are for sale, their reviews, and the counts for the facts line.
  *
- * This used to return vehicles only, which meant a buyer who
- * clicked the seller from a listing landed on a page that could not answer
- * "what else are they selling?" or "are they credible?" — the two questions the
- * whole trust layer exists to answer. Listings, reviews, rating and sales count
- * are all now included; the tables were always there and simply unread.
- *
- * `publicOnly` restricts to public cars and live listings for /u/[username].
+ * `publicOnly` restricts to public cars for /u/[username].
  */
 export async function loadProfileView(
   supabase: SupabaseClient<Database>,
   profileId: string,
-  {
-    publicOnly,
-    listingsPage: listingsPageAsked = 1,
-    reviewsPage: reviewsPageAsked = 1,
-  }: { publicOnly: boolean; listingsPage?: number; reviewsPage?: number }
+  { publicOnly, reviewsPage: reviewsPageAsked = 1 }: { publicOnly: boolean; reviewsPage?: number }
 ): Promise<ProfileView> {
   // Whole pages within bounds before any offset or limit is computed (N79).
-  const listingsPage = boundedPage(listingsPageAsked);
   const reviewsPage = boundedPage(reviewsPageAsked);
-  const listingsFrom = (listingsPage - 1) * PROFILE_LISTINGS_PAGE_SIZE;
   const reviewsFrom = (reviewsPage - 1) * PROFILE_REVIEWS_PAGE_SIZE;
 
   // Everything below depends only on the profile id, so it goes out as one
@@ -103,39 +84,31 @@ export async function loadProfileView(
   // names), the deepest chain on the site.
   // P-5: main car first, then newest. Sorting by model year had the
   // profile lead with whichever car happened to be oldest on paper.
+  // Each car's first photo only (it is a cover, never a gallery here), and
+  // what is installed on it, in build order, for the brands line.
   let carsQuery = supabase
     .from("cars")
-    .select(
-      "id, slug, year, make, model, color, tags, created_at, cover_image_url, is_public, car_images(url, alt, position)"
-    )
+    .select("id, slug, year, make, model, created_at, cover_image_url, car_images(url, position), mod_items(brand, product, position)")
     .eq("owner_id", profileId)
-    .order("position", { referencedTable: "car_images" });
+    .eq("mod_items.status", "installed")
+    .order("position", { referencedTable: "car_images" })
+    .limit(1, { referencedTable: "car_images" })
+    .order("position", { referencedTable: "mod_items" });
   if (publicOnly) carsQuery = carsQuery.eq("is_public", true);
 
-  // ---- Shopfront and credibility ----
-  let listingsQuery = supabase
-    .from("listings")
-    .select("id, title, price_cents, status, created_at, listing_images(url, position)", { count: "exact" })
-    .eq("seller_id", profileId)
-    .order("created_at", { ascending: false })
-    .order("position", { referencedTable: "listing_images" })
-    .range(listingsFrom, listingsFrom + PROFILE_LISTINGS_PAGE_SIZE - 1);
-  listingsQuery = publicOnly
-    ? listingsQuery.in("status", ["active", "sold"])
-    : listingsQuery.not("status", "eq", "archived");
-
-  const [
-    { data: cars },
-    { data: mainCar },
-    { data: listingRows, count: listingsTotal },
-    { data: reviewRows, count: reviewsTotal },
-    { data: salesCount },
-    { data: followCounts },
-    { data: ratingSummary },
-  ] = await Promise.all([
+  const [carsRes, sourceRows, mainCarRes, reviewsRes, salesRes, followRes, ratingRes] = await Promise.all([
     carsQuery,
+    // Which car each part for sale came off, for "3 parts off it for sale"
+    // on the car's row. One read, bounded: past the bound no car is given a
+    // number rather than a short one.
+    supabase
+      .from("listings")
+      .select("source_car_id")
+      .eq("seller_id", profileId)
+      .eq("status", "active")
+      .not("source_car_id", "is", null)
+      .limit(SOURCE_COUNT_ROWS + 1),
     supabase.from("profiles").select("main_car_id").eq("id", profileId).maybeSingle(),
-    listingsQuery,
     supabase
       .from("reviews")
       .select(
@@ -157,37 +130,44 @@ export async function loadProfileView(
     supabase.rpc("seller_review_summaries", { p_sellers: [profileId] }).maybeSingle(),
   ]);
 
-  const carList = orderCars(cars ?? [], mainCar?.main_car_id);
-
-  const galleryByCar = new Map<string, GalleryImage[]>(
-    carList.map((c) => [c.id, (c.car_images ?? []).map((img) => ({ url: img.url, alt: img.alt }))])
-  );
-
-  const vehicles: ProfileVehicle[] = carList.map((c) => ({
-    id: c.id,
-    slug: c.slug,
-    title: carTitle(c),
-    color: c.color,
-    tags: c.tags ?? [],
-    gallery: galleryByCar.get(c.id) ?? [],
-    cover: c.cover_image_url ?? galleryByCar.get(c.id)?.[0]?.url ?? null,
-  }));
-
-  const coverByListing = new Map<string, string>();
-  for (const l of listingRows ?? []) {
-    const first = l.listing_images?.[0];
-    if (first) coverByListing.set(l.id, first.url);
+  for (const [what, res] of [
+    ["cars", carsRes],
+    ["parts off each car", sourceRows],
+    ["main car", mainCarRes],
+    ["reviews", reviewsRes],
+    ["sales count", salesRes],
+    ["follow counts", followRes],
+    ["rating", ratingRes],
+  ] as const) {
+    if (res.error) reportError(`[profile] ${what} could not be read`, { profileId, error: res.error });
   }
 
-  const listings: ProfileListing[] = (listingRows ?? []).map((l) => ({
-    id: l.id,
-    title: l.title,
-    price: currency.format(l.price_cents / 100),
-    status: l.status,
-    cover: coverByListing.get(l.id) ?? null,
-  }));
+  const carList = orderCars(carsRes.error ? [] : (carsRes.data ?? []), mainCarRes.data?.main_car_id);
 
-  const reviews: ProfileReview[] = (reviewRows ?? []).map((r) => {
+  const sourceComplete = !sourceRows.error && (sourceRows.data?.length ?? 0) <= SOURCE_COUNT_ROWS;
+  const offCar = new Map<string, number>();
+  if (sourceComplete) {
+    for (const row of sourceRows.data ?? []) {
+      if (row.source_car_id) offCar.set(row.source_car_id, (offCar.get(row.source_car_id) ?? 0) + 1);
+    }
+  }
+
+  const vehicles: ProfileVehicle[] = carList.map((c) => {
+    const mods = c.mod_items ?? [];
+    return {
+      id: c.id,
+      slug: c.slug,
+      year: c.year,
+      make: c.make,
+      model: c.model,
+      cover: c.cover_image_url ?? c.car_images?.[0]?.url ?? null,
+      partsForSale: sourceComplete ? (offCar.get(c.id) ?? 0) : null,
+      modNames: mods.map((m) => (m.brand?.trim() || m.product?.trim() || "")).filter(Boolean),
+      modCount: mods.length,
+    };
+  });
+
+  const reviews: ProfileReview[] = (reviewsRes.error ? [] : (reviewsRes.data ?? [])).map((r) => {
     const reviewer = r.reviewer;
     return {
       id: r.id,
@@ -199,22 +179,21 @@ export async function loadProfileView(
     };
   });
 
-  const rating = ratingSummary?.review_count
-    ? Math.round(Number(ratingSummary.rating_avg) * 10) / 10
-    : null;
+  const summary = ratingRes.error ? null : ratingRes.data;
+  const rating = summary?.review_count ? Math.round(Number(summary.rating_avg) * 10) / 10 : null;
+  const reviewsTotal = reviewsRes.error ? null : reviewsRes.count;
+  const follows = followRes.error ? null : followRes.data;
 
   return {
     vehicles,
-    listings,
+    carsFailed: Boolean(carsRes.error),
     reviews,
+    reviewsFailed: Boolean(reviewsRes.error),
     rating,
-    reviewCount: reviewsTotal ?? ratingSummary?.review_count ?? 0,
-    salesCount: Number(salesCount ?? 0),
-    followerCount: Number(followCounts?.followers ?? 0),
-    followingCount: Number(followCounts?.following ?? 0),
-    listingsPage,
-    listingsPageSize: PROFILE_LISTINGS_PAGE_SIZE,
-    listingsHasMore: listingsPage < MAX_PAGE && (listingsTotal ?? 0) > listingsFrom + PROFILE_LISTINGS_PAGE_SIZE,
+    reviewCount: reviewsTotal ?? summary?.review_count ?? null,
+    salesCount: salesRes.error || salesRes.data == null ? null : Number(salesRes.data),
+    followerCount: follows ? Number(follows.followers ?? 0) : null,
+    followingCount: follows ? Number(follows.following ?? 0) : null,
     reviewsPage,
     reviewsPageSize: PROFILE_REVIEWS_PAGE_SIZE,
     reviewsHasMore: reviewsPage < MAX_PAGE && (reviewsTotal ?? 0) > reviewsFrom + PROFILE_REVIEWS_PAGE_SIZE,

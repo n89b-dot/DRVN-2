@@ -40,7 +40,7 @@ export {
   type MediaRole,
 } from "./primitives";
 export { PhotoImage, usePhotoFallback } from "./photo-image";
-export { VehicleCard, type VehicleSummary } from "./vehicle-card";
+export { VehicleCard, VehicleList, type VehicleSummary } from "./vehicle-card";
 export { Button, ButtonLink, buttonClass, type ButtonVariant } from "./button";
 export { ShareButton } from "./share-button";
 export { CursorPagination, Pagination } from "./pagination";
@@ -86,7 +86,7 @@ export { ChosenPiece } from "./chosen-piece";
 export { PageHead, PageSub, TitleMark } from "./page-head";
 export { TileHead } from "./tile-head";
 export { SectionLabel, AttentionText, type SectionLabelVariant } from "./section-label";
-export { TextLink, LinkCue, Disclosure, type TextLinkProps, type TextLinkTone } from "./text-link";
+export { TextLink, Disclosure, type TextLinkProps, type TextLinkTone } from "./text-link";
 export { EmptyState, DangerPanel } from "./empty-state";
 export { Note } from "./note";
 export { FactText } from "./fact-text";

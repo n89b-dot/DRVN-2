@@ -47,7 +47,7 @@ const RECIPE_COMPONENT: Record<string, string> = {
   microlabel: "SectionLabel",
   "microlabel--ink": "SectionLabel variant=\"heading\"",
   "microlabel--live": "SectionLabel variant=\"attention\" / AttentionText",
-  jumplink: "TextLink / Disclosure / LinkCue",
+  jumplink: "TextLink / Disclosure",
   tile: "Block",
   "tile--deep": "Block quiet",
   "tile--hover": "Block href",

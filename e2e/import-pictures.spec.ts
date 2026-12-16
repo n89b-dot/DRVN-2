@@ -5,7 +5,7 @@ import { assertIsolatedTestTarget } from "../tests/support/test-target";
 
 /**
  * Pictures of Import for review (6.3b), the 6.1 way: each state is made, then
- * drawn at 390 and 1440, light and dark, kept with the run
+ * drawn at 390, 1024 and 1440, light and dark, kept with the run
  * (test-results/design/) and attached to the test. Not compared. A state
  * that fails does not stop the rest: the failures are reported together.
  *
@@ -14,6 +14,14 @@ import { assertIsolatedTestTarget } from "../tests/support/test-target";
  *   - ?url= with an address the import would refuse: the field stays empty
  *   - reading: the needle sweeps above the steps (held by stalling the polls)
  *   - several parts in one post: each a row that is a button
+ *   - an import that failed (the read itself): said, with Try again
+ *   - a page behind a login: the import asks for the post's text, and
+ *     finishes the same import from it
+ *   - a link from a site that is never read (Craigslist): the paste form
+ *     asks for the text at once, before anything is fetched
+ *
+ * The two failed imports are rows made here and opened with ?resume=, since
+ * the test server refuses the local pages a real failed read would need.
  *
  * The importer's AI layer runs in stub mode here, as in listing-import.spec.
  */
@@ -23,6 +31,8 @@ const stamp = Date.now();
 const password = "import-pictures-fixture-only";
 // `fresh` has never imported (the rights tick shows); `seasoned` has, and runs the imports.
 const people = { fresh: "", seasoned: "" };
+const failed = { read: "", walled: "" };
+const CRAIGSLIST = "https://sfbay.craigslist.org/sfc/pts/d/san-francisco-apr-intake/7812345678.html";
 const LINK = "https://forum.example.com/threads/fs-apr-downpipe.412/";
 const PART_OUT_POST = [
   "PART OUT — mk7 GTI, everything must go",
@@ -45,11 +55,32 @@ test.beforeAll(async () => {
     await admin.from("profiles").update({ username: `import${who}${stamp}`, display_name: `Import ${who}` }).eq("id", made.data.user.id).throwOnError();
   }
   await admin.from("profiles").update({ import_attested_at: new Date().toISOString() }).eq("id", people.seasoned).throwOnError();
+  // Failed imports, as the engine leaves them (status is guarded only on
+  // update). source_mode is url or paste; error codes are the engine's own.
+  const made = await admin
+    .from("listing_imports")
+    .insert([
+      { user_id: people.seasoned, source_mode: "paste", source_adapter: "paste", status: "failed", error_code: "ai_failed" },
+      {
+        user_id: people.seasoned,
+        source_mode: "url",
+        source_adapter: "generic",
+        source_url: LINK,
+        source_domain: "forum.example.com",
+        status: "failed",
+        error_code: "source_login_required",
+      },
+    ])
+    .select("id, error_code")
+    .throwOnError();
+  failed.read = made.data!.find((row) => row.error_code === "ai_failed")!.id;
+  failed.walled = made.data!.find((row) => row.error_code === "source_login_required")!.id;
 });
 
 test.afterAll(async () => {
   for (const id of Object.values(people)) {
     if (!id) continue;
+    await admin.from("listing_imports").delete().eq("user_id", id).throwOnError();
     await admin.from("listings").delete().eq("seller_id", id).throwOnError();
     const deleted = await admin.auth.admin.deleteUser(id);
     if (deleted.error) throw deleted.error;
@@ -62,7 +93,7 @@ async function pastePost(page: Page, post: string) {
   await page.getByRole("button", { name: /build my listing/i }).click();
 }
 
-test("import pictures: the forms, reading, and several parts, at 390 and 1440, light and dark (6.3b)", async ({ browser }, testInfo) => {
+test("import pictures: the forms, reading, several parts, failures and paste, at 390, 1024 and 1440, light and dark (6.3b)", async ({ browser }, testInfo) => {
   test.setTimeout(900_000);
   const failures: string[] = [];
   const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
@@ -146,11 +177,43 @@ test("import pictures: the forms, reading, and several parts, at 390 and 1440, l
         await expect(page.getByRole("button", { name: /APR intake/i })).toBeVisible();
       },
     },
+    {
+      name: "failed",
+      as: "seasoned",
+      path: `/sell/import?resume=${failed.read}`,
+      make: async (page) => {
+        await expect(page.getByRole("alert").filter({ hasText: "We hit a wall reading that" })).toBeVisible({ timeout: 30_000 });
+        await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+        await expect(page.getByLabel(/paste the post you already wrote/i)).toHaveCount(0);
+        await expect(page.getByRole("button", { name: /start a different import/i })).toBeVisible();
+      },
+    },
+    {
+      name: "wall-paste",
+      as: "seasoned",
+      path: `/sell/import?resume=${failed.walled}`,
+      make: async (page) => {
+        await expect(page.getByRole("alert").filter({ hasText: /needs a login we don't have/i })).toBeVisible({ timeout: 30_000 });
+        await expect(page.getByLabel(/paste the post you already wrote/i)).toBeVisible();
+        await expect(page.getByRole("button", { name: /finish the import/i })).toBeVisible();
+      },
+    },
+    {
+      name: "paste-asked",
+      as: "seasoned",
+      path: `/sell/import?url=${encodeURIComponent(CRAIGSLIST)}`,
+      make: async (page) => {
+        await expect(page.getByLabel(/paste the listing url/i)).toHaveValue(CRAIGSLIST);
+        await page.getByRole("button", { name: /import listing/i }).click();
+        await expect(page.getByText(/Craigslist can't be read directly/)).toBeVisible({ timeout: 30_000 });
+        await expect(page.getByLabel(/your existing post/i)).toBeVisible();
+      },
+    },
   ];
   for (const shot of shots) {
     await test.step(shot.name, async () => {
       for (const theme of ["light", "dark"] as const) {
-        for (const width of [390, 1440]) {
+        for (const width of [390, 1024, 1440]) {
           let context;
           try {
             context = await browser.newContext({ baseURL, viewport: { width, height: 900 }, storageState: await session(shot.as) });
