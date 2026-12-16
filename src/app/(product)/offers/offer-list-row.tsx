@@ -1,4 +1,4 @@
-import { Badge, ObjectRow, RowMeta, RowTitle } from "@/components/ui";
+import { Badge, FactText, ObjectRow, RowMeta, RowTitle } from "@/components/ui";
 import { cx } from "@/lib/format";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 
@@ -62,7 +62,7 @@ export function OfferListRow({ offer, incoming }: { offer: OfferListItem; incomi
           </span>
         )}
         <RowTitle as="span" className="block truncate">{offer.listing_title}</RowTitle>
-        <span className="kv mt-0.5 block font-medium">
+        <FactText className="mt-0.5 block font-medium">
           {formatPrice(offer.amount_cents)}
           {offer.counter_amount_cents !== null && <> → {formatPrice(offer.counter_amount_cents)}</>}
           {offer.asking_cents !== null && (
@@ -72,7 +72,7 @@ export function OfferListRow({ offer, incoming }: { offer: OfferListItem; incomi
               {gap !== null && gap !== 0 && <> · {gap > 0 ? `+${gap}` : `−${Math.abs(gap)}`}%</>}
             </span>
           )}
-        </span>
+        </FactText>
         <RowMeta as="span" className="mt-0.5 block">
           {incoming ? `${offer.counterparty_name} offered` : `To ${offer.counterparty_name}`}
           {" · "}

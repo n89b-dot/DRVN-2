@@ -8,7 +8,7 @@ import {
 } from "@/features/commerce/disputes";
 import { RETURN_SHIP_DAYS, SELLER_INSPECT_HOURS } from "@/lib/domain/return-policy";
 import { GRADES } from "@/lib/marketplace/grading";
-import { Block, PageHead, SectionLabel, TextLink } from "@/components/ui";
+import { Block, Deck, Note, PageHead, SectionLabel, TextLink } from "@/components/ui";
 
 export const metadata = {
   title: "Buyer & seller protection - DRVN",
@@ -28,19 +28,15 @@ export const metadata = {
 export default function ProtectionPage() {
   return (
     <>
-      <PageHead reveal>
-        <SectionLabel>Protection · plainly</SectionLabel>
-        <h1>
-          Used parts, honestly sold. <span className="live-word">Backed up.</span>
-        </h1>
-        <p className="sub">
-          Most of what sells on DRVN came off a real car, so condition matters more here than on a
-          shop shelf. This page is the whole system: how condition is declared, how fitment works,
-          and exactly what happens if an order goes wrong.
-        </p>
-      </PageHead>
+      <PageHead
+        reveal
+        eyebrow="Protection · plainly"
+        title="Used parts, honestly sold."
+        mark="Backed up."
+        sub="Most of what sells on DRVN came off a real car, so condition matters more here than on a shop shelf. This page is the whole system: how condition is declared, how fitment works, and exactly what happens if an order goes wrong."
+      />
 
-      <section className="deck">
+      <Deck as="section">
         {/* ---------- The listing is the contract ---------- */}
         <Block reveal quiet>
           <SectionLabel variant="heading">The listing is the contract</SectionLabel>
@@ -81,11 +77,11 @@ export default function ProtectionPage() {
               ))}
             </tbody>
           </table>
-          <p className="spec-note">
+          <Note>
             New parts don&apos;t take a grade — &quot;new&quot; already says everything a grade
             would. An ungraded used part just means the seller didn&apos;t declare one; the photos
             and description still bind them.
-          </p>
+          </Note>
         </Block>
 
         {/* ---------- Checklists ---------- */}
@@ -193,10 +189,10 @@ export default function ProtectionPage() {
               </tr>
             </tbody>
           </table>
-          <p className="spec-note">
+          <Note>
             Refunds always flow back the way the money came. If the seller was already paid out,
             the refund is reclaimed from them — never taken from the buyer twice.
-          </p>
+          </Note>
         </Block>
 
         {/* ---------- Returns ---------- */}
@@ -248,12 +244,12 @@ export default function ProtectionPage() {
               </tr>
             </tbody>
           </table>
-          <p className="spec-note">
+          <Note>
             Shops can voluntarily accept change-of-mind returns with a declared window. Whatever
             policy applied when you bought is frozen onto your order — a shop changing its policy
             later can&apos;t touch a sale already made. Individual sellers don&apos;t owe
             change-of-mind returns; DRVN Protection above applies to everyone.
-          </p>
+          </Note>
         </Block>
 
         {/* ---------- Seller protection ---------- */}
@@ -288,7 +284,7 @@ export default function ProtectionPage() {
             </TextLink>
           </div>
         </Block>
-      </section>
+      </Deck>
     </>
   );
 }

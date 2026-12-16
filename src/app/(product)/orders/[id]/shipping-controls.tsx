@@ -6,6 +6,7 @@ import {
   Button,
   ButtonLink,
   HiddenField,
+  Note,
   ResultNote,
   TextLink,
   UnconfirmedOutcome,
@@ -45,10 +46,10 @@ export function BuyLabelPanel({
   return (
     <form action={action} className="grid gap-2">
       <HiddenField name="order_id" value={orderId} />
-      <p className="spec-note">
+      <Note>
         The buyer already paid{quotedCents != null ? ` ${formatPrice(quotedCents)}` : ""} for
         this shipping — the label cost nets out of your payout against it.
-      </p>
+      </Note>
       <Button type="submit" variant="live" loading={pending} pendingLabel="Buying label…">
         Buy shipping label
       </Button>
@@ -92,10 +93,10 @@ export function LabelReadyPanel({
         </ButtonLink>
       )}
       {trackingCode && (
-        <p className="spec-note">
+        <Note>
           {carrier ?? "Carrier"} · {trackingCode} — tracking attaches to this order
           automatically.
-        </p>
+        </Note>
       )}
       {unconfirmed ? (
         <UnconfirmedOutcome>{VOID_UNCONFIRMED}</UnconfirmedOutcome>

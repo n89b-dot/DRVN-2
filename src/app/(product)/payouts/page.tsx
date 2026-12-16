@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { Alert, Foot, PageFrame, PageHead, SellingNav, TextLink } from "@/components/ui";
+import { Alert, Deck, Foot, PageFrame, PageHead, SellingNav, TextLink } from "@/components/ui";
 import { getConnectAccountId, getConnectStatus } from "@/lib/payments/connect";
 import { PAYOUT_SETUP_DEADLINE_DAYS } from "@/lib/payments/payout-readiness";
 import { getSellerLedger } from "@/lib/payments/ledger";
@@ -83,12 +83,9 @@ export default async function PayoutsPage({
 
       <PageHead
         eyebrow="Selling — payouts"
-        className="pagehead--task"
-        title={
-          <>
-            Where the money <span className="live-word">stands.</span>
-          </>
-        }
+        task
+        title="Where the money"
+        mark="stands."
         sub="Where your sale money goes, and where each sale stands on its way there."
       />
 
@@ -116,7 +113,7 @@ export default async function PayoutsPage({
         </Alert>
       ) : null}
 
-      <section className="deck">
+      <Deck as="section">
         <PayoutSetup
           connect={
             connectKnown
@@ -132,7 +129,7 @@ export default async function PayoutsPage({
           waitingCents={ledger ? ledger.heldCents + ledger.clearingCents + ledger.availableCents : 0}
         />
         <PayoutsSection ledger={ledger} paymentsLive={paymentsAreLive()} />
-      </section>
+      </Deck>
 
       <Foot left="DRVN — Payouts" right={<Link href="/selling">← Selling</Link>} />
     </PageFrame>

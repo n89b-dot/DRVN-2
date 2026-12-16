@@ -12,11 +12,12 @@ import {
   MessageBubble,
   MessageRun,
   MessageThread,
+  Note,
   PageFrame,
   PageHead,
+  RowList,
   RowMeta,
   RowTitle,
-  SectionLabel,
   SellingNav,
   TextLink,
   TileHead,
@@ -287,18 +288,20 @@ export default async function OfferThreadPage({
           saying so, and the breadcrumb underneath names the way back. */}
 
       <SellingNav current="offers" offersCount={offersCount} />
-      <PageHead reveal className="pagehead--task">
-        <SectionLabel>
-          <TextLink href="/offers">
-            Offers
-          </TextLink>{" "}
-          / {listing.title}
-        </SectionLabel>
-        <h1>
-          {incoming ? "Offer on your listing" : "Your offer"}{" "}
-          <span className="live-word">{formatPrice(offer.amount_cents)}</span>
-        </h1>
-      </PageHead>
+      <PageHead
+        reveal
+        task
+        eyebrow={
+          <>
+            <TextLink href="/offers">
+              Offers
+            </TextLink>{" "}
+            / {listing.title}
+          </>
+        }
+        title={incoming ? "Offer on your listing" : "Your offer"}
+        mark={formatPrice(offer.amount_cents)}
+      />
       <Block reveal className="mb-4">
         <Link
           href={`/listings/${listing.id}`}
@@ -376,20 +379,20 @@ export default async function OfferThreadPage({
           </div>
         )}
         {offer.status === "accepted" && !acceptedOrderId && (
-          <p className="spec-note mt-3 border-t border-[color:var(--rule-soft)] pt-3">
+          <Note className="mt-3 border-t border-[color:var(--rule-soft)] pt-3">
             This offer was accepted before orders recorded which offer they came
             from — find it in{" "}
             <TextLink href="/orders">
               Orders
             </TextLink>
             .
-          </p>
+          </Note>
         )}
       </Block>
 
       <Block stagger={1} className="mb-4">
         <TileHead label="History" />
-        <ol className="rowlist">
+        <RowList as="ol">
           {history.map((entry, i) => (
             <OfferRoundRow
               key={i}
@@ -405,7 +408,7 @@ export default async function OfferThreadPage({
               reason={entry.reason}
             />
           ))}
-        </ol>
+        </RowList>
       </Block>
 
       {/* Mounted whatever the status, so the move that settles the offer

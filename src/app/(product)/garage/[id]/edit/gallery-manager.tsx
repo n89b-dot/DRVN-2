@@ -9,6 +9,8 @@ import {
   Button,
   ConfirmDialog,
   Dialog,
+  DialogActions,
+  DialogPanel,
   DropZone,
   FieldError,
   FieldHint,
@@ -329,7 +331,7 @@ function FramingDialog({
   const [, startSave] = useTransition();
   return (
     <Dialog open={open} onClose={onClose} label="Frame the cover" align="center">
-      <div className="sheet text-left">
+      <DialogPanel className="text-left">
         <SectionLabel variant="heading">Frame the cover</SectionLabel>
         <FieldHint className="mt-1">
           Click where the car is — heroes, cards and thumbnails all keep that point in frame.
@@ -371,7 +373,7 @@ function FramingDialog({
           ))}
         </div>
         {error && <FieldError>{error}</FieldError>}
-        <div className="sheet__actions">
+        <DialogActions>
           <Button
             variant="live"
             className="flex-1"
@@ -399,8 +401,8 @@ function FramingDialog({
           <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>
-        </div>
-      </div>
+        </DialogActions>
+      </DialogPanel>
     </Dialog>
   );
 }

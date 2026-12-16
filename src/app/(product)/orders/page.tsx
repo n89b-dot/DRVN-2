@@ -9,6 +9,7 @@ import {
   ButtonLink,
   CurrentFilter,
   EmptyState,
+  FactText,
   FilterGroup,
   FilterLink,
   Foot,
@@ -16,9 +17,9 @@ import {
   PageFrame,
   PageHead,
   Pagination,
+  RowList,
   RowMeta,
   RowTitle,
-  SectionLabel,
   SellingNav,
   TextLink,
   TileHead,
@@ -293,9 +294,9 @@ export default async function OrdersPage({
         media={{ src: cover, alt: leadTitle }}
         className="order--under"
         actions={
-          <span className="kv font-medium">
+          <FactText className="font-medium">
             {isSale ? payoutLabel(order) : formatPrice(order.total_cents)}
-          </span>
+          </FactText>
         }
       >
         <span className="min-w-0">
@@ -330,34 +331,35 @@ export default async function OrdersPage({
   return (
     <PageFrame>
       <SellingNav current="orders" offersCount={offersCount} />
-      <PageHead reveal className="pagehead--task">
-        <SectionLabel>
-          Transactions
-          {(needsDispatchCount ?? 0) > 0 && (
-            <>
-              {" · "}
-              <TextLink
-                href={withParams("/orders", params, {
-                  view: "sales",
-                  status: "paid",
-                  state: undefined,
-                  page: undefined,
-                })}
-                tone="inline"
-                className="decoration-dotted underline-offset-4"
-              >
-                <AttentionText>{needsDispatchCount} to dispatch</AttentionText>
-              </TextLink>
-            </>
-          )}
-        </SectionLabel>
-        <h1>
-          Track what&apos;s <span className="live-word">in flight.</span>
-        </h1>
-        <p className="sub">
-          Purchases and sales, with dispatch and delivery dates as they land.
-        </p>
-      </PageHead>
+      <PageHead
+        reveal
+        task
+        eyebrow={
+          <>
+            Transactions
+            {(needsDispatchCount ?? 0) > 0 && (
+              <>
+                {" · "}
+                <TextLink
+                  href={withParams("/orders", params, {
+                    view: "sales",
+                    status: "paid",
+                    state: undefined,
+                    page: undefined,
+                  })}
+                  tone="inline"
+                  className="decoration-dotted underline-offset-4"
+                >
+                  <AttentionText>{needsDispatchCount} to dispatch</AttentionText>
+                </TextLink>
+              </>
+            )}
+          </>
+        }
+        title={<>Track what&apos;s</>}
+        mark="in flight."
+        sub="Purchases and sales, with dispatch and delivery dates as they land."
+      />
       {processing && !placed && (
         <Alert tone="ok" ico="✓" title="Payment received" className="mb-6">
           The bank is confirming it. There&apos;s nothing else to do — your orders update once it
@@ -436,7 +438,7 @@ export default async function OrdersPage({
               </>
             }
           />
-          <div className="rowlist">
+          <RowList>
             {rows.map((o) => (
               <Fragment key={o.id}>
                 <OrderRow order={o} />
@@ -448,7 +450,7 @@ export default async function OrdersPage({
                 )}
               </Fragment>
             ))}
-          </div>
+          </RowList>
         </Block>
       ) : (
         <EmptyState

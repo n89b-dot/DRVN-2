@@ -5,19 +5,22 @@ import {
   Alert,
   Block,
   ButtonLink,
+  Deck,
   EmptyState,
   FieldHint,
   Foot,
   Icon,
   MobileActionBar,
+  Note,
   ObjectRow,
   PageFrame,
   PageHead,
   PaymentModeNotice,
+  RowList,
   RowMeta,
   RowTitle,
-  SectionLabel,
   SplitView,
+  SummaryLine,
   TileHead,
 } from "@/components/ui";
 import { getCartIds } from "@/lib/cart";
@@ -172,12 +175,12 @@ export default async function CartPage({
 
   return (
     <PageFrame width="wide" className="pb-10">
-      <PageHead reveal className="pagehead--task">
-        <SectionLabel>
-          Cart · {active.length} part{active.length === 1 ? "" : "s"}
-        </SectionLabel>
-        <h1>{ids.length === 0 ? "Your cart is empty." : "Check it over before you pay."}</h1>
-      </PageHead>
+      <PageHead
+        reveal
+        task
+        eyebrow={<>Cart · {active.length} part{active.length === 1 ? "" : "s"}</>}
+        title={ids.length === 0 ? "Your cart is empty." : "Check it over before you pay."}
+      />
 
       {checkoutError && (
         <Rv className="mb-4">
@@ -191,7 +194,7 @@ export default async function CartPage({
         <Rv>
           <EmptyState
             mark={<Icon name="cart" className="h-5 w-5" />}
-            className="undrawn--hero"
+            hero
             title="Nothing in the cart"
             action={
               <ButtonLink href="/marketplace" variant="live">
@@ -211,20 +214,11 @@ export default async function CartPage({
               <Block quiet stagger={sellerIds.length} className="lg:sticky lg:top-20">
                 <TileHead label="Order summary" />
                 <div>
-                  <div className="sheet__row">
-                    <span>Parts</span>
-                    <b>{formatPrice(goods)}</b>
-                  </div>
-                  <div className="sheet__row">
-                    <span>Shipping</span>
-                    <b>{shipping > 0 ? formatPrice(shipping) : "Free"}</b>
-                  </div>
-                  <div className="sheet__row sheet__total">
-                    <span>You pay</span>
-                    <b>{formatPrice(total)}</b>
-                  </div>
+                  <SummaryLine label="Parts" value={formatPrice(goods)} />
+                  <SummaryLine label="Shipping" value={shipping > 0 ? formatPrice(shipping) : "Free"} />
+                  <SummaryLine total label="You pay" value={formatPrice(total)} />
                 </div>
-                <p className="spec-note">
+                <Note>
                   DRVN&apos;s fee — 10% of the parts plus shipping ({formatPrice(fee)}) — comes out
                   of the seller&apos;s payout, not your total.
                   {sellerIds.length > 1 && (
@@ -234,7 +228,7 @@ export default async function CartPage({
                       {sellerIds.length} separate orders.
                     </>
                   )}
-                </p>
+                </Note>
     
                 {active.length > 0 && checkoutBlocked ? (
                   <FieldHint role="status" className="mt-4">
@@ -256,11 +250,11 @@ export default async function CartPage({
               </aside>
           }
         >
-          <div className="deck">
+          <Deck>
           {invalid.length > 0 && (
             <Block reveal>
               <TileHead label={<>{invalid.length} part{invalid.length === 1 ? "" : "s"} can&apos;t be bought right now</>} />
-              <div className="rowlist">
+              <RowList>
                 {invalid.map((line) => (
                   <ObjectRow
                     key={line.id}
@@ -285,7 +279,7 @@ export default async function CartPage({
                     </span>
                   </ObjectRow>
                 ))}
-              </div>
+              </RowList>
             </Block>
           )}
 
@@ -323,7 +317,7 @@ export default async function CartPage({
             return (
               <Block key={sellerId} stagger={index}>
                 <TileHead label={<>From {sellerName(sellerId)} · one order</>} />
-                <div className="rowlist">
+                <RowList>
                   {lines.map((listing) => (
                     <ObjectRow
                       key={listing.id}
@@ -352,16 +346,16 @@ export default async function CartPage({
                       </span>
                     </ObjectRow>
                   ))}
-                </div>
-                <p className="spec-note">
+                </RowList>
+                <Note>
                   Subtotal {formatPrice(sellerGoods)}
                   {sellerShipping > 0 ? ` · shipping ${formatPrice(sellerShipping)}` : ""}
-                </p>
+                </Note>
               </Block>
             );
           })}
 
-          </div>
+          </Deck>
 
         </SplitView>
       )}

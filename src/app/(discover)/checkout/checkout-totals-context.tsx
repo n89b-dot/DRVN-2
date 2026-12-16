@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 
 import { checkoutTotals, type CheckoutTotals } from "@/features/commerce/checkout-totals";
 import { formatPrice } from "@/lib/payments/fee";
+import { SummaryLine } from "@/components/ui";
 
 /**
  * The checkout page's summaries (the desktop aside and the phone's collapsed
@@ -80,18 +81,9 @@ export function CheckoutTotalRows({ goodsCents }: { goodsCents: number }) {
   const { totals } = ctx;
   return (
     <>
-      <div className="sheet__row">
-        <span>Parts</span>
-        <b>{formatPrice(ctx.goodsCents ?? goodsCents)}</b>
-      </div>
-      <div className="sheet__row">
-        <span>Shipping</span>
-        <b>{totals.shipping}</b>
-      </div>
-      <div className="sheet__row sheet__total">
-        <span>{totals.complete ? "You pay" : "So far"}</span>
-        <b>{totals.total}</b>
-      </div>
+      <SummaryLine label="Parts" value={formatPrice(ctx.goodsCents ?? goodsCents)} />
+      <SummaryLine label="Shipping" value={totals.shipping} />
+      <SummaryLine total label={totals.complete ? "You pay" : "So far"} value={totals.total} />
     </>
   );
 }

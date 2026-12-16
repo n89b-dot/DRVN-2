@@ -6,6 +6,7 @@ import {
   Button,
   Checkbox,
   CountedField,
+  FactText,
   HiddenField,
   SectionLabel,
   TextField,
@@ -85,7 +86,7 @@ export function OnboardingForm({
       <h1 className="mt-2 text-[clamp(26px,4vw,36px)] font-[600] leading-[1.05] tracking-[-0.02em]">
         What should we <span className="text-live">call you?</span>
       </h1>
-      <p className="kv mt-3 text-dim">Signed up as {email}</p>
+      <FactText as="p" className="mt-3 text-dim">Signed up as {email}</FactText>
 
       <form action={action} className="mt-6">
         <fieldset disabled={!ready} className="contents">

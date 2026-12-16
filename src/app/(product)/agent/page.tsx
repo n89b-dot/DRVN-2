@@ -11,6 +11,7 @@ import {
   Foot,
   ObjectRow,
   PageFrame,
+  RowList,
   SheetTabs,
   TextLink,
   ThreadDivider,
@@ -256,7 +257,7 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
   };
 
   const needsPanel = (
-    <ul className="rowlist">
+    <RowList as="ul">
       {pending.map((approval) => {
         const task = taskById.get(approval.task_id);
         return (
@@ -278,10 +279,10 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
           />
         );
       })}
-    </ul>
+    </RowList>
   );
   const listPanel = (rows: Task[], empty: string) =>
-    rows.length ? <ul className="rowlist">{rows.map(taskRow)}</ul> : <FieldHint>{empty}</FieldHint>;
+    rows.length ? <RowList as="ul">{rows.map(taskRow)}</RowList> : <FieldHint>{empty}</FieldHint>;
   // Live buyer mandates with nothing in progress: still on, still stoppable.
   const aloneRows = stops.alone.map((mandate) => (
     <ObjectRow
@@ -296,10 +297,10 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
   ));
   const workingPanel =
     working.length || aloneRows.length ? (
-      <ul className="rowlist">
+      <RowList as="ul">
         {working.map(taskRow)}
         {aloneRows}
-      </ul>
+      </RowList>
     ) : (
       <FieldHint>Nothing in progress.</FieldHint>
     );
@@ -345,11 +346,11 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
           // First visit (design 08): what it does, in three groups, then the chat.
           <Block as="section" aria-label="What your agent does">
             <TileHead label="Your agent works for you, inside limits you set." />
-            <div className="rowlist">
+            <RowList>
               <ObjectRow title="Selling" meta="Handles offers on your listings within your minimum and target. Turn it on from a listing." href="/listings" />
               <ObjectRow title="Buying" meta="Negotiates a part for you up to your private max. Start it from a listing's Make an offer." href="/marketplace" />
               <ObjectRow title="Garage" meta="Finds parts for your car and keeps its build up to date. Ask below." />
-            </div>
+            </RowList>
             <FieldHint className="mt-3">Nothing to set up first. {AGENT_ACCEPT_RULE} It never messages anyone else.</FieldHint>
           </Block>
         ) : nothingYet ? (
@@ -399,7 +400,7 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
           // the seller saves.
           <Block as="section" aria-label="Worth a look" className="mt-6">
             <TileHead label="Worth a look" />
-            <div className="rowlist">
+            <RowList>
               {nudges.map((nudge) => (
                 <ObjectRow
                   key={nudge.listingId}
@@ -414,7 +415,7 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
                   }
                 />
               ))}
-            </div>
+            </RowList>
           </Block>
         )}
 

@@ -1,5 +1,13 @@
 
-import { FilterGroup, FilterLink, MetricCard, PageHead, RowMeta, SheetTabs } from "@/components/ui";
+import {
+  Deck,
+  FilterGroup,
+  FilterLink,
+  MetricCard,
+  PageHead,
+  RowMeta,
+  SheetTabs,
+} from "@/components/ui";
 import {
   getIdentityReviews,
   getProductCoverage,
@@ -86,7 +94,7 @@ export default async function AdminProductsPage({
         sub="Part identity the graph couldn't decide on its own. Only the same brand and number, a brand-scoped “same product” link or a decision here makes two records one product."
       />
 
-      <section aria-label="Product coverage" className="deck deck--kpi mb-6">
+      <Deck as="section" layout="figures" aria-label="Product coverage" className="mb-6">
         <MetricCard
           label="Listings with a product"
           value={coverage ? pct(coverage.listings.withProduct, coverage.listings.withNumber) : "0%"}
@@ -116,7 +124,7 @@ export default async function AdminProductsPage({
               : "Grows hourly from listings and builds"}
           </RowMeta>
         </MetricCard>
-      </section>
+      </Deck>
 
       <FilterGroup ariaLabel="Filter by kind" className="mb-2">
         <FilterLink selected={!activeKind} href={kindHref()}>

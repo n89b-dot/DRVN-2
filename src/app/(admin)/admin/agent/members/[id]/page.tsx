@@ -1,6 +1,16 @@
 import { notFound } from "next/navigation";
 
-import { Badge, Block, ObjectRow, PageHead, RowMeta, TextLink, TileHead } from "@/components/ui";
+import {
+  Badge,
+  Block,
+  Deck,
+  ObjectRow,
+  PageHead,
+  RowList,
+  RowMeta,
+  TextLink,
+  TileHead,
+} from "@/components/ui";
 import { writeAudit } from "@/lib/admin/audit";
 import { adminReadClient, requireAdminRead } from "@/lib/admin/guard";
 
@@ -64,7 +74,7 @@ export default async function AdminAgentMember({ params }: { params: Promise<{ i
 
       <Block as="section" aria-label="Limits" className="mb-8">
         <TileHead label="Limits (mandates)" end={<Badge tone="muted">{mandates.data?.length ?? 0}</Badge>} />
-        <div className="rowlist">
+        <RowList>
           {(mandates.data ?? []).map((m) => (
             <ObjectRow
               key={m.id}
@@ -74,38 +84,38 @@ export default async function AdminAgentMember({ params }: { params: Promise<{ i
             />
           ))}
           {!mandates.data?.length && <RowMeta>No agent limits set.</RowMeta>}
-        </div>
+        </RowList>
       </Block>
 
-      <div className="deck deck--two mb-8">
+      <Deck layout="split" className="mb-8">
         <Block as="section" aria-label="Tasks">
           <TileHead label="Tasks" end={<Badge tone="muted">{tasks.data?.length ?? 0}</Badge>} />
-          <div className="rowlist">
+          <RowList>
             {(tasks.data ?? []).map((t) => (
               <ObjectRow key={t.id} title={t.objective} meta={`${t.scope} · ${t.status}${t.outcome ? ` · ${t.outcome}` : ""} · ${when(t.updated_at)}`} />
             ))}
             {!tasks.data?.length && <RowMeta>No tasks.</RowMeta>}
-          </div>
+          </RowList>
         </Block>
         <Block as="section" aria-label="Approvals">
           <TileHead label="Approvals" end={<Badge tone="muted">{approvals.data?.length ?? 0}</Badge>} />
-          <div className="rowlist">
+          <RowList>
             {(approvals.data ?? []).map((a) => (
               <ObjectRow key={a.id} title={approvalTitle(a, showLimits)} meta={`${a.status} · asked ${when(a.created_at)}${a.decided_at ? ` · answered ${when(a.decided_at)}` : ""}`} />
             ))}
             {!approvals.data?.length && <RowMeta>None asked.</RowMeta>}
-          </div>
+          </RowList>
         </Block>
-      </div>
+      </Deck>
 
       <Block as="section" aria-label="Record" className="mb-8">
         <TileHead label="What the agent did" end={<Badge tone="muted">last {events.data?.length ?? 0}</Badge>} />
-        <div className="rowlist">
+        <RowList>
           {(events.data ?? []).map((e) => (
             <ObjectRow key={e.id} title={eventLine(e, showLimits)} meta={`${e.initiated_by ?? ""}${e.mandate_version != null ? ` · mandate v${e.mandate_version}` : ""} · ${when(e.created_at)}`} />
           ))}
           {!events.data?.length && <RowMeta>Nothing recorded.</RowMeta>}
-        </div>
+        </RowList>
       </Block>
 
       <Block as="section" aria-label="Chat">

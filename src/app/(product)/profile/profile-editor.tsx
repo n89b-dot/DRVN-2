@@ -6,6 +6,8 @@ import {
   Avatar,
   Button,
   Dialog,
+  DialogActions,
+  DialogPanel,
   FormField,
   HiddenField,
   Media,
@@ -90,7 +92,7 @@ export function ProfileEditor({
       {/* Shared Dialog primitive: dialog role, Escape, focus trap, scroll
           lock — the hand-rolled sheetwrap had none of the four. */}
       <Dialog open={open} onClose={() => setOpen(false)} label="Profile details">
-        <div className="sheet max-h-[85vh] overflow-y-auto text-left">
+        <DialogPanel className="max-h-[85vh] overflow-y-auto text-left">
             <SectionLabel variant="heading">Profile details</SectionLabel>
             <form
               action={(fd) => {
@@ -136,13 +138,13 @@ export function ProfileEditor({
               <ResultNote error={state.error} ok={saved ? "Profile saved" : null} />
               {/* Dialog primitive already appends its own Close button below —
                   a second one here duplicated it. */}
-              <div className="sheet__actions">
+              <DialogActions>
                 <Button type="submit" variant="live" loading={pending} pendingLabel="Saving…" className="flex-1">
                   Save profile
                 </Button>
-              </div>
+              </DialogActions>
             </form>
-        </div>
+        </DialogPanel>
       </Dialog>
     </>
   );

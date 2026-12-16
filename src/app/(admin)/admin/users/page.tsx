@@ -11,6 +11,7 @@ import {
   Badge,
   Block,
   buttonClass,
+  FactText,
   FilterGroup,
   FilterLink,
   HiddenField,
@@ -73,13 +74,11 @@ export default async function AdminUsersPage({
 
   return (
     <>
-      <PageHead reveal>
-        <h1>Users</h1>
-        <p className="pagehead__sub">
-          Suspension pauses a seller&apos;s live stock and blocks new listings; the database
-          enforces both. Admin membership is managed in SQL, never from here.
-        </p>
-      </PageHead>
+      <PageHead
+        reveal
+        title="Users"
+        sub={<>Suspension pauses a seller&apos;s live stock and blocks new listings; the database enforces both. Admin membership is managed in SQL, never from here.</>}
+      />
 
       {/* N35: every account deletion that hasn't finished, oldest first,
           with who acts next. "Operator attention" used to exist only inside
@@ -91,7 +90,7 @@ export default async function AdminUsersPage({
           aria-label="Account deletions not finished"
           className="mb-6"
         >
-          <TileHead label="Account deletions not finished" end={<span className="kv">{deletions.total}</span>} />
+          <TileHead label="Account deletions not finished" end={<FactText>{deletions.total}</FactText>} />
           {deletions.total > deletions.rows.length && (
             <RowMeta className="mb-2">
               {deletions.rows.length

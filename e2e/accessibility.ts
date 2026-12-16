@@ -7,6 +7,13 @@ export async function assertAccessible(page: Page, label: string) {
   // After a link is followed the address changes before the next page's title
   // arrives. Wait for it: a page that never gets one still fails here.
   await expect(page, `${label} has a title`).toHaveTitle(/\S/);
+  // A loading placeholder has a main of its own, so a visible main is not
+  // the finished page. Every placeholder says "Loading…" once to a screen
+  // reader (src/components/ui/skeleton.tsx): wait until none is left.
+  await expect(
+    page.locator('[role="status"]').filter({ hasText: /^\s*Loading\b.*…\s*$/ }),
+    `${label} has finished loading`
+  ).toHaveCount(0);
   await expect
     .poll(
       () =>

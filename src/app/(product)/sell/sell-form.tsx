@@ -12,6 +12,7 @@ import {
   Block,
   Button,
   Checkbox,
+  Deck,
   Disclosure,
   DropZone,
   FieldError,
@@ -22,6 +23,7 @@ import {
   HiddenField,
   Media,
   MobileActionBar,
+  Note,
   PhotoAction,
   PhotoActionBar,
   photoGridClass,
@@ -514,7 +516,8 @@ export function SellForm({
   }
 
   return (
-    <form
+    <Deck
+      as="form"
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
@@ -576,7 +579,7 @@ export function SellForm({
           }
         });
       }}
-      className="deck !pb-0"
+      className="!pb-0"
     >
       <fieldset disabled={!ready} className="contents">
         <HiddenField name="image_urls" value={JSON.stringify(images)} />
@@ -1069,7 +1072,7 @@ export function SellForm({
             })()}
             onCountChange={setFitmentCount}
           />
-          {issueFor("fitment") && <p className="spec-note">{issueFor("fitment")}</p>}
+          {issueFor("fitment") && <Note>{issueFor("fitment")}</Note>}
           <TextArea
             id="sell-compatibility_notes"
             name="compatibility_notes"
@@ -1384,7 +1387,7 @@ export function SellForm({
 
         <ActionFooter
           aux={
-            <span className="spec-note !mt-0 !border-t-0 !pt-0">
+            <Note as="span" className="!mt-0 !border-t-0 !pt-0">
               {isEdit ? (
                 <>Changes go live on the market immediately.</>
               ) : publishBlocked ? (
@@ -1400,7 +1403,7 @@ export function SellForm({
               ) : (
                 <b>Save a draft and nothing reaches the market until you publish.</b>
               )}
-            </span>
+            </Note>
           }
           status={
             state.error
@@ -1443,7 +1446,7 @@ export function SellForm({
           {commitButton}
         </MobileActionBar>
       </fieldset>
-    </form>
+    </Deck>
   );
 }
 

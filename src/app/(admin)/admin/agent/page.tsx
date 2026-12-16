@@ -4,10 +4,12 @@ import {
   Block,
   Button,
   ButtonLink,
+  Deck,
   FieldRow,
   KeyValueTable,
   ObjectRow,
   PageHead,
+  RowList,
   RowMeta,
   TextField,
   TileHead,
@@ -123,7 +125,7 @@ export default async function AdminAgentPage() {
           Opening a step shows its controls to every member; AGENTS_BETA must also be on in this environment. Whether the agent acts is still the
           kill switches&apos; call below.
         </RowMeta>
-        <div className="rowlist">
+        <RowList>
           {AGENTS_BETA_STEPS.map((item) => {
             const open = Boolean(stepOpen.get(item.step)?.open);
             return (
@@ -150,7 +152,7 @@ export default async function AdminAgentPage() {
               />
             );
           })}
-        </div>
+        </RowList>
       </Block>
 
       {!kill.known ? (
@@ -171,7 +173,7 @@ export default async function AdminAgentPage() {
 
       <Block as="section" aria-label="Everyone and each side" className="mb-8">
         <TileHead label="Everyone and each side" />
-        <div className="rowlist">
+        <RowList>
           {AGENT_SWITCH_SCOPES.filter((item) => ["all", "seller", "buyer"].includes(item.scope)).map((item) => {
             if (!kill.known) {
               return <ObjectRow key={item.scope} title={item.label} meta={`${item.stops} State unknown.`} actions={<Badge tone="warn">unknown</Badge>} />;
@@ -186,10 +188,10 @@ export default async function AdminAgentPage() {
               />
             );
           })}
-        </div>
+        </RowList>
       </Block>
 
-      <div className="deck deck--two mb-8">
+      <Deck layout="split" className="mb-8">
         <Block as="section" aria-label="Targeted switches">
           <TileHead label="Targeted switches" end={<Badge tone={kill.known ? "muted" : "warn"}>{kill.known ? kill.targeted.length : "unknown"}</Badge>} />
           {!kill.known ? (
@@ -197,7 +199,7 @@ export default async function AdminAgentPage() {
 
             >Couldn&apos;t read which members, mandates, listings or accounts are paused.</RowMeta>
           ) : kill.targeted.length ? (
-            <div className="rowlist">
+            <RowList>
               {kill.targeted.map((row) => (
                 <ObjectRow
                   key={row.id}
@@ -206,7 +208,7 @@ export default async function AdminAgentPage() {
                   actions={canAct ? <AgentSwitchForm scope={row.scope as never} subject={row.subject_id!} on={false} /> : null}
                 />
               ))}
-            </div>
+            </RowList>
           ) : (
             <RowMeta>No member, mandate, listing or account is paused.</RowMeta>
           )}
@@ -215,18 +217,18 @@ export default async function AdminAgentPage() {
 
         <Block as="section" aria-label="Health">
           <TileHead label="Health" end={<Badge tone={alerts.length ? "warn" : "ok"}>{alerts.length ? `${alerts.length} to look at` : "clear"}</Badge>} />
-          <div className="rowlist">
+          <RowList>
             {Object.entries(HEALTH_LABEL).map(([key, label]) => (
               <ObjectRow key={key} title={label} meta={String(counts?.[key as keyof AgentHealth] ?? "—")} />
             ))}
-          </div>
+          </RowList>
           <RowMeta className="mt-3">
             Before lifting a pause, see docs/production-runbook.md §13c: run the outbox reconcile once and check these settle to zero.
           </RowMeta>
         </Block>
-      </div>
+      </Deck>
 
-      <div className="deck deck--two mb-8">
+      <Deck layout="split" className="mb-8">
         <Block as="section" aria-label="Model spend">
           <TileHead label="Model spend, today" end={<Badge tone="muted">${Number(globalSpend).toFixed(2)}</Badge>} />
           <KeyValueTable
@@ -270,7 +272,7 @@ export default async function AdminAgentPage() {
             <Button type="submit" variant="ghost" className="justify-self-start">Open</Button>
           </form>
         </Block>
-      </div>
+      </Deck>
 
       <Block as="section" aria-label="Measures" className="mb-8">
         <TileHead label="Measures, last 7 days" end={<Badge>aggregates · under {MEASURE_MIN_SAMPLE} cases suppressed</Badge>} />
