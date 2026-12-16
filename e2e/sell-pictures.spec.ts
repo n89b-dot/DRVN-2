@@ -166,7 +166,7 @@ test("sell pictures: a new listing, an imported draft and an edit, at 390, 1024 
             if (state !== "edit") {
               if (state === "new") {
                 await expect(page.getByRole("heading", { level: 1 })).toHaveText(/List a\s*part\./);
-                await expect(main.getByRole("heading", { name: "Already posted it somewhere else?", exact: true })).toBeVisible();
+                await expect(main.getByRole("heading", { name: "Already listed it somewhere else?", exact: true })).toBeVisible();
                 await expect(main.getByRole("heading", { name: "Start from scratch", exact: true })).toBeVisible();
               } else {
                 // An imported draft has chosen its way in: it says where it
@@ -237,6 +237,9 @@ test("sell pictures: a new listing, an imported draft and an edit, at 390, 1024 
               await expect(bar).not.toHaveCSS("position", "sticky");
               await page.setViewportSize({ width, height: 900 });
               await page.evaluate(() => window.scrollTo(0, 0));
+              // The checks leave the price focused; the pictures show the
+              // form at rest, so its ring doesn't read as a filled field's.
+              await page.locator("#sell-price").blur();
             }
 
             // On a phone, halfway down the page: the band sits flush under the
