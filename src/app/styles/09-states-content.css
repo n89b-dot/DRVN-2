@@ -1801,70 +1801,111 @@
     color: var(--live);
   }
 
-  /* ---------- auth layout ---------- */
-  .authwrap {
-    max-width: 420px;
-    margin: 0 auto;
-    padding: clamp(24px, 6vh, 64px) 0;
-    position: relative;
-    z-index: 1;
+  /* ---------- AuthFrame: the sign-in pages, sign-up, the emailed links
+     and onboarding (Tuner 7.2) ----------
+     Under the page's own bar. The form is one white block; with an aside
+     ("For sale now") it sits on the left and the aside on the right from
+     1024px. On a phone the block starts near the top: a keyboard is
+     coming. */
+  .authpage {
+    min-height: 100dvh;
   }
-  /* Live-marketplace backdrop behind the auth card (read.cv gate pattern:
-     the product itself is the pitch behind the dialog). Inert and
-     aria-hidden in markup; the scrim is the same token the sheets use. */
-  .authstage {
-    position: fixed;
-    inset: 0;
-    overflow: hidden;
-    pointer-events: none;
+  .authframe {
+    display: grid;
+    grid-template-columns: minmax(0, 560px);
+    justify-content: center;
+    align-items: start;
+    gap: var(--space-6);
+    padding: var(--space-4) var(--space-4) var(--space-10);
   }
-  .authstage::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: var(--scrim);
+  .authframe__form {
+    display: grid;
+    gap: var(--space-6);
+    align-content: start;
+    padding: var(--space-6) var(--space-5);
+    border-radius: var(--radius-block);
+    background: var(--raised);
   }
-  .authcard {
-    background: var(--tile);
-    border-radius: var(--radius-stage);
-    padding: clamp(20px, 4vw, 24px);
+  .authframe__side {
+    display: grid;
+    gap: var(--space-4);
+    align-content: start;
+    min-width: 0;
   }
-  /* The gate's top row: lockup left, the way out right — each on a paper
-     plate so it stays legible over the scrimmed backdrop photos. */
-  .authtop {
+  @media (min-width: 641px) {
+    .authframe {
+      padding-top: var(--space-10);
+    }
+    .authframe__form {
+      padding: var(--space-8);
+    }
+  }
+  @media (min-width: 1024px) {
+    .authframe {
+      padding-top: var(--space-16);
+    }
+    .authframe--side {
+      grid-template-columns: minmax(0, 480px) minmax(0, 1fr);
+      gap: var(--space-12);
+      max-width: 1248px;
+      margin: 0 auto;
+      justify-content: stretch;
+    }
+  }
+  /* Onboarding's own row over the frame: the wordmark, and the way out. */
+  .authbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 12px;
+    gap: var(--space-4);
+    min-height: 72px;
   }
-  .authtop__plate {
-    display: inline-flex;
+  .authbar__out {
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    min-height: var(--touch);
-    padding: 0 16px;
-    background: var(--tile);
-    color: var(--ink);
-    border-radius: var(--radius-pill);
-  }
-  .authtop__close {
-    gap: 8px;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    min-width: 0;
     font-size: var(--text-small);
-    font-weight: 500;
-    transition: background var(--t-fast) ease;
+    color: var(--dim);
+    overflow-wrap: anywhere;
   }
-  .authtop__close span {
-    font-size: var(--text-price);
-    line-height: 1;
+  .authhead {
+    display: grid;
+    gap: var(--space-3);
   }
-  .authtop__close:hover {
-    background: var(--tile-2);
+  .authhead__step {
+    margin: 0 0 var(--space-2);
+    font-size: var(--text-small);
+    font-weight: 600;
+    color: var(--dim);
+  }
+  .authhead__lede {
+    margin: 0;
+    color: var(--dim);
+  }
+  .authframe__or {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: var(--space-4);
+    margin: 0;
+    font-size: var(--text-small);
+    color: var(--dim);
+  }
+  .authframe__or::before,
+  .authframe__or::after {
+    content: "";
+    border-top: 1px solid var(--rule-soft);
   }
   .authswap {
     display: flex;
-    gap: 16px;
-    margin-top: 16px;
-    font-size: var(--text-small);
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-1);
+    margin: 0;
+    color: var(--dim);
   }
 
   /* ---------- edge-case helpers ---------- */

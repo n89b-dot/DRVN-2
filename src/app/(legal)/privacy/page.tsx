@@ -249,7 +249,7 @@ export default function PrivacyPage() {
           Your browser also briefly notes which listings you&apos;ve viewed so one visit isn&apos;t
           counted twice. Product
           analytics is <strong>off unless you switch it on</strong> in{" "}
-          <Link href="/settings#privacy">Settings → Privacy</Link>; an opt-in lapses after 180
+          <Link href="/settings/analytics">Settings → Product analytics</Link>; an opt-in lapses after 180
           days unless you renew it. Nothing optional runs without that opt-in, which is why there is no
           consent banner.
         </p>
@@ -284,7 +284,7 @@ export default function PrivacyPage() {
         <h2>Deleting your account</h2>
         <p>
           Delete your account from{" "}
-          <Link href="/settings#danger">Settings → Danger zone</Link>. You&apos;re signed out
+          <Link href="/settings/delete">Settings → Delete your account</Link>. You&apos;re signed out
           everywhere straight away. If an order, payment, refund or payout is still in progress,
           deletion waits until it&apos;s finished. Then your profile is cleared and shown as
           &ldquo;Deleted member&rdquo;, your cars and listings and their photos are
@@ -302,7 +302,7 @@ export default function PrivacyPage() {
           Depending on where you live you may have the right to access, correct, export or erase your
           data, to object to processing, to withdraw consent, and to complain to a data protection
           authority. You can edit most of your data directly in{" "}
-          <Link href="/settings">Settings</Link>, request a full export from Settings → Danger zone
+          <Link href="/settings">Settings</Link>, request a full export from Settings → Download your data
           → &ldquo;Request my data&rdquo; (a download link appears there when it&apos;s ready),
           and delete your account there too. For anything else, email{" "}
           <a href="mailto:privacy@drvn.app">privacy@drvn.app</a>.

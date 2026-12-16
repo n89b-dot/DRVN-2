@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { createElement, type ReactNode } from "react";
 
 import { Rv } from "@/components/livesheet";
 import { cx } from "@/lib/format";
@@ -19,6 +19,7 @@ export function PageHead({
   task = false,
   keepSub = false,
   reveal = false,
+  titleAs = "h1",
   className,
   children,
 }: {
@@ -39,6 +40,9 @@ export function PageHead({
    *  that says something the page shows nowhere else. */
   keepSub?: boolean;
   reveal?: boolean;
+  /** `p` where the page's h1 is further down: the thing open beside a list
+   *  (a Settings pane), so the page still has one h1. */
+  titleAs?: "h1" | "p";
   /** Spacing tweaks and a page's own head hook. */
   className?: string;
   children?: ReactNode;
@@ -46,17 +50,18 @@ export function PageHead({
   const body = (
     <>
       {eyebrow && <SectionLabel>{eyebrow}</SectionLabel>}
-      {title !== undefined && (
-        <h1>
-          {title}
-          {mark !== undefined && (
+      {title !== undefined &&
+        createElement(
+          titleAs,
+          { className: titleAs === "p" ? "pagehead__title" : undefined },
+          title,
+          mark !== undefined ? (
             <>
               {" "}
               <TitleMark>{mark}</TitleMark>
             </>
-          )}
-        </h1>
-      )}
+          ) : null,
+        )}
       {sub && <PageSub keep={keepSub}>{sub}</PageSub>}
       {children}
     </>

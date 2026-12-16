@@ -129,7 +129,7 @@ export function PasswordSection({ currentEmail, proof }: { currentEmail: string;
           <ReconfirmIdentity
             id="account-email-password"
             proof={proof}
-            returnTo="/settings#account"
+            returnTo="/settings/account"
             disabled={emailPending}
             value={emailPassword}
             onChange={(value) => {

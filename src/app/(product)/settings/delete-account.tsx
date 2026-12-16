@@ -1,8 +1,6 @@
 "use client";
 
-import { useState } from "react";
-
-import { Alert, Button, FieldError, TextField, UnconfirmedOutcome } from "@/components/ui";
+import { Alert, Button, ButtonLink, FieldError, TextField, UnconfirmedOutcome } from "@/components/ui";
 import { deletionStatusNotice, type DeletionStatus } from "@/lib/account-deletion-status";
 import { useRecoverableAction } from "@/features/commerce/use-recoverable-action";
 
@@ -13,39 +11,26 @@ const UNCONFIRMED =
   "Couldn't confirm whether your deletion request went through. Reload to check — if it did, you'll be signed out.";
 
 /**
- * Deliberately awkward: two steps, a typed confirmation, fresh proof it's the
- * owner (the password, or Google again for Google-only members: N41), and
- * cancel as the prominent choice. The action refuses while orders are in flight so a
- * counterparty is never left stranded mid-trade.
+ * Deliberately awkward: its own pane in Settings, a typed confirmation and
+ * fresh proof it's the owner (the password, or Google again for
+ * Google-only members: N41). The delete is the pane's one black button
+ * (7.2); keeping the account goes back to Settings. The action refuses
+ * while orders are in flight so a counterparty is never left stranded
+ * mid-trade.
  *
- * A lost response never puts "Delete permanently" back: the request may
- * already be in, so the member reloads to see where it stands.
+ * A lost response never puts the delete back: the request may already be
+ * in, so the member reloads to see where it stands.
  */
 export function DeleteAccount({ proof, status = null }: { proof: IdentityProof; status?: DeletionStatus }) {
   const [state, action, pending] = useRecoverableAction<ActionState>(deleteAccount, UNCONFIRMED);
-  const [open, setOpen] = useState(false);
   // N35: where an earlier request stands, in the member's own words.
   const notice = deletionStatusNotice(status);
 
   if (state.error === UNCONFIRMED) return <UnconfirmedOutcome>{UNCONFIRMED}</UnconfirmedOutcome>;
 
-  if (!open) {
-    return (
-      <>
-        {notice && (
-          <Alert title={notice.title} className="mb-3">
-            {notice.body}
-          </Alert>
-        )}
-        <Button variant="quiet" onClick={() => setOpen(true)}>
-          {notice ? "Ask again" : "Delete my account"}
-        </Button>
-      </>
-    );
-  }
-
   return (
     <form action={action} className="grid gap-3">
+      {notice && <Alert title={notice.title}>{notice.body}</Alert>}
       <TextField
         id="delete-account-confirm"
         label={
@@ -62,17 +47,15 @@ export function DeleteAccount({ proof, status = null }: { proof: IdentityProof; 
       <ReconfirmIdentity
         id="delete-account-password"
         proof={proof}
-        returnTo="/settings#danger"
+        returnTo="/settings/delete"
         disabled={pending}
         needsGoogle={state.reauth === "oauth"}
       />
       <div className="flex flex-wrap gap-2">
-        <Button variant="ghost" onClick={() => setOpen(false)}>
-          Keep my account
+        <Button type="submit" variant="live" loading={pending} pendingLabel="Deleting…">
+          {notice ? "Ask again" : "Delete my account"}
         </Button>
-        <Button type="submit" variant="quiet" loading={pending} pendingLabel="Deleting…">
-          Delete permanently
-        </Button>
+        <ButtonLink href="/settings">Keep my account</ButtonLink>
       </div>
       {state.error && (
         <FieldError aria-live="polite">

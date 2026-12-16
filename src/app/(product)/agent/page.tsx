@@ -145,7 +145,7 @@ function WhatItDoes() {
           {AGENT_ACCEPT_RULE} It never messages anyone else. Every task here also works without it.
         </p>
         <p>
-          How much it does on its own is set in <TextLink tone="inline" href="/settings#agent">Settings</TextLink>.
+          How much it does on its own is set in <TextLink tone="inline" href="/settings/agent">Settings</TextLink>.
         </p>
       </div>
     </Panel>
@@ -383,14 +383,14 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
             {mode === "off"
               ? "It does nothing until you turn it back on. "
               : "It answers and suggests, but won't negotiate or start anything for you. "}
-            <TextLink href="/settings#agent">
+            <TextLink href="/settings/agent">
               Change it in Settings →
             </TextLink>
             {!chatOpen && (
               <>
                 {" "}
                 Your chat with it is under{" "}
-                <TextLink href="/settings#privacy">
+                <TextLink href="/settings/agent-chat">
                   Settings → Privacy
                 </TextLink>
                 , where you can clear it.

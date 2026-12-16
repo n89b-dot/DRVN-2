@@ -41,7 +41,7 @@ test("email change refuses without the password, then survives a lost committed 
   const nextEmail = `e2e-changed-${randomUUID().replaceAll("-", "")}@drvn.test`;
   try {
     await signIn(page, user);
-    await page.goto("/settings");
+    await page.goto("/settings/account");
     const email = page.getByLabel("Sign-in email");
     await email.fill(nextEmail);
     // N41: moving the sign-in email asks for the password, typed now. A
@@ -57,7 +57,7 @@ test("email change refuses without the password, then survives a lost committed 
     await password.fill(user.password);
 
     let interrupted = false;
-    await page.route("**/settings*", async (route) => {
+    await page.route("**/settings/account*", async (route) => {
       const request = route.request();
       if (!interrupted && request.method() === "POST" && request.headers()["next-action"]) {
         interrupted = true;
@@ -95,7 +95,7 @@ test("password entries survive a lost committed response and retry confirms the 
   const nextPassword = `Changed-${randomUUID()}!`;
   try {
     await signIn(page, user);
-    await page.goto("/settings");
+    await page.goto("/settings/account");
     const current = page.getByLabel("Current password");
     const next = page.getByLabel("New password", { exact: true });
     const confirm = page.getByLabel("Confirm new password");
@@ -104,7 +104,7 @@ test("password entries survive a lost committed response and retry confirms the 
     await confirm.fill(nextPassword);
 
     let interrupted = false;
-    await page.route("**/settings*", async (route) => {
+    await page.route("**/settings/account*", async (route) => {
       const request = route.request();
       if (!interrupted && request.method() === "POST" && request.headers()["next-action"]) {
         interrupted = true;

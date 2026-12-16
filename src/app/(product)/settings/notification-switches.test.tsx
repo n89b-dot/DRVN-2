@@ -1,0 +1,73 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+/**
+ * 7.2, ruling 4: notifications save the moment a switch moves; a save that
+ * fails puts the switch back and says so.
+ */
+
+const mocks = vi.hoisted(() => ({ save: vi.fn() }));
+vi.mock("next/navigation", () => ({ unstable_rethrow: () => {} }));
+vi.mock("./settings-actions", () => ({ saveNotificationPrefs: mocks.save }));
+
+const { NotificationSwitches } = await import("./notification-switches");
+
+let container: HTMLDivElement;
+let root: Root | null = null;
+
+beforeEach(() => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  container = document.createElement("div");
+  document.body.appendChild(container);
+  mocks.save.mockReset();
+});
+
+afterEach(async () => {
+  await act(async () => root?.unmount());
+  root = null;
+  container.remove();
+});
+
+const sw = (key: string) => container.querySelector(`#pref-${key}`) as HTMLInputElement;
+const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+
+async function draw(initial: unknown) {
+  await act(async () => {
+    root = createRoot(container);
+    root.render(<NotificationSwitches initial={initial} />);
+  });
+}
+
+describe("Settings → Notifications (7.2)", () => {
+  it("draws every preference as a switch in its group, with no Save button", async () => {
+    await draw({ listing_saves: false });
+    expect(container.querySelectorAll('input[role="switch"]')).toHaveLength(10);
+    expect(sw("listing_saves").checked).toBe(false);
+    expect(sw("questions").checked).toBe(true);
+    expect([...container.querySelectorAll("h3")].map((h) => h.textContent)).toEqual(["Buying and selling", "People"]);
+    expect(container.querySelector('button[type="submit"]')).toBeNull();
+  });
+
+  it("saves every switch as it stands the moment one moves, and says Saved", async () => {
+    mocks.save.mockResolvedValue({ ok: "Saved" });
+    await draw({});
+    await act(async () => sw("reviews").click());
+    await flush();
+    expect(mocks.save).toHaveBeenCalledOnce();
+    expect(mocks.save.mock.calls[0][0]).toMatchObject({ reviews: false, questions: true, offers_sales: true });
+    expect(sw("reviews").checked).toBe(false);
+    expect(container.textContent).toContain("Saved. Each switch saves as you change it.");
+  });
+
+  it("puts a switch back and says so when its save fails", async () => {
+    mocks.save.mockResolvedValue({ error: "That didn't save, so the switch is back as it was. Try again." });
+    await draw({});
+    await act(async () => sw("questions").click());
+    await flush();
+    expect(sw("questions").checked).toBe(true);
+    expect(sw("questions").getAttribute("aria-invalid")).toBe("true");
+    expect(container.textContent).toContain("That didn't save, so the switch is back as it was.");
+  });
+});

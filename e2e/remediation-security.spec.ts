@@ -422,7 +422,7 @@ test("account settings keep early input safe while their client code is loading"
       await ready;
       await route.continue();
     });
-    await page.goto("/settings", { waitUntil: "commit" });
+    await page.goto("/settings/account", { waitUntil: "commit" });
     const email = page.getByLabel(/^sign-in email$/i);
     const current = page.getByLabel(/^current password$/i);
     await expect(email).toBeDisabled();
@@ -467,12 +467,12 @@ test("an ended session sends a member's action to sign in, back to the same page
     await page.getByLabel(/^password$/i).fill(user.password);
     await page.getByRole("button", { name: /log in|sign in/i }).click();
     await page.waitForURL((url) => url.pathname === "/profile");
-    await page.goto("/settings#payments");
+    await page.goto("/settings/cards");
     const addCard = page.getByRole("button", { name: /add a card/i });
     await expect(addCard).toBeVisible();
     await page.context().clearCookies({ name: /^sb-/ });
     await addCard.click();
-    await page.waitForURL((url) => url.pathname === "/login" && url.searchParams.get("next") === "/settings");
+    await page.waitForURL((url) => url.pathname === "/login" && url.searchParams.get("next") === "/settings/cards");
   } finally {
     const removed = await user.client.auth.admin.deleteUser(user.id); if (removed.error) throw removed.error;
   }
