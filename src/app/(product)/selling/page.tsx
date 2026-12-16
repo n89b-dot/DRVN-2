@@ -4,13 +4,11 @@ import { Fragment } from "react";
 
 import {
   Alert,
-  Block,
   ButtonLink,
   Deck,
   Foot,
   PageFrame,
   PageSub,
-  RowList,
   SectionLabel,
   SellingNav,
   Statement,
@@ -19,7 +17,9 @@ import {
   TileHead,
 } from "@/components/ui";
 import { ListingRow } from "@/components/commerce";
+import { deliveryLabel } from "@/lib/marketplace/delivery";
 import { formatPrice } from "@/lib/payments/fee";
+import { carTitle } from "@/lib/vehicles/label";
 import { getSellerLedger } from "@/lib/payments/ledger";
 import { getPayoutSetupState } from "@/lib/payments/connect";
 import { PAYOUT_SETUP_DEADLINE_DAYS } from "@/lib/payments/payout-readiness";
@@ -78,11 +78,13 @@ export default async function SellingPage() {
     // seller never sees: the most recent working listings, cover first.
     supabase
       .from("listings")
-      .select("id, title, price_cents, status, listing_images(url, position)")
+      .select(
+        "id, title, price_cents, status, shipping_cents, shipping_mode, allows_collection, listing_images(url, position), source_car:cars!listings_source_car_id_fkey(year, make, model)",
+      )
       .eq("seller_id", user.id)
       .in("status", ["active", "draft", "paused", "reserved"])
       .order("created_at", { ascending: false })
-      .limit(4),
+      .limit(6),
     // The agent is opened from here and nowhere else in the navigation (PRD
     // 2026-12 AG-8). null while it is off for this member: no entry at all.
     agentTabOpen().then((open) => (open ? loadAgentNeedsCount(supabase, user.id) : null)),
@@ -116,6 +118,8 @@ export default async function SellingPage() {
     status: l.status,
     cover:
       [...(l.listing_images ?? [])].sort((a, b) => a.position - b.position)[0]?.url ?? null,
+    delivery: deliveryLabel(l),
+    sourceCar: carTitle(Array.isArray(l.source_car) ? l.source_car[0] : l.source_car) || null,
   }));
 
   // R2-05: an unreadable ledger is unavailable, not $0.
@@ -128,17 +132,21 @@ export default async function SellingPage() {
     <PageFrame>
       <SellingNav current="selling" offersCount={offersCount} />
 
-      <header className="mb-6 grid gap-3 pt-4 md:mb-8">
-        <SectionLabel as="p">Selling — your shop</SectionLabel>
-        <Statement size="m">
-          Run <strong>the stall.</strong>
-        </Statement>
-        <PageSub keep className="max-w-[640px]">
-          What needs you first, how the stock stands, and where the money is.
-        </PageSub>
+      {/* The buttons sit under the sentence on a phone; from 901px at the
+          right, level with the line under it, as drawn. */}
+      <header className="mb-6 grid gap-x-6 gap-y-3 pt-4 md:mb-8 min-[901px]:grid-cols-[minmax(0,1fr)_auto] min-[901px]:items-end">
+        <div className="grid min-w-0 gap-3">
+          <SectionLabel as="p">Selling — your shop</SectionLabel>
+          <Statement size="m">
+            Run <strong>the stall.</strong>
+          </Statement>
+          <PageSub keep className="max-w-[640px]">
+            What needs you first, how the stock stands, and where the money is.
+          </PageSub>
+        </div>
         {/* New listing is not here: List a part is in the menu on every
             screen, and a second button to the same place repeats it. */}
-        <div className="mt-1 flex flex-wrap items-center gap-3">
+        <div className="mt-1 flex flex-wrap items-center gap-3 min-[901px]:mt-0">
           <ButtonLink href="/sell/import">Import a listing</ButtonLink>
           {agentNeeds !== null && <OpenAgentButton needs={agentNeeds} />}
         </div>
@@ -289,34 +297,32 @@ export default async function SellingPage() {
         </StatementBlock>
       </Deck>
 
-      <Deck as="section" layout={recent.length > 0 ? "split" : "stack"}>
-        {recent.length > 0 && (
-          <Block>
-            {/* An h2, as the blocks' labels above it are. */}
-            <TileHead
-              as="h2"
-              label="Your parts"
-              end={
-                <TextLink href="/listings">
-                  All listings →
-                </TextLink>
-              }
-            />
-            <RowList>
-              {recent.map((listing) => (
-                <ListingRow key={listing.id} listing={listing} />
-              ))}
-            </RowList>
-          </Block>
-        )}
-        {/* The one other way to list: List it on a car's mod line (A-4). */}
-        <StatementBlock
-          line="Parts off a car in your garage carry the car with them: open the car's mods and use List it on the line."
-          link={{ href: "/garage", label: "Open the Garage" }}
-        >
-          List <strong>from your garage.</strong>
-        </StatementBlock>
-      </Deck>
+      {/* Your parts, the full width of the page: the title on the page
+          itself, then each part a white row of its own. */}
+      {recent.length > 0 && (
+        <section className="mb-3 mt-10">
+          <TileHead
+            as="h2"
+            label="Your parts"
+            end={<TextLink href="/listings">All listings →</TextLink>}
+          />
+          <div className="grid gap-2">
+            {recent.map((listing) => (
+              <ListingRow key={listing.id} listing={listing} form="stock" />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* The one other way to list: List it on a car's mod line (A-4). One
+          short row under the parts. */}
+      <StatementBlock
+        row
+        line="Parts off a car in your garage carry the car with them: open the car's mods and use List it on the line."
+        link={{ href: "/garage", label: "Open the Garage" }}
+      >
+        List <strong>from your garage.</strong>
+      </StatementBlock>
 
       <Foot left="DRVN — Selling" right={<Link href="/marketplace">Browse the marketplace →</Link>} />
     </PageFrame>

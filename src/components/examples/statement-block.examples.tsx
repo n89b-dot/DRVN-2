@@ -98,3 +98,16 @@ export const NoLabel: Example = {
     </div>
   ),
 };
+
+export const Row: Example = {
+  name: "As a row: the words left, the link right, as tall as the words",
+  render: () => (
+    <StatementBlock
+      row
+      line="Parts off a car in your garage carry the car with them: open the car's mods and use List it on the line."
+      link={{ href: "#", label: "Open the Garage" }}
+    >
+      List <strong>from your garage.</strong>
+    </StatementBlock>
+  ),
+};

@@ -1866,15 +1866,23 @@
     overflow: hidden;
   }
 
-  /* StatementBlock: a label, a small statement, a grey line and a link at
-     the foot. As a tile or as the Panel, the same rows. */
+  /* StatementBlock: the label at the top; the statement, its grey line and
+     its link together at the foot, the space between them and the label.
+     As a tile or as the Panel, the same rows. */
   .stmtblock {
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
   }
+  /* The label at a tile title's weight, not a 12px microlabel. */
   .stmtblock__label {
     margin: 0;
+    font-size: var(--text-body);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .stmtblock__say {
+    margin-top: auto;
   }
   .stmtblock__line {
     display: -webkit-box;
@@ -1889,11 +1897,38 @@
   }
   .stmtblock__go {
     align-self: flex-start;
-    margin-top: auto;
+  }
+  /* As a row: the words at the left, the link at the right, as tall as the
+     words need. On a phone the link drops under them. */
+  .stmtblock--row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2) var(--space-6);
+  }
+  .stmtblock--row .stmtblock__say {
+    margin-top: 0;
+  }
+  /* A row is as tall as its words: its line is never cut. */
+  .stmtblock--row .stmtblock__line {
+    display: block;
+  }
+  @media (min-width: 901px) {
+    .stmtblock--row {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+    }
+    .stmtblock--row .stmtblock__go {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      align-self: end;
+    }
   }
   @media (min-width: 1181px) {
     .stmtblock {
       min-height: 208px;
+    }
+    .stmtblock--row {
+      min-height: 0;
     }
   }
 
