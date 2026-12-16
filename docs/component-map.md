@@ -6,7 +6,7 @@ Which component to use for what. Find the job you need, open the component, and 
 
 ## I need to …
 
-- **lay out a page, head it, or bring things on screen:** [AppShell](#appshell), [AttentionText](#attentiontext), [Deck](#deck), [Foot](#foot), [FormPage](#formpage), [Icon](#icon), [LivesheetBar](#livesheetbar), [MotionPolicy](#motionpolicy), [PageFade](#pagefade), [PageFrame](#pageframe), [PageHead](#pagehead), [PageSub](#pagesub), [Rv](#rv), [SectionLabel](#sectionlabel), [SplitView](#splitview), [Statement](#statement), [TileHead](#tilehead), [TitleMark](#titlemark), [Wordmark](#wordmark)
+- **lay out a page, head it, or bring things on screen:** [AppShell](#appshell), [AttentionText](#attentiontext), [ColumnWall](#columnwall), [Deck](#deck), [Foot](#foot), [FormPage](#formpage), [Icon](#icon), [LivesheetBar](#livesheetbar), [MotionPolicy](#motionpolicy), [PageFade](#pagefade), [PageFrame](#pageframe), [PageHead](#pagehead), [PageSub](#pagesub), [Rv](#rv), [SectionLabel](#sectionlabel), [SplitView](#splitview), [Statement](#statement), [TileHead](#tilehead), [TitleMark](#titlemark), [Wordmark](#wordmark)
 - **let a person move around: a menu, tabs, filters, steps, pages of results:** [BottomNav](#bottomnav), [Breadcrumb](#breadcrumb), [CarBand](#carband), [ChosenPiece](#chosenpiece), [CurrentFilter](#currentfilter), [CursorPagination](#cursorpagination), [FilterButton](#filterbutton), [FilterCount](#filtercount), [FilterGroup](#filtergroup), [FilterLabel](#filterlabel), [FilterLink](#filterlink), [Finder](#finder), [FinderClear](#finderclear), [FinderLabel](#finderlabel), [Pagination](#pagination), [Ruler](#ruler), [ScrollActiveIntoView](#scrollactiveintoview), [SellingNav](#sellingnav), [SheetTabs](#sheettabs), [Stepper](#stepper)
 - **let a person do something: a button or a link:** [Button](#button), [ButtonLink](#buttonlink), [Disclosure](#disclosure), [LinkCue](#linkcue), [PhotoAction](#photoaction), [PhotoActionBar](#photoactionbar), [Pressable](#pressable), [ShareButton](#sharebutton), [TextLink](#textlink)
 - **ask for input: a field, a choice, a save row:** [ActionFooter](#actionfooter), [Checkbox](#checkbox), [ComboField](#combofield), [CountedField](#countedfield), [FieldError](#fielderror), [FieldGroup](#fieldgroup), [FieldHint](#fieldhint), [FieldRow](#fieldrow), [FieldSuccess](#fieldsuccess), [FormField](#formfield), [FormSection](#formsection), [FormStatus](#formstatus), [HiddenField](#hiddenfield), [PasswordField](#passwordfield), [PlainInput](#plaininput), [PlainSelect](#plainselect), [PlainTextArea](#plaintextarea), [Radio](#radio), [SearchField](#searchfield), [Select](#select), [SuggestingSearchField](#suggestingsearchfield), [TextArea](#textarea), [TextField](#textfield), [ValidationSummary](#validationsummary)
@@ -39,6 +39,15 @@ The frame every page sits in, its heading, and how things arrive on screen.
 - **Not for:** A label on its own line: that is `SectionLabel variant="attention"`.
 - **Built from:** no other shared component
 - **Used by:** pages `/messages`, `/notifications`, `/offers`, `/orders`
+- **Import:** `@/components/ui` (Page frame)
+
+### ColumnWall
+
+- **Job:** A list laid in columns with no gaps under its shorter tiles: each tile goes into the shortest column, in the order given. Placement only adds, so tiles added later move nothing already placed; they rise into place and their photos fade up when loaded.
+- **Use it for:** A long ranked list of tiles of different heights that grows as the member scrolls (Home's wall of parts). Give `items` keyed by what each tile is.
+- **Not for:** A short list or one whose tiles are all one height (use a grid, as PartGrid), a list read across in rows, or tiles that are not one kind of thing.
+- **Built from:** no other shared component
+- **Used by:** pages `/home`
 - **Import:** `@/components/ui` (Page frame)
 
 ### Deck
@@ -745,7 +754,7 @@ A part, a car or an order shown as a card or a row.
 - **Use it for:** Around PartCards anywhere they are shown together.
 - **Not for:** Cars or members (Mosaic, VehicleCard), or a row that scrolls sideways.
 - **Built from:** no other shared component
-- **Used by:** pages `/garage`, `/home`, `/listings/[id]`, `/saved`; also `src/features/marketplace/results.tsx`
+- **Used by:** pages `/garage`, `/listings/[id]`, `/saved`; also `src/features/marketplace/results.tsx`
 - **Import:** `@/components/commerce` (Cards and rows)
 
 ### RowList

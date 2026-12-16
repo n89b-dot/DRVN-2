@@ -158,3 +158,17 @@ describe("Home's wall, Back and Forward (5.2b)", () => {
     expect(savedOf(30)).toBe("yes");
   });
 });
+
+describe("a tap's wall glides; a Back, a Forward or a fresh visit draws still (5.2c)", () => {
+  it("the wall a tap asked for glides once, and is then drawn still", async () => {
+    const { noteTap, wasTapped, tapAnswered } = await import("./wall");
+    expect(wasTapped("/home")).toBe(false);
+    noteTap("/home?cat=performance");
+    expect(wasTapped("/home?cat=performance")).toBe(true);
+    expect(wasTapped("/home")).toBe(false);
+    tapAnswered("/home");
+    expect(wasTapped("/home?cat=performance")).toBe(true);
+    tapAnswered("/home?cat=performance");
+    expect(wasTapped("/home?cat=performance")).toBe(false);
+  });
+});
