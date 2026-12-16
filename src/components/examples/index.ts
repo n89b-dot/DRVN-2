@@ -26,6 +26,7 @@ import * as ConfirmDialog from "./confirm-dialog.examples";
 import * as ConversationRow from "./conversation-row.examples";
 import * as Countdown from "./countdown.examples";
 import * as CountedField from "./counted-field.examples";
+import * as CurrentFilter from "./current-filter.examples";
 import * as CursorPagination from "./cursor-pagination.examples";
 import * as DangerPanel from "./danger-panel.examples";
 import * as DataRow from "./data-row.examples";
@@ -35,8 +36,15 @@ import * as Dialog from "./dialog.examples";
 import * as Disclosure from "./disclosure.examples";
 import * as DropZone from "./drop-zone.examples";
 import * as EmptyState from "./empty-state.examples";
+import * as FieldError from "./field-error.examples";
+import * as FieldGroup from "./field-group.examples";
+import * as FieldHint from "./field-hint.examples";
+import * as FieldRow from "./field-row.examples";
+import * as FieldSuccess from "./field-success.examples";
 import * as FilterButton from "./filter-button.examples";
+import * as FilterCount from "./filter-count.examples";
 import * as FilterGroup from "./filter-group.examples";
+import * as FilterLabel from "./filter-label.examples";
 import * as FilterLink from "./filter-link.examples";
 import * as FinderClear from "./finder-clear.examples";
 import * as FinderLabel from "./finder-label.examples";
@@ -46,6 +54,7 @@ import * as Foot from "./foot.examples";
 import * as FormField from "./form-field.examples";
 import * as FormPage from "./form-page.examples";
 import * as FormSection from "./form-section.examples";
+import * as FormStatus from "./form-status.examples";
 import * as GalleryLightbox from "./gallery-lightbox.examples";
 import * as Gallery from "./gallery.examples";
 import * as HiddenField from "./hidden-field.examples";
@@ -79,7 +88,12 @@ import * as PageHead from "./page-head.examples";
 import * as Pagination from "./pagination.examples";
 import * as PasswordField from "./password-field.examples";
 import * as PaymentModeNotice from "./payment-mode-notice.examples";
+import * as PhotoActionBar from "./photo-action-bar.examples";
+import * as PhotoAction from "./photo-action.examples";
+import * as PhotoGrid from "./photo-grid.examples";
 import * as PhotoImage from "./photo-image.examples";
+import * as PhotoTag from "./photo-tag.examples";
+import * as PhotoTile from "./photo-tile.examples";
 import * as PlainInput from "./plain-input.examples";
 import * as PlainSelect from "./plain-select.examples";
 import * as PlainTextArea from "./plain-text-area.examples";
@@ -150,6 +164,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   ConversationRow,
   Countdown,
   CountedField,
+  CurrentFilter,
   CursorPagination,
   DangerPanel,
   DataRow,
@@ -159,8 +174,15 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   Disclosure,
   DropZone,
   EmptyState,
+  FieldError,
+  FieldGroup,
+  FieldHint,
+  FieldRow,
+  FieldSuccess,
   FilterButton,
+  FilterCount,
   FilterGroup,
+  FilterLabel,
   FilterLink,
   FinderClear,
   FinderLabel,
@@ -170,6 +192,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   FormField,
   FormPage,
   FormSection,
+  FormStatus,
   GalleryLightbox,
   Gallery,
   HiddenField,
@@ -203,7 +226,12 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   Pagination,
   PasswordField,
   PaymentModeNotice,
+  PhotoActionBar,
+  PhotoAction,
+  PhotoGrid,
   PhotoImage,
+  PhotoTag,
+  PhotoTile,
   PlainInput,
   PlainSelect,
   PlainTextArea,

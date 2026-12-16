@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { Block, ResultNote, TileHead } from "@/components/ui";
+import { Block, FieldHint, ResultNote, TileHead } from "@/components/ui";
 import { AGENT_CHAT_CLEARED, useAgentEvent } from "@/features/agent/chat-events";
 import { ClearAgentChat } from "@/features/agent/clear-agent-chat";
 
@@ -23,10 +23,10 @@ export function AgentChatPrivacy({ messages }: { messages: number }) {
         <ResultNote ok={cleared} />
       ) : (
         <>
-          <p className="field__hint max-w-[62ch]">
+          <FieldHint className="max-w-[62ch]">
             {messages.toLocaleString()} {messages === 1 ? "message" : "messages"}, yours and your agent&apos;s, kept until 12 months after the last
             one. Clearing deletes them all, whatever your agent is set to.
-          </p>
+          </FieldHint>
           <div className="mt-3">
             <ClearAgentChat onCleared={setCleared} />
           </div>

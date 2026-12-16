@@ -6,6 +6,8 @@ import {
   Block,
   ButtonLink,
   EmptyState,
+  FilterGroup,
+  FilterLink,
   Foot,
   PageFrame,
   PageHead,
@@ -311,46 +313,37 @@ export default async function SellerListingsPage({
         </Alert>
       )}
 
-      <div
-        className="filters filters--stack filters--scroll"
-        role="group"
-        aria-label="Filter listings by status"
-      >
+      <FilterGroup ariaLabel="Filter listings by status" stack scroll>
         {PRIMARY_REGISTERS.map((r) => (
-          <Link
+          <FilterLink
+            selected={r.key === register}
+            aria-current={r.key === register ? "page" : undefined}
             key={r.key}
             href={href({ register: r.key })}
             scroll={false}
-            className={`fbtn ${r.key === register ? "is-on" : ""}`}
-            aria-current={r.key === register ? "page" : undefined}
           >
             {r.label} {tally(r.key)}
-          </Link>
+          </FilterLink>
         ))}
-      </div>
+      </FilterGroup>
 
       {/* The quieter statuses only when they hold something (or are the
           filter in use) — four "0" chips over two live listings was chrome
           with nothing behind it. */}
       {secondary.length > 0 && (
-      <div
-        className="filters filters--sub filters--scroll"
-        role="group"
-        aria-label="Filter listings by other statuses"
-      >
-        <SectionLabel className="filters__label">Status</SectionLabel>
+      <FilterGroup label="Status" ariaLabel="Filter listings by other statuses" sub scroll>
         {secondary.map((r) => (
-          <Link
+          <FilterLink
+            selected={r.key === register}
+            aria-current={r.key === register ? "page" : undefined}
             key={r.key}
             href={href({ register: r.key })}
             scroll={false}
-            className={`fbtn ${r.key === register ? "is-on" : ""}`}
-            aria-current={r.key === register ? "page" : undefined}
           >
             {r.label} {tally(r.key)}
-          </Link>
+          </FilterLink>
         ))}
-      </div>
+      </FilterGroup>
       )}
 
       {rows.length === 0 ? (

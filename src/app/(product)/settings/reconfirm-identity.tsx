@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { Button, PasswordField } from "@/components/ui";
+import { Button, FieldError, FieldHint, PasswordField } from "@/components/ui";
 import { SUPPORT_EMAIL } from "@/lib/auth-errors";
 import { startGoogleSignIn } from "@/lib/google-sign-in";
 
@@ -64,15 +64,15 @@ export function ReconfirmIdentity({
   }
 
   if (proof.confirmedRecently && !needsGoogle) {
-    return <p className="field__hint">You confirmed it&apos;s you with Google a moment ago.</p>;
+    return <FieldHint>You confirmed it&apos;s you with Google a moment ago.</FieldHint>;
   }
 
   return (
     <div className="grid gap-2">
-      <p className="field__hint max-w-[62ch]">
+      <FieldHint className="max-w-[62ch]">
         You sign in with Google, so there&apos;s no password to type. Confirm it&apos;s you with
         Google, then finish here within ten minutes.
-      </p>
+      </FieldHint>
       {proof.google ? (
         <div>
           <Button
@@ -84,14 +84,14 @@ export function ReconfirmIdentity({
           </Button>
         </div>
       ) : (
-        <p className="field__hint">
+        <FieldHint>
           Google sign-in is unavailable right now. Email {SUPPORT_EMAIL} and we&apos;ll help.
-        </p>
+        </FieldHint>
       )}
       {error && (
-        <p role="alert" aria-live="polite" className="field__err">
+        <FieldError aria-live="polite">
           {error}
-        </p>
+        </FieldError>
       )}
     </div>
   );

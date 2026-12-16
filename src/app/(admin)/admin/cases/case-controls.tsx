@@ -3,7 +3,15 @@
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 
-import { Badge, Button, HiddenField, PlainInput, PlainSelect, TextLink } from "@/components/ui";
+import {
+  Badge,
+  Button,
+  FieldError,
+  HiddenField,
+  PlainInput,
+  PlainSelect,
+  TextLink,
+} from "@/components/ui";
 
 import { adminCaseClaim, adminCaseUpdate } from "@/lib/admin/actions";
 
@@ -94,20 +102,18 @@ export function CaseControls({
       {open && (
         <form onSubmit={(event) => { event.preventDefault(); void submitEdit(new FormData(event.currentTarget)); }} className="flex flex-wrap items-center gap-2">
           <HiddenField name="case_id" value={caseId} />
-          <PlainSelect name="priority" defaultValue={priority} className="ctl !w-28 !py-1 text-micro" aria-label="Priority">
+          <PlainSelect name="priority" defaultValue={priority} className="!w-28 !py-1 text-micro" aria-label="Priority">
             <option value="normal">normal</option>
             <option value="high">high</option>
           </PlainSelect>
-          <PlainInput name="labels" defaultValue={labels.join(", ")} placeholder="labels, comma-separated" className="ctl !w-52 !py-1 text-micro" aria-label="Labels" />
+          <PlainInput name="labels" defaultValue={labels.join(", ")} placeholder="labels, comma-separated" className="!w-52 !py-1 text-micro" aria-label="Labels" />
           <Button type="submit" variant="ghost" loading={editing} pendingLabel="…">
             Save
           </Button>
         </form>
       )}
       {(claimState?.error || editState?.error) && (
-        <span role="alert" className="text-micro text-live">
-          {claimState?.error ?? editState?.error}
-        </span>
+        <FieldError as="span">{claimState?.error ?? editState?.error}</FieldError>
       )}
       {(claimState?.ok || editState?.ok) && (
         <Badge tone="ok" role="status" aria-live="polite">

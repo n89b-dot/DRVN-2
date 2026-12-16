@@ -1,5 +1,14 @@
 
-import { Badge, Block, RowMeta, RowTitle, TextLink, TileHead, type BadgeTone } from "@/components/ui";
+import {
+  Badge,
+  type BadgeTone,
+  Block,
+  FieldHint,
+  RowMeta,
+  RowTitle,
+  TextLink,
+  TileHead,
+} from "@/components/ui";
 
 import { formatPrice } from "@/lib/payments/fee";
 import {
@@ -55,10 +64,10 @@ export function PayoutsSection({
     return (
       <Block as="section" quiet id="payouts">
         <TileHead label="What you've earned" />
-        <p role="status" className="field__hint max-w-[62ch]">
+        <FieldHint role="status" className="max-w-[62ch]">
           We couldn&apos;t load your earnings just now, so there are no totals to show. Your
           sales and payouts are unaffected.
-        </p>
+        </FieldHint>
         <TextLink href="/payouts" className="mt-3 inline-block">
           Try again →
         </TextLink>
@@ -82,10 +91,10 @@ export function PayoutsSection({
         end={!paymentsLive ? <Badge tone="muted" className="whitespace-nowrap">Test mode</Badge> : undefined}
       />
       {/* The page head already says what this is; the tile states the rule. */}
-      <p className="field__hint max-w-[62ch]">
+      <FieldHint className="max-w-[62ch]">
         Clears {payoutClearsPhrase(ledger.hold)}.
         {!paymentsLive && " Test mode — no real money has moved."}
-      </p>
+      </FieldHint>
 
       <div className="mt-3">
         <div className="sheet__row items-baseline">
@@ -114,17 +123,17 @@ export function PayoutsSection({
         </div>
       </div>
       {ledger.truncated && (
-        <p className="field__hint mt-2 max-w-[62ch]">
+        <FieldHint className="mt-2 max-w-[62ch]">
           Held, clearing and available cover every sale not yet paid. Paid out covers your latest{" "}
           {LEDGER_FETCH_CAP} paid sales; older ones keep their breakdown on each order.
-        </p>
+        </FieldHint>
       )}
 
       {lines.length === 0 ? (
-        <p className="field__hint mt-4 max-w-[62ch]">
+        <FieldHint className="mt-4 max-w-[62ch]">
           Nothing to pay out yet. Once a buyer&apos;s order is paid and delivered, it lands here
           with the fee already worked out.
-        </p>
+        </FieldHint>
       ) : (
         <>
           <table className="ledger mt-4">
@@ -184,10 +193,10 @@ export function PayoutsSection({
             </tbody>
           </table>
           {ledger.lines.length > RECENT_LINES && (
-            <p className="field__hint mt-3">
+            <FieldHint className="mt-3">
               Showing the latest {RECENT_LINES} of {ledger.lines.length} — every sale keeps its
               full breakdown on the order itself.
-            </p>
+            </FieldHint>
           )}
         </>
       )}

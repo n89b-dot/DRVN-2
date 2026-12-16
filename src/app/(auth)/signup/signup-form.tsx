@@ -6,6 +6,7 @@ import {
   Alert,
   Button,
   Checkbox,
+  FieldHint,
   HiddenField,
   PasswordField,
   SectionLabel,
@@ -124,7 +125,7 @@ export function SignupForm({
           >
             Create account
           </Button>
-          <p className="field__hint mt-3 text-center">
+          <FieldHint className="mt-3 text-center">
             By creating an account you agree to the{" "}
             <TextLink href="/terms">
               Terms
@@ -134,7 +135,7 @@ export function SignupForm({
               Privacy Policy
             </TextLink>
             .
-          </p>
+          </FieldHint>
         </form>
 
       <div className="authswap">

@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { Dialog } from "./dialog";
 import { SectionLabel } from "./section-label";
+import { FieldError } from "./field-message";
 
 export type ConfirmDialogProps = {
   title: string;
@@ -95,9 +96,9 @@ export function ConfirmDialog({
         </div>
       )}
       {error && (
-        <p role="alert" aria-live="polite" className="field__err mt-2">
+        <FieldError aria-live="polite" className="mt-2">
           {error}
-        </p>
+        </FieldError>
       )}
       <div className="mt-4 flex flex-wrap gap-2">
         <button type="button" onClick={() => setOpen(false)} className="btn btn--ghost">

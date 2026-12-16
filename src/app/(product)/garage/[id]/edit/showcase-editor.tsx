@@ -6,6 +6,7 @@ import type { CarHotspot, CarImage, ModItem } from "@/lib/database.types";
 import {
   Block,
   Button,
+  FieldHint,
   PhotoImage,
   PlainInput,
   PlainSelect,
@@ -81,10 +82,10 @@ export function ShowcaseEditor({
         label="Showcase — optional"
         end={<span className="kv">{pins.length}/8 pins</span>}
       />
-      <p className="field__hint max-w-[62ch]">
+      <FieldHint className="max-w-[62ch]">
         Pick one photo and pin the parts on it — visitors get an &ldquo;Explore this
         build&rdquo; toggle on the public page. The rest of the gallery stays clean.
-      </p>
+      </FieldHint>
 
       <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Showcase photo">
         {images.slice(0, 8).map((image) => (
@@ -105,10 +106,10 @@ export function ShowcaseEditor({
 
       {imageUrl && (
         <>
-          <p id="showcase-keys" className="field__hint mt-3 max-w-[62ch]">
+          <FieldHint id="showcase-keys" className="mt-3 max-w-[62ch]">
             Click the photo to drop a pin, or focus it and press Enter to drop one in the middle. Then
             focus a pin and move it with the arrow keys (hold Shift for bigger steps).
-          </p>
+          </FieldHint>
           <div className="relative mt-2">
             <Pressable type="button" className="block w-full cursor-crosshair overflow-hidden rounded-ctl p-0" aria-label={pins.length >= 8 ? "Showcase photo — 8 pins, the most it takes" : "Add a pin to the showcase photo"} aria-describedby="showcase-keys" aria-disabled={pins.length >= 8} onClick={(event) => {
                 if (pins.length >= 8) return;
@@ -154,7 +155,7 @@ export function ShowcaseEditor({
             <div key={pin.key} className="flex flex-wrap items-center gap-2">
               <span className="kv w-8">{index + 1}</span>
               {mods.length > 0 && (
-                <PlainSelect className="ctl w-56" aria-label={`Pin ${index + 1} build entry`} value={pin.modItemId ?? ""} onChange={(event) => {
+                <PlainSelect className="w-56" aria-label={`Pin ${index + 1} build entry`} value={pin.modItemId ?? ""} onChange={(event) => {
                     const mod = mods.find((m) => m.id === event.target.value);
                     setPins((current) =>
                       current.map((p) =>
@@ -172,7 +173,7 @@ export function ShowcaseEditor({
                   ))}
                 </PlainSelect>
               )}
-              <PlainInput className="ctl min-w-0 flex-1" aria-label={`Pin ${index + 1} label`} maxLength={80} value={pin.label} onChange={(event) =>
+              <PlainInput className="min-w-0 flex-1" aria-label={`Pin ${index + 1} label`} maxLength={80} value={pin.label} onChange={(event) =>
                   setPins((current) =>
                     current.map((p) => (p.key === pin.key ? { ...p, label: event.target.value } : p)),
                   )

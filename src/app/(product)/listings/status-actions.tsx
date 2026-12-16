@@ -5,7 +5,7 @@ import { unstable_rethrow } from "next/navigation";
 
 import { setListingStatus } from "@/app/(product)/sell/actions";
 import type { ListingStatus } from "@/lib/database.types";
-import { Badge, Button, HiddenField, TextLink } from "@/components/ui";
+import { Badge, Button, FieldError, HiddenField, TextLink } from "@/components/ui";
 
 /**
  * Publish / pause / archive controls for a listing row.
@@ -68,7 +68,7 @@ export function ListingStatusActions({
         </form>
       ))}
       {state?.error && (
-        <span role="alert" aria-live="polite" className="field__err basis-full">
+        <FieldError as="span" aria-live="polite" className="basis-full">
           {state.error}
           {state.needsOnboarding && (
             <>
@@ -78,7 +78,7 @@ export function ListingStatusActions({
               </TextLink>
             </>
           )}
-        </span>
+        </FieldError>
       )}
       {state?.ok && (
         <Badge tone="ok" role="status" aria-live="polite" className="basis-full">

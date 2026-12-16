@@ -7,6 +7,7 @@ import {
   Block,
   ButtonLink,
   EmptyState,
+  FieldHint,
   Foot,
   ObjectRow,
   PageFrame,
@@ -280,7 +281,7 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
     </ul>
   );
   const listPanel = (rows: Task[], empty: string) =>
-    rows.length ? <ul className="rowlist">{rows.map(taskRow)}</ul> : <p className="field__hint">{empty}</p>;
+    rows.length ? <ul className="rowlist">{rows.map(taskRow)}</ul> : <FieldHint>{empty}</FieldHint>;
   // Live buyer mandates with nothing in progress: still on, still stoppable.
   const aloneRows = stops.alone.map((mandate) => (
     <ObjectRow
@@ -300,7 +301,7 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
         {aloneRows}
       </ul>
     ) : (
-      <p className="field__hint">Nothing in progress.</p>
+      <FieldHint>Nothing in progress.</FieldHint>
     );
 
   const tabs = [
@@ -349,7 +350,7 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
               <ObjectRow title="Buying" meta="Negotiates a part for you up to your private max. Start it from a listing's Make an offer." href="/marketplace" />
               <ObjectRow title="Garage" meta="Finds parts for your car and keeps its build up to date. Ask below." />
             </div>
-            <p className="field__hint mt-3">Nothing to set up first. {AGENT_ACCEPT_RULE} It never messages anyone else.</p>
+            <FieldHint className="mt-3">Nothing to set up first. {AGENT_ACCEPT_RULE} It never messages anyone else.</FieldHint>
           </Block>
         ) : nothingYet ? (
           <EmptyState

@@ -5,7 +5,7 @@ import { useState, useTransition, type MouseEvent, type ReactNode } from "react"
 
 import { AnimatePresence, motion } from "motion/react";
 
-import { AuthIntentDialog, Pressable } from "@/components/ui";
+import { AuthIntentDialog, FieldError, Pressable } from "@/components/ui";
 import { Icon } from "@/components/ui/icons";
 import { transitions } from "@/lib/motion";
 import { cx } from "@/lib/format";
@@ -205,9 +205,9 @@ export function CardEngagement({
       </Pressable>
       {trailing}
       {error && (
-        <span role="alert" aria-live="polite" className="field__err">
+        <FieldError as="span" aria-live="polite">
           {error}
-        </span>
+        </FieldError>
       )}
       <AuthIntentDialog
         open={askAuth}

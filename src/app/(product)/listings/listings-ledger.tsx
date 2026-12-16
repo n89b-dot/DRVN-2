@@ -181,7 +181,7 @@ function ManageRow({ row }: { row: LedgerRow }) {
             listingId={row.id}
             hasOffers={row.offers.length > 0}
             triggerLabel="Delete"
-            triggerClassName={buttonClass("quiet", "relbtn--danger")}
+            triggerClassName={buttonClass("quiet-destructive")}
           />
         )}
       </span>

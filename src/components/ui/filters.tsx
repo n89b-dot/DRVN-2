@@ -37,9 +37,12 @@ export function FilterGroup({
   sub = false,
   scroll = false,
   fit = false,
+  as = "div",
   className,
   children,
 }: {
+  /** `nav` when the chips move between sections rather than filter a list. */
+  as?: "div" | "nav";
   /** Visible mono introduction for the axis ("Read state", "Sort"). */
   label?: ReactNode;
   /** Accessible name for the group; falls back to `label` when it's a string. */
@@ -51,8 +54,9 @@ export function FilterGroup({
   className?: string;
   children: ReactNode;
 }) {
+  const Tag = as;
   return (
-    <div
+    <Tag
       className={cx(
         "filters",
         stack && "filters--stack",
@@ -61,19 +65,46 @@ export function FilterGroup({
         fit && "filters--fit",
         className
       )}
-      role="group"
+      role={as === "nav" ? undefined : "group"}
       aria-label={ariaLabel ?? (typeof label === "string" ? label : undefined)}
     >
-      {label && <SectionLabel className="filters__label">{label}</SectionLabel>}
+      {label && <FilterLabel>{label}</FilterLabel>}
       {children}
-    </div>
+    </Tag>
+  );
+}
+
+/**
+ * The mono name at the start of a row of filters. FilterGroup draws its own
+ * from `label`; this is for a row that is not a FilterGroup (the applied
+ * filters, the category list, the filter sheet).
+ */
+export function FilterLabel({ children }: { children: ReactNode }) {
+  return <SectionLabel className="filters__label">{children}</SectionLabel>;
+}
+
+/**
+ * The count on a filter chip or tab, when it is not a plain number the chip
+ * draws from `count` (an unknown count, a number with its own label). `live`
+ * paints it red.
+ */
+export function FilterCount({
+  live = false,
+  className,
+  children,
+  ...rest
+}: { live?: boolean; className?: string; children: ReactNode } & Omit<ComponentPropsWithoutRef<"span">, "className" | "children">) {
+  return (
+    <span {...rest} className={cx("n", live && "n--live", className)}>
+      {children}
+    </span>
   );
 }
 
 /** Optional count suffix on a filter target — `live` paints it in signal red. */
 function Count({ count, live }: { count?: number | null; live?: boolean }) {
   if (count == null || count <= 0) return null;
-  return <span className={live ? "n n--live" : "n"}>{count}</span>;
+  return <FilterCount live={live}>{count}</FilterCount>;
 }
 
 /**
@@ -110,9 +141,14 @@ export function FilterLink({
  * Button-mode filter chip — for client-state toggles. `aria-pressed` drives
  * the live-fill selected treatment in the stylesheet, so state and styling
  * cannot drift apart.
+ *
+ * `selected` (instead of `pressed`) is for a chip that opens something, such
+ * as a sheet of categories, and shows whether its filter is set: it is not a
+ * toggle, so it carries no `aria-pressed`.
  */
 export function FilterButton({
   pressed = false,
+  selected,
   count,
   live,
   className,
@@ -121,6 +157,8 @@ export function FilterButton({
   ...rest
 }: {
   pressed?: boolean;
+  /** Shows the filter is set, on a chip that is not a toggle. */
+  selected?: boolean;
   count?: number | null;
   live?: boolean;
   className?: string;
@@ -129,13 +167,25 @@ export function FilterButton({
   return (
     <button
       type={type}
-      className={cx("fbtn", className)}
-      aria-pressed={pressed}
+      className={cx("fbtn", selected && "is-on", className)}
+      aria-pressed={selected === undefined ? pressed : undefined}
       {...rest}
     >
       {children}
       <Count count={count} live={live} />
     </button>
+  );
+}
+
+/**
+ * A filter in force that has no chip of its own in the row (a status reached
+ * from a link elsewhere): drawn as a selected chip, not pressable.
+ */
+export function CurrentFilter({ className, children }: { className?: string; children: ReactNode }) {
+  return (
+    <span className={cx("fbtn is-on", className)} aria-current="true">
+      {children}
+    </span>
   );
 }
 

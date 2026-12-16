@@ -6,6 +6,7 @@ import { useActionState, useEffect, useState } from "react";
 
 import {
   Button,
+  FieldError,
   HiddenField,
   ObjectRow,
   PlainInput,
@@ -83,7 +84,7 @@ export function SavedCardPay({
       <div className="rowlist">
         {savedCards.map((card) => (
           <ObjectRow key={card.id} as="label" className="cursor-pointer">
-            <PlainInput type="radio" name="card_choice" checked={selected === card.id} onChange={() => setSelected(card.id)} className="sq" />
+            <PlainInput type="radio" name="card_choice" checked={selected === card.id} onChange={() => setSelected(card.id)} />
             <span className="min-w-0">
               <RowTitle as="span" className="block uppercase">
                 {card.kind === "link" ? "Link" : `${card.brand} •••• ${card.last4}`}
@@ -103,9 +104,9 @@ export function SavedCardPay({
       </TextLink>
 
       {state.error && (
-        <p role="alert" aria-live="polite" className="field__err">
+        <FieldError aria-live="polite">
           {state.error}
-        </p>
+        </FieldError>
       )}
 
       <Button variant="live" type="submit" disabled={pending || !selected} className="w-full">

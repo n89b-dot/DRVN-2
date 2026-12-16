@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge, Block, Button, TextLink, TileHead } from "@/components/ui";
+import { Badge, Block, Button, FieldError, TextLink, TileHead } from "@/components/ui";
 import { useRecoverableAction } from "@/features/commerce/use-recoverable-action";
 
 import { startConnectOnboarding } from "./payouts-actions";
@@ -124,9 +124,9 @@ export function PayoutSetup({
         </Button>
       </form>
       {state.error && (
-        <p role="alert" aria-live="polite" className="field__err mt-3">
+        <FieldError aria-live="polite" className="mt-3">
           {state.error}
-        </p>
+        </FieldError>
       )}
     </Block>
   );

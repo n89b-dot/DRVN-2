@@ -2,7 +2,17 @@
 
 import { useActionState } from "react";
 
-import { ActionFooter, Badge, Block, Button, Select, TextField, TileHead } from "@/components/ui";
+import {
+  ActionFooter,
+  Badge,
+  Block,
+  Button,
+  FieldError,
+  FieldHint,
+  Select,
+  TextField,
+  TileHead,
+} from "@/components/ui";
 import {
   saveFulfillmentProfile,
   type FulfillmentState,
@@ -55,11 +65,11 @@ export function ShippingSection({
           ) : undefined
         }
       />
-      <p className="field__hint mt-2 max-w-[62ch]">
+      <FieldHint className="mt-2 max-w-[62ch]">
         Private to you — buyers never see this address. It&apos;s what shipping
         rates and labels are calculated from
         {integratedShipping ? "" : " once DRVN Shipping is available"}.
-      </p>
+      </FieldHint>
       <form action={action} className="mt-4 grid gap-3">
         <div className="grid gap-3 sm:grid-cols-2">
           <TextField
@@ -173,9 +183,9 @@ export function ShippingSection({
           />
         </div>
         {state.error && (
-          <p role="alert" aria-live="polite" className="field__err">
+          <FieldError aria-live="polite">
             {state.error}
-          </p>
+          </FieldError>
         )}
         <ActionFooter
           status={state.ok ? { kind: "ok", message: state.ok } : null}

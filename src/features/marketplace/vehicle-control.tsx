@@ -55,12 +55,12 @@ export function VehicleControl({ filters, selection, garage }: { filters: Listin
         }}>
           <h2 className="text-section">Choose a vehicle</h2>
           <p className="text-body text-dim">See seller-stated matches and parts from similar builds. Always confirm compatibility before buying.</p>
-          {garage.length > 0 && <label className="grid gap-2">Your garage<PlainSelect className="ctl w-full max-w-none" defaultValue="" onChange={event => {
+          {garage.length > 0 && <label className="grid gap-2">Your garage<PlainSelect className="w-full max-w-none" defaultValue="" onChange={event => {
             const car = garage[Number(event.currentTarget.value)];
             if (car) choose(car.vehicle, car.year);
           }}><option value="" disabled>Choose one of your cars</option>{garage.map((car, index) => <option key={`${car.vehicle}-${index}`} value={index}>{car.label}</option>)}</PlainSelect></label>}
           <VehicleFilterField initial={selection} />
-          <label className="grid gap-2">Vehicle year (optional)<PlainInput className="ctl w-full max-w-none" name="vyear" type="number" min="1900" max={new Date().getFullYear() + 1} defaultValue={filters.vyear ?? ""} placeholder="Year not known" /></label>
+          <label className="grid gap-2">Vehicle year (optional)<PlainInput className="w-full max-w-none" name="vyear" type="number" min="1900" max={new Date().getFullYear() + 1} defaultValue={filters.vyear ?? ""} placeholder="Year not known" /></label>
           <Button type="submit">Use vehicle</Button>
         </form>
       </BottomSheet>

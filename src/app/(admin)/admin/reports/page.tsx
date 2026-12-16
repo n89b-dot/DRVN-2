@@ -1,10 +1,17 @@
-import Link from "next/link";
 
-import { Badge, buttonClass, PageHead, RowMeta, RowTitle, SheetTabs } from "@/components/ui";
+import {
+  Badge,
+  buttonClass,
+  FilterGroup,
+  FilterLink,
+  PageHead,
+  RowMeta,
+  RowTitle,
+  SheetTabs,
+} from "@/components/ui";
 import { adminUnhideCar } from "@/lib/admin/actions";
 import { getReports, REPORTS_PAGE_SIZE, type AdminReportRow } from "@/lib/admin/queries";
 import type { ReportReason } from "@/lib/database.types";
-import { cx } from "@/lib/format";
 
 import { ActionDialog } from "../_components/action-dialog";
 import { ConsoleEmpty } from "../_components/console-empty";
@@ -174,16 +181,16 @@ export default async function AdminReportsPage({
         </p>
       </PageHead>
 
-      <div className="filters mb-4" role="group" aria-label="Filter by reason">
-        <Link href={linkFor()} className={cx("fbtn", !activeReason && "is-on")}>
+      <FilterGroup ariaLabel="Filter by reason" className="mb-4">
+        <FilterLink selected={!activeReason} href={linkFor()}>
           All
-        </Link>
+        </FilterLink>
         {Object.entries(REASON_LABEL).map(([key, label]) => (
-          <Link key={key} href={linkFor(key)} className={cx("fbtn", activeReason === key && "is-on")}>
+          <FilterLink selected={activeReason === key} key={key} href={linkFor(key)}>
             {label}
-          </Link>
+          </FilterLink>
         ))}
-      </div>
+      </FilterGroup>
 
       <SheetTabs
         label="Report queues"

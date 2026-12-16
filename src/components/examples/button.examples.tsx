@@ -13,6 +13,7 @@ export const Default: Example = {
       <Button variant="ghost">Message seller</Button>
       <Button variant="destructive">Cancel order</Button>
       <Button variant="quiet">Remove</Button>
+      <Button variant="quiet-destructive">Delete draft</Button>
     </div>
   ),
 };

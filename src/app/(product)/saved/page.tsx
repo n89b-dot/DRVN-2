@@ -9,6 +9,8 @@ import {
   ButtonLink,
   CursorPagination,
   EmptyState,
+  FieldError,
+  FieldHint,
   FilterGroup,
   FilterLink,
   Finder,
@@ -268,10 +270,10 @@ export default async function SavedPage({
         </FilterLink>
       </FilterGroup>
 
-      {(savesError || searchesError) && <p role="alert" className="field__err">Some saved items couldn’t be loaded. Reload this page to try again.</p>}
+      {(savesError || searchesError) && <FieldError>Some saved items couldn’t be loaded. Reload this page to try again.</FieldError>}
       {/* An unread follows list is not an empty one: say so on the tab it
           feeds instead of offering "Not following anyone yet". */}
-      {followsError && tab === "following" && <p role="alert" className="field__err">The sellers you follow couldn’t be loaded. Reload this page to try again.</p>}
+      {followsError && tab === "following" && <FieldError>The sellers you follow couldn’t be loaded. Reload this page to try again.</FieldError>}
       {/* Nothing anywhere: one empty state, and nothing around it — no
           section heads, search or sort over lists with nothing in them. */}
       {isEmpty && (
@@ -337,7 +339,7 @@ export default async function SavedPage({
               }
             />
 
-            {listingsError ? <p role="alert" className="field__err">Saved parts couldn’t be loaded. Reload this page to try again.</p> : savedCards.length > 0 ? (
+            {listingsError ? <FieldError>Saved parts couldn’t be loaded. Reload this page to try again.</FieldError> : savedCards.length > 0 ? (
               <div className="mt-4">
                 <Mosaic label="Saved parts">
                   {savedCards.map((card) => (
@@ -368,9 +370,9 @@ export default async function SavedPage({
                 they can be let go, a page at a time. */}
             {unavailable.ids.length > 0 && (
               <>
-                <p className="field__hint mt-6">
+                <FieldHint className="mt-6">
                   {totalUnavailable} saved part{totalUnavailable === 1 ? " is" : "s are"} no longer available.
-                </p>
+                </FieldHint>
                 <div className="rowlist">
                   {unavailable.ids.map((id) => (
                     <ObjectRow key={id} actions={<RelationshipRemove kind="save" targetType="listing" targetId={id} label="Unsave" />}>
@@ -392,10 +394,10 @@ export default async function SavedPage({
             {/* Named from what's set, so searches saved before names said
                 "2003 BMW M3 · KW" read the same as new ones. */}
             <SavedSearchList searches={await Promise.all((savedSearches ?? []).map(async (search) => ({ ...search, name: (await savedSearchName(search.params)) ?? search.name })))} />
-            <p className="field__hint mt-2">
+            <FieldHint className="mt-2">
               Alerts are off unless you turn them on — matching inventory then lands in
               Notifications, never your inbox.
-            </p>
+            </FieldHint>
           </Block>
         </section>
       )}

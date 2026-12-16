@@ -10,7 +10,15 @@ const noopSubscribe = () => () => {};
 import { Icon, type IconName } from "@/components/ui/icons";
 import type { NavCounts } from "@/lib/admin/queries";
 import { cx } from "@/lib/format";
-import { Badge, PageFrame, Pressable, SectionLabel } from "@/components/ui";
+import {
+  Badge,
+  FilterCount,
+  FilterGroup,
+  FilterLink,
+  PageFrame,
+  Pressable,
+  SectionLabel,
+} from "@/components/ui";
 
 type ConsoleRoute = { href: string; label: string; note: string; icon: IconName };
 
@@ -128,32 +136,27 @@ export function AdminNav({
       {/* One flex group so the header's justify-between keeps brand left and
           this whole control cluster right. */}
       <div className="flex items-center gap-2">
-      <nav aria-label="Console sections" className="filters console-nav !mb-0">
+      <FilterGroup as="nav" ariaLabel="Console sections" className="console-nav !mb-0">
         {LINKS.map(({ href, label, icon }) => {
           const active = isActive(href);
           const badge = href in badgeFor ? badgeFor[href] : 0;
           return (
-            <Link
-              key={href}
-              href={href}
-              className={cx("fbtn", active && "is-on")}
-              aria-current={active ? "page" : undefined}
-            >
+            <FilterLink selected={active} aria-current={active ? "page" : undefined} key={href} href={href}>
               <Icon name={icon} className="h-4 w-4" />
               {label}
               {badge === null ? (
-                <span className="n n--live" role="img" aria-label="Count unavailable" title="Count unavailable">
+                <FilterCount live role="img" aria-label="Count unavailable" title="Count unavailable">
                   ?
-                </span>
+                </FilterCount>
               ) : badge > 0 ? (
-                <span className="n n--live" role="img" aria-label={`${badge} waiting`}>
+                <FilterCount live role="img" aria-label={`${badge} waiting`}>
                   {badge}
-                </span>
+                </FilterCount>
               ) : null}
-            </Link>
+            </FilterLink>
           );
         })}
-      </nav>
+      </FilterGroup>
 
       <Pressable type="button" className="bar__link bar__link--ico" onClick={toggleTheme} aria-pressed={night} aria-label={night ? "Switch to light theme" : "Switch to dark theme"} title={night ? "Dark theme" : "Light theme"}>
         <Icon name={night ? "moon" : "sun"} className="h-4 w-4" />

@@ -4,7 +4,14 @@ import Image from "next/image";
 
 import { motion } from "motion/react";
 
-import { Badge, Button, HiddenField, TextField, UnconfirmedOutcome } from "@/components/ui";
+import {
+  Badge,
+  Button,
+  FieldError,
+  HiddenField,
+  TextField,
+  UnconfirmedOutcome,
+} from "@/components/ui";
 import { useRecoverableAction } from "@/features/commerce/use-recoverable-action";
 import { springs, transitions } from "@/lib/motion";
 import {
@@ -28,9 +35,9 @@ const HANDOFF_UNCONFIRMED = "Couldn't confirm the hand-off. Reload to check whet
 function Feedback({ state }: { state: PickupState }) {
   if (state.error) {
     return (
-      <p role="alert" aria-live="polite" className="field__err">
+      <FieldError aria-live="polite">
         {state.error}
-      </p>
+      </FieldError>
     );
   }
   if (state.ok) {
@@ -159,9 +166,9 @@ export function PickupPassPanel({ orderId }: { orderId: string }) {
         </Button>
       </form>
       {state.error && (
-        <p role="alert" aria-live="polite" className="field__err">
+        <FieldError aria-live="polite">
           {state.error}
-        </p>
+        </FieldError>
       )}
     </div>
   );

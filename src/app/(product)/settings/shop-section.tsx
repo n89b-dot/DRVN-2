@@ -7,6 +7,8 @@ import {
   Badge,
   Block,
   Button,
+  FieldError,
+  FieldHint,
   PlainInput,
   Select,
   TextLink,
@@ -34,9 +36,9 @@ export type ShopSettings = {
 function Feedback({ state }: { state: ShopState }) {
   if (!state.error && !state.ok) return null;
   return state.error ? (
-    <p role="alert" aria-live="polite" className="field__err">
+    <FieldError aria-live="polite">
       {state.error}
-    </p>
+    </FieldError>
   ) : (
     <Badge as="p" tone="ok" role="status" aria-live="polite">
       {state.ok}
@@ -71,21 +73,21 @@ export function ShopSection({ shop }: { shop: ShopSettings }) {
 
       {/* Sellers look here for store settings; two of them live with the
           profile fields because they show on the profile's Parts tab. */}
-      <p className="field__hint mt-2 max-w-[62ch]">
+      <FieldHint className="mt-2 max-w-[62ch]">
         Your store note and default offer floor are under{" "}
         <TextLink href="#profile">
           Profile
         </TextLink>
         .
-      </p>
+      </FieldHint>
       {!shop.isShop ? (
         <form action={convertAction} className="mt-3 grid gap-3">
-          <p className="field__hint max-w-[62ch]">
+          <FieldHint className="max-w-[62ch]">
             Selling a lot? A shop keeps the same account — cars, builds,
             followers — and adds business features: a storefront-first profile
             and an optional return policy. Verification is a separate review
             DRVN performs; switching never grants a verified badge by itself.
-          </p>
+          </FieldHint>
           <div>
             <Button type="submit" loading={convertPending} pendingLabel="Switching…">
               Sell as a shop
@@ -95,14 +97,14 @@ export function ShopSection({ shop }: { shop: ShopSettings }) {
         </form>
       ) : (
         <form action={policyAction} className="mt-3 grid gap-3">
-          <p className="field__hint max-w-[62ch]">
+          <FieldHint id="shop-returns-hint" className="max-w-[62ch]">
             DRVN Protection always covers not-as-described, wrong-item and
             transit-damage claims. On top of that, a shop can voluntarily take
             ordinary change-of-mind returns. Buyers pay return postage on
             these; original shipping isn&apos;t refunded.
-          </p>
+          </FieldHint>
           <label className="flex items-center gap-2 text-micro">
-            <PlainInput type="checkbox" name="returns_accepted" defaultChecked={shop.returnsAccepted} className="sq" />
+            <PlainInput type="checkbox" name="returns_accepted" defaultChecked={shop.returnsAccepted} aria-describedby="shop-returns-hint" />
             Accept change-of-mind returns
           </label>
           <Select
@@ -128,9 +130,9 @@ export function ShopSection({ shop }: { shop: ShopSettings }) {
             </Button>
           </ActionFooter>
           {policyState.error && (
-            <p role="alert" aria-live="polite" className="field__err">
+            <FieldError aria-live="polite">
               {policyState.error}
-            </p>
+            </FieldError>
           )}
         </form>
       )}

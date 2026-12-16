@@ -10,8 +10,16 @@ import {
   ConfirmDialog,
   Dialog,
   DropZone,
+  FieldError,
+  FieldHint,
   Media,
+  PhotoAction,
+  PhotoActionBar,
+  photoActionClass,
+  photoGridClass,
   PhotoImage,
+  PhotoTag,
+  photoTileClass,
   PlainInput,
   Pressable,
   SectionLabel,
@@ -178,7 +186,7 @@ export function GalleryManager({
           ) : undefined
         }
       />
-      <p className="field__hint -mt-2 mb-3">Drag (or ↑↓) to reorder, ★ to set the cover.</p>
+      <FieldHint className="-mt-2 mb-3">Drag (or ↑↓) to reorder, ★ to set the cover.</FieldHint>
 
       {currentCoverUrl && (
         <FramingDialog
@@ -190,7 +198,7 @@ export function GalleryManager({
         />
       )}
       {error && (
-        <div role="alert" aria-live="polite" className="field__err mt-3 flex items-center gap-3">
+        <FieldError as="div" aria-live="polite" className="mt-3 flex items-center gap-3">
           <span>{error}</span>
           {(failedFiles.length > 0 || pendingUploads.length > 0) && (
             <TextLink
@@ -200,13 +208,13 @@ export function GalleryManager({
               Retry
             </TextLink>
           )}
-        </div>
+        </FieldError>
       )}
       {ordered.length > 0 ? (
         <SortableGrid
           ids={ordered.map((image) => image.id)}
           onReorder={saveOrder}
-          className="thumbs thumbs--edit list-none p-0 m-0"
+          className={photoGridClass({ editing: true }, "list-none p-0 m-0")}
         >
           {ordered.map((image, index) => {
             const isCover = currentCoverUrl === image.url;
@@ -215,45 +223,41 @@ export function GalleryManager({
                 key={image.id}
                 id={image.id}
                 label={`Photo ${index + 1}`}
-                className="thumb group"
+                className={photoTileClass(true)}
               >
                 <Media src={image.url} alt={image.alt ?? "Car photo"} className="h-full w-full" role="thumb" />
 
                 {isCover && (
-                  <span className="thumb__tag" aria-hidden="true">
-                    Cover
-                  </span>
+                  <PhotoTag aria-hidden="true">Cover</PhotoTag>
                 )}
 
                 {/* Hover-only controls were unreachable by keyboard and invisible on
                     touch. focus-within keeps them reachable via Tab; the
                     pointer:coarse fallback keeps them visible on touch devices
                     that have no hover state at all. */}
-                <div
-                  className="thumb__ctl absolute inset-x-0 top-1 z-10 flex items-start justify-between px-1 opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100"
-                >
-                  <div className="thumb__ctl flex">
-                    <Pressable type="button" onClick={() => move(index, -1)} disabled={pending || uploading || index === 0} aria-label={`Move photo ${index + 1} earlier`} className="thumb__x !relative !top-0 !right-0 disabled:opacity-30">
+                <PhotoActionBar>
+                  <PhotoActionBar row="group">
+                    <PhotoAction inBar onClick={() => move(index, -1)} disabled={pending || uploading || index === 0} aria-label={`Move photo ${index + 1} earlier`}>
                       ↑
-                    </Pressable>
-                    <Pressable type="button" onClick={() => move(index, 1)} disabled={pending || uploading || index === ordered.length - 1} aria-label={`Move photo ${index + 1} later`} className="thumb__x !relative !top-0 !right-0 disabled:opacity-30">
+                    </PhotoAction>
+                    <PhotoAction inBar onClick={() => move(index, 1)} disabled={pending || uploading || index === ordered.length - 1} aria-label={`Move photo ${index + 1} later`}>
                       ↓
-                    </Pressable>
-                  </div>
-                  <Pressable type="button" onClick={() => {
+                    </PhotoAction>
+                  </PhotoActionBar>
+                  <PhotoAction inBar onClick={() => {
                       const fd = new FormData();
                       fd.set("car_id", carId);
                       fd.set("url", image.url);
                       startTransition(async () => { await mutate(() => setCoverImage(fd)); });
-                    }} disabled={pending || uploading || isCover} aria-label={isCover ? `Photo ${index + 1} is the cover` : `Set photo ${index + 1} as cover`} className="thumb__x !relative !top-0 !right-0 disabled:opacity-30">
+                    }} disabled={pending || uploading || isCover} aria-label={isCover ? `Photo ${index + 1} is the cover` : `Set photo ${index + 1} as cover`}>
                     ★
-                  </Pressable>
-                </div>
+                  </PhotoAction>
+                </PhotoActionBar>
 
-                <div className="thumb__ctl thumb__ctl--second absolute right-1 z-10 flex opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100">
-                  <Pressable type="button" onClick={() => setEditingAlt(editingAlt === image.id ? null : image.id)} aria-label={`Edit description for photo ${index + 1}`} className="thumb__x !relative !top-0 !right-0">
+                <PhotoActionBar row="second">
+                  <PhotoAction inBar onClick={() => setEditingAlt(editingAlt === image.id ? null : image.id)} aria-label={`Edit description for photo ${index + 1}`}>
                     ✎
-                  </Pressable>
+                  </PhotoAction>
                   {/* The app's one confirmation idiom — this was a bespoke
                       inline ✕→✓ two-step, the only such flow in the product. */}
                   <ConfirmDialog
@@ -269,11 +273,11 @@ export function GalleryManager({
                     error={error}
                     triggerDisabled={pending || uploading}
                     hidden={{ image_id: image.id, car_id: carId }}
-                    triggerClassName="thumb__x !relative !top-0 !right-0"
+                    triggerClassName={photoActionClass(true)}
                   >
                     ✕
                   </ConfirmDialog>
-                </div>
+                </PhotoActionBar>
 
                 {editingAlt === image.id && (
                   <AltEditor image={image} carId={carId} onSaved={() => setEditingAlt(null)} />
@@ -327,10 +331,10 @@ function FramingDialog({
     <Dialog open={open} onClose={onClose} label="Frame the cover" align="center">
       <div className="sheet text-left">
         <SectionLabel variant="heading">Frame the cover</SectionLabel>
-        <p className="field__hint mt-1">
+        <FieldHint className="mt-1">
           Click where the car is — heroes, cards and thumbnails all keep that point in frame.
           The photo itself is never cropped.
-        </p>
+        </FieldHint>
         <Pressable type="button" className="relative mt-3 block w-full cursor-crosshair overflow-hidden rounded-ctl p-0" aria-label="Pick the focal point" onClick={(event) => {
             const rect = event.currentTarget.getBoundingClientRect();
             setPoint({
@@ -366,7 +370,7 @@ function FramingDialog({
             </figure>
           ))}
         </div>
-        {error && <p role="alert" className="field__err">{error}</p>}
+        {error && <FieldError>{error}</FieldError>}
         <div className="sheet__actions">
           <Button
             variant="live"
@@ -417,8 +421,8 @@ function AltEditor({ image, carId, onSaved }: { image: CarImage; carId: string; 
     });
   }} className="absolute inset-x-0 bottom-0 z-20 grid gap-1 bg-paper-deep p-1">
     <label htmlFor={`alt-${image.id}`} className="sr-only">Photo description</label>
-    <PlainInput id={`alt-${image.id}`} name="alt" value={alt} onChange={event => setAlt(event.target.value)} maxLength={200} readOnly={pending} placeholder="Describe this photo" className="ctl max-w-none text-xs pointer-coarse:min-h-10 pointer-coarse:text-base" autoFocus />
+    <PlainInput id={`alt-${image.id}`} name="alt" aria-invalid={error ? true : undefined} aria-describedby={error ? `alt-${image.id}-err` : undefined} value={alt} onChange={event => setAlt(event.target.value)} maxLength={200} readOnly={pending} placeholder="Describe this photo" className="max-w-none text-xs pointer-coarse:min-h-10 pointer-coarse:text-base" autoFocus />
     <Button type="submit" variant="quiet" loading={pending} pendingLabel="Saving…">Save</Button>
-    {error && <p role="alert" className="field__err">{error}</p>}
+    {error && <FieldError id={`alt-${image.id}-err`}>{error}</FieldError>}
   </form>;
 }

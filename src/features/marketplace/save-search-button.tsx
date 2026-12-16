@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 
-import { AuthIntentDialog, HiddenField, TextLink, Toast } from "@/components/ui";
+import { AuthIntentDialog, FieldError, HiddenField, TextLink, Toast } from "@/components/ui";
 
 import { marketplaceHref } from "@/lib/marketplace/state";
 import type { SavedSearchState } from "./saved-search-actions";
@@ -66,9 +66,7 @@ export function SaveSearchButton({
       </TextLink>
       {state.ok && <Toast message={state.ok} />}
       {state.error && (
-        <span role="alert" className="text-micro text-live">
-          {state.error}
-        </span>
+        <FieldError as="span">{state.error}</FieldError>
       )}
     </form>
   );

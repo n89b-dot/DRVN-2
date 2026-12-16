@@ -33,7 +33,7 @@ const select = (placeholder?: string) =>
 describe("ActionDialog select placeholder", () => {
   it("starts blank and unsubmittable when a placeholder is given", () => {
     const html = select("Choose an outcome");
-    expect(html).toMatch(/<select[^>]*name="outcome"[^>]*required/);
+    expect(html).toMatch(/<select(?=[^>]*name="outcome")(?=[^>]*required)/);
     expect(html).toContain('<option value="" disabled="" selected="">Choose an outcome</option>');
     expect(html).not.toMatch(/<option value="recovered" selected/);
   });

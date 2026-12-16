@@ -6,6 +6,7 @@ import {
   Block,
   buttonClass,
   ButtonLink,
+  FieldHint,
   Foot,
   Media,
   MessageBubble,
@@ -351,9 +352,9 @@ export default async function OfferThreadPage({
           <div className="mt-3 grid gap-2 border-t border-[color:var(--rule-soft)] pt-3 empty:hidden">
             <StopBuyerAgent mandateId={ownMandate.id} offerId={offer.id} live={buyerMandateLive} />
             {buyerMandateLive && (
-              <p className="field__hint !mt-0">
+              <FieldHint className="!mt-0">
                 Your agent is negotiating this part within your max. Stopping it leaves this offer as it stands.
-              </p>
+              </FieldHint>
             )}
           </div>
         )}
@@ -369,9 +370,9 @@ export default async function OfferThreadPage({
               label="Cancel before checkout"
               triggerClassName={buttonClass("destructive", "justify-self-start")}
             />
-            <p className="field__hint !mt-0">
+            <FieldHint className="!mt-0">
               Only until the buyer starts checkout. No mark against you during the beta.
-            </p>
+            </FieldHint>
           </div>
         )}
         {offer.status === "accepted" && !acceptedOrderId && (
@@ -450,7 +451,7 @@ export default async function OfferThreadPage({
             ))}
           </MessageThread>
         ) : (
-          <p className="field__hint mt-2">No messages yet. Agents never message the other side; only you do.</p>
+          <FieldHint className="mt-2">No messages yet. Agents never message the other side; only you do.</FieldHint>
         )}
       </Block>
 
