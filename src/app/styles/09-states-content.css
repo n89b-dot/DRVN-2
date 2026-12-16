@@ -1044,7 +1044,10 @@
     border-radius: var(--radius-block);
     background: var(--canvas-2);
   }
-  .chatbox__row:focus-within {
+  /* Writing, the pill draws the one ring round all of it (the field's own is
+     off: see `.chatbox__input:focus-visible` in 00-tokens-base.css). The
+     photo button and Send keep their own rings, so the pill has none then. */
+  .chatbox__row:has(.chatbox__input:focus) {
     outline: 2px solid var(--live);
     outline-offset: 2px;
   }
@@ -1070,10 +1073,6 @@
   .chatbox__input::placeholder {
     color: var(--ink-3);
   }
-  /* The pill draws the focus ring around all of it. */
-  .chatbox__input:focus-visible {
-    outline: none;
-  }
   .chatbox__attach {
     flex: none;
     width: var(--touch);
@@ -1084,6 +1083,11 @@
     background: transparent;
     color: var(--ink-2);
     cursor: pointer;
+  }
+  /* The file input inside is out of sight: its focus rings the round button. */
+  .chatbox__attach:has(input:focus-visible) {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
   }
   .chatbox__attach:hover {
     background: var(--canvas-3);
