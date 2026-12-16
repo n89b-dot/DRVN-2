@@ -307,7 +307,9 @@ test.describe.serial("mobile remediation", () => {
     await expect(page).toHaveURL(/q=brakes/);
   });
 
-  test("notifications: two filter axes, one row each, still combining in the query", async ({
+  // 7.2d: one row of filters (Everything · Unread · Buying & selling ·
+  // People). They don't combine; on a phone the row scrolls sideways.
+  test("notifications: one row of filters that scrolls sideways, one choice at a time", async ({
     page,
   }) => {
     // A member with no notifications ever sees only the empty state — no
@@ -323,43 +325,29 @@ test.describe.serial("mobile remediation", () => {
     await signIn(page, owner);
     await page.goto("/notifications");
 
-    const groups = page.locator('[role="group"]');
-    await expect(groups, "notifications draws exactly two filter groups").toHaveCount(2);
-    const readState = page.getByRole("group", { name: /read state/i });
-    const type = page.getByRole("group", { name: /type/i });
-    await expect(readState, "the read-state group").toBeVisible();
-    await expect(type, "the type group").toBeVisible();
+    const groups = page.locator('main [role="group"]');
+    await expect(groups, "notifications draws one row of filters").toHaveCount(1);
+    const show = page.getByRole("group", { name: "Show" });
+    await expect(show.getByRole("link")).toHaveText(["Everything", "Unread", "Buying & selling", "People"]);
 
     for (const width of [320, 375, 430]) {
       await resizeTo(page, width);
       await assertNoHorizontalOverflow(page, `/notifications @ ${width}`);
-
-      for (const [label, group] of [
-        ["read state", readState],
-        ["type", type],
-      ] as const) {
-        const rowCount = await group.evaluate((el) => {
-          const chips = [...el.querySelectorAll<HTMLElement>("a, button")];
-          return new Set(chips.map((c) => Math.round(c.getBoundingClientRect().top))).size;
-        });
-        expect(rowCount, `the ${label} chips must stay on one row @ ${width}`).toBe(1);
-      }
+      const rowCount = await show.evaluate((el) => {
+        const chips = [...el.querySelectorAll<HTMLElement>("a, button")];
+        return new Set(chips.map((c) => Math.round(c.getBoundingClientRect().top))).size;
+      });
+      expect(rowCount, `the chips stay on one row @ ${width}`).toBe(1);
     }
 
-    // The two axes are drawn apart precisely because they combine — so the
-    // query contract is part of the layout's justification, not separate to it.
-    await readState.getByRole("link", { name: /^unread$/i }).click();
-    await expect(page, "picking a read state").toHaveURL(/filter=unread/);
-
-    await type.getByRole("link", { name: /^marketplace$/i }).click();
-    await expect(page, "type must add to the read state, not replace it").toHaveURL(
-      /filter=unread/
-    );
-    await expect(page, "type must be carried in the query").toHaveURL(/section=marketplace/);
-
-    await type.getByRole("link", { name: /^your builds$/i }).click();
-    await expect(page, "read state survives a second type change").toHaveURL(/filter=unread/);
-    await expect(page, "the type swaps within its own axis").toHaveURL(/section=engagement/);
+    await show.getByRole("link", { name: "Unread", exact: true }).click();
+    await expect(page).toHaveURL(/filter=unread/);
+    await show.getByRole("link", { name: "Buying & selling" }).click();
+    await expect(page, "a kind replaces Unread: they don't combine").toHaveURL(/section=marketplace/);
+    await expect(page).not.toHaveURL(/filter=unread/);
+    await show.getByRole("link", { name: "People" }).click();
+    await expect(page).toHaveURL(/section=engagement/);
+    await expect(page.getByRole("link", { name: /Someone followed your profile/ }).or(page.getByText("Someone followed your profile"))).toBeVisible();
   });
 
   test("messages: search owns the phone column and Enter submits", async ({ page }) => {

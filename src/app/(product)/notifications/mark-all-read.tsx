@@ -23,7 +23,7 @@ export function MarkAllRead() {
 
   return (
     <div>
-      <Button variant="quiet" type="button" disabled={pending} onClick={markAll}>
+      <Button type="button" disabled={pending} onClick={markAll}>
         {pending ? "Clearing…" : "Mark all as read"}
       </Button>
       {error && <FieldError aria-live="polite" className="mt-2">{error}</FieldError>}

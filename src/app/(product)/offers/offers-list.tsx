@@ -1,7 +1,7 @@
 import { OfferList, OfferRow, StatusChip } from "@/components/commerce";
 import { AskAgentButton } from "@/features/agent/ask-agent-button";
 import { Alert, ButtonLink, EmptyState, FilterGroup, FilterLink, Note, Pagination, RowMeta, TextLink } from "@/components/ui";
-import { timeLeftSaid } from "@/lib/format";
+import { dateSaid, timeLeftSaid } from "@/lib/format";
 import { reportError } from "@/lib/monitoring";
 import { liveAmountCents } from "@/lib/offer-amount";
 import { readOffersNeedingAttention } from "@/lib/shell-counts";
@@ -239,10 +239,6 @@ export function offersPageRanges(
   return { first, rest: restFrom <= restTo ? [restFrom, restTo] : null };
 }
 
-function shortDate(iso: string) {
-  return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
-}
-
 function timeLeft(iso: string | null) {
   const left = iso ? timeLeftSaid(iso) : null;
   return left ? `${left} left` : null;
@@ -339,7 +335,7 @@ export function OffersListPane({
                   flag={flag}
                   meta={
                     <>
-                      {data.role === "received" ? `${offer.name} offered` : `To ${offer.name}`} · {shortDate(offer.createdAt)}
+                      {data.role === "received" ? `${offer.name} offered` : `To ${offer.name}`} · {dateSaid(offer.createdAt)}
                       {live && timeLeft(offer.expiresAt) && <> · {timeLeft(offer.expiresAt)}</>}
                     </>
                   }

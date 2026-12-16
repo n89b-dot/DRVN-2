@@ -52,7 +52,7 @@ export const Snapshot: Example = {
     <div className="max-w-[460px]">
       <ConditionSummary
         label="Condition when bought"
-        note="Frozen when the order was paid on 11 Dec 2026."
+        note="Frozen when the order was paid on Dec 11, 2026."
         snapshot={{ grade: "b", checklist: { fully_working: "yes", no_damage: "no" } }}
       />
     </div>
