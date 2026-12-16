@@ -24,7 +24,7 @@ export const Default: Example = {
           <Button variant="live" onClick={() => {}}>
             Follow
           </Button>
-          <Button variant="ghost" onClick={() => {}}>
+          <Button onClick={() => {}}>
             Share
           </Button>
         </>
@@ -53,13 +53,13 @@ export const Owner: Example = {
       carPhotoUrl={PHOTO.golfRSide}
       action={
         <>
-          <Button variant="ghost" onClick={() => {}}>
+          <Button onClick={() => {}}>
             Edit profile
           </Button>
-          <Button variant="ghost" onClick={() => {}}>
+          <Button onClick={() => {}}>
             Share
           </Button>
-          <Button variant="ghost" onClick={() => {}}>
+          <Button onClick={() => {}}>
             View public
           </Button>
         </>

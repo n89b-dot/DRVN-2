@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import {
+  Alert,
   ButtonLink,
   EmptyState,
   Note,
@@ -13,8 +14,12 @@ import {
   TextLink,
   TileHead,
   VehicleCard,
+  VehicleList,
 } from "@/components/ui";
 import type { ProfileVehicle, ProfileView } from "@/lib/profile-data";
+import { FIRST_PARTS } from "@/lib/store/first-parts";
+
+import { modsLine } from "./helpers";
 
 /** "3 parts off it for sale"; nothing when none are, or they could not be counted. */
 function offItLine(car: ProfileVehicle): string | null {
@@ -22,17 +27,31 @@ function offItLine(car: ProfileVehicle): string | null {
   return `${car.partsForSale} ${car.partsForSale === 1 ? "part" : "parts"} off it for sale`;
 }
 
-/** A car as the profile shows it: a row to its own page. */
+/** A car as the profile shows it: a row to its own page, with what is on
+ *  it and how many parts off it are for sale. */
 function CarRow({ car }: { car: ProfileVehicle }) {
+  const mods = modsLine(car.modNames, car.modCount);
   return (
     <VehicleCard
       vehicle={{ id: car.id, slug: car.slug, year: car.year, make: car.make, model: car.model, cover_image_url: car.cover }}
+      detail={mods ? mods.names : "Nothing listed on it yet"}
+      detailMore={mods?.more}
       meta={offItLine(car)}
     />
   );
 }
 
+/** Said where a list could not be read, never an empty list. */
+function CouldNotLoad({ what }: { what: string }) {
+  return (
+    <Alert tone="live" title={`${what} couldn't load`}>
+      Refresh the page to try again.
+    </Alert>
+  );
+}
+
 function ReviewRows({ view, basePath, firstName }: { view: ProfileView; basePath: string; firstName: string }) {
+  if (view.reviewsFailed) return <CouldNotLoad what="Reviews" />;
   if (view.reviews.length === 0) {
     return (
       <EmptyState title="No reviews yet">Reviews appear here after {firstName} completes a sale.</EmptyState>
@@ -76,7 +95,7 @@ function ReviewRows({ view, basePath, firstName }: { view: ProfileView; basePath
  * A profile's tabs: Overview · Garage · Parts · Reviews, and Saved for the
  * member themself (P-3).
  *
- * Overview (P-4) is their main car as a row, then up to eight of their parts
+ * Overview (P-4) is their main car as a row, then the first FIRST_PARTS parts
  * for sale as the Marketplace's cards. Garage is every public car as a row,
  * each to its own page. Parts is their shop (P-6), with their note above it
  * (P-8). Tab state is in the address (`?view=`), and the old keys still open
@@ -100,9 +119,11 @@ export function ProfileBody({
   basePath: string;
   /** "Kaito", for the empty Reviews line. */
   firstName: string;
-  /** Up to eight parts for sale as cards, drawn by the route; null with none. */
+  /** The first FIRST_PARTS parts for sale as cards, drawn by the route; null
+   *  when there are none. */
   overviewParts?: ReactNode;
-  /** How many are for sale, for "All parts →" past the eight. */
+  /** How many are for sale, for "All parts →" past FIRST_PARTS; null when it
+   *  could not be counted. */
   partsForSale?: number | null;
   /** The shop (P-6), drawn by the route, which can query. */
   partsPanel: ReactNode;
@@ -118,6 +139,7 @@ export function ProfileBody({
 
   const overview = (
     <div className="grid gap-8">
+      {view.carsFailed && <CouldNotLoad what={isOwner ? "Your cars" : "Their cars"} />}
       {main && (
         <section className="grid gap-3" aria-label={more ? "Main car" : "Car"}>
           <TileHead
@@ -125,7 +147,9 @@ export function ProfileBody({
             label={more ? "Main car" : "Car"}
             end={more ? <TextLink href={`${basePath}?view=garage`}>All {view.vehicles.length} cars →</TextLink> : undefined}
           />
-          <CarRow car={main} />
+          <VehicleList>
+            <CarRow car={main} />
+          </VehicleList>
         </section>
       )}
       {overviewParts && (
@@ -133,33 +157,33 @@ export function ProfileBody({
           <TileHead
             as="h2"
             label="For sale"
-            end={(partsForSale ?? 0) > 8 ? <TextLink href={`${basePath}?view=parts`}>All parts →</TextLink> : undefined}
+            end={(partsForSale ?? 0) > FIRST_PARTS ? <TextLink href={`${basePath}?view=parts`}>All parts →</TextLink> : undefined}
           />
           {overviewParts}
         </section>
       )}
-      {!main && !overviewParts && (
+      {!main && !overviewParts && !view.carsFailed && (
         <EmptyState icon="garage" title="Nothing here yet">
-          Their cars and the parts they sell show up here.
+          {isOwner ? "Your cars and the parts you sell show up here." : "Their cars and the parts they sell show up here."}
         </EmptyState>
       )}
     </div>
   );
 
-  const garage =
+  const garage = view.carsFailed ? (
+    <CouldNotLoad what={isOwner ? "Your cars" : "Their cars"} />
+  ) :
     view.vehicles.length === 0 ? (
       <EmptyState icon="garage" title="No cars yet">
         Cars added to the garage show up here.
       </EmptyState>
     ) : (
       <div className="grid gap-3">
-        <ul className="grid gap-3" aria-label="Cars">
+        <VehicleList label="Cars">
           {view.vehicles.map((car) => (
-            <li key={car.id}>
-              <CarRow car={car} />
-            </li>
+            <CarRow key={car.id} car={car} />
           ))}
-        </ul>
+        </VehicleList>
         {isOwner && (
           <p>
             <TextLink href="/garage">Manage them in your Garage →</TextLink>

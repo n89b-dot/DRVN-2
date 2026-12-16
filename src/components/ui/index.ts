@@ -39,7 +39,7 @@ export {
   type MediaRole,
 } from "./primitives";
 export { PhotoImage, usePhotoFallback } from "./photo-image";
-export { VehicleCard, type VehicleSummary } from "./vehicle-card";
+export { VehicleCard, VehicleList, type VehicleSummary } from "./vehicle-card";
 export { Button, ButtonLink, buttonClass, type ButtonVariant } from "./button";
 export { ShareButton } from "./share-button";
 export { CursorPagination, Pagination } from "./pagination";

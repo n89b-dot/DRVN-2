@@ -17,7 +17,7 @@ const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SU
 const stamp = Date.now();
 const password = "profile-page-fixture-only";
 const people = { seller: "", visitor: "", bare: "", plain: "" };
-const files: string[] = [];
+const files: [string, string][] = [];
 const NAME = "Profile Page Seller";
 const LONG = "Aleksandra Wiśniewska-Nowakowska";
 const PLAIN = "Profile Page Plain";
@@ -52,19 +52,40 @@ test.beforeAll(async () => {
   };
   const main = await car({ make: "Volkswagen", model: "Golf R", year: 2019 }, 0);
   await car({ make: "Alfa Romeo", model: "Giulia Quadrifoglio Verde Carbon Ceramic Edition", year: 2019 }, 1);
+  // A third car, so the Garage shows how two across wraps.
+  const third = await car({ make: "Toyota", model: "MR2 Turbo", year: 1991 }, 3);
   await admin.from("profiles").update({ main_car_id: main }).eq("id", people.seller).throwOnError();
   // One car with the long name and no photo, and nothing for sale.
   const plainCar = await car({ make: "Alfa Romeo", model: "Giulia Quadrifoglio Verde Carbon Ceramic Edition", year: 2019 }, 2, people.plain);
   await admin.from("profiles").update({ main_car_id: plainCar }).eq("id", people.plain).throwOnError();
 
   const { default: sharp } = await import("sharp");
-  const path = `${people.seller}/${main}/0.jpg`;
-  const done = await admin.storage.from("car-images").upload(path, await sharp("public/seed/golf-r-1.jpg").jpeg().toBuffer(), { contentType: "image/jpeg", upsert: true });
-  if (done.error) throw done.error;
-  files.push(path);
-  const url = `${process.env.NEXT_PUBLIC_SUPABASE_URL!.replace(/\/$/, "")}/storage/v1/object/public/car-images/${path}`;
-  await admin.from("car_images").insert({ car_id: main, position: 0, url }).throwOnError();
-  await admin.from("cars").update({ cover_image_url: url }).eq("id", main).throwOnError();
+  const upload = async (bucket: string, path: string, seed: string) => {
+    const done = await admin.storage.from(bucket).upload(path, await sharp(`public/seed/${seed}`).resize(1200, 900, { fit: "cover" }).jpeg().toBuffer(), { contentType: "image/jpeg", upsert: true });
+    if (done.error) throw done.error;
+    files.push([bucket, path]);
+    return `${process.env.NEXT_PUBLIC_SUPABASE_URL!.replace(/\/$/, "")}/storage/v1/object/public/${bucket}/${path}`;
+  };
+  for (const [carId, seed] of [[main, "golf-r-1.jpg"], [third, "mr2-1.jpg"]] as const) {
+    const url = await upload("car-images", `${people.seller}/${carId}/0.jpg`, seed);
+    await admin.from("car_images").insert({ car_id: carId, position: 0, url }).throwOnError();
+    await admin.from("cars").update({ cover_image_url: url }).eq("id", carId).throwOnError();
+  }
+  // What is on the main car: the row's grey line names three, then "+N more".
+  await admin
+    .from("mod_items")
+    .insert(
+      [["Cusco", "Strut bar"], ["HKS", "Hi-Power exhaust"], ["Apexi", "Intake"], ["Tein", "Coilovers"], ["Bride", "Seat"]].map(([brand, product], position) => ({
+        car_id: main,
+        group_label: "Other",
+        brand,
+        product,
+        raw_text: `${brand} ${product}`,
+        position,
+        status: "installed",
+      })),
+    )
+    .throwOnError();
 
   const part = (title: string, status: string, price: number) => ({
     seller_id: people.seller,
@@ -76,10 +97,15 @@ test.beforeAll(async () => {
     currency: "USD",
     status,
   });
-  await admin
+  const parts = await admin
     .from("listings")
     .insert([part("Profile page downpipe", "active", 32000), part("Profile page intake", "active", 18000), part("Profile page wheels", "sold", 90000)])
+    .select("id, title")
     .throwOnError();
+  // One part with a photo, so the cards show both.
+  const downpipe = parts.data!.find((p) => p.title.startsWith("Profile page downpipe"))!;
+  const partPhoto = await upload("listing-images", `${people.seller}/profile-page-${stamp}-${downpipe.id}.jpg`, "part-exhaust.jpg");
+  await admin.from("listing_images").insert({ listing_id: downpipe.id, position: 0, url: partPhoto, alt: "Downpipe", width: 1200, height: 900 }).throwOnError();
 });
 
 test.afterAll(async () => {
@@ -92,7 +118,7 @@ test.afterAll(async () => {
     const deleted = await admin.auth.admin.deleteUser(id);
     if (deleted.error) throw deleted.error;
   }
-  if (files.length) await admin.storage.from("car-images").remove(files);
+  for (const [bucket, path] of files) await admin.storage.from(bucket).remove([path]);
 });
 
 type Session = Awaited<ReturnType<import("@playwright/test").BrowserContext["storageState"]>>;
@@ -136,20 +162,21 @@ test("a visitor sees who they are beside the main car, the facts as a line, and 
     await expect(page.getByRole("button", { name: "Share" })).toBeVisible();
     await expect(page.getByText("Follow Profile and their new parts show up on your Home.")).toBeVisible();
 
-    // The facts are a line; two cars, and no count of parts for sale.
+    // The facts are a line; three cars, and no count of parts for sale.
     const head = page.getByRole("region", { name: NAME, exact: true });
-    await expect(head.getByText("2 cars")).toBeVisible();
+    await expect(head.getByText("3 cars")).toBeVisible();
     await expect(head).not.toContainText(/for sale/);
     await expect(page.locator("main dl")).toHaveCount(0);
 
-    // Overview: the main car as a row (with its parts off it), the way to
-    // both cars, then its parts for sale as cards.
+    // Overview: the main car as a row (what is on it, and its parts off
+    // it), the way to every car, then its parts for sale as cards.
     const mainCar = page.getByRole("region", { name: "Main car", exact: true });
     await expect(mainCar.getByRole("link", { name: /2019 Volkswagen Golf R/ })).toBeVisible();
+    await expect(mainCar).toContainText("Cusco · HKS · Apexi +2 more");
     await expect(mainCar).toContainText("2 parts off it for sale");
-    await mainCar.getByRole("link", { name: "All 2 cars →" }).click();
+    await mainCar.getByRole("link", { name: "All 3 cars →" }).click();
     await expect(page.getByRole("tab", { name: "Garage" })).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByRole("list", { name: "Cars" }).getByRole("listitem")).toHaveCount(2);
+    await expect(page.getByRole("list", { name: "Cars" }).getByRole("listitem")).toHaveCount(3);
     await expect(page.getByRole("link", { name: "Manage them in your Garage →" })).toHaveCount(0);
 
     await page.goto(`/u/${handle("seller")}`);
@@ -200,15 +227,26 @@ for (const theme of ["light", "night"] as const) {
   });
 }
 
-test("profile pictures: a visitor, the member, no cars, a long car name with no photo and nothing for sale, at 390 and 1440, light and dark (6.2d)", async ({ browser }, testInfo) => {
+test("profile pictures: a visitor, the member, no cars, a long car name with no photo and nothing for sale, at 390, 1024 and 1440, light and dark (6.2d)", async ({ browser }, testInfo) => {
   test.setTimeout(600_000);
   const failures: string[] = [];
   const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
   type Page = import("@playwright/test").Page;
   type Shot = { name: string; as: "seller" | "visitor" | null; path: () => string; title: string; photos: number; check?: (page: Page) => Promise<void> };
   const shots: Shot[] = [
-    { name: "visitor", as: "visitor", path: () => `/u/${handle("seller")}`, title: NAME, photos: 1 },
-    { name: "visitor-garage", as: "visitor", path: () => `/u/${handle("seller")}?view=garage`, title: NAME, photos: 1 },
+    // The banner, the main car's row and the one part with a photo.
+    { name: "visitor", as: "visitor", path: () => `/u/${handle("seller")}`, title: NAME, photos: 3 },
+    {
+      // Three cars: two across from 1024, the third wrapping under them.
+      name: "visitor-garage",
+      as: "visitor",
+      path: () => `/u/${handle("seller")}?view=garage`,
+      title: NAME,
+      photos: 3,
+      check: async (page) => {
+        await expect(page.getByRole("list", { name: "Cars" }).getByRole("listitem")).toHaveCount(3);
+      },
+    },
     { name: "visitor-reviews", as: "visitor", path: () => `/u/${handle("seller")}?view=reviews`, title: NAME, photos: 1 },
     {
       name: "member",
@@ -218,6 +256,8 @@ test("profile pictures: a visitor, the member, no cars, a long car name with no 
       photos: 1,
       check: async (page) => {
         await expect(page.getByRole("button", { name: "Edit profile" })).toBeVisible();
+        // View public is the way to the public page; no second link at the foot.
+        await expect(page.getByText(/Your public profile/)).toHaveCount(0);
       },
     },
     {
@@ -228,6 +268,8 @@ test("profile pictures: a visitor, the member, no cars, a long car name with no 
       photos: 0,
       check: async (page) => {
         await expect(page.getByText("Nothing here yet")).toBeVisible();
+        // No car photo, so no empty box above their name.
+        await expect(page.getByTestId("profile-photo")).toHaveCount(0);
       },
     },
     {
@@ -239,6 +281,8 @@ test("profile pictures: a visitor, the member, no cars, a long car name with no 
       check: async (page) => {
         await expect(page.getByRole("region", { name: "Car", exact: true }).getByRole("link", { name: new RegExp(GIULIA) })).toBeVisible();
         await expect(page.getByRole("region", { name: "For sale", exact: true })).toHaveCount(0);
+        await expect(page.getByTestId("profile-photo")).toHaveCount(0);
+        await expect(page.getByRole("button", { name: "Report this member" })).toBeVisible();
       },
     },
     { name: "signed-out-nothing", as: null, path: () => `/u/${handle("bare")}`, title: LONG, photos: 0 },
@@ -246,7 +290,7 @@ test("profile pictures: a visitor, the member, no cars, a long car name with no 
   for (const shot of shots) {
     await test.step(shot.name, async () => {
       for (const theme of ["light", "dark"] as const) {
-        for (const width of [390, 1440]) {
+        for (const width of [390, 1024, 1440]) {
           let context;
           try {
             context = await browser.newContext({

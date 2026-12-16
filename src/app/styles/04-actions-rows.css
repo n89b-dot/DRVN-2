@@ -148,93 +148,80 @@
     color: var(--dim);
   }
 
-  /* ---------- vehicle presentation (Home + Garage) ----------
-     A car is a primary object: prominent section media, not an order
-     thumbnail, not a hero. `--row` keeps a compact dashboard rhythm on Home;
-     `--card` gives the Garage a generous leading image. */
+  /* ---------- VehicleCard: a car as one whole-row link ----------
+     Nothing is written on a car's photo. `--row` is a raised block: the
+     photo at 4:3, the name at row-title size, a grey line of what is on
+     the car and a bold line of what it offers. `--source` (below) is the
+     car a part came off. */
   .vehicle {
     display: grid;
-    gap: 16px; /* unified card gutter — matches .deck */
+    gap: var(--space-4);
     min-width: 0;
   }
   .vehicle__img {
     position: relative;
     display: block;
     width: 100%;
-    aspect-ratio: 3 / 2;
-    border-radius: var(--r-ctl);
     overflow: hidden;
-    background: var(--img-fallback);
   }
   .vehicle__name {
     font-weight: 600;
     font-size: var(--text-body);
     line-height: 1.35;
+    overflow-wrap: anywhere;
   }
-  .vehicle__name--lg {
-    font-size: var(--text-section);
-    line-height: 28px;
+  .vehicle__detail {
+    display: block;
+    margin-top: var(--space-1);
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    color: var(--ink-2);
+    overflow-wrap: anywhere;
   }
-  /* The row's one line of meta ("12 parts listed"), drawn as a quiet mono
-     readout beneath the identity, not a badge cluster. */
+  .vehicle__more {
+    color: var(--ink-3);
+    white-space: nowrap;
+  }
   .vehicle__stats {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    column-gap: 8px;
-    row-gap: 2px;
-    font-family: var(--mono);
-    font-size: var(--text-label-11);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--dim);
-    margin-top: 8px;
+    display: block;
+    margin-top: var(--space-1);
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    font-weight: 600;
+    color: var(--ink);
   }
   .vehicle--row {
-    grid-template-columns: clamp(120px, 36%, 176px) 1fr auto;
+    grid-template-columns: 112px minmax(0, 1fr);
     align-items: center;
+    padding: var(--space-2);
+    padding-right: var(--space-4);
+    border-radius: var(--radius-block);
+    background: var(--raised);
+    color: var(--ink);
+  }
+  .vehicle--row .vehicle__img {
+    aspect-ratio: 4 / 3;
+    border-radius: var(--radius-field);
+    background: var(--canvas-3);
   }
   a.vehicle--row:hover .vehicle__name {
-    color: var(--live);
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
-  .vehicle__go {
-    font-family: var(--mono);
-    color: var(--dim);
-    align-self: center;
+  @media (min-width: 1024px) {
+    .vehicle--row {
+      grid-template-columns: 144px minmax(0, 1fr);
+    }
   }
-  .vehicle--card {
-    grid-template-columns: minmax(240px, 340px) 1fr;
-    gap: 20px;
-    align-items: start;
-  }
-  .vehicle--card .vehicle__img {
-    aspect-ratio: 16 / 10;
-  }
-  .vehicle__actions {
-    margin-top: 16px;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-  }
-  /* Management rows (Garage) — the garage's job is choosing a car to work
-     on, so on phones the car keeps a real 3:2 thumbnail (112px — bigger than
-     an order thumbnail, smaller than a spread) beside identity, state and
-     Manage, and at least two complete rows fit a phone viewport. ≥640px the
-     expressive card anatomy returns. */
-  .vehicle--manage {
-    grid-template-columns: minmax(240px, 340px) 1fr;
-    gap: 20px;
-    align-items: start;
-  }
-  .vehicle--manage .vehicle__img {
-    aspect-ratio: 16 / 10;
-  }
-  /* Inline state flag beside the name — public/private is identity-level
-     information on a management row, not an action. */
-  .vehicle__flag {
-    margin-left: 8px;
-    vertical-align: 3px;
+  /* A list of VehicleCard rows: one column on a phone, then as many as fit
+     at 420px or more each (two across on a wide page). */
+  .vehicles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
   /* The car a part came off, on the part page: one raised block holding a
      small square photo, a grey line, the car's name and a chevron, and
@@ -275,12 +262,8 @@
     overflow-wrap: anywhere;
   }
   .vehicle--source .vehicle__stats {
-    display: block;
     margin-top: 0;
-    font-family: inherit;
-    font-size: var(--text-small);
-    letter-spacing: normal;
-    text-transform: none;
+    font-weight: 400;
     color: var(--ink-2);
   }
   .vehicle--source .vehicle__go {
@@ -289,66 +272,6 @@
     font-size: var(--text-body);
     color: var(--ink-3);
   }
-  /* Ruled vehicle list — like .rowlist but for the larger vehicle rows. */
-  .vlist {
-    display: flex;
-    flex-direction: column;
-  }
-  .vlist > * + * {
-    border-top: 1px solid var(--rule-soft);
-    padding-top: 16px;
-    margin-top: 16px;
-  }
-  @media (max-width: 640px) {
-    /* The garage card recomposes: image full-width above the identity,
-       rather than a squeezed side-by-side. */
-    .vehicle--card {
-      grid-template-columns: 1fr;
-      gap: 12px;
-    }
-    /* Phone rows: the photo is a spine, not a thumbnail — it runs the full
-       height of the identity block beside it, however many lines the meta
-       takes, so the row reads as one drawn unit. Type steps down so the
-       meta and stats hold one line each in the narrow column. */
-    .vehicle--row {
-      grid-template-columns: 96px 1fr auto;
-      gap: 12px;
-      align-items: stretch;
-    }
-    .vehicle--row .vehicle__img {
-      aspect-ratio: auto;
-      height: 100%;
-      min-height: 88px;
-    }
-    .vehicle--row .vehicle__body,
-    .vehicle--row .vehicle__go {
-      align-self: center;
-    }
-    .vehicle--row .vehicle__name {
-      font-size: var(--text-body-15);
-    }
-    .vehicle--row .vehicle__stats {
-      font-size: var(--text-label-10);
-      letter-spacing: 0.06em;
-      margin-top: 4px;
-    }
-    .vehicle--manage {
-      grid-template-columns: 112px 1fr;
-      gap: 16px;
-    }
-    .vehicle--manage .vehicle__img {
-      aspect-ratio: 3 / 2;
-    }
-    .vehicle--manage .vehicle__name--lg {
-      font-size: var(--text-body-17);
-      line-height: 1.3;
-    }
-    .vehicle--manage .vehicle__actions {
-      margin-top: 8px;
-      gap: 8px;
-    }
-  }
-
   /* ---------- rowlist: ruled rows inside a tile ---------- */
   .rowlist {
     display: block;

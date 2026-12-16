@@ -654,6 +654,9 @@
       grid-column: 1;
       grid-row: 1;
     }
+    .profintro--nophoto {
+      grid-template-columns: minmax(0, 1fr);
+    }
     .profintro__id {
       padding: var(--space-6);
     }

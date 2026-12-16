@@ -121,13 +121,10 @@ export default async function PublicProfilePage({
           .eq("target_id", profile.id)
           .maybeSingle()
       : Promise.resolve({ data: null }),
-    loadProfileView(supabase, profile.id, {
-      publicOnly: true,
-      listingsPage,
-      reviewsPage,
-    }),
-    // The number on the Parts tab is what is FOR SALE — not the page's
-    // total, which on "All" counts sold parts and, for the owner, drafts.
+    loadProfileView(supabase, profile.id, { publicOnly: true, reviewsPage }),
+    // How many parts are for sale: whether Overview has a For sale section,
+    // its "All parts →", and which tab a member with no car opens on. Null
+    // when it could not be counted.
     forSaleCount(supabase, profile.id),
     // P-1: the banner is a car's cover, borrowed — never a separate upload.
     supabase
@@ -186,10 +183,8 @@ export default async function PublicProfilePage({
         action={
           isOwner ? (
             <>
-              <ButtonLink href="/profile" variant="ghost">
-                Edit profile
-              </ButtonLink>
-              <ShareButton url={path} title={name} />
+              <ButtonLink href="/profile">Edit profile</ButtonLink>
+              <ShareButton url={path} title={name} variant="default" />
             </>
           ) : (
             <>
@@ -201,11 +196,11 @@ export default async function PublicProfilePage({
                 initialFollowing={isFollowing}
                 isLoggedIn={Boolean(user)}
               />
-              <ShareButton url={path} title={name} />
+              <ShareButton url={path} title={name} variant="default" />
             </>
           )
         }
-        hint={isOwner ? undefined : `Follow ${first} and their new parts show up on your Home.`}
+        hint={isOwner || isFollowing ? undefined : `Follow ${first} and their new parts show up on your Home.`}
         facts={profileFacts(view)}
       />
       <ProfileBody
@@ -222,7 +217,9 @@ export default async function PublicProfilePage({
         storeNote={profile.store_note}
         partsForSale={partsForSale}
         overviewParts={
-          (partsForSale ?? 0) > 0 ? (
+          // A count that could not be read still tries the parts: they say
+          // themselves if they can't load.
+          partsForSale !== 0 ? (
             <Suspense fallback={<SkeletonCardGrid label="Loading parts" cards={4} />}>
               <StoreFirstParts supabase={supabase} sellerId={profile.id} isOwner={isOwner} viewerId={user?.id ?? null} path={path} />
             </Suspense>
@@ -250,7 +247,7 @@ export default async function PublicProfilePage({
               subjectType="user"
               subjectId={profile.id}
               subjectLabel={`@${profile.username}`}
-              triggerLabel="Report this seller"
+              triggerLabel="Report this member"
               isLoggedIn={Boolean(user)}
             />
             {/* N54: private; they aren't told. */}

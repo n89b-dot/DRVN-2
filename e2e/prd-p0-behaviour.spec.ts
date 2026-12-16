@@ -188,14 +188,12 @@ test("P-2, P-3 and P-11 — a visitor gets Follow and Share beside the main car'
     // No Builds tab and no activity log (P-3).
     await expect(visitor.getByRole("tab", { name: /builds|activity/i })).toHaveCount(0);
 
-    // P-11: who they are, as the page's heading, beside the main car's
-    // photo, with nothing in the photo's box; the facts are a line, not a
-    // list of figures, and never count parts for sale.
+    // P-11: who they are, as the page's heading. Their car has no photo,
+    // so there is no empty photo box beside them (profile-page.spec checks
+    // a car photo with nothing in it). The facts are a line, not a list of
+    // figures, and never count parts for sale.
     await expect(visitor.getByRole("heading", { level: 1 })).toHaveText(user.displayName);
-    const photo = visitor.getByTestId("profile-photo");
-    await expect(photo).toBeVisible();
-    expect(await photo.evaluate((el) => (el.textContent ?? "").trim())).toBe("");
-    await expect(photo.locator("a, button")).toHaveCount(0);
+    await expect(visitor.getByTestId("profile-photo")).toHaveCount(0);
     await expect(visitor.locator("main dl")).toHaveCount(0);
     await expect(visitor.getByRole("region", { name: user.displayName, exact: true })).not.toContainText(/for sale/);
 
@@ -208,8 +206,8 @@ test("P-2, P-3 and P-11 — a visitor gets Follow and Share beside the main car'
     await expect(visitor.getByRole("tab", { name: "Parts" })).toHaveAttribute("aria-selected", "true");
     await expect(visitor.locator("#panel-parts").getByText("Profile fixture part").first()).toBeVisible();
 
-    // The foot: report the seller, and the way to every part.
-    await expect(visitor.getByRole("button", { name: "Report this seller" })).toBeVisible();
+    // The foot: report the member, and the way to every part.
+    await expect(visitor.getByRole("button", { name: "Report this member" })).toBeVisible();
     await expect(visitor.getByRole("link", { name: "Browse all parts →" })).toHaveAttribute("href", "/marketplace");
   } finally {
     await visitorContext.close();

@@ -4,6 +4,8 @@ import { PartCard, PartGrid } from "@/components/commerce";
 import { FilterGroup, FilterLink } from "@/components/ui";
 import { MarketplaceResults } from "@/features/marketplace/results";
 import type { Database } from "@/lib/database.types";
+import { reportError } from "@/lib/monitoring";
+import { FIRST_PARTS } from "@/lib/store/first-parts";
 import { fetchStorePage } from "@/lib/store/query";
 import { parseStoreTab, storeTabsFor, type StoreTab } from "@/lib/store/visible-statuses";
 
@@ -81,21 +83,25 @@ export async function StorePanel({
   );
 }
 
-/** The number for the Parts tab: what is for sale, not the page's total. */
+/** How many of a member's parts are for sale; null when it can't be counted. */
 export async function forSaleCount(
   supabase: SupabaseClient<Database>,
   sellerId: string
 ): Promise<number | null> {
-  const { count } = await supabase
+  const { count, error } = await supabase
     .from("listings")
     .select("id", { count: "exact", head: true })
     .eq("seller_id", sellerId)
     .eq("status", "active");
+  if (error) {
+    reportError("[profile] parts for sale could not be counted", { sellerId, error });
+    return null;
+  }
   return count ?? null;
 }
 
 /**
- * A profile's Overview (P-4): the first eight of a member's parts for sale,
+ * A profile's Overview (P-4): the first FIRST_PARTS of a member's parts for sale,
  * newest first, as the Marketplace's cards. The Parts tab has the rest.
  */
 export async function StoreFirstParts({
@@ -125,6 +131,3 @@ export async function StoreFirstParts({
     </PartGrid>
   );
 }
-
-/** How many parts a profile's Overview shows. */
-export const FIRST_PARTS = 8;

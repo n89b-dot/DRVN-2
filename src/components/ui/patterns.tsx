@@ -66,15 +66,19 @@ export function ProfileHeader({
   /** Rating, sold, followers, following, cars. Zeros are left out. */
   facts?: LineFact[];
   /** Their main car's cover, borrowed (P-1). Never a separate upload; see
-   *  lib/cars/banner.ts for which photo, and why a private car's never is. */
+   *  lib/cars/banner.ts for which photo, and why a private car's never is.
+   *  Without one there is no photo box and the block takes the full width. */
   carPhotoUrl?: string | null;
 }) {
   const line = [handle, ...(details ?? [])].filter(Boolean) as string[];
   return (
-    <section className="profintro" aria-label={name}>
-      <div className="profintro__photo" data-testid="profile-photo">
-        <Media src={carPhotoUrl ?? undefined} alt="" className="h-full w-full" fallback="car" sizes={MEDIA_SIZES.feature} eager />
-      </div>
+    <section className={carPhotoUrl ? "profintro" : "profintro profintro--nophoto"} aria-label={name}>
+      {/* With no car photo there is no empty box: the block takes the width. */}
+      {carPhotoUrl ? (
+        <div className="profintro__photo" data-testid="profile-photo">
+          <Media src={carPhotoUrl} alt="" className="h-full w-full" fallback="car" sizes={MEDIA_SIZES.feature} eager />
+        </div>
+      ) : null}
       <div className="profintro__side">
         <Block className="profintro__id">
           <div className="profintro__who">

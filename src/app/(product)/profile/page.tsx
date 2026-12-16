@@ -4,10 +4,8 @@ import {
   ButtonLink,
   PageFrame,
   ProfileHeader,
-  SectionLabel,
   ShareButton,
   SkeletonCardGrid,
-  TextLink,
 } from "@/components/ui";
 import { profileBannerUrl } from "@/lib/cars/banner";
 import { ProfileBody } from "@/components/profile/profile-body";
@@ -16,7 +14,6 @@ import { StoreFirstParts, StorePanel, forSaleCount } from "@/features/store/stor
 import { defaultProfileView, resolveProfileView } from "@/lib/profile-href";
 import { loadProfileView } from "@/lib/profile-data";
 import { parsePageParam } from "@/lib/page-param";
-import { siteUrl } from "@/lib/site";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 
 import { ProfileEditor } from "./profile-editor";
@@ -43,11 +40,7 @@ export default async function ProfilePage({
   // banner cars → for-sale count), with the view itself seven deep.
   const [{ data: profile }, view, { data: bannerCars }, partsForSale] = await Promise.all([
     supabase.from("profiles").select("id, username, display_name, headline, bio, location, links, avatar_url, profile_type, payouts_enabled, main_car_id, store_note, created_at, updated_at").eq("id", user!.id).single(),
-    loadProfileView(supabase, user!.id, {
-      publicOnly: false,
-      listingsPage: parsePageParam(listingsPageParam),
-      reviewsPage: parsePageParam(reviewsPageParam),
-    }),
+    loadProfileView(supabase, user!.id, { publicOnly: false, reviewsPage: parsePageParam(reviewsPageParam) }),
     // Same banner the public page shows (P-1) — public cars only, so what you
     // see here is what a visitor sees.
     supabase
@@ -91,10 +84,8 @@ export default async function ProfilePage({
                 links,
               }}
             />
-            <ShareButton url={publicPath} title={name} />
-            <ButtonLink href={publicPath} variant="ghost">
-              View public
-            </ButtonLink>
+            <ShareButton url={publicPath} title={name} variant="default" />
+            <ButtonLink href={publicPath}>View public</ButtonLink>
           </>
         }
         facts={profileFacts(view)}
@@ -111,7 +102,8 @@ export default async function ProfilePage({
         storeNote={profile?.store_note}
         partsForSale={partsForSale}
         overviewParts={
-          (partsForSale ?? 0) > 0 ? (
+          // A count that could not be read still tries the parts (see /u).
+          partsForSale !== 0 ? (
             <Suspense fallback={<SkeletonCardGrid label="Loading parts" cards={4} />}>
               <StoreFirstParts supabase={supabase} sellerId={user!.id} isOwner viewerId={user!.id} path="/profile" />
             </Suspense>
@@ -133,13 +125,6 @@ export default async function ProfilePage({
           </Suspense>
         }
       />
-
-      <p className="mt-10">
-        <SectionLabel>Your public profile — </SectionLabel>
-        <TextLink href={`/u/${profile?.username}`}>
-          {new URL(siteUrl()).host}/u/{profile?.username}
-        </TextLink>
-      </p>
     </PageFrame>
   );
 }
