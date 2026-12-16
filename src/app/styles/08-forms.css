@@ -1277,6 +1277,22 @@
     min-width: 0;
     overflow-wrap: anywhere;
   }
+  /* A grade: its name in weight, what it means under it, seen before a
+     choice is made. */
+  .choice__name,
+  .choice__meaning {
+    display: block;
+  }
+  .choice__meaning {
+    margin-top: 4px;
+    font-size: var(--text-small);
+    font-weight: var(--text-small--font-weight);
+    line-height: var(--text-small--line-height);
+    color: var(--ink-2);
+  }
+  .choice--row.is-on .choice__meaning {
+    color: inherit;
+  }
   /* Until the form is ready (its fieldset is disabled while it hydrates),
      the choices read as waiting, not as chosen and dead. */
   .choice:has(> .choice__input:disabled) {

@@ -217,8 +217,8 @@ test("sell pictures: a new listing, an imported draft and an edit, at 390, 1024 
                 // The choices are a real radio group (6.3d): a category tile
                 // brings in the part types, and an arrow key moves Condition.
                 await page.getByRole("radio", { name: "Performance", exact: true }).check();
-                await expect(page.getByRole("group", { name: /^Part type/ })).toBeVisible();
-                const used = page.getByRole("group", { name: "Condition", exact: true }).getByRole("radio", { name: "Used", exact: true });
+                await expect(page.getByRole("radiogroup", { name: /^Part type/ })).toBeVisible();
+                const used = page.getByRole("radiogroup", { name: "Condition", exact: true }).getByRole("radio", { name: "Used", exact: true });
                 await expect(used).toBeChecked();
                 await used.focus();
                 await page.keyboard.press("ArrowRight");

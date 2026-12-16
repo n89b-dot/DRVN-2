@@ -1068,16 +1068,18 @@ export function SellForm({
                 id="sell-grade"
                 name="grade"
                 legend="Grade — how honest sellers price"
+                look="rows"
+                // Each grade with what it means, seen before choosing: the
+                // order keeps the grade as the contract.
                 options={[
+                  ...GRADES.map((g) => ({ value: g.value, label: g.label, meaning: g.meaning })),
                   { value: "", label: "Not graded" },
-                  ...GRADES.map((g) => ({ value: g.value, label: g.label })),
                 ]}
                 value={grade}
                 onChange={(next) => {
                   setGrade(next);
                   setAttestAccurate(false);
                 }}
-                hint={GRADES.find((g) => g.value === grade)?.meaning}
               />
               {category && (
                 <FieldGroup
