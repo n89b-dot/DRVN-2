@@ -116,7 +116,9 @@ const COLLECTION_STAGES: Stage[] = [PLACED, PAID, { done: "Handed over", todo: "
  * step and those to come are named as work (Payment, Dispatch, Delivery,
  * Handover), so nothing not yet done reads as done. An order that stopped
  * (Cancelled, Payment failed, Refunded, In dispute) shows the stop in place
- * of the step it stopped before.
+ * of the step it stopped before. After Cancelled, Payment failed or Refunded
+ * nothing more is coming, so the steps end at the stop; In dispute keeps the
+ * steps still to come, since the order may go on.
  *
  * `progressStatus` is the furthest ordinary state a refunded or disputed
  * order reached first (`orders.pre_dispute_status`). `collection`: collected
@@ -130,10 +132,11 @@ export function orderSteps(
   const stop = TERMINAL[status];
   const effective = progressStatus ?? status;
   const last = stages.reduce((reached, stage, index) => (stage.reached.includes(effective) ? index : reached), 0);
-  const steps: StepperStep[] = stages.map((stage, index) => {
-    if (index <= last) return { label: stage.done, state: "done" };
-    if (index === last + 1) return stop ? { label: stop, state: "stop" } : { label: stage.todo, state: "now" };
-    return { label: stage.todo, state: "todo" };
+  const final = stop !== undefined && status !== "disputed";
+  const steps: StepperStep[] = stages.flatMap((stage, index): StepperStep[] => {
+    if (index <= last) return [{ label: stage.done, state: "done" }];
+    if (index === last + 1) return [stop ? { label: stop, state: "stop" } : { label: stage.todo, state: "now" }];
+    return final ? [] : [{ label: stage.todo, state: "todo" }];
   });
   if (stop && last === stages.length - 1) steps.push({ label: stop, state: "stop" });
   return steps;

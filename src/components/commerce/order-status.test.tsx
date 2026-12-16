@@ -19,10 +19,15 @@ describe("orderSteps: a step not yet done never reads as done (7.1a)", () => {
     expect(said(orderSteps("delivered", { collection: true }))).toEqual(["Placed:done", "Paid:done", "Handed over:done"]);
   });
 
-  it("shows a stop in place of the step it stopped before", () => {
-    expect(said(orderSteps("payment_failed"))).toEqual(["Placed:done", "Payment failed:stop", "Dispatch:todo", "Delivery:todo"]);
-    expect(said(orderSteps("cancelled"))).toEqual(["Placed:done", "Cancelled:stop", "Dispatch:todo", "Delivery:todo"]);
-    expect(said(orderSteps("refunded"))).toEqual(["Placed:done", "Paid:done", "Refunded:stop", "Delivery:todo"]);
+  it("ends at the stop when nothing more is coming", () => {
+    expect(said(orderSteps("payment_failed"))).toEqual(["Placed:done", "Payment failed:stop"]);
+    expect(said(orderSteps("cancelled"))).toEqual(["Placed:done", "Cancelled:stop"]);
+    expect(said(orderSteps("refunded"))).toEqual(["Placed:done", "Paid:done", "Refunded:stop"]);
+    expect(said(orderSteps("cancelled", { collection: true }))).toEqual(["Placed:done", "Cancelled:stop"]);
+  });
+
+  it("keeps the steps still to come in a dispute, since the order may go on", () => {
+    expect(said(orderSteps("disputed", { progressStatus: "paid" }))).toEqual(["Placed:done", "Paid:done", "In dispute:stop", "Delivery:todo"]);
     expect(said(orderSteps("disputed", { progressStatus: "shipped" }))).toEqual([
       "Placed:done",
       "Paid:done",
