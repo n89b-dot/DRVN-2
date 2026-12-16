@@ -86,8 +86,20 @@ export function ChosenPiece({ remember }: { remember?: string }) {
     sizes?.observe(row);
     for (const child of row.children) if (child !== piece) sizes?.observe(child);
 
+    // A row that scrolls sideways: a chip or tab reached by keyboard is
+    // brought wholly into view (Chrome leaves a half-hidden one where it is),
+    // so its focus ring isn't cut at the row's edge. The row's
+    // scroll-padding keeps it inside the padding.
+    const reveal = (event: FocusEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.parentElement !== row || row.scrollWidth <= row.clientWidth) return;
+      target.scrollIntoView({ block: "nearest", inline: "nearest" });
+    };
+    row.addEventListener("focusin", reveal);
+
     return () => {
       if (frame) cancelAnimationFrame(frame);
+      row.removeEventListener("focusin", reveal);
       changes.disconnect();
       sizes?.disconnect();
       row.classList.remove("has-piece");

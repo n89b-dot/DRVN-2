@@ -1,0 +1,59 @@
+"use client";
+
+import { useState } from "react";
+
+import { FilterButton, Ruler, SectionLabel } from "@/components/ui";
+
+import type { Example, ExampleMeta } from "./types";
+
+export default { title: "Moving around/Ruler", component: Ruler } satisfies ExampleMeta;
+
+function Choices({ options, start }: { options: string[]; start: number | null }) {
+  const [chosen, setChosen] = useState(start);
+  return (
+    <Ruler>
+      <div className="flex gap-2">
+        {options.map((option, i) => (
+          <FilterButton key={option} pressed={chosen === i} onClick={() => setChosen(i)}>
+            {option}
+          </FilterButton>
+        ))}
+      </div>
+    </Ruler>
+  );
+}
+
+export const Default: Example = {
+  name: "Under your cars: press one and the needle swings to it",
+  render: () => <Choices options={["All parts", "2022 BMW M4 Competition", "2006 Mitsubishi Lancer Evolution IX"]} start={1} />,
+};
+
+export const LongCarName: Example = {
+  name: "A long car name: the row scrolls sideways on a phone, with the ruler",
+  render: () => (
+    <Choices
+      options={["All parts", "2019 Alfa Romeo Giulia Quadrifoglio Verde Carbon Edition", "2022 BMW M4 Competition"]}
+      start={1}
+    />
+  ),
+};
+
+export const ShortWords: Example = {
+  name: "Short words",
+  render: () => <Choices options={["All", "Used", "New"]} start={0} />,
+};
+
+export const NothingChosen: Example = {
+  name: "Nothing chosen: ticks and no needle",
+  render: () => <Choices options={["All", "Used", "New"]} start={null} />,
+};
+
+export const Nothing: Example = {
+  name: "No choices: it draws nothing",
+  render: () => (
+    <div className="grid gap-2">
+      <SectionLabel as="p">A Ruler with no choices draws nothing below this line.</SectionLabel>
+      <Ruler>{null}</Ruler>
+    </div>
+  ),
+};
