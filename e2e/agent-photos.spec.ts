@@ -64,7 +64,7 @@ test("photos go with a message, and the agent's photo draft opens the sell form 
     await page.goto("/agent");
     const chat = page.getByRole("region", { name: "Chat with your agent" });
     await chat.locator('input[type="file"]').setInputFiles({ name: "part.png", mimeType: "image/png", buffer: PIXEL });
-    await expect(chat.locator(".chatbox__thumb img")).toHaveCSS("opacity", "1");
+    await expect(chat.getByAltText(/^(Photo to send$|Failed: )/)).toHaveCSS("opacity", "1");
     await chat.getByLabel("Message your agent").fill("What is this?");
     await chat.getByRole("button", { name: /send/i }).click();
     await expect(chat.getByText("Choose what the photos are for first.")).toBeVisible();

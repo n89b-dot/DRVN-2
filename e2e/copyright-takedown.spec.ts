@@ -118,13 +118,13 @@ test("a rights holder's notice is taken down from the admin console (R69-dmca)",
     await confirmAdminAuthenticator(page, admin, actorId, "/admin/copyright");
     await expect(page).toHaveURL(/\/admin\/copyright$/);
 
-    const row = page.locator(".jobrow").filter({ hasText: `(${tag})` });
+    const row = page.getByTestId("copyright-notice").filter({ hasText: `(${tag})` });
     await expect(row).toContainText("Pat Photographer");
     await row.getByRole("button", { name: "Take down" }).click();
     const dialog = page.getByRole("dialog", { name: "Take this content down" });
     await dialog.getByLabel("Note to the member and the audit log").fill(`Photographer's notice ${tag}`);
     await dialog.getByRole("button", { name: "Take down" }).click();
-    await expect(page.locator("output.toast").filter({ hasText: "taken down" })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "taken down" })).toBeVisible();
 
     await expect
       .poll(async () => (await db.query("select status from public.copyright_notices where id = $1", [noticeId])).rows[0]?.status)

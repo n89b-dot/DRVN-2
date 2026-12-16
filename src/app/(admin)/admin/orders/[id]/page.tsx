@@ -414,7 +414,7 @@ export default async function AdminOrderPage({
               const category = item.currentListing?.category;
               const subcategory = item.currentListing?.subcategory;
               return (
-                <div key={item.id} className="tile" aria-label={item.title ?? "Item"}>
+                <div key={item.id} className="tile" role="group" aria-label={item.title ?? "Item"}>
                   <div className="tile__head">
                     <span className="order__name">{item.title ?? "Part"}</span>
                     {changed && <span className="chip chip--warn">Changed since sale</span>}

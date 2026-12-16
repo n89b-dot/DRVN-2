@@ -191,7 +191,7 @@ export function MosaicCell({
   const cls = cx("mcell", size !== "sq" && `mcell--${size}`, bare && "mcell--bare");
 
   return (
-    <article className={cls} role="listitem">
+    <article className={cls} role="listitem" data-testid="mosaic-cell">
       {/* Hover/focus prefetch, not viewport: a wall whose every cell
           prefetched its dynamic route as it scrolled into view competed
           with the wall's own photos for bandwidth. */}

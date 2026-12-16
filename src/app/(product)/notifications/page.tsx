@@ -75,7 +75,7 @@ function Section({
                 <span className={row.read_at ? "block" : "block font-medium"}>
                   {row.title}
                   {!row.read_at && (
-                    <AttentionText aria-label="unread" className="ml-2">
+                    <AttentionText role="img" aria-label="unread" className="ml-2">
                       ●
                     </AttentionText>
                   )}

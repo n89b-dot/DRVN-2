@@ -356,7 +356,7 @@ export function ListingsLedger({
                         {row.sourceCar.title}
                       </TextLink>
                     ) : (
-                      <span className="order__meta" aria-label="Not linked to a car">
+                      <span className="order__meta" role="img" aria-label="Not linked to a car">
                         —
                       </span>
                     )}

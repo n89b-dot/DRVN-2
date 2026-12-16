@@ -96,7 +96,7 @@ test.describe.serial("golden path (R-password: fixture accounts take a random pa
     // The card, not the active-filter readout: the query echo renders above
     // the grid and carries the same text, so a bare getByText picks that and
     // clicking it goes nowhere.
-    await page.locator(".mosaic a.marketplace-card__link", { hasText: partTitle }).first().click();
+    await page.getByRole("list", { name: "Parts for sale", exact: true }).getByRole("link").filter({ hasText: partTitle }).first().click();
     await expect(page).toHaveURL(/\/listings\/[\w-]+/);
 
     // Add-to-cart stays on the listing (in-place confirmation, badge update);
@@ -148,7 +148,7 @@ test.describe.serial("golden path (R-password: fixture accounts take a random pa
     // reference the title without it being buyable. The active-filter chip
     // also carries the search text in its accessible name, so "no listing
     // links" is asserted by destination, not by name.
-    await expect(page.locator(".mosaic").getByText(partTitle)).toHaveCount(0);
+    await expect(page.getByRole("list", { name: "Parts for sale", exact: true }).getByText(partTitle)).toHaveCount(0);
     await expect(
       page.locator('a[href^="/listings/"]', { hasText: partTitle })
     ).toHaveCount(0);
@@ -167,7 +167,7 @@ test.describe.serial("golden path (R-password: fixture accounts take a random pa
     // top — the Next block links straight to the Dispatch tile and its form.
     const desktop = page.viewportSize();
     await page.setViewportSize(VIEWPORTS.phone);
-    const jumpToDispatch = page.locator(".nextaction").getByRole("link", { name: /mark dispatched/i });
+    const jumpToDispatch = page.getByRole("link", { name: /mark dispatched/i });
     await expect(jumpToDispatch).toBeInViewport();
     await jumpToDispatch.click();
     await expect(page).toHaveURL(/#dispatch$/);

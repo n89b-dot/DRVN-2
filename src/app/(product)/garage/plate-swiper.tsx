@@ -69,7 +69,7 @@ export function PlateSwiper({
   );
 
   return (
-    <div className="gsheet__plate">
+    <div className="gsheet__plate" data-testid="car-plate">
       {many ? (
         <div
           ref={track}

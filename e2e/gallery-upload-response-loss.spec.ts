@@ -91,7 +91,7 @@ test("a lost committed photo-upload response leaves a recoverable orphan and att
     expect((await admin.from("car_images").select("id").eq("car_id", car.data.id)).data).toEqual([]);
 
     await gallery.getByRole("button", { name: "Retry", exact: true }).click();
-    await expect(gallery.locator(".thumb")).toHaveCount(1);
+    await expect(gallery.getByRole("button", { name: /^Photo \d+$/ })).toHaveCount(1);
     const [stagedAfterRetry, attached] = await Promise.all([
       admin.from("staged_uploads").select("id,path,url,consumed_at").eq("owner_id", created.data.user.id),
       admin.from("car_images").select("id,url").eq("car_id", car.data.id),
@@ -107,7 +107,7 @@ test("a lost committed photo-upload response leaves a recoverable orphan and att
       expect.objectContaining({ url: consumed!.url }),
     ]);
     await page.reload();
-    await expect(gallery.locator(".thumb")).toHaveCount(1);
+    await expect(gallery.getByRole("button", { name: /^Photo \d+$/ })).toHaveCount(1);
 
     // Expire only this test's lost-response upload and exercise the real,
     // bearer-gated local worker. It must remove the orphan bytes and ledger

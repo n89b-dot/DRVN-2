@@ -21,7 +21,7 @@ type Takedown = {
 function OpenNotice({ notice }: { notice: CopyrightNoticeRow }) {
   const targets = takedownTargets(notice.content_urls, copyrightHosts());
   return (
-    <div className="jobrow">
+    <div className="jobrow" data-testid="copyright-notice">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <span className="order__name">{notice.claimant_name}</span>
         <span className="order__meta">

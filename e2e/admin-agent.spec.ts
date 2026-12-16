@@ -65,7 +65,7 @@ test("admin runs the agent's controls, each change audited", async ({ page }) =>
 
     // A beta step: "jobs" is one no member surface reads yet.
     const steps = page.getByRole("region", { name: "Beta steps" });
-    const jobs = steps.locator(".order").filter({ hasText: "A3d · More jobs" });
+    const jobs = steps.getByTestId("object-row").filter({ hasText: "A3d · More jobs" });
     await jobs.getByLabel("Reason").fill(`e2e open ${stamp}`);
     await jobs.getByRole("button", { name: "Open" }).click();
     await expect(jobs).toContainText("open", { timeout: 15_000 });

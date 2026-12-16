@@ -78,11 +78,11 @@ async function settle(page: Page, path: string) {
   // hero's geometry: e2e/landing-hero.spec.ts covers it on the unmodified
   // page, at 320–1440 in both themes, with and without reduced motion, with
   // a failed photo, and by keyboard.
-  await page.locator(".landing-hero").evaluateAll(elements => elements.forEach(element => { (element as HTMLElement).style.display = "none"; }));
+  await page.getByRole("region", { name: "Parts for sale now", exact: true }).evaluateAll(elements => elements.forEach(element => { (element as HTMLElement).style.display = "none"; }));
   if (path === "/marketplace") {
     // Direct style properties work under the enforced nonce CSP; an unnonced
     // injected stylesheet is correctly blocked by the browser.
-    await page.locator("main section.deck").evaluateAll(elements => elements.forEach(element => { (element as HTMLElement).style.minHeight = "100vh"; }));
+    await page.getByRole("main").getByRole("region", { name: "Marketplace results", exact: true }).evaluateAll(elements => elements.forEach(element => { (element as HTMLElement).style.minHeight = "100vh"; }));
   }
   await page.evaluate(() => document.fonts.ready);
 }
@@ -110,12 +110,17 @@ for (const vp of VIEWPORTS) {
           // images) — mask them; the layout around them is what's under test.
           mask: [
             page.locator("img"),
-            page.locator(".tile__img"),
-            page.locator(".tile"),
-            page.locator(".mkt"),
+            // The protection page's cards: the direct children of its one
+            // section (each is a card; nothing else on these routes is).
+            ...(route === "/protection" ? [page.locator("main section > div")] : []),
             // The sidebar's category list carries live counts (M-3).
-            ...(route === "/marketplace" ? [page.locator("main section.deck"), page.locator(".catside__n")] : []),
-            page.locator(".mosaic"),
+            ...(route === "/marketplace"
+              ? [
+                  page.getByRole("main").getByRole("region", { name: "Marketplace results", exact: true }),
+                  page.getByRole("navigation", { name: "Browse by category", exact: true }).getByText(/^\d+$/),
+                ]
+              : []),
+            page.getByRole("list", { name: "Parts for sale", exact: true }),
           ],
           maxDiffPixelRatio: 0.02,
         });
