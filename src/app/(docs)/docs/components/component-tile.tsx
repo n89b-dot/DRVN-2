@@ -17,6 +17,26 @@ export type ComponentTileEntry = {
   avoid?: string;
 };
 
+/**
+ * The registry writes in a little Markdown: `code` and **bold**. Draw those
+ * as code and bold; everything else is plain text.
+ */
+export function RegistryText({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/(`[^`]+`|\*\*[^*]+\*\*)/).map((part, i) => {
+        if (part.length > 2 && part.startsWith("`") && part.endsWith("`")) return (
+            <code key={i} className="rounded-field bg-canvas-2 px-1 text-ink">
+              {part.slice(1, -1)}
+            </code>
+          );
+        if (part.length > 4 && part.startsWith("**") && part.endsWith("**")) return <strong key={i}>{part.slice(2, -2)}</strong>;
+        return part;
+      })}
+    </>
+  );
+}
+
 /** One example that fails to draw says so in place, and the rest of the board still draws. */
 class ExampleBoundary extends Component<{ label: string; children: ReactNode }, { error: Error | null }> {
   state = { error: null as Error | null };
@@ -60,16 +80,22 @@ export function ComponentTile({ entry }: { entry: ComponentTileEntry }) {
         }
         end={<span className="kv min-w-0 [overflow-wrap:anywhere]">{entry.importPath}</span>}
       />
-      <p className="text-body">{entry.description}</p>
+      <p className="text-body">
+        <RegistryText text={entry.description} />
+      </p>
       <dl className="mt-2 grid gap-1 text-micro leading-relaxed text-dim">
         <div>
           <dt className="inline font-[600] text-ink">Use it for: </dt>
-          <dd className="inline">{entry.use}</dd>
+          <dd className="inline">
+            <RegistryText text={entry.use} />
+          </dd>
         </div>
         {entry.avoid ? (
           <div>
             <dt className="inline font-[600] text-ink">Not for: </dt>
-            <dd className="inline">{entry.avoid}</dd>
+            <dd className="inline">
+              <RegistryText text={entry.avoid} />
+            </dd>
           </div>
         ) : null}
       </dl>

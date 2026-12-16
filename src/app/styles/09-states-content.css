@@ -1670,9 +1670,14 @@
   /* Ruler: a row of ticks under a row of choices, with the red needle under
      the chosen one (--nx, set by the component). The ticks by the needle
      stand taller. It scrolls sideways with a row wider than the screen. */
+  /* A scrolling row clips on every side, so it keeps 8px of room all round
+     for a choice's focus ring (2px drawn 3px out), and takes the same back
+     with its margin so it sits where it would without it. */
   .ruler {
     overflow-x: auto;
     scrollbar-width: none;
+    padding: 8px;
+    margin: -8px;
   }
   .ruler::-webkit-scrollbar {
     display: none;
@@ -1731,14 +1736,15 @@
     display: none;
   }
 
-  /* Readout: a very large figure; padding zeros and the mark before it in
+  /* Readout: a very large figure; padding zeros and the marks before it in
      the second tone. Each digit is a strip of 0 to 9 moved to its figure
-     (--d), units first (--i is its place from the right). */
+     (--d), units first (--i is its order from the right). Statement's sizes,
+     one step up from 768px wide; the grey parts say their size in the same
+     rule, so the second tone is never under 24px. */
   .readout {
     display: inline-flex;
-    font-size: var(--text-statement-l);
     line-height: 1;
-    letter-spacing: var(--text-statement-l--letter-spacing);
+    letter-spacing: var(--text-statement-s--letter-spacing);
     font-weight: 600;
     font-variant-numeric: tabular-nums lining-nums;
     color: var(--ink);
@@ -1746,8 +1752,30 @@
   .readout__fig {
     display: inline-flex;
   }
-  .readout__mark,
-  .readout__d.is-lead {
+  .readout--s,
+  .readout--m {
+    font-size: var(--text-statement-s);
+  }
+  .readout--s .readout__mark,
+  .readout--s .readout__d.is-lead,
+  .readout--m .readout__mark,
+  .readout--m .readout__d.is-lead {
+    font-size: var(--text-statement-s);
+    color: var(--tone);
+  }
+  .readout--l {
+    font-size: var(--text-statement);
+  }
+  .readout--l .readout__mark,
+  .readout--l .readout__d.is-lead {
+    font-size: var(--text-statement);
+    color: var(--tone);
+  }
+  .readout--xl {
+    font-size: var(--text-statement-l);
+  }
+  .readout--xl .readout__mark,
+  .readout--xl .readout__d.is-lead {
     font-size: var(--text-statement-l);
     color: var(--tone);
   }
@@ -1788,13 +1816,25 @@
       line-height: var(--text-statement-l--line-height);
       letter-spacing: var(--text-statement-l--letter-spacing);
     }
-    .statement--xl,
-    .readout,
-    .readout__mark,
-    .readout__d.is-lead {
+    .statement--xl {
       font-size: var(--text-statement-xl);
-      line-height: 1;
+      line-height: var(--text-statement-xl--line-height);
       letter-spacing: var(--text-statement-xl--letter-spacing);
+    }
+    .readout--m,
+    .readout--m .readout__mark,
+    .readout--m .readout__d.is-lead {
+      font-size: var(--text-statement);
+    }
+    .readout--l,
+    .readout--l .readout__mark,
+    .readout--l .readout__d.is-lead {
+      font-size: var(--text-statement-l);
+    }
+    .readout--xl,
+    .readout--xl .readout__mark,
+    .readout--xl .readout__d.is-lead {
+      font-size: var(--text-statement-xl);
     }
     .panel {
       padding: 32px;

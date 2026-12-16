@@ -788,9 +788,9 @@ Figures, ratings, labelled values and the small marks that say what state someth
 
 ### Readout
 
-- **Job:** A very large figure whose digits roll, units first, when it changes. Padding zeros and a mark before it ("$") are in the second tone.
+- **Job:** A very large figure whose digits roll, units (or cents) first, when it changes. A price is given in cents, as stored, and drawn exactly as `formatPrice` writes it: "$130", "$129.99". Padding zeros and the marks before it ("$", "-") are in the second tone. A figure it cannot draw exactly draws nothing.
 - **Use it for:** A figure that is always there and never grows: a price, an offer, "2 days", "30 days". The words it belongs to sit beside it.
-- **Not for:** A number of parts, ever (a count is a word in a sentence), a figure that can grow without limit, or several on one view. Whole numbers only.
+- **Not for:** A number of parts, ever (a count is a word in a sentence), a figure that can grow without limit, or several on one view.
 - **Built from:** no other shared component
 - **Used by:** nothing yet: waiting for its page (row 6.1, the part page's price)
 - **Import:** `@/components/ui` (Facts and states)
