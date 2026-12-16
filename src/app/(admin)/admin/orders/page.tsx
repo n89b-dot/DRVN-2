@@ -95,11 +95,12 @@ export default async function AdminOrdersPage({
         sub={<>Search by order id, payment reference (pi_…), or either party&apos;s username.</>}
       />
 
-      <div className="finder mb-4">
+      <div className="mb-4 grid gap-3">
       {/* Keeps its submit: the date fields block implicit Enter submission. */}
-      <form method="get" className="finder__main" role="search">
+      <form method="get" className="grid gap-2" role="search">
         <SearchField label="Search orders" defaultValue={q ?? ""} placeholder="Order id, pi_…, or username…" />
         {activeStatus && <HiddenField name="status" value={activeStatus} />}
+        <div className="flex flex-wrap items-center gap-2">
         <label htmlFor="admin-order-from" className="sr-only">
           From date
         </label>
@@ -119,6 +120,7 @@ export default async function AdminOrdersPage({
         <Button type="submit">
           Search
         </Button>
+        </div>
       </form>
 
       <FilterGroup label="Status" ariaLabel="Filter by status">

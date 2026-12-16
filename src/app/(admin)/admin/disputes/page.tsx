@@ -146,8 +146,8 @@ export default async function AdminDisputesPage({
         sub={<>Oldest first. Rows past {DISPUTE_SLA_DAYS} days of silence are flagged — open the order to force a refund or resolve for the seller.</>}
       />
 
-      <div className="finder mb-4">
-        <form method="get" className="finder__main" role="search">
+      <div className="mb-4 grid gap-3">
+        <form method="get" role="search">
           <SearchField label="Search disputes" defaultValue={q ?? ""} placeholder="Order id, part, buyer or seller…" />
           {activeCategory && <HiddenField name="category" value={activeCategory} />}
           {view === "resolved" && <HiddenField name="view" value="resolved" />}
