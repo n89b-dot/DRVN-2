@@ -1,3 +1,5 @@
+import { KEPT_MOST, memberKeys } from "@/lib/kept-listing";
+
 import type { GalleryImage, SellFormInitialValues } from "./sell-form";
 
 /**
@@ -7,7 +9,11 @@ import type { GalleryImage, SellFormInitialValues } from "./sell-form";
  *  - Kept under the member's own id: another member signing in on the same
  *    browser never sees it, and signing out clears it (the sign-in page,
  *    reached by signing out, forgets every copy).
- *  - Cleared once the listing is saved or published, dropped after 14 days.
+ *  - One copy per starting place (a plain new listing, or a page begun from a
+ *    part, a car or the agent), at most five, the oldest dropped first. A page
+ *    begun somewhere picks up only its own; a plain new listing picks up the
+ *    newest. Work in one place never removes another's.
+ *  - Cleared once that listing is saved or published, dropped after 14 days.
  *  - Only the fields below are kept. The lowest offer is private (O-3) and is
  *    never written here; the copy only remembers that one was typed, so the
  *    form can ask for it again. The disclosure tick is the seller's word, given
@@ -17,7 +23,10 @@ import type { GalleryImage, SellFormInitialValues } from "./sell-form";
  *    import's review, which the import itself keeps for 48 hours.
  *  - Photos are uploads the server sweeps 48 hours after they were made unless
  *    a listing saved them (`/api/jobs/media-gc`). The server says which are
- *    still there (`pickUpPhotos`), and only those come back.
+ *    still there (`pickUpPhotos`), and only those come back. When it can't
+ *    say (a failed request or read), the photos stay in the copy and the form
+ *    says they couldn't be loaded, with Try again: a failed read is never told
+ *    as photos gone.
  */
 
 export const KEPT_VERSION = 1;
@@ -150,6 +159,34 @@ export function readCopy(raw: string | null, now: number): KeptCopy | null {
   };
 }
 
+/** The member's newest readable copy with work in it, and its key (a plain new
+ *  listing picks this up). Copies that can't be read or are past 14 days go. */
+export function newestCopy(storage: Pick<Storage, "length" | "key" | "getItem" | "removeItem">, userId: string, now: number): { key: string; copy: KeptCopy } | null {
+  let newest: { key: string; copy: KeptCopy } | null = null;
+  for (const key of memberKeys(storage, userId)) {
+    const raw = storage.getItem(key);
+    const copy = readCopy(raw, now);
+    if (!copy) {
+      storage.removeItem(key);
+      continue;
+    }
+    if (hasWork(copy) && (!newest || copy.savedAt > newest.copy.savedAt)) newest = { key, copy };
+  }
+  return newest;
+}
+
+/** Writes a copy under its key, making room first: a member keeps at most
+ *  KEPT_MOST, and the oldest of the others goes. */
+export function keepCopy(storage: Pick<Storage, "length" | "key" | "getItem" | "setItem" | "removeItem">, userId: string, key: string, copy: KeptCopy): void {
+  const others = memberKeys(storage, userId).filter((other) => other !== key);
+  if (others.length >= KEPT_MOST) {
+    const age = (other: string) => readCopy(storage.getItem(other), copy.savedAt)?.savedAt ?? 0;
+    const oldestFirst = others.map((other) => ({ other, at: age(other) })).sort((a, b) => a.at - b.at);
+    for (const { other } of oldestFirst.slice(0, others.length - KEPT_MOST + 1)) storage.removeItem(other);
+  }
+  storage.setItem(key, JSON.stringify(copy));
+}
+
 /** A page begun from somewhere picks up only its own copy; a plain new listing picks up any. */
 export function copyFits(copy: KeptCopy, seed: string): boolean {
   return seed === "" || copy.seed === seed;
@@ -213,18 +250,26 @@ export function fromCopy(copy: KeptCopy, photos: GalleryImage[], seeded?: SellFo
 }
 
 /** What the notice above a picked-up form says, beyond that it was picked up. */
-export function keptNotes(copy: KeptCopy, photosBack: number): string[] {
+export function keptNotes(copy: Pick<KeptCopy, "photos" | "hadFloor">, photosBack: number): string[] {
   const notes: string[] = [];
-  const lost = copy.photos.length - photosBack;
-  if (lost > 0) {
-    notes.push(
-      lost === copy.photos.length
-        ? `Your ${lost === 1 ? "photo wasn't" : `${lost} photos weren't`} kept: photos not saved in a listing are cleared after two days. Add ${lost === 1 ? "it" : "them"} again.`
-        : `${lost} of your photos ${lost === 1 ? "wasn't" : "weren't"} kept: photos not saved in a listing are cleared after two days. Add ${lost === 1 ? "it" : "them"} again.`,
-    );
-  }
+  const lost = photosLostNote(copy.photos.length, photosBack);
+  if (lost) notes.push(lost);
   if (copy.hadFloor) notes.push("Your lowest offer is never kept on this device: type it again.");
   return notes;
+}
+
+/** Said once the server has checked and some kept photos are gone; null when none are. */
+export function photosLostNote(kept: number, back: number): string | null {
+  const lost = kept - back;
+  if (lost <= 0) return null;
+  return lost === kept
+    ? `Your ${lost === 1 ? "photo wasn't" : `${lost} photos weren't`} kept: photos not saved in a listing are cleared after two days. Add ${lost === 1 ? "it" : "them"} again.`
+    : `${lost} of your photos ${lost === 1 ? "wasn't" : "weren't"} kept: photos not saved in a listing are cleared after two days. Add ${lost === 1 ? "it" : "them"} again.`;
+}
+
+/** Said when the server couldn't say which photos are still there. */
+export function photosUnreadNote(count: number): string {
+  return `${count === 1 ? "Your photo" : `Your ${count} photos`} couldn't be loaded just now. ${count === 1 ? "It's" : "They're"} still kept on this device.`;
 }
 
 /** "a minute ago", "3 hours ago", "2 days ago". */

@@ -374,7 +374,7 @@ test("an unfinished listing is kept in this browser, picked up again, and forgot
     await page.getByLabel(/^password$/i).fill(password);
     await page.getByRole("button", { name: /log in|sign in/i }).click();
     await expect(page).not.toHaveURL(/\/login/);
-    const kept = () => page.evaluate((key) => window.localStorage.getItem(key), `drvn:sell:kept:${sellerId}`);
+    const kept = () => page.evaluate((key) => window.localStorage.getItem(key), `drvn:sell:kept:${sellerId}/new`);
 
     await page.goto("/sell");
     await page.getByLabel(/^Title/).fill("Kept: 034 Motorsport downpipe");
