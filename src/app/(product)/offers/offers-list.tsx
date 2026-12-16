@@ -304,15 +304,15 @@ export function OffersListPane({
           title={filtered ? "No offers here" : data.role === "received" ? "No offers yet" : "You haven't made an offer"}
           action={
             filtered ? (
-              <ButtonLink variant="ghost" href={link({ listing: undefined, status: undefined })}>
+              <ButtonLink href={link({ listing: undefined, status: undefined })}>
                 Show all offers
               </ButtonLink>
             ) : data.role === "received" ? (
-              <ButtonLink variant="ghost" href="/listings">
+              <ButtonLink href="/listings">
                 My listings
               </ButtonLink>
             ) : (
-              <ButtonLink variant="ghost" href="/marketplace">
+              <ButtonLink href="/marketplace">
                 Browse the marketplace
               </ButtonLink>
             )

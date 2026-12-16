@@ -62,7 +62,7 @@ function sinceLabel(iso: string): string {
  * The people list — one row per person, the deals between you as chips.
  * Rendered by both /messages and /messages/[id]: beside the open conversation
  * on desktop, on its own on a phone. The pages draw the head above it
- * (MessagesHead): how many are waiting is said there, not on the Unread
+ * (MessagesHead): how many are unread is said there, not on the Unread
  * chip, which has no number (no counts on controls).
  */
 export async function InboxPane({
@@ -154,7 +154,7 @@ export async function InboxPane({
       ) : inbox.rows.length === 0 ? (
         <EmptyState title={params.filter === "unread" && !params.q ? "All caught up" : "No matches"}>
           {params.filter === "unread" && !params.q
-            ? "Nobody is waiting on a reply from you."
+            ? "Every conversation has been read."
             : "Try a different word or filter."}
         </EmptyState>
       ) : (
