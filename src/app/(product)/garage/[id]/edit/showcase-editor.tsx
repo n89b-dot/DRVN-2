@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 
 import type { CarHotspot, CarImage, ModItem } from "@/lib/database.types";
-import { Button, PhotoImage, TileHead } from "@/components/ui";
+import { Block, Button, PhotoImage, TileHead } from "@/components/ui";
 import { cx } from "@/lib/format";
 import { useHydrated } from "@/lib/hooks/useHydrated";
 
@@ -67,7 +67,7 @@ export function ShowcaseEditor({
   };
 
   return (
-    <section className="tile">
+    <Block as="section">
       <fieldset disabled={!ready} className="contents">
       <TileHead
         label="Showcase — optional"
@@ -228,6 +228,6 @@ export function ShowcaseEditor({
         )}
       </div>
       </fieldset>
-    </section>
+    </Block>
   );
 }

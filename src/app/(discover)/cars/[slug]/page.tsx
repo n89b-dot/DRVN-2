@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { Rv } from "@/components/livesheet";
 import {
   Avatar,
+  Block,
   ButtonLink,
   Foot,
   Media,
@@ -376,7 +377,7 @@ export default async function CarPage({
       {/* The page people land on from a shared link — the moment to say the
           visitor's own car could have one. Signed-out viewers only. */}
       {!user && (
-        <section className="tile mt-10">
+        <Block as="section" className="mt-10">
           <TileHead label="Your car deserves a page like this" />
           <p className="max-w-[56ch] text-body text-dim">
             Put your car on DRVN: the build, and every part you sell off it — with the car
@@ -387,7 +388,7 @@ export default async function CarPage({
               Add your car
             </ButtonLink>
           </div>
-        </section>
+        </Block>
       )}
 
       <Foot

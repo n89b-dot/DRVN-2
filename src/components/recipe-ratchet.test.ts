@@ -43,6 +43,21 @@ const RECIPE_COMPONENT: Record<string, string> = {
   "microlabel--ink": "SectionLabel variant=\"heading\"",
   "microlabel--live": "SectionLabel variant=\"attention\" / AttentionText",
   jumplink: "TextLink / Disclosure / LinkCue",
+  tile: "Block",
+  "tile--deep": "Block quiet",
+  "tile--hover": "Block href",
+  chip: "Badge (tone) / StatusChip / ActiveFilterChip",
+  "chip--ok": "Badge tone=\"ok\"",
+  "chip--live": "Badge tone=\"live\"",
+  "chip--warn": "Badge tone=\"warn\"",
+  "chip--spent": "Badge tone=\"spent\"",
+  "chip--danger": "Badge tone=\"danger\"",
+  "chip--info": "Badge tone=\"info\"",
+  "chip--ink": "Badge tone=\"emphasis\"",
+  "chip--state": "Badge tone=\"neutral\"",
+  "chip--x": "ActiveFilterChip",
+  order__name: "RowTitle (or ObjectRow title)",
+  order__meta: "RowMeta (or ObjectRow meta)",
 };
 
 const ROOT = resolve(__dirname, "..", "..");

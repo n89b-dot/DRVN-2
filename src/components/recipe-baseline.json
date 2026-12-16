@@ -19,5 +19,20 @@
   "microlabel": 0,
   "microlabel--ink": 0,
   "microlabel--live": 0,
-  "jumplink": 0
+  "jumplink": 0,
+  "tile": 2,
+  "tile--deep": 0,
+  "tile--hover": 0,
+  "chip": 0,
+  "chip--ok": 0,
+  "chip--live": 0,
+  "chip--warn": 0,
+  "chip--spent": 0,
+  "chip--danger": 0,
+  "chip--info": 0,
+  "chip--ink": 0,
+  "chip--state": 0,
+  "chip--x": 0,
+  "order__name": 0,
+  "order__meta": 0
 }

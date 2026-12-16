@@ -10,7 +10,7 @@ import { cx, isPersonStub, personLabel } from "@/lib/format";
 import { ActionDialog } from "../_components/action-dialog";
 import { ConsoleEmpty } from "../_components/console-empty";
 import { Pager } from "../_components/pager";
-import { Disclosure, SearchField, SectionLabel } from "@/components/ui";
+import { Badge, Disclosure, RowMeta, RowTitle, SearchField, SectionLabel } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -105,11 +105,11 @@ export default async function AdminListingsPage({
 
       {rows.length ? (
         <>
-        <p className="order__meta mb-2">
+        <RowMeta className="mb-2">
           {total} listing{total === 1 ? "" : "s"}
           {total > rows.length &&
             ` · showing ${page * LISTINGS_PAGE_SIZE + 1}–${page * LISTINGS_PAGE_SIZE + rows.length}`}
-        </p>
+        </RowMeta>
         <table className="ledger">
           <thead>
             <tr>
@@ -128,17 +128,21 @@ export default async function AdminListingsPage({
             {rows.map((l) => (
               <tr key={l.id}>
                 <td>
-                  <Link href={`/listings/${l.id}`} className="order__name block hover:text-live">
+                  <RowTitle href={`/listings/${l.id}`} className="block">
                     {l.title}
-                  </Link>
-                  <span className="order__meta mt-1 block">
+                  </RowTitle>
+                  <RowMeta as="span" className="mt-1 block">
                     {l.category}
                     {l.condition && ` · ${l.condition.replace("_", " ")}`}
                     {" · listed "}
                     {new Date(l.created_at).toLocaleDateString()}
-                  </span>
+                  </RowMeta>
                   {l.status === "removed" && l.removed_reason && (
-                    <span className="order__meta mt-0.5 block text-live">“{l.removed_reason}”</span>
+                    <RowMeta
+                      as="span"
+                      tone="attention"
+                      className="mt-0.5 block"
+                    >“{l.removed_reason}”</RowMeta>
                   )}
                   {(l.imageUrl || l.description) && (
                     <Disclosure className="mt-1" summary="preview">
@@ -152,11 +156,11 @@ export default async function AdminListingsPage({
                           />
                         )}
                         {l.description && (
-                          <p className="order__meta whitespace-pre-line">
+                          <RowMeta className="whitespace-pre-line">
                             {l.description.length > 280
                               ? `${l.description.slice(0, 280)}…`
                               : l.description}
-                          </p>
+                          </RowMeta>
                         )}
                       </div>
                     </Disclosure>
@@ -172,7 +176,7 @@ export default async function AdminListingsPage({
                 </td>
                 <td data-label="Status">
                   {l.status === "removed" ? (
-                    <span className="chip chip--live">removed</span>
+                    <Badge tone="live">removed</Badge>
                   ) : (
                     <span className="status-plain">{l.status}</span>
                   )}
@@ -190,7 +194,7 @@ export default async function AdminListingsPage({
                       submitLabel="Restore listing"
                     />
                   ) : ["reserved", "sold"].includes(l.status) ? (
-                    <span className="order__meta">via order</span>
+                    <RowMeta as="span">via order</RowMeta>
                   ) : (
                     <ActionDialog
                       action={adminRemoveListing}

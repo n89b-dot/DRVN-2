@@ -7,7 +7,7 @@ import { PlateSwiper } from "./plate-swiper";
 import { SheetActions } from "./sheet-actions";
 import { SheetDetails } from "./sheet-details";
 import { carTitle } from "@/lib/vehicles/label";
-import { SectionLabel } from "@/components/ui";
+import { Badge, SectionLabel } from "@/components/ui";
 
 const DAY = 864e5;
 
@@ -85,7 +85,7 @@ export function GarageSheetCard({
         <header className="gsheet__head">
           <SectionLabel>
             {tenure(s.created_at)}
-            {!s.is_public && <span className="chip gsheet__flag">Private</span>}
+            {!s.is_public && <Badge tone="muted" className="gsheet__flag">Private</Badge>}
           </SectionLabel>
           <h2 id={`gsheet-${s.id}`} className="gsheet__name">
             <Link href={`/cars/${s.slug}`} className="gsheet__namelink">

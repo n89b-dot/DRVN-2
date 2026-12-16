@@ -30,7 +30,7 @@ export type RvTag = keyof typeof MOTION_TAGS;
 
 import { reveal } from "@/lib/motion";
 import { useReducedMotion } from "@/lib/hooks/useReducedMotion";
-import { SectionLabel } from "@/components/ui";
+import { SectionLabel } from "@/components/ui/section-label";
 
 /* ------------------------------------------------------------------ */
 /* Rv — Livesheet spring reveal, staggered per index.                 */

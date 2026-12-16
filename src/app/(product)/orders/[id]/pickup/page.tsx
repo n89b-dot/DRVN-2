@@ -1,7 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 
-import { Rv } from "@/components/livesheet";
-import { PageHead, TextLink } from "@/components/ui";
+import { Block, PageHead, TextLink } from "@/components/ui";
 import { pickupHandoffState } from "@/lib/domain/pickup-handoff";
 import { orderHasUnresolvedChargeback } from "@/lib/payments/chargeback-state";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -66,7 +65,7 @@ export default async function PickupRedeemPage({
         }
       />
 
-      <Rv className="tile">
+      <Block reveal>
         {handoff === "done" ? (
           <p className="spec-note">This pickup is already confirmed — all done.</p>
         ) : handoff === "not_waiting" ? (
@@ -82,7 +81,7 @@ export default async function PickupRedeemPage({
             <RedeemPickupForm orderId={id} initialToken={token} />
           </>
         )}
-      </Rv>
+      </Block>
     </div>
   );
 }

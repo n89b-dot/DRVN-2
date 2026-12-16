@@ -5,7 +5,7 @@ import { unstable_rethrow } from "next/navigation";
 
 import { setListingStatus } from "@/app/(product)/sell/actions";
 import type { ListingStatus } from "@/lib/database.types";
-import { TextLink } from "@/components/ui";
+import { Badge, TextLink } from "@/components/ui";
 
 /**
  * Publish / pause / archive controls for a listing row.
@@ -81,9 +81,9 @@ export function ListingStatusActions({
         </span>
       )}
       {state?.ok && (
-        <span role="status" aria-live="polite" className="chip chip--ok basis-full">
+        <Badge tone="ok" role="status" aria-live="polite" className="basis-full">
           {state.ok}
-        </span>
+        </Badge>
       )}
     </>
   );

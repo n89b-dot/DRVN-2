@@ -7,6 +7,7 @@ import { Suspense, cache } from "react";
 import { LiveDim, Rv } from "@/components/livesheet";
 import {
   Badge,
+  Block,
   ButtonLink,
   EmptyState,
   Foot,
@@ -385,7 +386,7 @@ export default async function ListingPage({
             directly under the gallery so price and actions come before the
             long description; on desktop it is the right column. */}
         <div className="pdp__rail flex min-w-0 flex-col gap-4 self-start">
-          <Rv className="tile" stagger={1}>
+          <Block stagger={1}>
             {listing.status === "reserved" ? (
               <div className="mb-3">
                 <Badge tone="spent">Reserved</Badge>
@@ -590,19 +591,19 @@ export default async function ListingPage({
                 </div>
               )}
             </div>
-          </Rv>
+          </Block>
 
           {/* Compatibility is a buyer's question — the seller's own garage
               matching their own part says nothing. */}
           {!isOwn && (
-            <Rv className="tile" stagger={3}>
+            <Block stagger={3}>
               <TileHead label="Compatibility" />
               {selectedVehicle && <p className="kv mt-2">Selected: {[shoppingState.vyear, selectedVehicle.label].filter(Boolean).join(" ")}</p>}
               {!selectedVehicle && bestGarage && <p className="kv mt-2">Your garage: {carTitle(bestGarage.car)}</p>}
               <p className="mt-2"><strong>{evidence.label}</strong></p>
               <p className="spec-note mt-1">{evidence.detail}</p>
               {!selectedVehicle && <TextLink href={returnTo ?? `/marketplace/${listing.category}`} className="mt-3 inline-block">Choose a vehicle in the marketplace</TextLink>}
-            </Rv>
+            </Block>
           )}
         </div>
 
@@ -668,10 +669,10 @@ export default async function ListingPage({
               {fitmentClaims.length > 0 && (
                 <ul className="flex flex-wrap gap-2">
                   {fitmentClaims.map((f, i) => (
-                    <li key={i} className="chip">
+                    <Badge as="li" key={i} tone="muted">
                       {f.make} {f.model}
                       {yearsLabel(f)}
-                    </li>
+                    </Badge>
                   ))}
                 </ul>
               )}
@@ -703,7 +704,7 @@ export default async function ListingPage({
             {/* Buyer protection summary — the dispute rules live on /protection;
                 this is the short version so a buyer sees the guarantee before
                 they need it, not only after something goes wrong. */}
-            <Rv className="tile" stagger={2}>
+            <Block stagger={2}>
               <TileHead label="Buyer protection" />
               <p className="text-body mt-2">
                 Covered: the item never arrives, arrives damaged, is significantly not as described,
@@ -716,7 +717,7 @@ export default async function ListingPage({
               <TextLink href="/protection" className="mt-2 inline-flex">
                 How protection &amp; disputes work
               </TextLink>
-            </Rv>
+            </Block>
           </div>
         )}
       </div>

@@ -6,8 +6,12 @@ import { useActionState, useId, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 
 import {
+  Badge,
+  Block,
   Button,
   Checkbox,
+  RowMeta,
+  RowTitle,
   SectionLabel,
   Select,
   Stepper,
@@ -253,7 +257,7 @@ export function CheckoutSteps({
           {
             label: "Shipping",
             state: paymentStep ? "done" : "now",
-            end: paymentStep ? <span className="chip chip--ok">Done</span> : undefined,
+            end: paymentStep ? <Badge tone="ok">Done</Badge> : undefined,
           },
           { label: "Payment", state: paymentStep ? "now" : "todo" },
         ]}
@@ -277,7 +281,7 @@ export function CheckoutSteps({
               address form (every field retained); Items → Edit cart. The
               previous anatomy scattered four identical "Change" controls,
               three of which did the same thing. */}
-          <div className="tile grid gap-3">
+          <Block className="grid gap-3">
             <div className="tile__head">
               <SectionLabel variant="heading">Delivery &amp; contact</SectionLabel>
               <TextLink onClick={() => setEditingAddress(true)} className="shrink-0">
@@ -288,7 +292,7 @@ export function CheckoutSteps({
               <span className="field__label block">
                 {collection ? "Collection" : "Delivery address"}
               </span>
-              <span className="order__meta block">
+              <RowMeta as="span" className="block">
                 {collection ? (
                   "Collecting in person — no delivery address needed"
                 ) : saved && addressLines.length ? (
@@ -300,19 +304,19 @@ export function CheckoutSteps({
                 ) : (
                   "Address saved"
                 )}
-              </span>
+              </RowMeta>
             </div>
             {needsEmail && email && (
               <div>
                 <span className="field__label block">Confirmation to</span>
-                <span className="order__meta block truncate">{email}</span>
+                <RowMeta as="span" className="block truncate">{email}</RowMeta>
               </div>
             )}
-          </div>
+          </Block>
 
           {/* Items + the money, immediately before the payment element, so
               the buyer sees the whole commitment in one place before paying. */}
-          <div className="tile grid gap-3">
+          <Block className="grid gap-3">
             <div className="tile__head">
               <SectionLabel variant="heading">Items</SectionLabel>
               <TextLink href="/cart" className="shrink-0">
@@ -330,7 +334,7 @@ export function CheckoutSteps({
               <div className="rowlist">
                 {reviewItems.map((item) => (
                   <div key={item.id} className="flex items-baseline justify-between gap-3">
-                    <span className="order__name min-w-0 truncate">{item.title}</span>
+                    <RowTitle as="span" className="min-w-0 truncate">{item.title}</RowTitle>
                     <b className="shrink-0">{item.priceLabel}</b>
                   </div>
                 ))}
@@ -357,10 +361,10 @@ export function CheckoutSteps({
                 </div>
               </div>
             )}
-            {priceNote && <p className="order__meta">{priceNote}</p>}
-          </div>
+            {priceNote && <RowMeta>{priceNote}</RowMeta>}
+          </Block>
 
-          <div className="tile">
+          <Block>
             {savedCards.length > 0 && state.payment ? (
               <SavedCardPay
                 savedCards={savedCards}
@@ -380,7 +384,7 @@ export function CheckoutSteps({
                 />
               )
             )}
-          </div>
+          </Block>
         </motion.div>
       ) : (
         <motion.form

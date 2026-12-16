@@ -11,7 +11,7 @@ import {
   type CommerceState,
 } from "@/features/commerce/actions";
 import { DISPUTE_CATEGORIES } from "@/features/commerce/disputes";
-import { TextField } from "@/components/ui";
+import { Badge, TextField } from "@/components/ui";
 import { formatPrice } from "@/lib/payments/fee";
 import { uploadFailureMessage, uploadImages } from "@/lib/media-upload";
 import { useRecoverableAction } from "@/features/commerce/use-recoverable-action";
@@ -19,9 +19,15 @@ import { useRecoverableAction } from "@/features/commerce/use-recoverable-action
 function Result({ state }: { state: CommerceState }) {
   if (!state.error && !state.ok) return null;
   return (
-    <p role="alert" aria-live="polite" className={state.error ? "field__err" : "chip chip--ok"}>
-      {state.error ?? state.ok}
-    </p>
+    state.error ? (
+      <p role="alert" aria-live="polite" className="field__err">
+        {state.error}
+      </p>
+    ) : (
+      <Badge as="p" tone="ok" role="alert" aria-live="polite">
+        {state.ok}
+      </Badge>
+    )
   );
 }
 

@@ -3,6 +3,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense, cache } from "react";
 
 import {
+  Badge,
   ButtonLink,
   ProfileHeader,
   ratingLine,
@@ -171,7 +172,7 @@ export default async function PublicProfilePage({
           {verifiedShop && (
             <>
               {" "}
-              <span className="chip chip--ok">Verified shop</span>
+              <Badge tone="ok">Verified shop</Badge>
             </>
           )}
           {isShop && shopProfile?.returns_accepted && (

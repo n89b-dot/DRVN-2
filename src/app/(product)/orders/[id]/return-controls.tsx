@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Disclosure, TextArea, TextField, TextLink } from "@/components/ui";
+import { Badge, Button, Disclosure, TextArea, TextField, TextLink } from "@/components/ui";
 import { useRecoverableAction } from "@/features/commerce/use-recoverable-action";
 import {
   cancelReturn,
@@ -23,14 +23,14 @@ import { formatPrice } from "@/lib/payments/fee";
 
 function Result({ state }: { state: ReturnState }) {
   if (!state.error && !state.ok) return null;
-  return (
-    <p
-      role={state.error ? "alert" : "status"}
-      aria-live="polite"
-      className={state.error ? "field__err" : "chip chip--ok"}
-    >
-      {state.error ?? state.ok}
+  return state.error ? (
+    <p role="alert" aria-live="polite" className="field__err">
+      {state.error}
     </p>
+  ) : (
+    <Badge as="p" tone="ok" role="status" aria-live="polite">
+      {state.ok}
+    </Badge>
   );
 }
 

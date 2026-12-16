@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { Rv } from "@/components/livesheet";
-import { SheetTabs } from "@/components/ui";
+import { Badge, RowMeta, RowTitle, SheetTabs } from "@/components/ui";
 import { adminUnhideCar } from "@/lib/admin/actions";
 import { getReports, REPORTS_PAGE_SIZE, type AdminReportRow } from "@/lib/admin/queries";
 import type { ReportReason } from "@/lib/database.types";
@@ -51,9 +51,9 @@ function OpenReportsPanel({
   return (
     <>
       {total > rows.length && (
-        <p className="mt-3 order__meta !mb-0">
+        <RowMeta className="mt-3 !mb-0">
           Showing {page * REPORTS_PAGE_SIZE + 1}–{page * REPORTS_PAGE_SIZE + rows.length} of {total}
-        </p>
+        </RowMeta>
       )}
       <OpenReportsList rows={rows} />
       <Pager page={page} hasMore={hasMore} href={pagerHref} prevLabel="← Back" nextLabel="More →" />
@@ -87,32 +87,29 @@ function ResolvedReportsPanel({
   return (
     <>
       {total > rows.length && (
-        <p className="mt-3 order__meta !mb-0">
+        <RowMeta className="mt-3 !mb-0">
           Showing {page * REPORTS_PAGE_SIZE + 1}–{page * REPORTS_PAGE_SIZE + rows.length} of {total}
-        </p>
+        </RowMeta>
       )}
       <div className="rowlist mt-4">
         {rows.map((r) => (
           <div key={r.id} className="jobrow">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <span className="flex items-baseline gap-2">
-                <span className="chip chip--live">{REASON_LABEL[r.reason]}</span>
-                <Link
-                  href={r.subjectHref}
-                  className="order__name hover:text-live"
-                >
+                <Badge tone="live">{REASON_LABEL[r.reason]}</Badge>
+                <RowTitle href={r.subjectHref}>
                   {r.subjectKind}: {r.subjectLabel}
-                </Link>
+                </RowTitle>
               </span>
-              <span className="order__meta">
+              <RowMeta as="span">
                 by {r.reporter?.username ?? "deleted account"} ·{" "}
                 {new Date(r.created_at).toLocaleDateString()}
-              </span>
+              </RowMeta>
             </div>
             {r.detail && <p className="mt-1 text-body">“{r.detail}”</p>}
-            <p className="order__meta mt-1">
+            <RowMeta className="mt-1">
               {r.status} — “{r.resolution_note}”
-            </p>
+            </RowMeta>
             {r.subject_type === "car" && r.carHidden && (
               <div className="mt-2 flex gap-2">
                 <ActionDialog

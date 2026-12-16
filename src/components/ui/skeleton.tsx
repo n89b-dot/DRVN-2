@@ -1,4 +1,5 @@
 import { SectionLabel } from "./section-label";
+import { Block } from "./block";
 /**
  * Loading skeletons using the `.ghostrow` / `.gbar` / `.gbox` language that
  * shipped in the Livesheet stylesheet and had no call site — every route
@@ -23,12 +24,12 @@ export function SkeletonRows({ rows = 4 }: { rows?: number }) {
 /** Ghost of a market card — image plate plus title/price bars. */
 function SkeletonCard() {
   return (
-    <div className="tile" aria-hidden="true">
+    <Block aria-hidden="true">
       <span className="gbox mb-3 block !h-auto !w-full aspect-[3/2] !rounded-ctl" />
       <span className="gbar !w-[70%]" />
       <span className="gbar mt-2 !w-[40%]" />
       <span className="gbar gbar--sm mt-2 !w-[55%]" />
-    </div>
+    </Block>
   );
 }
 
@@ -74,13 +75,13 @@ export function SkeletonPdp() {
           <span className="gbar gbar--sm mt-2 !w-[70%]" />
           <span className="gbar gbar--sm mt-2 !w-[60%]" />
         </div>
-        <div className="tile">
+        <Block>
           <span className="gbar gbar--sm !w-[30%]" />
           <span className="gbar mt-3 !h-10 !w-[55%]" />
           <span className="gbar gbar--sm mt-3 !w-[65%]" />
           <span className="gbar mt-5 !h-10 !w-full !rounded-ctl" />
           <span className="gbar mt-2 !h-10 !w-full !rounded-ctl" />
-        </div>
+        </Block>
       </div>
     </div>
   );

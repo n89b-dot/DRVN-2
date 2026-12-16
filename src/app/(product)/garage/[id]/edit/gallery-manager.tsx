@@ -5,6 +5,7 @@ import { useRef, useState, useTransition } from "react";
 import type { CarImage } from "@/lib/database.types";
 import { uploadFailureMessage, uploadImages } from "@/lib/media-upload";
 import {
+  Block,
   Button,
   ConfirmDialog,
   Dialog,
@@ -162,7 +163,7 @@ export function GalleryManager({
   }
 
   return (
-    <section className="tile">
+    <Block as="section">
       {/* The instructions were the heading, and on a phone they pushed
           "Frame the cover" into a three-line column beside them. */}
       <TileHead
@@ -317,7 +318,7 @@ export function GalleryManager({
             : "Drop images here, or click to choose. The first upload becomes the cover."
         }
       />
-    </section>
+    </Block>
   );
 }
 

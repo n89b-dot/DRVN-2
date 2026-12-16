@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { MetricCard, PageHead, SheetTabs } from "@/components/ui";
+import { MetricCard, PageHead, RowMeta, SheetTabs } from "@/components/ui";
 import {
   getIdentityReviews,
   getProductCoverage,
@@ -34,10 +34,10 @@ function ReviewsPanel({
   return (
     <>
       {result.total > result.rows.length && (
-        <p className="mt-3 order__meta !mb-0">
+        <RowMeta className="mt-3 !mb-0">
           Showing {result.page * IDENTITY_REVIEWS_PAGE_SIZE + 1}–{result.page * IDENTITY_REVIEWS_PAGE_SIZE + result.rows.length} of{" "}
           {result.total}
-        </p>
+        </RowMeta>
       )}
       <IdentityReviewList rows={result.rows} />
       <Pager
@@ -94,29 +94,29 @@ export default async function AdminProductsPage({
           value={coverage ? pct(coverage.listings.withProduct, coverage.listings.withNumber) : "0%"}
           blank={!coverage || coverage.listings.withNumber === 0}
         >
-          <p className="order__meta">
+          <RowMeta>
             {coverage
               ? `${coverage.listings.withProduct} of ${coverage.listings.withNumber} with a part number · ${coverage.listings.withNumber - coverage.listings.withBrandAndNumber} without a brand`
               : "Not measured yet"}
-          </p>
+          </RowMeta>
         </MetricCard>
         <MetricCard
           label="Build lines with a product"
           value={coverage ? pct(coverage.modItems.withProduct, coverage.modItems.withNumber) : "0%"}
           blank={!coverage || coverage.modItems.withNumber === 0}
         >
-          <p className="order__meta">
+          <RowMeta>
             {coverage
               ? `${coverage.modItems.withProduct} of ${coverage.modItems.withNumber} with a part number · ${coverage.modItems.withNumber - coverage.modItems.withBrandAndNumber} without a brand`
               : "Not measured yet"}
-          </p>
+          </RowMeta>
         </MetricCard>
         <MetricCard label="Products" value={String(coverage?.products.active ?? 0)} blank={!coverage?.products.active}>
-          <p className="order__meta">
+          <RowMeta>
             {coverage
               ? `${coverage.productsOnListingsAndBuilds} both listed and on a build · ${coverage.products.merged} merged · measured ${new Date(coverage.ranAt).toLocaleString()}`
               : "Grows hourly from listings and builds"}
-          </p>
+          </RowMeta>
         </MetricCard>
       </section>
 
@@ -130,7 +130,7 @@ export default async function AdminProductsPage({
           </Link>
         ))}
       </div>
-      {explain && <p className="order__meta mb-4">{explain}</p>}
+      {explain && <RowMeta className="mb-4">{explain}</RowMeta>}
 
       <SheetTabs
         label="Identity reviews"

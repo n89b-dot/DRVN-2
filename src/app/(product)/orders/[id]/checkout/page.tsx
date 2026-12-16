@@ -1,12 +1,11 @@
 import { randomUUID } from "node:crypto";
 
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { CheckoutSteps } from "@/app/(discover)/checkout/checkout-steps";
 import { listSavedCards } from "@/lib/payments/customers";
 import { Rv } from "@/components/livesheet";
-import { Foot, ObjectRow, SectionLabel } from "@/components/ui";
+import { Block, Foot, ObjectRow, RowMeta, RowTitle, SectionLabel } from "@/components/ui";
 import { completeReservedOrder } from "@/features/commerce/actions";
 import { PRICE_ROUND_COLUMNS, agentPriceLine, type PriceRound } from "@/features/commerce/agent-price";
 import { requiredRead } from "@/lib/supabase/required-read";
@@ -152,7 +151,7 @@ export default async function CompleteOrderPage({
 
       <section className="deck deck--two !items-start">
         <div className="grid gap-4">
-          <Rv className="tile">
+          <Block reveal>
             <SectionLabel variant="heading">What you&apos;re buying</SectionLabel>
             <div className="rowlist mt-2">
               {(items ?? []).map((item) => (
@@ -165,21 +164,21 @@ export default async function CompleteOrderPage({
                 >
                   <span className="min-w-0">
                     {item.listing_id ? (
-                      <Link
-                        href={`/listings/${item.listing_id}`}
-                        className="order__name block truncate"
-                      >
+                      <RowTitle href={`/listings/${item.listing_id}`} className="block truncate">
                         {item.title ?? "Part"}
-                      </Link>
+                      </RowTitle>
                     ) : (
-                      <span className="order__name block truncate">{item.title ?? "Part"}</span>
+                      <RowTitle
+                        as="span"
+                        className="block truncate"
+                      >{item.title ?? "Part"}</RowTitle>
                     )}
-                    <span className="order__meta block">{formatPrice(item.price_cents)}</span>
+                    <RowMeta as="span" className="block">{formatPrice(item.price_cents)}</RowMeta>
                   </span>
                 </ObjectRow>
               ))}
             </div>
-          </Rv>
+          </Block>
 
           <Rv stagger={1}>
             <CheckoutSteps
@@ -197,7 +196,7 @@ export default async function CompleteOrderPage({
           </Rv>
         </div>
 
-        <Rv className="tile tile--deep" stagger={2}>
+        <Block quiet stagger={2}>
           <div className="tile__head">
             <SectionLabel variant="heading">The money</SectionLabel>
             <SectionLabel>{order.currency}</SectionLabel>
@@ -219,7 +218,7 @@ export default async function CompleteOrderPage({
           {priceLine && (
             <p className="spec-note mt-3 border-t border-[color:var(--rule-soft)] pt-3">{priceLine.text}</p>
           )}
-        </Rv>
+        </Block>
       </section>
 
       <Foot left="Orders" right="DRVN" />

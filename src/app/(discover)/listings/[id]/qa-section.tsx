@@ -4,6 +4,7 @@ import { unstable_rethrow } from "next/navigation";
 import { useOptimistic, useState, useTransition } from "react";
 
 import {
+  Badge,
   EmptyState,
   Message,
   MessageComposer,
@@ -72,7 +73,7 @@ function Thread({
       <Message
         me={item.isSeller}
         who={item.authorName}
-        whoEnd={item.isSeller && <span className="chip chip--ok ml-2 normal-case">Seller</span>}
+        whoEnd={item.isSeller && <Badge tone="ok" className="ml-2 normal-case">Seller</Badge>}
         body={item.body}
         meta={item.optimistic ? "Posting…" : formatTimestamp(item.created_at)}
       >
@@ -205,7 +206,7 @@ export function QASection({
     <div className="mt-10">
       <TileHead
         label={isSeller ? "Buyers' questions" : "Questions for the seller"}
-        end={topLevel.length > 0 ? <span className="chip">{topLevel.length}</span> : undefined}
+        end={topLevel.length > 0 ? <Badge tone="muted">{topLevel.length}</Badge> : undefined}
       />
       <p className="spec-note !mt-1">
         Public — anyone viewing this listing can read these questions and answers.{" "}

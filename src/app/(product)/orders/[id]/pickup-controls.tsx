@@ -4,7 +4,7 @@ import Image from "next/image";
 
 import { motion } from "motion/react";
 
-import { Button, TextField, UnconfirmedOutcome } from "@/components/ui";
+import { Badge, Button, TextField, UnconfirmedOutcome } from "@/components/ui";
 import { useRecoverableAction } from "@/features/commerce/use-recoverable-action";
 import { springs, transitions } from "@/lib/motion";
 import {
@@ -35,9 +35,9 @@ function Feedback({ state }: { state: PickupState }) {
   }
   if (state.ok) {
     return (
-      <p role="status" aria-live="polite" className="chip chip--ok">
+      <Badge as="p" tone="ok" role="status" aria-live="polite">
         {state.ok}
-      </p>
+      </Badge>
     );
   }
   return null;

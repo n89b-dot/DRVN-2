@@ -1,6 +1,5 @@
-import Link from "next/link";
 
-import { PageHead, SectionLabel, TextLink } from "@/components/ui";
+import { Badge, PageHead, RowMeta, RowTitle, SectionLabel, TextLink } from "@/components/ui";
 import { requireAdminRead } from "@/lib/admin/guard";
 import { listOpsCases, type OpsCaseRow } from "@/lib/admin/queries";
 
@@ -92,19 +91,19 @@ export default async function AdminCasesPage({
             <div key={row.id} className="jobrow flex flex-wrap items-center gap-x-4 gap-y-2">
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="flex flex-wrap items-center gap-2">
-                  <span className={row.kind === "dispute" ? "chip chip--live" : "chip chip--warn"}>
+                  <Badge tone={row.kind === "dispute" ? "live" : "warn"}>
                     {row.kind}
-                  </span>
-                  {row.priority === "high" && <span className="chip chip--danger">high</span>}
-                  <Link href={row.href} className="order__name truncate hover:text-live">
+                  </Badge>
+                  {row.priority === "high" && <Badge tone="danger">high</Badge>}
+                  <RowTitle href={row.href} className="truncate">
                     {row.subject}
-                  </Link>
+                  </RowTitle>
                 </span>
-                <span className="order__meta">
+                <RowMeta as="span">
                   {row.summary.replaceAll("_", " ")} · opened {days(row.openedAt)}
                   {row.assignedName ? ` · claimed by ${row.assignedName}` : " · unclaimed"}
                   {row.labels.length > 0 && ` · ${row.labels.join(", ")}`}
-                </span>
+                </RowMeta>
               </span>
               <CaseControls
                 caseId={row.id}

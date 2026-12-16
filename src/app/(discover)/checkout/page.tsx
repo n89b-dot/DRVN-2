@@ -4,7 +4,17 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { Rv } from "@/components/livesheet";
-import { Alert, Foot, ObjectRow, PaymentModeNotice, SectionLabel, TextLink } from "@/components/ui";
+import {
+  Alert,
+  Block,
+  Foot,
+  ObjectRow,
+  PaymentModeNotice,
+  RowMeta,
+  RowTitle,
+  SectionLabel,
+  TextLink,
+} from "@/components/ui";
 import {
   loadCartSummary,
   loadCheckoutResume,
@@ -101,7 +111,7 @@ export default async function CheckoutPage({
               total stays permanently on screen while shipping is entered, the
               full contents stay one tap away, and the authoritative final
               review remains the one inside CheckoutSteps at the payment step. */}
-          <Rv className="tile tile--deep mb-4 lg:hidden">
+          <Block reveal quiet className="mb-4 lg:hidden">
             <details className="ordersum">
               <summary className="ordersum__line">
                 <span className="min-w-0">
@@ -121,8 +131,8 @@ export default async function CheckoutPage({
                   {cart.lines.map((line) => (
                     <ObjectRow key={line.id} actions={<b>{formatPrice(line.priceCents)}</b>}>
                       <span className="min-w-0">
-                        <span className="order__name block truncate">{line.title}</span>
-                        <span className="order__meta block">From {line.sellerName}</span>
+                        <RowTitle as="span" className="block truncate">{line.title}</RowTitle>
+                        <RowMeta as="span" className="block">From {line.sellerName}</RowMeta>
                       </span>
                     </ObjectRow>
                   ))}
@@ -138,7 +148,7 @@ export default async function CheckoutPage({
                 )}
               </div>
             </details>
-          </Rv>
+          </Block>
 
           <CheckoutSteps
             idempotencyKey={idempotencyKey}
@@ -180,7 +190,7 @@ export default async function CheckoutPage({
         </div>
 
         <aside className="max-lg:hidden">
-          <Rv className="tile tile--deep lg:sticky lg:top-20">
+          <Block reveal quiet className="lg:sticky lg:top-20">
             <div className="tile__head">
               <SectionLabel variant="heading">Order summary</SectionLabel>
             </div>
@@ -192,8 +202,8 @@ export default async function CheckoutPage({
                   actions={<b>{formatPrice(line.priceCents)}</b>}
                 >
                   <span className="min-w-0">
-                    <span className="order__name block truncate">{line.title}</span>
-                    <span className="order__meta block">From {line.sellerName}</span>
+                    <RowTitle as="span" className="block truncate">{line.title}</RowTitle>
+                    <RowMeta as="span" className="block">From {line.sellerName}</RowMeta>
                   </span>
                 </ObjectRow>
               ))}
@@ -219,7 +229,7 @@ export default async function CheckoutPage({
               </TextLink>
               .
             </p>
-          </Rv>
+          </Block>
         </aside>
       </div>
       </CheckoutTotalsProvider>

@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { Rv } from "@/components/livesheet";
 import { AccountRowList } from "@/components/commerce";
 import {
+  Block,
   FilterGroup,
   FilterLink,
   Foot,
@@ -190,7 +190,7 @@ export default async function HomePage() {
           <div className="deck--main__rail">
             {home.cars.length > 0 && (
               <aside className="deck--main__aside deck--main__aside--first" aria-label="Your cars">
-                <Rv className="tile" stagger={0}>
+                <Block stagger={0}>
                   <TileHead label="Your cars" />
                   <div className="vlist mt-2">
                     {home.cars.map(({ car, href, count }) => (
@@ -202,13 +202,13 @@ export default async function HomePage() {
                       {home.carCount > home.cars.length ? `All ${home.carCount} cars in the garage` : "Manage the garage"}
                     </TextLink>
                   </div>
-                </Rv>
+                </Block>
               </aside>
             )}
 
             {home.sellers.length > 0 && (
               <aside className="deck--main__aside deck--main__aside--rest" aria-label="Sellers to follow">
-                <Rv className="tile" stagger={1}>
+                <Block stagger={1}>
                   <TileHead label="Sellers to follow" />
                   <div className="mt-2 peoplerows">
                     <AccountRowList
@@ -218,7 +218,7 @@ export default async function HomePage() {
                       )}
                     />
                   </div>
-                </Rv>
+                </Block>
               </aside>
             )}
           </div>

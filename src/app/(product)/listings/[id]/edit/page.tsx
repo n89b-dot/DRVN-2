@@ -1,8 +1,16 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
-import { Rv } from "@/components/livesheet";
-import { Alert, ButtonLink, Foot, Media, PageHead, SectionLabel, TextLink } from "@/components/ui";
+import {
+  Alert,
+  Block,
+  ButtonLink,
+  Foot,
+  Media,
+  PageHead,
+  SectionLabel,
+  TextLink,
+} from "@/components/ui";
 import { formatPrice } from "@/lib/payments/fee";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
@@ -254,7 +262,7 @@ export default async function EditListingPage({
           refused, so it isn't offered (the ledger's rule). */}
       {!locked && (
       <section className="deck mt-10">
-        <Rv className="tile">
+        <Block reveal>
           <SectionLabel variant="heading">Remove it entirely</SectionLabel>
           <p className="spec-note">
             Deleting takes the listing off DRVN for good. Past orders keep their record, so
@@ -263,7 +271,7 @@ export default async function EditListingPage({
           <div className="mt-3">
             <DeleteListing listingId={listing.id} />
           </div>
-        </Rv>
+        </Block>
       </section>
       )}
 

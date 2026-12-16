@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { Rv } from "@/components/livesheet";
 import {
   Alert,
   AttentionText,
+  Block,
   ButtonLink,
   EmptyState,
   Foot,
@@ -402,7 +402,7 @@ export default async function OffersPage({
           Try refreshing — if this keeps happening, it&apos;s on us.
         </Alert>
       ) : items.length > 0 ? (
-        <Rv className="tile">
+        <Block reveal>
           <TileHead
             label={
               <>
@@ -425,7 +425,7 @@ export default async function OffersPage({
               />
             ))}
           </div>
-        </Rv>
+        </Block>
       ) : (
         <EmptyState
           mark="⏱"

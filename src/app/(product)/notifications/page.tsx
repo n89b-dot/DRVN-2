@@ -5,6 +5,8 @@ import { Rv } from "@/components/livesheet";
 import {
   Alert,
   AttentionText,
+  Badge,
+  Block,
   ButtonLink,
   EmptyState,
   FilterGroup,
@@ -58,13 +60,13 @@ function Section({
   const unread = rows.filter((r) => !r.read_at).length;
 
   return (
-    <Rv className="tile">
+    <Block reveal>
       <div className="tile__head">
         <SectionLabel variant="heading">{label}</SectionLabel>
         {unread > 0 ? (
-          <span className="chip chip--live">{unread} new</span>
+          <Badge tone="live">{unread} new</Badge>
         ) : (
-          rows.length > 0 && <span className="chip">{rows.length}</span>
+          rows.length > 0 && <Badge tone="muted">{rows.length}</Badge>
         )}
       </div>
       {rows.length > 0 ? (
@@ -114,7 +116,7 @@ function Section({
       ) : (
         <p className="py-2 text-micro text-dim">{empty}</p>
       )}
-    </Rv>
+    </Block>
   );
 }
 
