@@ -19,5 +19,5 @@ export function RowList({
   className?: string;
   children: ReactNode;
 } & Omit<ComponentPropsWithoutRef<"div">, "className" | "children">) {
-  return createElement(as, { ...rest, className: cx("rowlist", className), children });
+  return createElement(as, { ...rest, className: cx("rowlist", className) }, children);
 }

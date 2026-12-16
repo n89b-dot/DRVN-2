@@ -24,5 +24,5 @@ export function FactText({
   className?: string;
   children: ReactNode;
 } & Omit<ComponentPropsWithoutRef<"span">, "className" | "children">) {
-  return createElement(as, { ...rest, className: cx(size === "giant" ? "num-giant" : "kv", className), children });
+  return createElement(as, { ...rest, className: cx(size === "giant" ? "num-giant" : "kv", className) }, children);
 }

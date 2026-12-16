@@ -17,6 +17,11 @@ const LAYOUT = {
  * - `split`: a wide column and a narrower one beside it; one column on a phone.
  * - `figures`: four MetricCards in a row; two, then one, as the page narrows.
  * - `figures-five`: the same with five across on a wide screen.
+ *
+ * In a client component, a section a server page made and passed in as a
+ * prop goes in as `<>{section}</>`, not straight among the deck's children:
+ * it can arrive after the deck is drawn and React then reads it as a list
+ * item with no key (the settings page does this).
  */
 type DeckOwn = {
   layout?: keyof typeof LAYOUT;
@@ -34,5 +39,5 @@ export function Deck(
     | (DeckOwn & { as: "form" } & Omit<ComponentPropsWithoutRef<"form">, "className" | "children">)
 ) {
   const { as = "div", layout = "stack", className, children, ...rest } = props;
-  return createElement(as, { ...rest, className: cx("deck", LAYOUT[layout], className), children });
+  return createElement(as, { ...rest, className: cx("deck", LAYOUT[layout], className) }, children);
 }
