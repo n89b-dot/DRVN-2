@@ -328,6 +328,10 @@
       background var(--t-fade-out) var(--ease-fade),
       box-shadow var(--t-fade-out) var(--ease-fade);
   }
+  /* On a grey (quiet) block, white like a plain field there. */
+  .tile--deep .ctl__prefix {
+    background: var(--raised);
+  }
   .ctl__prefix span {
     font-family: var(--sans);
     font-size: var(--text-body);

@@ -1,4 +1,5 @@
 import type { OrderStatus } from "@/lib/database.types";
+import { dateSaid, dayTimeSaid } from "@/lib/format";
 import { formatPrice } from "@/lib/payments/fee";
 
 import { disputeTurn, nextAction } from "../next-action";
@@ -80,7 +81,8 @@ export type OrderTopInput = {
 };
 
 const DAY = 86_400_000;
-const day = (date: Date) => date.toLocaleDateString();
+/** A day as the app says it: "Dec 18" (the year only when not this one). */
+const day = (date: Date) => dateSaid(date);
 
 /** Whole days from now until `date`, or nothing once it has passed. */
 function daysUntil(date: Date | null, nowMs: number): number | null {
@@ -212,6 +214,26 @@ export function orderTop(input: OrderTopInput): OrderTop {
   }
 }
 
+/** A return's state in words, for its tile's badge (0055's states). */
+const RETURN_WORDS: Record<string, string> = {
+  requested: "Requested",
+  approved: "Agreed",
+  awaiting_shipment: "To be sent back",
+  in_transit: "On its way back",
+  delivered: "Back with the seller",
+  received: "Being checked",
+  completed: "Completed",
+  rejected: "Declined",
+  expired: "Lapsed",
+  cancelled: "Withdrawn",
+  escalated: "With DRVN support",
+};
+
+export function returnStateWord(status: string): string {
+  const words = RETURN_WORDS[status] ?? status.replace(/_/g, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 /** A return's next step, whose it is, and by when. */
 function returnStep(
   ret: NonNullable<OrderTopInput["activeReturn"]>,
@@ -236,7 +258,7 @@ function returnStep(
     case "delivered":
     case "received":
       return isSeller
-        ? { lead: "Check the returned part", rest: respondBy ? `and confirm it or flag a problem by ${day(respondBy)}` : "and confirm it or flag a problem", yours: true, by: respondBy }
+        ? { lead: "Check the returned part", rest: respondBy ? `and confirm it or flag a problem by ${dayTimeSaid(respondBy)}` : "and confirm it or flag a problem", yours: true, by: respondBy }
         : { lead: "The part is back with the seller.", rest: "Waiting on them to check it", yours: false, by: respondBy };
     case "escalated":
       return { lead: "DRVN support is checking the returned part.", yours: false, by: null };
@@ -282,7 +304,7 @@ function disputeTop(input: OrderTopInput): OrderTop {
       ? { lead: `You offered ${formatPrice(turn.cents)}.`, rest: "Waiting on the buyer", when: when(ends, nowMs, "left for the buyer to accept") }
       : {
           lead: `The seller offered ${formatPrice(turn.cents)}.`,
-          rest: ends ? `The offer ends ${ends.toLocaleString()}` : undefined,
+          rest: ends ? `The offer ends ${dayTimeSaid(ends)}` : undefined,
           when: when(ends, nowMs, "left to accept"),
           action: "accept_refund",
         };

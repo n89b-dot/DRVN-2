@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { orderTop, type OrderTopInput } from "./order-top";
+import { orderTop, returnStateWord, type OrderTopInput } from "./order-top";
 
 const NOW = Date.parse("2026-12-16T12:00:00Z");
 const DAY = 86_400_000;
@@ -146,6 +146,9 @@ describe("a dispute's top says whose move it is (7.1c review)", () => {
     const top = orderTop(input(offer, { liveOffer: true }));
     expect(top.lead).toBe("The seller offered $50.");
     expect(top.rest).toMatch(/^The offer ends /);
+    // A day and a clock time ("Dec 18, 10:43 PM"): no seconds, no year.
+    expect(top.rest).not.toMatch(/\d:\d\d:\d\d/);
+    expect(top.rest).not.toMatch(/\d{4}/);
     expect(top.action).toBe("accept_refund");
     expect(top.when).toEqual({ value: 1, unit: "day", label: "left to accept" });
   });
@@ -234,6 +237,36 @@ describe("the top reads as sentences (7.1c review)", () => {
         const top = orderTop(input({ status, is_collection: status === "paid" && isSeller, tracking_number: "1Z" }, { isSeller }));
         expect(`${top.lead} ${top.rest ?? ""}`).not.toContain(" — ");
       }
+    }
+  });
+});
+
+describe("a return's state in words (7.1d)", () => {
+  it("gives every state its own words, starting with a capital", () => {
+    const states = ["requested", "approved", "awaiting_shipment", "in_transit", "delivered", "received", "completed", "rejected", "expired", "cancelled", "escalated"];
+    for (const state of states) {
+      const word = returnStateWord(state);
+      expect(word).toMatch(/^[A-Z]/);
+      expect(word).not.toContain("_");
+    }
+    expect(returnStateWord("awaiting_shipment")).toBe("To be sent back");
+    expect(returnStateWord("escalated")).toBe("With DRVN support");
+  });
+});
+
+describe("the top says a day as the app does (7.1d)", () => {
+  it("says \"Dec 18\", never \"12/18/2026\"", () => {
+    const tops = [
+      orderTop(input({ dispatch_by: iso(2) }, { isSeller: true, canDispatch: true })),
+      orderTop(input({ is_collection: true, available_by: iso(2) }, { isSeller: true })),
+      orderTop(input({ deliver_by: iso(-1) }, { notReceivedOpen: true, notReceivedOpensAt: new Date(NOW - DAY), notReceivedClosesAt: new Date(NOW + 29 * DAY) })),
+      orderTop(input({ status: "refunded", refunded_cents: 5000, refunded_at: iso(-1) })),
+      orderTop(input({ status: "disputed" }, { activeReturn: { status: "approved", ship_by: iso(5), seller_respond_by: null } })),
+    ];
+    for (const top of tops) {
+      expect(top.rest).toBeTruthy();
+      expect(top.rest).not.toMatch(/\d+\/\d+\/\d+/);
+      expect(top.rest).toMatch(/[A-Z][a-z]{2} \d{1,2}/);
     }
   });
 });
