@@ -1,15 +1,15 @@
 
 import { getOrderStatusCounts, ORDERS_PAGE_SIZE, searchOrders } from "@/lib/admin/queries";
-import { ORDER_STATUS_TONE } from "@/lib/admin/presentation";
 import type { OrderStatus } from "@/lib/database.types";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
-import { cx, isPersonStub, personLabel } from "@/lib/format";
+import { personLabel } from "@/lib/format";
+import { StatusChip } from "@/components/commerce";
 
 import { ConsoleEmpty } from "../_components/console-empty";
 import { Pager } from "../_components/pager";
 import {
-  Badge,
   Button,
+  DataTable,
   FilterCount,
   FilterGroup,
   FilterLink,
@@ -153,25 +153,17 @@ export default async function AdminOrdersPage({
             Export CSV ↓
           </TextLink>
         </div>
-        <table className="ledger">
-          <thead>
-            <tr>
-              <th scope="col">Order</th>
-              <th scope="col">Buyer</th>
-              <th scope="col">Seller</th>
-              <th scope="col" className="text-right">
-                Total
-              </th>
-              <th scope="col">
-                Money
-              </th>
-              <th scope="col">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id}>
-                <td>
+        <DataTable
+          caption="Orders"
+          captionHidden
+          rows={rows}
+          rowKey={(r) => r.id}
+          columns={[
+            {
+              key: "order",
+              head: "Order",
+              cell: (r) => (
+                <>
                   <RowTitle href={`/admin/orders/${r.id}`} className="block">
                     {r.title}
                   </RowTitle>
@@ -182,49 +174,29 @@ export default async function AdminOrdersPage({
                       ? new Date(r.createdAt).toLocaleDateString()
                       : `${r.id.slice(0, 8)} · ${new Date(r.createdAt).toLocaleDateString()}`}
                   </RowMeta>
-                </td>
-                <td data-label="Buyer">
-                  <span className={cx(isPersonStub(r.buyer) && "person--stub")}>
-                    {personLabel(r.buyer)}
-                  </span>
-                </td>
-                <td data-label="Seller">
-                  <span className={cx(isPersonStub(r.seller) && "person--stub")}>
-                    {personLabel(r.seller)}
-                  </span>
-                </td>
-                <td className="ledger__num" data-label="Total">
-                  {formatPrice(r.totalCents)}
-                </td>
-                <td data-label="Money">
-                  {/* A completed refund is settled history, not an alarm —
-                      spent desaturates rather than shouting. */}
-                  {r.refundedCents > 0 ? (
-                    <Badge tone="spent">Refunded {formatPrice(r.refundedCents)}</Badge>
-                  ) : (
-                    <span className="status-plain">
-                      {r.transferred
-                        ? "paid out"
-                        : // Only a paid order has money in DRVN's hands.
-                          ["paid", "shipped", "delivered", "disputed"].includes(r.status)
-                          ? "held"
-                          : "not paid"}
-                    </span>
-                  )}
-                </td>
-                <td data-label="Status">
-                  {ORDER_STATUS_TONE[r.status] ? (
-                    <Badge tone={ORDER_STATUS_TONE[r.status]}>
-                      {r.status.replace("_", " ")}
-                    </Badge>
-                  ) : (
-                    <span className="status-plain">{r.status.replace("_", " ")}</span>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                </>
+              ),
+            },
+            { key: "buyer", head: "Buyer", cell: (r) => personLabel(r.buyer) },
+            { key: "seller", head: "Seller", cell: (r) => personLabel(r.seller) },
+            { key: "total", head: "Total", numeric: true, cell: (r) => formatPrice(r.totalCents) },
+            {
+              key: "money",
+              head: "Money",
+              // Plain words: where the money is is a fact, not a state to colour.
+              cell: (r) =>
+                r.refundedCents > 0
+                  ? `Refunded ${formatPrice(r.refundedCents)}`
+                  : r.transferred
+                    ? "Paid out"
+                    : // Only a paid order has money in DRVN's hands.
+                      ["paid", "shipped", "delivered", "disputed"].includes(r.status)
+                      ? "Held"
+                      : "Not paid",
+            },
+            { key: "status", head: "Status", cell: (r) => <StatusChip status={r.status} /> },
+          ]}
+        />
         <Pager page={page} hasMore={hasMore} href={pageLink} />
         </>
       ) : (

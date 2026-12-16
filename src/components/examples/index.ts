@@ -37,6 +37,7 @@ import * as CurrentFilter from "./current-filter.examples";
 import * as CursorPagination from "./cursor-pagination.examples";
 import * as DangerPanel from "./danger-panel.examples";
 import * as DataRow from "./data-row.examples";
+import * as DataTable from "./data-table.examples";
 import * as DealCard from "./deal-card.examples";
 import * as DealChip from "./deal-chip.examples";
 import * as Deck from "./deck.examples";
@@ -202,6 +203,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   CursorPagination,
   DangerPanel,
   DataRow,
+  DataTable,
   DealCard,
   DealChip,
   Deck,

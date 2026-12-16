@@ -127,7 +127,7 @@ image upload loop: validation, storage placement, GC staging).
 
 Source of truth: `src/components/registry.ts` (validated by `src/components/registry.test.ts`).
 
-### Primitives (135)
+### Primitives (136)
 
 | Component | Layer | Import from | What it is | Use it for |
 | --- | --- | --- | --- | --- |
@@ -158,6 +158,7 @@ Source of truth: `src/components/registry.ts` (validated by `src/components/regi
 | `CursorPagination` | Primitive | `@/components/ui` | Ghost "← Newest" / "Older →" links for a list read from a position; renders nothing when the list fits one page. | Lists that can grow without bound and page from where the last page ended (src/lib/page-cursor.ts): each Saved section. *Not for:* A list with page numbers and a total — that is Pagination. |
 | `DangerPanel` | Primitive | `@/components/ui` | The panel set apart for one action that cannot be undone: warning label, what it removes, then the action. — `.undrawn` | Deleting a car, closing an account — the one irreversible action on a page, behind a confirm step. *Not for:* Ordinary destructive buttons in a list — Button variant="destructive" or a confirm dialog. |
 | `DataRow` | Primitive | `@/components/ui` | Ruled baseline row (`.bline`) — read-only value row or labelled control row, with an optional trailing action (`end`). — `.bline` | Settings-style label/value and label/control lines, and build-sheet lines whose trailing slot carries a state chip or a 'Sell it' action. *Not for:* Full form fields with hints/errors — that's the `.field` family. |
+| `DataTable` | Primitive | `@/components/ui` | A real table of figures that line up: caption, column heads, numeric columns right-aligned in tabular figures, an optional action at the end of each row and a foot for totals. On a phone each row stacks, every figure under its own label. Rows stay <tr>. — `.dtable` | Rows of like things compared by their figures: the console's orders, listings, users and payments, a seller's listings and payouts. Columns are data; each `cell` renders one value. `rowProps` passes a data-testid through. *Not for:* A case to act on in a queue — QueueRow. One record's facts — DataRow. A list of objects to open — ObjectRow. |
 | `Deck` | Primitive | `@/components/ui` | Blocks laid out together on a page with the page's gap between them and a runway under the last. `layout`: stack (default), split (a wide column and a narrower one, one column on a phone), figures (four MetricCards across), figures-five. — `.deck` | Every run of Blocks on a page, and the form a page's sections live in (`as="form"`). *Not for:* A grid inside one block — that is the block's own layout. |
 | `Dialog` | Primitive | `@/components/ui` | The sheet dialog — focus management, escape/backdrop dismissal, and a quiet Close in the panel's top-right corner (`.dialogbox__close`), never on the scrim below it. | Modal editing/confirmation surfaces. *Not for:* Laying out the panel by hand — put DialogPanel inside it, and DialogActions at its foot. |
 | `DialogActions` | Primitive | `@/components/ui` | The buttons at the foot of a dialog: side by side, stacked full width on a phone. — `.sheet__actions` | The confirm and cancel row of a DialogPanel. *Not for:* A form's save row on a page — that is ActionFooter. |

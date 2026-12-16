@@ -11,7 +11,7 @@ Which component to use for what. Find the job you need, open the component, and 
 - **let a person do something: a button or a link:** [Button](#button), [ButtonLink](#buttonlink), [Disclosure](#disclosure), [PhotoAction](#photoaction), [PhotoActionBar](#photoactionbar), [Pressable](#pressable), [ShareButton](#sharebutton), [TextLink](#textlink)
 - **ask for input: a field, a choice, a save row:** [ActionFooter](#actionfooter), [Checkbox](#checkbox), [ChoiceGroup](#choicegroup), [ComboField](#combofield), [CountedField](#countedfield), [FieldError](#fielderror), [FieldGroup](#fieldgroup), [FieldHint](#fieldhint), [FieldRow](#fieldrow), [FieldSuccess](#fieldsuccess), [FormField](#formfield), [FormSection](#formsection), [FormStatus](#formstatus), [HiddenField](#hiddenfield), [PasswordField](#passwordfield), [PlainInput](#plaininput), [PlainSelect](#plainselect), [PlainTextArea](#plaintextarea), [Radio](#radio), [SearchField](#searchfield), [Select](#select), [SuggestingSearchField](#suggestingsearchfield), [TextArea](#textarea), [TextField](#textfield), [ValidationSummary](#validationsummary)
 - **show a part, a car or an order as a card or a row:** [AccountRowList](#accountrowlist), [Block](#block), [CarHead](#carhead), [ListingRow](#listingrow), [Mosaic](#mosaic), [MosaicCell](#mosaiccell), [ObjectRow](#objectrow), [Panel](#panel), [PartCard](#partcard), [PartGrid](#partgrid), [RowList](#rowlist), [RowMeta](#rowmeta), [RowTitle](#rowtitle), [StatementBlock](#statementblock), [VehicleCard](#vehiclecard), [VehicleList](#vehiclelist)
-- **show a figure, a rating, a labelled value or a status:** [ActiveFilterChip](#activefilterchip), [Badge](#badge), [Countdown](#countdown), [DataRow](#datarow), [FactGrid](#factgrid), [FactLine](#factline), [FactText](#facttext), [KeyValueTable](#keyvaluetable), [KindBadge](#kindbadge), [LiveDim](#livedim), [MetricCard](#metriccard), [RatingStars](#ratingstars), [Readout](#readout), [StatusChip](#statuschip), [SummaryLine](#summaryline)
+- **show a figure, a rating, a labelled value or a status:** [ActiveFilterChip](#activefilterchip), [Badge](#badge), [Countdown](#countdown), [DataRow](#datarow), [DataTable](#datatable), [FactGrid](#factgrid), [FactLine](#factline), [FactText](#facttext), [KeyValueTable](#keyvaluetable), [KindBadge](#kindbadge), [LiveDim](#livedim), [MetricCard](#metriccard), [RatingStars](#ratingstars), [Readout](#readout), [StatusChip](#statuschip), [SummaryLine](#summaryline)
 - **tell a person what happened, that there is nothing here, or that it is loading:** [Alert](#alert), [DangerPanel](#dangerpanel), [EmptyState](#emptystate), [Note](#note), [ResultNote](#resultnote), [SkeletonCardGrid](#skeletoncardgrid), [SkeletonLedger](#skeletonledger), [SkeletonPage](#skeletonpage), [SkeletonPdp](#skeletonpdp), [SkeletonRows](#skeletonrows), [Toast](#toast), [UnconfirmedOutcome](#unconfirmedoutcome)
 - **open something over the page: a dialog or a sheet:** [AuthIntentDialog](#authintentdialog), [BottomSheet](#bottomsheet), [ConfirmDialog](#confirmdialog), [Dialog](#dialog), [DialogActions](#dialogactions), [DialogPanel](#dialogpanel), [FinderRefineSheet](#finderrefinesheet), [Menu](#menu), [MobileActionBar](#mobileactionbar), [SidePanel](#sidepanel), [SidePanelProvider](#sidepanelprovider)
 - **show or upload photos:** [DropZone](#dropzone), [Gallery](#gallery), [GalleryLightbox](#gallerylightbox), [Media](#media), [PhotoGrid](#photogrid), [PhotoImage](#photoimage), [PhotoTag](#phototag), [PhotoTile](#phototile), [SortableGrid](#sortablegrid), [SortableItem](#sortableitem), [VehicleGallery](#vehiclegallery)
@@ -840,7 +840,7 @@ Figures, ratings, labelled values and the small marks that say what state someth
 - **Use it for:** A card's condition or grade, a listing's sold/live state, a saved or failed notice, anything that labels what a thing is or what state it is in.
 - **Not for:** Order/offer lifecycle — StatusChip. Filters — FilterLink/ActiveFilterChip.
 - **Built from:** [Icon](#icon)
-- **Used by:** components [ActionFooter](#actionfooter), [AgentHeader](#agentheader), [ConditionSummary](#conditionsummary), [KindBadge](#kindbadge), [ListingRow](#listingrow), [ReportButton](#reportbutton), [SellForm](#sellform); pages `(admin) frame`, `/admin`, `/admin/agent`, `/admin/agent/members/[id]`, `/admin/cases`, `/admin/copyright`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/orders/[id]`, `/admin/payments`, `/admin/products`, `/admin/reports`, `/admin/settings`, `/admin/users`, `/admin/users/[id]`, `/cars/[slug]`, `/garage/[id]/edit`, `/listings`, `/listings/[id]`, `/notifications`, `/offers`, `/orders`, `/orders/[id]`, `/saved`, `/settings`, `/u/[username]`; also `src/features/agent/agent-panel.tsx`, `src/features/agent/ask-agent-button.tsx`, `src/features/agent/open-agent-button.tsx`
+- **Used by:** components [ActionFooter](#actionfooter), [AgentHeader](#agentheader), [ConditionSummary](#conditionsummary), [KindBadge](#kindbadge), [ListingRow](#listingrow), [ReportButton](#reportbutton), [SellForm](#sellform); pages `(admin) frame`, `/admin`, `/admin/agent`, `/admin/agent/members/[id]`, `/admin/cases`, `/admin/copyright`, `/admin/disputes`, `/admin/listings`, `/admin/orders/[id]`, `/admin/payments`, `/admin/products`, `/admin/reports`, `/admin/settings`, `/admin/users`, `/admin/users/[id]`, `/cars/[slug]`, `/garage/[id]/edit`, `/listings`, `/listings/[id]`, `/notifications`, `/offers`, `/orders`, `/orders/[id]`, `/saved`, `/settings`, `/u/[username]`; also `src/features/agent/agent-panel.tsx`, `src/features/agent/ask-agent-button.tsx`, `src/features/agent/open-agent-button.tsx`
 - **Import:** `@/components/ui` (Facts and states)
 
 ### Countdown
@@ -858,6 +858,15 @@ Figures, ratings, labelled values and the small marks that say what state someth
 - **Not for:** Full form fields with hints/errors — that's the `.field` family.
 - **Built from:** no other shared component
 - **Used by:** pages `/admin/copyright`, `/copyright`, `/settings`; also `src/features/agent/agent-chat.tsx`
+- **Import:** `@/components/ui` (Facts and states)
+
+### DataTable
+
+- **Job:** A real table of figures that line up: caption, column heads, numeric columns right-aligned in tabular figures, an optional action at the end of each row and a foot for totals. On a phone each row stacks, every figure under its own label. Rows stay <tr>.
+- **Use it for:** Rows of like things compared by their figures: the console's orders, listings, users and payments, a seller's listings and payouts. Columns are data; each `cell` renders one value. `rowProps` passes a data-testid through.
+- **Not for:** A case to act on in a queue — QueueRow. One record's facts — DataRow. A list of objects to open — ObjectRow.
+- **Built from:** no other shared component
+- **Used by:** pages `/admin/orders`
 - **Import:** `@/components/ui` (Facts and states)
 
 ### FactGrid
@@ -943,7 +952,7 @@ Figures, ratings, labelled values and the small marks that say what state someth
 - **Use it for:** Orders, offers, and anywhere an order-family status appears; OrderNext's label; why a cart line can't be bought.
 - **Not for:** A count or a category — Badge with a tone.
 - **Built from:** no other shared component
-- **Used by:** pages `/cart`, `/offers`, `/offers/[id]`, `/orders`, `/orders/[id]`
+- **Used by:** pages `/admin/orders`, `/cart`, `/offers`, `/offers/[id]`, `/orders`, `/orders/[id]`
 - **Import:** `@/components/commerce` (Facts and states)
 
 ### SummaryLine

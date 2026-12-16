@@ -1041,4 +1041,103 @@
   .feetable .feetable__net {
     font-weight: 600;
   }
+
+  /* DataTable (Tuner 7.3): figures that line up. A real table on the raised
+     surface; numeric columns right-aligned in tabular figures; on a phone
+     each row stacks, every figure under its own label. Replaces .ledger. */
+  .dtable {
+    border-radius: var(--r-block);
+    background: var(--raised);
+    padding: 8px 24px 16px;
+    overflow-x: auto;
+  }
+  .dtable__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-small);
+  }
+  .dtable__caption {
+    padding: 16px 0 8px;
+    text-align: left;
+    font-size: var(--text-title-20-28);
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    color: var(--ink);
+  }
+  .dtable__table th {
+    padding: 12px 12px 12px 0;
+    text-align: left;
+    font-size: var(--text-label);
+    font-weight: 500;
+    color: var(--ink-3);
+    white-space: nowrap;
+    box-shadow: inset 0 -1px 0 var(--hair);
+  }
+  .dtable__table td {
+    padding: 12px 12px 12px 0;
+    vertical-align: top;
+    color: var(--ink);
+    box-shadow: inset 0 -1px 0 var(--hair);
+  }
+  .dtable__table tbody tr:last-child td {
+    box-shadow: none;
+  }
+  .dtable__table .dtable__n {
+    text-align: right;
+    font-variant-numeric: tabular-nums lining-nums;
+    white-space: nowrap;
+  }
+  .dtable__table .dtable__dim {
+    color: var(--ink-3);
+  }
+  .dtable__table .dtable__act {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .dtable__table tfoot td {
+    font-weight: 600;
+    box-shadow: inset 0 1px 0 var(--ink);
+  }
+  @media (max-width: 640px) {
+    .dtable {
+      padding: 8px 16px;
+    }
+    .dtable__table thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .dtable__table tr {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 16px;
+      padding: 16px 0;
+      box-shadow: inset 0 -1px 0 var(--hair);
+    }
+    .dtable__table tbody tr:last-child {
+      box-shadow: none;
+    }
+    .dtable__table td,
+    .dtable__table tfoot td {
+      padding: 0;
+      box-shadow: none;
+    }
+    .dtable__table td:first-child,
+    .dtable__table td.dtable__act {
+      grid-column: 1 / -1;
+    }
+    .dtable__table td[data-label]::before {
+      content: attr(data-label);
+      display: block;
+      font-size: var(--text-label);
+      font-weight: 500;
+      color: var(--ink-3);
+    }
+    .dtable__table .dtable__n,
+    .dtable__table .dtable__act {
+      text-align: left;
+    }
+  }
 }
