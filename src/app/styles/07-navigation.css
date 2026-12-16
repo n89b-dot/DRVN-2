@@ -531,6 +531,9 @@
     padding: 12px 20px;
     border-radius: var(--radius-pill);
     box-shadow: var(--shadow-float);
+    /* Sized by its words up to the cap: placed at left 50%, it would
+       otherwise wrap at half the screen. */
+    width: max-content;
     max-width: min(60ch, 92vw);
     text-align: center;
   }
