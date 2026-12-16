@@ -1,4 +1,4 @@
-import { ButtonLink, SectionLabel } from "@/components/ui";
+import { ButtonLink, SectionLabel, TitleMark } from "@/components/ui";
 import { hasRecoveryAuthorisation } from "@/lib/reauthentication";
 import { createClient } from "@/lib/supabase/server";
 
@@ -28,7 +28,7 @@ export default async function ResetPasswordPage() {
       <div className="sheet-card">
         <SectionLabel>Access · new key</SectionLabel>
         <h1 className="mt-1">
-          This link has <span className="live-word">expired.</span>
+          This link has <TitleMark>expired.</TitleMark>
         </h1>
         <p className="mt-2 text-body text-dim">
           Reset links work once and only for a short time. Send yourself a new one.
@@ -45,7 +45,7 @@ export default async function ResetPasswordPage() {
       <div className="sheet-card">
         <SectionLabel>Access · new key</SectionLabel>
         <h1 className="mt-1">
-          Open this page from a <span className="live-word">reset link.</span>
+          Open this page from a <TitleMark>reset link.</TitleMark>
         </h1>
         <p className="mt-2 text-body text-dim">
           Setting a password here needs a fresh link from your email. To change it while you&apos;re
@@ -67,7 +67,7 @@ export default async function ResetPasswordPage() {
     <div className="sheet-card">
       <SectionLabel>Access · new key</SectionLabel>
       <h1 className="mt-1">
-        Set a new <span className="live-word">password.</span>
+        Set a new <TitleMark>password.</TitleMark>
       </h1>
       <p className="mt-2 text-body text-dim">
         Pick something at least 8 characters long. You&apos;ll be signed in straight after.

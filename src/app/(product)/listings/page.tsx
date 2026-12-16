@@ -5,6 +5,7 @@ import {
   Alert,
   Block,
   ButtonLink,
+  Deck,
   EmptyState,
   FilterGroup,
   FilterLink,
@@ -12,7 +13,6 @@ import {
   PageFrame,
   PageHead,
   Pagination,
-  SectionLabel,
   SellingNav,
   TextLink,
   TileHead,
@@ -283,15 +283,14 @@ export default async function SellerListingsPage({
   return (
     <PageFrame>
       <SellingNav current="listings" offersCount={offersCount} />
-      <PageHead reveal className="pagehead--task">
-        <SectionLabel>My Listings · your inventory</SectionLabel>
-        <h1>
-          Every part you&apos;ve <span className="live-word">listed.</span>
-        </h1>
-        <p className="sub">
-          Who&apos;s looking, who&apos;s watching, and the best offer on the
-          table — with the clock running on each one.
-        </p>
+      <PageHead
+        reveal
+        task
+        eyebrow="My Listings · your inventory"
+        title={<>Every part you&apos;ve</>}
+        mark="listed."
+        sub={<>Who&apos;s looking, who&apos;s watching, and the best offer on the table — with the clock running on each one.</>}
+      >
         <TextLink href="/payouts" className="mt-2 inline-flex">
           View your payouts →
         </TextLink>
@@ -348,7 +347,7 @@ export default async function SellerListingsPage({
 
       {rows.length === 0 ? (
         <EmptyState
-          className="undrawn--hero"
+          hero
           mark="✎"
           title={
             register === "all"
@@ -374,7 +373,7 @@ export default async function SellerListingsPage({
           )}
         </EmptyState>
       ) : (
-        <section className="deck">
+        <Deck as="section">
           {/* Plain tile, deliberately outside the reveal system: sorting and
               filtering re-render this region on every click, and replaying an
               entrance spring each time read as the page dropping and
@@ -411,7 +410,7 @@ export default async function SellerListingsPage({
               hrefFor={(p) => href({ page: p })}
             />
           </Block>
-        </section>
+        </Deck>
       )}
 
       <Foot

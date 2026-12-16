@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { AccountRowList } from "@/components/commerce";
 import {
   Block,
+  Deck,
   FilterGroup,
   FilterLink,
   Foot,
@@ -58,7 +59,8 @@ export default async function HomePage() {
       </form>
 
       <PageHead
-        className="pagehead--task pagehead--home"
+        task
+        className="pagehead--home"
         reveal
         title={
           <>
@@ -74,7 +76,7 @@ export default async function HomePage() {
           side column's blocks full width (H-5). Parts come first on a phone
           (H-7); Newly listed grows by a button, not by itself, so what is
           under it can always be reached. */}
-      <div className={hasSide ? "deck deck--main" : "deck deck--main deck--main--solo"}>
+      <Deck className={hasSide ? "deck--main" : "deck--main deck--main--solo"}>
         {/* H-13: categories are one tap from Home. They wrap; nothing on Home
             scrolls sideways. */}
         <FilterGroup label="Shop by category" ariaLabel="Marketplace categories" className="homecats">
@@ -224,7 +226,7 @@ export default async function HomePage() {
             )}
           </div>
         )}
-      </div>
+      </Deck>
 
       <Foot left="DRVN — home" right={<Link href="/marketplace">Shop every part in the Marketplace →</Link>} />
     </PageFrame>

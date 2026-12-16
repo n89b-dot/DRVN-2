@@ -32,10 +32,14 @@ import * as DangerPanel from "./danger-panel.examples";
 import * as DataRow from "./data-row.examples";
 import * as DealCard from "./deal-card.examples";
 import * as DealChip from "./deal-chip.examples";
+import * as Deck from "./deck.examples";
+import * as DialogActions from "./dialog-actions.examples";
+import * as DialogPanel from "./dialog-panel.examples";
 import * as Dialog from "./dialog.examples";
 import * as Disclosure from "./disclosure.examples";
 import * as DropZone from "./drop-zone.examples";
 import * as EmptyState from "./empty-state.examples";
+import * as FactText from "./fact-text.examples";
 import * as FieldError from "./field-error.examples";
 import * as FieldGroup from "./field-group.examples";
 import * as FieldHint from "./field-hint.examples";
@@ -79,12 +83,14 @@ import * as MobileActionBar from "./mobile-action-bar.examples";
 import * as MosaicCell from "./mosaic-cell.examples";
 import * as Mosaic from "./mosaic.examples";
 import * as MotionPolicy from "./motion-policy.examples";
+import * as Note from "./note.examples";
 import * as ObjectRow from "./object-row.examples";
 import * as OfferCard from "./offer-card.examples";
 import * as OfferRound from "./offer-round.examples";
 import * as OrderPipeline from "./order-pipeline.examples";
 import * as PageFrame from "./page-frame.examples";
 import * as PageHead from "./page-head.examples";
+import * as PageSub from "./page-sub.examples";
 import * as Pagination from "./pagination.examples";
 import * as PasswordField from "./password-field.examples";
 import * as PaymentModeNotice from "./payment-mode-notice.examples";
@@ -102,6 +108,7 @@ import * as ProfileHeader from "./profile-header.examples";
 import * as Radio from "./radio.examples";
 import * as RatingStars from "./rating-stars.examples";
 import * as ResultNote from "./result-note.examples";
+import * as RowList from "./row-list.examples";
 import * as RowMeta from "./row-meta.examples";
 import * as RowTitle from "./row-title.examples";
 import * as Rv from "./rv.examples";
@@ -125,12 +132,14 @@ import * as SplitView from "./split-view.examples";
 import * as StatusChip from "./status-chip.examples";
 import * as Stepper from "./stepper.examples";
 import * as SuggestingSearchField from "./suggesting-search-field.examples";
+import * as SummaryLine from "./summary-line.examples";
 import * as TextArea from "./text-area.examples";
 import * as TextField from "./text-field.examples";
 import * as TextLink from "./text-link.examples";
 import * as ThreadDivider from "./thread-divider.examples";
 import * as ThreadEvent from "./thread-event.examples";
 import * as TileHead from "./tile-head.examples";
+import * as TitleMark from "./title-mark.examples";
 import * as Toast from "./toast.examples";
 import * as UnconfirmedOutcome from "./unconfirmed-outcome.examples";
 import * as ValidationSummary from "./validation-summary.examples";
@@ -170,10 +179,14 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   DataRow,
   DealCard,
   DealChip,
+  Deck,
+  DialogActions,
+  DialogPanel,
   Dialog,
   Disclosure,
   DropZone,
   EmptyState,
+  FactText,
   FieldError,
   FieldGroup,
   FieldHint,
@@ -217,12 +230,14 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   MosaicCell,
   Mosaic,
   MotionPolicy,
+  Note,
   ObjectRow,
   OfferCard,
   OfferRound,
   OrderPipeline,
   PageFrame,
   PageHead,
+  PageSub,
   Pagination,
   PasswordField,
   PaymentModeNotice,
@@ -240,6 +255,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   Radio,
   RatingStars,
   ResultNote,
+  RowList,
   RowMeta,
   RowTitle,
   Rv,
@@ -263,12 +279,14 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   StatusChip,
   Stepper,
   SuggestingSearchField,
+  SummaryLine,
   TextArea,
   TextField,
   TextLink,
   ThreadDivider,
   ThreadEvent,
   TileHead,
+  TitleMark,
   Toast,
   UnconfirmedOutcome,
   ValidationSummary,

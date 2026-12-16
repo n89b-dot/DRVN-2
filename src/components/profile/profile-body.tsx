@@ -8,6 +8,7 @@ import {
   Block,
   ButtonLink,
   DataRow,
+  Deck,
   EmptyState,
   LinkCue,
   Media,
@@ -15,6 +16,7 @@ import {
   MosaicCell,
   ObjectRow,
   RatingStars,
+  RowList,
   SectionLabel,
   type SheetTab,
   SheetTabs,
@@ -84,7 +86,7 @@ function ListingRows({ view, basePath }: { view: ProfileView; basePath: string }
   }
 
   return (
-    <div className="rowlist mt-4">
+    <RowList className="mt-4">
       {view.listings.map((listing) => (
         <ListingRow key={listing.id} listing={listing} />
       ))}
@@ -95,7 +97,7 @@ function ListingRows({ view, basePath }: { view: ProfileView; basePath: string }
           </TextLink>
         </div>
       )}
-    </div>
+    </RowList>
   );
 }
 
@@ -219,11 +221,11 @@ export function ProfileBody({
               </TextLink>
             }
           />
-          <div className="rowlist">
+          <RowList>
             {forSale.slice(0, 2).map((listing) => (
               <ListingRow key={listing.id} listing={listing} />
             ))}
-          </div>
+          </RowList>
         </Block>
       )}
       {overviewBare && (
@@ -313,7 +315,7 @@ export function ProfileBody({
       : []),
   ];
   return (
-    <div className={showRail ? "deck deck--aside mt-8" : "deck deck--aside deck--aside--solo mt-8"}>
+    <Deck className={showRail ? "deck--aside mt-8" : "deck--aside deck--aside--solo mt-8"}>
       <div>
         <SheetTabs tabs={tabs} initialTab={initialTab} label="Profile sections" onChange={setTab} />
       </div>
@@ -331,7 +333,7 @@ export function ProfileBody({
                   </TextLink>
                 }
               />
-              <div className="rowlist">
+              <RowList>
                 {view.vehicles.slice(0, 4).map((car) => (
                   <ObjectRow
                     key={car.id}
@@ -341,7 +343,7 @@ export function ProfileBody({
                     meta={car.color ? <span className="block truncate">{car.color}</span> : undefined}
                   />
                 ))}
-              </div>
+              </RowList>
             </Block>
           )}
           {railParts && (
@@ -354,15 +356,15 @@ export function ProfileBody({
                   </TextLink>
                 }
               />
-              <div className="rowlist">
+              <RowList>
                 {forSale.map((listing) => (
                   <ListingRow key={listing.id} listing={listing} />
                 ))}
-              </div>
+              </RowList>
             </Block>
           )}
         </aside>
       )}
-    </div>
+    </Deck>
   );
 }

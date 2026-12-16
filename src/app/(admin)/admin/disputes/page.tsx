@@ -212,13 +212,11 @@ export default async function AdminDisputesPage({
 
   return (
     <>
-      <PageHead reveal>
-        <h1>Disputes</h1>
-        <p className="pagehead__sub">
-          Oldest first. Rows past {DISPUTE_SLA_DAYS} days of silence are flagged — open the order
-          to force a refund or resolve for the seller.
-        </p>
-      </PageHead>
+      <PageHead
+        reveal
+        title="Disputes"
+        sub={<>Oldest first. Rows past {DISPUTE_SLA_DAYS} days of silence are flagged — open the order to force a refund or resolve for the seller.</>}
+      />
 
       <div className="finder mb-4">
         <form method="get" className="finder__main" role="search">

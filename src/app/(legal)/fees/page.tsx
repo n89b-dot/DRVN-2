@@ -1,5 +1,5 @@
 
-import { Alert, Block, PageHead, TextLink, TileHead } from "@/components/ui";
+import { Alert, Block, Deck, Note, PageHead, TextLink, TileHead } from "@/components/ui";
 import { PLATFORM_FEE_BPS, platformFeeCents } from "@/lib/payments/fee";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 import { paymentsAreLive } from "@/lib/payments/provider";
@@ -30,11 +30,8 @@ export default function FeesPage() {
     <>
       <PageHead
         eyebrow="Fees · plainly"
-        title={
-          <>
-            {percent}% of the sale. <span className="live-word">That&apos;s it.</span>
-          </>
-        }
+        title={<>{percent}% of the sale.</>}
+        mark={<>That&apos;s it.</>}
         sub={
           <>
             Listing is free. DRVN takes {percent}% of the sale total — the item price plus any
@@ -57,7 +54,7 @@ export default function FeesPage() {
         </Alert>
       )}
 
-      <section className="deck">
+      <Deck as="section">
         {/* Three plain columns with visible heads. The old two-column
             `.spec` put "fee $5.80 → seller gets $52.20" in one right-aligned
             cell, which broke mid-phrase on phones; each number now has its
@@ -93,12 +90,12 @@ export default function FeesPage() {
               })}
             </tbody>
           </table>
-          <p className="spec-note">
+          <Note>
             The fee applies to the whole amount the buyer pays — item and shipping together — so
             the split between price and postage never changes what DRVN charges. Out of the seller
             side, actual postage costs (like a label bought through DRVN) then come out of the
             shipping the buyer already paid.
-          </p>
+          </Note>
         </Block>
 
         <Block stagger={1}>
@@ -135,7 +132,7 @@ export default function FeesPage() {
             </div>
           </Block>
         )}
-      </section>
+      </Deck>
     </>
   );
 }

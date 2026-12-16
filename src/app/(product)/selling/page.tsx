@@ -5,10 +5,12 @@ import {
   Alert,
   Block,
   ButtonLink,
+  Deck,
   Foot,
   MetricCard,
   PageFrame,
   PageHead,
+  RowList,
   SellingNav,
   TextLink,
   TileHead,
@@ -119,12 +121,9 @@ export default async function SellingPage() {
 
       <PageHead
         eyebrow="Selling — your shop"
-        className="pagehead--task"
-        title={
-          <>
-            Run the <span className="live-word">stall.</span>
-          </>
-        }
+        task
+        title="Run the"
+        mark="stall."
         sub="Everything selling-related in one place: what needs you first, how the stock stands, and where the money is."
       >
         {agentNeeds !== null && <OpenAgentButton needs={agentNeeds} className="mt-4" />}
@@ -167,7 +166,7 @@ export default async function SellingPage() {
         </Alert>
       )}
 
-      <section className="deck deck--kpi !pb-4">
+      <Deck as="section" layout="figures" className="!pb-4">
         <MetricCard
           label="Needs you"
           live={attention.length > 0}
@@ -237,12 +236,12 @@ export default async function SellingPage() {
             </TextLink>
           }
         />
-      </section>
+      </Deck>
 
       {/* The parts and the way to add another, side by side at desktop —
           stacked decks each carried their own 80px floor, which left a dead
           band under the KPIs and a page that ended after one short tile. */}
-      <section className={recent.length > 0 ? "deck deck--two" : "deck"}>
+      <Deck as="section" layout={recent.length > 0 ? "split" : "stack"}>
         {recent.length > 0 && (
           <Block>
             <TileHead
@@ -253,11 +252,11 @@ export default async function SellingPage() {
                 </TextLink>
               }
             />
-            <div className="rowlist">
+            <RowList>
               {recent.map((listing) => (
                 <ListingRow key={listing.id} listing={listing} />
               ))}
-            </div>
+            </RowList>
           </Block>
         )}
         <Block className="flex flex-col">
@@ -276,7 +275,7 @@ export default async function SellingPage() {
             </TextLink>
           </div>
         </Block>
-      </section>
+      </Deck>
 
       <Foot left="DRVN — Selling" right={<Link href="/marketplace">Browse the marketplace →</Link>} />
     </PageFrame>

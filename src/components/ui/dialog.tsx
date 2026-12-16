@@ -49,3 +49,16 @@ export function Dialog({ open, onClose, label, children, className = "", align =
     </motion.div>}
   </dialog>;
 }
+
+/**
+ * The panel inside a Dialog: the one dialog width, the raised plate and its
+ * padding. Put the dialog's heading, body and DialogActions in it.
+ */
+export function DialogPanel({ className, children }: { className?: string; children: React.ReactNode }) {
+  return <div className={className ? `sheet ${className}` : "sheet"}>{children}</div>;
+}
+
+/** The buttons at the foot of a dialog: side by side, stacked full width on a phone. */
+export function DialogActions({ children }: { children: React.ReactNode }) {
+  return <div className="sheet__actions">{children}</div>;
+}

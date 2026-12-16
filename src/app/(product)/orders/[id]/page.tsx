@@ -7,18 +7,22 @@ import {
   Badge,
   Block,
   ButtonLink,
+  Deck,
   Disclosure,
   Foot,
   Media,
+  Note,
   ObjectRow,
   PageHead,
   PhotoGrid,
   PhotoTile,
   RatingStars,
+  RowList,
   RowMeta,
   RowTitle,
   SectionLabel,
   SellingNav,
+  SummaryLine,
   TextLink,
   TileHead,
 } from "@/components/ui";
@@ -456,22 +460,18 @@ export default async function OrderDetailPage({
           the breadcrumb underneath names the way back to the list. */}
 
       <SellingNav current="orders" offersCount={offersCount} />
-      <PageHead reveal className="pagehead--task">
-        <SectionLabel>
-          <TextLink href="/orders">
-            Orders
-          </TextLink>{" "}
-          / {id.slice(0, 8).toUpperCase()} ·{" "}
-          {isBuyer ? "your purchase" : "your sale"}
-        </SectionLabel>
-        <h1>
-          {(items ?? []).length === 1
-            ? (items![0].title ?? "One part")
-            : `${(items ?? []).length} parts`}{" "}
-          <span className="live-word">
-            {isBuyer ? "inbound." : "outbound."}
-          </span>
-        </h1>
+      <PageHead
+        reveal
+        task
+        eyebrow={
+          <>
+            <TextLink href="/orders">Orders</TextLink> / {id.slice(0, 8).toUpperCase()} ·{" "}
+            {isBuyer ? "your purchase" : "your sale"}
+          </>
+        }
+        title={(items ?? []).length === 1 ? (items![0].title ?? "One part") : `${(items ?? []).length} parts`}
+        mark={isBuyer ? "inbound." : "outbound."}
+      >
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <OrderPipeline
             status={order.status}
@@ -488,10 +488,10 @@ export default async function OrderDetailPage({
           <SectionLabel>Next</SectionLabel>
           <p className="nextaction__what">{action}</p>
           {confirmingPayment && (
-            <p className="spec-note">
+            <Note>
               Payment received — the bank is confirming it. There&apos;s nothing else to do; this
               page updates once it clears.
-            </p>
+            </Note>
           )}
           {canFinishCheckout && (
             <ButtonLink href={finishCheckoutHref(order)} variant="live" className="mt-2">
@@ -506,7 +506,7 @@ export default async function OrderDetailPage({
             </ButtonLink>
           )}
           {originOffer && (
-            <p className="spec-note">
+            <Note>
               From an accepted offer of{" "}
               {formatPrice(
                 originOffer.counter_amount_cents ?? originOffer.amount_cents,
@@ -515,12 +515,12 @@ export default async function OrderDetailPage({
               <TextLink href={`/offers/${originOffer.id}`}>
                 open the offer
               </TextLink>
-            </p>
+            </Note>
           )}
         </div>
       )}
       {!action && originOffer && (
-        <p className="spec-note mb-4">
+        <Note className="mb-4">
           From an accepted offer of{" "}
           {formatPrice(
             originOffer.counter_amount_cents ?? originOffer.amount_cents,
@@ -529,7 +529,7 @@ export default async function OrderDetailPage({
           <TextLink href={`/offers/${originOffer.id}`}>
             open the offer
           </TextLink>
-        </p>
+        </Note>
       )}
 
       {placed && (
@@ -540,13 +540,13 @@ export default async function OrderDetailPage({
         </Alert>
       )}
 
-      <section className="deck deck--two !items-start">
+      <Deck as="section" layout="split" className="!items-start">
         <div className="grid gap-4">
           <Block reveal>
             <SectionLabel variant="heading">
               What&apos;s on this order
             </SectionLabel>
-            <div className="rowlist mt-2">
+            <RowList className="mt-2">
               {(items ?? []).map((item) => (
                 <ObjectRow
                   key={item.id}
@@ -589,7 +589,7 @@ export default async function OrderDetailPage({
                   </span>
                 </ObjectRow>
               ))}
-            </div>
+            </RowList>
           </Block>
 
           {/* As purchased (0024/0049): the condition, identity, fitment and
@@ -634,7 +634,7 @@ export default async function OrderDetailPage({
                         />
                       )}
                       {partBits.length > 0 && (
-                        <p className="spec-note">{partBits.join(" · ")}</p>
+                        <Note>{partBits.join(" · ")}</Note>
                       )}
                       {photos.length > 0 && (
                         <div>
@@ -725,63 +725,36 @@ export default async function OrderDetailPage({
                 "processing" line: DRVN charges 10% and nothing else, and
                 inventing a fee the product doesn't take would be fiction. */}
             <div className="mt-2">
-              <div className="sheet__row">
-                <span>{isSeller ? "Sale price" : "Parts"}</span>
-                <b>{formatPrice(order.subtotal_cents)}</b>
-              </div>
-              <div className="sheet__row">
-                <span>Shipping{isSeller ? " — paid by the buyer" : ""}</span>
-                <b>
-                  {order.shipping_cents > 0
-                    ? formatPrice(order.shipping_cents)
-                    : "Free"}
-                </b>
-              </div>
+              <SummaryLine label={isSeller ? "Sale price" : "Parts"} value={formatPrice(order.subtotal_cents)} />
+              <SummaryLine label={<>Shipping{isSeller ? " — paid by the buyer" : ""}</>} value={order.shipping_cents > 0 ? formatPrice(order.shipping_cents) : "Free"} />
               {isSeller && (
-                <div className="sheet__row">
-                  <span>DRVN fee — 10% of sale + shipping</span>
-                  <b>−{formatPrice(order.platform_fee_cents)}</b>
-                </div>
+                <SummaryLine label="DRVN fee — 10% of sale + shipping" value={<>−{formatPrice(order.platform_fee_cents)}</>} />
               )}
               {isSeller && proceeds && proceeds.refundShareCents > 0 && (
-                <div className="sheet__row">
-                  <span>Refunds — your share of {formatPrice(order.refunded_cents)}</span>
-                  <b>−{formatPrice(proceeds.refundShareCents)}</b>
-                </div>
+                <SummaryLine label={<>Refunds — your share of {formatPrice(order.refunded_cents)}</>} value={<>−{formatPrice(proceeds.refundShareCents)}</>} />
               )}
               {isSeller && proceeds && proceeds.adjustmentsCents !== 0 && (
-                <div className="sheet__row">
-                  <span>Shipping labels</span>
-                  <b>
-                    {proceeds.adjustmentsCents < 0 ? "−" : "+"}
-                    {formatPrice(Math.abs(proceeds.adjustmentsCents))}
-                  </b>
-                </div>
+                <SummaryLine label="Shipping labels" value={<>{proceeds.adjustmentsCents < 0 ? "−" : "+"}{formatPrice(Math.abs(proceeds.adjustmentsCents))}</>} />
               )}
               {isSeller && proceeds && proceeds.carriedCents !== 0 && (
-                <div className="sheet__row">
-                  <span>
-                    {proceeds.carriedCents < 0
+                <SummaryLine
+                  label={
+                    proceeds.carriedCents < 0
                       ? carryTaken
                         ? "Label costs — taken from a later payout"
                         : "Label costs — come off your next payout"
-                      : "Label refund — credited against future label costs"}
-                  </span>
-                  <b>
-                    {proceeds.carriedCents < 0 ? "+" : "−"}
-                    {formatPrice(Math.abs(proceeds.carriedCents))}
-                  </b>
-                </div>
+                      : "Label refund — credited against future label costs"
+                  }
+                  value={<>{proceeds.carriedCents < 0 ? "+" : "−"}{formatPrice(Math.abs(proceeds.carriedCents))}</>}
+                />
               )}
               {isSeller && proceeds && proceeds.carriedInCents > 0 && (
-                <div className="sheet__row">
-                  <span>Earlier orders&apos; label costs, kept back</span>
-                  <b>−{formatPrice(proceeds.carriedInCents)}</b>
-                </div>
+                <SummaryLine label={<>Earlier orders&apos; label costs, kept back</>} value={<>−{formatPrice(proceeds.carriedInCents)}</>} />
               )}
-              <div className="sheet__row sheet__total">
-                <span>
-                  {order.status === "cancelled" && !moneyMoved
+              <SummaryLine
+                total
+                label={
+                  order.status === "cancelled" && !moneyMoved
                     ? "Cancelled — nothing charged"
                     : isSeller
                       ? moneyMoved
@@ -789,16 +762,10 @@ export default async function OrderDetailPage({
                         : "Payout once paid"
                       : moneyMoved
                         ? "You paid"
-                        : "To pay"}
-                </span>
-                <b>
-                  {!isSeller
-                    ? formatPrice(order.total_cents)
-                    : proceeds
-                      ? formatPrice(proceeds.payoutCents)
-                      : "Unavailable"}
-                </b>
-              </div>
+                        : "To pay"
+                }
+                value={!isSeller ? formatPrice(order.total_cents) : proceeds ? formatPrice(proceeds.payoutCents) : "Unavailable"}
+              />
             </div>
             {isSeller && moneyMoved && !["cancelled", "refunded"].includes(order.status) && (
               <LiveDim
@@ -812,12 +779,12 @@ export default async function OrderDetailPage({
               />
             )}
             {payment && (
-              <p className="spec-note">
+              <Note>
                 Payment {payment.status.replace(/_/g, " ")}
                 {payment.refunded_cents > 0
                   ? ` · ${formatPrice(payment.refunded_cents)} refunded`
                   : ""}
-              </p>
+              </Note>
             )}
           </Block>
 
@@ -876,9 +843,9 @@ export default async function OrderDetailPage({
             )}
 
             {order.tracking_number && (
-              <p className="spec-note">
+              <Note>
                 {order.carrier} · {order.tracking_number}
-              </p>
+              </Note>
             )}
           </Block>
 
@@ -907,15 +874,15 @@ export default async function OrderDetailPage({
                         </Badge>
                       </div>
                       {shipment.tracking_code && (
-                        <p className="spec-note !mt-0">{shipment.tracking_code}</p>
+                        <Note className="!mt-0">{shipment.tracking_code}</Note>
                       )}
                       {latest?.description && (
-                        <p className="spec-note !mt-0">
+                        <Note className="!mt-0">
                           {latest.description}
                           {latest.city ? ` — ${latest.city}${latest.state ? `, ${latest.state}` : ""}` : ""}
                           {" · "}
                           {new Date(latest.occurred_at).toLocaleDateString()}
-                        </p>
+                        </Note>
                       )}
                     </div>
                   );
@@ -929,9 +896,9 @@ export default async function OrderDetailPage({
             <Block stagger={3}>
               <SectionLabel variant="heading">Pickup</SectionLabel>
               {!order.pickup_ready_at && order.available_by && (
-                <p className="spec-note">
+                <Note>
                   Make it available by {new Date(order.available_by).toLocaleDateString()}.
-                </p>
+                </Note>
               )}
               <div className="mt-3">
                 {order.pickup_ready_at ? (
@@ -949,11 +916,11 @@ export default async function OrderDetailPage({
           {isSeller && caseBeforeDispatch && order.is_collection && (
             <Block stagger={3}>
               <SectionLabel variant="heading">Pickup</SectionLabel>
-              <p className="spec-note">
+              <Note>
                 {order.pickup_ready_at
                   ? "The buyer reported it never arrived. Scan their Pickup Pass at handoff — the case stays open until it's closed."
                   : "The buyer reported it never arrived. Make it available now, or offer a refund in the dispute below."}
-              </p>
+              </Note>
               <div className="mt-3">
                 {caseHandoffOpen ? (
                   <RedeemPickupForm orderId={id} />
@@ -980,15 +947,15 @@ export default async function OrderDetailPage({
             <Block id="dispatch" stagger={3} className="jumptarget">
               <SectionLabel variant="heading">Dispatch</SectionLabel>
               {order.status === "disputed" ? (
-                <p className="spec-note">
+                <Note>
                   The buyer reported it never arrived. Add tracking now, or offer a refund in the
                   dispute below — the case stays open either way.
-                </p>
+                </Note>
               ) : (
                 order.dispatch_by && (
-                  <p className="spec-note">
+                  <Note>
                     Dispatch by {new Date(order.dispatch_by).toLocaleDateString()}.
-                  </p>
+                  </Note>
                 )
               )}
               <div className="mt-3 grid gap-4">
@@ -1024,10 +991,10 @@ export default async function OrderDetailPage({
               <SectionLabel variant="heading">
                 Can&apos;t fulfil this?
               </SectionLabel>
-              <p className="spec-note">
+              <Note>
                 Cancelling refunds the buyer in full and puts the part back on
                 sale. If the buyer asked to cancel, this is where you do it.
-              </p>
+              </Note>
               <div className="mt-3">
                 <CancelOrder orderId={id} />
               </div>
@@ -1039,10 +1006,10 @@ export default async function OrderDetailPage({
               <SectionLabel variant="heading">
                 Has it arrived?
               </SectionLabel>
-              <p className="spec-note">
+              <Note>
                 Confirming receipt tells DRVN to pay the seller — check the
                 part against its condition disclosure first.
-              </p>
+              </Note>
               <div className="mt-3">
                 <ReceivedButton orderId={id} />
               </div>
@@ -1054,7 +1021,7 @@ export default async function OrderDetailPage({
               <SectionLabel variant="heading">Hasn&apos;t arrived?</SectionLabel>
               {notReceivedOpen && notReceivedClosesAt ? (
                 <>
-                  <p className="spec-note">
+                  <Note>
                     {order.is_collection
                       ? order.pickup_ready_at
                         ? "It still hasn't been handed over."
@@ -1066,21 +1033,21 @@ export default async function OrderDetailPage({
                     <TextLink href="/protection">
                       How protection works
                     </TextLink>
-                  </p>
+                  </Note>
                   <div className="mt-3">
                     <ReportProblemForm orderId={id} categories={disputeCategoriesFor("undispatched")} />
                   </div>
                 </>
               ) : notReceivedOpensAt && nowMs < notReceivedOpensAt.getTime() ? (
-                <p className="spec-note">
+                <Note>
                   {order.is_collection ? "The seller should make it available by " : "It should arrive by "}
                   {notReceivedOpensAt.toLocaleDateString()}. If it hasn&apos;t, you can report it
                   from then.
-                </p>
+                </Note>
               ) : (
-                <p className="spec-note">
+                <Note>
                   The window to report it never arrived has closed. Message the seller below.
-                </p>
+                </Note>
               )}
             </Block>
           )}
@@ -1091,30 +1058,30 @@ export default async function OrderDetailPage({
                 <SectionLabel variant="heading">
                   Something wrong?
                 </SectionLabel>
-                <p className="spec-note">
+                <Note>
                   Item missing, damaged or not as described — open a dispute and
                   the seller can offer a refund.{" "}
                   <TextLink href="/protection">
                     How protection works
                   </TextLink>
-                </p>
+                </Note>
                 {/* The claim window (dispute-command.ts): 30 days from
                     delivery. Once it has closed, the form would only be
                     refused on submit — say so instead of offering it. */}
                 {reportWindowClosed && reportClosesAt ? (
-                  <p className="spec-note">
+                  <Note>
                     The {DISPUTE_WINDOW_DAYS}-day window to report a problem
                     closed on {reportClosesAt.toLocaleDateString()}. Message
                     the seller below if something isn&apos;t right.
-                  </p>
+                  </Note>
                 ) : (
                   <>
                     {reportClosesAt && (
-                      <p className="spec-note">
+                      <Note>
                         You can report a problem until{" "}
                         {reportClosesAt.toLocaleDateString()} —{" "}
                         {DISPUTE_WINDOW_DAYS} days after delivery.
-                      </p>
+                      </Note>
                     )}
                     <div className="mt-3">
                       <ReportProblemForm orderId={id} />
@@ -1137,15 +1104,15 @@ export default async function OrderDetailPage({
                 )?.label ?? "Reported a problem"}
               </p>
               {order.dispute_reason && (
-                <p className="spec-note">&quot;{order.dispute_reason}&quot;</p>
+                <Note>&quot;{order.dispute_reason}&quot;</Note>
               )}
-              <p className="spec-note">
+              <Note>
                 Opened{" "}
                 {order.disputed_at
                   ? new Date(order.disputed_at).toLocaleDateString()
                   : ""}
                 {isBuyer ? " by you" : ` by ${counterpartyName}`}
-              </p>
+              </Note>
 
               {/* Deadlines the dispute runs against (0024/0021): the seller's
                   response window, and — once it's passed — when the buyer can
@@ -1153,18 +1120,18 @@ export default async function OrderDetailPage({
                   here is computed server-side beyond what canEscalate above
                   already checks. */}
               {sellerResponseDueBy && !order.dispute_escalated_at && (
-                <p className="spec-note">
+                <Note>
                   {sellerResponseOverdue
                     ? `Seller response was due ${sellerResponseDueBy.toLocaleDateString()} — either side can ask DRVN to step in${escalationClosesAt ? ` until ${escalationClosesAt.toLocaleDateString()}` : ""}.`
                     : `Seller response due by ${sellerResponseDueBy.toLocaleDateString()} (${SELLER_RESPONSE_DAYS} business days). Escalation to DRVN opens after that.`}
-                </p>
+                </Note>
               )}
               {caseBeforeDispatch && order.dispute_category === "item_not_received" && (
-                <p className="spec-note">
+                <Note>
                   {isBuyer
                     ? "If the seller hasn't added valid tracking by then, asking DRVN to step in refunds you in full."
                     : "Without valid tracking by then, DRVN refunds the buyer in full when the case is escalated."}
-                </p>
+                </Note>
               )}
 
               {/* The contract this dispute is judged against: the grade and
@@ -1211,14 +1178,14 @@ export default async function OrderDetailPage({
 
               {order.refund_offer_cents && liveOffer ? (
                 <div className="mt-3 grid gap-2">
-                  <p className="spec-note">
+                  <Note>
                     {isBuyer
                       ? `The seller offered a refund of ${formatPrice(order.refund_offer_cents)}.`
                       : `You offered a refund of ${formatPrice(order.refund_offer_cents)} — waiting on the buyer.`}
                     {offerExpiresAt
                       ? ` The offer expires ${offerExpiresAt.toLocaleString()} (${REFUND_OFFER_HOURS} hours).`
                       : ""}
-                  </p>
+                  </Note>
                   {isBuyer && (
                     <AcceptRefundButton
                       orderId={id}
@@ -1255,11 +1222,11 @@ export default async function OrderDetailPage({
                   server action re-checks all three. */}
               {canEscalate && (
                 <div className="mt-3">
-                  <p className="spec-note">
+                  <Note>
                     {isBuyer
                       ? `The seller has had ${SELLER_RESPONSE_DAYS} business days — you can bring DRVN in.`
                       : "You can bring DRVN in to decide this case."}
-                  </p>
+                  </Note>
                   <EscalateDisputeButton orderId={id} />
                 </div>
               )}
@@ -1293,35 +1260,35 @@ export default async function OrderDetailPage({
                 }
               />
               {activeReturn.refund_amount_cents != null && (
-                <p className="spec-note">
+                <Note>
                   Agreed refund {formatPrice(activeReturn.refund_amount_cents)}
                   {activeReturn.label_deduction_cents > 0
                     ? ` − ${formatPrice(activeReturn.label_deduction_cents)} return postage`
                     : ""}{" "}
                   — moves once the part is back with the seller.
-                </p>
+                </Note>
               )}
               {activeReturn.ship_by &&
                 ["approved", "awaiting_shipment"].includes(activeReturn.status) && (
-                  <p className="spec-note">
+                  <Note>
                     {isBuyer ? "Ship it back by " : "Buyer ships by "}
                     {new Date(activeReturn.ship_by).toLocaleDateString()} or the
                     return lapses.
-                  </p>
+                  </Note>
                 )}
               {activeReturn.seller_respond_by &&
                 activeReturn.status === "delivered" && (
-                  <p className="spec-note">
+                  <Note>
                     {isSeller ? "Confirm or flag it by " : "The seller has until "}
                     {new Date(activeReturn.seller_respond_by).toLocaleString()} —
                     silence releases the agreed refund automatically.
-                  </p>
+                  </Note>
                 )}
               {activeReturn.status === "escalated" && (
-                <p className="spec-note">
+                <Note>
                   DRVN is reviewing the returned item&apos;s condition — no refund
                   moves until that&apos;s settled.
-                </p>
+                </Note>
               )}
 
               {activeReturn.status === "requested" && (
@@ -1329,9 +1296,9 @@ export default async function OrderDetailPage({
                   {isSeller ? (
                     <ShopReturnApprovalPanel returnId={activeReturn.id} />
                   ) : (
-                    <p className="spec-note">
+                    <Note>
                       Waiting on the shop to approve your return request.
-                    </p>
+                    </Note>
                   )}
                 </div>
               )}
@@ -1366,7 +1333,7 @@ export default async function OrderDetailPage({
             </Block>
           )}
         </div>
-      </section>
+      </Deck>
 
       <Foot
         left={`DRVN — order ${id.slice(0, 8).toUpperCase()}`}
