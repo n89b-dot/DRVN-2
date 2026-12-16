@@ -1,5 +1,6 @@
 "use client";
 
+import { timeSaid } from "@/lib/format";
 import Image from "next/image";
 
 import { motion } from "motion/react";
@@ -162,7 +163,7 @@ export function PickupPassPanel({ orderId }: { orderId: string }) {
           <Note className="!mt-0">
             Show this at handoff — the seller scans the QR or types the code.
             {state.expiresAt
-              ? ` Fresh for an hour (until ${new Date(state.expiresAt).toLocaleTimeString()}); reopen for a new one.`
+              ? ` Fresh for an hour (until ${timeSaid(state.expiresAt)}); reopen for a new one.`
               : ""}
           </Note>
         </motion.div>
