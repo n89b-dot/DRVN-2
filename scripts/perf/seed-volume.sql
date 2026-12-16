@@ -139,7 +139,7 @@ alter table seed_listings add primary key (n);
 analyze seed_listings;
 
 insert into public.listings (id, seller_id, source_car_id, title, description, category, subcategory, condition, price_cents,
-                             location, status, created_at, shipping_cents, allows_collection, shipping_mode, brand, part_number, view_count, sold_at)
+                             location, status, created_at, published_at, shipping_cents, allows_collection, shipping_mode, brand, part_number, view_count, sold_at)
 select pg_temp.id('l', l.n), pg_temp.id('p', coalesce(c.owner_n, l.loose_seller_n)), pg_temp.id('c', c.n),
        left(b.brand || ' ' ||
        (array['big brake kit','coilovers','titanium exhaust','forged wheels','bucket seat','dampers','turbo kit','intake'])[1 + floor(8 * pg_temp.u(18, l.n))::int] ||
@@ -159,7 +159,7 @@ select pg_temp.id('l', l.n), pg_temp.id('p', coalesce(c.owner_n, l.loose_seller_
        (array['new','like_new','used','used','for_parts'])[1 + l.n % 5],
        1000 + floor(exp(pg_temp.u(24, l.n) * 13))::int,
        (array['Austin, TX','Leeds, UK','Portland, OR','Miami, FL','Denver, CO','Berlin, DE'])[1 + l.n % 6],
-       l.status, l.created_at, 1500, l.n % 3 = 0, 'flat', b.brand,
+       l.status, l.created_at, case when l.status <> 'draft' then l.created_at end, 1500, l.n % 3 = 0, 'flat', b.brand,
        'PN-' || l.n, (l.n * 7) % 900, case when l.status = 'sold' then l.created_at + interval '9 days' end
 from seed_listings l
 left join seed_cars c on c.n = l.car_n
@@ -167,6 +167,8 @@ cross join lateral (select case l.brand_k when 1 then 'Brembo' when 2 then 'KW' 
                                           when 5 then 'Recaro' when 6 then 'Bilstein' when 7 then 'Garrett' when 8 then 'HKS'
                                           else initcap(pg_temp.word(27000 + l.brand_k * 7)) end as brand) b;
 -- source_car_id came out as id('c', null) = null for parts off no car.
+-- published_at is set here: the load skips the trigger that stamps it, and
+-- listing_vehicle_fit needs it for every part for sale.
 insert into public.listing_images (listing_id, url, position)
 select pg_temp.id('l', n), 'https://example.test/l/' || n || '-' || p || '.jpg', p from seed_listings, generate_series(0, 2) p;
 -- Half the parts state their own car's make and model; one in seven states

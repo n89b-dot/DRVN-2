@@ -7,11 +7,12 @@ assertIsolatedTestTarget({ url: process.env.NEXT_PUBLIC_SUPABASE_URL, projectRef
 const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
 const title = `MarketplaceBrowse ${Date.now()}`;
 const query = `q=${encodeURIComponent(title)}`;
-// Fault injection: the page reads through marketplace_page (20261011110000),
+// Fault injection: the page reads through marketplace_page (its argument
+// list as of 20261216100000),
 // and marketplace_browse_rows is its fallback. Revoking both fails the read
 // either way.
 const PAGE_READ_FUNCTIONS = [
-  "public.marketplace_page(text,text,text,text,text,text,integer,integer,text,integer,integer,integer,boolean,text,timestamp with time zone,integer,uuid,boolean,integer,integer,uuid[])",
+  "public.marketplace_page(text,text,text,text,text,text,integer,integer,text,integer,integer,integer,boolean,text,timestamp with time zone,integer,uuid,boolean,integer,integer,uuid[],text,uuid)",
   "public.marketplace_browse_rows(text,text,int,int,int,boolean,uuid)",
 ];
 const email = `marketplace-browse-${Date.now()}@example.test`;
