@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { fixtureAdmin } from "./fixtures";
 import { VIEWPORTS } from "./viewports";
-import { attachSellPhoto, enableSellerPayouts, fixturePassword, sellCommitButton, signIn, signUp, watchEscapedRedirects } from "./helpers";
+import { attachSellPhoto, chooseOnSellForm, chooseSourceCar, enableSellerPayouts, fixturePassword, sellCommitButton, signIn, signUp, watchEscapedRedirects } from "./helpers";
 
 /**
  * The golden path, end to end: a seller lists a part off a car they own, a buyer
@@ -61,12 +61,11 @@ test.describe.serial("golden path (R-password: fixture accounts take a random pa
     await page.goto("/sell");
 
     await page.getByLabel(/title/i).fill(partTitle);
-    await page.getByLabel(/^category/i).selectOption({ index: 1 });
+    await chooseOnSellForm(page, "category");
     await page.getByLabel(/asking price/i).fill(partPrice);
 
     // Attach the car — this is the provenance link the product is built on.
-    const sourceCar = page.locator('select[name="source_car_id"]');
-    await sourceCar.selectOption({ label: `Off my sheet — ${carName}` });
+    await chooseSourceCar(page, carName);
 
     // A public listing leads with its photo; publishing needs one.
     await attachSellPhoto(page);
