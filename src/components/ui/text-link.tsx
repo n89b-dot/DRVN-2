@@ -144,14 +144,6 @@ export function TextLink(props: TextLinkProps) {
 }
 
 /**
- * The words on a card that is itself one link ("View build →"). It reads as a
- * text link but is not one, so the card keeps a single link inside it.
- */
-export function LinkCue({ children }: { children: ReactNode }) {
-  return <span className={LINK_CLASS}>{children}</span>;
-}
-
-/**
  * Text that opens more below it: "Shipping it yourself instead?", "payload".
  * A native `<details>` whose summary reads as a text link, so it works with
  * no script and with the keyboard.

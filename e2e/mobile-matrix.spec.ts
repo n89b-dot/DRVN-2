@@ -415,7 +415,9 @@ test.describe.serial("authenticated matrix @ 390x844", () => {
       // router.refresh on a cold production route can take a while — the
       // default 10s flaked.
       await expect(input).toHaveValue("", { timeout: 30_000 });
-      await expect(page.getByText(/does this fit the MX car/i).first()).toBeVisible({
+      // In the conversation: once stored, the message is also the inbox
+      // list's preview, and on a phone the list is hidden.
+      await expect(page.getByTestId("conversation").getByText(/does this fit the MX car/i)).toBeVisible({
         timeout: 30_000,
       });
 

@@ -161,7 +161,7 @@ test("M-15 — the Marketplace grid: three across at 1440 beside the filters, tw
   }
 });
 
-test("P-2 and P-3 — a visitor gets Follow, Store and share, and the profile's five tabs; the owner also sees Saved", async ({
+test("P-2, P-3 and P-11 — a visitor gets Follow and Share beside the main car's photo, and the profile's tabs; the owner also sees Saved", async ({
   page,
   browser,
 }) => {
@@ -171,11 +171,8 @@ test("P-2 and P-3 — a visitor gets Follow, Store and share, and the profile's 
   await givePublicListing(id, "Profile fixture part", carId);
 
   const TABS = ["Overview", "Garage", "Parts", "Reviews"];
-  // Tab labels may carry a count after the name ("Parts 1").
   const expectTabs = (p: Page, names: string[]) =>
-    expect(p.getByRole("tablist", { name: "Profile sections" }).getByRole("tab")).toHaveText(
-      names.map((name) => new RegExp(`^${name}(\\s*\\d+)?$`))
-    );
+    expect(p.getByRole("tablist", { name: "Profile sections" }).getByRole("tab")).toHaveText(names);
 
   // A signed-out visitor.
   const visitorContext = await browser.newContext();
@@ -183,20 +180,35 @@ test("P-2 and P-3 — a visitor gets Follow, Store and share, and the profile's 
   try {
     await visitor.goto(`/u/${user.username}`);
     await expect(visitor.getByRole("button", { name: "Follow", exact: true })).toBeVisible();
-    await expect(visitor.getByRole("link", { name: /^\W*Store\W*$/ })).toHaveAttribute(
-      "href",
-      `/u/${user.username}?view=parts`
-    );
     await expect(visitor.getByRole("button", { name: "Share" })).toBeVisible();
+    // P-2: the Parts tab is the shop, so there is no Store button as well.
+    await expect(visitor.getByRole("link", { name: /^\W*Store\W*$/ })).toHaveCount(0);
+    await expect(visitor.getByText(/new parts show up on your Home/)).toBeVisible();
     await expectTabs(visitor, TABS);
     // No Builds tab and no activity log (P-3).
     await expect(visitor.getByRole("tab", { name: /builds|activity/i })).toHaveCount(0);
 
-    // Store opens the Parts tab, where the Store button itself steps aside.
-    await visitor.getByRole("link", { name: /^\W*Store\W*$/ }).click();
-    await expect(visitor).toHaveURL(new RegExp(`/u/${user.username}\\?view=parts$`));
-    await expect(visitor.getByRole("tab", { name: /^Parts/ })).toHaveAttribute("aria-selected", "true");
-    await expect(visitor.getByText("Profile fixture part").locator("visible=true").first()).toBeVisible();
+    // P-11: who they are, as the page's heading. Their car has no photo,
+    // so there is no empty photo box beside them (profile-page.spec checks
+    // a car photo with nothing in it). The facts are a line, not a list of
+    // figures, and never count parts for sale.
+    await expect(visitor.getByRole("heading", { level: 1 })).toHaveText(user.displayName);
+    await expect(visitor.getByTestId("profile-photo")).toHaveCount(0);
+    await expect(visitor.locator("main dl")).toHaveCount(0);
+    await expect(visitor.getByRole("region", { name: user.displayName, exact: true })).not.toContainText(/for sale/);
+
+    // Overview: the car as a row to its page, then the part as a card.
+    await expect(visitor.getByRole("region", { name: "Car", exact: true }).getByRole("link")).toHaveAttribute("href", /^\/cars\//);
+    await expect(visitor.getByRole("list", { name: "For sale", exact: true }).getByText("Profile fixture part")).toBeVisible();
+
+    // The Parts tab is the way to the shop.
+    await visitor.getByRole("tab", { name: "Parts" }).click();
+    await expect(visitor.getByRole("tab", { name: "Parts" })).toHaveAttribute("aria-selected", "true");
+    await expect(visitor.locator("#panel-parts").getByText("Profile fixture part").first()).toBeVisible();
+
+    // The foot: report the member, and the way to every part.
+    await expect(visitor.getByRole("button", { name: "Report this member" })).toBeVisible();
+    await expect(visitor.getByRole("link", { name: "Browse all parts →" })).toHaveAttribute("href", "/marketplace");
   } finally {
     await visitorContext.close();
   }
@@ -207,6 +219,12 @@ test("P-2 and P-3 — a visitor gets Follow, Store and share, and the profile's 
   await expectTabs(page, [...TABS, "Saved"]);
   await page.getByRole("tab", { name: "Saved" }).click();
   await expect(page.getByRole("link", { name: "Open Saved →" })).toHaveAttribute("href", "/saved");
+
+  // Their own /profile: Edit profile, Share and View public, and the same facts.
+  await page.goto("/profile");
+  await expect(page.getByRole("button", { name: "Edit profile" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "View public" })).toHaveAttribute("href", `/u/${user.username}`);
+  await expect(page.getByRole("region", { name: user.displayName, exact: true }).getByText("1 car", { exact: true })).toBeVisible();
 });
 
 test("G-8 — Manage puts the car's name and actions beside its photo, with nothing on the photo", async ({ page }) => {
