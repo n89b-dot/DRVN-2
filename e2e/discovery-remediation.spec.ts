@@ -43,6 +43,113 @@ const partCards = (page: Page) =>
     .getByRole("list", { name: "Parts for sale", exact: true })
     .getByRole("listitem");
 
+/**
+ * Home's wall as it is drawn (5.2c): the outer columns meet the list's own
+ * edges, and in every column the space between neighbours is the gap. Read
+ * from where each tile is on the screen, so a place worked out at another
+ * width or height shows up. Returns what is wrong, and the figures it read.
+ */
+async function wallGeometry(page: Page) {
+  return page.getByRole("list", { name: "Parts for sale" }).evaluate(async (list) => {
+    // Read the list's place twice, two frames apart: still moving if it moved.
+    const then = list.getBoundingClientRect();
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const style = getComputedStyle(list);
+    const gap = Number.parseFloat(style.columnGap) || 0;
+    const cols = Number.parseInt(style.getPropertyValue("--cols"), 10) || 1;
+    const tw = Number.parseFloat(style.getPropertyValue("--tw")) || 0;
+    const box = list.getBoundingClientRect();
+    const tiles = Array.from(list.children).map((tile) =>
+      tile.getBoundingClientRect(),
+    );
+    // Still moving: a tile's own movement, or the frame around the wall (the
+    // side menu opening as the window widens moves the page's left edge).
+    const moving =
+      Math.abs(then.left - box.left) > 0.5 ||
+      Math.abs(then.width - box.width) > 0.5 ||
+      document
+      .getAnimations()
+      .some((run) => {
+        const target = (run.effect as KeyframeEffect | null)?.target;
+        return (
+          run.playState === "running" &&
+          run.effect?.getComputedTiming().endTime !== Infinity &&
+          target instanceof Element &&
+          (target.contains(list) || list.contains(target))
+        );
+      });
+    const problems: string[] = [];
+    // Every tile is a column wide and starts on a column's line.
+    tiles.forEach((tile, i) => {
+      if (Math.abs(tile.width - tw) > 1)
+        problems.push(`tile ${i + 1} is ${tile.width.toFixed(1)} wide, not ${tw.toFixed(1)}`);
+      const k = Math.round((tile.left - box.left) / (tw + gap));
+      if (k < 0 || k >= cols || Math.abs(box.left + k * (tw + gap) - tile.left) > 1)
+        problems.push(`tile ${i + 1} starts at ${tile.left.toFixed(1)}, off the columns' lines`);
+    });
+    // With a tile for every column, the outer columns meet the list's edges.
+    const right = Math.max(...tiles.map((t) => t.right));
+    const left = Math.min(...tiles.map((t) => t.left));
+    const bottom = Math.max(...tiles.map((t) => t.bottom));
+    if (tiles.length >= cols && Math.abs(right - box.right) > 1)
+      problems.push(
+        `the last column ends at ${right.toFixed(1)}, the list at ${box.right.toFixed(1)}`,
+      );
+    if (Math.abs(left - box.left) > 1)
+      problems.push(
+        `the first column starts at ${left.toFixed(1)}, the list at ${box.left.toFixed(1)}`,
+      );
+    if (Math.abs(bottom - box.bottom) > 1)
+      problems.push(
+        `the longest column ends at ${bottom.toFixed(1)}, the list at ${box.bottom.toFixed(1)}`,
+      );
+    const columns = new Map<number, DOMRect[]>();
+    for (const tile of tiles) {
+      const at = Math.round(tile.left);
+      columns.set(at, [...(columns.get(at) ?? []), tile]);
+    }
+    for (const [at, column] of columns) {
+      column.sort((a, b) => a.top - b.top);
+      for (let i = 1; i < column.length; i += 1) {
+        const space = column[i].top - column[i - 1].bottom;
+        if (Math.abs(space - gap) > 1)
+          problems.push(
+            `the column at ${at}: ${space.toFixed(1)}px above its tile ${i + 1}, not the ${gap}px gap`,
+          );
+      }
+    }
+    return {
+      problems,
+      moving,
+      list: { left: box.left, width: box.width },
+      figures: `list ${box.width.toFixed(1)} wide at ${box.left.toFixed(1)}, tiles ${tw}px, ${tiles.length} parts in ${columns.size} of ${cols} columns, window ${window.innerWidth}x${window.innerHeight}`,
+    };
+  });
+}
+
+/** Waits for the wall and the frame round it to settle, then expects its
+ *  geometry to hold. A failure says what was wrong, with the figures. */
+async function expectWallInPlace(page: Page, where: string) {
+  let last = { problems: [] as string[], moving: false, list: { left: 0, width: 0 }, figures: "" };
+  try {
+    await expect
+      .poll(
+        async () => {
+          last = await wallGeometry(page);
+          return last.moving ? ["still moving"] : last.problems;
+        },
+        { timeout: 10_000 },
+      )
+      .toEqual([]);
+  } catch {
+    throw new Error(
+      `the wall's columns ${where}: ${last.moving ? "still moving after 10s; " : ""}${last.problems.join("; ")} (${last.figures})`,
+    );
+  }
+  console.log(`[wall geometry] ${where}: ${last.figures}`);
+  return last.list;
+}
+
 async function assertNoNestedInteractives(page: Page, label: string) {
   const nested = await page
     .locator("a a, a button, button a, button button, a [role=button]")
@@ -776,6 +883,32 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
               await expect(page.getByRole("heading", { level: 1 })).toHaveText(
                 shot.check,
               );
+            // Clear sits beside the heading, never in its name.
+            await expect(
+              page.getByRole("heading", { level: 1 }),
+            ).not.toContainText("Clear");
+            // Sellers to follow: one row each, Follow at its right end (not stacked under the name).
+            if (shot.name === "following-nobody-followed") {
+              const sellers = page.getByRole("region", {
+                name: "Sellers to follow",
+              });
+              const follows = sellers.getByRole("button", { name: /^follow/i });
+              const count = await follows.count();
+              if (count > 0) {
+                const box = await sellers.boundingBox();
+                for (let i = 0; i < count; i += 1) {
+                  const follow = await follows.nth(i).boundingBox();
+                  expect(
+                    follow!.x,
+                    "Follow is at the row's right end",
+                  ).toBeGreaterThan(box!.x + box!.width / 2);
+                }
+                expect(
+                  box!.height / count,
+                  "one row to a seller",
+                ).toBeLessThanOrEqual(96 + 48);
+              }
+            }
             // On a phone the kinds row starts where the page does, 16px in.
             if (width < 768 && !shot.scrolled) {
               const start = await page
@@ -903,11 +1036,33 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
               }
               await page.screenshot({ path: file, animations: "disabled" });
             } else {
-              await page.screenshot({
-                path: file,
-                fullPage: true,
-                animations: "disabled",
+              const walls = await page
+                .getByRole("list", { name: "Parts for sale" })
+                .count();
+              // The wall as a member sees it, before any picture is taken.
+              if (walls)
+                await expectWallInPlace(
+                  page,
+                  `${shot.name} at ${width}, ${theme}, in the window`,
+                );
+              // The whole page in one picture: the window made as tall as the
+              // page, so the page's own scripts run at that size before it is
+              // taken. (A full-page capture lays the page out again at the
+              // taller size without running them, and caught tiles placed
+              // for the window in places worked out for another layout.)
+              const tall = await page.evaluate(
+                () => document.documentElement.scrollHeight,
+              );
+              await page.setViewportSize({
+                width,
+                height: Math.max(900, tall),
               });
+              if (walls)
+                await expectWallInPlace(
+                  page,
+                  `${shot.name} at ${width}, ${theme}, the whole page`,
+                );
+              await page.screenshot({ path: file, animations: "disabled" });
             }
             await testInfo.attach(
               `home wall, ${shot.name}, ${width}px, ${theme}`,
@@ -979,7 +1134,7 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
         name: "subcategory-chosen",
         who: three.id,
         path: "/home?cat=performance&sub=exhaust",
-        check: /Exhaust & Downpipes/,
+        check: /^Parts in Exhaust & Downpipes for sale$/,
       },
       {
         name: "following-nobody-followed",
@@ -1008,6 +1163,110 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
       },
     ];
     for (const shot of shots) await test.step(shot.name, () => picture(shot));
+
+    // Mid-glide (5.2c): from Performance back to every part. The parts that stay
+    // glide to their new places and the new ones rise after them. Read straight
+    // after the tap, then held at 100, 200 and 300ms into the movement for the
+    // pictures (a picture takes longer than the movement's steps, so it is held).
+    await test.step("mid-glide", async () => {
+      for (const width of [390, 1440]) {
+        const context = await browser.newContext({
+          baseURL,
+          viewport: { width, height: 900 },
+          storageState: signedIn[three.id],
+          // The suite runs with reduced movement (playwright.config.ts), under
+          // which the wall rightly does not move: this step needs it on.
+          reducedMotion: "no-preference",
+        });
+        try {
+          const page = await context.newPage();
+          await page.goto("/home?cat=performance");
+          const wall = page.getByRole("list", { name: "Parts for sale" });
+          await expect(wall.getByRole("listitem").first()).toBeVisible();
+          await page.waitForLoadState("load");
+          await expectWallInPlace(page, `before the tap at ${width}`);
+          const keys = () =>
+            wall.evaluate((list) =>
+              Array.from(list.children)
+                .map((tile) => tile.getAttribute("data-key"))
+                .join(","),
+            );
+          const before = await keys();
+          const kinds = page.getByRole("group", { name: "What kind of part" });
+          // Marked, to tell afterwards whether the tap drew Home's page afresh.
+          await kinds.evaluate((group) => {
+            (group as unknown as { __before: boolean }).__before = true;
+          });
+          await kinds.getByRole("button", { name: /Performance/ }).click();
+          // The new wall is drawn: hold every movement on it where it is.
+          const moving = await page.waitForFunction(
+            (was) => {
+              const list = document.querySelector(
+                '[aria-label="Parts for sale"]',
+              );
+              const now = Array.from(list?.children ?? [])
+                .map((tile) => tile.getAttribute("data-key"))
+                .join(",");
+              if (!list || now === was) return null;
+              let glide = 0;
+              let rise = 0;
+              for (const tile of Array.from(list.children)) {
+                for (const run of tile.getAnimations()) {
+                  run.pause();
+                  const frames = (run.effect as KeyframeEffect).getKeyframes();
+                  if (frames.some((frame) => "opacity" in frame)) rise += 1;
+                  else if (frames.some((frame) => "translate" in frame))
+                    glide += 1;
+                }
+              }
+              return { glide, rise };
+            },
+            before,
+            { polling: "raf" },
+          );
+          const { glide, rise } = (await moving.jsonValue())!;
+          const afresh = await kinds.evaluate(
+            (group) => !(group as unknown as { __before?: boolean }).__before,
+          );
+          console.log(
+            `[glide] at ${width}: ${glide} glide, ${rise} rise; the page was ${afresh ? "drawn afresh" : "kept"} by the tap`,
+          );
+          expect(
+            glide,
+            "parts that stay glide to their new places",
+          ).toBeGreaterThan(0);
+          expect(rise, "parts new to the wall rise").toBeGreaterThan(0);
+          const pictures: Buffer[] = [];
+          for (const at of [100, 200, 300]) {
+            await wall.evaluate((list, time) => {
+              for (const tile of Array.from(list.children))
+                for (const run of tile.getAnimations()) run.currentTime = time;
+            }, at);
+            pictures.push(
+              await page.screenshot({
+                path: `test-results/design/home-wall/mid-glide-${at}ms-${width}.png`,
+              }),
+            );
+          }
+          expect(
+            pictures[0].equals(pictures[1]) || pictures[1].equals(pictures[2]),
+            "the pictures at 100, 200 and 300ms differ",
+          ).toBe(false);
+          // Let it finish: the wall comes to rest in its columns.
+          await wall.evaluate((list) => {
+            for (const tile of Array.from(list.children))
+              for (const run of tile.getAnimations()) run.finish();
+          });
+          await expectWallInPlace(page, `after the glide at ${width}`);
+        } catch (error) {
+          failures.push(
+            `mid-glide at ${width}px: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`,
+          );
+        } finally {
+          await context.close();
+        }
+      }
+    });
   } catch (error) {
     failures.push(
       `the wall's data couldn't be made: ${error instanceof Error ? error.message : String(error)}`,
@@ -1189,6 +1448,114 @@ test("home wall: taps build on each other, and Back from a part keeps your place
       await page.unroute(firstTap);
     });
 
+    await test.step("with reduced movement, a tap draws the new wall without moving anything (5.2c)", async () => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto("/home");
+      const wall = page.getByRole("list", { name: "Parts for sale" });
+      await expect(wall.getByRole("listitem").first()).toBeVisible();
+      await page
+        .getByRole("group", { name: "What kind of part" })
+        .getByRole("button", { name: "Engine" })
+        .click();
+      await expect(page).toHaveURL(/cat=engine/);
+      await expect(page.getByRole("heading", { level: 1 })).toContainText(
+        "Engine",
+      );
+      await expect(wall.getByRole("listitem").first()).toBeVisible();
+      expect(
+        await wall.evaluate((el) => el.getAnimations({ subtree: true }).length),
+        "nothing on the wall moves",
+      ).toBe(0);
+      await page.emulateMedia({ reducedMotion: null });
+    });
+
+    await test.step("the wall is in columns: four beside the open menu at 1440, Tab in rank order, a second page moves nothing (5.2c)", async () => {
+      await page.goto("/home");
+      const wall = page.getByRole("list", { name: "Parts for sale" });
+      const tiles = wall.getByRole("listitem");
+      await expect(tiles).toHaveCount(24);
+      const lefts = await tiles.evaluateAll(
+        (els) =>
+          new Set(els.map((el) => Math.round(el.getBoundingClientRect().left)))
+            .size,
+      );
+      expect(lefts, "four columns beside the side menu at 1440").toBe(4);
+      const resting = await expectWallInPlace(page, "at 1440 once settled");
+      // Marked, to tell later whether the wall was drawn again from scratch.
+      await wall.evaluate((list) => {
+        (list as unknown as { __first: boolean }).__first = true;
+        (list.firstElementChild as unknown as { __first: boolean }).__first =
+          true;
+      });
+      // Where the first page sits, measured before anything can load the second
+      // (the Tab walk below scrolls far enough to load it on its own).
+      const where = () =>
+        tiles.evaluateAll((els) =>
+          els.slice(0, 24).map((el) => {
+            const box = el.getBoundingClientRect();
+            return [Math.round(box.left), Math.round(box.top + window.scrollY)];
+          }),
+        );
+      const before = await where();
+      // Tab goes through the cards in the order they are ranked, across the columns.
+      await tiles.first().getByRole("link").last().focus();
+      const stops: number[] = [];
+      for (let i = 0; i < 40; i += 1) {
+        stops.push(
+          await page.evaluate(() => {
+            const tile = document.activeElement?.closest(
+              '[aria-label="Parts for sale"] > li',
+            );
+            return tile?.parentElement
+              ? Array.from(tile.parentElement.children).indexOf(tile)
+              : -1;
+          }),
+        );
+        await page.keyboard.press("Tab");
+      }
+      const inWall = stops.filter((at) => at >= 0);
+      expect(new Set(inWall).size, "Tab reaches several cards").toBeGreaterThan(
+        6,
+      );
+      expect(inWall, "Tab follows the rank").toEqual(
+        [...inWall].sort((a, b) => a - b),
+      );
+      // A second page starts from the columns' feet: nothing already placed moves.
+      await expect
+        .poll(async () => {
+          await page.evaluate(() =>
+            window.scrollTo(0, document.documentElement.scrollHeight),
+          );
+          return tiles.count();
+        })
+        .toBeGreaterThan(24);
+      expect(
+        await where(),
+        "the first page's parts stay where they were",
+      ).toEqual(before);
+      // The same wall and the same first tile: the second page was added to
+      // it, never drawn again (a member keeps their place).
+      expect(
+        await wall.evaluate((list) => ({
+          list: Boolean((list as unknown as { __first?: boolean }).__first),
+          tile: Boolean(
+            (list.firstElementChild as unknown as { __first?: boolean })
+              ?.__first,
+          ),
+        })),
+        "the wall is the one first drawn",
+      ).toEqual({ list: true, tile: true });
+      // A narrower window (the side menu folds below 1181px), then back.
+      await page.setViewportSize({ width: 1100, height: 900 });
+      await expectWallInPlace(page, "after the window narrows to 1100");
+      await page.setViewportSize({ width: 1440, height: 900 });
+      // Once the side menu has opened, the list is back where it rests (1128
+      // wide from x=272), and the tiles with it.
+      const back = await expectWallInPlace(page, "after the window widens to 1440 again");
+      expect(Math.abs(back.left - resting.left), `the list starts at ${resting.left} again, not ${back.left}`).toBeLessThanOrEqual(1);
+      expect(Math.abs(back.width - resting.width), `the list is ${resting.width} wide again, not ${back.width}`).toBeLessThanOrEqual(1);
+    });
+
     await test.step("Back from a part on the second page returns to it, saved", async () => {
       await page.goto("/home");
       const wall = page.getByRole("list", { name: "Parts for sale" });
@@ -1204,6 +1571,8 @@ test("home wall: taps build on each other, and Back from a part keeps your place
         (await target.getByRole("heading").textContent()) ?? ""
       ).trim();
       expect(title).toMatch(new RegExp(`Back part \\d+ ${stamp}`));
+      await target.scrollIntoViewIfNeeded();
+      const left = await page.evaluate(() => window.scrollY);
       await target.getByRole("link", { name: title }).click();
       await expect(page).toHaveURL(/\/listings\//);
       await page
@@ -1222,10 +1591,69 @@ test("home wall: taps build on each other, and Back from a part keeps your place
         back.getByRole("link", { name: title }),
         "the part is on screen again",
       ).toBeInViewport();
+      await expect
+        .poll(() => page.evaluate(() => window.scrollY), {
+          message: "Back lands on the saved place",
+        })
+        .toBeGreaterThanOrEqual(left - 2);
+      expect(
+        await page.evaluate(() => window.scrollY),
+        "Back lands on the saved place",
+      ).toBeLessThanOrEqual(left + 2);
       await expect(
         back.getByRole("button", { name: `Unsave ${title}`, exact: true }),
         "its Save shows as made on its page",
       ).toHaveAttribute("aria-pressed", "true");
+    });
+
+    await test.step("a cold load of the wall shifts the page less than 0.1, at 390 and 1440 (5.2c)", async () => {
+      const signedIn = await context.storageState();
+      for (const viewport of [
+        { width: 390, height: 844 },
+        { width: 1440, height: 900 },
+      ]) {
+        const cold = await browser.newContext({
+          baseURL,
+          viewport,
+          storageState: signedIn,
+        });
+        await cold.addInitScript(() => {
+          const w = window as unknown as { __shift: number };
+          w.__shift = 0;
+          new PerformanceObserver((list) => {
+            for (const entry of list.getEntries() as Array<
+              PerformanceEntry & { value: number; hadRecentInput: boolean }
+            >) {
+              if (!entry.hadRecentInput) w.__shift += entry.value;
+            }
+          }).observe({ type: "layout-shift", buffered: true });
+        });
+        const fresh = await cold.newPage();
+        await fresh.goto("/home");
+        await expect(
+          fresh
+            .getByRole("list", { name: "Parts for sale" })
+            .getByRole("listitem"),
+        ).toHaveCount(24);
+        await fresh.waitForLoadState("load");
+        await fresh.waitForTimeout(1500);
+        const shift = await fresh.evaluate(
+          () => (window as unknown as { __shift: number }).__shift,
+        );
+        // Printed so the run's log carries the figure, not only pass or fail.
+        console.log(
+          `[layout-shift] /home at ${viewport.width}: ${shift.toFixed(4)}`,
+        );
+        testInfo.annotations.push({
+          type: "layout-shift",
+          description: `/home at ${viewport.width}: ${shift.toFixed(4)}`,
+        });
+        expect(
+          shift,
+          `the page's layout shift at ${viewport.width}`,
+        ).toBeLessThan(0.1);
+        await cold.close();
+      }
     });
 
     await test.step("a car the catalogue does not know: Fix it in the Garage opens that car", async () => {
