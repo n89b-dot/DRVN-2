@@ -398,11 +398,8 @@
     gap: 8px;
     align-items: center;
   }
-  /* Inside the plate the query field sits on the recessed tone — on --tile
-     it would vanish into its own plate — and takes all the width the row
-     offers. */
+  /* The query field takes all the width the row offers. */
   .finder .search {
-    background: var(--tile);
     /* 170px basis keeps the submit on the same row down to 375px viewports
        (finder content at 375 is ~307px: 170 + 8 gap + ~123 button). At 240px
        the button wrapped to its own full row on every phone; at 320 it still
@@ -461,12 +458,18 @@
   }
 
   /* ---------- search field ---------- */
+  /* Every search field is a field (DESIGN.md: fields are canvas-2) in the
+     pill's shape: grey, a lighter grey under the pointer, white with a
+     black ring while you type — as the top bar's. */
   .search {
     display: flex;
     align-items: center;
     gap: 8px;
-    background: var(--tile);
-    border-radius: var(--r-ctl);
+    background: var(--canvas-2);
+    border-radius: var(--radius-pill);
+    transition:
+      background var(--t-fade-out) var(--ease-fade),
+      box-shadow var(--t-fade-out) var(--ease-fade);
     padding: 12px 20px;
     font-family: var(--sans);
     font-size: var(--text-body-15);
@@ -487,8 +490,12 @@
   }
   /* One focus ring, on the pill — not a box drawn inside it — and no
      browser-blue clear glyph. */
+  .search:hover:not(:focus-within) {
+    background-color: var(--canvas-3);
+  }
   .search:focus-within {
-    box-shadow: 0 0 0 2px var(--ink);
+    background-color: var(--raised);
+    box-shadow: inset 0 0 0 1.5px var(--ink);
   }
   .search input:focus,
   .search input:focus-visible {

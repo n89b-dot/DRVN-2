@@ -107,6 +107,15 @@ export async function loadUnreadMessages(
   supabase: SupabaseClient<Database>,
   userId: string
 ): Promise<number> {
+  return (await readUnreadMessages(supabase, userId)) ?? 0;
+}
+
+/**
+ * How many people have something unread for this member; null when it
+ * could not be read. Messages says so then, rather than "Nothing unread"
+ * (the rail's badge just leaves it out: `loadUnreadMessages`).
+ */
+export async function readUnreadMessages(supabase: SupabaseClient<Database>, userId: string): Promise<number | null> {
   const { count, error } = await supabase
     .from("conversation_unreads")
     .select("conversation_id", { count: "exact", head: true })
@@ -114,7 +123,7 @@ export async function loadUnreadMessages(
     .gt("unread_count", 0);
   if (error) {
     reportError("[shell] unread messages count failed", error);
-    return 0;
+    return null;
   }
   return count ?? 0;
 }
