@@ -171,7 +171,9 @@ test("import pictures: the forms, reading, several parts, failures and paste, at
         });
         await pastePost(page, ONE_PART_POST);
         const reading = page.getByRole("status");
-        await expect(reading).toContainText(/Reading/);
+        await expect(reading).toContainText("Building your draft");
+        // The step running is the current one; the rest are still to come.
+        await expect(reading.getByRole("listitem").first()).toHaveAttribute("aria-current", "step");
         await expect(reading.getByRole("list", { name: /import progress/i })).toBeVisible();
       },
     },
