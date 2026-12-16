@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 
-import { Button, FinderRefineSheet, SearchField, Select, TextField } from "@/components/ui";
+import { Button, FilterButton, FilterGroup, FinderRefineSheet, SearchField, Select, TextField } from "@/components/ui";
 
 import type { Example, ExampleMeta } from "./types";
 
@@ -114,4 +114,29 @@ function FinderDone() {
 export const Done: Example = {
   name: "One filter on, Done closes it",
   render: () => <FinderDone />,
+};
+
+function FinderOwnTrigger() {
+  const [open, setOpen] = useState(false);
+  return (
+    <form className="grid gap-3" onSubmit={(event) => event.preventDefault()}>
+      <FilterGroup ariaLabel="Shop">
+        <FilterButton aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+          Filters
+        </FilterButton>
+        <FilterButton>Categories</FilterButton>
+      </FilterGroup>
+      <FinderRefineSheet trigger={false} open={open} onOpenChange={setOpen}>
+        <Select id="ex-finder-own-condition" name="condition" label="Condition" defaultValue="" className="w-full max-w-none">
+          <option value="">Any condition</option>
+          <option value="used">Used</option>
+        </Select>
+      </FinderRefineSheet>
+    </form>
+  );
+}
+
+export const OwnTrigger: Example = {
+  name: "The page's own Filters button opens it",
+  render: () => <FinderOwnTrigger />,
 };

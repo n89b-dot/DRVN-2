@@ -29,13 +29,15 @@
     width: 100%;
     max-width: 320px;
   }
+  /* The colour only: a select's drawn arrow is its background image, and
+     the shorthand took it away on hover and focus. */
   .ctl:hover:not(:disabled, :focus),
   :is(.topbar__search, form[data-parts-search]) .search:hover:not(:focus-within) {
-    background: var(--canvas-3);
+    background-color: var(--canvas-3);
   }
   .ctl:focus,
   :is(.topbar__search, form[data-parts-search]) .search:focus-within {
-    background: var(--raised);
+    background-color: var(--raised);
     box-shadow: inset 0 0 0 1.5px var(--ink);
   }
   .ctl:disabled {
@@ -544,7 +546,6 @@
   .relbtn--danger {
     color: var(--ink-2);
   }
-
 
   /* ---------- mods editor line ----------
      Desktop is a ledger row, and that is the right instrument for it: group,
@@ -1178,13 +1179,6 @@
     height: 1px;
     background: color-mix(in srgb, var(--on-ink) 30%, transparent);
     margin: 8px 0;
-  }
-
-  /* Signed-out marketplace: one dim line saying shopping needs no account. */
-  .marketplace-head__visitor {
-    margin-top: 8px;
-    font-size: var(--text-small);
-    color: var(--dim);
   }
 
   /* public monogram plate */

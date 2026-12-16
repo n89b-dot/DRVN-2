@@ -1,4 +1,4 @@
-import { FilterGroup, FilterLink } from "@/components/ui";
+import { CategoryShape, FilterGroup, FilterLink } from "@/components/ui";
 
 import type { Example, ExampleMeta } from "./types";
 
@@ -30,5 +30,31 @@ export const WithCount: Example = {
         Offers
       </FilterLink>
     </FilterGroup>
+  ),
+};
+
+const TILES = [
+  ["performance", "Performance"],
+  ["engine", "Engine"],
+  ["exterior-body", "Exterior & Body"],
+  ["interior-lighting", "Interior & Lighting"],
+  ["brakes-suspension", "Brakes & Suspension"],
+  ["wheels-tires", "Wheels & Tires"],
+] as const;
+
+export const Tiles: Example = {
+  name: "Category tiles: All parts across the row, then the six shapes",
+  render: () => (
+    <div className="max-w-[280px]">
+      <FilterGroup as="nav" ariaLabel="Browse by category" tiles>
+        <FilterLink href="#all">All parts</FilterLink>
+        {TILES.map(([slug, name]) => (
+          <FilterLink key={slug} href={`#${slug}`} tile selected={slug === "engine"}>
+            <CategoryShape category={slug} />
+            {name}
+          </FilterLink>
+        ))}
+      </FilterGroup>
+    </div>
   ),
 };

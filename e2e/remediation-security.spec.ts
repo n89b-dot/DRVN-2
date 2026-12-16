@@ -349,7 +349,10 @@ test("the bar's search keeps text typed while its client code is loading", async
     // On the Marketplace, where the bar's field reads the address to show
     // the current search: the case with the most to lose at hydration.
     await page.goto("/marketplace", { waitUntil: "commit" });
-    const search = page.getByPlaceholder("Search parts");
+    // The bar's field, by its role: the page has its own phone field with
+    // the same placeholder, drawn only at 900px and down.
+    const search = page.getByRole("combobox", { name: "Search parts" });
+    await expect(search).toHaveCount(1);
     await expect(search).toBeEnabled();
     await search.click();
     await search.pressSequentially("early search");
@@ -371,7 +374,7 @@ test("the bar's search keeps text typed while its client code is loading", async
     await search.press("Enter");
     await page.waitForURL((url) => url.pathname === "/marketplace" && url.searchParams.get("q") === "early search text");
     // The bar is the Marketplace's search: it shows the words it searched.
-    await expect(page.getByPlaceholder("Search parts")).toHaveValue("early search text");
+    await expect(search).toHaveValue("early search text");
   } finally {
     release();
   }

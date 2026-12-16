@@ -252,3 +252,21 @@ export async function expectPressReaches(target: Locator, what: string) {
     .toBe(true);
 }
 
+/**
+ * The top bar is under an open sheet's scrim: a press on it lands on the
+ * sheet. The bar is the page's banner (its <header>, outside the main).
+ */
+export async function expectTopBarCovered(page: Page) {
+  const bar = page.getByRole("banner");
+  await expect(bar, "the page has one top bar").toHaveCount(1);
+  await expect
+    .poll(() =>
+      bar.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        return Boolean(hit && !el.contains(hit));
+      }),
+    { message: "the top bar is under the sheet's scrim" })
+    .toBe(true);
+}
+

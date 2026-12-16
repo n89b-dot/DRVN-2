@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 
 import { cx } from "@/lib/format";
@@ -16,8 +17,12 @@ export function Pagination({
   hasMore,
   hrefFor,
   label = "Pagination",
+  status,
   className,
 }: {
+  /** What the middle says in place of "Page N", such as the range shown
+   *  ("Showing 1–24"). */
+  status?: ReactNode;
   page: number;
   hasMore: boolean;
   /** Builds the href for a given page — typically `withParams` with the
@@ -41,7 +46,7 @@ export function Pagination({
       ) : (
         <span />
       )}
-      <SectionLabel>Page {page}</SectionLabel>
+      <SectionLabel>{status ?? <>Page {page}</>}</SectionLabel>
       {hasMore ? (
         <Link href={hrefFor(page + 1)} className="btn btn--ghost" rel="next">
           Next →
