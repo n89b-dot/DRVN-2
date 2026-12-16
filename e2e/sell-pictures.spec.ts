@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 
 import { assertIsolatedTestTarget } from "../tests/support/test-target";
@@ -118,6 +118,22 @@ function failure(error: unknown): string {
 }
 
 /** The focused field stands clear of the sticky band above and the floating bar below. */
+/** The seller, signed in once: the session every picture's context starts from. */
+async function signedInState(browser: Browser, baseURL: string) {
+  const login = await browser.newContext({ baseURL });
+  try {
+    const signIn = await login.newPage();
+    await signIn.goto("/login");
+    await signIn.getByLabel(/email/i).fill(email);
+    await signIn.getByLabel(/^password$/i).fill(password);
+    await signIn.getByRole("button", { name: /log in|sign in/i }).click();
+    await expect(signIn).not.toHaveURL(/\/login/);
+    return await login.storageState();
+  } finally {
+    await login.close();
+  }
+}
+
 async function fieldClear(page: Page, field: string) {
   await page.locator(field).focus();
   await expect.poll(async () => {
@@ -132,15 +148,7 @@ test("sell pictures: a new listing, an imported draft and an edit, at 390, 1024 
   test.setTimeout(600_000);
   const failures: string[] = [];
   const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
-  const login = await browser.newContext({ baseURL });
-  const signIn = await login.newPage();
-  await signIn.goto("/login");
-  await signIn.getByLabel(/email/i).fill(email);
-  await signIn.getByLabel(/^password$/i).fill(password);
-  await signIn.getByRole("button", { name: /log in|sign in/i }).click();
-  await expect(signIn).not.toHaveURL(/\/login/);
-  const session = await login.storageState();
-  await login.close();
+  const session = await signedInState(browser, baseURL);
 
   for (const state of ["new", "import", "edit"] as const) {
     await test.step(state, async () => {
@@ -214,6 +222,17 @@ test("sell pictures: a new listing, an imported draft and an edit, at 390, 1024 
             // and a filled-in section's name says so.
             if (theme === "light" && width !== 1024) {
               if (state === "new") {
+                // The choices are a real radio group (6.3d): a category tile
+                // brings in the part types, and an arrow key moves Condition.
+                await page.getByRole("radio", { name: "Performance", exact: true }).check();
+                await expect(page.getByRole("radiogroup", { name: /^Part type/ })).toBeVisible();
+                const used = page.getByRole("radiogroup", { name: "Condition", exact: true }).getByRole("radio", { name: "Used", exact: true });
+                await expect(used).toBeChecked();
+                await used.focus();
+                await page.keyboard.press("ArrowRight");
+                await expect(used).not.toBeChecked();
+                await page.keyboard.press("ArrowLeft");
+                await expect(used).toBeChecked();
                 await page.locator("#sell-price").fill("1450");
                 await page.locator('input[name="shipping"]').fill("65");
                 await expect(band.getByRole("link", { name: /^Price, shipping & location\s*, done$/ })).toBeVisible();
@@ -260,6 +279,13 @@ test("sell pictures: a new listing, an imported draft and an edit, at 390, 1024 
             // The window is made as tall as the page and drawn as it is (a
             // full-page capture lays the page out again without its scripts).
             await page.setViewportSize({ width, height: Math.max(900, await page.evaluate(() => document.documentElement.scrollHeight)) });
+            // The taller window moves the band's needle; let it stand still
+            // first, so the needle and the tall ticks beside it are drawn in
+            // one place (a capture mid-swing showed them apart at 390).
+            await page.waitForFunction(() =>
+              document.getAnimations().every((motion) => motion.playState !== "running" || motion.effect?.getTiming().iterations === Infinity),
+            );
+            await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
             const file = `test-results/design/sell/${state}-${width}-${theme}.png`;
             await page.screenshot({ path: file, animations: "disabled" });
             await testInfo.attach(`sell, ${state}, ${width}px, ${theme}`, { path: file, contentType: "image/png" });
@@ -273,4 +299,144 @@ test("sell pictures: a new listing, an imported draft and an edit, at 390, 1024 
     });
   }
   expect(failures, "every state's pictures").toEqual([]);
+});
+
+test("the pieces 6.3e changed, close up: the grades with their meanings, the no-car row, the band at 390, and what the form says as it saves and when a save fails (6.3e)", async ({ browser }, testInfo) => {
+  test.setTimeout(180_000);
+  const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
+  const session = await signedInState(browser, baseURL);
+  for (const theme of ["light", "dark"] as const) {
+    const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, storageState: session });
+    try {
+      if (theme === "dark") await context.addCookies([{ name: "ls-theme", value: "night", url: baseURL }]);
+      const page = await context.newPage();
+      await page.goto("/sell");
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      const shoot = async (name: string, what: Locator) => {
+        await what.scrollIntoViewIfNeeded();
+        await page.waitForFunction(() =>
+          document.getAnimations().every((motion) => motion.playState !== "running" || motion.effect?.getTiming().iterations === Infinity),
+        );
+        const file = `test-results/design/sell/${name}-390-${theme}.png`;
+        await what.screenshot({ path: file, animations: "disabled" });
+        await testInfo.attach(`sell, ${name}, 390px, ${theme}`, { path: file, contentType: "image/png" });
+      };
+
+      // The band at the top: the needle under Photos, where the page is.
+      await shoot("band", page.getByRole("navigation", { name: "Sections", exact: true }));
+
+      // Every grade with what it means, before one is chosen ("Not graded" is the start).
+      const grades = page.getByRole("radiogroup", { name: /^Grade/ });
+      await expect(grades.getByRole("radio", { name: /^Not graded/ })).toBeChecked();
+      await shoot("grades", grades);
+
+      // The source car: the no-car row first, its words at the field's text start.
+      const source = page.getByRole("radiogroup", { name: "Source car" });
+      await expect(source.getByRole("radio", { name: /^Bought spare/ })).toBeVisible();
+      await shoot("source-car", source);
+
+      if (theme === "light") {
+        // As it saves: the draft's own button says so, and Publish stays as it is.
+        await page.getByLabel(/^Title/).fill("Close-up: Recaro Pole Position seat");
+        await page.locator('input[type="radio"][name="category"]').first().check();
+        await page.locator("#sell-price").fill("640.00");
+        let release: (how: "abort") => void = () => {};
+        const held = new Promise<"abort">((done) => (release = done));
+        await page.route("**/sell", async (route) => {
+          if (route.request().method() !== "POST") return route.continue();
+          await held;
+          await route.abort("failed");
+        });
+        const bar = page.getByTestId("action-footer");
+        await bar.getByRole("button", { name: "Save draft" }).click();
+        await expect(bar.getByRole("button", { name: "Saving…" })).toBeVisible();
+        await expect(bar.getByRole("button", { name: "Publish" })).toBeVisible();
+        await shoot("saving", bar);
+        // The save fails: the bar says so, and the draft is still in the form.
+        release("abort");
+        await expect(bar).toContainText("Couldn’t confirm the save. Your draft is still here; try again.");
+        await expect(page.getByLabel(/^Title/)).toHaveValue("Close-up: Recaro Pole Position seat");
+        await shoot("save-failed", bar);
+      }
+    } finally {
+      await context.close();
+    }
+  }
+});
+
+test("an unfinished listing is kept in this browser, picked up again, and forgotten on sign-out (6.3e)", async ({ browser }, testInfo) => {
+  const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
+  const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 } });
+  try {
+    const page = await context.newPage();
+    await page.goto("/login");
+    await page.getByLabel(/email/i).fill(email);
+    await page.getByLabel(/^password$/i).fill(password);
+    await page.getByRole("button", { name: /log in|sign in/i }).click();
+    await expect(page).not.toHaveURL(/\/login/);
+    const kept = () => page.evaluate((key) => window.localStorage.getItem(key), `drvn:sell:kept:${sellerId}/new`);
+
+    await page.goto("/sell");
+    await page.getByLabel(/^Title/).fill("Kept: 034 Motorsport downpipe");
+    await page.locator("#sell-price").fill("450.00");
+    await page.locator("#sell-offer_floor").fill("300.00");
+    await expect.poll(kept, { timeout: 10_000 }).toContain("Kept: 034 Motorsport downpipe");
+    expect(await kept()).not.toContain("300.00");
+
+    await page.reload();
+    const notice = page.getByRole("status").filter({ hasText: "Picked up where you left off" });
+    await expect(notice).toBeVisible({ timeout: 15_000 });
+    await expect(notice).toContainText("Your lowest offer is never kept on this device: type it again.");
+    await expect(page.getByLabel(/^Title/)).toHaveValue("Kept: 034 Motorsport downpipe");
+    await expect(page.locator("#sell-price")).toHaveValue("450.00");
+    await expect(page.locator("#sell-offer_floor")).toHaveValue("");
+    // The reload would put the member back mid-form; a picked-up form opens at the top, at its notice.
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    const shootKept = async (name: string, label: string) => {
+      await page.waitForFunction(() =>
+        document.getAnimations().every((motion) => motion.playState !== "running" || motion.effect?.getTiming().iterations === Infinity),
+      );
+      const file = `test-results/design/sell/${name}.png`;
+      await page.screenshot({ path: file, animations: "disabled" });
+      await testInfo.attach(label, { path: file, contentType: "image/png" });
+    };
+    await shootKept("kept-390-light", "sell, picked up again, 390px, light");
+
+    // A fresh visit, dark.
+    await context.addCookies([{ name: "ls-theme", value: "night", url: baseURL }]);
+    await page.goto("/sell");
+    await expect(notice).toBeVisible({ timeout: 15_000 });
+    await shootKept("kept-390-dark", "sell, picked up again, 390px, dark");
+    await context.clearCookies({ name: "ls-theme" });
+
+    // A photo the server couldn't check: it stays kept, the form says so, with Try again.
+    await page.evaluate((key) => {
+      const copy = JSON.parse(window.localStorage.getItem(key)!);
+      copy.photos = [{ url: `${window.location.origin}/storage/v1/object/public/listing-images/kept/front.jpg`, alt: "Front" }];
+      window.localStorage.setItem(key, JSON.stringify(copy));
+    }, `drvn:sell:kept:${sellerId}/new`);
+    const refuseActions = (route: import("@playwright/test").Route) =>
+      route.request().method() === "POST" && route.request().headers()["next-action"] ? route.abort("failed") : route.continue();
+    await page.route("**/sell", refuseActions);
+    await page.goto("/sell");
+    await expect(notice).toContainText("Your photo couldn't be loaded just now. It's still kept on this device.", { timeout: 15_000 });
+    await expect(notice.getByRole("button", { name: "Try again" })).toBeVisible();
+    expect(await kept()).toContain("kept/front.jpg");
+    await shootKept("kept-photo-unread-390-light", "sell, a kept photo that couldn't be loaded, 390px, light");
+    await page.unroute("**/sell", refuseActions);
+
+    // The edit page keeps nothing of its own.
+    await page.goto(`/listings/${listingId}/edit`);
+    await page.getByLabel(/^Title/).fill("KW V3 coilover kit, boxed");
+    await page.waitForTimeout(2_000);
+    expect(await page.evaluate(() => Object.keys(window.localStorage).filter((key) => key.startsWith("drvn:sell:kept:")).length)).toBe(1);
+
+    // Signing out forgets it.
+    await page.getByRole("button", { name: "Open the menu" }).click();
+    await page.getByRole("dialog", { name: "Menu", exact: true }).getByRole("button", { name: "Log out" }).click();
+    await expect(page).toHaveURL(/\/login/);
+    await expect.poll(kept).toBeNull();
+  } finally {
+    await context.close();
+  }
 });

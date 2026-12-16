@@ -58,9 +58,11 @@ export async function signUp(page: Page, user: TestUser) {
   await page.waitForURL(/\/onboarding/);
   await page.getByLabel(/handle|username/i).fill(user.username);
   await page.getByLabel(/display name|keeper name/i).fill(user.displayName);
-  // Onboarding's primary is now "Next: add your car"; "Skip — just browsing"
-  // saves the same profile and lands on /home.
-  await page.getByRole("button", { name: /continue|finish|save|let.s go|just browsing/i }).click();
+  // Onboarding is two steps (7.2): the handle, then the car, where "Skip,
+  // just browsing" lands on /home.
+  await page.getByRole("button", { name: "Next: your car" }).click();
+  await page.waitForURL(/\/onboarding\/car/);
+  await page.getByRole("link", { name: "Skip, just browsing" }).click();
   await page.waitForURL(/\/home/);
 }
 
@@ -144,6 +146,21 @@ export function sellCommitButton(page: Page) {
 }
 
 /**
+ * Picks a choice on the sell form (6.3d: its choices are radio pills, not
+ * selects), by the field's name and the value it posts; with no value, the
+ * first choice (the first category).
+ */
+export async function chooseOnSellForm(page: Page, name: string, value?: string) {
+  const radios = page.locator(`input[type="radio"][name="${name}"]`);
+  await (value === undefined ? radios.first() : page.locator(`input[type="radio"][name="${name}"][value="${value}"]`)).check();
+}
+
+/** Picks the car a part came off on the sell form, by the car's name. */
+export async function chooseSourceCar(page: Page, carName: string) {
+  await page.getByRole("radio", { name: `From my ${carName}`, exact: true }).check();
+}
+
+/**
  * Publishes a listing via /sell and returns its /listings/<id> path.
  * `shipping` and `price` are dollar strings, as typed into the form.
  */
@@ -154,8 +171,8 @@ export async function publishListing(
     price: string;
     shipping?: string;
     partNumber?: string;
-    /** Full option label, e.g. `Off my sheet — My Car` */
-    sourceCarLabel?: string;
+    /** The source car's name, e.g. `2024 Lotus Emira` (its choice reads "From my …"). */
+    sourceCar?: string;
     /** DRVN Shipping (integrated labels) with a packed size, instead of a flat rate. */
     drvn?: boolean;
     /** Also offer local pickup. */
@@ -164,11 +181,11 @@ export async function publishListing(
 ): Promise<string> {
   await page.goto("/sell");
   await page.getByLabel(/title/i).fill(opts.title);
-  await page.getByLabel(/^category/i).selectOption({ index: 1 });
+  await chooseOnSellForm(page, "category");
   if (opts.partNumber) await page.getByLabel(/part number/i).fill(opts.partNumber);
   await page.getByLabel(/asking price/i).fill(opts.price);
   if (opts.drvn) {
-    await page.getByLabel(/how it ships/i).selectOption("drvn");
+    await chooseOnSellForm(page, "shipping_mode", "drvn");
     await page.getByLabel(/packed weight/i).fill("32");
     await page.getByLabel(/length \(in\)/i).fill("14");
     await page.getByLabel(/width \(in\)/i).fill("10");
@@ -179,9 +196,7 @@ export async function publishListing(
   if (opts.pickup) {
     await page.locator('input[name="allows_collection"]').check();
   }
-  if (opts.sourceCarLabel) {
-    await page.locator('select[name="source_car_id"]').selectOption({ label: opts.sourceCarLabel });
-  }
+  if (opts.sourceCar) await chooseSourceCar(page, opts.sourceCar);
   await attachSellPhoto(page);
   await sellCommitButton(page).click();
   await expect(page).toHaveURL(/\/listings\/[\w-]+/, { timeout: 20_000 });

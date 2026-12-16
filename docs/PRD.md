@@ -93,7 +93,7 @@ Three things about design are product requirements, because they decide what peo
 
 | ID | Requirement | P |
 |---|---|---|
-| F-1 | The landing page's headline is **the parts marketplace for modified cars**. Its first screen has that headline, the "What do you drive?" picker, a search field and real parts for sale. The pitch leads with fit and buyer protection. The car a part came off is a supporting point lower down. A signed-in member who opens `/` goes to Home | P0 |
+| F-1 | The landing page's headline is **the parts marketplace for modified cars**. Its first screen has that headline, a search field, Shop all parts, Sell my parts and the categories. "What do you drive?" follows as a section of its own, then real parts for sale. The pitch leads with fit and buyer protection. The car a part came off is a supporting point lower down. A signed-in member who opens `/` goes to Home | P0 |
 | F-2 | The page's title and description say "parts marketplace for modified cars". The lockup is the wordmark alone | P1 |
 | F-3 | Onboarding ends on adding a car, with "Skip, just browsing". Skip goes to Home. After signing in, a person returns to where they were | P0 |
 

@@ -60,7 +60,7 @@ export function ActionFooter({
 
   if (floating) {
     return (
-      <div className={cx("saverow saverow--float", className)} data-testid="action-footer" role="region" aria-label={label}>
+      <div className={cx("saverow saverow--float", said && "saverow--said", className)} data-testid="action-footer" role="region" aria-label={label}>
         <div className="saverow__main">
           {aux && <span className="saverow__say">{aux}</span>}
           {auxLine && <span className="saverow__line">{auxLine}</span>}

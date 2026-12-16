@@ -1,7 +1,7 @@
 export { Icon, type IconName } from "./icons";
 export { MotionPolicy } from "./motion-policy";
 export { PageFade } from "./page-fade";
-export { LivesheetBar, Foot } from "./livesheet-bar";
+export { LivesheetBar, Foot, type FootColumn } from "./livesheet-bar";
 export { AppShell } from "./app-shell";
 export {
   BAR_ROUTES,
@@ -31,8 +31,7 @@ export {
   KeyValueTable,
   type GalleryImage,
 } from "./patterns";
-export { Badge, KindBadge, type BadgeTone, type CardKind } from "./badge";
-export { Mosaic, MosaicCell, mosaicSize, type MosaicSize } from "./mosaic";
+export { Badge, type BadgeTone } from "./badge";
 export {
   Avatar,
   Media,
@@ -84,6 +83,7 @@ export { PaymentModeNotice } from "./payment-mode-notice";
 export { ScrollActiveIntoView } from "./scroll-active";
 export { ChosenPiece } from "./chosen-piece";
 export { PageHead, PageSub, TitleMark } from "./page-head";
+export { AuthFrame, AuthHead, AuthOr } from "./auth-frame";
 export { TileHead } from "./tile-head";
 export { SectionLabel, AttentionText, type SectionLabelVariant } from "./section-label";
 export { TextLink, Disclosure, type TextLinkProps, type TextLinkTone } from "./text-link";
@@ -106,6 +106,8 @@ export { Block } from "./block";
 export { Pressable } from "./pressable";
 export { PlainInput, PlainSelect, PlainTextArea, HiddenField } from "./plain-controls";
 export { FieldHint, FieldError, FieldSuccess, FormStatus } from "./field-message";
+export { SwitchRow } from "./switch-row";
+export { SettingRow, SettingGroup } from "./setting-row";
 export { PhotoAction, PhotoActionBar, photoActionClass } from "./photo-actions";
 export { PhotoGrid, PhotoTile, PhotoTag, photoGridClass, photoTileClass } from "./photo-grid";
 export { PageFrame, FormPage, SplitView } from "./page-frame";
@@ -122,6 +124,7 @@ export { ChatComposer, type ChatPhoto } from "./chat-composer";
 export { ResultNote } from "./result-note";
 export { UnconfirmedOutcome } from "./unconfirmed-outcome";
 export { FormSection, ValidationSummary, type ValidationEntry } from "./form-section";
+export { ChoiceGroup, type ChoiceOption } from "./choice-group";
 export { FormSectionNav, sectionInView, type FormSectionNavItem } from "./form-section-nav";
 export {
   SkeletonRows,

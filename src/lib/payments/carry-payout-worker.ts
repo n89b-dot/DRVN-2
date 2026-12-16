@@ -188,7 +188,7 @@ async function complete(admin: Admin, payout: PayoutRow, workerId: string, trans
       section: "marketplace",
       title: "Label credit added to your Stripe balance",
       body: "A shipping label refund that arrived after your payout was transferred to your Stripe balance. Bank payout timing follows your Stripe payout schedule.",
-      href: "/settings#payouts",
+      href: "/payouts",
       actor_id: null,
     });
     if (notificationError) reportError("[carry-payouts] seller notification failed", { payoutId: payout.id, notificationError });

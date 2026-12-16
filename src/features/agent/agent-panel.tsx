@@ -108,7 +108,7 @@ export function PanelThread({ aboutRef }: { aboutRef: AgentAboutRef | null }) {
     return (
       <FieldHint className="mt-4">
         {disabled}{" "}
-        <TextLink href="/settings#agent">
+        <TextLink href="/settings/agent">
           Change it →
         </TextLink>
       </FieldHint>

@@ -31,9 +31,7 @@ import { markNotificationsReadForPage } from "@/lib/notifications-read";
 import { OfferRound as OfferRoundRow, StatusChip } from "@/components/commerce";
 import { StopBuyerAgent } from "@/features/agent/stop-buyer-agent";
 import { AskAgentButton } from "@/features/agent/ask-agent-button";
-import { agentStepOpen, agentTabOpen } from "@/lib/agent/beta";
-import { loadAgentMode } from "@/lib/agent/member-mode";
-import { agentModeAllowsChat, agentModeRefusal } from "@/lib/agent/mode";
+import { showAskAgent } from "@/lib/agent/show-ask";
 import { PRICE_ROUND_COLUMNS, agentPriceLine, type PriceRound } from "@/features/commerce/agent-price";
 import { CancelOrder } from "@/features/commerce/cancel-order";
 import { OfferDecision } from "@/features/commerce/offer-decision";
@@ -214,9 +212,7 @@ export default async function OfferThreadPage({
   // AG-4: when an agent fixed the price the buyer is about to pay, say so here too.
   const priceLine = isBuyer && offer.status === "accepted" && rounds?.length ? agentPriceLine(rounds as PriceRound[]) : null;
   // "Ask your agent" about this offer (readiness 85), when the chat is open and the member's agent isn't off.
-  const agentChat = (await agentTabOpen()) && (await agentStepOpen("chat"));
-  const agentMode = agentChat ? await loadAgentMode(user.id) : "act";
-  const askDisabled = agentChat && !agentModeAllowsChat(agentMode) ? agentModeRefusal(agentMode) : null;
+  const agentChat = await showAskAgent(user.id);
 
   const counterpartyName =
     counterparty?.display_name ??
@@ -328,7 +324,7 @@ export default async function OfferThreadPage({
 
   return (
     <PageFrame>
-      <SellingNav current="offers" offersCount={list.attention ?? 0} />
+      <SellingNav current="offers" />
       <SplitView
         show="detail"
         paneLabel={`Offer on ${listing.title}`}
@@ -416,7 +412,7 @@ export default async function OfferThreadPage({
         )}
         {agentChat && (
           <div className="flex flex-wrap items-center gap-3">
-            <AskAgentButton about={{ kind: "listing", id: listing.id }} disabledReason={askDisabled} />
+            <AskAgentButton about={{ kind: "listing", id: listing.id }} />
           </div>
         )}
         {canCancelBeforeCheckout && acceptedOrderId && (

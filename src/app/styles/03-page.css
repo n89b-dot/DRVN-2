@@ -32,7 +32,9 @@
   .pagehead--tight {
     padding: clamp(20px, 2.4vw, 24px) 0 clamp(16px, 1.8vw, 20px);
   }
-  .pagehead h1 {
+  /* The title is an h1, or a `.pagehead__title` paragraph where the page's
+     h1 is the thing open beside a list (Settings' open pane). */
+  .pagehead :is(h1, .pagehead__title) {
     font-weight: 600; /* was 650, not a loaded Plex Sans cut */
     letter-spacing: -0.02em;
     /* 1.05 set two-line headlines almost touching — display heads keep a
@@ -93,7 +95,7 @@
        each other, and the head read as part of the first tile row. */
     padding: clamp(16px, 2.2vw, 24px) 0 clamp(24px, 3.5vw, 40px);
   }
-  .pagehead--task h1 {
+  .pagehead--task :is(h1, .pagehead__title) {
     font-size: var(--text-statement-s-24-34);
     line-height: 1.22;
     margin-top: 8px;
@@ -102,23 +104,6 @@
     font-size: var(--text-body-15);
     max-width: 60ch;
     margin-top: 12px;
-  }
-  /* The landing page (`/`): the one place the display head is bigger than
-     the product's — it has to say what DRVN is to someone who has never
-     seen it, in one line, before the photograph. */
-  .pagehead--landing {
-    padding: clamp(24px, 3vw, 32px) 0;
-  }
-  .pagehead--landing h1 {
-    font-size: var(--text-statement-xl-36-64);
-    line-height: 1.06;
-    letter-spacing: -0.025em;
-    max-width: 20ch;
-  }
-  .pagehead--landing .sub {
-    font-size: var(--text-section-16-20);
-    line-height: 1.5;
-    max-width: 46ch;
   }
   /* On compact the standfirst is runway, not information. A head that must
      keep its prose on a phone (state it can't show elsewhere) opts back in
@@ -696,444 +681,181 @@
     height: 1.15em;
     flex: none;
   }
-  /* ---------- landing (/) ----------
-     A first-time visitor's page: one photograph, then sections that each
-     answer a question — what is this, what's in it for my car, why here. */
-  .landing-sec {
-    gap: var(--space-6);
-  }
-  .landing-sec__head {
-    display: grid;
-    gap: var(--space-2);
-  }
-  .landing-sec__head--row {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: end;
-    gap: var(--space-4);
-  }
-  .landing-sec__title {
-    font-size: var(--text-statement-s-24-32);
-    line-height: 1.2;
-    font-weight: 600;
-    letter-spacing: -0.015em;
-    text-wrap: balance;
-    color: var(--ink);
-  }
-  .landing-sec__sub {
-    color: var(--dim);
-    font-size: var(--text-body);
-    line-height: var(--text-body--line-height);
-    max-width: 56ch;
-  }
-
-  /* Hero photograph with the live parts strip laid over its floor. */
-  .landing-hero {
-    position: relative;
-    display: grid;
-    margin-bottom: clamp(48px, 7vw, 80px);
-  }
-  .landing-hero__photo {
-    position: relative;
-    aspect-ratio: 11 / 5;
-    border-radius: var(--r);
-    overflow: hidden;
-    background: var(--img-fallback);
-  }
-  .landing-floor {
-    position: absolute;
-    inset: auto 0 0 0;
-    display: grid;
-    gap: var(--space-3);
-    padding: var(--space-16) var(--space-5) var(--space-5);
-    border-radius: 0 0 var(--r) var(--r);
-    background: linear-gradient(to bottom, transparent, var(--photo-scrim) 45%);
-    color: var(--on-photo);
-  }
-  .landing-floor__label {
-    font-family: var(--mono);
-    font-size: var(--text-label);
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--on-photo-dim);
-  }
-  .landing-floor__list {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--space-3);
-  }
-  .landing-floor__item {
-    display: grid;
-    grid-template-columns: 56px minmax(0, 1fr); /* size */
-    gap: var(--space-3);
+  /* An order's or offer's state (StatusChip): the word in ink after a dot
+     in the state's colour. The colour is on the dot only, so an amber word
+     never comes out brown on the light canvas. */
+  .statusword {
+    display: inline-flex;
     align-items: center;
-    padding: var(--space-2);
-    border-radius: var(--r-ctl);
-    background: color-mix(in srgb, var(--on-photo) 10%, transparent);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--on-photo) 18%, transparent);
-    transition: background var(--t-fast) ease;
+    gap: 8px;
+    font-size: var(--text-small);
+    font-weight: 500;
+    line-height: 1.35;
+    color: var(--ink);
+    white-space: nowrap;
+    flex: none;
   }
-  .landing-floor__item:hover {
-    background: color-mix(in srgb, var(--on-photo) 18%, transparent);
+  .statusword::before {
+    content: "";
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: var(--radius-pill);
+    background: var(--ink-3);
   }
-  .landing-floor__thumb {
-    position: relative;
-    width: 56px; /* size */
-    aspect-ratio: 1;
-    border-radius: var(--r-chip);
-    overflow: hidden;
-    background: var(--img-fallback);
+  .statusword--ok::before {
+    background: var(--ok);
   }
-  .landing-floor__text {
+  .statusword--warn::before {
+    background: var(--warn);
+  }
+  .statusword--info::before {
+    background: var(--info);
+  }
+  .statusword--danger::before {
+    background: var(--danger);
+  }
+  /* ---------- the front door (/) ----------
+     Three blocks. The intro: the statement, its line, the search and two
+     buttons, with the categories under it on a phone and beside it from
+     1024. Then "What do you drive?", then "For sale now". */
+  .door {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "lead" "cats";
+    gap: 32px;
+    padding-top: 16px;
+  }
+  .door__lead {
+    grid-area: lead;
+    display: grid;
+    align-content: start;
+    gap: 16px;
     min-width: 0;
   }
-  .landing-floor__price {
-    font-weight: 600;
-    font-size: var(--text-body);
-    font-variant-numeric: tabular-nums;
+  .door__cats {
+    grid-area: cats;
+    min-width: 0;
   }
-  .landing-floor__title,
-  .landing-floor__off {
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    font-size: var(--text-small-13);
-  }
-  .landing-floor__off {
-    color: var(--on-photo-dim);
-  }
-
-  /* What do you drive? — the marketplace's own vehicle picker, then photo
-     tiles of the cars with the most going on. */
-  .landing-picker {
+  .door__parts {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: end;
-    gap: var(--space-3);
-    max-width: 760px;
+    gap: 12px;
+    min-width: 0;
+    margin-top: 64px;
   }
-  /* The fields' own bottom margin would sit the button below the inputs. */
-  .landing-picker .field {
+  /* What do you drive?: the words, then the fields; wide, the words on the
+     left and the fields on the right, level at the bottom. */
+  .door__drive {
+    display: grid;
+    gap: 24px;
+    margin-top: 64px;
+  }
+  .door__words {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+  }
+  .door__line {
+    margin: 0;
+    max-width: 46ch;
+    font-size: var(--text-body);
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+  .door__pick {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+  }
+  /* The fields keep no space under them here, so Show parts lines up with
+     their bottoms. */
+  .door__pick .field {
     margin-bottom: 0;
   }
-  .landing-platforms {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-3);
+  /* Show parts stands as tall as the two fields beside it (.ctl's 48px). */
+  .door__pick > .btn {
+    min-height: 48px;
   }
-  .landing-platform {
+  .door__sec,
+  .door__close {
+    display: grid;
+    gap: 16px;
+    margin-top: 64px;
+  }
+  .door__lanes {
+    display: grid;
+    gap: 20px;
+    margin-top: 16px;
+  }
+  /* Buying stands as tall as Selling beside it, with the same padding and
+     the same gap, so their labels, headings and buttons line up; the
+     buttons sit at the bottom. Two classes: the panel's own rule (later in
+     the cascade) would otherwise give Selling its grid and 24px gap. */
+  .door__lanes > .door__lane {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 24px;
+  }
+  .door__acts {
+    margin-top: auto;
+  }
+  .door__points {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-small);
+    line-height: 1.4;
+  }
+  .door__points li {
     position: relative;
-    display: block;
-    aspect-ratio: 3 / 2;
-    border-radius: var(--r);
-    overflow: hidden;
-    background: var(--img-fallback);
+    padding-left: 16px;
   }
-  .landing-platform img {
-    transition: transform var(--t-draw) var(--spring);
-  }
-  .landing-platform:hover img {
-    transform: scale(1.03);
-  }
-  .landing-platform__cap {
+  .door__points li::before {
+    content: "+";
     position: absolute;
-    inset: auto 0 0 0;
-    display: grid;
-    gap: var(--space-1);
-    padding: var(--space-10) var(--space-4) var(--space-3);
-    background: linear-gradient(to bottom, transparent, var(--photo-scrim));
-    color: var(--on-photo);
+    left: 0;
   }
-  .landing-platform__name {
-    font-weight: 600;
-    font-size: var(--text-section);
-    line-height: 1.2;
-  }
-  .landing-platform__meta {
-    font-family: var(--mono);
-    font-size: var(--text-label);
-    letter-spacing: 0.06em;
-    color: var(--on-photo-dim);
-  }
-
-  /* How it works — the two sides of the market, four plain steps each. */
-  .landing-lanes {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-4);
-  }
-  .landing-lane {
-    display: grid;
-    gap: var(--space-4);
-    align-content: start;
-    justify-items: start;
-    padding: var(--space-6);
-    border-radius: var(--r);
-    background: var(--tile);
-  }
-  .landing-lane .microlabel {
-    color: var(--live-text);
-  }
-  .landing-lane__title {
-    font-size: var(--text-section);
-    line-height: var(--text-section--line-height);
-    font-weight: 600;
-    letter-spacing: -0.01em;
-  }
-  .landing-steps {
-    display: grid;
-    gap: var(--space-3);
-    counter-reset: landing-step;
-  }
-  .landing-steps li {
-    display: grid;
-    grid-template-columns: 24px minmax(0, 1fr); /* size */
-    gap: var(--space-3);
-    counter-increment: landing-step;
-    line-height: 1.5;
-  }
-  .landing-steps li::before {
-    content: counter(landing-step);
-    display: grid;
-    place-items: center;
-    width: 24px; /* size */
-    height: 24px;
-    border-radius: 50%;
-    box-shadow: inset 0 0 0 1.5px var(--ink);
-    font-family: var(--mono);
-    font-size: var(--text-label-11);
-    font-weight: 500;
-  }
-  .landing-inline {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-
-  /* Parts that come with their car — the part photo with the car it came
-     off set into its corner. */
-  .landing-pairs {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-4);
-  }
-  .landing-pair {
-    display: grid;
-    border-radius: var(--r);
-    overflow: hidden;
-    background: var(--tile);
-  }
-  .landing-pair__media {
-    position: relative;
-    aspect-ratio: 4 / 3;
-    background: var(--img-fallback);
-  }
-  .landing-pair__car {
-    position: absolute;
-    right: var(--space-3);
-    bottom: calc(-1 * var(--space-6));
-    width: 44%;
-    aspect-ratio: 3 / 2;
-    border-radius: var(--r-ctl);
-    overflow: hidden;
-    background: var(--img-fallback);
-    box-shadow: 0 0 0 3px var(--tile);
-  }
-  .landing-pair__body {
-    display: grid;
-    gap: var(--space-1);
-    padding: var(--space-4) var(--space-4) var(--space-5);
-  }
-  .landing-pair__price {
-    font-weight: 600;
-    font-size: var(--text-section);
-    font-variant-numeric: tabular-nums;
-  }
-  .landing-pair__title {
-    font-weight: 600;
-    line-height: 1.35;
-    overflow-wrap: anywhere;
-  }
-  .landing-pair__off {
-    margin-top: var(--space-1);
-    font-family: var(--mono);
-    font-size: var(--text-label);
-    letter-spacing: 0.04em;
-    color: var(--live-text);
-  }
-
-  /* Why DRVN — four facts, then the trust floor in one line. */
-  .landing-whys {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--space-4);
-  }
-  .landing-whys li {
-    display: grid;
-    gap: var(--space-2);
-    align-content: start;
-    padding: var(--space-5);
-    border-radius: var(--r);
-    background: var(--tile);
-  }
-  .landing-whys strong {
-    font-weight: 600;
-    font-size: var(--text-body-17);
-  }
-  .landing-whys span {
-    color: var(--dim);
-    line-height: 1.5;
-  }
-  .landing-trust {
+  .door__payout {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2) var(--space-5);
-    padding: var(--space-3) var(--space-4);
-    border-radius: var(--r-ctl);
-    box-shadow: inset 0 0 0 1px var(--rule-mid);
-    font-family: var(--mono);
-    font-size: var(--text-label);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    align-items: flex-end;
+    gap: 16px;
   }
-  .landing-trust > span::before {
-    content: "✓ ";
-    color: var(--ok-text);
-  }
-  .landing-trust .jumplink {
-    margin-left: auto;
-  }
-
-  /* The cars behind the parts. */
-  .landing-builds {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--space-4);
-  }
-  .landing-build {
-    display: grid;
-    gap: var(--space-1);
-  }
-  .landing-build__media {
-    position: relative;
-    aspect-ratio: 3 / 2;
-    margin-bottom: var(--space-2);
-    border-radius: var(--r);
-    overflow: hidden;
-    background: var(--img-fallback);
-  }
-  .landing-build__name {
-    font-weight: 600;
-    overflow-wrap: anywhere;
-  }
-  .landing-build__sale {
-    font-family: var(--mono);
-    font-size: var(--text-label);
-    letter-spacing: 0.04em;
-    color: var(--live-text);
-  }
-
-  /* Close — recent sales as proof, then the two doors again. */
-  .landing-close {
-    display: grid;
-    gap: var(--space-6);
-    justify-items: start;
-    padding: clamp(24px, 4vw, 48px);
-    border-radius: var(--r);
-    background: var(--tile);
-  }
-  .landing-sold {
-    display: grid;
-    width: 100%;
-    max-width: 720px;
-  }
-  .landing-sold__row {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: baseline;
-    gap: var(--space-4);
-    padding: var(--space-3) 0;
-    border-bottom: 1px solid var(--rule-mid);
-  }
-  .landing-sold__flag {
-    font-family: var(--mono);
-    font-size: var(--text-label-11);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--ok-text);
-  }
-  .landing-sold__what {
-    display: grid;
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-  .landing-sold__off {
-    color: var(--dim);
+  .door__payout p {
+    margin: 0;
+    max-width: 18ch;
     font-size: var(--text-small);
+    line-height: 1.4;
   }
-  .landing-sold__price {
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
+  @media (min-width: 640px) {
+    .door__pick {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+    }
   }
-
-  @media (max-width: 980px) {
-    .landing-floor__list,
-    .landing-whys {
+  /* Wider than 900 the bar draws its own search field: one to a page. */
+  @media (min-width: 901px) {
+    .door__search {
+      display: none;
+    }
+    .door__lanes {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .landing-builds {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
   }
-  @media (max-width: 720px) {
-    /* On a phone the parts sit under the photo, never over it. */
-    .landing-hero__photo {
-      aspect-ratio: 4 / 3;
+  @media (min-width: 1024px) {
+    .door {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-areas: "lead cats";
+      gap: 40px 48px;
+      padding-top: 32px;
     }
-    .landing-hero__photo img {
-      object-position: 62% 50%;
-    }
-    .landing-floor {
-      position: static;
-      padding: var(--space-4) 0 0;
-      border-radius: 0;
-      background: none;
-      color: var(--ink);
-    }
-    .landing-floor__label,
-    .landing-floor__off {
-      color: var(--dim);
-    }
-    .landing-floor__item {
-      background: var(--tile);
-      box-shadow: none;
-    }
-    .landing-floor__item:hover {
-      background: var(--tile-2);
-    }
-    .landing-picker,
-    .landing-lanes,
-    .landing-pairs,
-    .landing-sec__head--row {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .landing-platforms {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .landing-platform__name {
-      font-size: var(--text-body);
-    }
-    .landing-lane {
-      padding: var(--space-5);
-    }
-    .landing-trust .jumplink {
-      margin-left: 0;
-    }
-  }
-  @media (max-width: 480px) {
-    .landing-floor__list,
-    .landing-whys {
-      grid-template-columns: minmax(0, 1fr);
+    .door__drive {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: end;
+      gap: 48px;
     }
   }
 }

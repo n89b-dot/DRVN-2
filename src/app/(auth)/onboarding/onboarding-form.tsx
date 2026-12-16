@@ -3,12 +3,11 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 
 import {
+  AuthHead,
   Button,
   Checkbox,
   CountedField,
-  FactText,
   HiddenField,
-  SectionLabel,
   TextField,
 } from "@/components/ui";
 import {
@@ -21,16 +20,14 @@ import { useHydrated } from "@/lib/hooks/useHydrated";
 import { DISPLAY_NAME_MAX } from "@/lib/limits";
 import { isValidUsername, normalizeUsername } from "@/lib/username";
 
-import { completeOnboarding, logout, type AuthState } from "../actions";
+import { completeOnboarding, type AuthState } from "../actions";
 
 type Availability = "idle" | "checking" | "available" | "taken" | "invalid" | "unknown";
 
 export function OnboardingForm({
-  email,
   next,
   askAge = false,
 }: {
-  email: string;
   next?: string;
   /** No 18+ confirmation on record yet (a first Google sign-in). */
   askAge?: boolean;
@@ -81,14 +78,10 @@ export function OnboardingForm({
   }, [username, availability]);
 
   return (
-    <div>
-      <SectionLabel>One last thing</SectionLabel>
-      <h1 className="mt-2 text-statement-s-26-36 font-[600] leading-[1.05] tracking-[-0.02em]">
-        What should we <span className="text-live">call you?</span>
-      </h1>
-      <FactText as="p" className="mt-3 text-dim">Signed up as {email}</FactText>
+    <>
+      <AuthHead step="1 of 2" title={<><strong>What should we</strong> call you?</>} />
 
-      <form action={action} className="mt-6">
+      <form action={action} className="grid gap-4">
         <fieldset disabled={!ready} className="contents">
         {/* Where this account was headed before it had to pick a handle. */}
         {next && <HiddenField name="next" value={next} />}
@@ -104,15 +97,15 @@ export function OnboardingForm({
           value={username}
           onChange={(e) => handleUsernameChange(e.target.value)}
           className="max-w-none"
-          hint="Letters, numbers, underscores. Usernames are permanent once set — choose carefully."
+          hint="Letters, numbers, underscores. It can't be changed once set."
           error={state.field === "age" ? undefined : state.error}
           status={
             availability === "checking"
               ? "Checking availability…"
               : availability === "available"
-                ? "✓ Available"
+                ? "Available"
                 : availability === "taken"
-                  ? "Already taken"
+                  ? "That handle is taken."
                   : availability === "invalid" && username.length > 0
                     ? "3-30 characters: letters, numbers, underscores"
                     : ""
@@ -126,7 +119,7 @@ export function OnboardingForm({
           required
           placeholder="Dana Rossi"
           autoComplete="name"
-          hint="You can change this any time in settings."
+          hint="You can change this any time in Settings."
         />
         {askAge && (
           <Checkbox
@@ -140,58 +133,14 @@ export function OnboardingForm({
             }
             aria-describedby="onb-age-hint"
             aria-invalid={state.field === "age" || undefined}
-            className="mt-2"
           />
         )}
-        {next ? (
-          <Button
-            type="submit"
-            variant="live"
-            loading={pending}
-            pendingLabel="Saving…"
-            className="mt-4 w-full"
-          >
-            Let&apos;s go
-          </Button>
-        ) : (
-          /* With no destination the product's first step is the car: the
-             action lands on the garage, which opens on the add-car form for
-             an empty garage. Browsing-only visitors skip straight to Home —
-             the submitter's `next` rides along with the form data. */
-          <div className="mt-4 grid gap-3">
-            <Button
-              type="submit"
-              variant="live"
-              loading={pending}
-              pendingLabel="Saving…"
-              className="w-full"
-            >
-              Next: add your car
-            </Button>
-            <Button
-              type="submit"
-              name="next"
-              value="/home"
-              variant="ghost"
-              disabled={pending}
-              className="w-full"
-            >
-              Skip — just browsing
-            </Button>
-          </div>
-        )}
+        {/* Both go on to the car step (7.2), which keeps the destination. */}
+        <Button type="submit" variant="live" loading={pending} pendingLabel="Saving…" className="w-full">
+          Next: your car
+        </Button>
         </fieldset>
       </form>
-
-      {/* The way out (N40). Onboarding has no Close, and every other page
-          sends an account without a handle back here, so an account that
-          can't finish (wrong Google account, no access) could only loop.
-          Signing out always works and lands on Login. */}
-      <form action={logout} className="authswap">
-        <Button type="submit" variant="quiet">
-          Not {email || "you"}? Sign out
-        </Button>
-      </form>
-    </div>
+    </>
   );
 }

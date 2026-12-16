@@ -198,20 +198,26 @@
   .familynav__rows.has-piece > .familynav__item.is-here {
     background: transparent;
   }
-  /* A count is never red (DESIGN.md, "Colour"): it takes the words' colour. */
-  .familynav__n {
-    font-variant-numeric: tabular-nums;
-  }
+  /* On a phone the five are chips (7.2): each its own grey pill, the one
+     you are on black, 8px apart, scrolling sideways under the edge fade
+     when they don't fit. No counts: what waits on you is said on the page. */
   @media (max-width: 640px) {
     .familynav {
       justify-content: flex-start;
       margin-top: 4px;
     }
-    /* Members share spare width when they fit and scroll when they don't —
-       the touch floor holds at 40px either way. */
+    .familynav__rows {
+      gap: 8px;
+      padding: 0;
+      background: transparent;
+      border-radius: 0;
+      scroll-padding-inline: 0;
+    }
     .familynav__item {
-      flex: 1 0 auto;
-      padding: 8px 12px;
+      flex: none;
+      padding: 8px 16px;
+      background: var(--canvas-2);
+      color: var(--ink);
     }
   }
 
@@ -550,6 +556,58 @@
     padding: 24px 0 40px;
     border-top: 1px solid var(--rule-mid);
     margin-top: 24px;
+  }
+  /* The site's footer: columns of links, a short note, then the ruled line. */
+  .foot--columns {
+    display: grid;
+    justify-content: stretch;
+    gap: 32px;
+    border-top: 0;
+    padding-top: 40px;
+  }
+  .foot__cols {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 24px 20px;
+  }
+  .foot__links {
+    display: grid;
+    gap: 8px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .foot__link {
+    font-size: var(--text-small);
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .foot__link:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .foot__base {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-top: 24px;
+    border-top: 1px solid var(--rule-mid);
+  }
+  @media (max-width: 639px) {
+    .foot__cols {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    /* A finger, not a pointer: each link a full touch target tall. */
+    .foot__links {
+      gap: 0;
+      margin-top: 4px;
+    }
+    .foot__link {
+      display: flex;
+      align-items: center;
+      min-height: var(--touch);
+    }
   }
 
   /* ---------- toast — the sheet speaks back ---------- */

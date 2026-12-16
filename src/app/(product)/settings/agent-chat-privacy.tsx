@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { Block, FieldHint, ResultNote, TileHead } from "@/components/ui";
+import { FieldHint, ResultNote } from "@/components/ui";
 import { AGENT_CHAT_CLEARED, useAgentEvent } from "@/features/agent/chat-events";
 import { ClearAgentChat } from "@/features/agent/clear-agent-chat";
 
@@ -17,8 +17,7 @@ export function AgentChatPrivacy({ messages }: { messages: number }) {
   // Cleared beside the thread instead (the side panel over this page).
   useAgentEvent(AGENT_CHAT_CLEARED, () => setCleared((current) => current ?? "Chat cleared."));
   return (
-    <Block as="section" id="agent-chat">
-      <TileHead label="Your chat with your agent" />
+    <div className="grid gap-4">
       {cleared ? (
         <ResultNote ok={cleared} />
       ) : (
@@ -32,6 +31,6 @@ export function AgentChatPrivacy({ messages }: { messages: number }) {
           </div>
         </>
       )}
-    </Block>
+    </div>
   );
 }

@@ -39,6 +39,7 @@ export type IconName =
   | "more"
   | "close"
   | "chevron-down"
+  | "chevron-right"
   | "grid"
   | "people"
   | "turn";
@@ -183,6 +184,7 @@ export function Icon({ name, className = "h-5 w-5" }: { name: IconName; classNam
     ),
     close: <path d="m6 6 12 12M18 6 6 18" />,
     "chevron-down": <path d="m6 9 6 6 6-6" />,
+    "chevron-right": <path d="m9 6 6 6-6 6" />,
     // Down, then along: a row that follows from the one above it.
     turn: <path d="M6 4v7a4 4 0 0 0 4 4h9M15 11l4 4-4 4" />,
     // Four rounded squares: everything, before a category is chosen.

@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 
 import { cleanupFixtureUser, fixtureAdmin } from "./fixtures";
+import { chooseOnSellForm } from "./helpers";
 
 /** One photo through /sell's real uploader — publishing requires it. */
 async function attachSellPhoto(page: Page) {
@@ -64,7 +65,7 @@ async function sellerWithListing(page: Page) {
 
     await page.goto("/sell");
     await page.getByLabel("Title").fill(title);
-    await page.getByLabel("Category", { exact: true }).selectOption("performance");
+    await chooseOnSellForm(page, "category", "performance");
     await page.getByLabel("Asking price").fill("125.00");
     await attachSellPhoto(page);
     await sellCommitButton(page).click();

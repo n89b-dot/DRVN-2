@@ -768,22 +768,119 @@ a.cartbtn:hover {
     scroll-margin-top: 88px;
   }
 
-  /* The one thing an order row is waiting on. */
-  .ordernext {
-    display: flex;
-    align-items: center;
+  /* The top of an order (OrderNext): what to do now and the sentence on
+     the left, by when as one large figure on the right, the action under
+     the sentence, then where the order is as steps across the block. On a
+     phone the figure comes under the sentence. */
+  .onext {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "say when"
+      "act when"
+      "body body"
+      "steps steps"
+      "note note";
+    gap: 16px 32px;
+    padding: 24px;
+  }
+  .onext__say {
+    grid-area: say;
+    display: grid;
+    gap: 12px;
+    align-content: start;
+  }
+  .onext__when {
+    grid-area: when;
+    display: grid;
+    justify-items: end;
+    align-content: start;
+    gap: 4px;
+    text-align: right;
+  }
+  .onext__figure {
+    display: inline-flex;
+    align-items: baseline;
     gap: 8px;
-    margin-top: 8px;
-    font-family: var(--mono);
-    font-size: var(--text-label);
-    letter-spacing: 0.06em;
+  }
+  .onext__unit {
+    font-size: var(--text-section);
+    font-weight: 600;
+    letter-spacing: -0.02em;
     color: var(--ink);
   }
+  .onext__whenlabel {
+    max-width: 240px;
+    font-size: var(--text-label);
+    line-height: 1.35;
+    color: var(--ink-3);
+  }
+  .onext__act {
+    grid-area: act;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .onext__body {
+    grid-area: body;
+  }
+  .onext__steps {
+    grid-area: steps;
+    margin-top: 8px;
+  }
+  .onext__note {
+    grid-area: note;
+    font-size: var(--text-small);
+    color: var(--ink-2);
+  }
+  @media (max-width: 720px) {
+    .onext {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "say" "when" "act" "body" "steps" "note";
+      gap: 16px;
+      padding: 20px;
+    }
+    .onext__when {
+      grid-template-columns: auto minmax(0, 1fr);
+      justify-items: start;
+      align-items: baseline;
+      gap: 12px;
+      text-align: left;
+    }
+    .onext__act > * {
+      flex: 1 1 100%;
+    }
+  }
+
+  /* The one thing an order row is waiting on: in ink after a solid dot when
+     it is the reader's to do, grey after a ring when it is the other side's. */
+  .ordernext {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 8px;
+    font-size: var(--text-small);
+    font-weight: 600;
+    line-height: 16px;
+    color: var(--ink);
+  }
+  /* Centred on the first line (16px tall): 4px above an 8px dot. */
   .ordernext__mark {
     flex: none;
     width: 8px;
-    height: 1px;
-    background: var(--live);
+    height: 8px;
+    margin-top: 4px;
+    border-radius: var(--radius-pill);
+    background: var(--ink);
+  }
+  .ordernext--wait {
+    font-weight: 500;
+    color: var(--ink-2);
+  }
+  .ordernext--wait .ordernext__mark {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--ink-3);
   }
 
   /* ---------- operational tally ----------
@@ -1200,6 +1297,24 @@ a.cartbtn:hover {
   .partgrid__item {
     display: flex;
     min-width: 0;
+  }
+  /* PartGrid `twoRows`: two full rows at every width, as many as the
+     columns the grid's width makes (two under 712px, three, four, five from
+     1200px). The last row is short only when there aren't enough parts. */
+  @container partgrid (max-width: 711.98px) {
+    .partgrid--rows2 .partgrid__item:nth-child(n + 5) {
+      display: none;
+    }
+  }
+  @container partgrid (min-width: 712px) and (max-width: 955.98px) {
+    .partgrid--rows2 .partgrid__item:nth-child(n + 7) {
+      display: none;
+    }
+  }
+  @container partgrid (min-width: 956px) and (max-width: 1199.98px) {
+    .partgrid--rows2 .partgrid__item:nth-child(n + 9) {
+      display: none;
+    }
   }
   /* ColumnWall: tiles in columns with no gaps under the short ones. The
      count follows the wall's own width. Before its script runs it is this
@@ -1815,5 +1930,139 @@ a.cartbtn:hover {
     line-height: var(--text-section--line-height);
     letter-spacing: var(--text-section--letter-spacing);
     font-weight: var(--text-section--font-weight);
+  }
+
+  /* ---------- CategoryTiles: the six categories as ways in ----------
+     Each shape over its name, three across. `--large` (the front door)
+     lays a photographed part on each shape; the part answers a hover or a
+     press with one small move, and the tile gives to 96% when pressed. */
+  .shapetiles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    min-width: 0;
+  }
+  .shapetile {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    min-width: 0;
+    color: var(--ink-2);
+    text-decoration: none;
+    border-radius: var(--radius-block);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .shapetile:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 4px;
+  }
+  .shapetile__fig {
+    position: relative;
+    display: block;
+    width: 48px;
+    aspect-ratio: 1 / 1;
+    transition: scale var(--t-press-back) var(--ease-spring);
+  }
+  .shapetile:active .shapetile__fig {
+    scale: 0.96;
+    transition-duration: var(--t-press);
+  }
+  .shapetile__shape {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .shapetile__name {
+    font-size: var(--text-small);
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    text-wrap: balance;
+    transition: color var(--t-fast) var(--ease-fade);
+  }
+  .shapetile:is(:hover, :focus-visible, :active) .shapetile__name {
+    color: var(--ink);
+  }
+  .shapetiles--large .shapetile__fig {
+    width: 100%;
+    max-width: 168px;
+  }
+  .shapetile--a .shapetile__shape {
+    color: var(--shape-a);
+  }
+  .shapetile--b .shapetile__shape {
+    color: var(--shape-b);
+  }
+  .shapetile__part {
+    position: absolute;
+    left: var(--part-left);
+    top: var(--part-top);
+    width: var(--part-width);
+    height: auto;
+    max-width: none;
+    pointer-events: none;
+    transition: transform var(--t-settle) var(--ease-settle);
+  }
+  /* Where each part sits on its shape, from the Tuner drawing. */
+  .shapetile--engine {
+    --part-left: 12%;
+    --part-top: 12%;
+    --part-width: 80%;
+  }
+  .shapetile--wheels-tires {
+    --part-left: 17%;
+    --part-top: 17%;
+    --part-width: 66%;
+  }
+  .shapetile--performance {
+    --part-left: 9%;
+    --part-top: 11%;
+    --part-width: 84%;
+  }
+  .shapetile--interior-lighting {
+    --part-left: 21.5%;
+    --part-top: 13.5%;
+    --part-width: 57%;
+  }
+  .shapetile--brakes-suspension {
+    --part-left: 3%;
+    --part-top: 0%;
+    --part-width: 96%;
+  }
+  .shapetile--exterior-body {
+    --part-left: 12.5%;
+    --part-top: 27.5%;
+    --part-width: 75%;
+  }
+  .shapetile--exterior-body .shapetile__part {
+    rotate: -4deg;
+  }
+  /* One small move each, on a hover, a press or the keyboard's focus. */
+  .shapetile:is(:active, :focus-visible) .shapetile__part {
+    transform: translateY(-4%);
+  }
+  .shapetile--wheels-tires:is(:active, :focus-visible) .shapetile__part {
+    transform: rotate(22deg);
+  }
+  @media (hover: hover) {
+    .shapetile:hover .shapetile__part {
+      transform: translateY(-4%);
+    }
+    .shapetile--wheels-tires:hover .shapetile__part {
+      transform: rotate(22deg);
+    }
+  }
+  @media (max-width: 639px) {
+    .shapetiles {
+      gap: 16px 8px;
+    }
+    .shapetiles--large .shapetile__name {
+      font-size: var(--text-label);
+    }
   }
 }

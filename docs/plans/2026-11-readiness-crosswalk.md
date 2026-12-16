@@ -56,7 +56,7 @@ Proof PR: #98, from `cloud/os-proof-sweep-auth`.
 | N448 | Google-only members see an unusable password form | FIXED | N45 / OS-W13 | #86 / 23f725c | `src/app/(product)/settings/password-section.test.tsx › password section › shows a Google-only member the set-password path instead` |
 | N450 | Data export is a JSON list of links that expire in 10 minutes | OPEN, CLAIMED | N47 *(inferred)* / OS-W11 (cloud A) | — | — |
 | N452 | Raw Supabase error text is shown to users | OPEN, UNCLAIMED | N49 / OS-W13, sign-in half only | #86 / 23f725c, sign-in half | Sign-in half only: `src/lib/auth-errors.test.ts › public auth error copy › never returns the provider's message, and reports only what wasn't expected` |
-| N453 | Login and sign-up have no main landmark | FIXED | N50 / OS-W13 | #86 / 23f725c | `src/app/(auth)/layout.test.tsx › auth layout landmarks › renders exactly one main landmark, around the page content` |
+| N453 | Login and sign-up have no main landmark | FIXED | N50 / OS-W13 | #86 / 23f725c | `src/app/(auth)/frame.test.tsx › the sign-in frame's landmarks › renders exactly one main, around the page, with the aside outside it` |
 
 Notes:
 - **N446:** the throttle is in. CAPTCHA was left as the owner's choice in the runbook.

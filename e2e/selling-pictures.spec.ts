@@ -209,3 +209,53 @@ test("selling pictures: a new seller and a shop, at 390, 1024 and 1440, light an
   }
   expect(failures, "every state's pictures").toEqual([]);
 });
+
+test("the Selling sections on a phone: one row of chips, no counts; Offers pictured with offers waiting (7.2a)", async ({ browser }, testInfo) => {
+  test.setTimeout(300_000);
+  const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
+  const login = await browser.newContext({ baseURL });
+  const signIn = await login.newPage();
+  await signIn.goto("/login");
+  await signIn.getByLabel(/email/i).fill(`selling-shop-${stamp}@example.test`);
+  await signIn.getByLabel(/^password$/i).fill(password);
+  await signIn.getByRole("button", { name: /log in|sign in/i }).click();
+  await expect(signIn).not.toHaveURL(/\/login/);
+  const storageState = await login.storageState();
+  await login.close();
+
+  for (const theme of ["light", "dark"] as const) {
+    for (const width of [390, 1440]) {
+      const context = await browser.newContext({ baseURL, viewport: { width, height: 900 }, storageState });
+      try {
+        if (theme === "dark") await context.addCookies([{ name: "ls-theme", value: "night", url: baseURL }]);
+        const page = await context.newPage();
+        await page.goto("/offers");
+        if (theme === "dark") await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+        const sections = page.getByRole("navigation", { name: "Selling sections", exact: true });
+        if (width <= 900) {
+          // Five chips, Offers the one you are on, in one row, with no count
+          // on any (the two waiting offers are said on the page).
+          await expect(sections).toBeVisible();
+          const chips = sections.getByRole("link");
+          await expect(chips).toHaveCount(5);
+          await expect(sections.getByRole("link", { name: "Offers", exact: true })).toHaveAttribute("aria-current", "page");
+          await expect(sections).not.toContainText(/\d/);
+          const tops = await chips.evaluateAll((links) => links.map((link) => Math.round(link.getBoundingClientRect().top)));
+          expect(new Set(tops).size, "the chips are one row").toBe(1);
+          expect(await page.evaluate(() => document.documentElement.scrollWidth), "the page doesn't scroll sideways").toBeLessThanOrEqual(width);
+        } else {
+          // Wide, the rail lists the same five and the strip stands down.
+          await expect(sections).toBeHidden();
+        }
+        // Real rows: the two parts under offer.
+        await expect(page.getByRole("main").getByText("KW V3 coilover kit").first()).toBeVisible();
+        await page.setViewportSize({ width, height: Math.max(900, await page.evaluate(() => document.documentElement.scrollHeight)) });
+        const file = `test-results/design/selling/offers-${width}-${theme}.png`;
+        await page.screenshot({ path: file, animations: "disabled" });
+        await testInfo.attach(`selling, offers, ${width}px, ${theme}`, { path: file, contentType: "image/png" });
+      } finally {
+        await context.close();
+      }
+    }
+  }
+});

@@ -112,6 +112,33 @@ export const AUTH_INTENT_COPY: Record<AuthIntent, AuthIntentCopy> = {
  *  than calling every car a part. */
 export type AuthIntentSubject = "part" | "car";
 
+/**
+ * The sign-in page's own head when the visitor came from an action (7.2,
+ * ruling 12): "Sign in to make an offer." From this fixed list only, keyed
+ * by the intent; never words from the address. `to` is the part after "Sign
+ * in", drawn grey.
+ */
+export const AUTH_SIGN_IN_HEAD: Record<AuthIntent, { to: string; back: string }> = {
+  offer: { to: "to make an offer.", back: "You'll be back on the part straight after." },
+  save: { to: "to save it.", back: "You'll be back where you were straight after." },
+  save_search: { to: "to save this search.", back: "You'll be back on these results straight after." },
+  follow: { to: "to follow them.", back: "You'll be back where you were straight after." },
+  sell: { to: "to list a part.", back: "You'll go straight on to listing it." },
+  like: { to: "to like it.", back: "You'll be back where you were straight after." },
+};
+
+/**
+ * The intent a sign-in's `next` carries (`/listings/1?action=offer`), or
+ * null. Only an internal path is read, and only its `action`, through
+ * parseAuthIntent: anything else says nothing.
+ */
+export function authIntentFromNext(next: string | null | undefined): AuthIntent | null {
+  if (!next || !next.startsWith("/") || next.startsWith("//")) return null;
+  const query = next.indexOf("?");
+  if (query < 0) return null;
+  return parseAuthIntent(new URLSearchParams(next.slice(query + 1).split("#")[0]).get("action"));
+}
+
 const SAVE_LEAD: Record<AuthIntentSubject, string> = {
   part: "Saved parts live on your account so they're there on your next visit.",
   car: "Saved cars live on your account, so you can find this one again.",

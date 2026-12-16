@@ -81,7 +81,7 @@ describe("email change and password change notices", () => {
       .mockResolvedValueOnce({ error: null }) // current password checks out
       .mockResolvedValue({ error: { code: "invalid_credentials" } });
     await expect(changePassword({}, passwordForm("current-pass", "brand-new-pass"))).resolves.toEqual({ ok: "Password updated." });
-    expect(mocks.deliverNotification).toHaveBeenCalledWith(expect.objectContaining({ userId: "user-1", kind: "password_changed", href: "/settings#account" }));
+    expect(mocks.deliverNotification).toHaveBeenCalledWith(expect.objectContaining({ userId: "user-1", kind: "password_changed", href: "/settings/account" }));
   });
 
   it("does not notify when the change was refused", async () => {
