@@ -202,7 +202,9 @@ type WorkOrder = { label: string; href: string; live?: boolean };
  * What's next for this car: its open work orders, in the order a workshop
  * would take them. Money waiting beats housekeeping, and the car page's gaps
  * come before a reminder to list. Stops at three so the list is a plan, not
- * a backlog. Empty when the car is in good order.
+ * a backlog. Empty when the car is in good order. An empty mod list isn't
+ * one: Current mods, beside it, already says so with Add a mod. Each goes to
+ * where it is fixed.
  */
 export function workOrders(s: GarageSheet): WorkOrder[] {
   const out: WorkOrder[] = [];
@@ -212,8 +214,7 @@ export function workOrders(s: GarageSheet): WorkOrder[] {
       href: "/offers",
       live: true,
     });
-  if (!s.cover_image_url) out.push({ label: "No cover photo yet", href: `/garage/${s.id}/edit` });
-  if (s.mods === 0) out.push({ label: "Mod list is empty", href: `/garage/${s.id}/edit` });
+  if (!s.cover_image_url) out.push({ label: "No cover photo yet", href: `/garage?car=${s.id}&view=media` });
   if (!s.is_public) out.push({ label: "The car's page is private", href: `/garage/${s.id}/edit` });
   if (s.partsLive === 0 && s.partsHeld === 0 && s.mods > 0) out.push({ label: "Nothing listed off it yet", href: `/sell?car=${s.id}` });
   return out.slice(0, 3);

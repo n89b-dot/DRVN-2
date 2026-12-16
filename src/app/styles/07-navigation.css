@@ -266,6 +266,15 @@
   .jumplink--quiet {
     color: var(--ink-2);
   }
+  /* A link of its own at the touch floor (TextLink `press`): the box is
+     40px tall and its words sit in the middle, and the negative margin gives
+     the height back, so the line it sits on is as tall as before. */
+  .jumplink--press {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch);
+    margin-block: calc((1lh - var(--touch)) / 2);
+  }
   /* The smallest: a way to report, under everything else. */
   .jumplink--fine {
     font-size: var(--text-small);

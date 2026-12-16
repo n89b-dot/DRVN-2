@@ -71,7 +71,9 @@ export function GarageCarCard({
         )}
         <div className="gcard__actions">
           <ButtonLink href={`/sell?car=${sheet.id}`}>List a part</ButtonLink>
-          <TextLink href={manage}>Manage →</TextLink>
+          <TextLink href={manage} press>
+            Manage →
+          </TextLink>
         </div>
       </div>
     </article>

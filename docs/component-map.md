@@ -433,7 +433,7 @@ Things a person presses.
 
 ### TextLink
 
-- **Job:** A quiet action written as words. `href` renders Next's Link; `href` + `external` opens another site in a new tab (`nofollow` for addresses a member typed); no `href` renders a button that reads as a link. `tone` is where it sits: `default`, `quiet` (a minor action beside a row), `inline` (inside a sentence), `fine` (small and grey: a way to report, under everything else). `current` marks the chosen one in a row of links.
+- **Job:** A quiet action written as words. `href` renders Next's Link; `href` + `external` opens another site in a new tab (`nofollow` for addresses a member typed); no `href` renders a button that reads as a link. `tone` is where it sits: `default`, `quiet` (a minor action beside a row), `inline` (inside a sentence), `fine` (small and grey: a way to report, under everything else). `current` marks the chosen one in a row of links; `press` gives a link that stands on its own the 40px press area of the touch floor, drawn the same.
 - **Use it for:** View all, Edit, Retry, an outside link, a link in a sentence, a row of sort or filter links.
 - **Not for:** Typing `.jumplink` on a page, or a link styled by hand. A call to action is `Button` / `ButtonLink`.
 - **Built from:** no other shared component

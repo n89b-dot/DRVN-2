@@ -1397,6 +1397,11 @@ a.cartbtn:hover {
     padding: 0;
     list-style: none;
   }
+  /* The cards in a row end level: each fills its row's height, and List a
+     part and Manage sit at its foot. */
+  .garagecards > li {
+    display: grid;
+  }
   .gcard {
     display: grid;
     grid-template-columns: 120px minmax(0, 1fr);
@@ -1463,6 +1468,7 @@ a.cartbtn:hover {
     }
     .gcard {
       grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
     }
     .gcard__photo {
       aspect-ratio: 4 / 3;
