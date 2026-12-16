@@ -1422,6 +1422,33 @@ a.cartbtn:hover {
     flex-wrap: wrap;
     margin: -16px 0 24px;
   }
+  /* On a phone the chips are one row that scrolls sideways, Clear filters
+     at its end, bleeding to the page's gutter as .filters--scroll does. */
+  @media (max-width: 639.98px) {
+    .filterchips {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      margin-inline: calc(var(--gutter, 0px) * -1);
+      padding: 2px var(--gutter, 0px);
+      scroll-padding-inline: var(--gutter, 0px);
+    }
+    .filterchips::-webkit-scrollbar {
+      display: none;
+    }
+    .filterchips::after {
+      content: "";
+      flex: none;
+      width: 1px;
+    }
+    /* Here a chip keeps its words on one line and the row scrolls,
+       where elsewhere it wraps and shrinks (a.chip--x). */
+    .filterchips > *,
+    .filterchips > a.chip--x {
+      flex: none;
+      white-space: nowrap;
+    }
+  }
   /* An applied filter is a chosen thing, so it is black (DESIGN.md: black
      is what you have chosen), and it carries the cross that lets it go. */
   a.chip--x {

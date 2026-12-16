@@ -33,6 +33,8 @@ export function MarketplaceResults({
   store,
   heading = "Parts for sale",
   headingRepeatsTitle = false,
+  quietOnPhone = false,
+  headEndOnPhone = true,
   vehicleLabel,
   headEnd,
 }: {
@@ -40,6 +42,13 @@ export function MarketplaceResults({
    *  a part type, nothing searched): it stays for screen readers and is not
    *  drawn. A count ("12 parts found") is always drawn. */
   headingRepeatsTitle?: boolean;
+  /** Below 640px the heading stays for screen readers and is not drawn
+   *  (nothing chosen: the parts follow the page's own controls). A count
+   *  is always drawn. */
+  quietOnPhone?: boolean;
+  /** Whether anything in `headEnd` is drawn below 640px; when neither it
+   *  nor the heading is, the head's row takes no room on a phone. */
+  headEndOnPhone?: boolean;
   /** Controls on the head's row: Save search, and the sort from 1024px. */
   headEnd?: ReactNode;
   /** What the results are, in words, when no vehicle is chosen. */
@@ -79,11 +88,16 @@ export function MarketplaceResults({
       : heading;
   const noneAtAll = results.length === 0 && total === 0;
   const quietHeading = headingRepeatsTitle && !store && !counted;
+  const quietPhoneHeading = quietOnPhone && !store && !counted;
+  const headingOnPhone = !(noneAtAll && !store) && !quietHeading && !quietPhoneHeading;
   const viewEvent = !store && current === 1 ? <MarketplaceViewEvent viewKey={marketplaceHref(params)} entry={{ kind: "results", count: total, hasQuery: Boolean(params.q), filters: refinementCount(params), category: Boolean(params.category) }} /> : null;
+  // With nothing drawn in it on a phone, the head's row leaves the results
+  // deck's flow (and so its 16px gap), so the parts sit right under the
+  // vehicle row. It stays in the page as the results' live status.
   const summary = (
-    <div className={cx("mb-4 flex flex-wrap items-center gap-x-4 gap-y-2", quietHeading ? "justify-end" : "justify-between")} role="status" aria-live="polite" aria-atomic="true">
+    <div className={cx("mb-4 flex flex-wrap items-center gap-x-4 gap-y-2", quietHeading ? "justify-end" : "justify-between", !headingOnPhone && !headEndOnPhone && "max-[639px]:absolute")} role="status" aria-live="polite" aria-atomic="true">
       {/* A long search word breaks rather than running off a phone. */}
-      {!(noneAtAll && !store) && <h2 className={cx("min-w-0 text-section [overflow-wrap:anywhere]", quietHeading && "sr-only")}>{words}</h2>}
+      {!(noneAtAll && !store) && <h2 className={cx("min-w-0 text-section [overflow-wrap:anywhere]", quietHeading && "sr-only", quietPhoneHeading && "max-[639px]:sr-only")}>{words}</h2>}
       {headEnd}
     </div>
   );

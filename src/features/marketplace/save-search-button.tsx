@@ -30,7 +30,10 @@ export function SaveSearchButton({
   const resumed = useRef(false);
   const [askAuth, setAskAuth] = useState(false);
   useEffect(() => {
-    if (signedIn && resume && !resumed.current) { resumed.current = true; formRef.current?.requestSubmit(); }
+    // The page may hold a copy for the phone and one for wider screens; only
+    // the one on screen saves, so a search returned to is saved once.
+    const form = formRef.current;
+    if (signedIn && resume && !resumed.current && form && form.getClientRects().length > 0) { resumed.current = true; form.requestSubmit(); }
   }, [signedIn, resume]);
   useEffect(() => {
     if (!resume || !state.ok) return;

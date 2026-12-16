@@ -135,7 +135,11 @@ export async function MarketplacePageContent({ raw, categorySlug, subcategorySlu
   // a vehicle is chosen (MarketplaceResults).
   const heading = filters.q ? `“${filters.q}”${title ? ` in ${title}` : ""}` : title ?? "Parts for sale";
   const pickerProps = { category, subcategory: leaf?.slug, filters };
-  const saveSearch = (hasMarketplaceSearch(filters) || category) ? <SaveSearchButton key={`saved-search:${marketplaceHref(filters)}`} resume={raw.action === "save_search"} signedIn={Boolean(user)} params={Object.fromEntries(Object.entries(filters).filter((entry): entry is [string, string] => Boolean(entry[1])))} /> : null;
+  // Save search sits on the results' head; on a phone, on a category page,
+  // it sits at the end of the grey trail instead, since the results' head
+  // is not drawn there. The two copies are never on screen together.
+  const saveSearch = (where: "head" | "trail") => (hasMarketplaceSearch(filters) || category) ? <SaveSearchButton key={`saved-search:${where}:${marketplaceHref(filters)}`} resume={raw.action === "save_search"} signedIn={Boolean(user)} params={Object.fromEntries(Object.entries(filters).filter((entry): entry is [string, string] => Boolean(entry[1])))} /> : null;
+  const savable = Boolean(hasMarketplaceSearch(filters) || category);
 
   return (
     <PageFrame>
@@ -156,15 +160,18 @@ export async function MarketplacePageContent({ raw, categorySlug, subcategorySlu
               size, with the way back above it as a small grey link. */}
           {category ? (
             <>
-              <Breadcrumb
-                quiet
-                label="Back up"
-                className="mb-2 min-[640px]:hidden"
-                crumbs={[
-                  { href: categoryHref(filters), label: "Marketplace" },
-                  ...(leaf ? [{ href: categoryHref(filters, category.slug), label: category.label }] : []),
-                ]}
-              />
+              <div className="mb-2 flex items-center justify-between gap-4 min-[640px]:hidden">
+                <Breadcrumb
+                  quiet
+                  label="Back up"
+                  className="min-w-0"
+                  crumbs={[
+                    { href: categoryHref(filters), label: "Marketplace" },
+                    ...(leaf ? [{ href: categoryHref(filters, category.slug), label: category.label }] : []),
+                  ]}
+                />
+                {saveSearch("trail")}
+              </div>
               <Statement size="s" className="[overflow-wrap:anywhere] min-[640px]:hidden">{title}</Statement>
               <Statement size="l" className="max-[639px]:hidden">
                 <Link href={categoryHref(filters)}>Marketplace</Link>{" "}
@@ -240,12 +247,16 @@ export async function MarketplacePageContent({ raw, categorySlug, subcategorySlu
                   viewerId={user?.id ?? null}
                   heading={heading}
                   headingRepeatsTitle={Boolean(title) && !filters.q}
+                  // Nothing chosen: a phone draws no heading over the parts.
+                  quietOnPhone={!title && !filters.q}
+                  headEndOnPhone={savable && !category}
                   vehicleLabel={vehicleLabel}
                   emptyTitle={category ? `No ${(title ?? "parts").toLowerCase()} listed right now` : "No parts listed right now"}
                   emptyBody="Parts arrive as owners release them from their builds. Browse another category or check back soon."
                   headEnd={
-                    <span className="flex flex-wrap items-center gap-2">
-                      {saveSearch}
+                    // On the right, with a heading beside it or none.
+                    <span className="ml-auto flex flex-wrap items-center gap-2">
+                      {savable && <span className={category ? "max-[639px]:hidden" : undefined}>{saveSearch("head")}</span>}
                       {/* From 1024px the sort sits here; below, in the sticky row. */}
                       <SortSelect value={filters.sort} filters={filters} className="max-[1023px]:!hidden" />
                     </span>

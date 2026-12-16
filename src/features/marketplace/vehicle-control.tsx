@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { BottomSheet, Button, FilterButton, FilterGroup, FilterLabel, Select, TextField } from "@/components/ui";
+import { BottomSheet, Button, FilterButton, FilterGroup, Select, TextField } from "@/components/ui";
 import { marketplaceHref, type ListingFilters } from "@/lib/marketplace/state";
 import type { VehicleFilterSelection } from "@/lib/vehicles/catalog";
 import { VehicleFilterField } from "./vehicle-filter-field";
@@ -36,8 +36,12 @@ export function VehicleControl({ filters, selection, garage }: { filters: Listin
   }
   return (
     <FilterGroup
-      question={selection || filters.vehicle ? undefined : "Shopping for a vehicle?"}
+      // A vehicle the catalogue no longer has is said in the question's
+      // place: the scrolling row hides a label on a phone, never this.
+      question={selection ? undefined : filters.vehicle ? "Vehicle unavailable: choose another or clear it" : "Shopping for a vehicle?"}
       ariaLabel="Vehicle"
+      // One row below 640px that scrolls sideways, as the chips' row does.
+      scroll
       className="!mb-6 !mt-0"
     >
       {pending && <span role="status" className="sr-only">Updating parts…</span>}
@@ -46,8 +50,6 @@ export function VehicleControl({ filters, selection, garage }: { filters: Listin
         <FilterButton selected aria-label={`Change vehicle, now ${vehicleName}`} onClick={() => setOpen(true)}>
           {vehicleName}
         </FilterButton>
-      ) : filters.vehicle ? (
-        <FilterLabel>Vehicle unavailable: choose another or clear it</FilterLabel>
       ) : null}
       {/* One tap to the car you actually mean. Offered only while no vehicle
           is in play at all: once the shopper has chosen one, or cleared the

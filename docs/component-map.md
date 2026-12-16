@@ -271,7 +271,7 @@ Menus, tabs, filters, steps and pages of results.
 - **Use it for:** A row that is not a FilterGroup: the applied filters, the category list, the filter sheet.
 - **Not for:** A FilterGroup — pass `label`.
 - **Built from:** [SectionLabel](#sectionlabel)
-- **Used by:** components [FilterGroup](#filtergroup); pages `/marketplace`; also `src/features/marketplace/vehicle-control.tsx`
+- **Used by:** components [FilterGroup](#filtergroup); pages `/marketplace`
 - **Import:** `@/components/ui` (Moving around)
 
 ### FilterLink
