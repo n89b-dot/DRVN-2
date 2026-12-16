@@ -15,6 +15,7 @@ import {
   PageHead,
   SectionLabel,
   TileHead,
+  Breadcrumb,
 } from "@/components/ui";
 import { AskAgentButton } from "@/features/agent/ask-agent-button";
 import { agentStepOpen, agentTabOpen } from "@/lib/agent/beta";
@@ -282,7 +283,7 @@ export default async function CarPage({
 
   return (
     <PageFrame>
-      {returnListing && <nav aria-label="Return to part" className="marketplace-breadcrumb"><Link href={returnListing}>← Back to the part</Link></nav>}
+      {returnListing && <Breadcrumb label="Return to part" back crumbs={[{ href: returnListing, label: "Back to the part" }]} />}
       {/* The head holds who and what in one block — the car, its owner,
           Save, and the at-a-glance line — so the capped cover
           below it and the tabs under that both reach the first screen. */}

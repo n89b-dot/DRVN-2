@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 /**
  * Shared account/listing plumbing for the regression specs, mirroring the
@@ -231,3 +231,42 @@ export async function cleanupE2eUsers() {
     if (user.email) ownedEmails.delete(user.email);
   }
 }
+
+/**
+ * A press on the middle of `target` reaches it: nothing drawn over it takes
+ * the press. A sheet held inside a parent's stacking order once had part
+ * photos and the top bar drawn over its buttons, which a click by role
+ * would not notice.
+ */
+export async function expectPressReaches(target: Locator, what: string) {
+  await expect
+    .poll(
+      () =>
+        target.evaluate((el) => {
+          const box = el.getBoundingClientRect();
+          const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+          return Boolean(hit && (hit === el || el.contains(hit)));
+        }),
+      { message: `a press on ${what} reaches it` },
+    )
+    .toBe(true);
+}
+
+/**
+ * The top bar is under an open sheet's scrim: a press on it lands on the
+ * sheet. The bar is the page's banner (its <header>, outside the main).
+ */
+export async function expectTopBarCovered(page: Page) {
+  const bar = page.getByRole("banner");
+  await expect(bar, "the page has one top bar").toHaveCount(1);
+  await expect
+    .poll(() =>
+      bar.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        return Boolean(hit && !el.contains(hit));
+      }),
+    { message: "the top bar is under the sheet's scrim" })
+    .toBe(true);
+}
+

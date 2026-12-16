@@ -20,3 +20,8 @@ export const LastPage: Example = {
   name: "The last page: back only",
   render: () => <Pagination page={4} hasMore={false} hrefFor={hrefFor} label="Parts" />,
 };
+
+export const Status: Example = {
+  name: "The range shown in the middle",
+  render: () => <Pagination page={1} hasMore hrefFor={hrefFor} label="Parts" status="Showing 1–24" />,
+};
