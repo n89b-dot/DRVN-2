@@ -1682,6 +1682,11 @@
     color: var(--dim);
     grid-row: span 2;
   }
+  /* Everything but the mark sits in the text's column, `after` included
+     (a button or a link under the sentence), never under the mark. */
+  .alert > :not(.alert__ico) {
+    grid-column: 2;
+  }
   .alert h4 {
     font-size: var(--text-body);
     font-weight: 600; /* was 650, not a loaded Plex Sans cut */

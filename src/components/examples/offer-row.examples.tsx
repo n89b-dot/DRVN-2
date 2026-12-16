@@ -34,7 +34,7 @@ export const CounterLive: Example = {
         leadCents={250000}
         offeredCents={230000}
         askingCents={LISTINGS.wheels.price_cents}
-        meta={`To ${MEMBERS.marisol.name} · 11 Dec`}
+        meta={`To ${MEMBERS.marisol.name} · Dec 11`}
         status={<StatusChip status="countered" />}
       />
     </div>
