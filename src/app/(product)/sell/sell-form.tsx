@@ -830,12 +830,12 @@ export function SellForm({
               <DropZone
                 onFiles={handleFiles}
                 busy={uploading}
-                title={
+                title={images.length ? "Add more photos" : "Add photos"}
+                body={
                   images.length
-                    ? `${images.length} ${images.length === 1 ? "photo" : "photos"} of ${MAX_PHOTOS}. Add more`
-                    : "Add photos"
+                    ? `${images.length} of ${MAX_PHOTOS} added. Show the actual part, from a few angles.`
+                    : "Show the actual part, from a few angles."
                 }
-                body="Show the actual part, from a few angles."
               />
             )}
             {/* Suggested shots: a prompt, never a requirement — one photo

@@ -208,7 +208,7 @@ test.describe("listing importer", () => {
         "base64"
       ),
     });
-    await expect(page.getByRole("button", { name: /photos? of \d+\. Add more/i })).toBeVisible({
+    await expect(page.getByRole("button", { name: /add more photos/i })).toBeVisible({
       timeout: 30_000,
     });
 
