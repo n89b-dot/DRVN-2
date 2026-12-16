@@ -3,7 +3,16 @@
 import { unstable_rethrow } from "next/navigation";
 import { useId, useState, useTransition, type FormEvent } from "react";
 
-import { Alert, Button, Checkbox, FieldGroup, Radio, ResultNote, TextField } from "@/components/ui";
+import {
+  Alert,
+  Button,
+  Checkbox,
+  DialogActions,
+  FieldGroup,
+  Radio,
+  ResultNote,
+  TextField,
+} from "@/components/ui";
 import { startBuyerAgent } from "@/features/agent/actions";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 
@@ -119,14 +128,14 @@ export function NegotiateForMe({
         label="I understand an accepted counter is a purchase I'll pay for within 24 hours."
       />
       <ResultNote error={state.error} />
-      <div className="sheet__actions">
+      <DialogActions>
         <Button type="button" variant="ghost" onClick={onCancel} className="flex-1">
           Cancel
         </Button>
         <Button type="submit" variant="live" loading={pending} pendingLabel="Starting…" disabled={!validMax || !ack} className="flex-1">
           Start negotiating
         </Button>
-      </div>
+      </DialogActions>
     </form>
   );
 }

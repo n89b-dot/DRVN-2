@@ -315,7 +315,7 @@ export default async function SellPage({
   return (
     <FormPage>
       <PageHead
-        className="pagehead--task"
+        task
         eyebrow={
           isImportReview
             ? `Imported from ${initialValues?.importReview?.sourceLabel} — not public yet`
@@ -325,17 +325,8 @@ export default async function SellPage({
                 ? "From your photos — add the price and condition; nothing is public until you publish"
                 : "New listing — draft, not public yet"
         }
-        title={
-          isImportReview ? (
-            <>
-              Check your <span className="live-word">listing.</span>
-            </>
-          ) : (
-            <>
-              List a <span className="live-word">part.</span>
-            </>
-          )
-        }
+        title={isImportReview ? "Check your" : "List a"}
+        mark={isImportReview ? "listing." : "part."}
         sub={
           isImportReview
             ? "We organized your existing post into a DRVN listing. Look it over — you publish, we never do."

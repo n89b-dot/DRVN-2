@@ -14,10 +14,13 @@ import type { SavedCard } from "@/lib/payments/customers";
 import {
   Button,
   Dialog,
+  DialogActions,
+  DialogPanel,
   FieldError,
   FieldHint,
   HiddenField,
   ObjectRow,
+  RowList,
   RowMeta,
   RowTitle,
   SectionLabel,
@@ -80,7 +83,7 @@ export function PaymentMethods({ cards }: { cards: SavedCard[] }) {
           No saved cards. Cards you save at checkout appear here.
         </FieldHint>
       ) : (
-        <div className="rowlist mt-2">
+        <RowList className="mt-2">
           {cards.map((card) => (
             <ObjectRow
               key={card.id}
@@ -105,7 +108,7 @@ export function PaymentMethods({ cards }: { cards: SavedCard[] }) {
               </span>
             </ObjectRow>
           ))}
-        </div>
+        </RowList>
       )}
 
       <TextLink onClick={startAdd} disabled={starting} className="mt-3 text-left">
@@ -135,7 +138,7 @@ export function PaymentMethods({ cards }: { cards: SavedCard[] }) {
         onClose={() => setAdding(false)}
         label="Add a card"
       >
-        <div className="sheet">
+        <DialogPanel>
           <SectionLabel variant="heading">Add a card</SectionLabel>
           {setupSecret && (
             <AddCardForm
@@ -149,7 +152,7 @@ export function PaymentMethods({ cards }: { cards: SavedCard[] }) {
               onClose={() => setAdding(false)}
             />
           )}
-        </div>
+        </DialogPanel>
       </Dialog>
     </div>
   );
@@ -225,14 +228,14 @@ function AddCardInner({ onSaved, onClose }: { onSaved: () => void; onClose: () =
           {error}
         </FieldError>
       )}
-      <div className="sheet__actions">
+      <DialogActions>
         <Button variant="live" type="submit" disabled={submitting || !stripe} className="flex-1">
           {submitting ? "Saving…" : "Save card"}
         </Button>
         <Button variant="ghost" type="button" onClick={onClose}>
           Close
         </Button>
-      </div>
+      </DialogActions>
     </form>
   );
 }

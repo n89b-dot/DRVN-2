@@ -35,3 +35,13 @@ export const Money: Example = {
     </div>
   ),
 };
+
+export const Linked: Example = {
+  name: "A door to what it counts, with a rounded figure",
+  render: () => (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <MetricCard href="/admin/cases" label="Open cases" value={4} valueLive />
+      <MetricCard label="GMV · 7d" value="$12.4k" valueTitle="$12,412.50" />
+    </div>
+  ),
+};

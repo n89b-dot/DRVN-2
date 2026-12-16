@@ -1,6 +1,6 @@
 
 import { ForgotForm } from "./forgot-form";
-import { SectionLabel, TextLink } from "@/components/ui";
+import { SectionLabel, TextLink, TitleMark } from "@/components/ui";
 
 export const metadata = { title: "Reset your password - DRVN" };
 
@@ -14,7 +14,7 @@ export default function ForgotPasswordPage() {
     <div className="sheet-card">
       <SectionLabel>Access · recovery</SectionLabel>
       <h1 className="mt-1">
-        Lost your <span className="live-word">key.</span>
+        Lost your <TitleMark>key.</TitleMark>
       </h1>
       <p className="mt-2 text-body text-dim">
         Give us the address on your account and we&apos;ll send a link to set a new password.

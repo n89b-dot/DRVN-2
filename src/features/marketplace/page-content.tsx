@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import {
   Alert,
+  Deck,
   FilterGroup,
   FilterLink,
   Foot,
@@ -144,7 +145,7 @@ export async function MarketplacePageContent({ raw, categorySlug, subcategorySlu
           </ol>
         </nav>
       )}
-      <PageHead className="pagehead--task marketplace-head" title={title} sub={!category ? "Find parts for modified cars. See the car a part came off, when the seller links one." : undefined} reveal={false}>
+      <PageHead task className="marketplace-head" title={title} sub={!category ? "Find parts for modified cars. See the car a part came off, when the seller links one." : undefined} reveal={false}>
         {/* Signed out, the loudest thing in the header is "Join DRVN" — say
             plainly that shopping doesn't need it: guest checkout is open
             (OS-W31), capped at two live holds per device and network. */}
@@ -199,7 +200,7 @@ export async function MarketplacePageContent({ raw, categorySlug, subcategorySlu
       <Suspense fallback={<CategoryNav category={category} subcategory={leaf?.slug} filters={filters} compact={hasMarketplaceSearch(filters) || Boolean(leaf)} />}>
         {categoryPromise.then(counts => <CategoryNav counts={searching ? undefined : counts} category={category} subcategory={leaf?.slug} filters={filters} compact={hasMarketplaceSearch(filters) || Boolean(leaf)} />)}
       </Suspense>
-      <section className="deck" aria-label="Marketplace results">
+      <Deck as="section" aria-label="Marketplace results">
         <Suspense key={marketplaceHref(filters)} fallback={<div role="status" className="marketplace-grid is-loading" aria-label="Loading parts">{Array.from({ length: 8 }, (_, i) => <div key={i} className="marketplace-card" aria-hidden="true"><span className="gbox block !h-auto !w-full aspect-[4/3]" /><span className="gbar my-4 !w-3/4" /></div>)}</div>}>
         {pagePromise.then(page => (
         <MarketplaceResults
@@ -223,7 +224,7 @@ export async function MarketplacePageContent({ raw, categorySlug, subcategorySlu
         />
         ))}
         </Suspense>
-      </section>
+      </Deck>
       </div>
       <Foot left="DRVN — marketplace" right={<><Link href={categoryHref(filters)}>All parts</Link><span aria-hidden="true"> · </span><Link href="/terms">Shopping policies</Link></>} />
     </PageFrame>

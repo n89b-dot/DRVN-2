@@ -3,9 +3,11 @@ import { ListingRow } from "@/components/commerce";
 import {
   Block,
   ButtonLink,
+  Deck,
   Media,
   MEDIA_SIZES,
   ObjectRow,
+  RowList,
   SectionLabel,
   TextLink,
   TileHead,
@@ -66,7 +68,7 @@ export async function GarageCarOverview({
   const tab = (view: string) => `/garage?car=${sheet.id}&view=${view}`;
 
   return (
-    <div className="deck deck--two mt-8">
+    <Deck layout="split" className="mt-8">
       <div className="grid content-start gap-5">
         <Block as="section">
           <TileHead
@@ -78,7 +80,7 @@ export async function GarageCarOverview({
             }
           />
           {listings?.length ? (
-            <div className="rowlist">
+            <RowList>
               {listings.map((l) => (
                 <ListingRow
                   key={l.id}
@@ -91,7 +93,7 @@ export async function GarageCarOverview({
                   }}
                 />
               ))}
-            </div>
+            </RowList>
           ) : (
             <p className="text-body text-dim">
               Nothing listed off this car.{" "}
@@ -161,7 +163,7 @@ export async function GarageCarOverview({
             }
           />
           {installed.length ? (
-            <div className="rowlist">
+            <RowList>
               {installed.slice(0, 6).map((mod) => (
                 <ObjectRow
                   key={mod.id}
@@ -178,7 +180,7 @@ export async function GarageCarOverview({
                   meta={mod.group_label ?? mod.category ?? undefined}
                 />
               ))}
-            </div>
+            </RowList>
           ) : (
             <p className="text-body text-dim">The mod list is empty.</p>
           )}
@@ -189,15 +191,15 @@ export async function GarageCarOverview({
         {orders.length > 0 && (
           <Block as="section">
             <TileHead label="Next" />
-            <div className="rowlist">
+            <RowList>
               {orders.map((order) => (
                 <ObjectRow key={order.label} href={order.href} title={order.label} />
               ))}
-            </div>
+            </RowList>
           </Block>
         )}
       </div>
-    </div>
+    </Deck>
   );
 }
 
@@ -257,7 +259,7 @@ export async function GarageCarParts({ sheet }: { sheet: GarageSheet }) {
     <div className="mt-8 grid gap-8">
       <section>
         <SectionLabel variant="heading">For sale</SectionLabel>
-        <div className="rowlist mt-2">
+        <RowList className="mt-2">
           {forSale.length ? (
             forSale.map((l) => (
               <ObjectRow
@@ -274,13 +276,13 @@ export async function GarageCarParts({ sheet }: { sheet: GarageSheet }) {
           ) : (
             <p className="text-body text-dim">Nothing listed off this car right now.</p>
           )}
-        </div>
+        </RowList>
       </section>
 
       {drafts.length > 0 && (
         <section>
           <SectionLabel variant="heading">Drafts</SectionLabel>
-          <div className="rowlist mt-2">
+          <RowList className="mt-2">
             {drafts.map((l) => (
               <ObjectRow
                 key={l.id}
@@ -293,14 +295,14 @@ export async function GarageCarParts({ sheet }: { sheet: GarageSheet }) {
                 }
               />
             ))}
-          </div>
+          </RowList>
         </section>
       )}
 
       {sold.length > 0 && (
         <section>
           <SectionLabel variant="heading">Sold</SectionLabel>
-          <div className="rowlist mt-2">
+          <RowList className="mt-2">
             {sold.map((l) => (
               <ObjectRow
                 key={l.id}
@@ -310,14 +312,14 @@ export async function GarageCarParts({ sheet }: { sheet: GarageSheet }) {
                 meta={formatPrice(l.price_cents)}
               />
             ))}
-          </div>
+          </RowList>
         </section>
       )}
 
       {unlisted.length > 0 && (
         <section>
           <SectionLabel variant="heading">Came off, not listed</SectionLabel>
-          <div className="rowlist mt-2">
+          <RowList className="mt-2">
             {unlisted.map((mod) => {
               const linked = mod.linked_listing_id;
               const linkedStatus = linked ? statusOf.get(linked) : undefined;
@@ -340,7 +342,7 @@ export async function GarageCarParts({ sheet }: { sheet: GarageSheet }) {
                 />
               );
             })}
-          </div>
+          </RowList>
         </section>
       )}
     </div>

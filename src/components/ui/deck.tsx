@@ -1,0 +1,38 @@
+import { createElement, type ComponentPropsWithoutRef, type ReactNode } from "react";
+
+import { cx } from "@/lib/format";
+
+const LAYOUT = {
+  stack: undefined,
+  split: "deck--two",
+  figures: "deck--kpi",
+  "figures-five": "deck--kpi deck--kpi-5",
+} as const;
+
+/**
+ * Blocks laid out together on a page, with the page's gap between them and
+ * a runway under the last.
+ *
+ * - `stack` (default): one under the other.
+ * - `split`: a wide column and a narrower one beside it; one column on a phone.
+ * - `figures`: four MetricCards in a row; two, then one, as the page narrows.
+ * - `figures-five`: the same with five across on a wide screen.
+ */
+type DeckOwn = {
+  layout?: keyof typeof LAYOUT;
+  /** Layout only: margins, alignment, a page's own arrangement. */
+  className?: string;
+  children: ReactNode;
+};
+
+export function Deck(
+  props:
+    | (DeckOwn & {
+        /** A plain block (default), a section when the deck is one, or the form whose fields it lays out. */
+        as?: "div" | "section";
+      } & Omit<ComponentPropsWithoutRef<"div">, "className" | "children">)
+    | (DeckOwn & { as: "form" } & Omit<ComponentPropsWithoutRef<"form">, "className" | "children">)
+) {
+  const { as = "div", layout = "stack", className, children, ...rest } = props;
+  return createElement(as, { ...rest, className: cx("deck", LAYOUT[layout], className) }, children);
+}

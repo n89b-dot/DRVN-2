@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { Dialog } from "./dialog";
+import { Dialog, DialogPanel } from "./dialog";
 import { SectionLabel } from "./section-label";
 import { FieldError } from "./field-message";
 
@@ -77,7 +77,7 @@ export function ConfirmDialog({
   );
 
   const content = (
-    <div className="sheet">
+    <DialogPanel>
       <h2 className="mb-1 font-display text-body font-semibold tracking-tight">{title}</h2>
       {list}
       {fields}
@@ -113,7 +113,7 @@ export function ConfirmDialog({
           {pending ? "Working…" : confirmLabel}
         </button>
       </div>
-    </div>
+    </DialogPanel>
   );
 
   return (

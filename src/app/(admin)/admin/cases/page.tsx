@@ -1,5 +1,13 @@
 
-import { Badge, PageHead, RowMeta, RowTitle, SectionLabel, TextLink } from "@/components/ui";
+import {
+  Badge,
+  PageHead,
+  RowList,
+  RowMeta,
+  RowTitle,
+  SectionLabel,
+  TextLink,
+} from "@/components/ui";
 import { requireAdminRead } from "@/lib/admin/guard";
 import { listOpsCases, type OpsCaseRow } from "@/lib/admin/queries";
 
@@ -61,11 +69,8 @@ export default async function AdminCasesPage({
     <>
       <PageHead
         eyebrow="Operations — cases"
-        title={
-          <>
-            Work the <span className="live-word">queue.</span>
-          </>
-        }
+        title="Work the"
+        mark="queue."
         sub="Every open dispute and report as a claimable case — claim it so nobody duplicates the investigation, label it so patterns surface, and open the dossier to act."
       />
 
@@ -86,7 +91,7 @@ export default async function AdminCasesPage({
           body="Disputes and reports become cases the moment they open."
         />
       ) : (
-        <div className="rowlist mt-4">
+        <RowList className="mt-4">
           {rows.map((row: OpsCaseRow) => (
             <div key={row.id} className="jobrow flex flex-wrap items-center gap-x-4 gap-y-2" data-testid="case-row">
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -115,7 +120,7 @@ export default async function AdminCasesPage({
               />
             </div>
           ))}
-        </div>
+        </RowList>
       )}
     </>
   );

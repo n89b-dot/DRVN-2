@@ -5,6 +5,7 @@ import {
   FilterGroup,
   FilterLink,
   PageHead,
+  RowList,
   RowMeta,
   RowTitle,
   SheetTabs,
@@ -97,7 +98,7 @@ function ResolvedReportsPanel({
           Showing {page * REPORTS_PAGE_SIZE + 1}–{page * REPORTS_PAGE_SIZE + rows.length} of {total}
         </RowMeta>
       )}
-      <div className="rowlist mt-4">
+      <RowList className="mt-4">
         {rows.map((r) => (
           <div key={r.id} className="jobrow">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -132,7 +133,7 @@ function ResolvedReportsPanel({
             )}
           </div>
         ))}
-      </div>
+      </RowList>
       <Pager page={page} hasMore={hasMore} href={pagerHref} prevLabel="← Newer" nextLabel="Older →" />
     </>
   );
@@ -173,13 +174,11 @@ export default async function AdminReportsPage({
 
   return (
     <>
-      <PageHead reveal>
-        <h1>Reports</h1>
-        <p className="pagehead__sub">
-          User-flagged listings, sellers and builds. Oldest first — silence here is a policy breach left
-          standing.
-        </p>
-      </PageHead>
+      <PageHead
+        reveal
+        title="Reports"
+        sub="User-flagged listings, sellers and builds. Oldest first — silence here is a policy breach left standing."
+      />
 
       <FilterGroup ariaLabel="Filter by reason" className="mb-4">
         <FilterLink selected={!activeReason} href={linkFor()}>

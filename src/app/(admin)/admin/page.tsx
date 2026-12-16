@@ -1,8 +1,8 @@
 
 import { getOverview, DISPUTE_SLA_DAYS } from "@/lib/admin/queries";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
-import { cx, formatMoneyCompact } from "@/lib/format";
-import { Block, PageHead, RowMeta, SectionLabel } from "@/components/ui";
+import { formatMoneyCompact } from "@/lib/format";
+import { Deck, MetricCard, PageHead, RowMeta } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -23,16 +23,9 @@ function Kpi({
   // explanatory text at the secondary-text contrast required for body copy.
   const blank = value === 0;
   return (
-    <Block href={href}>
-      <SectionLabel>{label}</SectionLabel>
-      <span className={cx("num-giant block", live && "text-live", blank && "num-giant--blank")}>
-        {value}
-      </span>
+    <MetricCard href={href} label={label} value={value} valueLive={live} blank={blank}>
       {detail && <RowMeta as="span" className="mt-1 block">{detail}</RowMeta>}
-      <span className="tile__go" aria-hidden="true">
-        →
-      </span>
-    </Block>
+    </MetricCard>
   );
 }
 
@@ -77,14 +70,13 @@ export default async function AdminOverviewPage() {
 
   return (
     <>
-      <PageHead reveal>
-        <h1>Operations</h1>
-        <p className="pagehead__sub">
-          What needs intervention, oldest first. Every action taken here lands in the audit log.
-        </p>
-      </PageHead>
+      <PageHead
+        reveal
+        title="Operations"
+        sub="What needs intervention, oldest first. Every action taken here lands in the audit log."
+      />
 
-      <section aria-label="Needs attention" className="deck deck--kpi mb-2">
+      <Deck as="section" layout="figures" aria-label="Needs attention" className="mb-2">
         <Kpi
           label="Open disputes"
           value={o.openDisputes}
@@ -115,47 +107,33 @@ export default async function AdminOverviewPage() {
           href="/admin/payments"
           detail={`${o.openRecoveries} recoveries · ${o.stuckTransfers} stuck transfers`}
         />
-      </section>
+      </Deck>
 
-      <section aria-label="Last seven days" className="deck deck--kpi deck--kpi-5 mb-8">
-        <Block>
-          <SectionLabel>Orders · 7d</SectionLabel>
-          <span className="num-giant block">{o.orders7d}</span>
+      <Deck as="section" layout="figures-five" aria-label="Last seven days" className="mb-8">
+        <MetricCard label="Orders · 7d" value={o.orders7d}>
           <Delta now={o.orders7d} prev={o.orders7dPrev} />
-        </Block>
-        <Block>
-          <SectionLabel>GMV · 7d</SectionLabel>
-          <span className="num-giant block" title={formatPrice(o.gmv7dCents)}>
-            {formatMoneyCompact(o.gmv7dCents)}
-          </span>
+        </MetricCard>
+        <MetricCard label="GMV · 7d" value={formatMoneyCompact(o.gmv7dCents)} valueTitle={formatPrice(o.gmv7dCents)}>
           <Delta now={o.gmv7dCents} prev={o.gmv7dPrevCents} money />
-        </Block>
-        <Block>
-          <SectionLabel>Fees earned · 7d</SectionLabel>
-          <span className="num-giant block" title={formatPrice(o.fees7dCents)}>
-            {formatMoneyCompact(o.fees7dCents)}
-          </span>
+        </MetricCard>
+        <MetricCard label="Fees earned · 7d" value={formatMoneyCompact(o.fees7dCents)} valueTitle={formatPrice(o.fees7dCents)}>
           <RowMeta as="span" className="mt-1 block">net of fee shares refunded</RowMeta>
           <Delta now={o.fees7dCents} prev={o.fees7dPrevCents} money />
-        </Block>
-        <Block>
-          <SectionLabel>Refunded · 7d</SectionLabel>
-          <span
-            className={cx("num-giant block", o.refunds7dCents > 0 && "text-live")}
-            title={formatPrice(o.refunds7dCents)}
-          >
-            {formatMoneyCompact(o.refunds7dCents)}
-          </span>
+        </MetricCard>
+        <MetricCard
+          label="Refunded · 7d"
+          value={formatMoneyCompact(o.refunds7dCents)}
+          valueTitle={formatPrice(o.refunds7dCents)}
+          valueLive={o.refunds7dCents > 0}
+        >
           <Delta now={o.refunds7dCents} prev={o.refunds7dPrevCents} money badWhenUp />
-        </Block>
-        <Block>
-          <SectionLabel>Moderation state</SectionLabel>
-          <span className="num-giant block">{o.suspendedSellers + o.removedListings}</span>
+        </MetricCard>
+        <MetricCard label="Moderation state" value={o.suspendedSellers + o.removedListings}>
           <RowMeta as="span" className="mt-1 block">
             {o.suspendedSellers} suspended · {o.removedListings} removed listings
           </RowMeta>
-        </Block>
-      </section>
+        </MetricCard>
+      </Deck>
     </>
   );
 }

@@ -92,6 +92,26 @@ const RECIPE_COMPONENT: Record<string, string> = {
   "thumbs--cover": "PhotoGrid coverFirst",
   thumb: "PhotoTile (photoTileClass)",
   thumb__tag: "PhotoTag",
+  /* Shared looks (Tuner row 1.3c). */
+  "spec-note": "Note",
+  rowlist: "RowList",
+  deck: "Deck",
+  "deck--two": 'Deck layout="split"',
+  "deck--kpi": 'Deck layout="figures"',
+  "deck--kpi-5": 'Deck layout="figures-five"',
+  kv: "FactText",
+  sheet: "DialogPanel",
+  sheet__row: "SummaryLine",
+  sheet__total: "SummaryLine total",
+  sheet__actions: "DialogActions",
+  "live-word": "PageHead mark (or TitleMark outside a page head)",
+  "pagehead--task": "PageHead task",
+  pagehead__sub: "PageHead sub (or PageSub)",
+  sub: "PageHead sub (or PageSub)",
+  "sub--keep": "PageHead keepSub (or PageSub keep)",
+  "undrawn--hero": "EmptyState hero",
+  "num-giant": 'MetricCard, or FactText size="giant"',
+  "num-giant--blank": "MetricCard blank",
   /* Looks that belong to one page family. Each is held at its count on the
      day it was listed, so it can only go down; the row of the Tuner build
      plan named here takes it to zero with its page. */

@@ -6,12 +6,15 @@ import {
   Block,
   ButtonLink,
   Foot,
+  Note,
   ObjectRow,
   PageFrame,
   PageHead,
+  RowList,
   RowMeta,
   RowTitle,
   SectionLabel,
+  SummaryLine,
   TileHead,
 } from "@/components/ui";
 import { readGuestOrders } from "@/lib/guest-checkout";
@@ -88,37 +91,27 @@ export default async function OrderPlacedPage({
 
   return (
     <PageFrame width="narrow" className="pb-10">
-      <PageHead reveal>
-        <SectionLabel>
-          {orders.length === 1 ? "Your order" : `${orders.length} orders`}
-        </SectionLabel>
-        <h1>
-          {stillSettling ? (
-            <>
-              Payment <span className="live-word">confirming.</span>
-            </>
-          ) : (
-            <>
-              That&apos;s <span className="live-word">yours.</span>
-            </>
-          )}
-        </h1>
-        <p className="sub">
-          {stillSettling
+      <PageHead
+        reveal
+        eyebrow={<>{orders.length === 1 ? "Your order" : `${orders.length} orders`}</>}
+        title={stillSettling ? "Payment" : <>That&apos;s</>}
+        mark={stillSettling ? "confirming." : "yours."}
+        sub={
+          stillSettling
             ? "Your payment is still settling. We'll email you the moment it's confirmed — nothing else is needed from you."
-            : "Paid and confirmed. The seller has been told to get it packed."}
-        </p>
-      </PageHead>
+            : "Paid and confirmed. The seller has been told to get it packed."
+        }
+      />
 
       {/* The one thing a guest needs to know: how they get back in. */}
       <div className="nextaction">
         <SectionLabel>Next</SectionLabel>
         <p className="nextaction__what">Check your email</p>
-        <p className="spec-note">
+        <Note>
           An email link is on its way. It opens this order — dispatch updates, tracking and
           messages to the seller all live there. Opening it also finishes setting up your
           DRVN account, so you never need a password.
-        </p>
+        </Note>
       </div>
 
       {skipped && (
@@ -131,7 +124,7 @@ export default async function OrderPlacedPage({
         <TileHead label="What you bought" end={<SectionLabel>
             Ref {orders.map((o) => o.id.slice(0, 8).toUpperCase()).join(" · ")}
           </SectionLabel>} />
-        <div className="rowlist">
+        <RowList>
           {(items ?? []).map((item) => (
             <ObjectRow
               key={item.id}
@@ -146,15 +139,12 @@ export default async function OrderPlacedPage({
               </span>
             </ObjectRow>
           ))}
-        </div>
+        </RowList>
         <div className="mt-3">
-          <div className="sheet__row sheet__total">
-            <span>You paid</span>
-            <b>{formatPrice(total)}</b>
-          </div>
+          <SummaryLine total label="You paid" value={formatPrice(total)} />
         </div>
         {orders[0].ship_name && !orders[0].is_collection && (
-          <p className="spec-note">Going to {orders[0].ship_name}.</p>
+          <Note>Going to {orders[0].ship_name}.</Note>
         )}
       </Block>
 

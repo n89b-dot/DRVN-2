@@ -12,6 +12,7 @@ import {
   type BadgeTone,
   buttonClass,
   ButtonLink,
+  FactText,
   Icon,
   Media,
   Pressable,
@@ -135,12 +136,12 @@ function OfferSummary({ row }: { row: LedgerRow }) {
                 <RowTitle as="span" className="min-w-0 truncate !text-body">
                   {offer.buyerName}
                 </RowTitle>
-                <span className="kv shrink-0 font-medium">
+                <FactText className="shrink-0 font-medium">
                   {formatPrice(offer.amount_cents)}
                   {offer.counter_amount_cents !== null && (
                     <> → {formatPrice(offer.counter_amount_cents)}</>
                   )}
-                </span>
+                </FactText>
               </Link>
             </li>
           ))}

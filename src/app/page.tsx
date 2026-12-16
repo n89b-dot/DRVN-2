@@ -5,6 +5,8 @@ import { Rv } from "@/components/livesheet";
 import {
   Button,
   ButtonLink,
+  Deck,
+  FactText,
   Foot,
   type ListingCardData,
   LivesheetBar,
@@ -239,11 +241,8 @@ export default async function LandingPage() {
         <PageHead
           className="pagehead--landing"
           eyebrow="Buy and sell parts off modified cars"
-          title={
-            <>
-              The parts marketplace for modified <span className="live-word">cars.</span>
-            </>
-          }
+          title="The parts marketplace for modified"
+          mark="cars."
           sub={LANDING_SUB}
         >
           <div className="mt-6 flex flex-wrap gap-3">
@@ -289,7 +288,7 @@ export default async function LandingPage() {
         </section>
 
         {/* 2 — What's in it for my car? Pick it, see its parts. */}
-        <section className="deck landing-sec" id={PICKER_ID} aria-labelledby="landing-drive">
+        <Deck as="section" id={PICKER_ID} aria-labelledby="landing-drive" className="landing-sec">
           <div className="landing-sec__head">
             <h2 id="landing-drive" className="landing-sec__title">What do you drive?</h2>
             <p className="landing-sec__sub">Pick your car and see parts that fit it or came off one like it.</p>
@@ -323,10 +322,10 @@ export default async function LandingPage() {
               ))}
             </ul>
           )}
-        </section>
+        </Deck>
 
         {/* 3 — The connection, both ways, in plain steps. */}
-        <section className="deck landing-sec" aria-labelledby="landing-how">
+        <Deck as="section" aria-labelledby="landing-how" className="landing-sec">
           <div className="landing-sec__head">
             <h2 id="landing-how" className="landing-sec__title">Every upgrade leaves a part behind.</h2>
             <p className="landing-sec__sub">
@@ -368,12 +367,12 @@ export default async function LandingPage() {
               <ButtonLink href="/marketplace">Shop parts</ButtonLink>
             </Rv>
           </div>
-        </section>
+        </Deck>
 
         {/* 4 — Why here: parts that come with the car they came off. Only
             listings with a source car are shown, so the claim stays true. */}
         {pairs.length >= 2 && (
-          <section className="deck landing-sec" aria-labelledby="landing-pairs">
+          <Deck as="section" aria-labelledby="landing-pairs" className="landing-sec">
             <div className="landing-sec__head">
               <h2 id="landing-pairs" className="landing-sec__title">Parts that come with their car.</h2>
               <p className="landing-sec__sub">
@@ -405,11 +404,11 @@ export default async function LandingPage() {
                 </Rv>
               ))}
             </ul>
-          </section>
+          </Deck>
         )}
 
         {/* 5 — Why DRVN for car parts, and the trust floor in one line. */}
-        <section className="deck landing-sec" aria-labelledby="landing-why">
+        <Deck as="section" aria-labelledby="landing-why" className="landing-sec">
           <div className="landing-sec__head">
             <h2 id="landing-why" className="landing-sec__title">Built for car parts, not everything.</h2>
           </div>
@@ -438,11 +437,11 @@ export default async function LandingPage() {
             <span>Condition recorded at sale</span>
             <TextLink href="/protection">Buyer protection →</TextLink>
           </p>
-        </section>
+        </Deck>
 
         {/* 6 — The community, as the cars behind the parts. */}
         {builds.length >= 2 && (
-          <section className="deck landing-sec" aria-labelledby="landing-cars">
+          <Deck as="section" aria-labelledby="landing-cars" className="landing-sec">
             <div className="landing-sec__head landing-sec__head--row">
               <div>
                 <h2 id="landing-cars" className="landing-sec__title">Every seller has a car you can look at.</h2>
@@ -476,37 +475,37 @@ export default async function LandingPage() {
                 );
               })}
             </ul>
-          </section>
+          </Deck>
         )}
 
         {/* DRVN in numbers — real counts only, once they read as a crowd. */}
         {showNumbers && (
-          <section className="deck">
+          <Deck as="section">
             <Rv className="band">
               <SectionLabel>DRVN in numbers</SectionLabel>
               <div className="band__stats">
                 <div>
-                  <p className="num-giant">{liveCount}</p>
+                  <FactText as="p" size="giant">{liveCount}</FactText>
                   <div className="bandrule" />
                   <SectionLabel>Parts for sale right now</SectionLabel>
                 </div>
                 <div>
-                  <p className="num-giant">{carCount}</p>
+                  <FactText as="p" size="giant">{carCount}</FactText>
                   <div className="bandrule" />
                   <SectionLabel>Modified cars on DRVN</SectionLabel>
                 </div>
                 <div>
-                  <p className="num-giant">10%</p>
+                  <FactText as="p" size="giant">10%</FactText>
                   <div className="bandrule" />
                   <SectionLabel>Seller fee when a part sells — free to list</SectionLabel>
                 </div>
               </div>
             </Rv>
-          </section>
+          </Deck>
         )}
 
         {/* 7 — Proof that parts sell, then the same two doors. */}
-        <section className="deck" aria-labelledby="landing-close">
+        <Deck as="section" aria-labelledby="landing-close">
           <Rv className="landing-close">
             <h2 id="landing-close" className="landing-sec__title">What’s on the shelf in your garage?</h2>
             {sold.length >= 3 ? (
@@ -534,7 +533,7 @@ export default async function LandingPage() {
               <ButtonLink href={`#${PICKER_ID}`}>Shop parts for my car</ButtonLink>
             </div>
           </Rv>
-        </section>
+        </Deck>
 
         <Foot
           left="DRVN — the parts marketplace for modified cars"

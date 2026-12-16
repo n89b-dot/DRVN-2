@@ -3,6 +3,7 @@ import {
   buttonClass,
   DataRow,
   PageHead,
+  RowList,
   RowMeta,
   RowTitle,
   SheetTabs,
@@ -169,11 +170,11 @@ export default async function AdminCopyrightPage({
             live: open.total > 0,
             panel: open.rows.length ? (
               <>
-                <div className="rowlist mt-4">
+                <RowList className="mt-4">
                   {open.rows.map((notice) => (
                     <OpenNotice key={notice.id} notice={notice} />
                   ))}
-                </div>
+                </RowList>
                 <Pager page={page} hasMore={open.hasMore} href={href("open")} prevLabel="← Back" nextLabel="More →" />
               </>
             ) : (
@@ -185,11 +186,11 @@ export default async function AdminCopyrightPage({
             label: "Closed",
             panel: closed.rows.length ? (
               <>
-                <div className="rowlist mt-4">
+                <RowList className="mt-4">
                   {closed.rows.map((notice) => (
                     <ClosedNotice key={notice.id} notice={notice} />
                   ))}
-                </div>
+                </RowList>
                 <Pager page={page} hasMore={closed.hasMore} href={href("closed")} prevLabel="← Newer" nextLabel="Older →" />
               </>
             ) : (

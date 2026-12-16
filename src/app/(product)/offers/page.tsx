@@ -13,6 +13,7 @@ import {
   PageFrame,
   PageHead,
   Pagination,
+  RowList,
   SectionLabel,
   SellingNav,
   TextLink,
@@ -291,7 +292,7 @@ export default async function OffersPage({
           Messages formula word for word. The counts that need the reader
           ride in the eyebrow. */}
       <PageHead
-        className="pagehead--task"
+        task
         eyebrow={
           <>
             Negotiations
@@ -392,7 +393,7 @@ export default async function OffersPage({
               </>
             }
           />
-          <div className="rowlist">
+          <RowList>
             {items.map((offer) => (
               <OfferListRow
                 key={offer.id}
@@ -400,7 +401,7 @@ export default async function OffersPage({
                 incoming={role === "received"}
               />
             ))}
-          </div>
+          </RowList>
         </Block>
       ) : (
         <EmptyState

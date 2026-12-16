@@ -9,7 +9,7 @@ export default function ProductNotFound() {
       <EmptyState
         mark="⌕"
         title="Not yours to see"
-        className="undrawn--hero"
+        hero
         action={
           <div className="mt-4 flex flex-wrap justify-center gap-3">
             <ButtonLink variant="live" href="/home">

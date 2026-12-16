@@ -7,6 +7,7 @@ import {
   Badge,
   Block,
   ButtonLink,
+  Deck,
   EmptyState,
   FilterGroup,
   FilterLink,
@@ -14,7 +15,6 @@ import {
   PageFrame,
   PageHead,
   Pagination,
-  SectionLabel,
   TileHead,
 } from "@/components/ui";
 import { mutedKindFilter } from "@/lib/notification-prefs";
@@ -199,23 +199,23 @@ export default async function NotificationsPage({
     // The three header destinations (cart, notifications, saved) share one
     // measure, so moving between the bar's icons doesn't jump the content.
     <PageFrame width="wide" className="pb-6">
-      <PageHead reveal className="pagehead--task">
-        <SectionLabel>
-          Notifications
-          {unreadTotal > 0 && (
-            <>
-              {" · "}
-              <AttentionText>{unreadTotal} unread</AttentionText>
-            </>
-          )}
-        </SectionLabel>
-        <h1>
-          While you were away.
-        </h1>
-        <p className="sub">
-          New followers, saves and reviews in one list, marketplace business in the other — so an
-          offer never buries a new follower.
-        </p>
+      <PageHead
+        reveal
+        task
+        eyebrow={
+          <>
+            Notifications
+            {unreadTotal > 0 && (
+              <>
+                {" · "}
+                <AttentionText>{unreadTotal} unread</AttentionText>
+              </>
+            )}
+          </>
+        }
+        title="While you were away."
+        sub="New followers, saves and reviews in one list, marketplace business in the other — so an offer never buries a new follower."
+      >
         {unreadTotal > 0 && (
           <div className="mt-4">
             <MarkAllRead />
@@ -287,7 +287,7 @@ export default async function NotificationsPage({
         </FilterLink>
       </FilterGroup>
 
-      <div className="deck">
+      <Deck>
         {(!section || section === "engagement") && (
           <Section
             label="You and your builds — followers, saves and reviews"
@@ -310,7 +310,7 @@ export default async function NotificationsPage({
             }
           />
         )}
-      </div>
+      </Deck>
 
         </>
       )}

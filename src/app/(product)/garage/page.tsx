@@ -1,6 +1,15 @@
 import Link from "next/link";
 
-import { EmptyState, Foot, PageFrame, PageHead, SectionLabel, TextLink } from "@/components/ui";
+import {
+  EmptyState,
+  Foot,
+  PageFrame,
+  PageHead,
+  PageSub,
+  SectionLabel,
+  TextLink,
+  TitleMark,
+} from "@/components/ui";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 import { getPageClient as createClient, getViewer } from "@/lib/supabase/page-context";
 import { requiredRead } from "@/lib/supabase/required-read";
@@ -100,7 +109,7 @@ export default async function GaragePage({
 
   return (
     <PageFrame>
-      <PageHead reveal className="pagehead--task garagehead">
+      <PageHead reveal task className="garagehead">
         <div className="pagehead__row">
           <div>
             <SectionLabel>
@@ -115,7 +124,7 @@ export default async function GaragePage({
             {/* Provenance stays a supporting fact (brand doc): the headline is
                 the cars; the tally and the sheets carry what's happening. */}
             <h1>
-              The cars you&apos;re <span className="live-word">building.</span>
+              The cars you&apos;re <TitleMark>building.</TitleMark>
             </h1>
           </div>
           {/* G-1: Add vehicle exists once — here, where it is visible on a
@@ -129,15 +138,15 @@ export default async function GaragePage({
         </div>
         {sheets.length > 0 ? (
           totals.offers > 0 && (
-            <p className="sub">
+            <PageSub>
               {`${totals.offers} offer${totals.offers === 1 ? "" : "s"} waiting on parts off your cars.`}
-            </p>
+            </PageSub>
           )
         ) : (
-          <p className="sub">
+          <PageSub>
             Add the car you&apos;re building. Photos, the mod list and every part you sell off it
             live on one build page.
-          </p>
+          </PageSub>
         )}
       </PageHead>
 
@@ -182,7 +191,7 @@ export default async function GaragePage({
         {sheets.length > 0 ? (
           sheets.map((sheet, i) => <GarageSheetCard key={sheet.id} sheet={sheet} stagger={i} />)
         ) : (
-          <EmptyState reveal mark="+" title="Your car goes here" className="undrawn--hero" action={<AddCarForm />}>
+          <EmptyState reveal mark="+" title="Your car goes here" hero action={<AddCarForm />}>
             Add the car you&apos;re building. Photos, the full mod list, and every part you sell
             off it all live on one build page.
           </EmptyState>

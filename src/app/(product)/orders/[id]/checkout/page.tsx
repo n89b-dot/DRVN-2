@@ -7,9 +7,13 @@ import { listSavedCards } from "@/lib/payments/customers";
 import { Rv } from "@/components/livesheet";
 import {
   Block,
+  Deck,
+  FactText,
   Foot,
+  Note,
   ObjectRow,
   PageHead,
+  RowList,
   RowMeta,
   RowTitle,
   SectionLabel,
@@ -131,13 +135,12 @@ export default async function CompleteOrderPage({
 
   return (
     <div className="mx-auto w-full max-w-[820px] px-5 pb-10">
-      <PageHead reveal>
-        <SectionLabel>
-          Offer accepted · ref {id.slice(0, 8).toUpperCase()}
-        </SectionLabel>
-        <h1>
-          Finish up and it&apos;s <span className="live-word">yours.</span>
-        </h1>
+      <PageHead
+        reveal
+        eyebrow={<>Offer accepted · ref {id.slice(0, 8).toUpperCase()}</>}
+        title={<>Finish up and it&apos;s</>}
+        mark="yours."
+      >
         <p className="mt-2 text-body text-dim">
           {sellerName} accepted your offer, so the part is held for you. Add a delivery address to
           complete the order.
@@ -158,11 +161,11 @@ export default async function CompleteOrderPage({
         </p>
       </PageHead>
 
-      <section className="deck deck--two !items-start">
+      <Deck as="section" layout="split" className="!items-start">
         <div className="grid gap-4">
           <Block reveal>
             <SectionLabel variant="heading">What you&apos;re buying</SectionLabel>
-            <div className="rowlist mt-2">
+            <RowList className="mt-2">
               {(items ?? []).map((item) => (
                 <ObjectRow
                   key={item.id}
@@ -186,7 +189,7 @@ export default async function CompleteOrderPage({
                   </span>
                 </ObjectRow>
               ))}
-            </div>
+            </RowList>
           </Block>
 
           <Rv stagger={1}>
@@ -207,7 +210,7 @@ export default async function CompleteOrderPage({
 
         <Block quiet stagger={2}>
           <TileHead label="The money" end={<SectionLabel>{order.currency}</SectionLabel>} />
-          <dl className="kv mt-2">
+          <FactText as="dl" className="mt-2">
             <dt>Agreed price</dt>
             <dd>{formatPrice(order.subtotal_cents)}</dd>
             <dt>Shipping</dt>
@@ -220,12 +223,12 @@ export default async function CompleteOrderPage({
             <dd>
               <b>{formatPrice(order.total_cents)}</b>
             </dd>
-          </dl>
+          </FactText>
           {priceLine && (
-            <p className="spec-note mt-3 border-t border-[color:var(--rule-soft)] pt-3">{priceLine.text}</p>
+            <Note className="mt-3 border-t border-[color:var(--rule-soft)] pt-3">{priceLine.text}</Note>
           )}
         </Block>
-      </section>
+      </Deck>
 
       <Foot left="Orders" right="DRVN" />
     </div>
