@@ -84,10 +84,14 @@ export function ReadyForPickupButton({
 export function RedeemPickupForm({
   orderId,
   initialToken,
+  byCode = false,
 }: {
   orderId: string;
   /** Present when the seller arrived via the scanned QR. */
   initialToken?: string;
+  /** The other way in, beside a scanned pass: the buyer's code, with its own
+   *  grey button, for when the scan isn't the pass in front of you. */
+  byCode?: boolean;
 }) {
   const [state, action, pending] = useRecoverableAction<PickupState>(redeemPickup, HANDOFF_UNCONFIRMED);
   if (state.error === HANDOFF_UNCONFIRMED) return <UnconfirmedOutcome>{HANDOFF_UNCONFIRMED}</UnconfirmedOutcome>;
@@ -115,8 +119,8 @@ export function RedeemPickupForm({
           hint="On the buyer's Pickup Pass, under the QR."
         />
       )}
-      <Button type="submit" variant="live" loading={pending} pendingLabel="Confirming…">
-        Confirm handoff
+      <Button type="submit" variant={byCode ? "default" : "live"} loading={pending} pendingLabel="Confirming…">
+        {byCode ? "Confirm with the code" : "Confirm handoff"}
       </Button>
       <Feedback state={state} />
     </form>

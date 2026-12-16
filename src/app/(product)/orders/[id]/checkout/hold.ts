@@ -17,3 +17,18 @@ export function reservationHoldEndsAt(listings: { reserved_until: string | null 
   }
   return earliest;
 }
+
+/**
+ * What is left on the hold, as one whole figure for the page's readout:
+ * whole hours while there is at least one, then whole minutes. Nothing once
+ * it has ended (the page still says when it releases).
+ */
+export function holdLeft(endsAt: Date | null, now: number): { value: number; unit: "hours" | "hour" | "minutes" | "minute" } | null {
+  if (!endsAt) return null;
+  const ms = endsAt.getTime() - now;
+  if (ms <= 0) return null;
+  const hours = Math.floor(ms / 3_600_000);
+  if (hours >= 1) return { value: hours, unit: hours === 1 ? "hour" : "hours" };
+  const minutes = Math.max(1, Math.floor(ms / 60_000));
+  return { value: minutes, unit: minutes === 1 ? "minute" : "minutes" };
+}

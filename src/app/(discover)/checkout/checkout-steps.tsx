@@ -100,6 +100,7 @@ export function CheckoutSteps({
   drvnListings = [],
   totalsBase,
   priceNote,
+  fromCart = true,
   resume = null,
 }: {
   idempotencyKey: string;
@@ -136,6 +137,9 @@ export function CheckoutSteps({
    *  totals, right before payment. The caller derives it from the offer's
    *  recorded rounds (agentPriceLine); cart checkout has none. */
   priceNote?: string | null;
+  /** The order came from the cart, so the review offers "Edit cart". An
+   *  accepted offer's order never was in the cart. */
+  fromCart?: boolean;
 }) {
   const [state, formAction, pending] = useActionState<CommerceState, FormData>(async (previous, data) => {
     try {
@@ -321,9 +325,9 @@ export function CheckoutSteps({
           {/* Items + the money, immediately before the payment element, so
               the buyer sees the whole commitment in one place before paying. */}
           <Block className="grid gap-3">
-            <TileHead label="Items" end={<TextLink href="/cart" className="shrink-0">
+            <TileHead label="Items" end={fromCart ? <TextLink href="/cart" className="shrink-0">
                 Edit cart
-              </TextLink>} />
+              </TextLink> : undefined} />
 
             {breakdown?.skipped && breakdown.skipped.length > 0 && (
               <FieldHint>

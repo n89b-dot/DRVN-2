@@ -1,6 +1,20 @@
 import { notFound, redirect } from "next/navigation";
 
-import { Block, Note, PageHead, TextLink } from "@/components/ui";
+import {
+  Block,
+  Note,
+  ObjectRow,
+  PageFrame,
+  PageHead,
+  RowList,
+  RowMeta,
+  RowTitle,
+  SectionLabel,
+  Statement,
+  TextLink,
+  TileHead,
+} from "@/components/ui";
+import { formatPrice } from "@/lib/payments/fee";
 import { pickupHandoffState } from "@/lib/domain/pickup-handoff";
 import { orderHasUnresolvedChargeback } from "@/lib/payments/chargeback-state";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -46,23 +60,49 @@ export default async function PickupRedeemPage({
       order.status === "disputed" && (await orderHasUnresolvedChargeback(createAdminClient(), order.id)),
   });
 
+  // The part changing hands, so the seller hands over the right one.
+  const { data: item } = await supabase
+    .from("order_items")
+    .select("title, price_cents, listing_id")
+    .eq("order_id", id)
+    .limit(1)
+    .maybeSingle();
+  const { data: cover } = item?.listing_id
+    ? await supabase
+        .from("listing_images")
+        .select("url")
+        .eq("listing_id", item.listing_id)
+        .order("position")
+        .limit(1)
+        .maybeSingle()
+    : { data: null };
+  const redeemable = handoff !== "done" && handoff !== "not_waiting";
+
   return (
-    <div className="mx-auto w-full max-w-[480px] px-5 pb-10">
-      <PageHead
-        task
-        eyebrow={
-          <>
-            <TextLink href={`/orders/${id}`}>
-              Order {id.slice(0, 8).toUpperCase()}
-            </TextLink>{" "}
-            / pickup
-          </>
-        }
-        title="Hand it"
-      mark="over."
-      />
+    <PageFrame width="narrow" className="pb-10">
+      <PageHead task>
+        <SectionLabel>
+          <TextLink href={`/orders/${id}`}>Order {id.slice(0, 8).toUpperCase()}</TextLink> / pickup
+        </SectionLabel>
+        <Statement>
+          <strong>Hand it</strong> over.
+        </Statement>
+      </PageHead>
 
       <Block reveal>
+        {item && (
+          <RowList className="mb-4">
+            <ObjectRow
+              media={{ src: cover?.url ?? undefined, alt: item.title ?? "Part" }}
+              actions={<b>{formatPrice(item.price_cents)}</b>}
+            >
+              <span className="min-w-0">
+                <RowTitle as="span" className="cartline__name">{item.title ?? "Part"}</RowTitle>
+                <RowMeta as="span" className="block">Collection in person</RowMeta>
+              </span>
+            </ObjectRow>
+          </RowList>
+        )}
         {handoff === "done" ? (
           <Note>This pickup is already confirmed — all done.</Note>
         ) : handoff === "not_waiting" ? (
@@ -79,6 +119,15 @@ export default async function PickupRedeemPage({
           </>
         )}
       </Block>
-    </div>
+
+      {/* With a scanned pass, the buyer's code is the other way to confirm,
+          on its own with its own grey button. */}
+      {redeemable && token && (
+        <Block quiet reveal className="mt-4">
+          <TileHead label="Or type the buyer's code" />
+          <RedeemPickupForm orderId={id} byCode />
+        </Block>
+      )}
+    </PageFrame>
   );
 }

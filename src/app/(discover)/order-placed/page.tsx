@@ -11,10 +11,12 @@ import {
   ObjectRow,
   PageFrame,
   PageHead,
+  PageSub,
+  Readout,
   RowList,
-  RowMeta,
   RowTitle,
   SectionLabel,
+  Statement,
   SummaryLine,
   TileHead,
 } from "@/components/ui";
@@ -61,7 +63,7 @@ export default async function OrderPlacedPage({
   const admin = createAdminClient({ signPhotos: true }); // N455: shows listing photos
   const { data: orders } = await admin
     .from("orders")
-    .select("id, status, total_cents, currency, ship_name, is_collection")
+    .select("id, status, subtotal_cents, shipping_cents, total_cents, currency, ship_name, is_collection")
     .in("id", orderIds)
     .order("created_at", { ascending: false });
 
@@ -88,21 +90,27 @@ export default async function OrderPlacedPage({
   }
 
   const total = orders.reduce((sum, o) => sum + o.total_cents, 0);
+  const parts = orders.reduce((sum, o) => sum + o.subtotal_cents, 0);
+  const shipping = orders.reduce((sum, o) => sum + o.shipping_cents, 0);
   const stillSettling = processing === "1" || orders.some((o) => o.status === "pending");
 
   return (
     <PageFrame width="narrow" className="pb-10">
-      <PageHead
-        reveal
-        eyebrow={<>{orders.length === 1 ? "Your order" : `${orders.length} orders`}</>}
-        title={stillSettling ? "Payment" : <>That&apos;s</>}
-        mark={stillSettling ? "confirming." : "yours."}
-        sub={
-          stillSettling
+      <PageHead reveal>
+        <SectionLabel>{orders.length === 1 ? "Your order" : `${orders.length} orders`}</SectionLabel>
+        {stillSettling ? (
+          <Statement>
+            <strong>Payment</strong> confirming.
+          </Statement>
+        ) : (
+          <Statement>That&apos;s yours.</Statement>
+        )}
+        <PageSub keep>
+          {stillSettling
             ? "Your payment is still settling. We'll email you the moment it's confirmed — nothing else is needed from you."
-            : "Paid and confirmed. The seller has been told to get it packed."
-        }
-      />
+            : "Paid and confirmed. The seller has been told to get it packed."}
+        </PageSub>
+      </PageHead>
 
       {/* The one thing a guest needs to know: how they get back in. Nothing
           here is black: the next thing is in their email, not on this page. */}
@@ -140,27 +148,32 @@ export default async function OrderPlacedPage({
                 src: item.listing_id ? cover.get(item.listing_id) : undefined,
                 alt: item.title ?? "Part",
               }}
+              actions={<b>{formatPrice(item.price_cents)}</b>}
             >
               <span className="min-w-0">
-                <RowTitle as="span" className="block truncate">{item.title ?? "Part"}</RowTitle>
-                <RowMeta as="span" className="block">{formatPrice(item.price_cents)}</RowMeta>
+                <RowTitle as="span" className="cartline__name">{item.title ?? "Part"}</RowTitle>
               </span>
             </ObjectRow>
           ))}
         </RowList>
-        <div className="mt-3">
-          <SummaryLine total label="You paid" value={formatPrice(total)} />
+      </Block>
+
+      {/* What it came to, said once, with its parts under it. Nothing here is
+          black: the next thing is in the guest's email, not on this page. */}
+      <Block reveal className="mt-4">
+        <SectionLabel className="block">You paid</SectionLabel>
+        <Readout cents={total} size="m" />
+        <div className="mt-4">
+          <SummaryLine label="Parts" value={formatPrice(parts)} />
+          <SummaryLine label="Shipping" value={orders.every((o) => o.is_collection) ? "Collecting — no shipping" : shipping > 0 ? formatPrice(shipping) : "Free"} />
         </div>
         {orders[0].ship_name && !orders[0].is_collection && (
           <Note>Going to {orders[0].ship_name}.</Note>
         )}
-      </Block>
-
-      <div className="mt-6 flex flex-wrap gap-3">
-        <ButtonLink variant="ghost" href="/marketplace">
+        <ButtonLink href="/marketplace" className="mt-4">
           Keep browsing
         </ButtonLink>
-      </div>
+      </Block>
 
       <Foot
         left="DRVN — parts for modified cars"

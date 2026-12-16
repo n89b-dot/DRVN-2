@@ -1,22 +1,26 @@
 import { randomUUID } from "node:crypto";
 
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { CheckoutSteps } from "@/app/(discover)/checkout/checkout-steps";
 import { listSavedCards } from "@/lib/payments/customers";
 import { Rv } from "@/components/livesheet";
+import { OrderNext } from "@/components/commerce";
 import {
   Block,
-  Deck,
-  FactText,
   Foot,
   Note,
   ObjectRow,
+  PageFrame,
   PageHead,
   RowList,
   RowMeta,
   RowTitle,
   SectionLabel,
+  SplitView,
+  Statement,
+  SummaryLine,
   TileHead,
 } from "@/components/ui";
 import { completeReservedOrder } from "@/features/commerce/actions";
@@ -26,7 +30,7 @@ import { formatPrice } from "@/lib/payments/fee";
 import { createClient } from "@/lib/supabase/server";
 import { reportError } from "@/lib/monitoring";
 
-import { reservationHoldEndsAt } from "./hold";
+import { holdLeft, reservationHoldEndsAt } from "./hold";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -133,66 +137,72 @@ export default async function CompleteOrderPage({
   // reserved_until, set at acceptance) — never guessed from the order's age.
   const expiresSoon = reservationHoldEndsAt(listings ?? []);
 
+  // `new Date()`, the purity lint's house pattern.
+  const left = holdLeft(expiresSoon, new Date().getTime());
+  const ref = id.slice(0, 8).toUpperCase();
+
+  const money = (
+    <Block stagger={2}>
+      <TileHead label="The money" end={<SectionLabel>{order.currency}</SectionLabel>} />
+      <div className="mt-2">
+        <SummaryLine label="Agreed price" value={formatPrice(order.subtotal_cents)} />
+        <SummaryLine
+          label="Shipping"
+          value={order.shipping_cents > 0 ? formatPrice(order.shipping_cents) : "Included"}
+        />
+        <SummaryLine total label="Total" value={formatPrice(order.total_cents)} />
+      </div>
+      {priceLine && <Note>{priceLine.text}</Note>}
+    </Block>
+  );
+
   return (
-    <div className="mx-auto w-full max-w-[820px] px-5 pb-10">
-      <PageHead
-        reveal
-        eyebrow={<>Offer accepted · ref {id.slice(0, 8).toUpperCase()}</>}
-        title={<>Finish up and it&apos;s</>}
-        mark="yours."
-      >
-        <p className="mt-2 text-body text-dim">
-          {sellerName} accepted your offer, so the part is held for you. Add a delivery address to
-          complete the order.
-          {expiresSoon && (
-            <>
-              {" "}
-              The hold releases{" "}
-              <time dateTime={expiresSoon.toISOString()}>
-                {expiresSoon.toLocaleString(undefined, {
-                  weekday: "short",
-                  hour: "numeric",
-                  minute: "2-digit",
-                })}
-              </time>
-              .
-            </>
-          )}
-        </p>
+    <PageFrame width="wide" className="pb-10">
+      <PageHead reveal task>
+        <SectionLabel>Offer accepted · ref {ref}</SectionLabel>
+        <Statement>
+          <strong>Finish up</strong> and it&apos;s yours.
+        </Statement>
       </PageHead>
 
-      <Deck as="section" layout="split" className="!items-start">
-        <div className="grid gap-4">
-          <Block reveal>
-            <SectionLabel variant="heading">What you&apos;re buying</SectionLabel>
-            <RowList className="mt-2">
-              {(items ?? []).map((item) => (
-                <ObjectRow
-                  key={item.id}
-                  media={{
-                    src: item.listing_id ? cover.get(item.listing_id) : undefined,
-                    alt: item.title ?? "Part",
-                  }}
-                >
-                  <span className="min-w-0">
-                    {item.listing_id ? (
-                      <RowTitle href={`/listings/${item.listing_id}`} className="block truncate">
-                        {item.title ?? "Part"}
-                      </RowTitle>
-                    ) : (
-                      <RowTitle
-                        as="span"
-                        className="block truncate"
-                      >{item.title ?? "Part"}</RowTitle>
-                    )}
-                    <RowMeta as="span" className="block">{formatPrice(item.price_cents)}</RowMeta>
-                  </span>
-                </ObjectRow>
-              ))}
-            </RowList>
-          </Block>
+      {/* What to do now and by when: the hold's time left, and the steps in
+          the checkout block below, where they follow the step you are on. */}
+      <OrderNext
+        className="mb-4"
+        label={<SectionLabel>Held for you</SectionLabel>}
+        when={left ? { value: left.value, unit: left.unit, label: "left on the hold" } : undefined}
+        note={
+          <>
+            Add a delivery address to complete the order.
+            {expiresSoon && (
+              <>
+                {" "}
+                The hold releases{" "}
+                <time dateTime={expiresSoon.toISOString()}>
+                  {expiresSoon.toLocaleString(undefined, {
+                    weekday: "short",
+                    hour: "numeric",
+                    minute: "2-digit",
+                  })}
+                </time>
+                .
+              </>
+            )}
+          </>
+        }
+      >
+        <strong>{sellerName} accepted your offer,</strong> so the part is held for you
+      </OrderNext>
 
-          <Rv stagger={1}>
+      <SplitView
+        as="section"
+        className="items-start"
+        // On a phone the money comes before the address form, so the total
+        // is read before it is paid.
+        aside={<aside className="max-lg:order-first" aria-label="The money">{money}</aside>}
+      >
+        <div className="grid gap-4">
+          <Rv>
             <CheckoutSteps
               idempotencyKey={randomUUID()}
               allowsCollection={allowsCollection}
@@ -204,33 +214,45 @@ export default async function CompleteOrderPage({
               action={completeReservedOrder}
               orderId={id}
               priceNote={priceLine?.text}
+              fromCart={false}
             />
           </Rv>
+
+          <Block reveal>
+            <TileHead label="The part" />
+            <RowList>
+              {(items ?? []).map((item) => (
+                <ObjectRow
+                  key={item.id}
+                  media={{
+                    src: item.listing_id ? cover.get(item.listing_id) : undefined,
+                    alt: item.title ?? "Part",
+                  }}
+                  actions={<b>{formatPrice(item.price_cents)}</b>}
+                >
+                  <span className="min-w-0">
+                    {item.listing_id ? (
+                      <RowTitle href={`/listings/${item.listing_id}`} className="cartline__name">
+                        {item.title ?? "Part"}
+                      </RowTitle>
+                    ) : (
+                      <RowTitle as="span" className="cartline__name">
+                        {item.title ?? "Part"}
+                      </RowTitle>
+                    )}
+                    <RowMeta as="span" className="block">From {sellerName}</RowMeta>
+                  </span>
+                </ObjectRow>
+              ))}
+            </RowList>
+          </Block>
         </div>
+      </SplitView>
 
-        <Block quiet stagger={2}>
-          <TileHead label="The money" end={<SectionLabel>{order.currency}</SectionLabel>} />
-          <FactText as="dl" className="mt-2">
-            <dt>Agreed price</dt>
-            <dd>{formatPrice(order.subtotal_cents)}</dd>
-            <dt>Shipping</dt>
-            <dd>
-              {order.shipping_cents > 0 ? formatPrice(order.shipping_cents) : "Included"}
-            </dd>
-            <dt>
-              <b>Total</b>
-            </dt>
-            <dd>
-              <b>{formatPrice(order.total_cents)}</b>
-            </dd>
-          </FactText>
-          {priceLine && (
-            <Note className="mt-3 border-t border-[color:var(--rule-soft)] pt-3">{priceLine.text}</Note>
-          )}
-        </Block>
-      </Deck>
-
-      <Foot left="Orders" right="DRVN" />
-    </div>
+      <Foot
+        left="DRVN — nothing is charged until you confirm"
+        right={<Link href="/orders">Your orders →</Link>}
+      />
+    </PageFrame>
   );
 }

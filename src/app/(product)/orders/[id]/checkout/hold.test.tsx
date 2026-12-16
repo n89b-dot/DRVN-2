@@ -46,7 +46,7 @@ vi.mock("@/components/livesheet", () => ({
 vi.mock("@/app/(discover)/checkout/checkout-steps", () => ({ CheckoutSteps: () => <div /> }));
 
 const { default: CompleteOrderPage } = await import("./page");
-const { reservationHoldEndsAt } = await import("./hold");
+const { holdLeft, reservationHoldEndsAt } = await import("./hold");
 
 const ORDER = {
   id: "aaaaaaaa-1111-4111-8111-111111111111",
@@ -107,5 +107,21 @@ describe("reservationHoldEndsAt", () => {
       ])?.toISOString(),
     ).toBe("2026-11-05T12:00:00.000Z");
     expect(reservationHoldEndsAt([])).toBeNull();
+  });
+});
+
+describe("holdLeft (7.1e)", () => {
+  const now = Date.parse("2026-11-05T10:00:00.000Z");
+  it("says whole hours while there is at least one", () => {
+    expect(holdLeft(new Date("2026-11-06T07:59:00.000Z"), now)).toEqual({ value: 21, unit: "hours" });
+    expect(holdLeft(new Date("2026-11-05T11:30:00.000Z"), now)).toEqual({ value: 1, unit: "hour" });
+  });
+  it("then whole minutes, never zero", () => {
+    expect(holdLeft(new Date("2026-11-05T10:40:30.000Z"), now)).toEqual({ value: 40, unit: "minutes" });
+    expect(holdLeft(new Date("2026-11-05T10:00:20.000Z"), now)).toEqual({ value: 1, unit: "minute" });
+  });
+  it("says nothing once the hold has ended, or when it can't be read", () => {
+    expect(holdLeft(new Date("2026-11-05T09:00:00.000Z"), now)).toBeNull();
+    expect(holdLeft(null, now)).toBeNull();
   });
 });

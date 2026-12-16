@@ -69,6 +69,7 @@
         "listing-recovery.spec.ts",
         "marketplace-browsing.spec.ts",
         "marketplace-family.spec.ts",
+        "offer-pickup-pictures.spec.ts",
         "mobile-layout.spec.ts",
         "prd-p0-behaviour.spec.ts",
         "realtime-delivery.spec.ts",

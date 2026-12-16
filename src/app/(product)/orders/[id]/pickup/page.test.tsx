@@ -26,7 +26,13 @@ vi.mock("next/link", () => ({ default: ({ href, children }: { href: string; chil
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
     auth: { getUser: async () => ({ data: { user: { id: "seller" } } }) },
-    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: mocks.order, error: null }) }) }) }),
+    from: (table: string) => {
+      const row = table === "orders" ? mocks.order : table === "order_items" ? { title: "Brembo GT kit", price_cents: 14000, listing_id: null } : null;
+      const chain: Record<string, unknown> = {};
+      for (const step of ["select", "eq", "order", "limit"]) chain[step] = () => chain;
+      chain.maybeSingle = async () => ({ data: row, error: null });
+      return chain;
+    },
   }),
 }));
 vi.mock("@/lib/supabase/admin", () => ({
@@ -49,9 +55,13 @@ beforeEach(() => {
   mocks.journal = [];
 });
 
-it("offers the handoff for a paid collection", async () => {
+it("offers the handoff for a paid collection, with the part and the code as the other way in (7.1e)", async () => {
   mocks.order = { ...base, status: "paid", pre_dispute_status: null };
-  expect(await render()).toContain('data-form="redeem"');
+  const html = await render();
+  expect(html).toContain('data-form="redeem"');
+  expect(html).toContain("Brembo GT kit");
+  expect(html).toContain("Or type the buyer&#x27;s code");
+  expect(html.match(/data-form="redeem"/g)).toHaveLength(2);
 });
 
 it("offers the handoff for a disputed collection never handed over, and says the case stays open", async () => {
