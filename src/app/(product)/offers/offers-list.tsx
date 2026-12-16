@@ -95,32 +95,52 @@ export type OffersListData = {
 export async function loadOffersList(supabase: Supabase, me: string, params: OffersParams, role: OfferRole): Promise<OffersListData> {
   const from = (params.page - 1) * OFFERS_PAGE_SIZE;
   const columns = "*, listings!inner(id, title, seller_id, price_cents)";
-  let query =
-    role === "received"
-      ? supabase
-          .from("offers")
-          // rows-bounded: one page, by .range() where it is read below
-          .select(columns, { count: "exact" })
-          .eq("listings.seller_id", me)
-      : supabase
-          .from("offers")
-          // rows-bounded: one page, by .range() where it is read below
-          .select(columns, { count: "exact" })
-          .eq("buyer_id", me);
-  if (params.status) query = query.eq("status", params.status);
-  // Narrowing to a listing composes with role and status, and can't widen
-  // access: `received` is still bounded by the seller's own listings.
-  if (params.listing) query = query.eq("listing_id", params.listing);
+  const filtered = (head = false) => {
+    let query =
+      role === "received"
+        ? supabase
+            .from("offers")
+            // rows-bounded: one page, by .range() where it is read below
+            .select(columns, { count: "exact", head })
+            .eq("listings.seller_id", me)
+        : supabase
+            .from("offers")
+            // rows-bounded: one page, by .range() where it is read below
+            .select(columns, { count: "exact", head })
+            .eq("buyer_id", me);
+    if (params.status) query = query.eq("status", params.status);
+    // Narrowing to a listing composes with role and status, and can't widen
+    // access: `received` is still bounded by the seller's own listings.
+    if (params.listing) query = query.eq("listing_id", params.listing);
+    return query;
+  };
   const roleTotalQuery =
     role === "received"
       ? supabase.from("offers").select("id, listings!inner(id)", { count: "exact", head: true }).eq("listings.seller_id", me)
       : supabase.from("offers").select("id", { count: "exact", head: true }).eq("buyer_id", me);
 
-  const [page, attention, roleTotal] = await Promise.all([
-    query.order("created_at", { ascending: false }).range(from, from + OFFERS_PAGE_SIZE - 1),
+  // What waits on the reader comes first, on every page: the same states the
+  // rail counts (an open offer received, a counter on one made). Each group
+  // is newest first. The waiting group's count says where the rest starts,
+  // so an offer waiting on the reader is never left on a later page.
+  const waiting = role === "received" ? "open" : "countered";
+  const pageEnd = from + OFFERS_PAGE_SIZE - 1;
+  const unsplit = Boolean(params.status);
+  const [first, restCount, attention, roleTotal] = await Promise.all([
+    (unsplit ? filtered() : filtered().eq("status", waiting)).order("created_at", { ascending: false }).range(from, pageEnd),
+    unsplit ? Promise.resolve({ count: 0, error: null }) : filtered(true).neq("status", waiting),
     readOffersNeedingAttention(supabase, me),
     roleTotalQuery,
   ]);
+  const waitingTotal = first.count ?? 0;
+  const firstRows = first.data ?? [];
+  // The rest fill the page once the waiting offers run out.
+  const restAt = unsplit || first.error ? null : restRange(from, waitingTotal, firstRows.length);
+  const rest = restAt
+    ? await filtered().neq("status", waiting).order("created_at", { ascending: false }).range(restAt[0], restAt[1])
+    : null;
+  const pageError = first.error ?? restCount.error ?? rest?.error ?? null;
+  const page = { error: pageError, data: pageError ? null : [...firstRows, ...(rest?.data ?? [])], count: waitingTotal + (restCount.count ?? 0) };
   if (page.error) reportError("[offers] failed to load offers", page.error);
 
   const rows = page.data ?? [];
@@ -185,6 +205,17 @@ export async function loadOffersList(supabase: Supabase, me: string, params: Off
       needsYou: role === "received" ? o.status === "open" : o.status === "countered",
     })),
   };
+}
+
+/**
+ * Where the offers that don't wait on the reader start and end on a page,
+ * after `got` of the `waitingTotal` waiting ones filled its top; null when
+ * the waiting ones fill the whole page.
+ */
+export function restRange(from: number, waitingTotal: number, got: number): [number, number] | null {
+  if (got >= OFFERS_PAGE_SIZE) return null;
+  const start = Math.max(0, from - waitingTotal);
+  return [start, start + OFFERS_PAGE_SIZE - got - 1];
 }
 
 function shortDate(iso: string) {
