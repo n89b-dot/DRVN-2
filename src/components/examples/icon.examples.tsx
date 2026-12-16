@@ -48,6 +48,7 @@ const NAMES: Record<IconName, true> = {
   "chevron-down": true,
   grid: true,
   people: true,
+  turn: true,
 };
 
 const ALL = Object.keys(NAMES) as IconName[];

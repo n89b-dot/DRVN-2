@@ -1,4 +1,10 @@
-import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
+import {
+  expect,
+  test,
+  type BrowserContext,
+  type Locator,
+  type Page,
+} from "@playwright/test";
 
 import {
   addCar,
@@ -31,7 +37,10 @@ const partTitle = `E2E Remediation Manifold ${stamp}`;
 let listingPath = "";
 
 /** The Marketplace's part cards: the items of its "Parts for sale" list. */
-const partCards = (page: Page) => page.getByRole("list", { name: "Parts for sale", exact: true }).getByRole("listitem");
+const partCards = (page: Page) =>
+  page
+    .getByRole("list", { name: "Parts for sale", exact: true })
+    .getByRole("listitem");
 
 async function assertNoNestedInteractives(page: Page, label: string) {
   const nested = await page
@@ -45,7 +54,11 @@ test.describe.serial("discovery + marketplace remediation", () => {
     await signUp(page, seller);
     await addCar(page, `Discovery fixture ${stamp}`);
     await enableSellerPayouts(seller.username);
-    listingPath = await publishListing(page, { title: partTitle, price: "180", shipping: "12" });
+    listingPath = await publishListing(page, {
+      title: partTitle,
+      price: "180",
+      shipping: "12",
+    });
     expect(listingPath).toMatch(/^\/listings\//);
   });
 
@@ -67,58 +80,118 @@ test.describe.serial("discovery + marketplace remediation", () => {
     await nav.getByRole("link", { name: "My Listings" }).click();
     await expect(page).toHaveURL(/\/listings$/);
     await expect(
-      page.getByRole("navigation", { name: /selling sections/i }).getByRole("link", { name: "My Listings" })
+      page
+        .getByRole("navigation", { name: /selling sections/i })
+        .getByRole("link", { name: "My Listings" }),
     ).toHaveAttribute("aria-current", "page");
 
     // The side menu and the phone menu read the same register.
     await page.setViewportSize({ width: 1440, height: 900 });
-    await expect(page.getByRole("complementary", { name: /sections/i }).getByRole("link", { name: "My Listings" })).toBeVisible();
+    await expect(
+      page
+        .getByRole("complementary", { name: /sections/i })
+        .getByRole("link", { name: "My Listings" }),
+    ).toBeVisible();
     await page.setViewportSize(VIEWPORTS.phone);
     await page.getByRole("button", { name: /open the menu/i }).click();
     await expect(
-      page.getByRole("dialog", { name: "Menu", exact: true }).locator('a[href="/listings"]')
+      page
+        .getByRole("dialog", { name: "Menu", exact: true })
+        .locator('a[href="/listings"]'),
     ).toContainText("My Listings");
   });
 
   // ---------- Home is one wall of parts (PRD H-15 to H-20) ----------
 
-  test("Home is one wall of parts: no feed, no tabs, the kinds one tap away", async ({ page }) => {
-    await signIn(page, seller);
-    await page.goto("/home");
+  test("Home is one wall of parts: no feed, no tabs, the kinds one tap away", async ({
+    page,
+  }) => {
+    // Another seller's part, so the seller's wall has something on it: their own is left out.
+    const admin = fixtureAdmin();
+    const other = await admin.auth.admin.createUser({
+      email: `dr-other-${stamp}@example.test`,
+      password: "dr-other-fixture-password-only",
+      email_confirm: true,
+    });
+    if (other.error) throw other.error;
+    const otherId = other.data.user.id;
+    try {
+      await admin
+        .from("profiles")
+        .update({ username: `drother${stamp}`, display_name: "Other seller" })
+        .eq("id", otherId)
+        .throwOnError();
+      await admin
+        .from("listings")
+        .insert({
+          seller_id: otherId,
+          title: `E2E Other seller's part ${stamp}`,
+          category: "engine",
+          condition: "used",
+          price_cents: 9000,
+          shipping_cents: 1500,
+          shipping_mode: "flat",
+          allows_collection: false,
+          location: "Leeds",
+          status: "active",
+          currency: "USD",
+        })
+        .throwOnError();
+      await signIn(page, seller);
+      await page.goto("/home");
 
-    // No feed and no tabs: whose parts, the kinds, then the parts.
-    await expect(page.getByRole("group", { name: /which feed to show/i })).toHaveCount(0);
-    await expect(page.getByRole("group", { name: "Whose parts to show" })).toBeVisible();
-    // The wall, or, where no one else has a part for sale, the sentence that says so.
-    const wall = page.getByRole("list", { name: "Parts for sale" });
-    await expect(wall.or(page.getByRole("heading", { level: 1, name: "Nothing is for sale right now" }))).toBeVisible();
+      // No feed and no tabs: whose parts, the kinds, then the parts.
+      await expect(
+        page.getByRole("group", { name: /which feed to show/i }),
+      ).toHaveCount(0);
+      await expect(
+        page.getByRole("group", { name: "Whose parts to show" }),
+      ).toBeVisible();
+      const wall = page.getByRole("list", { name: "Parts for sale" });
+      await expect(wall).toBeVisible();
+      await expect(
+        wall.getByText(`E2E Other seller's part ${stamp}`),
+      ).toBeVisible();
 
-    // H-16: a member's own parts are left out.
-    await expect(page.getByRole("main").getByText(partTitle)).toHaveCount(0);
+      // H-16: a member's own parts are left out.
+      await expect(wall.getByText(partTitle)).toHaveCount(0);
 
-    // H-15: a kind is one tap, and the address keeps it.
-    const kinds = page.getByRole("group", { name: "What kind of part" });
-    await kinds.getByRole("button").nth(1).click();
-    await expect(page).toHaveURL(/\/home\?cat=[a-z0-9-]+$/);
-    // H-18: Back undoes the step before it leaves the page.
-    await page.goBack();
-    await expect(page).toHaveURL(/\/home$/);
+      // H-15: a kind is one tap, and the address keeps it.
+      const kinds = page.getByRole("group", { name: "What kind of part" });
+      await kinds.getByRole("button").nth(1).click();
+      await expect(page).toHaveURL(/\/home\?cat=[a-z0-9-]+$/);
+      // H-18: Back undoes the step before it leaves the page.
+      await page.goBack();
+      await expect(page).toHaveURL(/\/home$/);
 
-    // An old tab link is Home, not an empty page.
-    await page.goto("/home?tab=for-sale");
-    await expect(page.getByRole("group", { name: "Whose parts to show" })).toBeVisible();
+      // An old tab link is Home, not an empty page.
+      await page.goto("/home?tab=for-sale");
+      await expect(
+        page.getByRole("group", { name: "Whose parts to show" }),
+      ).toBeVisible();
 
-    // No Buy now anywhere on Home (a ruling: buying is decided on the part's
-    // page), and nothing starts a post.
-    await expect(page.getByRole("link", { name: /buy now/i })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /buy now/i })).toHaveCount(0);
-    await expect(page.getByRole("link", { name: /^post/i })).toHaveCount(0);
+      // No Buy now anywhere on Home (a ruling: buying is decided on the part's
+      // page), and nothing starts a post.
+      await expect(page.getByRole("link", { name: /buy now/i })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: /buy now/i })).toHaveCount(
+        0,
+      );
+      await expect(page.getByRole("link", { name: /^post/i })).toHaveCount(0);
 
-    // Phones: nothing scrolls sideways; the band and the kinds scroll in their own rows.
-    await page.setViewportSize(VIEWPORTS.compactShort);
-    await page.goto("/home");
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    expect(overflow, "Home must not scroll sideways at 320px").toBeLessThanOrEqual(0);
+      // Phones: nothing scrolls sideways; the band and the kinds scroll in their own rows.
+      await page.setViewportSize(VIEWPORTS.compactShort);
+      await page.goto("/home");
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      );
+      expect(
+        overflow,
+        "Home must not scroll sideways at 320px",
+      ).toBeLessThanOrEqual(0);
+    } finally {
+      await admin.from("listings").delete().eq("seller_id", otherId);
+      await admin.auth.admin.deleteUser(otherId);
+    }
   });
 
   // ---------- category navigation ----------
@@ -134,27 +207,36 @@ test.describe.serial("discovery + marketplace remediation", () => {
     // The tiles still exist for narrower widths; here they are not shown.
     // The sidebar's list sits inside the search form; the tile grid, which
     // shares its name, sits outside it.
-    const side = page.getByRole("search").getByRole("navigation", { name: "Browse by category" });
+    const side = page
+      .getByRole("search")
+      .getByRole("navigation", { name: "Browse by category" });
     await expect(side).toBeVisible();
-    await expect(side.getByRole("link", { name: /all parts/i })).toHaveAttribute("aria-current", "page");
+    await expect(
+      side.getByRole("link", { name: /all parts/i }),
+    ).toHaveAttribute("aria-current", "page");
     await expect(page.getByTestId("category-tiles").first()).toBeHidden();
     await side.getByRole("link", { name: /brakes & suspension/i }).click();
     await expect(page).toHaveURL(/\/marketplace\/brakes-suspension$/);
     // The current category opens to its part types, in place.
     await side.getByRole("link", { name: /coilovers/i }).click();
-    await expect(page).toHaveURL(/\/marketplace\/brakes-suspension\/coilovers$/);
-    // Leaf: the list is still there, with the leaf marked as where you are.
-    await expect(side.getByRole("link", { name: /coilovers/i })).toHaveAttribute(
-      "aria-current",
-      "page"
+    await expect(page).toHaveURL(
+      /\/marketplace\/brakes-suspension\/coilovers$/,
     );
+    // Leaf: the list is still there, with the leaf marked as where you are.
+    await expect(
+      side.getByRole("link", { name: /coilovers/i }),
+    ).toHaveAttribute("aria-current", "page");
     // Search/refine survive on the category route. At this width the page's
     // own field is not drawn: the bar's is the Marketplace's search (PRD
     // 2026-12 N-2), and it keeps the category you are in.
-    await expect(page.getByRole("main").getByLabel(/search parts/i)).toBeHidden();
+    await expect(
+      page.getByRole("main").getByLabel(/search parts/i),
+    ).toBeHidden();
     await page.getByPlaceholder("Search parts").fill("coil");
     await page.getByPlaceholder("Search parts").press("Enter");
-    await expect(page).toHaveURL(/\/marketplace\/brakes-suspension\/coilovers\?q=coil/);
+    await expect(page).toHaveURL(
+      /\/marketplace\/brakes-suspension\/coilovers\?q=coil/,
+    );
 
     // Phones: the grid retires, the Browse sheet carries the whole taxonomy.
     await page.setViewportSize(VIEWPORTS.phone);
@@ -172,13 +254,17 @@ test.describe.serial("discovery + marketplace remediation", () => {
     await browse.click();
     const sheet = page.getByRole("dialog", { name: /browse by category/i });
     await expect(sheet).toBeVisible();
-    await expect(sheet.getByRole("link", { name: /wheels & tires/i })).toBeVisible();
+    await expect(
+      sheet.getByRole("link", { name: /wheels & tires/i }),
+    ).toBeVisible();
     await sheet.getByRole("link", { name: /wheels & tires/i }).click();
     await expect(page).toHaveURL(/\/marketplace\/wheels-tires$/);
     // …and on a category page the sheet unfolds that category's subcategories.
     await page.getByRole("button", { name: /browse categories/i }).click();
     await expect(
-      page.getByRole("dialog", { name: /browse by category/i }).getByRole("link", { name: /spacers & hardware/i })
+      page
+        .getByRole("dialog", { name: /browse by category/i })
+        .getByRole("link", { name: /spacers & hardware/i }),
     ).toBeVisible();
     await page.keyboard.press("Escape");
   });
@@ -192,13 +278,18 @@ test.describe.serial("discovery + marketplace remediation", () => {
       await page.context().clearCookies();
       await page.setViewportSize(VIEWPORTS[tier]);
       await page.goto(`/marketplace?q=${encodeURIComponent(partTitle)}`);
-      await assertNoNestedInteractives(page, `/marketplace @ ${VIEWPORTS[tier].width}`);
+      await assertNoNestedInteractives(
+        page,
+        `/marketplace @ ${VIEWPORTS[tier].width}`,
+      );
       const card = partCards(page).first();
       await expect(card).toBeVisible();
       // M-5 (2026-09): add-to-cart belongs on the card — it is for the part
       // you already recognised. Buy now does not: deciding to buy happens on
       // the item page. M-14 puts one Like on the card, beside the seller.
-      await expect(card.getByRole("button", { name: /^buy now/i })).toHaveCount(0);
+      await expect(card.getByRole("button", { name: /^buy now/i })).toHaveCount(
+        0,
+      );
       const like = card.getByRole("button", { name: /^like /i });
       await expect(like).toHaveCount(1);
       expect((await like.boundingBox())!.height).toBeGreaterThanOrEqual(40);
@@ -211,39 +302,63 @@ test.describe.serial("discovery + marketplace remediation", () => {
       // The photo is a large target for a pointer (hidden from a screen
       // reader): a 4:3 photo two across is about 93px high at 320. The
       // title is the card's one named link to the part.
-      expect((await card.getByTestId("partcard-photo").boundingBox())!.height).toBeGreaterThanOrEqual(80);
-      await expect(card.getByRole("link", { name: partTitle, exact: true })).toHaveAttribute("href", /^\/listings\//);
+      expect(
+        (await card.getByTestId("partcard-photo").boundingBox())!.height,
+      ).toBeGreaterThanOrEqual(80);
+      await expect(
+        card.getByRole("link", { name: partTitle, exact: true }),
+      ).toHaveAttribute("href", /^\/listings\//);
     });
   }
 
-  test("guest: opening a shopping card preserves context and Buy now continues to cart", async ({ page }) => {
+  test("guest: opening a shopping card preserves context and Buy now continues to cart", async ({
+    page,
+  }) => {
     await page.context().clearCookies();
     await page.goto(`/marketplace?q=${encodeURIComponent(partTitle)}`);
-    await partCards(page).first().getByRole("link", { name: partTitle, exact: true }).click();
+    await partCards(page)
+      .first()
+      .getByRole("link", { name: partTitle, exact: true })
+      .click();
     await expect(page).toHaveURL(/\/listings\/[^?]+\?from=/);
-    expect(new URL(page.url()).searchParams.get("from")).toContain("/marketplace?q=");
-    await page.getByRole("button", { name: /buy now/i }).first().click();
+    expect(new URL(page.url()).searchParams.get("from")).toContain(
+      "/marketplace?q=",
+    );
+    await page
+      .getByRole("button", { name: /buy now/i })
+      .first()
+      .click();
     await expect(page).toHaveURL(/\/cart\?buynow=1/);
     await expect(page.getByText(partTitle).first()).toBeVisible();
   });
 
-  test("own listing: the seller sees no purchase controls on their own card", async ({ page }) => {
+  test("own listing: the seller sees no purchase controls on their own card", async ({
+    page,
+  }) => {
     await signIn(page, seller);
     await page.goto(`/marketplace?q=${encodeURIComponent(partTitle)}`);
     const card = partCards(page).first();
     await expect(card).toBeVisible();
     await expect(card.getByRole("button", { name: /buy now/i })).toHaveCount(0);
-    await expect(card.getByRole("button", { name: /add to cart/i })).toHaveCount(0);
+    await expect(
+      card.getByRole("button", { name: /add to cart/i }),
+    ).toHaveCount(0);
     await card.getByRole("link", { name: partTitle, exact: true }).click();
     await expect(page).toHaveURL(/\/listings\/[^/?]+(\?|$)/);
     // Proved ready (its title, and the seller's own controls in their place)
     // before a count of nothing is trusted. Only the page's own purchase
     // buttons are asked about; other parts' cards below keep theirs
     // ("Add to cart — …").
-    await expect(page.getByRole("heading", { level: 1, name: partTitle })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: partTitle }),
+    ).toBeVisible();
     const rail = page.getByTestId("listing-rail");
-    await expect(rail.getByRole("link", { name: "Edit listing", exact: true })).toBeVisible();
-    await expect(rail.getByRole("button", { name: /^(buy now|add to cart)$/i })).toHaveCount(0);
+    await expect(
+      rail.getByRole("link", { name: "Edit listing", exact: true }),
+    ).toBeVisible();
+    await expect(
+      rail.getByRole("button", { name: /^(buy now|add to cart)$/i }),
+    ).toHaveCount(0);
     await expect(page.getByTestId("buy-bar")).toHaveCount(0);
   });
 
@@ -264,7 +379,9 @@ test.describe.serial("discovery + marketplace remediation", () => {
 // Dark is the theme cookie (`ls-theme=night`), and each picture waits for the
 // page to say it is dark. Each state is its own step, and a state that fails
 // does not stop the rest: the failures are reported together at the end.
-test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", async ({ browser }, testInfo) => {
+test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", async ({
+  browser,
+}, testInfo) => {
   test.setTimeout(900_000);
   const admin = fixtureAdmin();
   const failures: string[] = [];
@@ -272,39 +389,127 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
   const storage = process.env.NEXT_PUBLIC_SUPABASE_URL!.replace(/\/$/, "");
   const wallStamp = Date.now();
   const password = "home-wall-fixture-password-only";
-  const made = { users: [] as string[], files: [] as [string, string][], makes: [] as number[], models: [] as number[] };
-  const upload = async (bucket: string, path: string, file: string, square = false) => {
+  const made = {
+    users: [] as string[],
+    files: [] as [string, string][],
+    makes: [] as number[],
+    models: [] as number[],
+  };
+  const upload = async (
+    bucket: string,
+    path: string,
+    file: string,
+    square = false,
+  ) => {
     const { default: sharp } = await import("sharp");
-    const bytes = await sharp(`public/seed/${file}`).resize(square ? 900 : 1200, 900, { fit: "cover" }).jpeg().toBuffer();
-    const done = await admin.storage.from(bucket).upload(path, bytes, { contentType: "image/jpeg", upsert: true });
+    const bytes = await sharp(`public/seed/${file}`)
+      .resize(square ? 900 : 1200, 900, { fit: "cover" })
+      .jpeg()
+      .toBuffer();
+    const done = await admin.storage
+      .from(bucket)
+      .upload(path, bytes, { contentType: "image/jpeg", upsert: true });
     if (done.error) throw done.error;
     made.files.push([bucket, path]);
     return `${storage}/storage/v1/object/public/${bucket}/${path}`;
   };
   const identity = async (make: string, model: string) => {
-    const knownMake = await admin.from("catalog_makes").select("id").eq("name", make).maybeSingle().throwOnError();
-    const makeId = knownMake.data?.id ?? (await admin.from("catalog_makes").insert({ name: make }).select("id").single().throwOnError()).data.id;
+    const knownMake = await admin
+      .from("catalog_makes")
+      .select("id")
+      .eq("name", make)
+      .maybeSingle()
+      .throwOnError();
+    const makeId =
+      knownMake.data?.id ??
+      (
+        await admin
+          .from("catalog_makes")
+          .insert({ name: make })
+          .select("id")
+          .single()
+          .throwOnError()
+      ).data.id;
     if (!knownMake.data) made.makes.push(makeId);
-    const knownModel = await admin.from("catalog_models").select("id").eq("make_id", makeId).eq("name", model).maybeSingle().throwOnError();
-    const modelId = knownModel.data?.id ?? (await admin.from("catalog_models").insert({ make_id: makeId, name: model }).select("id").single().throwOnError()).data.id;
+    const knownModel = await admin
+      .from("catalog_models")
+      .select("id")
+      .eq("make_id", makeId)
+      .eq("name", model)
+      .maybeSingle()
+      .throwOnError();
+    const modelId =
+      knownModel.data?.id ??
+      (
+        await admin
+          .from("catalog_models")
+          .insert({ make_id: makeId, name: model })
+          .select("id")
+          .single()
+          .throwOnError()
+      ).data.id;
     if (!knownModel.data) made.models.push(modelId);
     return { make, model, catalog_make_id: makeId, catalog_model_id: modelId };
   };
   const member = async (role: string) => {
     const email = `home-wall-${role}-${wallStamp}@example.test`;
-    const created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+    const created = await admin.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+    });
     if (created.error) throw created.error;
     const id = created.data.user.id;
     made.users.push(id);
-    await admin.from("profiles").update({ username: `wall${role}${wallStamp}`, display_name: `Wall ${role}` }).eq("id", id).throwOnError();
+    await admin
+      .from("profiles")
+      .update({
+        username: `wall${role}${wallStamp}`,
+        display_name: `Wall ${role}`,
+      })
+      .eq("id", id)
+      .throwOnError();
     return { id, email };
   };
-  const car = async (owner: string, slug: string, who: { make: string; model: string; catalog_make_id: number; catalog_model_id: number }, year: number, photo: string | null, isPublic = false) => {
-    const row = await admin.from("cars").insert({ owner_id: owner, slug, ...who, year, is_public: isPublic }).select("id").single().throwOnError();
+  const car = async (
+    owner: string,
+    slug: string,
+    who: {
+      make: string;
+      model: string;
+      catalog_make_id: number;
+      catalog_model_id: number;
+    },
+    year: number,
+    photo: string | null,
+    isPublic = false,
+  ) => {
+    const row = await admin
+      .from("cars")
+      .insert({ owner_id: owner, slug, ...who, year, is_public: isPublic })
+      .select("id")
+      .single()
+      .throwOnError();
     if (photo) {
-      const url = await upload("car-images", `${owner}/${row.data.id}/0.jpg`, photo);
-      await admin.from("car_images").insert({ car_id: row.data.id, position: 0, url, alt: `The ${who.model}` }).throwOnError();
-      await admin.from("cars").update({ cover_image_url: url }).eq("id", row.data.id).throwOnError();
+      const url = await upload(
+        "car-images",
+        `${owner}/${row.data.id}/0.jpg`,
+        photo,
+      );
+      await admin
+        .from("car_images")
+        .insert({
+          car_id: row.data.id,
+          position: 0,
+          url,
+          alt: `The ${who.model}`,
+        })
+        .throwOnError();
+      await admin
+        .from("cars")
+        .update({ cover_image_url: url })
+        .eq("id", row.data.id)
+        .throwOnError();
     }
     return row.data.id;
   };
@@ -312,59 +517,209 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
   try {
     const bmw = await identity("BMW", "330i");
     const supra = await identity("Toyota", "Supra");
-    const alfa = await identity("Alfa Romeo", "Giulia Quadrifoglio Verde Carbon Ceramic Edition");
+    const alfa = await identity(
+      "Alfa Romeo",
+      "Giulia Quadrifoglio Verde Carbon Ceramic Edition",
+    );
     const seller = await member("seller");
     const none = await member("none");
     const one = await member("one");
     const three = await member("three");
-    const source = await car(seller.id, `wall-source-${wallStamp}`, bmw, 2018, "golf-r-2.jpg", true);
+    const source = await car(
+      seller.id,
+      `wall-source-${wallStamp}`,
+      bmw,
+      2018,
+      "golf-r-2.jpg",
+      true,
+    );
     await car(one.id, `wall-one-bmw-${wallStamp}`, bmw, 2018, "golf-r-1.jpg");
-    const slugs = { bmw: `wall-bmw-${wallStamp}`, supra: `wall-supra-${wallStamp}`, alfa: `wall-alfa-${wallStamp}` };
+    const slugs = {
+      bmw: `wall-bmw-${wallStamp}`,
+      supra: `wall-supra-${wallStamp}`,
+      alfa: `wall-alfa-${wallStamp}`,
+    };
     const mainCar = await car(three.id, slugs.bmw, bmw, 2018, "golf-r-1.jpg");
     await car(three.id, slugs.supra, supra, 2019, null);
     await car(three.id, slugs.alfa, alfa, 2019, "mr2-1.jpg");
-    await admin.from("profiles").update({ main_car_id: mainCar }).eq("id", three.id).throwOnError();
+    await admin
+      .from("profiles")
+      .update({ main_car_id: mainCar })
+      .eq("id", three.id)
+      .throwOnError();
 
     // Parts, newest last: what fits comes first on the wall whatever its age.
-    type Spec = { title: string; category: string; subcategory?: string; fits?: typeof bmw; offCar?: boolean; photo?: string; square?: boolean; price: number };
+    type Spec = {
+      title: string;
+      category: string;
+      subcategory?: string;
+      fits?: typeof bmw;
+      offCar?: boolean;
+      photo?: string;
+      square?: boolean;
+      price: number;
+    };
     const specs: Spec[] = [
-      { title: "Coilover kit, adjustable damping", category: "brakes-suspension", fits: bmw, photo: "part-wheels.jpg", price: 89000 },
-      { title: "Stainless cat-back exhaust", category: "performance", subcategory: "exhaust", fits: bmw, photo: "part-exhaust.jpg", square: true, price: 64000 },
-      { title: "Cold air intake with heat shield", category: "performance", subcategory: "intake", fits: bmw, price: 21000 },
-      { title: "18-inch forged wheels, set of four", category: "wheels-tires", subcategory: "wheels", fits: bmw, photo: "part-wheels-upright.jpg", price: 120000 },
-      { title: "Front lip, carbon", category: "exterior-body", offCar: true, photo: "golf-r-3.jpg", price: 35000 },
-      { title: "Short shifter", category: "interior-lighting", offCar: true, price: 18000 },
-      { title: "Downpipe, catless", category: "performance", subcategory: "exhaust", offCar: true, photo: "part-exhaust.jpg", price: 42000 },
-      { title: "Big brake kit, six-piston front", category: "brakes-suspension", fits: supra, photo: "golf-r-4.jpg", price: 210000 },
-      { title: "Intercooler, front mount", category: "performance", subcategory: "intercoolers", fits: supra, price: 55000 },
-      { title: "Bucket seats, pair", category: "interior-lighting", fits: alfa, photo: "mr2-2.jpg", square: true, price: 99000 },
-      { title: "Roof rack bars", category: "exterior-body", photo: "mr2-3.jpg", price: 15000 },
-      { title: "Floor mats, all weather", category: "interior-lighting", price: 6000 },
+      {
+        title: "Coilover kit, adjustable damping",
+        category: "brakes-suspension",
+        fits: bmw,
+        photo: "part-wheels.jpg",
+        price: 89000,
+      },
+      {
+        title: "Stainless cat-back exhaust",
+        category: "performance",
+        subcategory: "exhaust",
+        fits: bmw,
+        photo: "part-exhaust.jpg",
+        square: true,
+        price: 64000,
+      },
+      {
+        title: "Cold air intake with heat shield",
+        category: "performance",
+        subcategory: "intake",
+        fits: bmw,
+        price: 21000,
+      },
+      {
+        title: "18-inch forged wheels, set of four",
+        category: "wheels-tires",
+        subcategory: "wheels",
+        fits: bmw,
+        photo: "part-wheels-upright.jpg",
+        price: 120000,
+      },
+      {
+        title: "Front lip, carbon",
+        category: "exterior-body",
+        offCar: true,
+        photo: "golf-r-3.jpg",
+        price: 35000,
+      },
+      {
+        title: "Short shifter",
+        category: "interior-lighting",
+        offCar: true,
+        price: 18000,
+      },
+      {
+        title: "Downpipe, catless",
+        category: "performance",
+        subcategory: "exhaust",
+        offCar: true,
+        photo: "part-exhaust.jpg",
+        price: 42000,
+      },
+      {
+        title: "Big brake kit, six-piston front",
+        category: "brakes-suspension",
+        fits: supra,
+        photo: "golf-r-4.jpg",
+        price: 210000,
+      },
+      {
+        title: "Intercooler, front mount",
+        category: "performance",
+        subcategory: "intercoolers",
+        fits: supra,
+        price: 55000,
+      },
+      {
+        title: "Bucket seats, pair",
+        category: "interior-lighting",
+        fits: alfa,
+        photo: "mr2-2.jpg",
+        square: true,
+        price: 99000,
+      },
+      {
+        title: "Roof rack bars",
+        category: "exterior-body",
+        photo: "mr2-3.jpg",
+        price: 15000,
+      },
+      {
+        title: "Floor mats, all weather",
+        category: "interior-lighting",
+        price: 6000,
+      },
       { title: "Tow strap, red", category: "exterior-body", price: 2500 },
-      { title: "Wheel spacers, 15mm", category: "wheels-tires", subcategory: "wheels", photo: "part-wheels.jpg", square: true, price: 9000 },
+      {
+        title: "Wheel spacers, 15mm",
+        category: "wheels-tires",
+        subcategory: "wheels",
+        photo: "part-wheels.jpg",
+        square: true,
+        price: 9000,
+      },
       { title: "Oil catch can", category: "engine", price: 12000 },
-      { title: "Steering wheel, suede", category: "interior-lighting", photo: "golf-r-5.jpg", price: 45000 },
+      {
+        title: "Steering wheel, suede",
+        category: "interior-lighting",
+        photo: "golf-r-5.jpg",
+        price: 45000,
+      },
     ];
     for (const spec of specs) {
       const part = await admin
         .from("listings")
         .insert({
-          seller_id: seller.id, title: spec.title, category: spec.category, subcategory: spec.subcategory ?? null, condition: "used",
-          price_cents: spec.price, shipping_cents: 1500, shipping_mode: "flat", allows_collection: false, location: "Leeds",
-          source_car_id: spec.offCar ? source : null, status: "active", currency: "USD",
+          seller_id: seller.id,
+          title: spec.title,
+          category: spec.category,
+          subcategory: spec.subcategory ?? null,
+          condition: "used",
+          price_cents: spec.price,
+          shipping_cents: 1500,
+          shipping_mode: "flat",
+          allows_collection: false,
+          location: "Leeds",
+          source_car_id: spec.offCar ? source : null,
+          status: "active",
+          currency: "USD",
         })
         .select("id")
         .single()
         .throwOnError();
-      if (spec.fits) await admin.from("listing_fitments").insert({ listing_id: part.data.id, make: spec.fits.make, model: spec.fits.model, year_start: 2015, year_end: 2021 }).throwOnError();
+      if (spec.fits)
+        await admin
+          .from("listing_fitments")
+          .insert({
+            listing_id: part.data.id,
+            make: spec.fits.make,
+            model: spec.fits.model,
+            year_start: 2015,
+            year_end: 2021,
+          })
+          .throwOnError();
       if (spec.photo) {
-        const url = await upload("listing-images", `${seller.id}/wall-${wallStamp}-${part.data.id}.jpg`, spec.photo, spec.square);
-        await admin.from("listing_images").insert({ listing_id: part.data.id, position: 0, url, alt: spec.title, width: spec.square ? 900 : 1200, height: 900 }).throwOnError();
+        const url = await upload(
+          "listing-images",
+          `${seller.id}/wall-${wallStamp}-${part.data.id}.jpg`,
+          spec.photo,
+          spec.square,
+        );
+        await admin
+          .from("listing_images")
+          .insert({
+            listing_id: part.data.id,
+            position: 0,
+            url,
+            alt: spec.title,
+            width: spec.square ? 900 : 1200,
+            height: 900,
+          })
+          .throwOnError();
       }
     }
 
     // One sign-in per member, kept for every picture of theirs.
-    const signedIn: Record<string, Awaited<ReturnType<BrowserContext["storageState"]>>> = {};
+    const signedIn: Record<
+      string,
+      Awaited<ReturnType<BrowserContext["storageState"]>>
+    > = {};
     for (const who of [none, one, three]) {
       const context = await browser.newContext({ baseURL });
       const page = await context.newPage();
@@ -378,64 +733,158 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
     }
 
     // bandPhotos, cardPhotos: how many photos must have loaded in the band and on the cards.
-    type Shot = { name: string; who: string; path: string; check?: RegExp; scrolled?: boolean; menu?: boolean; end?: boolean; bandPhotos?: number; cardPhotos?: number };
+    type Shot = {
+      name: string;
+      who: string;
+      path: string;
+      check?: RegExp;
+      scrolled?: boolean;
+      menu?: boolean;
+      end?: boolean;
+      bandPhotos?: number;
+      cardPhotos?: number;
+    };
     const picture = async (shot: Shot) => {
       for (const theme of ["light", "dark"] as const) {
         for (const width of [390, 1440]) {
-          const context = await browser.newContext({ baseURL, viewport: { width, height: 900 }, storageState: signedIn[shot.who] });
+          const context = await browser.newContext({
+            baseURL,
+            viewport: { width, height: 900 },
+            storageState: signedIn[shot.who],
+          });
           try {
-            if (theme === "dark") await context.addCookies([{ name: "ls-theme", value: "night", url: baseURL }]);
+            if (theme === "dark")
+              await context.addCookies([
+                { name: "ls-theme", value: "night", url: baseURL },
+              ]);
             const page = await context.newPage();
             await page.goto(shot.path);
             await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-            if (shot.check) await expect(page.getByRole("heading", { level: 1 })).toHaveText(shot.check);
-            if (theme === "dark") await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-            else await expect(page.locator("html")).not.toHaveAttribute("data-theme", "dark");
-            if (shot.end) await expect(page.getByText("That is everything", { exact: false })).toBeVisible();
+            if (shot.check)
+              await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+                shot.check,
+              );
+            if (theme === "dark")
+              await expect(page.locator("html")).toHaveAttribute(
+                "data-theme",
+                "dark",
+              );
+            else
+              await expect(page.locator("html")).not.toHaveAttribute(
+                "data-theme",
+                "dark",
+              );
+            if (shot.end)
+              await expect(
+                page.getByText("That is everything", { exact: false }),
+              ).toBeVisible();
             // The photos drawn before the picture is taken, each checked
             // inside its own piece: the band's car photos, and the cards'.
-            const loaded = async (scope: Locator, least: number, what: string) => {
+            const loaded = async (
+              scope: Locator,
+              least: number,
+              what: string,
+            ) => {
               const sizes = await scope.locator("img").evaluateAll((imgs) =>
                 Promise.all(
                   imgs.map((img) =>
                     Promise.race([
-                      (img as HTMLImageElement).decode().then(() => (img as HTMLImageElement).naturalWidth, () => 0),
-                      new Promise<number>((done) => setTimeout(() => done(0), 10_000)),
-                    ])
-                  )
-                )
+                      (img as HTMLImageElement).decode().then(
+                        () => (img as HTMLImageElement).naturalWidth,
+                        () => 0,
+                      ),
+                      new Promise<number>((done) =>
+                        setTimeout(() => done(0), 10_000),
+                      ),
+                    ]),
+                  ),
+                ),
               );
-              expect(sizes.filter((w) => w > 0).length, `${what} photos loaded`).toBeGreaterThanOrEqual(least);
+              expect(
+                sizes.filter((w) => w > 0).length,
+                `${what} photos loaded`,
+              ).toBeGreaterThanOrEqual(least);
             };
             // Photos load as they come near the screen: pass down the page and back first.
             await page.evaluate(async () => {
-              for (let y = 0; y < document.documentElement.scrollHeight; y += 600) {
+              for (
+                let y = 0;
+                y < document.documentElement.scrollHeight;
+                y += 600
+              ) {
                 window.scrollTo(0, y);
                 await new Promise((done) => setTimeout(done, 120));
               }
               window.scrollTo(0, 0);
             });
-            if (shot.bandPhotos) await loaded(page.getByRole("group", { name: "Whose parts to show" }), shot.bandPhotos, "the band's car");
-            if (shot.cardPhotos) await loaded(page.getByRole("list", { name: "Parts for sale" }), shot.cardPhotos, "the cards'");
+            if (shot.bandPhotos)
+              await loaded(
+                page.getByRole("group", { name: "Whose parts to show" }),
+                shot.bandPhotos,
+                "the band's car",
+              );
+            if (shot.cardPhotos)
+              await loaded(
+                page.getByRole("list", { name: "Parts for sale" }),
+                shot.cardPhotos,
+                "the cards'",
+              );
             const file = `test-results/design/home-wall/${shot.name}-${width}-${theme}.png`;
             if (shot.scrolled) {
               // Far enough that the band has gone and the kinds bar holds at the top, with whose at its start.
               await page.mouse.wheel(0, 700);
               const whose = page.getByRole("button", { name: /whose parts/i });
               await expect(whose).toBeVisible();
+              // The bar holds at the top bar's foot: its kinds row starts within its 8px padding of it.
+              const foot = await page
+                .getByRole("banner")
+                .evaluate((el) => el.getBoundingClientRect().bottom);
+              await expect
+                .poll(
+                  () =>
+                    page
+                      .getByRole("group", { name: "What kind of part" })
+                      .evaluate((el) => el.getBoundingClientRect().top - foot),
+                  {
+                    message: "the kinds bar holds under the top bar",
+                  },
+                )
+                .toBeGreaterThanOrEqual(0);
+              const gap = await page
+                .getByRole("group", { name: "What kind of part" })
+                .evaluate((el) => el.getBoundingClientRect().top);
+              expect(
+                gap - foot,
+                "the kinds bar holds under the top bar",
+              ).toBeLessThanOrEqual(12);
               if (shot.menu) {
                 await whose.click();
-                await expect(page.getByRole("menu", { name: /whose parts/i })).toBeVisible();
+                await expect(
+                  page.getByRole("menu", { name: /whose parts/i }),
+                ).toBeVisible();
                 // Two of the three cars have a photo.
-                await loaded(page.getByRole("menu", { name: /whose parts/i }), 2, "the menu's car");
+                await loaded(
+                  page.getByRole("menu", { name: /whose parts/i }),
+                  2,
+                  "the menu's car",
+                );
               }
               await page.screenshot({ path: file, animations: "disabled" });
             } else {
-              await page.screenshot({ path: file, fullPage: true, animations: "disabled" });
+              await page.screenshot({
+                path: file,
+                fullPage: true,
+                animations: "disabled",
+              });
             }
-            await testInfo.attach(`home wall, ${shot.name}, ${width}px, ${theme}`, { path: file, contentType: "image/png" });
+            await testInfo.attach(
+              `home wall, ${shot.name}, ${width}px, ${theme}`,
+              { path: file, contentType: "image/png" },
+            );
           } catch (error) {
-            failures.push(`${shot.name} at ${width}px, ${theme}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
+            failures.push(
+              `${shot.name} at ${width}px, ${theme}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`,
+            );
           } finally {
             await context.close();
           }
@@ -443,20 +892,94 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
       }
     };
     const shots: Shot[] = [
-      { name: "no-cars", who: none.id, path: "/home", check: /Parts for sale, newest first/, cardPhotos: 4 },
-      { name: "one-car", who: one.id, path: "/home", check: /Parts for sale, yours first/, bandPhotos: 1, cardPhotos: 4 },
-      { name: "three-cars", who: three.id, path: "/home", check: /Parts for sale, yours first/, bandPhotos: 2, cardPhotos: 4 },
-      { name: "car-with-no-photo-chosen", who: three.id, path: `/home?whose=car:${slugs.supra}`, check: /for your 2019 Toyota Supra/, bandPhotos: 2, cardPhotos: 1 },
-      { name: "very-long-name-chosen", who: three.id, path: `/home?whose=car:${slugs.alfa}`, check: /Giulia Quadrifoglio Verde Carbon Ceramic Edition/ },
-      { name: "one-car-chosen", who: three.id, path: `/home?whose=car:${slugs.bmw}`, check: /for your 2018 BMW 330i/, bandPhotos: 2, cardPhotos: 2 },
-      { name: "category-chosen", who: three.id, path: "/home?cat=performance", check: /Performance parts for sale/ },
-      { name: "end-of-the-wall", who: three.id, path: `/home?whose=car:${slugs.bmw}&cat=performance`, end: true },
-      { name: "scrolled-kinds-bar-holds", who: three.id, path: "/home", scrolled: true },
-      { name: "whose-menu-open", who: three.id, path: "/home", scrolled: true, menu: true },
+      {
+        name: "no-cars",
+        who: none.id,
+        path: "/home",
+        check: /Parts for sale, newest first/,
+        cardPhotos: 4,
+      },
+      {
+        name: "one-car",
+        who: one.id,
+        path: "/home",
+        check: /Parts for sale, yours first/,
+        bandPhotos: 1,
+        cardPhotos: 4,
+      },
+      {
+        name: "three-cars",
+        who: three.id,
+        path: "/home",
+        check: /Parts for sale, yours first/,
+        bandPhotos: 2,
+        cardPhotos: 4,
+      },
+      {
+        name: "car-with-no-photo-chosen",
+        who: three.id,
+        path: `/home?whose=car:${slugs.supra}`,
+        check: /for your 2019 Toyota Supra/,
+        bandPhotos: 2,
+        cardPhotos: 1,
+      },
+      {
+        name: "very-long-name-chosen",
+        who: three.id,
+        path: `/home?whose=car:${slugs.alfa}`,
+        check: /Giulia Quadrifoglio Verde Carbon Ceramic Edition/,
+      },
+      {
+        name: "one-car-chosen",
+        who: three.id,
+        path: `/home?whose=car:${slugs.bmw}`,
+        check: /for your 2018 BMW 330i/,
+        bandPhotos: 2,
+        cardPhotos: 2,
+      },
+      {
+        name: "category-chosen",
+        who: three.id,
+        path: "/home?cat=performance",
+        check: /Performance parts for sale/,
+      },
+      {
+        name: "subcategory-chosen",
+        who: three.id,
+        path: "/home?cat=performance&sub=exhaust",
+        check: /Exhaust & Downpipes/,
+      },
+      {
+        name: "following-nobody-followed",
+        who: three.id,
+        path: "/home?whose=following",
+        check: /You follow no one yet/,
+      },
+      {
+        name: "end-of-the-wall",
+        who: three.id,
+        path: `/home?whose=car:${slugs.bmw}&cat=performance`,
+        end: true,
+      },
+      {
+        name: "scrolled-kinds-bar-holds",
+        who: three.id,
+        path: "/home",
+        scrolled: true,
+      },
+      {
+        name: "whose-menu-open",
+        who: three.id,
+        path: "/home",
+        scrolled: true,
+        menu: true,
+      },
     ];
     for (const shot of shots) await test.step(shot.name, () => picture(shot));
   } catch (error) {
-    failures.push(`the wall's data couldn't be made: ${error instanceof Error ? error.message : String(error)}`);
+    failures.push(
+      `the wall's data couldn't be made: ${error instanceof Error ? error.message : String(error)}`,
+    );
   } finally {
     for (const id of made.users) {
       await admin.from("listings").delete().eq("seller_id", id);
@@ -464,9 +987,12 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
       await admin.from("cars").delete().eq("owner_id", id);
       await admin.auth.admin.deleteUser(id);
     }
-    for (const [bucket, path] of made.files) await admin.storage.from(bucket).remove([path]);
-    if (made.models.length) await admin.from("catalog_models").delete().in("id", made.models);
-    if (made.makes.length) await admin.from("catalog_makes").delete().in("id", made.makes);
+    for (const [bucket, path] of made.files)
+      await admin.storage.from(bucket).remove([path]);
+    if (made.models.length)
+      await admin.from("catalog_models").delete().in("id", made.models);
+    if (made.makes.length)
+      await admin.from("catalog_makes").delete().in("id", made.makes);
   }
   expect(failures, "every state's pictures").toEqual([]);
 });
@@ -474,50 +1000,108 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
 // Home's wall as it is used (5.2b): a second tap builds on the first while
 // the first is still loading, and Back from a part puts the member where
 // they were, with a Save made on the part's own page showing on return.
-test("home wall: taps build on each other, and Back from a part keeps your place (5.2b)", async ({ browser }, testInfo) => {
+test("home wall: taps build on each other, and Back from a part keeps your place (5.2b)", async ({
+  browser,
+}, testInfo) => {
   test.setTimeout(300_000);
   const admin = fixtureAdmin();
   const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
   const stamp = Date.now();
   const password = "home-wall-back-fixture-password-only";
-  const made = { users: [] as string[], make: null as number | null, model: null as number | null };
+  const made = {
+    users: [] as string[],
+    make: null as number | null,
+    model: null as number | null,
+  };
   const member = async (role: string) => {
     const email = `home-back-${role}-${stamp}@example.test`;
-    const created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+    const created = await admin.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+    });
     if (created.error) throw created.error;
     made.users.push(created.data.user.id);
-    await admin.from("profiles").update({ username: `back${role}${stamp}`, display_name: `Back ${role}` }).eq("id", created.data.user.id).throwOnError();
+    await admin
+      .from("profiles")
+      .update({ username: `back${role}${stamp}`, display_name: `Back ${role}` })
+      .eq("id", created.data.user.id)
+      .throwOnError();
     return { id: created.data.user.id, email };
   };
   try {
-    const make = (await admin.from("catalog_makes").insert({ name: `Backmake ${stamp}` }).select("id").single().throwOnError()).data.id;
+    const make = (
+      await admin
+        .from("catalog_makes")
+        .insert({ name: `Backmake ${stamp}` })
+        .select("id")
+        .single()
+        .throwOnError()
+    ).data.id;
     made.make = make;
-    const model = (await admin.from("catalog_models").insert({ make_id: make, name: `Backmodel ${stamp}` }).select("id").single().throwOnError()).data.id;
+    const model = (
+      await admin
+        .from("catalog_models")
+        .insert({ make_id: make, name: `Backmodel ${stamp}` })
+        .select("id")
+        .single()
+        .throwOnError()
+    ).data.id;
     made.model = model;
     const seller = await member("seller");
     const buyer = await member("buyer");
     const slug = `back-car-${stamp}`;
     await admin
       .from("cars")
-      .insert({ owner_id: buyer.id, slug, make: `Backmake ${stamp}`, model: `Backmodel ${stamp}`, catalog_make_id: make, catalog_model_id: model, year: 2018, is_public: false })
+      .insert({
+        owner_id: buyer.id,
+        slug,
+        make: `Backmake ${stamp}`,
+        model: `Backmodel ${stamp}`,
+        catalog_make_id: make,
+        catalog_model_id: model,
+        year: 2018,
+        is_public: false,
+      })
       .throwOnError();
     // Thirty parts, the newest on the site: four fit the car, all in Engine.
     for (let i = 0; i < 30; i += 1) {
       const part = await admin
         .from("listings")
         .insert({
-          seller_id: seller.id, title: `Back part ${i} ${stamp}`, category: "engine", condition: "used", price_cents: 10000 + i,
-          shipping_cents: 1500, shipping_mode: "flat", allows_collection: false, location: "Leeds", status: "active", currency: "USD",
+          seller_id: seller.id,
+          title: `Back part ${i} ${stamp}`,
+          category: "engine",
+          condition: "used",
+          price_cents: 10000 + i,
+          shipping_cents: 1500,
+          shipping_mode: "flat",
+          allows_collection: false,
+          location: "Leeds",
+          status: "active",
+          currency: "USD",
         })
         .select("id")
         .single()
         .throwOnError();
       if (i < 4) {
-        await admin.from("listing_fitments").insert({ listing_id: part.data.id, make: `Backmake ${stamp}`, model: `Backmodel ${stamp}`, year_start: 2015, year_end: 2021 }).throwOnError();
+        await admin
+          .from("listing_fitments")
+          .insert({
+            listing_id: part.data.id,
+            make: `Backmake ${stamp}`,
+            model: `Backmodel ${stamp}`,
+            year_start: 2015,
+            year_end: 2021,
+          })
+          .throwOnError();
       }
     }
 
-    const context: BrowserContext = await browser.newContext({ baseURL, viewport: { width: 1440, height: 900 } });
+    const context: BrowserContext = await browser.newContext({
+      baseURL,
+      viewport: { width: 1440, height: 900 },
+    });
     const page = await context.newPage();
     await page.goto("/login");
     await page.getByLabel(/email/i).fill(buyer.email);
@@ -531,27 +1115,45 @@ test("home wall: taps build on each other, and Back from a part keeps your place
       // Hold the server's answer to the first tap until the second is made.
       let release: () => void = () => {};
       const held = new Promise<void>((done) => (release = done));
-      const firstTap = (url: URL) => url.pathname === "/home" && (url.searchParams.get("whose") ?? "").startsWith("car:") && !url.searchParams.has("cat");
-      await page.route(
-        firstTap,
-        async (route) => {
-          const headers = route.request().headers();
-          if (headers["rsc"] && !headers["next-router-prefetch"]) await held;
-          await route.continue().catch(() => {});
-        }
-      );
+      const firstTap = (url: URL) =>
+        url.pathname === "/home" &&
+        (url.searchParams.get("whose") ?? "").startsWith("car:") &&
+        !url.searchParams.has("cat");
+      await page.route(firstTap, async (route) => {
+        const headers = route.request().headers();
+        if (headers["rsc"] && !headers["next-router-prefetch"]) await held;
+        await route.continue().catch(() => {});
+      });
       const band = page.getByRole("group", { name: "Whose parts to show" });
       await band.getByRole("button", { name: carName }).click();
-      await expect(band.getByRole("button", { name: carName }), "the car is chosen at once").toHaveAttribute("aria-pressed", "true");
-      await expect(page.getByRole("heading", { level: 1 })).toContainText(carName);
+      await expect(
+        band.getByRole("button", { name: carName }),
+        "the car is chosen at once",
+      ).toHaveAttribute("aria-pressed", "true");
+      await expect(page.getByRole("heading", { level: 1 })).toContainText(
+        carName,
+      );
       const kinds = page.getByRole("group", { name: "What kind of part" });
       await kinds.getByRole("button", { name: "Engine" }).click();
-      await expect(kinds.getByRole("button", { name: "Engine" })).toHaveAttribute("aria-pressed", "true");
-      await expect(band.getByRole("button", { name: carName }), "the car stays chosen").toHaveAttribute("aria-pressed", "true");
+      await expect(
+        kinds.getByRole("button", { name: "Engine" }),
+      ).toHaveAttribute("aria-pressed", "true");
+      await expect(
+        band.getByRole("button", { name: carName }),
+        "the car stays chosen",
+      ).toHaveAttribute("aria-pressed", "true");
       release();
-      await expect(page).toHaveURL((url) => url.searchParams.get("whose") === `car:${slug}` && url.searchParams.get("cat") === "engine");
-      await expect(page.getByRole("heading", { level: 1 })).toContainText("Engine");
-      await expect(page.getByRole("heading", { level: 1 })).toContainText(carName);
+      await expect(page).toHaveURL(
+        (url) =>
+          url.searchParams.get("whose") === `car:${slug}` &&
+          url.searchParams.get("cat") === "engine",
+      );
+      await expect(page.getByRole("heading", { level: 1 })).toContainText(
+        "Engine",
+      );
+      await expect(page.getByRole("heading", { level: 1 })).toContainText(
+        carName,
+      );
       await page.unroute(firstTap);
     });
 
@@ -559,20 +1161,39 @@ test("home wall: taps build on each other, and Back from a part keeps your place
       await page.goto("/home");
       const wall = page.getByRole("list", { name: "Parts for sale" });
       await expect(wall.getByRole("listitem")).toHaveCount(24);
-      await page.getByRole("button", { name: "Show more" }).scrollIntoViewIfNeeded();
-      await expect.poll(() => wall.getByRole("listitem").count()).toBeGreaterThan(26);
+      await page
+        .getByRole("button", { name: "Show more" })
+        .scrollIntoViewIfNeeded();
+      await expect
+        .poll(() => wall.getByRole("listitem").count())
+        .toBeGreaterThan(26);
       const target = wall.getByRole("listitem").nth(26);
-      const title = ((await target.getByRole("heading").textContent()) ?? "").trim();
+      const title = (
+        (await target.getByRole("heading").textContent()) ?? ""
+      ).trim();
       expect(title).toMatch(new RegExp(`Back part \\d+ ${stamp}`));
       await target.getByRole("link", { name: title }).click();
       await expect(page).toHaveURL(/\/listings\//);
-      await page.getByRole("button", { name: `Save ${title}`, exact: true }).click();
-      await expect(page.getByRole("button", { name: `Unsave ${title}`, exact: true })).toHaveAttribute("aria-pressed", "true");
+      await page
+        .getByRole("button", { name: `Save ${title}`, exact: true })
+        .click();
+      await expect(
+        page.getByRole("button", { name: `Unsave ${title}`, exact: true }),
+      ).toHaveAttribute("aria-pressed", "true");
       await page.goBack();
       await expect(page).toHaveURL(/\/home$/);
-      const back = page.getByRole("list", { name: "Parts for sale" }).getByRole("listitem").filter({ hasText: title });
-      await expect(back.getByRole("link", { name: title }), "the part is on screen again").toBeInViewport();
-      await expect(back.getByRole("button", { name: `Unsave ${title}`, exact: true }), "its Save shows as made on its page").toHaveAttribute("aria-pressed", "true");
+      const back = page
+        .getByRole("list", { name: "Parts for sale" })
+        .getByRole("listitem")
+        .filter({ hasText: title });
+      await expect(
+        back.getByRole("link", { name: title }),
+        "the part is on screen again",
+      ).toBeInViewport();
+      await expect(
+        back.getByRole("button", { name: `Unsave ${title}`, exact: true }),
+        "its Save shows as made on its page",
+      ).toHaveAttribute("aria-pressed", "true");
     });
     await context.close();
   } finally {
@@ -581,7 +1202,9 @@ test("home wall: taps build on each other, and Back from a part keeps your place
       await admin.from("cars").delete().eq("owner_id", id);
       await admin.auth.admin.deleteUser(id);
     }
-    if (made.model) await admin.from("catalog_models").delete().eq("id", made.model);
-    if (made.make) await admin.from("catalog_makes").delete().eq("id", made.make);
+    if (made.model)
+      await admin.from("catalog_models").delete().eq("id", made.model);
+    if (made.make)
+      await admin.from("catalog_makes").delete().eq("id", made.make);
   }
 });

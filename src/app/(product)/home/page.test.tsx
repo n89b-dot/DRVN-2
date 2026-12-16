@@ -115,10 +115,20 @@ describe("Home, as a member sees it (H-15 to H-21)", () => {
     expect(html).toContain("You follow Kaito");
   });
 
-  it("offers every kind of part, and All kinds pressed while none is chosen (H-15)", async () => {
+  it("offers the six kinds, none pressed while none is chosen, and no Clear (H-15)", async () => {
     const html = await render();
     for (const category of CATEGORIES) expect(html, category.slug).toContain(category.label.replace(/&/g, "&amp;"));
-    expect(html).toMatch(/aria-pressed="true"[^>]*>All kinds/);
+    expect(html).not.toContain("All kinds");
+    const kinds = html.slice(html.indexOf('aria-label="What kind of part"'));
+    expect(kinds.slice(0, kinds.indexOf("</div>"))).not.toContain('aria-pressed="true"');
+    expect(html).not.toMatch(/>\s*Clear\s*</);
+  });
+
+  it("a kind chosen is pressed, and Clear follows the sentence", async () => {
+    state.params = { cat: CATEGORIES[1].slug };
+    const html = await render();
+    expect(html).toMatch(new RegExp(`aria-pressed="true"[^>]*>.*?${CATEGORIES[1].label}`));
+    expect(html.slice(html.indexOf("<h1"), html.indexOf("</h1>"))).toMatch(/>\s*Clear\s*</);
   });
 
   it("a kind chosen shows which exactly, and says it in the sentence", async () => {

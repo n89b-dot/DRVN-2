@@ -1803,10 +1803,21 @@
      for a choice's focus ring (2px drawn 3px out), and takes the same back
      with its margin so it sits where it would without it. */
   .ruler {
+    --fade-start: 0px;
+    --fade-end: 0px;
     overflow-x: auto;
     scrollbar-width: none;
     padding: 8px;
     margin: -8px;
+    /* An end with more past it fades out, so the row reads as going on. */
+    -webkit-mask-image: linear-gradient(90deg, transparent, black var(--fade-start), black calc(100% - var(--fade-end)), transparent);
+    mask-image: linear-gradient(90deg, transparent, black var(--fade-start), black calc(100% - var(--fade-end)), transparent);
+  }
+  .ruler[data-more-start] {
+    --fade-start: 32px;
+  }
+  .ruler[data-more-end] {
+    --fade-end: 32px;
   }
   .ruler::-webkit-scrollbar {
     display: none;

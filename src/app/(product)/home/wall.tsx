@@ -36,6 +36,7 @@ import {
 } from "@/components/ui";
 import type { VehicleSummary } from "@/components/ui/vehicle-card";
 import {
+  ALL_PARTS,
   historyMode,
   unseen,
   wallHref,
@@ -123,24 +124,27 @@ export function WallProvider({
  * server's words for what it drew; while a tap is unanswered, the words for
  * what is wanted, without a count until the server has one.
  */
-export function WallSentence({
-  said,
-  cars,
-}: {
-  said: SaidPiece[];
-  cars: VehicleSummary[];
-}) {
-  const { state, drawn } = useWall();
-  const shown =
-    wallHref(state) === wallHref(drawn) ? said : wantedSentence(state, cars);
+export function WallSentence({ said, cars }: { said: SaidPiece[]; cars: VehicleSummary[] }) {
+  const { state, drawn, go } = useWall();
+  const shown = wallHref(state) === wallHref(drawn) ? said : wantedSentence(state, cars);
+  const last = shown.length - 1;
   return (
     <Statement as="h1" className="wallhead__said">
       {shown.map((piece, index) =>
         piece.strong ? (
           <strong key={index}>{piece.text}</strong>
         ) : (
-          <span key={index}>{piece.text}</span>
-        ),
+          // A grey ending after the black words takes its own line on a wide screen.
+          <span key={index} className={index === last && index > 0 ? "wallhead__tail" : undefined}>
+            {piece.text}
+          </span>
+        )
+      )}
+      {/* Clear follows the sentence it clears, only when something is chosen. */}
+      {wallHref(state) !== wallHref(ALL_PARTS) && (
+        <Button variant="quiet" className="wallhead__clear" onClick={() => go(ALL_PARTS)}>
+          Clear
+        </Button>
       )}
     </Statement>
   );
@@ -243,56 +247,67 @@ function WhoseButton({ cars }: { cars: VehicleSummary[] }) {
   );
 }
 
-/** H-15's second and third steps: what kind, then which exactly. It stays at the top as the wall scrolls. */
+/** A category's name where the row is short of room: one word. */
+const SHORT: Record<string, string> = {
+  performance: "Performance",
+  engine: "Engine",
+  "exterior-body": "Exterior",
+  "interior-lighting": "Interior",
+  "brakes-suspension": "Brakes",
+  "wheels-tires": "Wheels",
+};
+
+/**
+ * H-15's second and third steps: what kind, then which exactly. One bar that
+ * holds at the top as the wall scrolls: whose (once the band has gone), the
+ * six kinds in one row, and a chosen kind's own row under it. A chosen kind
+ * is black with a ×; pressing it again clears it. Each row scrolls sideways
+ * when it has to, never wraps.
+ */
 export function WallBar({ cars }: { cars: VehicleSummary[] }) {
   const { state, go, wallTop } = useWall();
   const category = state.cat ? getCategory(state.cat) : null;
   return (
-    <div className="wallbar">
+    <>
       <div ref={wallTop} className="wallbar__top" />
-      <FilterGroup
-        ariaLabel="What kind of part"
-        sticky
-        scroll
-        lead={<WhoseButton cars={cars} />}
-      >
-        <FilterButton
-          pressed={!state.cat}
-          onClick={() => go({ ...state, cat: null, sub: null })}
-        >
-          All kinds
-        </FilterButton>
-        {CATEGORIES.map((c) => (
-          <FilterButton
-            key={c.slug}
-            pressed={state.cat === c.slug}
-            onClick={() => go({ ...state, cat: c.slug, sub: null })}
-          >
-            <CategoryShape category={c.slug} className="wallbar__shape" />
-            {c.label}
-          </FilterButton>
-        ))}
-      </FilterGroup>
-      {category && (
-        <FilterGroup ariaLabel={`Which ${category.label} part`} sub scroll>
-          <FilterButton
-            pressed={!state.sub}
-            onClick={() => go({ ...state, sub: null })}
-          >
-            All of {category.label}
-          </FilterButton>
-          {category.subcategories.map((s) => (
-            <FilterButton
-              key={s.slug}
-              pressed={state.sub === s.slug}
-              onClick={() => go({ ...state, sub: s.slug })}
-            >
-              {s.label}
-            </FilterButton>
-          ))}
-        </FilterGroup>
-      )}
-    </div>
+      <div className="wallbar">
+        <WhoseButton cars={cars} />
+        <div className="wallbar__rows">
+          <FilterGroup ariaLabel="What kind of part" scroll>
+            {CATEGORIES.map((c) => {
+              const chosen = state.cat === c.slug;
+              return (
+                <FilterButton
+                  key={c.slug}
+                  pressed={chosen}
+                  onClick={() => go({ ...state, cat: chosen ? null : c.slug, sub: null })}
+                >
+                  <CategoryShape category={c.slug} className="wallbar__shape" />
+                  <span className="wallbar__short">{SHORT[c.slug] ?? c.label}</span>
+                  <span className="wallbar__full">{c.label}</span>
+                  {chosen && <Icon name="close" className="wallbar__x" />}
+                </FilterButton>
+              );
+            })}
+          </FilterGroup>
+          {category && (
+            <FilterGroup ariaLabel={`Which ${category.label} part`} sub scroll>
+              <span className="wallbar__step" aria-hidden="true">
+                <Icon name="turn" className="h-5 w-5" />
+              </span>
+              <FilterButton pressed={!state.sub} onClick={() => go({ ...state, sub: null })}>
+                All {SHORT[category.slug] ?? category.label}
+              </FilterButton>
+              {category.subcategories.map((s) => (
+                <FilterButton key={s.slug} pressed={state.sub === s.slug} onClick={() => go({ ...state, sub: s.slug })}>
+                  {s.label}
+                </FilterButton>
+              ))}
+            </FilterGroup>
+          )}
+        </div>
+      </div>
+    </>
   );
 }
 

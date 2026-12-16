@@ -39,7 +39,8 @@ export type IconName =
   | "close"
   | "chevron-down"
   | "grid"
-  | "people";
+  | "people"
+  | "turn";
 
 export function Icon({ name, className = "h-5 w-5" }: { name: IconName; className?: string }) {
   const paths: Record<IconName, ReactNode> = {
@@ -173,6 +174,8 @@ export function Icon({ name, className = "h-5 w-5" }: { name: IconName; classNam
     menu: <path d="M4 7h16M4 12h16M4 17h16" />,
     close: <path d="m6 6 12 12M18 6 6 18" />,
     "chevron-down": <path d="m6 9 6 6 6-6" />,
+    // Down, then along: a row that follows from the one above it.
+    turn: <path d="M6 4v7a4 4 0 0 0 4 4h9M15 11l4 4-4 4" />,
     // Four squares: every part, the whole grid of them.
     grid: <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />,
     // Two people: the members you follow.
