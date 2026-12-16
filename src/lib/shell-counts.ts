@@ -112,8 +112,8 @@ export async function loadUnreadMessages(
 
 /**
  * How many people have something unread for this member; null when it
- * could not be read. Messages says so then, rather than "Nothing waiting on
- * you" (the rail's badge just leaves it out: `loadUnreadMessages`).
+ * could not be read. Messages says so then, rather than "Nothing unread"
+ * (the rail's badge just leaves it out: `loadUnreadMessages`).
  */
 export async function readUnreadMessages(supabase: SupabaseClient<Database>, userId: string): Promise<number | null> {
   const { count, error } = await supabase

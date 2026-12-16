@@ -95,7 +95,7 @@ test.describe("Messages (6.4c)", () => {
       await page.goto("/messages");
 
       await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText("1 waiting on you.");
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("1 unread conversation.");
       // No counts on controls: the Unread chip has no number.
       await expect(page.getByRole("link", { name: "Unread", exact: true })).toBeVisible();
       await assertAccessible(page, "/messages");
@@ -141,7 +141,7 @@ test.describe("Messages (6.4c)", () => {
       await expect(h1).toHaveCount(1);
       await expect(h1).toHaveText("Sam Buyer");
       // The list's statement is a paragraph here.
-      const statement = page.getByText("Nothing waiting on you.", { exact: true });
+      const statement = page.getByText("Nothing unread.", { exact: true });
       await expect(statement).toBeVisible();
       expect(await statement.evaluate((node) => node.tagName)).toBe("P");
       expect((await unread()).messages, "opening the conversation reads it").toBe(0);
@@ -187,7 +187,7 @@ test.describe("Messages (6.4c)", () => {
       await page.getByRole("menuitem", { name: "Block" }).click();
       const block = page.getByRole("dialog", { name: "Block Sam Buyer" });
       await expect(block).toBeVisible();
-      await expect(block.getByRole("button", { name: "Block Sam Buyer" })).toBeVisible();
+      await expect(block.getByRole("button", { name: "Block Sam Buyer", exact: true })).toBeVisible();
       await page.screenshot({ path: `${SHOTS}/block-1440.png` });
       await block.getByRole("button", { name: "Cancel" }).click();
       await expect(block).toBeHidden();
@@ -206,7 +206,7 @@ test.describe("Messages (6.4c)", () => {
       await expect(page.getByRole("link", { name: "← All conversations" })).toBeVisible();
       await expect(page.getByRole("navigation", { name: "Conversations" })).toBeHidden();
       // Only the conversation shows, so the list's statement goes with the list.
-      await expect(page.getByText("Nothing waiting on you.", { exact: true })).toBeHidden();
+      await expect(page.getByText("Nothing unread.", { exact: true })).toBeHidden();
       // More stays on the name's line.
       const nameBox = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
       const moreBox = (await page.getByRole("button", { name: "More about Sam Buyer" }).boundingBox())!;

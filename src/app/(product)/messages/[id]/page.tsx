@@ -64,7 +64,7 @@ export default async function ConversationPage({
 
   const markRead = target.conversationId ? markConversationRead(supabase, user.id, target.conversationId) : Promise.resolve();
   const [thread] = await Promise.all([loadThread(supabase, user.id, target, raw.before), markRead]);
-  const waiting = await readUnreadMessages(supabase, user.id);
+  const unread = await readUnreadMessages(supabase, user.id);
 
   const { person, deals } = thread;
   const about = raw.about && deals.some((d) => d.key === raw.about) ? raw.about : null;
@@ -99,7 +99,7 @@ export default async function ConversationPage({
     <PageFrame className="pb-6">
       <SplitView
         // Beside the list only: a phone's open conversation starts at the way back.
-        head={<MessagesHead waiting={waiting} as="p" />}
+        head={<MessagesHead unread={unread} as="p" />}
         show="detail"
         paneLabel={`Conversation with ${person.name}`}
         back={{ href: `/messages${inboxQuery(inboxParams)}`, label: "All conversations" }}

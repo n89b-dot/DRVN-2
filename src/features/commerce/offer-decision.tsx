@@ -152,13 +152,13 @@ export function OfferDecision({
             <Button variant="live" loading={responding} pendingLabel="Accepting…" onClick={() => post(respond, { decision: "accepted" })}>
               Accept {formatPrice(amountCents)}
             </Button>
-            <Button variant="ghost" aria-expanded={showCounter} onClick={() => setShowCounter((v) => !v)}>
+            <Button aria-expanded={showCounter} onClick={() => setShowCounter((v) => !v)}>
               Counter
             </Button>
           </>
         )}
         {incoming && (
-          <Button variant="ghost" loading={responding} pendingLabel="Passing…" onClick={() => post(respond, { decision: "declined" })}>
+          <Button loading={responding} pendingLabel="Passing…" onClick={() => post(respond, { decision: "declined" })}>
             Pass
           </Button>
         )}
@@ -168,7 +168,7 @@ export function OfferDecision({
               Accept {formatPrice(counterAmountCents!)}
             </Button>
             {buyerOffersLeft !== 0 && (
-              <Button variant="ghost" aria-expanded={showCounter} onClick={() => setShowCounter((v) => !v)}>
+              <Button aria-expanded={showCounter} onClick={() => setShowCounter((v) => !v)}>
                 Counter back
               </Button>
             )}
