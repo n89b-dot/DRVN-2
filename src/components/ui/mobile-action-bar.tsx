@@ -37,7 +37,7 @@ export function MobileActionBar({
   children: ReactNode;
 }) {
   return (
-    <div className={cx("buybar", wide && "buybar--wide", className)} aria-label={label}>
+    <div role="region" className={cx("buybar", wide && "buybar--wide", className)} aria-label={label} data-testid="action-bar">
       <span className="buybar__total">
         <SectionLabel>{totalLabel}</SectionLabel>
         <span className="buybar__price">{total}</span>

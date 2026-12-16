@@ -46,7 +46,7 @@ test("a personal seller's link from a listing opens their store on Parts", async
     if (listing.error) throw listing.error;
 
     await page.goto(`/listings/${listing.data.id}`);
-    const sellerLink = page.locator("a.pdp__seller");
+    const sellerLink = page.getByRole("link", { name: new RegExp(`^${displayName}`) });
     await expect(sellerLink).toContainText(displayName, { timeout: 30_000 });
     await expect(sellerLink).toHaveAttribute("href", `/u/${username}?view=parts`);
     await sellerLink.click();

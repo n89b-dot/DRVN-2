@@ -254,7 +254,7 @@ export default async function LandingPage() {
         </PageHead>
 
         <section className="landing-hero" aria-label="Parts for sale now">
-          <div className="landing-hero__photo">
+          <div className="landing-hero__photo" data-testid="hero-photo">
             <Media
               src={HERO_SRC}
               alt="A modified red Mazda RX-7 in a garage, with the factory parts that came off it laid out on the floor in front"
@@ -263,7 +263,7 @@ export default async function LandingPage() {
             />
           </div>
           {floor.length >= 2 && (
-            <div className="landing-floor">
+            <div className="landing-floor" data-testid="hero-parts-strip">
               <span className="landing-floor__label">For sale now, from members</span>
               <ul className="landing-floor__list">
                 {floor.map((card) => (

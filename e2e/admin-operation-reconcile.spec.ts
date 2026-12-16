@@ -92,7 +92,7 @@ test("a stuck provider operation is listed, resolved by an admin, and stops bloc
     const pending = page.getByRole("region", { name: "Operations that need reconciliation" });
     // RR-22: the reconciliation list and its dialog meet WCAG A/AA.
     await assertAccessible(page, "audit log with operations needing reconciliation");
-    const row = pending.locator(".auditrow").filter({ hasText: operationId.slice(0, 8) });
+    const row = pending.getByTestId("audit-row").filter({ hasText: operationId.slice(0, 8) });
     await expect(row).toContainText("order.force_refund");
     await row.getByRole("button", { name: "Resolve" }).click();
     const dialog = page.getByRole("dialog", { name: "Record what happened" });
@@ -103,7 +103,7 @@ test("a stuck provider operation is listed, resolved by an admin, and stops bloc
       .poll(() =>
         dialog.evaluate((el) => {
           let opacity = 1;
-          for (let node: Element | null = el.querySelector(".dialogbox") ?? el; node; node = node.parentElement) {
+          for (let node: Element | null = el.querySelector("[data-testid=dialog-panel]") ?? el; node; node = node.parentElement) {
             opacity *= Number(getComputedStyle(node).opacity);
           }
           return opacity;
@@ -118,7 +118,7 @@ test("a stuck provider operation is listed, resolved by an admin, and stops bloc
     await dialog.getByLabel("Did it go through at the provider?").selectOption("unknown");
     await dialog.getByLabel(/How you checked/).fill(`Stripe search inconclusive ${stamp}`);
     await dialog.getByRole("button", { name: "Record outcome" }).click();
-    await expect(page.locator("output.toast").filter({ hasText: "Recorded as unknown" })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Recorded as unknown" })).toBeVisible();
     expect(((await begin()).data as { reused: boolean }).reused).toBe(true);
 
     // The real answer commits but its response is lost. The dialog doesn't
@@ -146,7 +146,7 @@ test("a stuck provider operation is listed, resolved by an admin, and stops bloc
     await dialog.getByRole("button", { name: "Reload to see what happened" }).click();
     await page.unroute("**/admin/audit");
 
-    await expect(page.locator(".auditrow").filter({ hasText: operationId.slice(0, 8) }).filter({ hasText: /requested|unknown/ })).toHaveCount(0);
+    await expect(page.getByTestId("audit-row").filter({ hasText: operationId.slice(0, 8) }).filter({ hasText: /requested|unknown/ })).toHaveCount(0);
     const record = await admin
       .from("admin_audit_log")
       .select("actor_id, metadata")

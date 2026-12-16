@@ -47,8 +47,8 @@ test("mod-sheet retry converges after a lost response and keeps adjacent draft e
     const editor = page.locator("section").filter({ hasText: "The build — seed the lines" });
     await editor.getByRole("button", { name: "+ Add a line manually" }).click();
     await editor.getByRole("button", { name: "+ Add a line manually" }).click();
-    // Editable lines only — the column-caption header shares `.modrow`.
-    const rows = editor.locator(".modrow:not(.modrow--cols)");
+    // Editable lines only — not the column-caption header.
+    const rows = editor.getByTestId("mod-line");
     await expect(rows).toHaveCount(2);
     await rows.nth(0).getByLabel("Brand").fill("APR");
     await rows.nth(0).getByLabel("Product").fill("Intake");

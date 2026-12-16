@@ -72,7 +72,7 @@ export function ConversationRow({
         <span className="convrow__top">
           <span className="convrow__name">
             {name}
-            {unread > 0 && <span className="convrow__dot" aria-label={`${unread} unread`} />}
+            {unread > 0 && <span className="convrow__dot" role="img" aria-label={`${unread} unread`} />}
           </span>
           {when && (
             <time dateTime={when} className="convrow__when">

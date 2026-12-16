@@ -89,7 +89,7 @@ export function OpenReportsList({ rows }: { rows: AdminReportRow[] }) {
       </div>
       <div className="rowlist mt-4">
         {rows.map((r) => (
-          <div key={r.id} className="jobrow">
+          <div key={r.id} className="jobrow" data-testid="report-row">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <label className="flex items-start gap-2">
                 <input

@@ -71,6 +71,7 @@ export function ChatComposer({
   return (
     <form
       className="chatbox"
+      data-testid="chat-composer"
       aria-busy={pending}
       onSubmit={(event) => {
         event.preventDefault();

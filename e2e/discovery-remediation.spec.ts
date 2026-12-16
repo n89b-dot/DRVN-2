@@ -29,6 +29,9 @@ const seller = makeUser("dr-seller", stamp);
 const partTitle = `E2E Remediation Manifold ${stamp}`;
 let listingPath = "";
 
+/** The Marketplace's part cards: the items of its "Parts for sale" list. */
+const partCards = (page: Page) => page.getByRole("list", { name: "Parts for sale", exact: true }).getByRole("listitem");
+
 async function assertNoNestedInteractives(page: Page, label: string) {
   const nested = await page
     .locator("a a, a button, button a, button button, a [role=button]")
@@ -90,7 +93,8 @@ test.describe.serial("discovery + marketplace remediation", () => {
     await expect(newest.getByRole("link", { name: "See all newly listed parts" })).toHaveAttribute("href", /\/marketplace\?.*sort=newest/);
 
     // H-9: a member's own parts are left out.
-    await expect(page.locator(".deck--main__feed--lead").getByText(partTitle)).toHaveCount(0);
+    // Every list of parts on Home is a named section (a region).
+    await expect(page.getByRole("region").getByText(partTitle)).toHaveCount(0);
 
     // H-13: categories are one tap from Home.
     const categories = page.getByRole("group", { name: "Marketplace categories" });
@@ -109,7 +113,7 @@ test.describe.serial("discovery + marketplace remediation", () => {
     // Phones: search is the first thing on Home, and nothing scrolls sideways.
     await page.setViewportSize(VIEWPORTS.compactShort);
     await page.goto("/home");
-    await expect(page.locator(".homesearch").getByPlaceholder("Search parts")).toBeVisible();
+    await expect(page.getByRole("main").getByPlaceholder("Search parts")).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow, "Home must not scroll sideways at 320px").toBeLessThanOrEqual(0);
   });
@@ -125,24 +129,26 @@ test.describe.serial("discovery + marketplace remediation", () => {
 
     // M-3: from 1024px categories live in the left column with the filters.
     // The tiles still exist for narrower widths; here they are not shown.
-    const side = page.locator(".catside");
+    // The sidebar's list sits inside the search form; the tile grid, which
+    // shares its name, sits outside it.
+    const side = page.getByRole("search").getByRole("navigation", { name: "Browse by category" });
     await expect(side).toBeVisible();
     await expect(side.getByRole("link", { name: /all parts/i })).toHaveAttribute("aria-current", "page");
-    await expect(page.locator(".catgrid").first()).toBeHidden();
+    await expect(page.getByTestId("category-tiles").first()).toBeHidden();
     await side.getByRole("link", { name: /brakes & suspension/i }).click();
     await expect(page).toHaveURL(/\/marketplace\/brakes-suspension$/);
     // The current category opens to its part types, in place.
-    await page.locator(".catside").getByRole("link", { name: /coilovers/i }).click();
+    await side.getByRole("link", { name: /coilovers/i }).click();
     await expect(page).toHaveURL(/\/marketplace\/brakes-suspension\/coilovers$/);
     // Leaf: the list is still there, with the leaf marked as where you are.
-    await expect(page.locator(".catside").getByRole("link", { name: /coilovers/i })).toHaveAttribute(
+    await expect(side.getByRole("link", { name: /coilovers/i })).toHaveAttribute(
       "aria-current",
       "page"
     );
     // Search/refine survive on the category route. At this width the page's
     // own field is not drawn: the bar's is the Marketplace's search (PRD
     // 2026-12 N-2), and it keeps the category you are in.
-    await expect(page.locator(".finder").getByLabel(/search parts/i)).toBeHidden();
+    await expect(page.getByRole("main").getByLabel(/search parts/i)).toBeHidden();
     await page.getByPlaceholder("Search parts").fill("coil");
     await page.getByPlaceholder("Search parts").press("Enter");
     await expect(page).toHaveURL(/\/marketplace\/brakes-suspension\/coilovers\?q=coil/);
@@ -153,7 +159,7 @@ test.describe.serial("discovery + marketplace remediation", () => {
     // Two grids are in the DOM now — the page's and the Browse sheet's own
     // copy, which is rendered closed rather than mounted on open. What the
     // rule is about is that neither is *shown* at this width.
-    const grids = page.locator(".catgrid");
+    const grids = page.getByTestId("category-tiles");
     for (let i = 0; i < (await grids.count()); i++) {
       await expect(grids.nth(i)).toBeHidden();
     }
@@ -184,7 +190,7 @@ test.describe.serial("discovery + marketplace remediation", () => {
       await page.setViewportSize(VIEWPORTS[tier]);
       await page.goto(`/marketplace?q=${encodeURIComponent(partTitle)}`);
       await assertNoNestedInteractives(page, `/marketplace @ ${VIEWPORTS[tier].width}`);
-      const card = page.locator("article.marketplace-card").first();
+      const card = partCards(page).first();
       await expect(card).toBeVisible();
       // M-5 (2026-09): add-to-cart belongs on the card — it is for the part
       // you already recognised. Buy now does not: deciding to buy happens on
@@ -197,7 +203,7 @@ test.describe.serial("discovery + marketplace remediation", () => {
       await expect(save).toBeVisible();
       expect((await save.boundingBox())!.height).toBeGreaterThanOrEqual(40);
       // The card's own link is a real, large target beneath the photo.
-      const link = card.locator("a.marketplace-card__link");
+      const link = card.getByRole("link").first();
       expect((await link.boundingBox())!.height).toBeGreaterThan(120);
     });
   }
@@ -205,7 +211,7 @@ test.describe.serial("discovery + marketplace remediation", () => {
   test("guest: opening a shopping card preserves context and Buy now continues to cart", async ({ page }) => {
     await page.context().clearCookies();
     await page.goto(`/marketplace?q=${encodeURIComponent(partTitle)}`);
-    await page.locator("article.marketplace-card a.marketplace-card__link").first().click();
+    await partCards(page).first().getByRole("link").first().click();
     await expect(page).toHaveURL(/\/listings\/[^?]+\?from=/);
     expect(new URL(page.url()).searchParams.get("from")).toContain("/marketplace?q=");
     await page.getByRole("button", { name: /buy now/i }).first().click();
@@ -216,11 +222,11 @@ test.describe.serial("discovery + marketplace remediation", () => {
   test("own listing: the seller sees no purchase controls on their own card", async ({ page }) => {
     await signIn(page, seller);
     await page.goto(`/marketplace?q=${encodeURIComponent(partTitle)}`);
-    const card = page.locator("article.marketplace-card").first();
+    const card = partCards(page).first();
     await expect(card).toBeVisible();
     await expect(card.getByRole("button", { name: /buy now/i })).toHaveCount(0);
     await expect(card.getByRole("button", { name: /add to cart/i })).toHaveCount(0);
-    await card.locator("a.marketplace-card__link").click();
+    await card.getByRole("link").first().click();
     await expect(page.getByRole("button", { name: /buy now|add to cart/i })).toHaveCount(0);
   });
 

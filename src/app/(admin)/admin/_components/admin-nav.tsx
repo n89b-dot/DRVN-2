@@ -142,11 +142,11 @@ export function AdminNav({
               <Icon name={icon} className="h-4 w-4" />
               {label}
               {badge === null ? (
-                <span className="n n--live" aria-label="Count unavailable" title="Count unavailable">
+                <span className="n n--live" role="img" aria-label="Count unavailable" title="Count unavailable">
                   ?
                 </span>
               ) : badge > 0 ? (
-                <span className="n n--live" aria-label={`${badge} waiting`}>
+                <span className="n n--live" role="img" aria-label={`${badge} waiting`}>
                   {badge}
                 </span>
               ) : null}
@@ -217,13 +217,13 @@ export function AdminNav({
                     {here ? (
                       <span className="indexrow__end chip chip--live">Here</span>
                     ) : badge === null ? (
-                      <span className="indexrow__end chip chip--live" aria-label="Count unavailable">
+                      <span className="indexrow__end chip chip--live" role="img" aria-label="Count unavailable">
                         Unavailable
                       </span>
                     ) : badge > 0 ? (
                       <span
                         className="indexrow__end chip chip--live"
-                        aria-label={`${badge} waiting`}
+                        role="img" aria-label={`${badge} waiting`}
                       >
                         {badge}
                       </span>

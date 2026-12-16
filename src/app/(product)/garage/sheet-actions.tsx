@@ -8,7 +8,7 @@ import { TextLink } from "@/components/ui";
  */
 export function SheetActions({ carId, partsHref }: { carId: string; partsHref?: string }) {
   return (
-    <div className="gsheet__rail">
+    <div className="gsheet__rail" data-testid="sheet-tools">
       <TextLink href={`/garage/${carId}/edit`}>
         Manage
       </TextLink>

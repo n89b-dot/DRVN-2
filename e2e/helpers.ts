@@ -135,12 +135,12 @@ export async function attachSellPhoto(page: Page) {
 
 /**
  * /sell's commit button. The form renders the same button twice — in its
- * in-flow footer (`.saverow`) and, below 981px, in the pinned MobileActionBar —
+ * in-flow footer (ActionFooter) and, below 981px, in the pinned MobileActionBar —
  * so at phone widths an unscoped /publish/i matches both. Target the in-flow
  * one, which exists at every width.
  */
 export function sellCommitButton(page: Page) {
-  return page.locator(".saverow").getByRole("button", { name: /publish/i });
+  return page.getByTestId("action-footer").getByRole("button", { name: /publish/i });
 }
 
 /**

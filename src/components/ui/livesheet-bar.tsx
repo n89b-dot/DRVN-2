@@ -408,7 +408,7 @@ export function LivesheetBar({
                       badge > 0 && (
                         <span
                           className="indexrow__end chip chip--live"
-                          aria-label={`${badge} needing your attention`}
+                          role="img" aria-label={`${badge} needing your attention`}
                         >
                           {badge > 9 ? "9+" : badge}
                         </span>
