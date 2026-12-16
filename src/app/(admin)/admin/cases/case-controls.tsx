@@ -102,11 +102,11 @@ export function CaseControls({
       {open && (
         <form onSubmit={(event) => { event.preventDefault(); void submitEdit(new FormData(event.currentTarget)); }} className="flex flex-wrap items-center gap-2">
           <HiddenField name="case_id" value={caseId} />
-          <PlainSelect name="priority" defaultValue={priority} className="!w-28 !py-1 text-micro" aria-label="Priority">
+          <PlainSelect name="priority" defaultValue={priority} className="!w-28 !py-1 text-label" aria-label="Priority">
             <option value="normal">normal</option>
             <option value="high">high</option>
           </PlainSelect>
-          <PlainInput name="labels" defaultValue={labels.join(", ")} placeholder="labels, comma-separated" className="!w-52 !py-1 text-micro" aria-label="Labels" />
+          <PlainInput name="labels" defaultValue={labels.join(", ")} placeholder="labels, comma-separated" className="!w-52 !py-1 text-label" aria-label="Labels" />
           <Button type="submit" variant="ghost" loading={editing} pendingLabel="…">
             Save
           </Button>

@@ -59,7 +59,7 @@ export function SavedSearchList({ searches }: { searches: SavedSearch[] }) {
               {readSavedSearch(search.params) ? describe(search.params) || "all listings" : "This search uses a newer format. Recreate it before enabling alerts."}
             </RowMeta>
           </span>
-          <label className="flex cursor-pointer items-center gap-2 text-micro">
+          <label className="flex cursor-pointer items-center gap-2 text-label">
             <PlainInput unstyled type="checkbox" checked={search.alert} disabled={pending || !ready || !readSavedSearch(search.params)} onChange={(event) => {
                 const alert = event.target.checked;
                 setError(null);

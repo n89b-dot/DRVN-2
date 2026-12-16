@@ -82,7 +82,7 @@ function NotificationPrefsForm({ prefs }: { prefs: unknown }) {
               className="flex cursor-pointer items-center justify-between gap-4 border-b border-[color:var(--rule-soft)] py-3"
             >
               <span className="min-w-0">
-                <span className="block font-mono text-micro uppercase tracking-[0.08em]">
+                <span className="block font-mono text-label uppercase tracking-[0.08em]">
                   {pref.label}
                 </span>
                 <RowMeta as="span" className="block">{pref.hint}</RowMeta>
@@ -277,7 +277,7 @@ export function SettingsPanel({
               className="sectionnav"
             >
               {SETTINGS_SECTIONS.map((x, index) => (
-                <Pressable key={x.id} type="button" onClick={() => show(x.id)} aria-current={active === x.id ? "true" : undefined} className={`rounded-ctl px-3 py-2 text-left font-mono text-micro uppercase tracking-[0.08em] whitespace-nowrap ${
+                <Pressable key={x.id} type="button" onClick={() => show(x.id)} aria-current={active === x.id ? "true" : undefined} className={`rounded-ctl px-3 py-2 text-left font-mono text-label uppercase tracking-[0.08em] whitespace-nowrap ${
                     active === x.id
                       ? "bg-[color:var(--paper-deep)] font-semibold text-ink"
                       : "text-dim hover:text-ink"

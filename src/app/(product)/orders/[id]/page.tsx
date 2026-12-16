@@ -860,7 +860,7 @@ export default async function OrderDetailPage({
                   return (
                     <div key={shipment.id} className="grid gap-1">
                       <div className="flex items-center justify-between gap-3">
-                        <span className="text-micro font-medium">
+                        <span className="text-label font-medium">
                           {[shipment.carrier, shipment.service]
                             .filter(Boolean)
                             .join(" ") ||

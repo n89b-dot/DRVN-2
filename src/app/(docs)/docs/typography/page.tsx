@@ -17,7 +17,7 @@ function TypeRow({
     <div className="grid grid-cols-1 items-baseline gap-x-6 gap-y-1 border-t border-rule-soft py-4 first:border-t-0 first:pt-1 sm:grid-cols-[180px_1fr]">
       <div>
         <span className="microlabel !mb-0 block">{tier}</span>
-        <span className="text-micro text-dim">{spec}</span>
+        <span className="text-label text-dim">{spec}</span>
       </div>
       <div className="min-w-0">{children}</div>
     </div>
@@ -41,7 +41,7 @@ export default function TypographyPage() {
           klass="--sans · 400 500 600 700"
           note="Loaded via next/font in src/app/layout.tsx. Prose, headings, values, prices, inputs, tabs and secondary buttons."
         >
-          <p className="text-head font-semibold leading-tight tracking-tight">
+          <p className="text-statement-s font-semibold leading-tight tracking-tight">
             Parts off real builds
           </p>
           <p className="mt-1 text-body">
@@ -53,10 +53,10 @@ export default function TypographyPage() {
           klass="--mono · 400 500"
           note="Labels and data at 12px and under: microlabels, chips, counts, timestamps, spec values, and the contained (ink / live) buttons."
         >
-          <p className="font-mono text-micro tabular-nums">
+          <p className="font-mono text-label tabular-nums">
             $1,240.00 · 0:41:09 · REF 88-D
           </p>
-          <p className="mt-2 font-mono text-micro uppercase tracking-[0.14em] text-dim">
+          <p className="mt-2 font-mono text-label uppercase tracking-[0.14em] text-dim">
             The quick brown fox — 0123456789
           </p>
         </Specimen>
@@ -70,7 +70,7 @@ export default function TypographyPage() {
         <Rule className="mb-4" />
         <div className="tile">
           <TypeRow tier="Display" spec="sans 600 · clamp(32–48) · -0.02em · .pagehead h1">
-            <span className="block text-[clamp(32px,4vw,48px)] font-semibold leading-[1.05] tracking-[-0.02em]">
+            <span className="block text-statement-l-32-48 font-semibold leading-[1.05] tracking-[-0.02em]">
               Your sheet is <span style={{ color: "var(--live)" }}>moving</span>
             </span>
           </TypeRow>
@@ -107,7 +107,7 @@ export default function TypographyPage() {
             <span className="microlabel !mb-0">On this sheet</span>
           </TypeRow>
           <TypeRow tier="Label-nav" spec="mono 400 · 12px · uppercase · .bar__link / .jumplink">
-            <span className="font-mono text-micro uppercase tracking-[0.12em]">
+            <span className="font-mono text-label uppercase tracking-[0.12em]">
               Marketplace
             </span>
           </TypeRow>
@@ -121,18 +121,18 @@ export default function TypographyPage() {
             <Button variant="ghost">Make an offer</Button>
           </TypeRow>
           <TypeRow tier="Tab" spec="sans 500 · 15px (14 ≤640) · accent underline · .tabstrip">
-            <span className="text-[15px] font-medium">Overview · Garage 2 · Parts 1</span>
+            <span className="text-body-15 font-medium">Overview · Garage 2 · Parts 1</span>
           </TypeRow>
           <TypeRow tier="Price" spec="sans 600 · 18–20px · tabular · ink — never green">
-            <span className="text-[20px] font-semibold tabular-nums">$5,200</span>
+            <span className="text-section font-semibold tabular-nums">$5,200</span>
           </TypeRow>
           <TypeRow tier="Mono-data" spec="mono 500 · 12px · tabular · .livedim .val / .spec">
-            <span className="font-mono text-micro font-medium tabular-nums">
+            <span className="font-mono text-label font-medium tabular-nums">
               214 watching · $1,240.00 · 0:41:09
             </span>
           </TypeRow>
           <TypeRow tier="Mono-meta" spec="mono 400 · 12px · dim · order meta, notification times">
-            <span className="font-mono text-micro text-dim">SEP 12 · 14:02 · REF 88-D</span>
+            <span className="font-mono text-label text-dim">SEP 12 · 14:02 · REF 88-D</span>
           </TypeRow>
         </div>
       </section>

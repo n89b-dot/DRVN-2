@@ -161,7 +161,7 @@ export default function MaterialPage() {
               </tr>
             </tbody>
           </table>
-          <p className="mt-3 text-micro leading-relaxed text-dim">
+          <p className="mt-3 text-label leading-relaxed text-dim">
             These are semantic modes mapped onto the breakpoints the stylesheet already uses —
             Material&apos;s window-size classes informed the model, not the numbers. A component
             answers &quot;how do I behave in each mode&quot; once, in its own contract, instead of

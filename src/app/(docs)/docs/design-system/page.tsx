@@ -52,7 +52,7 @@ export default function DesignSystemPage() {
             name="The concept"
             note="Every page is a sheet — a drafting drawing of the user's world. Content sits on raised plates over a papery canvas with a faint 40px graticule. Mono microlabels annotate; the one accent marks what's happening right now."
           >
-            <p className="text-micro leading-relaxed">
+            <p className="text-label leading-relaxed">
               The system&rsquo;s signature is the <strong>livedim</strong> — a value measured the
               way a draftsman dimensions a part: spine, ticks, microlabel, mono value. When the
               value is live it turns red and its dot pulses.
@@ -143,7 +143,7 @@ export default function DesignSystemPage() {
             name="Why an inline script"
             note="The script mirrors the cookie before any CSS paints, so there's no theme flash — without calling cookies() in the root layout, which would opt every static route into dynamic rendering."
           >
-            <p className="text-micro leading-relaxed text-dim">
+            <p className="text-label leading-relaxed text-dim">
               Layouts that await nothing (legal, docs pages once cached) stay statically
               renderable; the toggle rewrites the DOM attribute and the cookie together.
             </p>

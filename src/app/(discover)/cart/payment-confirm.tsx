@@ -182,7 +182,7 @@ function ConfirmInner({
       <SectionLabel variant="heading">Payment</SectionLabel>
       <PaymentElement />
       {canSaveCard && (
-        <label className="flex items-center gap-2 text-micro">
+        <label className="flex items-center gap-2 text-label">
           <PlainInput type="checkbox" checked={saveCard} onChange={(event) => setSaveCard(event.target.checked)} />
           Save this card for next time
         </label>

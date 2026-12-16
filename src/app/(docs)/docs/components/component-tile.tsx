@@ -61,7 +61,7 @@ export function ComponentTile({ entry }: { entry: ComponentTileEntry }) {
         end={<span className="kv min-w-0 [overflow-wrap:anywhere]">{entry.importPath}</span>}
       />
       <p className="text-body">{entry.description}</p>
-      <dl className="mt-2 grid gap-1 text-micro leading-relaxed text-dim">
+      <dl className="mt-2 grid gap-1 text-label leading-relaxed text-dim">
         <div>
           <dt className="inline font-[600] text-ink">Use it for: </dt>
           <dd className="inline">{entry.use}</dd>
@@ -82,7 +82,7 @@ export function ComponentTile({ entry }: { entry: ComponentTileEntry }) {
           const Render = example.render as ComponentType;
           return (
             <figure key={key} className="mt-4 min-w-0">
-              <figcaption className="mb-2 text-micro text-dim">{example.name}</figcaption>
+              <figcaption className="mb-2 text-label text-dim">{example.name}</figcaption>
               <div className="min-w-0">
                 <ExampleBoundary label={`${entry.name}: ${example.name}`}>
                   <Render />

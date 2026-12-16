@@ -93,7 +93,7 @@ export function ShowcaseExplorer({
           {exploring ? "Hide the pins" : "Explore this build"}
         </Button>
         {exploring && (
-          <span className="text-micro text-dim">
+          <span className="text-label text-dim">
             {pins.length} part{pins.length === 1 ? "" : "s"} pinned
           </span>
         )}
