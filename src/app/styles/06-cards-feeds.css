@@ -1692,6 +1692,50 @@ a.cartbtn:hover {
     font-size: var(--text-small);
     line-height: var(--text-small--line-height);
   }
+  /* A row that stays under the top bar while the page scrolls (Home's
+     category bar, the Marketplace's phone row). It holds just under the bar
+     (64px, 56px on a phone, 68px signed out, where the bar floats 12px down)
+     and runs to the page gutter on its own background, so what scrolls
+     behind it is hidden; it draws no line. The bar at the bottom of a phone
+     sliding away moves nothing up here. After `--scroll` above, so its
+     padding wins where both apply. */
+  .filters--sticky {
+    position: sticky;
+    top: 64px;
+    z-index: 40;
+    margin-left: calc(var(--gutter, 0px) * -1);
+    margin-right: calc(var(--gutter, 0px) * -1);
+    padding: 8px var(--gutter, 0px);
+    background: var(--canvas);
+  }
+  @media (max-width: 900px) {
+    .filters--sticky {
+      top: 56px;
+    }
+  }
+  body:has(.topbar[data-signed-in="false"]) .filters--sticky {
+    top: 68px;
+  }
+  /* The room at the start of the row for one control of the page's own
+     (Home's "whose parts" button). The row keeps it in line with the chips
+     and never scrolls it away. */
+  .filters__lead {
+    display: flex;
+    flex: none;
+    align-items: center;
+  }
+  /* Where the row scrolls sideways, the control holds at its start, on the
+     row's background out to the screen's edge. */
+  @media (max-width: 760px) {
+    .filters--sticky.filters--scroll .filters__lead {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      margin-left: calc(var(--gutter, 0px) * -1);
+      padding: 0 8px 0 var(--gutter, 0px);
+      background: var(--canvas);
+    }
+  }
 }
 
 /* ---------- the part card (PRD M-14, Tuner 3.5) ----------
