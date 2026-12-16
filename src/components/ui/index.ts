@@ -38,7 +38,6 @@ export {
   Media,
   MEDIA_SIZES,
   type MediaRole,
-  MetadataTags,
 } from "./primitives";
 export { PhotoImage, usePhotoFallback } from "./photo-image";
 export { VehicleCard, type VehicleSummary } from "./vehicle-card";

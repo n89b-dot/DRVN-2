@@ -422,6 +422,29 @@
     line-height: var(--text-small--line-height);
     color: var(--ink-3);
   }
+  /* Who built it: a grey pill, their photo and name, linked to them. */
+  .carintro__by {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: var(--space-2);
+    min-height: var(--touch);
+    padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--canvas-2);
+    color: var(--ink-3);
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    text-decoration: none;
+    transition: background var(--t-fade-out) var(--ease-fade);
+  }
+  .carintro__by b {
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .carintro__by:hover {
+    background: var(--canvas-3);
+  }
   .carintro__name {
     overflow-wrap: anywhere;
   }
@@ -453,6 +476,38 @@
     .carintro__facts {
       margin-top: auto;
       padding-top: var(--space-6);
+    }
+  }
+
+  /* What is on a car (W-9), by group, in one block: the group's name in a
+     grey column on the left, its lines beside it, a rule between groups and
+     none inside one. On a phone the name sits above its lines. */
+  .carmods__group {
+    display: grid;
+    gap: var(--space-1) var(--space-6);
+    padding-block: var(--space-3);
+  }
+  .carmods__group:first-child {
+    padding-top: 0;
+  }
+  .carmods__group:last-child {
+    padding-bottom: 0;
+  }
+  .carmods__group + .carmods__group {
+    border-top: 1px solid var(--rule-soft);
+  }
+  .carmods .rowlist .order {
+    border-top: 0;
+    padding: var(--space-1) 0;
+  }
+  @media (min-width: 640px) {
+    .carmods__group {
+      grid-template-columns: 160px minmax(0, 1fr);
+      align-items: start;
+    }
+    /* Level with the first line's name. */
+    .carmods__label {
+      padding-top: var(--space-1);
     }
   }
 }

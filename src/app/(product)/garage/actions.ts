@@ -631,54 +631,6 @@ export async function reorderCarImages(carId: string, orderedIds: string[]): Pro
   return changed.error ? { error: changed.error } : { ok: "Order saved" };
 }
 
-export type ShowcasePinInput = {
-  x: number;
-  y: number;
-  modItemId: string | null;
-  label: string;
-};
-
-/**
- * The annotated showcase (§U): ONE image, up to 8 pins, each snapshotting its
- * label. N66: replaced by one database function in one transaction
- * (replace_car_showcase), which checks the owner, the photo and every pin's
- * part before touching anything — a failed save leaves the old showcase.
- */
-export async function saveShowcase(
-  carId: string,
-  imageUrl: string,
-  pins: ShowcasePinInput[],
-): Promise<ActionState> {
-  const { supabase } = await requireUser();
-  if (!carId) return { error: "Missing car." };
-
-  const clamp = (v: number) => Math.min(1, Math.max(0, Math.round(v * 1000) / 1000));
-  const sane = pins
-    .filter((pin) => Number.isFinite(pin.x) && Number.isFinite(pin.y) && pin.label.trim())
-    .slice(0, 8)
-    .map((pin) => ({
-      x: clamp(pin.x),
-      y: clamp(pin.y),
-      mod_item_id: pin.modItemId,
-      label: pin.label.trim().slice(0, 80),
-    }));
-
-  const { error } = await supabase.rpc("replace_car_showcase", {
-    p_car: carId,
-    p_image_url: imageUrl,
-    p_pins: sane,
-  });
-  if (error) {
-    // The function's own refusals are written for the member (22023).
-    return { error: error.code === "22023" ? error.message : "Couldn't save the showcase. Your previous one is unchanged." };
-  }
-
-  const { data: car } = await supabase.from("cars").select("slug").eq("id", carId).maybeSingle();
-  revalidatePath(`/garage/${carId}/edit`);
-  if (car) revalidatePath(`/cars/${car.slug}`);
-  return { ok: sane.length ? "Showcase saved" : "Showcase cleared" };
-}
-
 /** Cover framing (§S3): stores the 0..1 focal point; the photo is untouched. */
 export async function setCoverFocal(formData: FormData): Promise<ActionState> {
   const { supabase } = await requireUser();

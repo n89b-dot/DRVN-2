@@ -768,7 +768,7 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
     id: "annotated-showcase",
     name: "Annotated showcase image",
     group: "garage",
-    status: "validated",
+    status: "deferred",
     brief: "U",
     existsToday: "Car photos are a plain gallery; nothing links an image region to build data.",
     changing:
@@ -781,6 +781,7 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
     decisions: [
       "Pins snapshot their label and reference mod_items while it exists; a pinned part that's for sale links its live listing ('For sale · $x →'), otherwise the card just names the part.",
       "Hard bounds by construction: one image, 8 pins, reveal-on-request — the default photo experience stays clean.",
+      "Taken out of the app in 6.2c: nothing is drawn inside a car's photo (W-9, DESIGN.md). The pins already stored, their table and replace_car_showcase are kept; nothing reads or writes them.",
     ],
     validation:
       "0045 applied twice (8-pin trigger cap, visibility-following RLS); live run on a public build: 'Explore this build' toggle → staggered pins → part card with label verified by screenshot; owner editor (photo picker, click-to-pin, mod-linked labels) code-complete under the car edit sheet.",

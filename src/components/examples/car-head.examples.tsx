@@ -1,5 +1,5 @@
 import { CarHead } from "@/components/commerce";
-import { Button, TextLink } from "@/components/ui";
+import { Button, ButtonLink, TextLink } from "@/components/ui";
 
 import { CARS } from "./fixtures";
 import type { Example, ExampleMeta } from "./types";
@@ -34,4 +34,27 @@ export const Default: Example = {
 export const NoPhoto: Example = {
   name: "The long name with no photo, no colour and no facts",
   render: () => <CarHead car={CARS.giulia} label="Your car" actions={actions} facts={[{ n: 0, label: "mods on it" }]} />,
+};
+
+export const BuiltBy: Example = {
+  name: "Someone else's car: who built it, Save and Like",
+  render: () => (
+    <CarHead
+      car={CARS.golfR}
+      by={{ name: "Kaito Nakamura", href: "/u/kaito" }}
+      color="Lapiz Blue"
+      tags={["mk7.5", "track"]}
+      actions={
+        <>
+          <Button>Save</Button>
+          <ButtonLink href="/cars/golf-r">Like</ButtonLink>
+        </>
+      }
+      facts={[
+        { n: 6, label: "mods on it" },
+        { n: 3, label: "parts off it for sale" },
+        { n: 11, label: "photos" },
+      ]}
+    />
+  ),
 };

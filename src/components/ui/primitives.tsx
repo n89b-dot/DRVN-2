@@ -6,7 +6,6 @@ import { cx, initialOf } from "@/lib/format";
 import { usePhotoFallback } from "./photo-image";
 
 import { Icon } from "./icons";
-import { Badge } from "./badge";
 
 /** A person: their photo, or the first letter of their name when they have
  *  none, always in a circle (a part is a rounded square; a person is round).
@@ -167,17 +166,5 @@ export function Media({
         }
       />
     </span>
-  );
-}
-
-export function MetadataTags({ tags }: { tags: string[] }) {
-  return (
-    <div className="flex flex-wrap gap-2">
-      {tags.map((tag) => (
-        <Badge tone="muted" key={tag}>
-          {tag}
-        </Badge>
-      ))}
-    </div>
   );
 }
