@@ -264,7 +264,6 @@
   }
   .mkt .tile .microlabel {
     font-size: var(--text-label-10);
-    letter-spacing: 0.08em;
   }
   .mkt .mkt__name {
     font-size: var(--text-small-13);
@@ -458,7 +457,6 @@
   }
   .deck--kpi .tile > .microlabel {
     font-size: var(--text-label-10);
-    letter-spacing: 0.1em;
     line-height: 1.35;
     min-height: calc(2 * 1.35em);
     overflow-wrap: anywhere;
@@ -474,7 +472,6 @@
   }
   .deck--kpi .livedim .microlabel {
     font-size: var(--text-label-10);
-    letter-spacing: 0.08em;
     line-height: 1.35;
     white-space: normal;
     overflow-wrap: anywhere;

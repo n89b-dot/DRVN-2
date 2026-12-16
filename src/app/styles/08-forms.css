@@ -828,13 +828,11 @@
       margin: 8px 0 0;
       overflow: visible;
       clip-path: none;
-      /* The `.microlabel` voice one step down: it captions a field, not a
-         section, so it must not compete with the record heading above it. */
-      font-family: var(--mono);
-      font-size: var(--text-label-11);
+      /* The `.microlabel` voice: it captions a field, not a section, so it
+         must not compete with the record heading above it. */
+      font-family: var(--sans);
+      font-size: var(--text-label);
       font-weight: 500;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
       color: var(--dim);
     }
     /* `.ctl` caps itself at 320px for the desktop sheet. In a stacked record

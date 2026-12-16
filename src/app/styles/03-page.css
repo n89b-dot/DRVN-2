@@ -564,7 +564,6 @@
   }
   .callout .microlabel--live {
     display: block;
-    letter-spacing: 0.08em;
   }
   .callout__leader {
     position: absolute;
