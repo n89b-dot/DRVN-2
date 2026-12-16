@@ -125,7 +125,7 @@ What the checks refuse:
 
 There are three layers, and each is built only from the one above it: **components** (a button, a card), **shells** (the menus, a page's frame, a list beside a detail), **pages** (data and words placed in a shell).
 
-> The map, the example for every component and the wider checks are built in the plan's "Gaps" phase. Until it lands, the registry (`src/components/registry.ts`) is the list.
+> The map is generated from the registry and the imports by `npm run docs:components`, and a check fails when it is out of date. The checks for a bare control and a style name typed onto a page are still being built in the plan's "Gaps" phase.
 
 ## Type
 
