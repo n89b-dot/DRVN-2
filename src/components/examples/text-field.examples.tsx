@@ -52,3 +52,8 @@ export const Disabled: Example = {
     />
   ),
 };
+
+export const Money: Example = {
+  name: "Money: the asking price",
+  render: () => <TextField id="ex-textfield-money" name="price" label="Asking price" money inputMode="decimal" defaultValue="1450" />,
+};

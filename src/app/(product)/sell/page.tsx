@@ -4,7 +4,7 @@ import { agentModeAllowsMandates, agentModeRefusal } from "@/lib/agent/mode";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { Alert, Foot, FormPage, PageHead, TextLink } from "@/components/ui";
+import { Block, Button, Foot, PageFrame, PageHead, TextField, TextLink } from "@/components/ui";
 import { capture } from "@/lib/analytics";
 import { sourceLabelFor } from "@/lib/listing-import/engine";
 import {
@@ -313,7 +313,7 @@ export default async function SellPage({
   const isImportReview = initialValues?.origin === "import";
 
   return (
-    <FormPage>
+    <PageFrame className="pb-6">
       <PageHead
         task
         eyebrow={
@@ -334,15 +334,44 @@ export default async function SellPage({
         }
       />
 
-      {/* An alternative start, not body copy: it sat in the head as a second
-          paragraph before a single field. */}
-      {!isImportReview && (
-        <Alert ico="↗" title="Already posted it somewhere else?" className="mb-6">
-          Paste the link or the post and we&apos;ll do the formatting.{" "}
-          <TextLink href="/sell/import">
-            Import an existing listing →
-          </TextLink>
-        </Alert>
+      {/* The two ways in, on a plain new listing only: bring a post from
+          somewhere else, or fill the form in. A listing begun from the
+          garage, an import or the agent has already chosen. */}
+      {!initialValues && (
+        <div className="mb-3 grid gap-2 min-[701px]:grid-cols-2 min-[901px]:gap-3">
+          <Block as="form" action="/sell/import" method="get" className="grid content-start gap-3">
+            <div className="grid gap-1">
+              <h2 className="text-section font-semibold tracking-tight">Already listed it somewhere else?</h2>
+              <p className="text-small text-ink-2">Paste the link and DRVN builds the draft for you to check.</p>
+            </div>
+            <div className="flex items-end gap-2">
+              <TextField
+                id="sell-import-url"
+                name="url"
+                type="url"
+                inputMode="url"
+                autoComplete="off"
+                label="Link to the listing"
+                placeholder="https://…"
+                fieldClassName="!mb-0 min-w-0 flex-1"
+                className="max-w-none"
+              />
+              <Button type="submit">Import</Button>
+            </div>
+            <TextLink href="/sell/import?paste=1" tone="quiet" press className="justify-self-start">
+              Paste the post&apos;s text instead
+            </TextLink>
+          </Block>
+          <Block className="grid content-start gap-3">
+            <div className="grid gap-1">
+              <h2 className="text-section font-semibold tracking-tight">Start from scratch</h2>
+              <p className="text-small text-ink-2">Photos first, then the part, the car it came off and the price.</p>
+            </div>
+            <TextLink href="#sell-sec-photos" press className="justify-self-start">
+              Fill in the form →
+            </TextLink>
+          </Block>
+        </div>
       )}
 
       <SellForm
@@ -357,7 +386,7 @@ export default async function SellPage({
         drvnShipping={drvnShipping}
       />
 
-      <div className="mt-8">
+      <div className="mt-6">
         <TextLink href="/listings" className="inline-flex">
           Manage all your listings
         </TextLink>
@@ -367,6 +396,6 @@ export default async function SellPage({
         left="DRVN — drafts stay private until you publish"
         right={<Link href="/marketplace">← Back to the marketplace</Link>}
       />
-    </FormPage>
+    </PageFrame>
   );
 }
