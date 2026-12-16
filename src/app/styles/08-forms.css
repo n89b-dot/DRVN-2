@@ -1265,6 +1265,11 @@
     border-radius: var(--radius-field);
     text-align: left;
   }
+  /* A row with no photo (no car behind it, a grade) starts its words at the
+     field's own text start. */
+  .choice--row:not(:has(> .choice__photo)) {
+    padding: 12px 16px;
+  }
   .choice__photo {
     flex: none;
     width: 60px; /* size */

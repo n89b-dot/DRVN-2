@@ -271,6 +271,13 @@ test("sell pictures: a new listing, an imported draft and an edit, at 390, 1024 
             // The window is made as tall as the page and drawn as it is (a
             // full-page capture lays the page out again without its scripts).
             await page.setViewportSize({ width, height: Math.max(900, await page.evaluate(() => document.documentElement.scrollHeight)) });
+            // The taller window moves the band's needle; let it stand still
+            // first, so the needle and the tall ticks beside it are drawn in
+            // one place (a capture mid-swing showed them apart at 390).
+            await page.waitForFunction(() =>
+              document.getAnimations().every((motion) => motion.playState !== "running" || motion.effect?.getTiming().iterations === Infinity),
+            );
+            await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
             const file = `test-results/design/sell/${state}-${width}-${theme}.png`;
             await page.screenshot({ path: file, animations: "disabled" });
             await testInfo.attach(`sell, ${state}, ${width}px, ${theme}`, { path: file, contentType: "image/png" });
