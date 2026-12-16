@@ -147,7 +147,7 @@ export default async function LandingPage() {
             <h2 id="door-cats" className="sr-only">
               Shop by category
             </h2>
-            <CategoryTiles size="large" label="Categories" eager />
+            <CategoryTiles size="large" label="Categories" />
           </section>
 
           {forSale.status === "failed" ? (
@@ -240,7 +240,6 @@ export default async function LandingPage() {
 
         <Foot
           columns={footColumns(importOn)}
-          note={<FootNote policy={payoutPolicy} />}
           left={`© ${new Date().getFullYear()} DRVN`}
           right={
             <span className="flex flex-wrap gap-4">
@@ -271,16 +270,6 @@ function PayoutLine({ policy }: { policy: PayoutHoldPolicy | null }) {
         {policy.mode === "claim_window" ? ", or once the shop's return window closes," : ","} you&apos;re paid.
       </p>
     </div>
-  );
-}
-
-function FootNote({ policy }: { policy: PayoutHoldPolicy | null }) {
-  const days = policy ? payoutHoldDaysFor(policy, null) : null;
-  return (
-    <>
-      Payments are handled through DRVN. Free to list; {FEE_PERCENT} when a part sells.
-      {days != null && policy?.mode === "fixed" ? ` Sellers are paid ${days === 1 ? "1 day" : `${days} days`} after delivery.` : ""}
-    </>
   );
 }
 

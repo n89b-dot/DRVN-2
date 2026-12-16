@@ -61,7 +61,7 @@ The frame every page sits in, its heading, and how things arrive on screen.
 
 ### Foot
 
-- **Job:** The ruled page foot. `columns` makes it the site's footer: columns of links, a short grey note, then the ruled line with its two ends.
+- **Job:** The ruled page foot. `columns` makes it the site's footer: columns of links (each a full touch target tall on a phone), then the ruled line with its two ends.
 - **Use it for:** Bottom of full pages; `columns` on the front door and the legal pages.
 - **Not for:** A link to a page that does not exist.
 - **Built from:** [SectionLabel](#sectionlabel)

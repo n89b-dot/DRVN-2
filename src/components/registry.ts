@@ -94,7 +94,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     layer: "primitive",
     category: "foundation",
     status: "active",
-    description: "The ruled page foot. `columns` makes it the site's footer: columns of links, a short grey note, then the ruled line with its two ends.",
+    description: "The ruled page foot. `columns` makes it the site's footer: columns of links (each a full touch target tall on a phone), then the ruled line with its two ends.",
     use: "Bottom of full pages; `columns` on the front door and the legal pages.",
     avoid: "A link to a page that does not exist.",
     variants: ["plain", "columns"],

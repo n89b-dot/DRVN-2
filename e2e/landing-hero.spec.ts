@@ -109,6 +109,30 @@ for (const viewport of WIDTHS) {
         }));
         expect(scrollWidth, "no sideways scroll").toBeLessThanOrEqual(clientWidth + 1);
 
+        // The categories' photographs are not preloaded (on a phone they sit
+        // under the first parts), but wide they are on the first screen and
+        // load at once, without a scroll.
+        const tilePhotos = main.getByRole("list", { name: "Categories", exact: true }).locator("img");
+        await expect(tilePhotos).toHaveCount(6);
+        await expect(tilePhotos.first()).not.toHaveAttribute("fetchpriority", "high");
+        if (viewport.width >= 1440) {
+          await expect
+            .poll(() => tilePhotos.evaluateAll((images) => images.every((image) => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0)), {
+              message: "the six category photos have loaded without a scroll",
+            })
+            .toBe(true);
+        }
+
+        // On a phone each footer link is a full touch target tall.
+        if (viewport.width <= 639) {
+          const heights = await page
+            .getByRole("navigation", { name: "Site", exact: true })
+            .getByRole("link")
+            .evaluateAll((links) => links.map((link) => link.getBoundingClientRect().height));
+          expect(heights.length).toBeGreaterThan(0);
+          for (const height of heights) expect(height, "a footer link's touch height").toBeGreaterThanOrEqual(40);
+        }
+
         // The whole page for review, signed out, at each width and theme.
         // Scrolled through first, so the photos further down have loaded.
         await page.evaluate(async () => {

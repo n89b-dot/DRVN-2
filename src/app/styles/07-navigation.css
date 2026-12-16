@@ -580,13 +580,6 @@
     text-decoration: underline;
     text-underline-offset: 4px;
   }
-  .foot__note {
-    margin: 0;
-    max-width: 32ch;
-    font-size: var(--text-label);
-    line-height: 1.5;
-    color: var(--ink-3);
-  }
   .foot__base {
     display: flex;
     justify-content: space-between;
@@ -599,8 +592,15 @@
     .foot__cols {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .foot__note {
-      grid-column: 1 / -1;
+    /* A finger, not a pointer: each link a full touch target tall. */
+    .foot__links {
+      gap: 0;
+      margin-top: 4px;
+    }
+    .foot__link {
+      display: flex;
+      align-items: center;
+      min-height: var(--touch);
     }
   }
 
