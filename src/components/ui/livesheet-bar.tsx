@@ -14,6 +14,7 @@ import {
 
 import { cx } from "@/lib/format";
 import { ButtonLink } from "./button";
+import { Avatar } from "./primitives";
 import { Wordmark } from "./wordmark";
 import { Icon, type IconName } from "./icons";
 import {
@@ -115,22 +116,6 @@ function BarSearch({ className, pathname }: { className: string; pathname: strin
     <Suspense fallback={<SearchForm className={className} action={pathname} />}>
       <MarketplaceSearchForm className={className} pathname={pathname} />
     </Suspense>
-  );
-}
-
-/** The member's face: their photo, or the first letter of their name. */
-export function MemberFace({ me, className }: { me: ShellMember; className: string }) {
-  return (
-    <span className={className} aria-hidden="true">
-      {me.avatarUrl ? (
-        // A plain image: the frame draws it on every page, small, and it is
-        // already a resized avatar.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={me.avatarUrl} alt="" width={40} height={40} />
-      ) : (
-        (me.name.trim()[0] ?? "?").toUpperCase()
-      )}
-    </span>
   );
 }
 
@@ -480,7 +465,7 @@ export function LivesheetBar({
         >
           {signedIn && me ? (
             <Link href="/profile" className="navdrawer__me" tabIndex={closed} prefetch={open ? null : false}>
-              <MemberFace me={me} className="face face--lg" />
+              <Avatar size="ml" src={me.avatarUrl} name={me.name} />
               <b>{me.name}</b>
             </Link>
           ) : (

@@ -231,68 +231,6 @@
      recipe in src/lib/motion). CSS keeps only the `.is-in` draw cascade below
      (dimline-h, live-word underline, gsheet spines). */
 
-  /* ---------- listing detail (PDP) sheet ----------
-     DOM order is the phone reading order: media → purchase rail → long-form
-     content → secondary trust tiles. Desktop re-places the same blocks into
-     the two-column sheet with grid coordinates — the rail spans rows 1–2 so
-     the right column reads continuously, and `.pdp__more` lands directly
-     beneath it while the content column keeps flowing on the left. */
-  .pdp {
-    display: grid;
-    gap: 16px;
-    padding-bottom: clamp(48px, 7vw, 80px);
-  }
-  .pdp > * {
-    min-width: 0;
-  }
-  /* The asking row: the label, and Save as a bookmark at its end. */
-  .pdp__ask {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    min-height: 40px;
-  }
-  /* The seller, as a person: their photo, their name (to their store), and
-     a track record — not a black monogram and a repeated city. */
-  .pdp__seller {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-top: 16px;
-    padding-top: 16px;
-    border-top: 1px solid var(--rule-soft);
-    color: var(--ink);
-  }
-  .pdp__seller-face {
-    overflow: hidden;
-    flex: none;
-  }
-  .pdp__seller-name {
-    display: block;
-    font-weight: 600;
-    font-size: var(--text-body);
-    line-height: 1.3;
-    transition: color var(--t-fast) ease;
-  }
-  a.pdp__seller:hover .pdp__seller-name {
-    color: var(--live);
-  }
-  .pdp__seller-meta {
-    display: block;
-    margin-top: 2px;
-    font-size: var(--text-small-13);
-    line-height: 1.45;
-    color: var(--dim);
-  }
-  /* The car it came off — the thing only DRVN has — right under the seller. */
-  .pdp__source {
-    display: grid;
-    gap: 8px;
-    margin-top: 16px;
-    padding-top: 16px;
-    border-top: 1px solid var(--rule-soft);
-  }
   /* Cart line: the name gets two lines, and Remove sits under the price. */
   .cartline__name {
     display: -webkit-box;
@@ -309,29 +247,6 @@
     padding-left: 0;
     padding-right: 0;
   }
-  @media (min-width: 981px) {
-    .pdp {
-      grid-template-columns: 1.35fr 1fr;
-      align-items: start;
-    }
-    .pdp__media {
-      grid-column: 1;
-      grid-row: 1;
-    }
-    .pdp__content {
-      grid-column: 1;
-      grid-row: 2 / span 2;
-    }
-    .pdp__rail {
-      grid-column: 2;
-      grid-row: 1 / span 2;
-    }
-    .pdp__more {
-      grid-column: 2;
-      grid-row: 3;
-    }
-  }
-
   /* Sticky phone purchase bar — fixed to the bottom edge while the real
      purchase controls are off-screen. Desktop keeps the full rail instead. */
   .buybar {
@@ -344,8 +259,9 @@
     align-items: center;
     gap: 8px;
     padding: 12px clamp(16px, 4vw, 24px) calc(12px + env(safe-area-inset-bottom, 0px));
-    background: var(--tile);
-    border-top: 1px solid var(--rule-mid);
+    /* It floats over the page, so it is the one raised thing with a shadow. */
+    background: var(--raised);
+    box-shadow: var(--shadow-float);
     transition: transform var(--t-move) var(--spring), visibility var(--t-move);
   }
   .buybar[data-hidden="true"] {
@@ -374,11 +290,18 @@
     white-space: nowrap;
   }
   /* The bar retires wherever its page's real controls come back into view.
-     The PDP hands its rail a column at 981px (`.pdp`), so that is where the
-     plain bar stops. The cart and checkout stack until Tailwind's `lg`
+     The sell form's footer comes back at 981px, so that is where the plain
+     bar stops. The part page's bar (`--phone`) goes with the phone's frame:
+     from 901px the page has its two columns and its own buttons beside the
+     photos. The cart and checkout stack until Tailwind's `lg`
      (1024px), so `--wide` carries the same recipe those extra 43px further —
      without that split, 981–1023px would show a one-column cart with its
      checkout action stranded at the bottom and no bar to reach it. */
+  @media (min-width: 901px) {
+    .buybar--phone {
+      display: none;
+    }
+  }
   @media (min-width: 981px) {
     .buybar:not(.buybar--wide) {
       display: none;

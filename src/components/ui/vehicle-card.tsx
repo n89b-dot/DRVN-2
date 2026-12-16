@@ -1,4 +1,7 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
+
+import { cx } from "@/lib/format";
 
 import { carTitle } from "@/lib/vehicles/label";
 
@@ -28,6 +31,9 @@ export function VehicleCard({
   vehicle,
   meta,
   href,
+  form = "row",
+  label,
+  after,
 }: {
   vehicle: VehicleSummary;
   /** One quiet line under the title: what the row is for ("12 parts listed"). */
@@ -36,10 +42,19 @@ export function VehicleCard({
    *  context, e.g. a listing's "Came off this car" keeps its way back, or
    *  Home's row opening the Marketplace on the car. */
   href?: string;
+  /** `row` — Home's dashboard row. `source` — the car a part came off, on
+   *  the part page: a raised block with a small square photo (the grey block
+   *  with the garage mark when there is none), a grey line above the car's
+   *  name and a chevron. Nothing is written on the car's photo. */
+  form?: "row" | "source";
+  /** The grey line above the name, in the `source` form ("Came off this car"). */
+  label?: string;
+  /** Below the link, inside the same block (the part's fit line). */
+  after?: ReactNode;
 }) {
   const title = carTitle(vehicle);
-  return (
-    <Link href={href ?? `/cars/${vehicle.slug}`} className="vehicle vehicle--row">
+  const link = (
+    <Link href={href ?? `/cars/${vehicle.slug}`} className={cx("vehicle", `vehicle--${form}`)}>
       <span className="vehicle__img" data-testid="vehicle-photo">
         <Media
           src={vehicle.cover_image_url ?? undefined}
@@ -50,12 +65,20 @@ export function VehicleCard({
         />
       </span>
       <span className="vehicle__body min-w-0">
+        {label ? <span className="vehicle__label">{label}</span> : null}
         <span className="vehicle__name block">{title}</span>
         {meta && <span className="vehicle__stats">{meta}</span>}
       </span>
       <span className="vehicle__go" aria-hidden="true">
-        →
+        {form === "source" ? "›" : "→"}
       </span>
     </Link>
+  );
+  if (form !== "source") return link;
+  return (
+    <div className="vehicle-source">
+      {link}
+      {after}
+    </div>
   );
 }

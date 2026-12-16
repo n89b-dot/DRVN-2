@@ -134,12 +134,14 @@ for (const tier of PHONE_TIERS) {
       // when an image settled (or failed) between reads and shifted layout.
       const order = await page.evaluate(() => {
         const rail = document.querySelector("[data-testid=listing-rail]");
-        if (!rail) return null;
+        const content = document.querySelector("[data-testid=listing-content]");
+        if (!rail || !content) return null;
         const y = (el: Element | null | undefined) =>
           el ? el.getBoundingClientRect().top + window.scrollY : null;
         const buttons = [...rail.querySelectorAll("button")];
         const buy = buttons.find((b) => /buy now/i.test(b.textContent ?? ""));
-        const watching = [...rail.querySelectorAll("*")].find(
+        // The watcher count is one of the part's facts, below the rail.
+        const watching = [...content.querySelectorAll("*")].find(
           (el) => el.children.length === 0 && /^watching$/i.test((el.textContent ?? "").trim())
         );
         const dispatch = [...rail.querySelectorAll("p")].find((el) =>
@@ -160,11 +162,12 @@ for (const tier of PHONE_TIERS) {
       expect(order!.buyHeight!).toBeGreaterThanOrEqual(40);
       expect(order!.price!).toBeLessThan(order!.buy!);
       // The fixture's one watcher is public (listing_watch_counts, R2-09),
-      // so "Watching" is drawn for a guest and sits after the actions. The
-      // dispatch note is always part of the record.
+      // so "Watching" is drawn for a guest, among the part's facts after the
+      // actions. The dispatch note is always part of the seller's block.
       expect(order!.watching, "a guest sees the public watcher count").not.toBeNull();
       expect(order!.buy!).toBeLessThan(order!.watching!);
-      await expect(page.getByTestId("listing-rail").getByText("1 watching")).toBeVisible();
+      // Under the label "Watching" the value is just the number.
+      await expect(page.getByTestId("listing-content").locator("dt", { hasText: /^Watching$/ }).locator("+ dd")).toHaveText("1");
       expect(order!.dispatch, "the dispatch note must render").not.toBeNull();
       expect(order!.buy!).toBeLessThan(order!.dispatch!);
 
@@ -187,18 +190,18 @@ for (const tier of PHONE_TIERS) {
 // ---------------------------------------------------------------------------
 
 test.describe("anatomy transitions land on documented thresholds", () => {
-  test("PDP buybar retires exactly at the 981px split", async ({ page }) => {
+  test("the part page's buy bar retires exactly where the phone's frame ends (900/901)", async ({ page }) => {
     await page.goto(discovery.listingPath);
     await expect(page).toHaveURL(/\/listings\/[\w-]+/);
 
-    for (const width of [979, 980]) {
+    for (const width of [899, 900]) {
       await page.setViewportSize({ width, height: 900 });
       await expect(page.getByTestId("buy-bar")).toBeAttached();
       expect(
         await page.getByTestId("buy-bar").evaluate((el) => getComputedStyle(el).display)
       ).not.toBe("none");
     }
-    await page.setViewportSize({ width: 981, height: 900 });
+    await page.setViewportSize({ width: 901, height: 900 });
     expect(await page.getByTestId("buy-bar").evaluate((el) => getComputedStyle(el).display)).toBe(
       "none"
     );

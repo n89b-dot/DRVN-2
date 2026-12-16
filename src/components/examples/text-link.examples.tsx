@@ -22,6 +22,15 @@ export const Quiet: Example = {
   ),
 };
 
+export const Fine: Example = {
+  name: "Small and grey, under everything else",
+  render: () => (
+    <TextLink tone="fine" onClick={() => undefined}>
+      Report this listing
+    </TextLink>
+  ),
+};
+
 export const Inline: Example = {
   name: "A link inside a sentence",
   render: () => (

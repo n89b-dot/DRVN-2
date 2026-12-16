@@ -96,6 +96,8 @@ export { SummaryLine } from "./summary-line";
 export { Alert } from "./alert";
 export { Stepper, type StepperStep } from "./stepper";
 export { DataRow } from "./data-row";
+export { FactGrid, type Fact } from "./fact-grid";
+export { Breadcrumb, type Crumb } from "./breadcrumb";
 export { MetricCard } from "./metric-card";
 export { RatingStars, ratingLine } from "./rating";
 export { ObjectRow, RowTitle, RowMeta } from "./object-row";

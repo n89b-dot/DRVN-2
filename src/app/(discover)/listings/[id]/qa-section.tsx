@@ -206,10 +206,9 @@ export function QASection({
         end={topLevel.length > 0 ? <Badge tone="muted">{topLevel.length}</Badge> : undefined}
       />
       <Note className="!mt-1">
-        Public — anyone viewing this listing can read these questions and answers.{" "}
         {isSeller
-          ? "Buyers you've sold to can also message you privately from their order."
-          : "Private, order-specific messaging opens once you buy — use this thread for anything the next buyer would want to know too."}
+          ? "Everyone can read these questions and answers. For anything private, buyers can message you."
+          : "Everyone can read these questions and answers. For anything private, message the seller."}
       </Note>
 
       <MessageThread className="mt-3">

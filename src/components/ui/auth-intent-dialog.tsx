@@ -4,6 +4,7 @@ import {
   authHref,
   authIntentCopy,
   authReturnTo,
+  rememberAuthIntent,
   type AuthIntent,
   type AuthIntentSubject,
 } from "@/lib/auth-intent";
@@ -49,6 +50,10 @@ export function AuthIntentDialog({
 }) {
   const copy = authIntentCopy(intent, subject);
   const returnTo = resume ? authReturnTo(returnPath, intent) : returnPath;
+  // The way back carries `?action=`, and this browser notes it too: the
+  // page acts on a like or a save only when both agree, so a shared link
+  // with `?action=like` does nothing for someone who never pressed Like.
+  const remember = resume ? () => rememberAuthIntent(intent, returnPath) : undefined;
 
   return (
     <Dialog open={open} onClose={onClose} label={copy.title} align="center">
@@ -66,10 +71,10 @@ export function AuthIntentDialog({
         </ul>
 
         <DialogActions>
-          <ButtonLink href={authHref("/login", returnTo)} variant="live" className="flex-1">
+          <ButtonLink href={authHref("/login", returnTo)} variant="live" className="flex-1" onClick={remember}>
             {copy.signIn}
           </ButtonLink>
-          <ButtonLink href={authHref("/signup", returnTo)} variant="ghost" className="flex-1">
+          <ButtonLink href={authHref("/signup", returnTo)} variant="ghost" className="flex-1" onClick={remember}>
             Create account
           </ButtonLink>
         </DialogActions>

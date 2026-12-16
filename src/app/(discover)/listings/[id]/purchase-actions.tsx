@@ -22,6 +22,8 @@ import {
   FieldHint,
   FilterButton,
   FilterGroup,
+  MobileActionBar,
+  Note,
   PaymentModeNotice,
   SectionLabel,
   TextArea,
@@ -182,55 +184,56 @@ export function PurchaseActions({
 
   return (
     <div ref={actionsRef} className="mt-5 flex flex-col gap-2">
-      {/* One primary, one secondary, one quiet: Buy now, then Add to cart at
-          the same width, then the offer as a text action — four equal
-          buttons made none of them the obvious next step. */}
+      {/* Buy now is the page's one black button; Add to cart and the offer
+          sit side by side under it in grey. */}
       <Button variant="live" disabled={pending} onClick={runBuyNow} className="w-full">
         {pending ? "Processing…" : "Buy now"}
       </Button>
-      {cartState?.ok ? (
-        <a href="/cart" className={buttonClass("ghost", "w-full")}>
-          In cart ✓ — view cart
-        </a>
-      ) : (
-        <Button
-          variant="ghost"
-          className="w-full"
-          disabled={pending || cartPending}
-          onClick={() =>
-            startCartTransition(async () => {
-              const fd = new FormData();
-              fd.set("listing_id", listingId);
-              try {
-                const result = await addToCart(fd);
-                setCartState(result);
-              } catch {
-                setCartState({ error: "Couldn't add that just now — try again." });
-              }
-              // Refresh the shell so the cart badge count updates in place.
-              // Cookie changes return the refreshed server UI with this action.
-            })
-          }
-        >
-          {cartPending ? "Adding…" : "Add to cart"}
-        </Button>
-      )}
+      <div className="grid grid-cols-2 gap-2">
+        {cartState?.ok ? (
+          <a href="/cart" className={buttonClass("default", "w-full")}>
+            In cart ✓ — view cart
+          </a>
+        ) : (
+          <Button
+            className="w-full"
+            disabled={pending || cartPending}
+            onClick={() =>
+              startCartTransition(async () => {
+                const fd = new FormData();
+                fd.set("listing_id", listingId);
+                try {
+                  const result = await addToCart(fd);
+                  setCartState(result);
+                } catch {
+                  setCartState({ error: "Couldn't add that just now — try again." });
+                }
+                // Refresh the shell so the cart badge count updates in place.
+                // Cookie changes return the refreshed server UI with this action.
+              })
+            }
+          >
+            {cartPending ? "Adding…" : "Add to cart"}
+          </Button>
+        )}
+        {myOffer ? (
+          // One live offer per part: point at it rather than offering a second.
+          <ButtonLink href={`/offers/${myOffer.id}`} className="w-full">
+            View offer
+          </ButtonLink>
+        ) : (
+          <Button onClick={() => guard("offer", () => setOfferOpen(true))} className="w-full">
+            Make an offer
+          </Button>
+        )}
+      </div>
       {myOffer ? (
-        // One live offer per part: point at it rather than offering a second.
-        <ButtonLink variant="quiet" href={`/offers/${myOffer.id}`} className="self-center">
+        <Note>
           {myOffer.counterCents
-            ? `Seller countered ${formatPrice(myOffer.counterCents)} — view offer`
-            : `You offered ${formatPrice(myOffer.amountCents)} — view offer`}
-        </ButtonLink>
-      ) : (
-        <Button
-          variant="quiet"
-          onClick={() => guard("offer", () => setOfferOpen(true))}
-          className="self-center"
-        >
-          Make an offer
-        </Button>
-      )}
+            ? `The seller countered ${formatPrice(myOffer.counterCents)}.`
+            : `You offered ${formatPrice(myOffer.amountCents)}.`}
+        </Note>
+      ) : null}
       {cartState?.error && (
         <FieldError aria-live="polite">
           {cartState.error}
@@ -328,33 +331,25 @@ export function PurchaseActions({
         </DialogPanel>
       </Dialog>
 
-      {/* Phone-only sticky purchase bar (hidden ≥981px in CSS). `inert` keeps
-          the duplicate controls out of the tab order and away from assistive
-          tech while the real ones are on screen. */}
-      <div
-        className="buybar"
-        data-testid="buy-bar"
-        data-hidden={buybarHidden ? "true" : undefined}
-        inert={buybarHidden}
-        role="region" aria-label="Purchase"
+      {/* The phone's purchase bar (gone from 901px, with the phone's frame).
+          Tucked away, and out of
+          reach, while the real buttons are on screen. */}
+      <MobileActionBar
+        label="Purchase"
+        phone
+        testId="buy-bar"
+        tucked={buybarHidden}
+        totalLabel="Asking"
+        total={formatPrice(priceCents)}
+        ship={shippingCents > 0 ? `+ ${formatPrice(shippingCents)} shipping` : "Shipping included"}
       >
-        <span className="buybar__price">
-          {formatPrice(priceCents)}
-          <span className="buybar__ship">
-            {shippingCents > 0 ? `+ ${formatPrice(shippingCents)} ship` : "Ship incl."}
-          </span>
-        </span>
         <Button variant="live" disabled={pending} onClick={runBuyNow} className="min-w-0 flex-1">
           {pending ? "Processing…" : "Buy now"}
         </Button>
-        {/* Offer takes its own width and Buy takes the rest, so the
-            visitor's "Sign in to buy" keeps its bracket furniture instead of
-            being squeezed to half the bar. R-audit-buybar: one live offer per
-            part, here as on desktop — a buyer who already has one is taken
-            to it, never into a second offer. */}
+        {/* R-audit-buybar: one live offer per part, here as in the page — a
+            buyer who already has one is taken to it, never into a second. */}
         {myOffer ? (
           <ButtonLink
-            variant="ghost"
             href={`/offers/${myOffer.id}`}
             className="flex-none"
             aria-label={
@@ -366,15 +361,11 @@ export function PurchaseActions({
             {myOffer.counterCents ? "Countered" : "Your offer"}
           </ButtonLink>
         ) : (
-          <Button
-            variant="ghost"
-            onClick={() => guard("offer", () => setOfferOpen(true))}
-            className="flex-none"
-          >
+          <Button onClick={() => guard("offer", () => setOfferOpen(true))} className="flex-none">
             Offer
           </Button>
         )}
-      </div>
+      </MobileActionBar>
     </div>
   );
 }

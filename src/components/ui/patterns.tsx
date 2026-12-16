@@ -20,7 +20,6 @@ export function WebsitePill({ label, href }: { label: string; href: string }) {
  * name, mono handle line, optional action slot.
  */
 export function ProfileHeader({
-  initials,
   name,
   handle,
   tagline,
@@ -32,7 +31,6 @@ export function ProfileHeader({
   stats,
   location,
 }: {
-  initials: string;
   name: string;
   handle?: string;
   tagline?: string | null;
@@ -58,7 +56,7 @@ export function ProfileHeader({
       </span>
       <header className="profhead__body">
         <span className="profhead__avatar">
-          <Avatar size="xl" src={avatarUrl} alt={name} initials={initials} />
+          <Avatar size="xl" src={avatarUrl} alt={name} name={name} />
         </span>
         <div className="profhead__id">
           <h1 className="text-title font-semibold leading-tight tracking-[-0.01em]">{name}</h1>

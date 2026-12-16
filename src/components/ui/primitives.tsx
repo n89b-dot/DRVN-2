@@ -2,20 +2,23 @@
 
 import Image from "next/image";
 
-import { cx } from "@/lib/format";
+import { cx, initialOf } from "@/lib/format";
 import { usePhotoFallback } from "./photo-image";
 
 import { Icon } from "./icons";
 import { Badge } from "./badge";
 
-/** A person: their photo, or their initials when they have none, always in a
- *  circle (a part is a rounded square; a person is round). Named scale —
- *  xs 24 · sm 40 · md 48 · lg 64 · xl 88. Sizes live in CSS (`.monogram--*`)
- *  so call sites can't invent off-system dimensions. */
+/** A person: their photo, or the first letter of their name when they have
+ *  none, always in a circle (a part is a rounded square; a person is round).
+ *  Named scale — xs 24 · s 32 · sm 40 · md 48 · ml 56 · lg 64 · xl 88. Sizes
+ *  live in CSS (`.monogram--*`) so call sites can't invent off-system
+ *  dimensions. */
 const AVATAR_SIZES = {
   xs: "monogram--xs",
+  s: "monogram--s",
   sm: "monogram--sm",
   md: "monogram--md",
+  ml: "monogram--ml",
   lg: "", // base .monogram is 64px
   xl: "monogram--xl",
 } as const;
@@ -24,21 +27,24 @@ export type AvatarSize = keyof typeof AVATAR_SIZES;
 
 export function Avatar({
   size = "md",
-  initials = "NB",
+  name,
   src,
   alt = "",
   className,
 }: {
   size?: AvatarSize;
-  initials?: string;
-  /** The member's photo; their initials show when there is none. */
+  /** Whose face it is: its first letter shows when there is no photo. */
+  name: string | null | undefined;
+  /** The member's photo. */
   src?: string | null;
+  /** Says who it is, where nothing beside it does. Without it the face is
+   *  decorative and hidden from screen readers: the name next to it speaks. */
   alt?: string;
   className?: string;
 }) {
   return (
-    <span className={cx("monogram shrink-0", AVATAR_SIZES[size], className)}>
-      {src ? <Media src={src} alt={alt} className="h-full w-full" role="avatar" /> : initials}
+    <span className={cx("monogram shrink-0", AVATAR_SIZES[size], className)} aria-hidden={alt ? undefined : true}>
+      {src ? <Media src={src} alt={alt} className="h-full w-full" role="avatar" /> : initialOf(name)}
     </span>
   );
 }

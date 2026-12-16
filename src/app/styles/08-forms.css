@@ -1105,14 +1105,27 @@
     letter-spacing: 0;
   }
   /* Inside a block, white or grey, the quiet grey would vanish (in dark the
-     white block is nearly --canvas-2): a step darker there. */
-  :is(.tile, .partcard, .order, .undrawn, .alert, .capsule--quiet) .monogram {
+     white block is nearly --canvas-2): a step darker there. The menu's own
+     row turns --canvas-2 under the pointer, so its face is a step darker too. */
+  :is(.tile, .partcard, .order, .undrawn, .alert, .capsule--quiet, .rail__me, .navdrawer__me) .monogram {
     background: var(--canvas-3);
   }
   .monogram--sm {
     width: 40px;
     height: 40px;
     font-size: var(--text-body);
+  }
+  /* The side menu's own face. */
+  .monogram--s {
+    width: 32px;
+    height: 32px;
+    font-size: var(--text-small);
+  }
+  /* The phone menu's face, at its top. */
+  .monogram--ml {
+    width: 56px;
+    height: 56px;
+    font-size: var(--text-section);
   }
   /* Named avatar scale: sm 40 · md 48 · lg 64 (base) · xl 88. The md and xl
      sizes previously lived as ad-hoc Tailwind utilities on call sites. */
