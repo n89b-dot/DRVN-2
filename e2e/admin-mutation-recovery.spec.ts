@@ -92,9 +92,9 @@ test("admin user, report and case commands recover, persist and enforce permissi
     await restore.getByLabel(/Reason/).fill(`Restored after review ${stamp}`);
     await restore.getByRole("button", { name: "Restore listing" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Listing restored" })).toBeVisible();
-    await expect(page.getByRole("row").filter({ hasText: listingTitle })).toContainText("paused");
+    await expect(page.getByRole("row").filter({ hasText: listingTitle })).toContainText(/paused/i);
     await page.reload();
-    await expect(page.getByRole("row").filter({ hasText: listingTitle })).toContainText("paused");
+    await expect(page.getByRole("row").filter({ hasText: listingTitle })).toContainText(/paused/i);
 
     await page.goto(`/admin/users/${targetId}`);
     await page.getByRole("button", { name: /Suspend/ }).click();
