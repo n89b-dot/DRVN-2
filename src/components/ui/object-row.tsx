@@ -1,9 +1,76 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { createElement, type ComponentPropsWithoutRef, type ReactNode } from "react";
 
 import { cx } from "@/lib/format";
 
 import { Media, MEDIA_SIZES } from "./primitives";
+
+type RowTextElement = "p" | "span" | "div" | "h3" | "td" | "li";
+
+/**
+ * The name of the thing a row is about: a part, a person, an order. With
+ * `href` it is the link into that thing. Used by `ObjectRow`, and on its own
+ * in rows that are laid out differently (tables, job lists).
+ */
+export function RowTitle({
+  as = "p",
+  href,
+  className,
+  children,
+  ...rest
+}: {
+  as?: RowTextElement;
+  href?: string;
+  /** Layout only: truncation, display, margins. */
+  className?: string;
+  children: ReactNode;
+} & Omit<ComponentPropsWithoutRef<"p">, "className" | "children">) {
+  if (href) {
+    return (
+      <Link
+        href={href}
+        className={cx("order__name hover:text-live", className)}
+        {...(rest as Omit<ComponentPropsWithoutRef<"a">, "href">)}
+      >
+        {children}
+      </Link>
+    );
+  }
+  return createElement(as, { ...rest, className: cx("order__name", className) }, children);
+}
+
+/**
+ * The detail line under a row's title: price, date, who, state. `tone`
+ * colours it when the line itself is the news: `attention` for something
+ * waiting on the member, `ok` for something settled.
+ */
+export function RowMeta({
+  as = "p",
+  tone,
+  className,
+  children,
+  ...rest
+}: {
+  as?: RowTextElement;
+  tone?: "attention" | "ok";
+  /** Layout only: margins, display, truncation. */
+  className?: string;
+  children: ReactNode;
+} & Omit<ComponentPropsWithoutRef<"p">, "className" | "children">) {
+  return createElement(
+    as,
+    {
+      ...rest,
+      className: cx(
+        "order__meta",
+        tone === "attention" && "text-live",
+        tone === "ok" && "text-ok",
+        className,
+      ),
+    },
+    children,
+  );
+}
 
 /**
  * The `.order` dense-row recipe as a structural contract — leading media
@@ -71,13 +138,13 @@ export function ObjectRow({
   const hasMeta = meta !== undefined && meta !== null;
   const text = hasMeta ? (
     <div className="min-w-0">
-      {title !== undefined && <p className="order__name">{title}</p>}
-      <p className="order__meta">{meta}</p>
+      {title !== undefined && <RowTitle>{title}</RowTitle>}
+      <RowMeta>{meta}</RowMeta>
       {children}
     </div>
   ) : (
     <>
-      {title !== undefined && <p className="order__name">{title}</p>}
+      {title !== undefined && <RowTitle>{title}</RowTitle>}
       {children}
     </>
   );

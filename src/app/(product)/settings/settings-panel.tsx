@@ -5,9 +5,12 @@ import { useActionState, useCallback, useEffect, useState, useSyncExternalStore 
 
 import {
   ActionFooter,
+  Badge,
+  Block,
   Button,
   DataRow,
   PageHead,
+  RowMeta,
   ScrollActiveIntoView,
   SectionLabel,
   Select,
@@ -74,7 +77,7 @@ function NotificationPrefsForm({ prefs }: { prefs: unknown }) {
                 <span className="block font-mono text-micro uppercase tracking-[0.08em]">
                   {pref.label}
                 </span>
-                <span className="order__meta block">{pref.hint}</span>
+                <RowMeta as="span" className="block">{pref.hint}</RowMeta>
               </span>
               <input
                 type="checkbox"
@@ -141,15 +144,15 @@ function PayoutPointer({ connect }: { connect: ConnectSummary }) {
       <div className="flex items-center justify-between gap-4">
         <SectionLabel variant="heading">Payout account</SectionLabel>
         {!connect.stripeConfigured ? (
-          <span className="chip">Test mode</span>
+          <Badge tone="muted">Test mode</Badge>
         ) : connect.unavailable ? (
-          <span className="chip">Unavailable</span>
+          <Badge tone="muted">Unavailable</Badge>
         ) : connect.payoutsEnabled ? (
-          <span className="chip chip--ok">Payouts enabled</span>
+          <Badge tone="ok">Payouts enabled</Badge>
         ) : connect.hasAccount ? (
-          <span className="chip chip--live">Setup incomplete</span>
+          <Badge tone="live">Setup incomplete</Badge>
         ) : (
-          <span className="chip chip--live">Not set up</span>
+          <Badge tone="live">Not set up</Badge>
         )}
       </div>
       <p className="mt-2">
@@ -294,7 +297,7 @@ export function SettingsPanel({
 
         <div className="deck !mt-0">
         {active === "account" && (
-        <section id="account" className="tile">
+        <Block as="section" id="account">
           <div className="tile__head">
             <SectionLabel variant="heading">Account — your sign-in identity</SectionLabel>
           </div>
@@ -306,11 +309,11 @@ export function SettingsPanel({
           <div className="mt-4 border-t border-[color:var(--rule-soft)] pt-4">
             <PasswordSection currentEmail={profile.email} proof={identityProof} />
           </div>
-        </section>
+        </Block>
         )}
 
         {active === "profile" && (
-        <section id="profile" className="tile">
+        <Block as="section" id="profile">
           <div className="tile__head">
             <SectionLabel
               variant="heading"
@@ -444,33 +447,33 @@ export function SettingsPanel({
               </Button>
             </ActionFooter>
           </form>
-        </section>
+        </Block>
         )}
 
         {active === "notifications" && (
-        <section id="notifications" className="tile">
+        <Block as="section" id="notifications">
           <div className="tile__head">
             <SectionLabel variant="heading">Notifications — what reaches you</SectionLabel>
           </div>
           <NotificationPrefsForm prefs={profile.notification_prefs} />
-        </section>
+        </Block>
         )}
 
         {active === "privacy" && privacySection}
 
         {active === "agent" &&
           (agentSection ?? (
-            <section id="agent" className="tile">
+            <Block as="section" id="agent">
               <TileHead label="Agent" />
               <p className="field__hint max-w-[62ch]">Your agent isn&apos;t available yet. This is where you&apos;ll choose how far it may go.</p>
-            </section>
+            </Block>
           ))}
 
         {active === "payments" && (
-        <section id="payments" className="tile tile--deep">
+        <Block as="section" quiet id="payments">
           <div className="tile__head">
             <SectionLabel variant="heading">Payments &amp; fees</SectionLabel>
-            {!paymentsLive && <span className="chip">Test mode</span>}
+            {!paymentsLive && <Badge tone="muted">Test mode</Badge>}
           </div>
           <p className="field__hint max-w-[62ch]">
             {paymentsLive
@@ -505,7 +508,7 @@ export function SettingsPanel({
           </div>
           <PayoutPointer connect={connect} />
           <PaymentMethods cards={savedCards} />
-        </section>
+        </Block>
         )}
 
         {active === "shipping" && shippingSection}
@@ -513,7 +516,7 @@ export function SettingsPanel({
         {active === "shop" && shopSection}
 
         {active === "danger" && (
-        <section id="danger" className="tile">
+        <Block as="section" id="danger">
           <div className="tile__head">
             <SectionLabel variant="heading">Your data</SectionLabel>
           </div>
@@ -536,7 +539,7 @@ export function SettingsPanel({
           <div className="mt-4">
             <DeleteAccount proof={identityProof} status={deletionStatus} />
           </div>
-        </section>
+        </Block>
         )}
         </div>
       </div>

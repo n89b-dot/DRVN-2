@@ -3,7 +3,7 @@
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition } from "react";
 
-import { Dialog, SectionLabel, TextLink } from "@/components/ui";
+import { Badge, Dialog, SectionLabel, TextLink } from "@/components/ui";
 
 import { fileReport, type ReportState } from "./actions";
 
@@ -150,9 +150,9 @@ export function ReportButton({
               </p>
             )}
             {state?.ok ? (
-              <p role="status" aria-live="polite" className="chip chip--ok">
+              <Badge as="p" tone="ok" role="status" aria-live="polite">
                 {state.ok}
-              </p>
+              </Badge>
             ) : (
               <button type="submit" disabled={pending} className="btn btn--live">
                 {pending ? "Sending…" : "Send report"}

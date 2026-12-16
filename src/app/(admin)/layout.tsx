@@ -5,12 +5,11 @@ import type { ReactNode } from "react";
 import { logout } from "@/app/(auth)/actions";
 import { getAdminContext } from "@/lib/admin/guard";
 import { getAdminIdentity, getNavCounts } from "@/lib/admin/queries";
-import { cx } from "@/lib/format";
 
 import { SlashFocus } from "@/components/ui/slash-focus";
 import { AdminNav } from "./admin/_components/admin-nav";
 import { AdminActionToast } from "./admin/_components/admin-action-toast";
-import { SectionLabel, TextLink } from "@/components/ui";
+import { Badge, RowMeta, SectionLabel, TextLink } from "@/components/ui";
 
 /**
  * Metadata must not leak the console's existence: a static `title` here would
@@ -68,17 +67,14 @@ export default async function AdminLayout({ children }: { children: ReactNode })
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-baseline gap-2" title={userRes.data.user?.email ?? undefined}>
-              <span className="order__meta !mb-0">{identityLabel}</span>
-              <span
-                className={cx("chip", ctx.role === "viewer" ? "chip--warn" : "chip--ok")}
-                title={
+              <RowMeta as="span" className="!mb-0">{identityLabel}</RowMeta>
+              <Badge tone={ctx.role === "viewer" ? "warn" : "ok"} title={
                   ctx.role === "viewer"
                     ? "This login can look, not act — every mutation is refused server-side."
                     : "This login can act — every mutation is audited."
-                }
-              >
+                }>
                 {ctx.role === "viewer" ? "read-only viewer" : "admin"}
-              </span>
+              </Badge>
             </div>
             <TextLink href="/home">
               ← Back to DRVN

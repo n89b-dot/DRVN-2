@@ -3,7 +3,7 @@
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 
-import { Button, TextLink } from "@/components/ui";
+import { Badge, Button, TextLink } from "@/components/ui";
 
 import { adminCaseClaim, adminCaseUpdate } from "@/lib/admin/actions";
 
@@ -78,7 +78,7 @@ export function CaseControls({
     });
   }
 
-  if (resolved) return <span className="chip chip--ok">resolved</span>;
+  if (resolved) return <Badge tone="ok">resolved</Badge>;
 
   return (
     <span className="flex flex-wrap items-center gap-2">
@@ -116,9 +116,9 @@ export function CaseControls({
         </span>
       )}
       {(claimState?.ok || editState?.ok) && (
-        <span role="status" aria-live="polite" className="chip chip--ok">
+        <Badge tone="ok" role="status" aria-live="polite">
           {editState?.ok ?? claimState?.ok}
-        </span>
+        </Badge>
       )}
     </span>
   );

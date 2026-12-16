@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { Rv } from "@/components/livesheet";
-import { Alert, Foot, ObjectRow, SectionLabel } from "@/components/ui";
+import { Alert, Block, Foot, ObjectRow, RowMeta, RowTitle, SectionLabel } from "@/components/ui";
 import { readGuestOrders } from "@/lib/guest-checkout";
 import { formatPrice } from "@/lib/payments/fee";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -116,7 +116,7 @@ export default async function OrderPlacedPage({
         </Alert>
       )}
 
-      <Rv className="tile">
+      <Block reveal>
         <div className="tile__head">
           <SectionLabel variant="heading">What you bought</SectionLabel>
           <SectionLabel>
@@ -133,8 +133,8 @@ export default async function OrderPlacedPage({
               }}
             >
               <span className="min-w-0">
-                <span className="order__name block truncate">{item.title ?? "Part"}</span>
-                <span className="order__meta block">{formatPrice(item.price_cents)}</span>
+                <RowTitle as="span" className="block truncate">{item.title ?? "Part"}</RowTitle>
+                <RowMeta as="span" className="block">{formatPrice(item.price_cents)}</RowMeta>
               </span>
             </ObjectRow>
           ))}
@@ -148,7 +148,7 @@ export default async function OrderPlacedPage({
         {orders[0].ship_name && !orders[0].is_collection && (
           <p className="spec-note">Going to {orders[0].ship_name}.</p>
         )}
-      </Rv>
+      </Block>
 
       <div className="mt-6 flex flex-wrap gap-3">
         <Link href="/marketplace" className="btn btn--ghost">

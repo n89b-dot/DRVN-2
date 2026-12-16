@@ -4,7 +4,8 @@ import { Component, type ComponentType, type ReactNode } from "react";
 
 import { COMPONENT_EXAMPLES } from "@/components/examples";
 import { examplesOf } from "@/components/examples/types";
-import { TileHead } from "@/components/ui";
+import { Block, TileHead } from "@/components/ui";
+import { cx } from "@/lib/format";
 
 /** What the page knows about a component, from the registry. */
 export type ComponentTileEntry = {
@@ -44,10 +45,11 @@ export function ComponentTile({ entry }: { entry: ComponentTileEntry }) {
   const examples = mod ? examplesOf(mod) : [];
   const wide = mod?.default.parameters?.layout === "fullscreen";
   return (
-    <section
+    <Block
+      as="section"
       id={`component-${entry.name}`}
       aria-labelledby={`component-${entry.name}-name`}
-      className={`tile min-w-0 scroll-mt-24 ${wide ? "lg:col-span-2" : ""}`}
+      className={cx("min-w-0 scroll-mt-24", wide && "lg:col-span-2")}
     >
       <TileHead
         label={
@@ -90,6 +92,6 @@ export function ComponentTile({ entry }: { entry: ComponentTileEntry }) {
           );
         })
       )}
-    </section>
+    </Block>
   );
 }

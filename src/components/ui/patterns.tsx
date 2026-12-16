@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 
 
@@ -6,19 +5,6 @@ import { Avatar, Media } from "./primitives";
 import { TextLink } from "./text-link";
 
 export type GalleryImage = { url: string; alt?: string | null };
-
-/** Linked, tappable title — live hover, drafting-office arrow. */
-export function LinkedTitle({ href, label }: { href: string; label: string }) {
-  return (
-    <Link
-      href={href}
-      className="group inline-flex items-center gap-2 text-left text-body font-semibold text-ink transition-colors hover:text-live"
-    >
-      <span>{label}</span>
-      <span className="font-mono text-xs text-dim transition group-hover:text-live">→</span>
-    </Link>
-  );
-}
 
 /** Quiet mono ref-link for a profile's website. */
 export function WebsitePill({ label, href }: { label: string; href: string }) {

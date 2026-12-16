@@ -18,7 +18,6 @@ export { SellingNav } from "./selling-nav";
 export { CategoryIcon } from "./category-icon";
 export { ListingCard, type ListingCardData, type ListingCardSeller } from "./listing-card";
 export {
-  LinkedTitle,
   WebsitePill,
   ProfileHeader,
   VehicleGallery,
@@ -34,8 +33,6 @@ export {
   MEDIA_SIZES,
   type MediaRole,
   MetadataTags,
-  HorizontalGallery,
-  TabNav,
 } from "./primitives";
 export { PhotoImage, usePhotoFallback } from "./photo-image";
 export { VehicleCard, type VehicleSummary } from "./vehicle-card";
@@ -60,7 +57,6 @@ export {
 } from "./form";
 export { PasswordField } from "./password-field";
 export { ComboField, type ComboOption } from "./combo-field";
-export { BeforeAfter } from "./before-after";
 export { SortableGrid, SortableItem } from "./sortable-grid";
 export { ActionFooter } from "./action-footer";
 export { MobileActionBar } from "./mobile-action-bar";
@@ -88,7 +84,8 @@ export { Stepper, type StepperStep } from "./stepper";
 export { DataRow } from "./data-row";
 export { MetricCard } from "./metric-card";
 export { RatingStars, ratingLine } from "./rating";
-export { ObjectRow } from "./object-row";
+export { ObjectRow, RowTitle, RowMeta } from "./object-row";
+export { Block } from "./block";
 export {
   MessageThread,
   ThreadDivider,

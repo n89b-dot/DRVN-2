@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { TextLink } from "@/components/ui";
+import { Badge, TextLink } from "@/components/ui";
 
 /**
  * Shared webhook-payload presentation: collapsible top-level keys, one-click
@@ -80,7 +80,7 @@ export function PayloadViewer({ payload, eventType }: { payload: string; eventTy
   return (
     <div className="mt-2">
       <div className="mb-2 flex flex-wrap items-center gap-3">
-        {type && <span className="chip chip--live">{type}</span>}
+        {type && <Badge tone="live">{type}</Badge>}
         <CopyButton label="event id" value={eventId} />
         <CopyButton label="payment_intent id" value={paymentIntentId} />
         <CopyButton label="charge id" value={chargeId} />

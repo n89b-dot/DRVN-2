@@ -9,6 +9,7 @@ import {
   ActionFooter,
   Alert,
   Badge,
+  Block,
   Button,
   Checkbox,
   Disclosure,
@@ -591,7 +592,7 @@ export function SellForm({
         )}
 
         {importReview && (
-          <div role="status" className="tile !mb-0">
+          <Block role="status" className="!mb-0">
             <SectionLabel as="p" variant="heading">
               Imported from {importReview.sourceLabel} — check the details before publishing.
             </SectionLabel>
@@ -609,7 +610,7 @@ export function SellForm({
                 </p>
               </Disclosure>
             )}
-          </div>
+          </Block>
         )}
 
         <ValidationSummary
@@ -1379,7 +1380,7 @@ export function SellForm({
                     exit="collapsed"
                     className="overflow-hidden"
                   >
-              <div role="status" aria-live="polite" id="publish-checklist" className="tile !mb-0">
+              <Block role="status" aria-live="polite" id="publish-checklist" className="!mb-0">
                 <SectionLabel as="p" variant="heading">Before you publish</SectionLabel>
                 <ul className="mt-1 list-disc pl-5 text-micro text-dim">
                   {/* Blockers lead: money needs somewhere to go, and a public
@@ -1409,7 +1410,7 @@ export function SellForm({
                     ? "A draft needs a title, category and price — publishing unlocks once the bold items are done."
                     : "These are nudges, not blockers — you can still publish or save a draft as-is."}
                 </p>
-              </div>
+              </Block>
                   </motion.div>
                 )}
               </AnimatePresence>

@@ -6,11 +6,14 @@ import { Rv } from "@/components/livesheet";
 import {
   Alert,
   AttentionText,
+  Block,
   ButtonLink,
   EmptyState,
   Foot,
   ObjectRow,
   Pagination,
+  RowMeta,
+  RowTitle,
   SectionLabel,
   SellingNav,
   TextLink,
@@ -300,18 +303,18 @@ export default async function OrdersPage({
               {action}
             </span>
           )}
-          <span className="order__name mt-1 block truncate">
+          <RowTitle as="span" className="mt-1 block truncate">
             {leadTitle}
             {lines.length > 1 && (
               <span className="text-dim"> + {lines.length - 1} more</span>
             )}
-          </span>
-          <span className="order__meta block">
+          </RowTitle>
+          <RowMeta as="span" className="block">
             {isSale
               ? `Buyer — ${name(order.buyer_id, order.buyer_label)}`
               : `Seller — ${name(order.seller_id, order.seller_label)}`}
             {latest && ` · ${latest.label} ${latest.date}`}
-          </span>
+          </RowMeta>
           <span className="mt-2 block">
             <OrderPipeline status={order.status} progressStatus={order.pre_dispute_status} />
           </span>
@@ -446,7 +449,7 @@ export default async function OrdersPage({
       )}
 
       {rows.length > 0 ? (
-        <Rv className="tile tile--deep" stagger={1}>
+        <Block quiet stagger={1}>
           <TileHead
             label={
               <>
@@ -466,14 +469,14 @@ export default async function OrdersPage({
                 <OrderRow order={o} />
                 {view === "purchases" && o.status === "shipped" && (
                   <div className="flex items-center justify-between gap-3 border-t border-[color:var(--rule-soft)] px-1 py-2">
-                    <span className="order__meta">Has this arrived?</span>
+                    <RowMeta as="span">Has this arrived?</RowMeta>
                     <ReceivedButton orderId={o.id} />
                   </div>
                 )}
               </Fragment>
             ))}
           </div>
-        </Rv>
+        </Block>
       ) : (
         <EmptyState
           mark="⇄"

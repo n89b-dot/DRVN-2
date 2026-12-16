@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { AgentHeader } from "@/components/commerce";
 import {
   Alert,
+  Block,
   ButtonLink,
   EmptyState,
   Foot,
@@ -340,7 +341,7 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
 
         {nothingYet && chatOpen ? (
           // First visit (design 08): what it does, in three groups, then the chat.
-          <section className="tile" aria-label="What your agent does">
+          <Block as="section" aria-label="What your agent does">
             <TileHead label="Your agent works for you, inside limits you set." />
             <div className="rowlist">
               <ObjectRow title="Selling" meta="Handles offers on your listings within your minimum and target. Turn it on from a listing." href="/listings" />
@@ -348,7 +349,7 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
               <ObjectRow title="Garage" meta="Finds parts for your car and keeps its build up to date. Ask below." />
             </div>
             <p className="field__hint mt-3">Nothing to set up first. {AGENT_ACCEPT_RULE} It never messages anyone else.</p>
-          </section>
+          </Block>
         ) : nothingYet ? (
           <EmptyState
             title="Your agent works for you, inside limits you set."
@@ -394,7 +395,7 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
           // A5: listings that aren't moving, with a price a rule suggests. It
           // opens the editor with that price filled in; nothing changes until
           // the seller saves.
-          <section className="tile mt-6" aria-label="Worth a look">
+          <Block as="section" aria-label="Worth a look" className="mt-6">
             <TileHead label="Worth a look" />
             <div className="rowlist">
               {nudges.map((nudge) => (
@@ -412,7 +413,7 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
                 />
               ))}
             </div>
-          </section>
+          </Block>
         )}
 
         {chatOpen && <AgentChat initial={chat} about={about} jobs={await agentStepOpen("jobs")} userId={user.id} />}

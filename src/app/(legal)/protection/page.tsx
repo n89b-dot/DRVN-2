@@ -9,7 +9,7 @@ import {
 } from "@/features/commerce/disputes";
 import { RETURN_SHIP_DAYS, SELLER_INSPECT_HOURS } from "@/lib/domain/return-policy";
 import { GRADES } from "@/lib/marketplace/grading";
-import { SectionLabel, TextLink } from "@/components/ui";
+import { Block, SectionLabel, TextLink } from "@/components/ui";
 
 export const metadata = {
   title: "Buyer & seller protection - DRVN",
@@ -43,7 +43,7 @@ export default function ProtectionPage() {
 
       <section className="deck">
         {/* ---------- The listing is the contract ---------- */}
-        <Rv className="tile tile--deep">
+        <Block reveal quiet>
           <SectionLabel variant="heading">The listing is the contract</SectionLabel>
           <p className="mt-2 text-body leading-relaxed">
             Everything a seller represents on a listing — the photos, description, part numbers,
@@ -55,10 +55,10 @@ export default function ProtectionPage() {
             their own disclosures, and &quot;not as described&quot; means measurably not as
             described.
           </p>
-        </Rv>
+        </Block>
 
         {/* ---------- Grades ---------- */}
-        <Rv className="tile" stagger={1}>
+        <Block stagger={1}>
           <SectionLabel variant="heading">Condition grades</SectionLabel>
           <p className="mt-2 text-body leading-relaxed">
             Used parts carry a seller-declared letter grade. The scale is deliberately short and
@@ -87,10 +87,10 @@ export default function ProtectionPage() {
             would. An ungraded used part just means the seller didn&apos;t declare one; the photos
             and description still bind them.
           </p>
-        </Rv>
+        </Block>
 
         {/* ---------- Checklists ---------- */}
-        <Rv className="tile" stagger={2}>
+        <Block stagger={2}>
           <SectionLabel variant="heading">Condition checklists</SectionLabel>
           <p className="mt-2 text-body leading-relaxed">
             Alongside the grade, sellers answer a short checklist that changes with the kind of
@@ -103,10 +103,10 @@ export default function ProtectionPage() {
             For sellers: &quot;not sure&quot; is always safer than a wrong &quot;yes&quot;. A
             disclosed defect is a Grade C sale; an undisclosed one is a lost dispute.
           </p>
-        </Rv>
+        </Block>
 
         {/* ---------- Fitment ---------- */}
-        <Rv className="tile" stagger={3}>
+        <Block stagger={3}>
           <SectionLabel variant="heading">Fitment — always seller-stated</SectionLabel>
           <p className="mt-2 text-body leading-relaxed">
             Sellers declare what a part fits as structured rows — make, model, year range — plus
@@ -124,10 +124,10 @@ export default function ProtectionPage() {
             the seller listed, that&apos;s a &quot;doesn&apos;t fit as listed&quot; dispute and the process below
             applies.
           </p>
-        </Rv>
+        </Block>
 
         {/* ---------- The dispute process ---------- */}
-        <Rv className="tile tile--deep" stagger={4}>
+        <Block quiet stagger={4}>
           <SectionLabel variant="heading">If something&apos;s wrong: the process</SectionLabel>
           <p className="mt-2 text-body leading-relaxed">
             Problems are handled on the order page, in the open, with a clock on every step. Valid
@@ -198,10 +198,10 @@ export default function ProtectionPage() {
             Refunds always flow back the way the money came. If the seller was already paid out,
             the refund is reclaimed from them — never taken from the buyer twice.
           </p>
-        </Rv>
+        </Block>
 
         {/* ---------- Returns ---------- */}
-        <Rv className="tile tile--deep" stagger={4}>
+        <Block quiet stagger={4}>
           <SectionLabel variant="heading">When the part goes back: returns</SectionLabel>
           <p className="mt-2 text-body leading-relaxed">
             When a resolution requires the item back, the refund waits for the item — a seller is
@@ -255,10 +255,10 @@ export default function ProtectionPage() {
             later can&apos;t touch a sale already made. Individual sellers don&apos;t owe
             change-of-mind returns; DRVN Protection above applies to everyone.
           </p>
-        </Rv>
+        </Block>
 
         {/* ---------- Seller protection ---------- */}
-        <Rv className="tile" stagger={5}>
+        <Block stagger={5}>
           <SectionLabel variant="heading">Sellers are protected too</SectionLabel>
           <p className="mt-2 text-body leading-relaxed">
             The same records that protect buyers protect sellers: the frozen listing snapshot
@@ -269,10 +269,10 @@ export default function ProtectionPage() {
             auto-refunds while the return is in motion, and a returned box that isn&apos;t what
             was sent gets human review before any money moves.
           </p>
-        </Rv>
+        </Block>
 
         {/* ---------- Accountability ---------- */}
-        <Rv className="tile" stagger={6}>
+        <Block stagger={6}>
           <SectionLabel variant="heading">Accountability, both directions</SectionLabel>
           <p className="mt-2 text-body leading-relaxed">
             Disputes a seller loses — refunds accepted, forced, or automatic — go on their record
@@ -288,7 +288,7 @@ export default function ProtectionPage() {
               Read the terms
             </TextLink>
           </div>
-        </Rv>
+        </Block>
       </section>
     </>
   );

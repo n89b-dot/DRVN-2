@@ -4,6 +4,7 @@ import { useActionState, useCallback, useRef, useSyncExternalStore } from "react
 
 import { Icon } from "@/components/ui/icons";
 import { adminSendTestAlert } from "@/lib/admin/actions";
+import { RowMeta } from "@/components/ui";
 
 /**
  * The two live controls on the Settings page. Everything else there is
@@ -54,8 +55,8 @@ export function TestAlertButton({ configured }: { configured: boolean }) {
       >
         {pending ? "Sending…" : "Send test alert"}
       </button>
-      {state?.ok && <p className="order__meta mt-1 text-ok">{state.ok}</p>}
-      {state?.error && <p className="order__meta mt-1 text-live">{state.error}</p>}
+      {state?.ok && <RowMeta tone="ok" className="mt-1">{state.ok}</RowMeta>}
+      {state?.error && <RowMeta tone="attention" className="mt-1">{state.error}</RowMeta>}
     </form>
   );
 }

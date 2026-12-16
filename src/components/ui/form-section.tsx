@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { cx } from "@/lib/format";
 import { TextLink } from "./text-link";
+import { Block } from "./block";
 
 /**
  * Numbered form section — a `.tile` with a mono step numeral (01, 02…) and a
@@ -23,7 +24,7 @@ export function FormSection({
   children: ReactNode;
 }) {
   return (
-    <section className={cx("tile formsec", className)}>
+    <Block as="section" className={cx("formsec", className)}>
       <div className="flex items-baseline gap-3">
         {/* Step numerals are structure, not live state — signal red is
             reserved for things happening now. */}
@@ -41,7 +42,7 @@ export function FormSection({
           their own bottom margin (`.formsec__body` in globals.css), so no
           caller has to pass `!mb-0` field by field. */}
       <div className="formsec__body">{children}</div>
-    </section>
+    </Block>
   );
 }
 
@@ -69,7 +70,7 @@ export function ValidationSummary({
 }) {
   if (entries.length === 0) return null;
   return (
-    <div role="alert" aria-live="assertive" className={cx("tile !mb-0 text-live", className)}>
+    <Block role="alert" aria-live="assertive" className={cx("!mb-0 text-live", className)}>
       <p className="font-semibold">{title}</p>
       <ul className="mt-1 list-disc pl-5 text-micro">
         {entries.map((entry) => (
@@ -82,6 +83,6 @@ export function ValidationSummary({
           </li>
         ))}
       </ul>
-    </div>
+    </Block>
   );
 }

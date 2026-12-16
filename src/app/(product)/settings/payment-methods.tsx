@@ -11,7 +11,15 @@ import {
 } from "@/features/commerce/payment-methods";
 import type { CommerceState } from "@/features/commerce/actions";
 import type { SavedCard } from "@/lib/payments/customers";
-import { Dialog, ObjectRow, SectionLabel, TextLink, Toast } from "@/components/ui";
+import {
+  Dialog,
+  ObjectRow,
+  RowMeta,
+  RowTitle,
+  SectionLabel,
+  TextLink,
+  Toast,
+} from "@/components/ui";
 
 import { setupAlreadySaved } from "./card-setup";
 
@@ -82,14 +90,14 @@ export function PaymentMethods({ cards }: { cards: SavedCard[] }) {
               }
             >
               <span className="min-w-0">
-                <span className="order__name block uppercase">
+                <RowTitle as="span" className="block uppercase">
                   {card.kind === "link" ? "Link" : `${card.brand} •••• ${card.last4}`}
-                </span>
-                <span className="order__meta block truncate">
+                </RowTitle>
+                <RowMeta as="span" className="block truncate">
                   {card.kind === "link"
                     ? (card.email ?? "Stripe Link wallet")
                     : `Expires ${String(card.expMonth).padStart(2, "0")}/${String(card.expYear).slice(-2)}`}
-                </span>
+                </RowMeta>
               </span>
             </ObjectRow>
           ))}

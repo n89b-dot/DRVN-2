@@ -3,7 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { unstable_rethrow } from "next/navigation";
 
-import { Button, SectionLabel, TextArea, TextField } from "@/components/ui";
+import { Block, Button, SectionLabel, TextArea, TextField } from "@/components/ui";
 import type { Car } from "@/lib/database.types";
 
 import { updateCar, type ActionState } from "../../actions";
@@ -23,7 +23,7 @@ export function CarDetailsForm({ car, isMain }: { car: Car; isMain: boolean }) {
   const [, startTransition] = useTransition();
 
   return (
-    <section className="tile">
+    <Block as="section">
       <div className="tile__head">
         <SectionLabel variant="heading">Details — shown on the build page</SectionLabel>
       </div>
@@ -163,6 +163,6 @@ export function CarDetailsForm({ car, isMain }: { car: Car; isMain: boolean }) {
           </Button>
         </div>
       </form>
-    </section>
+    </Block>
   );
 }

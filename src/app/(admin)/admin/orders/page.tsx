@@ -2,14 +2,14 @@ import Link from "next/link";
 
 import { Rv } from "@/components/livesheet";
 import { getOrderStatusCounts, ORDERS_PAGE_SIZE, searchOrders } from "@/lib/admin/queries";
-import { ORDER_STATUS_CHIP } from "@/lib/admin/presentation";
+import { ORDER_STATUS_TONE } from "@/lib/admin/presentation";
 import type { OrderStatus } from "@/lib/database.types";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 import { cx, isPersonStub, personLabel } from "@/lib/format";
 
 import { ConsoleEmpty } from "../_components/console-empty";
 import { Pager } from "../_components/pager";
-import { SearchField, SectionLabel, TextLink } from "@/components/ui";
+import { Badge, RowMeta, RowTitle, SearchField, SectionLabel, TextLink } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -155,10 +155,10 @@ export default async function AdminOrdersPage({
       {rows.length ? (
         <>
         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-          <p className="order__meta !mb-0">
+          <RowMeta className="!mb-0">
             Showing {page * ORDERS_PAGE_SIZE + 1}–{page * ORDERS_PAGE_SIZE + rows.length} · newest
             first
-          </p>
+          </RowMeta>
           <TextLink href={`/admin/export?${new URLSearchParams({
               view: "orders",
               ...(q ? { q } : {}),
@@ -190,16 +190,16 @@ export default async function AdminOrdersPage({
             {rows.map((r) => (
               <tr key={r.id}>
                 <td>
-                  <Link href={`/admin/orders/${r.id}`} className="order__name block hover:text-live">
+                  <RowTitle href={`/admin/orders/${r.id}`} className="block">
                     {r.title}
-                  </Link>
-                  <span className="order__meta">
+                  </RowTitle>
+                  <RowMeta as="span">
                     {/* When the title is already the id fallback, repeating the
                         id below it says nothing — the date carries the line. */}
                     {r.title === `Order ${r.id.slice(0, 8)}`
                       ? new Date(r.createdAt).toLocaleDateString()
                       : `${r.id.slice(0, 8)} · ${new Date(r.createdAt).toLocaleDateString()}`}
-                  </span>
+                  </RowMeta>
                 </td>
                 <td data-label="Buyer">
                   <span className={cx(isPersonStub(r.buyer) && "person--stub")}>
@@ -218,7 +218,7 @@ export default async function AdminOrdersPage({
                   {/* A completed refund is settled history, not an alarm —
                       spent desaturates rather than shouting. */}
                   {r.refundedCents > 0 ? (
-                    <span className="chip chip--spent">Refunded {formatPrice(r.refundedCents)}</span>
+                    <Badge tone="spent">Refunded {formatPrice(r.refundedCents)}</Badge>
                   ) : (
                     <span className="status-plain">
                       {r.transferred
@@ -231,10 +231,10 @@ export default async function AdminOrdersPage({
                   )}
                 </td>
                 <td data-label="Status">
-                  {ORDER_STATUS_CHIP[r.status] ? (
-                    <span className={cx("chip", ORDER_STATUS_CHIP[r.status])}>
+                  {ORDER_STATUS_TONE[r.status] ? (
+                    <Badge tone={ORDER_STATUS_TONE[r.status]}>
                       {r.status.replace("_", " ")}
-                    </span>
+                    </Badge>
                   ) : (
                     <span className="status-plain">{r.status.replace("_", " ")}</span>
                   )}

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Rv } from "@/components/livesheet";
 import {
   Alert,
+  Block,
   EmptyState,
   Foot,
   Pagination,
@@ -386,7 +387,7 @@ export default async function SellerListingsPage({
               filtering re-render this region on every click, and replaying an
               entrance spring each time read as the page dropping and
               re-settling. Working surfaces hold still. */}
-          <div className="tile">
+          <Block>
             <TileHead
               label={
                 <>
@@ -417,7 +418,7 @@ export default async function SellerListingsPage({
               hasMore={hasMore}
               hrefFor={(p) => href({ page: p })}
             />
-          </div>
+          </Block>
         </section>
       )}
 

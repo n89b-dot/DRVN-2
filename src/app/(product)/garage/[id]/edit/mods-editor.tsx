@@ -1,12 +1,13 @@
 "use client";
 
-import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 
 import {
   ActionFooter,
+  Badge,
+  Block,
   Button,
   Checkbox,
   PhotoImage,
@@ -14,6 +15,7 @@ import {
   TextField,
   TextLink,
   TileHead,
+  type BadgeTone,
 } from "@/components/ui";
 import type { ModItem, ModOrigin, ModStatus } from "@/lib/database.types";
 import { useHydrated } from "@/lib/hooks/useHydrated";
@@ -195,7 +197,7 @@ function linkedListingChip(row: Pick<Row, "linked_listing_id" | "linked_status">
         : "Listed";
   return {
     label,
-    className: `chip ${status === "active" ? "chip--ok" : status === "reserved" ? "chip--live" : "chip--spent"} !static`,
+    tone: (status === "active" ? "ok" : status === "reserved" ? "live" : "spent") as BadgeTone,
     href:
       status === "draft"
         ? `/listings/${row.linked_listing_id}/edit`
@@ -630,7 +632,7 @@ export function ModsEditor({
   const save = () => persist(rows);
 
   return (
-    <section className="tile scroll-mt-24" id="mods">
+    <Block as="section" id="mods" className="scroll-mt-24">
       <fieldset disabled={!ready} className="contents">
       <div className="tile__head">
         <SectionLabel variant="heading">The build — seed the lines</SectionLabel>
@@ -853,23 +855,25 @@ export function ModsEditor({
                 ))}
               </select>
               {flagged && (
-                <span
-                  className="chip chip--live mt-2 shrink-0 self-start sm:mt-0 sm:self-auto"
+                <Badge
+                  tone="live"
                   title="Low-confidence parse — check this line before saving"
+                  className="mt-2 shrink-0 self-start sm:mt-0 sm:self-auto"
                 >
                   Check this
-                </span>
+                </Badge>
               )}
               <span className="modrow__foot">
                 {row.linked_listing_id && (
                   <span className="flex shrink-0 items-center gap-2">
-                    <Link
+                    <Badge
                       href={linkedListingChip(row).href}
-                      className={linkedListingChip(row).className}
+                      tone={linkedListingChip(row).tone}
+                      className="!static"
                       title="See the listing this line released"
                     >
                       {linkedListingChip(row).label}
-                    </Link>
+                    </Badge>
                     <TextLink
                       tone="quiet"
                       onClick={() => unlink(row)}
@@ -1046,13 +1050,14 @@ export function ModsEditor({
                 </SectionLabel>
                 <span className="modrow__foot">
                   {row.linked_listing_id ? (
-                    <Link
+                    <Badge
                       href={linkedListingChip(row).href}
-                      className={linkedListingChip(row).className}
+                      tone={linkedListingChip(row).tone}
+                      className="!static"
                       title="See the listing this part was released to"
                     >
                       {linkedListingChip(row).label}
-                    </Link>
+                    </Badge>
                   ) : (
                     <button
                       type="button"
@@ -1111,7 +1116,7 @@ export function ModsEditor({
         </Button>
       </ActionFooter>
       </fieldset>
-    </section>
+    </Block>
   );
 }
 

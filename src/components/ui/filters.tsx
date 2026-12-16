@@ -156,7 +156,7 @@ export function ActiveFilterChip({
   return (
     <Link href={href} className="chip chip--x" aria-label={label}>
       {children}
-      <span aria-hidden="true">✕</span>
+      <span aria-hidden="true">×</span>
     </Link>
   );
 }

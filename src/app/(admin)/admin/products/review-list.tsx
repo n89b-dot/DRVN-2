@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 
-import { ObjectRow } from "@/components/ui";
+import { Badge, ObjectRow } from "@/components/ui";
 import { adminResolveIdentityReview } from "@/lib/admin/actions";
 import type { IdentityReviewRow } from "@/lib/admin/product-identity";
 
@@ -61,7 +61,7 @@ export function IdentityReviewList({ rows }: { rows: IdentityReviewRow[] }) {
           key={r.id}
           title={
             <span className="flex flex-wrap items-baseline gap-2">
-              <span className={r.status === "open" ? "chip chip--live" : "chip"}>{KIND_LABEL[r.kind]}</span>
+              <Badge tone={r.status === "open" ? "live" : "muted"}>{KIND_LABEL[r.kind]}</Badge>
               <span className="font-mono text-micro">{r.number ?? "—"}</span>
             </span>
           }

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Rv } from "@/components/livesheet";
 import {
   Alert,
+  Block,
   ButtonLink,
   EmptyState,
   Foot,
@@ -10,6 +11,8 @@ import {
   MobileActionBar,
   ObjectRow,
   PaymentModeNotice,
+  RowMeta,
+  RowTitle,
   SectionLabel,
 } from "@/components/ui";
 import { getCartIds } from "@/lib/cart";
@@ -198,7 +201,7 @@ export default async function CartPage({
         <section className="grid items-start gap-6 lg:grid-cols-[2fr_1fr]">
           <div className="deck">
           {invalid.length > 0 && (
-            <Rv className="tile">
+            <Block reveal>
               <div className="tile__head">
                 <SectionLabel variant="heading">
                   {invalid.length} part{invalid.length === 1 ? "" : "s"} can&apos;t be bought right now
@@ -224,13 +227,13 @@ export default async function CartPage({
                     }
                   >
                     <span className="min-w-0">
-                      <span className="order__name block truncate">{line.title}</span>
-                      <span className="order__meta block">{line.reason}</span>
+                      <RowTitle as="span" className="block truncate">{line.title}</RowTitle>
+                      <RowMeta as="span" className="block">{line.reason}</RowMeta>
                     </span>
                   </ObjectRow>
                 ))}
               </div>
-            </Rv>
+            </Block>
           )}
 
           {mixedFulfilment && (
@@ -262,7 +265,7 @@ export default async function CartPage({
             const sellerShipping = lines.reduce((sum, l) => sum + (l.shipping_cents ?? 0), 0);
 
             return (
-              <Rv key={sellerId} className="tile" stagger={index}>
+              <Block key={sellerId} stagger={index}>
                 <div className="tile__head">
                   <SectionLabel variant="heading">
                     From {sellerName(sellerId)} · one order
@@ -279,18 +282,18 @@ export default async function CartPage({
                           instead of beside the title, where it cost the name
                           half the row on a phone. */}
                       <span className="min-w-0">
-                        <Link
+                        <RowTitle
                           href={`/listings/${listing.id}`}
-                          className="order__name cartline__name transition-colors hover:text-live"
+                          className="cartline__name transition-colors"
                         >
                           {listing.title}
-                        </Link>
-                        <span className="order__meta block">
+                        </RowTitle>
+                        <RowMeta as="span" className="block">
                           {formatPrice(listing.price_cents)}
                           {listing.shipping_cents > 0
                             ? ` + ${formatPrice(listing.shipping_cents)} shipping`
                             : " · free shipping"}
-                        </span>
+                        </RowMeta>
                         <span className="cartline__remove">
                           <CartRemoveButton listingId={listing.id} />
                         </span>
@@ -302,14 +305,14 @@ export default async function CartPage({
                   Subtotal {formatPrice(sellerGoods)}
                   {sellerShipping > 0 ? ` · shipping ${formatPrice(sellerShipping)}` : ""}
                 </p>
-              </Rv>
+              </Block>
             );
           })}
 
           </div>
 
           <aside>
-          <Rv className="tile tile--deep lg:sticky lg:top-20" stagger={sellerIds.length}>
+          <Block quiet stagger={sellerIds.length} className="lg:sticky lg:top-20">
             <div className="tile__head">
               <SectionLabel variant="heading">Order summary</SectionLabel>
             </div>
@@ -355,7 +358,7 @@ export default async function CartPage({
               <p className="field__hint mt-4">Remove the unavailable lines above to check out.</p>
             )}
             <PaymentModeNotice live={paymentsAreLive()} />
-          </Rv>
+          </Block>
           </aside>
         </section>
       )}

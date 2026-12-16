@@ -3,7 +3,7 @@
 import { unstable_rethrow } from "next/navigation";
 import { useState, useTransition } from "react";
 
-import { Button, PasswordField, TextField } from "@/components/ui";
+import { Badge, Button, PasswordField, TextField } from "@/components/ui";
 import { useHydrated } from "@/lib/hooks/useHydrated";
 
 import { changeEmail, changePassword, sendPasswordSetupLink, type AccountState } from "./account-actions";
@@ -11,14 +11,14 @@ import { ReconfirmIdentity, type IdentityProof } from "./reconfirm-identity";
 
 function Feedback({ state }: { state: AccountState }) {
   if (!state.error && !state.ok) return null;
-  return (
-    <p
-      role={state.error ? "alert" : "status"}
-      aria-live="polite"
-      className={state.error ? "field__err" : "chip chip--ok"}
-    >
-      {state.error ?? state.ok}
+  return state.error ? (
+    <p role="alert" aria-live="polite" className="field__err">
+      {state.error}
     </p>
+  ) : (
+    <Badge as="p" tone="ok" role="status" aria-live="polite">
+      {state.ok}
+    </Badge>
   );
 }
 
