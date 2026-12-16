@@ -78,6 +78,7 @@
         "add-car.spec.ts",
         "admin-agent.spec.ts",
         "agent-jobs.spec.ts",
+        "composers-phone.spec.ts",
         "dispute-recovery-matrix.spec.ts",
         "gallery-upload-response-loss.spec.ts",
         "garage-pictures.spec.ts",
