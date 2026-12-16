@@ -2,17 +2,17 @@ import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 
 import { ConversationHead, DealCard } from "@/components/commerce";
-import { ButtonLink, PageFrame, SplitView, TextLink } from "@/components/ui";
+import { ButtonLink, PageFrame, SplitView } from "@/components/ui";
 import { loadThread, markConversationRead, resolveThreadTarget } from "@/features/commerce/conversations";
 import { defaultDealKey, shortTitle, type Deal } from "@/features/commerce/deals";
-import { ReportButton } from "@/features/moderation/report-button";
-import { BlockButton } from "@/features/social/block-button";
 import { markNotificationsReadForPage } from "@/lib/notifications-read";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
-import { loadUnreadMessages } from "@/lib/shell-counts";
+import { readUnreadMessages } from "@/lib/shell-counts";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 import { validTimeZone, VIEWER_TZ_COOKIE } from "@/lib/viewer-timezone";
 
+import { MessagesHead } from "../messages-head";
+import { PersonMore } from "./person-more";
 import { InboxPane, inboxQuery, parseInboxParams } from "../inbox-pane";
 import { ThreadView } from "./thread-view";
 
@@ -64,7 +64,7 @@ export default async function ConversationPage({
 
   const markRead = target.conversationId ? markConversationRead(supabase, user.id, target.conversationId) : Promise.resolve();
   const [thread] = await Promise.all([loadThread(supabase, user.id, target, raw.before), markRead]);
-  const unreadPeople = await loadUnreadMessages(supabase, user.id);
+  const waiting = await readUnreadMessages(supabase, user.id);
 
   const { person, deals } = thread;
   const about = raw.about && deals.some((d) => d.key === raw.about) ? raw.about : null;
@@ -97,17 +97,17 @@ export default async function ConversationPage({
 
   return (
     <PageFrame className="pb-6">
+      <MessagesHead waiting={waiting} as="p" />
       <SplitView
         show="detail"
         paneLabel={`Conversation with ${person.name}`}
-        back={{ href: `/messages${inboxQuery(inboxParams)}`, label: "Messages" }}
+        back={{ href: `/messages${inboxQuery(inboxParams)}`, label: "All conversations" }}
         inbox={
           <InboxPane
             supabase={supabase}
             me={user.id}
             params={inboxParams}
             activeId={target.conversationId ?? id}
-            unreadPeople={unreadPeople}
           />
         }
       >
@@ -117,19 +117,12 @@ export default async function ConversationPage({
           avatar={person.avatar}
           sub={subline}
           end={
-            <>
-              {person.username && <TextLink href={`/u/${person.username}`}>Profile</TextLink>}
-              <ReportButton
-                subjectType="user"
-                subjectId={person.id}
-                subjectLabel={person.name}
-                isLoggedIn
-                triggerLabel="Report"
-                context={target.conversationId ? `From conversation ${target.conversationId}` : "From messages"}
-              />
-              {/* N54: messages about an order you share still go through. */}
-              <BlockButton memberId={person.id} memberName={person.name} />
-            </>
+            <PersonMore
+              personId={person.id}
+              name={person.name}
+              username={person.username}
+              context={target.conversationId ? `From conversation ${target.conversationId}` : "From messages"}
+            />
           }
         />
 

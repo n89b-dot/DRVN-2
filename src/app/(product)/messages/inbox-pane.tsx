@@ -2,14 +2,11 @@
 import { ConversationRow, DealChip } from "@/components/commerce";
 import {
   Alert,
-  AttentionText,
   ButtonLink,
   EmptyState,
   FilterLink,
   Finder,
-  PageHead,
   Pagination,
-  SectionLabel,
   TextLink,
 } from "@/components/ui";
 import { inboxDeals, shortTitle } from "@/features/commerce/deals";
@@ -64,22 +61,21 @@ function sinceLabel(iso: string): string {
 /**
  * The people list — one row per person, the deals between you as chips.
  * Rendered by both /messages and /messages/[id]: beside the open conversation
- * on desktop, on its own on a phone.
+ * on desktop, on its own on a phone. The pages draw the head above it
+ * (MessagesHead): how many are waiting is said there, not on the Unread
+ * chip, which has no number (no counts on controls).
  */
 export async function InboxPane({
   supabase,
   me,
   params,
   activeId,
-  unreadPeople,
 }: {
   supabase: Supabase;
   me: string;
   params: InboxParams;
   /** The open conversation (or the order/offer id a new one was opened by). */
   activeId?: string;
-  /** People with something unread — the rail's own count, for the heading. */
-  unreadPeople: number;
 }) {
   const [inbox, questions] = await Promise.all([
     loadInbox(supabase, me, { filter: params.filter, query: params.q, page: params.page }),
@@ -91,22 +87,6 @@ export async function InboxPane({
 
   return (
     <div className="grid gap-4">
-      {/* With a conversation open, the person's name is the page heading;
-          the list keeps its title as a label so there's one h1 per page. */}
-      {activeId ? (
-        <div className="flex flex-wrap items-baseline justify-between gap-2 pt-2">
-          <span className="convhead__name">Messages</span>
-          {unreadPeople > 0 && <SectionLabel variant="attention">{unreadPeople} waiting on you</SectionLabel>}
-        </div>
-      ) : (
-        <PageHead
-          task
-          className="!pb-0"
-          title="Messages"
-          eyebrow={unreadPeople > 0 ? <AttentionText>{unreadPeople} waiting on you</AttentionText> : undefined}
-        />
-      )}
-
       {questions.length > 0 && (
         <Alert tone="live" ico="?" title={`${questions.length === 5 ? "5+" : questions.length} unanswered question${questions.length === 1 ? "" : "s"} on your listings`}>
           {questions.slice(0, 3).map((q, i) => (
@@ -142,8 +122,6 @@ export async function InboxPane({
               key={key}
               href={`${base}${inboxQuery(params, { filter: key === "all" ? undefined : key, page: undefined })}`}
               selected={params.filter === key}
-              count={key === "unread" && unreadPeople > 0 ? unreadPeople : undefined}
-              live={key === "unread"}
             >
               {FILTER_LABEL[key]}
             </FilterLink>

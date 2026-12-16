@@ -3,7 +3,7 @@ import { expect, it, vi } from "vitest";
 
 import type { Database } from "@/lib/database.types";
 
-import { loadUnreadNotificationCount } from "./shell-counts";
+import { loadUnreadMessages, loadUnreadNotificationCount, readUnreadMessages } from "./shell-counts";
 
 vi.mock("@/lib/monitoring", () => ({ reportError: vi.fn() }));
 vi.mock("@/lib/agent/beta", () => ({ agentTabOpen: vi.fn() }));
@@ -52,4 +52,20 @@ it("leaves muted kinds out in the query itself", async () => {
   const { supabase, calls } = client({ reviews: false }, 7);
   expect(await loadUnreadNotificationCount(supabase, "member")).toBe(7);
   expect(calls.find((c) => c.table === "notifications")!.or).toContain("kind.not.in.(review)");
+});
+
+function unreadsClient(result: { count: number | null; error: { message: string } | null }) {
+  const query: Record<string, unknown> = {};
+  for (const method of ["select", "eq", "gt"]) query[method] = () => query;
+  query.then = (resolve: (v: unknown) => unknown) => Promise.resolve(result).then(resolve);
+  return { from: () => query } as unknown as SupabaseClient<Database>;
+}
+
+it("6.4c: who's waiting is null when it can't be read, so Messages never says 'Nothing waiting'", async () => {
+  const failed = unreadsClient({ count: null, error: { message: "down" } });
+  expect(await readUnreadMessages(failed, "me")).toBeNull();
+  // The rail's badge just leaves the number out.
+  expect(await loadUnreadMessages(failed, "me")).toBe(0);
+  expect(await readUnreadMessages(unreadsClient({ count: 3, error: null }), "me")).toBe(3);
+  expect(await readUnreadMessages(unreadsClient({ count: 0, error: null }), "me")).toBe(0);
 });

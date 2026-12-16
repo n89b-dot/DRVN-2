@@ -61,11 +61,12 @@ export function FormPage({
  * right in a third of the width (cart, checkout).
  *
  * With `inbox` a list sits beside the one thing open (Messages, an offer
- * beside the offers list). From 981px the list sticks at the top and scrolls
- * on its own beside the pane. Narrower, only one shows, and the route says
- * which: `show="list"` (nothing is open: the pane holds what to say instead,
- * shown only beside the list) or `show="detail"` (the list goes, and `back`
- * is a link to it, drawn on a phone only).
+ * beside the offers list), which is one white block. When the content has
+ * 860px of room (its own width, so the side menu counts) the list sticks at
+ * the top and scrolls on its own beside it. Narrower, only one shows, and
+ * the route says which: `show="list"` (nothing is open: the pane holds what
+ * to say instead, shown only beside the list) or `show="detail"` (the list
+ * goes, and `back` is a link to it, drawn only then).
  */
 export function SplitView(
   props:
@@ -105,16 +106,18 @@ export function SplitView(
   if ("show" in props) {
     const { inbox, show, paneLabel, back, children } = props;
     return (
-      <div className={cx("splitinbox", show === "list" ? "splitinbox--list" : "splitinbox--detail")}>
-        <aside className="splitinbox__list">{inbox}</aside>
-        <section className="splitinbox__pane" aria-label={paneLabel}>
-          {show === "detail" && back ? (
-            <TextLink href={back.href} className="splitinbox__back">
-              ← {back.label}
-            </TextLink>
-          ) : null}
-          {show === "list" ? <div className="splitinbox__empty">{children}</div> : children}
-        </section>
+      <div className="splitinbox-room">
+        <div className={cx("splitinbox", show === "list" ? "splitinbox--list" : "splitinbox--detail")}>
+          <aside className="splitinbox__list">{inbox}</aside>
+          <section className="splitinbox__pane" aria-label={paneLabel}>
+            {show === "detail" && back ? (
+              <TextLink href={back.href} className="splitinbox__back">
+                ← {back.label}
+              </TextLink>
+            ) : null}
+            {show === "list" ? <div className="splitinbox__empty">{children}</div> : children}
+          </section>
+        </div>
       </div>
     );
   }

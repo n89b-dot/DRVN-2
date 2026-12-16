@@ -110,7 +110,7 @@
   "chatbox__pending": 0,
   "chatbox__thumb": 0,
   "chatbox__topic": 0,
-  "convhead__name": 1,
+  "convhead__name": 0,
   "msgsplit": 0,
   "msgsplit--inbox": 0,
   "msgsplit--thread": 0,

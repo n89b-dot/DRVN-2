@@ -29,6 +29,13 @@ import { useRecoverableAction } from "./use-recoverable-action";
  * a buyer has 3 offers per part, counter-backs included (negotiation v2);
  * the database enforces both, so this only decides what to show.
  */
+/** Whether a live offer waits on the reader's decision: a seller's open
+ *  offer, or a buyer's offer that came back countered. The card is then the
+ *  view's black button (and a conversation's Send is grey). */
+export function offerWaitsOnReader(offer: { incoming: boolean; status: string; counterAmountCents: number | null }): boolean {
+  return offer.incoming ? offer.status === "open" : offer.status === "countered" && offer.counterAmountCents != null;
+}
+
 export function OfferDecision({
   offerId,
   status,
@@ -106,7 +113,7 @@ export function OfferDecision({
 
   const countered = status === "countered" && counterAmountCents != null;
   const live = countered ? counterAmountCents! : amountCents;
-  const move = incoming ? status === "open" : countered;
+  const move = offerWaitsOnReader({ incoming, status, counterAmountCents });
   const expires = expiresAt ? expiryLabel(expiresAt) : null;
   const what = partTitle ? ` · ${partTitle}` : "";
 

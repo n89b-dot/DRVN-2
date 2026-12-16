@@ -1265,6 +1265,10 @@
     background: var(--signal);
     vertical-align: middle;
   }
+  /* On the chosen row's black the red would be lost: the dot is white. */
+  .convrow.is-on .convrow__dot {
+    background: var(--canvas);
+  }
   .convrow__deals {
     display: flex;
     flex-wrap: wrap;
@@ -1405,8 +1409,14 @@
   }
 
   /* ---------- SplitView inbox: a list beside the one thing open ----------
-     Messages, and an offer beside the offers list. Narrow, the route shows
-     one: the list (--list) or the thing open (--detail). */
+     Messages, and an offer beside the offers list. Two columns only when
+     the content has the room (860px of its own width, not the window's: the
+     side menu takes some). Narrower, the route shows one: the list (--list)
+     or the thing open (--detail). The thing open sits in one white block,
+     and what is raised inside it turns grey. */
+  .splitinbox-room {
+    container-type: inline-size;
+  }
   .splitinbox {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -1419,13 +1429,22 @@
   .splitinbox__pane {
     min-width: 0;
     display: grid;
-    gap: 16px;
+    gap: var(--space-4);
     align-content: start;
+    padding: var(--space-4);
+    border-radius: var(--radius-block);
+    background: var(--raised);
+  }
+  .splitinbox__pane :is(.dealcard, .offercard) {
+    background: var(--canvas-2);
+  }
+  .splitinbox__pane .chatbox {
+    background: var(--raised);
   }
   .splitinbox__empty {
     display: none;
   }
-  @media (max-width: 980px) {
+  @container (max-width: 859.98px) {
     .splitinbox--detail > .splitinbox__list {
       display: none;
     }
@@ -1433,10 +1452,10 @@
       display: none;
     }
   }
-  @media (min-width: 981px) {
+  @container (min-width: 860px) {
     .splitinbox {
       grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
-      gap: 32px;
+      gap: var(--space-6);
     }
     .splitinbox__list {
       position: sticky;
@@ -1444,7 +1463,10 @@
       max-height: calc(100dvh - 104px);
       overflow-y: auto;
       overscroll-behavior: contain;
-      padding-right: 4px;
+      padding-right: var(--space-1);
+    }
+    .splitinbox__pane {
+      padding: var(--space-6);
     }
     .splitinbox__empty {
       display: grid;
