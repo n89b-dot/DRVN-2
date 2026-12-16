@@ -213,7 +213,7 @@ export function CardEngagement({
         open={askAuth}
         onClose={() => setAskAuth(false)}
         intent={authIntent}
-        subject={target.kind === "listing" ? "part" : "build"}
+        subject={target.kind === "listing" ? "part" : "car"}
         returnPath={path}
         resume={authIntent === "save"}
       />
