@@ -412,11 +412,12 @@ body {
   outline: 2px solid var(--ink);
   outline-offset: 3px;
 }
-/* The search pill draws its own ring (`.search:focus-within`). This has to
-   sit unlayered beside the global rule above — the components-layer
-   `outline: none` loses to any unlayered style, so the red box still drew
-   inside the pill. */
-.search input:focus-visible {
+/* The search pill and the chat composer's pill draw their own ring
+   (`.search:focus-within`, `.chatbox__row`). This has to sit unlayered
+   beside the global rule above — the components-layer `outline: none` loses
+   to any unlayered style, so a second box still drew inside the pill. */
+.search input:focus-visible,
+.chatbox__input:focus-visible {
   outline: none;
 }
 

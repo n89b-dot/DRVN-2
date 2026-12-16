@@ -4,7 +4,10 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
-vi.mock("./block-actions", () => ({ blockMember: vi.fn(async () => ({})), unblockMember: vi.fn(async () => ({})) }));
+vi.mock("./block-actions", () => ({
+  blockMember: vi.fn(async () => ({ ok: "Blocked. They won't be told." })),
+  unblockMember: vi.fn(async () => ({})),
+}));
 vi.mock("@/features/moderation/actions", () => ({ fileReport: vi.fn(async () => null) }));
 
 import { Icon, Menu } from "@/components/ui";
@@ -98,6 +101,28 @@ describe("a member's More menu: Report and Block open their own dialogs (6.4b)",
     const buttons = Array.from(dialog.querySelectorAll("button")).map((b) => b.textContent);
     expect(buttons).toEqual(expect.arrayContaining(["Cancel", "Block Kaito"]));
     act(() => Array.from(dialog.querySelectorAll("button")).find((b) => b.textContent === "Cancel")!.click());
+    expect(openDialog()).toBeNull();
+    expect(document.activeElement).toBe(opener());
+  });
+
+  it("once a block goes through, Done closes the dialog and gives focus back to More", async () => {
+    act(() => root.render(<MemberMenu />));
+    act(() => opener().click());
+    act(() => row("Block").click());
+    const dialog = openDialog()!;
+    const form = dialog.querySelector("form")!;
+    await act(async () => {
+      form.requestSubmit();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(dialog.textContent).toContain("Blocked. They won't be told.");
+    const buttons = Array.from(dialog.querySelectorAll("button"));
+    expect(buttons.map((b) => b.textContent)).not.toEqual(expect.arrayContaining(["Cancel"]));
+    const done = buttons.find((b) => b.textContent === "Done");
+    expect(done, "a visible Done once it worked").toBeTruthy();
+    // The dialog's own Close is there too.
+    expect(buttons.some((b) => b.getAttribute("aria-label") === "Close Block Kaito")).toBe(true);
+    act(() => done!.click());
     expect(openDialog()).toBeNull();
     expect(document.activeElement).toBe(opener());
   });

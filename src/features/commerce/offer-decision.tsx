@@ -12,6 +12,13 @@ import { expand } from "@/lib/motion";
 import { acceptCounter, counterOffer, respondToOffer, withdrawOffer, type CommerceState } from "./actions";
 import { useRecoverableAction } from "./use-recoverable-action";
 
+/** Whether a live offer waits on the reader's decision: a seller's open
+ *  offer, or a buyer's offer that came back countered. The card is then the
+ *  view's black button (and a conversation's Send is grey). */
+export function offerWaitsOnReader(offer: { incoming: boolean; status: string; counterAmountCents: number | null }): boolean {
+  return offer.incoming ? offer.status === "open" : offer.status === "countered" && offer.counterAmountCents != null;
+}
+
 /**
  * The decision on a live offer, for whichever side is looking — shared by
  * the offer page and the conversation, so the negotiation can be settled
@@ -59,8 +66,9 @@ export function OfferDecision({
   buyerOffersLeft?: number;
   /** Full-width plate (the offer page) rather than a card in a conversation. */
   block?: boolean;
-  /** False where the page already leads with the amount (the offer page):
-   *  the card doesn't repeat it. Its buttons keep their amounts. */
+  /** False where the page already shows the amount (the offer page's
+   *  figure, a conversation's deal card): the card doesn't repeat it. Its
+   *  buttons keep their amounts. */
   amountShown?: boolean;
 }) {
   const router = useRouter();
@@ -106,7 +114,7 @@ export function OfferDecision({
 
   const countered = status === "countered" && counterAmountCents != null;
   const live = countered ? counterAmountCents! : amountCents;
-  const move = incoming ? status === "open" : countered;
+  const move = offerWaitsOnReader({ incoming, status, counterAmountCents });
   const expires = expiresAt ? expiryLabel(expiresAt) : null;
   const what = partTitle ? ` · ${partTitle}` : "";
 
@@ -144,13 +152,13 @@ export function OfferDecision({
             <Button variant="live" loading={responding} pendingLabel="Accepting…" onClick={() => post(respond, { decision: "accepted" })}>
               Accept {formatPrice(amountCents)}
             </Button>
-            <Button variant="ghost" aria-expanded={showCounter} onClick={() => setShowCounter((v) => !v)}>
+            <Button aria-expanded={showCounter} onClick={() => setShowCounter((v) => !v)}>
               Counter
             </Button>
           </>
         )}
         {incoming && (
-          <Button variant="ghost" loading={responding} pendingLabel="Passing…" onClick={() => post(respond, { decision: "declined" })}>
+          <Button loading={responding} pendingLabel="Passing…" onClick={() => post(respond, { decision: "declined" })}>
             Pass
           </Button>
         )}
@@ -160,7 +168,7 @@ export function OfferDecision({
               Accept {formatPrice(counterAmountCents!)}
             </Button>
             {buyerOffersLeft !== 0 && (
-              <Button variant="ghost" aria-expanded={showCounter} onClick={() => setShowCounter((v) => !v)}>
+              <Button aria-expanded={showCounter} onClick={() => setShowCounter((v) => !v)}>
                 Counter back
               </Button>
             )}
