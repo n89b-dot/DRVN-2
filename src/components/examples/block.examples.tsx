@@ -52,3 +52,12 @@ export const Reveal: Example = {
     </div>
   ),
 };
+
+export const Choice: Example = {
+  name: "One choice to press",
+  render: () => (
+    <Block as="button" className="w-full text-left">
+      Akrapovič Slip-On Line titanium exhaust — $1,895.00
+    </Block>
+  ),
+};

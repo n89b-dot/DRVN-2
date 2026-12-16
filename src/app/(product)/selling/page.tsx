@@ -7,6 +7,7 @@ import {
   ButtonLink,
   Foot,
   MetricCard,
+  PageFrame,
   PageHead,
   SellingNav,
   TextLink,
@@ -113,7 +114,7 @@ export default async function SellingPage() {
   ].filter((item) => item.count > 0);
 
   return (
-    <div className="wrap">
+    <PageFrame>
       <SellingNav current="selling" offersCount={offersCount} />
 
       <PageHead
@@ -278,6 +279,6 @@ export default async function SellingPage() {
       </section>
 
       <Foot left="DRVN — Selling" right={<Link href="/marketplace">Browse the marketplace →</Link>} />
-    </div>
+    </PageFrame>
   );
 }

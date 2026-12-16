@@ -1,6 +1,6 @@
 "use client";
 import { useActionState } from "react";
-import { Button, ResultNote } from "@/components/ui";
+import { Button, HiddenField, ResultNote } from "@/components/ui";
 import { removeFromCart } from "./cart-actions";
 import type { CommerceState } from "./action-types";
 
@@ -11,7 +11,7 @@ export function CartRemoveButton({ listingId }: { listingId: string }) {
   }, {});
   return <div>
     <form action={action}>
-      <input type="hidden" name="listing_id" value={listingId} />
+      <HiddenField name="listing_id" value={listingId} />
       <Button type="submit" variant="quiet" loading={pending} pendingLabel="Removing…">Remove</Button>
     </form>
     <ResultNote error={state.error} />

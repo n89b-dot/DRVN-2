@@ -10,8 +10,11 @@ import { expand } from "@/lib/motion";
 import {
   Badge,
   type BadgeTone,
+  buttonClass,
+  ButtonLink,
   Icon,
   Media,
+  Pressable,
   RowMeta,
   RowTitle,
   SectionLabel,
@@ -168,9 +171,9 @@ function ManageRow({ row }: { row: LedgerRow }) {
       <SectionLabel>Manage</SectionLabel>
       <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {row.status !== "draft" && (
-          <Link href={`/listings/${row.id}`} className="relbtn !static">
+          <ButtonLink variant="quiet" href={`/listings/${row.id}`}>
             View listing
-          </Link>
+          </ButtonLink>
         )}
         <ListingStatusActions id={row.id} status={row.status} />
         {deletable && (
@@ -178,7 +181,7 @@ function ManageRow({ row }: { row: LedgerRow }) {
             listingId={row.id}
             hasOffers={row.offers.length > 0}
             triggerLabel="Delete"
-            triggerClassName="relbtn relbtn--danger !static"
+            triggerClassName={buttonClass("quiet", "relbtn--danger")}
           />
         )}
       </span>
@@ -300,20 +303,13 @@ export function ListingsLedger({
                   onClick={(event) => onRowClick(event, row.id)}
                 >
                   <td>
-                    <button
-                      type="button"
-                      onClick={() => setOpenId(open ? null : row.id)}
-                      className={cx("ledger__toggle", open && "is-on")}
-                      aria-expanded={open}
-                      aria-controls={`offers-${row.id}`}
-                      aria-label={`${open ? "Hide" : "Show"} offers on ${row.title}`}
-                    >
+                    <Pressable type="button" onClick={() => setOpenId(open ? null : row.id)} className={cx("ledger__toggle", open && "is-on")} aria-expanded={open} aria-controls={`offers-${row.id}`} aria-label={`${open ? "Hide" : "Show"} offers on ${row.title}`}>
                       {/* The same chevron the rail's section disclosure uses —
                           one disclosure grammar across the app, and an SVG
                           scales to a size you can actually see (the ▸ glyph
                           stayed tiny however much font-size it was given). */}
                       <Icon name="back" className="h-4 w-4" />
-                    </button>
+                    </Pressable>
                   </td>
 
                   <td className="ledger__part">
@@ -345,9 +341,9 @@ export function ListingsLedger({
                             rest; they now live in the opened row, where the
                             seller has already said "this one". */}
                         <span className="ledger__acts mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-                          <Link href={`/listings/${row.id}/edit`} className="relbtn !static">
+                          <ButtonLink variant="quiet" href={`/listings/${row.id}/edit`}>
                             Edit
-                          </Link>
+                          </ButtonLink>
                           {row.unansweredQuestions > 0 && (
                             <Badge tone="live" href={`/listings/${row.id}#qa`}>
                               {row.unansweredQuestions} question

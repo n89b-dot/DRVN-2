@@ -11,6 +11,8 @@ import {
   MessageBubble,
   MessageRun,
   MessageThread,
+  PageFrame,
+  PageHead,
   RowMeta,
   RowTitle,
   SectionLabel,
@@ -279,12 +281,12 @@ export default async function OfferThreadPage({
       : null;
 
   return (
-    <div className="wrap">
+    <PageFrame>
       {/* A thread is still inside the Offers surface — the family nav keeps
           saying so, and the breadcrumb underneath names the way back. */}
 
       <SellingNav current="offers" offersCount={offersCount} />
-      <Rv as="header" className="pagehead pagehead--task">
+      <PageHead reveal className="pagehead--task">
         <SectionLabel>
           <TextLink href="/offers">
             Offers
@@ -295,7 +297,7 @@ export default async function OfferThreadPage({
           {incoming ? "Offer on your listing" : "Your offer"}{" "}
           <span className="live-word">{formatPrice(offer.amount_cents)}</span>
         </h1>
-      </Rv>
+      </PageHead>
       <Block reveal className="mb-4">
         <Link
           href={`/listings/${listing.id}`}
@@ -385,9 +387,7 @@ export default async function OfferThreadPage({
       </Block>
 
       <Block stagger={1} className="mb-4">
-        <div className="tile__head">
-          <SectionLabel variant="heading">History</SectionLabel>
-        </div>
+        <TileHead label="History" />
         <ol className="rowlist">
           {history.map((entry, i) => (
             <OfferRoundRow
@@ -458,6 +458,6 @@ export default async function OfferThreadPage({
         left="DRVN — each turn on an offer lasts 72 hours"
         right={<Link href="/offers">All offers →</Link>}
       />
-    </div>
+    </PageFrame>
   );
 }

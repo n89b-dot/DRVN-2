@@ -17,9 +17,10 @@ import { cx } from "@/lib/format";
  * - `href` — the whole block is one link.
  *
  * `as` keeps the element's meaning: div (default), section, article, aside,
- * li.
+ * li; `form` when the whole block is one form; `button` when the whole
+ * block is one choice to press (it gets `type="button"`).
  */
-type BlockElement = "div" | "section" | "article" | "aside" | "li";
+type BlockElement = "div" | "section" | "article" | "aside" | "li" | "form" | "button";
 
 type BlockProps = {
   as?: BlockElement;
@@ -32,7 +33,10 @@ type BlockProps = {
   /** Layout only: margins, grid, sticky position. */
   className?: string;
   children: ReactNode;
-} & Omit<ComponentPropsWithoutRef<"section">, "className" | "children">;
+} & Omit<
+  ComponentPropsWithoutRef<"section"> & ComponentPropsWithoutRef<"form"> & ComponentPropsWithoutRef<"button">,
+  "className" | "children"
+>;
 
 export function Block({
   as = "div",
@@ -60,5 +64,6 @@ export function Block({
       </Rv>
     );
   }
+  if (as === "button") return createElement("button", { type: "button", ...rest, className: cls }, children);
   return createElement(as, { ...rest, className: cls }, children);
 }

@@ -1,8 +1,19 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { Rv } from "@/components/livesheet";
-import { Alert, Block, Foot, ObjectRow, RowMeta, RowTitle, SectionLabel } from "@/components/ui";
+import {
+  Alert,
+  Block,
+  ButtonLink,
+  Foot,
+  ObjectRow,
+  PageFrame,
+  PageHead,
+  RowMeta,
+  RowTitle,
+  SectionLabel,
+  TileHead,
+} from "@/components/ui";
 import { readGuestOrders } from "@/lib/guest-checkout";
 import { formatPrice } from "@/lib/payments/fee";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -76,8 +87,8 @@ export default async function OrderPlacedPage({
   const stillSettling = processing === "1" || orders.some((o) => o.status === "pending");
 
   return (
-    <div className="wrap wrap--narrow pb-10">
-      <Rv as="header" className="pagehead">
+    <PageFrame width="narrow" className="pb-10">
+      <PageHead reveal>
         <SectionLabel>
           {orders.length === 1 ? "Your order" : `${orders.length} orders`}
         </SectionLabel>
@@ -97,7 +108,7 @@ export default async function OrderPlacedPage({
             ? "Your payment is still settling. We'll email you the moment it's confirmed — nothing else is needed from you."
             : "Paid and confirmed. The seller has been told to get it packed."}
         </p>
-      </Rv>
+      </PageHead>
 
       {/* The one thing a guest needs to know: how they get back in. */}
       <div className="nextaction">
@@ -117,12 +128,9 @@ export default async function OrderPlacedPage({
       )}
 
       <Block reveal>
-        <div className="tile__head">
-          <SectionLabel variant="heading">What you bought</SectionLabel>
-          <SectionLabel>
+        <TileHead label="What you bought" end={<SectionLabel>
             Ref {orders.map((o) => o.id.slice(0, 8).toUpperCase()).join(" · ")}
-          </SectionLabel>
-        </div>
+          </SectionLabel>} />
         <div className="rowlist">
           {(items ?? []).map((item) => (
             <ObjectRow
@@ -151,15 +159,15 @@ export default async function OrderPlacedPage({
       </Block>
 
       <div className="mt-6 flex flex-wrap gap-3">
-        <Link href="/marketplace" className="btn btn--ghost">
+        <ButtonLink variant="ghost" href="/marketplace">
           Keep browsing
-        </Link>
+        </ButtonLink>
       </div>
 
       <Foot
         left="DRVN — parts for modified cars"
         right={<Link href="/protection">How buyer protection works →</Link>}
       />
-    </div>
+    </PageFrame>
   );
 }

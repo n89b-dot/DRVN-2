@@ -27,7 +27,6 @@ export {
 export { Badge, KindBadge, type BadgeTone, type CardKind } from "./badge";
 export { Mosaic, MosaicCell, ListingMosaicCell, mosaicSize, type MosaicSize } from "./mosaic";
 export {
-  NarrowColumn,
   Avatar,
   Media,
   MEDIA_SIZES,
@@ -78,7 +77,7 @@ export { PageHead } from "./page-head";
 export { TileHead } from "./tile-head";
 export { SectionLabel, AttentionText, type SectionLabelVariant } from "./section-label";
 export { TextLink, LinkCue, Disclosure, type TextLinkProps, type TextLinkTone } from "./text-link";
-export { EmptyState } from "./empty-state";
+export { EmptyState, DangerPanel } from "./empty-state";
 export { Alert } from "./alert";
 export { Stepper, type StepperStep } from "./stepper";
 export { DataRow } from "./data-row";
@@ -86,6 +85,9 @@ export { MetricCard } from "./metric-card";
 export { RatingStars, ratingLine } from "./rating";
 export { ObjectRow, RowTitle, RowMeta } from "./object-row";
 export { Block } from "./block";
+export { Pressable } from "./pressable";
+export { PlainInput, PlainSelect, PlainTextArea, HiddenField } from "./plain-controls";
+export { PageFrame, FormPage, SplitView } from "./page-frame";
 export {
   MessageThread,
   ThreadDivider,

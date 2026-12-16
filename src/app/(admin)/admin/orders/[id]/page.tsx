@@ -1,15 +1,18 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { Rv } from "@/components/livesheet";
 import {
+  Alert,
   Badge,
   Block,
+  buttonClass,
   KeyValueTable,
+  PageHead,
   RowMeta,
   RowTitle,
   SectionLabel,
   TextLink,
+  TileHead,
 } from "@/components/ui";
 import { ConditionSummary, conditionMaterialDiff, type ConditionSnapshot } from "@/components/condition-summary";
 import {
@@ -138,7 +141,7 @@ export default async function AdminOrderPage({
         </TextLink>
       </nav>
 
-      <Rv as="header" className="pagehead">
+      <PageHead reveal>
         <div className="flex flex-wrap items-baseline gap-3">
           <h1>{items[0]?.title ?? `Order ${order.id.slice(0, 8)}`}</h1>
           {/* Same exception-first rule as the orders table: nominal states are
@@ -152,18 +155,35 @@ export default async function AdminOrderPage({
         <p className="pagehead__sub">
           {order.id} · placed {days(order.created_at)} · {formatPrice(order.total_cents)}
         </p>
-      </Rv>
+      </PageHead>
 
       {disputed && (
-        <div className="alert alert--live mb-6" role="status">
-          <span className="alert__ico" aria-hidden="true">
-            ●
-          </span>
-          <h4>
-            Dispute — {(order.dispute_category ?? "other").replaceAll("_", " ")} · opened{" "}
-            {days(order.disputed_at)}
-          </h4>
-          <p>
+        <Alert
+          tone="live"
+          role="status"
+          className="mb-6"
+          title={
+            <>
+              Dispute — {(order.dispute_category ?? "other").replaceAll("_", " ")} · opened{" "}
+              {days(order.disputed_at)}
+            </>
+          }
+          after={
+            evidence.length > 0 && (
+              <div className="col-span-full mt-2">
+                <SectionLabel>Evidence ({evidence.length})</SectionLabel>
+                <div className="thumbs !mt-1">
+                  {evidence.map((e) => (
+                    <a key={e.id} href={e.url} target="_blank" rel="noreferrer" className="thumb" title={e.note ?? undefined}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={e.url} alt={e.note ?? "Dispute evidence"} className="h-full w-full object-cover" />
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )
+          }
+        >
             {order.dispute_reason ?? "No reason text given."}
             {order.refund_offer_cents
               ? ` The seller has offered ${formatPrice(order.refund_offer_cents)} — awaiting the buyer.`
@@ -177,21 +197,7 @@ export default async function AdminOrderPage({
                     : " Reopened by support."
                 : " Escalated by the SLA sweep."
               : ""}
-          </p>
-          {evidence.length > 0 && (
-            <div className="col-span-full mt-2">
-              <SectionLabel>Evidence ({evidence.length})</SectionLabel>
-              <div className="thumbs !mt-1">
-                {evidence.map((e) => (
-                  <a key={e.id} href={e.url} target="_blank" rel="noreferrer" className="thumb" title={e.note ?? undefined}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={e.url} alt={e.note ?? "Dispute evidence"} className="h-full w-full object-cover" />
-                  </a>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
+        </Alert>
       )}
 
       <div className="deck deck--two mb-8">
@@ -260,7 +266,7 @@ export default async function AdminOrderPage({
                 action={adminForceRefund}
                 title="Force refund"
                 trigger={disputed ? "Force refund" : "Refund order"}
-                triggerClassName="btn btn--live"
+                triggerClassName={buttonClass("live")}
                 danger
                 hidden={{ order_id: order.id }}
                 confirmNote={
@@ -288,7 +294,7 @@ export default async function AdminOrderPage({
                 action={adminResolveForSeller}
                 title="Resolve for seller"
                 trigger="Resolve for seller"
-                triggerClassName="btn"
+                triggerClassName={buttonClass()}
                 hidden={{ order_id: order.id }}
                 confirmNote="Closes the dispute with no refund and restores the order to its pre-dispute status. Both parties are notified."
                 fields={[{ kind: "reason" }]}
@@ -300,7 +306,7 @@ export default async function AdminOrderPage({
                 action={adminReopenDispute}
                 title="Reopen dispute"
                 trigger="Reopen dispute"
-                triggerClassName="btn"
+                triggerClassName={buttonClass()}
                 hidden={{ order_id: order.id }}
                 confirmNote="A resolved dispute is final for the buyer and seller. Reopening starts a follow-up case with support, with the previous reason, on a fresh 3- and 21-business-day clock. The earlier case and its decision stay on record. Both parties are notified."
                 fields={[{ kind: "reason" }]}
@@ -419,10 +425,11 @@ export default async function AdminOrderPage({
               const subcategory = item.currentListing?.subcategory;
               return (
                 <Block key={item.id} aria-label={item.title ?? "Item"}>
-                  <div className="tile__head">
-                    <RowTitle as="span">{item.title ?? "Part"}</RowTitle>
-                    {changed && <Badge tone="warn">Changed since sale</Badge>}
-                  </div>
+                  <TileHead
+                    names="item"
+                    label={item.title ?? "Part"}
+                    end={changed && <Badge tone="warn">Changed since sale</Badge>}
+                  />
                   <div className="mt-3 grid gap-4">
                     <ConditionSummary
                       snapshot={purchased}
@@ -528,7 +535,7 @@ export default async function AdminOrderPage({
               action={adminAddNote}
               title="Internal note"
               trigger="Add note"
-              triggerClassName="relbtn !static"
+              triggerClassName={buttonClass("quiet")}
               hidden={{ subject_type: "order", subject_id: order.id, order_id: order.id }}
               confirmNote="Internal only — lands in the audit trail below and the audit log, visible to admins alone."
               fields={[{ kind: "reason", label: "Note", placeholder: "What the next admin needs to know" }]}
@@ -538,7 +545,7 @@ export default async function AdminOrderPage({
               action={adminMessageParties}
               title="Message both parties"
               trigger="Message parties"
-              triggerClassName="relbtn !static"
+              triggerClassName={buttonClass("quiet")}
               hidden={{ order_id: order.id }}
               confirmNote="Both buyer and seller receive this as a notification from DRVN support. The full text is recorded in the audit log."
               fields={[{ kind: "reason", label: "Message", placeholder: "e.g. We're reviewing this order; please upload photos of the damage." }]}

@@ -1,8 +1,8 @@
-import Link from "next/link";
 
 import { ListingRow } from "@/components/commerce";
 import {
   Block,
+  ButtonLink,
   Media,
   MEDIA_SIZES,
   ObjectRow,
@@ -287,9 +287,9 @@ export async function GarageCarParts({ sheet }: { sheet: GarageSheet }) {
                 title={l.title}
                 meta={l.price_cents ? `Draft · ${formatPrice(l.price_cents)}` : "Draft · not listed yet"}
                 actions={
-                  <Link href={`/listings/${l.id}/edit`} className="relbtn !static shrink-0">
+                  <ButtonLink variant="quiet" href={`/listings/${l.id}/edit`} className="shrink-0">
                     Finish listing
-                  </Link>
+                  </ButtonLink>
                 }
               />
             ))}
@@ -329,12 +329,13 @@ export async function GarageCarParts({ sheet }: { sheet: GarageSheet }) {
                   }
                   meta={linkedStatus ? HIDDEN_LISTING_LINE[linkedStatus] ?? null : null}
                   actions={
-                    <Link
+                    <ButtonLink
+                      variant="quiet"
                       href={linked && linkedStatus ? `/listings/${linked}/edit` : `/sell?car=${sheet.id}&mod=${mod.id}`}
-                      className="relbtn !static shrink-0"
+                      className="shrink-0"
                     >
                       {linked && linkedStatus ? "Open listing" : "List it"}
-                    </Link>
+                    </ButtonLink>
                   }
                 />
               );

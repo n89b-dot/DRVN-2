@@ -7,6 +7,7 @@
  * - drvn/no-hardcoded-hex: bans hardcoded hex colors in Tailwind arbitrary classes and inline style props
  * - drvn/no-banned-visual-utilities: bans Tailwind gradients and box-shadow utilities (Livesheet uses tone + --scrim)
  * - drvn/no-server-imports-in-components: keeps server actions, Supabase server/admin clients, and Stripe out of src/components/{ui,commerce}
+ * - drvn/no-bare-controls: page code draws no bare <button>, <input>, <select> or <textarea> (nor motion.button and kin); it uses the shared components
  */
 
 const REMOVED_ROUTE_RE = /^\/(?:explore|posts|api\/explore)(?:\/|\?|#|$)/;
@@ -313,8 +314,54 @@ const noServerImportsInComponents = {
   },
 };
 
+const BARE_CONTROLS = new Set(["button", "input", "select", "textarea"]);
+
+const noBareControls = {
+  meta: {
+    type: "problem",
+    docs: {
+      description:
+        "Page code uses the shared controls (Button, Pressable, TextField, Select, TextArea, Checkbox, Radio, PlainInput, PlainSelect, PlainTextArea, HiddenField) instead of bare form elements.",
+    },
+    schema: [],
+    messages: {
+      bareControl:
+        "Bare <{{name}}> in page code: use the shared control from @/components/ui (Button / Pressable for a button; TextField, Select, TextArea, Checkbox, Radio for a labelled field; PlainInput / PlainSelect / PlainTextArea where no labelled field fits; HiddenField for a hidden value).",
+    },
+  },
+  create(context) {
+    const filename = normalizePath(context.filename);
+    const inPageCode =
+      filename.includes("/src/app/") ||
+      filename.includes("/src/features/") ||
+      filename.includes("/src/components/");
+    if (
+      !inPageCode ||
+      filename.includes("/src/components/ui/") ||
+      filename.includes("/src/components/commerce/") ||
+      filename.includes("/src/components/examples/") ||
+      isDocsRoute(filename) ||
+      isTestOrStory(filename)
+    ) {
+      return {};
+    }
+    return {
+      JSXOpeningElement(node) {
+        const n = node.name;
+        let name = null;
+        if (n.type === "JSXIdentifier") name = n.name;
+        else if (n.type === "JSXMemberExpression" && n.property.type === "JSXIdentifier") name = n.property.name;
+        if (name && BARE_CONTROLS.has(name)) {
+          context.report({ node, messageId: "bareControl", data: { name } });
+        }
+      },
+    };
+  },
+};
+
 const drvnGovernancePlugin = {
   rules: {
+    "no-bare-controls": noBareControls,
     "no-removed-product-routes": noRemovedProductRoutes,
     "no-hardcoded-hex": noHardcodedHex,
     "no-banned-visual-utilities": noBannedVisualUtilities,

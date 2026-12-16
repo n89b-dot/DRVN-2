@@ -13,10 +13,12 @@ import {
   AuthIntentDialog,
   Badge,
   Button,
+  buttonClass,
   ButtonLink,
   Dialog,
   FilterButton,
   PaymentModeNotice,
+  PlainTextArea,
   SectionLabel,
   TextField,
 } from "@/components/ui";
@@ -182,7 +184,7 @@ export function PurchaseActions({
         {pending ? "Processing…" : "Buy now"}
       </Button>
       {cartState?.ok ? (
-        <a href="/cart" className="btn btn--ghost w-full">
+        <a href="/cart" className={buttonClass("ghost", "w-full")}>
           In cart ✓ — view cart
         </a>
       ) : (
@@ -303,15 +305,7 @@ export function PurchaseActions({
               <SectionLabel as="label" htmlFor={`${idBase}-message`}>
                 Message — optional
               </SectionLabel>
-              <textarea
-                id={`${idBase}-message`}
-                name="message"
-                rows={2}
-                placeholder="Anything the seller should know"
-                className="ctl"
-                value={offerMessage}
-                onChange={(event) => setOfferMessage(event.target.value)}
-              />
+              <PlainTextArea id={`${idBase}-message`} name="message" rows={2} placeholder="Anything the seller should know" className="ctl" value={offerMessage} onChange={(event) => setOfferMessage(event.target.value)} />
             </div>
             <div className="sheet__actions">
               {/* The dialog's own corner Close dismisses it; a second Close

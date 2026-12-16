@@ -7,7 +7,7 @@ import type { AdminReportRow } from "@/lib/admin/queries";
 import { useHydrated } from "@/lib/hooks/useHydrated";
 
 import { ActionDialog } from "../_components/action-dialog";
-import { Badge, RowMeta, RowTitle } from "@/components/ui";
+import { Badge, buttonClass, PlainInput, RowMeta, RowTitle } from "@/components/ui";
 
 const REASON_LABEL: Record<string, string> = {
   prohibited_item: "Prohibited item",
@@ -64,14 +64,7 @@ export function OpenReportsList({ rows }: { rows: AdminReportRow[] }) {
     <>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
         <label className="flex items-center gap-2 text-micro">
-          <input
-            type="checkbox"
-            className="sq"
-            checked={allSelected}
-            disabled={!ready}
-            onChange={toggleAll}
-            aria-label="Select all reports shown"
-          />
+          <PlainInput type="checkbox" className="sq" checked={allSelected} disabled={!ready} onChange={toggleAll} aria-label="Select all reports shown" />
           Select all shown
         </label>
         <RowMeta as="span" className="!mb-0">{selected.size} selected</RowMeta>
@@ -79,7 +72,7 @@ export function OpenReportsList({ rows }: { rows: AdminReportRow[] }) {
           action={adminResolveReports}
           title={`Resolve ${selected.size} selected report${selected.size === 1 ? "" : "s"}`}
           trigger={`Resolve selected (${selected.size})`}
-          triggerClassName="relbtn !static"
+          triggerClassName={buttonClass("quiet")}
           triggerDisabled={selected.size === 0}
           hidden={{ report_ids: [...selected].join(",") }}
           confirmNote="Applies one outcome and note to every selected report — a deliberate batch, not everything on the page. Each report still gets its own audit row, and a failure on one report doesn't stop the rest."
@@ -92,14 +85,7 @@ export function OpenReportsList({ rows }: { rows: AdminReportRow[] }) {
           <div key={r.id} className="jobrow">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <label className="flex items-start gap-2">
-                <input
-                  type="checkbox"
-                  className="sq mt-1"
-                  checked={selected.has(r.id)}
-                  disabled={!ready}
-                  onChange={() => toggleOne(r.id)}
-                  aria-label={`Select report on ${r.subjectLabel}`}
-                />
+                <PlainInput type="checkbox" className="sq mt-1" checked={selected.has(r.id)} disabled={!ready} onChange={() => toggleOne(r.id)} aria-label={`Select report on ${r.subjectLabel}`} />
                 <span className="flex flex-wrap items-baseline gap-2">
                   <Badge tone="live">{REASON_LABEL[r.reason]}</Badge>
                   <RowTitle href={r.subjectHref}>
@@ -118,7 +104,7 @@ export function OpenReportsList({ rows }: { rows: AdminReportRow[] }) {
                 action={adminResolveReport}
                 title="Resolve report"
                 trigger="Resolve"
-                triggerClassName="relbtn !static"
+                triggerClassName={buttonClass("quiet")}
                 hidden={{ report_id: r.id }}
                 confirmNote="Actioned = you dealt with it elsewhere (a suspension from Users, a takedown from Listings); the reporter is told it was reviewed and followed up, not that anything was removed. To hide a build, use its button below instead. Dismissed = no breach."
                 fields={OUTCOME_FIELDS}
@@ -129,7 +115,7 @@ export function OpenReportsList({ rows }: { rows: AdminReportRow[] }) {
                   action={adminHideReportedCar}
                   title="Hide this build"
                   trigger="Hide build"
-                  triggerClassName="relbtn !static"
+                  triggerClassName={buttonClass("quiet")}
                   hidden={{ report_id: r.id }}
                   confirmNote="Makes the build private and holds it there — the owner can't republish it until you lift the hold from Resolved. Nothing is deleted. The owner is told why; this and every other open report on the build are closed and each reporter is told."
                   fields={[{ kind: "reason" as const, name: "reason", label: "Reason — shown to the owner" }]}

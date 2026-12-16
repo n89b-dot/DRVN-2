@@ -14,6 +14,7 @@ export function Alert({
   ico = "●",
   title,
   children,
+  after,
   className,
   role,
 }: {
@@ -23,6 +24,9 @@ export function Alert({
   title: ReactNode;
   /** Body copy — rendered inside the `<p>`; links and inline markup welcome. */
   children?: ReactNode;
+  /** What follows the body inside the notice: a list, a row of photos, a
+   *  second paragraph with its own styling. */
+  after?: ReactNode;
   className?: string;
   /** Pass "alert" when the notice appears in response to an action. */
   role?: "alert" | "status";
@@ -43,6 +47,7 @@ export function Alert({
       </span>
       <h4>{title}</h4>
       {children && <p>{children}</p>}
+      {after}
     </div>
   );
 }

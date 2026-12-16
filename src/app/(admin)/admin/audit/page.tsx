@@ -1,6 +1,5 @@
 import Link from "next/link";
 
-import { Rv } from "@/components/livesheet";
 import { adminReconcileOperation } from "@/lib/admin/actions";
 import { AUDIT_PAGE_SIZE, getAuditLog, getOpenOperations, type OpenOperation } from "@/lib/admin/queries";
 import type { AdminAuditSubjectType } from "@/lib/database.types";
@@ -9,7 +8,18 @@ import { cx, isPersonStub, personLabel } from "@/lib/format";
 import { ActionDialog } from "../_components/action-dialog";
 import { ConsoleEmpty } from "../_components/console-empty";
 import { Pager } from "../_components/pager";
-import { Block, RowMeta, SearchField, SectionLabel, TextLink, TileHead } from "@/components/ui";
+import {
+  Block,
+  Button,
+  HiddenField,
+  PageHead,
+  PlainInput,
+  RowMeta,
+  SearchField,
+  SectionLabel,
+  TextLink,
+  TileHead,
+} from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -110,13 +120,13 @@ export default async function AdminAuditPage({
 
   return (
     <>
-      <Rv as="header" className="pagehead">
+      <PageHead reveal>
         <h1>Audit log</h1>
         <p className="pagehead__sub">
           Every admin action and every CSV export: who, what, which order, why, when. Append-only
           at the database level — nothing here can be edited or removed, by anyone.
         </p>
-      </Rv>
+      </PageHead>
 
       {/* RR-15: provider-facing actions whose outcome was never recorded.
           Each one blocks the same action on the same record until an
@@ -196,26 +206,19 @@ export default async function AdminAuditPage({
         <label htmlFor="audit-actor" className="sr-only">
           Filter by actor
         </label>
-        <input
-          id="audit-actor"
-          type="search"
-          name="actor"
-          defaultValue={actor ?? ""}
-          placeholder="Actor username"
-          className="ctl"
-        />
-        {subjectType && <input type="hidden" name="subject" value={subjectType} />}
+        <PlainInput id="audit-actor" type="search" name="actor" defaultValue={actor ?? ""} placeholder="Actor username" className="ctl" />
+        {subjectType && <HiddenField name="subject" value={subjectType} />}
         <label htmlFor="audit-from" className="sr-only">
           From date
         </label>
-        <input id="audit-from" type="date" name="from" defaultValue={from ?? ""} className="ctl" />
+        <PlainInput id="audit-from" type="date" name="from" defaultValue={from ?? ""} className="ctl" />
         <label htmlFor="audit-to" className="sr-only">
           To date
         </label>
-        <input id="audit-to" type="date" name="to" defaultValue={to ?? ""} className="ctl" />
-        <button type="submit" className="btn">
+        <PlainInput id="audit-to" type="date" name="to" defaultValue={to ?? ""} className="ctl" />
+        <Button type="submit">
           Filter
-        </button>
+        </Button>
       </form>
 
       <div className="filters" aria-label="Filter by subject">

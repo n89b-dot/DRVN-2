@@ -5,8 +5,10 @@ import { useActionState, useCallback, useEffect, useRef, useState, useTransition
 
 import {
   Alert,
+  Block,
   Button,
   Checkbox,
+  HiddenField,
   SectionLabel,
   Stepper,
   TextArea,
@@ -227,7 +229,7 @@ export function ImportFlow({
                   Paste the post you&apos;ve already written and we&apos;ll do the rest — the
                   link stays attached to your listing&apos;s history.
                 </Alert>
-                <input type="hidden" name="source_url" value={pasteRequired.url} />
+                <HiddenField name="source_url" value={pasteRequired.url} />
               </>
             )}
             <TextArea
@@ -268,9 +270,9 @@ export function ImportFlow({
         <ul className="flex list-none flex-col gap-2 p-0">
           {progress.items.map((item, index) => (
             <li key={`${index}-${item.label}`}>
-              <button
-                type="button"
-                className="tile w-full text-left transition hover:border-[var(--ink)]"
+              <Block
+                as="button"
+                className="w-full text-left transition hover:border-[var(--ink)]"
                 onClick={() => runStep(() => chooseImportItem(progress.id, index))}
               >
                 <span className="flex flex-wrap items-baseline justify-between gap-2">
@@ -281,7 +283,7 @@ export function ImportFlow({
                     </span>
                   )}
                 </span>
-              </button>
+              </Block>
             </li>
           ))}
         </ul>
@@ -308,7 +310,7 @@ export function ImportFlow({
 
         {progress.needsPaste && !expired && (
           <form action={fallbackAction} className="flex flex-col gap-3">
-            <input type="hidden" name="import_id" value={progress.id} />
+            <HiddenField name="import_id" value={progress.id} />
             <TextArea
               id="import-fallback"
               name="post_text"

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { Media } from "@/components/ui";
+import { Media, Pressable } from "@/components/ui";
 
 /** A sheet shows the car's first six photos — enough to read the car, not
  *  the whole album (that's the build page). */
@@ -109,37 +109,20 @@ export function PlateSwiper({
       </span>
       {many && (
         <div className="gsheet__ctl" role="group" aria-label="Photos">
-          <button
-            type="button"
-            className="gsheet__arrow"
-            onClick={() => go(index - 1)}
-            aria-label="Previous photo"
-          >
+          <Pressable type="button" className="gsheet__arrow" onClick={() => go(index - 1)} aria-label="Previous photo">
             ‹
-          </button>
+          </Pressable>
           <span className="gsheet__pips">
             {photos.map((src, i) => (
-              <button
-                key={src}
-                type="button"
-                className={i === index ? "is-on" : undefined}
-                onClick={() => go(i)}
-                aria-label={`Photo ${i + 1} of ${count}`}
-                aria-current={i === index ? "true" : undefined}
-              />
+              <Pressable key={src} type="button" className={i === index ? "is-on" : undefined} onClick={() => go(i)} aria-label={`Photo ${i + 1} of ${count}`} aria-current={i === index ? "true" : undefined} />
             ))}
           </span>
           <span className="gsheet__count" aria-live="polite">
             {index + 1}/{count}
           </span>
-          <button
-            type="button"
-            className="gsheet__arrow"
-            onClick={() => go(index + 1)}
-            aria-label="Next photo"
-          >
+          <Pressable type="button" className="gsheet__arrow" onClick={() => go(index + 1)} aria-label="Next photo">
             ›
-          </button>
+          </Pressable>
         </div>
       )}
     </div>

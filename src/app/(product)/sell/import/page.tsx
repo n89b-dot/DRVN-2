@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { EmptyState, Foot, PageHead, TextLink } from "@/components/ui";
+import { EmptyState, Foot, FormPage, PageHead, TextLink } from "@/components/ui";
 import { resolveImportConfig } from "@/lib/listing-import/config";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 
@@ -34,7 +34,7 @@ export default async function ImportPage({
   ]);
 
   return (
-    <div className="mx-auto w-full max-w-[720px] px-5 pb-10">
+    <FormPage width="narrow">
       <PageHead
         className="pagehead--task"
         eyebrow="Bring over a listing — nothing publishes without you"
@@ -69,6 +69,6 @@ export default async function ImportPage({
         left="DRVN — imports expire after 48 hours if you don't finish them"
         right={<Link href="/sell">← Start a listing from scratch</Link>}
       />
-    </div>
+    </FormPage>
   );
 }

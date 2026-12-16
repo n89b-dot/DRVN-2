@@ -1,4 +1,4 @@
-import { ButtonLink, PageHead, SuggestingSearchField } from "@/components/ui";
+import { ButtonLink, PageFrame, PageHead, SuggestingSearchField } from "@/components/ui";
 
 export const metadata = { title: "Not found - DRVN" };
 
@@ -7,7 +7,7 @@ export const metadata = { title: "Not found - DRVN" };
  *  empty plate (that recipe is for empty collections inside a page). */
 export default function DiscoverNotFound() {
   return (
-    <div className="wrap pb-16">
+    <PageFrame className="pb-16">
       <PageHead
         eyebrow="404"
         title="Nothing at this address."
@@ -22,6 +22,6 @@ export default function DiscoverNotFound() {
           </div>
         </div>
       </PageHead>
-    </div>
+    </PageFrame>
   );
 }

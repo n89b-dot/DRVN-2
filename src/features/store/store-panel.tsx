@@ -1,7 +1,6 @@
-import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { FilterGroup, FilterLink } from "@/components/ui";
+import { ButtonLink, FilterGroup, FilterLink } from "@/components/ui";
 import { MarketplaceResults } from "@/features/marketplace/results";
 import type { Database } from "@/lib/database.types";
 import { fetchStorePage } from "@/lib/store/query";
@@ -73,9 +72,9 @@ export async function StorePanel({
         ownerActions={(listing) => (
           /* The owner's own store gets the edit link where a stranger gets
              Add to cart — you can't buy your own part. */
-          <Link href={`/listings/${listing.id}/edit`} className="relbtn !static shrink-0">
+          <ButtonLink variant="quiet" href={`/listings/${listing.id}/edit`} className="shrink-0">
             Edit
-          </Link>
+          </ButtonLink>
         )}
         emptyTitle={isOwner ? "Nothing here yet" : "No parts for sale"}
         emptyBody={

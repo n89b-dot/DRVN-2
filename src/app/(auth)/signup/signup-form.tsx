@@ -6,6 +6,7 @@ import {
   Alert,
   Button,
   Checkbox,
+  HiddenField,
   PasswordField,
   SectionLabel,
   TextField,
@@ -62,7 +63,7 @@ export function SignupForm({
 
       {/* OS-W31: joining is open; the invitation step is gone. */}
         <form action={action} onSubmit={onSubmit} noValidate className="mt-6">
-          {next && <input type="hidden" name="next" value={next} />}
+          {next && <HiddenField name="next" value={next} />}
           {state.error && !state.field && (
             <Alert tone="live" role="alert" className="mb-5" title="Couldn't create your account">
               {state.error}

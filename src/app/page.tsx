@@ -9,6 +9,7 @@ import {
   type ListingCardData,
   LivesheetBar,
   Media,
+  PageFrame,
   PageHead,
   SectionLabel,
   TextLink,
@@ -233,7 +234,7 @@ export default async function LandingPage() {
     <div className="min-h-screen">
       <LivesheetBar signedIn={false} initialNight={night} />
 
-      <main className="wrap">
+      <PageFrame as="main">
         {/* 1 — What is this? One plain line, one photograph. */}
         <PageHead
           className="pagehead--landing"
@@ -565,7 +566,7 @@ export default async function LandingPage() {
             </>
           }
         />
-      </main>
+      </PageFrame>
     </div>
   );
 }

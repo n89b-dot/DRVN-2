@@ -8,6 +8,7 @@ import {
   ButtonLink,
   EmptyState,
   Foot,
+  PageFrame,
   PageHead,
   Pagination,
   SectionLabel,
@@ -282,7 +283,7 @@ export default async function OffersPage({
   };
 
   return (
-    <div className="wrap">
+    <PageFrame>
       <SellingNav current="offers" offersCount={attentionCount} />
       {/* A plain task title: "Every offer, in one place." repeated the
           Messages formula word for word. The counts that need the reader
@@ -478,6 +479,6 @@ export default async function OffersPage({
         left="DRVN — each turn on an offer lasts 72 hours"
         right={<Link href="/messages">Messages →</Link>}
       />
-    </div>
+    </PageFrame>
   );
 }

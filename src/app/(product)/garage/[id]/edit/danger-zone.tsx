@@ -3,7 +3,7 @@
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 
-import { ConfirmDialog, SectionLabel } from "@/components/ui";
+import { buttonClass, ConfirmDialog, DangerPanel } from "@/components/ui";
 
 import { deleteCar, type ActionState } from "../../actions";
 
@@ -38,12 +38,9 @@ export function DangerZone({ carId, carTitle }: { carId: string; carTitle: strin
   }
 
   return (
-    <section className="undrawn !place-items-start text-left">
-      <SectionLabel variant="attention">Delete this car — irreversible</SectionLabel>
-      <p className="!m-0 max-w-[62ch]">
-        Removes the car, its build page, photos, mods and updates. Parts you&apos;ve already sold
-        keep their record. This cannot be undone.
-      </p>
+    <DangerPanel
+      label="Delete this car — irreversible"
+      action={
       <ConfirmDialog
         title={`Delete this ${carTitle}?`}
         destructive
@@ -60,11 +57,15 @@ export function DangerZone({ carId, carTitle }: { carId: string; carTitle: strin
         error={state.error}
         // The purpose-built destructive trigger (red outline, transparent
         // ground), and a typed gate for the irreversible tier.
-        triggerClassName="btn btn--destructive"
+        triggerClassName={buttonClass("destructive")}
         confirmText={carTitle}
       >
         {pending ? "Deleting…" : "Delete this car"}
       </ConfirmDialog>
-    </section>
+      }
+    >
+      Removes the car, its build page, photos, mods and updates. Parts you&apos;ve already sold
+      keep their record. This cannot be undone.
+    </DangerPanel>
   );
 }

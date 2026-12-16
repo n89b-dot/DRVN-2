@@ -8,7 +8,7 @@ import { marketplaceHref } from "@/lib/marketplace/state";
 import type { SavedSearch } from "@/lib/database.types";
 
 import { deleteSavedSearch, setSavedSearchAlert } from "./saved-search-actions";
-import { RowMeta, RowTitle, TextLink } from "@/components/ui";
+import { HiddenField, PlainInput, RowMeta, RowTitle, TextLink } from "@/components/ui";
 
 /**
  * Saved searches on /saved (brief §C): each row is the kept marketplace
@@ -52,11 +52,7 @@ export function SavedSearchList({ searches }: { searches: SavedSearch[] }) {
             </RowMeta>
           </span>
           <label className="flex cursor-pointer items-center gap-2 text-micro">
-            <input
-              type="checkbox"
-              checked={search.alert}
-              disabled={pending || !ready || !readSavedSearch(search.params)}
-              onChange={(event) => {
+            <PlainInput type="checkbox" checked={search.alert} disabled={pending || !ready || !readSavedSearch(search.params)} onChange={(event) => {
                 const alert = event.target.checked;
                 setError(null);
                 const fd = new FormData();
@@ -69,8 +65,7 @@ export function SavedSearchList({ searches }: { searches: SavedSearch[] }) {
                     else setLocal(rows => rows.map(row => row.id === search.id ? { ...row, alert } : row));
                   } catch { setError("Couldn't update alerts. Try again."); }
                 });
-              }}
-            />
+              }} />
             Alert me
           </label>
           <form
@@ -85,7 +80,7 @@ export function SavedSearchList({ searches }: { searches: SavedSearch[] }) {
               });
             }}
           >
-            <input type="hidden" name="id" value={search.id} />
+            <HiddenField name="id" value={search.id} />
             <TextLink
               type="submit"
               disabled={pending}

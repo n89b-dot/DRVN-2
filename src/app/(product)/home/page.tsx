@@ -7,6 +7,7 @@ import {
   FilterGroup,
   FilterLink,
   Foot,
+  PageFrame,
   PageHead,
   SectionLabel,
   SuggestingSearchField,
@@ -48,7 +49,7 @@ export default async function HomePage() {
   const eagerIn = home.blocks.length ? "cars" : home.followed?.cards.length ? "followed" : home.makes?.cards.length ? "makes" : "newest";
 
   return (
-    <div className="wrap">
+    <PageFrame>
       {/* N-2: below 980px the top bar has no search field, so search is the
           first thing on Home there. A plain GET form: Enter opens the
           Marketplace on those words. Hidden from 980px, where the bar has it. */}
@@ -226,6 +227,6 @@ export default async function HomePage() {
       </div>
 
       <Foot left="DRVN — home" right={<Link href="/marketplace">Shop every part in the Marketplace →</Link>} />
-    </div>
+    </PageFrame>
   );
 }

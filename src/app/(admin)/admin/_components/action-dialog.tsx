@@ -3,7 +3,19 @@
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 
-import { Button, Dialog, SectionLabel, TextField, TextLink } from "@/components/ui";
+import {
+  Button,
+  buttonClass,
+  Dialog,
+  HiddenField,
+  PlainInput,
+  PlainSelect,
+  PlainTextArea,
+  Pressable,
+  SectionLabel,
+  TextField,
+  TextLink,
+} from "@/components/ui";
 import type { AdminActionState } from "@/lib/admin/actions";
 
 import { announceAdminAction } from "./admin-action-toast";
@@ -33,7 +45,7 @@ export function ActionDialog({
   action,
   title,
   trigger,
-  triggerClassName = "btn",
+  triggerClassName = buttonClass(),
   triggerDisabled = false,
   hidden,
   fields,
@@ -121,18 +133,13 @@ export function ActionDialog({
 
   return (
     <>
-      <button
-        type="button"
-        className={triggerClassName}
-        disabled={triggerDisabled}
-        onClick={() => {
+      <Pressable type="button" className={triggerClassName} disabled={triggerDisabled} onClick={() => {
           if (closeTimer.current) clearTimeout(closeTimer.current);
           if (!uncertain) setState(null);
           setOpen(true);
-        }}
-      >
+        }}>
         {trigger}
-      </button>
+      </Pressable>
       <Dialog open={open} onClose={() => { if (!pending) setOpen(false); }} label={title} align="center">
         <div className="sheet">
           <h2 className="mb-1 font-display text-body font-semibold tracking-tight">{title}</h2>
@@ -146,7 +153,7 @@ export function ActionDialog({
             className="grid gap-3"
           >
             {Object.entries(hidden).map(([name, value]) => (
-              <input key={name} type="hidden" name={name} value={value} />
+              <HiddenField key={name} name={name} value={value} />
             ))}
 
             {fields.map((f, i) => {
@@ -157,15 +164,7 @@ export function ActionDialog({
                     <SectionLabel as="label" htmlFor={fieldId}>
                       {f.label ?? "Reason (recorded in the audit log)"}
                     </SectionLabel>
-                    <textarea
-                      id={fieldId}
-                      name={f.name ?? "reason"}
-                      required
-                      rows={3}
-                      maxLength={500}
-                      className="ctl"
-                      placeholder={f.placeholder ?? "Why — visible to other admins forever"}
-                    />
+                    <PlainTextArea id={fieldId} name={f.name ?? "reason"} required rows={3} maxLength={500} className="ctl" placeholder={f.placeholder ?? "Why — visible to other admins forever"} />
                   </div>
                 );
               }
@@ -178,16 +177,7 @@ export function ActionDialog({
                     <SectionLabel as="label" htmlFor={fieldId}>
                       {f.label}
                     </SectionLabel>
-                    <input
-                      id={fieldId}
-                      name={f.name ?? "amount"}
-                      type="number"
-                      inputMode="decimal"
-                      step="0.01"
-                      min="0.01"
-                      className="ctl"
-                      placeholder="Leave blank for the full amount"
-                    />
+                    <PlainInput id={fieldId} name={f.name ?? "amount"} type="number" inputMode="decimal" step="0.01" min="0.01" className="ctl" placeholder="Leave blank for the full amount" />
                     {f.hint && <p className="mt-1 text-micro text-dim">{f.hint}</p>}
                   </div>
                 );
@@ -197,13 +187,7 @@ export function ActionDialog({
                   <SectionLabel as="label" htmlFor={fieldId}>
                     {f.label}
                   </SectionLabel>
-                  <select
-                    id={fieldId}
-                    name={f.name}
-                    required
-                    className="ctl"
-                    defaultValue={f.placeholder ? "" : undefined}
-                  >
+                  <PlainSelect id={fieldId} name={f.name} required className="ctl" defaultValue={f.placeholder ? "" : undefined}>
                     {f.placeholder && (
                       <option value="" disabled>
                         {f.placeholder}
@@ -214,7 +198,7 @@ export function ActionDialog({
                         {o.label}
                       </option>
                     ))}
-                  </select>
+                  </PlainSelect>
                 </div>
               );
             })}

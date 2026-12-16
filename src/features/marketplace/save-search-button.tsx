@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 
-import { AuthIntentDialog, TextLink, Toast } from "@/components/ui";
+import { AuthIntentDialog, HiddenField, TextLink, Toast } from "@/components/ui";
 
 import { marketplaceHref } from "@/lib/marketplace/state";
 import type { SavedSearchState } from "./saved-search-actions";
@@ -59,7 +59,7 @@ export function SaveSearchButton({
       });
     }}>
       {Object.entries(params).map(([key, value]) => (
-        <input key={key} type="hidden" name={`p_${key}`} value={value} />
+        <HiddenField key={key} name={`p_${key}`} value={value} />
       ))}
       <TextLink type="submit" disabled={pending}>
         {pending ? "Saving…" : "Save search"}

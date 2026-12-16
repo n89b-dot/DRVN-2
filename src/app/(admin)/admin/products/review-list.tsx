@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 
-import { Badge, ObjectRow } from "@/components/ui";
+import { Badge, buttonClass, ObjectRow } from "@/components/ui";
 import { adminResolveIdentityReview } from "@/lib/admin/actions";
 import type { IdentityReviewRow } from "@/lib/admin/product-identity";
 
@@ -102,7 +102,7 @@ export function IdentityReviewList({ rows }: { rows: IdentityReviewRow[] }) {
                 action={adminResolveIdentityReview}
                 title={r.kind === "brandless_number" ? "Dismiss this review" : "Decide product identity"}
                 trigger={r.kind === "brandless_number" ? "Dismiss" : "Decide"}
-                triggerClassName="relbtn !static"
+                triggerClassName={buttonClass("quiet")}
                 hidden={r.kind === "brandless_number" ? { review_id: r.id, decision: "dismiss" } : { review_id: r.id }}
                 confirmNote={
                   r.kind === "brandless_number"

@@ -18,6 +18,8 @@ import {
   ListingCard,
   Mosaic,
   ObjectRow,
+  PageFrame,
+  PageHead,
   Pagination,
   RowMeta,
   RowTitle,
@@ -234,8 +236,8 @@ export default async function SavedPage({
 
   return (
     // One measure with Cart and Notifications (the bar's three icons).
-    <div className="wrap wrap--wide">
-      <Rv as="header" className="pagehead pagehead--task">
+    <PageFrame width="wide">
+      <PageHead reveal className="pagehead--task">
         <SectionLabel>
           Saved · {totalListingSaves} part{totalListingSaves === 1 ? "" : "s"} · {totalCarSaves}{" "}
           build{totalCarSaves === 1 ? "" : "s"} · {sellerCount} seller{sellerCount === 1 ? "" : "s"}
@@ -249,7 +251,7 @@ export default async function SavedPage({
           The parts and builds you&apos;ve saved, and the sellers you follow. Sold listings stay
           here so you can see what things actually went for.
         </p>
-      </Rv>
+      </PageHead>
 
       <FilterGroup ariaLabel="Saved vs following">
         <FilterLink
@@ -294,10 +296,7 @@ export default async function SavedPage({
       {tab === "saved" && (totalListingSaves > 0 || totalUnavailable > 0) && (
         <section className="deck">
           <div>
-            <div className="tile__head">
-              <SectionLabel variant="heading">Saved parts</SectionLabel>
-              <Badge tone="muted">{totalListingSaves}</Badge>
-            </div>
+            <TileHead label="Saved parts" end={<Badge tone="muted">{totalListingSaves}</Badge>} />
 
             {/* Searching and sorting are two different operations, and as one
                 wrapping `.filters` row they collapsed into a single blob of
@@ -404,10 +403,7 @@ export default async function SavedPage({
       {tab === "saved" && totalCarSaves > 0 && (
         <section className="deck">
           <Block reveal>
-            <div className="tile__head">
-              <SectionLabel variant="heading">Builds you&apos;ve saved</SectionLabel>
-              <Badge tone="muted">{totalCarSaves}</Badge>
-            </div>
+            <TileHead label={<>Builds you&apos;ve saved</>} end={<Badge tone="muted">{totalCarSaves}</Badge>} />
             <div className="rowlist">
               {savedCars.map((car) => (
                 <CarRow key={car.id} car={car} />
@@ -421,10 +417,7 @@ export default async function SavedPage({
       {tab === "following" && sellerCount > 0 && (
         <section className="deck">
           <Block reveal quiet>
-            <div className="tile__head">
-              <SectionLabel variant="heading">Sellers you follow</SectionLabel>
-              <Badge tone="muted">{sellerCount}</Badge>
-            </div>
+            <TileHead label="Sellers you follow" end={<Badge tone="muted">{sellerCount}</Badge>} />
             <div className="rowlist">
               {followedSellers.map((p) => (
                 <ObjectRow
@@ -478,6 +471,6 @@ export default async function SavedPage({
         left="DRVN — saved parts, builds and sellers"
         right={<Link href="/marketplace">← Marketplace</Link>}
       />
-    </div>
+    </PageFrame>
   );
 }

@@ -1,6 +1,12 @@
 import { Suspense } from "react";
 
-import { ButtonLink, LivesheetBar, PageHead, SuggestingSearchField } from "@/components/ui";
+import {
+  ButtonLink,
+  LivesheetBar,
+  PageFrame,
+  PageHead,
+  SuggestingSearchField,
+} from "@/components/ui";
 import { cartCount as getCartCount } from "@/lib/cart";
 import { loadShellCounts } from "@/lib/shell-counts";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
@@ -22,7 +28,7 @@ export default async function NotFound() {
       <Suspense fallback={<LivesheetBar signedIn={Boolean(user)} cartCount={cartCount} />}>
         {counts.then((values) => <LivesheetBar signedIn={Boolean(user)} {...values} />)}
       </Suspense>
-      <main className="wrap pb-16">
+      <PageFrame as="main" className="pb-16">
         {/* A designed moment, not the dashed "not drawn yet" plate — that
             recipe is for empty collections inside a page. Recovery leads:
             search for the part you were after, or open the Marketplace. */}
@@ -40,7 +46,7 @@ export default async function NotFound() {
             </div>
           </div>
         </PageHead>
-      </main>
+      </PageFrame>
     </div>
   );
 }

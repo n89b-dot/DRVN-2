@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { Rv } from "@/components/livesheet";
 import {
   Alert,
   AttentionText,
@@ -12,9 +11,11 @@ import {
   FilterGroup,
   FilterLink,
   Foot,
-  NarrowColumn,
+  PageFrame,
+  PageHead,
   Pagination,
   SectionLabel,
+  TileHead,
 } from "@/components/ui";
 import { mutedKindFilter } from "@/lib/notification-prefs";
 import { loadUnreadNotificationCount } from "@/lib/shell-counts";
@@ -61,14 +62,11 @@ function Section({
 
   return (
     <Block reveal>
-      <div className="tile__head">
-        <SectionLabel variant="heading">{label}</SectionLabel>
-        {unread > 0 ? (
+      <TileHead label={<>{label}</>} end={<>{unread > 0 ? (
           <Badge tone="live">{unread} new</Badge>
         ) : (
           rows.length > 0 && <Badge tone="muted">{rows.length}</Badge>
-        )}
-      </div>
+        )}</>} />
       {rows.length > 0 ? (
         <ul className="feed">
           {rows.map((row) => {
@@ -200,8 +198,8 @@ export default async function NotificationsPage({
   return (
     // The three header destinations (cart, notifications, saved) share one
     // measure, so moving between the bar's icons doesn't jump the content.
-    <NarrowColumn width="wide">
-      <Rv as="header" className="pagehead pagehead--task">
+    <PageFrame width="wide" className="pb-6">
+      <PageHead reveal className="pagehead--task">
         <SectionLabel>
           Notifications
           {unreadTotal > 0 && (
@@ -223,7 +221,7 @@ export default async function NotificationsPage({
             <MarkAllRead />
           </div>
         )}
-      </Rv>
+      </PageHead>
 
       {notice === "read_failed" && (
         <Alert tone="live" ico="!" title="That notification is still unread" role="alert">
@@ -327,6 +325,6 @@ export default async function NotificationsPage({
         left="DRVN — notifications"
         right={<Link href="/settings#signals">Choose what notifies you →</Link>}
       />
-    </NarrowColumn>
+    </PageFrame>
   );
 }

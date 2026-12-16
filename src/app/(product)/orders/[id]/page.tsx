@@ -1,16 +1,17 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
-import { LiveDim, Rv } from "@/components/livesheet";
+import { LiveDim } from "@/components/livesheet";
 import {
   Alert,
+  Badge,
   Block,
   ButtonLink,
   Disclosure,
-  Badge,
   Foot,
   Media,
   ObjectRow,
+  PageHead,
   RatingStars,
   RowMeta,
   RowTitle,
@@ -453,7 +454,7 @@ export default async function OrderDetailPage({
           the breadcrumb underneath names the way back to the list. */}
 
       <SellingNav current="orders" offersCount={offersCount} />
-      <Rv as="header" className="pagehead pagehead--task">
+      <PageHead reveal className="pagehead--task">
         <SectionLabel>
           <TextLink href="/orders">
             Orders
@@ -476,7 +477,7 @@ export default async function OrderDetailPage({
           />
           <StatusChip status={order.status} />
         </div>
-      </Rv>
+      </PageHead>
       {/* What this order needs next, above the tiles — a reader shouldn't have
           to open every panel to work out whose turn it is. The controls stay
           where they belong; this names the move and points at them. */}
@@ -721,12 +722,7 @@ export default async function OrderDetailPage({
 
         <div className="grid gap-4">
           <Block reveal quiet>
-            <div className="tile__head">
-              <SectionLabel variant="heading">
-                {isSeller ? "Payout breakdown" : "Payment summary"}
-              </SectionLabel>
-              <SectionLabel>{order.currency}</SectionLabel>
-            </div>
+            <TileHead label={<>{isSeller ? "Payout breakdown" : "Payment summary"}</>} end={<SectionLabel>{order.currency}</SectionLabel>} />
             {/* Werkbank C3 — the seller's side is arithmetic they can check
                 line by line, so every step is its own ruled row rather than a
                 total with the working hidden. There is deliberately no
@@ -1134,14 +1130,11 @@ export default async function OrderDetailPage({
 
           {order.status === "disputed" && (
             <Block quiet stagger={4}>
-              <div className="tile__head">
-                <SectionLabel variant="heading">Dispute</SectionLabel>
-                <Badge tone={order.dispute_escalated_at ? "live" : "spent"}>
+              <TileHead label="Dispute" end={<Badge tone={order.dispute_escalated_at ? "live" : "spent"}>
                   {order.dispute_escalated_at
                     ? "With DRVN support"
                     : "In dispute"}
-                </Badge>
-              </div>
+                </Badge>} />
               <p className="mt-2 text-body">
                 {DISPUTE_CATEGORIES.find(
                   (c) => c.value === order.dispute_category,

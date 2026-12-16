@@ -1,5 +1,4 @@
 
-import { Rv } from "@/components/livesheet";
 import {
   AUTO_REFUND_AFTER_DAYS,
   DISPUTE_WINDOW_DAYS,
@@ -9,7 +8,7 @@ import {
 } from "@/features/commerce/disputes";
 import { RETURN_SHIP_DAYS, SELLER_INSPECT_HOURS } from "@/lib/domain/return-policy";
 import { GRADES } from "@/lib/marketplace/grading";
-import { Block, SectionLabel, TextLink } from "@/components/ui";
+import { Block, PageHead, SectionLabel, TextLink } from "@/components/ui";
 
 export const metadata = {
   title: "Buyer & seller protection - DRVN",
@@ -29,7 +28,7 @@ export const metadata = {
 export default function ProtectionPage() {
   return (
     <>
-      <Rv as="header" className="pagehead">
+      <PageHead reveal>
         <SectionLabel>Protection · plainly</SectionLabel>
         <h1>
           Used parts, honestly sold. <span className="live-word">Backed up.</span>
@@ -39,7 +38,7 @@ export default function ProtectionPage() {
           shop shelf. This page is the whole system: how condition is declared, how fitment works,
           and exactly what happens if an order goes wrong.
         </p>
-      </Rv>
+      </PageHead>
 
       <section className="deck">
         {/* ---------- The listing is the contract ---------- */}
