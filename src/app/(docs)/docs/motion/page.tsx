@@ -52,7 +52,7 @@ export default function MotionDocsPage() {
             name="The boundary"
             note="src/lib/motion is the single source of semantic values. MotionPolicy (root layout) makes every movement a plain cut when reduce motion is on."
           >
-            <p className="text-micro leading-relaxed">
+            <p className="text-label leading-relaxed">
               <strong>Motion for React owns</strong> animation that represents application
               behavior: presence (Dialog, BottomSheet, Toast, ResultNote), expand/collapse,
               staggered orchestration, gesture feedback, layout reflow.
@@ -68,7 +68,7 @@ export default function MotionDocsPage() {
             name="Personality"
             note="Well-engineered machinery: no overshoot, no rubberiness, no constant motion, nothing that slows a frequent workflow."
           >
-            <p className="text-micro leading-relaxed">
+            <p className="text-label leading-relaxed">
               Every animation must communicate hierarchy, continuity, causality, state,
               location, relationship, direct manipulation or progress. If it communicates none
               of those, it does not ship. Travel stays short; springs settle without visible
@@ -159,7 +159,7 @@ export default function MotionDocsPage() {
           name="The contract"
           note="Reduced motion removes decoration, never data. Tested, not just implemented."
         >
-          <ul className="list-disc pl-5 text-micro leading-relaxed">
+          <ul className="list-disc pl-5 text-label leading-relaxed">
             <li>
               <code>MotionPolicy</code> disables Motion-driven transform/layout animation
               app-wide; opacity still transitions so state stays communicated.
@@ -181,7 +181,7 @@ export default function MotionDocsPage() {
         <Rule className="mb-4" />
         <div className="deck deck--two">
           <Specimen name="Leave it alone">
-            <ul className="list-disc pl-5 text-micro leading-relaxed">
+            <ul className="list-disc pl-5 text-label leading-relaxed">
               <li>Page navigation by default — object continuity beats page fades.</li>
               <li>Rapid filtering, typing, scrolling — response first, always.</li>
               <li>
@@ -192,7 +192,7 @@ export default function MotionDocsPage() {
             </ul>
           </Specimen>
           <Specimen name="No animation debt" note="One-off duration/spring values in feature code are debt — promote recurring values into src/lib/motion.">
-            <p className="text-micro leading-relaxed">
+            <p className="text-label leading-relaxed">
               Feature code spreads recipes (<code>press</code>, <code>expand</code>,
               <code> reveal</code>…) or composes <code>springs.*</code> +
               <code> transitions.*</code>. A bespoke value is acceptable only for a genuinely

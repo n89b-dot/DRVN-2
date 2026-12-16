@@ -103,7 +103,7 @@ export function ShopSection({ shop }: { shop: ShopSettings }) {
             ordinary change-of-mind returns. Buyers pay return postage on
             these; original shipping isn&apos;t refunded.
           </FieldHint>
-          <label className="flex items-center gap-2 text-micro">
+          <label className="flex items-center gap-2 text-label">
             <PlainInput type="checkbox" name="returns_accepted" defaultChecked={shop.returnsAccepted} aria-describedby="shop-returns-hint" />
             Accept change-of-mind returns
           </label>

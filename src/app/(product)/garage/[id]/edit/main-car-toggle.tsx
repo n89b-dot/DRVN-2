@@ -41,7 +41,7 @@ export function MainCarToggle({ carId, isMain }: { carId: string; isMain: boolea
 
   return (
     <div>
-      <label className="flex items-center gap-2 font-mono text-micro uppercase tracking-[0.1em] text-dim">
+      <label className="flex items-center gap-2 font-mono text-label uppercase tracking-[0.1em] text-dim">
         <PlainInput type="checkbox" checked={main} disabled={pending || !ready} onChange={(e) => {
             // It saves by itself — kept from bubbling to the details form it
             // sits in, which would otherwise mark "Unsaved changes".

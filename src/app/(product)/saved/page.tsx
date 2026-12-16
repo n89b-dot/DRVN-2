@@ -359,7 +359,7 @@ export default async function SavedPage({
                 </Mosaic>
               </div>
             ) : (
-              <p className="py-4 font-mono text-micro uppercase tracking-[0.1em] text-dim">
+              <p className="py-4 font-mono text-label uppercase tracking-[0.1em] text-dim">
                 {query ? `No saved parts match "${query}"` : totalListingSaves > 0 ? "No viewable parts on this page" : "Nothing saved yet"}
               </p>
             )}
