@@ -177,7 +177,7 @@ describe("SQL guards run on the declared Postgres major (R-pg)", () => {
   });
 
   it("pins sql-guard to a digest of that major's image", () => {
-    expect(job("sql-guard").services?.db?.image).toMatch(/^supabase\/postgres@sha256:[0-9a-f]{64}$/);
+    expect(job("sql-guard").services?.db?.image).toMatch(/^ghcr\.io\/supabase\/postgres@sha256:[0-9a-f]{64}$/);
     // The digest can't say its tag, so the comment above it must, and it is
     // checked against the declared major.
     const tag = ciFile.text.match(/# supabase\/postgres:(\d+)\.[\d.]+, linux\/amd64 manifest/)?.[1];

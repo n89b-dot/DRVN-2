@@ -14,5 +14,9 @@ export async function POST(request: NextRequest) {
   if (refused) return refused;
   const supabase = await createClient();
   await supabase.auth.signOut();
-  return NextResponse.redirect(new URL("/login", request.url), 303);
+  // signed_out: the sign-in page forgets what this browser kept for the member (6.3e).
+  // A relative address: the server's own idea of its host (request.url) can
+  // differ from the one the browser used, and the page's form-action policy
+  // then blocks the redirect, so sign-out never arrives.
+  return new NextResponse(null, { status: 303, headers: { Location: "/login?signed_out=1", "Cache-Control": "no-store" } });
 }

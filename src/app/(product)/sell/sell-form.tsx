@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { unstable_rethrow } from "next/navigation";
 
 import {
@@ -53,6 +53,7 @@ import { isLowConfidence } from "@/lib/mods/parse";
 import { checkListingEdit, createListing, updateListing, type SellState } from "./actions";
 import { editFingerprint, requestForEdit, settleEarlierEdits, type EditCheck, type EditRequest } from "./edit-recovery";
 import { FitmentPicker, type FitmentRow } from "./fitment-picker";
+import { savedListingRedirect } from "./kept-copy";
 import { carTitle } from "@/lib/vehicles/label";
 
 /** A gallery photo, in save order — index 0 is always the cover. */
@@ -123,6 +124,9 @@ const AGENT_STYLE_HINT: Record<ListingAgentLimits["style"], string> = {
 export type SellFormInitialValues = {
   /** Where these values came from — drives contextual copy only. */
   origin: "garage" | "import";
+  /** Picked up from the copy kept in this browser (6.3e): the fields below
+   *  past `modConfidence` are only ever filled from it. */
+  kept?: boolean;
   carId?: string;
   title?: string;
   category?: string;
@@ -144,6 +148,17 @@ export type SellFormInitialValues = {
   /** Parser confidence carried from the mod line, for the guess note below —
    *  listings have no confidence column, so this never reaches the server. */
   modConfidence?: number | null;
+  partMiles?: string;
+  partMilesUnit?: string;
+  altPartNumbers?: string;
+  grade?: string;
+  /** Condition checklist answers by question key ("yes", "no", "unknown"). */
+  checklist?: Record<string, string>;
+  shippingMode?: string;
+  weightOz?: string;
+  lengthIn?: string;
+  widthIn?: string;
+  heightIn?: string;
   /** Present when these values came from an imported listing. */
   importReview?: {
     id: string;
@@ -168,6 +183,10 @@ export function SellForm({
   agentBeta = false,
   agentRefusal = null,
   listingAgent,
+  keep,
+  notice,
+  holding = false,
+  morePhotos,
 }: {
   cars: { id: string; make?: string | null; model?: string | null; year?: number | null; cover_image_url?: string | null }[];
   /** Canonical make names for the fitment picker's suggestions. */
@@ -192,6 +211,20 @@ export function SellForm({
   agentRefusal?: string | null;
   /** This listing's live seller-agent limits, when there are some. */
   listingAgent?: ListingAgentLimits | null;
+  /** Keeping unfinished work (6.3e), on a new listing only: `onWork` is
+   *  handed the form about a second after the member stops, and `onSaved`
+   *  is called once a save went through. */
+  keep?: {
+    onWork: (work: { formData: FormData; photos: GalleryImage[]; hadFloor: boolean }) => void;
+    onSaved: () => void;
+  };
+  /** Said at the top of the form (the copy picked up). */
+  notice?: ReactNode;
+  /** Held disabled while a kept copy is being picked up. */
+  holding?: boolean;
+  /** Photos that arrive after the form is drawn (a kept copy's, loaded on a
+   *  second try): added after the ones already there, twelve at most. */
+  morePhotos?: GalleryImage[];
 }) {
   const prefill = initialValues;
   const importReview = initialValues?.importReview;
@@ -201,6 +234,8 @@ export function SellForm({
   const isEdit = Boolean(listing);
   const [state, setState] = useState<SellState>({});
   const [pending, setPending] = useState(false);
+  // Which button is saving: Save draft says so itself; Publish stays as it is.
+  const [draftPending, setDraftPending] = useState(false);
   const submitting = useRef(false);
   // The save runs inside this transition so a redirect the action throws
   // (createListing redirects on every success) is rethrown into Next's
@@ -222,8 +257,16 @@ export function SellForm({
   // The title stays uncontrolled; this copy only sharpens the shot list.
   const [titleText, setTitleText] = useState(listing?.title ?? prefill?.title ?? "");
   const [images, setImages] = useState<GalleryImage[]>(listing?.images ?? prefill?.images ?? []);
+  // Photos handed in after the first draw join the gallery once each.
+  const [morePhotosSeen, setMorePhotosSeen] = useState(morePhotos);
+  if (morePhotos !== morePhotosSeen) {
+    setMorePhotosSeen(morePhotos);
+    const more = morePhotos ?? [];
+    if (more.length) setImages((current) => [...current, ...more.filter((photo) => !current.some((had) => had.url === photo.url))].slice(0, MAX_PHOTOS));
+  }
   const [shippingMode, setShippingMode] = useState<"flat" | "drvn" | "pickup_only">(
-    listing?.shipping_mode ?? "flat"
+    listing?.shipping_mode ??
+      (prefill?.shippingMode === "drvn" || prefill?.shippingMode === "pickup_only" ? prefill.shippingMode : "flat")
   );
   /** Said when a drop or a choice brought more photos than there is room for. */
   const [photoNote, setPhotoNote] = useState<string | null>(null);
@@ -251,7 +294,7 @@ export function SellForm({
   // Completeness + validation-summary state. Price/shipping are lifted from
   // uncontrolled defaultValue inputs so the checklist and readiness note can
   // read them live, without re-plumbing the rest of the form.
-  const [grade, setGrade] = useState(listing?.grade ?? "");
+  const [grade, setGrade] = useState(listing?.grade ?? prefill?.grade ?? "");
   // The seller attested this disclosure when the listing was saved with its
   // grade, so an edit that leaves grade and checklist alone doesn't ask
   // again — changing a price used to fail on a checkbox two sections away.
@@ -288,6 +331,49 @@ export function SellForm({
   // M-5/W-2: the photo is the unit of the product — a public listing needs
   // at least one. Drafts are exempt; so is editing a listing that isn't live.
   const publishesNow = !isEdit || listing?.status === "active";
+
+  // Keeping unfinished work (6.3e), on a new listing only. The form is read
+  // about a second after the member stops: after a change or a click inside
+  // it, or a photo arriving or leaving. Everything is read from the form
+  // itself, so nothing from an earlier render goes stale. Never while a save
+  // is on its way, and the lowest offer's amount is never handed over.
+  const formEl = useRef<HTMLFormElement | null>(null);
+  const workTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  function cancelWork() {
+    if (workTimer.current) clearTimeout(workTimer.current);
+    workTimer.current = null;
+  }
+  function noteWork(form?: HTMLFormElement) {
+    if (isEdit || !keep) return;
+    if (form) formEl.current = form;
+    if (!formEl.current) return;
+    cancelWork();
+    workTimer.current = setTimeout(() => {
+      workTimer.current = null;
+      const el = formEl.current;
+      if (!el || submitting.current) return;
+      const formData = new FormData(el);
+      let photos: GalleryImage[] = [];
+      try {
+        const parsed: unknown = JSON.parse(String(formData.get("image_urls") ?? "[]"));
+        if (Array.isArray(parsed)) photos = parsed as GalleryImage[];
+      } catch {
+        photos = [];
+      }
+      const floorTyped = String(formData.get("offer_floor") ?? "").trim();
+      const hadFloor = floorTyped !== "" && floorTyped !== suggestedFloorAt(String(formData.get("price") ?? ""));
+      keep.onWork({ formData, photos, hadFloor });
+    }, 1000);
+  }
+  const latestNoteWork = useRef(noteWork);
+  useEffect(() => {
+    latestNoteWork.current = noteWork;
+  });
+  // Photos and fitment rows change without an event on the form.
+  useEffect(() => {
+    latestNoteWork.current();
+  }, [images, fitmentCount]);
+  useEffect(() => cancelWork, []);
 
   /** Mirrors the server's hard checks that a submitter can see before the
    *  round-trip — anything the server alone can validate (ownership, rate
@@ -479,7 +565,7 @@ export function SellForm({
   ];
 
   const publishBlocked = !isEdit && !canPublish;
-  const commitLabel = pending
+  const commitLabel = pending && !draftPending
     ? isEdit
       ? "Saving…"
       : "Publishing…"
@@ -585,6 +671,8 @@ export function SellForm({
     <Deck
       as="form"
       noValidate
+      onChange={(event) => noteWork(event.currentTarget)}
+      onClick={(event) => noteWork(event.currentTarget)}
       onSubmit={(event) => {
         event.preventDefault();
         if (submitting.current) return;
@@ -616,6 +704,7 @@ export function SellForm({
         }
         submitting.current = true;
         setPending(true);
+        setDraftPending(formData.get("save_draft") !== null);
         // Keep the last saved version: the next save expects it.
         setState((previous) => ({ version: previous.version }));
         startSubmit(async () => {
@@ -630,6 +719,10 @@ export function SellForm({
             setState((previous) => ({ ...next, version: next.version ?? previous.version }));
             if (isEdit && next.outcome === "unknown") await reconcileEdit();
           } catch (error) {
+            if (!isEdit && keep && savedListingRedirect(error)) {
+              cancelWork();
+              keep.onSaved();
+            }
             unstable_rethrow(error);
             if (isEdit) {
               setState((previous) => ({ version: previous.version, ...UNCONFIRMED_EDIT }));
@@ -645,7 +738,7 @@ export function SellForm({
       }}
       className="!pb-0"
     >
-      <fieldset disabled={!ready} className="contents">
+      <fieldset disabled={!ready || holding} className="contents">
         <HiddenField name="image_urls" value={JSON.stringify(images)} />
         {listing && <HiddenField name="id" value={listing.id} />}
         {listing?.updated_at && (
@@ -668,6 +761,8 @@ export function SellForm({
             </TextLink>
           </Alert>
         )}
+
+        {notice}
 
         {importReview && (
           <Block role="status" className="!mb-0">
@@ -948,7 +1043,7 @@ export function SellForm({
                 min={0}
                 max={2000000}
                 inputMode="numeric"
-                defaultValue={listing?.part_miles ?? ""}
+                defaultValue={listing?.part_miles ?? prefill?.partMiles ?? ""}
                 placeholder="e.g. 18000"
                 className="max-w-none"
                 hint="How far it has been driven. A condition grade can't answer that."
@@ -961,7 +1056,7 @@ export function SellForm({
                   { value: "mi", label: "Miles" },
                   { value: "km", label: "Kilometres" },
                 ]}
-                defaultValue={listing?.part_miles_unit === "km" ? "km" : "mi"}
+                defaultValue={(listing?.part_miles_unit ?? prefill?.partMilesUnit) === "km" ? "km" : "mi"}
               />
             </FieldRow>
           )}
@@ -971,7 +1066,7 @@ export function SellForm({
             label="Other numbers it's known by"
             optional
             maxLength={240}
-            defaultValue={listing?.alt_part_numbers?.join(", ") ?? ""}
+            defaultValue={listing?.alt_part_numbers?.join(", ") ?? prefill?.altPartNumbers ?? ""}
             placeholder="OEM, superseded or equivalent numbers — comma-separated"
             className="max-w-none"
             hint="Buyers searching any of these find the listing."
@@ -987,16 +1082,18 @@ export function SellForm({
                 id="sell-grade"
                 name="grade"
                 legend="Grade — how honest sellers price"
+                look="rows"
+                // Each grade with what it means, seen before choosing: the
+                // order keeps the grade as the contract.
                 options={[
+                  ...GRADES.map((g) => ({ value: g.value, label: g.label, meaning: g.meaning })),
                   { value: "", label: "Not graded" },
-                  ...GRADES.map((g) => ({ value: g.value, label: g.label })),
                 ]}
                 value={grade}
                 onChange={(next) => {
                   setGrade(next);
                   setAttestAccurate(false);
                 }}
-                hint={GRADES.find((g) => g.value === grade)?.meaning}
               />
               {category && (
                 <FieldGroup
@@ -1023,7 +1120,7 @@ export function SellForm({
                               name={`chk_${q.key}`}
                               value={answer}
                               label={answer === "unknown" ? "Not sure" : answer === "yes" ? "Yes" : "No"}
-                              defaultChecked={listing?.condition_checklist?.[q.key] === answer}
+                              defaultChecked={(listing?.condition_checklist?.[q.key] ?? prefill?.checklist?.[q.key]) === answer}
                             />
                           ))}
                         </span>
@@ -1302,7 +1399,7 @@ export function SellForm({
                 name="weight_oz"
                 label="Packed weight (oz)"
                 inputMode="decimal"
-                defaultValue={listing?.weight_oz != null ? String(listing.weight_oz) : ""}
+                defaultValue={listing?.weight_oz != null ? String(listing.weight_oz) : prefill?.weightOz ?? ""}
                 placeholder="0"
                 error={fieldErrors.weight_oz}
                 fieldClassName="!mb-0"
@@ -1312,7 +1409,7 @@ export function SellForm({
                 name="length_in"
                 label="Length (in)"
                 inputMode="decimal"
-                defaultValue={listing?.length_in != null ? String(listing.length_in) : ""}
+                defaultValue={listing?.length_in != null ? String(listing.length_in) : prefill?.lengthIn ?? ""}
                 placeholder="0"
                 error={fieldErrors.length_in}
                 fieldClassName="!mb-0"
@@ -1322,7 +1419,7 @@ export function SellForm({
                 name="width_in"
                 label="Width (in)"
                 inputMode="decimal"
-                defaultValue={listing?.width_in != null ? String(listing.width_in) : ""}
+                defaultValue={listing?.width_in != null ? String(listing.width_in) : prefill?.widthIn ?? ""}
                 placeholder="0"
                 error={fieldErrors.width_in}
                 fieldClassName="!mb-0"
@@ -1332,7 +1429,7 @@ export function SellForm({
                 name="height_in"
                 label="Height (in)"
                 inputMode="decimal"
-                defaultValue={listing?.height_in != null ? String(listing.height_in) : ""}
+                defaultValue={listing?.height_in != null ? String(listing.height_in) : prefill?.heightIn ?? ""}
                 placeholder="0"
                 error={fieldErrors.height_in}
                 fieldClassName="!mb-0"
@@ -1457,7 +1554,7 @@ export function SellForm({
               value="1"
               disabled={pending || uploading}
             >
-              Save draft
+              {pending && draftPending ? "Saving…" : "Save draft"}
             </Button>
           )}
           {commitButton}
