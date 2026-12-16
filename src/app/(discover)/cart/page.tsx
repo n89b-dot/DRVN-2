@@ -9,7 +9,6 @@ import {
   EmptyState,
   FieldHint,
   Foot,
-  Icon,
   MobileActionBar,
   Note,
   ObjectRow,
@@ -193,7 +192,7 @@ export default async function CartPage({
       {ids.length === 0 ? (
         <Rv>
           <EmptyState
-            mark={<Icon name="cart" className="h-5 w-5" />}
+            icon="cart"
             hero
             title="Nothing in the cart"
             action={
@@ -297,7 +296,6 @@ export default async function CartPage({
           {active.length === 0 && invalid.length > 0 && !invalid.some((line) => line.finishHref) && (
             <EmptyState
               reveal
-              mark={null}
               title="Nothing left to buy"
               action={
                 <ButtonLink href="/marketplace" variant="ghost">

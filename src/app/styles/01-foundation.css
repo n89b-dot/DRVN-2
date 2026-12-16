@@ -31,12 +31,14 @@
   .mono {
     font-family: var(--mono);
   }
+  /* The small grey line above what it names: sentence case, never capitals
+     (DESIGN.md, "A label is a short grey line above what it names"). */
   .microlabel {
-    font-family: var(--mono);
+    font-family: var(--sans);
     font-size: var(--text-label);
     font-weight: 500;
-    text-transform: uppercase;
-    letter-spacing: 0.14em;
+    line-height: 1.35;
+    letter-spacing: 0;
     color: var(--dim);
   }
   .microlabel--ink {

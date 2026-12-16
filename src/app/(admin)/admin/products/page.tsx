@@ -36,7 +36,7 @@ function ReviewsPanel({
   pagerHref: (page: number) => string;
   older: boolean;
 }) {
-  if (!result.rows.length) return <ConsoleEmpty className="mt-4" mark="—" title={empty.title} body={empty.body} />;
+  if (!result.rows.length) return <ConsoleEmpty className="mt-4" title={empty.title} body={empty.body} />;
   return (
     <>
       {result.total > result.rows.length && (

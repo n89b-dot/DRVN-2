@@ -191,7 +191,7 @@ export default async function GaragePage({
         {sheets.length > 0 ? (
           sheets.map((sheet, i) => <GarageSheetCard key={sheet.id} sheet={sheet} stagger={i} />)
         ) : (
-          <EmptyState reveal mark="+" title="Your car goes here" hero action={<AddCarForm />}>
+          <EmptyState reveal icon="garage" title="Your car goes here" hero action={<AddCarForm />}>
             Add the car you&apos;re building. Photos, the full mod list, and every part you sell
             off it all live on one build page.
           </EmptyState>

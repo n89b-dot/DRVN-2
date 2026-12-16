@@ -86,7 +86,6 @@ export default async function AdminCasesPage({
       {rows.length === 0 ? (
         <ConsoleEmpty
           className="mt-4"
-          mark="—"
           title="No cases here"
           body="Disputes and reports become cases the moment they open."
         />
@@ -99,7 +98,7 @@ export default async function AdminCasesPage({
                   <Badge tone={row.kind === "dispute" ? "live" : "warn"}>
                     {row.kind}
                   </Badge>
-                  {row.priority === "high" && <Badge tone="danger">high</Badge>}
+                  {row.priority === "high" && <Badge tone="danger">High</Badge>}
                   <RowTitle href={row.href} className="truncate">
                     {row.subject}
                   </RowTitle>

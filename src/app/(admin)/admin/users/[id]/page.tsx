@@ -44,7 +44,7 @@ function OrderList({
               {o.title}
             </RowTitle>
             <span className="flex items-baseline gap-2">
-              {o.disputed && <Badge tone="live">disputed</Badge>}
+              {o.disputed && <Badge tone="live">Disputed</Badge>}
               <Badge tone={ORDER_STATUS_TONE[o.status] ?? "spent"}>
                 {o.status.replace("_", " ")}
               </Badge>
@@ -91,13 +91,13 @@ export default async function AdminUserPage({
         <div className="flex flex-wrap items-baseline gap-3">
           <h1 className={cx(isPersonStub(user) && "person--stub")}>{personLabel(user)}</h1>
           {user.suspendedAt && isDeletionPending(user.suspendedReason) ? (
-            <Badge tone="warn">deletion in progress</Badge>
+            <Badge tone="warn">Deletion in progress</Badge>
           ) : user.suspendedAt ? (
-            <Badge tone="live">suspended</Badge>
+            <Badge tone="live">Suspended</Badge>
           ) : (
-            <Badge tone="ok">active</Badge>
+            <Badge tone="ok">Active</Badge>
           )}
-          {user.isAdmin && <Badge tone="emphasis">console admin</Badge>}
+          {user.isAdmin && <Badge tone="emphasis">Console admin</Badge>}
         </div>
         <PageSub>
           @{user.username ?? "—"} · joined {new Date(user.createdAt).toLocaleDateString()} ·{" "}

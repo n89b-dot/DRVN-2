@@ -14,6 +14,7 @@ import { SectionLabel } from "./section-label";
 export function TileHead({
   label,
   end,
+  optional,
   names = "section",
   className,
 }: {
@@ -23,14 +24,17 @@ export function TileHead({
   names?: "section" | "item";
   /** Trailing slot — a count chip, a "View all →" jumplink. */
   end?: ReactNode;
+  /** Adds the quiet "optional" after the label, as a field's label has it. */
+  optional?: boolean;
   className?: string;
 }) {
+  const named = optional ? <>{label}<span className="field__opt">{" optional"}</span></> : label;
   return (
     <div className={cx("tile__head", className)}>
       {names === "item" ? (
-        <RowTitle as="span">{label}</RowTitle>
+        <RowTitle as="span">{named}</RowTitle>
       ) : (
-        <SectionLabel variant="heading">{label}</SectionLabel>
+        <SectionLabel variant="heading">{named}</SectionLabel>
       )}
       {end}
     </div>

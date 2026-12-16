@@ -77,7 +77,9 @@ export function statusTone(status: string): BadgeTone {
   return "spent";
 }
 
-/** Order/offer status as a toned `Badge`. */
+/** Order/offer status as a toned `Badge`, in sentence case ("Requires
+ *  action"): nothing is set in capitals, so the words carry their own. */
 export function StatusChip({ status }: { status: string }) {
-  return <Badge tone={statusTone(status)}>{status.replace(/_/g, " ")}</Badge>;
+  const words = status.replace(/_/g, " ");
+  return <Badge tone={statusTone(status)}>{words.charAt(0).toUpperCase() + words.slice(1)}</Badge>;
 }

@@ -564,7 +564,6 @@
   }
   .callout .microlabel--live {
     display: block;
-    letter-spacing: 0.08em;
   }
   .callout__leader {
     position: absolute;
@@ -623,25 +622,31 @@
     animation: none;
   }
 
+  /* A status tag: a small pill of words in sentence case, told by its
+     colour (DESIGN.md: nothing is set in capitals). */
   .chip {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    font-family: var(--mono);
+    gap: 4px;
+    font-family: var(--sans);
     font-size: var(--text-label);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    font-weight: 600;
+    line-height: 1.35;
     padding: 4px 12px;
-    border-radius: var(--r-chip);
-    background: var(--paper-deep);
-    color: var(--dim);
+    border-radius: var(--radius-pill);
+    background: var(--canvas-2);
+    color: var(--ink-2);
+    /* A tag is a few words on one line: beside a long heading it keeps its
+       width rather than breaking "4 new" in two. */
+    white-space: nowrap;
+    flex: none;
   }
+  /* A tag stays grey; a state's colour goes on its words (DESIGN.md: the
+     state colours are for words and small marks only). */
   .chip--live {
-    background: var(--live-tint);
-    color: var(--live-text);
+    color: var(--ink);
   }
   .chip--ok {
-    background: var(--ok-tint);
     color: var(--ok-text);
   }
   .chip--ink {
@@ -649,24 +654,19 @@
     color: var(--on-ink);
   }
   .chip--spent {
-    background: var(--ghost-strong);
-    color: var(--dim);
+    background: var(--canvas-2);
+    color: var(--ink-3);
   }
   .chip--warn {
-    background: var(--warn-tint);
     color: var(--warn-text);
   }
   .chip--info {
-    background: var(--info-tint);
     color: var(--info-text);
   }
-  /* Distinct from `.chip--live` (an active/"happening now" state, tint only):
-     danger marks a terminal negative — failed, cancelled, disputed against
-     you. Solid fill instead of tint gives it more weight than a live badge so
-     the two never read as the same signal at a glance. */
+  /* A terminal negative — failed, cancelled, disputed against you: the
+     error's red on the words, never as the tag's fill. */
   .chip--danger {
-    background: var(--danger);
-    color: var(--on-ink);
+    color: var(--danger);
   }
   /* What a thing IS (Build · Update · For sale) — a neutral outline, the
      same on every card. Colour is kept for state (sold, used, live), never
@@ -674,8 +674,8 @@
      shout in a different voice. */
   .chip--kind {
     background: transparent;
-    box-shadow: inset 0 0 0 1px var(--rule-mid);
-    color: var(--dim);
+    box-shadow: inset 0 0 0 1px var(--hair-strong);
+    color: var(--ink-2);
   }
   /* A plain state — Used, Grade B: a neutral tint, ink text. Tones with
      colour (--ok, --live, --spent) are for states that are news. */

@@ -66,7 +66,7 @@ export function ConversationRow({
       aria-current={active ? "page" : undefined}
     >
       <span className="convrow__avatar">
-        {avatar ? <Media src={avatar} alt="" className="h-full w-full" role="avatar" /> : <Avatar size="sm" initials={initialsOf(name)} />}
+        <Avatar size="sm" src={avatar} initials={initialsOf(name)} />
       </span>
       <span className="convrow__body">
         <span className="convrow__top">

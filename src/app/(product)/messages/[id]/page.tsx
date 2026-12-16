@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 
 import { DealCard } from "@/components/commerce";
-import { Avatar, ButtonLink, Media, PageFrame, TextLink } from "@/components/ui";
+import { Avatar, ButtonLink, PageFrame, TextLink } from "@/components/ui";
 import { loadThread, markConversationRead, resolveThreadTarget } from "@/features/commerce/conversations";
 import { defaultDealKey, shortTitle, type Deal } from "@/features/commerce/deals";
 import { ReportButton } from "@/features/moderation/report-button";
@@ -116,11 +116,7 @@ export default async function ConversationPage({
 
           <header className="convhead">
             <span className="convrow__avatar">
-              {person.avatar ? (
-                <Media src={person.avatar} alt="" className="h-full w-full" role="avatar" />
-              ) : (
-                <Avatar size="sm" initials={initialsOf(person.name)} />
-              )}
+              <Avatar size="sm" src={person.avatar} initials={initialsOf(person.name)} />
             </span>
             <span className="convhead__who">
               <h1 className="convhead__name">{person.name}</h1>

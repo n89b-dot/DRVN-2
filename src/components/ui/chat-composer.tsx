@@ -119,7 +119,7 @@ export function ChatComposer({
             if (canSend && !pending) onSend();
           }}
         />
-        <Button type="submit" variant={canSend ? "live" : "ghost"} disabled={!canSend} loading={pending} pendingLabel="Sending…">
+        <Button type="submit" variant="live" disabled={!canSend} loading={pending} pendingLabel="Sending…">
           Send
         </Button>
       </div>

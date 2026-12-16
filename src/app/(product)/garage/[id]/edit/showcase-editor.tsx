@@ -80,7 +80,8 @@ export function ShowcaseEditor({
     <Block as="section">
       <fieldset disabled={!ready} className="contents">
       <TileHead
-        label="Showcase — optional"
+        label="Showcase"
+        optional
         end={<FactText>{pins.length}/8 pins</FactText>}
       />
       <FieldHint className="max-w-[62ch]">

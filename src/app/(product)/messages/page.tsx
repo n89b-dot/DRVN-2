@@ -34,7 +34,7 @@ export default async function MessagesPage({
         </aside>
         <section className="msgsplit__pane" aria-label="Conversation">
           <div className="msgsplit__empty">
-            <EmptyState mark="↔" title="Pick someone to talk to">
+            <EmptyState icon="comment" title="Pick someone to talk to">
               Each conversation is one person — every order and offer between you, in one place.
             </EmptyState>
           </div>

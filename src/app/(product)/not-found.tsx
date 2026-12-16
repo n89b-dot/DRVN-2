@@ -7,7 +7,6 @@ export default function ProductNotFound() {
   return (
     <PageFrame>
       <EmptyState
-        mark="⌕"
         title="Not yours to see"
         hero
         action={

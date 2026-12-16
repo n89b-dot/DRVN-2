@@ -84,9 +84,9 @@ test("admin user, report and case commands recover, persist and enforce permissi
     await takedown.getByLabel(/Reason/).fill(removalReason);
     await takedown.getByRole("button", { name: "Remove listing" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Listing removed" })).toBeVisible();
-    await expect(page.getByRole("row").filter({ hasText: listingTitle })).toContainText("removed");
+    await expect(page.getByRole("row").filter({ hasText: listingTitle })).toContainText(/removed/i);
     await page.reload();
-    await expect(page.getByRole("row").filter({ hasText: listingTitle })).toContainText("removed");
+    await expect(page.getByRole("row").filter({ hasText: listingTitle })).toContainText(/removed/i);
     await page.getByRole("row").filter({ hasText: listingTitle }).getByRole("button", { name: "Restore" }).click();
     const restore = page.getByRole("dialog", { name: `Restore “${listingTitle}”` });
     await restore.getByLabel(/Reason/).fill(`Restored after review ${stamp}`);
@@ -114,7 +114,7 @@ test("admin user, report and case commands recover, persist and enforce permissi
     await expect(suspend.getByLabel(/Reason/)).toHaveValue(suspensionReason);
     await page.unroute(`**/admin/users/${targetId}`);
     await page.reload();
-    await expect(page.getByText("suspended", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText("Suspended", { exact: true }).first()).toBeVisible();
     await expect(page.locator('section[aria-label="Account"]').getByText(suspensionReason, { exact: false })).toBeVisible();
     await page.getByRole("button", { name: "Add note" }).click();
     const note = page.getByRole("dialog", { name: "Internal note" });
