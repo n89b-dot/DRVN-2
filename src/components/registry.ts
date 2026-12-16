@@ -906,7 +906,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     layer: "pattern",
     category: "card",
     status: "active",
-    description: "The card wall grid (`.mosaic`), commerce variant included. 1×1 cards, plus 2×1 wides on the two-column phone wall for builds only — a listing is always square (part photos are often portrait; the wide shape letterboxes them); there is no 2×2 shape (it filled a phone viewport with one card).",
+    description: "The card wall grid (`.mosaic`) for cars and members. 1×1 cards, plus 2×1 wides on the two-column phone wall; there is no 2×2 shape (it filled a phone viewport with one card). Parts for sale go in a PartGrid.",
     use: "Container for MosaicCell families on browse surfaces.",
     cssRecipe: ".mosaic",
   },
@@ -1955,20 +1955,11 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     layer: "feature",
     category: "commerce",
     status: "active",
-    description: "One 32px live cart square at the end of a listing card's engagement strip — adds to cart in place, links to the cart once it's in.",
-    use: "The discovery wall's listing card, via CardEngagement's `trailing` slot.",
+    description: "Add to cart on a part card: one round action that adds in place, and links to the cart once the part is in.",
+    use: "PartCard's price line (Marketplace form).",
     cssRecipe: ".cartbtn",
   },
-  {
-    name: "ListingQuickCommerce",
-    importPath: "@/features/commerce/quick-commerce",
-    file: "src/features/commerce/quick-commerce.tsx",
-    layer: "feature",
-    category: "commerce",
-    status: "active",
-    description: "Card-level quick buy/offer actions.",
-    use: "Commerce mosaic walls.",
-  },
+
 
   /* ---------------- feature workflows (documented for discoverability) ---------------- */
   {

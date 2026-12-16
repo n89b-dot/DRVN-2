@@ -59,8 +59,7 @@ function hashOf(id: string): number {
  *  filled the whole viewport with one card. The wide shape only takes
  *  effect on the two-column phone wall (see .mcell--wide in globals.css);
  *  at 3–4 columns every cell is one card, so no photo ever grows past its
- *  4-column size. The commerce wall folds wide to square in CSS: part
- *  photos are often portrait and a 2×1 letterboxes them. */
+ *  4-column size. */
 export function mosaicSize(id: string, hasPhoto: boolean, uniform = false): MosaicSize {
   // On a uniform wall every card is the same footprint.
   if (uniform || !hasPhoto) return "sq";
@@ -69,14 +68,10 @@ export function mosaicSize(id: string, hasPhoto: boolean, uniform = false): Mosa
 
 export function Mosaic({
   children,
-  commerce = false,
   uniform = false,
   label,
 }: {
   children: ReactNode;
-  /** Cells carry an action row (Buy now · Add to cart) — the unit grows so
-   *  the photo keeps its share of the card. */
-  commerce?: boolean;
   /** E-1: one footprint for every card, and a fixed caption block, so the
    *  wall reads as one wall. */
   uniform?: boolean;
@@ -86,7 +81,7 @@ export function Mosaic({
   return (
     <div className="mosaicwrap">
       <div
-        className={cx("mosaic", commerce && "mosaic--commerce", uniform && "mosaic--uniform")}
+        className={cx("mosaic", uniform && "mosaic--uniform")}
         role="list"
         aria-label={label}
       >
