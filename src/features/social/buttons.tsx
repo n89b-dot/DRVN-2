@@ -185,19 +185,25 @@ export function LikeButton({
 export function ResumeLike({
   targetId,
   path,
+  resume,
   isLoggedIn,
   itemLabel,
 }: {
   targetId: string;
   /** The part page's own address, as the card sent it. */
   path: string;
+  /** The page was opened with `action=like`. The page draws this whenever a
+   *  like could be resumed and passes this, as SaveButton takes `resumeSave`:
+   *  the like's own save refreshes the page without `action`, and a piece
+   *  drawn only while it is there would go, and its message with it. */
+  resume: boolean;
   isLoggedIn: boolean;
   itemLabel: string;
 }) {
   const [state, setState] = useState<"waiting" | "liked" | "failed">("waiting");
   const resumed = useRef(false);
   useEffect(() => {
-    if (!isLoggedIn || resumed.current) return;
+    if (!resume || !isLoggedIn || resumed.current) return;
     resumed.current = true;
     const clearIntent = () => {
       const url = new URL(window.location.href);
@@ -214,7 +220,7 @@ export function ResumeLike({
         } else setState("failed");
       })
       .catch(() => setState("failed"));
-  }, [isLoggedIn, targetId, path]);
+  }, [resume, isLoggedIn, targetId, path]);
 
   if (state === "waiting") return null;
   return (

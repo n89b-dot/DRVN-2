@@ -423,9 +423,12 @@ export default async function ListingPage({
                 <Badge tone="live">Your listing · Live</Badge>
               </p>
             )}
-            {/* A like asked for from a card while signed out finishes here. */}
-            {!isOwn && user && resumeAction === "like" && (
-              <ResumeLike targetId={listing.id} path={detailPath} isLoggedIn itemLabel={listing.title} />
+            {/* A like asked for from a card while signed out finishes here.
+                Drawn whatever the address says, so it stays, with its
+                message, when the like's save refreshes the page without
+                `action=like`; it acts only when `resume` was true. */}
+            {!isOwn && user && (
+              <ResumeLike targetId={listing.id} path={detailPath} resume={resumeAction === "like"} isLoggedIn itemLabel={listing.title} />
             )}
             <div className="pdp__ask">
               <SectionLabel>Asking</SectionLabel>
