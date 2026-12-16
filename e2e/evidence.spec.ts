@@ -64,7 +64,7 @@ test.describe.serial("remediation evidence capture", () => {
       title: `Evidence part ${stamp}`,
       price: "120",
       shipping: "10",
-      sourceCarLabel: `Off my sheet — Evidence GT ${stamp}`,
+      sourceCar: `Evidence GT ${stamp}`,
     });
 
     await page.goto("/garage");

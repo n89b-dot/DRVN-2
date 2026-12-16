@@ -36,7 +36,7 @@ test.describe.serial("mobile layout @ 375x812", () => {
       title: partTitle,
       price: "150",
       shipping: "15",
-      sourceCarLabel: `Off my sheet — ${carName}`,
+      sourceCar: `${carName}`,
     });
   });
 

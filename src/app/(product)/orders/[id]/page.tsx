@@ -50,7 +50,6 @@ import { countryLabel } from "@/lib/geo/countries";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 
-import { loadOffersNeedingAttention } from "@/lib/shell-counts";
 import { markNotificationsReadForPage } from "@/lib/notifications-read";
 
 import { ReviewForm } from "../review-form";
@@ -176,7 +175,6 @@ export default async function OrderDetailPage({
     { data: orderReturns },
     { data: garageRows },
     { data: buyerProfile },
-    offersCount,
     { data: originOffer },
     ,
     { data: buyerReviewable },
@@ -225,10 +223,9 @@ export default async function OrderDetailPage({
     canAddToCar
       ? supabase.from("profiles").select("main_car_id").eq("id", user.id).maybeSingle()
       : Promise.resolve({ data: null }),
-    // The family nav's Offers badge, and the offer this order came from — a
-    // real column since 0034, so an order can name its negotiation without
-    // the page reconstructing the link from order items and timestamps.
-    loadOffersNeedingAttention(supabase, user.id),
+    // The offer this order came from — a real column since 0034, so an
+    // order can name its negotiation without the page reconstructing the
+    // link from order items and timestamps.
     order.origin_offer_id
       ? supabase
           .from("offers")
@@ -459,7 +456,7 @@ export default async function OrderDetailPage({
       {/* An order sheet is still inside Orders — the family nav says so, and
           the breadcrumb underneath names the way back to the list. */}
 
-      <SellingNav current="orders" offersCount={offersCount} />
+      <SellingNav current="orders" />
       <PageHead
         reveal
         task

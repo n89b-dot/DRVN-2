@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { Block, Foot, PageFrame, SellingNav, SplitView } from "@/components/ui";
+import { showAskAgent } from "@/lib/agent/show-ask";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 
 import { HowOffersWork } from "./how-offers-work";
@@ -33,18 +34,20 @@ export default async function OffersPage({
 
   // No side in the URL: someone who has never listed a part only makes
   // offers, so they open on Made rather than an empty Received.
-  let role = params.role;
-  if (!role) {
-    const { count } = await supabase.from("listings").select("id", { count: "exact", head: true }).eq("seller_id", user.id);
-    role = count ? "received" : "made";
-  }
-  const data = await loadOffersList(supabase, user.id, params, role);
-  // The rail's count takes a failed read as 0; the head says it in words.
-  const attention = data.attention ?? 0;
+  const list = async () => {
+    let role = params.role;
+    if (!role) {
+      const { count } = await supabase.from("listings").select("id", { count: "exact", head: true }).eq("seller_id", user.id);
+      role = count ? "received" : "made";
+    }
+    return loadOffersList(supabase, user.id, params, role);
+  };
+  // Whether to offer "Ask your agent" is read alongside the list, not after it.
+  const [data, askAgent] = await Promise.all([list(), showAskAgent(user.id)]);
 
   return (
     <PageFrame>
-      <SellingNav current="offers" offersCount={attention} />
+      <SellingNav current="offers" />
       <SplitView
         show="list"
         idleTop
@@ -52,7 +55,7 @@ export default async function OffersPage({
         head={<OffersHead waiting={data.attention} as="h1" />}
         inbox={
           <div className="grid gap-3">
-            <OffersListPane data={data} params={params} />
+            <OffersListPane data={data} params={params} ask={askAgent} />
             {/* On a phone the pane is gone: the rules sit under the list. */}
             <Block className="@min-[860px]:hidden">
               <HowOffersWork />

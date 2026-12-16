@@ -7,7 +7,6 @@ import { PAYOUT_SETUP_DEADLINE_DAYS } from "@/lib/payments/payout-readiness";
 import { getSellerLedger } from "@/lib/payments/ledger";
 import { getPaymentProvider, paymentsAreLive } from "@/lib/payments/provider";
 import { reportError } from "@/lib/monitoring";
-import { loadOffersNeedingAttention } from "@/lib/shell-counts";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 
 import { PayoutSetup } from "../settings/payout-setup";
@@ -34,9 +33,8 @@ export default async function PayoutsPage({
   const user = await getViewer();
   if (!user) redirect("/login");
 
-  const [ledgerRead, offersCount, connectAccount, profileRead, setupRead, { count: draftCount }] = await Promise.all([
+  const [ledgerRead, connectAccount, profileRead, setupRead, { count: draftCount }] = await Promise.all([
     getSellerLedger(supabase, user.id),
-    loadOffersNeedingAttention(supabase, user.id),
     // No client select grant on the Connect pointer — read server-side, the
     // same way Settings does. A failed read is "unavailable", never "no
     // account" (R2-05): that would offer to set up payouts a second time.
@@ -80,7 +78,7 @@ export default async function PayoutsPage({
 
   return (
     <PageFrame>
-      <SellingNav current="payouts" offersCount={offersCount} />
+      <SellingNav current="payouts" />
 
       <PageHead
         eyebrow="Selling — payouts"

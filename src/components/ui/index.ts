@@ -1,7 +1,7 @@
 export { Icon, type IconName } from "./icons";
 export { MotionPolicy } from "./motion-policy";
 export { PageFade } from "./page-fade";
-export { LivesheetBar, Foot } from "./livesheet-bar";
+export { LivesheetBar, Foot, type FootColumn } from "./livesheet-bar";
 export { AppShell } from "./app-shell";
 export {
   BAR_ROUTES,
@@ -122,6 +122,7 @@ export { ChatComposer, type ChatPhoto } from "./chat-composer";
 export { ResultNote } from "./result-note";
 export { UnconfirmedOutcome } from "./unconfirmed-outcome";
 export { FormSection, ValidationSummary, type ValidationEntry } from "./form-section";
+export { ChoiceGroup, type ChoiceOption } from "./choice-group";
 export { FormSectionNav, sectionInView, type FormSectionNavItem } from "./form-section-nav";
 export {
   SkeletonRows,

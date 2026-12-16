@@ -288,7 +288,9 @@ jobs:
       db:
         # supabase/postgres:17.6.1.165, linux/amd64 manifest; the digest
         # prevents a mutable tag from changing the database beneath the guards.
-        image: supabase/postgres@sha256:fc542c31f334749adbbd3c9e16b6be90f17d0fe6460d5196066d73f2723c9ecf
+        # From Supabase's GHCR, same digest: Docker Hub refuses the shared
+        # runners' pulls at times (16 Dec 2026).
+        image: ghcr.io/supabase/postgres@sha256:fc542c31f334749adbbd3c9e16b6be90f17d0fe6460d5196066d73f2723c9ecf
         env:
           POSTGRES_PASSWORD: postgres
         ports:
@@ -462,16 +464,18 @@ jobs:
         run: bash scripts/ci-supabase-start.sh logflare,vector,studio,edge-runtime,imgproxy
       - run: node scripts/prepare-ci-supabase.mjs
       # The recovery drills run once, in one part, not four times.
+      # Typesense publishes on Docker Hub only, which refuses the shared
+      # runners' pulls at times; this is Google's mirror of it, same digest.
       - name: Start isolated Typesense
         if: steps.plan.outputs.operations == 'true'
         run: |
           for attempt in 1 2 3; do
-            if docker pull typesense/typesense@sha256:b405d4443bdb9254fab4792b7fd9ee95d969f3b5485975917a3a3f84274eba27; then
+            if docker pull mirror.gcr.io/typesense/typesense@sha256:b405d4443bdb9254fab4792b7fd9ee95d969f3b5485975917a3a3f84274eba27; then
               break
             fi
             if [ "$attempt" -lt 3 ]; then sleep $((attempt * 10)); else exit 1; fi
           done
-          docker run -d --name drvn-typesense -p 8108:8108 typesense/typesense@sha256:b405d4443bdb9254fab4792b7fd9ee95d969f3b5485975917a3a3f84274eba27 --data-dir /tmp --api-key drvn-local-isolated-test-key
+          docker run -d --name drvn-typesense -p 8108:8108 mirror.gcr.io/typesense/typesense@sha256:b405d4443bdb9254fab4792b7fd9ee95d969f3b5485975917a3a3f84274eba27 --data-dir /tmp --api-key drvn-local-isolated-test-key
           for attempt in {1..30}; do
             if curl --fail --silent http://127.0.0.1:8108/health; then exit 0; fi
             sleep 1

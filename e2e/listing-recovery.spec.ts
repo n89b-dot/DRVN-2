@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 
 import { cleanupFixtureUser, fixtureAdmin } from "./fixtures";
-import { attachSellPhoto } from "./helpers";
+import { attachSellPhoto, chooseOnSellForm } from "./helpers";
 
 test("listing create, publish and delete retries converge after committed responses are lost", async ({ page }) => {
   test.skip(
@@ -52,7 +52,7 @@ test("listing create, publish and delete retries converge after committed respon
     await page.waitForURL(/\/home/);
     await page.goto("/sell");
     await page.getByLabel("Title").fill(title);
-    await page.getByLabel("Category", { exact: true }).selectOption("performance");
+    await chooseOnSellForm(page, "category", "performance");
     await page.getByLabel("Asking price").fill("125.00");
     // Publishing the draft later needs a photo (setListingStatus applies
     // createListing's rule). Uploaded before the response-loss route below.
@@ -189,7 +189,7 @@ test("listing create, publish and delete retries converge after committed respon
     const deniedTitle = `Rate denied ${stamp}`;
     await page.goto("/sell");
     await page.getByLabel("Title").fill(deniedTitle);
-    await page.getByLabel("Category", { exact: true }).selectOption("performance");
+    await chooseOnSellForm(page, "category", "performance");
     await page.getByLabel("Asking price").fill("75.00");
     for (let attempt = 0; attempt < 2; attempt += 1) {
       await page.getByRole("button", { name: "Save draft" }).click();

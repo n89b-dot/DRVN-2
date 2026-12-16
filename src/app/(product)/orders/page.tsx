@@ -25,7 +25,6 @@ import {
   TileHead,
 } from "@/components/ui";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
-import { loadOffersNeedingAttention } from "@/lib/shell-counts";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 
 import { OrderPipeline } from "@/components/commerce";
@@ -173,13 +172,8 @@ export default async function OrdersPage({
   // an explicit ?status= still shows everything (the operational escape hatch).
   if (view === "sales" && !rawStatus) ordersQuery = hideUnpaidCheckouts(ordersQuery);
 
-  // The offers counts that fed the promo card are gone — the family nav puts
-  // Offers one click away on every surface, so a card duplicating navigation
-  // inside page content had nothing left to do. The attention count is still
-  // read, but now only to badge the nav.
   const [
     { data: orders, count, error: ordersError },
-    offersCount,
     { count: needsDispatchCount },
     { count: viewTotal },
   ] = await Promise.all([
@@ -187,7 +181,6 @@ export default async function OrdersPage({
       .order("created_at", { ascending: false })
       .order("position", { referencedTable: "order_items.order_item_snapshot_images" })
       .range(from, from + PAGE_SIZE - 1),
-    loadOffersNeedingAttention(supabase, user.id),
     supabase
       .from("orders")
       .select("id", { count: "exact", head: true })
@@ -330,7 +323,7 @@ export default async function OrdersPage({
 
   return (
     <PageFrame>
-      <SellingNav current="orders" offersCount={offersCount} />
+      <SellingNav current="orders" />
       <PageHead
         reveal
         task
