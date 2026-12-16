@@ -1298,6 +1298,16 @@ test("home wall: taps build on each other, and Back from a part keeps your place
             .size,
       );
       expect(lefts, "four columns beside the side menu at 1440").toBe(4);
+      // Where the first page sits, measured before anything can load the second
+      // (the Tab walk below scrolls far enough to load it on its own).
+      const where = () =>
+        tiles.evaluateAll((els) =>
+          els.slice(0, 24).map((el) => {
+            const box = el.getBoundingClientRect();
+            return [Math.round(box.left), Math.round(box.top + window.scrollY)];
+          }),
+        );
+      const before = await where();
       // Tab goes through the cards in the order they are ranked, across the columns.
       await tiles.first().getByRole("link").last().focus();
       const stops: number[] = [];
@@ -1322,18 +1332,14 @@ test("home wall: taps build on each other, and Back from a part keeps your place
         [...inWall].sort((a, b) => a - b),
       );
       // A second page starts from the columns' feet: nothing already placed moves.
-      const where = () =>
-        tiles.evaluateAll((els) =>
-          els.slice(0, 24).map((el) => {
-            const box = el.getBoundingClientRect();
-            return [Math.round(box.left), Math.round(box.top + window.scrollY)];
-          }),
-        );
-      const before = await where();
-      await page
-        .getByRole("button", { name: "Show more" })
-        .scrollIntoViewIfNeeded();
-      await expect.poll(() => tiles.count()).toBeGreaterThan(24);
+      await expect
+        .poll(async () => {
+          await page.evaluate(() =>
+            window.scrollTo(0, document.documentElement.scrollHeight),
+          );
+          return tiles.count();
+        })
+        .toBeGreaterThan(24);
       expect(
         await where(),
         "the first page's parts stay where they were",
@@ -1424,6 +1430,14 @@ test("home wall: taps build on each other, and Back from a part keeps your place
         const shift = await fresh.evaluate(
           () => (window as unknown as { __shift: number }).__shift,
         );
+        // Printed so the run's log carries the figure, not only pass or fail.
+        console.log(
+          `[layout-shift] /home at ${viewport.width}: ${shift.toFixed(4)}`,
+        );
+        testInfo.annotations.push({
+          type: "layout-shift",
+          description: `/home at ${viewport.width}: ${shift.toFixed(4)}`,
+        });
         expect(
           shift,
           `the page's layout shift at ${viewport.width}`,
