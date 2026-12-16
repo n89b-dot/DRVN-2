@@ -93,7 +93,9 @@ import * as MotionPolicy from "./motion-policy.examples";
 import * as Note from "./note.examples";
 import * as ObjectRow from "./object-row.examples";
 import * as OfferCard from "./offer-card.examples";
+import * as OfferList from "./offer-list.examples";
 import * as OfferRound from "./offer-round.examples";
+import * as OfferRow from "./offer-row.examples";
 import * as OrderPipeline from "./order-pipeline.examples";
 import * as PageFade from "./page-fade.examples";
 import * as PageFrame from "./page-frame.examples";
@@ -255,7 +257,9 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   Note,
   ObjectRow,
   OfferCard,
+  OfferList,
   OfferRound,
+  OfferRow,
   OrderPipeline,
   PageFade,
   PageFrame,

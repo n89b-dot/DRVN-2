@@ -1,0 +1,84 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+
+import { OffersAttention, OffersListPane, offersQuery, parseOffersParams, type OffersListData } from "./offers-list";
+
+const empty: OffersListData = {
+  role: "received",
+  failed: false,
+  items: [],
+  total: 0,
+  roleTotal: 0,
+  receivedOpen: 0,
+  madeCountered: 0,
+  scopedTitle: null,
+};
+
+/** A failed read is never an empty page (6.4d). */
+describe("the offers list when a read fails", () => {
+  it("a list that couldn't be read says so, never 'No offers yet'", () => {
+    const html = renderToStaticMarkup(<OffersListPane data={{ ...empty, failed: true }} params={parseOffersParams({})} />);
+    expect(html).toContain("Couldn&#x27;t load offers");
+    expect(html).not.toContain("No offers yet");
+  });
+
+  it("a count that couldn't be read says so, never nothing waiting", () => {
+    const html = renderToStaticMarkup(<OffersAttention receivedOpen={null} madeCountered={2} />);
+    expect(html).toContain("Couldn&#x27;t load what&#x27;s waiting on you");
+    expect(html).not.toContain("countered on you");
+    expect(renderToStaticMarkup(<OffersAttention receivedOpen={0} madeCountered={0} />)).toBe("");
+    expect(renderToStaticMarkup(<OffersAttention receivedOpen={1} madeCountered={0} />)).toContain("1 received open");
+  });
+});
+
+/** The list keeps its state in the URL, beside an open offer too. */
+describe("the list's state", () => {
+  it("reads only well-formed values", () => {
+    expect(parseOffersParams({ role: "made", status: "open", listing: "not-a-uuid", page: "2" })).toEqual({
+      role: "made",
+      status: "open",
+      listing: null,
+      page: 2,
+    });
+    expect(parseOffersParams({ role: "sideways", status: "lost" })).toEqual({ role: null, status: null, listing: null, page: 1 });
+  });
+
+  it("every row and filter beside an open offer carries the list's state", () => {
+    const params = parseOffersParams({ role: "received", status: "open", page: "1" });
+    expect(offersQuery(params)).toBe("?role=received&status=open");
+    const html = renderToStaticMarkup(
+      <OffersListPane
+        data={{
+          ...empty,
+          total: 1,
+          roleTotal: 1,
+          items: [
+            {
+              id: "o1",
+              title: "Big brake kit",
+              cover: null,
+              askingCents: 145000,
+              name: "Sam",
+              amountCents: 130000,
+              counterCents: null,
+              status: "open",
+              createdAt: "2026-12-16T10:00:00Z",
+              expiresAt: null,
+              unread: false,
+              needsYou: true,
+            },
+          ],
+        }}
+        params={params}
+        activeId="o1"
+      />,
+    );
+    expect(html).toContain('href="/offers/o1?role=received&amp;status=open"');
+    // Filters keep the open offer open, and keep the side.
+    expect(html).toContain('href="/offers/o1?role=received"');
+    expect(html).toContain('href="/offers/o1?role=made&amp;status=open"');
+    expect(html).toContain('aria-current="page"');
+    // No counts on controls.
+    expect(html).not.toMatch(/Received \(/);
+  });
+});
