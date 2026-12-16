@@ -55,7 +55,7 @@ describe("the top of an order (7.1c)", () => {
 
   it("gives the buyer of a shipped order Mark as received and the protection note", () => {
     const top = orderTop(input({ status: "shipped", tracking_number: "1Z", deliver_by: iso(6) }));
-    expect(top).toMatchObject({ lead: "In transit", rest: "confirm when it arrives", action: "received", note: "receipt" });
+    expect(top).toMatchObject({ lead: "In transit.", rest: "Confirm when it arrives", action: "received", note: "receipt" });
     expect(top.when?.value).toBe(6);
   });
 
@@ -213,3 +213,27 @@ describe("a dispute's top says whose move it is (7.1c review)", () => {
   });
 });
 
+
+describe("the top reads as sentences (7.1c review)", () => {
+  it("ends the black part with a full stop when the grey is its own sentence", () => {
+    expect(orderTop(input({ status: "shipped", tracking_number: null }))).toMatchObject({ lead: "On its way.", rest: "Confirm when it arrives" });
+    expect(orderTop(input({ status: "shipped" }, { isSeller: true }))).toMatchObject({ lead: "In transit.", rest: "Waiting on delivery" });
+    expect(orderTop(input({ status: "delivered" }))).toMatchObject({ lead: "Delivered.", rest: "Rate the trade" });
+    expect(orderTop(input({ status: "delivered" }, { isSeller: true }))).toMatchObject({ lead: "Delivered.", rest: "Payout clearing" });
+  });
+
+  it("leaves one sentence whole", () => {
+    expect(orderTop(input({ dispatch_by: iso(2) }, { isSeller: true, canDispatch: true }))).toMatchObject({ lead: "Dispatch it", rest: expect.stringMatching(/^by /) });
+    expect(orderTop(input({ is_collection: true, available_by: iso(2) }, { isSeller: true }))).toMatchObject({ lead: "Mark it ready", rest: expect.stringMatching(/^for pickup by /) });
+    expect(orderTop(input({ is_collection: true, pickup_ready_at: iso(-1) }))).toMatchObject({ lead: "Show your Pickup Pass", rest: "at handoff" });
+  });
+
+  it("never leaves a dash in the sentence", () => {
+    for (const status of ["pending", "requires_action", "paid", "shipped", "delivered", "disputed", "refunded", "completed"] as const) {
+      for (const isSeller of [false, true]) {
+        const top = orderTop(input({ status, is_collection: status === "paid" && isSeller, tracking_number: "1Z" }, { isSeller }));
+        expect(`${top.lead} ${top.rest ?? ""}`).not.toContain(" — ");
+      }
+    }
+  });
+});

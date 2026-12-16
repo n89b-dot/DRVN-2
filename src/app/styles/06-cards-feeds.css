@@ -837,6 +837,22 @@ a.cartbtn:hover {
     }
   }
 
+  /* When the next move is in the body (the buyer's Pickup Pass, the seller's
+     handover code), its black button comes before the grey ones. */
+  .onext--body-first {
+    grid-template-areas:
+      "say when"
+      "body when"
+      "act act"
+      "steps steps"
+      "note note";
+  }
+  @media (max-width: 720px) {
+    .onext--body-first {
+      grid-template-areas: "say" "when" "body" "act" "steps" "note";
+    }
+  }
+
   /* The one thing an order row is waiting on: in ink after a solid dot when
      it is the reader's to do, grey after a ring when it is the other side's. */
   .ordernext {

@@ -97,10 +97,14 @@ function when(date: Date | null, nowMs: number, label: string): OrderTop["when"]
 
 const at = (iso: string | null) => (iso ? new Date(iso) : null);
 
-/** "In transit — confirm when it arrives" → the black words and the grey. */
+/** "In transit — confirm when it arrives" → "In transit." in black and
+ *  "Confirm when it arrives" in grey: two sentences, so the first ends with
+ *  a full stop and the second starts with a capital. */
 function split(text: string): Pick<OrderTop, "lead" | "rest"> {
   const [lead, ...rest] = text.split(" — ");
-  return rest.length ? { lead, rest: rest.join(" — ") } : { lead };
+  if (!rest.length) return { lead };
+  const after = rest.join(" — ");
+  return { lead: `${lead}.`, rest: after.charAt(0).toUpperCase() + after.slice(1) };
 }
 
 /**

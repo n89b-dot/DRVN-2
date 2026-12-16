@@ -40,6 +40,7 @@ export function DispatchForm({
             : "Add tracking so delivery can be confirmed",
         ]}
         confirmLabel={pending ? "Saving…" : label}
+        cancelLabel="Not now"
         onSubmit={action}
         hidden={{ order_id: orderId }}
         pending={pending}
@@ -94,6 +95,7 @@ export function ReceivedButton({ orderId, quiet = false }: { orderId: string; qu
           "Limits later dispute options — report problems first if something's wrong",
         ]}
         confirmLabel={pending ? "Confirming…" : "Mark as received"}
+        cancelLabel="Not now"
         onSubmit={action}
         hidden={{ order_id: orderId }}
         pending={pending}

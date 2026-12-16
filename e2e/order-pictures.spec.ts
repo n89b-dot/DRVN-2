@@ -194,7 +194,14 @@ test.describe("order pictures (7.1c)", () => {
               await expect.poll(() => blackButtons(page)).toEqual(state.black ? [state.black] : []);
               if (state.black && !state.blackBelow) await expect(top.getByRole("button", { name: state.black, exact: true })).toBeInViewport();
               if (state.black && state.blackBelow) await expect(main.getByRole("button", { name: state.black, exact: true })).toBeVisible();
-              await expect(top.getByRole("link", { name: state.as === "buyer" ? "Message the seller" : "Message the buyer", exact: true })).toBeVisible();
+              const message = top.getByRole("link", { name: state.as === "buyer" ? "Message the seller" : "Message the buyer", exact: true });
+              await expect(message).toBeVisible();
+              // The black button comes first: never below the grey ones.
+              if (state.black && !state.blackBelow) {
+                const black = (await top.getByRole("button", { name: state.black, exact: true }).boundingBox())!;
+                const grey = (await message.boundingBox())!;
+                expect(black.y, `${state.black} comes before Message`).toBeLessThanOrEqual(grey.y);
+              }
 
               expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
               if (width === 1440) await assertAccessible(page, `/orders/[id] ${state.name} (${theme})`);
