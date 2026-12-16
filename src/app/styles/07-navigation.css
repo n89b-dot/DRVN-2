@@ -615,7 +615,10 @@
     color: var(--ink-3);
     transition: color var(--t-fast) ease;
   }
+  /* In ink: the section you are in (the needle stands under it too), one
+     that is filled in, and one under the pointer. */
   .secnav__link:hover,
+  .secnav__link[aria-current],
   .secnav__link[data-done] {
     color: var(--ink);
   }

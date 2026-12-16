@@ -124,7 +124,7 @@ describe("Home's wall, Back and Forward (5.2b)", () => {
     draw();
     expect(shownIds()).toHaveLength(48);
     expect(shownIds()).toContain(card(30).id);
-    expect(window.scrollTo).toHaveBeenLastCalledWith(0, 2400);
+    expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 2400, behavior: "instant" });
   });
 
   it("a tap straight after a scroll keeps the place at the tap, not the scroll before it", async () => {
@@ -158,7 +158,7 @@ describe("Home's wall, Back and Forward (5.2b)", () => {
       // The part's page replaces the wall; then Back.
       act(() => root.render(<p>a part</p>));
       draw();
-      expect(window.scrollTo).toHaveBeenLastCalledWith(0, 1630);
+      expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1630, behavior: "instant" });
     } finally {
       raf.mockRestore();
       caf.mockRestore();
@@ -176,7 +176,7 @@ describe("Home's wall, Back and Forward (5.2b)", () => {
       // Left by Back's other half, a swipe or the keyboard: no tap on the wall.
       act(() => root.render(<p>somewhere else</p>));
       draw();
-      expect(window.scrollTo).toHaveBeenLastCalledWith(0, 2000);
+      expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 2000, behavior: "instant" });
     } finally {
       raf.mockRestore();
       caf.mockRestore();
