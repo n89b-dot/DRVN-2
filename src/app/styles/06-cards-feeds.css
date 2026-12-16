@@ -1612,10 +1612,17 @@ a.cartbtn:hover {
       margin-left: calc(var(--gutter, 0px) * -1);
       margin-right: calc(var(--gutter, 0px) * -1);
       padding: 2px var(--gutter, 0px);
-      scroll-padding-left: var(--gutter, 0px);
+      scroll-padding-inline: var(--gutter, 0px);
     }
     .filters--scroll::-webkit-scrollbar {
       display: none;
+    }
+    /* The end padding is dropped once scrolled to the end; this keeps a
+       sliver past the last chip, so its focus ring isn't cut at the edge. */
+    .filters--scroll::after {
+      content: "";
+      flex: none;
+      width: 1px;
     }
     .filters--scroll > * {
       flex: none;

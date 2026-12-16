@@ -142,6 +142,17 @@
     .bsheet--inline-lg .bsheet__panel {
       display: contents;
     }
+    /* Laid out beside the results, the sheet is no longer a view of its
+       own, so its black button stands down to grey: the view's next step
+       is not Apply (DESIGN.md, one black button to a view). In the phone's
+       sheet it stays black. */
+    .bsheet--inline-lg .btn--live {
+      background: var(--canvas-2);
+      color: var(--ink);
+    }
+    .bsheet--inline-lg .btn--live:hover {
+      background: var(--canvas-3);
+    }
   }
   @media (min-width: 640px) {
     /* An all-widths sheet floats as a centered dialog once there's room —
