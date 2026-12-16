@@ -410,7 +410,7 @@ describe("sign-in asks no 18+ question of an existing account (N686, N662)", () 
 
 // 7.2: "Send it again" on the check-your-email page.
 describe("sending the sign-up link again", () => {
-  const sent = { sentTo: "new@drvn.test", ok: "Sent again. It can take a few minutes." };
+  const sent = { sentTo: "new@drvn.test", ok: "We've asked for it again. It can take a few minutes." };
   const again = (fields: Record<string, string> = {}) => resendSignupEmail({}, form({ email: "new@drvn.test", ...fields }));
 
   it("counts the address with the sign-up ceiling before asking Supabase, and keeps the destination", async () => {
@@ -423,11 +423,13 @@ describe("sending the sign-up link again", () => {
     expect(new URL(options.emailRedirectTo).searchParams.get("next")).toBe("/garage");
   });
 
-  it("answers a throttled or failed send exactly like a sent one", async () => {
+  it("says a throttled send wasn't sent: the throttle counts the address whether or not it has an account", async () => {
     mocks.allowAction.mockResolvedValue(false);
-    await expect(again()).resolves.toEqual(sent);
+    await expect(again()).resolves.toEqual({ sentTo: "new@drvn.test", error: "That's all for now. Try again in an hour." });
     expect(mocks.resend).not.toHaveBeenCalled();
-    mocks.allowAction.mockResolvedValue(true);
+  });
+
+  it("answers a failed send exactly like a sent one, saying only that it was asked for", async () => {
     mocks.resend.mockResolvedValue({ error: { code: "over_email_send_rate_limit", message: "Email rate limit exceeded" } });
     await expect(again()).resolves.toEqual(sent);
     expect(JSON.stringify(mocks.reportError.mock.calls)).not.toContain("new@drvn");

@@ -42,7 +42,7 @@ comment on column public.profiles.region is 'A region within the country (state,
 comment on column public.profiles.agent_mode is 'AG-7: how far the member''s agent may go — off, suggest (no mandates), act (20261107170000). Owner-written; no client select grant.';
 comment on column public.profiles.payout_details_submitted is 'Stripe account.details_submitted for the seller''s connected account, written only by the Connect sync (20261108100000).';
 comment on column public.profiles.payout_restricted_at is 'Set when a sale is 14 days old and the seller''s payouts still aren''t enabled; cleared when they are (20261108100000).';
-comment on column public.profiles.payout_requirements_due is 'Stripe lists something currently due or past due on the seller''s connected account. Null until first read from Stripe. Written only by the Connect sync and the account.updated webhook (20261218100000).';
+comment on column public.profiles.payout_requirements_due is 'Stripe lists something currently due or past due on the seller''s connected account. Null until first read from Stripe. Written only by the Connect sync and the account.updated webhook (20261218120000).';
 
 -- Constraints
 alter table public.profiles add constraint profiles_agent_mode_check CHECK (agent_mode = ANY (ARRAY['off'::text, 'suggest'::text, 'act'::text]));

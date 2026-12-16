@@ -39,4 +39,13 @@ describe("check your email (7.2)", () => {
     // Nothing black on this page: the way on is in the email.
     expect(html).not.toContain("btn--live");
   });
+
+  it("gives someone who joined before the way out, the same for everyone, keeping the destination", async () => {
+    const { CheckEmail } = await import("./signup-form");
+    const html = renderToStaticMarkup(<CheckEmail email="new@drvn.test" next="/garage" carry="?next=%2Fgarage" />);
+    const text = html.replace(/<[^>]+>/g, "").replace(/&#x27;|&apos;/g, "'");
+    expect(text).toContain("No email after a few minutes? Check spam. If you've joined before, sign in or reset your password.");
+    expect(html).toMatch(/<a[^>]*href="\/login\?next=%2Fgarage"[^>]*>sign in<\/a>/);
+    expect(html).toMatch(/<a[^>]*href="\/login\/forgot\?next=%2Fgarage"[^>]*>reset your password<\/a>/);
+  });
 });

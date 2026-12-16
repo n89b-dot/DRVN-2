@@ -21,7 +21,16 @@ const UNCONFIRMED =
  * A lost response never puts the delete back: the request may already be
  * in, so the member reloads to see where it stands.
  */
-export function DeleteAccount({ proof, status = null }: { proof: IdentityProof; status?: DeletionStatus }) {
+export function DeleteAccount({
+  proof,
+  status = null,
+  statusUnknown = false,
+}: {
+  proof: IdentityProof;
+  status?: DeletionStatus;
+  /** Where an earlier request stands couldn't be read: said, and the pane still works. */
+  statusUnknown?: boolean;
+}) {
   const [state, action, pending] = useRecoverableAction<ActionState>(deleteAccount, UNCONFIRMED);
   // N35: where an earlier request stands, in the member's own words.
   const notice = deletionStatusNotice(status);
@@ -31,6 +40,11 @@ export function DeleteAccount({ proof, status = null }: { proof: IdentityProof; 
   return (
     <form action={action} className="grid gap-3">
       {notice && <Alert title={notice.title}>{notice.body}</Alert>}
+      {statusUnknown && (
+        <Alert title="We couldn't check for an earlier request">
+          If you&apos;ve already asked to delete your account, it still stands. You can still ask here.
+        </Alert>
+      )}
       <TextField
         id="delete-account-confirm"
         label={

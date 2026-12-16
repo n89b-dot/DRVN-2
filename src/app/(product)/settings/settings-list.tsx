@@ -50,9 +50,9 @@ export function settingValues(data: SettingsData): Partial<Record<SettingKey | "
     notifications: said(data.notificationPrefs, prefsSummary),
     analytics: data.analyticsEnabled ? "On in this browser" : "Off in this browser",
     blocked: said(data.blocked, (list) => (list.length ? plural(list.length, "member", "members") : "No one")),
-    "agent-chat": "Kept until you clear it",
+    "agent-chat": said(data.agentChatMessages, () => "Kept until you clear it"),
     data: "A private package of your account",
-    delete: deletionStatusNotice(data.deletionStatus)?.title ?? "",
+    delete: data.deletionStatus.ok ? (deletionStatusNotice(data.deletionStatus.value)?.title ?? "") : "Couldn't check for an earlier request",
     signout: `Signed in as ${profile.email}`,
   };
 }
@@ -86,7 +86,7 @@ export function SettingsList({ data, open }: { data: SettingsData; open: Setting
       <SettingGroup label="Privacy">
         {row("analytics")}
         {row("blocked")}
-        {data.agentChatMessages > 0 ? row("agent-chat") : null}
+        {!data.agentChatMessages.ok || data.agentChatMessages.value > 0 ? row("agent-chat") : null}
       </SettingGroup>
       <SettingGroup label="Your data">
         {row("data")}

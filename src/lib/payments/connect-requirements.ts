@@ -6,7 +6,7 @@ import type Stripe from "stripe";
  * (syncConnectAccount, ./connect.ts) and the `account.updated` webhook
  * (applyAccountUpdate, ./settlement.ts).
  *
- * `payout_requirements_due` (20261218100000) is whether Stripe lists
+ * `payout_requirements_due` (20261218120000) is whether Stripe lists
  * anything currently due or past due. It is read from the data alone, not
  * from whether payouts are on: with payouts on and something due, Stripe can
  * pause them later, and the Payouts page asks the seller to finish then too.

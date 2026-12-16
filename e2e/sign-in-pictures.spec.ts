@@ -69,7 +69,7 @@ test("sign-in pictures: sign in, sign up, the reset and onboarding's two steps, 
   const failures: string[] = [];
 
   type State = Awaited<ReturnType<import("@playwright/test").BrowserContext["storageState"]>>;
-  const draw = async (name: string, path: string, storageState?: State) => {
+  const draw = async (name: string, path: string, storageState?: State, check?: (page: import("@playwright/test").Page) => Promise<void>) => {
     for (const theme of ["light", "dark"] as const) {
       for (const width of [390, 1440]) {
         const context = await browser.newContext({ baseURL, viewport: { width, height: 900 }, storageState });
@@ -79,6 +79,7 @@ test("sign-in pictures: sign in, sign up, the reset and onboarding's two steps, 
           await page.goto(path);
           if (theme === "dark") await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
           await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+          await check?.(page);
           expect(await page.evaluate(() => document.documentElement.scrollWidth), "the page doesn't scroll sideways").toBeLessThanOrEqual(width);
           await page.waitForLoadState("networkidle").catch(() => undefined);
           await page.setViewportSize({ width, height: Math.max(900, await page.evaluate(() => document.documentElement.scrollHeight)) });
@@ -99,7 +100,19 @@ test("sign-in pictures: sign in, sign up, the reset and onboarding's two steps, 
   await draw("forgot", "/login/forgot");
 
   // A new member, signed up through the form, on onboarding's first step.
-  const email = `signin-new-${stamp}@example.test`;
+  // A 40-character address, so the bar's "Not …? Sign out" is tested long.
+  const email = `signin-newbie-${stamp}@example.test`;
+  expect(email).toHaveLength(40);
+  // The bar stays one line at every width: the address ends in an ellipsis
+  // if it must, Sign out whole beside it, and nothing above the screen.
+  const oneLineBar = async (page: import("@playwright/test").Page) => {
+    const out = page.getByRole("button", { name: "Sign out" });
+    await expect(out).toBeVisible();
+    const bar = await out.locator("xpath=..").boundingBox();
+    const button = await out.boundingBox();
+    expect(bar!.y, "the bar starts on the screen").toBeGreaterThanOrEqual(0);
+    expect(bar!.height, "Not …? Sign out is one line").toBeLessThanOrEqual(button!.height + 1);
+  };
   const context = await browser.newContext({ baseURL });
   const page = await context.newPage();
   await page.goto("/signup");
@@ -108,7 +121,7 @@ test("sign-in pictures: sign in, sign up, the reset and onboarding's two steps, 
   await page.getByLabel(/18 or over/i).check();
   await page.getByRole("button", { name: /sign up|create account/i }).click();
   await page.waitForURL(/\/onboarding/);
-  await draw("onboarding-handle", "/onboarding", await context.storageState());
+  await draw("onboarding-handle", "/onboarding", await context.storageState(), oneLineBar);
   // Then the car: the handle chosen, "What do you drive?".
   const handle = fixtureHandle("signinnew", stamp);
   await page.getByLabel(/handle|username/i).fill(handle);
@@ -116,7 +129,7 @@ test("sign-in pictures: sign in, sign up, the reset and onboarding's two steps, 
   await page.getByRole("button", { name: "Next: your car" }).click();
   await page.waitForURL(/\/onboarding\/car/);
   newcomer = (await admin.from("profiles").select("id").eq("username", handle).single().throwOnError()).data!.id;
-  await draw("onboarding-car", "/onboarding/car", await context.storageState());
+  await draw("onboarding-car", "/onboarding/car", await context.storageState(), oneLineBar);
   await context.close();
 
   expect(failures, failures.join("\n")).toEqual([]);

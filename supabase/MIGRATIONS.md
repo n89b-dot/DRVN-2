@@ -51,7 +51,7 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 ## December 18 — whether Stripe still needs something from a seller
 
-`20261218100000_payout_requirements_due.sql`. Adds one nullable column and restates one function. Changes no row and drops nothing. Tuner build 7.2b (the Payouts page), approved 16 December 2026.
+`20261218120000_payout_requirements_due.sql`. Adds one nullable column and restates one function. Changes no row and drops nothing. Tuner build 7.2b (the Payouts page), approved 16 December 2026.
 
 - **`profiles.payout_requirements_due boolean`**, nullable, no default. It is `true` when Stripe's account lists anything currently due or past due, and `false` when nothing is. `null` means Stripe hasn't been read for this account yet, which is every row today: nothing is backfilled, and each seller's value fills in on their next sync. It is read from the data alone, not from whether payouts are on, because with payouts on and something due Stripe can pause them later.
 - **Who writes it:** only the server, from one shared reading (`src/lib/payments/connect-requirements.ts`). Both writers use it: the return from onboarding (`syncConnectAccount`) and the `account.updated` webhook (`applyAccountUpdate`), in the same update as `payouts_enabled`. The first write of a seller's `stripe_account_id` sets it back to null. Nothing else writes or clears that pointer.
@@ -64,7 +64,7 @@ Guard: `supabase/tests/payout_requirements_due_guard.sql` checks the rights, the
 
 | File | Applied to |
 | --- | --- |
-| `20261218100000_payout_requirements_due.sql` | not applied |
+| `20261218120000_payout_requirements_due.sql` | not applied |
 
 ## December 17 — an offer's notice shows its dollars; a member likes and saves only what they can see
 

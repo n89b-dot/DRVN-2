@@ -11,6 +11,7 @@ import {
   FieldRow,
   PasswordField,
   TextField,
+  TextLink,
 } from "@/components/ui";
 import { useHydrated } from "@/lib/hooks/useHydrated";
 
@@ -35,29 +36,33 @@ function Feedback({ state }: { state: AccountState }) {
  * member who signs in with Google, and the way back for anyone who has
  * forgotten theirs.
  */
-function PasswordLinkButton({ label, variant }: { label: string; variant: "default" | "quiet" }) {
+/** Asks for the email. `link` is set as text, lined up with the words
+ *  above it; `default` is a button. */
+function PasswordLinkButton({ label, variant }: { label: string; variant: "default" | "link" }) {
   const [state, setState] = useState<AccountState>({});
   const [pending, startTransition] = useTransition();
+  const send = () =>
+    startTransition(async () => {
+      setState({});
+      try {
+        setState(await sendPasswordSetupLink());
+      } catch (error) {
+        unstable_rethrow(error);
+        setState({ error: "The response was interrupted. Check your inbox before asking again." });
+      }
+    });
   return (
     <div className="grid gap-2">
       <div>
-        <Button
-          variant={variant}
-          disabled={pending}
-          onClick={() =>
-            startTransition(async () => {
-              setState({});
-              try {
-                setState(await sendPasswordSetupLink());
-              } catch (error) {
-                unstable_rethrow(error);
-                setState({ error: "The response was interrupted. Check your inbox before asking again." });
-              }
-            })
-          }
-        >
-          {pending ? "Sending…" : label}
-        </Button>
+        {variant === "link" ? (
+          <TextLink disabled={pending} onClick={send}>
+            {pending ? "Sending…" : label}
+          </TextLink>
+        ) : (
+          <Button variant={variant} disabled={pending} onClick={send}>
+            {pending ? "Sending…" : label}
+          </Button>
+        )}
       </div>
       <Feedback state={state} />
     </div>
@@ -260,7 +265,7 @@ export function PasswordSection({ currentEmail, proof }: { currentEmail: string;
       {proof.usesPassword && (
         <div className="grid gap-2">
           <FieldHint>Forgotten your password? We can email you a link to set a new one.</FieldHint>
-          <PasswordLinkButton label="Email me a reset link" variant="quiet" />
+          <PasswordLinkButton label="Email me a reset link" variant="link" />
         </div>
       )}
     </div>

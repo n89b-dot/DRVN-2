@@ -564,7 +564,7 @@ Fields, choices, and the save row under a form.
 - **Use it for:** An error under a control or a form that the labelled fields do not draw for you.
 - **Not for:** A field's own error — pass `error`. A line that is always there and changes between a note and an error — FormStatus.
 - **Built from:** no other shared component
-- **Used by:** components [ActionFooter](#actionfooter), [CardEngagement](#cardengagement), [Checkbox](#checkbox), [ChoiceGroup](#choicegroup), [ConfirmDialog](#confirmdialog), [FieldGroup](#fieldgroup), [FollowButton](#followbutton), [FormField](#formfield), [ReportButton](#reportbutton), [SaveButton](#savebutton), [SellForm](#sellform), [SwitchRow](#switchrow), [UnconfirmedOutcome](#unconfirmedoutcome), [ValidationSummary](#validationsummary); pages `/`, `/admin`, `/admin-verify`, `/admin/agent`, `/admin/cases`, `/admin/settings`, `/cart`, `/checkout`, `/docs/components`, `/garage`, `/garage/[id]/edit`, `/listings`, `/listings/[id]`, `/notifications`, `/onboarding/car`, `/orders`, `/orders/[id]`, `/payouts`, `/saved`, `/settings`; also `src/features/commerce/add-to-car.tsx`, `src/features/marketplace/save-search-button.tsx`, `src/features/marketplace/saved-search-list.tsx`, `src/features/marketplace/vehicle-filter-field.tsx`, `src/features/social/remove-button.tsx`
+- **Used by:** components [ActionFooter](#actionfooter), [CardEngagement](#cardengagement), [Checkbox](#checkbox), [ChoiceGroup](#choicegroup), [ConfirmDialog](#confirmdialog), [FieldGroup](#fieldgroup), [FollowButton](#followbutton), [FormField](#formfield), [ReportButton](#reportbutton), [SaveButton](#savebutton), [SellForm](#sellform), [SwitchRow](#switchrow), [UnconfirmedOutcome](#unconfirmedoutcome), [ValidationSummary](#validationsummary); pages `/`, `/admin`, `/admin-verify`, `/admin/agent`, `/admin/cases`, `/admin/settings`, `/cart`, `/checkout`, `/docs/components`, `/garage`, `/garage/[id]/edit`, `/listings`, `/listings/[id]`, `/notifications`, `/onboarding/car`, `/orders`, `/orders/[id]`, `/payouts`, `/saved`, `/settings`, `/signup`; also `src/features/commerce/add-to-car.tsx`, `src/features/marketplace/save-search-button.tsx`, `src/features/marketplace/saved-search-list.tsx`, `src/features/marketplace/vehicle-filter-field.tsx`, `src/features/social/remove-button.tsx`
 - **Import:** `@/components/ui` (Forms)
 
 ### FieldGroup
@@ -968,8 +968,8 @@ Figures, ratings, labelled values and the small marks that say what state someth
 
 ### StatusChip
 
-- **Job:** Order/offer lifecycle state as a word in ink after a dot in the state's colour (`statusTone`: green done or paid, amber held or due, blue on its way, deep red failed, grey over). `late` says "Late" in amber.
-- **Use it for:** Orders, offers, and anywhere an order-family status appears; OrderNext's label.
+- **Job:** Order/offer lifecycle state as a word in ink after a dot in the state's colour (`statusTone`: green done or paid, amber held or due, blue on its way, deep red failed, grey over). `late` says "Late" in amber. Its words come from `statusWord`, which a filter for a state uses too.
+- **Use it for:** Orders, offers, and anywhere an order-family status appears; OrderNext's label. A filter for one state takes its words from `statusWord`.
 - **Not for:** Any other state — Badge with a tone.
 - **Built from:** no other shared component
 - **Used by:** pages `/listings`, `/offers`, `/offers/[id]`, `/orders`, `/orders/[id]`, `/payouts`

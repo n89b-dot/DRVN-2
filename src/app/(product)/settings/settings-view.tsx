@@ -97,7 +97,7 @@ function Pane({ open, data }: { open: SettingKey; data: SettingsData }): ReactNo
         ),
       );
     case "agent-chat":
-      return data.agentChatMessages ? <AgentChatPrivacy messages={data.agentChatMessages} /> : null;
+      return loaded(data.agentChatMessages, "stored agent chat", (messages) => (messages ? <AgentChatPrivacy messages={messages} /> : null));
     case "data":
       return (
         <div className="grid gap-4">
@@ -115,7 +115,7 @@ function Pane({ open, data }: { open: SettingKey; data: SettingsData }): ReactNo
             Deleting removes your profile, cars, photos and listings. If you have an order still in progress, deletion waits until
             it&apos;s settled. Records of past sales are kept without your name where the law requires it.
           </p>
-          <DeleteAccount proof={data.proof} status={data.deletionStatus} />
+          <DeleteAccount proof={data.proof} status={data.deletionStatus.ok ? data.deletionStatus.value : null} statusUnknown={!data.deletionStatus.ok} />
         </div>
       );
     case "signout":

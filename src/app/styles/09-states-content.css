@@ -1842,6 +1842,11 @@
     border-radius: var(--radius-block);
     background: var(--raised);
   }
+  /* In this frame a field runs the frame's width, the same as the buttons
+     under it: `.ctl` and a combo cap themselves at 320px elsewhere. */
+  .authframe__form :is(.ctl, .combo) {
+    max-width: none;
+  }
   .authframe__side {
     display: grid;
     gap: var(--space-4);
@@ -1876,16 +1881,33 @@
     gap: var(--space-4);
     min-height: 72px;
   }
+  .authbar > .wordmark {
+    flex-shrink: 0;
+  }
+  /* One line at every width: a long email ends in an ellipsis, and Sign out
+     stays whole beside it. */
   .authbar__out {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     justify-content: flex-end;
     gap: var(--space-2);
     min-width: 0;
     font-size: var(--text-small);
     color: var(--dim);
-    overflow-wrap: anywhere;
+    white-space: nowrap;
+  }
+  .authbar__out > .btn {
+    flex-shrink: 0;
+  }
+  .authbar__who {
+    display: flex;
+    min-width: 0;
+  }
+  .authbar__email {
+    min-width: 0;
+    margin-inline-start: 0.25em;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .authhead {
     display: grid;

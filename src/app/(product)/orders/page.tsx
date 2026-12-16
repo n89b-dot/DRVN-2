@@ -27,7 +27,7 @@ import {
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 
-import { StatusChip } from "@/components/commerce";
+import { StatusChip, statusWord } from "@/components/commerce";
 import { cx } from "@/lib/format";
 import {
   GROUP_LABELS,
@@ -416,11 +416,11 @@ export default async function OrdersPage({
                 status: s,
                 page: undefined,
               })}>
-              {s.replace(/_/g, " ")}
+              {statusWord(s)}
             </FilterLink>
           ))}
         {rawStatus && !state && (
-          <CurrentFilter>{rawStatus.replace(/_/g, " ")}</CurrentFilter>
+          <CurrentFilter>{statusWord(rawStatus)}</CurrentFilter>
         )}
       </FilterGroup>
       )}
@@ -437,7 +437,7 @@ export default async function OrdersPage({
             </ButtonLink>
           }
         >
-          Nothing has changed with them. Try again in a moment.
+          This page couldn&apos;t read them just now. Your orders themselves aren&apos;t affected.
         </Alert>
       ) : rows.length > 0 ? (
         // A white block: the rows are the page's content, not a summary

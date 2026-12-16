@@ -70,4 +70,23 @@ describe("Settings → Notifications (7.2)", () => {
     expect(sw("questions").getAttribute("aria-invalid")).toBe("true");
     expect(container.textContent).toContain("That didn't save, so the switch is back as it was.");
   });
+
+  it("never writes a failed switch's value with a later save: each save is built from what is saved", async () => {
+    let failFirst!: (value: { error: string }) => void;
+    mocks.save
+      .mockImplementationOnce(() => new Promise((resolve) => (failFirst = resolve)))
+      .mockResolvedValueOnce({ ok: "Saved" });
+    await draw({});
+    // A moves, then B moves while A's save is still out.
+    await act(async () => sw("questions").click());
+    await act(async () => sw("reviews").click());
+    expect(mocks.save).toHaveBeenCalledTimes(1);
+    await act(async () => failFirst({ error: "That didn't save, so the switch is back as it was. Try again." }));
+    await flush();
+    expect(mocks.save).toHaveBeenCalledTimes(2);
+    // B's save carries A as it was saved (on), not A's failed value (off).
+    expect(mocks.save.mock.calls[1][0]).toMatchObject({ questions: true, reviews: false });
+    expect(sw("questions").checked).toBe(true);
+    expect(sw("reviews").checked).toBe(false);
+  });
 });

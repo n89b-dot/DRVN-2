@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { connectAccountFields, stripeRequirementsDue } from "./connect-requirements";
 
-describe("what both Connect writers store (20261218100000)", () => {
+describe("what both Connect writers store (20261218120000)", () => {
   it("is due when Stripe lists anything currently due or past due, whatever the payouts say", () => {
     expect(stripeRequirementsDue({ requirements: { currently_due: ["external_account"], past_due: [] } } as never)).toBe(true);
     expect(stripeRequirementsDue({ requirements: { currently_due: [], past_due: ["individual.verification.document"] } } as never)).toBe(true);

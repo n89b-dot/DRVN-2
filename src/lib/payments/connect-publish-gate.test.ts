@@ -77,7 +77,7 @@ describe("publish gate (N244)", () => {
     await expect(sellerCanPublish("u1")).resolves.toBe(true);
   });
 
-  it("stores Stripe's details_submitted and what is due with payouts_enabled on sync (20261218100000)", async () => {
+  it("stores Stripe's details_submitted and what is due with payouts_enabled on sync (20261218120000)", async () => {
     state.account = { id: "acct_1", payouts_enabled: false, details_submitted: true, requirements: { currently_due: [] } };
     const status = await syncConnectAccount("acct_1");
     expect(state.update).toHaveBeenCalledWith({ payouts_enabled: false, payout_details_submitted: true, payout_requirements_due: false });

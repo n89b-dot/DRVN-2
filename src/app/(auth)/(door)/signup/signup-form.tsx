@@ -9,6 +9,7 @@ import {
   Button,
   ButtonLink,
   Checkbox,
+  FieldError,
   FieldHint,
   FieldSuccess,
   HiddenField,
@@ -163,7 +164,8 @@ export const RESEND_WAIT_SECONDS = 60;
 /**
  * "Check your email": where the link went, the way back to sign in, and
  * "Send it again" after a wait. The answer is the same whether or not the
- * address already had an account.
+ * address already had an account, so the last hint gives the way out to
+ * someone who has one: sign in, or reset the password.
  */
 export function CheckEmail({ email, next, carry }: { email: string; next?: string; carry: string }) {
   const [wait, setWait] = useState(RESEND_WAIT_SECONDS);
@@ -192,13 +194,18 @@ export function CheckEmail({ email, next, carry }: { email: string; next?: strin
         <Button type="submit" variant="ghost" disabled={wait > 0} loading={pending} pendingLabel="Sending…">
           Send it again
         </Button>
-        {state.ok ? (
+        {state.error ? (
+          <FieldError>{state.error}</FieldError>
+        ) : state.ok ? (
           <FieldSuccess role="status">{state.ok}</FieldSuccess>
         ) : wait > 0 ? (
           <FieldHint aria-live="polite">You can send it again in {wait} seconds.</FieldHint>
         ) : null}
       </form>
-      <FieldHint>No email after a few minutes? Check spam. The link works once.</FieldHint>
+      <FieldHint>
+        No email after a few minutes? Check spam. If you&apos;ve joined before, <TextLink href={`/login${carry}`}>sign in</TextLink> or{" "}
+        <TextLink href={`/login/forgot${carry}`}>reset your password</TextLink>.
+      </FieldHint>
     </>
   );
 }

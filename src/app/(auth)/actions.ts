@@ -208,9 +208,14 @@ export async function signup(_prev: AuthState, formData: FormData): Promise<Auth
 export async function resendSignupEmail(_prev: AuthState, formData: FormData): Promise<AuthState> {
   const email = String(formData.get("email") ?? "").trim();
   const next = safeRedirectPath(formData.get("next"), "");
-  const sent: AuthState = { sentTo: email, ok: "Sent again. It can take a few minutes." };
+  // Nothing here says whether the address has an account: the throttle
+  // counts the address before Supabase is asked, account or not, and every
+  // other answer is the same whatever Supabase says.
+  const sent: AuthState = { sentTo: email, ok: "We've asked for it again. It can take a few minutes." };
   if (!email) return { error: "Enter your email address." };
-  if (await throttled(RATE_LIMITS.signUpResend, RATE_LIMITS.signUpEmailCeiling, RATE_LIMITS.signUpNetwork, email)) return sent;
+  if (await throttled(RATE_LIMITS.signUpResend, RATE_LIMITS.signUpEmailCeiling, RATE_LIMITS.signUpNetwork, email)) {
+    return { sentTo: email, error: "That's all for now. Try again in an hour." };
+  }
 
   const confirmed = new URL("/callback", siteUrl());
   if (next) confirmed.searchParams.set("next", next);

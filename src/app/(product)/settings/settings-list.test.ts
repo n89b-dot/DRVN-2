@@ -27,9 +27,9 @@ const base: SettingsData = {
   notificationPrefs: { ok: true, value: { listing_saves: false, car_engagement: false } },
   analyticsEnabled: false,
   blocked: { ok: true, value: [{ id: "b", name: "Someone" }] },
-  agentChatMessages: 0,
+  agentChatMessages: { ok: true, value: 0 },
   agent: null,
-  deletionStatus: null,
+  deletionStatus: { ok: true, value: null },
 };
 
 describe("Settings' rows say what each is set to now (7.2)", () => {
@@ -52,6 +52,12 @@ describe("Settings' rows say what each is set to now (7.2)", () => {
   it("says a failed read failed, never a value it doesn't have", () => {
     const v = settingValues({ ...base, offerFloor: { ok: false }, cards: { ok: false }, fulfillment: { ok: false }, notificationPrefs: { ok: false }, blocked: { ok: false } });
     for (const key of ["offers", "cards", "shipping", "notifications", "blocked"] as const) expect(v[key]).toBe("Couldn't load it just now");
+  });
+
+  it("keeps the agent chat row when its count couldn't be read, and says the delete pane couldn't check", () => {
+    const v = settingValues({ ...base, agentChatMessages: { ok: false }, deletionStatus: { ok: false } });
+    expect(v["agent-chat"]).toBe("Couldn't load it just now");
+    expect(v.delete).toBe("Couldn't check for an earlier request");
   });
 
   it("says Test mode once, on the Payouts row", () => {
