@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
 
 import {
   addCar,
@@ -376,7 +376,8 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
       await context.close();
     }
 
-    type Shot = { name: string; who: string; path: string; check?: RegExp; scrolled?: boolean; menu?: boolean; end?: boolean };
+    // bandPhotos, cardPhotos: how many photos must have loaded in the band and on the cards.
+    type Shot = { name: string; who: string; path: string; check?: RegExp; scrolled?: boolean; menu?: boolean; end?: boolean; bandPhotos?: number; cardPhotos?: number };
     const picture = async (shot: Shot) => {
       for (const theme of ["light", "dark"] as const) {
         for (const width of [390, 1440]) {
@@ -390,8 +391,31 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
             if (theme === "dark") await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
             else await expect(page.locator("html")).not.toHaveAttribute("data-theme", "dark");
             if (shot.end) await expect(page.getByText("That is everything", { exact: false })).toBeVisible();
-            // Every photo drawn before the picture is taken.
-            await page.locator("main img").evaluateAll((imgs) => Promise.all(imgs.map((img) => (img as HTMLImageElement).decode().catch(() => null))));
+            // The photos drawn before the picture is taken, each checked
+            // inside its own piece: the band's car photos, and the cards'.
+            const loaded = async (scope: Locator, least: number, what: string) => {
+              const sizes = await scope.locator("img").evaluateAll((imgs) =>
+                Promise.all(
+                  imgs.map((img) =>
+                    Promise.race([
+                      (img as HTMLImageElement).decode().then(() => (img as HTMLImageElement).naturalWidth, () => 0),
+                      new Promise<number>((done) => setTimeout(() => done(0), 10_000)),
+                    ])
+                  )
+                )
+              );
+              expect(sizes.filter((w) => w > 0).length, `${what} photos loaded`).toBeGreaterThanOrEqual(least);
+            };
+            // Photos load as they come near the screen: pass down the page and back first.
+            await page.evaluate(async () => {
+              for (let y = 0; y < document.documentElement.scrollHeight; y += 600) {
+                window.scrollTo(0, y);
+                await new Promise((done) => setTimeout(done, 120));
+              }
+              window.scrollTo(0, 0);
+            });
+            if (shot.bandPhotos) await loaded(page.getByRole("group", { name: "Whose parts to show" }), shot.bandPhotos, "the band's car");
+            if (shot.cardPhotos) await loaded(page.getByRole("list", { name: "Parts for sale" }), shot.cardPhotos, "the cards'");
             const file = `test-results/design/home-wall/${shot.name}-${width}-${theme}.png`;
             if (shot.scrolled) {
               // Far enough that the band has gone and the kinds bar holds at the top, with whose at its start.
@@ -401,7 +425,8 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
               if (shot.menu) {
                 await whose.click();
                 await expect(page.getByRole("menu", { name: /whose parts/i })).toBeVisible();
-                await page.locator("[role=menu] img").evaluateAll((imgs) => Promise.all(imgs.map((img) => (img as HTMLImageElement).decode().catch(() => null))));
+                // Two of the three cars have a photo.
+                await loaded(page.getByRole("menu", { name: /whose parts/i }), 2, "the menu's car");
               }
               await page.screenshot({ path: file, animations: "disabled" });
             } else {
@@ -417,12 +442,12 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
       }
     };
     const shots: Shot[] = [
-      { name: "no-cars", who: none.id, path: "/home", check: /Parts for sale, newest first/ },
-      { name: "one-car", who: one.id, path: "/home", check: /Parts for sale, yours first/ },
-      { name: "three-cars", who: three.id, path: "/home", check: /Parts for sale, yours first/ },
-      { name: "car-with-no-photo-chosen", who: three.id, path: `/home?whose=car:${slugs.supra}`, check: /for your 2019 Toyota Supra/ },
+      { name: "no-cars", who: none.id, path: "/home", check: /Parts for sale, newest first/, cardPhotos: 4 },
+      { name: "one-car", who: one.id, path: "/home", check: /Parts for sale, yours first/, bandPhotos: 1, cardPhotos: 4 },
+      { name: "three-cars", who: three.id, path: "/home", check: /Parts for sale, yours first/, bandPhotos: 2, cardPhotos: 4 },
+      { name: "car-with-no-photo-chosen", who: three.id, path: `/home?whose=car:${slugs.supra}`, check: /for your 2019 Toyota Supra/, bandPhotos: 2, cardPhotos: 1 },
       { name: "very-long-name-chosen", who: three.id, path: `/home?whose=car:${slugs.alfa}`, check: /Giulia Quadrifoglio Verde Carbon Ceramic Edition/ },
-      { name: "one-car-chosen", who: three.id, path: `/home?whose=car:${slugs.bmw}`, check: /for your 2018 BMW 330i/ },
+      { name: "one-car-chosen", who: three.id, path: `/home?whose=car:${slugs.bmw}`, check: /for your 2018 BMW 330i/, bandPhotos: 2, cardPhotos: 2 },
       { name: "category-chosen", who: three.id, path: "/home?cat=performance", check: /Performance parts for sale/ },
       { name: "end-of-the-wall", who: three.id, path: `/home?whose=car:${slugs.bmw}&cat=performance`, end: true },
       { name: "scrolled-kinds-bar-holds", who: three.id, path: "/home", scrolled: true },
