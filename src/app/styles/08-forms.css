@@ -570,7 +570,7 @@
     width: clamp(88px, 11vw, 136px);
     height: clamp(88px, 11vw, 136px);
     margin-top: calc(clamp(88px, 11vw, 136px) * -0.42);
-    border-radius: var(--r);
+    border-radius: 50%;
     overflow: hidden;
     background: var(--tile);
     box-shadow: 0 0 0 4px var(--paper);
@@ -1077,24 +1077,25 @@
   }
 
   /* public monogram plate */
+  /* A person is round: their photo, or their initials on ink. */
   .monogram {
     width: 64px;
     height: 64px;
-    border-radius: var(--r-ctl);
+    border-radius: 50%;
+    overflow: hidden;
     flex: none;
     display: grid;
     place-items: center;
     background: var(--ink);
     color: var(--on-ink);
-    font-family: var(--mono);
+    font-family: var(--sans);
     font-size: var(--text-section);
-    font-weight: 500;
-    letter-spacing: 0.04em;
+    font-weight: 600;
+    letter-spacing: 0;
   }
   .monogram--sm {
     width: 40px;
     height: 40px;
-    border-radius: var(--r-ctl);
     font-size: var(--text-body);
   }
   /* Named avatar scale: sm 40 · md 48 · lg 64 (base) · xl 88. The md and xl
@@ -1102,21 +1103,17 @@
   .monogram--md {
     width: 48px;
     height: 48px;
-    border-radius: var(--r-ctl);
     font-size: var(--text-body);
   }
   .monogram--xl {
     width: 88px;
     height: 88px;
-    border-radius: var(--r-ctl);
     font-size: var(--text-title);
   }
-  /* Glyph-scale plate for card footers — below the avatar scale proper, so
-     the radius steps down to the chip radius with the size. */
+  /* Glyph-scale face for card footers, below the avatar scale proper. */
   .monogram--xs {
-    width: 22px;
-    height: 22px; /* size */
-    border-radius: var(--r-chip);
+    width: 24px;
+    height: 24px;
     font-size: var(--text-label-10);
     letter-spacing: 0;
   }

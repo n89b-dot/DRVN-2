@@ -10,7 +10,6 @@ import {
   DialogPanel,
   FormField,
   HiddenField,
-  Media,
   PlainInput,
   ResultNote,
   SectionLabel,
@@ -105,11 +104,7 @@ export function ProfileEditor({
               <HiddenField name="avatar_url" value={avatarUrl ?? ""} />
               <FormField id={fid("avatar")} label="Avatar" error={avatarError}>
                 <div className="flex items-center gap-4">
-                  {avatarUrl ? (
-                    <Media src={avatarUrl} alt="Your avatar" className="h-16 w-16 shrink-0 rounded-ctl" role="avatar" />
-                  ) : (
-                    <Avatar size="lg" initials={initialsFrom(profile.display_name)} />
-                  )}
+                  <Avatar size="lg" src={avatarUrl} alt="Your avatar" initials={initialsFrom(profile.display_name)} />
                   <Button
                     variant="ghost"
                     onClick={() => avatarFileRef.current?.click()}

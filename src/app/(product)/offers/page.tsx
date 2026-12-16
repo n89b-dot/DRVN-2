@@ -405,7 +405,6 @@ export default async function OffersPage({
         </Block>
       ) : (
         <EmptyState
-          mark="⏱"
           title={listingFilter || status ? "No offers here" : role === "received" ? "No offers yet" : "You haven't made an offer"}
           action={
             listingFilter || status ? (

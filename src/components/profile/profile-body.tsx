@@ -31,7 +31,7 @@ type ProfileLink = { label: string; url: string };
 function VehicleCards({ view }: { view: ProfileView }) {
   if (view.vehicles.length === 0) {
     return (
-      <EmptyState mark="◇" title="No cars yet" className="mt-5">
+      <EmptyState icon="garage" title="No cars yet" className="mt-5">
         Cars added to the garage show up here.
       </EmptyState>
     );
@@ -79,7 +79,7 @@ function FeaturedBuild({ view }: { view: ProfileView }) {
 function ListingRows({ view, basePath }: { view: ProfileView; basePath: string }) {
   if (view.listings.length === 0) {
     return (
-      <EmptyState mark="⌕" title="Nothing for sale right now" className="mt-5">
+      <EmptyState icon="market" title="Nothing for sale right now" className="mt-5">
         Parts listed off these cars show up here.
       </EmptyState>
     );
@@ -105,7 +105,7 @@ function ListingRows({ view, basePath }: { view: ProfileView; basePath: string }
 function ReviewRows({ view, basePath }: { view: ProfileView; basePath: string }) {
   if (view.reviews.length === 0) {
     return (
-      <EmptyState mark="✎" title="No reviews yet" className="mt-5">
+      <EmptyState title="No reviews yet" className="mt-5">
         Reviews appear once a sale completes and the buyer confirms delivery.
       </EmptyState>
     );
@@ -229,7 +229,7 @@ export function ProfileBody({
         </Block>
       )}
       {overviewBare && (
-        <EmptyState mark="◇" title="No cars yet">
+        <EmptyState icon="garage" title="No cars yet">
           Cars added to the garage show up here.
         </EmptyState>
       )}

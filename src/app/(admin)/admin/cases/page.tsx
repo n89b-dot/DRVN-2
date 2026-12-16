@@ -86,7 +86,6 @@ export default async function AdminCasesPage({
       {rows.length === 0 ? (
         <ConsoleEmpty
           className="mt-4"
-          mark="—"
           title="No cases here"
           body="Disputes and reports become cases the moment they open."
         />

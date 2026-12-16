@@ -641,12 +641,12 @@
     white-space: nowrap;
     flex: none;
   }
+  /* A tag stays grey; a state's colour goes on its words (DESIGN.md: the
+     state colours are for words and small marks only). */
   .chip--live {
-    background: var(--live-tint);
-    color: var(--live-text);
+    color: var(--ink);
   }
   .chip--ok {
-    background: var(--ok-tint);
     color: var(--ok-text);
   }
   .chip--ink {
@@ -658,20 +658,15 @@
     color: var(--ink-3);
   }
   .chip--warn {
-    background: var(--warn-tint);
     color: var(--warn-text);
   }
   .chip--info {
-    background: var(--info-tint);
     color: var(--info-text);
   }
-  /* Distinct from `.chip--live` (an active/"happening now" state, tint only):
-     danger marks a terminal negative — failed, cancelled, disputed against
-     you. Solid fill instead of tint gives it more weight than a live badge so
-     the two never read as the same signal at a glance. */
+  /* A terminal negative — failed, cancelled, disputed against you: the
+     error's red on the words, never as the tag's fill. */
   .chip--danger {
-    background: var(--danger);
-    color: var(--on-ink);
+    color: var(--danger);
   }
   /* What a thing IS (Build · Update · For sale) — a neutral outline, the
      same on every card. Colour is kept for state (sold, used, live), never

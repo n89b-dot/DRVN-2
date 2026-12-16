@@ -132,9 +132,7 @@
     margin-left: auto;
     flex: 0 0 auto;
   }
-  .order.is-done {
-    background: var(--ok-tint);
-  }
+  /* A finished row keeps its block; the state's colour is on its words. */
   .order.is-done .order__meta {
     color: var(--ok);
   }

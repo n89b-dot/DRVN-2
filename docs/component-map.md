@@ -72,7 +72,7 @@ The frame every page sits in, its heading, and how things arrive on screen.
 - **Job:** The stroke icon set.
 - **Use it for:** Any inline icon; never ad-hoc SVGs.
 - **Built from:** no other shared component
-- **Used by:** components [AppShell](#appshell), [Badge](#badge), [BottomNav](#bottomnav), [CardEngagement](#cardengagement), [ChatComposer](#chatcomposer), [FinderRefineSheet](#finderrefinesheet), [ListingCartButton](#listingcartbutton), [ListingQuickCommerce](#listingquickcommerce), [LivesheetBar](#livesheetbar), [Media](#media), [PasswordField](#passwordfield), [SaveButton](#savebutton), [SearchField](#searchfield), [SuggestingSearchField](#suggestingsearchfield); pages `/`, `/admin`, `/admin/settings`, `/cart`, `/listings`
+- **Used by:** components [AppShell](#appshell), [Badge](#badge), [BottomNav](#bottomnav), [CardEngagement](#cardengagement), [ChatComposer](#chatcomposer), [EmptyState](#emptystate), [FinderRefineSheet](#finderrefinesheet), [ListingCartButton](#listingcartbutton), [ListingQuickCommerce](#listingquickcommerce), [LivesheetBar](#livesheetbar), [Media](#media), [PasswordField](#passwordfield), [SaveButton](#savebutton), [SearchField](#searchfield), [SuggestingSearchField](#suggestingsearchfield); pages `/`, `/admin`, `/admin/settings`, `/listings`
 - **Import:** `@/components/ui` (Page frame)
 
 ### LivesheetBar
@@ -893,9 +893,9 @@ What a person is told after an action, when there is nothing to show, and while 
 
 ### EmptyState
 
-- **Job:** The undrawn plate — dashed mark badge (`mark={null}` leaves it out), title, body, optional action; `reveal` brings it in with the page. `hero` draws it taller when it is the page's whole content.
+- **Job:** The undrawn grey block — the page's icon on a raised circle (no `icon`, no mark), title, body, optional action; `reveal` brings it in with the page. `hero` draws it taller when it is the page's whole content.
 - **Use it for:** Every empty collection or missing object.
-- **Built from:** [Rv](#rv)
+- **Built from:** [Icon](#icon), [Rv](#rv)
 - **Used by:** components [ProfileBody](#profilebody); pages `/`, `/admin`, `/agent`, `/cars/[slug]`, `/cart`, `/garage`, `/listings`, `/listings/[id]`, `/messages`, `/notifications`, `/offers`, `/orders`, `/saved`, `/sell/import`; also `src/features/marketplace/results.tsx`, `src/features/marketplace/retrieval-error.tsx`
 - **Import:** `@/components/ui` (Notes and loading)
 
@@ -1096,7 +1096,7 @@ Member photos, galleries and uploads.
 - **Use it for:** Every product image. Pick a `role` (hero/card/row/thumb/avatar…).
 - **Not for:** Raw <img> tags anywhere.
 - **Built from:** [Icon](#icon)
-- **Used by:** components [ConversationRow](#conversationrow), [DealCard](#dealcard), [ListingCard](#listingcard), [ListingRow](#listingrow), [MosaicCell](#mosaiccell), [ObjectRow](#objectrow), [ProfileBody](#profilebody), [ProfileHeader](#profileheader), [SellForm](#sellform), [VehicleCard](#vehiclecard), [VehicleGallery](#vehiclegallery); pages `/`, `/cars/[slug]`, `/garage`, `/garage/[id]/edit`, `/listings`, `/listings/[id]`, `/listings/[id]/edit`, `/messages/[id]`, `/offers/[id]`, `/orders/[id]`, `/profile`
+- **Used by:** components [Avatar](#avatar), [DealCard](#dealcard), [ListingCard](#listingcard), [ListingRow](#listingrow), [MosaicCell](#mosaiccell), [ObjectRow](#objectrow), [ProfileBody](#profilebody), [ProfileHeader](#profileheader), [SellForm](#sellform), [VehicleCard](#vehiclecard), [VehicleGallery](#vehiclegallery); pages `/`, `/cars/[slug]`, `/garage`, `/garage/[id]/edit`, `/listings`, `/listings/[id]`, `/listings/[id]/edit`, `/offers/[id]`, `/orders/[id]`
 - **Import:** `@/components/ui` (Photos)
 
 ### PhotoGrid
@@ -1176,7 +1176,7 @@ Conversations between members.
 - **Job:** One person in the inbox — avatar, name, when, last line, unread dot, and the deals between you as DealChips.
 - **Use it for:** The /messages people list (one row per person, never per deal).
 - **Not for:** Order or offer ledgers — ObjectRow / ListingRow.
-- **Built from:** [Avatar](#avatar), [Media](#media)
+- **Built from:** [Avatar](#avatar)
 - **Used by:** pages `/messages`
 - **Import:** `@/components/commerce` (Messages)
 
@@ -1344,9 +1344,9 @@ A member's profile and the people they follow.
 
 ### Avatar
 
-- **Job:** Monogram identity plate (soft square, never a circle).
-- **Use it for:** People without photos; photo avatars go through Media.
-- **Built from:** no other shared component
+- **Job:** A person: their photo, or their initials when they have none, always in a circle.
+- **Use it for:** Every member's face. A part's photo goes through Media as a rounded square.
+- **Built from:** [Media](#media)
 - **Used by:** components [ConversationRow](#conversationrow), [ProfileHeader](#profileheader); pages `/cars/[slug]`, `/messages/[id]`, `/profile`, `/saved`
 - **Import:** `@/components/ui` (Members)
 

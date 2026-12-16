@@ -8,10 +8,12 @@ import { usePhotoFallback } from "./photo-image";
 import { Icon } from "./icons";
 import { Badge } from "./badge";
 
-/** Identity mark — a Livesheet monogram plate (soft square, never a circle). */
-/** Named avatar scale — sm 40 · md 48 · lg 64 · xl 88. Sizes live in CSS
- *  (`.monogram--*`) so call sites can't invent off-system dimensions. */
+/** A person: their photo, or their initials when they have none, always in a
+ *  circle (a part is a rounded square; a person is round). Named scale —
+ *  xs 24 · sm 40 · md 48 · lg 64 · xl 88. Sizes live in CSS (`.monogram--*`)
+ *  so call sites can't invent off-system dimensions. */
 const AVATAR_SIZES = {
+  xs: "monogram--xs",
   sm: "monogram--sm",
   md: "monogram--md",
   lg: "", // base .monogram is 64px
@@ -20,8 +22,25 @@ const AVATAR_SIZES = {
 
 export type AvatarSize = keyof typeof AVATAR_SIZES;
 
-export function Avatar({ size = "md", initials = "NB" }: { size?: AvatarSize; initials?: string }) {
-  return <span className={cx("monogram shrink-0", AVATAR_SIZES[size])}>{initials}</span>;
+export function Avatar({
+  size = "md",
+  initials = "NB",
+  src,
+  alt = "",
+  className,
+}: {
+  size?: AvatarSize;
+  initials?: string;
+  /** The member's photo; their initials show when there is none. */
+  src?: string | null;
+  alt?: string;
+  className?: string;
+}) {
+  return (
+    <span className={cx("monogram shrink-0", AVATAR_SIZES[size], className)}>
+      {src ? <Media src={src} alt={alt} className="h-full w-full" role="avatar" /> : initials}
+    </span>
+  );
 }
 
 /** Documented `sizes` presets, matched to how this component is actually used

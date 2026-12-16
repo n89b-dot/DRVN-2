@@ -49,7 +49,6 @@ function OpenReportsPanel({
     return (
       <ConsoleEmpty
         className="mt-4"
-        mark="—"
         title="No open reports"
         body="User reports land here for review as they arrive."
       />
@@ -85,7 +84,6 @@ function ResolvedReportsPanel({
     return (
       <ConsoleEmpty
         className="mt-4"
-        mark="—"
         title="No resolved reports yet"
         body="Reports move here once actioned or dismissed."
       />

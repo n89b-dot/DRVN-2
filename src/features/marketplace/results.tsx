@@ -79,7 +79,7 @@ export function MarketplaceResults({
       {viewEvent}
       {summary}
       <EmptyState
-        mark="⌕"
+        icon="search"
         title={total > 0 ? "No parts on this page" : hasFilters ? "No parts match this search" : emptyTitle}
         action={
           total > 0 ? <ButtonLink href={withParams(basePath, params, { [pageParam]: undefined, category: undefined, subcategory: undefined })} variant="ghost">Back to page one</ButtonLink>

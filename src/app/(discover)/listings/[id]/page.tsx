@@ -384,7 +384,7 @@ export default async function ListingPage({
               />
             </Rv>
           ) : (
-            <EmptyState mark="✎" title="No photos yet" hero>
+            <EmptyState icon="image" title="No photos yet" hero>
               The seller hasn&apos;t photographed this part yet. Ask them below.
             </EmptyState>
           )}

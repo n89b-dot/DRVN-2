@@ -157,7 +157,7 @@ export async function InboxPane({
         </Alert>
       ) : brandNew ? (
         <EmptyState
-          mark="↔"
+          icon="comment"
           title="No conversations yet"
           action={
             <span className="flex flex-wrap justify-center gap-3">
@@ -174,7 +174,7 @@ export async function InboxPane({
           thread per person.
         </EmptyState>
       ) : inbox.rows.length === 0 ? (
-        <EmptyState mark="✎" title={params.filter === "unread" && !params.q ? "All caught up" : "No matches"}>
+        <EmptyState title={params.filter === "unread" && !params.q ? "All caught up" : "No matches"}>
           {params.filter === "unread" && !params.q
             ? "Nobody is waiting on a reply from you."
             : "Try a different word or filter."}

@@ -45,7 +45,6 @@ export default async function ImportPage({
 
       {config.aiMode === "disabled" ? (
         <EmptyState
-          mark="⏱"
           title="Importing is temporarily unavailable"
           action={
             <TextLink href="/sell">

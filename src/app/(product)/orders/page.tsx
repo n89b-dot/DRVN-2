@@ -454,7 +454,7 @@ export default async function OrdersPage({
         </Block>
       ) : (
         <EmptyState
-          mark="⇄"
+          icon="box"
           title={
             state || rawStatus
               ? "Nothing in this state"
