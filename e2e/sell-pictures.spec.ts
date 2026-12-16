@@ -13,13 +13,16 @@ import { assertAccessible } from "./accessibility";
  *
  *   - new: a seller with a car starts a listing (the two ways in, the band,
  *     Before you publish beside the form, the floating bar)
+ *   - import: the same seller checks a draft built from a post elsewhere
+ *     (what came over, what to look at, no two ways in)
  *   - edit: the same seller edits a live part (one column, no checklist)
  *
  * Each also checks what the page says and where things sit: the band names
  * the five sections and turns one black when it is filled in, the bar keeps
  * to the form's column beside the panel, the fee is said once, a field
  * taken into view stops clear of the band and the bar, the band sits flush
- * under the real top bar once scrolled (a picture of that too), a short
+ * under the real top bar once scrolled (pictures of that at the price and,
+ * on a phone, halfway down the page), a short
  * screen lets both scroll away, and axe finds nothing in either theme.
  */
 assertIsolatedTestTarget({ url: process.env.NEXT_PUBLIC_SUPABASE_URL, projectRef: process.env.E2E_TEST_PROJECT_REF });
@@ -29,6 +32,7 @@ const password = "sell-pictures-fixture-only";
 const email = `sell-pictures-${stamp}@example.test`;
 let sellerId = "";
 let listingId = "";
+let importId = "";
 
 const SECTIONS = ["Photos", "The part", "Where it came from", "Fitment", "Price, shipping & location"];
 
@@ -60,10 +64,43 @@ test.beforeAll(async () => {
     .single()
     .throwOnError();
   listingId = listing.data!.id;
+  // A draft built from a post elsewhere, as the engine leaves it ready for
+  // review (status is guarded only on update). No photos came over.
+  const imported = await admin
+    .from("listing_imports")
+    .insert({
+      user_id: sellerId,
+      source_mode: "url",
+      source_adapter: "generic",
+      source_url: "https://forum.example.com/t/akrapovic-slip-on",
+      source_domain: "forum.example.com",
+      status: "ready",
+      normalized_source: {
+        sourceType: "generic",
+        text: "Akrapovič titanium slip-on for the Emira, used for one season. $1,850 shipped in the lower 48.",
+      },
+      extracted: {
+        isSalePost: true,
+        multipleItems: false,
+        title: "Akrapovič titanium slip-on exhaust",
+        category: "exhaust",
+        condition: "used",
+        priceCents: 185000,
+        shippingIncluded: true,
+        description: "Used for one season. No dents, tips polished.",
+        needsReview: [{ field: "price", message: "The post says $1,850 shipped: check the price and shipping." }],
+      },
+      imported_images: [],
+    })
+    .select("id")
+    .single()
+    .throwOnError();
+  importId = imported.data!.id;
 });
 
 test.afterAll(async () => {
   if (!sellerId) return;
+  await admin.from("listing_imports").delete().eq("user_id", sellerId).throwOnError();
   await admin.from("listings").delete().eq("seller_id", sellerId).throwOnError();
   await admin.from("cars").delete().eq("owner_id", sellerId).throwOnError();
   const deleted = await admin.auth.admin.deleteUser(sellerId);
@@ -75,13 +112,13 @@ async function fieldClear(page: Page, field: string) {
   await page.locator(field).focus();
   await expect.poll(async () => {
     const box = await page.locator(field).boundingBox();
-    const band = await page.getByRole("navigation", { name: "Sections" }).boundingBox();
+    const band = await page.getByRole("navigation", { name: "Sections", exact: true }).boundingBox();
     const bar = await page.getByTestId("action-footer").boundingBox();
     return box!.y >= band!.y + band!.height - 1 && box!.y + box!.height <= bar!.y + 1;
   }).toBe(true);
 }
 
-test("sell pictures: a new listing and an edit, at 390, 1024 and 1440, light and dark (6.3c)", async ({ browser }, testInfo) => {
+test("sell pictures: a new listing, an imported draft and an edit, at 390, 1024 and 1440, light and dark (6.3c)", async ({ browser }, testInfo) => {
   test.setTimeout(600_000);
   const failures: string[] = [];
   const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
@@ -95,7 +132,7 @@ test("sell pictures: a new listing and an edit, at 390, 1024 and 1440, light and
   const session = await login.storageState();
   await login.close();
 
-  for (const state of ["new", "edit"] as const) {
+  for (const state of ["new", "import", "edit"] as const) {
     await test.step(state, async () => {
       for (const theme of ["light", "dark"] as const) {
         for (const width of [390, 1024, 1440]) {
@@ -104,27 +141,37 @@ test("sell pictures: a new listing and an edit, at 390, 1024 and 1440, light and
             context = await browser.newContext({ baseURL, viewport: { width, height: 900 }, storageState: session });
             if (theme === "dark") await context.addCookies([{ name: "ls-theme", value: "night", url: baseURL }]);
             const page = await context.newPage();
-            await page.goto(state === "new" ? "/sell" : `/listings/${listingId}/edit`);
+            await page.goto(state === "new" ? "/sell" : state === "import" ? `/sell?import=${importId}` : `/listings/${listingId}/edit`);
             const main = page.locator("main");
             await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
             if (theme === "dark") await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
             else await expect(page.locator("html")).not.toHaveAttribute("data-theme", "dark");
 
             // The band names the five sections; the first is where you are.
-            const band = page.getByRole("navigation", { name: "Sections" });
+            const band = page.getByRole("navigation", { name: "Sections", exact: true });
             await expect(band.getByRole("link")).toHaveText(SECTIONS.map((name) => new RegExp(`^${name.replace(/[&]/g, "\\$&")}`)));
             await expect(band.getByRole("link").first()).toHaveAttribute("aria-current", "location");
 
             const bar = page.getByTestId("action-footer");
-            if (state === "new") {
-              await expect(page.getByRole("heading", { level: 1 })).toHaveText(/List a\s*part\./);
-              await expect(main.getByRole("heading", { name: "Already posted it somewhere else?" })).toBeVisible();
-              await expect(main.getByRole("heading", { name: "Start from scratch" })).toBeVisible();
+            if (state !== "edit") {
+              if (state === "new") {
+                await expect(page.getByRole("heading", { level: 1 })).toHaveText(/List a\s*part\./);
+                await expect(main.getByRole("heading", { name: "Already posted it somewhere else?", exact: true })).toBeVisible();
+                await expect(main.getByRole("heading", { name: "Start from scratch", exact: true })).toBeVisible();
+              } else {
+                // An imported draft has chosen its way in: it says where it
+                // came from and what to look at, and the two ways in are gone.
+                await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Check your\s*listing\./);
+                await expect(main.getByText("Imported from forum.example.com — check the details before publishing.")).toBeVisible();
+                await expect(main.getByText("The post says $1,850 shipped: check the price and shipping.")).toBeVisible();
+                await expect(main.getByRole("heading", { name: "Start from scratch", exact: true })).toHaveCount(0);
+                await expect(page.locator("#sell-title")).toHaveValue("Akrapovič titanium slip-on exhaust");
+              }
               const checklist = page.locator("#publish-checklist");
               await expect(checklist).toContainText("Before you publish.");
               await expect(checklist).toContainText("No source car linked.");
               await expect(bar).toContainText("Draft, not public yet");
-              await expect(bar.getByRole("button", { name: "Save draft" })).toBeVisible();
+              await expect(bar.getByRole("button", { name: "Save draft", exact: true })).toBeVisible();
               // The fee is said once, in the bar, and only where it has room.
               await expect(main.getByText("10% when it sells", { exact: false })).toHaveCount(1);
               const fee = bar.getByText(/10% when it sells/);
@@ -143,9 +190,9 @@ test("sell pictures: a new listing and an edit, at 390, 1024 and 1440, light and
               }
             } else {
               await expect(page.locator("#publish-checklist")).toHaveCount(0);
-              await expect(main.getByRole("heading", { name: "Start from scratch" })).toHaveCount(0);
+              await expect(main.getByRole("heading", { name: "Start from scratch", exact: true })).toHaveCount(0);
               await expect(bar).toContainText("Editing a live listing");
-              await expect(bar.getByRole("button", { name: "Save draft" })).toHaveCount(0);
+              await expect(bar.getByRole("button", { name: "Save draft", exact: true })).toHaveCount(0);
             }
 
             // Nothing pushes the page sideways, and axe finds nothing.
@@ -158,7 +205,7 @@ test("sell pictures: a new listing and an edit, at 390, 1024 and 1440, light and
               if (state === "new") {
                 await page.locator("#sell-price").fill("1450");
                 await page.locator('input[name="shipping"]').fill("65");
-                await expect(band.getByRole("link", { name: "Price, shipping & location, done" })).toBeVisible();
+                await expect(band.getByRole("link", { name: "Price, shipping & location, done", exact: true })).toBeVisible();
               }
               await page.evaluate(() => window.scrollTo(0, 0));
               await fieldClear(page, "#sell-price");
@@ -178,6 +225,21 @@ test("sell pictures: a new listing and an edit, at 390, 1024 and 1440, light and
               expect((await band.boundingBox())!.y).toBeLessThan(0);
               await expect(bar).not.toHaveCSS("position", "sticky");
               await page.setViewportSize({ width, height: 900 });
+              await page.evaluate(() => window.scrollTo(0, 0));
+            }
+
+            // On a phone, halfway down the page: the band sits flush under the
+            // real top bar, drawn as the screen shows it.
+            if (width === 390) {
+              await page.evaluate(() => window.scrollTo(0, Math.round((document.documentElement.scrollHeight - window.innerHeight) / 2)));
+              await expect.poll(async () => {
+                const header = (await page.getByRole("banner").first().boundingBox())!;
+                const stuck = (await band.boundingBox())!;
+                return Math.abs(stuck.y - (header.y + header.height));
+              }).toBeLessThanOrEqual(1);
+              const halfway = `test-results/design/sell/${state}-390-halfway-${theme}.png`;
+              await page.screenshot({ path: halfway, animations: "disabled" });
+              await testInfo.attach(`sell, ${state}, 390px, halfway down, ${theme}`, { path: halfway, contentType: "image/png" });
               await page.evaluate(() => window.scrollTo(0, 0));
             }
 
