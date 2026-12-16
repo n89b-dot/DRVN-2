@@ -317,7 +317,13 @@ export default async function OrdersPage({
             {isSale
               ? `Buyer — ${name(order.buyer_id, order.buyer_label)}`
               : `Seller — ${name(order.seller_id, order.seller_label)}`}
-            {latest && ` · ${latest.label} ${latest.date}`}
+            {/* The stamp moves down whole ("Placed Nov 24"), never split. */}
+            {latest && (
+              <>
+                {" · "}
+                <span className="whitespace-nowrap">{`${latest.label} ${latest.date}`}</span>
+              </>
+            )}
           </RowMeta>
           <span className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <StatusChip status={order.status} late={isLate(order, nowMs)} />
