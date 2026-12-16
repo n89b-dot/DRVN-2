@@ -2,14 +2,13 @@ import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
-import { logout } from "@/app/(auth)/actions";
 import { getAdminContext } from "@/lib/admin/guard";
 import { getAdminIdentity, getNavCounts } from "@/lib/admin/queries";
 
 import { SlashFocus } from "@/components/ui/slash-focus";
-import { AdminNav } from "./admin/_components/admin-nav";
+import { ConsoleFrame } from "./admin/_components/console-frame";
 import { AdminActionToast } from "./admin/_components/admin-action-toast";
-import { Badge, Button, PageFrame, RowMeta, SectionLabel, TextLink } from "@/components/ui";
+import { PageFrame } from "@/components/ui";
 
 /**
  * Metadata must not leak the console's existence: a static `title` here would
@@ -33,9 +32,10 @@ export async function generateMetadata() {
  * src/lib/admin/guard.ts, N11) and every server action re-verifies membership
  * itself (src/lib/admin/actions.ts).
  *
- * Deliberately NOT the product AppShell: the console is its own surface with
- * its own nav, structured so the whole (admin) group could lift onto a
- * separate origin behind Cloudflare Access without touching the product app.
+ * Not the product AppShell: the console draws the member app's side menu and
+ * pill row with its own sections (ConsoleFrame), structured so the whole
+ * (admin) group could lift onto a separate origin behind Cloudflare Access
+ * without touching the product app.
  */
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const ctx = await getAdminContext();
@@ -54,46 +54,19 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     identity.displayName ?? (identity.username ? `@${identity.username}` : (userRes.data.user?.email ?? "Signed in"));
 
   return (
-    <div className="min-h-screen bg-paper">
-      {/* Sticky: the nav carries the live queue badges — the console's only
-          ambient alerting — so it must survive scrolling a long queue. */}
-      {/* z-[60]: the nav's index sheet is fixed at z-55 — the bar (and its
-          Close button) must ride above it, same as the product bar. */}
-      <header className="sticky top-0 z-[60] border-b border-rule-soft bg-paper">
-        <PageFrame className="flex flex-wrap items-center justify-between gap-3 py-4">
-          <div className="flex items-baseline gap-3">
-            <span className="font-display text-section font-semibold tracking-tight">DRVN</span>
-            <SectionLabel className="!mb-0">Console</SectionLabel>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-baseline gap-2" title={userRes.data.user?.email ?? undefined}>
-              <RowMeta as="span" className="!mb-0">{identityLabel}</RowMeta>
-              <Badge tone={ctx.role === "viewer" ? "warn" : "ok"} title={
-                  ctx.role === "viewer"
-                    ? "This login can look, not act — every mutation is refused server-side."
-                    : "This login can act — every mutation is audited."
-                }>
-                {ctx.role === "viewer" ? "read-only viewer" : "admin"}
-              </Badge>
-            </div>
-            <TextLink href="/home">
-              ← Back to DRVN
-            </TextLink>
-            <form action={logout}>
-              <Button type="submit">
-                Sign out
-              </Button>
-            </form>
-            <AdminNav counts={counts} initialNight={night} />
-          </div>
-        </PageFrame>
-      </header>
+    <ConsoleFrame
+      counts={counts}
+      who={identityLabel}
+      role={ctx.role === "viewer" ? "viewer" : "admin"}
+      email={userRes.data.user?.email ?? undefined}
+      initialNight={night}
+    >
       <PageFrame as="main" className="console-main py-8">
         {/* `/` jumps to the page's search — the console is a power-user surface. */}
         <SlashFocus />
         {children}
       </PageFrame>
       <AdminActionToast />
-    </div>
+    </ConsoleFrame>
   );
 }

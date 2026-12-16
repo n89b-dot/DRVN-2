@@ -201,44 +201,6 @@
   .console-main .search .btn {
     margin-left: auto;
   }
-  /* Console nav: the pill row carries a small section icon beside each label. */
-  .console-nav .fbtn {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-  }
-  /* The console's index button borrows the product bar's `.indexbtn` styling
-     wholesale but runs its own promotion schedule: the pill row works down to
-     phone widths, so the index only takes over at ≤640px (the product's
-     ≤1080px rule must not surface it early — hence the compound selector). */
-  .indexbtn.console-indexbtn {
-    display: none;
-  }
-  @media (max-width: 640px) {
-    /* compound with .filters: its `display: flex` sits later in the file and
-       would win a single-class tie */
-    .filters.console-nav {
-      display: none;
-    }
-    .indexbtn.console-indexbtn {
-      display: inline-flex;
-    }
-  }
-  /* Section icon on an index row, sized to sit inside the 21px label line. */
-  .indexrow__ico {
-    width: 19px;
-    height: 19px; /* size */
-    display: inline-block;
-    vertical-align: -2.5px;
-    margin-right: 8px;
-    color: var(--dim);
-    transition: color var(--t-fast) ease;
-  }
-  .indexrow.is-here .indexrow__ico,
-  .indexrow:hover .indexrow__ico,
-  .indexrow:focus-visible .indexrow__ico {
-    color: var(--live);
-  }
   /* The marketing pages breathe between decks (48–80px); the console reads
      top-to-bottom in one glance — header plus both KPI rows should fit a 13"
      viewport, so decks sit close. */
