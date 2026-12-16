@@ -79,6 +79,24 @@ beforeEach(() => {
 });
 
 describe("front door (Tuner 6.5)", () => {
+  it("reads in three blocks: the intro with its two buttons and the categories, What do you drive?, then For sale now", async () => {
+    const html = await render();
+    const at = (text: string) => {
+      const index = html.indexOf(text);
+      expect(index, text).toBeGreaterThan(-1);
+      return index;
+    };
+    const intro = at("Shop parts for what you drive.");
+    expect(at("Shop all parts")).toBeGreaterThan(intro);
+    expect(at('aria-label="Categories"')).toBeGreaterThan(at("Shop all parts"));
+    expect(at('id="door-drive"')).toBeGreaterThan(at('aria-label="Categories"'));
+    expect(at("Show parts")).toBeGreaterThan(at('id="door-drive"'));
+    expect(at("For sale now")).toBeGreaterThan(at("Show parts"));
+    // The intro's grey Sell my parts is the Selling card's sign-up link.
+    expect(html).toContain('href="/signup?next=%2Fsell"');
+    expect(html).toContain("Fitment is always the seller&#x27;s word, so check it against your car.");
+  });
+
   it("draws the newest parts under For sale now", async () => {
     const html = await render();
     expect(html).toContain("For sale now");

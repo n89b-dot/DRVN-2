@@ -90,13 +90,15 @@ async function readForSale(supabase: ReturnType<typeof createPublicClient>): Pro
 
 /**
  * The front door (PRD F-1, Tuner 6.5): what DRVN is, and on the first screen
- * the ways in — search, "What do you drive?" and the newest parts for sale.
+ * the ways in: search, Shop all parts, Sell my parts and the categories.
  *
- * The phone reads top to bottom: the statement, its line, the search, the
- * picker, the first parts, then the categories and the rest. From 1024 the
- * statement, search and picker sit beside the categories, with the parts
- * under both. The search field is the page's own only where the bar has just
- * an icon (900px and down); wider, the bar's field is the one.
+ * Three blocks, in order at every width: the intro (the statement, its line,
+ * the search, the two buttons, with the categories beside it from 1024 and
+ * under it on a phone); "What do you drive?" as a section of its own; then
+ * the newest parts for sale. The last two each carry their own spacing, so
+ * swapping them is moving one block. The search field is the page's own
+ * only where the bar has just an icon (900px and down); wider, the bar's
+ * field is the one.
  *
  * Nothing here says a part fits a car or counts the parts: the picker sends
  * the visitor to the Marketplace, which says fit in the listing's own words.
@@ -131,16 +133,12 @@ export default async function LandingPage() {
               <SuggestingSearchField label="Search parts" placeholder="Search parts" endpoint="/api/search/suggest" />
             </form>
 
-            <form action="/marketplace" method="get" className="door__picker" aria-labelledby="door-drive">
-              <TileHead as="h2" label={<span id="door-drive">What do you drive?</span>} />
-              <div className="door__pick">
-                <VehicleFilterField initial={null} side />
-                <Button type="submit" variant="live">
-                  Show parts
-                </Button>
-              </div>
-              <p className="door__note">Fitment is always the seller&apos;s word, so check it against your car.</p>
-            </form>
+            <div className="flex flex-wrap gap-2">
+              <ButtonLink href="/marketplace" variant="live">
+                Shop all parts
+              </ButtonLink>
+              <ButtonLink href={SELL_HREF}>Sell my parts</ButtonLink>
+            </div>
           </div>
 
           <section className="door__cats" aria-labelledby="door-cats">
@@ -149,29 +147,52 @@ export default async function LandingPage() {
             </h2>
             <CategoryTiles size="large" label="Categories" />
           </section>
-
-          {forSale.status === "failed" ? (
-            <section className="door__parts" aria-labelledby="door-sale">
-              <TileHead as="h2" label={<span id="door-sale">For sale now</span>} />
-              <Alert tone="live" title="Couldn't load the parts for sale" after={<TextLink href="/marketplace">Open the Marketplace →</TextLink>}>
-                Refresh the page to try again.
-              </Alert>
-            </section>
-          ) : forSale.cards.length > 0 ? (
-            <section className="door__parts" aria-labelledby="door-sale">
-              <TileHead
-                as="h2"
-                label={<span id="door-sale">For sale now</span>}
-                end={<TextLink href="/marketplace">All parts →</TextLink>}
-              />
-              <PartGrid label="Parts for sale now" twoRows>
-                {forSale.cards.map((card, index) => (
-                  <PartCard key={card.id} part={card} eager={index < 2} isLoggedIn={false} viewerId={null} path="/" />
-                ))}
-              </PartGrid>
-            </section>
-          ) : null}
         </div>
+
+        {/* What do you drive? and For sale now are blocks of their own, each
+            with its own spacing: swapping their order is moving one block. */}
+        <section className="door__drive" aria-labelledby="door-drive">
+          <div className="door__words">
+            <Statement as="h2" size="l" id="door-drive">
+              What do <strong>you drive?</strong>
+            </Statement>
+            {/* /marketplace?vehicle= shows the parts whose seller listed that
+                car in their fitment, and the parts that came off one
+                (listing_vehicle_fit). */}
+            <p className="door__line">
+              Tell us the car and see parts sellers have listed for it, or taken off one like it. Fitment is always the
+              seller&apos;s word, so check it against your car.
+            </p>
+          </div>
+          <form action="/marketplace" method="get" className="door__pick" aria-labelledby="door-drive">
+            <VehicleFilterField initial={null} side />
+            <Button type="submit" variant="live">
+              Show parts
+            </Button>
+          </form>
+        </section>
+
+        {forSale.status === "failed" ? (
+          <section className="door__parts" aria-labelledby="door-sale">
+            <TileHead as="h2" label={<span id="door-sale">For sale now</span>} />
+            <Alert tone="live" title="Couldn't load the parts for sale" after={<TextLink href="/marketplace">Open the Marketplace →</TextLink>}>
+              Refresh the page to try again.
+            </Alert>
+          </section>
+        ) : forSale.cards.length > 0 ? (
+          <section className="door__parts" aria-labelledby="door-sale">
+            <TileHead
+              as="h2"
+              label={<span id="door-sale">For sale now</span>}
+              end={<TextLink href="/marketplace">All parts →</TextLink>}
+            />
+            <PartGrid label="Parts for sale now" twoRows>
+              {forSale.cards.map((card) => (
+                <PartCard key={card.id} part={card} isLoggedIn={false} viewerId={null} path="/" />
+              ))}
+            </PartGrid>
+          </section>
+        ) : null}
 
         <section className="door__sec" aria-labelledby="door-behind">
           <Statement as="h2" size="l" id="door-behind">

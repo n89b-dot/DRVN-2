@@ -7,9 +7,10 @@ import { assertIsolatedTestTarget } from "../tests/support/test-target";
  *
  * At each width and theme the first screen says what DRVN is, offers exactly
  * one search field (the page's own where the top bar has only an icon, the
- * bar's where it draws a field), offers "What do you drive?", and starts the
- * parts for sale before the fold; nothing covers the controls and nothing
- * scrolls sideways. Ten parts are listed first (photos, long titles, one
+ * bar's where it draws a field), Shop all parts and Sell my parts, and the
+ * first row of categories; nothing covers them and nothing scrolls
+ * sideways. "What do you drive?" follows as its own section, then the
+ * parts for sale. Ten parts are listed first (photos, long titles, one
  * with no photo), so "For sale now" is drawn and pictured at every width.
  */
 
@@ -116,7 +117,7 @@ for (const viewport of WIDTHS) {
     test.use({ viewport });
 
     for (const theme of THEMES) {
-      test(`first screen: statement, one search, the picker, the first parts (${theme})`, async ({ page }) => {
+      test(`first screen: statement, one search, two buttons, the first categories; then the picker and the parts (${theme})`, async ({ page }) => {
         await openDoor(page, theme);
         const main = page.getByRole("main");
 
@@ -139,24 +140,25 @@ for (const viewport of WIDTHS) {
           await expect(bar).toBeHidden();
         }
 
-        // "What do you drive?" and its button, on the first screen.
-        await expect(main.getByRole("heading", { name: "What do you drive?", exact: true })).toBeVisible();
-        await onFirstScreenUncovered(page, "Show parts", main.getByRole("button", { name: "Show parts", exact: true }));
+        // The two buttons and the first row of categories, on the first
+        // screen and uncovered.
+        await onFirstScreenUncovered(page, "Shop all parts", main.getByRole("link", { name: "Shop all parts", exact: true }));
+        await onFirstScreenUncovered(page, "Sell my parts", main.getByRole("link", { name: "Sell my parts", exact: true }).first());
+        const categoryLinks = main.getByRole("list", { name: "Categories", exact: true }).getByRole("link");
+        const categoryTops = await categoryLinks.evaluateAll((links) => links.map((link) => Math.round(link.getBoundingClientRect().top)));
+        for (const [index, top] of categoryTops.entries()) {
+          if (top !== categoryTops[0]) break;
+          await onFirstScreenUncovered(page, `category ${index + 1} of the first row`, categoryLinks.nth(index));
+        }
 
-        // The parts for sale start before the fold whenever there are any.
+        // Then "What do you drive?", a section of its own, before the parts
+        // for sale.
+        const drive = main.getByRole("heading", { level: 2, name: "What do you drive?", exact: true });
+        await expect(drive).toBeVisible();
         const parts = main.getByRole("region", { name: "For sale now", exact: true });
         await expect(parts).toBeVisible();
-        {
-          const first = parts.getByRole("list", { name: "Parts for sale now", exact: true }).getByRole("listitem").first();
-          const top = await first.evaluate((element) => element.getBoundingClientRect().top);
-          expect(top, "the first part starts on the first screen").toBeLessThan(viewport.height);
-          // On a phone the first row of photos shows whole, above the bar.
-          if (viewport.width <= 900) {
-            const photoBottom = await first.locator("img").first().evaluate((element) => element.getBoundingClientRect().bottom);
-            const barTop = await bar.evaluate((element) => element.getBoundingClientRect().top);
-            expect(photoBottom, "the first photos clear the bottom bar").toBeLessThanOrEqual(barTop);
-          }
-        }
+        const [driveBox, partsBox] = [await drive.boundingBox(), await parts.boundingBox()];
+        expect(partsBox!.y, "For sale now follows What do you drive?").toBeGreaterThan(driveBox!.y);
 
         // Nothing here counts parts or claims a fit.
         await expect(main).not.toContainText(/\bfits your\b/i);
@@ -168,9 +170,8 @@ for (const viewport of WIDTHS) {
         }));
         expect(scrollWidth, "no sideways scroll").toBeLessThanOrEqual(clientWidth + 1);
 
-        // The categories' photographs are not preloaded (on a phone they sit
-        // under the first parts), but wide they are on the first screen and
-        // load at once, without a scroll.
+        // The categories' photographs are not preloaded, but wide they are
+        // on the first screen and load at once, without a scroll.
         const tilePhotos = main.getByRole("list", { name: "Categories", exact: true }).locator("img");
         await expect(tilePhotos).toHaveCount(6);
         await expect(tilePhotos.first()).not.toHaveAttribute("fetchpriority", "high");
@@ -182,13 +183,18 @@ for (const viewport of WIDTHS) {
             .toBe(true);
         }
 
-        // Wide, Show parts stands as tall as the fields beside it, and
-        // Selling and Buying line up: label, heading and buttons level.
+        // Wide, Show parts stands as tall as the fields beside it, the words
+        // and the fields of What do you drive? end level, and Selling and
+        // Buying line up: label, heading and buttons level.
         if (viewport.width >= 1440) {
           const picker = main.getByRole("form", { name: "What do you drive?", exact: true });
           const fieldHeight = await picker.getByRole("combobox", { name: "Make" }).evaluate((element) => element.getBoundingClientRect().height);
-          const buttonHeight = await picker.getByRole("button", { name: "Show parts", exact: true }).evaluate((element) => element.getBoundingClientRect().height);
+          const showParts = picker.getByRole("button", { name: "Show parts", exact: true });
+          const buttonHeight = await showParts.evaluate((element) => element.getBoundingClientRect().height);
           expect(Math.abs(buttonHeight - fieldHeight), "Show parts is as tall as Make").toBeLessThanOrEqual(1);
+          const wordsEnd = await main.getByText(/^Tell us the car/).evaluate((element) => element.getBoundingClientRect().bottom);
+          const fieldsEnd = await showParts.evaluate((element) => element.getBoundingClientRect().bottom);
+          expect(Math.abs(wordsEnd - fieldsEnd), "the words and the fields end level").toBeLessThanOrEqual(2);
           const tops = async (lane: string) =>
             main.locator(`[aria-labelledby="${lane}"]`).evaluate((element) =>
               [element.querySelector("p"), element.querySelector("h3"), [...element.querySelectorAll("a")].at(-1)].map((part) => Math.round(part?.getBoundingClientRect().top ?? -1)),

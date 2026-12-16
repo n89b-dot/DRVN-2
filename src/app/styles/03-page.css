@@ -680,13 +680,14 @@
     flex: none;
   }
   /* ---------- the front door (/) ----------
-     The phone reads down: the statement, its line, the search, the picker,
-     the first parts, then the categories. From 1024 the statement, search
-     and picker sit beside the categories, with the parts under both. */
+     Three blocks. The intro: the statement, its line, the search and two
+     buttons, with the categories under it on a phone and beside it from
+     1024. Then "What do you drive?" and "For sale now", each a block with
+     its own space above it, so either can go first. */
   .door {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "lead" "parts" "cats";
+    grid-template-areas: "lead" "cats";
     gap: 32px;
     padding-top: 16px;
   }
@@ -702,9 +703,21 @@
     min-width: 0;
   }
   .door__parts {
-    grid-area: parts;
     display: grid;
     gap: 12px;
+    min-width: 0;
+    margin-top: 64px;
+  }
+  /* What do you drive?: the words, then the fields; wide, the words on the
+     left and the fields on the right, level at the bottom. */
+  .door__drive {
+    display: grid;
+    gap: 24px;
+    margin-top: 64px;
+  }
+  .door__words {
+    display: grid;
+    gap: 16px;
     min-width: 0;
   }
   .door__line {
@@ -714,7 +727,6 @@
     line-height: 1.5;
     color: var(--ink-2);
   }
-  .door__picker,
   .door__pick {
     display: grid;
     gap: 8px;
@@ -728,12 +740,6 @@
   /* Show parts stands as tall as the two fields beside it (.ctl's 48px). */
   .door__pick > .btn {
     min-height: 48px;
-  }
-  .door__note {
-    margin: 0;
-    font-size: var(--text-label);
-    line-height: 1.4;
-    color: var(--ink-3);
   }
   .door__sec,
   .door__close {
@@ -807,9 +813,14 @@
   @media (min-width: 1024px) {
     .door {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      grid-template-areas: "lead cats" "parts parts";
+      grid-template-areas: "lead cats";
       gap: 40px 48px;
       padding-top: 32px;
+    }
+    .door__drive {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: end;
+      gap: 48px;
     }
   }
 }
