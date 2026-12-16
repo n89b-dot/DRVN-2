@@ -127,7 +127,8 @@ test("a visitor sees who built it, Save and Like, no Follow, and the three tabs 
     await expect(page.getByRole("button", { name: /Save\b/ })).toBeVisible();
     // Nothing is drawn inside the photo: the photo's box holds the photo.
     const photo = page.getByTestId("car-photo");
-    await expect(photo.locator("a, button, p, span, h1, h2, h3")).toHaveCount(0);
+    await expect(photo.locator("a, button")).toHaveCount(0);
+    await expect(photo).toHaveText("");
     // The facts leave nothing out but zeros.
     await expect(page.getByText("3 mods on it")).toBeVisible();
     await expect(page.getByText("2 parts off it for sale")).toBeVisible();
@@ -166,6 +167,13 @@ test("a visitor sees who built it, Save and Like, no Follow, and the three tabs 
 
     await page.getByRole("tab", { name: "Photos" }).click();
     await expect(page).toHaveURL(/[?&]view=gallery/);
+    // Every photo is a tile; a tap opens the larger view.
+    const tiles = page.getByRole("list", { name: "Photos", exact: true }).getByRole("button");
+    await expect(tiles).toHaveCount(3);
+    await tiles.first().click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
 
     // The foot: report it, and the builder's shop.
     await expect(page.getByRole("button", { name: "Report this car" })).toBeVisible();
@@ -254,6 +262,16 @@ test("car page pictures: a visitor and the owner, a car with no photo, at 390 an
                   new Promise((resolve) => setTimeout(resolve, 10_000)),
                 ]),
               );
+            if (shot.name === "visitor-photos") {
+              // No photo tile is wider than 4:3: a wide photo at 4:3, a
+              // square or upright one square.
+              const sizes = await page
+                .getByRole("list", { name: "Photos", exact: true })
+                .getByRole("button")
+                .evaluateAll((tiles) => tiles.map((tile) => tile.getBoundingClientRect()).map((box) => ({ w: box.width, h: box.height })));
+              expect(sizes).toHaveLength(shot.photos);
+              for (const { w, h } of sizes) expect(w / h, `a photo tile ${Math.round(w)}×${Math.round(h)}`).toBeLessThanOrEqual(1.34);
+            }
             const file = `test-results/design/car-page/${shot.name}-${width}-${theme}.png`;
             await page.screenshot({ path: file, animations: "disabled" });
             await testInfo.attach(`car page, ${shot.name}, ${width}px, ${theme}`, { path: file, contentType: "image/png" });

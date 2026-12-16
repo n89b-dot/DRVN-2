@@ -26,7 +26,6 @@ export type { ListingCardData, ListingCardSeller } from "./listing-card-data";
 export {
   WebsitePill,
   ProfileHeader,
-  VehicleGallery,
   KeyValueTable,
   type GalleryImage,
 } from "./patterns";
@@ -76,7 +75,7 @@ export { CountedField } from "./counted-field";
 export { DropZone } from "./drop-zone";
 export { AuthIntentDialog } from "./auth-intent-dialog";
 export { ConfirmDialog, type ConfirmDialogProps } from "./confirm-dialog";
-export { Gallery, GalleryLightbox, type GalleryImage as GalleryPhoto } from "./gallery";
+export { Gallery, GalleryLightbox, VehicleGallery, type GalleryImage as GalleryPhoto } from "./gallery";
 export { SheetTabs, resolveTab, type SheetTab } from "./sheet-tabs";
 export { Toast } from "./toast";
 export { PaymentModeNotice } from "./payment-mode-notice";

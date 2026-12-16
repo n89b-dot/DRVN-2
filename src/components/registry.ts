@@ -1614,12 +1614,13 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
   {
     name: "VehicleGallery",
     importPath: UI,
-    file: "src/components/ui/patterns.tsx",
+    file: "src/components/ui/gallery.tsx",
     layer: "pattern",
     category: "media",
     status: "active",
-    description: "Asymmetric hero + supporting plates for a build's photos.",
-    use: "Car sheets.",
+    description: "A car's photos as an even grid: one under another on a phone, two across from 640px, three from 1024px, tops level. Each tile takes its photo's shape (4:3 wide, square otherwise), read on load when no size is stored. `onSelect` makes each tile a button that opens the larger view.",
+    use: "The Photos tab of a car's page, with GalleryLightbox.",
+    cssRecipe: ".vgallery",
   },
   {
     name: "DropZone",
