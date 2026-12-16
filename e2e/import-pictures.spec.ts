@@ -29,8 +29,12 @@ assertIsolatedTestTarget({ url: process.env.NEXT_PUBLIC_SUPABASE_URL, projectRef
 const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
 const stamp = Date.now();
 const password = "import-pictures-fixture-only";
-// `fresh` has never imported (the rights tick shows); `seasoned` has, and runs the imports.
-const people = { fresh: "", seasoned: "" };
+// `fresh` has never imported (the rights tick shows); the rest have. A member
+// may start ten imports an hour (RATE_LIMITS.importListing), and each state
+// that starts one runs six times (three widths, two themes), so each has its
+// own member: `seasoned` reads, `parts` finds several parts, `paste` is asked
+// for the text. `seasoned` also owns the two failed imports, which start nothing.
+const people = { fresh: "", seasoned: "", parts: "", paste: "" };
 const failed = { read: "", walled: "" };
 const CRAIGSLIST = "https://sfbay.craigslist.org/sfc/pts/d/san-francisco-apr-intake/7812345678.html";
 const LINK = "https://forum.example.com/threads/fs-apr-downpipe.412/";
@@ -48,13 +52,17 @@ const ONE_PART_POST = [
 ].join("\n");
 
 test.beforeAll(async () => {
-  for (const who of ["fresh", "seasoned"] as const) {
+  for (const who of ["fresh", "seasoned", "parts", "paste"] as const) {
     const made = await admin.auth.admin.createUser({ email: `import-${who}-${stamp}@example.test`, password, email_confirm: true });
     if (made.error) throw made.error;
     people[who] = made.data.user.id;
     await admin.from("profiles").update({ username: `import${who}${stamp}`, display_name: `Import ${who}` }).eq("id", made.data.user.id).throwOnError();
   }
-  await admin.from("profiles").update({ import_attested_at: new Date().toISOString() }).eq("id", people.seasoned).throwOnError();
+  await admin
+    .from("profiles")
+    .update({ import_attested_at: new Date().toISOString() })
+    .in("id", [people.seasoned, people.parts, people.paste])
+    .throwOnError();
   // Failed imports, as the engine leaves them (status is guarded only on
   // update). source_mode is url or paste; error codes are the engine's own.
   const made = await admin
@@ -169,7 +177,7 @@ test("import pictures: the forms, reading, several parts, failures and paste, at
     },
     {
       name: "several-parts",
-      as: "seasoned",
+      as: "parts",
       path: "/sell/import?paste=1",
       make: async (page) => {
         await pastePost(page, PART_OUT_POST);
@@ -200,7 +208,7 @@ test("import pictures: the forms, reading, several parts, failures and paste, at
     },
     {
       name: "paste-asked",
-      as: "seasoned",
+      as: "paste",
       path: `/sell/import?url=${encodeURIComponent(CRAIGSLIST)}`,
       make: async (page) => {
         await expect(page.getByLabel(/paste the listing url/i)).toHaveValue(CRAIGSLIST);
