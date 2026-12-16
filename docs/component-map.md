@@ -155,7 +155,7 @@ The frame every page sits in, its heading, and how things arrive on screen.
 
 ### SplitView
 
-- **Job:** Two columns that stack on a phone: a list of sections beside the section open (`index`), the main content with a summary beside it (`aside`), or a list beside the one thing open (`inbox`: the thing open is one white block, and what is raised inside it turns grey; with 860px of content the list sticks and scrolls on its own beside it; narrower, the route shows one with `show`, and `back` is the way to the list).
+- **Job:** Two columns that stack on a phone: a list of sections beside the section open (`index`), the main content with a summary beside it (`aside`), or a list beside the one thing open (`inbox`: the thing open is one white block, and what is raised inside it turns grey; with 860px of content the list sticks and scrolls on its own beside it; narrower, the route shows one with `show`, and `back` is the way to the list; `head` sits above both and, with `show="detail"`, goes when the list does).
 - **Use it for:** Settings (sections beside the open one), cart and checkout (lines beside the total), Messages (people beside the conversation).
 - **Not for:** A grid of cards — the card family's own grids.
 - **Built from:** [TextLink](#textlink)
