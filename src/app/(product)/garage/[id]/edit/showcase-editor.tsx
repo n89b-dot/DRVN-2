@@ -192,7 +192,7 @@ export function ShowcaseEditor({
       )}
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <Button variant="live" onClick={save} loading={pending} pendingLabel="Saving…">
+        <Button onClick={save} loading={pending} pendingLabel="Saving…">
           Save showcase
         </Button>
         {initial.length > 0 && pins.length === 0 && (

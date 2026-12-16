@@ -98,7 +98,7 @@ function NotificationPrefsForm({ prefs }: { prefs: unknown }) {
         </FieldError>
       )}
       <ActionFooter status={saved ? { kind: "ok", message: "Preferences saved" } : null}>
-        <Button type="submit" loading={pending} pendingLabel="Saving…">
+        <Button type="submit" variant="live" loading={pending} pendingLabel="Saving…">
           Save preferences
         </Button>
       </ActionFooter>

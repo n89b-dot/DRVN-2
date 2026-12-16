@@ -107,7 +107,7 @@ export function FilterBar({
                 }
                 (form?.elements.namedItem("max") as HTMLInputElement | null)?.setCustomValidity("");
               }}>Reset</Button>
-              <Button type="submit">Apply filters</Button>
+              <Button type="submit" variant="live">Apply filters</Button>
             </>
           }
           activeCount={activeCount}
