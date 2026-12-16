@@ -18,13 +18,13 @@ import {
 import {
   CarBand,
   PartCard,
-  PartGrid,
   type CarBandChoice,
 } from "@/components/commerce";
 import {
   Alert,
   Button,
   CategoryShape,
+  ColumnWall,
   FilterButton,
   FilterGroup,
   Icon,
@@ -519,19 +519,24 @@ export function WallParts({
       data-pending={pending || undefined}
     >
       {cards.length > 0 && (
-        <PartGrid label="Parts for sale">
-          {cards.map((part, index) => (
-            // Keyed by the marks too: Save and Like read again after Back draw afresh.
-            <PartCard
-              key={`${part.id}:${part.viewer_saved ? 1 : 0}${part.viewer_liked ? 1 : 0}`}
-              part={part}
-              form="home"
-              isLoggedIn
-              path="/home"
-              eager={index === 0}
-            />
-          ))}
-        </PartGrid>
+        <ColumnWall
+          label="Parts for sale"
+          // Keyed by the part, so a card drawn again keeps its place in its column.
+          items={cards.map((part, index) => ({
+            key: part.id,
+            content: (
+              // Keyed by the marks too: Save and Like read again after Back draw afresh.
+              <PartCard
+                key={`${part.viewer_saved ? 1 : 0}${part.viewer_liked ? 1 : 0}`}
+                part={part}
+                form="home"
+                isLoggedIn
+                path="/home"
+                eager={index === 0}
+              />
+            ),
+          }))}
+        />
       )}
       {failed && (
         <Alert role="alert" title="These parts didn't load.">

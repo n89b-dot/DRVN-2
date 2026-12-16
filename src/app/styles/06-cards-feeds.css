@@ -1765,6 +1765,66 @@ a.cartbtn:hover {
     display: flex;
     min-width: 0;
   }
+  /* ColumnWall: tiles in columns with no gaps under the short ones. The
+     count follows the wall's own width. Before its script runs it is this
+     grid, each tile its own height (so the first row never moves); after,
+     each tile is moved to its place in the shortest column. */
+  .colwall {
+    container: colwall / inline-size;
+  }
+  .colwall__list {
+    --cols: 2;
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    align-items: start;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @container colwall (min-width: 560px) {
+    .colwall__list {
+      --cols: 3;
+      gap: 20px;
+    }
+  }
+  @container colwall (min-width: 900px) {
+    .colwall__list {
+      --cols: 4;
+    }
+  }
+  @container colwall (min-width: 1280px) {
+    .colwall__list {
+      --cols: 5;
+    }
+  }
+  .colwall__item {
+    display: flex;
+    min-width: 0;
+  }
+  .colwall__list[data-placed] {
+    position: relative;
+    display: block;
+  }
+  .colwall__list[data-placed] > .colwall__item {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--tw);
+    transform: translate3d(var(--x, 0px), var(--y, 0px), 0);
+  }
+  /* A photo that arrives with a tile added later fades up once loaded. */
+  .colwall__item img {
+    transition: opacity var(--t-fade) var(--ease-fade);
+  }
+  .colwall__item img[data-arriving] {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .colwall__item img {
+      transition: none;
+    }
+  }
 
   .partcard {
     container: partcard / inline-size;

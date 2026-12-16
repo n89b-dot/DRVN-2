@@ -24,6 +24,7 @@ import * as CategoryShape from "./category-shape.examples";
 import * as ChatComposer from "./chat-composer.examples";
 import * as Checkbox from "./checkbox.examples";
 import * as ChosenPiece from "./chosen-piece.examples";
+import * as ColumnWall from "./column-wall.examples";
 import * as ComboField from "./combo-field.examples";
 import * as ConditionSummary from "./condition-summary.examples";
 import * as ConfirmDialog from "./confirm-dialog.examples";
@@ -184,6 +185,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   ChatComposer,
   Checkbox,
   ChosenPiece,
+  ColumnWall,
   ComboField,
   ConditionSummary,
   ConfirmDialog,

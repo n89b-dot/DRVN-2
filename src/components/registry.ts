@@ -325,6 +325,21 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     responsive: "24px of padding on a phone, 32px from 768px wide.",
   },
   {
+    name: "ColumnWall",
+    importPath: UI,
+    file: "src/components/ui/column-wall.tsx",
+    layer: "primitive",
+    category: "foundation",
+    status: "active",
+    description:
+      "A list laid in columns with no gaps under its shorter tiles: each tile goes into the shortest column, in the order given. Placement only adds, so tiles added later move nothing already placed; they rise into place and their photos fade up when loaded.",
+    use: "A long ranked list of tiles of different heights that grows as the member scrolls (Home's wall of parts). Give `items` keyed by what each tile is.",
+    avoid: "A short list or one whose tiles are all one height (use a grid, as PartGrid), a list read across in rows, or tiles that are not one kind of thing.",
+    states: ["before its script runs: a grid with the same columns", "placed in columns", "tiles added later (rise into place)", "one tile changing height (only the tiles under it move)"],
+    a11y: "One list in the order given, so reading and Tab follow the rank across columns. Movement is a plain cut with reduce motion on, and nothing is hidden before the script has run.",
+    responsive: "The count follows the wall's own width, not the window's: 2, then 3 from 560px, 4 from 900px, 5 from 1280px. A tile keeps its column until the count changes.",
+  },
+  {
     name: "Ruler",
     importPath: UI,
     file: "src/components/ui/ruler.tsx",

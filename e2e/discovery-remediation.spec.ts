@@ -1166,6 +1166,59 @@ test("home wall: taps build on each other, and Back from a part keeps your place
       await page.unroute(firstTap);
     });
 
+    await test.step("the wall is in columns: four beside the open menu at 1440, Tab in rank order, a second page moves nothing (5.2c)", async () => {
+      await page.goto("/home");
+      const wall = page.getByRole("list", { name: "Parts for sale" });
+      const tiles = wall.getByRole("listitem");
+      await expect(tiles).toHaveCount(24);
+      const lefts = await tiles.evaluateAll(
+        (els) =>
+          new Set(els.map((el) => Math.round(el.getBoundingClientRect().left)))
+            .size,
+      );
+      expect(lefts, "four columns beside the side menu at 1440").toBe(4);
+      // Tab goes through the cards in the order they are ranked, across the columns.
+      await tiles.first().getByRole("link").last().focus();
+      const stops: number[] = [];
+      for (let i = 0; i < 40; i += 1) {
+        stops.push(
+          await page.evaluate(() => {
+            const tile = document.activeElement?.closest(
+              '[aria-label="Parts for sale"] > li',
+            );
+            return tile?.parentElement
+              ? Array.from(tile.parentElement.children).indexOf(tile)
+              : -1;
+          }),
+        );
+        await page.keyboard.press("Tab");
+      }
+      const inWall = stops.filter((at) => at >= 0);
+      expect(new Set(inWall).size, "Tab reaches several cards").toBeGreaterThan(
+        6,
+      );
+      expect(inWall, "Tab follows the rank").toEqual(
+        [...inWall].sort((a, b) => a - b),
+      );
+      // A second page starts from the columns' feet: nothing already placed moves.
+      const where = () =>
+        tiles.evaluateAll((els) =>
+          els.slice(0, 24).map((el) => {
+            const box = el.getBoundingClientRect();
+            return [Math.round(box.left), Math.round(box.top + window.scrollY)];
+          }),
+        );
+      const before = await where();
+      await page
+        .getByRole("button", { name: "Show more" })
+        .scrollIntoViewIfNeeded();
+      await expect.poll(() => tiles.count()).toBeGreaterThan(24);
+      expect(
+        await where(),
+        "the first page's parts stay where they were",
+      ).toEqual(before);
+    });
+
     await test.step("Back from a part on the second page returns to it, saved", async () => {
       await page.goto("/home");
       const wall = page.getByRole("list", { name: "Parts for sale" });
@@ -1181,6 +1234,8 @@ test("home wall: taps build on each other, and Back from a part keeps your place
         (await target.getByRole("heading").textContent()) ?? ""
       ).trim();
       expect(title).toMatch(new RegExp(`Back part \\d+ ${stamp}`));
+      await target.scrollIntoViewIfNeeded();
+      const left = await page.evaluate(() => window.scrollY);
       await target.getByRole("link", { name: title }).click();
       await expect(page).toHaveURL(/\/listings\//);
       await page
@@ -1199,10 +1254,61 @@ test("home wall: taps build on each other, and Back from a part keeps your place
         back.getByRole("link", { name: title }),
         "the part is on screen again",
       ).toBeInViewport();
+      await expect
+        .poll(() => page.evaluate(() => window.scrollY), {
+          message: "Back lands on the saved place",
+        })
+        .toBeGreaterThanOrEqual(left - 2);
+      expect(
+        await page.evaluate(() => window.scrollY),
+        "Back lands on the saved place",
+      ).toBeLessThanOrEqual(left + 2);
       await expect(
         back.getByRole("button", { name: `Unsave ${title}`, exact: true }),
         "its Save shows as made on its page",
       ).toHaveAttribute("aria-pressed", "true");
+    });
+
+    await test.step("a cold load of the wall shifts the page less than 0.1, at 390 and 1440 (5.2c)", async () => {
+      const signedIn = await context.storageState();
+      for (const viewport of [
+        { width: 390, height: 844 },
+        { width: 1440, height: 900 },
+      ]) {
+        const cold = await browser.newContext({
+          baseURL,
+          viewport,
+          storageState: signedIn,
+        });
+        await cold.addInitScript(() => {
+          const w = window as unknown as { __shift: number };
+          w.__shift = 0;
+          new PerformanceObserver((list) => {
+            for (const entry of list.getEntries() as Array<
+              PerformanceEntry & { value: number; hadRecentInput: boolean }
+            >) {
+              if (!entry.hadRecentInput) w.__shift += entry.value;
+            }
+          }).observe({ type: "layout-shift", buffered: true });
+        });
+        const fresh = await cold.newPage();
+        await fresh.goto("/home");
+        await expect(
+          fresh
+            .getByRole("list", { name: "Parts for sale" })
+            .getByRole("listitem"),
+        ).toHaveCount(24);
+        await fresh.waitForLoadState("load");
+        await fresh.waitForTimeout(1500);
+        const shift = await fresh.evaluate(
+          () => (window as unknown as { __shift: number }).__shift,
+        );
+        expect(
+          shift,
+          `the page's layout shift at ${viewport.width}`,
+        ).toBeLessThan(0.1);
+        await cold.close();
+      }
     });
 
     await test.step("a car the catalogue does not know: Fix it in the Garage opens that car", async () => {

@@ -21,6 +21,7 @@ export { CATEGORY_SHAPES, CategoryShape } from "./category-shape";
 export { Panel } from "./panel";
 export { Readout, type ReadoutSize } from "./readout";
 export { Ruler } from "./ruler";
+export { ColumnWall, placeColumns } from "./column-wall";
 export { Statement, type StatementSize } from "./statement";
 export { Wordmark } from "./wordmark";
 export type { ListingCardData, ListingCardSeller } from "./listing-card-data";
