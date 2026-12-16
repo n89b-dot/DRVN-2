@@ -35,7 +35,7 @@ export const WithAWayBack: Example = {
       trigger="Suspend"
       hidden={{ user_id: "e5f6a7b8" }}
       confirmNote="Their listings come down and they can't buy, sell or message until it is lifted."
-      fields={[{ kind: "reason", label: "Reason (sent to them, and kept in the audit log)" }]}
+      fields={[{ kind: "reason" }]}
       submitLabel="Suspend user"
     />
   ),
