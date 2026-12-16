@@ -593,6 +593,11 @@
     color: var(--ink);
     font-weight: 500;
   }
+  /* A trail above a title that already says where you are: all grey. */
+  .crumbs--quiet .crumbs__item:last-child {
+    color: var(--ink-3);
+    font-weight: 400;
+  }
   .crumbs__link {
     display: inline-flex;
     align-items: center;

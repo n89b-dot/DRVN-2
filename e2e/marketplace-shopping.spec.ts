@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { createClient } from "@supabase/supabase-js";
 import { assertIsolatedTestTarget } from "../tests/support/test-target";
+import { expectPressReaches, expectTopBarCovered } from "./helpers";
 
 assertIsolatedTestTarget({ url: process.env.NEXT_PUBLIC_SUPABASE_URL, projectRef: process.env.E2E_TEST_PROJECT_REF });
 const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
@@ -103,6 +104,10 @@ test("guest chooses a vehicle and unknown years stay uncertain", async ({ page }
   await sheet.getByRole("option", { name: "BMW", exact: true }).click();
   await sheet.getByRole("combobox", { name: /^Model/ }).fill("330i");
   await sheet.getByRole("option", { name: "330i", exact: true }).click();
+  // The sheet is above everything on the page: the parts' photos once drew
+  // over "Use vehicle", and the top bar sat above the scrim.
+  await expectPressReaches(sheet.getByRole("button", { name: /Use vehicle/ }), "Use vehicle");
+  await expectTopBarCovered(page);
   await sheet.getByRole("button", { name: /Use vehicle/ }).click();
   await expect(page.getByRole("heading", { name: "1 part found" })).toBeVisible();
   await expect(partCards(page).getByText("Add your car's year to check", { exact: true })).toBeVisible();

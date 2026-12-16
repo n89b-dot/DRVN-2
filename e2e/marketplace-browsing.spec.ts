@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { execFileSync } from "node:child_process";
 import { assertIsolatedTestTarget } from "../tests/support/test-target";
+import { expectPressReaches, expectTopBarCovered } from "./helpers";
 
 assertIsolatedTestTarget({ url: process.env.NEXT_PUBLIC_SUPABASE_URL, projectRef: process.env.E2E_TEST_PROJECT_REF });
 const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
@@ -206,3 +207,39 @@ test("mobile empty and failed states remain distinct and usable", async ({ page 
     expect(new URL(page.url()).searchParams.get("max")).toBe("500");
   }
 });
+
+test("every Marketplace sheet is above the page: a press on its button reaches it, at 390 and 1280 (6.1b)", async ({ page }) => {
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`/marketplace?${query}`);
+    await expect(resultsHead(page)).toBeVisible();
+
+    // The vehicle sheet, at every width.
+    await page.getByRole("button", { name: /Choose vehicle/ }).click();
+    const vehicle = page.getByRole("dialog", { name: "Choose a vehicle", exact: true });
+    await expect(vehicle).toBeVisible();
+    await expectPressReaches(vehicle.getByRole("button", { name: /Use vehicle/ }), `Use vehicle at ${width}`);
+    await expectTopBarCovered(page);
+    await page.keyboard.press("Escape");
+    await expect(vehicle).toBeHidden();
+
+    // Filters and Categories are sheets only below 1024px.
+    if (width >= 1024) continue;
+    await page.getByRole("button", { name: /^Filters/ }).click();
+    const filters = page.getByRole("dialog", { name: "Filters", exact: true });
+    await expect(filters).toBeVisible();
+    await expectPressReaches(filters.getByRole("button", { name: /Apply filters/ }), `Apply filters at ${width}`);
+    await expectTopBarCovered(page);
+    await page.keyboard.press("Escape");
+    await expect(filters).toBeHidden();
+
+    await page.getByRole("button", { name: /browse categories/i }).click();
+    const categories = page.getByRole("dialog", { name: "Browse by category" });
+    await expect(categories).toBeVisible();
+    await expectPressReaches(categories.getByRole("link", { name: "Engine", exact: true }), `a category at ${width}`);
+    await expectTopBarCovered(page);
+    await page.keyboard.press("Escape");
+    await expect(categories).toBeHidden();
+  }
+});
+

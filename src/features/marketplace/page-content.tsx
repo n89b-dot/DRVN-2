@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import {
   Alert,
+  Breadcrumb,
   Deck,
   Foot,
   PageFrame,
@@ -150,12 +151,27 @@ export async function MarketplacePageContent({ raw, categorySlug, subcategorySlu
           {/* The statement: "Marketplace", and on a category page the grey
               "Marketplace" (and the category, on a part type) are the way
               back, with where you are in black. */}
+          {/* On a phone the whole trail at 40px took four lines on a part
+              type: there only where you are is large, at the phone's page
+              size, with the way back above it as a small grey link. */}
           {category ? (
-            <Statement size="l">
-              <Link href={categoryHref(filters)}>Marketplace</Link>{" "}
-              {leaf && <><Link href={categoryHref(filters, category.slug)}>{category.label}</Link>{" "}</>}
-              <strong>{title}</strong>
-            </Statement>
+            <>
+              <Breadcrumb
+                quiet
+                label="Back up"
+                className="mb-2 min-[640px]:hidden"
+                crumbs={[
+                  { href: categoryHref(filters), label: "Marketplace" },
+                  ...(leaf ? [{ href: categoryHref(filters, category.slug), label: category.label }] : []),
+                ]}
+              />
+              <Statement size="s" className="[overflow-wrap:anywhere] min-[640px]:hidden">{title}</Statement>
+              <Statement size="l" className="max-[639px]:hidden">
+                <Link href={categoryHref(filters)}>Marketplace</Link>{" "}
+                {leaf && <><Link href={categoryHref(filters, category.slug)}>{category.label}</Link>{" "}</>}
+                <strong>{title}</strong>
+              </Statement>
+            </>
           ) : (
             <Statement size="l">Marketplace</Statement>
           )}
@@ -206,9 +222,9 @@ export async function MarketplacePageContent({ raw, categorySlug, subcategorySlu
           <VehicleControl key={`vehicle-${filters.vehicle}-${filters.vyear}`} filters={filters} selection={vehicle} garage={garageChoices} />
           {/* With nothing found and no vehicle chosen, "Clear filters" is
               the empty state's own button, so the chips leave theirs out. */}
-          <Suspense key={`chips:${marketplaceHref(filters)}`} fallback={<ActiveFilters basePath={basePath} filters={filters} vehicleLabel={vehicleLabel} />}>
+          <Suspense key={`chips:${marketplaceHref(filters)}`} fallback={<ActiveFilters basePath={basePath} filters={filters} />}>
             {pagePromise.then(page => (
-              <ActiveFilters basePath={basePath} filters={filters} vehicleLabel={vehicleLabel} clear={!(page.status === "success" && page.total === 0 && !filters.vehicle)} />
+              <ActiveFilters basePath={basePath} filters={filters} clear={!(page.status === "success" && page.total === 0 && !filters.vehicle)} />
             ))}
           </Suspense>
           {/* A4: a search that reads like a sentence can become filters (signed in, model on). */}
@@ -223,6 +239,7 @@ export async function MarketplacePageContent({ raw, categorySlug, subcategorySlu
                   isLoggedIn={Boolean(user)}
                   viewerId={user?.id ?? null}
                   heading={heading}
+                  headingRepeatsTitle={Boolean(title) && !filters.q}
                   vehicleLabel={vehicleLabel}
                   emptyTitle={category ? `No ${(title ?? "parts").toLowerCase()} listed right now` : "No parts listed right now"}
                   emptyBody="Parts arrive as owners release them from their builds. Browse another category or check back soon."

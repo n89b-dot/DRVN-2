@@ -7,6 +7,7 @@ import {
 } from "@/components/ui";
 import { COUNT_CAP, type ListingPage } from "@/lib/marketplace/query";
 import { withParams } from "@/lib/url-params";
+import { cx } from "@/lib/format";
 import { clearRefinements, hasMarketplaceSearch, marketplaceHref, refinementCount } from "@/lib/marketplace/state";
 import { MarketplaceRetrievalError } from "./retrieval-error";
 import { MarketplaceViewEvent } from "./view-events";
@@ -31,9 +32,14 @@ export function MarketplaceResults({
   viewerId = null,
   store,
   heading = "Parts for sale",
+  headingRepeatsTitle = false,
   vehicleLabel,
   headEnd,
 }: {
+  /** The heading only says again what the page's title says (a category or
+   *  a part type, nothing searched): it stays for screen readers and is not
+   *  drawn. A count ("12 parts found") is always drawn. */
+  headingRepeatsTitle?: boolean;
   /** Controls on the head's row: Save search, and the sort from 1024px. */
   headEnd?: ReactNode;
   /** What the results are, in words, when no vehicle is chosen. */
@@ -72,11 +78,12 @@ export function MarketplaceResults({
       ? `${countLabel} ${total === 1 && !capped ? "part" : "parts"} found`
       : heading;
   const noneAtAll = results.length === 0 && total === 0;
+  const quietHeading = headingRepeatsTitle && !store && !counted;
   const viewEvent = !store && current === 1 ? <MarketplaceViewEvent viewKey={marketplaceHref(params)} entry={{ kind: "results", count: total, hasQuery: Boolean(params.q), filters: refinementCount(params), category: Boolean(params.category) }} /> : null;
   const summary = (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2" role="status" aria-live="polite" aria-atomic="true">
+    <div className={cx("mb-4 flex flex-wrap items-center gap-x-4 gap-y-2", quietHeading ? "justify-end" : "justify-between")} role="status" aria-live="polite" aria-atomic="true">
       {/* A long search word breaks rather than running off a phone. */}
-      {!(noneAtAll && !store) && <h2 className="min-w-0 text-section [overflow-wrap:anywhere]">{words}</h2>}
+      {!(noneAtAll && !store) && <h2 className={cx("min-w-0 text-section [overflow-wrap:anywhere]", quietHeading && "sr-only")}>{words}</h2>}
       {headEnd}
     </div>
   );

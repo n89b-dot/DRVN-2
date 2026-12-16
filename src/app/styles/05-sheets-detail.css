@@ -110,6 +110,20 @@
     display: none;
     align-items: flex-end;
     justify-content: center;
+    /* While a sheet, it is a popover in the top layer: these undo the
+       browser's own popover box (centred, bordered, fit to content). */
+    width: auto;
+    height: auto;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    color: inherit;
+  }
+  .bsheet::backdrop {
+    background: transparent;
   }
   .bsheet.is-open {
     display: flex;

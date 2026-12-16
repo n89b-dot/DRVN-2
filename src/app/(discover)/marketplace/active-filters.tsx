@@ -22,7 +22,9 @@ function href(basePath: string, filters: Filters, remove: string[]) {
  * Active-filter readout — one removable chip per applied filter, plus
  * "Clear filters". Renders nothing when no filters are on, so the browse
  * state stays clean. The search is not a filter: it is in the field (with
- * its own clear) and in the results' heading, so it has no chip here.
+ * its own clear) and in the results' heading, so it has no chip here. Nor
+ * is the vehicle: it is the black pill in the vehicle row just above, with
+ * its own Clear vehicle, and a chip under it named it a second time.
  * `clear={false}` leaves "Clear filters" out, for when nothing matches and
  * the empty state offers it. Each chip is a link back to the same path with that
  * one filter dropped (and `page` reset), so it works without client JS
@@ -32,18 +34,15 @@ export function ActiveFilters({
   basePath,
   filters,
   fitCarLabel,
-  vehicleLabel,
   clear = true,
 }: {
   clear?: boolean;
   basePath: string;
   filters: Filters;
   fitCarLabel?: string | null;
-  vehicleLabel?: string | null;
 }) {
   const chips: { keys: string[]; label: string }[] = [];
 
-  if (filters.vehicle) chips.push({ keys: ["vehicle"], label: vehicleLabel ?? "Selected vehicle" });
   if (filters.ymin || filters.ymax) chips.push({ keys: ["ymin", "ymax"], label: `Source-car year: ${filters.ymin ?? "Any"}–${filters.ymax ?? "Any"}` });
   if (filters.condition) {
     const label = conditionLabel(filters.condition);

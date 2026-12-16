@@ -204,11 +204,11 @@ Menus, tabs, filters, steps and pages of results.
 
 ### Breadcrumb
 
-- **Job:** Where a page sits, as a short line of links above it ("Marketplace / Performance"): the earlier links grey, the last black. With `back`, one link drawn as a way back ("← Back to results").
+- **Job:** Where a page sits, as a short line of links above it ("Marketplace / Performance"): the earlier links grey, the last black. With `back`, one link drawn as a way back ("← Back to results"). `quiet` keeps every link grey, above a title that already says where you are.
 - **Use it for:** Above a detail page that belongs to a place (a part in its category), and the way back to the results a page was opened from.
 - **Not for:** A page's title (Statement, PageHead) or tabs between sibling views (SheetTabs).
 - **Built from:** no other shared component
-- **Used by:** pages `/cars/[slug]`, `/listings/[id]`
+- **Used by:** pages `/cars/[slug]`, `/listings/[id]`; also `src/features/marketplace/page-content.tsx`
 - **Import:** `@/components/ui` (Moving around)
 
 ### ChosenPiece
