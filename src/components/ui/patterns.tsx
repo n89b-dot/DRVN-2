@@ -109,54 +109,6 @@ export function ProfileHeader({
   );
 }
 
-/**
- * Asymmetric vehicle gallery — hero + supporting media plates, tone-separated.
- * When `onSelect` is given, tiles become buttons (used for the lightbox).
- */
-export function VehicleGallery({
-  images,
-  onSelect,
-}: {
-  images: GalleryImage[];
-  onSelect?: (index: number) => void;
-}) {
-  if (!images.length) return null;
-  const [hero, ...rest] = images;
-
-  const tile = (image: GalleryImage, index: number, className: string) => {
-    const media = <Media src={image.url} alt={image.alt ?? "Car photo"} className={`${className} w-full`} role="card" />;
-    if (!onSelect) return <div key={index}>{media}</div>;
-    return (
-      <button
-        key={index}
-        type="button"
-        onClick={() => onSelect(index)}
-        className="block w-full transition hover:opacity-85"
-      >
-        {media}
-      </button>
-    );
-  };
-
-  return (
-    <div className="grid gap-3">
-      {/* Single column below sm — the fixed 1fr/0.7fr split otherwise squeezed
-          the hero and side stack side by side on a phone. */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_0.7fr]">
-        {tile(hero, 0, "h-56 rounded-r")}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {rest.slice(0, 2).map((image, i) => tile(image, i + 1, "h-[104px] rounded-ctl"))}
-        </div>
-      </div>
-      {rest.length > 2 && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {rest.slice(2, 5).map((image, i) => tile(image, i + 3, "h-24 rounded-ctl"))}
-        </div>
-      )}
-    </div>
-  );
-}
-
 /** Ruled key/value spec table (Wheels & Tires etc.). */
 export function KeyValueTable({ rows }: { rows: { label: string; value: string }[] }) {
   return (

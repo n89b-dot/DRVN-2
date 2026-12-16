@@ -242,3 +242,74 @@ export function GalleryLightbox({
     </Dialog>
   );
 }
+
+/**
+ * A car's photos as an even grid (the Photos tab of a car's page): one under
+ * another on a phone, two across from 640px, three from 1024px, tops level.
+ * Each tile takes its photo's shape, as a part's card does: 4:3 for a wide
+ * photo, square for a square or upright one. A car's photos have no stored
+ * size, so the shape is read when the photo loads (4:3 until then). Nothing
+ * depends on how many photos there are. With `onSelect`, a tile is a button
+ * that opens the larger view.
+ */
+export function VehicleGallery({
+  images,
+  onSelect,
+}: {
+  images: GalleryImage[];
+  onSelect?: (index: number) => void;
+}) {
+  if (!images.length) return null;
+  return (
+    <ul className="vgallery" aria-label="Photos">
+      {images.map((image, index) => (
+        <li key={`${image.url}-${index}`}>
+          <VehicleTile image={image} index={index} count={images.length} onSelect={onSelect} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function VehicleTile({
+  image,
+  index,
+  count,
+  onSelect,
+}: {
+  image: GalleryImage;
+  index: number;
+  count: number;
+  onSelect?: (index: number) => void;
+}) {
+  const stored = image.width && image.height ? photoShape(image.width, image.height) : null;
+  const [loaded, setLoaded] = useState<"wide" | "square" | null>(null);
+  const shape = stored ?? loaded ?? "wide";
+  const alt = image.alt ?? "Car photo";
+  const photo = (
+    <PhotoImage
+      src={image.url}
+      alt={onSelect ? "" : alt}
+      fill
+      sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw"
+      loading={index < 3 ? "eager" : "lazy"}
+      className="object-cover"
+      onLoad={(event) => {
+        const img = event.currentTarget;
+        if (!stored && img.naturalWidth && img.naturalHeight) setLoaded(photoShape(img.naturalWidth, img.naturalHeight));
+      }}
+    />
+  );
+  const className = cx("vgallery__tile", shape === "square" && "vgallery__tile--square");
+  if (!onSelect) return <div className={className}>{photo}</div>;
+  return (
+    <button
+      type="button"
+      className={className}
+      onClick={() => onSelect(index)}
+      aria-label={`View full-screen — image ${index + 1} of ${count}${image.alt ? `, ${image.alt}` : ""}`}
+    >
+      {photo}
+    </button>
+  );
+}

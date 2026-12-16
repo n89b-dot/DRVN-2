@@ -1145,7 +1145,7 @@ Member photos, galleries and uploads.
 - **Use it for:** Every product image. Pick a `role` (hero/card/row/thumb/avatar…).
 - **Not for:** Raw <img> tags anywhere.
 - **Built from:** [Icon](#icon)
-- **Used by:** components [Avatar](#avatar), [CarBand](#carband), [CarHead](#carhead), [DealCard](#dealcard), [GarageCarCard](#garagecarcard), [ListingRow](#listingrow), [MosaicCell](#mosaiccell), [ObjectRow](#objectrow), [PartCard](#partcard), [ProfileHeader](#profileheader), [SellForm](#sellform), [VehicleCard](#vehiclecard), [VehicleGallery](#vehiclegallery); pages `/`, `/garage`, `/garage/[id]/edit`, `/home`, `/listings`, `/listings/[id]/edit`, `/offers/[id]`, `/orders/[id]`
+- **Used by:** components [Avatar](#avatar), [CarBand](#carband), [CarHead](#carhead), [DealCard](#dealcard), [GarageCarCard](#garagecarcard), [ListingRow](#listingrow), [MosaicCell](#mosaiccell), [ObjectRow](#objectrow), [PartCard](#partcard), [ProfileHeader](#profileheader), [SellForm](#sellform), [VehicleCard](#vehiclecard); pages `/`, `/garage`, `/garage/[id]/edit`, `/home`, `/listings`, `/listings/[id]/edit`, `/offers/[id]`, `/orders/[id]`
 - **Import:** `@/components/ui` (Photos)
 
 ### PhotoGrid
@@ -1163,7 +1163,7 @@ Member photos, galleries and uploads.
 - **Use it for:** Where a member photo can't sit in Media's frame: galleries, zoom views, before/after, editor previews at natural size.
 - **Not for:** Anything Media covers (cards, heroes, rows, thumbs); brand assets and non-member images.
 - **Built from:** no other shared component
-- **Used by:** components [Gallery](#gallery), [GalleryLightbox](#gallerylightbox); pages `/garage/[id]/edit`
+- **Used by:** components [Gallery](#gallery), [GalleryLightbox](#gallerylightbox), [VehicleGallery](#vehiclegallery); pages `/garage/[id]/edit`
 - **Import:** `@/components/ui` (Photos)
 
 ### PhotoTag
@@ -1201,9 +1201,9 @@ Member photos, galleries and uploads.
 
 ### VehicleGallery
 
-- **Job:** Asymmetric hero + supporting plates for a build's photos.
-- **Use it for:** Car sheets.
-- **Built from:** [Media](#media)
+- **Job:** A car's photos as an even grid: one under another on a phone, two across from 640px, three from 1024px, tops level. Each tile takes its photo's shape (4:3 wide, square otherwise), read on load when no size is stored. `onSelect` makes each tile a button that opens the larger view.
+- **Use it for:** The Photos tab of a car's page, with GalleryLightbox.
+- **Built from:** [PhotoImage](#photoimage)
 - **Used by:** pages `/cars/[slug]`
 - **Import:** `@/components/ui` (Photos)
 
