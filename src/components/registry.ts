@@ -355,8 +355,8 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
       "A row of ticks with the red needle, under a row of choices, marking the chosen one. The needle swings to a new choice on the shared spring; the ticks beside it stand taller.",
     use: "Wrapped around a row of choices whose chosen one carries `aria-pressed`, `aria-selected`, `aria-checked` or `aria-current` (chips, tabs, your cars).",
     avoid: "More than one needle in view, a row with no chosen state, or a progress bar or a count. Red is a mark, never a surface: nothing else on the row is red.",
-    states: ["a choice chosen (needle)", "nothing chosen (ticks only)", "no choices (draws nothing)"],
-    a11y: "The ticks and the needle are hidden from screen readers; the choices say what is chosen. The row keeps room on every side for a choice's whole focus ring. A plain cut with reduce motion on.",
+    states: ["a choice chosen (needle)", "nothing chosen (ticks only)", "no choices (draws nothing)", "sweep: no choices, the needle runs along the ticks and back while something is read (Import); still in the middle with reduced movement"],
+    a11y: "The ticks and the needle are hidden from screen readers; the choices say what is chosen. A `sweep` is hidden too: say what is being read in words beside it. The row keeps room on every side for a choice's whole focus ring. A plain cut with reduce motion on.",
     responsive: "Scrolls sideways with a row wider than the screen, and keeps the chosen choice in view: centred when it fits, its start lined up when it is wider, the needle always in view. Only the row scrolls, never the page.",
   },
   {
@@ -910,7 +910,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
       "The `.order` dense row — leading media plate, then one text column (name over dim meta), trailing actions — inside `.rowlist`. With `meta` set, title and meta stack as a single column at every width; never nest meta spans inside `title` (they inherit its weight).",
     use: "Any object in a dense collection (saved items, cart lines, inbox rows, task rows).",
     avoid: "Marketplace browsing — that's the mosaic card family. Sortable tables — that's `.ledger`.",
-    variants: ["link row (href)", "div/li/label row", "state: done/gone/invalid", "actionsUnder: the trailing slot drops under the text on a phone"],
+    variants: ["link row (href)", "button row (onClick: the whole row chooses something here)", "div/li/label row", "state: done/gone/invalid", "actionsUnder: the trailing slot drops under the text on a phone"],
     cssRecipe: ".order / .rowlist",
   },
   {

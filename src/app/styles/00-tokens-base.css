@@ -420,6 +420,14 @@ body {
 .chatbox__input:focus-visible {
   outline: none;
 }
+/* Text and boxes that only a script can focus (a failure message, a heading
+   a panel opens on, a section a form sends you back to) are not controls, so
+   they draw no ring: focus goes there for screen readers. Links, buttons,
+   fields and dialogs keep theirs. Unlayered, beside the global rule, which a
+   layered utility such as `outline-none` can't beat. */
+:where(div, section, h1, h2, h3, p)[tabindex="-1"]:focus-visible {
+  outline: none;
+}
 
 /* The form-element font reset MUST sit in a layer. Unlayered CSS outranks
    everything in `@layer components` regardless of specificity, so while this

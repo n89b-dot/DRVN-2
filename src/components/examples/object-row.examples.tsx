@@ -1,4 +1,4 @@
-import { Avatar, Badge, Button, ObjectRow } from "@/components/ui";
+import { Avatar, Badge, Button, ObjectRow, RowList } from "@/components/ui";
 
 import { LISTINGS, PHOTO } from "./fixtures";
 import type { Example, ExampleMeta } from "./types";
@@ -78,6 +78,19 @@ export const ActionsUnder: Example = {
         actions={<Badge tone="warn">Waiting on you</Badge>}
         actionsUnder
       />
+    </div>
+  ),
+};
+
+export const AsButtons: Example = {
+  name: "Rows as buttons: the whole row chooses one (Import, several parts in one post)",
+  render: () => (
+    <div className="grid max-w-[640px]">
+      <RowList>
+        <ObjectRow title="APR intake, carbon" meta="$250" onClick={() => undefined} />
+        <ObjectRow title="Stock downpipe with cats, off a 2019 Golf R" meta="$120" onClick={() => undefined} />
+        <ObjectRow title="Wheel spacers, 15mm" onClick={() => undefined} />
+      </RowList>
     </div>
   ),
 };

@@ -364,11 +364,23 @@
     border-top: 0;
     padding-top: 4px;
   }
-  a.order:hover {
+  a.order:hover,
+  button.order:hover {
     background: transparent;
   }
-  .rowlist a.order:hover .order__name {
+  .rowlist a.order:hover .order__name,
+  .rowlist button.order:hover .order__name {
     color: var(--live);
+  }
+  /* A row that is a button (ObjectRow onClick): the whole row, drawn as the
+     other rows are. */
+  button.order {
+    width: 100%;
+    border: 0;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
   }
   .jobrow {
     display: block;
