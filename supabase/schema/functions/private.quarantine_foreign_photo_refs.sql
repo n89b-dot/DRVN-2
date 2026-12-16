@@ -8,13 +8,12 @@ CREATE OR REPLACE FUNCTION private.quarantine_foreign_photo_refs()
 AS $function$
 declare
   n integer;
-  v_write text := current_setting('drvn.activity_write', true);
 begin
   create temp table photo_ref_moving on commit drop as
     select * from private.photo_ref_candidates() where owner_id is not null;
   insert into private.photo_refs_quarantined (relation, field, value, row_data, action, owner_id, folder_owner)
   select m.relation, m.field, m.value, m.row_data,
-         case when m.relation in ('cars', 'mod_items') then 'cleared' when m.relation = 'activity_posts' then 'stripped' else 'deleted' end,
+         case when m.relation in ('cars', 'mod_items') then 'cleared' else 'deleted' end,
          m.owner_id, split_part(private.media_object_key(m.value), '/', 2)
     from photo_ref_moving m;
   get diagnostics n = row_count;
@@ -25,13 +24,6 @@ begin
   delete from public.order_item_snapshot_images where id in (select row_id from photo_ref_moving where relation = 'order_item_snapshot_images');
   update public.cars set cover_image_url = null where id in (select row_id from photo_ref_moving where relation = 'cars');
   update public.mod_items set image_url = null where id in (select row_id from photo_ref_moving where relation = 'mod_items');
-  perform set_config('drvn.activity_write', 'v1', true);
-  delete from public.activity_images where id in (select row_id from photo_ref_moving where relation = 'activity_images');
-  update public.activity_posts p
-     set body = private.body_without_urls(p.body, x.urls)
-    from (select row_id, array_agg(value) as urls from photo_ref_moving where relation = 'activity_posts' group by row_id) x
-   where p.id = x.row_id;
-  perform set_config('drvn.activity_write', coalesce(v_write, ''), true);
   drop table photo_ref_moving;
   return n;
 end;

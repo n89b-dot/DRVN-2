@@ -17,7 +17,7 @@ export function DocsPagehead({
   liveWord: string;
   /** The rest of the h1 after the live word. */
   titleRest?: string;
-  mdSlug: string;
+  mdSlug?: string;
   sub: string;
 }) {
   return (
@@ -26,9 +26,11 @@ export function DocsPagehead({
     <div className="pagehead is-in">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <span className="microlabel">Sheet {index} — DRVN docs</span>
-        <Link className="jumplink" href={`/docs/md/${mdSlug}`}>
-          View as markdown ↗
-        </Link>
+        {mdSlug ? (
+          <Link className="jumplink" href={`/docs/md/${mdSlug}`}>
+            View as markdown ↗
+          </Link>
+        ) : null}
       </div>
       <h1>
         <span className="live-word">{liveWord}</span>

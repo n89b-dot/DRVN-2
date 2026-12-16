@@ -8,23 +8,20 @@ import { AnimatePresence, motion } from "motion/react";
 import { AuthIntentDialog } from "@/components/ui";
 import { Icon } from "@/components/ui/icons";
 import { press, transitions } from "@/lib/motion";
-import { ACTIVITY_EMOJIS } from "@/features/activity/constants";
-import { toggleReaction } from "@/features/activity/actions";
 import { cx } from "@/lib/format";
 
-import { toggleLike, toggleSave, type SaveTargetType } from "./actions";
+import { toggleLike, toggleSave } from "./actions";
 
 /**
- * The engagement strip — like · comment · share · save, one quiet row at the
- * foot of every card (Explore deck, marketplace grid), the Instagram/Twitter
- * grammar in Livesheet's voice. One component so every card kind renders the
+ * The engagement strip — like · questions · share · save, one quiet row at
+ * the foot of every card (Home, the Marketplace grid, a profile's wall), the
+ * Instagram/Twitter grammar in Livesheet's voice. One component so every card kind renders the
  * same row in the same order with the same behaviour:
  *
- *   like    — listings/cars write `likes` (0037, public counts); posts fire
- *             the 🔥 reaction, so the card and the activity page agree.
- *   comment — navigation, not a toggle: the thread lives on the detail sheet.
+ *   like    — listings and cars write `likes` (0037, public counts).
+ *   questions — navigation, not a toggle: a part's questions live on its page.
  *   share   — navigator.share where it exists, clipboard elsewhere.
- *   save    — the private bookmark (`saves`); posts joined the family in 0037.
+ *   save    — the private bookmark (`saves`).
  *
  * Each control is its own interactive element beside the card's link (never
  * inside it); `stop()` stays as belt-and-braces against any ancestor
@@ -38,10 +35,7 @@ import { toggleLike, toggleSave, type SaveTargetType } from "./actions";
  * tooltip and never showed for keyboard users.)
  */
 
-export type EngagementTarget =
-  | { kind: "listing"; id: string }
-  | { kind: "car"; id: string }
-  | { kind: "post"; id: string };
+export type EngagementTarget = { kind: "listing"; id: string } | { kind: "car"; id: string };
 
 function stop(e: MouseEvent) {
   e.preventDefault();
@@ -54,8 +48,8 @@ export function CardEngagement({
   isLoggedIn,
   initialLiked,
   likeCount = 0,
-  commentHref,
-  commentCount = 0,
+  questionsHref,
+  questionCount = 0,
   shareUrl,
   initialSaved,
   compact = false,
@@ -67,9 +61,9 @@ export function CardEngagement({
   isLoggedIn: boolean;
   initialLiked: boolean;
   likeCount?: number;
-  /** Where the conversation lives (listing Q&A, post comments). Omit to hide. */
-  commentHref?: string;
-  commentCount?: number;
+  /** Where a part's questions live (its page). Omit to hide the link. */
+  questionsHref?: string;
+  questionCount?: number;
   /** Absolute or root-relative URL this card shares. */
   shareUrl: string;
   initialSaved: boolean;
@@ -109,10 +103,7 @@ export function CardEngagement({
     setLikes((n) => Math.max(0, n + (next ? 1 : -1)));
     startTransition(async () => {
       try {
-        const result =
-          target.kind === "post"
-            ? await toggleReaction(target.id, ACTIVITY_EMOJIS[0], next)
-            : await toggleLike(target.kind, target.id, path, next);
+        const result = await toggleLike(target.kind, target.id, path, next);
         if (!("error" in result)) return;
         setLiked(!next);
         setLikes((n) => Math.max(0, n + (next ? -1 : 1)));
@@ -125,9 +116,9 @@ export function CardEngagement({
     });
   }
 
-  function onComment(e: MouseEvent) {
+  function onQuestions(e: MouseEvent) {
     stop(e);
-    if (commentHref) router.push(commentHref);
+    if (questionsHref) router.push(questionsHref);
   }
 
   function onShare(e: MouseEvent) {
@@ -156,7 +147,7 @@ export function CardEngagement({
     setSaved(next);
     startTransition(async () => {
       try {
-        const result = await toggleSave(target.kind as SaveTargetType, target.id, path, next);
+        const result = await toggleSave(target.kind, target.id, path, next);
         if ("error" in result) {
           setSaved(!next);
           setError(result.error === "login" ? "Sign in again to save this." : "Couldn't update that save. Try again.");
@@ -191,17 +182,17 @@ export function CardEngagement({
         </motion.span>
         {likes > 0 && <span className="cardeng__count">{likes}</span>}
       </motion.button>
-      {commentHref && (
+      {questionsHref && (
         <motion.button
           type="button"
-          onClick={onComment}
+          onClick={onQuestions}
           className="cardeng__act"
-          aria-label={commentCount > 0 ? `Comments (${commentCount})` : "Comment"}
-          data-tip="Comment"
+          aria-label={questionCount > 0 ? `Questions (${questionCount})` : "Ask a question"}
+          data-tip="Questions"
           {...press}
         >
           <Icon name="comment" className="cardeng__ico" />
-          {commentCount > 0 && <span className="cardeng__count">{commentCount}</span>}
+          {questionCount > 0 && <span className="cardeng__count">{questionCount}</span>}
         </motion.button>
       )}
       <motion.button
@@ -254,7 +245,7 @@ export function CardEngagement({
         open={askAuth}
         onClose={() => setAskAuth(false)}
         intent={authIntent}
-        subject={target.kind === "listing" ? "part" : target.kind === "car" ? "build" : "update"}
+        subject={target.kind === "listing" ? "part" : "build"}
         returnPath={path}
         resume={authIntent === "save"}
       />

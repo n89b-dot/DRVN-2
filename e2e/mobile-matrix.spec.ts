@@ -79,7 +79,9 @@ for (const tier of PHONE_TIERS) {
 
       // Discovery controls: search, Refine, Sort — all present, all on the
       // compact toolbar, all real touch targets.
-      const search = page.getByLabel(/search parts/i);
+      // The page's own field; the bar's, with the same label, is not drawn
+      // on a phone.
+      const search = page.locator(".finder").getByLabel(/search parts/i);
       await expect(search).toBeVisible();
       const refine = page.getByRole("button", { name: /filters/i });
       await expect(refine).toBeVisible();
@@ -274,7 +276,7 @@ test.describe.serial("authenticated matrix @ 390x844", () => {
   // The garage rebuild (Aug 2026) replaced dense management rows with build
   // sheets, folded on phones. SYS-04's intent — every car manageable, tools
   // reachable without hunting — now means: all three sheets render, and the
-  // first sheet's full three-tool rail (44px targets) sits inside the first
+  // first sheet's three-tool rail (Manage, List a part, Parts for this car; 44px targets) sits inside the first
   // viewport. The sheet anatomy itself is covered in mobile-layout.spec.
   test("garage: first sheet's management rail inside the first viewport", async ({ page }) => {
     await signIn(page, seller);
@@ -310,8 +312,8 @@ test.describe.serial("authenticated matrix @ 390x844", () => {
     // signed-in visitor straight back to /home.
     await page.context().clearCookies();
 
-    // Seller: the attention stack lives on Selling now (H-6) — Home is the
-    // feed and what's around it; a seller's to-dos are where they went to work.
+    // Seller: the attention stack lives on Selling (H-6) — Home is parts to
+    // buy; a seller's to-dos are where they went to work.
     await signIn(page, seller);
     await page.goto("/selling");
     // The card's own label — the page's subtitle says "what needs you" too,

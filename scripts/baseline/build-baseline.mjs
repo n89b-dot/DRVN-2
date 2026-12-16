@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Plan 2 item A6: writes the one file that builds the database the migration
-// files build. See docs/plans/2026-11-a6-baseline-analysis.md, section 6.
+// files build. See docs/plans/2026-11-a6-baseline-analysis.md (in git history), section 6.
 //
 //   DRVN_SCHEMA_DATABASE_URL=postgresql://supabase_admin:postgres@127.0.0.1:55440/postgres \
 //     node scripts/baseline/build-baseline.mjs --out <file.sql>
@@ -182,9 +182,10 @@ export function restoreLeadingBetween(line) {
  * is not on this list, or if one on the list is no longer there to rewrite.
  * A new constraint of that shape is a decision somebody makes here, with the
  * second pg_dump (scripts/baseline/compare.sh, comparison 4) as its proof.
+ * (`activity_posts_text_bounds` was the seventh until 20261208180000 dropped
+ * the post tables.)
  */
 export const BETWEEN_CONSTRAINTS = [
-  "public.activity_posts activity_posts_text_bounds",
   "public.beta_invitations beta_invitations_roles",
   "public.beta_memberships beta_memberships_roles",
   "public.cars cars_text_bounds",

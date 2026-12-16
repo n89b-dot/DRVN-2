@@ -6,8 +6,8 @@ engine but localhost.
 
 ```bash
 # 1. A disposable Postgres 17 with every migration applied and the seed loaded,
-#    plus a real PostgREST on PORT+1. PARTS sets the scale (members, cars and
-#    updates follow from it — see the top of seed-volume.sql); UPTO stops the
+#    plus a real PostgREST on PORT+1. PARTS sets the scale (members and cars
+#    follow from it — see the top of seed-volume.sql); UPTO stops the
 #    migrations early for a "before" database.
 PARTS=2000000 bash scripts/perf/fresh-db.sh                        # :55441, PostgREST :55442
 UPTO=20261010100100 PARTS=200000 NAME=drvn-scale-200k PORT=55443 bash scripts/perf/fresh-db.sh
@@ -43,4 +43,5 @@ On an 8 GB Mac the Docker VM has 6 GB: 2M parts (an 11 GB database) fit, but
 not the 2M database and a full search engine at once (the engine needs about
 3.3 KB of memory per part document). The seed builds 2M in about 30 minutes.
 Results and what they led to are in `docs/performance/query-plans.md`; the
-raw TSVs are in `scripts/perf/results/`.
+raw TSVs are written to `scripts/perf/results/`, which git ignores (the
+October 2026 runs are in git history).

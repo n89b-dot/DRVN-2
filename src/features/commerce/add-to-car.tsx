@@ -7,7 +7,7 @@ import { Button, Dialog } from "@/components/ui";
 
 import { addPurchaseToCar } from "./add-to-car-actions";
 
-export type AddToCarTarget = { id: string; name: string };
+export type AddToCarTarget = { id: string; title: string };
 
 /**
  * C-1's control: "Add to a car in your garage", per purchased item.
@@ -29,7 +29,7 @@ export function AddToCar({
   cars: AddToCarTarget[];
   /** The car this item is already on, when it was added before — the row
    *  then names it instead of offering the button again. */
-  addedTo?: { name: string; slug: string } | null;
+  addedTo?: { title: string; slug: string } | null;
 }) {
   const [open, setOpen] = useState(false);
   const [done, setDone] = useState<string | null>(null);
@@ -48,7 +48,7 @@ export function AddToCar({
           <>
             {" "}
             <Link href={`/cars/${addedTo.slug}`} className="jumplink">
-              On {addedTo.name} →
+              On {addedTo.title} →
             </Link>
           </>
         )}
@@ -58,7 +58,7 @@ export function AddToCar({
   if (addedTo) {
     return (
       <Link href={`/cars/${addedTo.slug}`} className="jumplink">
-        On {addedTo.name} →
+        On {addedTo.title} →
       </Link>
     );
   }
@@ -97,7 +97,7 @@ export function AddToCar({
     <>
       {only ? (
         <Button variant="ghost" onClick={() => add(only.id)} loading={pending} pendingLabel="Adding…">
-          Add to {only.name}
+          Add to {only.title}
         </Button>
       ) : (
         <Button variant="ghost" onClick={() => setOpen(true)}>
@@ -117,7 +117,7 @@ export function AddToCar({
         <div className="mt-4 grid gap-2">
           {cars.map((car) => (
             <Button key={car.id} variant="ghost" onClick={() => add(car.id)} loading={pending}>
-              {car.name}
+              {car.title}
             </Button>
           ))}
         </div>

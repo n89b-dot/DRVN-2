@@ -46,7 +46,7 @@ import { Icon } from "./icons";
 export type SearchSuggestItem = {
   id: string;
   label: string;
-  /** Dim supporting text after the label (a vehicle, a price, a handle). */
+  /** Dim supporting text after the label (a price, how many parts a seller has). */
   sub: string | null;
   href: string;
 };
@@ -59,10 +59,11 @@ export type SearchSuggestGroup = {
 
 const DEBOUNCE_MS = 150;
 
-/** Buyable results before chatter: parts are the only thing a suggestion can
- *  sell, and on a phone they used to sit below the popover's cut, under
- *  three updates. Unlisted kinds keep the endpoint's order after these. */
-const GROUP_ORDER = ["builds", "parts", "accounts", "updates"];
+/** What can be bought first (PRD 2026-12 N-2): parts, then the members who
+ *  sell them, then cars. The endpoint sends them in this order too; this
+ *  list holds the order whatever arrives. Unlisted kinds keep the
+ *  endpoint's order after these. */
+const GROUP_ORDER = ["parts", "sellers", "cars"];
 
 /** Phones get two per group so every group fits the popover without a
  *  hidden scroll; wider screens take what the endpoint sends. */

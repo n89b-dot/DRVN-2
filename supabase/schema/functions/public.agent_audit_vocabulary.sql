@@ -9,7 +9,7 @@ AS $function$
   select case p_list
     when 'tool' then array['search_parts', 'browse_marketplace', 'read_listing_messages', 'read_listing', 'read_my_car', 'read_product',
                            'fitment_evidence', 'price_comparables', 'list_my_cars', 'read_part_link', 'propose_build_change', 'draft_build_list',
-                           'find_parts_to_list', 'draft_listing_from_photos', 'draft_car_update', 'move_offer', 'set_agent_limits', 'unknown_tool']
+                           'find_parts_to_list', 'draft_listing_from_photos', 'move_offer', 'set_agent_limits', 'unknown_tool']
     when 'id_key' then array['listingId', 'carId', 'replacesModId', 'modId', 'modIds', 'offerId', 'proposalId']
     when 'code' then array['not_allowed', 'invalid_input', 'invalid_output', 'failed', 'stopped']
     when 'turn' then array['ok', 'ai_disabled', 'model_error', 'refused', 'incomplete', 'not_allowed', 'spend_cap', 'paused', 'suspended', 'timeout']

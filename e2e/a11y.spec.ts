@@ -7,7 +7,7 @@ import { cleanupE2eUsers, makeUser, signUp } from "./helpers";
 
 test.beforeEach(async ({ page }) => { await page.emulateMedia({ reducedMotion: "reduce" }); });
 
-const PAGES = ["/", "/marketplace", "/login", "/signup", "/explore"];
+const PAGES = ["/", "/marketplace", "/login", "/signup"];
 
 for (const path of PAGES) {
   test(`axe: ${path}`, async ({ page }) => {
@@ -184,7 +184,7 @@ test.describe("agent surfaces meet automated WCAG A/AA", () => {
     try {
       await signUp(page, user);
 
-      // The Agent tab, with the chat's live thread and composer.
+      // The agent's page, with the chat's live thread and composer.
       await page.goto("/agent");
       await expect(page.locator("main")).toBeVisible();
       await assertAccessible(page, "/agent");

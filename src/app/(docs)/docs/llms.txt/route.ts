@@ -19,8 +19,8 @@ export async function GET() {
   const body = [
     "# DRVN documentation",
     "",
-    "> DRVN is the home for your car and its build — follow what others are",
-    "> building, and buy or sell the parts that come off.",
+    "> DRVN is the marketplace for parts for modified cars: you shop by the car",
+    "> you drive, and every seller has a garage you can look at.",
     "> This index lists every documentation page as raw markdown. The design",
     '> system is called Livesheet — "a drawing that knows what\'s happening."',
     "",

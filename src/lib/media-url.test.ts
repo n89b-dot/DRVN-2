@@ -112,7 +112,6 @@ describe("ogImageSource — the share card's fetch allow-list", () => {
   it("N455: passes a signed member photo and a public avatar on our storage; a bare canonical member photo can't be fetched", () => {
     const signed = (bucket: string) => `${ORIGIN}/storage/v1/object/sign/${bucket}/${ME}/car-1/photo.webp?token=abc.def-ghi`;
     expect(ogImageSource(signed("car-images"))).toBe(signed("car-images"));
-    expect(ogImageSource(signed("activity-images"))).toBe(signed("activity-images"));
     expect(ogImageSource(signed("listing-images"))).toBe(signed("listing-images"));
     expect(ogImageSource(photo.replace("car-images", "avatars"))).toBe(photo.replace("car-images", "avatars"));
     expect(ogImageSource(photo)).toBeNull();

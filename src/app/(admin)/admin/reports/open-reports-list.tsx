@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import { adminHideReportedCar, adminRemoveReportedContent, adminResolveReport, adminResolveReports } from "@/lib/admin/actions";
+import { adminHideReportedCar, adminResolveReport, adminResolveReports } from "@/lib/admin/actions";
 import type { AdminReportRow } from "@/lib/admin/queries";
 import { useHydrated } from "@/lib/hooks/useHydrated";
 
@@ -120,22 +120,10 @@ export function OpenReportsList({ rows }: { rows: AdminReportRow[] }) {
                 trigger="Resolve"
                 triggerClassName="relbtn !static"
                 hidden={{ report_id: r.id }}
-                confirmNote="Actioned = you dealt with it elsewhere (a suspension from Users, a takedown from Listings); the reporter is told it was reviewed and followed up, not that anything was removed. To take down a post, reply or build, use its button below instead. Dismissed = no breach."
+                confirmNote="Actioned = you dealt with it elsewhere (a suspension from Users, a takedown from Listings); the reporter is told it was reviewed and followed up, not that anything was removed. To hide a build, use its button below instead. Dismissed = no breach."
                 fields={OUTCOME_FIELDS}
                 submitLabel="Resolve report"
               />
-              {(r.subject_type === "post" || r.subject_type === "comment") && (
-                <ActionDialog
-                  action={adminRemoveReportedContent}
-                  title={r.subject_type === "post" ? "Remove this post" : "Remove this reply"}
-                  trigger={r.subject_type === "post" ? "Remove post" : "Remove reply"}
-                  triggerClassName="relbtn !static"
-                  hidden={{ report_id: r.id }}
-                  confirmNote="Deletes it for everyone (its text is kept in the audit log) and then deletes its photos from storage, tells the author why, and closes this and every other open report on it (and on a post's replies), telling each reporter."
-                  fields={[{ kind: "reason" as const, name: "reason", label: "Reason — shown to the author" }]}
-                  submitLabel="Remove"
-                />
-              )}
               {r.subject_type === "car" && !r.carHidden && (
                 <ActionDialog
                   action={adminHideReportedCar}

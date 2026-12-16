@@ -2,9 +2,22 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
+import drvnGovernance from "./eslint-rules/drvn-governance.mjs";
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  {
+    plugins: {
+      drvn: drvnGovernance,
+    },
+    rules: {
+      "drvn/no-removed-product-routes": "error",
+      "drvn/no-hardcoded-hex": "error",
+      "drvn/no-banned-visual-utilities": "error",
+      "drvn/no-server-imports-in-components": "error",
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

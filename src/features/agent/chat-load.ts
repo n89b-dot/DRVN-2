@@ -10,6 +10,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 import { resolveCards } from "./cards";
 import type { ChatMessage } from "./chat";
+import { carTitle } from "@/lib/vehicles/label";
 
 /**
  * The member's agent chat, as /agent and the side panel show it: the last
@@ -57,8 +58,8 @@ export async function resolveAbout(
     return data ? { kind: "listing", id: data.id, label: data.title, mine: data.seller_id === ownerId } : null;
   }
   if (about.kind === "car") {
-    const { data } = await supabase.from("cars").select("id, name").eq("id", about.id).eq("owner_id", ownerId).maybeSingle();
-    return data ? { kind: "car", id: data.id, label: data.name, mine: true } : null;
+    const { data } = await supabase.from("cars").select("id, year, make, model").eq("id", about.id).eq("owner_id", ownerId).maybeSingle();
+    return data ? { kind: "car", id: data.id, label: carTitle(data), mine: true } : null;
   }
   return null;
 }

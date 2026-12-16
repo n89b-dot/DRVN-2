@@ -1,7 +1,7 @@
 /**
  * Seeds mod_items (the car sheet's parts list) for community/story cars.
  * Service-key writes; idempotent: skips any car that already has mod_items.
- * Lists agree with each car's build updates (the mods posted about exist here).
+ * Lists agree with what each seeded car's description says is on it.
  */
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";

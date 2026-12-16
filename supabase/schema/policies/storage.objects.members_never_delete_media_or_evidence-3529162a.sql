@@ -4,4 +4,4 @@ create policy "members never delete media or evidence" on storage.objects
   as restrictive
   for delete
   to anon, authenticated
-  using (bucket_id <> ALL (ARRAY['avatars'::text, 'car-images'::text, 'activity-images'::text, 'listing-images'::text, 'dispute-evidence'::text, 'message-photos'::text]));
+  using (bucket_id <> ALL (ARRAY['avatars'::text, 'car-images'::text, 'listing-images'::text, 'dispute-evidence'::text, 'message-photos'::text]));

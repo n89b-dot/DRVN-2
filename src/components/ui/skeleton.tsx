@@ -54,32 +54,6 @@ export function SkeletonCardGrid({ label = "Loading", cards = 6 }: { label?: str
   );
 }
 
-/** Masonry placeholder matching `.feedcols` — varied plate heights. */
-export function SkeletonMasonry({ label = "Loading", cards = 6 }: { label?: string; cards?: number }) {
-  return (
-    <div className="wrap">
-      <p role="status" aria-live="polite" className="sr-only">
-        {label}…
-      </p>
-      <header className="pagehead is-loading" aria-hidden="true">
-        <span className="microlabel">{label}…</span>
-        <span className="gbar mt-3 !h-8 !w-[50%]" />
-      </header>
-      <div className="feedcols is-loading" aria-hidden="true">
-        {Array.from({ length: cards }, (_, i) => (
-          <div key={i} className="tile">
-            <span
-              className={`gbox mb-3 block !h-auto !w-full !rounded-ctl ${i % 3 === 1 ? "aspect-[4/3]" : "aspect-[3/2]"}`}
-            />
-            <span className="gbar !w-[65%]" />
-            <span className="gbar gbar--sm mt-2 !w-[45%]" />
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 /** Two-column PDP placeholder — media block left, purchase rail right,
  *  mirroring the `.pdp` desktop grid and stacking on mobile. */
 export function SkeletonPdp() {

@@ -90,22 +90,22 @@ export default function ComponentsPage() {
         <Specimen
           name="Top bar"
           klass=".bar"
-          note="Sticky, 86% paper + blur(14px) — the -webkit- declaration goes BEFORE the unprefixed one (the build keeps only the last of the pair). Logo carries the live full stop; the inner edge lines up with the content column; a 560px global search on every page (the bar is identical everywhere; Explore and Marketplace add their own scoped search below it); compact count badges on the icons. The shell's one red fill is Post."
+          note="Sticky, 86% paper + blur(14px) — the -webkit- declaration goes BEFORE the unprefixed one (the build keeps only the last of the pair). Logo carries the live full stop; the inner edge lines up with the content column; one global search on every page, which finds parts and opens the Marketplace (on the Marketplace it is that page's search); compact count badges on the icons. The shell's one red fill is Join DRVN for visitors and List a part for members."
         >
           <div className="flex items-center justify-between rounded-ctl bg-paper px-4 py-3">
             <span className="bar__logo !text-body">
-              DRVN<em>.</em> <span className="microlabel">Builds and parts</span>
+              DRVN<em>.</em>
             </span>
             <span className="flex gap-2">
-              <span className="bar__link bar__link--text is-active">Explore</span>
-              <span className="bar__link bar__link--text">Marketplace</span>
+              <span className="bar__link bar__link--text is-active">Marketplace</span>
+              <span className="bar__link bar__link--text">Sign in</span>
             </span>
           </div>
         </Specimen>
         <Specimen
           name="Index rows"
           klass=".indexrow"
-          note="The phone menu is a second sheet unrolled over the page: search and Post lead, then one 48px single-line row per destination (stroke icon + label; notes are hidden so the whole menu fits in about 1.5 screens); the current row chips 'Here'. The numbered form survives in the admin console."
+          note="The phone menu is a second sheet unrolled over the page: search leads, then one 48px single-line row per destination (stroke icon + label; notes are hidden so the whole menu fits in about 1.5 screens); the current row chips 'Here'. The numbered form survives in the admin console."
         >
           <div>
             <div className="indexrow !animate-none !opacity-100">
@@ -124,7 +124,7 @@ export default function ComponentsPage() {
         <Specimen
           name="Jumprow"
           klass=".jumprow / .jumplink"
-          note="In-page references on a long sheet — every section keeps a real anchor. Panels that switch use SheetTabs (.tabstrip: Sans labels, accent underline); feed segments are .fbtn chips in a FilterGroup."
+          note="In-page references on a long sheet — every section keeps a real anchor. Panels that switch use SheetTabs (.tabstrip: Sans labels, accent underline); filter segments are .fbtn chips in a FilterGroup."
         >
           <nav className="jumprow">
             <span className="microlabel">On this sheet</span>
@@ -147,7 +147,7 @@ export default function ComponentsPage() {
           <SheetTabs
             label="Specimen tabs"
             tabs={[
-              { key: "overview", label: "Overview", panel: <p className="text-body text-dim">The featured build and the latest updates.</p> },
+              { key: "overview", label: "Overview", panel: <p className="text-body text-dim">The featured build and its parts.</p> },
               { key: "garage", label: "Garage", count: 2, panel: <p className="text-body text-dim">Every car, as photo cards.</p> },
               { key: "parts", label: "Parts", count: 1, live: true, panel: <p className="text-body text-dim">The store, four across.</p> },
               { key: "reviews", label: "Reviews", panel: <p className="text-body text-dim">What buyers said.</p> },
@@ -354,7 +354,7 @@ export default function ComponentsPage() {
           klass="CursorPagination"
           note="For a list read from a position, not a page number: back to the newest, on to the next older page. Renders nothing when the list fits on one page."
         >
-          <CursorPagination newestHref="#newest" olderHref="#older" label="Updates" olderLabel="Older updates →" />
+          <CursorPagination newestHref="#newest" olderHref="#older" label="Saved parts" olderLabel="Older saves →" />
         </Specimen>
         <Specimen
           name="Chip"
@@ -402,14 +402,14 @@ export default function ComponentsPage() {
         <Specimen
           name="Suggesting search field"
           klass="SuggestingSearchField"
-          note="Production component. The .search plate with grouped autocomplete (ARIA combobox over the .combo popover): debounced fetch from a suggest endpoint, stale requests aborted, arrow keys walk the flattened options, Enter on an option navigates, Enter without one submits the surrounding GET form. This live specimen queries Explore's real suggest endpoint — type two or more characters."
+          note="Production component. The .search plate with grouped autocomplete (ARIA combobox over the .combo popover): debounced fetch from a suggest endpoint, stale requests aborted, arrow keys walk the flattened options, Enter on an option navigates, Enter without one submits the surrounding GET form. This live specimen queries the real suggest endpoint, which answers with parts, then sellers, then cars — type two or more characters."
         >
-          <form role="search" className="finder" action="/explore" method="get">
+          <form role="search" className="finder" action="/marketplace" method="get">
             <div className="finder__main">
               <SuggestingSearchField
-                label="Search DRVN"
-                placeholder="Search…"
-                endpoint="/api/explore/suggest"
+                label="Search parts"
+                placeholder="Search parts"
+                endpoint="/api/search/suggest"
               />
             </div>
           </form>
@@ -499,7 +499,7 @@ export default function ComponentsPage() {
         <Specimen
           name="Feed"
           klass=".feed / .amt"
-          note="The activity register: mono time rail, sans entry, amount pinned right — live amounts in red only while the money is in motion."
+          note="The notifications register: mono time rail, sans entry, amount pinned right — live amounts in red only while the money is in motion."
         >
           <ul className="feed">
             <li>
@@ -851,9 +851,9 @@ export default function ComponentsPage() {
           </div>
         </Specimen>
         <Specimen
-          name="The Explore card family, one footprint"
-          klass="MosaicCell kind=car / update / part"
-          note="E-1: one wall, every card the same footprint with a fixed caption block \u2014 no double-width cells, no text-only cells. E-2: the kinds differ by label and one line only (build \u2192 car and counts; update \u2192 title or first line and the car; part \u2192 price, Off {car}, cart). Shown here at the phone wall's two-column width with the longest content each kind can carry, so the caption block is tested where it is tightest rather than on a comfortable desktop row. OBSERVED on /explore at 375px (2026-09-19): the wall is already two columns on a phone, but the cells are NOT one footprint \u2014 a build cell sits noticeably shorter than the update beside it and the rows run ragged, which is exactly what E-1 rules out. The caption block has to become a fixed height per kind, not a natural one, and that is WS13's first job. DONE 2026-11-07 (OS-R-e1): on `.mosaic--uniform` the caption is one fixed, clipped height (144px narrow, 184px desktop) and every strip control is the cart square's height, so every card on the wall is one height; cards without a photo stay off the wall (photoWallItems). This specimen grid is not `.mosaic--uniform`, so it still shows natural captions."
+          name="The card family, one footprint"
+          klass="MosaicCell kind=car / part"
+          note="One card, two kinds: they differ by label and one line only (build \u2192 the car and its dim line; part \u2192 price and the car it came off). Shown here at the phone wall's two-column width with the longest content each kind can carry, so the caption block is tested where it is tightest rather than on a comfortable desktop row. On `.mosaic--uniform` (the profile's Garage tab) the caption is one fixed, clipped height (144px narrow, 184px desktop), so every card on the wall is one height. This specimen grid is not `.mosaic--uniform`, so it shows natural captions."
         >
           <div className="mx-auto w-[375px] border border-dashed border-[color:var(--rule-mid)] px-4 py-4">
             <div className="grid grid-cols-2 gap-3">
@@ -868,20 +868,7 @@ export default function ComponentsPage() {
                 headline="Gruene"
                 value="2021 BMW M4 Competition xDrive"
                 byline={{ name: "Aleksandra Wiśniewska-Nowak" }}
-                meta="14 updates · 6 parts for sale"
-              />
-              <MosaicCell
-                href="#commerce"
-                size="sq"
-                src="/seed/golf-r-1.jpg"
-                alt="First real pass in the quarter"
-                eyebrow="Update"
-                kind="update"
-                corner="4d ago"
-                headline="First real pass in the quarter after the rebuild"
-                lede="Stopped babying it. The flat-plane scream past the tree is worth every penny of the tire bill."
-                byline={{ name: "Jade Whitfield" }}
-                sub="2023 Chevrolet Corvette Z06"
+                meta="6 parts for sale"
               />
               <MosaicCell
                 href="#commerce"
@@ -921,46 +908,11 @@ export default function ComponentsPage() {
           </div>
         </Specimen>
         <Specimen
-          name="Before / after card"
-          klass="MosaicCell compareSrc"
-          note="An update that leads with a before/after plate keeps the pair on the wall: before under, after clipped to the right half over it, the plate's own divider and grip at the midline. Static on purpose — the slider lives on the post page — and no composite image is ever made; the card reuses the two originals. FeedMosaicCell derives it from the post's first media block (lib/activity-blocks leadingBeforeAfter)."
+          name="Card anatomy"
+          klass="MosaicCell price / detail / byline / foot"
+          note="One tile for both kinds: kind pill and time, a fixed 5:3 plate, a caption head, and a foot anchored to the caption's floor. Build: name, then owner byline \u2192 its dim line in the foot. For sale: title \u2192 price row (price in the OK colour, condition chip + grade beside it), then seller byline \u2192 source car in the foot. From a 232px content box the caption takes the rest of the row and the strip sits on the card's floor."
         >
-          <div className="grid max-w-[520px] grid-cols-2 gap-3">
-            <MosaicCell
-              href="#commerce"
-              size="sq"
-              src="/seed/golf-r-1.jpg"
-              compareSrc="/seed/golf-r-2.jpg"
-              alt="Coilovers in"
-              eyebrow="Update"
-              kind="update"
-              corner="6d ago"
-              headline="Coilovers in — finally sits right"
-              lede="HKS Hipermax in, alignment done, wheel gap gone."
-              sub="1999 Nissan Silvia"
-              meta="Kaito Nakamura"
-            />
-            <MosaicCell
-              href="#commerce"
-              size="sq"
-              src="/seed/golf-r-3.jpg"
-              alt="Track day"
-              eyebrow="Update · 2 photos"
-              kind="update"
-              corner="1w ago"
-              headline="Track day, first launch"
-              lede="New PB and a master cylinder on order."
-              sub="2022 Porsche 911 GT3"
-              meta="Felix Brandt"
-            />
-          </div>
-        </Specimen>
-        <Specimen
-          name="Feed cards"
-          klass="MosaicCell lede / price / detail / byline / foot"
-          note="The three discovery kinds from the Figma card set, one tile: kind pill and time, a fixed 5:3 plate, a caption head, and a foot anchored to the caption's floor. Build: name, then owner byline → activity line in the foot. Update: title → two-line excerpt, then owner byline → vehicle (mono) in the foot. For sale: title → price row (price in the OK colour, condition chip + grade beside it), then seller byline → source car in the foot, with the cart square at the end of the engagement strip. From a 232px content box the caption takes the rest of the row and the strip sits on the card's floor."
-        >
-          <div className="grid max-w-[880px] grid-cols-3 gap-3">
+          <div className="grid max-w-[587px] grid-cols-2 gap-3">
             <MosaicCell
               href="#commerce"
               size="sq"
@@ -972,20 +924,7 @@ export default function ComponentsPage() {
               headline="Gruene"
               value="2021 BMW M4 Competition"
               byline={{ name: "Marcus Reid" }}
-              meta="3 updates · 2 parts for sale"
-            />
-            <MosaicCell
-              href="#commerce"
-              size="sq"
-              src="/seed/golf-r-1.jpg"
-              alt="First real pass in the quarter"
-              eyebrow="Update"
-              kind="update"
-              corner="4d ago"
-              headline="First real pass in the quarter"
-              lede="Stopped babying it. The flat-plane scream past the tree is worth the tire bill."
-              byline={{ name: "Jade Whitfield" }}
-              sub="2023 Chevrolet Corvette Z06"
+              meta="2 parts for sale"
             />
             <MosaicCell
               href="#commerce"
@@ -1058,20 +997,22 @@ export default function ComponentsPage() {
         <Specimen
           name="Bottom nav"
           klass="BottomNav / .bnav"
-          note="The phone tab bar below 1081px: Explore · Marketplace · Home · Garage (signed out: Explore · Marketplace · Join). The current tab takes the rail's live tick on its top edge. One bottom surface per route, so it stands down on pages with a buybar, savebar or composer, on focused screens, and while the keyboard is up. Drawn static here; live at phone width."
+          note="The phone tab bar below 1081px: Home · Marketplace · List a part · Garage · Messages (signed out: Marketplace · Sell · Join). List a part is the centre and the one filled item; Messages carries a dot when something is unread. The current tab takes the rail's live tick on its top edge. One bottom surface per route, so it stands down on pages with a buybar, savebar or composer, on checkout and the sell form, and while the keyboard is up. Drawn static here; live at phone width."
         >
           <div className="rounded-ctl border-t border-[color:var(--rule-mid)] bg-tile px-2">
             <ul className="bnav__rows">
               {([
-                ["Explore", "compass", false],
-                ["Marketplace", "market", false],
-                ["Home", "home", true],
-                ["Garage", "garage", false],
-              ] as const).map(([label, icon, here]) => (
+                ["Home", "home", "here"],
+                ["Marketplace", "market", null],
+                ["List a part", "sell", "primary"],
+                ["Garage", "garage", null],
+                ["Messages", "comment", "unread"],
+              ] as const).map(([label, icon, state]) => (
                 <li key={label}>
-                  <span className={here ? "bnav__item is-here" : "bnav__item"}>
+                  <span className={state === "here" ? "bnav__item is-here" : state === "primary" ? "bnav__item bnav__item--primary" : "bnav__item"}>
                     <span className="bnav__ico" aria-hidden="true">
                       <Icon name={icon} className="h-[20px] w-[20px]" />
+                      {state === "unread" && <span className="railrow__dot" />}
                     </span>
                     <span className="bnav__label">{label}</span>
                   </span>
@@ -1108,7 +1049,7 @@ export default function ComponentsPage() {
         <Specimen
           name="Side panel"
           klass="SidePanel / .sidepanel"
-          note="The sheet plate on its side, beside the page on desktop (≥1081px) and non-modal: no scrim, no focus trap, the page keeps working and gives up the panel's width. One open at a time by key, remembered across pages; Esc closes it from inside and focus returns to the opener. First consumer: the agent, opened from the rail's Agent row or an object's Ask your agent. Drawn static here."
+          note="The sheet plate on its side, beside the page on desktop (≥1081px) and non-modal: no scrim, no focus trap, the page keeps working and gives up the panel's width. One open at a time by key, remembered across pages; Esc closes it from inside and focus returns to the opener. First consumer: the agent, opened from Selling's Your agent button or an object's Ask your agent. Drawn static here."
         >
           <div className="sidepanel__specimen" style={{ maxWidth: 400 }}>
             <div className="sidepanel__head">
@@ -1146,9 +1087,9 @@ export default function ComponentsPage() {
           </div>
         </Specimen>
         <Specimen
-          name="Discussion (Q&A, comments)"
+          name="Discussion (Q&A)"
           klass=".msg / --me / --sys / .composer"
-          note="Public discussion only — listing Q&A and comments. A message here is an annotation in the margin: 2px left spine, mono author, sans body. --me turns the spine live; --sys dashes it. Private conversations use the Conversation grammar below."
+          note="Public discussion only — listing Q&A. A message here is an annotation in the margin: 2px left spine, mono author, sans body. --me turns the spine live; --sys dashes it. Private conversations use the Conversation grammar below."
         >
           <div className="thread">
             <div className="msg">
@@ -1434,12 +1375,13 @@ export default function ComponentsPage() {
         </Specimen>
         <Specimen
           name="Alert"
-          klass="Alert → .alert / --live / --ok"
-          note="tone=live when the reader must act now, ok for confirmation. role=alert only when raised by an action."
+          klass="Alert → .alert / --live / --ok / --warn"
+          note="tone=live when the reader must act now, warn for held money and due work, ok for confirmation. role=alert only when raised by an action."
         >
           <div className="grid gap-3">
             <Alert ico="✓" tone="ok" title="Draft saved">Your listing is safe — publish when ready.</Alert>
             <Alert tone="live" title="Payouts aren&rsquo;t set up yet">Publishing needs somewhere to send the money.</Alert>
+            <Alert tone="warn" title="Stripe is checking your details">You can keep selling. Money from sales waits until the check is done.</Alert>
           </div>
         </Specimen>
         <Specimen
@@ -1517,7 +1459,7 @@ export default function ComponentsPage() {
         <Specimen
           name="Message thread"
           klass="MessageThread / Message / ThreadDivider → .thread / .msg"
-          note="The conversation grammar shared by order messages, offer threads, Q&A and comments. Features decide what me means (current user, or the seller in Q&A). The send row is MessageComposer (.composer__row) — it needs a live action, so it isn&rsquo;t mounted here."
+          note="The conversation grammar shared by order messages, offer threads and Q&A. Features decide what me means (current user, or the seller in Q&A). The send row is MessageComposer (.composer__row) — it needs a live action, so it isn&rsquo;t mounted here."
         >
           <MessageThread>
             <ThreadDivider>Today</ThreadDivider>
@@ -1572,15 +1514,17 @@ export default function ComponentsPage() {
         <Specimen
           name="Badges — kind and state"
           klass="Badge / KindBadge → @/components/ui"
-          note="One badge system for cards. Kind (Build · Update · For sale) is a neutral outline with the segment icon, the same everywhere. State is a tint: neutral for a plain fact (Used, Grade B), colour only for real state (live, sold)."
+          note="One badge system for cards. Kind (Build · For sale) is a neutral outline with the segment icon, the same everywhere. State is a tint: neutral for a plain fact (Used, Grade B), colour only for real state (live, sold)."
         >
           <div className="flex flex-wrap items-center gap-3">
             <KindBadge kind="car" />
-            <KindBadge kind="update" />
             <KindBadge kind="part" />
             <Badge>Used</Badge>
             <Badge>Grade B</Badge>
             <Badge tone="live">Live</Badge>
+            <Badge tone="warn">Held</Badge>
+            <Badge tone="info">Imported</Badge>
+            <Badge tone="danger">Cancelled</Badge>
             <Badge tone="spent">Sold</Badge>
           </div>
         </Specimen>

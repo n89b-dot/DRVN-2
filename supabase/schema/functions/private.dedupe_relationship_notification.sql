@@ -9,7 +9,7 @@ AS $function$
 begin
   -- 'listing_save' is what notify_on_save sends for a saved part.
   if new.actor_id is null
-     or new.kind not in ('follow', 'car_follow', 'reaction', 'save', 'listing_save', 'like') then
+     or new.kind not in ('follow', 'save', 'listing_save', 'like') then
     return new;
   end if;
   -- Serialise the same (recipient, actor, kind, target) so two racing

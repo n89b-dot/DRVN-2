@@ -211,8 +211,8 @@ export default async function NotificationsPage({
           While you were away.
         </h1>
         <p className="sub">
-          Activity on your builds in one list, marketplace business in the other — so an offer
-          never buries a comment on your car.
+          New followers, saves and reviews in one list, marketplace business in the other — so an
+          offer never buries a new follower.
         </p>
         {unreadTotal > 0 && (
           <div className="mt-4">
@@ -239,7 +239,7 @@ export default async function NotificationsPage({
             </ButtonLink>
           }
         >
-          Follows, comments and saves on your builds, and offers, sales and questions on your parts, land here.
+          New followers, saves of your builds, and offers, sales and questions on your parts, land here.
         </EmptyState>
       ) : (
         <>
@@ -288,12 +288,12 @@ export default async function NotificationsPage({
       <div className="deck">
         {(!section || section === "engagement") && (
           <Section
-            label="Your builds — people and posts"
+            label="You and your builds — followers, saves and reviews"
             rows={engagement}
             empty={
               unreadOnly
                 ? "No unread activity here"
-                : "Quiet — follows, saves, comments and reviews land here"
+                : "Quiet — new followers, saves and reviews land here"
             }
           />
         )}

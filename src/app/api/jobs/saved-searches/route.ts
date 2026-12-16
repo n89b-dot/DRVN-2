@@ -12,11 +12,73 @@ import { flushMonitoring, reportError } from "@/lib/monitoring";
 export const dynamic = "force-dynamic";
 
 /**
+ * The half-hourly notice job: two passes that share this route's timer
+ * (drvn-saved-search-worker) and health record (savedSearches) and nothing
+ * else. Either can fail without stopping the other, and the run is unhealthy
+ * if either did. Runs behind CRON_SECRET like the transfer worker and media
+ * GC (see docs/production-runbook.md).
+ */
+async function run(request: Request) {
+  if (!cronAuthorized(request)) {
+    return new NextResponse(null, { status: 404 });
+  }
+
+  const admin = createAdminClient();
+  try {
+    // First: it is one short database call, and the saved-search pass below
+    // can use most of the time this route is allowed.
+    const followedSellers = await followedSellerPass(admin);
+    const searches = await savedSearchPass(admin);
+    return NextResponse.json(
+      { ...searches.body, followedSellers: followedSellers.body },
+      { status: searches.status !== 200 ? searches.status : followedSellers.failed ? 503 : 200 },
+    );
+  } finally {
+    await flushMonitoring();
+  }
+}
+
+type Admin = ReturnType<typeof createAdminClient>;
+
+/**
+ * Followed-seller notices (PRD 2026-12 B-2): a member is told, in the app,
+ * when a seller they follow lists a part. One notice per seller per run,
+ * with the count ("Kaito listed 3 new parts"; one part is named), never one
+ * per part. No email, no push.
+ *
+ * The whole pass is one database call, public.deliver_followed_seller_notices
+ * (20261208150000): it reads the parts first put on sale since its marker and
+ * for sale now, writes the notices and moves the marker in one transaction,
+ * so a failed run sends nothing and the next one reads the same parts again.
+ * Who is told (following when the part was listed, switch on, not suspended,
+ * no block either way) is decided there. A part that also matches one of the
+ * member's saved searches raises both notices.
+ *
+ * A run reads at most 2,000 parts; `more` says the next run has some waiting.
+ */
+async function followedSellerPass(admin: Admin): Promise<{ failed: boolean; body: Record<string, unknown> }> {
+  try {
+    const { data, error } = await admin.rpc("deliver_followed_seller_notices");
+    if (error) {
+      reportError("[followed-sellers] pass failed", { code: error.code });
+      return { failed: true, body: { error: true } };
+    }
+    const out = (data && typeof data === "object" && !Array.isArray(data) ? data : {}) as Record<string, unknown>;
+    return {
+      failed: false,
+      body: { parts: Number(out.parts) || 0, notified: Number(out.notified) || 0, more: out.more === true },
+    };
+  } catch (error) {
+    reportError("[followed-sellers] pass failed", { error: String(error) });
+    return { failed: true, body: { error: true } };
+  }
+}
+
+/**
  * Saved-search matching (brief §C/§D). One pass: for every saved search with
  * alerts ON, find active listings published since the last check that match its
  * params, and raise ONE quiet in-app notification summarizing them — never a
- * per-listing flood. Runs behind CRON_SECRET like the transfer worker and
- * media GC; schedule it every ~30 min (see docs/production-runbook.md).
+ * per-listing flood.
  *
  * The first pass for a search only stamps last_checked_at — nobody gets
  * alerted about inventory that predates their opt-in.
@@ -28,12 +90,7 @@ export const dynamic = "force-dynamic";
  * Email is separate (N78): /api/jobs/saved-search-digests sends at most one
  * digest a day per search, from its own window, so nothing here changes it.
  */
-async function run(request: Request) {
-  if (!cronAuthorized(request)) {
-    return new NextResponse(null, { status: 404 });
-  }
-
-  const admin = createAdminClient();
+async function savedSearchPass(admin: Admin): Promise<{ status: number; body: Record<string, unknown> }> {
   const started = new Date().toISOString();
   let checked = 0;
   let matchedSearches = 0;
@@ -110,12 +167,10 @@ async function run(request: Request) {
       if (cursorError) { failed += 1; reportError("[saved-searches] cursor update failed", { id: search.id, code: cursorError.code }); }
     }
 
-    return NextResponse.json({ checked, matchedSearches, notified, failed }, { status: failed ? 503 : 200 });
+    return { status: failed ? 503 : 200, body: { checked, matchedSearches, notified, failed } };
   } catch (error) {
     reportError("[saved-searches] pass failed", { error: String(error) });
-    return NextResponse.json({ checked, matchedSearches, notified, error: true }, { status: 500 });
-  } finally {
-    await flushMonitoring();
+    return { status: 500, body: { checked, matchedSearches, notified, error: true } };
   }
 }
 

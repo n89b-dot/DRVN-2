@@ -80,18 +80,18 @@ begin
   select id into v_alpha from public.catalog_models where make_id = v_make and name = 'Alpha';
   select id into v_beta from public.catalog_models where make_id = v_make and name = 'Beta';
 
-  insert into public.cars(id, owner_id, slug, name, make, model, year, is_public) values
-    (c_public,    v_seller,    'fit-public',    'Fit public',    'Zzvmake', 'Alpha', 2010, true),
-    (c_private,   v_seller,    'fit-private',   'Fit private',   'Zzvmake', 'Beta',  2012, false),
-    (c_no_model,  v_seller,    'fit-no-model',  'Fit no model',  'Zzvmake', null,    2011, true),
-    (c_suspended, v_suspended, 'fit-suspended', 'Fit suspended', 'Zzvmake', 'Alpha', 2010, true),
-    (c_cased,     v_seller,    'fit-cased',     'Fit cased',     'zzvMAKE', 'ALPHA', 2015, true),
-    (c_other,     v_seller,    'fit-other',     'Fit other',     'Zzvother','Gamma', 2020, true);
+  insert into public.cars(id, owner_id, slug, make, model, year, is_public) values
+    (c_public,    v_seller,    'fit-public',    'Zzvmake', 'Alpha', 2010, true),
+    (c_private,   v_seller,    'fit-private',   'Zzvmake', 'Beta',  2012, false),
+    (c_no_model,  v_seller,    'fit-no-model',  'Zzvmake', null,    2011, true),
+    (c_suspended, v_suspended, 'fit-suspended', 'Zzvmake', 'Alpha', 2010, true),
+    (c_cased,     v_seller,    'fit-cased',     'zzvMAKE', 'ALPHA', 2015, true),
+    (c_other,     v_seller,    'fit-other',     'Zzvother','Gamma', 2020, true);
   -- The viewer's garage: a dated car, an undated one, another make.
-  insert into public.cars(owner_id, slug, name, make, model, year, is_public) values
-    (v_viewer, 'fit-g1', 'Garage alpha', 'Zzvmake', 'Alpha', 2010, false),
-    (v_viewer, 'fit-g2', 'Garage beta',  'Zzvmake', 'Beta',  null, true),
-    (v_viewer, 'fit-g3', 'Garage gamma', 'Zzvother','Gamma', 2020, true);
+  insert into public.cars(owner_id, slug, make, model, year, is_public) values
+    (v_viewer, 'fit-g1', 'Zzvmake', 'Alpha', 2010, false),
+    (v_viewer, 'fit-g2', 'Zzvmake', 'Beta',  null, true),
+    (v_viewer, 'fit-g3', 'Zzvother','Gamma', 2020, true);
 
   insert into public.listings(id, seller_id, source_car_id, title, category, price_cents, currency, status) values
     (l[1],  v_seller,    c_public,    'Fit 1 from the car only',            'performance', 1000, 'USD', 'active'),
@@ -182,7 +182,8 @@ begin
       insert into public.listing_fitments(listing_id, make, model) values (l[13], 'Zzvmake', 'Alpha');
       update public.cars set is_public = true where id = c_private;
       update public.cars set model = 'Beta' where id = c_public;
-      update public.cars set make = null where id = c_cased;
+      -- A make can no longer be cleared (20261128210000): it is changed instead.
+      update public.cars set make = 'Zzvgone' where id = c_cased;
       update public.listings set source_car_id = c_public where id = l[8];
       update public.profiles set suspended_at = null where id = v_suspended;
       update public.profiles set suspended_at = now() where id = v_seller;

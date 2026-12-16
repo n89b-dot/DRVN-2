@@ -8,7 +8,7 @@ import { cartCount as getCartCount } from "@/lib/cart";
 import { loadShellCounts } from "@/lib/shell-counts";
 import { getPageClient as createClient, getViewer } from "@/lib/supabase/page-context";
 
-// Public discovery surfaces (Explore, Marketplace, car and listing sheets) are
+// Public discovery surfaces (Marketplace, car and listing sheets) are
 // not auth-gated, but a signed-in visitor gets the same dashboard shell here as
 // anywhere else — the rail follows you across the whole app.
 export default async function DiscoverLayout({ children }: { children: ReactNode }) {
@@ -39,18 +39,16 @@ export default async function DiscoverLayout({ children }: { children: ReactNode
       initialMktOpen={mktOpen}
       cartCount={cartCount}
       counts={counts}
-      agentTab={agentTab}
       aside={agentPanel ? <AgentPanel /> : null}
       initialPanel={jar.get("ls-panel")?.value ?? null}
     >
       {/* No blanket footer here — every (discover) page renders its own
           contextual page-level <Foot> (see src/components/ui/livesheet-bar.tsx)
           with page-specific left/right content, and stacking a second generic
-          one under it read as two footers on one sheet. Two routes currently
-          render no <Foot> at all — cars/[slug]/activity/[postId]/page.tsx and
-          u/[username]/page.tsx — and so have no footer for now; their owners
-          should add a page-level <Foot left="…" right={…} /> to match the
-          rest of this route group. */}
+          one under it read as two footers on one sheet. One route currently
+          renders no <Foot> at all — u/[username]/page.tsx — and so has no
+          footer for now; its owner should add a page-level
+          <Foot left="…" right={…} /> to match the rest of this route group. */}
       {children}
     </AppShell>
   );

@@ -2,13 +2,14 @@ import Link from "next/link";
 
 import { LiveDim } from "@/components/livesheet";
 import { ButtonLink, Media, SheetTabs, type SheetTab } from "@/components/ui";
+import { carTitle } from "@/lib/vehicles/label";
 
 import type { GarageSheet } from "./garage-data";
 
 /**
  * G-2…G-5 — one car, in focus.
  *
- * The cover carries a gradient scrim (G-2) so the car's name reads on any
+ * The cover carries a gradient scrim (G-2) so the car's title reads on any
  * photo, in direct sun or at night, without ever drawing text into the image
  * itself. The stat strip (G-3) is built only from data the car actually has:
  * a tile with no value doesn't render, and fewer than three tiles means no
@@ -35,11 +36,9 @@ export function FocusedCar({
     sheet.drivetrain ? { label: "Drivetrain", value: sheet.drivetrain } : null,
     sheet.trim ? { label: "Trim", value: sheet.trim } : null,
     sheet.mods > 0 ? { label: "Mods", value: String(sheet.mods) } : null,
-    sheet.updates > 0 ? { label: "Updates", value: String(sheet.updates) } : null,
     sheet.partsLive > 0 ? { label: "Parts live", value: String(sheet.partsLive) } : null,
     sheet.partsHeld > 0 ? { label: "In checkout", value: String(sheet.partsHeld) } : null,
     sheet.partsSold > 0 ? { label: "Sold", value: String(sheet.partsSold) } : null,
-    sheet.followers > 0 ? { label: "Followers", value: String(sheet.followers) } : null,
   ].filter((s): s is { label: string; value: string } => s !== null);
 
   const tabs: SheetTab[] = [
@@ -62,18 +61,18 @@ export function FocusedCar({
           <Media src={sheet.cover_image_url ?? undefined} alt="" className="h-full w-full" role="hero" />
         </span>
         <div className="carfocus__body">
-          <span className="microlabel">
-            {[sheet.year, sheet.make, sheet.model].filter(Boolean).join(" ") || "Your car"}
-            {!sheet.is_public && " · Private"}
-          </span>
-          <h1 className="carfocus__name">{sheet.name}</h1>
+          {!sheet.is_public && <span className="microlabel">Private</span>}
+          <h1 className="carfocus__name">{carTitle(sheet)}</h1>
           <div className="carfocus__actions">
-            <ButtonLink href={`/garage/${sheet.id}/update/new`} variant="live">
-              Post update
-            </ButtonLink>
             <ButtonLink href={`/garage/${sheet.id}/edit`} variant="ghost">
               Edit the car
             </ButtonLink>
+            {/* G-6: the Marketplace opened on this car. */}
+            {sheet.partsHref && (
+              <ButtonLink href={sheet.partsHref} variant="ghost">
+                Parts for this car
+              </ButtonLink>
+            )}
             {sheet.is_public && (
               <Link href={`/cars/${sheet.slug}`} className="jumplink">
                 View the build page →

@@ -51,7 +51,6 @@ export default async function LegalLayout({ children }: { children: ReactNode })
         initialMktOpen={jar.get("ls-mkt")?.value !== "closed"}
         cartCount={cartCount}
         counts={counts}
-        agentTab={agentTab}
         aside={agentPanel ? <AgentPanel /> : null}
         initialPanel={jar.get("ls-panel")?.value ?? null}
       >

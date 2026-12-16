@@ -22,13 +22,11 @@ begin
            -- Not the actor's words: DRVN's title stays. An unclassified kind is treated as theirs.
            when coalesce(private.notification_member_text(nt.kind), 'actor') <> 'actor' then nt.title
            when nt.kind = 'follow' then left_drvn || ' followed you'
-           when nt.kind = 'car_follow' then left_drvn || ' is following your build'
            when nt.kind in ('save', 'listing_save') then left_drvn || ' saved this'
-           when nt.kind = 'comment' then left_drvn || ' commented on your update'
-           when nt.kind = 'reaction' then left_drvn || ' reacted to your update'
            when nt.kind = 'review' then left_drvn || ' left you a review'
            when nt.kind = 'question' then left_drvn || ' wrote about your part'
            when nt.kind = 'message' then 'Message from a member who has since left DRVN'
+           when nt.kind = 'followed_seller_listing' then left_drvn || ' listed new parts'
            else left_drvn
          end,
          body = case
@@ -39,6 +37,8 @@ begin
          end,
          href = case
            when nt.target_id = p_user or (p_username is not null and nt.href = '/u/' || p_username) then null
+           -- Their store or their part: neither is there any more (20261208150000).
+           when nt.kind = 'followed_seller_listing' then null
            else nt.href
          end,
          actor_id = null

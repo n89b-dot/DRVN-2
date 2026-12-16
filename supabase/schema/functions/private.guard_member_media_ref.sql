@@ -22,7 +22,6 @@ begin
     when tg_argv[1] like 'self:%' then v_owner := (v_new ->> substr(tg_argv[1], 6))::uuid;
     when tg_argv[1] = 'car' then select c.owner_id into v_owner from public.cars c where c.id = (v_new ->> 'car_id')::uuid;
     when tg_argv[1] = 'listing' then select l.seller_id into v_owner from public.listings l where l.id = (v_new ->> 'listing_id')::uuid;
-    when tg_argv[1] = 'post' then select p.author_id into v_owner from public.activity_posts p where p.id = (v_new ->> 'post_id')::uuid;
     else v_owner := null;
   end case;
   if not private.member_media_ref_ok(v_url, v_owner) then

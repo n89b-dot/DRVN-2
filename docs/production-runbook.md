@@ -1,6 +1,6 @@
 # Production runbook
 
-For the September 2026 change, follow [the remediation rollout](remediation-rollout.md) before using the historical setup instructions below. Its migrations have been applied to disposable local databases and, on 2026-09-24, to the shared dev project (see `supabase/MIGRATIONS.md`) — never to production.
+For the September 2026 change, follow the remediation rollout (in git history) before using the historical setup instructions below. Its migrations have been applied to disposable local databases and, on 2026-09-24, to the shared dev project (see `supabase/MIGRATIONS.md`) — never to production.
 
 How to stand up (and stand back up) a production DRVN, separate from the dev
 project `grunnjojhdevhuckujmc`. Written to be followed top to bottom the first
@@ -129,7 +129,7 @@ node scripts/baseline/render-snapshot.mjs "<owner connection string>" /tmp/drvn-
 diff -r <artifact>/B/snapshot /tmp/drvn-production-snapshot
 ```
 
-Expected, and nothing else (from staging's comparison, `docs/plans/2026-11-a6-step5-runbook.md` step 4):
+Expected, and nothing else (from staging's comparison, `docs/plans/2026-11-a6-step5-runbook.md` (in git history) step 4):
 `role-settings.sql` lines the platform sets on a hosted project or the local
 stack sets for itself, and any read-only login created for the project before
 the check (`deploy_reader`, `os_reader`) in `roles.sql` and `role-settings.sql`.
@@ -149,10 +149,10 @@ Then verify:
   suites; each must print `all … checks passed`). Confirm that job is green
   for the exact commit you applied.
 - On the hosted project: every file's self-check NOTICEs appeared with no
-  error; `select jobname, schedule from cron.job order by 1;` lists the twenty-one
+  error; `select jobname, schedule from cron.job order by 1;` lists the nineteen
   jobs in §4; `select id, public from storage.buckets order by 1;` lists the
-  buckets the migrations create (avatars, car-images, activity-images,
-  listing-images public; dispute-evidence, message-photos, account-exports
+  buckets the migrations create (avatars, car-images, listing-images
+  public; dispute-evidence, message-photos, account-exports
   private).
 
 ## 3. The migration history
@@ -163,7 +163,7 @@ first underscore; name = the rest), so a project built with it needs no
 seeding: a new project's history is the baseline's one row, then one row per
 later migration. Shared dev and staging, which the old files built, had their
 history replaced by the baseline's row in plan 2 item A6 step 5
-(`scripts/baseline/replace-history.mjs`, `docs/plans/2026-11-a6-step5-runbook.md`);
+(`scripts/baseline/replace-history.mjs`, `docs/plans/2026-11-a6-step5-runbook.md` (in git history));
 their old rows are kept in `supabase_migrations.schema_migrations_archive_<yyyymmdd>`.
 Never hand-seed history rows: a missing row is recorded with `--record-only`,
 which verifies every object first (`supabase/MIGRATIONS.md`).
@@ -330,10 +330,10 @@ on conflict (key) do update set value = excluded.value, updated_at = now();
 CI's stub jobs and the SQL guard runner record it; the Stripe test lane
 doesn't. Never set it on a database that takes real payments.
 
-Confirm the twenty-one pg_cron jobs (times are the database's UTC). This is
-`private.scheduled_job_inventory()` (latest `20261107210100`), mirrored in
+Confirm the nineteen pg_cron jobs (times are the database's UTC). This is
+`private.scheduled_job_inventory()` (latest `20261208160000`), mirrored in
 `src/lib/job-inventory.ts`; `job-inventory.test.ts` holds both copies and
-every migration's `cron.schedule` call to the same set, and worker health
+every migration's `cron.schedule` and `cron.unschedule` call to the same set, and worker health
 judges each job against its budget:
 
 | Job | Schedule | Runs |
@@ -345,13 +345,11 @@ judges each job against its budget:
 | `drvn-search-worker` | `*/2 * * * *` | `invoke_remediation_worker('search')` → `/api/jobs/search` |
 | `drvn-deletion-worker` | `*/5 * * * *` | `invoke_remediation_worker('account-deletions')` → `/api/jobs/account-deletions` (deletions and exports) |
 | `drvn-media-gc` | `*/10 * * * *` | `invoke_remediation_worker('media-gc')` → `/api/jobs/media-gc`. Every ten minutes since 20261124220000: it withdraws and makes the public copies of published photos, then does its older work (photos of deleted content, uploads nobody attached) |
-| `drvn-saved-search-worker` | `*/30 * * * *` | `invoke_remediation_worker('saved-searches')` → `/api/jobs/saved-searches` |
+| `drvn-saved-search-worker` | `*/30 * * * *` | `invoke_remediation_worker('saved-searches')` → `/api/jobs/saved-searches` (saved-search matches, then followed-seller notices: §9) |
 | `drvn-saved-search-digests` | `41 * * * *` | `invoke_remediation_worker('saved-search-digests')` → `/api/jobs/saved-search-digests` (20261107200300) |
 | `drvn-listing-import-sweep` | `37 3 * * *` | `invoke_remediation_worker('listing-imports')` → `/api/jobs/listing-imports` (20261004150000) |
 | `drvn-delivery-auto-confirm` | `23 * * * *` | `auto_confirm_untracked_deliveries()` (SQL) — the 21-day untracked auto-confirm (20261006100100) |
 | `drvn-marketplace-counts` | `30 seconds` | `refresh_marketplace_facet_counts()` (SQL) — the Marketplace's precomputed facet counts (20261011120000) |
-| `drvn-explore-trending` | `*/2 * * * *` | `refresh_explore_trending()` (SQL) — Explore's trending rows (20261011120000) |
-| `drvn-explore-builders` | `*/10 * * * *` | `refresh_explore_builders()` (SQL) — Explore's builders rows (20261011120000) |
 | `drvn-search-words` | `23 * * * *` | `refresh_search_words()` (SQL) — the search vocabulary (20261011130000) |
 | `drvn-grow-products` | `17 * * * *` | `grow_products()` (SQL) — incremental products growth from new part keys (20261020120000) |
 | `drvn-grow-products-full` | `47 4 * * *` | `grow_products(true)` (SQL) — the daily full pass (20261020120000) |
@@ -383,7 +381,7 @@ every family below.
 <!-- job-families:end -->
 
 `select jobname, schedule from cron.job order by 1;` must return exactly
-these twenty-one. Without the `job_config` rows the SQL jobs still run, but every
+these nineteen. Without the `job_config` rows the SQL jobs still run, but every
 HTTP worker returns immediately without calling the app.
 
 ## 5. Seed the first admin (and every later one)
@@ -697,7 +695,7 @@ holds the chargeback again. Do not edit `stripe_dispute_journal` by hand. Writin
 off a chargeback the bank kept is a separate control
 ([#207](https://github.com/n89b-dot/DRVN-2/pull/207)), set aside until after
 launch; DRVN absorbs that loss, counted from the bank's decision (decisions
-D1 and D4 of `docs/plans/2026-11-work-review-remediation-plan.md`).
+D1 and D4 of `docs/plans/2026-11-work-review-remediation-plan.md` (in git history)).
 
 If a **Resume deletion** is refused after the console offered it (a hold that
 committed in between, or a passing error), the refusal closes its own journal
@@ -740,7 +738,7 @@ The console can take content down after a copyright notice. It cannot yet put
 it back: the control for that
 ([#209](https://github.com/n89b-dot/DRVN-2/pull/209)) is set aside until
 after launch (decision D2 of
-`docs/plans/2026-11-work-review-remediation-plan.md`). Until it returns, a
+`docs/plans/2026-11-work-review-remediation-plan.md` (in git history)). Until it returns, a
 counter-notice is handled by hand, as below. This is the procedure of the US
 DMCA (17 U.S.C. §512(g)); counsel confirms it for the entity and its market
 before the first real one (owner item F4), and decides anything this section
@@ -887,7 +885,7 @@ now, so afterwards:
 | a photo was re-encoded (N627 job) | row back, bytes are the re-encoded ones | nothing: same path, metadata already gone |
 
 **Backup.** Keep a separate, versioned copy of every bucket in step with the
-database recovery points: at least `avatars`, `car-images`, `activity-images`,
+database recovery points: at least `avatars`, `car-images`,
 `listing-images`, `dispute-evidence`, `message-photos` and `agent-chat-photos`
 (and `account-exports` if exports must survive). Use Supabase's S3-compatible
 access (Storage → Settings → S3 access keys) with a sync tool into a bucket
@@ -1161,6 +1159,14 @@ in-app notification per search per pass. A search's first pass after opt-in
 only stamps the baseline — nobody is alerted about inventory that predates
 their opt-in.
 
+The same run also writes the followed-seller notices (PRD 2026-12 B-2,
+20261208150000): one database call, `deliver_followed_seller_notices`, tells
+each member which sellers they follow listed parts since the last run, one
+in-app notice per seller with the count. Its first run after the migration
+only places its marker and announces nothing. The two passes share the timer
+and the `savedSearches` health record; either can fail without stopping the
+other, and the run reports unhealthy if either did. No email is sent.
+
 Email digests (N78, `drvn-saved-search-digests`, hourly): at most one email
 per saved search per day. Each alerting search has its own email window
 (`saved_search_email_cursors`), started when its alert is turned on and
@@ -1327,9 +1333,9 @@ time for planned work: nothing is sent until then, and an incident still open
 when it ends pages at once.
 
 **Stop a job deliberately (staging).** `select cron.alter_job((select jobid
-from cron.job where jobname = 'drvn-explore-trending'), active := false);`
+from cron.job where jobname = 'drvn-search-words'), active := false);`
 — within one check the endpoint returns 503 naming
-`job drvn-explore-trending: inactive`, and after the confirmation checks the
+`job drvn-search-words: inactive`, and after the confirmation checks the
 destination receives `unhealthy`. Re-activate it (`active := true`); once it
 runs again the destination receives `recovered`.
 

@@ -26,7 +26,7 @@ import { ExportAccount } from "./export-account";
 import { PaymentMethods } from "./payment-methods";
 import { PasswordSection } from "./password-section";
 import type { IdentityProof } from "./reconfirm-identity";
-import { COUNTRIES, countryByCode } from "@/lib/geo/regions";
+import { COUNTRIES } from "@/lib/geo/regions";
 
 type ProfileLink = { label: string; url: string };
 export type SettingsProfile = {
@@ -37,7 +37,6 @@ export type SettingsProfile = {
   bio: string;
   location: string;
   country: string | null;
-  region: string | null;
   default_offer_floor_pct: number | null;
   store_note: string | null;
   links: ProfileLink[];
@@ -221,10 +220,8 @@ export function SettingsPanel({
     display_name: profile.display_name,
     headline: profile.headline,
     location: profile.location,
-    // H-2: coarse on purpose — a country and a region, never a town. Local
-    // wants the right ballpark; anything finer is location sharing.
+    // A country, never a town: order deadlines read it (PRD 2026-12 §8).
     country: profile.country ?? "",
-    region: profile.region ?? "",
     // P-9: a default for the sell form, not a rule applied to live listings.
     store_note: profile.store_note ?? "",
     default_offer_floor_pct: profile.default_offer_floor_pct
@@ -352,46 +349,20 @@ export function SettingsPanel({
               value={profileDraft.location}
               onChange={(event) => setProfileField("location", event.target.value)}
             />
-            <div className="field--row mb-4">
-              <Select
-                id="profile-country"
-                name="country"
-                label="Country"
-                value={profileDraft.country}
-                onChange={(event) => {
-                  setProfileField("country", event.target.value);
-                  // A region belongs to its country; changing one clears the
-                  // other rather than leaving an impossible pair behind.
-                  setProfileField("region", "");
-                }}
-                fieldClassName="!mb-0"
-              >
-                <option value="">Not saying</option>
-                {COUNTRIES.map((c) => (
-                  <option key={c.code} value={c.code}>
-                    {c.name}
-                  </option>
-                ))}
-              </Select>
-              {(countryByCode(profileDraft.country)?.regions.length ?? 0) > 0 && (
-                <Select
-                  id="profile-region"
-                  name="region"
-                  label="Region"
-                  value={profileDraft.region}
-                  onChange={(event) => setProfileField("region", event.target.value)}
-                  hint="Shows the Local tab on Home."
-                  fieldClassName="!mb-0"
-                >
-                  <option value="">Anywhere in the country</option>
-                  {countryByCode(profileDraft.country)!.regions.map((r) => (
-                    <option key={r} value={r}>
-                      {r}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </div>
+            <Select
+              id="profile-country"
+              name="country"
+              label="Country"
+              value={profileDraft.country}
+              onChange={(event) => setProfileField("country", event.target.value)}
+            >
+              <option value="">Not saying</option>
+              {COUNTRIES.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.name}
+                </option>
+              ))}
+            </Select>
             <TextField
               id="profile-offer_floor"
               name="default_offer_floor_pct"
@@ -555,7 +526,7 @@ export function SettingsPanel({
             <span className="microlabel microlabel--ink">Delete your account</span>
           </div>
           <p className="field__hint max-w-[62ch]">
-            Deleting removes your profile, posts, photos and listings. If you have an order still
+            Deleting removes your profile, cars, photos and listings. If you have an order still
             in progress, deletion waits until it&apos;s settled. Records of past sales are kept
             without your name where the law requires it.
           </p>

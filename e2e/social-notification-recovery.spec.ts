@@ -33,7 +33,7 @@ test("social actions recover from a failed response and persist through removal 
   const viewer = await createUser("social-viewer");
   const owner = await createUser("social-owner");
   try {
-    const car = await admin.from("cars").insert({ owner_id: owner.id, slug: `social-${randomUUID()}`, name: "Recovery build", is_public: true }).select("id,slug").single();
+    const car = await admin.from("cars").insert({ owner_id: owner.id, slug: `social-${randomUUID()}`, make: "Recovery build", is_public: true }).select("id,slug").single();
     if (car.error) throw car.error;
     await signIn(page, viewer);
     await page.goto(`/cars/${car.data.slug}`);
@@ -78,7 +78,7 @@ test("notification click-through persists read state and renders write-failure f
   const viewer = await createUser("notice-viewer");
   const owner = await createUser("notice-owner");
   try {
-    const car = await admin.from("cars").insert({ owner_id: owner.id, slug: `notice-${randomUUID()}`, name: "Notification destination", is_public: true }).select("slug").single();
+    const car = await admin.from("cars").insert({ owner_id: owner.id, slug: `notice-${randomUUID()}`, make: "Notification destination", is_public: true }).select("slug").single();
     if (car.error) throw car.error;
     const notices = await admin.from("notifications").insert([
       { user_id: viewer.id, kind: "follow", section: "engagement", title: "Read recovery", href: `/cars/${car.data.slug}` },

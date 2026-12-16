@@ -668,7 +668,7 @@ begin
       (v_a, 'main-car-a@drvn.test'), (v_b, 'main-car-b@drvn.test');
     insert into public.profiles(id, username) values (v_a, 'main_car_a'), (v_b, 'main_car_b')
       on conflict (id) do update set username = excluded.username;
-    insert into public.cars(id, owner_id, slug, name)
+    insert into public.cars(id, owner_id, slug, make)
       values (v_car_b, v_b, 'main-car-guard-b', 'B''s car');
 
     begin
@@ -681,7 +681,7 @@ begin
     end if;
 
     -- Their own car is fine, and clearing it is fine.
-    insert into public.cars(id, owner_id, slug, name)
+    insert into public.cars(id, owner_id, slug, make)
       values (gen_random_uuid(), v_a, 'main-car-guard-a', 'A''s car');
     update public.profiles set main_car_id = (
       select id from public.cars where owner_id = v_a limit 1

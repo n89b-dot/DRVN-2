@@ -4,7 +4,7 @@
  * (engagement) first, Marketplace second.
  *
  * Widened alongside migration 0009: the old list covered four events, so the
- * majority of what the product now raises — questions, comments, reviews,
+ * majority of what the product now raises — questions, reviews,
  * dispatch updates — had no toggle, and `offers_sales` rendered a
  * checkbox that governed nothing.
  */
@@ -18,14 +18,8 @@ export const NOTIFICATION_PREFS = [
   {
     key: "car_engagement",
     group: "Profile",
-    label: "Car follows & saves",
-    hint: "Someone follows or saves one of your cars",
-  },
-  {
-    key: "comments",
-    group: "Profile",
-    label: "Comments & reactions",
-    hint: "Someone responds to one of your build updates",
+    label: "Car saves",
+    hint: "Someone saves one of your cars",
   },
   {
     key: "reviews",
@@ -72,6 +66,15 @@ export const NOTIFICATION_PREFS = [
     label: "Saved-search emails",
     hint: "One email a day at most for each search, listing its new matches",
   },
+  {
+    // PRD 2026-12 B-2. In the app only. The database reads this key when it
+    // writes the notice (deliver_followed_seller_notices, 20261208150000),
+    // so the name is fixed there too.
+    key: "followed_sellers",
+    group: "Marketplace",
+    label: "New parts from sellers you follow",
+    hint: "A seller you follow lists parts. One notice per seller, however many they list",
+  },
 ] as const;
 
 export const NOTIFICATION_PREF_GROUPS = ["Profile", "Marketplace"] as const;
@@ -95,13 +98,10 @@ export function prefEnabled(prefs: unknown, key: NotificationPrefKey): boolean {
 export function prefKeyForKind(kind: string): NotificationPrefKey | null {
   const key = (() => {
     if (kind === "follow") return "profile_follows";
-    // Someone following a car is build engagement, not a follow of you.
-    if (kind === "car_follow") return "car_engagement";
     // A saved part is governed by the marketplace preference; a saved car or
     // profile by the engagement one.
     if (kind === "listing_save") return "listing_saves";
     if (kind === "save") return "car_engagement";
-    if (kind === "comment" || kind === "reaction") return "comments";
     if (kind === "review") return "reviews";
     if (kind === "question") return "questions";
     if (kind.startsWith("offer")) return "offers_sales";
@@ -109,6 +109,7 @@ export function prefKeyForKind(kind: string): NotificationPrefKey | null {
     if (kind.startsWith("order")) return "order_updates";
     if (kind.startsWith("dispute")) return "order_updates";
     if (kind === "saved_search") return "saved_searches";
+    if (kind === "followed_seller_listing") return "followed_sellers";
     return null;
   })();
 
@@ -126,8 +127,7 @@ export function kindIsShown(prefs: unknown, kind: string): boolean {
  *  exact kinds plus kind prefixes, minus exact kinds a prefix must not take. */
 const PREF_KIND_RULES: Record<NotificationPrefKey, { kinds?: string[]; prefixes?: string[]; except?: string[] }> = {
   profile_follows: { kinds: ["follow"] },
-  car_engagement: { kinds: ["car_follow", "save"] },
-  comments: { kinds: ["comment", "reaction"] },
+  car_engagement: { kinds: ["save"] },
   reviews: { kinds: ["review"] },
   listing_saves: { kinds: ["listing_save"] },
   questions: { kinds: ["question"] },
@@ -136,6 +136,7 @@ const PREF_KIND_RULES: Record<NotificationPrefKey, { kinds?: string[]; prefixes?
   order_updates: { prefixes: ["order", "dispute"], except: ["order_sold", "order_paid"] },
   saved_searches: { kinds: ["saved_search"] },
   saved_search_emails: {},
+  followed_sellers: { kinds: ["followed_seller_listing"] },
 };
 
 /**

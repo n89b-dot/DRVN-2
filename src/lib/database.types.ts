@@ -67,8 +67,8 @@ export type Car = {
   id: string;
   owner_id: string;
   slug: string;
-  name: string;
-  make: string | null;
+  /** What the car is called at the least; a car has no separate name. */
+  make: string;
   model: string | null;
   year: number | null;
   color: string | null;
@@ -130,36 +130,6 @@ export type CatalogModel = {
 export type CarImage = {
   id: string;
   car_id: string;
-  url: string;
-  alt: string | null;
-  position: number;
-  created_at: string;
-};
-
-export type ActivityPost = {
-  id: string;
-  /** Optional since W-5: a post must be about a car, a tagged part, or both
-   *  — the database enforces the pair, not the composer. */
-  car_id: string | null;
-  author_id: string;
-  /** Optional since the 2026-09 direction (W-1): a quick post is a photo and
-   *  a caption, and inventing a heading would be writing on somebody's
-   *  behalf. Read it through `postHeadline()`, never directly. */
-  title: string | null;
-  intro: string | null;
-  body: Json;
-  video_url: string | null;
-  published_at: string | null;
-  /** Generated column (0057): the user-visible text of `body`, extracted by
-   *  activity_post_search_text() for the Explore search RPCs. Read-only. */
-  search_text: string | null;
-  created_at: string;
-  updated_at: string;
-};
-
-export type ActivityImage = {
-  id: string;
-  post_id: string;
   url: string;
   alt: string | null;
   position: number;
@@ -279,31 +249,14 @@ export type ModItem = {
 
 export type ModOrigin = "aftermarket" | "stock";
 
-export type ActivityReaction = {
-  post_id: string;
-  user_id: string;
-  emoji: string;
-  created_at: string;
-};
-
-export type ActivityComment = {
-  id: string;
-  post_id: string;
-  author_id: string;
-  body: string;
-  created_at: string;
-};
-
 export type Save = {
   user_id: string;
-  /** 'post' since 0037 — a bookmarked build update. */
-  target_type: "listing" | "car" | "profile" | "post";
+  target_type: "listing" | "car" | "profile";
   target_id: string;
   created_at: string;
 };
 
-/** Public "this is great" signal on listings/cars (migration 0037). Posts
- *  express the same gesture through activity_reactions instead. */
+/** Public "this is great" signal on listings/cars (migration 0037). */
 export type Like = {
   user_id: string;
   target_type: "listing" | "car";
@@ -313,7 +266,7 @@ export type Like = {
 
 export type Follow = {
   follower_id: string;
-  target_type: "car" | "profile";
+  target_type: "profile";
   target_id: string;
   created_at: string;
 };
@@ -949,9 +902,8 @@ export type ReportReason =
   | "copyright"
   | "other";
 
-/** 'post' and 'comment' since 20260928182300 (a post, or a reply on one);
- *  'car' since 20261107220010 (N53). */
-export type ReportSubjectType = "listing" | "user" | "post" | "comment" | "car";
+/** 'car' since 20261107220010 (N53). */
+export type ReportSubjectType = "listing" | "user" | "car";
 
 export type Report = {
   id: string;
@@ -1154,21 +1106,6 @@ export type PaymentRecovery = {
   resolution_note: string | null;
 };
 
-/** One row of the Explore timeline view (migration 0032) — a UNION of
- *  public cars, published activity posts, and active listings, ordered by
- *  `happened_at`. security_invoker, so RLS on the underlying tables applies. */
-export type FeedEvent = {
-  kind: "car" | "update" | "part";
-  id: string;
-  happened_at: string;
-  /** The car the event hangs off: itself, the post's car, or the listing's
-   *  source car (null for listings without one, and for carless posts). */
-  car_id: string | null;
-  /** Whose event it is — the car's owner, the post's author, the seller.
-   *  Added by 198000 so Local (H-2) can ask the timeline "near me". */
-  owner_id: string;
-};
-
 /** Shape returned by the `purchase_begin` RPC. */
 export type PurchaseBeginResult = {
   orders: {
@@ -1226,10 +1163,6 @@ type DomainRows = {
   account_emails: AccountEmail;
   cars: Car;
   car_images: CarImage;
-  activity_posts: ActivityPost;
-  activity_images: ActivityImage;
-  activity_reactions: ActivityReaction;
-  activity_comments: ActivityComment;
   listings: Listing;
   listing_images: ListingImage;
   mod_items: ModItem;

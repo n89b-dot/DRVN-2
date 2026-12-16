@@ -6,12 +6,11 @@ import { Suspense, useState, type ReactNode } from "react";
 import { StreamedShellCounts, type ShellCounts } from "./streamed-shell-counts";
 
 import { cx } from "@/lib/format";
-import { BottomNav } from "./bottom-nav";
+import { BottomNav, type BottomNavItem } from "./bottom-nav";
 import { Icon } from "./icons";
 import { LivesheetBar } from "./livesheet-bar";
-import { SidePanelProvider, useSidePanel } from "./side-panel";
+import { SidePanelProvider } from "./side-panel";
 import {
-  AGENT_ROUTE,
   BOTTOM_NAV,
   BOTTOM_NAV_PUBLIC,
   bottomNavActive,
@@ -20,6 +19,7 @@ import {
   isSellingFamily,
   matchesFamily,
   PRIMARY_NAV,
+  SELL_HREF,
   type NavEntry,
 } from "./nav-routes";
 
@@ -33,11 +33,14 @@ import {
  * /selling, styled like every other top-level page, with a disclosure beside
  * it for the management children (Listings, Offers, Orders, Payouts).
  * Folded by default and unfolded on the selling routes themselves: most of a
- * member's day is Home, Explore and the garage, where four seller rows were
- * a third of the rail. The disclosure is never a gate a child hides behind —
+ * member's day is Home, the Marketplace and the garage, where four seller
+ * rows were a third of the rail. The disclosure is never a gate a child hides behind —
  * every family surface carries the family subnav, the Offers count rides on
  * the folded parent, and unfolding is one tap here (held until the reader
  * moves between selling and non-selling pages).
+ *
+ * There is no Agent row (PRD 2026-12 N-1, AG-8): the agent is opened from
+ * the Selling page.
  */
 function AppRail({
   open,
@@ -45,8 +48,6 @@ function AppRail({
   initialMktOpen = true,
   offersCount = 0,
   messagesCount = 0,
-  agentTab = false,
-  agentNeedsCount = 0,
 }: {
   open: boolean;
   onToggle: () => void;
@@ -59,18 +60,9 @@ function AppRail({
    *  waiting on one answer and a seller with nine threads open are different
    *  situations and the rail can say which. */
   messagesCount?: number;
-  /** The agent beta is on: an Agent row follows Garage. */
-  agentTab?: boolean;
-  agentNeedsCount?: number;
 }) {
   const pathname = usePathname();
-  const panel = useSidePanel();
   const familyHere = isSellingFamily(pathname);
-  const entries: NavEntry[] = agentTab
-    ? PRIMARY_NAV.flatMap((entry) =>
-        entry.kind === "route" && entry.href === "/garage" ? [entry, { kind: "route" as const, ...AGENT_ROUTE }] : [entry]
-      )
-    : PRIMARY_NAV;
   // null = follow the route (unfolded on selling pages, folded elsewhere);
   // a tap overrides that until the reader crosses into or out of the family.
   // `initialMktOpen` (the old per-browser cookie) no longer decides it.
@@ -118,7 +110,7 @@ function AppRail({
         {/* Stroke icons carry the margin (they survive the collapsed rail,
             which bare register numbers never did); the label carries the row;
             weight belongs to the row you're on, not to every row at once. */}
-        {entries.map((entry) => {
+        {PRIMARY_NAV.map((entry) => {
           // The group caption and its /marketplace child fold into one parent
           // row — a real link at top-level weight, with the disclosure toggle
           // beside it and the three management children in one container.
@@ -223,30 +215,17 @@ function AppRail({
           if (entry.child) return null;
 
           const here = isActive(entry.href);
-          const badge = entry.href === "/messages" ? messagesCount : entry.href === "/agent" ? agentNeedsCount : 0;
-          // The Agent row opens the agent beside the page when it has a
-          // panel here (A3c); on /agent itself, or without one, it's a link.
-          // Asked at click time: panels register without re-rendering the
-          // rail, so a value read while rendering can predate the panel.
-          const agentRow = entry.href === "/agent" && !here;
+          const badge = entry.href === "/messages" ? messagesCount : 0;
           return (
             <Link
               key={entry.href}
               href={entry.href}
-              onClick={(event) => {
-                if (!agentRow || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0 || !panel.available("agent")) return;
-                event.preventDefault();
-                panel.toggle("agent");
-              }}
-              aria-expanded={agentRow && panel.openKey === "agent" ? true : undefined}
               className={cx("railrow", here && "is-here")}
               aria-current={here ? "page" : undefined}
               title={open ? undefined : badge > 0 ? `${entry.label} (${badge})` : entry.label}
               aria-label={
                 badge > 0
-                  ? entry.href === "/agent"
-                    ? `${entry.label}, ${badge} need${badge === 1 ? "s" : ""} you`
-                    : `${entry.label}, ${badge} conversation${badge === 1 ? "" : "s"} with unread messages`
+                  ? `${entry.label}, ${badge} conversation${badge === 1 ? "" : "s"} with unread messages`
                   : undefined
               }
             >
@@ -270,9 +249,9 @@ function AppRail({
       </nav>
 
       <div className="rail__foot">
-        {/* Outlined, not red: the top bar's Post is the shell's one filled
-            accent, so a page's own primary action has room to lead. */}
-        <Link href="/sell" className="btn btn--ghost rail__cta" title="List a part">
+        {/* The shell's one filled action (PRD 2026-12 N-3). Below 1081px the
+            bottom bar's centre item is the same action. */}
+        <Link href={SELL_HREF} className="btn btn--live rail__cta" title="List a part">
           <span className="rail__cta-full">List a part</span>
           <span className="rail__cta-mark" aria-hidden="true">
             +
@@ -283,26 +262,41 @@ function AppRail({
   );
 }
 
-function ShellBottomNav({
+/**
+ * The bottom bar's items for a viewer (PRD 2026-12 N-4). Signed in: Home ·
+ * Marketplace · List a part · Garage · Messages, with the unread count on
+ * Messages. Signed out: Marketplace · Sell · Join. Exported for its test.
+ */
+export function bottomNavItems({
   signedIn,
-  agentTab = false,
-  agentNeedsCount = 0,
+  pathname,
+  messagesCount = 0,
 }: {
   signedIn: boolean;
-  agentTab?: boolean;
-  agentNeedsCount?: number;
-}) {
+  pathname: string;
+  messagesCount?: number;
+}): BottomNavItem[] {
+  return (signedIn ? BOTTOM_NAV : BOTTOM_NAV_PUBLIC).map((route) => {
+    const unread = route.href === "/messages" ? messagesCount : 0;
+    return {
+      href: route.href,
+      label: route.label,
+      icon: route.icon,
+      primary: route.primary,
+      active: bottomNavActive(pathname, route.match ?? route.href),
+      // A dot, not a count (N-4): the Messages page and the rail say how many.
+      badge: unread,
+      badgeLabel:
+        unread > 0 ? `${route.label}, ${unread} conversation${unread === 1 ? "" : "s"} with unread messages` : undefined,
+    };
+  });
+}
+
+function ShellBottomNav({ signedIn, messagesCount = 0 }: { signedIn: boolean; messagesCount?: number }) {
   const pathname = usePathname();
-  const routes = signedIn ? (agentTab ? [...BOTTOM_NAV, AGENT_ROUTE] : BOTTOM_NAV) : BOTTOM_NAV_PUBLIC;
   return (
     <BottomNav
-      items={routes.map((route) => ({
-        href: route.href,
-        label: route.label,
-        icon: route.icon,
-        active: bottomNavActive(pathname, route.href),
-        badge: route.href === "/agent" ? agentNeedsCount : 0,
-      }))}
+      items={bottomNavItems({ signedIn, pathname, messagesCount })}
       hidden={bottomNavHiddenOn(pathname)}
     />
   );
@@ -319,7 +313,6 @@ export function AppShell({
   messagesCount = 0,
   children,
   counts,
-  agentTab = false,
   aside,
   initialPanel = null,
 }: {
@@ -336,8 +329,6 @@ export function AppShell({
   messagesCount?: number;
   children: ReactNode;
   counts?: Promise<ShellCounts>;
-  /** The agent beta is on for this member (A3a): Agent joins the rail and bar. */
-  agentTab?: boolean;
   /** Side panels beside the page on desktop (SidePanel), e.g. the agent. */
   aside?: ReactNode;
   /** The panel open before this render (the `ls-panel` cookie), so it renders open. */
@@ -352,7 +343,7 @@ export function AppShell({
   };
 
   const renderRail = (values: ShellCounts) => (
-    <AppRail open={railOpen} onToggle={toggleRail} initialMktOpen={initialMktOpen} offersCount={values.offersCount} messagesCount={values.messagesCount} agentTab={agentTab} agentNeedsCount={values.agentNeedsCount} />
+    <AppRail open={railOpen} onToggle={toggleRail} initialMktOpen={initialMktOpen} offersCount={values.offersCount} messagesCount={values.messagesCount} />
   );
   const renderBar = (values: ShellCounts) => (
     <LivesheetBar initialNight={initialNight} signedIn={signedIn} {...values} />
@@ -391,13 +382,13 @@ export function AppShell({
           inside the counts boundary for the same reason. */}
       <Suspense fallback={null}>
         {counts ? (
-          <Suspense fallback={<ShellBottomNav signedIn={signedIn} agentTab={agentTab} />}>
+          <Suspense fallback={<ShellBottomNav signedIn={signedIn} messagesCount={messagesCount} />}>
             <StreamedShellCounts counts={counts}>
-              {(values) => <ShellBottomNav signedIn={signedIn} agentTab={agentTab} agentNeedsCount={values.agentNeedsCount} />}
+              {(values) => <ShellBottomNav signedIn={signedIn} messagesCount={values.messagesCount} />}
             </StreamedShellCounts>
           </Suspense>
         ) : (
-          <ShellBottomNav signedIn={signedIn} agentTab={agentTab} />
+          <ShellBottomNav signedIn={signedIn} messagesCount={messagesCount} />
         )}
       </Suspense>
     </div>

@@ -11,8 +11,8 @@ describe("N140 reporter copy", () => {
     expect(reporterNotice("user", outcomeForResolution("actioned")).body).toBe(
       "We reviewed the member you reported and followed it up under DRVN's rules."
     );
-    expect(reporterNotice("post", "removed").body).toBe("We took down the post you reported.");
-    expect(reporterNotice("comment", "dismissed").body).toContain("didn't find a breach");
+    expect(reporterNotice("listing", "removed").body).toBe("We took down the listing you reported.");
+    expect(reporterNotice("car", "dismissed").body).toContain("didn't find a breach");
   });
 
   it("names a build and files it with engagement", () => {
@@ -56,32 +56,27 @@ function fakeAdmin(rows: { id: string; subject_type: string }[]) {
 }
 
 describe("N140 a takedown settles the other open reports", () => {
-  it("closes only open reports on the removed thing and its replies, never the one already handled", async () => {
-    const { admin, calls } = fakeAdmin([{ id: "r2", subject_type: "post" }]);
+  it("closes only open reports on the hidden build, never the one already handled", async () => {
+    const { admin, calls } = fakeAdmin([{ id: "r2", subject_type: "car" }]);
     const closed = await closeSiblingReports(admin, {
       subjects: [
-        { type: "post", ids: ["post-1"] },
-        { type: "comment", ids: ["reply-1", "reply-2"] },
-        { type: "comment", ids: [] },
+        { type: "car", ids: ["car-1"] },
+        { type: "listing", ids: [] },
       ],
       exceptReportId: "r1",
       adminId: "admin-1",
-      note: "Removed: spam",
+      note: "Hidden: spam",
     });
     // The empty subject list is skipped: no query that could match everything.
-    expect(calls).toHaveLength(2);
-    expect(calls[0].update).toMatchObject({ status: "actioned", resolved_by: "admin-1", resolution_note: "Removed: spam" });
+    expect(calls).toHaveLength(1);
+    expect(calls[0].update).toMatchObject({ status: "actioned", resolved_by: "admin-1", resolution_note: "Hidden: spam" });
     expect(calls[0].filters).toEqual([
-      ["eq", "subject_type", "post"],
-      ["in", "subject_id", ["post-1"]],
+      ["eq", "subject_type", "car"],
+      ["in", "subject_id", ["car-1"]],
       ["eq", "status", "open"],
       ["neq", "id", "r1"],
     ]);
-    expect(calls[1].filters).toContainEqual(["in", "subject_id", ["reply-1", "reply-2"]]);
-    expect(closed).toEqual([
-      { id: "r2", subject_type: "post" },
-      { id: "r2", subject_type: "post" },
-    ]);
+    expect(closed).toEqual([{ id: "r2", subject_type: "car" }]);
   });
 
   it("closes all open reports on a listing takedown, which has no report of its own", async () => {

@@ -16,15 +16,18 @@ import { Icon, type IconName } from "./icons";
  *   something happening now, `spent` for over (sold, archived).
  *
  * Emits the `.chip` recipe (`.chip--kind` / `.chip--state` + tone), so a
- * context sizes it with a class (`.mcell__kind`, `.feedrow__kind`) rather
+ * context sizes it with a class (`.mcell__kind`) rather
  * than a second recipe.
  */
-export type BadgeTone = "neutral" | "ok" | "live" | "spent";
+export type BadgeTone = "neutral" | "ok" | "live" | "warn" | "info" | "danger" | "spent";
 
 const TONE_CLASS: Record<BadgeTone, string> = {
   neutral: "chip--state",
   ok: "chip--ok",
   live: "chip--live",
+  warn: "chip--warn",
+  info: "chip--info",
+  danger: "chip--danger",
   spent: "chip--spent",
 };
 
@@ -50,17 +53,15 @@ export function Badge({
   );
 }
 
-/** The feed's three kinds, named and drawn the same way everywhere (the
- *  icons are Explore's segment icons). */
-export type FeedKind = "car" | "update" | "part";
+/** The two kinds a card can be, named and drawn the same way everywhere. */
+export type CardKind = "car" | "part";
 
-const KIND: Record<FeedKind, { label: string; icon: IconName }> = {
+const KIND: Record<CardKind, { label: string; icon: IconName }> = {
   car: { label: "Build", icon: "garage" },
-  update: { label: "Update", icon: "image" },
   part: { label: "For sale", icon: "market" },
 };
 
-export function KindBadge({ kind, className }: { kind: FeedKind; className?: string }) {
+export function KindBadge({ kind, className }: { kind: CardKind; className?: string }) {
   const { label, icon } = KIND[kind];
   return (
     <Badge variant="kind" icon={icon} className={className}>

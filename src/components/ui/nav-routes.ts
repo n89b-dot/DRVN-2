@@ -1,6 +1,7 @@
 /**
  * The register — one description of DRVN's navigation, read by the desktop
- * rail, the mobile index and the Selling family subnav.
+ * rail, the mobile index, the phone's bottom bar and the Selling family
+ * subnav.
  *
  * The IA (brief §J, decision recorded in /docs/implementation): Marketplace
  * is where people discover and buy — one top-level surface. Selling is where
@@ -11,6 +12,8 @@
  * notifications and receipts. The family is a grouping in the navigation,
  * not a tab component.
  */
+
+import { authHref, authReturnTo } from "@/lib/auth-intent";
 
 import type { IconName } from "./icons";
 
@@ -92,9 +95,10 @@ export type NavEntry =
   | { kind: "group"; label: string; note: string };
 
 /**
- * Signed-in register, in rail/index order (N-1): Home, Explore, Marketplace,
- * Garage, Selling, Messages, Profile — then Settings, which is account
- * plumbing rather than a place you go.
+ * Signed-in register, in rail/index order (PRD 2026-12 N-1): Home,
+ * Marketplace, Garage, then Selling, Messages, Profile — then Settings, which
+ * is account plumbing rather than a place you go. There is no Explore and no
+ * Agent row: the agent is opened from Selling (AG-8).
  *
  * Garage sits above the Selling family because the car is the middle of the
  * product: your cars are a daily destination, while Selling is a workspace
@@ -102,8 +106,7 @@ export type NavEntry =
  * expanded beneath their group heading so none of them costs a second click.
  */
 export const PRIMARY_NAV: NavEntry[] = [
-  { kind: "route", href: "/home", label: "Home", note: "What's moved since you looked", icon: "home" },
-  { kind: "route", href: "/explore", label: "Explore", note: "Builds from the community", icon: "compass" },
+  { kind: "route", href: "/home", label: "Home", note: "Parts for your cars and from sellers you follow", icon: "home" },
   { kind: "route", href: "/marketplace", label: "Marketplace", note: "Used parts off modified cars", icon: "market" },
   { kind: "route", href: "/garage", label: "Garage", note: "Your cars and their builds", icon: "garage" },
   {
@@ -126,59 +129,75 @@ export const BAR_ROUTES: NavRoute[] = PRIMARY_NAV.filter(
 );
 
 /**
- * Signed-out visitors get the public surfaces only. Selling surfaces are
+ * Signed-out visitors get the one public surface. Selling surfaces are
  * account management, not pages with a signed-out reading, so they are never
  * advertised here.
  */
 export const PUBLIC_ROUTES: NavRoute[] = [
-  { href: "/explore", label: "Explore", note: "Builds from the community", icon: "compass" },
   { href: "/marketplace", label: "Marketplace", note: "Parts for modified cars", icon: "market" },
 ];
 
+/** Where "List a part" goes: the sell form. */
+export const SELL_HREF = "/sell";
+
 /**
- * The phone tab bar (BottomNav, below 1081px): Explore · Marketplace · Home ·
- * Garage, then Agent once the agent beta is on. Home sits in the centre, the
- * feed people come back to; the agent is last because it's opt-in (agent
- * plan, "Mobile bottom bar"). Messages, notifications, cart and profile stay
- * in the top bar; the rest of the register stays in the index menu.
+ * Where a signed-out "Sell" goes: sign-up, coming back to the sell form with
+ * the intent on it (src/lib/auth-intent.ts, the same return path every other
+ * signed-out action uses).
  */
-export const BOTTOM_NAV: NavRoute[] = [
-  { href: "/explore", label: "Explore", note: "Builds from the community", icon: "compass" },
+export const SELL_SIGNUP_HREF = authHref("/signup", authReturnTo(SELL_HREF, "sell"));
+
+/**
+ * A bottom-bar item. `primary` marks the bar's one filled item (N-3, N-4);
+ * `match` is the address the item lights up on when that is not its `href`.
+ */
+export type BottomNavRoute = NavRoute & { primary?: boolean; match?: string };
+
+/**
+ * The phone tab bar (BottomNav, below 1081px; PRD 2026-12 N-4): Home ·
+ * Marketplace · List a part · Garage · Messages. "List a part" sits in the
+ * centre and is the one filled item; Messages carries a dot when something is
+ * unread. Profile, notifications and the cart stay in the top bar; the rest of
+ * the register stays in the index menu. There is no Agent tab: the agent is
+ * opened from Selling.
+ */
+export const BOTTOM_NAV: BottomNavRoute[] = [
+  { href: "/home", label: "Home", note: "Parts for your cars and from sellers you follow", icon: "home" },
   { href: "/marketplace", label: "Marketplace", note: "Used parts off modified cars", icon: "market" },
-  { href: "/home", label: "Home", note: "What's moved since you looked", icon: "home" },
+  { href: SELL_HREF, label: "List a part", note: "Put a part up for sale", icon: "sell", primary: true },
   { href: "/garage", label: "Garage", note: "Your cars and their builds", icon: "garage" },
+  { href: "/messages", label: "Messages", note: "Every order and offer thread, in one list", icon: "comment" },
 ];
 
 /**
- * The agent's home (A3a). Shown only while the agent beta is on for the
- * viewer: last in the bottom bar (it's opt-in), after Garage in the rail.
+ * Signed out (N-4): Marketplace · Sell · Join. Sell opens sign-up and comes
+ * back to the sell form; it is the filled item here too.
  */
-export const AGENT_ROUTE: NavRoute = { href: "/agent", label: "Agent", note: "What your agent is doing for you", icon: "agent" };
-
-/** Signed out, the bar keeps the two public doors and an invitation in. */
-export const BOTTOM_NAV_PUBLIC: NavRoute[] = [
-  { href: "/explore", label: "Explore", note: "Builds from the community", icon: "compass" },
+export const BOTTOM_NAV_PUBLIC: BottomNavRoute[] = [
   { href: "/marketplace", label: "Marketplace", note: "Used parts off modified cars", icon: "market" },
+  { href: SELL_SIGNUP_HREF, label: "Sell", note: "Join, then list a part", icon: "sell", primary: true, match: SELL_HREF },
   { href: "/signup", label: "Join", note: "Create an account", icon: "user" },
 ];
 
 /**
  * Screens that are the whole task: the bar would be one tap away from
- * abandoning them. Checkout and the sell form also carry a purchase bar,
- * which hides it anyway; editors and composers don't.
+ * abandoning them. Checkout and the sell form (N-4) also carry a purchase
+ * bar, which hides it anyway; the listing editor and an open conversation
+ * don't.
  */
 export function bottomNavHiddenOn(pathname: string): boolean {
   return (
     pathname.startsWith("/checkout") ||
+    // Paying for an accepted offer is a checkout too.
+    /^\/orders\/[^/]+\/checkout(\/|$)/.test(pathname) ||
     pathname === "/sell" ||
     pathname.startsWith("/sell/") ||
     /^\/listings\/[^/]+\/edit$/.test(pathname) ||
-    /^\/garage\/[^/]+\/update(\/|$)/.test(pathname) ||
     /^\/messages\/[^/]+/.test(pathname)
   );
 }
 
-/** Which bar item a pathname belongs to. */
+/** Which bar item a pathname belongs to. `href` is the item's `match ?? href`. */
 export function bottomNavActive(pathname: string, href: string): boolean {
   if (href === "/marketplace") return matchesFamily(pathname, "marketplace");
   return pathname === href || pathname.startsWith(`${href}/`);

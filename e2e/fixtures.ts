@@ -47,7 +47,7 @@ export async function createDiscoveryFixture({ watchers = 0 }: { watchers?: numb
     await cleanupFixtureUser(userId);
   };
   try {
-    const car = await admin.from("cars").insert({ owner_id: userId, slug: `fixture-${token}`, name: "Fixture public build", is_public: true }).select("id,slug").single();
+    const car = await admin.from("cars").insert({ owner_id: userId, slug: `fixture-${token}`, make: "Fixture public build", is_public: true }).select("id,slug").single();
     if (car.error) throw car.error;
     const listing = await admin.from("listings").insert({ seller_id: userId, title: "Fixture brake set", category: "performance", price_cents: 10000, shipping_cents: 0, currency: "USD", status: "active", source_car_id: car.data.id }).select("id").single();
     if (listing.error) throw listing.error;
@@ -66,7 +66,7 @@ export async function createDiscoveryFixture({ watchers = 0 }: { watchers?: numb
 export async function cleanupFixtureUser(userId: string) {
   const admin = fixtureAdmin();
   const ids = [userId];
-  for (const [table, owner] of [["listings", "seller_id"], ["cars", "owner_id"], ["activity_posts", "author_id"]]) {
+  for (const [table, owner] of [["listings", "seller_id"], ["cars", "owner_id"]]) {
     for (let offset = 0; ; offset += 500) {
       const result = await admin.from(table).select("id").eq(owner, userId).order("id").range(offset, offset + 499);
       if (result.error) throw result.error;

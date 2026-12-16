@@ -11,7 +11,7 @@ AS $function$
   -- minutes' grace, so a copy being made right now is not one.
   select substr(o.bucket_id, 8), o.name::text
     from storage.objects o
-   where o.bucket_id in ('public-car-images', 'public-listing-images', 'public-activity-images')
+   where o.bucket_id in ('public-car-images', 'public-listing-images')
      and o.created_at < now() - interval '15 minutes'
      and not exists (select 1 from public.public_photo_copies c
                       where c.bucket = substr(o.bucket_id, 8) and c.path = o.name)

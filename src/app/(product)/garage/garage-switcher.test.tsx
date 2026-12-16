@@ -5,11 +5,11 @@ import type { GarageSheet } from "./garage-data";
 import { loadGarageCars } from "./garage-data";
 import { GarageSwitcher } from "./garage-switcher";
 
-const sheet = (id: string, name: string): GarageSheet =>
-  ({ id, name, slug: id, cover_image_url: null }) as GarageSheet;
+const sheet = (id: string, make: string): GarageSheet =>
+  ({ id, make, model: null, year: null, slug: id, cover_image_url: null }) as GarageSheet;
 
 /** The two reads loadGarageCars makes, answered from memory. */
-function fakeSupabase(cars: { id: string; name: string; created_at: string }[], mainCarId: string | null) {
+function fakeSupabase(cars: { id: string; make: string; created_at: string }[], mainCarId: string | null) {
   return {
     from: (table: string) => ({
       select: () => ({
@@ -34,9 +34,9 @@ describe("Garage switcher strip (G-1)", () => {
     const cars = await loadGarageCars(
       fakeSupabase(
         [
-          { id: "old", name: "Old", created_at: "2025-01-01" },
-          { id: "new", name: "New", created_at: "2026-06-01" },
-          { id: "main", name: "Main", created_at: "2024-01-01" },
+          { id: "old", make: "Old", created_at: "2025-01-01" },
+          { id: "new", make: "New", created_at: "2026-06-01" },
+          { id: "main", make: "Main", created_at: "2024-01-01" },
         ],
         "main"
       ),

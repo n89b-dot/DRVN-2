@@ -15,7 +15,7 @@ import { hydrateListingCards } from "@/lib/marketplace/query";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 import { LANDING_DESCRIPTION, LANDING_SUB } from "@/lib/share-copy";
 import { createPublicClient } from "@/lib/supabase/public";
-import { vehicleLabel, vehicleSubline } from "@/lib/vehicles/label";
+import { carTitle, vehicleLabel } from "@/lib/vehicles/label";
 import { DISPUTE_WINDOW_DAYS } from "@/features/commerce/disputes";
 import { VehicleFilterField } from "@/features/marketplace/vehicle-filter-field";
 
@@ -50,7 +50,6 @@ export const metadata = {
 type CarRow = {
   id: string;
   slug: string | null;
-  name: string | null;
   make: string | null;
   model: string | null;
   year: number | null;
@@ -62,12 +61,11 @@ type CarRow = {
 
 type PlatformCarRow = CarRow & { catalog_make_id: number | null; catalog_model_id: number | null };
 
-/** A make + model shown as a "What do you drive?" tile. `builds` is the
- *  trending count; null when the tile came from the recent-cars fallback,
- *  whose sample size isn't a count worth printing. */
-type Platform = { make: string; model: string; builds: number | null; makeId: number | null; modelId: number | null };
+/** A make + model shown as a "What do you drive?" tile: one of the cars
+ *  that turn up most among recent public cars. */
+type Platform = { make: string; model: string; makeId: number | null; modelId: number | null };
 
-const CAR_COLUMNS = "id, slug, name, make, model, year, cover_image_url, cover_focal_x, cover_focal_y, is_public";
+const CAR_COLUMNS = "id, slug, make, model, year, cover_image_url, cover_focal_x, cover_focal_y, is_public";
 const PLATFORM_COLUMNS = `${CAR_COLUMNS}, catalog_make_id, catalog_model_id`;
 const LISTING_COLUMNS =
   "id, title, price_cents, shipping_cents, condition, location, part_number, seller_id, source_car_id, status";
@@ -80,7 +78,7 @@ const LISTING_COLUMNS =
  * ties that to the visitor's own car, both ways: shop parts for it, sell
  * what comes off it. The community comes in as the reason a part can be
  * trusted (every seller has a car you can look at), not as a second
- * headline. In-app vocabulary (build page, provenance, feed) stays off the
+ * headline. In-app vocabulary (build page, provenance) stays off the
  * front door.
  *
  * Content is live data: the parts, cars, platforms and sales are real, and
@@ -99,7 +97,6 @@ export default async function LandingPage() {
     { data: provenRows },
     { data: soldRows },
     { data: buildRows },
-    { data: trendingRows },
     { count: liveListingCount },
     { count: publicCarCount },
   ] = await Promise.all([
@@ -130,11 +127,6 @@ export default async function LandingPage() {
       .not("cover_image_url", "is", null)
       .order("updated_at", { ascending: false })
       .limit(4),
-    // The same ranking Explore's Trending chips use, cached for five minutes.
-    createPublicClient({ maxAge: 300, tags: ["explore-trending"] }).rpc("trending_models", {
-      p_days: 45,
-      p_limit: 6,
-    }),
     supabase.from("listings").select("id", { count: "exact", head: true }).eq("status", "active"),
     supabase.from("cars").select("id", { count: "exact", head: true }).eq("is_public", true),
   ]);
@@ -147,15 +139,12 @@ export default async function LandingPage() {
   const cardById = new Map(cards.map((card) => [card.id, card]));
 
   const builds = (buildRows ?? []) as CarRow[];
-  const trending = (trendingRows ?? []).slice(0, 6);
   const sourceCarIds = [...new Set((provenRows ?? []).map((row) => row.source_car_id).filter(Boolean))] as string[];
   const buildIds = builds.map((car) => car.id);
-  const trendingModels = [...new Set(trending.map((p) => p.model))];
 
   // Second round: the source cars' photos, how many parts each shown car
-  // has for sale, and a member's photo for each car tile. With no trending
-  // models (a quiet 45 days), the tiles fall back to the cars that turn up
-  // most among recent public cars, so the picker never stands alone.
+  // has for sale, and a member's photo for each car tile. The tiles are
+  // the cars that turn up most among recent public cars.
   const [{ data: sourceCarRows }, { data: buildListingRows }, { data: platformCarRows }] = await Promise.all([
     sourceCarIds.length
       ? supabase.from("cars").select(CAR_COLUMNS).in("id", sourceCarIds).eq("is_public", true)
@@ -163,24 +152,15 @@ export default async function LandingPage() {
     buildIds.length
       ? supabase.from("listings").select("source_car_id").eq("status", "active").in("source_car_id", buildIds).limit(200)
       : Promise.resolve({ data: [] as { source_car_id: string | null }[] }),
-    trendingModels.length
-      ? supabase
-          .from("cars")
-          .select(PLATFORM_COLUMNS)
-          .eq("is_public", true)
-          .not("cover_image_url", "is", null)
-          .in("model", trendingModels)
-          .order("updated_at", { ascending: false })
-          .limit(60)
-      : supabase
-          .from("cars")
-          .select(PLATFORM_COLUMNS)
-          .eq("is_public", true)
-          .not("cover_image_url", "is", null)
-          .not("make", "is", null)
-          .not("model", "is", null)
-          .order("updated_at", { ascending: false })
-          .limit(200),
+    supabase
+      .from("cars")
+      .select(PLATFORM_COLUMNS)
+      .eq("is_public", true)
+      .not("cover_image_url", "is", null)
+      .not("make", "is", null)
+      .not("model", "is", null)
+      .order("updated_at", { ascending: false })
+      .limit(200),
   ]);
 
   const sourceCarById = new Map(((sourceCarRows ?? []) as CarRow[]).map((car) => [car.id, car]));
@@ -219,28 +199,19 @@ export default async function LandingPage() {
     if (!named || (!/^[A-Z0-9]/.test(named.make ?? "") && /^[A-Z0-9]/.test(car.make ?? ""))) labelByPlatform.set(key, car);
     seenByPlatform.set(key, (seenByPlatform.get(key) ?? 0) + 1);
   }
-  const platforms: Platform[] = trending.length
-    ? trending.map((p) => ({
-        make: p.make,
-        model: p.model,
-        builds: Number(p.builds),
-        makeId: p.catalog_make_id,
-        modelId: p.catalog_model_id,
-      }))
-    : [...seenByPlatform.entries()]
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 6)
-        .map(([key]) => {
-          const car = labelByPlatform.get(key)!;
-          return { make: car.make!, model: car.model!, builds: null, makeId: car.catalog_make_id, modelId: car.catalog_model_id };
-        });
+  const platforms: Platform[] = [...seenByPlatform.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(([key]) => {
+      const car = labelByPlatform.get(key)!;
+      return { make: car.make!, model: car.model!, makeId: car.catalog_make_id, modelId: car.catalog_model_id };
+    });
   const platformTiles = platforms
     .map((p) => ({
       label: `${p.make} ${p.model}`,
-      builds: p.builds,
       car: coverByPlatform.get(platformKey(p.make, p.model)) ?? null,
       // Exactly this make + model when the cars are matched to the catalog;
-      // a text search otherwise (the same fallback Explore's chips use).
+      // a text search otherwise.
       href:
         p.makeId && p.modelId
           ? `/marketplace?vehicle=${p.makeId}-${p.modelId}`
@@ -341,7 +312,7 @@ export default async function LandingPage() {
                     <span className="landing-platform__cap">
                       <span className="landing-platform__name">{tile.label}</span>
                       <span className="landing-platform__meta">
-                        {tile.builds ? `${tile.builds} ${tile.builds === 1 ? "car" : "cars"} on DRVN · ` : ""}Shop parts →
+                        Shop parts →
                       </span>
                     </span>
                   </Link>
@@ -372,7 +343,7 @@ export default async function LandingPage() {
                     it to the parts you sell, so buyers see where they came from.
                   </span>
                 </li>
-                <li><span>People who follow your car see the part first.</span></li>
+                <li><span>People who follow you see the part first.</span></li>
                 <li><span>Get paid two days after it’s delivered. Free to list, 10% when it sells.</span></li>
               </ol>
               <ButtonLink href={SELL_HREF}>Sell my parts</ButtonLink>
@@ -454,7 +425,7 @@ export default async function LandingPage() {
             </li>
             <li>
               <strong>Buyers who know cars</strong>
-              <span>Your listing reaches the people who follow your car.</span>
+              <span>Your listing reaches the people who follow you.</span>
             </li>
           </ul>
           <p className="landing-trust">
@@ -472,28 +443,26 @@ export default async function LandingPage() {
             <div className="landing-sec__head landing-sec__head--row">
               <div>
                 <h2 id="landing-cars" className="landing-sec__title">Every seller has a car you can look at.</h2>
-                <p className="landing-sec__sub">Show off yours, and follow the cars whose parts you want.</p>
+                <p className="landing-sec__sub">Show off yours, and follow the sellers whose parts you want.</p>
               </div>
-              <Link href="/explore" className="jumplink">See the cars →</Link>
+              <Link href="/marketplace" className="jumplink">See the cars →</Link>
             </div>
             <ul className="landing-builds">
               {builds.map((car, i) => {
                 const forSale = forSaleByCar.get(car.id) ?? 0;
-                const subline = vehicleSubline(car.name, car);
                 return (
                   <Rv as="li" key={car.id} stagger={i}>
                     <Link href={`/cars/${car.slug}`} className="landing-build" prefetch={false}>
                       <span className="landing-build__media">
                         <Media
                           src={car.cover_image_url ?? undefined}
-                          alt={car.name ?? vehicleLabel(car)}
+                          alt={carTitle(car)}
                           className="h-full w-full"
                           role="card"
                           focal={{ x: car.cover_focal_x, y: car.cover_focal_y }}
                         />
                       </span>
-                      <span className="landing-build__name">{car.name || vehicleLabel(car)}</span>
-                      {subline && <span className="landing-build__sub">{subline}</span>}
+                      <span className="landing-build__name">{carTitle(car)}</span>
                       {forSale > 0 && (
                         <span className="landing-build__sale">
                           {forSale} {forSale === 1 ? "part" : "parts"} for sale
@@ -568,10 +537,6 @@ export default async function LandingPage() {
           left="DRVN — the parts marketplace for modified cars"
           right={
             <>
-              <Link href="/explore" className="hover:text-live">
-                Explore
-              </Link>
-              {" · "}
               <Link href="/marketplace" className="hover:text-live">
                 Marketplace
               </Link>

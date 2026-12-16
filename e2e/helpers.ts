@@ -95,15 +95,19 @@ export async function watchEscapedRedirects(page: Page): Promise<() => Promise<s
     page.evaluate(() => (window as unknown as { __escapedRedirects?: string[] }).__escapedRedirects ?? []);
 }
 
-/** Adds a car through the garage dialog. Leaves the page on the car's edit view. */
-export async function addCar(page: Page, carName: string) {
+/**
+ * Adds a car through the garage dialog. Leaves the page on the car's edit view.
+ * `carTitle` is typed as the make with no year or model, so the car is called
+ * exactly that everywhere — a title a test can find.
+ */
+export async function addCar(page: Page, carTitle: string) {
   await page.goto("/garage");
   await page.getByRole("button", { name: /add a car|add car/i }).first().click();
   const dialog = page.getByRole("dialog");
-  // The picker is the primary flow (0041); tests name their cars, so take the
-  // manual fallback — always visible at the dialog's foot.
+  // The picker is the primary flow (0041); tests need a car they can tell
+  // apart, so take the manual fallback — always visible at the dialog's foot.
   await dialog.getByRole("button", { name: /enter it manually/i }).last().click();
-  await dialog.getByLabel(/^name/i).first().fill(carName);
+  await dialog.getByPlaceholder("Make").fill(carTitle);
   await dialog.getByRole("button", { name: /add to garage/i }).click();
   await expect(page).toHaveURL(/\/garage\/[\w-]+\/edit/);
 }
@@ -226,30 +230,4 @@ export async function cleanupE2eUsers() {
     await cleanupFixtureUser(user.id);
     if (user.email) ownedEmails.delete(user.email);
   }
-}
-
-/**
- * Puts one photo on the post open in the Build Story Composer.
- *
- * W-2 (2026-09): every NEW publish needs a photo, so a spec that publishes
- * has to attach one. The insert menu is used rather than the empty-composer
- * starter chips, because by the time a spec has typed a body the chips are
- * gone.
- */
-export async function addComposerPhoto(page: Page) {
-  await page.getByRole("button", { name: "+ Add something" }).click();
-  // The menu commits on pointerdown (it preventDefaults so the editor keeps
-  // its selection), and a real click lands on the popover instead.
-  await page.getByRole("menuitem", { name: "Photos" }).dispatchEvent("pointerdown");
-  await page.locator('input[type="file"]').last().setInputFiles({
-    name: "update.png",
-    mimeType: "image/png",
-    buffer: Buffer.from(
-      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
-      "base64"
-    ),
-  });
-  // The queue uploads before the block holds a URL; the figure stops saying
-  // "Uploading…" when it has one.
-  await expect(page.getByText("Uploading…")).toHaveCount(0, { timeout: 30_000 });
 }

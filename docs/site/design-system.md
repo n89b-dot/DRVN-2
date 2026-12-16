@@ -1,5 +1,7 @@
 # Livesheet — how the design system functions
 
+> **Being replaced (15 Dec 2026).** The design system is now [`DESIGN.md`](../../DESIGN.md) (Tuner). This page describes screens that have not moved to it yet. Where the two disagree, `DESIGN.md` wins.
+
 > "A drawing that knows what's happening." Warm drafting-paper surfaces, ruled
 > and precise, whose annotations are alive: dimension lines measure real-time
 > values, offers arrive as work orders, countdowns tick on the sheet.
@@ -171,9 +173,8 @@ never start — **countdowns keep running** (information, not decoration).
 - things happening right now (pulsing dots, arriving events, LIVE chips,
   countdowns, "you" markers);
 - at most **one** primary CTA per surface (`.btn--live`) — the one red
-  fill, and the only button that wears the `[ ]` brackets. The shell's red is
-  the top bar's Post; the rail's List a part, card cart buttons and every
-  secondary action are outlined or ghost;
+  fill, and the only button that wears the `[ ]` brackets. The rail's List a
+  part, card cart buttons and every secondary action are outlined or ghost;
 - one `.live-word` per page, in the h1 only, with a draw-in underline.
 
 Everything else is ink, dim, ok or warn. A second accent is banned; status

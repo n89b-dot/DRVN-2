@@ -1,5 +1,7 @@
 # Material 3 as a behavioral reference
 
+> **Being replaced (15 Dec 2026).** The design system is now [`DESIGN.md`](../../DESIGN.md) (Tuner). This page describes screens that have not moved to it yet. Where the two disagree, `DESIGN.md` wins.
+
 > MATERIAL DETERMINES WHAT A COMPONENT DOES.
 > LIVESHEET DETERMINES WHAT THE COMPONENT LOOKS LIKE.
 > DRVN DETERMINES WHEN AND WHY THE COMPONENT IS USED.

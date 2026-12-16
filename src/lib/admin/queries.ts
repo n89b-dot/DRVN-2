@@ -23,7 +23,7 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { adminReadClient } from "./guard";
 import { deletionResumable } from "./presentation";
 import { reportError } from "@/lib/monitoring";
-import { postHeadline } from "@/lib/activity/headline";
+import { carTitle } from "@/lib/vehicles/label";
 
 /**
  * Admin console read layer. Server-only, service-role.
@@ -119,6 +119,7 @@ async function moneyWindow(a: Admin, from: string, to: string): Promise<MoneyWin
   }
   return w as MoneyWindow;
 }
+
 
 /** Every overview read is checked: a failed count must not render as 0. */
 export async function getOverview(): Promise<AdminOverview> {
@@ -1259,10 +1260,10 @@ export async function getUserDetail(userId: string): Promise<AdminUserDetail | n
 export type AdminReportRow = Report & {
   reporter: PartyRef | null;
   subjectLabel: string;
-  /** "Listing" · "User" · "Post" · "Reply" — what the row names. */
+  /** "Listing" · "User" · "Build" — what the row names. */
   subjectKind: string;
   /** Where the reviewer looks at it: the console search for a listing or a
-   *  member, the public post for a post or a reply, the build page for a car. */
+   *  member, the build page for a car. */
   subjectHref: string;
   /** A reported build under a moderation hold (N53), so the row offers to lift it. */
   carHidden?: boolean;
@@ -1300,34 +1301,24 @@ export async function getReports(
 
   const listingIds = rows.filter((r) => r.subject_type === "listing").map((r) => r.subject_id);
   const userIds = rows.filter((r) => r.subject_type === "user").map((r) => r.subject_id);
-  const postIds = rows.filter((r) => r.subject_type === "post").map((r) => r.subject_id);
-  const commentIds = rows.filter((r) => r.subject_type === "comment").map((r) => r.subject_id);
   const carIds = rows.filter((r) => r.subject_type === "car").map((r) => r.subject_id);
-  const [{ data: listings }, users, { data: posts }, { data: comments }, { data: cars }] = await Promise.all([
+  const [{ data: listings }, users, { data: cars }] = await Promise.all([
     listingIds.length
       ? a.from("listings").select("id, title").in("id", listingIds)
       : Promise.resolve({ data: [] as { id: string; title: string }[] }),
     partiesFor(a, userIds),
-    postIds.length
-      ? a.from("activity_posts").select("id, title, intro, body").in("id", postIds)
-      : Promise.resolve({ data: [] }),
-    commentIds.length
-      ? a.from("activity_comments").select("id, post_id, body").in("id", commentIds)
-      : Promise.resolve({ data: [] }),
     carIds.length
-      ? a.from("cars").select("id, slug, name, car_moderation_holds(car_id)").in("id", carIds)
-      : Promise.resolve({ data: [] as { id: string; slug: string; name: string; car_moderation_holds: { car_id: string } | null }[] }),
+      ? a.from("cars").select("id, slug, year, make, model, car_moderation_holds(car_id)").in("id", carIds)
+      : Promise.resolve({ data: [] as { id: string; slug: string; year: number | null; make: string; model: string | null; car_moderation_holds: { car_id: string } | null }[] }),
   ]);
   const carById = new Map((cars ?? []).map((c) => [c.id, c]));
   const listingTitles = new Map((listings ?? []).map((l) => [l.id, l.title]));
-  const postById = new Map((posts ?? []).map((p) => [p.id, p]));
-  const commentById = new Map((comments ?? []).map((c) => [c.id, c]));
   const clip = (text: string) => (text.length > 80 ? `${text.slice(0, 79)}…` : text);
   function subject(r: Report): { subjectLabel: string; subjectKind: string; subjectHref: string; carHidden?: boolean } {
     if (r.subject_type === "car") {
       const car = carById.get(r.subject_id);
       return {
-        subjectLabel: car ? clip(car.name) : "Build (deleted)",
+        subjectLabel: car ? clip(carTitle(car)) : "Build (deleted)",
         subjectKind: "Build",
         subjectHref: car ? `/cars/${car.slug}` : "/admin/reports",
         carHidden: Boolean(car?.car_moderation_holds),
@@ -1336,22 +1327,6 @@ export async function getReports(
     if (r.subject_type === "listing") {
       const label = listingTitles.get(r.subject_id) ?? "Listing (deleted)";
       return { subjectLabel: label, subjectKind: "Listing", subjectHref: `/admin/listings?q=${encodeURIComponent(label)}` };
-    }
-    if (r.subject_type === "post") {
-      const post = postById.get(r.subject_id);
-      return {
-        subjectLabel: post ? clip(postHeadline(post)) : "Post (deleted)",
-        subjectKind: "Post",
-        subjectHref: `/posts/${r.subject_id}`,
-      };
-    }
-    if (r.subject_type === "comment") {
-      const comment = commentById.get(r.subject_id);
-      return {
-        subjectLabel: comment ? clip(comment.body) : "Reply (deleted)",
-        subjectKind: "Reply",
-        subjectHref: comment ? `/posts/${comment.post_id}` : "/admin/reports",
-      };
     }
     const label = users.get(r.subject_id)?.username ?? users.get(r.subject_id)?.displayName ?? "User";
     return { subjectLabel: label, subjectKind: "User", subjectHref: `/admin/users?q=${encodeURIComponent(label)}` };

@@ -10,7 +10,10 @@ import { AGENT_CHAT_BUCKET, chatPhotoRef } from "@/lib/agent/chat-photo-ref";
 import { SIGNED_PHOTO_BUCKETS } from "@/lib/photo-urls";
 import { signedPhotoUrl } from "@/lib/supabase/photo-signing";
 
-const BUCKETS = new Set(["avatars", "car-images", "activity-images", "listing-images"]);
+// Posting is off (December 2026): the post photo folder takes no new photos.
+// The lists that read, sign and delete what is already there keep it until
+// the photos themselves are gone.
+const BUCKETS = new Set(["avatars", "car-images", "listing-images"]);
 /**
  * Message photos are private, but a phone photo's GPS is no less personal in
  * a DM — the browser used to upload originals straight to the bucket whenever

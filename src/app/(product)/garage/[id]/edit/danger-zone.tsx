@@ -7,7 +7,7 @@ import { ConfirmDialog } from "@/components/ui";
 
 import { deleteCar, type ActionState } from "../../actions";
 
-export function DangerZone({ carId, carName }: { carId: string; carName: string }) {
+export function DangerZone({ carId, carTitle }: { carId: string; carTitle: string }) {
   const router = useRouter();
   const submitting = useRef(false);
   const [state, setState] = useState<ActionState>({});
@@ -45,7 +45,7 @@ export function DangerZone({ carId, carName }: { carId: string; carName: string 
         keep their record. This cannot be undone.
       </p>
       <ConfirmDialog
-        title={`Delete "${carName}"?`}
+        title={`Delete this ${carTitle}?`}
         destructive
         consequences={[
           "Removes the car, its build page, mods and updates permanently",
@@ -61,7 +61,7 @@ export function DangerZone({ carId, carName }: { carId: string; carName: string 
         // The purpose-built destructive trigger (red outline, transparent
         // ground), and a typed gate for the irreversible tier.
         triggerClassName="btn btn--destructive"
-        confirmText={carName}
+        confirmText={carTitle}
       >
         {pending ? "Deleting…" : "Delete this car"}
       </ConfirmDialog>

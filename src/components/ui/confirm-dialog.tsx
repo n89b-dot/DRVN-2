@@ -29,7 +29,7 @@ export type ConfirmDialogProps = {
   /** Extra fields rendered above the buttons — e.g. a reason input. */
   fields?: React.ReactNode;
   /** Typed confirmation for the irreversible tier: the confirm button stays
-   *  disabled until the user types this exact string (e.g. the car's name). */
+   *  disabled until the user types this exact string (e.g. what the car is called). */
   confirmText?: string;
 };
 

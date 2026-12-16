@@ -19,16 +19,6 @@ export function LinkedTitle({ href, label }: { href: string; label: string }) {
   );
 }
 
-/** Date-rail timeline row — mono date column, like the mockup feed. */
-export function TimelineRow({ date, children }: { date: string; children: ReactNode }) {
-  return (
-    <div className="grid grid-cols-[74px_minmax(0,1fr)] gap-4 border-t border-[color:var(--rule-soft)] py-3 first:border-t-0">
-      <span className="pt-0.5 font-mono text-xs text-dim">{date}</span>
-      <div className="min-w-0">{children}</div>
-    </div>
-  );
-}
-
 /** Quiet mono ref-link for a profile's website. */
 export function WebsitePill({ label, href }: { label: string; href: string }) {
   return (
@@ -173,28 +163,6 @@ export function VehicleGallery({
           {rest.slice(2, 5).map((image, i) => tile(image, i + 3, "h-24 rounded-ctl"))}
         </div>
       )}
-    </div>
-  );
-}
-
-/** Embedded video block — an ink plate with an on-ink play mark. */
-export function EmbeddedVideo({ url, title }: { url: string; title?: string | null }) {
-  return (
-    <div>
-      <a
-        href={url}
-        target="_blank"
-        rel="noreferrer"
-        className="relative grid h-52 place-items-center overflow-hidden rounded-r bg-ink transition hover:opacity-90"
-        aria-label={title ?? "Watch video"}
-      >
-        <span className="grid h-14 w-20 place-items-center rounded-ctl bg-on-ink text-ink">
-          <svg viewBox="0 0 24 24" fill="currentColor" className="h-6 w-6" aria-hidden>
-            <path d="M8 5v14l11-7z" />
-          </svg>
-        </span>
-      </a>
-      <p className="mt-2 font-mono text-xs text-dim">{title ?? url.replace(/^https?:\/\//, "")}</p>
     </div>
   );
 }

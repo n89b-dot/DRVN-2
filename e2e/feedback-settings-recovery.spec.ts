@@ -42,7 +42,7 @@ test("question draft survives a lost committed response and retry inserts only o
   try {
     const car = await admin
       .from("cars")
-      .insert({ owner_id: seller.id, slug: `question-${randomUUID()}`, name: "Question fixture", is_public: true })
+      .insert({ owner_id: seller.id, slug: `question-${randomUUID()}`, make: "Question fixture", is_public: true })
       .select("id")
       .single();
     if (car.error) throw car.error;

@@ -24,8 +24,8 @@ const REPLY_POLL_MS = 3_000;
 const REPLY_WAIT_MS = 150_000;
 const MAX_PHOTOS = 4;
 /** R-photos: photos go to the model only for one of these jobs, chosen here. */
-const PHOTO_JOB_STARTERS: Record<string, PhotoJob> = { "List this part from my photos": "listing", "Post an update": "update" };
-const PHOTO_JOB_LABEL: Record<PhotoJob, string> = { listing: "List this part", update: "Post an update" };
+const PHOTO_JOB_STARTERS: Record<string, PhotoJob> = { "List this part from my photos": "listing" };
+const PHOTO_JOB_LABEL: Record<PhotoJob, string> = { listing: "List this part" };
 
 /**
  * The agent thread on /agent and in the desktop side panel (A3c): the member's messages and the agent's
@@ -179,7 +179,7 @@ export function AgentChat({
     const text = draft.trim();
     if ((!text && !ready.length) || pending || uploading) return;
     if (ready.length && !photoJob) {
-      setError("Choose what the photos are for: a listing or an update.");
+      setError("Choose what the photos are for first.");
       return;
     }
     setError(null);
@@ -263,19 +263,10 @@ export function AgentChat({
                   image={card.image ? { src: card.image, alt: card.title } : undefined}
                   href={card.href}
                 />
-              ) : card.kind === "update_draft" ? (
-                <AgentResultCard
-                  key={card.id}
-                  eyebrow={`Update for your ${card.carName}`}
-                  title={card.title}
-                  meta="A draft in the update composer; you publish it"
-                  image={card.image ? { src: card.image, alt: card.title } : undefined}
-                  href={card.href}
-                />
               ) : card.kind === "list_part" ? (
                 <AgentResultCard
                   key={card.id}
-                  eyebrow={card.listed ? "Listed" : "Came off your " + card.carName}
+                  eyebrow={card.listed ? "Listed" : "Came off your " + card.carTitle}
                   title={card.part}
                   meta={card.listed ? "Open the listing" : "List it: fitment from your car; you add condition and photos"}
                   href={card.href}
@@ -405,7 +396,7 @@ function BuildChangeCard({ card }: { card: Extract<ResolvedCard, { kind: "build_
   }
 
   const list = card.kind === "build_list";
-  const title = list ? `${card.lines} ${card.lines === 1 ? "line" : "lines"} for your ${card.carName}` : card.part;
+  const title = list ? `${card.lines} ${card.lines === 1 ? "line" : "lines"} for your ${card.carTitle}` : card.part;
   const meta = list
     ? applied
       ? "On your build"
@@ -414,11 +405,11 @@ function BuildChangeCard({ card }: { card: Extract<ResolvedCard, { kind: "build_
         : "Ready to add to your build"
     : applied
       ? card.replaces
-        ? `On your ${card.carName}; ${card.replaces} came off`
-        : `On your ${card.carName}`
+        ? `On your ${card.carTitle}; ${card.replaces} came off`
+        : `On your ${card.carTitle}`
       : card.replaces
-        ? `Add to your ${card.carName}; mark ${card.replaces} removed`
-        : `Add to your ${card.carName}`;
+        ? `Add to your ${card.carTitle}; mark ${card.replaces} removed`
+        : `Add to your ${card.carTitle}`;
   const image = !list && card.image ? { src: card.image, alt: card.part } : undefined;
   // The link the change saves, before Confirm: its host, then its full address (N124).
   const details =

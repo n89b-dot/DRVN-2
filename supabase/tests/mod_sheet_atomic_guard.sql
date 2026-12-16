@@ -50,7 +50,7 @@ begin
     (owner_id, 'mod_sheet_owner'),
     (outsider_id, 'mod_sheet_outsider')
   on conflict (id) do update set username = excluded.username;
-  insert into public.cars(id, owner_id, slug, name)
+  insert into public.cars(id, owner_id, slug, make)
   values(v_car_id, owner_id, 'mod-sheet-guard', 'Mod sheet guard');
 
   initial_payload := jsonb_build_array(
@@ -164,7 +164,7 @@ begin
   insert into auth.users(id, email) values (owner_id, 'mod-identity-owner@drvn.test');
   insert into public.profiles(id, username) values (owner_id, 'mod_identity_owner')
     on conflict (id) do update set username = excluded.username;
-  insert into public.cars(id, owner_id, slug, name)
+  insert into public.cars(id, owner_id, slug, make)
   values(v_car_id, owner_id, 'mod-identity-guard', 'Mod identity guard');
 
   perform set_config('role', 'authenticated', true);

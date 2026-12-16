@@ -11,8 +11,6 @@ begin
     perform 1 from public.listings l where l.id = new.target_id for key share;
   elsif new.target_type = 'car' then
     perform 1 from public.cars c where c.id = new.target_id for key share;
-  elsif new.target_type = 'post' then
-    perform 1 from public.activity_posts p where p.id = new.target_id for key share;
   elsif new.target_type = 'profile' then
     perform 1 from public.profiles pr where pr.id = new.target_id for key share;
   else

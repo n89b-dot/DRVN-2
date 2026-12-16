@@ -6,7 +6,6 @@
 -- Everything scales from :parts (default 60,000, about 100x the invited beta):
 --   members  parts x 0.075   150,000 at 2M; 1% suspended
 --   cars     parts / 5       400,000 at 2M; 90% public
---   updates  parts x 2       4,000,000 at 2M; 95% published
 --   parts    60% for sale, 30% sold, 5% paused, 5% draft; 85% off a car
 --
 -- Skewed the way a real catalogue is, because the skew is what breaks plans:
@@ -38,9 +37,8 @@ set local maintenance_work_mem = '512MB';
 
 select :parts::bigint as parts,
        greatest(200, round(:parts * 0.075))::bigint as members,
-       greatest(100, :parts / 5)::bigint as cars,
-       (:parts * 2)::bigint as posts \gset
-\echo seeding :parts parts, :members members, :cars cars, :posts updates
+       greatest(100, :parts / 5)::bigint as cars \gset
+\echo seeding :parts parts, :members members, :cars cars
 
 -- A uniform number in [0, 1) from a row number and a salt.
 create function pg_temp.u(salt int, n bigint) returns float8 language sql immutable parallel safe
@@ -71,7 +69,7 @@ create temp table seed_indexes as
 select i.indexrelid::regclass::text as name, pg_get_indexdef(i.indexrelid) as def
 from pg_index i
 where i.indrelid::regclass::text in ('profiles','cars','car_images','listings','listing_images','listing_fitments',
-        'listing_questions','mod_items','activity_posts','activity_images','likes','saves','follows','reviews')
+        'listing_questions','mod_items','likes','saves','follows','reviews')
   and not i.indisunique and not i.indisprimary
   and not exists (select 1 from pg_constraint c where c.conindid = i.indexrelid);
 select 'drop index ' || name from seed_indexes \gexec
@@ -103,15 +101,14 @@ select n,
        1 + floor(10 * pg_temp.u(4, n) ^ 2)::int as model_n,
        2024 - floor(40 * pg_temp.u(5, n) ^ 2)::int as yr,
        pg_temp.u(6, n) >= 0.1 as is_public,
-       pg_temp.zipf(7, n) as w_name, pg_temp.zipf(8, n) as w_about
+       pg_temp.zipf(8, n) as w_about
 from generate_series(1, :cars) n;
 alter table seed_cars add primary key (n);
 analyze seed_cars;
 
-insert into public.cars (id, owner_id, slug, name, make, model, year, about, cover_image_url, is_public, created_at,
+insert into public.cars (id, owner_id, slug, make, model, year, about, cover_image_url, is_public, created_at,
                          catalog_make_id, catalog_model_id, identity_source)
 select pg_temp.id('c', n), pg_temp.id('p', owner_n), 'perf-car-' || n,
-       yr || ' Make' || make_n || ' Model' || model_n || ' ' || pg_temp.word(w_name),
        'Make' || make_n, 'Model' || model_n, yr,
        'Street build with coilovers, an exhaust and a tune. ' || pg_temp.word(w_about) || ' track days twice a year.',
        'https://example.test/c/' || n || '.jpg', is_public, now() - pg_temp.u(9, n) * 600 * interval '1 day',
@@ -187,26 +184,6 @@ insert into public.listing_questions (listing_id, author_id, body)
 select pg_temp.id('l', n), pg_temp.id('p', 1 + floor(:members * pg_temp.u(31, n))::bigint), 'Does this fit the facelift?'
 from seed_listings where n % 3 = 0;
 
--- ── Updates ──────────────────────────────────────────────────────────────
-create temp table seed_posts as
-select n, 1 + floor(:cars * pg_temp.u(32, n) ^ 1.2)::bigint as car_n,
-       now() - pg_temp.u(33, n) * 365 * interval '1 day' as posted_at,
-       pg_temp.u(34, n) < 0.95 as published,
-       pg_temp.zipf(35, n) as w_title, pg_temp.zipf(36, n) as w_intro
-from generate_series(1, :posts) n;
-alter table seed_posts add primary key (n);
-analyze seed_posts;
--- An unpublished update is an archived draft: one live draft per car is the rule.
-insert into public.activity_posts (id, car_id, author_id, title, intro, body, published_at, created_at, draft_archived_at)
-select pg_temp.id('u', p.n), pg_temp.id('c', p.car_n), pg_temp.id('p', c.owner_n),
-       (array['Fitted the coilovers','Dyno day','New wheels on','Exhaust install','Track day at the ring','Brake upgrade done'])[1 + p.n % 6] ||
-       ' ' || pg_temp.word(p.w_title) || ' #' || p.n,
-       'Spent the weekend in the garage. ' || pg_temp.word(p.w_intro) || '. Here is how it went.', '{"type":"doc","content":[]}'::jsonb,
-       case when p.published then p.posted_at end, p.posted_at, case when not p.published then p.posted_at end
-from seed_posts p join seed_cars c on c.n = p.car_n;
-insert into public.activity_images (post_id, url, position)
-select pg_temp.id('u', n), 'https://example.test/u/' || n || '-' || i || '.jpg', i from seed_posts, generate_series(0, 1) i;
-
 -- ── Social graph and reviews ─────────────────────────────────────────────
 insert into public.likes (user_id, target_type, target_id)
 select pg_temp.id('p', 1 + floor(:members * pg_temp.u(40 + g, l.n))::bigint), 'listing', pg_temp.id('l', l.n)
@@ -219,10 +196,6 @@ on conflict do nothing;
 insert into public.saves (user_id, target_type, target_id)
 select pg_temp.id('p', 1 + floor(:members * pg_temp.u(60 + g, l.n))::bigint), 'listing', pg_temp.id('l', l.n)
 from seed_listings l, generate_series(1, 2) g where l.n % 2 = 1
-on conflict do nothing;
-insert into public.follows (follower_id, target_type, target_id)
-select pg_temp.id('p', 1 + floor(:members * pg_temp.u(70 + g, c.n))::bigint), 'car', pg_temp.id('c', c.n)
-from seed_cars c, generate_series(1, 3) g
 on conflict do nothing;
 insert into public.follows (follower_id, target_type, target_id)
 select pg_temp.id('p', n), 'profile', pg_temp.id('p', 1 + floor(:members * pg_temp.u(80 + g, n) ^ 2)::bigint)
@@ -244,11 +217,10 @@ select to_regprocedure('public.refresh_listing_vehicle_fit(uuid[],boolean)') is 
 \if :has_fit
   select public.refresh_listing_vehicle_fit(array(select id from public.listings where status = 'active'), false);
 \endif
--- And the totals and rankings the pg_cron jobs keep (20261011120000).
-select to_regprocedure('public.refresh_explore_rankings()') is not null as has_rankings \gset
-\if :has_rankings
+-- And the totals the pg_cron job keeps (20261011120000).
+select to_regprocedure('public.refresh_marketplace_facet_counts()') is not null as has_counts \gset
+\if :has_counts
   select public.refresh_marketplace_facet_counts();
-  select public.refresh_explore_rankings();
 \endif
 
 vacuum analyze;
@@ -258,6 +230,5 @@ select 'cars', count(*) from public.cars union all
 select 'parts', count(*) from public.listings union all
 select 'for sale', count(*) from public.listings where status = 'active' union all
 select 'fitments', count(*) from public.listing_fitments union all
-select 'updates', count(*) from public.activity_posts union all
 select 'likes', count(*) from public.likes;
 select pg_size_pretty(pg_database_size(current_database())) as database_size;

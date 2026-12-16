@@ -5,13 +5,16 @@ import type { ListingCardData } from "@/components/ui";
 import {
   buildGarageFitmentIndex,
   explainMatch,
+  fitIsStated,
+  matchEvidenceForCar,
+  shownForCar,
   type MatchEvidence,
   type GarageCar,
 } from "@/lib/marketplace/fitment";
 import { reportError } from "@/lib/monitoring";
 import { searchListingPage } from "@/lib/marketplace/search/typesense";
 import { resolveVehicleFilter, type VehicleFilterSelection } from "@/lib/vehicles/catalog";
-import { vehicleLabel } from "@/lib/vehicles/label";
+import { platformLabel, vehicleLabel } from "@/lib/vehicles/label";
 import { normalizeMarketplaceState, type ListingFilters, type ListingSort } from "./state";
 export type { ListingFilters, ListingSort } from "./state";
 
@@ -386,7 +389,7 @@ export async function fetchListings(
   const args = marketplaceArgs(filters);
 
   const garagePromise = context?.garage ?? (viewerId
-    ? Promise.resolve(supabase.from("cars").select("name, make, model, year").eq("owner_id", viewerId)).then(({ data }) => data ?? [])
+    ? Promise.resolve(supabase.from("cars").select("make, model, year").eq("owner_id", viewerId)).then(({ data }) => data ?? [])
     : Promise.resolve([] as GarageCar[]));
   const selectionPromise = context?.selection ?? (filters.vehicle ? resolveVehicleFilter(filters.vehicle) : Promise.resolve(null));
 
@@ -521,7 +524,7 @@ async function fetchListingsByOffset(
   // The RPC applies filters in SQL. Garage/catalog reads only decorate cards,
   // so run them alongside retrieval, reusing the page's reads when supplied.
   const garagePromise = context?.garage ?? (viewerId
-    ? Promise.resolve(supabase.from("cars").select("name, make, model, year").eq("owner_id", viewerId)).then(({ data }) => data ?? [])
+    ? Promise.resolve(supabase.from("cars").select("make, model, year").eq("owner_id", viewerId)).then(({ data }) => data ?? [])
     : Promise.resolve([] as GarageCar[]));
   const selectionPromise = context?.selection ?? (filters.vehicle ? resolveVehicleFilter(filters.vehicle) : Promise.resolve(null));
   const knownTotalPromise = context?.total ?? Promise.resolve(undefined);
@@ -648,9 +651,11 @@ async function decorateListings(
       } else {
         for (const car of garageCars) {
           const evidence = explainMatch(car, claims, source);
-          if (["seller_stated", "source_model"].includes(evidence.kind)) {
-            fitByListing.set(listing.id, car.name);
-            evidenceByListing.set(listing.id, { ...evidence, label: `${evidence.label} · ${car.name}` });
+          if (shownForCar(evidence)) {
+            // "Fits {car}" only when the seller's own fitment covers this car
+            // (FT-2); a part off the same model is described, never called a fit.
+            if (fitIsStated(evidence)) fitByListing.set(listing.id, platformLabel(car));
+            evidenceByListing.set(listing.id, matchEvidenceForCar(evidence.kind, car));
             break;
           }
         }

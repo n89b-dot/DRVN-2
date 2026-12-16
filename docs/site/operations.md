@@ -80,7 +80,7 @@ runbook: `docs/production-runbook.md` §13.
   `drvn-agent-worker` pg_cron job every 5 minutes through
   `invoke_remediation_worker('agent')`, and gives `worker_health_snapshot` an
   `agent` family on a 30-minute budget; the runbook's §4 table lists all
-  twenty-one jobs (`private.scheduled_job_inventory()`, mirrored in
+  nineteen jobs (`private.scheduled_job_inventory()`, mirrored in
   `src/lib/job-inventory.ts`).
 - **Kill switches** (`/admin/agent`, `admin_set_agent_control`): all, buyer
   side, seller side, one member's agent, one mandate, one listing, one
@@ -143,15 +143,14 @@ trace.
   "Deleting", not suspended, and can't be unsuspended. CSV export writes
   cells starting `=`, `+`, `-` or `@` as plain text.
 - **Reports and moderation** (`f57b5c7`, migration `20260928182300`).
-  Members can report a listing, a user, a post or a reply (`ReportButton`;
-  never on their own content). The report queue lists Post and Reply rows
-  with "Remove post" / "Remove reply": it deletes the content, keeps its text
-  in the audit log, tells the author (`post_removed` / `comment_removed`),
-  marks the report actioned and tells the reporter (`report_reviewed`).
-  Resolving starts on "Choose…" — there is no default outcome — and the
-  reporter hears the outcome either way.
+  Members can report a listing, a member or a car (`ReportButton`; never
+  their own). Resolving a report marks it actioned and tells the reporter
+  (`report_reviewed`). Resolving starts on "Choose…" — there is no default
+  outcome — and the reporter hears the outcome either way. (Reports on posts
+  and replies, and the queue's "Remove post" / "Remove reply", went with
+  posting in December 2026.)
 - **Suspension stops activity.** Restrictive RLS blocks a suspended member
-  from posting, replying and making offers; they see a plain notice
+  from listing parts and making offers; they see a plain notice
   (`src/lib/suspension.ts`) and are told when they're suspended, with the
   reason, and when it's lifted (`account_suspended` / `account_restored`).
   Messages (`20260929110000`) and listing Q&A (`20260929120000`) carry the
@@ -168,8 +167,8 @@ opens it on Sales.
 `/payouts` is the one money view: the Connect account's state and the action
 that sets it up, then the ledger. Settings → Payments keeps fees and saved
 cards and links to `/payouts` (an old `/settings#payouts` link redirects
-there). Mobile keeps the Index sheet (no bottom nav): the family
-is a labeled group, every register one tap deep.
+there). On a phone the family is in the Index sheet, not the bottom bar: a labeled
+group, every register one tap deep.
 
 ## Analytics (§AE)
 

@@ -6,7 +6,7 @@ CREATE OR REPLACE FUNCTION private.photo_names_member_object(p_url text)
  IMMUTABLE
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
-  select coalesce(split_part(private.media_object_key(p_url), '/', 1) in ('car-images', 'listing-images', 'activity-images'), false);
+  select coalesce(split_part(private.media_object_key(p_url), '/', 1) in ('car-images', 'listing-images'), false);
 $function$;
 
 -- No role is granted execute on private.photo_names_member_object(p_url text).

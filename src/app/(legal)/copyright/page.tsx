@@ -7,11 +7,11 @@ import { CopyrightForm } from "./copyright-form";
 
 export const metadata = {
   title: "Copyright notices - DRVN",
-  description: "How to tell DRVN that a listing, post or photo copies your work, and what happens next.",
+  description: "How to tell DRVN that a listing or photo copies your work, and what happens next.",
   alternates: { canonical: "/copyright" },
 };
 
-const COPYRIGHT_UPDATED = "7 November 2026";
+const COPYRIGHT_UPDATED = "8 December 2026";
 
 /**
  * The copyright notice route (R69-dmca). The listing importer rehosts photos
@@ -31,7 +31,7 @@ export default function CopyrightPage() {
         reveal
         eyebrow={`Copyright · updated ${COPYRIGHT_UPDATED}`}
         title="Copyright notices."
-        sub="If a listing, post or photo on DRVN copies your work without permission, tell us here. You don't need an account."
+        sub="If a listing or photo on DRVN copies your work without permission, tell us here. You don't need an account."
       />
 
       <div className="prose">
@@ -40,7 +40,7 @@ export default function CopyrightPage() {
         <ul>
           <li>your name and how to reach you: email and postal address;</li>
           <li>the work being copied, and who owns it if that isn&apos;t you;</li>
-          <li>the links on DRVN where it appears: a listing, a post, or the photo itself;</li>
+          <li>the links on DRVN where it appears: a listing, or the photo itself;</li>
           <li>a statement that you believe in good faith the use isn&apos;t authorised;</li>
           <li>
             a statement that the notice is accurate and that you own the rights or are authorised
@@ -60,13 +60,13 @@ export default function CopyrightPage() {
         <p>
           A member who thinks their content was removed by mistake can reply to us at{" "}
           <a href="mailto:hello@drvn.app">hello@drvn.app</a> with their reasons. Accounts that
-          repeatedly post other people&apos;s work are suspended (see the{" "}
+          repeatedly upload other people&apos;s work are suspended (see the{" "}
           <Link href="/terms#copyright">Terms, section 9</Link>).
         </p>
         <p>
           Sending a notice you know is false can make you liable for the harm it causes. If
           you&apos;re not sure the use is unauthorised, &ldquo;Report this listing&rdquo; on the
-          listing or post is the lighter way to flag it.
+          listing is the lighter way to flag it.
         </p>
 
         <h2>Designated agent</h2>

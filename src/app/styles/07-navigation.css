@@ -3,7 +3,7 @@
 @layer components {
   /* ---------- tab strip — real tabs, .fbtn vocabulary ----------
      Panel-switching tabs (car sheet, profile). Reuses the segmented control
-     already used by Explore and the marketplace rather than inventing a second
+     already used by the marketplace rather than inventing a second
      look, and keeps the radius on the tile scale (--r-ctl) instead of a fully
      rounded capsule. Selection is ink, not signal red: red stays reserved for
      things happening now. */
@@ -350,7 +350,7 @@
      tile fill on the paper; Enter submits, there is no Search button), then
      Filters and Sort beside it, the Rarible/Etsy idiom of controls placed
      next to the field rather than around it. One recipe serves the
-     marketplace, category sheets, Explore and the console queues. */
+     marketplace, category sheets and the console queues. */
   .finder {
     display: grid;
     gap: clamp(8px, 1.2vw, 16px);

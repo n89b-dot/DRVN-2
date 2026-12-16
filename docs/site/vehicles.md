@@ -207,11 +207,12 @@ ranked, and cached for an hour.
 3. **Manual (always)** — `Can't find your vehicle? Enter it manually.` Kit
    cars, imports, gray-market and one-offs are first-class. Manual words that
    happen to name a catalog vehicle quietly gain the reference. A blank
-   manual form asks for at least a make or a name rather than creating
-   "My car".
+   manual form asks for at least a make.
 
-A personal name is optional everywhere — unnamed, the car is called what it
-is ("2024 Volkswagen Golf").
+A car has no name of its own (removed 28 November 2026). It is called what it
+is, its year, make and model ("2024 Volkswagen Golf"), on every card, page,
+label and link; `carTitle` in `src/lib/vehicles/label.ts` is the one place
+that builds those words. The make is required, so every car has a title.
 
 ## Fitment (brief §G)
 

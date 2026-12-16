@@ -188,7 +188,7 @@ export default function DesignSystemPage() {
                 </tr>
                 <tr>
                   <td>Grid gap</td>
-                  <td>16px (.deck / .mkt / .feedcols — the one gap)</td>
+                  <td>16px (.deck / .mkt — the one gap)</td>
                 </tr>
                 <tr>
                   <td>Tile padding</td>
@@ -335,12 +335,7 @@ export default function DesignSystemPage() {
               </tr>
               <tr>
                 <td>Component inventory</td>
-                <td>
-                  docs/livesheet-inventory.md —{" "}
-                  <Link className="jumplink" href="/docs/md/livesheet-inventory">
-                    read ↗
-                  </Link>
-                </td>
+                <td>src/components/registry.ts</td>
               </tr>
               <tr>
                 <td>React chrome + primitives</td>

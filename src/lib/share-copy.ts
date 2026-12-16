@@ -1,5 +1,3 @@
-import type { Metadata } from "next";
-
 import { conditionLabel, formatPrice } from "@/lib/marketplace/taxonomy";
 import { ogImageSource } from "@/lib/media-url";
 import { vehicleLabel } from "@/lib/vehicles/label";
@@ -15,9 +13,9 @@ import { vehicleLabel } from "@/lib/vehicles/label";
  * everywhere it appears.
  */
 
-/** Root layout: the product, not one door (F-2). */
+/** Root layout: every page without a description of its own (PRD 2026-12 F-2). */
 export const SITE_DESCRIPTION =
-  "DRVN is the home for your car and its build. Document what you've done, follow what others are building, and buy or sell the parts that come off — with the car a part came off, when the seller links one.";
+  "DRVN is the parts marketplace for modified cars. Sell what comes off yours, and buy parts off cars like it — with the car a part came off, when the seller links one.";
 
 /** Landing page: the parts marketplace, tied to the visitor's own car (F-1). */
 export const LANDING_DESCRIPTION =
@@ -35,41 +33,9 @@ export const MARKETPLACE_SHARE_TITLE = "DRVN Marketplace — parts for modified 
 export const MARKETPLACE_SHARE_DESCRIPTION =
   "Used and take-off parts for modified cars, with the build a part came off when the seller links one.";
 
-export const EXPLORE_DESCRIPTION =
-  "Explore modified cars, build updates and parts for sale on DRVN. Follow the builds you like and see what's changed.";
-
-/** The site's own photograph, used where a page has no picture of its own. */
-const SHARE_PHOTO = {
-  url: "/landing/rx7-garage.jpg",
-  width: 2400,
-  height: 1357,
-  alt: "A modified red Mazda RX-7 in a garage, with the factory parts that came off it laid out on the floor in front",
-};
-
-/** Explore had a title and nothing else, so a shared link unfurled as the site tagline. */
-export const EXPLORE_METADATA: Metadata = {
-  title: "Explore - DRVN",
-  description: EXPLORE_DESCRIPTION,
-  alternates: { canonical: "/explore" },
-  openGraph: {
-    title: "Explore DRVN — modified cars, builds and parts",
-    description: EXPLORE_DESCRIPTION,
-    url: "/explore",
-    type: "website",
-    images: [SHARE_PHOTO],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Explore DRVN — modified cars, builds and parts",
-    description: EXPLORE_DESCRIPTION,
-    images: [SHARE_PHOTO.url],
-  },
-};
-
 type ShareListing = { description: string | null; condition: string | null; price_cents: number };
 type ShareSourceCar = {
   is_public: boolean | null;
-  name: string | null;
   year?: number | string | null;
   make?: string | null;
   model?: string | null;
@@ -84,7 +50,7 @@ type ShareSourceCar = {
 export function listingShareDescription(listing: ShareListing, sourceCar: ShareSourceCar): string {
   const own = listing.description?.trim();
   if (own) return own.slice(0, 155);
-  const car = sourceCar?.is_public ? vehicleLabel(sourceCar) || sourceCar.name?.trim() || "" : "";
+  const car = sourceCar?.is_public ? vehicleLabel(sourceCar) : "";
   return [
     conditionLabel(listing.condition),
     formatPrice(listing.price_cents),

@@ -3,8 +3,6 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import {
-  EXPLORE_DESCRIPTION,
-  EXPLORE_METADATA,
   LANDING_DESCRIPTION,
   LANDING_SUB,
   MARKETPLACE_DESCRIPTION,
@@ -23,7 +21,7 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-const car = { is_public: true, name: "Weekend car", year: 1993, make: "Mazda", model: "RX-7" };
+const car = { is_public: true, year: 1993, make: "Mazda", model: "RX-7" };
 
 describe("car-provenance claims (R-overclaim)", () => {
   // A source car is optional, so none of these may come back.
@@ -60,23 +58,6 @@ describe("car-provenance claims (R-overclaim)", () => {
   });
 });
 
-describe("Explore share metadata (N63)", () => {
-  it("has its own description, canonical address and share card with a picture", () => {
-    expect(EXPLORE_METADATA.description).toBe(EXPLORE_DESCRIPTION);
-    expect(EXPLORE_DESCRIPTION.length).toBeGreaterThan(50);
-    expect(EXPLORE_DESCRIPTION.length).toBeLessThanOrEqual(160);
-    expect(EXPLORE_METADATA.alternates?.canonical).toBe("/explore");
-    expect(EXPLORE_METADATA.openGraph).toMatchObject({ url: "/explore", description: EXPLORE_DESCRIPTION });
-    expect(EXPLORE_METADATA.openGraph?.images).toEqual([expect.objectContaining({ url: "/landing/rx7-garage.jpg", width: 2400, height: 1357 })]);
-    expect(EXPLORE_METADATA.twitter).toMatchObject({ card: "summary_large_image", description: EXPLORE_DESCRIPTION });
-  });
-
-  it("is the metadata the Explore page exports", () => {
-    const page = readFileSync(join(process.cwd(), "src/app/(discover)/explore/page.tsx"), "utf8");
-    expect(page).toContain("export const metadata = EXPLORE_METADATA;");
-  });
-});
-
 describe("listing share-preview fallback (N80)", () => {
   it("uses the seller's description when there is one", () => {
     expect(listingShareDescription({ description: "  Takeoff Enkei wheels, set of four.  ", condition: "used", price_cents: 40000 }, car)).toBe(
@@ -99,9 +80,9 @@ describe("listing share-preview fallback (N80)", () => {
     expect(listingShareDescription({ description: null, condition: "like_new", price_cents: 5000 }, { ...car, is_public: false })).toBe(
       "Like new · $50 · for sale on DRVN.",
     );
-    // No vehicle fields: the owner's name for it.
-    expect(listingShareDescription({ description: null, condition: "for_parts", price_cents: 5000 }, { is_public: true, name: "Project car" })).toBe(
-      "For parts · $50 · off a Project car, on DRVN.",
+    // The make alone is enough to say what it came off.
+    expect(listingShareDescription({ description: null, condition: "for_parts", price_cents: 5000 }, { is_public: true, make: "Caterham" })).toBe(
+      "For parts · $50 · off a Caterham, on DRVN.",
     );
   });
 

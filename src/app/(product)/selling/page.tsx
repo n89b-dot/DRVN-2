@@ -16,10 +16,12 @@ import { getSellerLedger } from "@/lib/payments/ledger";
 import { getPayoutSetupState } from "@/lib/payments/connect";
 import { PAYOUT_SETUP_DEADLINE_DAYS } from "@/lib/payments/payout-readiness";
 import { liveViewTotal } from "@/lib/seller-page-reads";
-import { loadOffersNeedingAttention } from "@/lib/shell-counts";
+import { loadAgentNeedsCount, loadOffersNeedingAttention } from "@/lib/shell-counts";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 import { reportError } from "@/lib/monitoring";
 import { Countdown, LiveDim } from "@/components/livesheet";
+import { agentTabOpen } from "@/lib/agent/beta";
+import { OpenAgentButton } from "@/features/agent/open-agent-button";
 
 export const metadata = { title: "Selling - DRVN" };
 
@@ -37,7 +39,7 @@ export default async function SellingPage() {
   const user = await getViewer();
   if (!user) redirect("/login");
 
-  const [offersCount, tallyRes, questionsRes, toShipRes, ledgerRead, payoutSetup, soonestRes, viewTotal, recentRes] = await Promise.all([
+  const [offersCount, tallyRes, questionsRes, toShipRes, ledgerRead, payoutSetup, soonestRes, viewTotal, recentRes, agentNeeds] = await Promise.all([
     loadOffersNeedingAttention(supabase, user.id),
     supabase.rpc("seller_register_tally", { p_seller: user.id }),
     supabase.rpc("seller_open_questions", { p_seller: user.id }),
@@ -70,6 +72,9 @@ export default async function SellingPage() {
       .in("status", ["active", "draft", "paused", "reserved"])
       .order("created_at", { ascending: false })
       .limit(4),
+    // The agent is opened from here and nowhere else in the navigation (PRD
+    // 2026-12 AG-8). null while it is off for this member: no entry at all.
+    agentTabOpen().then((open) => (open ? loadAgentNeedsCount(supabase, user.id) : null)),
   ]);
 
   // "Three offers waiting" is a number; "the oldest lapses in four hours" is
@@ -118,7 +123,9 @@ export default async function SellingPage() {
           </>
         }
         sub="Everything selling-related in one place: what needs you first, how the stock stands, and where the money is."
-      />
+      >
+        {agentNeeds !== null && <OpenAgentButton needs={agentNeeds} className="mt-4" />}
+      </PageHead>
 
       {/* Where payout setup stands (N244, 20261108100000): publishing
           needs it started, the money needs it finished, and 14 days after a

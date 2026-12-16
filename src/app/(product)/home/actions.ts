@@ -1,53 +1,37 @@
 "use server";
 
-import { fetchFeed, fetchFollowedFeed, fetchLocalFeed, parseFeedCursor, type FeedCursor, type FeedItem } from "@/lib/feed";
+import { loadHomeSectionPage, type HomePartsPage, type HomeSection } from "@/lib/home/reads";
 import { createClient } from "@/lib/supabase/server";
 
-import { HOME_FEED_PAGE_SIZE, type HomeTab } from "./tabs";
+const SECTIONS: readonly HomeSection[] = ["followed", "makes", "newest"];
+
+export type MoreHomeParts = ({ ok: true } & HomePartsPage) | { ok: false };
 
 /**
- * The next page of Home's feed, for the scroll-to-load column (H-4).
+ * The next page of one of Home's sections, for its "Show more" button (H-8,
+ * D-10).
  *
- * The tab is the client's word for what it is looking at, so it is checked
- * rather than trusted, and everything that decides WHAT a member may see —
- * who they follow, where they said they are — is read here from the session,
- * never taken from the caller.
+ * The section and the position are the page's words for where it is, so both
+ * are checked rather than trusted. Everything that decides WHAT a member may
+ * see (who they follow, what they drive, which parts are theirs) is read
+ * from the session inside `loadHomeSectionPage`, never taken from the caller.
  */
-export async function loadHomeFeedPage(
-  tab: HomeTab,
-  page: number,
-  /** The previous page's position; read on from it. Untrusted, so parsed. */
-  cursor?: FeedCursor | null
-): Promise<{ items: FeedItem[]; hasMore: boolean; nextCursor: FeedCursor | null }> {
+export async function loadMoreHomeParts(section: HomeSection, cursor: string | null): Promise<MoreHomeParts> {
+  if (!SECTIONS.includes(section)) return { ok: false };
+  const position = typeof cursor === "string" && cursor.length <= 200 ? cursor : null;
+
   const supabase = await createClient();
   // Verified locally against the project's signing keys (getClaims), not a
-  // round trip to the auth server on every scroll. Row-level security still
-  // checks each query below.
+  // round trip to the auth server on every press. Row-level security still
+  // checks each read.
   const { data: verified } = await supabase.auth.getClaims();
-  const user = typeof verified?.claims.sub === "string" && verified.claims.sub ? { id: verified.claims.sub } : null;
-  if (!user) return { items: [], hasMore: false, nextCursor: null };
+  const viewerId = typeof verified?.claims.sub === "string" && verified.claims.sub ? verified.claims.sub : null;
+  if (!viewerId) return { ok: true, cards: [], hasMore: false, cursor: null };
 
-  const opts = { page: Math.max(1, Math.floor(page) || 1), pageSize: HOME_FEED_PAGE_SIZE };
-  const before = parseFeedCursor(cursor);
-
-  if (tab === "following") {
-    const feed = await fetchFollowedFeed(supabase, user.id, { ...opts, before });
-    return { items: feed.items, hasMore: feed.hasMore, nextCursor: feed.nextCursor ?? null };
+  try {
+    return { ok: true, ...(await loadHomeSectionPage(supabase, viewerId, section, position)) };
+  } catch {
+    // Already reported where it failed. The button stays, to try again.
+    return { ok: false };
   }
-  if (tab === "local") {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("country, region")
-      .eq("id", user.id)
-      .maybeSingle();
-    if (!profile?.country) return { items: [], hasMore: false, nextCursor: null };
-    const feed = await fetchLocalFeed(
-      supabase,
-      { country: profile.country, region: profile.region },
-      { ...opts, viewerId: user.id }
-    );
-    return { items: feed.items, hasMore: feed.hasMore, nextCursor: null };
-  }
-  const feed = await fetchFeed(supabase, "all", { ...opts, viewerId: user.id, excludeOwnerId: user.id, before });
-  return { items: feed.items, hasMore: feed.hasMore, nextCursor: feed.nextCursor ?? null };
 }

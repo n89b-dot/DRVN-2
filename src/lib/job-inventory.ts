@@ -1,12 +1,12 @@
 /**
  * Every job pg_cron must run, as `private.scheduled_job_inventory()`
- * (latest 20261108100000) lists them: name, exact schedule, the worker families it
+ * (latest 20261208160000) lists them: name, exact schedule, the worker families it
  * drives (recorded in worker_runs by the route or function it calls) and how
  * long it may go without a successful run. The database's copy is the one
  * health judges against; this copy lets the app and the independent monitor
  * check that the snapshot covers all of them. `job-inventory.test.ts` holds
- * both copies, the monitor's lists and the migrations' cron.schedule calls to
- * the same set.
+ * both copies, the monitor's lists and the migrations' cron.schedule and cron.unschedule
+ * calls to the same set.
  */
 export type ScheduledJob = {
   job: string;
@@ -22,8 +22,6 @@ export const JOB_INVENTORY: readonly ScheduledJob[] = [
   { job: "drvn-deletion-worker", schedule: "*/5 * * * *", families: ["deletions"], budgetMinutes: 30 },
   { job: "drvn-delivery-auto-confirm", schedule: "23 * * * *", families: ["deliveryAutoConfirm"], budgetMinutes: 180 },
   { job: "drvn-dispute-sla", schedule: "5 8 * * *", families: [], budgetMinutes: 26 * 60 },
-  { job: "drvn-explore-builders", schedule: "*/10 * * * *", families: [], budgetMinutes: 30 },
-  { job: "drvn-explore-trending", schedule: "*/2 * * * *", families: [], budgetMinutes: 30 },
   { job: "drvn-grow-products", schedule: "17 * * * *", families: [], budgetMinutes: 180 },
   { job: "drvn-grow-products-full", schedule: "47 4 * * *", families: [], budgetMinutes: 26 * 60 },
   // Read-only Stripe ↔ ledger comparison (N115, lib/payments/ledger-reconciliation.ts).

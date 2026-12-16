@@ -33,7 +33,7 @@ it("does not mistake duplicate, malformed or missing families and jobs for full 
   expect(() => evaluateWorkerHealth(dup, config)).toThrow("Incomplete");
   const noAgent = snapshot(); noAgent.families = noAgent.families.filter((f) => f.family !== "agent");
   expect(() => evaluateWorkerHealth(noAgent, config)).toThrow("Incomplete");
-  const noJob = snapshot(); noJob.jobs = noJob.jobs.filter((j) => j.job !== "drvn-explore-trending");
+  const noJob = snapshot(); noJob.jobs = noJob.jobs.filter((j) => j.job !== "drvn-search-words");
   expect(() => evaluateWorkerHealth(noJob, config)).toThrow("Incomplete");
   const old = snapshot() as Partial<ReturnType<typeof snapshot>>; delete old.jobs;
   expect(() => evaluateWorkerHealth(old, config)).toThrow("Incomplete");

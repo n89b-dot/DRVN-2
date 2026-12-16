@@ -1,5 +1,7 @@
 # Typography
 
+> **Being replaced (15 Dec 2026).** The design system is now [`DESIGN.md`](../../DESIGN.md) (Tuner). This page describes screens that have not moved to it yet. Where the two disagree, `DESIGN.md` wins.
+
 Two families, loaded via `next/font` in `src/app/layout.tsx`:
 
 | Stack | Family | Weights | Token |
@@ -24,7 +26,7 @@ tags). Every number that ticks or aligns is `tabular-nums`, in either face.
 | H3 | Sans 600 | 15–17px / 1.4 | drop/alert/mail headings, prose h3 |
 | Value | Sans 600 | 16px / 1.35 / -0.01em | `.bline__val` — ruled-row values |
 | Body | Sans 400 | 16px / 1.5 (24px) | `<body>` default |
-| Body-sm | Sans 400 | 15–16px / 1.55 | feed items, reviews, spec cells, row notes |
+| Body-sm | Sans 400 | 15–16px / 1.55 | list items, reviews, spec cells, row notes |
 | Body-prose | Sans 400 | 16px / 1.7 | `.prose` legal/long-form |
 | Label (microlabel) | Mono 500 | 12px / 0.14em tracking / uppercase / dim | `.microlabel` — the connective tissue |
 | Label-row | Mono 400 | 12px / 0.12–0.13em / uppercase / dim | `.bline__label`, `.msg__who`, `.dealcard__eyebrow` (11px) |
@@ -36,7 +38,7 @@ tags). Every number that ticks or aligns is `tabular-nums`, in either face.
 | Price | Sans 600 | 18–20px on cards, tabular, ink | `.mcell__price`, `.marketplace-card__price` |
 | Figure | Sans 400 | 16px, tabular | `.kv`, `.vref--lg` / `--xl` |
 | Mono-data | Mono 500 | 12.5–14px, tabular | `.livedim .val`, `.spec` values, `.capsule` |
-| Mono-meta | Mono 400 | 11–12.5px / dim | order meta, feed times, mail footers |
+| Mono-meta | Mono 400 | 11–12.5px / dim | order meta, notification times, mail footers |
 
 ## Rules
 

@@ -27,11 +27,9 @@ export const PUBLIC_TAGS = {
   listings: "public:listings",
   /** Builds: the car, its photos, mods, hotspots. */
   cars: "public:cars",
-  /** Updates: posts, their photos and tagged parts. */
-  posts: "public:posts",
   /** Names, handles, avatars, bios. */
   profiles: "public:profiles",
-  /** Counts other people cause: likes, comments, questions, reviews, follows. */
+  /** Counts other people cause: likes, saves, questions, reviews, follows. */
   engagement: "public:engagement",
 } as const;
 export type PublicDataKind = keyof typeof PUBLIC_TAGS;
@@ -55,11 +53,9 @@ const KINDS_BY_PATH: [prefix: string, kinds: PublicDataKind[]][] = [
   ["/checkout", ["listings"]],
   ["/orders", ["listings", "engagement"]],
   ["/offers", ["listings"]],
-  ["/garage", ["cars", "posts", "listings"]],
-  ["/cars", ["cars", "posts", "engagement"]],
-  ["/posts", ["posts", "engagement"]],
-  ["/explore", ["posts", "cars", "engagement"]],
-  ["/home", ["posts", "cars", "engagement"]],
+  ["/garage", ["cars", "listings"]],
+  ["/cars", ["cars", "engagement"]],
+  ["/home", ["listings", "cars", "engagement"]],
   ["/saved", ["engagement"]],
   ["/u", ["profiles", "engagement"]],
   ["/profile", ["profiles"]],
@@ -84,16 +80,9 @@ export const PUBLIC_MAX_AGE = { commerce: 60, content: 300 } as const;
  * cached.
  */
 export const PUBLIC_READ_FUNCTIONS: ReadonlySet<string> = new Set([
-  "car_update_page",
-  "explore_build_rows",
-  "explore_update_rows",
-  "explore_update_search_rows",
-  "feed_event_page",
-  "feed_hydration",
   "listing_engagement_counts",
   "listing_public_offer_floor",
   "listing_watch_counts",
-  "local_feed_rows",
   "marketplace_brand_counts",
   "marketplace_browse_rows",
   "marketplace_category_counts",
@@ -101,16 +90,12 @@ export const PUBLIC_READ_FUNCTIONS: ReadonlySet<string> = new Set([
   "marketplace_page",
   "marketplace_search_browse_rows",
   "mod_purchase_sources",
-  "post_comment_page",
-  "post_reaction_counts",
   "profile_follow_counts",
   "profile_sales_count",
   "search_listing_ids",
   "seller_active_counts",
   "seller_review_summaries",
   "settlement_hold_policy",
-  "suggested_builders",
-  "trending_models",
 ]);
 
 /** Whether this request may be answered from the shared copy. */

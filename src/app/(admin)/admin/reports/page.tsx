@@ -173,7 +173,7 @@ export default async function AdminReportsPage({
       <Rv as="header" className="pagehead">
         <h1>Reports</h1>
         <p className="pagehead__sub">
-          User-flagged listings, sellers, posts, replies and builds. Oldest first — silence here is a policy breach left
+          User-flagged listings, sellers and builds. Oldest first — silence here is a policy breach left
           standing.
         </p>
       </Rv>

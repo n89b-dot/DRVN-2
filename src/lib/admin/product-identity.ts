@@ -2,6 +2,7 @@ import "server-only";
 
 import { reportError } from "@/lib/monitoring";
 import { adminReadClient } from "./guard";
+import { carTitle } from "@/lib/vehicles/label";
 
 /**
  * The product identity review list (B1, 20261020120000). grow_products()
@@ -147,7 +148,7 @@ export async function getIdentityReviews(
       ? a.from("listings").select("id, title").in("id", listingIds)
       : Promise.resolve({ data: [] as { id: string; title: string }[] }),
     modIds.length
-      ? a.from("mod_items").select("id, product, cars!inner(name, owner_id)").in("id", modIds)
+      ? a.from("mod_items").select("id, product, cars!inner(year, make, model, owner_id)").in("id", modIds)
       : Promise.resolve({ data: [] }),
   ]);
   const productById = new Map((products.data ?? []).map((p) => [p.id, p]));
@@ -159,7 +160,7 @@ export async function getIdentityReviews(
   }
   const listingTitle = new Map((listings.data ?? []).map((l) => [l.id, l.title]));
   const modById = new Map(
-    ((mods.data ?? []) as unknown as { id: string; product: string | null; cars: { name: string; owner_id: string } }[]).map(
+    ((mods.data ?? []) as unknown as { id: string; product: string | null; cars: { year: number | null; make: string; model: string | null; owner_id: string } }[]).map(
       (m) => [m.id, m]
     )
   );
@@ -172,7 +173,7 @@ export async function getIdentityReviews(
     } else if (r.mod_item_id) {
       const mod = modById.get(r.mod_item_id);
       record = mod
-        ? { label: `Build line: ${mod.product ?? "part"} on ${mod.cars.name}`, href: `/admin/users/${mod.cars.owner_id}` }
+        ? { label: `Build line: ${mod.product ?? "part"} on ${carTitle(mod.cars)}`, href: `/admin/users/${mod.cars.owner_id}` }
         : { label: "Build line (deleted)", href: null };
     }
     return {

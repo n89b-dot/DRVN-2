@@ -4,8 +4,8 @@
 --   U1-U6  usernames: format, reserved names, the audit-and-fix remediation,
 --          availability, privileges.
 --   S1-S12 the scrub: refused without a deletion or while money moves; Auth
---          email and metadata, addresses, party labels, message, question
---          and comment bodies gone; transaction keys and the other party's
+--          email and metadata, addresses, party labels, message and question
+--          bodies gone; transaction keys and the other party's
 --          words kept; the handle retired; the 6-year clock; a second run
 --          changes nothing (resumable); privileges.
 begin;
@@ -33,7 +33,6 @@ declare
   pending_order uuid := gen_random_uuid();
   part uuid := gen_random_uuid();
   their_part uuid := gen_random_uuid();
-  post uuid := gen_random_uuid();
   msg_mine uuid := gen_random_uuid();
   msg_theirs uuid := gen_random_uuid();
   conv uuid;
@@ -149,9 +148,6 @@ begin
     (msg_mine, sold, m, o, 'My number is 07000 000000', array[m::text || '/' || o::text || '/a.webp']);
   select conversation_id into conv from public.messages where id = msg_mine;
   insert into public.listing_questions (listing_id, author_id, body) values (their_part, m, 'Do they fit an E46? Call me on 07000');
-  insert into public.activity_posts (id, car_id, author_id, title, body, published_at)
-    values (post, null, o, 'Olly''s update', '{"type":"doc","content":[]}', now());
-  insert into public.activity_comments (post_id, author_id, body) values (post, m, 'Love it, Dana here');
   insert into public.follows (follower_id, target_type, target_id) values (m, 'profile', o), (o, 'profile', m);
   insert into public.saved_searches (user_id, name) values (m, 'E46 parts');
   insert into public.notifications (user_id, kind, section, title) values (m, 'follow', 'engagement', 'Olly followed you');
@@ -214,9 +210,8 @@ begin
      or cardinality((select attachments from public.messages where id = msg_mine)) <> 0
      or (select body from public.messages where id = msg_theirs) <> 'Posted it today'
      or exists (select 1 from public.listing_questions where author_id = m and body <> 'Removed: this member deleted their account.')
-     or exists (select 1 from public.activity_comments where author_id = m)
      or (conv is not null and (select last_message_preview from public.conversations where id = conv) ilike '%07000%') then
-    raise exception 'FAIL S7: message, question or comment bodies survived, or the other party''s were touched (N16)';
+    raise exception 'FAIL S7: message or question bodies survived, or the other party''s were touched (N16)';
   end if;
 
   -- S8: their own social record.
@@ -266,10 +261,10 @@ begin
   insert into public.deletion_storage_tasks (job_id, bucket, path, folder)
   select j.id, b, m::text, true
     from public.remediation_jobs j,
-         unnest(array['avatars', 'car-images', 'activity-images', 'listing-images', 'message-photos']) b
+         unnest(array['avatars', 'car-images', 'listing-images', 'message-photos']) b
    where j.dedup_key = 'delete:' || m;
   if (select count(*) from public.deletion_storage_tasks t join public.remediation_jobs j on j.id = t.job_id
-       where j.dedup_key = 'delete:' || m) <> 5 then
+       where j.dedup_key = 'delete:' || m) <> 4 then
     raise exception 'FAIL S11c: the deletion worker can''t checkpoint every bucket it drains (N16)';
   end if;
 

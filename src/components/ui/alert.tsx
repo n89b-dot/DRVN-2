@@ -5,8 +5,9 @@ import { cx } from "@/lib/format";
 /**
  * The `.alert` notice plate — icon column, bold head, body — previously
  * hand-rolled at 15 sites. Tones follow the Livesheet accent contract:
- * `live` for something needing the reader now, `ok` for confirmation,
- * default for neutral information.
+ * `live` for something needing the reader now, `warn` for held money and
+ * due work (attention without alarm), `ok` for confirmation, default for
+ * neutral information.
  */
 export function Alert({
   tone = "default",
@@ -16,7 +17,7 @@ export function Alert({
   className,
   role,
 }: {
-  tone?: "default" | "live" | "ok";
+  tone?: "default" | "live" | "ok" | "warn";
   /** Single glyph in the icon column. */
   ico?: ReactNode;
   title: ReactNode;
@@ -32,6 +33,7 @@ export function Alert({
         "alert",
         tone === "live" && "alert--live",
         tone === "ok" && "alert--ok",
+        tone === "warn" && "alert--warn",
         className,
       )}
       role={role}

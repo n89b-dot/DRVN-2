@@ -85,8 +85,6 @@ begin
   get diagnostics v_n = row_count; v_counts := v_counts || jsonb_build_object('listing_photos', v_n);
   delete from public.car_images where private.media_object_key(url) = any(v_keys);
   get diagnostics v_n = row_count; v_counts := v_counts || jsonb_build_object('car_photos', v_n);
-  delete from public.activity_images where private.media_object_key(url) = any(v_keys);
-  get diagnostics v_n = row_count; v_counts := v_counts || jsonb_build_object('post_photos', v_n);
   delete from public.car_hotspots where private.media_object_key(image_url) = any(v_keys);
   get diagnostics v_n = row_count; v_counts := v_counts || jsonb_build_object('hotspots', v_n);
   update public.mod_items set image_url = null where private.media_object_key(image_url) = any(v_keys);
@@ -106,14 +104,14 @@ begin
   insert into public.media_cleanup_queue (bucket, path, owner_id, reason)
   select split_part(k, '/', 1), substr(k, length(split_part(k, '/', 1)) + 2), split_part(k, '/', 2)::uuid, 'copyright_takedown'
     from unnest(v_keys) k
-   where split_part(k, '/', 1) in ('avatars', 'car-images', 'activity-images', 'listing-images')
+   where split_part(k, '/', 1) in ('avatars', 'car-images', 'listing-images')
      and split_part(k, '/', 2) ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
   on conflict (bucket, path) do update
     set enqueued_at = now(), attempts = 0, next_attempt_at = now(), last_error = null,
         reason = excluded.reason, generation = gen_random_uuid()
     where media_cleanup_queue.owner_id = excluded.owner_id;
 
-  -- What this couldn't purge (a post body or a message still names it).
+  -- What this couldn't purge (an order's record or a message still names it).
   select coalesce(array_agg(k order by k), '{}') into v_still
     from unnest(v_keys) k
    where public.media_object_referenced(split_part(k, '/', 1), substr(k, length(split_part(k, '/', 1)) + 2));

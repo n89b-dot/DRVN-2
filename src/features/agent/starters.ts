@@ -31,7 +31,6 @@ const JOBS: readonly Starter[] = [
   { text: "Paste my build", needs: ["list_my_cars", "draft_build_list"] },
   { text: "List the parts that came off", needs: ["find_parts_to_list"] },
   { text: "List this part from my photos", needs: ["draft_listing_from_photos"] },
-  { text: "Post an update", needs: ["list_my_cars", "draft_car_update"] },
 ];
 
 const ABOUT_CAR: readonly Starter[] = [

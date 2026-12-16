@@ -1,5 +1,123 @@
 # Changelog
 
+## 2026-12-15 — Tuner is the design system, and there is one PRD
+
+Neil's rulings of 15 December, recorded in [`docs/decisions/tuner-design-system.md`](docs/decisions/tuner-design-system.md). Documents only; no page has changed yet.
+- **`DESIGN.md`** describes Tuner: the values in both themes, the pieces, how things move, and the rule that a page uses a component when one exists. It replaces the rule that the typeface, accent and light theme do not change.
+- **`docs/PRD.md`** is the one product definition. It is rewritten in place from now on, never amended. It replaces the December PRD, which stays as history. Requirement ids keep their meaning; the retired ones are listed at its end.
+- **`docs/plans/2026-12-tuner-build.md`** is the order of the work that moves the app onto it.
+
+## 2026-12-08 — The admin log holds no removed post, and the wordmark stands alone
+
+Two calls Neil made on 8 December, after step 7 of [the December plan](docs/plans/2026-12-marketplace-first-plan.md).
+- **Admin records.** Where an admin had removed a reported post or reply, the admin log kept what was removed: its words, its author and its car. `20261208210000_removed_post_text_scrubbed.sql` takes that out of every such record and leaves who acted, when and why. The log's append-only trigger is switched off for that one change and back on in the same transaction; a guard proves it is on. The privacy page's note of 8 December and the counsel packet now say the record is kept without what was removed.
+- **The bar.** The line beside the wordmark, "Builds and parts", is removed; the wordmark stands alone. It dated from when DRVN had two halves, and it sat in a bar whose search field ("Search parts") and Marketplace link already say what DRVN is, above a landing page that says it again. Its two style rules go with it; the brand and component pages show the wordmark alone, and PRD F-2 records the call.
+
+## 2026-12-08 — A member's region is no longer public
+
+The last part of step 7 of [the December plan](docs/plans/2026-12-marketplace-first-plan.md), in its own pull request because it has to follow the app. `20261208200000_region_not_public.sql` takes `profiles.region` out of what visitors and members can read through the API. Settings stopped asking for it in the pull request before; no page showed it. What members entered is kept, is in their export, and is cleared when they change country or delete their account. The privacy page's note of 8 December says so.
+
+## 2026-12-08 — The product describes itself as a marketplace
+
+Step 7 of [the December plan](docs/plans/2026-12-marketplace-first-plan.md): the words and the leftovers.
+- **Legal.** Terms, Privacy and Copyright speak only of what remains (listings, cars, photos, questions, offers, messages), each with a note dated 8 December 2026 saying what changed and that what members had written was deleted. The counsel packet follows, with the same note at its top and its question about the video player withdrawn. They are to go to counsel.
+- **The site's own words.** The default page title and share description are the marketplace line. The landing page says people follow a seller, not a car. The notifications page, the suspension notices and the sign-in prompt for a like no longer speak of comments or posting; the like prompt no longer promises a notice that was never sent.
+- **Settings.** The "Comments & reactions" switch is gone (the notices it governed were deleted in step 5). The region field is gone; a region a member entered earlier is kept, and cleared only when they change country. A failed read of the stored country stops the save rather than clearing it.
+- **Notices in the database.** `20261208190000_notices_without_posts.sql`: the four notification functions that still named a comment, a reaction, a followed car or a removed post no longer do, and four column descriptions are reworded. Drops nothing.
+- **Leftovers.** About 1,100 lines of styles for the composer, the feed, Explore's bar and quick post; three analytics events for posting; the `post` source of a part view; the components, docs pages, seed and preview scripts that still described or made posts. The four rich text editor packages, which only the composer used, are out of the manifest and the lockfile.
+
+## 2026-12-08 — The post tables are dropped
+
+Step 6 of [the December plan](docs/plans/2026-12-marketplace-first-plan.md), the second of its two pull requests: nothing in the database or the app knows what a post was. `20261208180000_drop_post_tables.sql` drops tables and is applied to each database only after the first pull request's app is running, the post-photo folders are checked empty and Neil has confirmed (`supabase/MIGRATIONS.md`).
+- **Dropped.** The five post tables, the two post-photo buckets and the fourteen functions only they used.
+- **Kept, without posts.** Twenty-seven functions behind photo signing, photo cleanup, public copies, copyright takedown, account deletion, blocks and saves are re-created with the post branch cut out. A save is of a part, a car or a member; a report is of a listing, a member or a car.
+- **Garage and Saved.** The functions behind them no longer return update, follower, saved-post or followed-build figures. No page read them.
+- **Photos.** The signer's list of photo places is the database's again, with no post rows; the kind of place that was a post's text is gone from the signer altogether. The member photo folders are cars and listings.
+
+## 2026-12-08 — The app no longer reads the post tables
+
+Step 6 of [the December plan](docs/plans/2026-12-marketplace-first-plan.md), the first of its two pull requests: the app stops reading the five post tables before the database drops them.
+- **Your data.** The account export has no post sections. Its version is `2026-12-08.v13`: a finished package made before it is expired, because it may hold posts that no longer exist, and an unfinished one is ended by the export job; the member asks again. `20261208170000_export_without_posts.sql` moves the database's half of the version.
+- **Deleting an account** no longer deletes the member's posts or lists their post-photo folder. There are none.
+- **Scripts and docs.** The performance harness seeds and measures no post; the storage check and the public-photo backfill skip the post-photo folder; the page on the post format is deleted.
+
+## 2026-12-08 — The posts are deleted
+
+Step 5 of [the December plan](docs/plans/2026-12-marketplace-first-plan.md): no post, reply, reaction or car follow exists, and the database refuses a follow of a car. `20261208160000_delete_posts.sql` deletes data and is applied to each database only after a counted copy and Neil's confirmation (`supabase/MIGRATIONS.md`).
+- **Deleted.** Every post with its replies, reactions, photo rows and tagged parts; saved posts; reply, reaction and "your update was removed" notices; reports on posts and replies; car follows and their notices. The post photos are queued for the cleanup job; the five post tables stay, empty, until step 6.
+- **Following.** A member only. The table, the follow function, the notice and the read rule have no car branch.
+- **Dropped.** The feed view and twenty-one feed, Explore, post and ranking functions, the two Explore ranking tables and their two timers. Nineteen timers run; the job list, the monitor and the runbook say so.
+- **Search.** The queue, the job and the engine's collections no longer know a post. An engine that still holds the post collection has it removed the next time the search job runs.
+- **App.** The lists pinned to the database follow it (cacheable functions, photo positions, timers). The admin report queue and its counts no longer filter out post reports, there being none. The "followed your car" notice no longer maps to a Settings switch.
+
+## 2026-12-08 — Home is a page of parts
+
+Step 4 of [the December plan](docs/plans/2026-12-marketplace-first-plan.md): Home shows parts, Explore and the feed are deleted, and the navigation is the Marketplace's.
+- **Home.** Four sections of the Marketplace's own card, in this order: For your cars (a block per car, main car first, each with "See all" on the Marketplace for that car), From sellers you follow (newest first, at most three in a row from one seller), More for your makes, Newly listed (with "See all", newest first). A section with nothing to show is not drawn; no part is on the first screen twice; a member's own parts are left out. A card under a followed seller says "You follow {name}"; a card for a car says why in the fit wording, and never more than the listing's own fitment shows.
+- **Beside it, on a wide screen.** Your cars, each with how many parts are listed for it, and Sellers to follow, owners of your model first. On a phone both sit lower on the page, full width. Categories are one tap away.
+- **No car.** One line asks what you drive and opens the Garage. Newly listed is still there.
+- **Search on a phone.** Below 980px the top bar has no search field, so it is the first thing on Home, and on the Marketplace it sits above the title.
+- **Explore is gone.** `/explore` answers with a redirect to the Marketplace that keeps the search words and the filters the Marketplace also has (vehicle, category, condition, price, fits my garage). The feeds, their cards and their code are deleted; posts are no longer indexed for search.
+- **Navigation.** The rail: Home, Marketplace, Garage, Selling, Messages, Profile, Settings, with a filled "List a part". The phone bar: Home · Marketplace · List a part · Garage · Messages; List a part is the one filled item and Messages carries a dot when something is unread. Signed out: Marketplace · Sell · Join, where Sell opens sign-up and comes back to the sell form. The agent has no rail row and no tab; it is opened from Selling.
+- **Garage.** Each car has "Parts for this car", opening the Marketplace on it.
+- **A followed seller's new parts.** One in-app notice per seller per half-hourly run ("Kaito listed 3 new parts"), opening the part or the seller's store, with its own switch in Settings, on by default. Only members already following when the part went on sale are told; never about a member's own parts, across a block, or for an edit. No email. `20261208150000_followed_seller_notices.sql` adds the function, its marker and one index; its first run after the migration only places the marker, so nothing listed before is announced.
+
+## 2026-12-08 — Posts are off the pages that stay
+
+Step 3 of [the December plan](docs/plans/2026-12-marketplace-first-plan.md): no page that stays reads or links to a post, and a car can no longer be followed. No database change. Home's and Explore's feeds still show update cards until step 4.
+- **Post pages are gone.** `/cars/<car>/activity/<post>` and `/posts/<post>` answer "not found" and are not redirected. An update card in a feed opens its car's page; an update with no car has no card.
+- **Car page.** Three tabs: The build, For sale, Gallery. No Activity tab, build timeline, update count or Follow button. Saving and liking a car stay. The car's share image has no update count.
+- **Garage.** No "Recent updates", "Latest" note, update tally or Followers figure. The car editor has no "Build updates" section.
+- **Profile.** Overview, Garage, Parts, Reviews. A member with parts for sale and no public car opens on Parts, as a shop does. An old link to the Updates tab opens the default tab.
+- **Item page.** No "Posts about this part".
+- **Saved.** Parts, builds and sellers. No "Saved updates", no "Builds you follow"; the empty states lead to the Marketplace.
+- **Following.** The app follows a member only. A request to follow a car is refused before it reaches the database.
+- **Notifications.** A notice that pointed at a post page is marked read and opens the notifications list. The "followed your car" kind is off the list and the Settings switch is "Car saves"; notices already sent stay under that switch until they are deleted with the car follows.
+- **Sitemap.** No post pages and no Explore. The catalogue sitemap reads cars, listings and members only.
+- **Admin.** Reports on posts and replies are out of the queue and its counts; "Remove post" and "Remove reply" and the action behind them are deleted. The record of past removals is unchanged.
+
+## 2026-12-08 — Posting is off
+
+Step 2 of [the December plan](docs/plans/2026-12-marketplace-first-plan.md): nobody can write a post, a reply or a reaction. Home, the feed and the post pages still show what was posted; they go in steps 3 and 4.
+- **Gone.** The quick post box on Home, the update editor and its two pages, the Post button in the top bar and the phone menu, "Post update" in the Garage and on your own car's page, and the two prompts in the car editor that offered to turn a change into an update.
+- **Read-only.** A post page shows the post, its replies and its reaction counts. There is no reply box, no reaction, edit, delete, save or report control. An update card in a feed has no like, comment or save strip. A saved update has no Unsave.
+- **Reports.** A listing, a member or a build can be reported; a post or a reply cannot.
+- **Uploads.** The photo route no longer accepts photos for posts.
+- **The agent.** Its "Post an update" job is removed: the tool, its place on the allow-list, the starter, the card and the line in its instructions.
+- **Database.** `20261208140000_close_post_writes.sql` takes insert, update and delete on the five post tables away from members and visitors, drops the rules, the two functions that wrote a post and the reply and reaction notifications, refuses a save of a post and a report of a post or a reply. No row is changed or deleted. `posting_off_guard.sql` proves each refusal for a signed-in member and a visitor writing straight to the data API.
+
+## 2026-12-08 — One search, and it finds parts
+
+Step 1 of [the December plan](docs/plans/2026-12-marketplace-first-plan.md): search moves out of Explore. Explore still works; nothing is deleted yet.
+- **Every search field opens the Marketplace** and is labelled "Search parts": the top bar, the phone menu and the two "page not found" screens, which lose their "Explore builds" button.
+- **Suggestions** are parts with the price, then sellers with how many parts they have for sale, then cars. No posts, and no member who sells nothing. A sold or reserved part never takes one of the three places.
+- **On the Marketplace the bar is the page's search.** It shows the words being searched and keeps the category, car and filters; the page's own field is not drawn from 980px up.
+- **Code.** Suggestions are served by `/api/search/suggest`; the id search and indexing for cars and members live in `src/lib/search`. Nothing that search needs is under Explore's folders.
+- **Database.** `20261208130000_search_sellers_and_parts_for_sale.sql` adds `search_listings_for_sale`, `search_seller_ids` and `suggested_sellers` (the last for Home's "Sellers to follow", used from step 4). Server only. No row changes.
+
+## 2026-12-08 — A part that came off the same model is not called a fit
+
+One vocabulary for why a part is shown for a car (PRD 2026-12 FT-1 to FT-4), in before Home is rebuilt on it.
+- **The words.** "Fits your {car}" is said only when the seller's own fitment covers that car, year included. A part that came off the same make and model says "From the same vehicle model". A part whose stated years miss the car is no longer picked for it at all.
+- **The recommender.** `recommend_listings` and its fallback return a kind of evidence (`seller_stated`, `source_model`, `saved_alike`, `popular`) and the car it is about, never a sentence. They read `listing_vehicle_fit`, the Marketplace's own fit index, with the Marketplace's rule. Each screen writes its words from `src/lib/marketplace/fitment.ts`.
+- **One more place.** The feed-style part card printed "Fits {car}" for a shared model too; it now does so only for a seller-stated fit.
+- **Database.** `20261208120000_recommend_listings_evidence.sql` re-creates `recommend_listings` with `evidence` and `car_id` in place of `reason`. Server only, as before. No row changes.
+
+## 2026-12-08 — Direction: DRVN launches as a marketplace for car parts
+
+Neil approved [the December 2026 PRD](docs/DRVN-PRD-2026-12.md). It supersedes [September's](docs/DRVN-PRD-2026-09.md). Documents only: no app code and no database has changed.
+- **The product.** The marketplace for parts for modified cars. Posting (the quick post, the editor, updates, comments, reactions), Explore and the Home feed are removed; the community is added later. Home becomes a page of parts for your cars and from sellers you follow. Only a member can be followed.
+- **The plan.** [`docs/plans/2026-12-marketplace-first-plan.md`](docs/plans/2026-12-marketplace-first-plan.md): eight steps, written from an audit of everything the removals touch (81 findings, each with its fix), checked by a second review. The app stops using a thing before the database stops offering it.
+- **The record.** [`docs/decisions/marketplace-first.md`](docs/decisions/marketplace-first.md) has Neil's rulings by date and what the Intelligence OS should close as removed.
+- **Pointers.** `CLAUDE.md`, the docs site and `docs/product-overview.md` name the December PRD as current.
+
+## 2026-11-28 — Cars no longer have names
+
+A car is called what it is: its year, make and model. The Name field is gone from Add a car and from the car's edit form, and every card, page, label, link preview and search result shows one title line where it used to show a name with the vehicle under it.
+- **Make is required.** With no name, the make is the least a car can be called by. Manual entry asks for it; picking from the list or decoding a VIN always gives one.
+- **Database.** `cars.name` is dropped (the names are deleted), `cars.make` is required, and search, the feed and the order snapshot no longer carry a name. Search matches a misspelt make or model the way it matched a misspelt name.
+- **The agent.** Its tools and cards say "your 2022 Volkswagen Golf R" where they used the name.
+
 ## 2026-10-21 — The agent foundation (A2), invisible to members
 
 Everything the agent needs to act, and nothing that acts yet: the agent is paused for everyone by a kill switch until the A3a beta.

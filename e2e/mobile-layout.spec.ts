@@ -13,7 +13,7 @@ import {
 /**
  * Targeted phone-layout assertions (375x812) for the remediated surfaces:
  * the listing detail purchase order + sticky buybar, the Home/Garage vehicle
- * presentation, marketplace filter chips and the Explore grid. Data is
+ * presentation and the marketplace filter chips. Data is
  * created through the real signup/garage/sell flows, golden-path style.
  */
 
@@ -113,7 +113,8 @@ test.describe.serial("mobile layout @ 375x812", () => {
     const sheetBox = await sheet.boundingBox();
     expect(plate!.width).toBeGreaterThanOrEqual(sheetBox!.width - 40);
     // The measured half is folded behind a digest on phones; the tool rail
-    // stays visible regardless, three equal 44px tools.
+    // stays visible regardless: Manage, List a part and Parts for this car,
+    // each a 44px tool.
     const toggle = sheet.getByRole("button", { expanded: false });
     await expect(toggle).toBeVisible();
     await expect(sheet.locator(".gsheet__dims")).toBeHidden();
@@ -135,7 +136,7 @@ test.describe.serial("mobile layout @ 375x812", () => {
       const box = await label.boundingBox();
       expect(box!.height).toBeLessThanOrEqual(18);
     }
-    // The car's name is the way to its build page.
+    // The car's title is the way to its build page.
     await sheet.locator(".gsheet__namelink").click();
     await expect(page).toHaveURL(/\/cars\/[\w-]+/);
   });
@@ -158,20 +159,6 @@ test.describe.serial("mobile layout @ 375x812", () => {
 
     await page.goto("/marketplace");
     await expect(page.locator(".filterchips")).toHaveCount(0);
-  });
-
-  test("explore: mosaic wall, two columns on phones", async ({ page }) => {
-    // Design decision (revised 22 Aug 2026): the feed is a dense photo
-    // mosaic (.mosaic — Best Buy customer-images pattern). Kinds are
-    // interleaved across the page, two columns at phone width, 2-wide and
-    // 2×2 cells only on phones.
-    await page.goto("/explore");
-    const wall = page.locator(".mosaic").first();
-    await expect(wall, "explore wall (needs at least one feed item)").toBeVisible();
-    const cols = await wall.evaluate(
-      (el) => getComputedStyle(el).gridTemplateColumns.split(" ").length
-    );
-    expect(cols).toBe(2);
   });
 });
 

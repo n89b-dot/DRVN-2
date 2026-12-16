@@ -22,10 +22,7 @@ export type NotificationKind = {
 
 export const NOTIFICATION_KINDS: NotificationKind[] = [
   { kind: "follow", section: "engagement", pref: "profile_follows", source: "trigger", description: "Someone followed your profile." },
-  { kind: "car_follow", section: "engagement", pref: "car_engagement", source: "trigger", description: "Someone followed one of your cars (20260928160000)." },
-  { kind: "save", section: "engagement", pref: "car_engagement", source: "trigger", description: "Someone saved your car, profile or post." },
-  { kind: "comment", section: "engagement", pref: "comments", source: "trigger", description: "A comment on your build update." },
-  { kind: "reaction", section: "engagement", pref: "comments", source: "trigger", description: "A reaction on your build update." },
+  { kind: "save", section: "engagement", pref: "car_engagement", source: "trigger", description: "Someone saved your car or profile." },
   { kind: "review", section: "engagement", pref: "reviews", source: "trigger", description: "A review after a completed trade." },
   { kind: "listing_save", section: "marketplace", pref: "listing_saves", source: "trigger", description: "Someone saved your listing." },
   { kind: "question", section: "marketplace", pref: "questions", source: "trigger", description: "A question on one of your parts." },
@@ -53,12 +50,11 @@ export const NOTIFICATION_KINDS: NotificationKind[] = [
   { kind: "dispute_resolved", section: "marketplace", pref: "order_updates", source: "trigger", description: "A dispute was resolved." },
   { kind: "dispute_escalated", section: "marketplace", pref: "order_updates", source: "trigger", description: "A dispute was escalated to support." },
   { kind: "report_reviewed", section: "engagement", pref: null, source: "app", description: "A report you filed was reviewed (marketplace section for listing/user reports)." },
-  { kind: "post_removed", section: "engagement", pref: null, source: "app", description: "Moderation removed one of your posts; its text is kept in the audit log." },
-  { kind: "comment_removed", section: "engagement", pref: null, source: "app", description: "Moderation removed one of your replies." },
-  { kind: "account_suspended", section: "marketplace", pref: null, source: "app", description: "Your account was suspended, with the reason. Posting, replying, messaging, Q&A and offers are blocked." },
+  { kind: "account_suspended", section: "marketplace", pref: null, source: "app", description: "Your account was suspended, with the reason. Listing a part, messaging, questions and offers are blocked." },
   { kind: "account_restored", section: "marketplace", pref: null, source: "app", description: "Your suspension was lifted." },
   { kind: "password_changed", section: "marketplace", pref: null, source: "app", description: "Your password was changed from Settings (readiness 53). Always sent: Supabase Auth's own password-changed email is off unless the project turns it on. Never muted." },
   { kind: "saved_search", section: "marketplace", pref: "saved_searches", source: "app", description: "New inventory matching a saved search with alerts on." },
+  { kind: "followed_seller_listing", section: "marketplace", pref: "followed_sellers", source: "trigger", description: "A seller you follow listed parts: one notice per seller per run of the half-hourly job, with the count, opening the part or the seller's store (database function deliver_followed_seller_notices, called by /api/jobs/saved-searches; 20261208150000)." },
   { kind: "copyright_takedown", section: "marketplace", pref: null, source: "app", description: "Your listing or photos were removed after a copyright notice, with the admin's note and how to dispute it (R69-dmca, 20261107231002). Never muted." },
   { kind: "policy_updated", section: "marketplace", pref: null, source: "trigger", description: "DRVN's Terms or Privacy Policy changed materially: the in-app announcement both pages promise, linking to what changed (announce_policy_update, 20261107231003). Never muted." },
 ];

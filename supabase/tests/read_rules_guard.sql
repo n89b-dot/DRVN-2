@@ -31,7 +31,7 @@ begin
   insert into public.profiles(id, username) values
     (v_seller, 'rules_seller'), (v_suspended, 'rules_suspended'), (v_viewer, 'rules_viewer')
     on conflict (id) do update set username = excluded.username;
-  insert into public.cars(id, owner_id, slug, name, is_public) values
+  insert into public.cars(id, owner_id, slug, make, is_public) values
     (v_car, v_seller, 'rules-public', 'Rules public', true),
     (v_private_car, v_seller, 'rules-private', 'Rules private', false),
     (v_suspended_car, v_suspended, 'rules-suspended', 'Rules suspended', true);

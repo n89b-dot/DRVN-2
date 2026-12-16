@@ -7,13 +7,10 @@ import { useState } from "react";
 
 import { ListingRow } from "@/components/commerce";
 import { ShowcaseExplorer, type ShowcasePin } from "@/features/garage/showcase";
-import { BuildEvolution, type EvolutionMilestone } from "@/features/garage/build-evolution";
 import {
-  CursorPagination,
   EmptyState,
   ObjectRow,
   GalleryLightbox,
-  Media,
   SheetTabs,
   VehicleGallery,
   type GalleryImage,
@@ -34,16 +31,9 @@ export type ModLine = {
   imageUrl?: string | null;
   sourceDomain?: string | null;
   /** Set when this part came from a DRVN purchase (C-1). */
-  bought?: { bought: true; sourceCar: { name: string; slug: string } | null } | null;
+  bought?: { bought: true; sourceCar: { title: string; slug: string } | null } | null;
 };
 type ModGroup = { label: string; items: ModLine[] };
-type ActivityItem = {
-  id: string;
-  date: string;
-  title: string;
-  intro: string | null;
-  gallery: GalleryImage[];
-};
 export type ForSaleItem = {
   id: string;
   title: string;
@@ -59,10 +49,10 @@ function money(value: string) {
 /**
  * The public build page body.
  *
- * Now real tabs rather than scroll anchors: a car's activity is a place people
- * link to ("look at the build log on this one"), which anchors could not
- * express. Panels are all server-rendered and switched client-side — see
- * SheetTabs for why the state is URL-backed.
+ * Real tabs rather than scroll anchors: "what's for sale off this one" is a
+ * place people link to, which anchors could not express. Panels are all
+ * server-rendered and switched client-side — see SheetTabs for why the state
+ * is URL-backed.
  */
 /**
  * One build line, as an object row: the part's name, then a dim line with
@@ -102,7 +92,7 @@ function ModRow({
         <>
           {" · off "}
           <Link href={`/cars/${mod.bought.sourceCar.slug}`} className="jumplink">
-            {mod.bought.sourceCar.name}
+            {mod.bought.sourceCar.title}
           </Link>
         </>
       )}
@@ -192,17 +182,13 @@ export function CarTabs({
   gallery,
   modGroups,
   cameOff,
-  activity,
-  activityPaging,
   forSale,
   soldFrom,
-  carName,
+  carTitle,
   carId,
-  slug,
   isOwner,
   initialTab,
   showcase,
-  evolution,
   agentAsk = null,
 }: {
   about: string | null;
@@ -210,21 +196,14 @@ export function CarTabs({
   modGroups: ModGroup[];
   /** Parts that came off this car — still records, not deletions (A-2). */
   cameOff: ModLine[];
-  /** One page of updates, newest first. */
-  activity: ActivityItem[];
-  /** Every published update, and the links to the pages around this one (N60). */
-  activityPaging?: { total: number; olderHref: string | null; newestHref: string | null };
   forSale: ForSaleItem[];
   soldFrom: number;
-  carName: string;
+  carTitle: string;
   carId: string;
-  slug: string;
   isOwner: boolean;
   initialTab?: string;
   /** The annotated showcase image (§U) — one photo, pinned parts. */
   showcase?: { imageUrl: string; pins: ShowcasePin[] } | null;
-  /** Dated update milestones for the Build Evolution strip (§V). */
-  evolution?: EvolutionMilestone[];
   /** "Ask your agent" on the owner's build lines (A3c): present when the chat
    *  is open to this owner; `disabledReason` when their agent is off (AG-7). */
   agentAsk?: { disabledReason: string | null } | null;
@@ -245,7 +224,7 @@ export function CarTabs({
         <div className="mb-6">
           <ShowcaseExplorer
             imageUrl={showcase.imageUrl}
-            alt={`${carName} — showcase`}
+            alt={`${carTitle} — showcase`}
             pins={showcase.pins}
           />
         </div>
@@ -375,70 +354,6 @@ export function CarTabs({
     </div>
   );
 
-  const activityPanel = (
-    <div className="mt-4">
-      {evolution && evolution.length >= 2 && (
-        <div className="mb-6">
-          <BuildEvolution milestones={evolution} />
-        </div>
-      )}
-      {activity.length > 0 ? (
-        <ul className="feed">
-          {activity.map((post) => (
-            <li key={post.id}>
-              <time>{post.date}</time>
-              <span className="min-w-0">
-                <Link
-                  href={`/cars/${slug}/activity/${post.id}`}
-                  className="order__name block transition-colors hover:text-live"
-                >
-                  {post.title}
-                </Link>
-                {post.intro && <span className="order__meta block">{post.intro}</span>}
-                {post.gallery.length > 0 && (
-                  <span className="thumbs !mt-2">
-                    {post.gallery.slice(0, 4).map((g, i) => (
-                      <span key={i} className="thumb">
-                        {/* Through the resizer: a raw <img> here shipped the
-                            full-size original (≈470 KB each) for a ~120px
-                            thumbnail, and React hoisted it into a head
-                            preload even while this tab was hidden. */}
-                        <Media src={g.url} alt={g.alt ?? post.title} className="h-full w-full" role="thumb" />
-                      </span>
-                    ))}
-                  </span>
-                )}
-              </span>
-            </li>
-          ))}
-        </ul>
-      ) : activityPaging?.newestHref ? null : (
-        <EmptyState
-          mark="✎"
-          title="No updates yet"
-          action={
-            isOwner && (
-              <Link href={`/garage/${carId}/update/new`} className="btn btn--ghost">
-                Post an update
-              </Link>
-            )
-          }
-        >
-          {isOwner
-            ? "Post an update from your garage and the build log starts here."
-            : "The owner hasn't posted any updates for this car yet."}
-        </EmptyState>
-      )}
-      <CursorPagination
-        label="Updates"
-        newestHref={activityPaging?.newestHref}
-        olderHref={activityPaging?.olderHref}
-        newestLabel="← Newest updates"
-        olderLabel="Older updates →"
-      />
-    </div>
-  );
-
   const galleryPanel = (
     <div className="mt-4">
       {gallery.length > 0 ? (
@@ -472,13 +387,12 @@ export function CarTabs({
       live: true,
       panel: forSalePanel,
     },
-    { key: "activity", label: "Activity", count: (activityPaging?.total ?? activity.length) || null, panel: activityPanel },
     { key: "gallery", label: "Gallery", count: gallery.length || null, panel: galleryPanel },
   ];
 
   return (
     <div>
-      <SheetTabs tabs={tabs} initialTab={initialTab} label={`${carName} — build sections`} />
+      <SheetTabs tabs={tabs} initialTab={initialTab} label={`${carTitle} — build sections`} />
 
       <GalleryLightbox
         images={gallery}
@@ -486,7 +400,7 @@ export function CarTabs({
         onIndexChange={setLightbox}
         open={lightbox !== null}
         onClose={() => setLightbox(null)}
-        label={carName}
+        label={carTitle}
       />
     </div>
   );

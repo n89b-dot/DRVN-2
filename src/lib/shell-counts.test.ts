@@ -49,7 +49,7 @@ it("N30: counts every unread notification in the database, past 1,000", async ()
 });
 
 it("leaves muted kinds out in the query itself", async () => {
-  const { supabase, calls } = client({ comments: false }, 7);
+  const { supabase, calls } = client({ reviews: false }, 7);
   expect(await loadUnreadNotificationCount(supabase, "member")).toBe(7);
-  expect(calls.find((c) => c.table === "notifications")!.or).toContain("kind.not.in.(comment,reaction)");
+  expect(calls.find((c) => c.table === "notifications")!.or).toContain("kind.not.in.(review)");
 });

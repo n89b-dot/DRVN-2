@@ -11,15 +11,17 @@ import { metadata as landingMetadata } from "@/app/page";
 
 const PHRASE = /parts marketplace for modified cars/i;
 
-// F-2 (PRD 2026-09, revised 2026-10-17 with F-1): the lockup keeps its two
-// words, the front door says what DRVN is, and the marketplace's own routes
-// keep speaking as a marketplace.
+// F-2 (PRD 2026-12; Neil's call of 8 December 2026 on the lockup): the lockup
+// is the wordmark alone, the front door says what DRVN is, and the
+// marketplace's own routes keep speaking as a marketplace.
 describe("front-door wording (F-2)", () => {
-  it("keeps the lockup as “Builds and parts”, signed in and signed out", () => {
+  it("shows the wordmark alone in the lockup, signed in and signed out: no line beside it", () => {
     for (const signedIn of [true, false]) {
       const html = renderToStaticMarkup(<LivesheetBar signedIn={signedIn} />);
       const logo = html.match(/<a[^>]*class="bar__logo"[^>]*>([\s\S]*?)<\/a>/)?.[1] ?? "";
-      expect(logo).toContain("Builds and parts");
+      expect(logo).toContain("DRVN");
+      expect(logo).not.toContain("microlabel");
+      expect(logo).not.toContain("Builds and parts");
     }
   });
 

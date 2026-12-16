@@ -42,7 +42,7 @@ const JOB_LABEL: Record<string, string> = {
   analytics: "Purchase analytics",
   search: "Search index",
   deletions: "Account deletions and exports",
-  savedSearches: "Saved-search alerts",
+  savedSearches: "Saved-search and followed-seller notices",
   savedSearchDigests: "Saved-search email digests",
   media: "Clean up unused uploads",
   deliveryAutoConfirm: "Auto-confirm untracked deliveries",

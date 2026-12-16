@@ -34,7 +34,7 @@ export type LedgerRow = {
   priceCents: number;
   views: number;
   watchers: number;
-  sourceCar: { slug: string; name: string } | null;
+  sourceCar: { slug: string; title: string } | null;
   /** Best live offer — the number a seller decides on. */
   topOfferCents: number | null;
   /** Soonest expiry among live offers; the row's clock. */
@@ -362,7 +362,7 @@ export function ListingsLedger({
                         href={`/cars/${row.sourceCar.slug}`}
                         className="jumplink whitespace-nowrap"
                       >
-                        {row.sourceCar.name}
+                        {row.sourceCar.title}
                       </Link>
                     ) : (
                       <span className="order__meta" aria-label="Not linked to a car">

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { COUNTRIES, countryByCode, isKnownPlace, placeLabel } from "./regions";
+import { COUNTRIES, countryByCode, isKnownPlace, placeLabel, placeWrite } from "./regions";
 
 describe("where a member is (H-2)", () => {
   it("is coarse on purpose — countries and regions, never a town", () => {
@@ -33,5 +33,23 @@ describe("where a member is (H-2)", () => {
     expect(placeLabel("GB", "Yorkshire")).toBe("Yorkshire, United Kingdom");
     expect(placeLabel("NL")).toBe("Netherlands");
     expect(placeLabel(null)).toBeNull();
+  });
+});
+
+describe("placeWrite", () => {
+  it("keeps the region while the country is the same", () => {
+    expect(placeWrite({ country: "US" }, "US")).toEqual({ country: "US" });
+    expect(placeWrite({ country: null }, null)).toEqual({ country: null });
+  });
+
+  it("clears the region when the country changes or is removed", () => {
+    expect(placeWrite({ country: "US" }, "GB")).toEqual({ country: "GB", region: null });
+    expect(placeWrite({ country: "US" }, null)).toEqual({ country: null, region: null });
+    expect(placeWrite({ country: null }, "GB")).toEqual({ country: "GB", region: null });
+  });
+
+  it("writes nothing when the stored country could not be read", () => {
+    expect(placeWrite(undefined, "US")).toBeNull();
+    expect(placeWrite(null, "US")).toBeNull();
   });
 });

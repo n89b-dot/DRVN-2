@@ -6,7 +6,7 @@ import { profileBannerUrl } from "@/lib/cars/banner";
 import { ProfileBody } from "@/components/profile/profile-body";
 import { initialsFrom, splitLinks } from "@/components/profile/helpers";
 import { StorePanel, forSaleCount } from "@/features/store/store-panel";
-import { loadProfileView, PROFILE_UPDATES_MAX_PAGE } from "@/lib/profile-data";
+import { loadProfileView } from "@/lib/profile-data";
 import { parsePageParam } from "@/lib/page-param";
 import { siteUrl } from "@/lib/site";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
@@ -20,12 +20,11 @@ type ProfileLink = { label: string; url: string };
 export default async function ProfilePage({
   searchParams,
 }: {
-  searchParams: Promise<{ listingsPage?: string; reviewsPage?: string; updatesPage?: string; status?: string; view?: string }>;
+  searchParams: Promise<{ listingsPage?: string; reviewsPage?: string; status?: string; view?: string }>;
 }) {
   const {
     listingsPage: listingsPageParam,
     reviewsPage: reviewsPageParam,
-    updatesPage: updatesPageParam,
     status: storeTab,
     view: viewParam,
   } = await searchParams;
@@ -40,7 +39,6 @@ export default async function ProfilePage({
       publicOnly: false,
       listingsPage: parsePageParam(listingsPageParam),
       reviewsPage: parsePageParam(reviewsPageParam),
-      updatesPage: parsePageParam(updatesPageParam, PROFILE_UPDATES_MAX_PAGE),
     }),
     // Same banner the public page shows (P-1) — public cars only, so what you
     // see here is what a visitor sees.

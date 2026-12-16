@@ -1,7 +1,7 @@
 /**
  * Registry for the DRVN docs microsite (/docs).
  *
- * Every HTML page under /docs has a markdown twin so agents and LLMs can read
+ * Every HTML page under /docs but the landing page has a markdown twin so agents and LLMs can read
  * the same documentation as plain text: the twin is served at /docs/md/<slug>
  * with a text/markdown content type, and /docs/llms.txt indexes all of them.
  *
@@ -22,13 +22,6 @@ export type DocEntry = {
 };
 
 export const SITE_PAGES: DocEntry[] = [
-  {
-    slug: "index",
-    title: "DRVN documentation",
-    description: "What this microsite covers and how to read it (humans and LLMs).",
-    file: "docs/site/index.md",
-    kind: "site",
-  },
   {
     slug: "brand",
     title: "Brand",
@@ -90,14 +83,6 @@ export const SITE_PAGES: DocEntry[] = [
     file: "docs/site/material.md",
     kind: "site",
   },
-  {
-    slug: "implementation",
-    title: "Implementation — living record",
-    description:
-      "Live status of the platform-evolution workstream: every initiative, its benefit, approach and honest validation state.",
-    file: "docs/site/implementation.md",
-    kind: "site",
-  },
 ];
 
 export const REFERENCE_DOCS: DocEntry[] = [
@@ -105,7 +90,7 @@ export const REFERENCE_DOCS: DocEntry[] = [
     slug: "search",
     title: "DRVN search",
     description:
-      "Marketplace and Explore search: lanes, object families, filters, providers, indexing lifecycle, hydration and privacy model.",
+      "Marketplace search and the search field: lanes, cars and members, providers, indexing lifecycle, hydration and privacy model.",
     file: "docs/site/search.md",
     kind: "reference",
   },
@@ -118,27 +103,11 @@ export const REFERENCE_DOCS: DocEntry[] = [
     kind: "reference",
   },
   {
-    slug: "activity-schema",
-    title: "Activity document schema",
-    description:
-      "DRVN's content model for build updates: versions, every block type, the editor seam, autosave and rendering.",
-    file: "docs/site/activity-schema.md",
-    kind: "reference",
-  },
-  {
     slug: "notifications",
     title: "Notifications",
     description:
       "Every notification kind, its governing preference and source (generated table), the delivery seam, and alert etiquette.",
     file: "docs/site/notifications.md",
-    kind: "reference",
-  },
-  {
-    slug: "domain-states",
-    title: "Domain states & transitions",
-    description:
-      "Generated transition tables for orders, listings, offers, transfers and refunds — with what enforces each.",
-    file: "docs/site/domain-states.md",
     kind: "reference",
   },
   {
@@ -158,22 +127,6 @@ export const REFERENCE_DOCS: DocEntry[] = [
     kind: "reference",
   },
   {
-    slug: "livesheet-inventory",
-    title: "Livesheet component & page inventory (historical)",
-    description:
-      "HISTORICAL Phase-1 porting contract (2026-07) — for the current system use /docs/components and src/components/registry.ts.",
-    file: "docs/livesheet-inventory.md",
-    kind: "reference",
-  },
-  {
-    slug: "component-design-doc",
-    title: "Component design doc (DEPRECATED — pre-Livesheet)",
-    description:
-      "DEPRECATED: describes the replaced dark/Read.cv-era system; kept only for its historical iteration reports. Do not build from it.",
-    file: "docs/component-design-doc.md",
-    kind: "reference",
-  },
-  {
     slug: "product-overview",
     title: "Product overview",
     description: "What DRVN is and how the product fits together.",
@@ -182,24 +135,44 @@ export const REFERENCE_DOCS: DocEntry[] = [
   },
   {
     slug: "prd",
-    title: "PRD — September 2026 direction (current)",
-    description:
-      "The current product definition: one product, two front doors (Explore, Marketplace), the car in the middle. Supersedes v3.1.",
+    title: "PRD",
+    description: "The product definition: what DRVN is, what each page holds and how it behaves. Kept current in place.",
+    file: "docs/PRD.md",
+    kind: "reference",
+  },
+  {
+    slug: "design-md",
+    title: "DESIGN.md, the design system",
+    description: "Tuner: type, colour, shape, movement, the signature pieces, and the rule about using components.",
+    file: "DESIGN.md",
+    kind: "reference",
+  },
+  {
+    slug: "decision-tuner",
+    title: "Decision: Tuner is the design system (15 Dec 2026)",
+    description: "Neil's rulings on the move to Tuner, and what they end.",
+    file: "docs/decisions/tuner-design-system.md",
+    kind: "reference",
+  },
+  {
+    slug: "prd-2026-12",
+    title: "PRD, December 2026 (historical)",
+    description: "SUPERSEDED by the PRD. The marketplace-first direction as it was first written.",
+    file: "docs/DRVN-PRD-2026-12.md",
+    kind: "reference",
+  },
+  {
+    slug: "decision-marketplace-first",
+    title: "Decision — marketplace first (8 Dec 2026)",
+    description: "The dated record of the direction change and Neil's rulings, for the Intelligence OS and for anyone asking why.",
+    file: "docs/decisions/marketplace-first.md",
+    kind: "reference",
+  },
+  {
+    slug: "prd-2026-09",
+    title: "PRD — September 2026 direction (historical)",
+    description: "SUPERSEDED by the December 2026 PRD — retained as history. Two front doors, Explore, the feed and posting.",
     file: "docs/DRVN-PRD-2026-09.md",
-    kind: "reference",
-  },
-  {
-    slug: "build-plan-2026-09",
-    title: "Build plan — September 2026 direction",
-    description: "Workstreams, order of work, component-reuse decisions and documentation duties that deliver the current PRD.",
-    file: "docs/plans/2026-09-direction-build-plan.md",
-    kind: "reference",
-  },
-  {
-    slug: "prd-v3-1",
-    title: "PRD v3.1 (historical)",
-    description: "SUPERSEDED by the September 2026 PRD — retained as as-built history and design rationale.",
-    file: "docs/DRVN-PRD-v3.1.md",
     kind: "reference",
   },
   {
@@ -207,14 +180,6 @@ export const REFERENCE_DOCS: DocEntry[] = [
     title: "Production runbook",
     description: "Operating the deployed product: jobs, webhooks, incident notes.",
     file: "docs/production-runbook.md",
-    kind: "reference",
-  },
-  {
-    slug: "remediation-status",
-    title: "Remediation status",
-    description:
-      "Remediation status — the Aug 2026 hardening pass, issues 1–54, all verified.",
-    file: "docs/remediation-status.md",
     kind: "reference",
   },
   {

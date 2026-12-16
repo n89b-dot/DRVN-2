@@ -27,7 +27,7 @@ begin
   insert into auth.users(id, email, raw_user_meta_data) values
     (owner_id, 'w23-owner@drvn.test', '{}'),
     (stranger, 'w23-stranger@drvn.test', '{}');
-  insert into public.cars(id, owner_id, slug, name, is_public) values
+  insert into public.cars(id, owner_id, slug, make, is_public) values
     (car, owner_id, 'w23-car', 'W23 build', true),
     (other_car, stranger, 'w23-other', 'W23 other build', true);
   photo := 'https://media.drvn.test/storage/v1/object/public/car-images/' || owner_id || '/one.jpg';

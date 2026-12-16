@@ -22,6 +22,7 @@ import { agentModeAllowsMandates, agentModeRefusal } from "@/lib/agent/mode";
 import { DeleteListing } from "../../delete-listing";
 import { ListingStatusActions } from "../../status-actions";
 import { reportError } from "@/lib/monitoring";
+import { carTitle } from "@/lib/vehicles/label";
 
 export const metadata = { title: "Edit listing - DRVN" };
 
@@ -71,7 +72,7 @@ export default async function EditListingPage({
     await Promise.all([
       supabase
         .from("cars")
-        .select("id, name, make, model, year")
+        .select("id, make, model, year")
         .eq("owner_id", user.id)
         .order("created_at"),
       supabase
@@ -141,7 +142,7 @@ export default async function EditListingPage({
           />
           <span>
             {formatPrice(listing.price_cents)}
-            {sourceCar && <> · Off {sourceCar.name}</>}
+            {sourceCar && <> · Off your {carTitle(sourceCar)}</>}
           </span>
         </p>
         <div className="jumprow !mb-0 !mt-4">

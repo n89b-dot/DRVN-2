@@ -121,8 +121,6 @@ begin
      set body = removed
    where author_id = p_user and body is distinct from removed;
   get diagnostics n = row_count; v_counts := v_counts || jsonb_build_object('questions', n);
-  delete from public.activity_comments where author_id = p_user;
-  get diagnostics n = row_count; v_counts := v_counts || jsonb_build_object('comments', n);
 
   -- N418 and 20261110220000: what they wrote, as other members'
   -- notifications copied it, found by actor and by the offer or order the

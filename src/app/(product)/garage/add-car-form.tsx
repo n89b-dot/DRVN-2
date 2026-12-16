@@ -11,8 +11,8 @@ import { createCar, type ActionState } from "./actions";
  * searchable make, then a searchable model from the DRVN catalog — so a new
  * car lands as a recognized vehicle instead of invented strings. "Enter VIN
  * instead" is the shortcut; "Enter it manually" is the always-available
- * fallback for kit/import/gray-market cars. A personal name is optional in
- * every mode — unnamed, the car is called what it is.
+ * fallback for kit/import/gray-market cars. There is no name to give: the
+ * car is called what it is, so every mode ends with at least a make.
  */
 
 type Mode = "picker" | "vin" | "manual";
@@ -101,7 +101,7 @@ export function AddCarForm({ quiet = false }: { quiet?: boolean } = {}) {
         <div className="sheet text-left">
           <span className="microlabel microlabel--ink">Add a car</span>
           <p className="field__hint mt-1">
-            {mode === "picker" && "Find the actual vehicle — photos, mods and updates come next."}
+            {mode === "picker" && "Find the actual vehicle — photos and mods come next."}
             {mode === "vin" && "Your VIN stays private. Decoding it identifies the car."}
             {mode === "manual" &&
               "Type it your way — kit cars, imports and one-offs are welcome here."}
@@ -180,23 +180,20 @@ export function AddCarForm({ quiet = false }: { quiet?: boolean } = {}) {
                 <label htmlFor={`${idBase}-make-m`} className="sr-only">
                   Make
                 </label>
-                <input id={`${idBase}-make-m`} name="make" placeholder="Make" className="ctl" />
+                <input
+                  id={`${idBase}-make-m`}
+                  name="make"
+                  placeholder="Make"
+                  required
+                  maxLength={120}
+                  className="ctl"
+                />
                 <label htmlFor={`${idBase}-model-m`} className="sr-only">
                   Model
                 </label>
                 <input id={`${idBase}-model-m`} name="model" placeholder="Model" className="ctl" />
               </div>
             )}
-
-            <TextField
-              id={`${idBase}-name`}
-              label="Name"
-              name="name"
-              optional
-              placeholder={`e.g. "Neil's daily"`}
-              className="max-w-none"
-              hint="Left blank, the car is named by what it is."
-            />
 
             {state.error && (
               <p role="alert" aria-live="polite" className="field__err">

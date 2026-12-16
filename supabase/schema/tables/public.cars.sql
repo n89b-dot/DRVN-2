@@ -4,8 +4,7 @@ create table public.cars (
   id uuid default gen_random_uuid() not null,
   owner_id uuid not null,
   slug text not null,
-  name text not null,
-  make text,
+  make text not null,
   model text,
   year integer,
   color text,
@@ -51,7 +50,7 @@ alter table public.cars add constraint cars_identity_source_check CHECK (identit
 alter table public.cars add constraint cars_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
 alter table public.cars add constraint cars_pkey PRIMARY KEY (id);
 alter table public.cars add constraint cars_slug_key UNIQUE (slug);
-alter table public.cars add constraint cars_text_bounds CHECK (char_length(name) >= 1 AND char_length(name) <= 120 AND char_length(COALESCE(about, ''::text)) <= 4000 AND char_length(COALESCE(color, ''::text)) <= 60 AND COALESCE(array_length(tags, 1), 0) <= 20);
+alter table public.cars add constraint cars_text_bounds CHECK (char_length(make) >= 1 AND char_length(make) <= 120 AND char_length(COALESCE(about, ''::text)) <= 4000 AND char_length(COALESCE(color, ''::text)) <= 60 AND COALESCE(array_length(tags, 1), 0) <= 20);
 alter table public.cars add constraint cars_vin_bounds CHECK (vin IS NULL OR char_length(vin) >= 11 AND char_length(vin) <= 17);
 
 -- Indexes
@@ -60,16 +59,16 @@ CREATE INDEX cars_catalog_model_idx ON public.cars USING btree (catalog_model_id
 CREATE INDEX cars_cover_media_key_idx ON public.cars USING btree (private.media_object_key(cover_image_url));
 CREATE INDEX cars_generation_idx ON public.cars USING btree (generation_id) WHERE (generation_id IS NOT NULL);
 CREATE INDEX cars_make_model_key_idx ON public.cars USING btree (make_key, model_key) WHERE is_public;
-CREATE INDEX cars_name_trgm_idx ON public.cars USING gin (name public.gin_trgm_ops);
 CREATE INDEX cars_owner_idx ON public.cars USING btree (owner_id);
 CREATE INDEX cars_owner_public_feed_idx ON public.cars USING btree (owner_id, created_at DESC, id DESC) WHERE is_public;
 CREATE INDEX cars_public_created_idx ON public.cars USING btree (created_at DESC) WHERE is_public;
 CREATE INDEX cars_public_feed_idx ON public.cars USING btree (created_at DESC, id DESC) WHERE is_public;
-CREATE INDEX cars_search_doc_trgm_idx ON public.cars USING gin (public.car_search_doc(name, make, model, year, tags, about) public.gin_trgm_ops) WHERE is_public;
+CREATE INDEX cars_search_doc_trgm_idx ON public.cars USING gin (public.car_search_doc(make, model, year, tags, about) public.gin_trgm_ops) WHERE is_public;
+CREATE INDEX cars_title_trgm_idx ON public.cars USING gin (public.car_title(year, make, model) public.gin_trgm_ops);
 
 -- Grants
 grant delete, insert, update on table public.cars to anon;
 grant delete, insert, update on table public.cars to authenticated;
 grant all on table public.cars to service_role;
-grant select (id, owner_id, slug, name, make, model, year, color, about, tags, cover_image_url, is_public, created_at, updated_at, trim, engine, drivetrain, body_class, vin_decoded_at, catalog_make_id, catalog_model_id, identity_source, cover_focal_x, cover_focal_y, make_key, model_key, generation_id, generation_source) on table public.cars to anon;
-grant select (id, owner_id, slug, name, make, model, year, color, about, tags, cover_image_url, is_public, created_at, updated_at, trim, engine, drivetrain, body_class, vin_decoded_at, catalog_make_id, catalog_model_id, identity_source, cover_focal_x, cover_focal_y, make_key, model_key, generation_id, generation_source) on table public.cars to authenticated;
+grant select (id, owner_id, slug, make, model, year, color, about, tags, cover_image_url, is_public, created_at, updated_at, trim, engine, drivetrain, body_class, vin_decoded_at, catalog_make_id, catalog_model_id, identity_source, cover_focal_x, cover_focal_y, make_key, model_key, generation_id, generation_source) on table public.cars to anon;
+grant select (id, owner_id, slug, make, model, year, color, about, tags, cover_image_url, is_public, created_at, updated_at, trim, engine, drivetrain, body_class, vin_decoded_at, catalog_make_id, catalog_model_id, identity_source, cover_focal_x, cover_focal_y, make_key, model_key, generation_id, generation_source) on table public.cars to authenticated;

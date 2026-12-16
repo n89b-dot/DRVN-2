@@ -14,11 +14,7 @@ begin
   if p_href is null then
     return null;
   end if;
-  v_found := coalesce(
-    substring(p_href from '^/posts/(' || uuid_re || ')(?:[/?#]|$)'),
-    substring(p_href from '^/cars/[^/?#]+/activity/(' || uuid_re || ')(?:[/?#]|$)'),
-    substring(p_href from '^/listings/(' || uuid_re || ')(?:[/?#]|$)')
-  );
+  v_found := substring(p_href from '^/listings/(' || uuid_re || ')(?:[/?#]|$)');
   if v_found is not null then
     return v_found::uuid;
   end if;

@@ -22,31 +22,25 @@ begin
   end if;
 
   -- Execute grants that were lost when functions were re-created.
-  if has_function_privilege('anon',
-       'public.write_activity_post(text, uuid, uuid, text, jsonb, text[], text, text, uuid[])', 'execute') then
-    raise exception 'write_activity_post is callable signed-out';
+  -- Posting is off (20261208140000): the function that wrote a post is gone,
+  -- for everyone, not only closed to visitors.
+  if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+              where n.nspname = 'public' and p.proname in ('write_activity_post', 'sync_activity_post_listings')) then
+    raise exception 'a function that writes a post still exists';
   end if;
-  if has_function_privilege('anon', 'public.post_href(uuid)', 'execute')
-     or has_function_privilege('authenticated', 'public.post_href(uuid)', 'execute') then
-    raise exception 'post_href names private car slugs to clients';
-  end if;
-  if has_function_privilege('anon', 'public.local_feed_rows(text, text)', 'execute') then
-    raise exception 'local_feed_rows is callable signed-out';
-  end if;
+  -- post_href, local_feed_rows and suggested_builders, which this file also
+  -- checked, were dropped with the feed (20261208160000;
+  -- posts_deleted_guard.sql proves they are gone).
 
-  -- Builders to follow must run for a client role (it used to read a column
-  -- no client may read, and every call failed).
   insert into auth.users(id, email) values (v_seller, 'direction-security@drvn.test');
   insert into public.profiles(id, username) values (v_seller, 'direction_security')
     on conflict (id) do update set username = excluded.username;
-  insert into public.cars(id, owner_id, slug, name)
+  insert into public.cars(id, owner_id, slug, make)
     values (v_car, v_seller, 'direction-security-guard', 'Direction security guard');
 
   perform set_config('role', 'authenticated', true);
   perform set_config('request.jwt.claims',
     json_build_object('sub', v_seller, 'role', 'authenticated')::text, true);
-
-  perform * from public.suggested_builders(v_seller, 4);
 
   -- C-1: an order item that isn't the caller's delivered purchase can't be
   -- claimed onto their own mod.

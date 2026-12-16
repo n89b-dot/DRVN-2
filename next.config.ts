@@ -39,7 +39,7 @@ const nextConfig: NextConfig = {
   // The read is marked turbopackIgnore so the tracer doesn't pull in the whole
   // project; these globs ship the actual documents with the route instead.
   outputFileTracingIncludes: {
-    "/docs/md/[slug]": ["./docs/**/*.md", "./design-mockups/livesheet/design.md"],
+    "/docs/md/[slug]": ["./docs/**/*.md", "./DESIGN.md", "./design-mockups/livesheet/design.md"],
   },
 
   images: {

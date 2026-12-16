@@ -11,7 +11,7 @@ import {
 } from "./helpers";
 
 /**
- * The six acceptance journeys from `docs/plans/2026-09-direction-build-plan.md`.
+ * The six acceptance journeys from `docs/plans/2026-09-direction-build-plan.md` (in git history).
  *
  * Each workstream has its own tests. These are the ones that only pass if
  * several workstreams agree — the seams nobody owns, which is exactly where
@@ -36,12 +36,6 @@ test.afterAll(async () => {
   await cleanupE2eUsers();
 });
 
-/** A one-pixel PNG, for the surfaces where a photo is now mandatory (W-2). */
-const PIXEL = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
-  "base64"
-);
-
 /**
  * A second browser context, rather than clearing cookies on the first.
  * Signing up while a stale session is still around lands on /home instead
@@ -60,14 +54,6 @@ const freshContexts: BrowserContext[] = [];
 test.afterEach(async () => {
   await Promise.all(freshContexts.splice(0).map((context) => context.close()));
 });
-
-async function attachPhoto(page: Page) {
-  await page.locator('input[type="file"]').first().setInputFiles({
-    name: "part.png",
-    mimeType: "image/png",
-    buffer: PIXEL,
-  });
-}
 
 // ---------------------------------------------------------------------------
 // 1. Replace a part and list the old one (WS2)
@@ -133,12 +119,11 @@ test("journey 1 — replacing a part keeps the old record, and listing it keeps 
 });
 
 // ---------------------------------------------------------------------------
-// 2. That listing reaches followers once (WS3)
+// 2. That listing reaches followers once (PRD 2026-12 H-8, H-9)
 // ---------------------------------------------------------------------------
-// Following the seller AND the car is the ordinary case, not an edge case:
-// you follow the build you like and the person who made it. The feed union
-// has to dedupe, or the same part appears twice in one scroll.
-test("journey 2 — following the seller and the car gives one card, not two", async ({
+// A followed seller's new part is on the follower's Home, in the section for
+// sellers they follow, and nowhere else on the page.
+test("journey 2 — a followed seller's part is on Home once, and says why", async ({
   browser,
 }) => {
   test.setTimeout(180_000);
@@ -183,15 +168,19 @@ test("journey 2 — following the seller and the car gives one card, not two", a
     .select("id")
     .eq("username", follower.username)
     .single();
-  // Both edges at once — the ordinary case, and the point of the test.
+  // Only a member can be followed (PRD 2026-12 B-1).
   const follows = await admin.from("follows").insert([
     { follower_id: followerProfile!.id, target_type: "profile", target_id: sellerProfile!.id },
-    { follower_id: followerProfile!.id, target_type: "car", target_id: car!.id },
   ]);
   expect(follows.error).toBeNull();
 
+  // H-8, H-9: the part is under "From sellers you follow", its card says
+  // who, and Newly listed does not show it a second time.
   await followerPage.goto("/home");
-  await expect(followerPage.getByText(title)).toHaveCount(1, { timeout: 30_000 });
+  const followed = followerPage.getByRole("region", { name: "From sellers you follow" });
+  await expect(followed.getByText(title)).toHaveCount(1, { timeout: 30_000 });
+  await expect(followed.getByText(/^You follow /).first()).toBeVisible();
+  await expect(followerPage.getByText(title)).toHaveCount(1);
 });
 
 // ---------------------------------------------------------------------------
@@ -229,23 +218,23 @@ test("journey 3 — a signed-out visitor finds a part four different ways", asyn
 
   const guest = await freshPage(browser);
 
-  // (a) the Parts segment of Explore
-  await guest.goto("/explore?tab=parts");
-  await expect(guest.getByText(title)).toBeVisible({ timeout: 30_000 });
+  // (a) the Marketplace
+  await guest.goto("/marketplace");
+  await expect(guest.getByText(title).first()).toBeVisible({ timeout: 30_000 });
 
   // (b) search results
-  await guest.goto(`/explore?q=${encodeURIComponent(`intercooler ${stamp}`)}`);
+  await guest.goto(`/marketplace?q=${encodeURIComponent(`intercooler ${stamp}`)}`);
   await expect(guest.getByText(title).first()).toBeVisible({ timeout: 30_000 });
 
   // (c) suggestions — the endpoint reads no session at all
   const suggest = await guest.request.get(
-    `/api/explore/suggest?q=${encodeURIComponent(`intercooler ${stamp}`)}`
+    `/api/search/suggest?q=${encodeURIComponent(`intercooler ${stamp}`)}`
   );
   expect(suggest.ok()).toBeTruthy();
   expect(JSON.stringify(await suggest.json())).toContain("Journey three intercooler");
 
   // (d) the item page — the private car is named, and is not a link
-  await guest.goto("/explore?tab=parts");
+  await guest.goto(`/marketplace?q=${encodeURIComponent(`intercooler ${stamp}`)}`);
   await guest.getByText(title).first().click();
   await expect(guest).toHaveURL(/\/listings\//, { timeout: 30_000 });
   const carMention = guest.getByText("Journey Three Car").first();
@@ -328,82 +317,6 @@ test("journey 4 — a sold part stays in the store, and drafts never leak", asyn
   // And the sold part is unbuyable rather than merely unlabelled.
   await guest.goto(soldPath);
   await expect(guest.getByRole("button", { name: /add to cart|buy it now/i })).toHaveCount(0);
-});
-
-// ---------------------------------------------------------------------------
-// 5. Quick post without losing a long draft (WS14a) — release-blocking
-// ---------------------------------------------------------------------------
-// The database guard proves the row survives. This proves the member sees it
-// survive: the handoff link reads "Continue your draft" and opens the draft
-// with its text intact.
-test("journey 5 — a quick post leaves a half-written update exactly where it was", async ({
-  browser,
-}) => {
-  test.setTimeout(180_000);
-  const page = await freshPage(browser);
-  const stamp = Date.now();
-  const user = makeUser("j5", stamp);
-  const draftTitle = `The head is off ${stamp}`;
-  const draftText = "Two thousand words about a cylinder head, and I am not finished.";
-
-  await signUp(page, user);
-  await addCar(page, "Journey Five Car");
-  const carId = page.url().match(/\/garage\/([\w-]+)\/edit/)![1];
-
-  // A long update, left as a draft.
-  await page.goto(`/garage/${carId}/update/new`);
-  await page.getByLabel(/title/i).first().fill(draftTitle);
-  await page.locator(".ProseMirror").first().click();
-  await page.keyboard.type(draftText);
-  // Without a photo the status line names what publishing still needs, ahead
-  // of the save state (composer.tsx) — so confirm the autosave landed on the
-  // server: an unpublished post with this title.
-  await expect(page.locator("#composer-status")).toHaveText("Add a photo to publish");
-  await expect.poll(async () => {
-    const draft = await fixtureAdmin()
-      .from("activity_posts")
-      .select("id")
-      .eq("title", draftTitle)
-      .is("published_at", null);
-    if (draft.error) throw draft.error;
-    return draft.data.length;
-  }, { timeout: 20_000 }).toBe(1);
-
-  // A quick post about something else entirely.
-  await page.goto("/home");
-  const quick = page.locator(".composerlite");
-  await quick.getByLabel(/what's new/i).fill("New wheels turned up.");
-  await attachPhoto(page);
-  await expect(quick.getByRole("button", { name: /photos \(1\)/i })).toBeVisible({
-    timeout: 30_000,
-  });
-  await quick.getByRole("button", { name: /^post$/i }).click();
-  await page.waitForURL(/\/cars\/[\w-]+\/activity\/|\/posts\//, { timeout: 30_000 });
-  // Twice on the page, and both are the point: postHeadline() put the
-  // member's own first line in the heading rather than inventing one.
-  await expect(page.getByRole("heading", { name: "New wheels turned up." })).toBeVisible();
-
-  // THE contract: the draft is still a draft, and still says what it said.
-  await page.goto("/home");
-  await expect(page.locator(".composerlite").getByRole("link", { name: /continue your draft/i })).toBeVisible();
-  await page.goto(`/garage/${carId}/update/new`);
-  await expect(page.getByLabel(/title/i).first()).toHaveValue(draftTitle);
-  await expect(page.getByText(draftText)).toBeVisible();
-
-  // And both posts exist — the quick one published, the long one not.
-  const admin = fixtureAdmin();
-  const { data: profile } = await admin
-    .from("profiles")
-    .select("id")
-    .eq("username", user.username)
-    .single();
-  const { data: posts } = await admin
-    .from("activity_posts")
-    .select("id, title, published_at")
-    .eq("author_id", profile!.id);
-  expect(posts).toHaveLength(2);
-  expect(posts!.filter((p) => p.published_at).map((p) => p.title)).toEqual([null]);
-  expect(posts!.filter((p) => !p.published_at).map((p) => p.title)).toEqual([draftTitle]);
 });
 
 // ---------------------------------------------------------------------------

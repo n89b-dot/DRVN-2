@@ -12,11 +12,9 @@ begin
  -- Immutable financial evidence and embedded content require explicit review.
  if exists(select 1 from public.order_item_snapshot_images where url=p_old)
  or exists(select 1 from public.dispute_evidence where url=p_old)
- or exists(select 1 from public.order_items where position(p_old in commercial_snapshot::text)>0)
- or exists(select 1 from public.activity_posts where position(p_old in body::text)>0) then return jsonb_build_object('outcome','retained_for_review'); end if;
+ or exists(select 1 from public.order_items where position(p_old in commercial_snapshot::text)>0) then return jsonb_build_object('outcome','retained_for_review'); end if;
  update public.car_images set url=p_new where url=p_old; get diagnostics n=row_count; changed:=changed+n;
  update public.listing_images set url=p_new where url=p_old; get diagnostics n=row_count; changed:=changed+n;
- update public.activity_images set url=p_new where url=p_old; get diagnostics n=row_count; changed:=changed+n;
  update public.profiles set avatar_url=p_new where avatar_url=p_old; get diagnostics n=row_count; changed:=changed+n;
  update public.cars set cover_image_url=p_new where cover_image_url=p_old; get diagnostics n=row_count; changed:=changed+n;
  update public.car_hotspots set image_url=p_new where image_url=p_old; get diagnostics n=row_count; changed:=changed+n;

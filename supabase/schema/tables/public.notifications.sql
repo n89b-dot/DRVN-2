@@ -18,7 +18,7 @@ create table public.notifications (
 alter table public.notifications enable row level security;
 
 -- Comments
-comment on column public.notifications.target_id is 'What the notification is about (a post, part, car or member), read from href on insert. Not a foreign key; cleared with its subject (20261107180100).';
+comment on column public.notifications.target_id is 'What the notification is about (a part, a car or a member), read from href on insert. Not a foreign key; cleared with its subject (20261107180100).';
 comment on column public.notifications.listing_refs is 'The listings this notice names, in the order of its body: [{id, seller_id, title}]. Null when it names none. Lets a departing member''s listings be found by seller, not by matching titles (20261124210000).';
 
 -- Constraints

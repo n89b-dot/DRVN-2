@@ -36,6 +36,7 @@ import { isLowConfidence } from "@/lib/mods/parse";
 import { checkListingEdit, createListing, updateListing, type SellState } from "./actions";
 import { editFingerprint, settleEarlierEdits, type EditCheck } from "./edit-recovery";
 import { FitmentPicker, type FitmentRow } from "./fitment-picker";
+import { carTitle } from "@/lib/vehicles/label";
 
 /** A gallery photo, in save order — index 0 is always the cover. */
 export type GalleryImage = { url: string; alt: string | null };
@@ -146,7 +147,7 @@ export function SellForm({
   agentRefusal = null,
   listingAgent,
 }: {
-  cars: { id: string; name: string; make?: string | null; model?: string | null; year?: number | null }[];
+  cars: { id: string; make?: string | null; model?: string | null; year?: number | null }[];
   /** Canonical make names for the fitment picker's suggestions. */
   makes: string[];
   userId: string;
@@ -1073,7 +1074,7 @@ export function SellForm({
             <option value="">Bought spare / never fitted — no car sheet behind it</option>
             {cars.map((car) => (
               <option key={car.id} value={car.id}>
-                Off my sheet — {car.name}
+                Off my sheet — {carTitle(car)}
               </option>
             ))}
           </Select>

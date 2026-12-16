@@ -52,7 +52,6 @@ export function isOwnStorageUrl(value: unknown): value is string {
 export const OWNED_STORAGE_BUCKETS = [
   "avatars",
   "car-images",
-  "activity-images",
   "listing-images",
   "dispute-evidence",
   // Private conversation photos, `<sender>/<recipient>/<file>` (20260928140000)
@@ -61,7 +60,7 @@ export const OWNED_STORAGE_BUCKETS = [
 ];
 
 /** The public buckets: the only ones a stored photo URL may point into. */
-export const PUBLIC_MEDIA_BUCKETS = ["avatars", "car-images", "activity-images", "listing-images"];
+export const PUBLIC_MEDIA_BUCKETS = ["avatars", "car-images", "listing-images"];
 
 /** One storage object: its bucket and decoded object path. */
 export type StorageObjectRef = { bucket: string; path: string };
@@ -236,17 +235,4 @@ export function keepValidGalleryImages(
     if (out.length >= max) break;
   }
   return out;
-}
-
-/** Embeddable video links — currently YouTube only, matching the renderer. */
-export function isAllowedVideoUrl(value: unknown): value is string {
-  if (typeof value !== "string" || !value) return false;
-  try {
-    const parsed = new URL(value);
-    const isolatedLocal = process.env.E2E_TEST_PROJECT_REF === "local-drvn-remediation" && ["127.0.0.1", "localhost"].includes(parsed.hostname) && parsed.port === "54321";
-  if (parsed.protocol !== "https:" && !(isolatedLocal && parsed.protocol === "http:")) return false;
-    return ["youtube.com", "www.youtube.com", "youtu.be", "m.youtube.com"].includes(parsed.host);
-  } catch {
-    return false;
-  }
 }

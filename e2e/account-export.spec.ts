@@ -45,13 +45,13 @@ test("queued account export crosses media pages without including another member
       {
         owner_id: own.data.user.id,
         slug: `export-${randomUUID()}`,
-        name: "Export fixture",
+        make: "Export fixture",
         is_public: false,
       },
       {
         owner_id: other.data.user.id,
         slug: `export-${randomUUID()}`,
-        name: "Counterparty fixture",
+        make: "Counterparty fixture",
         is_public: true,
       },
     ]).select("id,owner_id");
