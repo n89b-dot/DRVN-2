@@ -21,6 +21,7 @@ export { Panel } from "./panel";
 export { Readout, type ReadoutSize } from "./readout";
 export { Ruler } from "./ruler";
 export { Statement, type StatementSize } from "./statement";
+export { StatementBlock } from "./statement-block";
 export { Wordmark } from "./wordmark";
 export type { ListingCardData, ListingCardSeller } from "./listing-card-data";
 export {

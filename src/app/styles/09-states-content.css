@@ -1763,6 +1763,20 @@
     line-height: var(--text-statement-l--line-height);
     letter-spacing: var(--text-statement-l--letter-spacing);
   }
+  /* xs: the small statement inside a block (StatementBlock). 24, then 32
+     from 1181px. */
+  .statement--xs {
+    font-size: var(--text-title);
+    line-height: var(--text-title--line-height);
+    letter-spacing: var(--text-title--letter-spacing);
+  }
+  @media (min-width: 1181px) {
+    .statement--xs {
+      font-size: var(--text-statement-s);
+      line-height: var(--text-statement-s--line-height);
+      letter-spacing: var(--text-statement-s--letter-spacing);
+    }
+  }
   /* lead: a page that is its sentence. 32 (the base) until 1200px, then 64. */
   @media (min-width: 1200px) {
     .statement--lead {
@@ -1809,6 +1823,37 @@
     background-image: var(--panel-lines);
     color: var(--panel-ink);
     overflow: hidden;
+  }
+
+  /* StatementBlock: a label, a small statement, a grey line and a link at
+     the foot. As a tile or as the Panel, the same rows. */
+  .stmtblock {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  .stmtblock__label {
+    margin: 0;
+  }
+  .stmtblock__line {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    margin: 0;
+    font-size: var(--text-small);
+    line-height: 1.45;
+    color: var(--ink-2);
+  }
+  .stmtblock__go {
+    align-self: flex-start;
+    margin-top: auto;
+  }
+  @media (min-width: 1181px) {
+    .stmtblock {
+      min-height: 208px;
+    }
   }
 
   /* Ruler: a row of ticks under a row of choices, with the red needle under

@@ -141,6 +141,7 @@ import * as SkeletonRows from "./skeleton-rows.examples";
 import * as SortableGrid from "./sortable-grid.examples";
 import * as SortableItem from "./sortable-item.examples";
 import * as SplitView from "./split-view.examples";
+import * as StatementBlock from "./statement-block.examples";
 import * as Statement from "./statement.examples";
 import * as StatusChip from "./status-chip.examples";
 import * as Stepper from "./stepper.examples";
@@ -302,6 +303,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   SortableGrid,
   SortableItem,
   SplitView,
+  StatementBlock,
   Statement,
   StatusChip,
   Stepper,

@@ -32,10 +32,10 @@ export const OneWord: Example = {
 };
 
 export const Sizes: Example = {
-  name: "Every size: s, m, l and xl (one step up from 768px wide), and lead (32, then 64 from 1200px)",
+  name: "Every size: xs (24, then 32 from 1181px, inside a block), s, m, l and xl (one step up from 768px wide), and lead (32, then 64 from 1200px)",
   render: () => (
     <div className="grid gap-6">
-      {(["s", "m", "l", "xl", "lead"] as const).map((size) => (
+      {(["xs", "s", "m", "l", "xl", "lead"] as const).map((size) => (
         <Statement key={size} as="p" size={size}>
           <strong>Sell the parts</strong> you took off.
         </Statement>
