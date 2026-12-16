@@ -51,6 +51,7 @@ vi.mock("next/link", () => ({ default: () => null }));
 
 const queries = await import("./queries");
 const identity = await import("./product-identity");
+const copyright = await import("./copyright");
 
 const now = () => Math.floor(Date.now() / 1000);
 
@@ -93,6 +94,8 @@ const reads: [string, () => Promise<unknown>][] = [
   ["getProductCoverage", () => identity.getProductCoverage()],
   ["getIdentityReviews", () => identity.getIdentityReviews("open")],
   ["countOpenIdentityReviews", () => identity.countOpenIdentityReviews()],
+  ["getCopyrightNotices (open)", () => copyright.getCopyrightNotices("open")],
+  ["getCopyrightNotices (closed)", () => copyright.getCopyrightNotices("closed", 1)],
 ];
 
 beforeEach(() => {
@@ -104,8 +107,9 @@ describe("every privileged read checks for itself", () => {
     const exported = [
       ...Object.entries(queries).filter(([name, value]) => typeof value === "function" && name !== "uuidPrefixRange" && name !== "ExportTooLargeError"),
       ...Object.entries(identity).filter(([, value]) => typeof value === "function"),
+      ...Object.entries(copyright).filter(([, value]) => typeof value === "function"),
     ].map(([name]) => name);
-    expect(exported.sort()).toEqual(reads.map(([name]) => name).sort());
+    expect([...new Set(exported)].sort()).toEqual([...new Set(reads.map(([name]) => name.replace(/ \(.*\)$/, "")))].sort());
   });
 
   it.each(reads)("%s 404s a signed-out request before any all-access read", async (_name, read) => {
@@ -144,6 +148,8 @@ describe("console pages and the export route, requested directly (no layout)", (
     ["/admin/agent", async () => (await import("@/app/(admin)/admin/agent/page")).default()],
     ["/admin/agent/members/[id]", async () => (await import("@/app/(admin)/admin/agent/members/[id]/page")).default({ params: Promise.resolve({ id: ID }) })],
     ["/admin/cases", async () => (await import("@/app/(admin)/admin/cases/page")).default({ searchParams: Promise.resolve({}) })],
+    ["/admin/copyright", async () => (await import("@/app/(admin)/admin/copyright/page")).default({ searchParams: Promise.resolve({}) })],
+    ["/admin/copyright?view=closed", async () => (await import("@/app/(admin)/admin/copyright/page")).default({ searchParams: Promise.resolve({ view: "closed", page: "2" }) })],
   ];
 
   it.each(pages)("%s 404s a signed-out RSC request", async (_route, render) => {
@@ -189,9 +195,21 @@ describe("no console route reads with the all-access key on its own", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("the read layer creates no all-access client except through the gate", () => {
-    for (const file of ["src/lib/admin/queries.ts", "src/lib/admin/product-identity.ts"]) {
-      expect(readFileSync(path.join(process.cwd(), file), "utf8")).not.toMatch(/createAdminClient\(/);
-    }
+  // The only files in the console and its library that may make the
+  // all-access client themselves, each with its reason. Any other file
+  // takes it from the gate (adminReadClient), or fails here.
+  const MAKES_ITS_OWN: Record<string, string> = {
+    "src/lib/admin/guard.ts": "the gate itself: hands the client out only after requireAdminRead passes",
+    "src/lib/admin/actions.ts": "server actions: each checks the full-admin role (and step-up) before making it",
+    "src/lib/admin/alerts.ts": "a job: writes the alert outbox for the workers, reads nothing back to a page",
+  };
+
+  it("nothing in the console or its library makes the all-access client outside the gate, unless named with its reason", () => {
+    const makers = [...files(root), ...files(path.join(process.cwd(), "src/lib/admin"))]
+      .filter((file) => /\.(ts|tsx)$/.test(file) && !/\.test\.tsx?$/.test(file))
+      .filter((file) => /createAdminClient\s*\(/.test(readFileSync(file, "utf8")))
+      .map((file) => path.relative(process.cwd(), file))
+      .sort();
+    expect(makers).toEqual(Object.keys(MAKES_ITS_OWN).sort());
   });
 });
