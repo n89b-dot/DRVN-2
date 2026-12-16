@@ -266,6 +266,12 @@
   .jumplink--quiet {
     color: var(--ink-2);
   }
+  /* The smallest: a way to report, under everything else. */
+  .jumplink--fine {
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    font-weight: 400;
+  }
 
   /* ---------- BUILD SHEET — ruled rows, no boxes ---------- */
   .bsec {

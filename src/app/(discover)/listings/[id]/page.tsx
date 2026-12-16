@@ -363,7 +363,7 @@ export default async function ListingPage({
     },
     { label: "Part number", value: listing.part_number },
     // The watcher count only when there are some: a 0 reads as a fault.
-    { label: "Watching", value: watching > 0 ? `${watching} watching` : null },
+    { label: "Watching", value: watching > 0 ? String(watching) : null },
     { label: "Views", value: isOwn ? String(listing.view_count ?? 0) : null },
   ];
   const fitLineNode = <FitLine fit={fit} />;
@@ -400,6 +400,9 @@ export default async function ListingPage({
           price and seller, then the long facts. From 901px, where the
           phone's frame ends (PHONE_FRAME_MAX in nav-routes.ts), the photos and
           facts take the left column and the rail stays beside them. */}
+      {/* In a Deck, so the sections below (Similar, More from this seller)
+          start the page's section gap under it, as each Deck ends with. */}
+      <Deck>
       <div className="grid grid-cols-1 gap-6 min-[901px]:grid-cols-[minmax(0,1fr)_clamp(320px,36vw,400px)] min-[901px]:gap-x-8 min-[1181px]:gap-x-12">
         <div className="min-w-0 min-[901px]:col-start-1 min-[901px]:row-start-1">
           {gallery.length > 0 ? (
@@ -451,7 +454,7 @@ export default async function ListingPage({
               <div className="mb-4">
                 <Badge tone={isActive ? "live" : "spent"}>{statusWords}</Badge>
                 {listing.status === "reserved" ? (
-                  <Note className="mt-1">
+                  <Note plain className="mt-1">
                     {isOwn
                       ? "A buyer is paying for this. It goes back on sale if the payment doesn't complete."
                       : "Someone is buying this right now. If the sale doesn't go through, it goes back on sale."}
@@ -498,11 +501,11 @@ export default async function ListingPage({
             </p>
             {(listing.condition || listing.grade) && (
               <div className="mt-3 flex flex-wrap gap-2">
-                {listing.condition && <Badge variant="kind">{conditionLabel(listing.condition)}</Badge>}
-                {listing.grade && <Badge variant="kind">{gradeLabel(listing.grade)}</Badge>}
+                {listing.condition && <Badge>{conditionLabel(listing.condition)}</Badge>}
+                {listing.grade && <Badge>{gradeLabel(listing.grade)}</Badge>}
               </div>
             )}
-            {publicOfferFloor != null && <Note className="mt-3">Offers accepted from {formatPrice(publicOfferFloor)}.</Note>}
+            {publicOfferFloor != null && <Note plain className="mt-3">Offers accepted from {formatPrice(publicOfferFloor)}.</Note>}
             {isOwn ? (
               /* The owner's panel: what they came to their own listing to do.
                  Status changes (pause, archive) stay in My Listings, which
@@ -549,7 +552,7 @@ export default async function ListingPage({
                 />
               </div>
             )}
-            {isActive && !isOwn && <Note className="mt-3">Any tax and your delivery choice are confirmed at checkout.</Note>}
+            {isActive && !isOwn && <Note plain className="mt-3">Any tax and your delivery choice are confirmed at checkout.</Note>}
           </Block>
 
           {/* Who is selling: their record, a way to ask, and the report path. */}
@@ -562,9 +565,9 @@ export default async function ListingPage({
                 <Avatar size="sm" src={seller.avatar_url} name={sellerName} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-body font-medium text-ink">{sellerName}</span>
-                  <span className="block text-small text-ink-2">
-                    {[listing.location ?? seller.location, sellerRecord || "Seller on DRVN"].filter(Boolean).join(" · ")}
-                  </span>
+                  {sellerRecord && <span className="block text-small text-ink-2">
+                    {sellerRecord}
+                  </span>}
                 </span>
                 <span aria-hidden="true" className="text-ink-3">
                   ›
@@ -582,7 +585,7 @@ export default async function ListingPage({
                   />
                 </div>
               )}
-              {isActive && <Note className="mt-3">Sellers are expected to dispatch within 3 working days of a sale.</Note>}
+              {isActive && <Note plain className="mt-3">Sellers are expected to dispatch within 3 working days of a sale.</Note>}
               <div className="mt-3">
                 <ReportButton subjectType="listing" subjectId={listing.id} subjectLabel={listing.title} isLoggedIn={Boolean(user)} />
               </div>
@@ -623,7 +626,7 @@ export default async function ListingPage({
             <Block>
               <TileHead label="Fitment" />
               <p className="mt-2 text-body">The seller hasn&apos;t listed which cars this fits.</p>
-              {!isOwn && <Note className="mt-1">Ask them below before you buy.</Note>}
+              {!isOwn && <Note plain className="mt-1">Ask them below before you buy.</Note>}
             </Block>
           )}
 
@@ -648,7 +651,7 @@ export default async function ListingPage({
                   ))}
                 </ul>
               )}
-              <Note className="mt-3">Declared by the seller when listing, and recorded on the order if you buy.</Note>
+              <Note plain className="mt-3">Declared by the seller when listing, and recorded on the order if you buy.</Note>
             </Block>
           )}
 
@@ -660,7 +663,7 @@ export default async function ListingPage({
               <p className="mt-2 text-body">
                 Covered: the item never arrives, arrives damaged, is significantly not as described, or is the wrong item.
               </p>
-              <Note className="mt-2">
+              <Note plain className="mt-2">
                 Report a problem within {DISPUTE_WINDOW_DAYS} days of delivery and the seller has {SELLER_RESPONSE_DAYS} business days to
                 respond before DRVN can step in.
               </Note>
@@ -673,6 +676,7 @@ export default async function ListingPage({
           <QASection listingId={listing.id} items={qaItems} isLoggedIn={Boolean(user)} isSeller={isOwn} />
         </div>
       </div>
+      </Deck>
 
       {/* Streams in after the page — two more reads that nothing above waits on. */}
       <Suspense fallback={null}>

@@ -45,7 +45,7 @@ export function MessageSellerButton({
 
   if (!isLoggedIn) {
     return (
-      <ButtonLink href={loginHref} variant="ghost">
+      <ButtonLink href={loginHref}>
         Message seller
       </ButtonLink>
     );
@@ -80,7 +80,7 @@ export function MessageSellerButton({
 
   return (
     <>
-      <Button variant="ghost" onClick={() => setOpen(true)}>
+      <Button onClick={() => setOpen(true)}>
         Message seller
       </Button>
       <Dialog open={open} onClose={() => setOpen(false)} label={`Message ${sellerName}`} align="center">

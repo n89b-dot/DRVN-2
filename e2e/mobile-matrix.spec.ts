@@ -166,7 +166,8 @@ for (const tier of PHONE_TIERS) {
       // actions. The dispatch note is always part of the seller's block.
       expect(order!.watching, "a guest sees the public watcher count").not.toBeNull();
       expect(order!.buy!).toBeLessThan(order!.watching!);
-      await expect(page.getByTestId("listing-content").getByText("1 watching")).toBeVisible();
+      // Under the label "Watching" the value is just the number.
+      await expect(page.getByTestId("listing-content").locator("dt", { hasText: /^Watching$/ }).locator("+ dd")).toHaveText("1");
       expect(order!.dispatch, "the dispatch note must render").not.toBeNull();
       expect(order!.buy!).toBeLessThan(order!.dispatch!);
 

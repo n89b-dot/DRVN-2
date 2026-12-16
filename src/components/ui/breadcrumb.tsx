@@ -37,7 +37,9 @@ export function Breadcrumb({
               </span>
             ) : null}
             <Link href={crumb.href} className="crumbs__link">
-              {back ? <span aria-hidden="true">← </span> : null}
+              {/* A no-break space: a plain one at the end of the arrow's span is
+                dropped in the link's flex row. */}
+              {back ? <span aria-hidden="true">{"←\u00a0"}</span> : null}
               {crumb.label}
             </Link>
           </li>

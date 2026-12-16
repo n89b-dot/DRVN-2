@@ -9,6 +9,9 @@
     background: var(--canvas-2);
     display: grid;
     place-items: center;
+    /* Mark, heading and words stay together at the middle, however tall
+       the box is drawn (the part page's photo place at 1440). */
+    align-content: center;
     text-align: center;
     padding: clamp(24px, 5vw, 40px) 20px;
     gap: 8px;
@@ -116,10 +119,15 @@
     font-size: var(--text-small-13);
     line-height: 1.6;
     color: var(--dim);
-    max-width: 76ch;
     border-top: 1px solid var(--rule-soft);
     margin-top: 16px;
     padding-top: 12px;
+  }
+  /* Inside a block: no rule, close under what it explains. */
+  .spec-note--plain {
+    border-top: 0;
+    margin-top: 8px;
+    padding-top: 0;
   }
   .spec-note b {
     color: var(--ink);
