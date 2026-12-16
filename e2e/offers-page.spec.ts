@@ -24,7 +24,8 @@ async function seed() {
     users.push(result.data.user.id);
     const named = await admin
       .from("profiles")
-      .update({ username: `ofr${randomUUID().replaceAll("-", "").slice(0, 18)}`, display_name: name })
+      // The seller can be paid, so an offer can be accepted into an order.
+      .update({ username: `ofr${randomUUID().replaceAll("-", "").slice(0, 18)}`, display_name: name, payouts_enabled: true })
       .eq("id", result.data.user.id);
     if (named.error) throw named.error;
   }
@@ -34,10 +35,12 @@ async function seed() {
     .insert([
       { seller_id: seller, title: "Big brake kit, 355mm rotors", category: "performance", price_cents: 145000, shipping_cents: 0, currency: "USD", status: "active" },
       { seller_id: seller, title: "Coilovers, front and rear", category: "performance", price_cents: 145000, shipping_cents: 0, currency: "USD", status: "active" },
+      { seller_id: seller, title: "Titanium exhaust, cat-back", category: "performance", price_cents: 64000, shipping_cents: 2200, currency: "USD", status: "active" },
     ])
     .select("id, title");
   if (listings.error) throw listings.error;
-  const [brakes, coilovers] = listings.data;
+  const byTitle = (start: string) => listings.data.find((l) => l.title.startsWith(start))!;
+  const [brakes, coilovers, exhaust] = [byTitle("Big brake"), byTitle("Coilovers"), byTitle("Titanium")];
   // Open, waiting on the seller.
   const open = await admin.from("offers").insert({ listing_id: brakes.id, buyer_id: buyer, amount_cents: 130000 }).select("id").single();
   if (open.error) throw open.error;
@@ -48,6 +51,11 @@ async function seed() {
     .select("id")
     .single();
   if (countered.error) throw countered.error;
+  // Accepted the way the seller's Accept does it, so the order exists.
+  const accepted = await admin.from("offers").insert({ listing_id: exhaust.id, buyer_id: buyer, amount_cents: 59000 }).select("id").single();
+  if (accepted.error) throw accepted.error;
+  const acceptedOrder = await admin.rpc("offer_accept_begin", { p_offer_id: accepted.data.id, p_seller_id: seller });
+  if (acceptedOrder.error) throw acceptedOrder.error;
   const sent = await admin.from("messages").insert({
     offer_id: open.data.id,
     listing_id: brakes.id,
@@ -64,7 +72,7 @@ async function seed() {
     href: `/offers/${open.data.id}`,
   });
   if (notice.error) throw notice.error;
-  return { admin, users, seller, sellerEmail, password, openId: open.data.id, counteredId: countered.data.id };
+  return { admin, users, seller, sellerEmail, password, openId: open.data.id, counteredId: countered.data.id, acceptedId: accepted.data.id };
 }
 
 async function signIn(page: Page, email: string, password: string) {
@@ -144,7 +152,8 @@ test.describe("Offers (6.4d)", () => {
       await page.waitForURL(new RegExp(`/offers/${fixture.openId}\\?.*status=open`));
       const h1 = page.getByRole("heading", { level: 1 });
       await expect(h1).toHaveCount(1);
-      await expect(h1).toHaveText("Offer on your listing");
+      // The h1 is the small line naming the offer; the figure leads.
+      await expect(h1).toHaveText("Offer from Sam Buyer");
       await expect(page.getByRole("group", { name: "Offer status" }).getByRole("link", { name: "Open", exact: true })).toHaveAttribute("aria-current", "true");
       await expect(list.getByRole("link", { name: /Big brake kit/ })).toHaveAttribute("aria-current", "page");
       const offer = page.getByRole("region", { name: /^Offer on / });
@@ -168,7 +177,23 @@ test.describe("Offers (6.4d)", () => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto(`/offers/${fixture.counteredId}`);
       await expect(page.getByRole("region", { name: /^Offer on / }).getByText("$1,400", { exact: true })).toHaveCount(1);
-      await page.screenshot({ path: `${SHOTS}/countered-1440.png` });
+      // History names people, the figure in the sentence.
+      await expect(page.getByText("Sam Buyer offered $1,200", { exact: true })).toBeVisible();
+
+      // The three states a seller meets, light and dark, at 390 and 1440:
+      // waiting on them, countered by them, accepted into an order.
+      const baseURL = test.info().project.use.baseURL ?? "http://localhost:3000";
+      for (const theme of ["day", "night"] as const) {
+        await page.context().addCookies([{ name: "ls-theme", value: theme, url: baseURL }]);
+        for (const [state, id] of [["waiting", fixture.openId], ["countered", fixture.counteredId], ["accepted", fixture.acceptedId]] as const) {
+          for (const width of [390, 1440]) {
+            await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+            await page.goto(`/offers/${id}`);
+            await expect(page.getByRole("heading", { level: 1 })).toHaveText("Offer from Sam Buyer");
+            await page.screenshot({ path: `${SHOTS}/${state}-${theme}-${width}.png`, fullPage: width === 390 });
+          }
+        }
+      }
     } finally {
       for (const id of fixture.users.reverse()) await cleanupFixtureUser(id);
     }

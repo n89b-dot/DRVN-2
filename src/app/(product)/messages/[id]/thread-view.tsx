@@ -16,6 +16,7 @@ import { ConversationComposer, type ComposerDeal } from "@/features/commerce/con
 import type { DealEvent } from "@/features/commerce/deals";
 import { LiveConversation } from "@/features/commerce/live-messages";
 import { OfferDecision, offerWaitsOnReader } from "@/features/commerce/offer-decision";
+import { timeSaid } from "@/lib/format";
 import { dayKeyIn, validTimeZone, VIEWER_TZ_COOKIE } from "@/lib/viewer-timezone";
 
 export type LiveOffer = {
@@ -46,7 +47,7 @@ function dayLabel(iso: string, timeZone: string): string {
 }
 
 function timeLabel(iso: string, timeZone: string): string {
-  return new Date(iso).toLocaleTimeString(undefined, { timeZone, hour: "numeric", minute: "2-digit" });
+  return timeSaid(iso, timeZone);
 }
 
 /** Within this distance of the end, the reader is "at the latest" and new

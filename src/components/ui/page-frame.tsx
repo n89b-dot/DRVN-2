@@ -103,13 +103,16 @@ export function SplitView(
         /** Above the two (the list's statement). With `show="detail"` it
          *  goes when the list does. */
         head?: ReactNode;
+        /** `list` only: what the pane says while nothing is open starts at
+         *  its top (a block of words), not in its middle (a one-line prompt). */
+        idleTop?: boolean;
         /** The pane: the thing open, or with `show="list"` what to say
          *  while nothing is. */
         children: ReactNode;
       },
 ) {
   if ("show" in props) {
-    const { inbox, show, paneLabel, back, head, children } = props;
+    const { inbox, show, paneLabel, back, head, idleTop = false, children } = props;
     return (
       <div className="splitinbox-room">
         {head ? <div className={cx("splitinbox__head", show === "detail" && "splitinbox__head--detail")}>{head}</div> : null}
@@ -121,7 +124,7 @@ export function SplitView(
                 ← {back.label}
               </TextLink>
             ) : null}
-            {show === "list" ? <div className="splitinbox__empty">{children}</div> : children}
+            {show === "list" ? <div className={cx("splitinbox__empty", idleTop && "splitinbox__empty--top")}>{children}</div> : children}
           </section>
         </div>
       </div>
