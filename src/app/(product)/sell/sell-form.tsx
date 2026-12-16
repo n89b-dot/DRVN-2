@@ -186,6 +186,7 @@ export function SellForm({
   keep,
   notice,
   holding = false,
+  morePhotos,
 }: {
   cars: { id: string; make?: string | null; model?: string | null; year?: number | null; cover_image_url?: string | null }[];
   /** Canonical make names for the fitment picker's suggestions. */
@@ -221,6 +222,9 @@ export function SellForm({
   notice?: ReactNode;
   /** Held disabled while a kept copy is being picked up. */
   holding?: boolean;
+  /** Photos that arrive after the form is drawn (a kept copy's, loaded on a
+   *  second try): added after the ones already there, twelve at most. */
+  morePhotos?: GalleryImage[];
 }) {
   const prefill = initialValues;
   const importReview = initialValues?.importReview;
@@ -253,6 +257,13 @@ export function SellForm({
   // The title stays uncontrolled; this copy only sharpens the shot list.
   const [titleText, setTitleText] = useState(listing?.title ?? prefill?.title ?? "");
   const [images, setImages] = useState<GalleryImage[]>(listing?.images ?? prefill?.images ?? []);
+  // Photos handed in after the first draw join the gallery once each.
+  const [morePhotosSeen, setMorePhotosSeen] = useState(morePhotos);
+  if (morePhotos !== morePhotosSeen) {
+    setMorePhotosSeen(morePhotos);
+    const more = morePhotos ?? [];
+    if (more.length) setImages((current) => [...current, ...more.filter((photo) => !current.some((had) => had.url === photo.url))].slice(0, MAX_PHOTOS));
+  }
   const [shippingMode, setShippingMode] = useState<"flat" | "drvn" | "pickup_only">(
     listing?.shipping_mode ??
       (prefill?.shippingMode === "drvn" || prefill?.shippingMode === "pickup_only" ? prefill.shippingMode : "flat")
