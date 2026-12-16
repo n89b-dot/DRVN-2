@@ -372,7 +372,7 @@ Menus, tabs, filters, steps and pages of results.
 
 ### SellingNav
 
-- **Job:** The Selling family's own navigation where the rail isn't, drawn as tabs: a grey segmented pill whose black piece slides on from the section you came from. On phones it scrolls with the page (never pinned under the bar); at desktop widths the rail lists the same five members and it stands down.
+- **Job:** The Selling family's own navigation where the rail isn't, drawn as tabs: a grey segmented pill whose black piece slides on from the section you came from. On a phone the five are chips, the one you are on black, scrolling sideways when they don't fit and with the page (never pinned under the bar); at desktop widths the rail lists the same five members and it stands down. No counts: what waits on the seller is said on its page.
 - **Use it for:** Marketplace-family pages.
 - **Built from:** [ChosenPiece](#chosenpiece), [ScrollActiveIntoView](#scrollactiveintoview)
 - **Used by:** pages `/listings`, `/offers`, `/offers/[id]`, `/orders`, `/orders/[id]`, `/payouts`, `/selling`
