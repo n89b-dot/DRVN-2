@@ -484,7 +484,7 @@
     margin-top: 2px;
   }
   .deck--kpi .jumplink {
-    font-size: var(--text-label-10);
+    font-size: var(--text-small);
     margin-top: auto;
     padding-top: 8px;
   }

@@ -104,7 +104,7 @@ test("guest chooses a vehicle and unknown years stay uncertain", async ({ page }
   await expect(page.getByRole("heading", { name: "1 part found" })).toBeVisible();
   await expect(partCards(page).getByText("Add your car's year to check", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: /Change vehicle/ }).click();
-  await sheet.getByLabel("Vehicle year (optional)").fill("2018");
+  await sheet.getByLabel(/^Vehicle year/).fill("2018");
   await sheet.getByRole("button", { name: /Use vehicle/ }).click();
   await expect(partCards(page).getByText("Fits your 2018 BMW 330i", { exact: true })).toBeVisible();
   // A picture of the card with a seller-stated fit on the real Marketplace
@@ -122,7 +122,7 @@ test("guest chooses a vehicle and unknown years stay uncertain", async ({ page }
   }
   if (viewport) await page.setViewportSize(viewport);
   await page.getByRole("button", { name: /Change vehicle/ }).click();
-  await sheet.getByLabel("Vehicle year (optional)").fill("2022");
+  await sheet.getByLabel(/^Vehicle year/).fill("2022");
   await sheet.getByRole("button", { name: /Use vehicle/ }).click();
   await expect(page.getByRole("heading", { name: "0 parts found" })).toBeVisible();
   await page.getByRole("button", { name: /Clear vehicle/ }).click();

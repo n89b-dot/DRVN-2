@@ -62,7 +62,7 @@ export function FormField({
   label: ReactNode;
   /** Right-aligned slot in the label row (a counter, an aside). */
   labelEnd?: ReactNode;
-  /** Marks the label "— optional" on forms where most fields are required. */
+  /** Adds a quiet "optional" after the label, on forms where most fields are required. */
   optional?: boolean;
   row?: boolean;
   className?: string;
@@ -71,7 +71,7 @@ export function FormField({
   const labelNode = (
     <label htmlFor={id} className="field__label">
       {label}
-      {optional && <span> — optional</span>}
+      {optional && <span className="field__opt">{" optional"}</span>}
     </label>
   );
 
@@ -164,7 +164,7 @@ type SharedFieldProps = {
   id: string;
   label: ReactNode;
   labelEnd?: ReactNode;
-  /** Marks the label "— optional" on forms where most fields are required. */
+  /** Adds a quiet "optional" after the label, on forms where most fields are required. */
   optional?: boolean;
   row?: boolean;
   /** Layout-only classes for the control itself (widths). */

@@ -21,7 +21,7 @@ import type { AdminActionState } from "@/lib/admin/actions";
 import { announceAdminAction } from "./admin-action-toast";
 
 export type ActionField =
-  | { kind: "text"; name: string; label: string; hint?: string }
+  | { kind: "text"; name: string; label: string; hint?: string; optional?: boolean }
   | { kind: "reason"; name?: string; label?: string; placeholder?: string }
   | { kind: "amount"; name?: string; label: string; hint?: string }
   | {
@@ -174,7 +174,7 @@ export function ActionDialog({
                 );
               }
               if (f.kind === "text") {
-                return <TextField key={fieldId} id={fieldId} name={f.name} label={f.label} hint={f.hint} maxLength={255} autoComplete="off" />;
+                return <TextField key={fieldId} id={fieldId} name={f.name} label={f.label} optional={f.optional} hint={f.hint} maxLength={255} autoComplete="off" />;
               }
               if (f.kind === "amount") {
                 return (

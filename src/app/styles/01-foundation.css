@@ -31,12 +31,7 @@
   .mono {
     font-family: var(--mono);
   }
-  /* .field__label shares the recipe: it's the label voice for transactional
-     forms (checkout, orders, settings, auth). It was referenced by eight call
-     sites but never defined, so those surfaces silently rendered 16px sans
-     labels — grouped here so the two label classes can never drift apart. */
-  .microlabel,
-  .field__label {
+  .microlabel {
     font-family: var(--mono);
     font-size: var(--text-label);
     font-weight: 500;

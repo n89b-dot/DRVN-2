@@ -213,7 +213,8 @@ export function RequestShopReturnForm({
       </FieldHint>
       <TextField
         id={`shop-return-reason-${orderId}`}
-        label="Why it's coming back (optional)"
+        label="Why it's coming back"
+        optional
         name="reason"
         className="!max-w-none"
         fieldClassName="!mb-0"
