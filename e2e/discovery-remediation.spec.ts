@@ -120,49 +120,47 @@ test.describe.serial("discovery + marketplace remediation", () => {
 
   // ---------- category navigation ----------
 
-  test("categories are destinations: a sidebar list on desktop, a Browse sheet on phones", async ({
+  test("categories are destinations: tiles in the left column on desktop, a Categories sheet on phones", async ({
     page,
   }) => {
     await page.context().clearCookies();
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/marketplace");
 
-    // M-3: from 1024px categories live in the left column with the filters.
-    // The tiles still exist for narrower widths; here they are not shown.
-    // The sidebar's list sits inside the search form; the tile grid, which
-    // shares its name, sits outside it.
+    // M-3, M-13: from 1024px the categories are tiles in the left column,
+    // inside the search form, with "All parts" chosen. The sticky row's
+    // Categories button, and the sheet's copy of the tiles, are not shown.
     const side = page.getByRole("search").getByRole("navigation", { name: "Browse by category" });
     await expect(side).toBeVisible();
-    await expect(side.getByRole("link", { name: /all parts/i })).toHaveAttribute("aria-current", "page");
-    await expect(page.getByTestId("category-tiles").first()).toBeHidden();
-    await side.getByRole("link", { name: /brakes & suspension/i }).click();
+    await expect(side.getByRole("link", { name: "All parts", exact: true })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("button", { name: /browse categories/i })).toBeHidden();
+    // Six categories, three across: the tiles are the same width.
+    const tiles = side.getByRole("link").filter({ hasNotText: "All parts" });
+    await expect(tiles).toHaveCount(6);
+    const widths = await tiles.evaluateAll((links) => links.map((link) => Math.round(link.getBoundingClientRect().width)));
+    expect(new Set(widths).size, `tile widths ${widths.join(", ")}`).toBe(1);
+    await side.getByRole("link", { name: "Brakes & Suspension", exact: true }).click();
     await expect(page).toHaveURL(/\/marketplace\/brakes-suspension$/);
     // The current category opens to its part types, in place.
-    await side.getByRole("link", { name: /coilovers/i }).click();
+    const types = page.getByRole("search").getByRole("navigation", { name: "Brakes & Suspension part types" });
+    await types.getByRole("link", { name: /coilovers/i }).click();
     await expect(page).toHaveURL(/\/marketplace\/brakes-suspension\/coilovers$/);
     // Leaf: the list is still there, with the leaf marked as where you are.
-    await expect(side.getByRole("link", { name: /coilovers/i })).toHaveAttribute(
-      "aria-current",
-      "page"
-    );
+    await expect(types.getByRole("link", { name: /coilovers/i })).toHaveAttribute("aria-current", "page");
     // Search/refine survive on the category route. At this width the page's
     // own field is not drawn: the bar's is the Marketplace's search (PRD
     // 2026-12 N-2), and it keeps the category you are in.
     await expect(page.getByRole("main").getByLabel(/search parts/i)).toBeHidden();
-    await page.getByPlaceholder("Search parts").fill("coil");
-    await page.getByPlaceholder("Search parts").press("Enter");
+    const barSearch = page.getByRole("combobox", { name: "Search parts" });
+    await barSearch.fill("coil");
+    await barSearch.press("Enter");
     await expect(page).toHaveURL(/\/marketplace\/brakes-suspension\/coilovers\?q=coil/);
 
-    // Phones: the grid retires, the Browse sheet carries the whole taxonomy.
+    // Phones: the left column retires, the sticky row's Categories sheet
+    // carries the whole taxonomy.
     await page.setViewportSize(VIEWPORTS.phone);
     await page.goto("/marketplace");
-    // Two grids are in the DOM now — the page's and the Browse sheet's own
-    // copy, which is rendered closed rather than mounted on open. What the
-    // rule is about is that neither is *shown* at this width.
-    const grids = page.getByTestId("category-tiles");
-    for (let i = 0; i < (await grids.count()); i++) {
-      await expect(grids.nth(i)).toBeHidden();
-    }
+    await expect(page.getByRole("navigation", { name: "Browse by category" })).toBeHidden();
     const browse = page.getByRole("button", { name: /browse categories/i });
     await expect(browse).toBeVisible();
     expect((await browse.boundingBox())!.height).toBeGreaterThanOrEqual(40);
@@ -172,7 +170,7 @@ test.describe.serial("discovery + marketplace remediation", () => {
     await expect(sheet.getByRole("link", { name: /wheels & tires/i })).toBeVisible();
     await sheet.getByRole("link", { name: /wheels & tires/i }).click();
     await expect(page).toHaveURL(/\/marketplace\/wheels-tires$/);
-    // …and on a category page the sheet unfolds that category's subcategories.
+    // …and on a category page the sheet unfolds that category's part types.
     await page.getByRole("button", { name: /browse categories/i }).click();
     await expect(
       page.getByRole("dialog", { name: /browse by category/i }).getByRole("link", { name: /spacers & hardware/i })

@@ -258,152 +258,6 @@
 .mcell__actions {
   margin-top: 8px;
 }
-/* ---------- category navigation — destinations, not refinements ----------
-   Desktop: a tile grid (icon · label · subcategory hint). Compact: the same
-   set as a browse sheet's ruled rows. Both are links to the real
-   /marketplace/[category] routes; the current one is inked. */
-.catnav {
-  margin: clamp(24px, 2.6vw, 32px) 0 clamp(24px, 3vw, 40px);
-}
-.catnav__head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-.catgrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
-  gap: 12px;
-}
-.cattile {
-  display: grid;
-  grid-template-columns: 36px minmax(0, 1fr);
-  gap: 12px;
-  align-items: center;
-  min-height: 64px;
-  padding: 12px 16px;
-  border-radius: var(--r-ctl);
-  background: var(--tile);
-  color: var(--ink);
-  transition:
-    transform var(--t-move) var(--spring),
-    background var(--t-fast) ease;
-}
-.cattile:hover {
-  transform: translateY(-2px);
-}
-.cattile__ico {
-  width: 36px;
-  height: 36px; /* size */
-  border-radius: var(--r-chip);
-  background: var(--paper-deep);
-  color: var(--ink);
-  display: grid;
-  place-items: center;
-  font-family: var(--mono);
-  font-size: var(--text-small-13);
-}
-.cattile__ico svg {
-  width: 20px;
-  height: 20px;
-}
-.cattile__label {
-  display: block;
-  font-size: var(--text-small-13);
-  font-weight: 600;
-  line-height: 1.2;
-}
-.cattile__hint {
-  display: block;
-  margin-top: 2px;
-  font-family: var(--mono);
-  font-size: var(--text-label-10);
-  letter-spacing: 0.02em;
-  color: var(--dim);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.cattile.is-here {
-  background: var(--ink);
-  color: var(--on-ink);
-}
-.cattile.is-here .cattile__ico {
-  background: var(--ghost-strong);
-  color: var(--on-ink);
-}
-.cattile.is-here .cattile__hint {
-  color: var(--on-ink);
-  opacity: 0.7;
-}
-/* The browse sheet's rows (compact). */
-.catlist {
-  display: grid;
-  gap: 4px;
-}
-.catrow {
-  display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) auto;
-  gap: 12px;
-  align-items: center;
-  min-height: 48px;
-  padding: 4px 8px;
-  border-radius: var(--r-ctl);
-  color: var(--ink);
-  transition: background var(--t-fast) ease;
-}
-.catrow:hover {
-  background: var(--ghost);
-}
-.catrow.is-here {
-  background: var(--ink);
-  color: var(--on-ink);
-}
-.catrow.is-here .cattile__ico {
-  background: var(--ghost-strong);
-  color: var(--on-ink);
-}
-.catrow.is-here .cattile__hint {
-  color: var(--on-ink);
-  opacity: 0.7;
-}
-.catrow__go {
-  font-family: var(--mono);
-  font-size: var(--text-label);
-  color: var(--dim);
-}
-.catrow.is-here .catrow__go {
-  color: var(--on-ink);
-}
-.catsheet__head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-bottom: 8px;
-}
-/* Subcategory tiles and rows carry no icon — the category above them
-   already said what kind of part this is. */
-.cattile--sub {
-  grid-template-columns: minmax(0, 1fr);
-  min-height: 48px;
-}
-.cattile--sub > * {
-  grid-column: 1 / -1;
-}
-.catlist--sub {
-  margin: 2px 0 8px 24px;
-  padding-left: 12px;
-  border-left: 1px solid var(--rule-soft);
-}
-.catrow--sub {
-  grid-template-columns: minmax(0, 1fr) auto;
-  min-height: var(--touch);
-}
-.catrow--sub .cattile__label {
-  font-weight: 500;
-}
 
 /* A tab or chip inside a strip that scrolls sideways would lose the edges
    of the global focus ring (2px drawn 3px out) to the strip's clip. Here it
@@ -499,59 +353,11 @@
   outline-offset: 2px;
 }
 
-
-
-
-
 /* Reduced-motion content is settled even before client hydration. */
 @media (prefers-reduced-motion: reduce) {
   [data-reveal="true"] { opacity: 1 !important; transform: none !important; }
 }
 
-/* Marketplace's first browsing slice: compact context before inventory.
-   Scoped so the other card variants keep their rhythm. */
-.marketplace-page .marketplace-head { padding: 16px 0 20px; }
-.marketplace-page .marketplace-head h1 { margin-top: 0; }
-.marketplace-page .finder { margin-bottom: 16px; }
-.marketplace-page .catnav { margin: 16px 0 24px; }
-.marketplace-breadcrumb { padding-top: 16px; font-size: var(--text-label); line-height: var(--text-label--line-height); color: var(--dim); }
-.marketplace-breadcrumb ol { display: flex; flex-wrap: wrap; gap: 8px 8px; }
-.marketplace-breadcrumb li + li::before { content: '/'; margin-right: 8px; }
-.marketplace-breadcrumb a:hover { color: var(--ink); text-decoration: underline; }
-.marketplace-categories { margin: 16px 0 24px; border-block: 1px solid var(--rule-mid); }
-.marketplace-categories summary { cursor: pointer; padding: 12px 0; font-size: var(--text-body); }
-.marketplace-categories summary span { margin-left: 12px; color: var(--dim); }
-.marketplace-category-tree { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px 24px; padding: 8px 0 20px; }
-.marketplace-category-tree > a { grid-column: 1 / -1; }
-.marketplace-category-tree a { display: inline-flex; align-items: center; min-height: var(--touch); font-size: var(--text-body); }
-.marketplace-category-tree ul { padding-left: 12px; border-left: 1px solid var(--rule-mid); color: var(--dim); }
-.marketplace-category-tree a:hover, .marketplace-category-tree a[aria-current='page'] { color: var(--ink); text-decoration: underline; }
-.marketplace-results-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 16px; }
-.marketplace-results-head h2 { font-size: var(--text-section); line-height: var(--text-section--line-height); font-weight: 600; }
-@media (max-width: 639px) {
-  .marketplace-page .marketplace-head { padding-bottom: 16px; }
-  .marketplace-page .finder .search { flex-basis: 100%; }
-  .marketplace-page .finder__main > .fbtn { min-height: var(--touch); }
-  .marketplace-page .finder__main > .fbtn > span.hidden { display: inline; }
-  .marketplace-page .finder { margin-bottom: 16px; }
-  .marketplace-page .deck { padding-bottom: 32px; }
-}
-
-/* P5 shopping variant: complete facts, separate Save, no feed overrides. */
-.marketplace-grid .mosaic, .marketplace-loading .mkt { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: auto; gap: 16px; }
-.marketplace-card { min-width: 0; display: flex; flex-direction: column; background: var(--tile); border: 1px solid var(--rule-mid); border-radius: var(--r); overflow: hidden; }
-.marketplace-card__link { flex: 1; display: flex; flex-direction: column; }
-.marketplace-card__image { position: relative; aspect-ratio: 4 / 3; display: grid; place-items: center; background: var(--tile-2); color: var(--dim); font-size: var(--text-label); }
-.marketplace-card__image { overflow: hidden; }
-/* Photos fill the plate. Letterboxed (contain) they floated in grey bands
-   and the grid read as unfinished; a 4:3 crop keeps the part in frame. */
-.marketplace-card__image img { object-fit: cover !important; }
-.marketplace-card__status { position: absolute; top: 12px; left: 12px; padding: 4px 8px; background: var(--ink); color: var(--on-ink); }
-.marketplace-card__body { display: flex; flex: 1; flex-direction: column; gap: 8px; padding: 16px; overflow-wrap: anywhere; }
-.marketplace-card__title { font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 600; }
-.marketplace-card__price { font-size: var(--text-section); line-height: var(--text-section--line-height); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
-.marketplace-card__meta, .marketplace-card__seller { font-size: var(--text-label); line-height: var(--text-label--line-height); color: var(--dim); }
-.marketplace-card__seller { margin-top: auto; padding-top: 8px; color: var(--ink); }
 /* The public build page's head: name and vehicle with Follow · Save beside
    them, then the owner (avatar + name, not a 12px mono link) and a one-line
    at-a-glance count. The cover under it is capped so the tabs and the
@@ -727,34 +533,6 @@ a.byline:hover {
 .homesec__note a { color: var(--ink); text-decoration: underline; }
 .homesec__more { display: flex; justify-content: center; }
 
-/* On the Marketplace the bar's field is the page's search (N-2, M-1), so at
-   the widths where the bar shows it the page's own field is not drawn. It
-   stays in the form, so applying a filter still carries the words. */
-@media (min-width: 901px) {
-  .marketplace-page .finder .search { display: none; }
-}
-/* Below that width the bar has no search, so the page's own field is the
-   first thing on the Marketplace (N-2): the search line leads, the title and
-   the category follow it. One switch, 900px, for both halves: where the bar
-   shows its field the page hides its own, and where the bar hides it the
-   page leads with it. The order is the only thing changed: the field stays
-   in the form whose filters it submits with, and the form stays where the
-   sidebar layout (1024px and up) expects it. The margins that met the search
-   line where it used to sit are set for where it sits now. */
-@media (max-width: 900px) {
-  .marketplace-page {
-    display: flex;
-    flex-direction: column;
-  }
-  .marketplace-layout { display: contents; }
-  .marketplace-page .finder {
-    order: -1;
-    margin: 16px 0 0;
-  }
-  .marketplace-page .filterchips { margin-top: 0; }
-  .marketplace-page .catnav { margin-top: 0; }
-}
-
 /* P-8. One short line above a member's parts grid — their voice in a grid
    that is otherwise all product. Quiet and short by design: it answers the
    questions that would otherwise arrive as five messages, and anything
@@ -770,233 +548,34 @@ a.byline:hover {
   color: var(--ink);
 }
 
-/* M-3 — the filter sidebar. Below 1024px nothing here applies: the layout
-   wrapper is an ordinary block and the refinements are a sheet. From 1024px
-   the wrapper is a grid — filters | results — and the search form, its row
-   and the sheet's wrappers all go `display: contents`, so the form's
-   children become cells of this grid. That is how the panel sits beside the
-   results while remaining inside the form that submits it.
-
-   The panel is placed first (`order: -1`) and spans every row; rows it
-   doesn't need are empty and, with no row gap, zero-height. Spacing between
-   the stacked cells on the right is each cell's own margin, as it was when
-   they were blocks. The query and the sort share the top row. */
-@media (min-width: 1024px) {
-  .marketplace-layout {
-    display: grid;
-    grid-template-columns: 248px minmax(0, 1fr) auto;
-    column-gap: 32px;
-    row-gap: 0;
-    align-items: start;
-  }
-  .marketplace-layout > *,
-  .marketplace-layout .finder__main > * { grid-column: 2 / -1; }
-  .marketplace-layout > .finder,
-  .marketplace-layout .finder__main { display: contents; }
-  .marketplace-layout .finder .search {
-    grid-column: 2;
-    margin-bottom: 16px;
-  }
-  .marketplace-layout .finder__main > .sortsel,
-  .marketplace-layout .finder__main > select,
-  .marketplace-layout .finder__main > label { grid-column: 3; margin-bottom: 16px; }
-  /* The tiles and the tree are how categories are browsed BELOW this
-     width; here the sidebar's list does it, and the results start sooner. */
-  .marketplace-layout > .catnav,
-  .marketplace-layout > .marketplace-categories { display: none; }
-  .marketplace-layout .finder__refine {
-    order: -1;
-    grid-column: 1;
-    grid-row: 1 / span 12;
-    display: grid;
-    gap: 12px;
-    align-content: start;
-    padding: 16px;
-    background: var(--tile);
-    border: 1px solid var(--rule-mid);
-    border-radius: var(--r);
-    position: sticky;
-    top: 88px;
-  }
-}
-
-/* The sidebar's category list. Rows, not tiles: a list is scanned down. */
-.catside { display: grid; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--rule-soft); }
-.catside__list, .catside__sub { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.catside__sub { margin: 2px 0 8px 32px; }
-.catside__row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: var(--touch);
-  padding: 4px 8px;
-  border-radius: var(--r-ctl);
-  font-size: var(--text-label);
-  color: var(--ink);
-}
-.catside__row:hover { background: var(--tile-2); }
-.catside__row[aria-current="page"] { background: var(--ink); color: var(--paper); }
-/* Night: a selected row or chip is a raised plate with an accent edge, not a
-   white-inverted block glaring out of the graphite sheet. */
-[data-theme="dark"] .catside__row[aria-current="page"] {
-  background: var(--tile);
-  color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--rule-mid), inset 3px 0 0 var(--live);
-}
-.catside__row--sub { min-height: 32px; color: var(--dim); }
-/* An empty category is grey, not faded: faded ink fell under 4.5 to 1 on the
-   Tuner page colour. */
-.catside__row.is-empty:not([aria-current]) { color: var(--ink-3); }
-.catside__row.is-empty .catside__n { opacity: 1; }
-.catside__ico { display: grid; place-items: center; width: 20px; height: 20px; flex: none; }
-.catside__ico svg { width: 18px; height: 18px; /* size */ }
-.catside__label { flex: 1; min-width: 0; }
-.catside__n { font-family: var(--font-mono); font-variant-numeric: tabular-nums; opacity: 0.7; }
-
-.marketplace-card__source {
-  margin: 0;
-  padding: 0 16px 12px;
-  font-size: var(--text-label);
-  color: var(--dim);
-}
-/* The link is a target of its own beside the card's link and the Save and
-   cart buttons: 24px tall (WCAG 2.5.8), which a line of micro text is not.
-   The paragraph gives the height back from its bottom padding. */
-.marketplace-card__source a { display: inline-flex; align-items: center; min-height: 24px; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; }
-.marketplace-card__source:has(a) { padding-bottom: 4px; }
-.marketplace-card__source a:hover { color: var(--live); }
-@container mktgrid (max-width: 559px) { .marketplace-card__source { padding: 0 12px 12px; } }
-.marketplace-card__save { padding: 0 16px 16px; }
-.marketplace-card__save > button { min-height: var(--touch); width: 100%; }
-/* M-5 card additions. The title clamp is the design proof's finding, not a
-   preference: at the two-across phone width the column is 163.5px and real
-   titles ran to six lines, which pushed the price off the fold and left
-   every card a different height. Two lines, then ellipsis — the full title
-   is one tap away on the item page. */
-.marketplace-card__title {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.marketplace-card__brand {
-  font-family: var(--mono);
-  font-size: var(--text-label);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--dim);
-}
-.marketplace-card__summary {
-  font-size: var(--text-label);
-  line-height: var(--text-label--line-height);
-  color: var(--dim);
-  display: -webkit-box;
-  -webkit-line-clamp: 1;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.marketplace-card__seller { display: flex; align-items: center; gap: 8px; }
-.marketplace-card__avatar {
-  width: 24px;
-  height: 24px;
-  border-radius: var(--r-ctl);
-  flex: none;
-}
-/* Save and add-to-cart sit together on the card's floor. Side by side so the
-   cart square keeps its own target rather than stacking two full-width bars
-   on a 163px column. */
-.marketplace-card__foot {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  padding: 0 16px 16px;
-}
-/* Save is a bookmark square beside the cart square — the worded, bracketed
-   button was the loudest thing on the card after the price. */
-.marketplace-card__foot .cartbtn { margin-left: 0; }
-/* Phone-width grid cells keep what a shopper compares — photo, title,
-   price, condition · place, seller — and drop the delivery line and the
-   seller's blurb, which are one tap away on the item page. */
-@container mktgrid (max-width: 559px) {
-  .marketplace-card__summary,
-  .marketplace-card__meta--ship { display: none; }
-  .marketplace-card__body { gap: 8px; padding: 12px; }
-  .marketplace-card__foot { padding: 0 12px 12px; }
-}
-/* The grid counts its columns from the room IT has, not the window's: the
-   same grid sits full width on the marketplace, beside a filter sidebar
-   there, and inside a member's profile column as their store (P-6). Asked of
-   the viewport, the store got four 156px columns in a 720px column — narrower
-   than a phone's. The loading skeleton has no container of its own and keeps
-   the viewport rules. */
-.marketplace-grid { container: mktgrid / inline-size; }
-@container mktgrid (max-width: 819px) { .marketplace-grid .mosaic { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@container mktgrid (max-width: 559px) { .marketplace-grid .mosaic { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@container mktgrid (max-width: 239px) { .marketplace-grid .mosaic { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 1279px) { .marketplace-loading .mkt { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 899px) { .marketplace-loading .mkt { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-/* M-4 asks for four / three / two across, and the phone column stayed at one
-   because the card was too tall to scan two-up. The design proof measured
-   that: 163.5px columns, 523–571px cards, one and a half per screen. With
-   the title clamped to two lines and the meta stack tightened the card fits,
-   so the phone gets its two columns: at 375px with 16px gutters and a 12px
-   gap each column is 165px, which is what the proof measured. The smallest
-   supported phone (320px, a 288px grid) keeps two as well: 138px columns,
-   where the price has its own line and Save and the cart share the floor
-   (88px of a 114px row). Only a grid under 240px — never a supported phone,
-   at most a cramped embed — goes to one. */
-@media (max-width: 479px) {
-  .marketplace-grid .mosaic, .marketplace-loading .mkt { gap: 12px; }
-  .marketplace-grid .marketplace-card__body { padding: 12px; gap: 8px; }
-  .marketplace-grid .marketplace-card__foot { padding: 0 12px 12px; }
-}
-
-.marketplace-vehicle { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 0 0 16px; font-size: var(--text-label); }
-.marketplace-vehicle button { min-height: var(--touch); }
-/* On the count's row the vehicle picker is the row's end, not a band of its
-   own: it sits right, and on a phone it keeps only its button (the prompt
-   "Shopping for a vehicle?" is the button's job there). */
-.marketplace-results-head__end { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 16px; margin-left: auto; min-width: 0; max-width: 100%; }
-.marketplace-results-head .marketplace-vehicle { margin: 0; justify-content: flex-end; }
-@media (max-width: 639.98px) {
-  .marketplace-results-head { align-items: center; }
-  /* A long car name ("Parts for my 2022 Alfa Romeo Giulia Quadrifoglio…")
-     wraps onto lines of its own rather than pushing the page wider than the
-     screen. */
-  .marketplace-results-head .marketplace-vehicle { flex-wrap: wrap; min-width: 0; max-width: 100%; }
-  .marketplace-results-head .marketplace-vehicle > span:not([role]) { display: none; }
-  .marketplace-results-head .marketplace-vehicle button { min-height: 40px; max-width: 100%; padding: 8px 12px; white-space: normal; text-align: start; }
-}
-/* The category's part types, as a wrapping chip row on phones. */
-.marketplace-page .marketplace-subcats { margin: 0 0 16px; }
-/* Sort as a compact control on the Filters/Categories row: sized to the
-   chosen option where the browser can, so it doesn't claim a row alone. */
 /* Sized to the chosen words, so the toolbar keeps one row at 430. Linux
    measures the words a pixel or two short, which cut the "t" of "Newest":
-   the padding moves right (12 before the words, 48 after, against 16 and
-   40) so the words have 4px more room beside the arrow, on the scale. */
+   48 after the words, against 40, gives them room beside the arrow, on the
+   scale. A grey pill, as the Filters and Categories pills beside it are
+   (the field's own grey, with its hover and focus). */
 .sortsel {
   width: auto;
   max-width: 100%;
   field-sizing: content;
-  padding-left: 12px;
+  padding-left: 16px;
   padding-right: 48px;
-  min-height: 40px;
+  min-height: var(--touch);
   padding-top: 8px;
   padding-bottom: 8px;
+  border-radius: var(--radius-pill);
   font-size: var(--text-small);
+  font-weight: 600;
+}
+/* Under 360px the Marketplace's sticky row closes its pills up, so Filters,
+   Categories and "Newest" keep one row; a longer sort still wraps. */
+@media (max-width: 359.98px) {
+  .filters--sticky > .fbtn {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .filters--sticky > .sortsel {
+    padding-left: 12px;
+    padding-right: 40px;
+  }
 }
 
-.marketplace-card__link:focus-visible { outline: 2px solid var(--live); outline-offset: -3px; }
-
-.marketplace-loading .gbox { aspect-ratio: 4 / 3; }
-.marketplace-loading .tile { min-height: 336px; }
-.marketplace-page:has([data-marketplace-pending="true"]) .marketplace-results-head > :not(.marketplace-results-head__end) { visibility: hidden; }
-.marketplace-page:has([data-marketplace-pending="true"]) .marketplace-grid { opacity: 0.6; }
-
-/* Long applied values must still expose their remove control at 200% text. */
-.marketplace-page .filterchips .chip--x { min-width: 0; max-width: 100%; min-height: var(--touch); }
-.marketplace-filter-label { min-width: 0; overflow-wrap: anywhere; }
-.marketplace-page .chip--x > [aria-hidden] { flex-shrink: 0; }
-.marketplace-page .marketplace-head h1 { overflow-wrap: anywhere; }

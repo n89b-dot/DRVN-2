@@ -21,37 +21,49 @@ export function SkeletonRows({ rows = 4 }: { rows?: number }) {
   );
 }
 
-/** Ghost of a market card — image plate plus title/price bars. */
+/** Ghost of a part card (PartCard): the raised block, the 4:3 photo at the
+ *  photo radius, then the title, price and seller lines. */
 function SkeletonCard() {
   return (
-    <Block aria-hidden="true">
-      <span className="gbox mb-3 block !h-auto !w-full aspect-[3/2] !rounded-ctl" />
-      <span className="gbar !w-[70%]" />
-      <span className="gbar mt-2 !w-[40%]" />
-      <span className="gbar gbar--sm mt-2 !w-[55%]" />
-    </Block>
+    <span className="partcard" aria-hidden="true">
+      <span className="gbox block aspect-[4/3] !h-auto !w-full !rounded-[var(--radius-photo)]" />
+      <span className="mx-2 mt-3 grid gap-2">
+        <span className="gbar !w-[70%]" />
+        <span className="gbar !h-6 !w-[40%]" />
+        <span className="gbar gbar--sm !w-[55%]" />
+      </span>
+    </span>
   );
 }
 
-/** Card-grid placeholder matching the `.mkt` 3→2→1 layout, so the page
- *  resolves without a layout jolt (the old list-row skeleton stood in for
- *  five differently-shaped routes). */
-export function SkeletonCardGrid({ label = "Loading", cards = 6 }: { label?: string; cards?: number }) {
-  return (
-    <div className="wrap">
+/** The part cards' placeholder, in PartGrid's own arrangement (two across
+ *  on a phone, as many as fit wider), so the page resolves without a jolt.
+ *  `head` adds the page's title lines and wrapper, for a route's whole-page
+ *  `loading.tsx`; inside a page (a Suspense around the results) it is the
+ *  grid alone. */
+export function SkeletonCardGrid({ label = "Loading", cards = 6, head = false }: { label?: string; cards?: number; head?: boolean }) {
+  const grid = (
+    <>
       <p role="status" aria-live="polite" className="sr-only">
         {label}…
       </p>
-      <header className="pagehead is-loading" aria-hidden="true">
-        <SectionLabel>{label}…</SectionLabel>
-        <span className="gbar mt-3 !h-8 !w-[60%]" />
-        <span className="gbar gbar--sm mt-3 !w-[40%]" />
-      </header>
-      <div className="mkt is-loading" aria-hidden="true">
-        {Array.from({ length: cards }, (_, i) => (
-          <SkeletonCard key={i} />
-        ))}
+      <div className="partgrid is-loading" aria-hidden="true">
+        <span className="partgrid__list">
+          {Array.from({ length: cards }, (_, i) => (
+            <SkeletonCard key={i} />
+          ))}
+        </span>
       </div>
+    </>
+  );
+  if (!head) return grid;
+  return (
+    <div className="wrap">
+      <div className="is-loading pb-6 pt-4" aria-hidden="true">
+        <span className="gbar !h-10 !w-[60%] max-w-[400px]" />
+        <span className="gbar gbar--sm mt-3 !w-[40%]" />
+      </div>
+      {grid}
     </div>
   );
 }

@@ -72,3 +72,38 @@ export const Fit: Example = {
     </div>
   ),
 };
+
+export const Sticky: Example = {
+  name: "Stays under the top bar as the page scrolls, with room at its start",
+  render: () => (
+    <div className="max-w-[390px]">
+      <FilterGroup
+        label="Category"
+        ariaLabel="Category"
+        sticky
+        scroll
+        lead={<FilterButton pressed>Your 2004 Honda S2000</FilterButton>}
+      >
+        <FilterLink href="#all" selected>
+          All parts
+        </FilterLink>
+        <FilterLink href="#exhaust">Exhaust</FilterLink>
+        <FilterLink href="#intake">Intake</FilterLink>
+        <FilterLink href="#suspension">Suspension</FilterLink>
+        <FilterLink href="#brakes">Brakes</FilterLink>
+        <FilterLink href="#wheels">Wheels</FilterLink>
+      </FilterGroup>
+      <p className="text-small text-ink-2">The parts scroll under the row; the row and its own button stay in view.</p>
+    </div>
+  ),
+};
+
+export const Question: Example = {
+  name: "A row that asks, in the page's own words",
+  render: () => (
+    <FilterGroup question="Shopping for a vehicle?">
+      <FilterButton>Parts for my 2018 BMW 330i</FilterButton>
+      <FilterButton>Choose vehicle</FilterButton>
+    </FilterGroup>
+  ),
+};
