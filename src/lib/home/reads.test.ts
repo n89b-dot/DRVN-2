@@ -4,12 +4,13 @@ import { fitLine } from "@/lib/marketplace/fitment";
 import type { ListingCardData } from "@/components/ui";
 
 /**
- * Home's reads against a small pretend database. It answers the same
- * questions the real one is asked (marketplace_page with a vehicle and a
- * position, the listings table for followed sellers, the counts), so these
- * tests prove what Home does with the answers: who is left out, what is said
- * on a card, that no part is shown twice and that a later page reads on from
- * the last.
+ * Home's wall against a small pretend database. It answers the same
+ * questions the real one is asked (marketplace_page with the garage or a
+ * vehicle, how the fit is known, a kind and a position; the listings table
+ * for followed sellers; the counts), so these tests prove what the wall does
+ * with the answers: the order of the tiers, who is left out, what a card
+ * says, that no part is shown twice and that a later page reads on from the
+ * last.
  */
 
 type Part = {
@@ -17,8 +18,12 @@ type Part = {
   seller_id: string;
   published_at: string;
   source_car_id: string | null;
-  /** The vehicle filters this part answers to ("12-340|2003", "12"). */
+  /** The vehicles the seller states this part fits ("12-340|2003", "12-340"). */
   vehicles: string[];
+  /** The vehicles the car it came off answers to. */
+  source?: string[];
+  category?: string;
+  subcategory?: string;
   status?: string;
 };
 
@@ -34,6 +39,8 @@ const db = vi.hoisted(() => ({
   profiles: [] as { id: string; username: string | null; display_name: string | null; avatar_url: string | null }[],
   suggested: { data: [] as Record<string, unknown>[] | null, error: null as { code: string; message: string } | null },
   asked: [] as { kind: string; name: string; args?: Record<string, unknown>; calls: [string, unknown[]][] }[],
+  /** A question that fails, when this says so. */
+  fails: null as null | ((kind: string, name: string, args: Record<string, unknown> | undefined) => boolean),
 }));
 
 vi.mock("@/lib/monitoring", () => ({ reportError: vi.fn() }));
@@ -62,8 +69,9 @@ vi.mock("@/lib/marketplace/query", async (original) => ({
     })),
 }));
 
-const { loadHome, loadHomeSectionPage } = await import("./reads");
-const { CAR_BLOCK_SIZE, FOLLOWED_BATCH_SIZE, HOME_PAGE_SIZE, MAX_SELLER_RUN } = await import("./rules");
+const { readWall, readWallPage, WALL_PAGE_SIZE } = await import("./reads");
+const { CAR_COUNT_CAP, MAX_SELLER_RUN, parseWallState, unseen } = await import("./rules");
+const { CATEGORIES } = await import("@/lib/marketplace/taxonomy");
 
 const ME = "me";
 
@@ -79,18 +87,28 @@ function after(parts: Part[], at: string | undefined, id: string | undefined): P
   return parts.filter((p) => Date.parse(p.published_at) < then || (Date.parse(p.published_at) === then && p.id < id));
 }
 
+/** The keys a car answers to: its model in its year, and its model. */
+const keysOf = (car: Record<string, unknown>) => [`${car.catalog_make_id}-${car.catalog_model_id}|${car.year}`, `${car.catalog_make_id}-${car.catalog_model_id}`];
+
 function answer(kind: string, name: string, args: Record<string, unknown> | undefined, calls: [string, unknown[]][]) {
+  if (db.fails?.(kind, name, args)) return { data: null, error: { code: "57014", message: "canceling statement due to statement timeout" } };
   const call = (method: string) => calls.find(([m]) => m === method)?.[1];
+  const calledWith = (method: string, column: string) => calls.find(([m, a]) => m === method && a[0] === column)?.[1]?.[1];
   const forSale = newestFirst(db.parts.filter((p) => (p.status ?? "active") === "active"));
-  if (kind === "rpc" && name === "marketplace_page") {
+  if (kind === "rpc" && (name === "marketplace_page" || name === "marketplace_count")) {
+    const via = String(args?.p_fit_via ?? "");
+    const answersTo = (p: Part) => (via === "stated" ? p.vehicles : via === "source" ? p.source ?? [] : [...p.vehicles, ...(p.source ?? [])]);
     const vehicle = String(args?.p_vehicle ?? "");
     const key = vehicle && args?.p_vyear ? `${vehicle}|${args.p_vyear}` : vehicle;
-    const rows = after(vehicle ? forSale.filter((p) => p.vehicles.includes(key)) : forSale, args?.p_after_created as string, args?.p_after_id as string);
+    const garage = db.cars.flatMap(keysOf);
+    let rows = forSale.filter((p) => p.seller_id !== args?.p_not_seller);
+    if (args?.p_category) rows = rows.filter((p) => p.category === args.p_category);
+    if (args?.p_subcategory) rows = rows.filter((p) => p.subcategory === args.p_subcategory);
+    if (args?.p_fit) rows = rows.filter((p) => answersTo(p).some((k) => garage.includes(k)));
+    else if (key) rows = rows.filter((p) => answersTo(p).includes(key));
+    if (name === "marketplace_count") return { data: Math.min(rows.length, Number(args?.p_cap ?? Infinity)), error: null };
+    rows = after(rows, args?.p_after_created as string, args?.p_after_id as string);
     return { data: rows.slice(0, Number(args?.p_limit)), error: null };
-  }
-  if (kind === "rpc" && name === "marketplace_count") {
-    const key = args?.p_vyear ? `${args.p_vehicle}|${args.p_vyear}` : String(args?.p_vehicle);
-    return { data: forSale.filter((p) => p.vehicles.includes(key)).length, error: null };
   }
   if (name === "profiles") {
     if (call("single")) return { data: { display_name: "Marisol Vega", username: "marisol", main_car_id: db.mainCarId, main_car: null }, error: null };
@@ -114,8 +132,16 @@ function answer(kind: string, name: string, args: Record<string, unknown> | unde
   if (name === "listings") {
     const sellers = call("in")?.[1] as string[];
     const own = call("neq")?.[1] as string;
+    const category = calledWith("eq", "category");
+    const subcategory = calledWith("eq", "subcategory");
     const position = /published_at\.lt\."([^"]+)",and\(published_at\.eq\."[^"]+",id\.lt\.([^)]+)\)/.exec(String(call("or")?.[0] ?? ""));
-    const rows = after(forSale.filter((p) => sellers.includes(p.seller_id) && p.seller_id !== own), position?.[1], position?.[2]);
+    const rows = after(
+      forSale.filter(
+        (p) => sellers.includes(p.seller_id) && p.seller_id !== own && (!category || p.category === category) && (!subcategory || p.subcategory === subcategory)
+      ),
+      position?.[1],
+      position?.[2]
+    );
     return { data: rows.slice(0, Number(call("limit")?.[0])), error: null };
   }
   throw new Error(`the pretend database was asked something new: ${kind} ${name}`);
@@ -164,176 +190,179 @@ const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0"
 
 const M3 = { id: "car-m3", slug: "m3", make: "BMW", model: "M3", year: 2003, cover_image_url: null, created_at: "2026-02-01T00:00:00+00:00", catalog_make_id: 12, catalog_model_id: 340, owner_id: ME };
 const SILVIA = { id: "car-s15", slug: "s15", make: "Nissan", model: "Silvia", year: 1999, cover_image_url: null, created_at: "2026-03-01T00:00:00+00:00", catalog_make_id: 40, catalog_model_id: 900, owner_id: ME };
-const FOR_M3 = ["12-340|2003", "12"];
-const FOR_SILVIA = ["40-900|1999", "40"];
+const FOR_M3 = ["12-340|2003"];
+const FOR_SILVIA = ["40-900|1999"];
 
 const ids = (cards: { id: string }[]) => cards.map((card) => card.id);
-const everyPartOn = (home: Awaited<ReturnType<typeof loadHome>>) => [
-  ...home.blocks.flatMap((block) => ids(block.cards)),
-  ...ids(home.followed?.cards ?? []),
-  ...ids(home.followed?.run.held ?? []),
-  ...ids(home.makes?.cards ?? []),
-  ...ids(home.newest.cards),
-];
+
+type Params = { whose?: string; cat?: string; sub?: string };
+const stateFrom = (params: Params) => (cars: { slug: string }[]) => parseWallState(params, { carSlugs: cars.map((car) => car.slug), categories: CATEGORIES });
+
+/** The whole wall for what is chosen: the first screen, then every later page, as the browser keeps it (nothing twice). */
+async function wholeWall(params: Params = {}) {
+  const first = await readWall(client(), ME, stateFrom(params));
+  const seen = new Set(ids(first.cards));
+  const shown = [...first.cards];
+  let cursor = first.cursor;
+  for (let guard = 0; cursor && guard < 50; guard += 1) {
+    const page = await readWallPage(client(), ME, stateFrom(params), cursor);
+    const fresh = unseen(page.cards, seen);
+    for (const card of fresh) seen.add(card.id);
+    shown.push(...fresh);
+    cursor = page.cursor;
+  }
+  return { first, shown, cursor };
+}
+
+function longestRun(cards: { seller_id?: string | null }[]): number {
+  let best = 0;
+  let run = 0;
+  let last: string | null | undefined = undefined;
+  for (const card of cards) {
+    run = card.seller_id === last ? run + 1 : 1;
+    last = card.seller_id;
+    best = Math.max(best, run);
+  }
+  return best;
+}
 
 beforeEach(() => {
   minute = 0;
-  Object.assign(db, { parts: [], cars: [], mainCarId: null, follows: [], saved: [], liked: [], fitments: [], sourceCars: [], profiles: [], asked: [] });
+  Object.assign(db, { parts: [], cars: [], mainCarId: null, follows: [], saved: [], liked: [], fitments: [], sourceCars: [], profiles: [], asked: [], fails: null });
   db.suggested = { data: [], error: null };
 });
 
-describe("Home's first screen (H-7 to H-12)", () => {
-  it("a member with no car gets Newly listed and the offer, and no car is asked about (H-11)", async () => {
-    db.parts = [part("a", "s1"), part("b", "s2")];
-    const home = await loadHome(client(), ME);
-    expect(home.plan.askWhatYouDrive).toBe(true);
-    expect(home.blocks).toEqual([]);
-    expect(home.forYourCarsLine).toBeNull();
-    expect(home.followed).toBeNull();
-    expect(home.makes).toBeNull();
-    expect(ids(home.newest.cards)).toEqual(["a", "b"]);
-    expect(db.asked.filter((q) => q.name === "marketplace_page" && q.args?.p_vehicle)).toEqual([]);
+describe("All parts: yours first, then everything newest first (H-16)", () => {
+  it("puts what the seller states fits your cars first, then same model and sellers you follow, then the rest", async () => {
+    db.cars = [M3];
+    db.follows = ["s1"];
+    db.parts = [
+      part("newest", "s4"),
+      part("followed", "s1"),
+      part("source", "s3", [], { source: FOR_M3 }),
+      part("mine", ME, FOR_M3),
+      part("stated", "s2", FOR_M3),
+      part("older", "s5"),
+    ];
+    const { first, shown, cursor } = await wholeWall();
+    expect(ids(shown)).toEqual(["stated", "followed", "source", "newest", "older"]);
+    expect(cursor).toBeNull();
+    expect(first.cursor).toBeNull();
+    expect(first.incomplete).toBe(false);
+    expect(first.cards.find((card) => card.id === "followed")?.shown_because).toBe("You follow Seller s1");
+  });
+
+  it("a member with no car gets the newest parts, and no fit is asked about (H-11)", async () => {
+    db.parts = [part("a", "s1"), part("b", "s2"), part("mine", ME)];
+    const { shown } = await wholeWall();
+    expect(ids(shown)).toEqual(["a", "b"]);
+    expect(db.asked.filter((q) => q.name === "marketplace_page" && (q.args?.p_fit || q.args?.p_vehicle))).toEqual([]);
     expect(db.asked.some((q) => q.name === "listings")).toBe(false);
   });
 
-  it("marks the parts the member has saved and liked, in one read of each for the screen", async () => {
+  it("reads on to the end, a tier at a time, with nothing twice and nothing of the member's", async () => {
+    db.cars = [M3];
+    db.follows = ["s1"];
+    db.parts = Array.from({ length: 90 }, (_, i) =>
+      part(uid(i), i % 9 === 4 ? ME : i % 3 === 0 ? "s1" : `s${2 + (i % 4)}`, i % 5 === 0 ? FOR_M3 : [], i % 7 === 0 ? { source: FOR_M3 } : {})
+    );
+    const { first, shown } = await wholeWall();
+    expect(first.cards).toHaveLength(WALL_PAGE_SIZE);
+    const all = ids(shown);
+    expect(new Set(all).size).toBe(all.length);
+    expect(all.sort()).toEqual(db.parts.filter((p) => p.seller_id !== ME).map((p) => p.id).sort());
+    // Every stated part comes before any other: a later tier never jumps ahead.
+    const stated = new Set(db.parts.filter((p) => p.seller_id !== ME && p.vehicles.length).map((p) => p.id));
+    const order = ids(shown);
+    expect(order.slice(0, stated.size).every((id) => stated.has(id))).toBe(true);
+  });
+
+  it("marks the parts the member has saved and liked, in one read of each for the page", async () => {
     db.parts = [part("a", "s1"), part("b", "s2"), part("c", "s3")];
     db.saved = ["b"];
     db.liked = ["a", "b"];
-    const home = await loadHome(client(), ME);
-    const card = (id: string) => home.newest.cards.find((c) => c.id === id);
+    const wall = await readWall(client(), ME, stateFrom({}));
+    const card = (id: string) => wall.cards.find((c) => c.id === id);
     expect([card("a")?.viewer_liked, card("b")?.viewer_liked, card("c")?.viewer_liked]).toEqual([true, true, false]);
     expect([card("a")?.viewer_saved, card("b")?.viewer_saved, card("c")?.viewer_saved]).toEqual([false, true, false]);
     expect(db.asked.filter((q) => q.name === "likes")).toHaveLength(1);
   });
 
-  it("a member who follows nobody has no followed section, and the listings table is not read", async () => {
-    db.cars = [M3];
-    db.parts = [part("a", "s1", FOR_M3)];
-    const home = await loadHome(client(), ME);
-    expect(home.plan.fromSellers).toBe(false);
-    expect(home.followed).toBeNull();
-    expect(db.asked.some((q) => q.name === "listings")).toBe(false);
+  it("never shows a part that is not for sale", async () => {
+    db.parts = [part("a", "s1"), part("sold", "s2", [], { status: "sold" })];
+    expect(ids((await wholeWall()).shown)).toEqual(["a"]);
   });
+});
 
-  it("leaves the member's own parts out of every section, and out of a car's count (H-9)", async () => {
-    db.cars = [M3];
-    db.follows = ["s1"];
-    db.parts = [part("mine-1", ME, FOR_M3), part("a", "s1", FOR_M3), part("mine-2", ME), part("b", "s2", ["12"]), part("c", "s3")];
-    const home = await loadHome(client(), ME);
-    expect(everyPartOn(home).filter((id) => id.startsWith("mine"))).toEqual([]);
-    expect(everyPartOn(home).sort()).toEqual(["a", "b", "c"]);
-    // The Marketplace would count two for the car; one of them is the member's.
-    expect(home.cars[0].count).toBe(1);
-  });
-
-  it("shows no part twice: each section takes what the ones above it did not (H-8)", async () => {
-    db.cars = [M3];
-    db.follows = ["s1"];
-    // Every part is for the M3, from a followed seller, of the make, and new.
-    db.parts = Array.from({ length: 40 }, (_, i) => part(`p${String(i).padStart(2, "0")}`, i % 2 ? "s1" : "s2", FOR_M3));
-    const home = await loadHome(client(), ME);
-    const shown = everyPartOn(home);
-    expect(new Set(shown).size).toBe(shown.length);
-    expect(home.blocks[0].cards).toHaveLength(CAR_BLOCK_SIZE);
-    expect(ids(home.blocks[0].cards)).toEqual(["p00", "p01", "p02", "p03", "p04", "p05"]);
-    // The followed section starts where the block stopped, not at the top again.
-    expect(home.followed?.cards[0].id).toBe("p07");
-    expect(home.makes?.cards.length).toBe(HOME_PAGE_SIZE);
-    expect(home.newest.cards.length).toBeGreaterThan(0);
-    expect(home.seen.sort()).toEqual([...shown].sort());
-  });
-
-  it("gives each car its own block, main car first, and says why by the evidence (H-8, H-9, FT-2)", async () => {
+describe("One car: its own parts, said for it (H-16, H-19)", () => {
+  it("what the seller states first, then off the same model, with the count, and the line for that car", async () => {
     db.cars = [SILVIA, M3];
-    db.mainCarId = M3.id;
     db.sourceCars = [{ id: "donor", make: "bmw", model: "m3" }];
     db.parts = [
+      part("off-one", "s2", [], { source_car_id: "donor", source: FOR_M3 }),
       part("stated", "s1", FOR_M3),
-      part("off-one", "s2", FOR_M3, { source_car_id: "donor" }),
       part("silvia", "s3", FOR_SILVIA),
+      part("mine", ME, FOR_M3),
     ];
     db.fitments = [
       { listing_id: "stated", make: "BMW", model: "M3", year_start: 2001, year_end: 2006 },
       { listing_id: "silvia", make: "Nissan", model: "Silvia", year_start: null, year_end: null },
     ];
-    const home = await loadHome(client(), ME);
-    expect(home.blocks.map((block) => block.car.id)).toEqual(["car-m3", "car-s15"]);
-    expect(home.blocks[0].href).toBe("/marketplace?vehicle=12-340&vyear=2003");
-    const line = (id: string) => fitLine(home.blocks.flatMap((block) => block.cards).find((card) => card.id === id)?.fit)?.text;
+    const wall = await readWall(client(), ME, stateFrom({ whose: "car:m3" }));
+    expect(wall.plan.car?.id).toBe("car-m3");
+    expect(ids(wall.cards)).toEqual(["stated", "off-one"]);
+    expect(wall.count).toBe(2);
+    const line = (id: string) => fitLine(wall.cards.find((card) => card.id === id)?.fit)?.text;
     expect(line("stated")).toBe("Fits your 2003 BMW M3");
     expect(line("off-one")).toBe("Same model as yours, check it fits");
-    expect(line("silvia")).toBe("Fits your 1999 Nissan Silvia");
-    expect(home.forYourCarsLine).toBe("That's everything for your cars right now");
-    expect(home.cars.map((row) => [row.car.id, row.count])).toEqual([["car-m3", 2], ["car-s15", 1]]);
+    // The two reads go out together, with the count.
+    const reads = db.asked.filter((q) => q.name === "marketplace_page").map((q) => q.args?.p_fit_via);
+    expect(reads).toEqual(["stated", "source"]);
   });
 
-  it("says nothing is listed when no car has a part, and that line is the whole section (H-10)", async () => {
+  it("counts no further than the cap, and never the member's own", async () => {
     db.cars = [M3];
-    db.parts = [part("other", "s1")];
-    const home = await loadHome(client(), ME);
-    expect(home.blocks).toEqual([]);
-    expect(home.forYourCarsLine).toBe("Nothing is listed for your cars yet");
-    expect(home.makes).toBeNull();
-    expect(home.cars[0].count).toBe(0);
+    db.parts = Array.from({ length: CAR_COUNT_CAP + 5 }, (_, i) => part(uid(i), i === 3 ? ME : "s1", FOR_M3));
+    const wall = await readWall(client(), ME, stateFrom({ whose: "car:m3" }));
+    expect(wall.count).toBe(CAR_COUNT_CAP + 1);
+    expect(db.asked.find((q) => q.name === "marketplace_count")?.args).toMatchObject({ p_not_seller: ME, p_cap: CAR_COUNT_CAP + 1 });
   });
 
-  it("does not say that's everything when a car has more parts than its block shows", async () => {
-    db.cars = [M3];
-    db.parts = Array.from({ length: CAR_BLOCK_SIZE + 3 }, (_, i) => part(`p${i}`, "s1", ["12-340|2003"]));
-    const home = await loadHome(client(), ME);
-    expect(home.blocks[0].cards).toHaveLength(CAR_BLOCK_SIZE);
-    expect(home.forYourCarsLine).toBeNull();
-  });
-
-  it("a car the catalogue does not know has no block and no count, and nothing is claimed about it", async () => {
+  it("a car the catalogue does not know reads no parts and claims nothing", async () => {
     db.cars = [{ ...M3, catalog_make_id: null, catalog_model_id: null }];
     db.parts = [part("a", "s1", FOR_M3)];
-    const home = await loadHome(client(), ME);
-    expect(home.blocks).toEqual([]);
-    expect(home.forYourCarsLine).toBeNull();
-    expect(home.cars[0]).toMatchObject({ count: null, href: "/marketplace?fit=1" });
-    expect(ids(home.newest.cards)).toEqual(["a"]);
+    const wall = await readWall(client(), ME, stateFrom({ whose: "car:m3" }));
+    expect(wall.plan.unmatched).toBe(true);
+    expect(wall.cards).toEqual([]);
+    expect(wall.count).toBeNull();
+    expect(db.asked.some((q) => q.name === "marketplace_page" || q.name === "marketplace_count")).toBe(false);
   });
 
-  it("followed sellers' parts say who, newest first, never more than three in a row (B-1)", async () => {
-    db.follows = ["s1", "s2"];
-    db.parts = [
-      ...Array.from({ length: 6 }, (_, i) => part(`a${i}`, "s1")),
-      part("b0", "s2"),
-      part("not-followed", "s9"),
-      part("b1", "s2"),
-    ];
-    const home = await loadHome(client(), ME);
-    expect(ids(home.followed!.cards)).toEqual(["a0", "a1", "a2", "b0", "a3", "a4", "a5", "b1"]);
-    expect(home.followed!.cards.every((card) => card.shown_because === `You follow Seller ${card.seller_id}` && !card.fit)).toBe(true);
-    expect(home.followed!.hasMore).toBe(false);
-    expect(home.followed!.run.held).toEqual([]);
-    // What the followed section took is not in Newly listed.
-    expect(ids(home.newest.cards)).toEqual(["not-followed"]);
-  });
-
-  it("More for your makes is the makes' parts the car blocks did not take, with their names", async () => {
-    db.cars = [M3, SILVIA];
-    db.parts = [part("m3", "s1", FOR_M3), part("e46", "s2", ["12"]), part("180sx", "s3", ["40"]), part("other", "s4")];
-    const home = await loadHome(client(), ME);
-    expect(ids(home.makes!.cards)).toEqual(["e46", "180sx"]);
-    expect(home.makes!.names.sort()).toEqual(["BMW", "Nissan"]);
-    expect(home.makes!.cards.every((card) => !fitLine(card.fit)?.stated)).toBe(true);
-    expect(ids(home.newest.cards)).toEqual(["other"]);
-  });
-
-  it("never shows a part that is not for sale", async () => {
+  it("a car that is not the member's is all parts", async () => {
     db.cars = [M3];
-    db.follows = ["s1"];
-    db.parts = [part("sold", "s1", FOR_M3, { status: "sold" }), part("reserved", "s1", FOR_M3, { status: "reserved" }), part("live", "s1", FOR_M3)];
-    const home = await loadHome(client(), ME);
-    expect(everyPartOn(home)).toEqual(["live"]);
+    db.parts = [part("a", "s1")];
+    const wall = await readWall(client(), ME, stateFrom({ whose: "car:someone-elses" }));
+    expect(wall.state.whose).toBe("all");
+    expect(ids(wall.cards)).toEqual(["a"]);
   });
 });
 
-describe("Sellers to follow (H-12)", () => {
-  it("shows only the suggested members the member's own row security lets them read", async () => {
+describe("Following (H-16, H-21, B-1)", () => {
+  it("only followed sellers' parts, newest first, never more than three in a row, saying who", async () => {
+    db.follows = ["s1", "s2"];
+    db.parts = [
+      // Four from one seller, then two from another: a fourth in a row waits.
+      ...Array.from({ length: 42 }, (_, i) => part(uid(i), i % 6 >= 4 ? "s2" : "s1")),
+      part("stranger", "s9"),
+    ];
+    const { first, shown } = await wholeWall({ whose: "following" });
+    expect(ids(shown).sort()).toEqual(db.parts.filter((p) => p.seller_id !== "s9").map((p) => p.id).sort());
+    expect(longestRun(first.cards)).toBeLessThanOrEqual(MAX_SELLER_RUN);
+    expect(longestRun(shown)).toBeLessThanOrEqual(MAX_SELLER_RUN);
+    expect(shown.every((card) => card.shown_because?.startsWith("You follow "))).toBe(true);
+  });
+
+  it("follows nobody: sellers to follow, and the listings table is not read", async () => {
     db.suggested = {
       data: [
         { id: "s1", for_sale: 3, same_model: true },
@@ -346,107 +375,90 @@ describe("Sellers to follow (H-12)", () => {
       { id: "s2", username: "felix", display_name: "Felix", avatar_url: null },
       { id: "s1", username: "kaito", display_name: "Kaito", avatar_url: null },
     ];
-    const home = await loadHome(client(), ME);
-    expect(home.sellers.map((seller) => [seller.id, seller.meta])).toEqual([
+    const wall = await readWall(client(), ME, stateFrom({ whose: "following" }));
+    expect(wall.followCount).toBe(0);
+    expect(wall.cards).toEqual([]);
+    // Only the members the member's own row security lets them read.
+    expect(wall.sellers.map((seller) => [seller.id, seller.meta])).toEqual([
       ["s1", "Owns your model · 3 parts for sale"],
       ["s2", "1 part for sale"],
     ]);
-    expect(db.asked.find((q) => q.kind === "admin-rpc")).toMatchObject({ name: "suggested_sellers", args: { p_viewer: ME } });
+    expect(db.asked.some((q) => q.name === "listings")).toBe(false);
   });
 
-  it("is no suggestions, not a failed page, when the function is missing or errors", async () => {
+  it("no suggestions, not a failed page, when the function is missing or errors", async () => {
     for (const code of ["PGRST202", "57014"]) {
       db.suggested = { data: null, error: { code, message: "no" } };
-      const home = await loadHome(client(), ME);
-      expect(home.sellers).toEqual([]);
+      expect((await readWall(client(), ME, stateFrom({ whose: "following" }))).sellers).toEqual([]);
     }
   });
 });
 
-describe("Home's later pages (H-8, B-1)", () => {
-  it("Newly listed reads on from the last part, to the end, with nothing twice and nothing of the member's", async () => {
-    db.parts = Array.from({ length: 30 }, (_, i) => part(uid(i), i === 14 ? ME : `s${i % 5}`));
-    const home = await loadHome(client(), ME);
-    const shown = ids(home.newest.cards);
-    expect(shown).toHaveLength(HOME_PAGE_SIZE);
-    let cursor = home.newest.cursor;
-    let hasMore = home.newest.hasMore;
-    for (let guard = 0; hasMore && guard < 10; guard += 1) {
-      const page = await loadHomeSectionPage(client(), ME, "newest", cursor);
-      shown.push(...ids(page.cards));
-      cursor = page.cursor;
-      hasMore = page.hasMore;
-    }
-    expect(shown).toEqual(newestFirst(db.parts).filter((p) => p.seller_id !== ME).map((p) => p.id));
-    expect(cursor).toBeNull();
-  });
-
-  it("a followed seller's later page carries on after the first, in the database's order, saying who", async () => {
-    db.follows = ["s1", "s2"];
-    db.parts = Array.from({ length: FOLLOWED_BATCH_SIZE + 10 }, (_, i) => part(uid(i), i % 4 === 3 ? "s2" : "s1"));
-    const home = await loadHome(client(), ME);
-    expect(home.followed!.hasMore).toBe(true);
-    const first = [...ids(home.followed!.cards), ...ids(home.followed!.run.held)].sort();
-    expect(first).toEqual(newestFirst(db.parts).slice(0, FOLLOWED_BATCH_SIZE).map((p) => p.id).sort());
-    let run = 0;
-    let last = "";
-    for (const card of home.followed!.cards) {
-      run = card.seller_id === last ? run + 1 : 1;
-      last = card.seller_id ?? "";
-      expect(run).toBeLessThanOrEqual(MAX_SELLER_RUN);
-    }
-    const page = await loadHomeSectionPage(client(), ME, "followed", home.followed!.cursor);
-    expect(ids(page.cards)).toEqual(newestFirst(db.parts).slice(FOLLOWED_BATCH_SIZE).map((p) => p.id));
-    expect(page.hasMore).toBe(false);
-    expect(page.cards.every((card) => card.shown_because?.startsWith("You follow "))).toBe(true);
-  });
-
-  it("More for your makes reads each make on from the same place and merges them", async () => {
-    db.cars = [M3, SILVIA];
-    db.parts = Array.from({ length: 30 }, (_, i) => part(uid(i), "s1", [i % 2 ? "12" : "40"]));
-    const home = await loadHome(client(), ME);
-    const shown = ids(home.makes!.cards);
-    expect(shown).toHaveLength(HOME_PAGE_SIZE);
-    let cursor = home.makes!.cursor;
-    let hasMore = home.makes!.hasMore;
-    for (let guard = 0; hasMore && guard < 10; guard += 1) {
-      const page = await loadHomeSectionPage(client(), ME, "makes", cursor);
-      shown.push(...ids(page.cards));
-      cursor = page.cursor;
-      hasMore = page.hasMore;
-    }
-    expect(shown).toEqual(newestFirst(db.parts).map((p) => p.id));
-  });
-
-  it("a position that is not one reads from the top instead of failing", async () => {
-    db.parts = [part("a", "s1"), part("b", "s2")];
-    const page = await loadHomeSectionPage(client(), ME, "newest", "not-a-position");
-    expect(ids(page.cards)).toEqual(["a", "b"]);
+describe("A kind narrows every read (H-15)", () => {
+  it("asks every stream for the kind and which exactly", async () => {
+    db.cars = [M3];
+    db.follows = ["s1"];
+    db.parts = [
+      part("intake", "s2", FOR_M3, { category: "performance", subcategory: "intake" }),
+      part("turbo", "s1", [], { category: "performance", subcategory: "turbo" }),
+      part("intake-2", "s1", [], { category: "performance", subcategory: "intake" }),
+      part("rims", "s3", FOR_M3, { category: "wheels" }),
+    ];
+    expect(ids((await wholeWall({ cat: "performance" })).shown)).toEqual(["intake", "turbo", "intake-2"]);
+    expect(ids((await wholeWall({ cat: "performance", sub: "intake" })).shown)).toEqual(["intake", "intake-2"]);
+    const pages = db.asked.filter((q) => q.name === "marketplace_page");
+    expect(pages.every((q) => q.args?.p_category === "performance")).toBe(true);
   });
 });
 
-describe("Home's reads, counted", () => {
-  it("asks the database a fixed number of questions for one car, one make and one followed seller", async () => {
+describe("When a read fails (RR-11)", () => {
+  it("a tier that fails on the first screen is left out, and the wall does not say that is everything", async () => {
+    db.cars = [M3];
+    db.parts = [part("stated", "s2", FOR_M3), part("newest", "s4")];
+    db.fails = (_kind, name, args) => name === "marketplace_page" && args?.p_fit_via === "stated";
+    const wall = await readWall(client(), ME, stateFrom({}));
+    expect(wall.incomplete).toBe(true);
+    expect(ids(wall.cards)).toContain("newest");
+  });
+
+  it("without the newest parts there is no wall: the page fails", async () => {
+    db.parts = [part("a", "s1")];
+    db.fails = (_kind, name, args) => name === "marketplace_page" && !args?.p_fit;
+    await expect(readWall(client(), ME, stateFrom({}))).rejects.toThrow();
+  });
+
+  it("a later page that fails throws, so the wall can offer to try again", async () => {
+    db.parts = Array.from({ length: 40 }, (_, i) => part(uid(i), "s1"));
+    const first = await readWall(client(), ME, stateFrom({}));
+    db.fails = (_kind, name) => name === "marketplace_page";
+    await expect(readWallPage(client(), ME, stateFrom({}), first.cursor!)).rejects.toThrow();
+  });
+
+  it("a position that is not one ends the wall instead of failing", async () => {
+    db.parts = [part("a", "s1")];
+    for (const bad of ["not-a-position", "", "x".repeat(700), Buffer.from('{"t":9,"p":[],"r":[null,0]}').toString("base64url")]) {
+      expect(await readWallPage(client(), ME, stateFrom({}), bad)).toEqual({ cards: [], cursor: null, incomplete: false });
+    }
+  });
+});
+
+describe("The wall's reads, counted", () => {
+  it("asks a fixed number of questions for a page, whatever is on it", async () => {
     db.cars = [M3];
     db.follows = ["s1"];
     db.sourceCars = [{ id: "donor", make: "BMW", model: "M3" }];
     db.parts = [part("a", "s1", FOR_M3, { source_car_id: "donor" }), part("b", "s2")];
-    db.suggested = { data: [{ id: "s2", for_sale: 1, same_model: false }], error: null };
-    db.profiles = [{ id: "s2", username: "felix", display_name: "Felix", avatar_url: null }];
-    await loadHome(client(), ME);
-    const asked = db.asked.map((q) => `${q.kind} ${q.name}${q.args?.p_vehicle ? ` ${q.args.p_vehicle}` : ""}`).sort();
+    await readWall(client(), ME, stateFrom({}));
+    const asked = db.asked.map((q) => `${q.kind} ${q.name}${q.args?.p_fit_via ? ` ${q.args.p_fit_via}` : ""}`).sort();
     expect(asked).toEqual(
       [
         "from profiles", // the member, with their main car
         "from cars", // their cars
         "from follows", // who they follow
-        "rpc marketplace_page 12-340", // the car's block
-        "rpc marketplace_count 12-340", // the car's count
+        "rpc marketplace_page stated", // what sellers state fits their cars
+        "rpc marketplace_page source", // off the same model
         "from listings", // followed sellers' parts
-        "rpc marketplace_page 12", // the make
         "rpc marketplace_page", // newest
-        "admin-rpc suggested_sellers",
-        "from profiles", // the suggested sellers, under row security
         "from saves", // which of the parts shown are saved
         "from likes", // and liked
         "from listing_fitments", // what the sellers stated

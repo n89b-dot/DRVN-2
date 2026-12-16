@@ -79,30 +79,32 @@ test.describe.serial("discovery + marketplace remediation", () => {
     ).toContainText("My Listings");
   });
 
-  // ---------- Home is a page of parts (PRD 2026-12 H-7 to H-13) ----------
+  // ---------- Home is one wall of parts (PRD H-15 to H-20) ----------
 
-  test("Home is a page of parts: no feed, no tabs, categories one tap away", async ({ page }) => {
+  test("Home is one wall of parts: no feed, no tabs, the kinds one tap away", async ({ page }) => {
     await signIn(page, seller);
     await page.goto("/home");
 
-    // H-7: no feed and no tabs. Newly listed is always drawn (H-8), with its
-    // way to the Marketplace sorted the same way (D-10).
+    // No feed and no tabs: whose parts, the kinds, then the parts.
     await expect(page.getByRole("group", { name: /which feed to show/i })).toHaveCount(0);
-    const newest = page.getByRole("region", { name: "Newly listed" });
-    await expect(newest).toBeVisible();
-    await expect(newest.getByRole("link", { name: "See all newly listed parts" })).toHaveAttribute("href", /\/marketplace\?.*sort=newest/);
+    await expect(page.getByRole("group", { name: "Whose parts to show" })).toBeVisible();
+    const wall = page.getByRole("list", { name: "Parts for sale" });
+    await expect(wall).toBeVisible();
 
-    // H-9: a member's own parts are left out.
-    // Every list of parts on Home is a named section (a region).
-    await expect(page.getByRole("region").getByText(partTitle)).toHaveCount(0);
+    // H-16: a member's own parts are left out.
+    await expect(wall.getByText(partTitle)).toHaveCount(0);
 
-    // H-13: categories are one tap from Home.
-    const categories = page.getByRole("group", { name: "Marketplace categories" });
-    await expect(categories.getByRole("link").first()).toHaveAttribute("href", /^\/marketplace\/[a-z0-9-]+$/);
+    // H-15: a kind is one tap, and the address keeps it.
+    const kinds = page.getByRole("group", { name: "What kind of part" });
+    await kinds.getByRole("button").nth(1).click();
+    await expect(page).toHaveURL(/\/home\?cat=[a-z0-9-]+$/);
+    // H-18: Back undoes the step before it leaves the page.
+    await page.goBack();
+    await expect(page).toHaveURL(/\/home$/);
 
     // An old tab link is Home, not an empty page.
     await page.goto("/home?tab=for-sale");
-    await expect(page.getByRole("region", { name: "Newly listed" })).toBeVisible();
+    await expect(page.getByRole("group", { name: "Whose parts to show" })).toBeVisible();
 
     // No Buy now anywhere on Home (a ruling: buying is decided on the part's
     // page), and nothing starts a post.
@@ -110,10 +112,9 @@ test.describe.serial("discovery + marketplace remediation", () => {
     await expect(page.getByRole("button", { name: /buy now/i })).toHaveCount(0);
     await expect(page.getByRole("link", { name: /^post/i })).toHaveCount(0);
 
-    // Phones: search is the first thing on Home, and nothing scrolls sideways.
+    // Phones: nothing scrolls sideways; the band and the kinds scroll in their own rows.
     await page.setViewportSize(VIEWPORTS.compactShort);
     await page.goto("/home");
-    await expect(page.getByRole("main").getByPlaceholder("Search parts")).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow, "Home must not scroll sideways at 320px").toBeLessThanOrEqual(0);
   });

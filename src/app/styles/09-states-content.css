@@ -293,7 +293,7 @@
   }
   /* One ring around the whole field, "$" included — on the inner input it
      wrapped 320px of a 436px control and the field looked broken. (The
-     inner input's reset is unlayered, beside `.peoplerows`: the global
+     inner input's reset is unlayered: the global
      `:focus-visible` ring is unlayered and would win from in here.) */
   .ctl__prefix:focus-within {
     background: var(--raised);

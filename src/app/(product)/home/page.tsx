@@ -2,233 +2,107 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { AccountRowList } from "@/components/commerce";
-import {
-  Block,
-  Deck,
-  FilterGroup,
-  FilterLink,
-  Foot,
-  PageFrame,
-  PageHead,
-  SectionLabel,
-  SuggestingSearchField,
-  TextLink,
-  TileHead,
-  VehicleCard,
-} from "@/components/ui";
+import { Alert, PageFrame } from "@/components/ui";
 import { FollowButton } from "@/features/social/buttons";
-import { loadHome } from "@/lib/home/reads";
-import { carCountLabel, NEWEST_HREF } from "@/lib/home/rules";
-import { categoryHref } from "@/lib/marketplace/state";
-import { CATEGORIES } from "@/lib/marketplace/taxonomy";
+import { readWall } from "@/lib/home/reads";
+import { parseWallState, wallEnd, wallHref, wallSentence } from "@/lib/home/rules";
+import { CATEGORIES, getCategory } from "@/lib/marketplace/taxonomy";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 import { carTitle } from "@/lib/vehicles/label";
 
-import { Greeting } from "./greeting";
-import { HomeMoreParts } from "./more-parts";
-import { HomePartsGrid } from "./parts-grid";
+import { WallBand, WallBar, WallParts, WallProvider, WallSentence } from "./wall";
 
 export const metadata = { title: "Home - DRVN" };
 
+type HomeParams = { whose?: string | string[]; cat?: string | string[]; sub?: string | string[] };
+
 /**
- * Home is a page of parts for sale (PRD 2026-12 §4.2, H-7 to H-14). No feed,
- * no tabs, no post box: four sections, each a grid of the Marketplace's own
- * card, in a fixed order decided by fixed rules over the member's cars, who
- * they follow and when parts were listed (`@/lib/home`). A section with
- * nothing to show is not drawn; Newly listed pages on, so Home is never
- * empty while anything is for sale.
+ * Home is one wall of parts for sale (PRD H-15 to H-21). A sentence that
+ * says what is showing, the band of whose parts, the category bar, then the
+ * parts: yours first, newest first within each tier, read on as the member
+ * scrolls, and an end that says that is everything. What is chosen is in
+ * the address (`?whose=&cat=&sub=`), so the server draws it.
  */
-export default async function HomePage() {
+export default async function HomePage({ searchParams }: { searchParams: Promise<HomeParams> }) {
   const supabase = await getPageClient();
   const user = await getViewer();
   if (!user) redirect("/login");
 
-  const home = await loadHome(supabase, user.id);
-  const firstName = home.name?.split(" ")[0];
-  const hasSide = home.cars.length > 0 || home.sellers.length > 0;
-  // The first photo on the page loads eagerly, whichever section holds it.
-  const eagerIn = home.blocks.length ? "cars" : home.followed?.cards.length ? "followed" : home.makes?.cards.length ? "makes" : "newest";
+  const params = await searchParams;
+  const wall = await readWall(supabase, user.id, (cars) =>
+    parseWallState(params, { carSlugs: cars.map((car) => car.slug), categories: CATEGORIES })
+  );
+  const { state } = wall;
+  const category = state.cat ? getCategory(state.cat) ?? null : null;
+  const sub = category && state.sub ? category.subcategories.find((s) => s.slug === state.sub) ?? null : null;
+  const car = wall.plan.car;
+  const empty = wall.cards.length === 0 && wall.cursor === null;
+  const said = wallSentence({
+    state,
+    car: car ? carTitle(car) : null,
+    categoryLabel: category?.label ?? null,
+    subLabel: sub?.label ?? null,
+    count: wall.count,
+    empty: empty && !wall.plan.unmatched && !(state.whose === "following" && wall.followCount === 0),
+    hasCars: wall.cars.length > 0,
+  });
 
   return (
     <PageFrame>
-      {/* N-2: below 980px the top bar has no search field, so search is the
-          first thing on Home there. A plain GET form: Enter opens the
-          Marketplace on those words. Hidden from 980px, where the bar has it. */}
-      <form action="/marketplace" role="search" data-parts-search className="homesearch">
-        <SuggestingSearchField label="Search parts" placeholder="Search parts" endpoint="/api/search/suggest" />
-      </form>
+      <WallProvider state={state}>
+        <header className="wallhead">
+          <WallSentence
+            said={
+              state.whose === "following" && wall.followCount === 0
+                ? [{ text: "You follow no one yet", strong: true }]
+                : wall.plan.unmatched && car
+                  ? [{ text: "No part can be matched to your ", strong: false }, { text: carTitle(car), strong: true }, { text: " yet" }]
+                  : said
+            }
+          />
+          {/* H-11: an offer, never a gate. */}
+          {wall.cars.length === 0 && (
+            <p className="wallhead__ask">
+              What do you drive? <Link href="/garage">Add your car</Link>
+            </p>
+          )}
+          <WallBand cars={wall.cars} />
+        </header>
 
-      <PageHead
-        task
-        className="pagehead--home"
-        reveal
-        title={
-          <>
-            <Greeting />
-            {firstName ? `, ${firstName}` : ""}.
-          </>
-        }
-      />
+        <WallBar cars={wall.cars} />
 
-      {/* Two columns from 1024px: the sections, and a side column (H-12).
-          Below that the two wrappers dissolve (`display: contents`) and
-          `order` stacks one column: the sections, the categories, then the
-          side column's blocks full width (H-5). Parts come first on a phone
-          (H-7); Newly listed grows by a button, not by itself, so what is
-          under it can always be reached. */}
-      <Deck className={hasSide ? "deck--main" : "deck--main deck--main--solo"}>
-        {/* H-13: categories are one tap from Home. They wrap; nothing on Home
-            scrolls sideways. */}
-        <FilterGroup label="Shop by category" ariaLabel="Marketplace categories" className="homecats">
-          {CATEGORIES.map((category) => (
-            <FilterLink key={category.slug} href={categoryHref({}, category.slug)}>
-              {category.label}
-            </FilterLink>
-          ))}
-        </FilterGroup>
-
-        <div className="deck--main__feeds">
-          <div className="deck--main__feed deck--main__feed--lead homesecs">
-            {/* H-11: an offer, never a gate. Newly listed is below it. */}
-            {home.plan.askWhatYouDrive && (
-              <p className="homesec__note">
-                What do you drive? <Link href="/garage">Add your car</Link> and Home shows the parts listed for it.
-              </p>
-            )}
-
-            {(home.blocks.length > 0 || home.forYourCarsLine) && (
-              <section className="homesec" aria-labelledby={home.blocks.length ? "home-for-your-cars" : undefined}>
-                {home.blocks.length > 0 && (
-                  <div className="homesec__head">
-                    <h2 id="home-for-your-cars">For your cars</h2>
-                  </div>
+        {wall.plan.unmatched && car ? (
+          // A car the catalogue does not know: nothing is claimed for it.
+          <Alert title="This car isn't in the catalogue, so no part can be matched to it.">
+            <Link href={`/garage?car=${encodeURIComponent(car.slug)}`}>Fix it in the Garage</Link>
+          </Alert>
+        ) : state.whose === "following" && wall.followCount === 0 ? (
+          // H-21: sellers to follow, owners of their own model first.
+          wall.sellers.length > 0 ? (
+            <section className="wallsellers" aria-labelledby="home-sellers">
+              <h2 id="home-sellers" className="wallsellers__title">
+                Sellers to follow
+              </h2>
+              <AccountRowList
+                accounts={wall.sellers}
+                action={(account) => (
+                  <FollowButton targetType="profile" targetId={account.id} path="/home" initialFollowing={false} isLoggedIn />
                 )}
-                {home.blocks.map((block, index) => {
-                  const title = carTitle(block.car);
-                  return (
-                    <div key={block.car.id} className="homesec__block">
-                      <div className="homesec__head">
-                        <h3>{title}</h3>
-                        {/* D-10: the Marketplace can filter by one car. */}
-                        <TextLink href={block.href} aria-label={`See all parts for your ${title}`}>
-                          See all
-                        </TextLink>
-                      </div>
-                      <HomePartsGrid cards={block.cards} label={`Parts for your ${title}`} eagerFirst={eagerIn === "cars" && index === 0} />
-                    </div>
-                  );
-                })}
-                {/* H-10. With nothing listed for the member's cars this
-                    line is all the section draws. No alert button (M-10). */}
-                {home.forYourCarsLine && <p className="homesec__note">{home.forYourCarsLine}</p>}
-              </section>
-            )}
-
-            {home.followed && (
-              <section className="homesec" aria-labelledby="home-followed">
-                <div className="homesec__head">
-                  <h2 id="home-followed">From sellers you follow</h2>
-                </div>
-                {/* D-10: the Marketplace has no "who I follow" filter, so
-                    this shows more in place and has no link. */}
-                <HomeMoreParts
-                  section="followed"
-                  label="Parts from sellers you follow"
-                  initialCards={home.followed.cards}
-                  initialHasMore={home.followed.hasMore}
-                  initialCursor={home.followed.cursor}
-                  initialRun={home.followed.run}
-                  seen={home.seen}
-                  eagerFirst={eagerIn === "followed"}
-                />
-              </section>
-            )}
-
-            {home.makes && (
-              <section className="homesec" aria-labelledby="home-makes">
-                <div className="homesec__head">
-                  <h2 id="home-makes">More for your makes</h2>
-                  <SectionLabel>{home.makes.names.join(" · ")}</SectionLabel>
-                </div>
-                <HomeMoreParts
-                  section="makes"
-                  label="More parts for the makes of your cars"
-                  initialCards={home.makes.cards}
-                  initialHasMore={home.makes.hasMore}
-                  initialCursor={home.makes.cursor}
-                  seen={home.seen}
-                  eagerFirst={eagerIn === "makes"}
-                />
-              </section>
-            )}
-
-            <section className="homesec" aria-labelledby="home-newest">
-              <div className="homesec__head">
-                <h2 id="home-newest">Newly listed</h2>
-                {/* D-10: the Marketplace sorts by newest. */}
-                <TextLink href={NEWEST_HREF} aria-label="See all newly listed parts">
-                  See all
-                </TextLink>
-              </div>
-              {home.newest.cards.length > 0 || home.newest.hasMore ? (
-                <HomeMoreParts
-                  section="newest"
-                  label="Newly listed parts"
-                  initialCards={home.newest.cards}
-                  initialHasMore={home.newest.hasMore}
-                  initialCursor={home.newest.cursor}
-                  seen={home.seen}
-                  eagerFirst={eagerIn === "newest"}
-                />
-              ) : (
-                <p className="homesec__note">
-                  {home.seen.length > 0 ? "Every part for sale right now is above." : "Nothing is for sale right now. New parts show here as they are listed."}
-                </p>
-              )}
+              />
             </section>
-          </div>
-        </div>
-
-        {hasSide && (
-          <div className="deck--main__rail">
-            {home.cars.length > 0 && (
-              <aside className="deck--main__aside deck--main__aside--first" aria-label="Your cars">
-                <Block stagger={0}>
-                  <TileHead label="Your cars" />
-                  <div className="vlist mt-2">
-                    {home.cars.map(({ car, href, count }) => (
-                      <VehicleCard key={car.id} vehicle={car} href={href} meta={carCountLabel(count) ?? "See parts for it"} />
-                    ))}
-                  </div>
-                  <div className="mt-3">
-                    <TextLink href="/garage?car=all">
-                      {home.carCount > home.cars.length ? `All ${home.carCount} cars in the garage` : "Manage the garage"}
-                    </TextLink>
-                  </div>
-                </Block>
-              </aside>
-            )}
-
-            {home.sellers.length > 0 && (
-              <aside className="deck--main__aside deck--main__aside--rest" aria-label="Sellers to follow">
-                <Block stagger={1}>
-                  <TileHead label="Sellers to follow" />
-                  <div className="mt-2 peoplerows">
-                    <AccountRowList
-                      accounts={home.sellers}
-                      action={(account) => (
-                        <FollowButton targetType="profile" targetId={account.id} path="/home" initialFollowing={false} isLoggedIn />
-                      )}
-                    />
-                  </div>
-                </Block>
-              </aside>
-            )}
-          </div>
+          ) : (
+            <p className="wallhead__ask">Follow a seller from their page and their new parts show here.</p>
+          )
+        ) : (
+          <WallParts
+            key={wallHref(state)}
+            initialCards={wall.cards}
+            initialCursor={wall.cursor}
+            initialIncomplete={wall.incomplete}
+            end={wallEnd(state, { categoryLabel: category?.label ?? null })}
+          />
         )}
-      </Deck>
-
-      <Foot left="DRVN — home" right={<Link href="/marketplace">Shop every part in the Marketplace →</Link>} />
+      </WallProvider>
     </PageFrame>
   );
 }

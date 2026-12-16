@@ -13,7 +13,7 @@ import {
 /**
  * Feature-level regressions from the Aug 2026 remediation:
  * part-number search (raw and separator-stripped), shipping visibility on
- * marketplace cards, the messages → offers navigation, and the /home greeting.
+ * marketplace cards, the messages → offers navigation, and what /home says it shows.
  */
 
 const stamp = Date.now();
@@ -129,10 +129,10 @@ test.describe.serial("feature regressions", () => {
     }
   });
 
-  test("home greets by time of day", async ({ page }) => {
+  test("home says what the wall shows", async ({ page }) => {
     await signIn(page, seller);
     await page.goto("/home");
-    await expect(page.locator("h1").first()).toContainText(/Morning|Afternoon|Evening/);
+    await expect(page.locator("h1").first()).toContainText(/Parts for sale|Nothing is for sale/);
   });
 });
 

@@ -13,37 +13,32 @@ import { requiredRead } from "@/lib/supabase/required-read";
 
 import {
   arrangeBySeller,
-  CAR_BLOCK_SIZE,
   CAR_COUNT_CAP,
-  carMarketplaceHref,
   carVehicle,
+  chosenCar,
   emptySellerRun,
-  fillWithoutRepeats,
-  FOLLOWED_BATCH_SIZE,
   FOLLOWED_SELLER_LIMIT,
   followLine,
-  forYourCarsLine,
   HOME_CAR_LIMIT,
-  HOME_PAGE_SIZE,
-  homePlan,
   mergeNewest,
-  notOwn,
+  byNewest,
   SUGGESTED_SELLER_LIMIT,
-  type HomePlan,
-  type SellerRun,
+  type WallState,
 } from "./rules";
 
 /**
- * Home's reads (PRD 2026-12 §4.2). Home is a page of parts for sale, and
+ * Home's reads (PRD H-15 to H-21). Home is one wall of parts for sale, and
  * every part on it is read the way the Marketplace reads parts: through
  * `marketplace_page` or the listings table under the member's own row
  * security, so a part that is sold, reserved or from a suspended seller is
- * never here. A member's own parts are left out (H-9); the Marketplace shows
- * a member their own, so that is done here.
+ * never here. A member's own parts are left out (H-16), in the database
+ * where it can (`p_not_seller`).
  *
- * No new database object: existing tables, `marketplace_page`,
- * `marketplace_count` and `suggested_sellers`. The rules that decide order
- * and wording are in `./rules`.
+ * The wall is read in tiers, newest first within each (H-16): parts that
+ * fit the member's cars, then parts off the same model merged with sellers
+ * they follow, then everything else. Narrowed to one car it is that car's
+ * two tiers; on Following it is the followed sellers' parts. Every read of
+ * a page goes out in one parallel round. The rules are in `./rules`.
  */
 
 type Client = SupabaseClient<Database>;
@@ -71,40 +66,12 @@ export type HomeCar = {
   catalog_model_id: number | null;
 };
 
-export type HomeSection = "followed" | "makes" | "newest";
-
-/** One page of a section that shows more in place. `cursor` is where the
- *  next page reads from; null when there is none. */
-export type HomePartsPage = { cards: ListingCardData[]; hasMore: boolean; cursor: string | null };
-
 export type HomeSeller = {
   id: string;
   username: string | null;
   display_name: string | null;
   avatar_url: string | null;
   meta: string;
-};
-
-export type HomeData = {
-  /** Who Home greets. */
-  name: string | null;
-  plan: HomePlan;
-  /** The side column's Your cars: main first. `count` is how many parts are
-   *  listed for the car by other members, null when it could not be counted. */
-  cars: { car: HomeCar; href: string; count: number | null }[];
-  /** How many cars the member has, which may be more than Home shows. */
-  carCount: number;
-  /** For your cars, one block per car that has parts to show. */
-  blocks: { car: HomeCar; href: string; cards: ListingCardData[] }[];
-  /** H-10's line, or null when it would not be true: a block was cut short
-   *  (it has "See all"), a car could not be read, or there is no car. */
-  forYourCarsLine: string | null;
-  followed: (HomePartsPage & { run: SellerRun<ListingCardData> }) | null;
-  makes: (HomePartsPage & { names: string[] }) | null;
-  newest: HomePartsPage;
-  sellers: HomeSeller[];
-  /** Every part on the first screen, so a later page never repeats one. */
-  seen: string[];
 };
 
 // ── The member ─────────────────────────────────────────────────────────────
@@ -171,22 +138,40 @@ export async function readFollowedSellers(supabase: Client, viewerId: string): P
 
 // ── Rows, newest first ─────────────────────────────────────────────────────
 
-/** The newest parts the Marketplace would show, optionally for one vehicle,
- *  read on from `cursor`. */
-async function marketplaceRows(
+/** What one stream of the wall reads: the Marketplace's own read, or the
+ *  parts of the sellers the member follows. */
+type Stream =
+  | { kind: "market"; fit?: boolean; via?: "stated" | "source"; vehicle?: string; vyear?: string }
+  | { kind: "followed" };
+
+/** What every stream is narrowed by (H-15's second and third steps). */
+type Narrow = { cat: string | null; sub: string | null };
+
+type Read = { rows: PartRow[]; error: unknown };
+
+/** The newest parts the Marketplace would show for this stream, never the
+ *  member's own, read on from `position`. */
+async function marketRows(
   supabase: Client,
-  filter: { vehicle?: string; vyear?: string },
+  viewerId: string,
+  stream: Extract<Stream, { kind: "market" }>,
+  narrow: Narrow,
   limit: number,
-  cursor?: string | null
-): Promise<{ rows: PartRow[]; error: unknown }> {
-  const position = decodePosition(cursor ?? undefined, "newest");
+  position: string | null
+): Promise<Read> {
+  const after = decodePosition(position ?? undefined, "newest");
   const { data, error } = await supabase
     .rpc("marketplace_page", {
-      p_vehicle: filter.vehicle ?? "",
-      p_vyear: Number(filter.vyear ?? 0),
+      p_category: narrow.cat ?? "",
+      p_subcategory: narrow.sub ?? "",
+      p_vehicle: stream.vehicle ?? "",
+      p_vyear: Number(stream.vyear ?? 0),
+      p_fit: stream.fit ?? false,
+      p_fit_via: stream.via ?? "",
+      p_not_seller: viewerId,
       p_sort: "newest",
       p_limit: limit,
-      ...(position?.created ? { p_after_created: position.created, p_after_id: position.id } : {}),
+      ...(after?.created ? { p_after_created: after.created, p_after_id: after.id } : {}),
     })
     .select(CARD_COLUMNS)
     .order("published_at", { ascending: false })
@@ -194,64 +179,39 @@ async function marketplaceRows(
   return { rows: (data ?? []) as PartRow[], error };
 }
 
-/** Parts for sale from these sellers, newest first, read on from `cursor`.
- *  The listings table under the member's row security: a suspended seller's
- *  parts are not there to be read. */
+/** Parts for sale from these sellers, newest first, read on from
+ *  `position`. The listings table under the member's row security: a
+ *  suspended seller's parts are not there to be read. */
 async function followedRows(
   supabase: Client,
   viewerId: string,
   sellerIds: string[],
+  narrow: Narrow,
   limit: number,
-  cursor?: string | null
-): Promise<{ rows: PartRow[]; error: unknown }> {
+  position: string | null
+): Promise<Read> {
   if (!sellerIds.length) return { rows: [], error: null };
+  // rows-bounded: the builder is finished below with .limit(limit).
   let query = supabase
     .from("listings")
     .select(CARD_COLUMNS)
     .eq("status", "active")
     .in("seller_id", sellerIds)
-    .neq("seller_id", viewerId)
-    .order("published_at", { ascending: false })
-    .order("id", { ascending: false })
-    .limit(limit);
-  const position = decodePosition(cursor ?? undefined, "newest");
+    .neq("seller_id", viewerId);
+  if (narrow.cat) query = query.eq("category", narrow.cat);
+  if (narrow.cat && narrow.sub) query = query.eq("subcategory", narrow.sub);
+  const after = decodePosition(position ?? undefined, "newest");
   // decodePosition lets through only a timestamp and a uuid, so both are
   // safe inside the filter; the quotes keep the timestamp's own dots and
   // colons from being read as the filter's.
-  if (position?.created) {
-    query = query.or(`published_at.lt."${position.created}",and(published_at.eq."${position.created}",id.lt.${position.id})`);
+  if (after?.created) {
+    query = query.or(`published_at.lt."${after.created}",and(published_at.eq."${after.created}",id.lt.${after.id})`);
   }
-  const { data, error } = await query;
+  const { data, error } = await query
+    .order("published_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(limit);
   return { rows: (data ?? []) as PartRow[], error };
-}
-
-/** The makes of the member's cars the catalogue knows, as the Marketplace's
- *  vehicle filter names a make, with the name Home prints. */
-function carMakes(cars: HomeCar[]): { vehicle: string; name: string }[] {
-  const makes = new Map<number, string>();
-  for (const car of cars) {
-    if (car.catalog_make_id && car.make && !makes.has(car.catalog_make_id)) makes.set(car.catalog_make_id, car.make);
-  }
-  return [...makes].map(([id, name]) => ({ vehicle: String(id), name }));
-}
-
-/** More for your makes: one newest-first read per make, merged. */
-async function makeRows(
-  supabase: Client,
-  makes: { vehicle: string }[],
-  size: number,
-  cursor?: string | null
-): Promise<{ rows: PartRow[]; hasMore: boolean; error: unknown }> {
-  if (!makes.length) return { rows: [], hasMore: false, error: null };
-  const reads = await Promise.all(makes.map((make) => marketplaceRows(supabase, { vehicle: make.vehicle }, size + 1, cursor)));
-  const failed = reads.find((read) => read.error);
-  if (failed) return { rows: [], hasMore: false, error: failed.error };
-  const merged = mergeNewest(reads.map((read) => read.rows), size);
-  return { rows: merged.rows, hasMore: merged.hasMore, error: null };
-}
-
-function positionOf(row: PartRow | undefined): string | null {
-  return row ? encodePosition("newest", row) : null;
 }
 
 // ── Cards ──────────────────────────────────────────────────────────────────
@@ -328,13 +288,6 @@ async function buildCards(
   };
 }
 
-function pick(cards: Map<string, ListingCardData>, rows: PartRow[]): ListingCardData[] {
-  return rows.flatMap((row) => {
-    const card = cards.get(row.id);
-    return card ? [card] : [];
-  });
-}
-
 /** A followed seller's part says who, and nothing about fit: one line. */
 function asFollowed(card: ListingCardData): ListingCardData {
   return { ...card, shown_because: followLine(card.seller?.name), fit: null };
@@ -394,220 +347,293 @@ async function readSellersToFollow(supabase: Client, viewerId: string): Promise<
   }
 }
 
-// ── The first screen ───────────────────────────────────────────────────────
 
-/** A member's own parts can take places in a car's read; this many spare. */
-const OWN_SLACK = 4;
+// ── The wall ───────────────────────────────────────────────────────────────
 
-export async function loadHome(supabase: Client, viewerId: string): Promise<HomeData> {
-  const [{ name, cars, carCount }, followedIds] = await Promise.all([
-    readHomeCars(supabase, viewerId),
-    readFollowedSellers(supabase, viewerId),
-  ]);
-  const plan = homePlan({ carCount: cars.length, followCount: followedIds.length });
-
-  // One read per distinct vehicle: two cars of one model and year share it.
-  const vehicles = new Map<string, { vehicle: string; vyear?: string }>();
-  for (const car of cars) {
-    const vehicle = carVehicle(car);
-    if (vehicle) vehicles.set(`${vehicle.vehicle}|${vehicle.vyear ?? ""}`, vehicle);
-  }
-  const vehicleKeys = [...vehicles.keys()];
-  const makes = carMakes(cars);
-
-  // Each later section reads enough extra to stay full after the parts an
-  // earlier section already shows are taken out of it.
-  const carsMax = vehicleKeys.length * CAR_BLOCK_SIZE;
-  const followedSize = FOLLOWED_BATCH_SIZE + carsMax;
-  const makesSize = HOME_PAGE_SIZE + carsMax + FOLLOWED_BATCH_SIZE;
-  const newestSize = HOME_PAGE_SIZE + carsMax + FOLLOWED_BATCH_SIZE + HOME_PAGE_SIZE;
-
-  const [carReads, carCounts, followedRead, makesRead, newestRead, sellers] = await Promise.all([
-    Promise.all(vehicleKeys.map((key) => marketplaceRows(supabase, vehicles.get(key)!, CAR_BLOCK_SIZE + OWN_SLACK + 1))),
-    Promise.all(
-      vehicleKeys.map(async (key) => {
-        const vehicle = vehicles.get(key)!;
-        const { data, error } = await supabase.rpc("marketplace_count", {
-          p_vehicle: vehicle.vehicle,
-          p_vyear: Number(vehicle.vyear ?? 0),
-          p_cap: CAR_COUNT_CAP + 1,
-        });
-        if (error) reportError("[home] car part count failed", error);
-        return error ? null : Number(data ?? 0);
-      })
-    ),
-    plan.fromSellers ? followedRows(supabase, viewerId, followedIds, followedSize + 1) : Promise.resolve({ rows: [], error: null }),
-    plan.moreForMakes ? makeRows(supabase, makes, makesSize) : Promise.resolve({ rows: [], hasMore: false, error: null }),
-    marketplaceRows(supabase, {}, newestSize + 1),
-    readSellersToFollow(supabase, viewerId),
-  ]);
-
-  // Newly listed is what makes Home never empty: without it there is no page.
-  requiredRead({ data: newestRead.rows, error: newestRead.error }, "the newest parts");
-  // The other sections are extras: one that fails is reported and not drawn.
-  const carsFailed = carReads.some((read) => read.error);
-  for (const read of carReads) if (read.error) reportError("[home] parts for a car failed", read.error);
-  if (followedRead.error) reportError("[home] followed sellers' parts failed", followedRead.error);
-  if (makesRead.error) reportError("[home] parts for makes failed", makesRead.error);
-
-  const carRows = carReads.map((read) => notOwn(read.rows, viewerId));
-  const followedAll = followedRead.rows;
-  const newestAll = notOwn(newestRead.rows.slice(0, newestSize), viewerId);
-  const makesAll = notOwn(makesRead.rows, viewerId);
-
-  // No part twice on the first screen: the sections fill in page order.
-  const filled = fillWithoutRepeats<PartRow>([
-    ...carRows.map((rows) => ({ rows, size: CAR_BLOCK_SIZE })),
-    { rows: followedAll.slice(0, followedSize), size: FOLLOWED_BATCH_SIZE },
-    { rows: makesAll, size: HOME_PAGE_SIZE },
-    { rows: newestAll, size: HOME_PAGE_SIZE },
-  ]);
-  const blockFills = filled.slice(0, vehicleKeys.length);
-  const [followedFill, makesFill, newestFill] = filled.slice(vehicleKeys.length);
-
-  const shownRows = filled.flatMap((section) => section.rows);
-  const { cards, evidence } = await buildCards(supabase, viewerId, shownRows, cars);
-
-  // For your cars: a block for the first car of each vehicle, main car first.
-  const blockOf = new Map(vehicleKeys.map((key, index) => [key, index]));
-  const drawn = new Set<string>();
-  const blocks: HomeData["blocks"] = [];
-  let blocksCut = false;
-  for (const car of cars) {
-    const vehicle = carVehicle(car);
-    const key = vehicle ? `${vehicle.vehicle}|${vehicle.vyear ?? ""}` : null;
-    if (!key || drawn.has(key)) continue;
-    drawn.add(key);
-    const fill = blockFills[blockOf.get(key)!];
-    if (fill.more) blocksCut = true;
-    if (!fill.rows.length) continue;
-    blocks.push({
-      car,
-      href: carMarketplaceHref(car),
-      cards: fill.rows.flatMap((row) => {
-        const card = cards.get(row.id);
-        if (!card) return [];
-        // The block is this car's: say why for this car. Where the shared
-        // rule finds no evidence (a car whose typed name differs from the
-        // catalogue's), the card keeps whatever line the garage gives it and
-        // claims nothing.
-        const kind = evidence.complete ? evidenceKind(row, car, evidence) : "unknown";
-        return [shownForCar({ kind }) ? { ...card, fit: { kind, car: { year: car.year, make: car.make, model: car.model } } } : card];
-      }),
-    });
-  }
-
-  // From sellers you follow: the run rule over what is left, in order.
-  const followedMore = followedFill.more || followedAll.length > followedSize;
-  const arranged = arrangeBySeller(emptySellerRun<ListingCardData>(), pick(cards, followedFill.rows).map(asFollowed), {
-    final: !followedMore,
-  });
-  // The next page reads on from the last part taken; when everything read
-  // was already on the page, from the last part read.
-  const followedCursor = followedMore
-    ? positionOf(followedFill.more ? followedFill.rows[followedFill.rows.length - 1] : followedAll[followedSize - 1])
-    : null;
-
-  const makesMore = makesFill.more || makesRead.hasMore;
-  const makesCursor = makesMore
-    ? positionOf(makesFill.more ? makesFill.rows[makesFill.rows.length - 1] : makesRead.rows[makesRead.rows.length - 1])
-    : null;
-
-  const newestMore = newestFill.more || newestRead.rows.length > newestSize;
-  const newestCursor = newestMore
-    ? positionOf(newestFill.more ? newestFill.rows[newestFill.rows.length - 1] : newestRead.rows[newestSize - 1])
-    : null;
-
-  // The Marketplace counts a member's own parts for their car; Home leaves a
-  // member's own parts out everywhere (H-9), so those it read are taken off.
-  const countOf = new Map(
-    vehicleKeys.map((key, index) => {
-      const count = carCounts[index];
-      const own = carReads[index].rows.length - carRows[index].length;
-      return [key, count === null || count > CAR_COUNT_CAP ? count : Math.max(0, count - own)];
-    })
-  );
-  const partsForCars = blocks.reduce((total, block) => total + block.cards.length, 0);
-
-  return {
-    name,
-    plan,
-    carCount,
-    cars: cars.map((car) => {
-      const vehicle = carVehicle(car);
-      return {
-        car,
-        href: carMarketplaceHref(car),
-        count: vehicle ? countOf.get(`${vehicle.vehicle}|${vehicle.vyear ?? ""}`) ?? null : null,
-      };
-    }),
-    blocks,
-    // "That's everything" is only true when every car was read and no block
-    // was cut short (one that was has "See all" instead). A garage of cars
-    // the catalogue does not know was not read at all, so nothing is said.
-    forYourCarsLine:
-      plan.forYourCars && vehicleKeys.length > 0 && !blocksCut && !carsFailed ? forYourCarsLine(partsForCars) : null,
-    followed:
-      plan.fromSellers && (arranged.placed.length > 0 || followedMore)
-        ? { cards: arranged.placed, run: arranged.state, hasMore: followedMore, cursor: followedCursor }
-        : null,
-    makes:
-      plan.moreForMakes && (makesFill.rows.length > 0 || makesMore)
-        ? { cards: pick(cards, makesFill.rows), hasMore: makesMore, cursor: makesCursor, names: makes.map((make) => make.name) }
-        : null,
-    newest: { cards: pick(cards, newestFill.rows), hasMore: newestMore, cursor: newestCursor },
-    sellers,
-    seen: shownRows.map((row) => row.id),
-  };
-}
-
-// ── A later page of one section ────────────────────────────────────────────
+/** One page of the wall. Whole rows at two, three and four columns. */
+export const WALL_PAGE_SIZE = 24;
 
 /**
- * The next page of a section that shows more in place, read on from
- * `cursor`. Who the member follows and what they drive are read here from
- * their session, never taken from the caller; the cursor is parsed, and a
- * cursor that is not one reads from the top.
- *
- * The rows come back in the database's order. The page drops what it already
- * shows and, for followed sellers, applies the run rule as it appends.
+ * Why the cards of a tier are there (H-19): what the member's cars know
+ * about them (`garage`), what the chosen car knows (`car`), or "You follow
+ * {name}" (`followed`).
  */
-export async function loadHomeSectionPage(supabase: Client, viewerId: string, section: HomeSection, cursor: string | null): Promise<HomePartsPage> {
-  const size = section === "followed" ? FOLLOWED_BATCH_SIZE : HOME_PAGE_SIZE;
-  let rows: PartRow[] = [];
-  let hasMore = false;
-  let cars: HomeCar[] = [];
-  let error: unknown = null;
+type Line = "garage" | "car" | "followed";
 
-  if (section === "followed") {
-    const [followedIds, member] = await Promise.all([readFollowedSellers(supabase, viewerId), readHomeCars(supabase, viewerId)]);
-    cars = member.cars;
-    const read = await followedRows(supabase, viewerId, followedIds, size + 1, cursor);
-    error = read.error;
-    hasMore = read.rows.length > size;
-    rows = read.rows.slice(0, size);
-  } else {
-    cars = (await readHomeCars(supabase, viewerId)).cars;
-    if (section === "makes") {
-      const read = await makeRows(supabase, carMakes(cars), size, cursor);
-      error = read.error;
-      hasMore = read.hasMore;
-      rows = read.rows;
-    } else {
-      const read = await marketplaceRows(supabase, {}, size + 1, cursor);
-      error = read.error;
-      hasMore = read.rows.length > size;
-      rows = read.rows.slice(0, size);
+/** One tier of the wall: its streams, merged newest first. */
+type Tier = {
+  streams: Stream[];
+  line: Line;
+  /** The newest parts: without them there is no wall (RR-11). */
+  required?: boolean;
+  /** Leave out the followed sellers' parts: an earlier tier showed them all. */
+  dropFollowed?: boolean;
+};
+
+export type WallPlan = {
+  tiers: Tier[];
+  /** The chosen car, when one is chosen. */
+  car: HomeCar | null;
+  /** The chosen car is one the catalogue does not know: no part can be matched to it. */
+  unmatched: boolean;
+};
+
+/**
+ * H-16: the tiers of what is chosen. All parts is yours first, in full:
+ * what fits your cars as the seller states it, then the same model merged
+ * with sellers you follow, then everything else. One car is its own two
+ * tiers. Following is the followed sellers' parts.
+ */
+export function wallPlan(state: WallState, cars: HomeCar[], followed: string[]): WallPlan {
+  if (state.whose === "following") {
+    return { tiers: followed.length ? [{ streams: [{ kind: "followed" }], line: "followed" }] : [], car: null, unmatched: false };
+  }
+  const car = chosenCar(state, cars);
+  if (car) {
+    const vehicle = carVehicle(car);
+    if (!vehicle) return { tiers: [], car, unmatched: true };
+    return {
+      tiers: [
+        { streams: [{ kind: "market", via: "stated", ...vehicle }], line: "car" },
+        { streams: [{ kind: "market", via: "source", ...vehicle }], line: "car" },
+      ],
+      car,
+      unmatched: false,
+    };
+  }
+  const tiers: Tier[] = [];
+  if (cars.length) tiers.push({ streams: [{ kind: "market", fit: true, via: "stated" }], line: "garage" });
+  const second: Stream[] = [
+    ...(cars.length ? [{ kind: "market", fit: true, via: "source" } as const] : []),
+    ...(followed.length ? [{ kind: "followed" } as const] : []),
+  ];
+  if (second.length) tiers.push({ streams: second, line: "garage" });
+  tiers.push({ streams: [{ kind: "market" }], line: "garage", required: true, dropFollowed: followed.length > 0 });
+  return { tiers, car: null, unmatched: false };
+}
+
+/** Where the wall reads on from: the tier, each of its streams' positions,
+ *  and the run of one seller the page ended on (B-1). */
+type Cursor = { t: number; p: (string | null)[]; r: [string | null, number] };
+
+export function encodeWallCursor(cursor: Cursor): string {
+  return Buffer.from(JSON.stringify(cursor)).toString("base64url");
+}
+
+/** A cursor the page sent back, checked rather than trusted; null when it is not one. */
+export function decodeWallCursor(token: string | null | undefined): Cursor | null {
+  if (typeof token !== "string" || !token || token.length > 600) return null;
+  try {
+    const value: unknown = JSON.parse(Buffer.from(token, "base64url").toString("utf8"));
+    if (!value || typeof value !== "object") return null;
+    const { t, p, r } = value as Record<string, unknown>;
+    const position = (x: unknown) => x === null || (typeof x === "string" && x.length <= 200 && decodePosition(x, "newest") !== null);
+    if (!Number.isInteger(t) || (t as number) < 0 || (t as number) > 3) return null;
+    if (!Array.isArray(p) || p.length > 2 || !p.every(position)) return null;
+    if (!Array.isArray(r) || r.length !== 2 || !(r[0] === null || (typeof r[0] === "string" && r[0].length <= 64))) return null;
+    if (!Number.isInteger(r[1]) || (r[1] as number) < 0 || (r[1] as number) > 3) return null;
+    return { t: t as number, p: p as (string | null)[], r: [r[0] as string | null, r[1] as number] };
+  } catch {
+    return null;
+  }
+}
+
+export type WallPage = {
+  cards: ListingCardData[];
+  /** Where the next page reads from; null at the end. */
+  cursor: string | null;
+  /** A tier could not be read, so the end may not say "That is everything". */
+  incomplete: boolean;
+};
+
+type Taken = { row: PartRow; tier: number; stream: number };
+
+/**
+ * One page of the wall, read on from `cursor`. Every stream of the tier the
+ * cursor is in, and of every tier after it, is read in one parallel round;
+ * the page is then filled in tier order, newest first within each, and
+ * never twice the same part. A tier with more to read ends the page there,
+ * even short, so a later tier never jumps ahead of it.
+ *
+ * On the first screen a failed tier is reported and left out (`incomplete`),
+ * except the newest parts, which the page cannot do without (RR-11). On a
+ * later page any failure throws, so the page can offer to try again.
+ */
+async function readTiers(
+  supabase: Client,
+  viewerId: string,
+  plan: WallPlan,
+  narrow: Narrow,
+  cars: HomeCar[],
+  followed: string[],
+  cursor: Cursor | null
+): Promise<WallPage> {
+  const start = cursor?.t ?? 0;
+  const tiers = plan.tiers.slice(start);
+  if (!tiers.length) return { cards: [], cursor: null, incomplete: false };
+  // The tier read on from reads a page; the ones after it read more, so a
+  // page still fills after the parts an earlier tier showed are left out.
+  const limitFor = (k: number) => (k === 0 ? WALL_PAGE_SIZE : WALL_PAGE_SIZE * 2) + 1;
+
+  const reads = await Promise.all(
+    tiers.map((tier, k) =>
+      Promise.all(
+        tier.streams.map((stream, s) => {
+          const position = k === 0 ? cursor?.p[s] ?? null : null;
+          return stream.kind === "market"
+            ? marketRows(supabase, viewerId, stream, narrow, limitFor(k), position)
+            : followedRows(supabase, viewerId, followed, narrow, limitFor(k), position);
+        })
+      )
+    )
+  );
+
+  let incomplete = false;
+  reads.forEach((tierReads, k) =>
+    tierReads.forEach((read, s) => {
+      if (!read.error) return;
+      if (cursor) {
+        reportError("[home] more wall parts failed", read.error);
+        throw new Error("Could not load more parts");
+      }
+      if (tiers[k].required) requiredRead({ data: null, error: read.error }, "the newest parts");
+      reportError(`[home] wall tier ${start + k} stream ${s} failed`, read.error);
+      incomplete = true;
+    })
+  );
+
+  const followedSet = new Set(followed);
+  const taken: Taken[] = [];
+  const takenIds = new Set<string>();
+  let next: Cursor | null = null;
+
+  for (let k = 0; k < tiers.length; k += 1) {
+    const tier = tiers[k];
+    const limit = limitFor(k);
+    const tierReads = reads[k];
+    const more = tierReads.map((read) => !read.error && read.rows.length >= limit);
+    const lists = tierReads.map((read, s) => (read.error ? [] : read.rows.slice(0, limit - 1).map((row) => ({ ...row, stream: s }))));
+    // Merged newest first, but never past the last row read of a stream
+    // with more: a row older than that may have a newer one still unread.
+    const bounds = lists.flatMap((list, s) => (more[s] && list.length ? [list[list.length - 1]] : []));
+    const merged = mergeNewest(lists, Number.MAX_SAFE_INTEGER).rows;
+    const positions = tier.streams.map((_, s) => (k === 0 ? cursor?.p[s] ?? null : null));
+    let stopped = false;
+    for (const item of merged) {
+      if (taken.length >= WALL_PAGE_SIZE || bounds.some((bound) => byNewest(item, bound) > 0)) {
+        stopped = true;
+        break;
+      }
+      positions[item.stream] = encodePosition("newest", item);
+      if (takenIds.has(item.id)) continue;
+      if (tier.dropFollowed && item.seller_id && followedSet.has(item.seller_id)) continue;
+      takenIds.add(item.id);
+      const { stream, ...row } = item;
+      taken.push({ row, tier: start + k, stream });
+    }
+    if (stopped || more.some(Boolean)) {
+      next = { t: start + k, p: positions, r: [null, 0] };
+      break;
     }
   }
-  if (error) {
-    reportError(`[home] more ${section} parts failed`, error);
-    throw new Error("Could not load more parts");
+
+  // B-1: at most three in a row from one seller where followed sellers'
+  // parts are merged in, carried on from where the last page ended.
+  const runs = (tier: number) => plan.tiers[tier]?.streams.some((stream) => stream.kind === "followed") ?? false;
+  const before = taken.filter((item) => !runs(item.tier));
+  const inRuns = taken.filter((item) => runs(item.tier));
+  let ordered = taken;
+  if (inRuns.length) {
+    const last = taken[taken.length - 1];
+    const carried = cursor && runs(cursor.t) ? cursor.r : ([null, 0] as const);
+    const arranged = arrangeBySeller(
+      { ...emptySellerRun<Taken & { id: string; seller_id: string | null }>(), seller: carried[0], count: carried[1] },
+      inRuns.map((item) => ({ ...item, id: item.row.id, seller_id: item.row.seller_id })),
+      { final: true }
+    );
+    const firstRun = taken.indexOf(inRuns[0]);
+    ordered = [...before.filter((item) => taken.indexOf(item) < firstRun), ...arranged.placed, ...before.filter((item) => taken.indexOf(item) > firstRun)];
+    if (next && runs(next.t) && runs(last.tier)) next.r = [arranged.state.seller, Math.min(arranged.state.count, 3)];
   }
 
-  const next = hasMore ? positionOf(rows[rows.length - 1]) : null;
-  const shown = notOwn(rows, viewerId);
-  const { cards } = await buildCards(supabase, viewerId, shown, cars);
-  const page = pick(cards, shown);
-  return { cards: section === "followed" ? page.map(asFollowed) : page, hasMore, cursor: next };
+  const { cards, evidence } = await buildCards(
+    supabase,
+    viewerId,
+    ordered.map((item) => item.row),
+    cars
+  );
+  const page = ordered.flatMap((item) => {
+    const card = cards.get(item.row.id);
+    if (!card) return [];
+    const tier = plan.tiers[item.tier];
+    if (tier.line === "followed") return [asFollowed(card)];
+    if (tier.line === "car" && plan.car) {
+      // The wall is this car's: say why for this car. Where the shared rule
+      // finds no evidence, the card keeps what the garage gives it and
+      // claims nothing.
+      const kind = evidence.complete ? evidenceKind(item.row, plan.car, evidence) : "unknown";
+      return [shownForCar({ kind }) ? { ...card, fit: { kind, car: { year: plan.car.year, make: plan.car.make, model: plan.car.model } } } : card];
+    }
+    // A followed seller's part says so, unless it is shown for one of your cars.
+    if (tier.streams[item.stream]?.kind === "followed" && !shownForCar(card.fit)) return [asFollowed(card)];
+    return [card];
+  });
+
+  return { cards: page, cursor: next ? encodeWallCursor(next) : null, incomplete };
+}
+
+/** One car's count for the sentence, the member's own left out; null when it could not be counted. */
+async function countForCar(supabase: Client, viewerId: string, car: HomeCar, narrow: Narrow): Promise<number | null> {
+  const vehicle = carVehicle(car);
+  if (!vehicle) return null;
+  const { data, error } = await supabase.rpc("marketplace_count", {
+    p_vehicle: vehicle.vehicle,
+    p_vyear: Number(vehicle.vyear ?? 0),
+    p_category: narrow.cat ?? "",
+    p_subcategory: narrow.sub ?? "",
+    p_not_seller: viewerId,
+    p_cap: CAR_COUNT_CAP + 1,
+  });
+  if (error) {
+    reportError("[home] car part count failed", error);
+    return null;
+  }
+  return Number(data ?? 0);
+}
+
+export type WallData = WallPage & {
+  /** The band's cars: the main car, then the newest. */
+  cars: HomeCar[];
+  followCount: number;
+  plan: Pick<WallPlan, "car" | "unmatched">;
+  /** The chosen car's count, capped above CAR_COUNT_CAP. */
+  count: number | null;
+  /** H-21: on Following, for a member who follows nobody. */
+  sellers: HomeSeller[];
+};
+
+/** The wall's first screen for what is chosen. */
+export async function readWall(supabase: Client, viewerId: string, readState: (cars: HomeCar[]) => WallState): Promise<WallData & { state: WallState }> {
+  const [{ cars }, followed] = await Promise.all([readHomeCars(supabase, viewerId), readFollowedSellers(supabase, viewerId)]);
+  const state = readState(cars);
+  const plan = wallPlan(state, cars, followed);
+  const [page, count, sellers] = await Promise.all([
+    readTiers(supabase, viewerId, plan, state, cars, followed, null),
+    plan.car && !plan.unmatched ? countForCar(supabase, viewerId, plan.car, state) : Promise.resolve(null),
+    state.whose === "following" && !followed.length ? readSellersToFollow(supabase, viewerId) : Promise.resolve([]),
+  ]);
+  return { ...page, state, cars, followCount: followed.length, plan: { car: plan.car, unmatched: plan.unmatched }, count, sellers };
+}
+
+/**
+ * The next page of the wall. Who the member follows and what they drive are
+ * read here from their session, never taken from the caller; the state is
+ * checked against their cars, and a cursor that is not one ends the wall.
+ */
+export async function readWallPage(supabase: Client, viewerId: string, readState: (cars: HomeCar[]) => WallState, token: string): Promise<WallPage> {
+  const cursor = decodeWallCursor(token);
+  if (!cursor) return { cards: [], cursor: null, incomplete: false };
+  const [{ cars }, followed] = await Promise.all([readHomeCars(supabase, viewerId), readFollowedSellers(supabase, viewerId)]);
+  const state = readState(cars);
+  return readTiers(supabase, viewerId, wallPlan(state, cars, followed), state, cars, followed, cursor);
 }

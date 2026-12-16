@@ -2,11 +2,15 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ListingCardData } from "@/components/ui";
-import type { HomeCar, HomeData } from "@/lib/home/reads";
-import { emptySellerRun, homePlan } from "@/lib/home/rules";
+import type { HomeCar, WallData } from "@/lib/home/reads";
+import type { WallState } from "@/lib/home/rules";
 import { CATEGORIES } from "@/lib/marketplace/taxonomy";
 
-const state = vi.hoisted(() => ({ home: null as unknown, viewer: { id: "me" } as { id: string } | null }));
+const state = vi.hoisted(() => ({
+  wall: null as unknown,
+  viewer: { id: "me" } as { id: string } | null,
+  params: {} as Record<string, string>,
+}));
 
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => {
@@ -21,7 +25,14 @@ vi.mock("@/lib/supabase/page-context", () => ({
   getPageClient: async () => ({}),
   getViewer: async () => state.viewer,
 }));
-vi.mock("@/lib/home/reads", () => ({ loadHome: async () => state.home, loadHomeSectionPage: vi.fn() }));
+// The wall's reads stand in; the state is read from the address for real.
+vi.mock("@/lib/home/reads", () => ({
+  readWall: async (_client: unknown, _viewer: string, readState: (cars: HomeCar[]) => WallState) => {
+    const wall = state.wall as WallData;
+    return { ...wall, state: readState(wall.cars) };
+  },
+}));
+vi.mock("./actions", () => ({ loadMoreWall: vi.fn() }));
 
 const { default: HomePage } = await import("./page");
 
@@ -51,46 +62,32 @@ function part(id: string, title: string, extra: Partial<ListingCardData> = {}): 
   };
 }
 
-function home(over: Partial<HomeData> = {}): HomeData {
+function wall(over: Partial<WallData> = {}): WallData {
   return {
-    name: "Marisol Vega",
-    plan: homePlan({ carCount: 1, followCount: 1 }),
-    carCount: 1,
-    cars: [{ car: m3, href: "/marketplace?vehicle=12-340&vyear=2003", count: 7 }],
-    blocks: [
-      {
-        car: m3,
-        href: "/marketplace?vehicle=12-340&vyear=2003",
-        cards: [
-          part("p1", "Coilovers", { fit: { kind: "seller_stated", car: { year: m3.year, make: m3.make, model: m3.model } } }),
-          part("p2", "Front bumper", { fit: { kind: "source_model", car: { year: m3.year, make: m3.make, model: m3.model } } }),
-        ],
-      },
+    cards: [
+      part("p1", "Coilovers", { fit: { kind: "seller_stated", car: { year: 2003, make: "BMW", model: "M3" } } }),
+      part("p2", "Bucket seats", { shown_because: "You follow Kaito" }),
+      part("p3", "Roof rack"),
     ],
-    forYourCarsLine: "That's everything for your cars right now",
-    followed: {
-      cards: [part("p3", "Bucket seats", { shown_because: "You follow Kaito" })],
-      run: emptySellerRun<ListingCardData>(),
-      hasMore: true,
-      cursor: "next",
-    },
-    makes: { cards: [part("p4", "E46 diff")], names: ["BMW"], hasMore: false, cursor: null },
-    newest: { cards: [part("p5", "Roof rack")], hasMore: true, cursor: "next" },
-    sellers: [{ id: "s2", username: "felix", display_name: "Felix Brandt", avatar_url: null, meta: "Owns your model · 2 parts for sale" }],
-    seen: ["p1", "p2", "p3", "p4", "p5"],
+    cursor: null,
+    incomplete: false,
+    cars: [m3],
+    followCount: 1,
+    plan: { car: null, unmatched: false },
+    count: null,
+    sellers: [],
     ...over,
   };
 }
 
-const render = async () => renderToStaticMarkup(await HomePage());
-/** The markup of the section whose heading is `title`. */
-const section = (html: string, title: string) => html.split('<section class="homesec"').find((s) => s.includes(`>${title}</h2>`)) ?? "";
-const headings = (html: string) => [...html.matchAll(/<h2[^>]*>([^<]+)<\/h2>/g)].map((m) => m[1]);
+const render = async () => renderToStaticMarkup(await HomePage({ searchParams: Promise.resolve(state.params) }));
+const text = (html: string) => html.replace(/<[^>]+>/g, "").replace(/&#x27;/g, "'");
 
-describe("Home, as a member sees it (H-7 to H-13)", () => {
+describe("Home, as a member sees it (H-15 to H-21)", () => {
   beforeEach(() => {
     state.viewer = { id: "me" };
-    state.home = home();
+    state.params = {};
+    state.wall = wall();
   });
 
   it("sends a visitor to sign in", async () => {
@@ -98,100 +95,103 @@ describe("Home, as a member sees it (H-7 to H-13)", () => {
     await expect(render()).rejects.toThrow("redirect:/login");
   });
 
-  it("is four sections of parts, in order, with search first and no feed", async () => {
+  it("is a sentence, whose parts, the kinds, then the parts: no sections, no feed, no side column", async () => {
     const html = await render();
-    expect(headings(html)).toEqual(["For your cars", "From sellers you follow", "More for your makes", "Newly listed"]);
-    expect(html.indexOf('class="homesearch"')).toBeLessThan(html.indexOf("<h1"));
-    expect(html).toContain('action="/marketplace"');
-    expect(html).not.toMatch(/\/explore|feedcard|\?tab=/);
-    for (const title of ["Coilovers", "Front bumper", "Bucket seats", "E46 diff", "Roof rack"]) expect(html).toContain(title);
+    const h1 = html.indexOf("<h1");
+    const band = html.indexOf('aria-label="Whose parts to show"');
+    const kinds = html.indexOf('aria-label="What kind of part"');
+    const parts = html.indexOf('aria-label="Parts for sale"');
+    expect([h1, band, kinds, parts].every((at) => at > 0)).toBe(true);
+    expect([h1, band, kinds, parts]).toEqual([h1, band, kinds, parts].sort((a, b) => a - b));
+    expect(text(html)).toContain("Parts for sale, yours first");
+    expect(html).not.toMatch(/\/explore|feedcard|\?tab=|homesec|deck--main|aria-label="Your cars"/);
+    for (const title of ["Coilovers", "Bucket seats", "Roof rack"]) expect(html).toContain(title);
   });
 
-  it("each card says why it is there, and only a stated fit says Fits (H-9, FT-2)", async () => {
+  it("each card says why it is there, and only a stated fit says Fits (H-19)", async () => {
     const html = await render();
-    const cars = section(html, "For your cars");
-    expect(cars).toContain("Fits your 2003 BMW M3");
-    expect(cars).toContain("Same model as yours, check it fits");
-    expect(cars.match(/Fits your/g)).toHaveLength(1);
-    expect(section(html, "From sellers you follow")).toContain("You follow Kaito");
-    expect(section(html, "Newly listed")).not.toMatch(/Fits your|You follow/);
+    expect(html).toContain("Fits your 2003 BMW M3");
+    expect(html.match(/Fits your/g)).toHaveLength(1);
+    expect(html).toContain("You follow Kaito");
   });
 
-  it("links See all for a car and for newest, and nowhere else (D-10)", async () => {
+  it("offers every kind of part, and All kinds pressed while none is chosen (H-15)", async () => {
     const html = await render();
-    const cars = section(html, "For your cars");
-    expect(cars).toContain('href="/marketplace?vehicle=12-340&amp;vyear=2003"');
-    expect(cars).toContain("2003 BMW M3</h3>");
-    expect(cars).toContain("That&#x27;s everything for your cars right now");
-    expect(section(html, "Newly listed")).toContain('href="/marketplace?sort=newest"');
-    for (const title of ["From sellers you follow", "More for your makes"]) {
-      expect(section(html, title).split("</h2>")[1]).not.toContain("See all");
-    }
+    for (const category of CATEGORIES) expect(html, category.slug).toContain(category.label.replace(/&/g, "&amp;"));
+    expect(html).toMatch(/aria-pressed="true"[^>]*>All kinds/);
   });
 
-  it("shows more in place where there is more, and no button where there is not", async () => {
+  it("a kind chosen shows which exactly, and says it in the sentence", async () => {
+    const category = CATEGORIES[0];
+    state.params = { cat: category.slug };
     const html = await render();
-    expect(section(html, "From sellers you follow")).toContain("Show more");
-    expect(section(html, "Newly listed")).toContain("Show more");
-    expect(section(html, "More for your makes")).not.toContain("Show more");
+    expect(html).toContain(`aria-label="Which ${category.label.replace(/&/g, "&amp;")} part"`);
+    expect(text(html)).toContain(`${category.label} parts for sale`);
   });
 
-  it("has the side column: the member's cars with their counts, and sellers to follow (H-12)", async () => {
+  it("one car chosen: its count and its name, pressed in the band", async () => {
+    state.params = { whose: "car:m3" };
+    state.wall = wall({ plan: { car: m3, unmatched: false }, count: 7 });
     const html = await render();
-    const cars = html.split('aria-label="Your cars"')[1] ?? "";
-    expect(cars).toContain("2003 BMW M3");
-    expect(cars).toContain("7 parts listed");
-    const sellers = html.split('aria-label="Sellers to follow"')[1] ?? "";
-    expect(sellers).toContain("Felix Brandt");
-    expect(sellers).toContain("Owns your model · 2 parts for sale");
-    expect(sellers).toContain("Follow");
+    expect(text(html)).toContain("7 parts for your 2003 BMW M3");
+    expect(html).toMatch(/aria-pressed="true"[^>]*>(?:(?!<\/button>).)*2003 BMW M3/);
   });
 
-  it("links every category (H-13)", async () => {
-    const html = await render();
-    expect(CATEGORIES.length).toBeGreaterThan(0);
-    for (const category of CATEGORIES) expect(html, category.slug).toContain(`href="/marketplace/${category.slug}"`);
+  it("at the end it says that is everything and offers to widen, never while more is coming (H-20)", async () => {
+    state.params = { whose: "car:m3", cat: CATEGORIES[0].slug };
+    state.wall = wall({ plan: { car: m3, unmatched: false }, count: 3 });
+    let html = await render();
+    expect(text(html)).toContain("That is everything for what is chosen.");
+    expect(text(html)).toContain("Every category");
+    expect(text(html)).toContain("All parts");
+    state.wall = wall({ cursor: "more" });
+    html = await render();
+    expect(text(html)).not.toContain("That is everything");
+    expect(text(html)).toContain("Show more");
   });
 
-  it("with nothing listed for the member's cars, the line is all that section draws (H-10)", async () => {
-    state.home = home({ blocks: [], forYourCarsLine: "Nothing is listed for your cars yet" });
-    const html = await render();
-    expect(headings(html)).toEqual(["From sellers you follow", "More for your makes", "Newly listed"]);
-    expect(html).toContain("Nothing is listed for your cars yet");
+  it("does not say that is everything when a part of the wall could not be read", async () => {
+    state.wall = wall({ incomplete: true });
+    expect(text(await render())).not.toContain("That is everything");
   });
 
-  it("a member with no car sees Newly listed and one line that offers add-a-car (H-11)", async () => {
-    state.home = home({
-      plan: homePlan({ carCount: 0, followCount: 0 }),
-      carCount: 0,
-      cars: [],
-      blocks: [],
-      forYourCarsLine: null,
-      followed: null,
-      makes: null,
-      sellers: [],
+  it("with nothing for what is chosen, the sentence says so", async () => {
+    const kind = CATEGORIES[1];
+    state.params = { whose: "car:m3", cat: kind.slug };
+    state.wall = wall({ cards: [], plan: { car: m3, unmatched: false }, count: 0 });
+    const html = await render();
+    expect(text(html).replace(/&amp;/g, "&")).toContain(`Nothing in ${kind.label} listed for your 2003 BMW M3 yet`);
+  });
+
+  it("a member with no car is asked what they drive, once, as an offer (H-11)", async () => {
+    state.wall = wall({ cars: [] });
+    const html = await render();
+    expect(text(html)).toContain("Parts for sale, newest first");
+    expect(html).toMatch(/What do you drive\? <a[^>]*href="\/garage"[^>]*>Add your car<\/a>/);
+    expect(html).toContain("Roof rack");
+  });
+
+  it("following nobody shows sellers to follow instead of an empty wall (H-21)", async () => {
+    state.params = { whose: "following" };
+    state.wall = wall({
+      cards: [],
+      followCount: 0,
+      sellers: [{ id: "s2", username: "felix", display_name: "Felix Brandt", avatar_url: null, meta: "Owns your model · 2 parts for sale" }],
     });
     const html = await render();
-    expect(headings(html)).toEqual(["Newly listed"]);
-    expect(html).toContain("What do you drive?");
-    expect(html).toMatch(/<a[^>]*href="\/garage"[^>]*>Add your car<\/a>/);
-    expect(html).toContain("Roof rack");
-    // No side column, and no room left for one.
-    expect(html).not.toContain('aria-label="Your cars"');
-    expect(html).toContain("deck--main--solo");
+    expect(text(html)).toContain("You follow no one yet");
+    expect(html).toContain("Sellers to follow");
+    expect(html).toContain("Felix Brandt");
+    expect(html).toContain("Owns your model · 2 parts for sale");
+    expect(html).not.toContain('aria-label="Parts for sale"');
   });
 
-  it("a member who follows nobody has no From sellers you follow, and is not told so", async () => {
-    state.home = home({ plan: homePlan({ carCount: 1, followCount: 0 }), followed: null });
+  it("a car the catalogue does not know claims nothing and points to the Garage", async () => {
+    state.params = { whose: "car:m3" };
+    state.wall = wall({ cards: [], plan: { car: m3, unmatched: true } });
     const html = await render();
-    expect(headings(html)).toEqual(["For your cars", "More for your makes", "Newly listed"]);
-    expect(html).not.toMatch(/follow nobody|not following|What do you drive/i);
-  });
-
-  it("a section with nothing to show is not drawn", async () => {
-    state.home = home({ makes: null, sellers: [] });
-    const html = await render();
-    expect(headings(html)).toEqual(["For your cars", "From sellers you follow", "Newly listed"]);
-    expect(html).not.toContain('aria-label="Sellers to follow"');
+    expect(text(html)).toContain("No part can be matched to your 2003 BMW M3 yet");
+    expect(html).toContain('href="/garage?car=m3"');
+    expect(html).not.toContain('aria-label="Parts for sale"');
   });
 });

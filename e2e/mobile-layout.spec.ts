@@ -89,16 +89,17 @@ test.describe.serial("mobile layout @ 375x812", () => {
     expect(footBottom, "Foot must clear the sticky buybar").toBeLessThanOrEqual(barTop + 1);
   });
 
-  test("home: garage row uses vehicle presentation, not an order thumb", async ({ page }) => {
+  test("home: whose-parts band is one row of big enough targets, and scrolls in its own row", async ({ page }) => {
     await signIn(page, seller);
     await page.goto("/home");
-    const img = page.getByTestId("vehicle-photo").first();
-    await expect(img).toBeVisible();
-    const layoutWidth = await img.evaluate((element) => parseFloat(getComputedStyle(element).width));
-    // The canonical .vehicle--row pattern gives the plate a 96px column at
-    // compact widths (037895c) — still a vehicle plate, not a ~56px order
-    // thumb, which is what this guard exists to catch.
-    expect(layoutWidth).toBeGreaterThanOrEqual(96);
+    const band = page.getByRole("group", { name: "Whose parts to show" });
+    await expect(band).toBeVisible();
+    const sizes = await band.getByRole("button").evaluateAll((buttons) => buttons.map((b) => b.getBoundingClientRect().height));
+    // All parts, each car, Following.
+    expect(sizes.length).toBeGreaterThanOrEqual(3);
+    for (const height of sizes) expect(height).toBeGreaterThanOrEqual(48);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow, "Home must not scroll sideways").toBeLessThanOrEqual(0);
   });
 
   test("garage: build sheet — full-width plate, folded details, three-tool rail", async ({ page }) => {
