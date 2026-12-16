@@ -18,7 +18,12 @@ type CatalogModel = { id: number; name: string; aliases?: string[] };
 
 export function VehicleFilterField({
   initial,
+  side = false,
 }: {
+  /** Make and Model side by side at every width (the front door's picker,
+   *  where the first screen is short); otherwise one over the other on a
+   *  phone. */
+  side?: boolean;
   /** The URL's current selection, resolved server-side so labels render
    *  before any catalog fetch lands. */
   initial: { makeId: number; modelId: number | null; make: string; model: string | null } | null;
@@ -79,7 +84,7 @@ export function VehicleFilterField({
   const vehicleValue = makeId ? (modelId ? `${makeId}-${modelId}` : String(makeId)) : "";
 
   return (
-    <span className="grid w-full gap-3 sm:grid-cols-2">
+    <span className={side ? "grid w-full grid-cols-2 gap-2" : "grid w-full gap-3 sm:grid-cols-2"}>
       <HiddenField name="vehicle" value={vehicleValue} disabled={!vehicleValue} />
       <ComboField
         id="catalog-vehicle-make"
@@ -88,7 +93,7 @@ export function VehicleFilterField({
         value={makeId}
         loading={loadingMakes}
         placeholder="Any make"
-        optional
+        optional={!side}
         onChange={(option) => {
           const next = option ? Number(option.id) : null;
           setMakeId(next);
@@ -99,7 +104,7 @@ export function VehicleFilterField({
         }}
         wide
       />
-      {catalogError && <span className="sm:col-span-2"><FieldError as="span">{catalogError}</FieldError><Button variant="ghost" type="button" onClick={() => { setCatalogError(null); setRetry(value => value + 1); }}>Retry vehicle list</Button></span>}
+      {catalogError && <span className={side ? "col-span-2" : "sm:col-span-2"}><FieldError as="span">{catalogError}</FieldError><Button variant="ghost" type="button" onClick={() => { setCatalogError(null); setRetry(value => value + 1); }}>Retry vehicle list</Button></span>}
       <ComboField
         id="catalog-vehicle-model"
         label="Model"
@@ -108,7 +113,7 @@ export function VehicleFilterField({
         loading={loadingModels}
         disabled={!makeId}
         placeholder={makeId ? "Any model" : "Pick a make first"}
-        optional
+        optional={!side}
         onChange={(option) => setModelId(option ? Number(option.id) : null)}
         wide
       />
