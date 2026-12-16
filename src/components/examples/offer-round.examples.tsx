@@ -12,11 +12,11 @@ export const Default: Example = {
       <OfferRound
         who="Your agent countered"
         amount="$1,800.00"
-        when="11 Dec, 08:15"
+        when="Dec 11, 8:15 AM"
         viaAgent
         reason="Countered at $1,800.00, the lowest price you set for this part."
       />
-      <OfferRound who="Buyer accepted" when="11 Dec, 09:40" />
+      <OfferRound who="Buyer accepted" when="Dec 11, 9:40 AM" />
     </ol>
   ),
 };
@@ -26,8 +26,8 @@ export const BuyerView: Example = {
   render: () => (
     <ol className="grid max-w-[560px] gap-2">
       <OfferRound who="You made an offer" amount="$1,700.00" when="10 Dec, 19:31" />
-      <OfferRound who="Seller's agent countered" amount="$1,800.00" when="11 Dec, 08:15" viaAgent />
-      <OfferRound who="You accepted" when="11 Dec, 09:40" />
+      <OfferRound who="Seller's agent countered" amount="$1,800.00" when="Dec 11, 8:15 AM" viaAgent />
+      <OfferRound who="You accepted" when="Dec 11, 9:40 AM" />
     </ol>
   ),
 };
