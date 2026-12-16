@@ -175,6 +175,16 @@ export function newestCopy(storage: Pick<Storage, "length" | "key" | "getItem" |
   return newest;
 }
 
+/** Where new work begun on this page is kept: the page's own key, unless it
+ *  holds another unfinished listing the member hasn't been shown here (a plain
+ *  page that picked up a newer copy, then Start again). Then a key of its own,
+ *  so that listing is never overwritten or removed. */
+export function freshKey(storage: Pick<Storage, "getItem">, ownKey: string, now: number, startedWith: Record<string, string> = {}): string {
+  const there = readCopy(storage.getItem(ownKey), now);
+  if (!there || !hasWork(there, startedWith)) return ownKey;
+  return `${ownKey}-${now.toString(36)}`;
+}
+
 /** Writes a copy under its key, making room first: a member keeps at most
  *  KEPT_MOST, and the oldest of the others goes. */
 export function keepCopy(storage: Pick<Storage, "length" | "key" | "getItem" | "setItem" | "removeItem">, userId: string, key: string, copy: KeptCopy): void {

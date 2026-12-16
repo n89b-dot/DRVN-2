@@ -250,6 +250,49 @@ describe("keeping an unfinished listing in this browser (6.3e)", () => {
     expect(window.localStorage.getItem(KEY)).toBe(plain);
   });
 
+  it("Start again on a picked-up copy gives an empty form whose work never touches an older listing the member wasn't shown", async () => {
+    const plain = JSON.stringify({ v: 1, savedAt: Date.now() - 2 * 60 * 60 * 1000, seed: "", fields: { title: "Intercooler" }, photos: [], hadFloor: false });
+    const CAR = keptKey(USER, "car:car-1");
+    window.localStorage.setItem(KEY, plain);
+    window.localStorage.setItem(CAR, JSON.stringify({ v: 1, savedAt: Date.now() - 60_000, seed: "car:car-1", fields: { title: "Brake ducts" }, photos: [], hadFloor: false }));
+    await draw(<KeptSellForm seed="" cars={CARS} makes={["Lotus"]} userId={USER} />);
+    expect((field("#sell-title") as HTMLInputElement).value).toBe("Brake ducts");
+    const again = [...host.querySelectorAll("button")].find((button) => button.textContent === "Start again")!;
+    act(() => again.click());
+    expect(window.localStorage.getItem(CAR)).toBeNull();
+    expect((field("#sell-title") as HTMLInputElement).value).toBe("");
+    // A click with nothing done, then typing: the older plain copy is untouched.
+    act(() => host.querySelector<HTMLElement>("#sell-title")!.click());
+    wait(1500);
+    expect(window.localStorage.getItem(KEY)).toBe(plain);
+    type("#sell-title", "Front lip");
+    wait(1100);
+    expect(window.localStorage.getItem(KEY)).toBe(plain);
+    const fresh = Object.keys(Object.fromEntries([...Array(window.localStorage.length)].map((_, i) => [window.localStorage.key(i)!, 1]))).filter((k) => k.startsWith(`${KEY}-`));
+    expect(fresh).toHaveLength(1);
+    expect(JSON.parse(window.localStorage.getItem(fresh[0])!)).toMatchObject({ seed: "", fields: { title: "Front lip" } });
+    // Clearing it again removes only the fresh work.
+    type("#sell-title", "");
+    wait(1100);
+    expect(window.localStorage.getItem(fresh[0])).toBeNull();
+    expect(window.localStorage.getItem(KEY)).toBe(plain);
+    // The older listing comes back on the next visit.
+    redraw();
+    await draw(<KeptSellForm seed="" cars={CARS} makes={["Lotus"]} userId={USER} />);
+    expect((field("#sell-title") as HTMLInputElement).value).toBe("Intercooler");
+  });
+
+  it("a plain page that picked nothing up never removes a copy it didn't write", async () => {
+    // A copy with no work of its own is never picked up, and never removed by a fresh form.
+    const blank = JSON.stringify({ v: 1, savedAt: Date.now() - 60_000, seed: "", fields: { condition: "used" }, photos: [], hadFloor: false });
+    window.localStorage.setItem(KEY, blank);
+    await draw(<KeptSellForm seed="" cars={CARS} makes={["Lotus"]} userId={USER} />);
+    expect(host.textContent).not.toContain("Picked up");
+    act(() => host.querySelector<HTMLElement>("#sell-title")!.click());
+    wait(1500);
+    expect(window.localStorage.getItem(KEY)).toBe(blank);
+  });
+
   it("keeps at most five unfinished listings, the oldest going first", async () => {
     for (let i = 1; i <= 5; i += 1) {
       window.localStorage.setItem(keptKey(USER, `mod:${i}`), JSON.stringify({ v: 1, savedAt: Date.now() - i * 60_000, seed: `mod:${i}`, fields: { title: `Part ${i}` }, photos: [], hadFloor: false }));

@@ -8,6 +8,7 @@ import { pickUpPhotos, type PhotoPickUp } from "./kept-actions";
 import {
   agoSaid,
   copyFits,
+  freshKey,
   fromCopy,
   hasWork,
   keepCopy,
@@ -57,7 +58,9 @@ export function KeptSellForm({ seed, ...props }: ComponentProps<typeof SellForm>
   const { userId, initialValues } = props;
   const ownKey = keptKey(userId, seed);
   // The copy this page works on: its own, or the newest one a plain new listing picked up.
-  const key = useRef(ownKey);
+  // null until this form has picked a copy up or written one: it never writes
+  // to or removes a copy the member wasn't shown.
+  const key = useRef<string | null>(null);
   // Where that copy began, kept with it.
   const keySeed = useRef(seed);
   // Kept photos the server couldn't check: they stay in the copy until it can.
@@ -129,8 +132,8 @@ export function KeptSellForm({ seed, ...props }: ComponentProps<typeof SellForm>
   }, []);
 
   function startAgain() {
-    stored()?.removeItem(key.current);
-    key.current = ownKey;
+    if (key.current) stored()?.removeItem(key.current);
+    key.current = null;
     keySeed.current = seed;
     unread.current = [];
     setUnreadCount(0);
@@ -190,13 +193,22 @@ export function KeptSellForm({ seed, ...props }: ComponentProps<typeof SellForm>
           const all = [...photos, ...unread.current.filter((photo) => !photos.some((had) => had.url === photo.url))];
           const copy = makeCopy({ formData, photos: all, hadFloor, seed: keySeed.current, now: Date.now() });
           try {
-            if (hasWork(copy, seedFields(initialValues))) keepCopy(storage, userId, key.current, copy);
-            else storage.removeItem(key.current);
+            if (hasWork(copy, seedFields(initialValues))) {
+              key.current ??= freshKey(storage, ownKey, Date.now(), seedFields(initialValues));
+              keepCopy(storage, userId, key.current, copy);
+            } else if (key.current) {
+              // Only a copy this form picked up or wrote itself.
+              storage.removeItem(key.current);
+              key.current = null;
+            }
           } catch {
             // Full or refused: the form carries on as it would without a copy.
           }
         },
-        onSaved: () => stored()?.removeItem(key.current),
+        onSaved: () => {
+          if (key.current) stored()?.removeItem(key.current);
+          key.current = null;
+        },
       }}
     />
   );
