@@ -38,9 +38,10 @@ globalThis.ResizeObserver ??= class {
 Element.prototype.scrollIntoView ??= function scrollIntoView() {};
 
 const { SellForm, editSaid } = await import("./sell-form");
+type Props = Parameters<typeof SellForm>[0];
 
 const USER = "00000000-0000-4000-8000-000000000001";
-const DRAFT = {
+const DRAFT: NonNullable<Props["listing"]> = {
   id: "listing-1",
   title: "Garrett GT2871R turbo",
   description: "Shaft play in spec.",
@@ -71,7 +72,7 @@ const DRAFT = {
   images: [{ url: "https://example.test/p/1.jpg", alt: "The turbo", width: 1200, height: 900 }],
   fitments: [],
   alt_part_numbers: [],
-} as const;
+};
 
 let root: Root | null = null;
 let host: HTMLDivElement;
