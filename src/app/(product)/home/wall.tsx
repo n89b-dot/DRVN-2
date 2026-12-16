@@ -11,6 +11,7 @@ import {
   useRef,
   useState,
   useTransition,
+  type MouseEvent as ReactMouseEvent,
   type ReactNode,
   type RefObject,
 } from "react";
@@ -340,6 +341,26 @@ export function WallBar({ cars }: { cars: VehicleSummary[] }) {
   );
 }
 
+/**
+ * Whether a tap on the wall takes the member away from it: a plain click
+ * (or Enter) on a link to another page of this site, opened here. Save,
+ * Like, a click with a key held (a new tab) and a link opened elsewhere stay.
+ */
+export function leavesTheWall(event: {
+  button: number;
+  metaKey: boolean;
+  ctrlKey: boolean;
+  shiftKey: boolean;
+  altKey: boolean;
+  target: EventTarget | null;
+}): boolean {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return false;
+  const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
+  if (!(link instanceof HTMLAnchorElement)) return false;
+  if (link.hasAttribute("download") || (link.target && link.target !== "_self")) return false;
+  return link.origin === window.location.origin;
+}
+
 /** A page can come back with nothing new on it (every part already shown).
  *  The wall then reads on, this many times, before it waits to be asked. */
 const EMPTY_PAGE_TRIES = 3;
@@ -445,10 +466,14 @@ export function WallParts({
   // A tap on the wall writes the place down at once, before the tap can
   // take the member away: a part opened straight after a scroll is left
   // from where the page was, not from where the scroll before it ended.
-  // Enter on a link is a click too.
-  function keepPlaceAtTap() {
+  // Enter on a link is a click too. A tap that leaves keeps that place: the
+  // page can still move while the part's page loads, and Back returns to
+  // where the member tapped, not to where the page drifted after.
+  const leaving = useRef(false);
+  function keepPlaceAtTap(event: ReactMouseEvent) {
     scrollY.current = window.scrollY;
     keepPlace();
+    leaving.current = leavesTheWall(event);
   }
 
   // Keep what is loaded, and the scroll, for a later Back.
@@ -466,6 +491,7 @@ export function WallParts({
   useLayoutEffect(() => {
     let frame = 0;
     const onScroll = () => {
+      if (leaving.current) return;
       scrollY.current = window.scrollY;
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
@@ -473,13 +499,21 @@ export function WallParts({
         keepPlace();
       });
     };
+    // The member's own hand again (a navigation that never came, or was
+    // cancelled): their next scroll is written down as usual.
+    const stays = () => {
+      leaving.current = false;
+    };
+    const HANDS = ["pointerdown", "wheel", "touchstart", "keydown"] as const;
     window.addEventListener("scroll", onScroll, { passive: true });
+    for (const hand of HANDS) window.addEventListener(hand, stays, { capture: true, passive: true });
     return () => {
       if (frame) {
         cancelAnimationFrame(frame);
         keepPlace();
       }
       window.removeEventListener("scroll", onScroll);
+      for (const hand of HANDS) window.removeEventListener(hand, stays, { capture: true });
     };
   }, []);
 

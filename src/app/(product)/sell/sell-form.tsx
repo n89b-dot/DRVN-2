@@ -9,6 +9,7 @@ import {
   Badge,
   Block,
   Button,
+  ChoiceGroup,
   Checkbox,
   Deck,
   Disclosure,
@@ -31,7 +32,6 @@ import {
   photoTileClass,
   Radio,
   SectionLabel,
-  Select,
   Statement,
   TextArea,
   TextField,
@@ -169,7 +169,7 @@ export function SellForm({
   agentRefusal = null,
   listingAgent,
 }: {
-  cars: { id: string; make?: string | null; model?: string | null; year?: number | null }[];
+  cars: { id: string; make?: string | null; model?: string | null; year?: number | null; cover_image_url?: string | null }[];
   /** Canonical make names for the fitment picker's suggestions. */
   makes: string[];
   userId: string;
@@ -868,70 +868,51 @@ export function SellForm({
             error={fieldErrors.title}
             hint={issueFor("title") ?? "Clear titles sell faster — brand, model, then the car it fits."}
           />
-          {/* .field--row collapses to one column on small screens; a bare
-              grid-cols-2 kept these side by side at 375px. */}
-          <FieldRow>
-            <Select
-              id="sell-category"
-              name="category"
-              label="Category"
-              value={category}
-              onChange={(e) => { setCategory(e.target.value); setSubcategory(""); }}
-              className="max-w-none"
-              error={fieldErrors.category}
-              hint={
-                issueFor("category") ??
-                (!listing &&
-                prefill?.modConfidence !== undefined &&
-                prefill?.modConfidence !== null &&
-                isLowConfidence(prefill.modConfidence)
-                  ? "Guessed from a low-confidence parse of the build line — check it."
-                  : undefined)
-              }
-            >
-              <option value="" disabled>
-                Choose…
-              </option>
-              {CATEGORIES.map((c) => (
-                <option key={c.slug} value={c.slug}>
-                  {c.label}
-                </option>
-              ))}
-            </Select>
-            <Select
+          {/* The six categories as tiles, each shape over its name; the part
+              types as pills once a category is chosen (it posts nothing until
+              then, as the disabled select did). */}
+          <ChoiceGroup
+            id="sell-category"
+            name="category"
+            legend="Category"
+            look="tiles"
+            options={CATEGORIES.map((c) => ({ value: c.slug, label: c.label, shape: c.slug }))}
+            value={category}
+            onChange={(next) => { setCategory(next); setSubcategory(""); }}
+            error={fieldErrors.category}
+            hint={
+              issueFor("category") ??
+              (!listing &&
+              prefill?.modConfidence !== undefined &&
+              prefill?.modConfidence !== null &&
+              isLowConfidence(prefill.modConfidence)
+                ? "Guessed from a low-confidence parse of the build line — check it."
+                : undefined)
+            }
+          />
+          {subcategories.length > 0 && (
+            <ChoiceGroup
               id="sell-subcategory"
               name="subcategory"
-              label="Part type"
+              legend="Part type"
               optional
+              options={[
+                { value: "", label: "Not sure — keep in the main category" },
+                ...subcategories.map((sub) => ({ value: sub.slug, label: sub.label })),
+              ]}
               value={subcategory}
-              onChange={(e) => setSubcategory(e.target.value)}
-              className="max-w-none"
-              disabled={!subcategories.length}
-            >
-              <option value="">Not sure — keep in the main category</option>
-              {subcategories.map((s) => (
-                <option key={s.slug} value={s.slug}>
-                  {s.label}
-                </option>
-              ))}
-            </Select>
-          </FieldRow>
-          <FieldRow>
-            <Select
-              id="sell-condition"
-              name="condition"
-              label="Condition"
-              value={condition}
-              onChange={(e) => setCondition(e.target.value)}
-              className="max-w-none"
-              hint={issueFor("condition")}
-            >
-              {CONDITIONS.map((c) => (
-                <option key={c.value} value={c.value}>
-                  {c.label}
-                </option>
-              ))}
-            </Select>
+              onChange={setSubcategory}
+            />
+          )}
+          <ChoiceGroup
+            id="sell-condition"
+            name="condition"
+            legend="Condition"
+            options={CONDITIONS.map((c) => ({ value: c.value, label: c.label }))}
+            value={condition}
+            onChange={setCondition}
+            hint={issueFor("condition")}
+          />
             <TextField
               id="sell-brand"
               name="brand"
@@ -943,7 +924,6 @@ export function SellForm({
               className="max-w-none"
               hint="Who made it. Buyers filter by this more than anything else."
             />
-          </FieldRow>
           <TextField
             id="sell-part_number"
             name="part_number"
@@ -973,25 +953,16 @@ export function SellForm({
                 className="max-w-none"
                 hint="How far it has been driven. A condition grade can't answer that."
               />
-              {/* Two options, one visible choice — a segmented pair on the
-                  input's baseline rather than a select that rendered taller
-                  than the field beside it. */}
-              <FieldGroup legend="Unit">
-                <span className="flex gap-5">
-                  <Radio
-                    name="part_miles_unit"
-                    value="mi"
-                    label="Miles"
-                    defaultChecked={(listing?.part_miles_unit ?? "mi") === "mi"}
-                  />
-                  <Radio
-                    name="part_miles_unit"
-                    value="km"
-                    label="Kilometres"
-                    defaultChecked={listing?.part_miles_unit === "km"}
-                  />
-                </span>
-              </FieldGroup>
+              <ChoiceGroup
+                id="sell-part_miles_unit"
+                name="part_miles_unit"
+                legend="Unit"
+                options={[
+                  { value: "mi", label: "Miles" },
+                  { value: "km", label: "Kilometres" },
+                ]}
+                defaultValue={listing?.part_miles_unit === "km" ? "km" : "mi"}
+              />
             </FieldRow>
           )}
           <TextField
@@ -1012,24 +983,21 @@ export function SellForm({
               onto the order as the contract. */}
           {condition !== "new" && (
             <>
-              <Select
+              <ChoiceGroup
                 id="sell-grade"
                 name="grade"
-                label="Grade — how honest sellers price"
+                legend="Grade — how honest sellers price"
+                options={[
+                  { value: "", label: "Not graded" },
+                  ...GRADES.map((g) => ({ value: g.value, label: g.label })),
+                ]}
                 value={grade}
-                onChange={(e) => {
-                  setGrade(e.target.value);
+                onChange={(next) => {
+                  setGrade(next);
                   setAttestAccurate(false);
                 }}
-                className="max-w-none"
-              >
-                <option value="">Not graded</option>
-                {GRADES.map((g) => (
-                  <option key={g.value} value={g.value}>
-                    {g.label} — {g.meaning}
-                  </option>
-                ))}
-              </Select>
+                hint={GRADES.find((g) => g.value === grade)?.meaning}
+              />
               {category && (
                 <FieldGroup
                   legend="Condition checklist — each answer shows on the listing"
@@ -1094,26 +1062,28 @@ export function SellForm({
           title="Where it came from"
           hint="Optional — linking a car in your garage attaches its build to the listing."
         >
-          <Select
+          {/* One row per choice, each car with its own photo and its full
+              name. Past six cars (seven choices, with "Bought spare") the
+              rest fold away; the chosen one stays. */}
+          <ChoiceGroup
             id="sell-source_car"
             name="source_car_id"
-            label="Source car"
+            legend="Source car"
+            look="rows"
+            fold={7}
+            foldSummary={(hidden) => `${hidden} more ${hidden === 1 ? "car" : "cars"}`}
+            options={[
+              { value: "", label: "Bought spare / never fitted — no car behind it" },
+              ...cars.map((car) => ({ value: car.id, label: `From my ${carTitle(car)}`, photo: car.cover_image_url ?? null })),
+            ]}
             value={sourceCarId}
-            onChange={(event) => setSourceCarId(event.target.value)}
-            className="max-w-none"
+            onChange={setSourceCarId}
             hint={
               prefill?.modItemId
                 ? "Off a mod line — the listing shows on that line in your Garage."
                 : undefined
             }
-          >
-            <option value="">Bought spare / never fitted — no car sheet behind it</option>
-            {cars.map((car) => (
-              <option key={car.id} value={car.id}>
-                Off my sheet — {carTitle(car)}
-              </option>
-            ))}
-          </Select>
+          />
         </FormSection>
 
         <FormSection
@@ -1290,17 +1260,18 @@ export function SellForm({
               )}
             </div>
           )}
-                    {/* Full width, short options: the select used to share a row and
-              truncate its own first option. The detail lives in the hint. */}
-          <Select
+          {/* The detail of each way lives in the hint under the pills. */}
+          <ChoiceGroup
             id="sell-shipping-mode"
             name="shipping_mode"
-            label="How it ships"
+            legend="How it ships"
+            options={[
+              { value: "flat", label: "Flat rate" },
+              ...(drvnShipping?.enabled ? [{ value: "drvn", label: "DRVN Shipping" }] : []),
+              { value: "pickup_only", label: "Local pickup only" },
+            ]}
             value={shippingMode}
-            onChange={(e) =>
-              setShippingMode(e.target.value as "flat" | "drvn" | "pickup_only")
-            }
-            className="max-w-none"
+            onChange={(next) => setShippingMode(next as "flat" | "drvn" | "pickup_only")}
             hint={
               shippingMode === "drvn"
                 ? drvnShipping && !drvnShipping.profileReady
@@ -1310,11 +1281,7 @@ export function SellForm({
                   ? "No shipping — buyers collect in person."
                   : "You set the price and send it yourself."
             }
-          >
-            <option value="flat">Flat rate</option>
-            {drvnShipping?.enabled && <option value="drvn">DRVN Shipping</option>}
-            <option value="pickup_only">Local pickup only</option>
-          </Select>
+          />
           {shippingMode === "flat" && (
             <TextField
               id="sell-shipping"
