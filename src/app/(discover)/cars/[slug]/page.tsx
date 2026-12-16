@@ -14,9 +14,7 @@ import {
   type LineFact,
 } from "@/components/ui";
 import { AskAgentButton } from "@/features/agent/ask-agent-button";
-import { agentStepOpen, agentTabOpen } from "@/lib/agent/beta";
-import { loadAgentMode } from "@/lib/agent/member-mode";
-import { agentModeAllowsChat, agentModeRefusal } from "@/lib/agent/mode";
+import { showAskAgent } from "@/lib/agent/show-ask";
 import { LikeButton, SaveButton } from "@/features/social/buttons";
 import { ReportButton } from "@/features/moderation/report-button";
 import { formatPrice } from "@/lib/payments/fee";
@@ -216,10 +214,8 @@ export default async function CarPage({
   const ownerName = owner?.display_name ?? (owner?.username ? `@${owner.username}` : "");
   const title = carTitle(car);
   const path = `/cars/${car.slug}`;
-  const agentChat = isOwner && (await agentTabOpen()) && (await agentStepOpen("chat"));
-  // AG-7: the owner may have turned their agent off.
-  const agentMode = agentChat && user ? await loadAgentMode(user.id) : "act";
-  const askDisabled = agentModeAllowsChat(agentMode) ? null : agentModeRefusal(agentMode);
+  // One "Ask your agent" on the car, in its head (6.4: one per list or object).
+  const agentChat = isOwner && (await showAskAgent(user?.id));
   // W-9: what is on it, what is for sale off it, its photos. Zeros are left
   // out.
   const facts: LineFact[] = [
@@ -246,7 +242,7 @@ export default async function CarPage({
             <>
               <ButtonLink href={`/garage/${car.id}/edit`}>Manage</ButtonLink>
               {/* "Update my build" and parts for this car, from the agent (A3c). */}
-              {agentChat && <AskAgentButton about={{ kind: "car", id: car.id }} disabledReason={askDisabled} />}
+              {agentChat && <AskAgentButton about={{ kind: "car", id: car.id }} />}
             </>
           ) : (
             // Like and Save as the part page draws them: two grey circles.
@@ -277,7 +273,6 @@ export default async function CarPage({
         carId={car.id}
         isOwner={isOwner}
         initialTab={resolveView(view)}
-        agentAsk={agentChat ? { disabledReason: askDisabled } : null}
       />
 
       {/* N53: anyone but the owner can flag a car's details, words or

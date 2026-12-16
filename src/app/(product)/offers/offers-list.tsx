@@ -1,4 +1,5 @@
 import { OfferList, OfferRow, StatusChip } from "@/components/commerce";
+import { AskAgentButton } from "@/features/agent/ask-agent-button";
 import { Alert, AttentionText, ButtonLink, EmptyState, FilterGroup, FilterLink, Note, Pagination, TextLink, TileHead } from "@/components/ui";
 import { reportError } from "@/lib/monitoring";
 import { offersWithUnread } from "@/lib/seller-page-reads";
@@ -202,7 +203,19 @@ function lapses(iso: string | null) {
  * the pages. Every link keeps the rest of the list's state; beside an open
  * offer the filters keep that offer open.
  */
-export function OffersListPane({ data, params, activeId }: { data: OffersListData; params: OffersParams; activeId?: string }) {
+export function OffersListPane({
+  data,
+  params,
+  activeId,
+  ask = false,
+}: {
+  data: OffersListData;
+  params: OffersParams;
+  activeId?: string;
+  /** The list's one "Ask your agent" (AG-10), when `showAskAgent` allows it:
+   *  about the listing the list is narrowed to, or about these offers. */
+  ask?: boolean;
+}) {
   const base = activeId ? `/offers/${activeId}` : "/offers";
   const state: OffersParams = { ...params, role: params.role ?? data.role };
   const link = (overrides: Record<string, string | undefined>) => `${base}${offersQuery(state, { page: undefined, ...overrides })}`;
@@ -258,6 +271,7 @@ export function OffersListPane({ data, params, activeId }: { data: OffersListDat
                 {data.total > OFFERS_PAGE_SIZE && <> · showing {from + 1}–{from + data.items.length}</>}
               </>
             }
+            end={ask ? <AskAgentButton about={params.listing ? { kind: "listing", id: params.listing } : null} /> : undefined}
           />
           <OfferList label="Offers">
             {data.items.map((offer) => {

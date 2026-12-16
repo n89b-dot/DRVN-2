@@ -43,6 +43,33 @@ describe("the list's state", () => {
     expect(parseOffersParams({ role: "sideways", status: "lost" })).toEqual({ role: null, status: null, listing: null, page: 1 });
   });
 
+  it("has at most one Ask your agent, in the list's head, and none unless asked for (6.4e)", () => {
+    const item = {
+      id: "o1",
+      title: "Big brake kit",
+      cover: null,
+      askingCents: 145000,
+      name: "Sam",
+      amountCents: 130000,
+      counterCents: null,
+      status: "open",
+      createdAt: "2026-12-16T10:00:00Z",
+      expiresAt: null,
+      unread: false,
+      needsYou: true,
+    };
+    const data = { ...empty, total: 2, roleTotal: 2, items: [item, { ...item, id: "o2" }] };
+    const asks = (html: string) => html.match(/Ask your agent/g)?.length ?? 0;
+    expect(asks(renderToStaticMarkup(<OffersListPane data={data} params={parseOffersParams({})} />))).toBe(0);
+    const all = renderToStaticMarkup(<OffersListPane data={data} params={parseOffersParams({})} ask />);
+    expect(asks(all)).toBe(1);
+    expect(all).toContain('href="/agent"');
+    const listing = "6f1b3c1e-1111-4222-8333-944455556666";
+    const scoped = renderToStaticMarkup(<OffersListPane data={data} params={parseOffersParams({ listing })} ask />);
+    expect(asks(scoped)).toBe(1);
+    expect(scoped).toContain(`href="/agent?about=listing:${listing}"`);
+  });
+
   it("every row and filter beside an open offer carries the list's state", () => {
     const params = parseOffersParams({ role: "received", status: "open", page: "1" });
     expect(offersQuery(params)).toBe("?role=received&status=open");

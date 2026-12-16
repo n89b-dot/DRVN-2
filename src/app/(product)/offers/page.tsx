@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { Block, Foot, PageFrame, PageHead, SellingNav, SplitView } from "@/components/ui";
+import { showAskAgent } from "@/lib/agent/show-ask";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 
 import { HowOffersWork } from "./how-offers-work";
@@ -60,7 +61,7 @@ export default async function OffersPage({
         paneLabel="How offers work"
         inbox={
           <div className="grid gap-6">
-            <OffersListPane data={data} params={params} />
+            <OffersListPane data={data} params={params} ask={await showAskAgent(user.id)} />
             {/* On a phone the pane is gone: the rules sit under the list. */}
             <Block className="@min-[860px]:hidden">
               <HowOffersWork />

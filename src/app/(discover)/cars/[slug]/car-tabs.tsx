@@ -1,6 +1,5 @@
 "use client";
 
-import { AskAgentButton } from "@/features/agent/ask-agent-button";
 import { useState } from "react";
 
 import type { ReactNode } from "react";
@@ -57,14 +56,12 @@ function ModRow({
   isOwner,
   off = false,
   plate = false,
-  agentAsk = null,
 }: {
   mod: ModLine;
   carId: string;
   isOwner: boolean;
   off?: boolean;
   plate?: boolean;
-  agentAsk?: { disabledReason: string | null } | null;
 }) {
   // The brand in the name's weight, then the rest in the body's; a line
   // typed as one phrase is drawn as typed.
@@ -103,16 +100,7 @@ function ModRow({
       media={plate ? { src: mod.imageUrl ?? undefined, alt: "" } : undefined}
       title={name}
       meta={source ?? undefined}
-      actions={
-        isOwner && agentAsk ? (
-          <span className="flex flex-wrap items-center justify-end gap-2">
-            <AskAgentButton about={{ kind: "car", id: carId }} disabledReason={agentAsk.disabledReason} />
-            <ModState mod={mod} carId={carId} isOwner={isOwner} off={off} />
-          </span>
-        ) : (
-          <ModState mod={mod} carId={carId} isOwner={isOwner} off={off} />
-        )
-      }
+      actions={<ModState mod={mod} carId={carId} isOwner={isOwner} off={off} />}
     />
   );
 }
@@ -183,7 +171,6 @@ export function CarTabs({
   carId,
   isOwner,
   initialTab,
-  agentAsk = null,
 }: {
   about: string | null;
   gallery: GalleryImage[];
@@ -197,9 +184,6 @@ export function CarTabs({
   carId: string;
   isOwner: boolean;
   initialTab?: string;
-  /** "Ask your agent" on the owner's lines (A3c): present when the chat is
-   *  open to this owner; `disabledReason` when their agent is off (AG-7). */
-  agentAsk?: { disabledReason: string | null } | null;
 }) {
   const [lightbox, setLightbox] = useState<number | null>(null);
 
@@ -218,7 +202,7 @@ export function CarTabs({
           </SectionLabel>
           <RowList>
             {group.items.map((mod) => (
-              <ModRow agentAsk={agentAsk} key={mod.id} mod={mod} carId={carId} isOwner={isOwner} plate={modsHavePhotos} />
+              <ModRow key={mod.id} mod={mod} carId={carId} isOwner={isOwner} plate={modsHavePhotos} />
             ))}
           </RowList>
         </section>
@@ -271,7 +255,7 @@ export function CarTabs({
           <Block>
             <RowList>
               {takenOff.map((mod) => (
-                <ModRow agentAsk={agentAsk} key={mod.id} mod={mod} carId={carId} isOwner={isOwner} off plate={takenOff.some((m) => m.imageUrl)} />
+                <ModRow key={mod.id} mod={mod} carId={carId} isOwner={isOwner} off plate={takenOff.some((m) => m.imageUrl)} />
               ))}
             </RowList>
           </Block>
