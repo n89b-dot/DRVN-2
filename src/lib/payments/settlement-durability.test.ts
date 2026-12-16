@@ -403,9 +403,19 @@ describe("webhook persistence failures", () => {
       )
     ).resolves.toBe("committed");
     const sync = admin.from.mock.results[0].value as Record<string, ReturnType<typeof vi.fn>>;
-    expect(sync.update).toHaveBeenCalledWith({ payouts_enabled: false, payout_details_submitted: true });
+    expect(sync.update).toHaveBeenCalledWith({ payouts_enabled: false, payout_details_submitted: true, payout_requirements_due: false });
     // Nothing to release: the money still waits for payouts enabled.
     expect(admin.from).toHaveBeenCalledTimes(1);
+  });
+
+  it("stores what Stripe still needs, the same reading as the return from onboarding (20261218100000)", async () => {
+    const admin = adminWith({ data: [{ id: "seller_1" }], error: null }, { data: [], error: null });
+    await applyAccountUpdate(
+      admin as never,
+      { id: "acct_1", payouts_enabled: true, details_submitted: true, requirements: { currently_due: ["individual.id_number"], past_due: [] } } as unknown as Stripe.Account
+    );
+    const sync = admin.from.mock.results[0].value as Record<string, ReturnType<typeof vi.fn>>;
+    expect(sync.update).toHaveBeenCalledWith({ payouts_enabled: true, payout_details_submitted: true, payout_requirements_due: true });
   });
 
   it("releases a payable seller's parked payouts at once, restricted-account backoff included (N8)", async () => {

@@ -49,6 +49,23 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 18 — whether Stripe still needs something from a seller
+
+`20261218100000_payout_requirements_due.sql`. Adds one nullable column and restates one function. Changes no row and drops nothing. Tuner build 7.2b (the Payouts page), approved 16 December 2026.
+
+- **`profiles.payout_requirements_due boolean`**, nullable, no default. It is `true` when Stripe's account lists anything currently due or past due, and `false` when nothing is. `null` means Stripe hasn't been read for this account yet, which is every row today: nothing is backfilled, and each seller's value fills in on their next sync. It is read from the data alone, not from whether payouts are on, because with payouts on and something due Stripe can pause them later.
+- **Who writes it:** only the server, from one shared reading (`src/lib/payments/connect-requirements.ts`). Both writers use it: the return from onboarding (`syncConnectAccount`) and the `account.updated` webhook (`applyAccountUpdate`), in the same update as `payouts_enabled`. The first write of a seller's `stripe_account_id` sets it back to null. Nothing else writes or clears that pointer.
+- **No client right:** a visitor or a signed-in member can neither read nor update the column. Profiles' grants are per column, so a new column has none, and the file revokes them to say so.
+- **`public.guard_profile_columns()`** is restated from its newest definition (the baseline), with the column added to its payout-setup refusal. Nothing else in it changes. Its trigger and grants are untouched.
+
+Guard: `supabase/tests/payout_requirements_due_guard.sql` checks the rights, then works as the roles themselves: a visitor and a member are refused, and the profile guard still refuses the member with an update grant added for the test.
+
+**Order with the app:** apply it straight after its pull request merges, before that app runs against the database. The app writes the column in the same update as `payouts_enabled`, so without the column the Connect sync's update fails (reported, and the return page shows the stored state) and the webhook's fails (Stripe redelivers it).
+
+| File | Applied to |
+| --- | --- |
+| `20261218100000_payout_requirements_due.sql` | not applied |
+
 ## December 17 — an offer's notice shows its dollars; a member likes and saves only what they can see
 
 `20261217100000_offer_notice_dollars_and_visible_social_targets.sql`. Changes no row and drops nothing. Tuner build 6.4a. Two functions are restated from their newest definitions, with one change each; the triggers that call them, and every grant, are unchanged.

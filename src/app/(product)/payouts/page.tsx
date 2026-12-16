@@ -61,7 +61,8 @@ export default async function PayoutsPage({
       : Promise.resolve({ count: null }),
   ]);
   if (profileRead.error) reportError("[payouts] payout status read failed", { error: profileRead.error });
-  const connectKnown = connectAccount.ok && !profileRead.error && Boolean(profileRead.data);
+  // A failed read of the stored setup is said as one, never as "not set up".
+  const connectKnown = connectAccount.ok && !profileRead.error && Boolean(profileRead.data) && setupRead !== null;
   const ledger = ledgerRead.status === "ok" ? ledgerRead.ledger : null;
   const payoutsEnabled = connectKnown && (profileRead.data?.payouts_enabled ?? false);
   const detailsSubmitted = connectKnown && (setupRead?.detailsSubmitted ?? false);
