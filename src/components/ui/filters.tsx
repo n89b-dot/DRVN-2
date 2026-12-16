@@ -26,6 +26,11 @@ import { SectionLabel } from "./section-label";
  *                    must all be visible on a phone: below 640px they share
  *                    the row in equal columns, icon over word, and the
  *                    leading label steps aside. Never a sideways scroll.
+ * - `sticky`       — stays under the top bar while the page scrolls, on a
+ *                    phone and a wide screen, on its own background to the
+ *                    page gutter and with no line under it. `lead` is room
+ *                    at its start for one control of the page's own (Home's
+ *                    "whose parts" button, which Home shows and hides).
  *
  * A scrolling row also drops its leading label below 640px — on a phone the
  * label cost ~100px and pushed real choices off-screen.
@@ -37,6 +42,8 @@ export function FilterGroup({
   sub = false,
   scroll = false,
   fit = false,
+  sticky = false,
+  lead,
   as = "div",
   className,
   children,
@@ -51,6 +58,10 @@ export function FilterGroup({
   sub?: boolean;
   scroll?: boolean;
   fit?: boolean;
+  /** Stays under the top bar while the page scrolls. */
+  sticky?: boolean;
+  /** A control of the page's own at the row's start, kept in view when the row scrolls sideways. */
+  lead?: ReactNode;
   className?: string;
   children: ReactNode;
 }) {
@@ -63,12 +74,14 @@ export function FilterGroup({
         sub && "filters--sub",
         scroll && "filters--scroll",
         fit && "filters--fit",
+        sticky && "filters--sticky",
         className
       )}
       role={as === "nav" ? undefined : "group"}
       aria-label={ariaLabel ?? (typeof label === "string" ? label : undefined)}
     >
       <ChosenPiece />
+      {lead != null && lead !== false && <span className="filters__lead">{lead}</span>}
       {label && <FilterLabel>{label}</FilterLabel>}
       {children}
     </Tag>
