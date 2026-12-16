@@ -23,7 +23,7 @@ export type ReportSubject = "listing" | "user" | "car";
 
 const SUBJECT_WORDS: Record<ReportSubject, { trigger: string; owner: string }> = {
   listing: { trigger: "Report this listing", owner: "seller" },
-  user: { trigger: "Report this seller", owner: "user" },
+  user: { trigger: "Report this member", owner: "user" },
   // N53: a build's details, description or photos (20261107220010).
   car: { trigger: "Report this build", owner: "owner" },
 };
