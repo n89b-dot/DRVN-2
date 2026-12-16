@@ -1,6 +1,5 @@
 "use server";
 
-import { createHash } from "node:crypto";
 import { revalidatePath } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 
@@ -32,6 +31,7 @@ import { PAYOUTS_NOT_READY_CODE } from "@/lib/payments/payout-readiness";
 
 import { MAX_SHIPPING_CENTS, PAYOUTS_REQUIRED, PHOTO_REQUIRED, listingWriteRefusal } from "./listing-refusal";
 import { saveListingAgent } from "@/features/agent/actions";
+import { creationPayloadHash, editPayloadHash } from "./payload-hash";
 
 export type SellState = {
   error?: string;
@@ -301,17 +301,15 @@ export async function createListing(_prev: SellState, formData: FormData): Promi
   const modItemId = String(formData.get("mod_item_id") ?? "");
   if (modItemId && !uuid.test(modItemId)) return { error: "The source build line is invalid." };
   const importId = String(formData.get("import_id") ?? "");
-  const payloadHash = createHash("sha256")
-    .update(JSON.stringify({
-      asDraft,
-      fields: parsed.fields,
-      fitments: parsed.fitments,
-      altNumbers: parsed.altNumbers,
-      images,
-      modItemId,
-      importId,
-    }))
-    .digest("hex");
+  const payloadHash = creationPayloadHash({
+    asDraft,
+    fields: parsed.fields,
+    fitments: parsed.fitments,
+    altNumbers: parsed.altNumbers,
+    images,
+    modItemId,
+    importId,
+  });
   const claimed = await supabase.rpc("claim_listing_creation", {
     p_request: requestId,
     p_payload_hash: payloadHash,
@@ -482,16 +480,14 @@ export async function updateListing(_prev: SellState, formData: FormData): Promi
   // Ownership, status (sold/reserved/removed), the live-listing photo rule
   // and the version are all decided inside the transaction — not by a read
   // here that a replay of an already-committed edit would trip over.
-  const payloadHash = createHash("sha256")
-    .update(JSON.stringify({
-      listing: id,
-      expected,
-      fields: parsed.fields,
-      images,
-      fitments: parsed.fitments,
-      altNumbers: parsed.altNumbers,
-    }))
-    .digest("hex");
+  const payloadHash = editPayloadHash({
+    listing: id,
+    expected,
+    fields: parsed.fields,
+    images,
+    fitments: parsed.fitments,
+    altNumbers: parsed.altNumbers,
+  });
 
   // One transaction: the listing, its photos, fitment and alternate part
   // numbers all change, or none of them do — and the outcome is recorded

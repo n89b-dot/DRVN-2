@@ -13,6 +13,7 @@
  */
 
 import { canonicalPhotoUrl, SIGNED_PHOTO_BUCKETS } from "@/lib/photo-urls";
+import { photoSize } from "@/lib/photo-shape";
 
 function supabaseStorageHost(): string | null {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -210,7 +211,9 @@ export function parseStorageObject(value: unknown): StorageObjectRef | null {
   return canonicalStorageObject(value);
 }
 
-export type GalleryImageInput = { url: string; alt: string | null };
+/** `width` and `height`: the photo's size as the member's browser reported
+ *  it, both or neither (Tuner 5.1); the database drops an odd one again. */
+export type GalleryImageInput = { url: string; alt: string | null; width?: number; height?: number };
 
 /**
  * Filters a client-supplied ordered gallery (url + alt pairs) down to entries
@@ -231,7 +234,8 @@ export function keepValidGalleryImages(
     if (userId ? !isOwnedStorageUrl(url, userId) : !isCanonicalPublicStorageUrl(url)) continue;
     const altRaw = (value as Record<string, unknown>).alt;
     const alt = typeof altRaw === "string" ? altRaw.trim().slice(0, 200) || null : null;
-    out.push({ url, alt });
+    const size = photoSize((value as Record<string, unknown>).width, (value as Record<string, unknown>).height);
+    out.push(size ? { url, alt, ...size } : { url, alt });
     if (out.length >= max) break;
   }
   return out;
