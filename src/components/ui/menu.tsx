@@ -75,12 +75,14 @@ export function Menu({
 
   const rows = () => Array.from(panelRef.current?.querySelectorAll<HTMLElement>("[data-menu-row]") ?? []);
 
+  // Focus moves into the list once, as it opens: a caller drawing again
+  // while it is open (a new items array each time) must not pull focus back.
   useEffect(() => {
     if (!open) return;
     const all = rows();
-    const at = startAt.current === "last" ? all.length - 1 : Math.max(0, items.findIndex((item) => item.key === chosen));
-    all[at]?.focus();
-  }, [open, items, chosen]);
+    const chosenAt = Math.max(0, all.findIndex((row) => row.classList.contains("is-chosen")));
+    all[startAt.current === "last" ? all.length - 1 : chosenAt]?.focus();
+  }, [open]);
 
   const openAt = (where: "chosen" | "last") => {
     startAt.current = where;

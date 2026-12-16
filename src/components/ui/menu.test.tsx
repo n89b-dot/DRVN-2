@@ -114,6 +114,15 @@ describe("Menu", () => {
     expect(list()).toBeNull();
   });
 
+  it("drawing it again while open leaves focus where the member moved it", () => {
+    draw();
+    act(() => opener().click());
+    key(list()!, "End");
+    expect(focused()).toBe("Following");
+    draw();
+    expect(focused()).toBe("Following");
+  });
+
   it("a press outside closes it", () => {
     draw();
     act(() => opener().click());
