@@ -50,7 +50,10 @@ const partCards = (page: Page) =>
  * width or height shows up. Returns what is wrong, and the figures it read.
  */
 async function wallGeometry(page: Page) {
-  return page.getByRole("list", { name: "Parts for sale" }).evaluate((list) => {
+  return page.getByRole("list", { name: "Parts for sale" }).evaluate(async (list) => {
+    // Read the list's place twice, two frames apart: still moving if it moved.
+    const then = list.getBoundingClientRect();
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
     const style = getComputedStyle(list);
     const gap = Number.parseFloat(style.columnGap) || 0;
     const cols = Number.parseInt(style.getPropertyValue("--cols"), 10) || 1;
@@ -61,7 +64,10 @@ async function wallGeometry(page: Page) {
     );
     // Still moving: a tile's own movement, or the frame around the wall (the
     // side menu opening as the window widens moves the page's left edge).
-    const moving = document
+    const moving =
+      Math.abs(then.left - box.left) > 0.5 ||
+      Math.abs(then.width - box.width) > 0.5 ||
+      document
       .getAnimations()
       .some((run) => {
         const target = (run.effect as KeyframeEffect | null)?.target;
@@ -115,6 +121,7 @@ async function wallGeometry(page: Page) {
     return {
       problems,
       moving,
+      list: { left: box.left, width: box.width },
       figures: `list ${box.width.toFixed(1)} wide at ${box.left.toFixed(1)}, tiles ${tw}px, ${tiles.length} parts in ${columns.size} of ${cols} columns, window ${window.innerWidth}x${window.innerHeight}`,
     };
   });
@@ -123,7 +130,7 @@ async function wallGeometry(page: Page) {
 /** Waits for the wall and the frame round it to settle, then expects its
  *  geometry to hold. A failure says what was wrong, with the figures. */
 async function expectWallInPlace(page: Page, where: string) {
-  let last = { problems: [] as string[], moving: false, figures: "" };
+  let last = { problems: [] as string[], moving: false, list: { left: 0, width: 0 }, figures: "" };
   try {
     await expect
       .poll(
@@ -140,6 +147,7 @@ async function expectWallInPlace(page: Page, where: string) {
     );
   }
   console.log(`[wall geometry] ${where}: ${last.figures}`);
+  return last.list;
 }
 
 async function assertNoNestedInteractives(page: Page, label: string) {
@@ -1166,6 +1174,9 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
           baseURL,
           viewport: { width, height: 900 },
           storageState: signedIn[three.id],
+          // The suite runs with reduced movement (playwright.config.ts), under
+          // which the wall rightly does not move: this step needs it on.
+          reducedMotion: "no-preference",
         });
         try {
           const page = await context.newPage();
@@ -1181,10 +1192,12 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
                 .join(","),
             );
           const before = await keys();
-          await page
-            .getByRole("group", { name: "What kind of part" })
-            .getByRole("button", { name: /Performance/ })
-            .click();
+          const kinds = page.getByRole("group", { name: "What kind of part" });
+          // Marked, to tell afterwards whether the tap drew Home's page afresh.
+          await kinds.evaluate((group) => {
+            (group as unknown as { __before: boolean }).__before = true;
+          });
+          await kinds.getByRole("button", { name: /Performance/ }).click();
           // The new wall is drawn: hold every movement on it where it is.
           const moving = await page.waitForFunction(
             (was) => {
@@ -1212,7 +1225,12 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
             { polling: "raf" },
           );
           const { glide, rise } = (await moving.jsonValue())!;
-          console.log(`[glide] at ${width}: ${glide} glide, ${rise} rise`);
+          const afresh = await kinds.evaluate(
+            (group) => !(group as unknown as { __before?: boolean }).__before,
+          );
+          console.log(
+            `[glide] at ${width}: ${glide} glide, ${rise} rise; the page was ${afresh ? "drawn afresh" : "kept"} by the tap`,
+          );
           expect(
             glide,
             "parts that stay glide to their new places",
@@ -1462,7 +1480,7 @@ test("home wall: taps build on each other, and Back from a part keeps your place
             .size,
       );
       expect(lefts, "four columns beside the side menu at 1440").toBe(4);
-      await expectWallInPlace(page, "at 1440 once settled");
+      const resting = await expectWallInPlace(page, "at 1440 once settled");
       // Marked, to tell later whether the wall was drawn again from scratch.
       await wall.evaluate((list) => {
         (list as unknown as { __first: boolean }).__first = true;
@@ -1531,7 +1549,11 @@ test("home wall: taps build on each other, and Back from a part keeps your place
       await page.setViewportSize({ width: 1100, height: 900 });
       await expectWallInPlace(page, "after the window narrows to 1100");
       await page.setViewportSize({ width: 1440, height: 900 });
-      await expectWallInPlace(page, "after the window widens to 1440 again");
+      // Once the side menu has opened, the list is back where it rests (1128
+      // wide from x=272), and the tiles with it.
+      const back = await expectWallInPlace(page, "after the window widens to 1440 again");
+      expect(Math.abs(back.left - resting.left), `the list starts at ${resting.left} again, not ${back.left}`).toBeLessThanOrEqual(1);
+      expect(Math.abs(back.width - resting.width), `the list is ${resting.width} wide again, not ${back.width}`).toBeLessThanOrEqual(1);
     });
 
     await test.step("Back from a part on the second page returns to it, saved", async () => {
