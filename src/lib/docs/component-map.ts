@@ -17,6 +17,22 @@ import { COMPONENT_GROUPS, groupOf } from "./component-groups";
 const ROOT = join(__dirname, "..", "..", "..");
 export const MAP_PATH = join(ROOT, "docs", "component-map.md");
 
+/**
+ * Components built ahead of the page that first uses them, with the row of
+ * docs/plans/2026-12-tuner-build.md that puts each on a page. The "used by
+ * nothing" check lets these through and nothing else. The list only shrinks:
+ * the check fails when a name on it is already used (take it off), and when
+ * it is longer than WAITING_FOR_PAGE_MOST, which only goes down.
+ */
+export const WAITING_FOR_PAGE: Record<string, string> = {
+  Statement: "5.2, the wall on Home",
+  Ruler: "5.2, under your cars on Home",
+  Panel: "5.2, the end of the wall on Home",
+  CategoryShape: "5.2, the wall's categories on Home",
+  Readout: "6.1, the part page's price",
+};
+export const WAITING_FOR_PAGE_MOST = 5;
+
 /** A file that uses components. */
 export type Use = { file: string; names: string[] };
 
@@ -253,7 +269,7 @@ function renderEntry(u: ComponentUse): string[] {
     `- **Use it for:** ${oneLine(entry.use)}`,
     ...(entry.avoid ? [`- **Not for:** ${oneLine(entry.avoid)}`] : []),
     `- **Built from:** ${u.builtFrom.length ? u.builtFrom.map(link).join(", ") : "no other shared component"}`,
-    `- **Used by:** ${usedBy.length ? usedBy.join("; ") : "nothing yet"}`,
+    `- **Used by:** ${usedBy.length ? usedBy.join("; ") : WAITING_FOR_PAGE[entry.name] ? `nothing yet: waiting for its page (row ${WAITING_FOR_PAGE[entry.name]})` : "nothing yet"}`,
     `- **Import:** \`${entry.importPath}\` (${groupOf(entry.category).label})`,
     "",
   ];

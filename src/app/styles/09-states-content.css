@@ -1596,4 +1596,208 @@
   .bline__val {
     overflow-wrap: anywhere;
   }
+
+  /* ---------- TUNER'S SIGNATURE PIECES (DESIGN.md, "Signature pieces") ----------
+     Statement, Panel, Ruler, Readout and the six category shapes. Each is a
+     component in src/components/ui; pages draw them, never these names. */
+
+  /* Statement: grey, with the words that carry it (<strong>) in black; with
+     none picked out, all black. Phone sizes here, wide ones below. */
+  .statement {
+    margin: 0;
+    font-size: var(--text-statement-s);
+    line-height: var(--text-statement-s--line-height);
+    letter-spacing: var(--text-statement-s--letter-spacing);
+    font-weight: 600;
+    color: var(--tone);
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  .statement strong,
+  .statement b {
+    font-weight: inherit;
+    color: var(--ink);
+  }
+  .statement:not(:has(strong, b)) {
+    color: var(--ink);
+  }
+  .statement--l {
+    font-size: var(--text-statement);
+    line-height: var(--text-statement--line-height);
+    letter-spacing: var(--text-statement--letter-spacing);
+  }
+  .statement--xl {
+    font-size: var(--text-statement-l);
+    line-height: var(--text-statement-l--line-height);
+    letter-spacing: var(--text-statement-l--letter-spacing);
+  }
+
+  /* Panel: black with fine vertical lines; white in dark. Inside it, the
+     page's colour names are the panel's, so anything put in it (a button, a
+     label, a statement's two tones, a ruler, a readout) turns over with it
+     in both themes. */
+  .panel {
+    --ink: var(--panel-ink);
+    --ink-2: color-mix(in srgb, var(--panel-ink) 78%, var(--panel));
+    --ink-3: var(--panel-tone);
+    --tone: var(--panel-tone);
+    --on-ink: var(--panel);
+    --hair: color-mix(in srgb, var(--panel-ink) 14%, transparent);
+    --canvas: var(--panel);
+    --canvas-2: color-mix(in srgb, var(--panel-ink) 14%, var(--panel));
+    --canvas-3: color-mix(in srgb, var(--panel-ink) 22%, var(--panel));
+    --raised: color-mix(in srgb, var(--panel-ink) 8%, var(--panel));
+    --live: var(--panel-ink);
+    --live-text: var(--panel-ink);
+    --dim: var(--panel-tone);
+    --paper: var(--panel);
+    --tile: var(--raised);
+    --ghost-fill: var(--canvas-2);
+    --ghost-hover: var(--canvas-3);
+    --rule-mid: var(--hair);
+    position: relative;
+    display: grid;
+    gap: 24px;
+    align-content: space-between;
+    padding: 24px;
+    border-radius: var(--radius-block);
+    background-color: var(--panel);
+    background-image: var(--panel-lines);
+    color: var(--panel-ink);
+    overflow: hidden;
+  }
+
+  /* Ruler: a row of ticks under a row of choices, with the red needle under
+     the chosen one (--nx, set by the component). The ticks by the needle
+     stand taller. It scrolls sideways with a row wider than the screen. */
+  .ruler {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .ruler::-webkit-scrollbar {
+    display: none;
+  }
+  .ruler__in {
+    position: relative;
+    width: max-content;
+    min-width: 100%;
+    padding-bottom: 32px;
+  }
+  .ruler__in[data-live] {
+    transition: --nx var(--t-slide) var(--ease-spring);
+  }
+  .ruler__ticks {
+    --tick: color-mix(in srgb, var(--ink) 30%, transparent);
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 24px;
+    pointer-events: none;
+  }
+  .ruler__ticks::before,
+  .ruler__ticks::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    background-repeat: repeat-x;
+    background-position: 0 100%;
+    background-size: 6px 100%;
+  }
+  .ruler__ticks::before {
+    height: 8px;
+    background-image: linear-gradient(90deg, var(--tick) 0 1px, transparent 1px);
+  }
+  .ruler__ticks::after {
+    height: 20px;
+    background-image: linear-gradient(90deg, var(--ink) 0 1px, transparent 1px);
+    opacity: 0.7;
+    -webkit-mask-image: linear-gradient(90deg, transparent calc(var(--nx) - 56px), black calc(var(--nx) - 8px), black calc(var(--nx) + 8px), transparent calc(var(--nx) + 56px));
+    mask-image: linear-gradient(90deg, transparent calc(var(--nx) - 56px), black calc(var(--nx) - 8px), black calc(var(--nx) + 8px), transparent calc(var(--nx) + 56px));
+  }
+  .ruler__needle {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 2px;
+    height: 24px;
+    margin-left: -1px;
+    border-radius: 1px;
+    background: var(--signal);
+    transform: translateX(var(--nx));
+  }
+  .ruler__in:not([data-at]) .ruler__needle,
+  .ruler__in:not([data-at]) .ruler__ticks::after {
+    display: none;
+  }
+
+  /* Readout: a very large figure; padding zeros and the mark before it in
+     the second tone. Each digit is a strip of 0 to 9 moved to its figure
+     (--d), units first (--i is its place from the right). */
+  .readout {
+    display: inline-flex;
+    font-size: var(--text-statement-l);
+    line-height: 1;
+    letter-spacing: var(--text-statement-l--letter-spacing);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--ink);
+  }
+  .readout__fig {
+    display: inline-flex;
+  }
+  .readout__mark,
+  .readout__d.is-lead {
+    font-size: var(--text-statement-l);
+    color: var(--tone);
+  }
+  .readout__sep {
+    display: block;
+    height: 1em; /* size */
+  }
+  .readout__d {
+    display: block;
+    height: 1em; /* size */
+    overflow: hidden;
+  }
+  .readout__strip {
+    display: block;
+    transform: translateY(calc(var(--d) * -10%));
+    transition: transform var(--t-roll) var(--ease-settle) calc(var(--i) * var(--t-roll-step));
+  }
+  .readout__strip > span {
+    display: block;
+    height: 1em; /* size */
+  }
+
+  /* The six category shapes: solid, the colour of the words beside them. */
+  .catshape {
+    flex: none;
+    fill: currentColor;
+    stroke: none;
+  }
+
+  @media (min-width: 768px) {
+    .statement--m {
+      font-size: var(--text-statement);
+      line-height: var(--text-statement--line-height);
+      letter-spacing: var(--text-statement--letter-spacing);
+    }
+    .statement--l {
+      font-size: var(--text-statement-l);
+      line-height: var(--text-statement-l--line-height);
+      letter-spacing: var(--text-statement-l--letter-spacing);
+    }
+    .statement--xl,
+    .readout,
+    .readout__mark,
+    .readout__d.is-lead {
+      font-size: var(--text-statement-xl);
+      line-height: 1;
+      letter-spacing: var(--text-statement-xl--letter-spacing);
+    }
+    .panel {
+      padding: 32px;
+    }
+  }
 }

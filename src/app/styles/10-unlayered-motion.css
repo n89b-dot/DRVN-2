@@ -48,6 +48,15 @@
   }
 }
 
+/* ---------- the Ruler's needle (09-states-content.css, .ruler) ----------
+   Registered so the needle's place can be animated: the needle and the tall
+   ticks beside it both read it, so they swing together. */
+@property --nx {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
 /* ---------- changing page: a short fade ----------
    DESIGN.md, "Movement": what leaves goes first and fast, and the next tap
    can always interrupt. PageFade (src/components/ui/page-fade.tsx) names
