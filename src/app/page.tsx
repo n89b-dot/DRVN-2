@@ -125,7 +125,7 @@ export default async function LandingPage() {
             <Statement as="h1" size="lead">
               The parts marketplace <strong>for modified cars.</strong>
             </Statement>
-            <p className="door__line">Shop parts for what you drive. Every order is covered by buyer protection.</p>
+            <p className="door__line">Shop parts for what you drive.</p>
 
             <form action="/marketplace" role="search" data-parts-search className="door__search">
               <SuggestingSearchField label="Search parts" placeholder="Search parts" endpoint="/api/search/suggest" />
