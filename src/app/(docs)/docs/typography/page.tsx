@@ -124,7 +124,7 @@ export default function TypographyPage() {
             <span className="text-body-15 font-medium">Overview · Garage 2 · Parts 1</span>
           </TypeRow>
           <TypeRow tier="Price" spec="sans 600 · 18–20px · tabular · ink — never green">
-            <span className="text-section font-semibold tabular-nums">$5,200</span>
+            <span className="text-price-20 font-semibold tabular-nums">$5,200</span>
           </TypeRow>
           <TypeRow tier="Mono-data" spec="mono 500 · 12px · tabular · .livedim .val / .spec">
             <span className="font-mono text-label font-medium tabular-nums">
