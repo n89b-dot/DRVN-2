@@ -16,14 +16,16 @@ assertIsolatedTestTarget({ url: process.env.NEXT_PUBLIC_SUPABASE_URL, projectRef
 const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
 const stamp = Date.now();
 const password = "profile-page-fixture-only";
-const people = { seller: "", visitor: "", bare: "" };
+const people = { seller: "", visitor: "", bare: "", plain: "" };
 const files: string[] = [];
 const NAME = "Profile Page Seller";
 const LONG = "Aleksandra Wiśniewska-Nowakowska";
+const PLAIN = "Profile Page Plain";
+const GIULIA = "2019 Alfa Romeo Giulia Quadrifoglio Verde Carbon Ceramic Edition";
 const handle = (who: keyof typeof people) => `profpage${who}${stamp}`;
 
 test.beforeAll(async () => {
-  for (const who of ["seller", "visitor", "bare"] as const) {
+  for (const who of ["seller", "visitor", "bare", "plain"] as const) {
     const made = await admin.auth.admin.createUser({ email: `profile-page-${who}-${stamp}@example.test`, password, email_confirm: true });
     if (made.error) throw made.error;
     people[who] = made.data.user.id;
@@ -31,7 +33,7 @@ test.beforeAll(async () => {
       .from("profiles")
       .update({
         username: handle(who),
-        display_name: who === "seller" ? NAME : who === "bare" ? LONG : "Profile Page Visitor",
+        display_name: who === "seller" ? NAME : who === "bare" ? LONG : who === "plain" ? PLAIN : "Profile Page Visitor",
         ...(who === "seller"
           ? { headline: "SR20 lifer. If it doesn't rev to 8k I'm not interested.", bio: "Selling what comes off the cars, with the miles it did.", location: "Portland, OR" }
           : {}),
@@ -39,10 +41,10 @@ test.beforeAll(async () => {
       .eq("id", made.data.user.id)
       .throwOnError();
   }
-  const car = async (fields: Record<string, unknown>, at: number) => {
+  const car = async (fields: Record<string, unknown>, at: number, owner = people.seller) => {
     const row = await admin
       .from("cars")
-      .insert({ owner_id: people.seller, slug: `profile-page-${at}-${stamp}`, is_public: true, created_at: new Date(Date.UTC(2026, 0, 1 + at)).toISOString(), ...fields })
+      .insert({ owner_id: owner, slug: `profile-page-${at}-${stamp}`, is_public: true, created_at: new Date(Date.UTC(2026, 0, 1 + at)).toISOString(), ...fields })
       .select("id")
       .single()
       .throwOnError();
@@ -51,6 +53,9 @@ test.beforeAll(async () => {
   const main = await car({ make: "Volkswagen", model: "Golf R", year: 2019 }, 0);
   await car({ make: "Alfa Romeo", model: "Giulia Quadrifoglio Verde Carbon Ceramic Edition", year: 2019 }, 1);
   await admin.from("profiles").update({ main_car_id: main }).eq("id", people.seller).throwOnError();
+  // One car with the long name and no photo, and nothing for sale.
+  const plainCar = await car({ make: "Alfa Romeo", model: "Giulia Quadrifoglio Verde Carbon Ceramic Edition", year: 2019 }, 2, people.plain);
+  await admin.from("profiles").update({ main_car_id: plainCar }).eq("id", people.plain).throwOnError();
 
   const { default: sharp } = await import("sharp");
   const path = `${people.seller}/${main}/0.jpg`;
@@ -195,16 +200,47 @@ for (const theme of ["light", "night"] as const) {
   });
 }
 
-test("profile pictures: a visitor, the member, a member with nothing, at 390 and 1440, light and dark (6.2d)", async ({ browser }, testInfo) => {
+test("profile pictures: a visitor, the member, no cars, a long car name with no photo and nothing for sale, at 390 and 1440, light and dark (6.2d)", async ({ browser }, testInfo) => {
   test.setTimeout(600_000);
   const failures: string[] = [];
   const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
-  type Shot = { name: string; as: "seller" | "visitor" | null; path: () => string; title: string; photos: number };
+  type Page = import("@playwright/test").Page;
+  type Shot = { name: string; as: "seller" | "visitor" | null; path: () => string; title: string; photos: number; check?: (page: Page) => Promise<void> };
   const shots: Shot[] = [
     { name: "visitor", as: "visitor", path: () => `/u/${handle("seller")}`, title: NAME, photos: 1 },
     { name: "visitor-garage", as: "visitor", path: () => `/u/${handle("seller")}?view=garage`, title: NAME, photos: 1 },
     { name: "visitor-reviews", as: "visitor", path: () => `/u/${handle("seller")}?view=reviews`, title: NAME, photos: 1 },
-    { name: "member", as: "seller", path: () => "/profile", title: NAME, photos: 1 },
+    {
+      name: "member",
+      as: "seller",
+      path: () => "/profile",
+      title: NAME,
+      photos: 1,
+      check: async (page) => {
+        await expect(page.getByRole("button", { name: "Edit profile" })).toBeVisible();
+      },
+    },
+    {
+      name: "no-cars",
+      as: "visitor",
+      path: () => `/u/${handle("bare")}`,
+      title: LONG,
+      photos: 0,
+      check: async (page) => {
+        await expect(page.getByText("Nothing here yet")).toBeVisible();
+      },
+    },
+    {
+      name: "long-car-no-photo-nothing-for-sale",
+      as: "visitor",
+      path: () => `/u/${handle("plain")}`,
+      title: PLAIN,
+      photos: 0,
+      check: async (page) => {
+        await expect(page.getByRole("region", { name: "Car", exact: true }).getByRole("link", { name: new RegExp(GIULIA) })).toBeVisible();
+        await expect(page.getByRole("region", { name: "For sale", exact: true })).toHaveCount(0);
+      },
+    },
     { name: "signed-out-nothing", as: null, path: () => `/u/${handle("bare")}`, title: LONG, photos: 0 },
   ];
   for (const shot of shots) {
@@ -224,6 +260,7 @@ test("profile pictures: a visitor, the member, a member with nothing, at 390 and
             await expect(page.getByRole("heading", { level: 1 })).toHaveText(shot.title);
             if (theme === "dark") await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
             else await expect(page.locator("html")).not.toHaveAttribute("data-theme", "dark");
+            if (shot.check) await shot.check(page);
             expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
             // The window as tall as the page, drawn as it is: a full-page
             // capture slides the main column under the fixed rail. It is made
