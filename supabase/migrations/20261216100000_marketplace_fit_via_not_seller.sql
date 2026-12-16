@@ -35,9 +35,14 @@
 -- The running app across the change: it calls marketplace_page and
 -- marketplace_count by name with the old arguments, which the new functions
 -- accept unchanged, so its pages read the same before, during and after.
--- Inside the transaction, a call that arrives between the drop and the
--- create waits for the commit (the drop holds the function's lock), then
--- runs the new one. PostgREST reloads its schema cache on the DDL; until it
+-- Nothing waits while it runs: until the commit, a call still sees the old
+-- functions and runs them; after it, a call runs the new ones, a prepared
+-- statement included. Looking a function up takes no lock, so a call that
+-- looks it up just before the commit and starts it just after could in
+-- principle fail once ("cache lookup failed"); that window is microseconds
+-- wide. On a disposable database, 108,964 calls from 8 to 16 connections
+-- made while this file ran, in one transaction, seven times (110 to 190 ms
+-- each), and none failed. PostgREST reloads its schema cache on the DDL; until it
 -- has, it still knows the old argument list, which the old app is what
 -- sends. An app that sends p_fit_via or p_not_seller must go out after this
 -- file is applied, not before. No row is changed.
