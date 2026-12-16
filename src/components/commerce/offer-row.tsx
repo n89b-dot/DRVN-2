@@ -17,9 +17,9 @@ function twoTone(cents: number): [string, string] {
  * in two tones (the mark grey, the figure black), then how it stands
  * against the asking price, the part, who and when, and its state.
  *
- * `leadCents` is the figure live now: the counter when one is live, so the
- * row leads with it and keeps the first offer in its smaller line
- * (`firstCents`). The percentage is the lead against asking. A text size in
+ * `leadCents` is the figure the offer stands at (`liveAmountCents`): the
+ * counter when one stands, whatever the state, so the row leads with it and
+ * keeps the buyer's offer under it in its smaller line (`offeredCents`). The percentage is the lead against asking. A text size in
  * the row, not a Readout: the open offer's Readout leads its own page.
  * `active` is the offer open beside the list, drawn black.
  */
@@ -29,7 +29,7 @@ export function OfferRow({
   photo,
   title,
   leadCents,
-  firstCents,
+  offeredCents,
   askingCents,
   meta,
   flag,
@@ -41,8 +41,8 @@ export function OfferRow({
   /** The part's title. */
   title: string;
   leadCents: number;
-  /** The first offer, when a counter leads the row. */
-  firstCents?: number | null;
+  /** The buyer's latest offer, when a counter stands and leads the row. */
+  offeredCents?: number | null;
   askingCents: number | null;
   /** Who and when: "Lena Park offered · Today". */
   meta: ReactNode;
@@ -54,7 +54,7 @@ export function OfferRow({
   const [mark, figure] = twoTone(leadCents);
   const gap = askingCents && askingCents > 0 ? Math.round(((leadCents - askingCents) / askingCents) * 100) : null;
   const against = [
-    firstCents != null && firstCents !== leadCents ? `First offer ${formatPrice(firstCents)}` : null,
+    offeredCents != null && offeredCents !== leadCents ? `Offered ${formatPrice(offeredCents)}` : null,
     askingCents != null ? `on ${formatPrice(askingCents)}` : null,
     gap ? (gap > 0 ? `+${gap}%` : `−${Math.abs(gap)}%`) : null,
   ].filter(Boolean);

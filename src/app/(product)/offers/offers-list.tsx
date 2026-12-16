@@ -2,6 +2,7 @@ import { OfferList, OfferRow, StatusChip } from "@/components/commerce";
 import { Alert, ButtonLink, EmptyState, FilterGroup, FilterLink, Note, Pagination, RowMeta, TextLink } from "@/components/ui";
 import { timeLeftSaid } from "@/lib/format";
 import { reportError } from "@/lib/monitoring";
+import { liveAmountCents } from "@/lib/offer-amount";
 import { readOffersNeedingAttention } from "@/lib/shell-counts";
 import { offersWithUnread } from "@/lib/seller-page-reads";
 import type { createClient } from "@/lib/supabase/server";
@@ -255,7 +256,6 @@ export function OffersListPane({ data, params, activeId }: { data: OffersListDat
           </RowMeta>
           <OfferList label="Offers">
             {data.items.map((offer) => {
-              const counterLive = offer.counterCents != null && offer.status === "countered";
               const live = offer.status === "open" || offer.status === "countered";
               const flag = offer.needsYou ? "Needs you" : offer.unread ? "New message" : null;
               return (
@@ -265,8 +265,8 @@ export function OffersListPane({ data, params, activeId }: { data: OffersListDat
                   active={offer.id === activeId}
                   photo={offer.cover}
                   title={offer.title}
-                  leadCents={counterLive ? offer.counterCents! : offer.amountCents}
-                  firstCents={counterLive ? offer.amountCents : null}
+                  leadCents={liveAmountCents({ amount_cents: offer.amountCents, counter_amount_cents: offer.counterCents })}
+                  offeredCents={offer.counterCents != null ? offer.amountCents : null}
                   askingCents={offer.askingCents}
                   flag={flag}
                   meta={

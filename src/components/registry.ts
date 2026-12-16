@@ -1897,10 +1897,10 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     category: "commerce",
     status: "active",
     description:
-      "One offer in the offers list: a white card led by the amount, large and in two tones (the mark grey, the figure black), then how it stands against asking (\"on $1,450 · −10%\"), the part, who and when, and its state. With a counter live it leads with the counter and keeps the first offer in its smaller line. The offer open beside the list is black.",
+      "One offer in the offers list: a white card led by the amount, large and in two tones (the mark grey, the figure black), then how it stands against asking (\"on $1,450 · −10%\"), the part, who and when, and its state. When a counter stands, whatever the state, it leads with the counter (the figure the order is priced at) and says \"Offered $…\" for the buyer's offer in its smaller line. The offer open beside the list is black.",
     use: "The /offers list, inside an OfferList.",
     avoid: "The open offer's own figure — Readout leads that page. A conversation — ConversationRow.",
-    states: ["default", "needs you (live tag)", "counter live", "active (open beside the list)", "no photo"],
+    states: ["default", "needs you (live tag)", "counter standing", "active (open beside the list)", "no photo"],
     cssRecipe: ".offerrow",
     a11y: "A single link; aria-current=page when open. The photo is decorative: the title names the part.",
   },

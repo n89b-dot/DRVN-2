@@ -43,9 +43,8 @@ import { OffersHead } from "../offers-head";
 import { loadOffersList, OffersListPane, offersQuery, parseOffersParams } from "../offers-list";
 import { dayTimeSaid, timeLeftSaid } from "@/lib/format";
 import { cardDeliveryLabel } from "@/lib/marketplace/delivery";
+import { againstAsking, liveAmountCents } from "@/lib/offer-amount";
 import { carTitle } from "@/lib/vehicles/label";
-
-import { againstAsking, liveAmountCents } from "./live-amount";
 
 /** How much of the conversation the offer page previews. */
 const PREVIEW_COUNT = 3;
@@ -314,7 +313,7 @@ export default async function OfferThreadPage({
       ? [settledAt[offer.status][0], stamp(settledAt[offer.status][1])].filter(Boolean).join(" ")
       : null;
 
-  const lead = liveAmountCents(offer, rounds as { amount_cents: number | null }[] | null);
+  const lead = liveAmountCents(offer);
   const gap = againstAsking(lead, listing.price_cents);
   const backToList = `/offers${offersQuery({ ...listParams, role: listParams.role ?? list.role })}`;
   // The part in one line: its asking price, how it gets to the buyer, and
