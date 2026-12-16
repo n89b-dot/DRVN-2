@@ -37,7 +37,10 @@ export type IconName =
   | "plus"
   | "menu"
   | "close"
-  | "grid";
+  | "chevron-down"
+  | "grid"
+  | "people"
+  | "turn";
 
 export function Icon({ name, className = "h-5 w-5" }: { name: IconName; className?: string }) {
   const paths: Record<IconName, ReactNode> = {
@@ -170,8 +173,18 @@ export function Icon({ name, className = "h-5 w-5" }: { name: IconName; classNam
     plus: <path d="M12 5v14M5 12h14" />,
     menu: <path d="M4 7h16M4 12h16M4 17h16" />,
     close: <path d="m6 6 12 12M18 6 6 18" />,
+    "chevron-down": <path d="m6 9 6 6 6-6" />,
+    // Down, then along: a row that follows from the one above it.
+    turn: <path d="M6 4v7a4 4 0 0 0 4 4h9M15 11l4 4-4 4" />,
     // Four rounded squares: everything, before a category is chosen.
     grid: <path d="M5.5 3.5h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2ZM15.5 3.5h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2ZM5.5 13.5h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2ZM15.5 13.5h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2Z" />,
+    // Two people: the members you follow.
+    people: (
+      <>
+        <circle cx="9" cy="8" r="3.5" />
+        <path d="M2.5 20c0-3.3 2.9-5.6 6.5-5.6s6.5 2.3 6.5 5.6M15.5 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c2.1.7 3.5 2.6 3.5 5.2" />
+      </>
+    ),
     "eye-off": (
       <>
         <path d="M10.7 5.9a9.6 9.6 0 0 1 1.3-.3c6-.7 9.5 6.4 9.5 6.4a17.4 17.4 0 0 1-3 3.8M6.5 6.5A17 17 0 0 0 2.5 12S6 18.4 12 18.4a9.3 9.3 0 0 0 5.3-1.7" />

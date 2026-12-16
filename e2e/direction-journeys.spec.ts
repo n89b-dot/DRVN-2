@@ -174,13 +174,15 @@ test("journey 2 — a followed seller's part is on Home once, and says why", asy
   ]);
   expect(follows.error).toBeNull();
 
-  // H-8, H-9: the part is under "From sellers you follow", its card says
-  // who, and Newly listed does not show it a second time.
+  // H-16, H-19: on the wall the part comes before the newest parts, its
+  // card says who, and it is not shown a second time further down.
   await followerPage.goto("/home");
-  const followed = followerPage.getByRole("region", { name: "From sellers you follow" });
-  await expect(followed.getByText(title)).toHaveCount(1, { timeout: 30_000 });
-  await expect(followed.getByText(/^You follow /).first()).toBeVisible();
-  await expect(followerPage.getByText(title)).toHaveCount(1);
+  const wall = followerPage.getByRole("list", { name: "Parts for sale" });
+  await expect(wall.getByText(title)).toHaveCount(1, { timeout: 30_000 });
+  await expect(wall.getByRole("listitem").filter({ hasText: title }).getByText(/^You follow /)).toBeVisible();
+  // Following narrows the wall to followed sellers, and the part is there.
+  await followerPage.goto("/home?whose=following");
+  await expect(followerPage.getByRole("list", { name: "Parts for sale" }).getByText(title)).toHaveCount(1);
 });
 
 // ---------------------------------------------------------------------------

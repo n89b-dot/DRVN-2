@@ -169,6 +169,108 @@
   .fpop__panel[hidden] {
     display: none;
   }
+  /* Menu: a button that opens a short list where one tap chooses and
+     closes. The list is a raised panel, fixed under its opener (placed by
+     the shared popover hook, which also caps its height so it scrolls inside
+     itself on a short screen). Rows are 48px, their words wrap, and the
+     chosen one is black. */
+  .menu {
+    position: relative;
+    display: inline-flex;
+  }
+  .menu__opener {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .menu__chev {
+    width: 16px;
+    height: 16px;
+    transition: rotate var(--t-fade) var(--ease-fade);
+  }
+  .menu__opener[aria-expanded="true"] .menu__chev {
+    rotate: 180deg;
+  }
+  /* Drawn in the browser's top layer where it has one (a manual popover,
+     see usePopover): the browser's own popover box (inset, margin, border,
+     colours) is set back to this one. */
+  .menu__list {
+    position: fixed;
+    inset: auto;
+    z-index: 60;
+    margin: 0;
+    border: 0;
+    color: var(--ink);
+    display: grid;
+    gap: 4px;
+    width: max-content;
+    min-width: 272px;
+    max-width: min(360px, calc(100vw - 32px));
+    padding: 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--raised);
+    border-radius: var(--radius-block);
+    box-shadow: var(--shadow-float);
+    animation: menu-in var(--t-fade) var(--ease-fade);
+  }
+  @keyframes menu-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+  .menu__row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    padding: 4px 16px 4px 8px;
+    border-radius: var(--radius-photo);
+    color: var(--ink-2);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    font-weight: 600;
+    text-align: left;
+    text-decoration: none;
+    transition:
+      background var(--t-fast) var(--ease-fade),
+      color var(--t-fast) var(--ease-fade);
+  }
+  .menu__row:hover,
+  .menu__row:focus-visible {
+    background: var(--canvas-2);
+    color: var(--ink);
+  }
+  .menu__row.is-chosen {
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+  .menu__label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .menu__pic {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 32px;
+    overflow: hidden;
+    border-radius: var(--radius-field);
+    background: var(--canvas-3);
+    color: var(--ink);
+  }
+  .menu__pic img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .menu__list {
+      animation: none;
+    }
+  }
   /* Search suggestions — the `.search` plate's popover. Sans like the field
      and the group heads (mono options read as a different system), labels
      truncate before the dim sub column, and the list ends on "Search for …". */

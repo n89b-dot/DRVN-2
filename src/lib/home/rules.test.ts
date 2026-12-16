@@ -3,21 +3,25 @@ import { describe, expect, it } from "vitest";
 import {
   arrangeBySeller,
   byNewest,
-  carCountLabel,
+  ALL_PARTS,
   carMarketplaceHref,
   carVehicle,
+  chosenCar,
   emptySellerRun,
-  fillWithoutRepeats,
   followLine,
-  forYourCarsLine,
-  homePlan,
+  historyMode,
   MAX_SELLER_RUN,
   mergeNewest,
-  NEWEST_HREF,
   notOwn,
+  parseWallState,
   SELLER_HOLD_LIMIT,
   unseen,
+  wallEnd,
+  wallHref,
+  wallSentence,
+  type SaidPiece,
   type SellerRun,
+  type WallState,
 } from "./rules";
 
 type Part = { id: string; seller_id: string };
@@ -60,44 +64,6 @@ function arrangePaged(list: Part[], pageSize: number): { pages: Part[][]; all: P
   return { pages, all: pages.flat() };
 }
 
-describe("Home: which sections a member gets (H-8, H-11)", () => {
-  it("a member with a car who follows somebody is asked for all four", () => {
-    expect(homePlan({ carCount: 2, followCount: 3 })).toEqual({
-      forYourCars: true,
-      fromSellers: true,
-      moreForMakes: true,
-      newlyListed: true,
-      askWhatYouDrive: false,
-    });
-  });
-
-  it("a member with no car gets Newly listed and the line that offers add-a-car", () => {
-    const plan = homePlan({ carCount: 0, followCount: 0 });
-    expect(plan.forYourCars).toBe(false);
-    expect(plan.moreForMakes).toBe(false);
-    expect(plan.newlyListed).toBe(true);
-    expect(plan.askWhatYouDrive).toBe(true);
-  });
-
-  it("a member with no car who follows a seller still gets that seller's parts", () => {
-    const plan = homePlan({ carCount: 0, followCount: 1 });
-    expect(plan.fromSellers).toBe(true);
-    expect(plan.askWhatYouDrive).toBe(true);
-  });
-
-  it("a member who follows nobody has no From sellers you follow, and is not asked to add a car they have", () => {
-    const plan = homePlan({ carCount: 1, followCount: 0 });
-    expect(plan.fromSellers).toBe(false);
-    expect(plan.forYourCars).toBe(true);
-    expect(plan.askWhatYouDrive).toBe(false);
-  });
-
-  it("the line under For your cars says which of the two it is (H-10)", () => {
-    expect(forYourCarsLine(4)).toBe("That's everything for your cars right now");
-    expect(forYourCarsLine(0)).toBe("Nothing is listed for your cars yet");
-  });
-});
-
 describe("Home: what a card says (H-9)", () => {
   it("a followed seller's part says who", () => {
     expect(followLine("Kaito")).toBe("You follow Kaito");
@@ -106,7 +72,7 @@ describe("Home: what a card says (H-9)", () => {
   });
 });
 
-describe("Home: where See all goes (D-10)", () => {
+describe("Home: a car on the Marketplace (D-10)", () => {
   it("a car opens the Marketplace on that car and its year", () => {
     const car = { catalog_make_id: 12, catalog_model_id: 340, year: 2003 };
     expect(carVehicle(car)).toEqual({ vehicle: "12-340", vyear: "2003" });
@@ -117,63 +83,15 @@ describe("Home: where See all goes (D-10)", () => {
     expect(carMarketplaceHref({ catalog_make_id: 12, catalog_model_id: 340, year: null })).toBe("/marketplace?vehicle=12-340");
   });
 
-  it("a car the catalogue does not know has no block, and its row opens the garage filter", () => {
+  it("a car the catalogue does not know opens the garage filter", () => {
     const car = { catalog_make_id: null, catalog_model_id: null, year: 1994 };
     expect(carVehicle(car)).toBeNull();
     expect(carMarketplaceHref(car)).toBe("/marketplace?fit=1");
   });
-
-  it("Newly listed opens the Marketplace sorted newest", () => {
-    expect(NEWEST_HREF).toBe("/marketplace?sort=newest");
-  });
-
-  it("a car's row says how many parts are listed for it", () => {
-    expect(carCountLabel(0)).toBe("No parts listed yet");
-    expect(carCountLabel(1)).toBe("1 part listed");
-    expect(carCountLabel(12)).toBe("12 parts listed");
-    expect(carCountLabel(100)).toBe("99+ parts listed");
-    expect(carCountLabel(null)).toBeNull();
-  });
 });
 
-describe("Home: no part twice on the first screen (H-8)", () => {
+describe("Home: no part twice, never the member's own (H-16, H-19)", () => {
   const p = (id: string) => ({ id });
-
-  it("a part in an earlier section is left out of every later one", () => {
-    const [cars, sellers, makes, newest] = fillWithoutRepeats([
-      { rows: [p("a"), p("b")], size: 6 },
-      { rows: [p("b"), p("c")], size: 6 },
-      { rows: [p("a"), p("c"), p("d")], size: 6 },
-      { rows: [p("d"), p("e"), p("a")], size: 6 },
-    ]);
-    expect(cars.rows.map((x) => x.id)).toEqual(["a", "b"]);
-    expect(sellers.rows.map((x) => x.id)).toEqual(["c"]);
-    expect(makes.rows.map((x) => x.id)).toEqual(["d"]);
-    expect(newest.rows.map((x) => x.id)).toEqual(["e"]);
-  });
-
-  it("two cars of one model do not show the same part twice", () => {
-    const [first, second] = fillWithoutRepeats([
-      { rows: [p("a"), p("b")], size: 6 },
-      { rows: [p("a"), p("b")], size: 6 },
-    ]);
-    expect(first.rows).toHaveLength(2);
-    expect(second).toEqual({ rows: [], more: false });
-  });
-
-  it("a section fills from further down its own list when its first parts are taken", () => {
-    const [first, second] = fillWithoutRepeats([
-      { rows: [p("a"), p("b"), p("c")], size: 2 },
-      { rows: [p("a"), p("b"), p("c"), p("d"), p("e")], size: 2 },
-    ]);
-    expect(first).toEqual({ rows: [p("a"), p("b")], more: true });
-    expect(second).toEqual({ rows: [p("c"), p("d")], more: true });
-  });
-
-  it("a part the section holds twice is one part, and no more is promised than there is", () => {
-    const [only] = fillWithoutRepeats([{ rows: [p("a"), p("a"), p("b")], size: 2 }]);
-    expect(only).toEqual({ rows: [p("a"), p("b")], more: false });
-  });
 
   it("a later page drops what the page already shows, and its own doubles", () => {
     expect(unseen([p("a"), p("x"), p("x"), p("y")], new Set(["a"])).map((x) => x.id)).toEqual(["x", "y"]);
@@ -185,7 +103,7 @@ describe("Home: no part twice on the first screen (H-8)", () => {
   });
 });
 
-describe("Home: at most three in a row from one seller (H-8, B-1)", () => {
+describe("Home: at most three in a row from one seller (B-1)", () => {
   it("leaves a list alone when nobody has four in a row", () => {
     const list = parts("aaabbbacab");
     expect(arrangeAll(list)).toEqual(list);
@@ -252,7 +170,7 @@ describe("Home: at most three in a row from one seller (H-8, B-1)", () => {
   });
 });
 
-describe("Home: newest first across several reads (More for your makes)", () => {
+describe("Home: newest first across several reads (H-16)", () => {
   const row = (id: string, at: string) => ({ id, published_at: at });
 
   it("orders by when a part went on sale, then by id, newest first", () => {
@@ -279,5 +197,108 @@ describe("Home: newest first across several reads (More for your makes)", () => 
     expect(page.rows).toHaveLength(1);
     expect(page.hasMore).toBe(false);
     expect(mergeNewest([[], []], 3)).toEqual({ rows: [], hasMore: false, last: null });
+  });
+});
+
+const CATS = [
+  { slug: "engine", subcategories: [{ slug: "intake" }, { slug: "turbo" }] },
+  { slug: "wheels", subcategories: [{ slug: "rims" }] },
+];
+const said = (pieces: SaidPiece[]) => pieces.map((p) => (p.strong ? `[${p.text}]` : p.text)).join("");
+const state = (over: Partial<WallState> = {}): WallState => ({ ...ALL_PARTS, ...over });
+
+describe("Home: what is chosen lives in the address (H-15, H-18)", () => {
+  const known = { carSlugs: ["m3", "s15"], categories: CATS };
+
+  it("reads whose, kind and which exactly", () => {
+    expect(parseWallState({ whose: "car:m3", cat: "engine", sub: "turbo" }, known)).toEqual({ whose: "car:m3", cat: "engine", sub: "turbo" });
+    expect(parseWallState({ whose: "following" }, known)).toEqual({ whose: "following", cat: null, sub: null });
+    expect(parseWallState({}, known)).toEqual(ALL_PARTS);
+  });
+
+  it("drops what it does not know instead of failing: another member's car, a made-up kind, another kind's sub", () => {
+    expect(parseWallState({ whose: "car:someone-elses" }, known).whose).toBe("all");
+    expect(parseWallState({ whose: "everyone" }, known).whose).toBe("all");
+    expect(parseWallState({ cat: "boats", sub: "turbo" }, known)).toEqual(ALL_PARTS);
+    expect(parseWallState({ cat: "wheels", sub: "turbo" }, known)).toEqual({ whose: "all", cat: "wheels", sub: null });
+  });
+
+  it("takes the first of a repeated parameter", () => {
+    expect(parseWallState({ whose: ["car:s15", "car:m3"], cat: ["wheels", "engine"] }, known)).toEqual({ whose: "car:s15", cat: "wheels", sub: null });
+  });
+
+  it("writes back only what is chosen, and reads back the same", () => {
+    expect(wallHref(ALL_PARTS)).toBe("/home");
+    expect(wallHref(state({ whose: "car:m3", cat: "engine", sub: "intake" }))).toBe("/home?whose=car%3Am3&cat=engine&sub=intake");
+    expect(wallHref(state({ sub: "intake" }))).toBe("/home");
+    const chosen = state({ whose: "car:s15", cat: "wheels", sub: "rims" });
+    const params = Object.fromEntries(new URL(wallHref(chosen), "https://drvn.test").searchParams);
+    expect(parseWallState(params, known)).toEqual(chosen);
+  });
+
+  it("deeper or wider adds a history entry; sideways replaces it", () => {
+    expect(historyMode(ALL_PARTS, state({ cat: "engine" }))).toBe("push");
+    expect(historyMode(state({ cat: "engine" }), state({ cat: "wheels" }))).toBe("replace");
+    expect(historyMode(state({ whose: "car:m3" }), state({ whose: "car:s15" }))).toBe("replace");
+    expect(historyMode(state({ cat: "engine", sub: "turbo" }), state({ cat: "engine" }))).toBe("push");
+    expect(historyMode(state({ whose: "car:m3" }), ALL_PARTS)).toBe("push");
+  });
+
+  it("finds the chosen car among the member's own", () => {
+    const cars = [{ slug: "m3" }, { slug: "s15" }];
+    expect(chosenCar(state({ whose: "car:s15" }), cars)).toEqual({ slug: "s15" });
+    expect(chosenCar(state({ whose: "following" }), cars)).toBeNull();
+    expect(chosenCar(state({ whose: "car:gone" }), cars)).toBeNull();
+  });
+});
+
+describe("Home: the sentence says what is showing (H-17)", () => {
+  const base = { car: null, categoryLabel: null, subLabel: null, count: null, empty: false, hasCars: true };
+
+  it("all parts: yours first for a member with a car, newest first without", () => {
+    expect(said(wallSentence({ ...base, state: ALL_PARTS }))).toBe("[Parts for sale, ]yours first");
+    expect(said(wallSentence({ ...base, state: ALL_PARTS, hasCars: false }))).toBe("[Parts for sale], newest first");
+  });
+
+  it("one car gives its count, 99+ past the cap, and never says the parts fit", () => {
+    const car = { ...base, state: state({ whose: "car:m3" }), car: "2003 BMW M3" };
+    expect(said(wallSentence({ ...car, count: 4 }))).toBe("[4 parts] for your [2003 BMW M3]");
+    expect(said(wallSentence({ ...car, count: 1 }))).toBe("[1 part] for your [2003 BMW M3]");
+    expect(said(wallSentence({ ...car, count: 100 }))).toBe("[99+ parts] for your [2003 BMW M3]");
+    expect(said(wallSentence({ ...car, count: 4, categoryLabel: "Engine" }))).toBe("[4 Engine parts] for your [2003 BMW M3]");
+    expect(said(wallSentence({ ...car, count: 2, categoryLabel: "Engine", subLabel: "Turbo" }))).toBe("[2 parts] in [Turbo] for your [2003 BMW M3]");
+    expect(said(wallSentence({ ...car, count: null }))).toBe("[Parts] for your [2003 BMW M3]");
+    for (const count of [0, 1, 4, 100]) expect(said(wallSentence({ ...car, count }))).not.toMatch(/fit/i);
+  });
+
+  it("a kind, and sellers you follow, without a figure", () => {
+    expect(said(wallSentence({ ...base, state: state({ cat: "engine" }), categoryLabel: "Engine" }))).toBe("[Engine parts] for sale");
+    expect(said(wallSentence({ ...base, state: state({ cat: "engine", sub: "turbo" }), categoryLabel: "Engine", subLabel: "Turbo" }))).toBe("[Parts] in [Turbo] for sale");
+    expect(said(wallSentence({ ...base, state: state({ whose: "following" }) }))).toBe("[Parts] from [sellers you follow]");
+  });
+
+  it("with nothing to show, it says so for what is chosen", () => {
+    expect(said(wallSentence({ ...base, state: ALL_PARTS, empty: true }))).toBe("[Nothing is for sale right now]");
+    expect(said(wallSentence({ ...base, state: state({ whose: "car:m3", cat: "exhaust" }), car: "2003 BMW M3", categoryLabel: "Exhaust", empty: true }))).toBe(
+      "[Nothing] in [Exhaust] listed for your [2003 BMW M3] yet"
+    );
+    expect(said(wallSentence({ ...base, state: state({ whose: "following" }), empty: true }))).toBe("[Nothing] from [sellers you follow] right now");
+  });
+});
+
+describe("Home: the end of the wall (H-20)", () => {
+  it("says that is everything, and widens one step at a time", () => {
+    const end = wallEnd(state({ whose: "car:m3", cat: "engine", sub: "turbo" }), { categoryLabel: "Engine" });
+    expect(said(end.said)).toBe("[That is everything ]for what is chosen.");
+    expect(end.wider.map((w) => w.label)).toEqual(["All of Engine", "Every category", "All parts"]);
+    expect(end.wider[0].state).toEqual({ whose: "car:m3", cat: "engine", sub: null });
+    expect(end.wider[1].state).toEqual({ whose: "car:m3", cat: null, sub: null });
+    expect(end.wider[2].state).toEqual({ whose: "all", cat: "engine", sub: "turbo" });
+  });
+
+  it("all parts, nothing chosen: everything for sale, nowhere wider to go", () => {
+    const end = wallEnd(ALL_PARTS, { categoryLabel: null });
+    expect(said(end.said)).toBe("[That is everything ]for sale right now.");
+    expect(end.wider).toEqual([]);
   });
 });

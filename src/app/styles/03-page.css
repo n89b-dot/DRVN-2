@@ -103,16 +103,6 @@
     max-width: 60ch;
     margin-top: 12px;
   }
-  /* Home: one greeting line, and a short runway to the first section. */
-  .pagehead--home {
-    padding-bottom: clamp(16px, 2vw, 24px);
-  }
-  .pagehead--home .pagehead__row {
-    align-items: center;
-  }
-  .pagehead--home h1 {
-    margin-top: 0;
-  }
   /* The landing page (`/`): the one place the display head is bigger than
      the product's — it has to say what DRVN is to someone who has never
      seen it, in one line, before the photograph. */

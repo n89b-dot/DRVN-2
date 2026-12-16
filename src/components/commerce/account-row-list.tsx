@@ -1,4 +1,4 @@
-import { ObjectRow } from "@/components/ui";
+import { Avatar, ObjectRow } from "@/components/ui";
 
 /**
  * Compact identity rows — a list of people, wherever people are listed.
@@ -6,7 +6,8 @@ import { ObjectRow } from "@/components/ui";
  * Promoted out of the Explore route because Home's rail needs the same rows
  * for "Builders to follow" (H-4) and Explore's breaker needs them again
  * (E-4), and a route may not import another route's components. The shape is
- * unchanged: avatar, name, and one line that says who they are.
+ * unchanged: a face (Avatar: the photo, or the first letter of the name
+ * without one), name, and one line that says who they are.
  */
 
 export type AccountRowAccount = {
@@ -46,7 +47,7 @@ export function AccountRowList({
             key={account.id}
             as="div"
             href={account.username ? `/u/${account.username}` : undefined}
-            media={{ src: account.avatar_url ?? undefined, alt: name }}
+            leading={<Avatar size="md" src={account.avatar_url} name={name} />}
             title={name}
             meta={meta || undefined}
             actions={action?.(account)}

@@ -97,7 +97,13 @@ export function Ruler({ className, children }: { className?: string; children?: 
     let shown: Element | null = null;
     const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+    // Which ends have more to scroll to: the row fades out there.
+    const edges = () => {
+      row.toggleAttribute("data-more-start", row.scrollLeft > 1);
+      row.toggleAttribute("data-more-end", row.scrollLeft + row.clientWidth < row.scrollWidth - 1);
+    };
     const place = () => {
+      edges();
       const chosen = box.querySelector<HTMLElement>(CHOSEN);
       if (!chosen) {
         box.removeAttribute("data-at");
@@ -159,7 +165,9 @@ export function Ruler({ className, children }: { className?: string; children?: 
       });
     };
     row.addEventListener("focusin", focused);
+    row.addEventListener("scroll", edges, { passive: true });
     return () => {
+      row.removeEventListener("scroll", edges);
       cancelAnimationFrame(frame);
       slide?.stop();
       watch.disconnect();
