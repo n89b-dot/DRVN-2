@@ -1,24 +1,18 @@
 "use client";
 
-import { useActionState, useEffect, useId, useRef, useState } from "react";
+import { useActionState, useState } from "react";
 
 import {
   Button,
-  ComboField,
-  type ComboOption,
   Dialog,
   DialogActions,
   DialogPanel,
   FieldError,
   FieldHint,
-  FieldRow,
-  HiddenField,
-  PlainInput,
   SectionLabel,
-  Select,
-  TextField,
   TextLink,
 } from "@/components/ui";
+import { CarIdentityFields, type CarIdentityMode } from "@/features/garage/car-identity-fields";
 
 import { createCar, type ActionState } from "./actions";
 
@@ -30,72 +24,11 @@ import { createCar, type ActionState } from "./actions";
  * fallback for kit/import/gray-market cars. There is no name to give: the
  * car is called what it is, so every mode ends with at least a make.
  */
-
-type Mode = "picker" | "vin" | "manual";
-
-const THIS_YEAR = new Date().getFullYear();
-const YEARS = Array.from({ length: THIS_YEAR + 2 - 1930 }, (_, index) => THIS_YEAR + 1 - index);
-
-type MakeOption = { id: number; name: string };
-type ModelOption = { id: number; name: string; aliases?: string[] };
-
 export function AddCarForm({ quiet = false }: { quiet?: boolean } = {}) {
   const [open, setOpen] = useState(false);
-  const [mode, setMode] = useState<Mode>("picker");
+  const [mode, setMode] = useState<CarIdentityMode>("picker");
+  const [canSubmit, setCanSubmit] = useState(false);
   const [state, action, pending] = useActionState<ActionState, FormData>(createCar, {});
-  const idBase = useId();
-
-  const [makes, setMakes] = useState<MakeOption[] | null>(null);
-  const [models, setModels] = useState<ModelOption[] | null>(null);
-  const [makeId, setMakeId] = useState<number | null>(null);
-  const [modelId, setModelId] = useState<number | null>(null);
-  const modelsFor = useRef<number | null>(null);
-
-  // Makes load once, when the dialog first opens — not on page load.
-  useEffect(() => {
-    if (!open || makes !== null) return;
-    let cancelled = false;
-    fetch("/api/vehicles/catalog/makes")
-      .then((res) => (res.ok ? res.json() : { makes: [] }))
-      .then((data) => {
-        if (!cancelled) setMakes(data.makes ?? []);
-      })
-      .catch(() => {
-        if (!cancelled) setMakes([]);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [open, makes]);
-
-  // Models follow the chosen make.
-  useEffect(() => {
-    if (makeId === null || modelsFor.current === makeId) return;
-    modelsFor.current = makeId;
-    setModels(null);
-    let cancelled = false;
-    fetch(`/api/vehicles/catalog/models?make=${makeId}`)
-      .then((res) => (res.ok ? res.json() : { models: [] }))
-      .then((data) => {
-        if (!cancelled && modelsFor.current === makeId) setModels(data.models ?? []);
-      })
-      .catch(() => {
-        if (!cancelled && modelsFor.current === makeId) setModels([]);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [makeId]);
-
-  const makeOptions: ComboOption[] = (makes ?? []).map((make) => ({
-    id: make.id,
-    label: make.name,
-  }));
-  const modelOptions: ComboOption[] = (models ?? []).map((model) => ({
-    id: model.id,
-    label: model.name,
-    keywords: model.aliases,
-  }));
 
   const manualLink = (
     <TextLink onClick={() => setMode("manual")}>
@@ -120,79 +53,7 @@ export function AddCarForm({ quiet = false }: { quiet?: boolean } = {}) {
           </FieldHint>
 
           <form action={action} className="mt-4">
-            <HiddenField name="mode" value={mode} />
-
-            {mode === "picker" && (
-              <>
-                <HiddenField name="catalog_make_id" value={makeId ?? ""} />
-                <HiddenField name="catalog_model_id" value={modelId ?? ""} />
-                <Select id={`${idBase}-year`} label="Year" name="year" defaultValue="">
-                  <option value="">Year — optional</option>
-                  {YEARS.map((year) => (
-                    <option key={year} value={year}>
-                      {year}
-                    </option>
-                  ))}
-                </Select>
-                <ComboField
-                  id={`${idBase}-make`}
-                  label="Make"
-                  options={makeOptions}
-                  value={makeId}
-                  loading={open && makes === null}
-                  placeholder="Search makes…"
-                  onChange={(option) => {
-                    setMakeId(option ? Number(option.id) : null);
-                    setModelId(null);
-                  }}
-                  footer={manualLink}
-                />
-                <ComboField
-                  id={`${idBase}-model`}
-                  label="Model"
-                  options={modelOptions}
-                  value={modelId}
-                  disabled={makeId === null}
-                  loading={makeId !== null && models === null}
-                  placeholder={makeId === null ? "Pick a make first" : "Search models…"}
-                  onChange={(option) => setModelId(option ? Number(option.id) : null)}
-                  footer={manualLink}
-                />
-              </>
-            )}
-
-            {mode === "vin" && (
-              <TextField
-                id={`${idBase}-vin`}
-                label="VIN"
-                name="vin"
-                required
-                minLength={11}
-                maxLength={17}
-                autoComplete="off"
-                spellCheck={false}
-                placeholder="17 characters on modern cars"
-                className="max-w-none font-mono uppercase"
-                hint="Never shown publicly — decoded via the NHTSA register."
-              />
-            )}
-
-            {mode === "manual" && (
-              <FieldRow className="mb-4 !grid-cols-3">
-                <label htmlFor={`${idBase}-year-m`} className="sr-only">
-                  Year
-                </label>
-                <PlainInput id={`${idBase}-year-m`} name="year" placeholder="Year" inputMode="numeric" />
-                <label htmlFor={`${idBase}-make-m`} className="sr-only">
-                  Make
-                </label>
-                <PlainInput id={`${idBase}-make-m`} name="make" placeholder="Make" required maxLength={120} />
-                <label htmlFor={`${idBase}-model-m`} className="sr-only">
-                  Model
-                </label>
-                <PlainInput id={`${idBase}-model-m`} name="model" placeholder="Model" />
-              </FieldRow>
-            )}
+            <CarIdentityFields mode={mode} onModeChange={setMode} load={open} onCanSubmit={setCanSubmit} />
 
             {state.error && (
               <FieldError aria-live="polite">
@@ -207,7 +68,7 @@ export function AddCarForm({ quiet = false }: { quiet?: boolean } = {}) {
                 className="flex-1"
                 loading={pending}
                 pendingLabel="Adding…"
-                disabled={mode === "picker" && (makeId === null || modelId === null)}
+                disabled={!canSubmit}
               >
                 Add to Garage
               </Button>

@@ -403,10 +403,13 @@ export function LivesheetBar({
                 <Link href="/login" className={cx("topbar__link topbar__signin", isActive("/login") && "is-here")}>
                   Sign in
                 </Link>
-                {/* Grey here: the page under it has its own black button. */}
-                <ButtonLink href="/signup" className="topbar__join">
-                  Join DRVN
-                </ButtonLink>
+                {/* Grey here: the page under it has its own black button.
+                    Not on /signup itself, whose form is the join (7.2). */}
+                {!isActive("/signup") && (
+                  <ButtonLink href="/signup" className="topbar__join">
+                    Join DRVN
+                  </ButtonLink>
+                )}
               </>
             )}
             <button

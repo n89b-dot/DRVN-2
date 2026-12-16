@@ -10,7 +10,7 @@ import { attributedNetworkIdentity } from "@/lib/abuse-identity";
 import { allowAction, RATE_LIMITS, type RateLimitRule } from "@/lib/rate-limit";
 import { siteUrl } from "@/lib/site";
 import { landingWithoutUsername, loadHeldDeletion } from "@/lib/held-deletion";
-import { onboardingPath, safeRedirectPath } from "@/lib/safe-redirect";
+import { onboardingCarPath, onboardingPath, safeRedirectPath } from "@/lib/safe-redirect";
 import { DISPLAY_NAME_MAX } from "@/lib/limits";
 import { isValidUsername, normalizeUsername, USERNAME_RULE_MESSAGE } from "@/lib/username";
 import { AGE_CONFIRMATION_REQUIRED, ageConfirmedIn } from "@/lib/age-confirmation";
@@ -28,6 +28,10 @@ export type AuthState = {
   field?: "email" | "password" | "age";
   /** The email the person typed, handed back so a failed sign-up keeps it. */
   email?: string;
+  /** Sign-up went through and a confirmation link is on its way to this
+   *  address: the form becomes "Check your email" (7.2). Held in the page,
+   *  never put in the address bar. */
+  sentTo?: string;
 };
 
 /**
@@ -188,13 +192,32 @@ export async function signup(_prev: AuthState, formData: FormData): Promise<Auth
     redirect(onboardingPath(next));
   }
 
-  // Email confirmation on: the destination rides through the confirmation
-  // notice on /login and comes back out the other side of sign-in.
-  redirect(
-    next
-      ? `/login?message=check-email&next=${encodeURIComponent(next)}`
-      : "/login?message=check-email"
-  );
+  // Email confirmation on: the page says where the link went (7.2). The
+  // same answer for an address that already has an account, whose owner
+  // gets no email: what the page says can't tell anyone the address is
+  // registered. The destination rides inside the emailed link.
+  return { sentTo: email };
+}
+
+/**
+ * "Send it again" on the check-your-email page (7.2). Always the same
+ * answer, sent or not, registered or not, throttled or not, so it can't be
+ * used to learn whether an address has an account. Counted against the
+ * sign-up ceiling for the address, before Supabase is asked.
+ */
+export async function resendSignupEmail(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  const email = String(formData.get("email") ?? "").trim();
+  const next = safeRedirectPath(formData.get("next"), "");
+  const sent: AuthState = { sentTo: email, ok: "Sent again. It can take a few minutes." };
+  if (!email) return { error: "Enter your email address." };
+  if (await throttled(RATE_LIMITS.signUpResend, RATE_LIMITS.signUpEmailCeiling, RATE_LIMITS.signUpNetwork, email)) return sent;
+
+  const confirmed = new URL("/callback", siteUrl());
+  if (next) confirmed.searchParams.set("next", next);
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resend({ type: "signup", email, options: { emailRedirectTo: confirmed.toString() } });
+  if (error) reportError("[auth] resend sign-up email failed", { code: authErrorCode(error) });
+  return sent;
 }
 
 export async function logout() {
@@ -285,14 +308,13 @@ export async function completeOnboarding(
   // Username + display name are the account-search projection (brief §28) —
   // fire-and-forget index sync, never on the critical path.
 
-  // No destination means a fresh account with nothing to resume: the first
-  // step is the car (the garage opens on the add-car form when it's empty).
-  // "Skip — just browsing" posts next=/home.
+  // Step 2 is the car (7.2, PRD F-3), with or without a destination: "Add
+  // my car" and "Skip" both go on to it from there.
   // A finished profile changes what every page shows this member (until now
   // they all sent them to onboarding), so drop the client's copies — a /home
   // prefetched mid-onboarding would otherwise bounce them straight back.
   revalidatePath("/", "layout");
-  redirect(safeRedirectPath(next, "/garage"));
+  redirect(onboardingCarPath(next));
 }
 
 // ---------- Password reset ----------

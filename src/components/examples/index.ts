@@ -9,7 +9,10 @@ import * as AgentResultCard from "./agent-result-card.examples";
 import * as Alert from "./alert.examples";
 import * as AppShell from "./app-shell.examples";
 import * as AttentionText from "./attention-text.examples";
+import * as AuthFrame from "./auth-frame.examples";
+import * as AuthHead from "./auth-head.examples";
 import * as AuthIntentDialog from "./auth-intent-dialog.examples";
+import * as AuthOr from "./auth-or.examples";
 import * as Avatar from "./avatar.examples";
 import * as Badge from "./badge.examples";
 import * as Block from "./block.examples";
@@ -75,7 +78,6 @@ import * as Gallery from "./gallery.examples";
 import * as HiddenField from "./hidden-field.examples";
 import * as Icon from "./icon.examples";
 import * as KeyValueTable from "./key-value-table.examples";
-import * as KindBadge from "./kind-badge.examples";
 import * as ListingRow from "./listing-row.examples";
 import * as LiveDim from "./live-dim.examples";
 import * as LivesheetBar from "./livesheet-bar.examples";
@@ -88,8 +90,6 @@ import * as MessageThread from "./message-thread.examples";
 import * as Message from "./message.examples";
 import * as MetricCard from "./metric-card.examples";
 import * as MobileActionBar from "./mobile-action-bar.examples";
-import * as MosaicCell from "./mosaic-cell.examples";
-import * as Mosaic from "./mosaic.examples";
 import * as MotionPolicy from "./motion-policy.examples";
 import * as Note from "./note.examples";
 import * as ObjectRow from "./object-row.examples";
@@ -179,7 +179,10 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   Alert,
   AppShell,
   AttentionText,
+  AuthFrame,
+  AuthHead,
   AuthIntentDialog,
+  AuthOr,
   Avatar,
   Badge,
   Block,
@@ -245,7 +248,6 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   HiddenField,
   Icon,
   KeyValueTable,
-  KindBadge,
   ListingRow,
   LiveDim,
   LivesheetBar,
@@ -258,8 +260,6 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   Message,
   MetricCard,
   MobileActionBar,
-  MosaicCell,
-  Mosaic,
   MotionPolicy,
   Note,
   ObjectRow,

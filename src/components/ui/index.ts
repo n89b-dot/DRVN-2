@@ -31,8 +31,7 @@ export {
   KeyValueTable,
   type GalleryImage,
 } from "./patterns";
-export { Badge, KindBadge, type BadgeTone, type CardKind } from "./badge";
-export { Mosaic, MosaicCell, mosaicSize, type MosaicSize } from "./mosaic";
+export { Badge, type BadgeTone } from "./badge";
 export {
   Avatar,
   Media,
@@ -84,6 +83,7 @@ export { PaymentModeNotice } from "./payment-mode-notice";
 export { ScrollActiveIntoView } from "./scroll-active";
 export { ChosenPiece } from "./chosen-piece";
 export { PageHead, PageSub, TitleMark } from "./page-head";
+export { AuthFrame, AuthHead, AuthOr } from "./auth-frame";
 export { TileHead } from "./tile-head";
 export { SectionLabel, AttentionText, type SectionLabelVariant } from "./section-label";
 export { TextLink, Disclosure, type TextLinkProps, type TextLinkTone } from "./text-link";

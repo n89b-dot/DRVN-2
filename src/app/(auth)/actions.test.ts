@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   signInWithPassword: vi.fn(),
   resetPasswordForEmail: vi.fn(),
   signUp: vi.fn(),
+  resend: vi.fn(),
   signOut: vi.fn(),
   getClaims: vi.fn(),
   getUser: vi.fn(),
@@ -46,6 +47,7 @@ vi.mock("@/lib/rate-limit", () => ({
     signUp: { action: "sign-up", limit: 3, windowSeconds: 3600 },
     signUpEmailCeiling: { action: "sign-up-email", limit: 5, windowSeconds: 3600 },
     signUpNetwork: { action: "sign-up-network", limit: 20, windowSeconds: 3600 },
+    signUpResend: { action: "sign-up-resend", limit: 3, windowSeconds: 3600 },
   },
 }));
 vi.mock("@/lib/supabase/server", () => ({
@@ -54,6 +56,7 @@ vi.mock("@/lib/supabase/server", () => ({
       signInWithPassword: mocks.signInWithPassword,
       resetPasswordForEmail: mocks.resetPasswordForEmail,
       signUp: mocks.signUp,
+      resend: mocks.resend,
       signOut: mocks.signOut,
       getClaims: mocks.getClaims,
       getUser: mocks.getUser,
@@ -66,7 +69,7 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
-const { completeOnboarding, login, requestPasswordReset, signup, updatePassword } = await import("./actions");
+const { completeOnboarding, login, requestPasswordReset, resendSignupEmail, signup, updatePassword } = await import("./actions");
 
 function form(fields: Record<string, string>) {
   const data = new FormData();
@@ -82,6 +85,7 @@ beforeEach(() => {
   mocks.network.mockReturnValue("network:abc");
   mocks.signInWithPassword.mockResolvedValue({ data: { user: { id: "u1" } }, error: null });
   mocks.resetPasswordForEmail.mockResolvedValue({ error: null });
+  mocks.resend.mockResolvedValue({ error: null });
   mocks.signUp.mockResolvedValue({ data: { user: { id: "new", identities: [{ id: "i1" }] }, session: null }, error: null });
   mocks.hasAgeConfirmation.mockResolvedValue(true);
   mocks.recordAgeConfirmation.mockResolvedValue(true);
@@ -186,7 +190,7 @@ describe("sign-up throttling", () => {
   const attempt = () => signup({}, form({ email: " New@DRVN.test ", password: "long-enough-pass", age_confirmed: "yes" }));
 
   it("counts the hashed email and the network before Supabase", async () => {
-    await expect(attempt()).rejects.toThrow("redirect:/login?message=check-email");
+    await expect(attempt()).resolves.toEqual({ sentTo: "New@DRVN.test" });
     expect(subjects().map(([action]) => action)).toEqual(["sign-up", "sign-up-email", "sign-up-network"]);
     expect(subjects()[0][1]).toMatch(/^email:[0-9a-f]{64}:network:abc$/);
     expect(JSON.stringify(subjects())).not.toContain("new@drvn");
@@ -269,14 +273,14 @@ describe("onboarding an account with no profile", () => {
   const finish = () => completeOnboarding({}, form({ username: "Kaito_R", display_name: "Kaito", next: "/garage" }));
 
   it("updates the existing profile as before", async () => {
-    await expect(finish()).rejects.toThrow("redirect:/garage");
+    await expect(finish()).rejects.toThrow("redirect:/onboarding/car");
     expect(mocks.profileUpdate).toHaveBeenCalledWith({ username: "kaito_r", display_name: "Kaito" });
     expect(mocks.adminInsert).not.toHaveBeenCalled();
   });
 
   it("creates the missing profile row instead of pretending an empty update worked", async () => {
     mocks.profileUpdate.mockReturnValue({ data: [], error: null });
-    await expect(finish()).rejects.toThrow("redirect:/garage");
+    await expect(finish()).rejects.toThrow("redirect:/onboarding/car");
     expect(mocks.adminInsert).toHaveBeenCalledWith({
       id: "u1",
       username: "kaito_r",
@@ -313,13 +317,14 @@ describe("18+ confirmation", () => {
   });
 
   it("sign-up records the confirmation against the new account", async () => {
-    await expect(signup({}, form({ email: "new@drvn.test", password: "long-enough-pass", age_confirmed: "yes" }))).rejects.toThrow("redirect:/login?message=check-email");
+    await expect(signup({}, form({ email: "new@drvn.test", password: "long-enough-pass", age_confirmed: "yes" }))).resolves.toEqual({ sentTo: "new@drvn.test" });
     expect(mocks.recordAgeConfirmation).toHaveBeenCalledWith("new", "email_signup");
   });
 
   it("records nothing when the address already had an account", async () => {
     mocks.signUp.mockResolvedValue({ data: { user: { id: "obfuscated", identities: [] }, session: null }, error: null });
-    await expect(signup({}, form({ email: "taken@drvn.test", password: "long-enough-pass", age_confirmed: "yes" }))).rejects.toThrow("redirect:");
+    // The same answer as a new address: the page can't tell anyone it's registered.
+    await expect(signup({}, form({ email: "taken@drvn.test", password: "long-enough-pass", age_confirmed: "yes" }))).resolves.toEqual({ sentTo: "taken@drvn.test" });
     expect(mocks.recordAgeConfirmation).not.toHaveBeenCalled();
   });
 
@@ -334,7 +339,7 @@ describe("18+ confirmation", () => {
 
   it("onboarding records the box (a first Google sign-in) before the handle is set", async () => {
     mocks.hasAgeConfirmation.mockResolvedValue(false);
-    await expect(completeOnboarding({}, form({ username: "kaito_r", display_name: "Kaito", age_confirmed: "yes" }))).rejects.toThrow("redirect:/garage");
+    await expect(completeOnboarding({}, form({ username: "kaito_r", display_name: "Kaito", age_confirmed: "yes" }))).rejects.toThrow("redirect:/onboarding/car");
     expect(mocks.recordAgeConfirmation).toHaveBeenCalledWith("u1", "onboarding");
     expect(mocks.recordAgeConfirmation.mock.invocationCallOrder[0]).toBeLessThan(mocks.profileUpdate.mock.invocationCallOrder[0]);
   });
@@ -347,21 +352,20 @@ describe("18+ confirmation", () => {
   });
 
   it("onboarding doesn't ask again after sign-up or checkout recorded it", async () => {
-    await expect(completeOnboarding({}, form({ username: "kaito_r", display_name: "Kaito" }))).rejects.toThrow("redirect:/garage");
+    await expect(completeOnboarding({}, form({ username: "kaito_r", display_name: "Kaito" }))).rejects.toThrow("redirect:/onboarding/car");
     expect(mocks.recordAgeConfirmation).not.toHaveBeenCalled();
   });
 });
 
 // F-3 (PRD 2026-09-24): sign-up and return-to-where-you-were are unchanged;
-// "Add your car" carries next=/garage through sign-up; an account with
-// nowhere to return to finishes onboarding on the garage, which opens on the
-// add-car form when it is empty; "Skip — just browsing" goes to Home.
+// "Add your car" carries next=/garage through sign-up. The handle step goes
+// on to the car step (7.2), keeping the destination for it.
 describe("sign-up and return (F-3)", () => {
   const signUpAs = (next?: string) =>
     signup({}, form({ email: "new@drvn.test", password: "long-enough-pw", age_confirmed: "yes", ...(next ? { next } : {}) }));
 
   it("carries Add your car's next=/garage into the confirmation link and the email notice", async () => {
-    await expect(signUpAs("/garage")).rejects.toThrow("redirect:/login?message=check-email&next=%2Fgarage");
+    await expect(signUpAs("/garage")).resolves.toEqual({ sentTo: "new@drvn.test" });
     const redirectTo = new URL(mocks.signUp.mock.calls[0][0].options.emailRedirectTo);
     expect(redirectTo.pathname).toBe("/callback");
     expect(redirectTo.searchParams.get("next")).toBe("/garage");
@@ -381,18 +385,14 @@ describe("sign-up and return (F-3)", () => {
   const onboard = (next?: string) =>
     completeOnboarding({}, form({ username: "kaito_r", display_name: "Kaito", ...(next !== undefined ? { next } : {}) }));
 
-  it("finishes on the garage (add-car) when there is nowhere to return to", async () => {
-    await expect(onboard()).rejects.toThrow(/^redirect:\/garage$/);
-    await expect(onboard("")).rejects.toThrow(/^redirect:\/garage$/);
+  it("goes on to the car step when there is nowhere to return to (7.2)", async () => {
+    await expect(onboard()).rejects.toThrow(/^redirect:\/onboarding\/car$/);
+    await expect(onboard("")).rejects.toThrow(/^redirect:\/onboarding\/car$/);
   });
 
-  it("sends “Skip — just browsing” (next=/home) to Home", async () => {
-    await expect(onboard("/home")).rejects.toThrow(/^redirect:\/home$/);
-  });
-
-  it("returns to where the visitor was when there is a target", async () => {
-    await expect(onboard("/listings/abc")).rejects.toThrow(/^redirect:\/listings\/abc$/);
-    await expect(onboard("//evil.example")).rejects.toThrow(/^redirect:\/garage$/);
+  it("goes on to the car step with the destination, and drops an off-site one", async () => {
+    await expect(onboard("/listings/abc")).rejects.toThrow(/^redirect:\/onboarding\/car\?next=%2Flistings%2Fabc$/);
+    await expect(onboard("//evil.example")).rejects.toThrow(/^redirect:\/onboarding\/car$/);
   });
 });
 
@@ -408,3 +408,33 @@ describe("sign-in asks no 18+ question of an existing account (N686, N662)", () 
   });
 });
 
+// 7.2: "Send it again" on the check-your-email page.
+describe("sending the sign-up link again", () => {
+  const sent = { sentTo: "new@drvn.test", ok: "Sent again. It can take a few minutes." };
+  const again = (fields: Record<string, string> = {}) => resendSignupEmail({}, form({ email: "new@drvn.test", ...fields }));
+
+  it("counts the address with the sign-up ceiling before asking Supabase, and keeps the destination", async () => {
+    await expect(again({ next: "/garage" })).resolves.toEqual(sent);
+    expect(subjects().map(([action]) => action)).toEqual(["sign-up-resend", "sign-up-email", "sign-up-network"]);
+    expect(JSON.stringify(subjects())).not.toContain("new@drvn");
+    expect(mocks.allowAction.mock.invocationCallOrder[0]).toBeLessThan(mocks.resend.mock.invocationCallOrder[0]);
+    const [{ type, email, options }] = mocks.resend.mock.calls[0];
+    expect([type, email]).toEqual(["signup", "new@drvn.test"]);
+    expect(new URL(options.emailRedirectTo).searchParams.get("next")).toBe("/garage");
+  });
+
+  it("answers a throttled or failed send exactly like a sent one", async () => {
+    mocks.allowAction.mockResolvedValue(false);
+    await expect(again()).resolves.toEqual(sent);
+    expect(mocks.resend).not.toHaveBeenCalled();
+    mocks.allowAction.mockResolvedValue(true);
+    mocks.resend.mockResolvedValue({ error: { code: "over_email_send_rate_limit", message: "Email rate limit exceeded" } });
+    await expect(again()).resolves.toEqual(sent);
+    expect(JSON.stringify(mocks.reportError.mock.calls)).not.toContain("new@drvn");
+  });
+
+  it("drops a destination that isn't an internal path", async () => {
+    await again({ next: "https://evil.example/" });
+    expect(new URL(mocks.resend.mock.calls[0][0].options.emailRedirectTo).searchParams.get("next")).toBeNull();
+  });
+});

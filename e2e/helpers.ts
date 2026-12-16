@@ -58,9 +58,11 @@ export async function signUp(page: Page, user: TestUser) {
   await page.waitForURL(/\/onboarding/);
   await page.getByLabel(/handle|username/i).fill(user.username);
   await page.getByLabel(/display name|keeper name/i).fill(user.displayName);
-  // Onboarding's primary is now "Next: add your car"; "Skip — just browsing"
-  // saves the same profile and lands on /home.
-  await page.getByRole("button", { name: /continue|finish|save|let.s go|just browsing/i }).click();
+  // Onboarding is two steps (7.2): the handle, then the car, where "Skip,
+  // just browsing" lands on /home.
+  await page.getByRole("button", { name: "Next: your car" }).click();
+  await page.waitForURL(/\/onboarding\/car/);
+  await page.getByRole("link", { name: "Skip, just browsing" }).click();
   await page.waitForURL(/\/home/);
 }
 

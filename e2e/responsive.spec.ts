@@ -64,18 +64,15 @@ async function settle(page: Page, path: string) {
       // The masked inventory region must extend beyond the viewport regardless
       // of how many synthetic listings another suite retained for its ledger.
 
-      // The auth pages' live-listing backdrop is data-driven decoration
-      // (inert, scrimmed); left visible, its .mkt grid would be masked
-      // magenta across the page center — swallowing the auth card the
-      // screenshot exists to test.
-      ".authstage { display: none !important; }",
     ].join("\n"),
   });
   // The front door draws the newest live listings, so how it looks depends
-  // on what other suites left behind. Hidden like the auth backdrop (direct
-  // style: see the CSP note below). e2e/landing-hero.spec.ts checks the
+  // on what other suites left behind. Hidden by a direct style (see the CSP
+  // note below). e2e/landing-hero.spec.ts checks the
   // parts on the unmodified page, at 390–1440 in both themes.
   await page.getByRole("region", { name: "For sale now", exact: true }).evaluateAll(elements => elements.forEach(element => { (element as HTMLElement).style.display = "none"; }));
+  // The same parts beside the sign-in pages' form (7.2), hidden the same way.
+  await page.getByRole("complementary", { name: "For sale now", exact: true }).evaluateAll(elements => elements.forEach(element => { (element as HTMLElement).style.visibility = "hidden"; }));
   if (path === "/marketplace") {
     // Direct style properties work under the enforced nonce CSP; an unnonced
     // injected stylesheet is correctly blocked by the browser.

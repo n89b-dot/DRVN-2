@@ -22,6 +22,7 @@ import { signsInWithPassword } from "@/lib/reauthentication";
 import { decodeVin, decodeVinResult } from "@/lib/vehicles/vpic";
 import { matchCatalogByName, resolveCatalogSelection } from "@/lib/vehicles/catalog";
 import { carTitle } from "@/lib/vehicles/label";
+import { safeRedirectPath } from "@/lib/safe-redirect";
 import { nextCatalogIds, type CatalogIds } from "@/lib/cars/catalog-identity";
 import type { Car, CarImage, ModStatus } from "@/lib/database.types";
 import { isKnownPlace, placeWrite } from "@/lib/geo/regions";
@@ -152,7 +153,9 @@ export async function createCar(_prev: ActionState, formData: FormData): Promise
   capture(user.id, { event: "vehicle_added", props: { identity_source: identitySource } });
   // Fire-and-forget search-index sync (brief §28) — never on the critical path.
   revalidatePath("/garage");
-  redirect(`/garage/${data.id}/edit`);
+  // Onboarding's car step (7.2) goes on to where the member was headed; the
+  // garage's own dialog sends none and opens the car to add its photos.
+  redirect(safeRedirectPath(formData.get("next"), `/garage/${data.id}/edit`));
 }
 
 export async function updateCar(_prev: ActionState, formData: FormData): Promise<ActionState> {
