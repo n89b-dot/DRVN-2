@@ -192,7 +192,7 @@ Menus, tabs, filters, steps and pages of results.
 - **Use it for:** Drawn by FilterGroup, SheetTabs and SellingNav as the first child of their row. `remember` names a row each page draws afresh, so the piece slides on from the page before.
 - **Not for:** Placing it on a page, or in a row of toggles where several can be chosen at once (it stands down there anyway).
 - **Built from:** no other shared component
-- **Used by:** components [FilterGroup](#filtergroup), [SellingNav](#sellingnav), [SheetTabs](#sheettabs)
+- **Used by:** components [FilterGroup](#filtergroup), [Finder](#finder), [SellingNav](#sellingnav), [SheetTabs](#sheettabs)
 - **Import:** `@/components/ui` (Moving around)
 
 ### CurrentFilter
@@ -235,7 +235,7 @@ Menus, tabs, filters, steps and pages of results.
 - **Job:** Labelled filter cluster: grey pills, the chosen one black, and when one is chosen the black piece slides to the new choice (ChosenPiece). `stack` is the first of two tiers and `sub` the second; `scroll` rows scroll sideways on phones and drop the leading label below 640px; `fit` is for a short, fixed set of segments that must all be visible on a phone — equal columns, icon over word, never a sideways scroll. `as="nav"` when the chips move between sections.
 - **Use it for:** Filter bars.
 - **Built from:** [ChosenPiece](#chosenpiece), [FilterLabel](#filterlabel)
-- **Used by:** pages `/admin`, `/admin/audit`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/products`, `/admin/reports`, `/admin/users`, `/garage`, `/home`, `/listings`, `/notifications`, `/offers`, `/orders`, `/saved`; also `src/features/marketplace/page-content.tsx`, `src/features/store/store-panel.tsx`
+- **Used by:** pages `/admin`, `/admin/audit`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/products`, `/admin/reports`, `/admin/users`, `/garage`, `/home`, `/listings`, `/listings/[id]`, `/notifications`, `/offers`, `/orders`, `/saved`; also `src/features/agent/agent-chat.tsx`, `src/features/marketplace/page-content.tsx`, `src/features/store/store-panel.tsx`
 - **Import:** `@/components/ui` (Moving around)
 
 ### FilterLabel
@@ -259,7 +259,7 @@ Menus, tabs, filters, steps and pages of results.
 
 - **Job:** The search instrument: the SearchField owning its row, optional Clear, refinements beneath.
 - **Use it for:** Any GET search with refinements (Saved, Messages). No Search button — Enter submits.
-- **Built from:** [SearchField](#searchfield)
+- **Built from:** [ChosenPiece](#chosenpiece), [SearchField](#searchfield)
 - **Used by:** pages `/messages`, `/saved`
 - **Import:** `@/components/ui` (Moving around)
 
