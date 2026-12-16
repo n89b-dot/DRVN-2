@@ -1537,7 +1537,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     layer: "primitive",
     category: "overlay",
     status: "active",
-    description: "Pinned bottom action bar (buybar) for compact widths: the total on the left, the page's main buttons on the right, raised with the floating shadow. `phone` takes it away with the phone's frame (from 901px); `tucked` slides it away and out of reach while the page's own buttons are on screen; `testId` names it for tests (\"buy-bar\" on the part page).",
+    description: "Pinned bottom action bar (buybar) for compact widths: the total on the left, the page's main buttons on the right, raised with the floating shadow. `phone` takes it away with the phone's frame (from 901px); `tucked` slides it away and out of reach while the page's own buttons are on screen; `testId` names it for tests (\"buy-bar\" on the part page). The page keeps room above it of the bar's own measured height plus 16px.",
     use: "Primary commerce actions on the part page, the cart and checkout. One bottom surface per route.",
     states: ["shown", "tucked (data-hidden, inert)"],
     cssRecipe: ".buybar",

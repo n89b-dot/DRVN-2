@@ -1067,7 +1067,7 @@ Things that open over the page.
 
 ### MobileActionBar
 
-- **Job:** Pinned bottom action bar (buybar) for compact widths: the total on the left, the page's main buttons on the right, raised with the floating shadow. `phone` takes it away with the phone's frame (from 901px); `tucked` slides it away and out of reach while the page's own buttons are on screen; `testId` names it for tests ("buy-bar" on the part page).
+- **Job:** Pinned bottom action bar (buybar) for compact widths: the total on the left, the page's main buttons on the right, raised with the floating shadow. `phone` takes it away with the phone's frame (from 901px); `tucked` slides it away and out of reach while the page's own buttons are on screen; `testId` names it for tests ("buy-bar" on the part page). The page keeps room above it of the bar's own measured height plus 16px.
 - **Use it for:** Primary commerce actions on the part page, the cart and checkout. One bottom surface per route.
 - **Built from:** [SectionLabel](#sectionlabel)
 - **Used by:** components [SellForm](#sellform); pages `/cart`, `/listings/[id]`

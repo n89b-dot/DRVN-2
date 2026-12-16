@@ -320,46 +320,83 @@ test("sold and unavailable saved parts stay understandable and can be removed", 
 // Pictures of the part page for review (Tuner 6.1a), kept with the run in
 // test-results/design/part-page/ (uploaded in the part's e2e-part artifact)
 // and attached to the test. Not compared. The primary part has a stated fit
-// for a 2018 BMW 330i, no photo, a long title, and the car it came off; the
-// sold part lists no fitment; one more part, made here, has a long title and
-// came off a car with a long name.
+// for a 2018 BMW 330i, no photo, and the car it came off; the sold part lists
+// no fitment; one more part, made here, has the longest title a member can
+// give (140 characters) and came off a car with a long name.
+//
+// Each state is its own step, and a state that fails does not stop the rest:
+// the failures are reported together at the end, so one bad state never costs
+// the other pictures. The states that need no new data go first.
 test("part page pictures: every state, at 390 and 1440, light and dark (6.1a)", async ({ browser }, testInfo) => {
-  test.setTimeout(480_000);
-  const sold = await admin.from("listings").select("id").eq("seller_id", seller).eq("status", "sold").single().throwOnError();
-  const longCar = await admin.from("cars").insert({ owner_id: seller, slug: `shopping-long-${stamp}`, make: "Alfa Romeo", model: "Giulia Quadrifoglio Verde Carbon Ceramic Edition", year: 2019, is_public: true }).select("id").single().throwOnError();
-  const longTitle = `${prefix} Akrapovič Evolution Line titanium exhaust with carbon tips, link pipes, valve actuators and every mounting bracket`;
-  const long = await admin.from("listings").insert({ seller_id: seller, title: longTitle, category: "performance", price_cents: 389900, shipping_cents: 9500, shipping_mode: "flat", allows_collection: false, condition: "used", location: "Turin", source_car_id: longCar.data.id, status: "active", currency: "USD" }).select("id").single().throwOnError();
+  test.setTimeout(600_000);
+  const failures: string[] = [];
   const from = encodeURIComponent(`/marketplace?vehicle=${bmw}&vyear=2018`);
-  const shots: { name: string; path: string; title: string; asSeller?: boolean; check?: string }[] = [
-    { name: "for-sale-stated-fit-no-photo", path: `/listings/${primary}?from=${from}`, title: primaryTitle, check: "Fits your 2018 BMW 330i" },
-    { name: "for-sale-no-fit-line", path: `/listings/${primary}`, title: primaryTitle },
-    { name: "sold-no-fitment-listed", path: `/listings/${sold.data.id}`, title: `${prefix} sold part` },
-    { name: "long-title-long-car", path: `/listings/${long.data.id}`, title: longTitle },
-    { name: "your-own-part", path: `/listings/${primary}`, title: primaryTitle, asSeller: true },
-  ];
-  for (const colorScheme of ["light", "dark"] as const) {
-    for (const width of [390, 1440]) {
-      for (const shot of shots) {
+  type Shot = { name: string; path: () => string; title: () => string; asSeller?: boolean; check?: string };
+  const picture = async (shot: Shot) => {
+    for (const colorScheme of ["light", "dark"] as const) {
+      for (const width of [390, 1440]) {
         const context = await browser.newContext({ baseURL: testInfo.project.use.baseURL, viewport: { width, height: 900 }, colorScheme });
-        const page = await context.newPage();
-        if (shot.asSeller) {
-          await page.goto("/login");
-          await page.getByLabel(/email/i).fill(`shopping-seller-${stamp}@example.test`); await page.getByLabel(/^password$/i).fill(password);
-          await page.getByRole("button", { name: /log in|sign in/i }).click();
-          await expect(page).not.toHaveURL(/\/login/);
+        try {
+          const page = await context.newPage();
+          if (shot.asSeller) {
+            await page.goto("/login");
+            await page.getByLabel(/email/i).fill(`shopping-seller-${stamp}@example.test`); await page.getByLabel(/^password$/i).fill(password);
+            await page.getByRole("button", { name: /log in|sign in/i }).click();
+            await expect(page).not.toHaveURL(/\/login/);
+          }
+          await page.goto(shot.path());
+          await expect(page.getByRole("heading", { level: 1, name: shot.title() })).toBeVisible();
+          if (shot.check) await expect(page.getByTestId("listing-rail").getByText(shot.check, { exact: true })).toBeVisible();
+          if (shot.asSeller) await expect(page.getByTestId("listing-rail").getByRole("link", { name: "Edit listing", exact: true })).toBeVisible();
+          const file = `test-results/design/part-page/${shot.name}-${width}-${colorScheme}.png`;
+          await page.screenshot({ path: file, fullPage: true, animations: "disabled" });
+          await testInfo.attach(`part page, ${shot.name}, ${width}px, ${colorScheme}`, { path: file, contentType: "image/png" });
+        } catch (error) {
+          failures.push(`${shot.name} at ${width}px, ${colorScheme}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
+        } finally {
+          await context.close();
         }
-        await page.goto(shot.path);
-        await expect(page.getByRole("heading", { level: 1, name: shot.title })).toBeVisible();
-        if (shot.check) await expect(page.getByTestId("listing-rail").getByText(shot.check, { exact: true })).toBeVisible();
-        if (shot.asSeller) await expect(page.getByTestId("listing-rail").getByRole("link", { name: "Edit listing", exact: true })).toBeVisible();
-        const file = `test-results/design/part-page/${shot.name}-${width}-${colorScheme}.png`;
-        await page.screenshot({ path: file, fullPage: true, animations: "disabled" });
-        await testInfo.attach(`part page, ${shot.name}, ${width}px, ${colorScheme}`, { path: file, contentType: "image/png" });
-        await context.close();
       }
     }
-  }
-  // Not left for the other tests to find: their searches count this seller's parts.
-  await admin.from("listings").delete().eq("id", long.data.id).throwOnError();
-  await admin.from("cars").delete().eq("id", longCar.data.id).throwOnError();
+  };
+  const state = (shot: Shot) => test.step(shot.name, () => picture(shot));
+
+  await state({ name: "for-sale-stated-fit-no-photo", path: () => `/listings/${primary}?from=${from}`, title: () => primaryTitle, check: "Fits your 2018 BMW 330i" });
+  await state({ name: "for-sale-no-fit-line", path: () => `/listings/${primary}`, title: () => primaryTitle });
+  await state({ name: "your-own-part", path: () => `/listings/${primary}`, title: () => primaryTitle, asSeller: true });
+  let soldId = "";
+  await test.step("sold-no-fitment-listed", async () => {
+    try {
+      const sold = await admin.from("listings").select("id").eq("seller_id", seller).eq("status", "sold").single().throwOnError();
+      soldId = sold.data.id;
+    } catch (error) {
+      failures.push(`sold-no-fitment-listed: the sold part couldn't be read: ${error instanceof Error ? error.message : String(error)}`);
+      return;
+    }
+    await picture({ name: "sold-no-fitment-listed", path: () => `/listings/${soldId}`, title: () => `${prefix} sold part` });
+  });
+  // 140 characters exactly, the longest title a member can give
+  // (listings_text_bounds), built from the prefix's own length.
+  const longTitle = `${prefix} Akrapovič Evolution Line titanium exhaust with carbon tips, link pipes, valve actuators and every mounting bracket for the whole car, front to back`
+    .slice(0, 140)
+    .replace(/ $/, ".");
+  expect(longTitle).toHaveLength(140);
+  let longCarId = "";
+  let longId = "";
+  await test.step("long-title-long-car", async () => {
+    try {
+      const longCar = await admin.from("cars").insert({ owner_id: seller, slug: `shopping-long-${stamp}`, make: "Alfa Romeo", model: "Giulia Quadrifoglio Verde Carbon Ceramic Edition", year: 2019, is_public: true }).select("id").single().throwOnError();
+      longCarId = longCar.data.id;
+      const long = await admin.from("listings").insert({ seller_id: seller, title: longTitle, category: "performance", price_cents: 389900, shipping_cents: 9500, shipping_mode: "flat", allows_collection: false, condition: "used", location: "Turin", source_car_id: longCarId, status: "active", currency: "USD" }).select("id").single().throwOnError();
+      longId = long.data.id;
+      await picture({ name: "long-title-long-car", path: () => `/listings/${longId}`, title: () => longTitle });
+    } catch (error) {
+      failures.push(`long-title-long-car: its part couldn't be made: ${error instanceof Error ? error.message : String(error)}`);
+    } finally {
+      // Not left for the other tests to find: their searches count this seller's parts.
+      if (longId) await admin.from("listings").delete().eq("id", longId).throwOnError();
+      if (longCarId) await admin.from("cars").delete().eq("id", longCarId).throwOnError();
+    }
+  });
+  expect(failures, "every state's pictures").toEqual([]);
 });

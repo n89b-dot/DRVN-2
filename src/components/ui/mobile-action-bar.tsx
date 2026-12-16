@@ -1,14 +1,19 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useEffect, useRef, type ReactNode } from "react";
 
 import { cx } from "@/lib/format";
 import { SectionLabel } from "./section-label";
 
 /**
  * Persistent compact-screen action bar — the `.buybar` recipe as a
- * component. Fixed to the bottom with safe-area padding; the stylesheet
- * reserves matching body clearance (`body:has(.buybar…)`) so the page's last
- * content stays reachable, and retires the bar exactly where the page's real
- * controls regain a column (901px `phone`, 981px plain, 1024px `wide`).
+ * component. Fixed to the bottom with safe-area padding. The page keeps its
+ * last content reachable above it (`body:has(.buybar…)`), and the room it
+ * keeps is the bar's own height, measured, plus 16px of air
+ * (`--buybar-room`): a bar that grows, with a longer price or a second
+ * line, takes its room with it. Until the bar is measured the room is the
+ * bottom-surface contract's 80px. The bar retires exactly where the page's
+ * real controls regain a column (901px `phone`, 981px plain, 1024px `wide`).
  *
  * For the highest-value action on a transaction surface only — cart
  * checkout, PDP buy. Not a general sticky-toolbar primitive.
@@ -48,8 +53,23 @@ export function MobileActionBar({
   /** The action — a ButtonLink or Button, usually variant="live". */
   children: ReactNode;
 }) {
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const element = bar.current;
+    if (!element || typeof ResizeObserver === "undefined") return;
+    const root = document.documentElement;
+    const observer = new ResizeObserver(() => {
+      root.style.setProperty("--buybar-room", `${Math.ceil(element.getBoundingClientRect().height) + 16}px`);
+    });
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--buybar-room");
+    };
+  }, []);
   return (
     <div
+      ref={bar}
       role="region"
       className={cx("buybar", wide && "buybar--wide", phone && "buybar--phone", className)}
       aria-label={label}
