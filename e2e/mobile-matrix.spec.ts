@@ -328,7 +328,7 @@ test.describe.serial("authenticated matrix @ 390x844", () => {
     await expect(page.locator("main").getByText(/needs you/i).first()).toBeVisible();
 
     // …and the thread leads with the decision, above the conversation.
-    await page.locator('a[href^="/offers/"]', { hasText: partB }).first().click();
+    await page.getByRole("list", { name: "Offers" }).getByRole("link").filter({ hasText: partB }).first().click();
     await expect(page).toHaveURL(/\/offers\/[\w-]+/);
     const accept = page.getByRole("button", { name: /accept \$/i }).first();
     await expect(accept).toBeVisible();
