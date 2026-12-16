@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { ColumnWall, placeColumns } from "./column-wall";
+import { ColumnWall, placeColumns, planGlide } from "./column-wall";
 
 describe("ColumnWall (Tuner 5.2c)", () => {
   it("each tile goes into the shortest column so far, the first of equals", () => {
@@ -39,7 +39,17 @@ describe("ColumnWall (Tuner 5.2c)", () => {
       <ColumnWall label="Parts for sale" items={["a", "b", "c"].map((key) => ({ key, content: <span>{key}</span> }))} />
     );
     expect(html).toContain('<ul class="colwall__list" aria-label="Parts for sale">');
-    expect([...html.matchAll(/<li class="colwall__item"><span>(\w)<\/span><\/li>/g)].map((m) => m[1])).toEqual(["a", "b", "c"]);
+    expect([...html.matchAll(/<li class="colwall__item" data-key="\w"><span>(\w)<\/span><\/li>/g)].map((m) => m[1])).toEqual(["a", "b", "c"]);
     expect(html).not.toContain("data-placed");
+  });
+});
+
+describe("ColumnWall, narrowed (Tuner 5.2c)", () => {
+  const at = (entries: Array<[string, number, number]>) => new Map(entries.map(([key, x, y]) => [key, { x, y }]));
+
+  it("parts that stay glide from their old places, new ones rise, and one that has not moved stays still", () => {
+    const before = at([["a", 0, 0], ["b", 300, 0], ["c", 600, 0]]);
+    const after = at([["b", 0, 0], ["c", 600, 0.5], ["d", 300, 0]]);
+    expect(planGlide(before, after)).toEqual({ glide: [{ key: "b", dx: 300, dy: 0 }], rise: ["d"] });
   });
 });

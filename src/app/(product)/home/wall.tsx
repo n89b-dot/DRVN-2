@@ -72,6 +72,9 @@ type Wall = {
   go: (next: WallState, options?: { toWall?: boolean }) => void;
   band: RefObject<HTMLDivElement | null>;
   wallTop: RefObject<HTMLDivElement | null>;
+  /** The member has chosen something on this visit: a new wall glides
+   *  from the last. A Back to Home or a fresh visit draws it still. */
+  tapped: boolean;
 };
 
 const WallContext = createContext<Wall | null>(null);
@@ -96,9 +99,11 @@ export function WallProvider({
   const [wanted, want] = useOptimistic(state);
   const band = useRef<HTMLDivElement>(null);
   const wallTop = useRef<HTMLDivElement>(null);
+  const [tapped, setTapped] = useState(false);
   const go = useCallback(
     (next: WallState, options?: { toWall?: boolean }) => {
       const href = wallHref(next);
+      setTapped(true);
       const mode = historyMode(wanted, next);
       startTransition(() => {
         want(next);
@@ -112,7 +117,7 @@ export function WallProvider({
   );
   return (
     <WallContext.Provider
-      value={{ state: wanted, drawn: state, pending, go, band, wallTop }}
+      value={{ state: wanted, drawn: state, pending, go, band, wallTop, tapped }}
     >
       {children}
     </WallContext.Provider>
@@ -344,7 +349,9 @@ export function WallParts({
   end: { said: SaidPiece[]; wider: Wider[] };
 }) {
   const router = useRouter();
-  const { drawn, pending, go } = useWall();
+  const { drawn, pending, go, tapped } = useWall();
+  // Drawn after a tap: the parts that stay glide from the last wall's places.
+  const [glide] = useState(tapped);
   // Back or Forward to this wall: what was loaded, as it was kept. Read as
   // the wall is first drawn: after a Back the history entry is already the
   // wall's own. The server's fresh first page wins over what was kept.
@@ -520,6 +527,8 @@ export function WallParts({
       {cards.length > 0 && (
         <ColumnWall
           label="Parts for sale"
+          keep="home-wall"
+          glide={glide}
           // Keyed by the part, so a card drawn again keeps its place in its column.
           items={cards.map((part, index) => ({
             key: part.id,

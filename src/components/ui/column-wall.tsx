@@ -26,15 +26,28 @@ import { cx } from "@/lib/format";
  *
  * `items` are keyed by what each tile is, so a tile drawn again (its marks
  * read afresh) keeps its place.
+ *
+ * Narrowed (DESIGN.md: "parts that stay glide to their new places, the rest
+ * fade, new ones rise"): a wall given a `keep` name notes where its tiles
+ * stood as it goes; the next wall of that name, drawn with `glide`, moves
+ * the tiles it shares from there to their new places and lets the new ones
+ * rise after them. Only when the caller says the change was asked for (a
+ * tap), so a Back or a fresh visit draws the wall still.
  */
 export function ColumnWall({
   label,
   items,
+  keep,
+  glide = false,
   className,
 }: {
   /** The list's name ("Parts for sale"). */
   label: string;
   items: Array<{ key: string; content: ReactNode }>;
+  /** A name the wall's places are noted under as it goes, for the next. */
+  keep?: string;
+  /** Glide from the last wall of this name: the member asked for this one. */
+  glide?: boolean;
   /** Layout only: margins. */
   className?: string;
 }) {
@@ -48,6 +61,19 @@ export function ColumnWall({
     const list = listRef.current;
     if (list) placeWall(list, placed.current);
   });
+
+  // Narrowed: glide from where the last wall of this name left its tiles;
+  // note this wall's places as it goes.
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list || !keep) return;
+    const before = glide ? kept.get(keep) : undefined;
+    if (before) glideFrom(list, before);
+    return () => {
+      kept.set(keep, where(list));
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once: as the wall comes and as it goes
+  }, []);
 
   // A change of width, or of a tile's height, places them again: the count
   // holding, every tile stays in its column.
@@ -72,12 +98,58 @@ export function ColumnWall({
     <div ref={wallRef} className={cx("colwall", className)}>
       <ul ref={listRef} className="colwall__list" aria-label={label}>
         {items.map((item) => (
-          <li key={item.key} className="colwall__item">
+          <li key={item.key} className="colwall__item" data-key={item.key}>
             {item.content}
           </li>
         ))}
       </ul>
     </div>
+  );
+}
+
+/** Where the last wall of each name left its tiles, on the page. */
+const kept = new Map<string, Map<string, Spot>>();
+type Spot = { x: number; y: number };
+
+function where(list: HTMLElement): Map<string, Spot> {
+  const spots = new Map<string, Spot>();
+  for (const kid of Array.from(list.children) as HTMLElement[]) {
+    const key = kid.dataset.key;
+    if (!key) continue;
+    const box = kid.getBoundingClientRect();
+    spots.set(key, { x: box.left + window.scrollX, y: box.top + window.scrollY });
+  }
+  return spots;
+}
+
+/**
+ * Narrowed: which tiles glide, by how far (from their old place to the new),
+ * and which rise because they are new. A tile within a pixel of its old
+ * place stays still.
+ */
+export function planGlide(before: Map<string, Spot>, after: Map<string, Spot>) {
+  const glide: Array<{ key: string; dx: number; dy: number }> = [];
+  const rise: string[] = [];
+  for (const [key, now] of after) {
+    const then = before.get(key);
+    if (!then) rise.push(key);
+    else if (Math.abs(then.x - now.x) > 1 || Math.abs(then.y - now.y) > 1) glide.push({ key, dx: then.x - now.x, dy: then.y - now.y });
+  }
+  return { glide, rise };
+}
+
+function glideFrom(list: HTMLElement, before: Map<string, Spot>) {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const { glide, rise } = planGlide(before, where(list));
+  const byKey = new Map((Array.from(list.children) as HTMLElement[]).map((kid) => [kid.dataset.key, kid]));
+  const easing = getComputedStyle(document.documentElement).getPropertyValue("--ease-settle").trim() || "ease-out";
+  for (const { key, dx, dy } of glide) {
+    byKey.get(key)?.animate?.([{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }], { duration: 580, easing });
+  }
+  // What arrives comes after what moves.
+  arrive(
+    rise.map((key) => byKey.get(key)).filter((kid): kid is HTMLElement => Boolean(kid)),
+    160
   );
 }
 
@@ -133,14 +205,14 @@ function placeWall(list: HTMLUListElement, state: { cols: number; colOf: WeakMap
 
 /** Tiles added later rise into place, a step apart; their photos fade up
  *  once loaded. Never with reduced movement. */
-function arrive(tiles: HTMLElement[]) {
+function arrive(tiles: HTMLElement[], after = 0) {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const root = getComputedStyle(document.documentElement);
   const easing = root.getPropertyValue("--ease-settle").trim() || "ease-out";
   tiles.forEach((tile, i) => {
     tile.animate?.([{ opacity: 0, translate: "0 24px" }, { opacity: 1, translate: "0 0" }], {
       duration: 580,
-      delay: Math.min(i, 8) * 40,
+      delay: after + Math.min(i, 8) * 40,
       easing,
       fill: "backwards",
     });
