@@ -128,7 +128,7 @@ image upload loop: validation, storage placement, GC staging).
 
 Source of truth: `src/components/registry.ts` (validated by `src/components/registry.test.ts`).
 
-### Primitives (134)
+### Primitives (135)
 
 | Component | Layer | Import from | What it is | Use it for |
 | --- | --- | --- | --- | --- |
@@ -149,6 +149,7 @@ Source of truth: `src/components/registry.ts` (validated by `src/components/regi
 | `ChatComposer` | Primitive | `@/components/ui` | Conversation reply box — auto-growing field, optional photo button, one Send, pinned to the viewport bottom. — `.chatbox` | Replying in a person-to-person conversation. The feature holds the draft, uploads and send action; slots above/below carry topic, pending photos and the result. *Not for:* Q&A boxes — MessageComposer. |
 | `Checkbox` | Primitive | `@/components/ui` | Live-accent square checkbox with its label as one touch target. With `error` it takes a field's place: the error shows under it and is tied to it. — `.sq` | Boolean options; a statement that must be ticked to go on (`error`). |
 | `ChosenPiece` **[internal]** | Primitive | `@/components/ui` | The black piece under the chosen chip or tab. It finds the one chosen sibling by its state and slides there on the shared spring when the choice moves, across wrapped lines and inside a sideways scroll; with none or several chosen it stands down and each chosen sibling draws its own black. A cut with reduced movement. — `.chosen-piece` | Drawn by FilterGroup, SheetTabs and SellingNav as the first child of their row. `remember` names a row each page draws afresh, so the piece slides on from the page before. *Not for:* Placing it on a page, or in a row of toggles where several can be chosen at once (it stands down there anyway). |
+| `ColumnWall` | Primitive | `@/components/ui` | A list laid in columns with no gaps under its shorter tiles: each tile goes into the shortest column, in the order given. Placement only adds, so tiles added later move nothing already placed; they rise into place and their photos fade up when loaded. | A long ranked list of tiles of different heights that grows as the member scrolls (Home's wall of parts). Give `items` keyed by what each tile is. *Not for:* A short list or one whose tiles are all one height (use a grid, as PartGrid), a list read across in rows, or tiles that are not one kind of thing. |
 | `ComboField` | Primitive | `@/components/ui` | Searchable single-select (ARIA combobox) in the field contract: ranked options, keyword matching (aliases), optional footer escape hatch. — `.field / .ctl / .combo` | Choosing one option from a ranked list too long for Select — vehicle makes/models. *Not for:* Short fixed lists (Select) and free-text with suggestions (TextField + datalist). |
 | `ConfirmDialog` | Primitive | `@/components/ui` | Destructive confirmation with optional type-to-confirm gate. | Deletes and irreversible actions. |
 | `Countdown` | Primitive | `@/components/livesheet` | H:MM:SS countdown from an absolute expiry; server-authoritative. | Offer/order expiry windows. |

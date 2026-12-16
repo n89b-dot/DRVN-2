@@ -18,7 +18,7 @@ import { cx } from "@/lib/format";
  * With nothing to say it draws nothing.
  */
 export type StatementSize = "xs" | "s" | "m" | "l" | "xl" | "lead";
-type StatementElement = "h1" | "h2" | "h3" | "p";
+type StatementElement = "h1" | "h2" | "h3" | "p" | "div";
 
 export function Statement({
   as = "h1",
@@ -27,7 +27,9 @@ export function Statement({
   children,
   ...rest
 }: {
-  /** The heading level it is on the page; `p` when it is not a heading. */
+  /** The heading level it is on the page; `p` when it is not a heading;
+   *  `div` around a heading and a control that follows its words (Home's
+   *  sentence and its Clear), so the heading's name is only its words. */
   as?: StatementElement;
   size?: StatementSize;
   /** Layout only: margins, width. */

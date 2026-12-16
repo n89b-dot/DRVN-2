@@ -235,6 +235,21 @@
   .order:not(:has(.order__img)):has(.order__actions .btn) .order__actions {
     grid-column: 1;
   }
+  /* A row that leads with a face (Avatar) stays one row: the face, the name
+     with its line beside it, and its control at the end. As a text-only row
+     the three stacked (face, then name, then Follow). */
+  .order:not(:has(.order__img)):has(> .monogram),
+  .order:not(:has(.order__img)):has(> .monogram):has(.order__actions .btn) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .order:not(:has(.order__img)):has(> .monogram) .order__actions,
+  .order:not(:has(.order__img)):has(> .monogram):has(.order__actions .btn) .order__actions {
+    grid-column: 3;
+    align-self: center;
+    justify-content: flex-end;
+    margin-top: 0;
+  }
   .week {
     grid-template-columns: repeat(7, 1fr);
     gap: 4px;
