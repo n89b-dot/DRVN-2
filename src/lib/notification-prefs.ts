@@ -18,8 +18,8 @@ export const NOTIFICATION_PREFS = [
   {
     key: "car_engagement",
     group: "Profile",
-    label: "Car saves",
-    hint: "Someone saves one of your cars",
+    label: "Car saves and likes",
+    hint: "Someone saves or likes one of your cars",
   },
   {
     key: "reviews",
@@ -30,8 +30,8 @@ export const NOTIFICATION_PREFS = [
   {
     key: "listing_saves",
     group: "Marketplace",
-    label: "Listing saves",
-    hint: "Someone saves one of your listings",
+    label: "Listing saves and likes",
+    hint: "Someone saves or likes one of your listings",
   },
   {
     key: "offers_sales",
@@ -100,8 +100,8 @@ export function prefKeyForKind(kind: string): NotificationPrefKey | null {
     if (kind === "follow") return "profile_follows";
     // A saved part is governed by the marketplace preference; a saved car or
     // profile by the engagement one.
-    if (kind === "listing_save") return "listing_saves";
-    if (kind === "save") return "car_engagement";
+    if (kind === "listing_save" || kind === "listing_like") return "listing_saves";
+    if (kind === "save" || kind === "like") return "car_engagement";
     if (kind === "review") return "reviews";
     if (kind === "question") return "questions";
     if (kind.startsWith("offer")) return "offers_sales";
@@ -127,9 +127,9 @@ export function kindIsShown(prefs: unknown, kind: string): boolean {
  *  exact kinds plus kind prefixes, minus exact kinds a prefix must not take. */
 const PREF_KIND_RULES: Record<NotificationPrefKey, { kinds?: string[]; prefixes?: string[]; except?: string[] }> = {
   profile_follows: { kinds: ["follow"] },
-  car_engagement: { kinds: ["save"] },
+  car_engagement: { kinds: ["save", "like"] },
   reviews: { kinds: ["review"] },
-  listing_saves: { kinds: ["listing_save"] },
+  listing_saves: { kinds: ["listing_save", "listing_like"] },
   questions: { kinds: ["question"] },
   offers_sales: { kinds: ["order_sold", "order_paid"], prefixes: ["offer"] },
   // `order…` is dispatch and delivery except the two sale kinds above.
