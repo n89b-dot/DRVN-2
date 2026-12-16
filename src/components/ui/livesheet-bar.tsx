@@ -17,6 +17,7 @@ import {
   type NavRoute,
 } from "./nav-routes";
 import { SuggestingSearchField } from "./search-suggest";
+import { SectionLabel } from "./section-label";
 
 type IconRoute = NavRoute & { icon: IconName };
 
@@ -347,9 +348,9 @@ export function LivesheetBar({
         >
           <div className="wrap">
             <div className="index__head">
-              <span className="microlabel">Menu</span>
+              <SectionLabel>Menu</SectionLabel>
               {/* A section count is furniture to a visitor with three rows. */}
-              {signedIn && <span className="microlabel">{indexRouteCount} sections</span>}
+              {signedIn && <SectionLabel>{indexRouteCount} sections</SectionLabel>}
             </div>
             <div className="dimline-h" aria-hidden="true" />
 
@@ -458,8 +459,8 @@ export function Foot({
 }) {
   return (
     <footer className="foot">
-      <span className="microlabel">{left}</span>
-      {right ? <span className="microlabel">{right}</span> : null}
+      <SectionLabel>{left}</SectionLabel>
+      {right ? <SectionLabel>{right}</SectionLabel> : null}
     </footer>
   );
 }

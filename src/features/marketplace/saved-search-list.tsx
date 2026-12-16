@@ -9,6 +9,7 @@ import { marketplaceHref } from "@/lib/marketplace/state";
 import type { SavedSearch } from "@/lib/database.types";
 
 import { deleteSavedSearch, setSavedSearchAlert } from "./saved-search-actions";
+import { TextLink } from "@/components/ui";
 
 /**
  * Saved searches on /saved (brief §C): each row is the kept marketplace
@@ -89,9 +90,13 @@ export function SavedSearchList({ searches }: { searches: SavedSearch[] }) {
             }}
           >
             <input type="hidden" name="id" value={search.id} />
-            <button type="submit" disabled={pending} className="jumplink" aria-label={`Delete saved search ${search.name}`}>
+            <TextLink
+              type="submit"
+              disabled={pending}
+              aria-label={`Delete saved search ${search.name}`}
+            >
               Delete
-            </button>
+            </TextLink>
           </form>
         </div>
       ))}

@@ -1,10 +1,10 @@
-import Link from "next/link";
 import { Suspense } from "react";
 
 import { DELETION_REFERENCE } from "@/lib/account-deletion-status";
 import { googleSignInEnabled } from "@/lib/auth-providers";
 
 import { LoginForm } from "./login-form";
+import { TextLink } from "@/components/ui";
 
 export const metadata = { title: "Log in - DRVN" };
 
@@ -26,9 +26,9 @@ export default async function LoginPage({
           {statusHref && (
             <>
               {" "}
-              <Link href={statusHref} className="jumplink">
+              <TextLink href={statusHref}>
                 Keep this link to see where it stands
-              </Link>
+              </TextLink>
               .
             </>
           )}

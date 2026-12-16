@@ -4,7 +4,7 @@ import { agentModeAllowsMandates, agentModeRefusal } from "@/lib/agent/mode";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { Alert, Foot, PageHead } from "@/components/ui";
+import { Alert, Foot, PageHead, TextLink } from "@/components/ui";
 import { capture } from "@/lib/analytics";
 import { sourceLabelFor } from "@/lib/listing-import/engine";
 import {
@@ -348,9 +348,9 @@ export default async function SellPage({
       {!isImportReview && (
         <Alert ico="↗" title="Already posted it somewhere else?" className="mb-6">
           Paste the link or the post and we&apos;ll do the formatting.{" "}
-          <Link href="/sell/import" className="jumplink">
+          <TextLink href="/sell/import">
             Import an existing listing →
-          </Link>
+          </TextLink>
         </Alert>
       )}
 
@@ -367,9 +367,9 @@ export default async function SellPage({
       />
 
       <div className="mt-8">
-        <Link href="/listings" className="jumplink inline-flex">
+        <TextLink href="/listings" className="inline-flex">
           Manage all your listings
-        </Link>
+        </TextLink>
       </div>
 
       <Foot

@@ -1,6 +1,7 @@
 import type { ChangeEventHandler, ReactNode, Ref } from "react";
 
 import { cx } from "@/lib/format";
+import { SectionLabel } from "./section-label";
 
 /**
  * The Livesheet conversation grammar (`.thread` / `.msg` / `.composer`) as
@@ -47,7 +48,7 @@ export function MessageThread({
 export function ThreadDivider({ children }: { children: ReactNode }) {
   return (
     <div className="my-2 flex justify-center">
-      <span className="microlabel">{children}</span>
+      <SectionLabel>{children}</SectionLabel>
     </div>
   );
 }

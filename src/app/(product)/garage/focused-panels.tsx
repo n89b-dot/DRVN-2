@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { ListingRow } from "@/components/commerce";
-import { Media, MEDIA_SIZES, ObjectRow, TileHead } from "@/components/ui";
+import { Media, MEDIA_SIZES, ObjectRow, SectionLabel, TextLink, TileHead } from "@/components/ui";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 import { createClient } from "@/lib/supabase/server";
 import { requiredRead } from "@/lib/supabase/required-read";
@@ -64,9 +64,9 @@ export async function GarageCarOverview({
           <TileHead
             label="Parts for sale"
             end={
-              <Link href={tab("parts")} className="jumplink">
+              <TextLink href={tab("parts")}>
                 View all →
-              </Link>
+              </TextLink>
             }
           />
           {listings?.length ? (
@@ -87,9 +87,9 @@ export async function GarageCarOverview({
           ) : (
             <p className="text-body text-dim">
               Nothing listed off this car.{" "}
-              <Link href={`/sell?car=${sheet.id}`} className="jumplink">
+              <TextLink href={`/sell?car=${sheet.id}`}>
                 List a part →
-              </Link>
+              </TextLink>
             </p>
           )}
           {sheet.salesCents > 0 && (
@@ -108,9 +108,9 @@ export async function GarageCarOverview({
             <TileHead
               label="Photos"
               end={
-                <Link href={tab("media")} className="jumplink">
+                <TextLink href={tab("media")}>
                   View all →
-                </Link>
+                </TextLink>
               }
             />
             <div
@@ -147,9 +147,9 @@ export async function GarageCarOverview({
           <TileHead
             label={`Current mods${installed.length ? ` · ${installed.length}` : ""}`}
             end={
-              <Link href={tab("mods")} className="jumplink">
+              <TextLink href={tab("mods")}>
                 {installed.length ? "View all →" : "Add a mod →"}
-              </Link>
+              </TextLink>
             }
           />
           {installed.length ? (
@@ -248,7 +248,7 @@ export async function GarageCarParts({ sheet }: { sheet: GarageSheet }) {
   return (
     <div className="mt-8 grid gap-8">
       <section>
-        <span className="microlabel microlabel--ink">For sale</span>
+        <SectionLabel variant="heading">For sale</SectionLabel>
         <div className="rowlist mt-2">
           {forSale.length ? (
             forSale.map((l) => (
@@ -271,7 +271,7 @@ export async function GarageCarParts({ sheet }: { sheet: GarageSheet }) {
 
       {drafts.length > 0 && (
         <section>
-          <span className="microlabel microlabel--ink">Drafts</span>
+          <SectionLabel variant="heading">Drafts</SectionLabel>
           <div className="rowlist mt-2">
             {drafts.map((l) => (
               <ObjectRow
@@ -291,7 +291,7 @@ export async function GarageCarParts({ sheet }: { sheet: GarageSheet }) {
 
       {sold.length > 0 && (
         <section>
-          <span className="microlabel microlabel--ink">Sold</span>
+          <SectionLabel variant="heading">Sold</SectionLabel>
           <div className="rowlist mt-2">
             {sold.map((l) => (
               <ObjectRow
@@ -308,7 +308,7 @@ export async function GarageCarParts({ sheet }: { sheet: GarageSheet }) {
 
       {unlisted.length > 0 && (
         <section>
-          <span className="microlabel microlabel--ink">Came off, not listed</span>
+          <SectionLabel variant="heading">Came off, not listed</SectionLabel>
           <div className="rowlist mt-2">
             {unlisted.map((mod) => {
               const linked = mod.linked_listing_id;

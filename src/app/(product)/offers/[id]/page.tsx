@@ -2,7 +2,19 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { Rv } from "@/components/livesheet";
-import { ButtonLink, buttonClass, Foot, Media, MessageBubble, MessageRun, MessageThread, SellingNav, TileHead } from "@/components/ui";
+import {
+  buttonClass,
+  ButtonLink,
+  Foot,
+  Media,
+  MessageBubble,
+  MessageRun,
+  MessageThread,
+  SectionLabel,
+  SellingNav,
+  TextLink,
+  TileHead,
+} from "@/components/ui";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 import { loadOffersNeedingAttention } from "@/lib/shell-counts";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
@@ -270,12 +282,12 @@ export default async function OfferThreadPage({
 
       <SellingNav current="offers" offersCount={offersCount} />
       <Rv as="header" className="pagehead pagehead--task">
-        <span className="microlabel">
-          <Link href="/offers" className="jumplink">
+        <SectionLabel>
+          <TextLink href="/offers">
             Offers
-          </Link>{" "}
+          </TextLink>{" "}
           / {listing.title}
-        </span>
+        </SectionLabel>
         <h1>
           {incoming ? "Offer on your listing" : "Your offer"}{" "}
           <span className="live-word">{formatPrice(offer.amount_cents)}</span>
@@ -320,9 +332,9 @@ export default async function OfferThreadPage({
                 Complete checkout →
               </ButtonLink>
             ) : null}
-            <Link href={`/orders/${acceptedOrderId}`} className="jumplink">
+            <TextLink href={`/orders/${acceptedOrderId}`}>
               Order {acceptedOrderId.slice(0, 8).toUpperCase()} →
-            </Link>
+            </TextLink>
             {priceLine && <span className="order__meta basis-full">{priceLine.text}</span>}
           </div>
         )}
@@ -361,9 +373,9 @@ export default async function OfferThreadPage({
           <p className="spec-note mt-3 border-t border-[color:var(--rule-soft)] pt-3">
             This offer was accepted before orders recorded which offer they came
             from — find it in{" "}
-            <Link href="/orders" className="jumplink">
+            <TextLink href="/orders">
               Orders
-            </Link>
+            </TextLink>
             .
           </p>
         )}
@@ -371,7 +383,7 @@ export default async function OfferThreadPage({
 
       <Rv className="tile mb-4" stagger={1}>
         <div className="tile__head">
-          <span className="microlabel microlabel--ink">History</span>
+          <SectionLabel variant="heading">History</SectionLabel>
         </div>
         <ol className="rowlist">
           {history.map((entry, i) => (
@@ -415,9 +427,9 @@ export default async function OfferThreadPage({
         <TileHead
           label={`Conversation with ${counterpartyName}`}
           end={
-            <Link href={`/messages/${offer.id}`} className="jumplink">
+            <TextLink href={`/messages/${offer.id}`}>
               {preview.length ? "Open the conversation →" : `Message ${counterpartyName} →`}
-            </Link>
+            </TextLink>
           }
         />
         {preview.length > 0 ? (

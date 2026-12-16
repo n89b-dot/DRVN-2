@@ -1,12 +1,19 @@
 "use client";
 
-import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { useActionState, useId, useState } from "react";
 
 import { AnimatePresence, motion } from "motion/react";
 
-import { Button, Checkbox, Select, Stepper, TextField } from "@/components/ui";
+import {
+  Button,
+  Checkbox,
+  SectionLabel,
+  Select,
+  Stepper,
+  TextField,
+  TextLink,
+} from "@/components/ui";
 import {
   AGE_CONFIRMATION_FIELD,
   AGE_CONFIRMATION_HINT,
@@ -272,14 +279,10 @@ export function CheckoutSteps({
               three of which did the same thing. */}
           <div className="tile grid gap-3">
             <div className="tile__head">
-              <span className="microlabel microlabel--ink">Delivery &amp; contact</span>
-              <button
-                type="button"
-                onClick={() => setEditingAddress(true)}
-                className="jumplink shrink-0"
-              >
+              <SectionLabel variant="heading">Delivery &amp; contact</SectionLabel>
+              <TextLink onClick={() => setEditingAddress(true)} className="shrink-0">
                 Edit
-              </button>
+              </TextLink>
             </div>
             <div>
               <span className="field__label block">
@@ -311,10 +314,10 @@ export function CheckoutSteps({
               the buyer sees the whole commitment in one place before paying. */}
           <div className="tile grid gap-3">
             <div className="tile__head">
-              <span className="microlabel microlabel--ink">Items</span>
-              <Link href="/cart" className="jumplink shrink-0">
+              <SectionLabel variant="heading">Items</SectionLabel>
+              <TextLink href="/cart" className="shrink-0">
                 Edit cart
-              </Link>
+              </TextLink>
             </div>
 
             {breakdown?.skipped && breakdown.skipped.length > 0 && (
@@ -434,7 +437,11 @@ export function CheckoutSteps({
               follows is what proves the address and sets the account up. */}
           {needsEmail && (
             <fieldset className="grid gap-3 border-0 p-0">
-              <legend className="microlabel microlabel--ink mb-1">Where to send it</legend>
+              <SectionLabel
+                as="legend"
+                variant="heading"
+                className="mb-1"
+              >Where to send it</SectionLabel>
               <TextField
                 id="checkout-email"
                 label="Email"
@@ -450,9 +457,9 @@ export function CheckoutSteps({
                   <>
                     Your receipt, dispatch updates and a link to track the order. No password
                     needed — and no account to create first.{" "}
-                    <Link href={`/login?next=${encodeURIComponent("/checkout")}`} className="jumplink">
+                    <TextLink href={`/login?next=${encodeURIComponent("/checkout")}`}>
                       Already have an account?
-                    </Link>
+                    </TextLink>
                   </>
                 }
               />
@@ -495,9 +502,9 @@ export function CheckoutSteps({
           )}
 
           <fieldset className="grid gap-3 border-0 p-0">
-            <legend className="microlabel microlabel--ink mb-1">
+            <SectionLabel as="legend" variant="heading" className="mb-1">
               {collection ? "Who's collecting" : "Where it ships"}
-            </legend>
+            </SectionLabel>
 
             <TextField
               id="checkout-ship-name"
@@ -607,7 +614,11 @@ export function CheckoutSteps({
 
           {needsRates && ratesReady && (
             <fieldset className="grid gap-4 border-0 p-0">
-              <legend className="microlabel microlabel--ink mb-1">Shipping service</legend>
+              <SectionLabel
+                as="legend"
+                variant="heading"
+                className="mb-1"
+              >Shipping service</SectionLabel>
               {rates.groups.map((group) => {
                 const chosen = chosenFor(group.listingId);
                 return (

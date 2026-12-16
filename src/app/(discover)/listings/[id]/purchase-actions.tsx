@@ -17,6 +17,7 @@ import {
   Dialog,
   FilterButton,
   PaymentModeNotice,
+  SectionLabel,
   TextField,
 } from "@/components/ui";
 import type { AuthIntent } from "@/lib/auth-intent";
@@ -247,7 +248,7 @@ export function PurchaseActions({
       <Dialog open={offerOpen} onClose={() => setOfferOpen(false)} label="Make an offer">
         <div className="sheet">
           <span className="flex items-center gap-3">
-            <span className="microlabel microlabel--ink">Make an offer</span>
+            <SectionLabel variant="heading">Make an offer</SectionLabel>
             {agentOffers && <Badge>Beta</Badge>}
           </span>
           {agentOffers && (
@@ -299,9 +300,9 @@ export function PurchaseActions({
               ok={offerState.ok}
             />
             <div className="field">
-              <label htmlFor={`${idBase}-message`} className="microlabel">
+              <SectionLabel as="label" htmlFor={`${idBase}-message`}>
                 Message — optional
-              </label>
+              </SectionLabel>
               <textarea
                 id={`${idBase}-message`}
                 name="message"

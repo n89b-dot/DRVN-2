@@ -1,9 +1,8 @@
-import Link from "next/link";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 
 import { DealCard } from "@/components/commerce";
-import { Avatar, ButtonLink, Media } from "@/components/ui";
+import { Avatar, ButtonLink, Media, TextLink } from "@/components/ui";
 import { loadThread, markConversationRead, resolveThreadTarget } from "@/features/commerce/conversations";
 import { defaultDealKey, shortTitle, type Deal } from "@/features/commerce/deals";
 import { ReportButton } from "@/features/moderation/report-button";
@@ -111,9 +110,9 @@ export default async function ConversationPage({
         </aside>
 
         <section className="msgsplit__pane" aria-label={`Conversation with ${person.name}`}>
-          <Link href={`/messages${inboxQuery(inboxParams)}`} className="jumplink msgsplit__back">
+          <TextLink href={`/messages${inboxQuery(inboxParams)}`} className="msgsplit__back">
             ← Messages
-          </Link>
+          </TextLink>
 
           <header className="convhead">
             <span className="convrow__avatar">
@@ -129,9 +128,9 @@ export default async function ConversationPage({
             </span>
             <span className="convhead__end">
               {person.username && (
-                <Link href={`/u/${person.username}`} className="jumplink">
+                <TextLink href={`/u/${person.username}`}>
                   Profile
-                </Link>
+                </TextLink>
               )}
               <ReportButton
                 subjectType="user"

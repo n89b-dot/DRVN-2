@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { ObjectRow } from "@/components/ui";
+import { ObjectRow, SectionLabel } from "@/components/ui";
 
 /**
  * A result card in the agent's thread (A3 design 02/05): an eyebrow saying
@@ -34,7 +34,7 @@ export function AgentResultCard({
 }) {
   return (
     <article className="tile !p-4">
-      <span className="microlabel">{eyebrow}</span>
+      <SectionLabel>{eyebrow}</SectionLabel>
       {action ? (
         <ObjectRow
           media={image}

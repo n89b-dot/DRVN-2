@@ -7,6 +7,7 @@ import { PlateSwiper } from "./plate-swiper";
 import { SheetActions } from "./sheet-actions";
 import { SheetDetails } from "./sheet-details";
 import { carTitle } from "@/lib/vehicles/label";
+import { SectionLabel } from "@/components/ui";
 
 const DAY = 864e5;
 
@@ -82,10 +83,10 @@ export function GarageSheetCard({
 
       <div className="gsheet__body">
         <header className="gsheet__head">
-          <span className="microlabel">
+          <SectionLabel>
             {tenure(s.created_at)}
             {!s.is_public && <span className="chip gsheet__flag">Private</span>}
-          </span>
+          </SectionLabel>
           <h2 id={`gsheet-${s.id}`} className="gsheet__name">
             <Link href={`/cars/${s.slug}`} className="gsheet__namelink">
               {title}
@@ -123,7 +124,7 @@ export function GarageSheetCard({
             {/* Next — open work orders, or the all-clear. The only note, so
                 it takes both of the grid's columns. */}
             <div className="gsheet__note col-span-full">
-              <span className="microlabel microlabel--ink">Next</span>
+              <SectionLabel variant="heading">Next</SectionLabel>
               {/* A changeover year: which generation is it? Asked here, once,
                   before the work orders — fitment hangs on the answer. */}
               {s.generationId == null && s.generationChoices.length > 1 && (

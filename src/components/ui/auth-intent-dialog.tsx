@@ -10,6 +10,7 @@ import {
 
 import { ButtonLink } from "./button";
 import { Dialog } from "./dialog";
+import { SectionLabel } from "./section-label";
 
 /**
  * The one place DRVN asks a signed-out visitor for an account.
@@ -51,7 +52,7 @@ export function AuthIntentDialog({
   return (
     <Dialog open={open} onClose={onClose} label={copy.title} align="center">
       <div className="sheet">
-        <span className="microlabel microlabel--ink">Account needed</span>
+        <SectionLabel variant="heading">Account needed</SectionLabel>
         <h2 className="mt-2 text-[22px] font-[600] leading-[1.15] tracking-[-0.02em]">
           {copy.title}
         </h2>

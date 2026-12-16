@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, TileHead } from "@/components/ui";
+import { Button, TextLink, TileHead } from "@/components/ui";
 import { useRecoverableAction } from "@/features/commerce/use-recoverable-action";
 
 import { startConnectOnboarding } from "./payouts-actions";
@@ -70,9 +70,9 @@ export function PayoutSetup({
         <p role="status" className="max-w-[62ch] text-dim">
           We couldn&apos;t check your payout account just now. Nothing has changed with it.
         </p>
-        <a href="/payouts" className="jumplink mt-3 inline-block">
+        <TextLink href="/payouts" className="mt-3 inline-block">
           Try again →
-        </a>
+        </TextLink>
       </section>
     );
   }

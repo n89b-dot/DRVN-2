@@ -5,12 +5,15 @@ import { Fragment } from "react";
 import { Rv } from "@/components/livesheet";
 import {
   Alert,
+  AttentionText,
   ButtonLink,
   EmptyState,
   Foot,
   ObjectRow,
-  SellingNav,
   Pagination,
+  SectionLabel,
+  SellingNav,
+  TextLink,
   TileHead,
 } from "@/components/ui";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
@@ -321,25 +324,26 @@ export default async function OrdersPage({
     <div className="wrap">
       <SellingNav current="orders" offersCount={offersCount} />
       <Rv as="header" className="pagehead pagehead--task">
-        <span className="microlabel">
+        <SectionLabel>
           Transactions
           {(needsDispatchCount ?? 0) > 0 && (
             <>
               {" · "}
-              <Link
+              <TextLink
                 href={withParams("/orders", params, {
                   view: "sales",
                   status: "paid",
                   state: undefined,
                   page: undefined,
                 })}
-                className="microlabel--live underline decoration-dotted underline-offset-4"
+                tone="inline"
+                className="decoration-dotted underline-offset-4"
               >
-                {needsDispatchCount} to dispatch
-              </Link>
+                <AttentionText>{needsDispatchCount} to dispatch</AttentionText>
+              </TextLink>
             </>
           )}
-        </span>
+        </SectionLabel>
         <h1>
           Track what&apos;s <span className="live-word">in flight.</span>
         </h1>
@@ -371,7 +375,7 @@ export default async function OrdersPage({
         role="group"
         aria-label="Order view"
       >
-        <span className="microlabel filters__label">Show</span>
+        <SectionLabel className="filters__label">Show</SectionLabel>
         {(["sales", "purchases"] as const).map((v) => (
           <Link
             key={v}
@@ -390,7 +394,7 @@ export default async function OrdersPage({
         role="group"
         aria-label="Filter orders by state"
       >
-        <span className="microlabel filters__label">State</span>
+        <SectionLabel className="filters__label">State</SectionLabel>
         <Link
           href={withParams("/orders", params, {
             state: undefined,

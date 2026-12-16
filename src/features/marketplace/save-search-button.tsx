@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 
-import { AuthIntentDialog, Toast } from "@/components/ui";
+import { AuthIntentDialog, TextLink, Toast } from "@/components/ui";
 
 import { marketplaceHref } from "@/lib/marketplace/state";
 import type { SavedSearchState } from "./saved-search-actions";
@@ -41,7 +41,7 @@ export function SaveSearchButton({
     }
   }, [resume, state.ok]);
   if (Object.keys(params).length === 0) return null;
-  if (!signedIn) return <><button type="button" className="jumplink" onClick={() => setAskAuth(true)}>Save search</button><AuthIntentDialog open={askAuth} onClose={() => setAskAuth(false)} intent="save_search" returnPath={marketplaceHref(params)} /></>;
+  if (!signedIn) return <><TextLink onClick={() => setAskAuth(true)}>Save search</TextLink><AuthIntentDialog open={askAuth} onClose={() => setAskAuth(false)} intent="save_search" returnPath={marketplaceHref(params)} /></>;
 
   return (
     <form ref={formRef} className="inline-flex items-center gap-2" onSubmit={event => {
@@ -61,9 +61,9 @@ export function SaveSearchButton({
       {Object.entries(params).map(([key, value]) => (
         <input key={key} type="hidden" name={`p_${key}`} value={value} />
       ))}
-      <button type="submit" className="jumplink" disabled={pending}>
+      <TextLink type="submit" disabled={pending}>
         {pending ? "Saving…" : "Save search"}
-      </button>
+      </TextLink>
       {state.ok && <Toast message={state.ok} />}
       {state.error && (
         <span role="alert" className="text-micro text-live">

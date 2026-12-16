@@ -10,6 +10,8 @@ import {
   LivesheetBar,
   Media,
   PageHead,
+  SectionLabel,
+  TextLink,
 } from "@/components/ui";
 import { hydrateListingCards } from "@/lib/marketplace/query";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
@@ -332,7 +334,7 @@ export default async function LandingPage() {
           </div>
           <div className="landing-lanes">
             <Rv className="landing-lane" stagger={0}>
-              <span className="microlabel">Selling</span>
+              <SectionLabel>Selling</SectionLabel>
               <h3 className="landing-lane__title">Turn what came off into money</h3>
               <ol className="landing-steps">
                 <li><span>Fit the new part.</span></li>
@@ -349,7 +351,7 @@ export default async function LandingPage() {
               <ButtonLink href={SELL_HREF}>Sell my parts</ButtonLink>
             </Rv>
             <Rv className="landing-lane" stagger={1}>
-              <span className="microlabel">Buying</span>
+              <SectionLabel>Buying</SectionLabel>
               <h3 className="landing-lane__title">Find parts off cars like yours</h3>
               <ol className="landing-steps">
                 <li><span>Tell us what you drive.</span></li>
@@ -433,7 +435,7 @@ export default async function LandingPage() {
             <span>Seller paid after delivery</span>
             <span>{DISPUTE_WINDOW_DAYS}-day problem window</span>
             <span>Condition recorded at sale</span>
-            <Link href="/protection" className="jumplink">Buyer protection →</Link>
+            <TextLink href="/protection">Buyer protection →</TextLink>
           </p>
         </section>
 
@@ -445,7 +447,7 @@ export default async function LandingPage() {
                 <h2 id="landing-cars" className="landing-sec__title">Every seller has a car you can look at.</h2>
                 <p className="landing-sec__sub">Show off yours, and follow the sellers whose parts you want.</p>
               </div>
-              <Link href="/marketplace" className="jumplink">See the cars →</Link>
+              <TextLink href="/marketplace">See the cars →</TextLink>
             </div>
             <ul className="landing-builds">
               {builds.map((car, i) => {
@@ -480,22 +482,22 @@ export default async function LandingPage() {
         {showNumbers && (
           <section className="deck">
             <Rv className="band">
-              <span className="microlabel">DRVN in numbers</span>
+              <SectionLabel>DRVN in numbers</SectionLabel>
               <div className="band__stats">
                 <div>
                   <p className="num-giant">{liveCount}</p>
                   <div className="bandrule" />
-                  <span className="microlabel">Parts for sale right now</span>
+                  <SectionLabel>Parts for sale right now</SectionLabel>
                 </div>
                 <div>
                   <p className="num-giant">{carCount}</p>
                   <div className="bandrule" />
-                  <span className="microlabel">Modified cars on DRVN</span>
+                  <SectionLabel>Modified cars on DRVN</SectionLabel>
                 </div>
                 <div>
                   <p className="num-giant">10%</p>
                   <div className="bandrule" />
-                  <span className="microlabel">Seller fee when a part sells — free to list</span>
+                  <SectionLabel>Seller fee when a part sells — free to list</SectionLabel>
                 </div>
               </div>
             </Rv>

@@ -10,7 +10,7 @@ import { cx, isPersonStub, personLabel } from "@/lib/format";
 import { ActionDialog } from "../_components/action-dialog";
 import { ConsoleEmpty } from "../_components/console-empty";
 import { Pager } from "../_components/pager";
-import { SearchField } from "@/components/ui";
+import { Disclosure, SearchField, SectionLabel } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -65,7 +65,7 @@ export default async function AdminListingsPage({
         </form>
 
         <div className="filters" role="group" aria-label="Filter by status">
-          <span className="microlabel filters__label">Status</span>
+          <SectionLabel className="filters__label">Status</SectionLabel>
           <Link
             href={`/admin/listings?${linkParams({ status: undefined })}`}
             className={cx("fbtn", !activeStatus && "is-on")}
@@ -84,7 +84,7 @@ export default async function AdminListingsPage({
         </div>
 
         <div className="filters" role="group" aria-label="Filter by category">
-          <span className="microlabel filters__label">Category</span>
+          <SectionLabel className="filters__label">Category</SectionLabel>
           <Link
             href={`/admin/listings?${linkParams({ category: undefined })}`}
             className={cx("fbtn", !activeCategory && "is-on")}
@@ -141,8 +141,7 @@ export default async function AdminListingsPage({
                     <span className="order__meta mt-0.5 block text-live">“{l.removed_reason}”</span>
                   )}
                   {(l.imageUrl || l.description) && (
-                    <details className="mt-1">
-                      <summary className="jumplink cursor-pointer">preview</summary>
+                    <Disclosure className="mt-1" summary="preview">
                       <div className="mt-2 flex max-w-[52ch] gap-3">
                         {l.imageUrl && (
                           // eslint-disable-next-line @next/next/no-img-element -- moderation preview of user uploads; keep it out of the image optimizer
@@ -160,7 +159,7 @@ export default async function AdminListingsPage({
                           </p>
                         )}
                       </div>
-                    </details>
+                    </Disclosure>
                   )}
                 </td>
                 <td data-label="Seller">

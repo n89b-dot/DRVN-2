@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import { BottomSheet, CategoryIcon } from "@/components/ui";
+import { BottomSheet, CategoryIcon, SectionLabel } from "@/components/ui";
 import { categoryHref, type ListingFilters } from "@/lib/marketplace/state";
 import { cx } from "@/lib/format";
 import { CATEGORIES } from "@/lib/marketplace/taxonomy";
@@ -47,8 +47,8 @@ export function CategorySheet({
       </button>
       <BottomSheet open={open} onClose={() => setOpen(false)} label="Browse by category">
         <div className="catsheet__head">
-          <span className="microlabel microlabel--ink">Browse by category</span>
-          <span className="microlabel">{CATEGORIES.length} categories</span>
+          <SectionLabel variant="heading">Browse by category</SectionLabel>
+          <SectionLabel>{CATEGORIES.length} categories</SectionLabel>
         </div>
         <nav className="catlist" aria-label="Categories">
           <Link

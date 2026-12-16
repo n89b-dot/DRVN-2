@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { Rv } from "@/components/livesheet";
-import { KeyValueTable } from "@/components/ui";
+import { KeyValueTable, SectionLabel, TextLink } from "@/components/ui";
 import { ConditionSummary, conditionMaterialDiff, type ConditionSnapshot } from "@/components/condition-summary";
 import {
   adminAddNote,
@@ -125,9 +125,9 @@ export default async function AdminOrderPage({
   return (
     <>
       <nav aria-label="Breadcrumb" className="mt-2">
-        <Link href="/admin/orders" className="jumplink">
+        <TextLink href="/admin/orders">
           ← Orders
-        </Link>
+        </TextLink>
       </nav>
 
       <Rv as="header" className="pagehead">
@@ -176,7 +176,7 @@ export default async function AdminOrderPage({
           </p>
           {evidence.length > 0 && (
             <div className="col-span-full mt-2">
-              <span className="microlabel">Evidence ({evidence.length})</span>
+              <SectionLabel>Evidence ({evidence.length})</SectionLabel>
               <div className="thumbs !mt-1">
                 {evidence.map((e) => (
                   <a key={e.id} href={e.url} target="_blank" rel="noreferrer" className="thumb" title={e.note ?? undefined}>
@@ -193,7 +193,7 @@ export default async function AdminOrderPage({
       <div className="deck deck--two mb-8">
         {/* ---------- Money ---------- */}
         <section className="tile" aria-label="Money state">
-          <span className="microlabel">Money</span>
+          <SectionLabel>Money</SectionLabel>
           <KeyValueTable
             rows={[
               { label: "Charged", value: payment ? formatPrice(payment.amount_cents) : "—" },
@@ -308,7 +308,7 @@ export default async function AdminOrderPage({
 
         {/* ---------- Fulfilment ---------- */}
         <section className="tile" aria-label="Fulfilment">
-          <span className="microlabel">Fulfilment</span>
+          <SectionLabel>Fulfilment</SectionLabel>
           <KeyValueTable
             rows={[
               { label: "Items", value: items.map((i) => i.title ?? "Part").join(", ") || "—" },
@@ -349,7 +349,7 @@ export default async function AdminOrderPage({
 
         {/* ---------- Parties ---------- */}
         <section className="tile" aria-label="Buyer">
-          <span className="microlabel">Buyer</span>
+          <SectionLabel>Buyer</SectionLabel>
           {buyer ? (
             <>
               <p className="order__name">
@@ -371,7 +371,7 @@ export default async function AdminOrderPage({
         </section>
 
         <section className="tile" aria-label="Seller">
-          <span className="microlabel">Seller</span>
+          <SectionLabel>Seller</SectionLabel>
           {seller ? (
             <>
               <p className="order__name">
@@ -397,7 +397,7 @@ export default async function AdminOrderPage({
       {/* ---------- Condition: purchased vs current ---------- */}
       {items.some((i) => i.conditionSnapshot || i.currentListing) && (
         <section aria-label="Condition comparison" className="mb-8">
-          <span className="microlabel">Condition — purchased vs current</span>
+          <SectionLabel>Condition — purchased vs current</SectionLabel>
           <div className="deck deck--two mt-2">
             {items.map((item) => {
               const purchased = item.conditionSnapshot as ConditionSnapshot;
@@ -448,10 +448,10 @@ export default async function AdminOrderPage({
 
       {rounds?.length ? (
         <section aria-label="Negotiation" className="mb-8">
-          <span className="microlabel">
+          <SectionLabel>
             Negotiation ({rounds.length} round{rounds.length === 1 ? "" : "s"}
             {rounds.some((r) => r.actor_task_id) ? ", agent involved" : ""})
-          </span>
+          </SectionLabel>
           <ol className="rowlist">
             {rounds.map((r) => (
               <OfferRound
@@ -469,7 +469,7 @@ export default async function AdminOrderPage({
       {/* ---------- Diagnostics timeline (§AF) ---------- */}
       <section aria-label="Transaction timeline" className="mb-8">
         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-          <span className="microlabel !mb-0">Transaction timeline ({timeline.length})</span>
+          <SectionLabel className="!mb-0">Transaction timeline ({timeline.length})</SectionLabel>
           {order.correlation_id ? (
             <span className="kv" title="Shared by every order in this checkout and stamped into the Stripe PaymentIntent metadata.">
               correlation {order.correlation_id.slice(0, 8)}
@@ -497,7 +497,7 @@ export default async function AdminOrderPage({
 
       {/* ---------- Thread ---------- */}
       <section aria-label="Order thread" className="mb-8">
-        <span className="microlabel">Order thread ({messages.length})</span>
+        <SectionLabel>Order thread ({messages.length})</SectionLabel>
         {messages.length ? (
           <div className="rowlist">
             {messages.map((m) => (
@@ -518,7 +518,7 @@ export default async function AdminOrderPage({
       {/* ---------- Prior admin actions ---------- */}
       <section aria-label="Audit trail">
         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-          <span className="microlabel !mb-0">Admin actions on this order</span>
+          <SectionLabel className="!mb-0">Admin actions on this order</SectionLabel>
           <span className="flex gap-2">
             <ActionDialog
               action={adminAddNote}

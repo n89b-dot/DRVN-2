@@ -5,6 +5,7 @@ import { Rv } from "@/components/livesheet";
 import {
   Avatar,
   ButtonLink,
+  CursorPagination,
   EmptyState,
   FilterGroup,
   FilterLink,
@@ -15,8 +16,8 @@ import {
   ListingCard,
   Mosaic,
   ObjectRow,
-  CursorPagination,
   Pagination,
+  SectionLabel,
   TileHead,
 } from "@/components/ui";
 import { RelationshipRemove } from "@/features/social/remove-button";
@@ -234,10 +235,10 @@ export default async function SavedPage({
     // One measure with Cart and Notifications (the bar's three icons).
     <div className="wrap wrap--wide">
       <Rv as="header" className="pagehead pagehead--task">
-        <span className="microlabel">
+        <SectionLabel>
           Saved · {totalListingSaves} part{totalListingSaves === 1 ? "" : "s"} · {totalCarSaves}{" "}
           build{totalCarSaves === 1 ? "" : "s"} · {sellerCount} seller{sellerCount === 1 ? "" : "s"}
-        </span>
+        </SectionLabel>
         <h1>
           Everything you&apos;re
           <br />
@@ -293,7 +294,7 @@ export default async function SavedPage({
         <section className="deck">
           <div>
             <div className="tile__head">
-              <span className="microlabel microlabel--ink">Saved parts</span>
+              <SectionLabel variant="heading">Saved parts</SectionLabel>
               <span className="chip">{totalListingSaves}</span>
             </div>
 
@@ -403,7 +404,7 @@ export default async function SavedPage({
         <section className="deck">
           <Rv className="tile">
             <div className="tile__head">
-              <span className="microlabel microlabel--ink">Builds you&apos;ve saved</span>
+              <SectionLabel variant="heading">Builds you&apos;ve saved</SectionLabel>
               <span className="chip">{totalCarSaves}</span>
             </div>
             <div className="rowlist">
@@ -420,7 +421,7 @@ export default async function SavedPage({
         <section className="deck">
           <Rv className="tile tile--deep">
             <div className="tile__head">
-              <span className="microlabel microlabel--ink">Sellers you follow</span>
+              <SectionLabel variant="heading">Sellers you follow</SectionLabel>
               <span className="chip">{sellerCount}</span>
             </div>
             <div className="rowlist">

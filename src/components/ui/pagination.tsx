@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { cx } from "@/lib/format";
+import { SectionLabel } from "./section-label";
 
 /**
  * The pagination idiom that was hand-rolled identically on Saved, Messages,
@@ -40,7 +41,7 @@ export function Pagination({
       ) : (
         <span />
       )}
-      <span className="microlabel">Page {page}</span>
+      <SectionLabel>Page {page}</SectionLabel>
       {hasMore ? (
         <Link href={hrefFor(page + 1)} className="btn btn--ghost" rel="next">
           Next →

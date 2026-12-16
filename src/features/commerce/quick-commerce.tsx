@@ -8,6 +8,7 @@ import { Toast } from "@/components/ui/toast";
 import { cx } from "@/lib/format";
 
 import { addToCart, buyNow, type CommerceState } from "./actions";
+import { Button } from "@/components/ui";
 
 /**
  * Quick commerce — Buy now · Add to cart on a Marketplace card, so a buyer
@@ -98,18 +99,18 @@ export function ListingQuickCommerce({
             <span className="qcom__label">In cart ✓</span>
           </a>
         ) : (
-          <button
-            type="button"
+          <Button
+            variant="ghost"
             disabled={busy}
             onClick={runAddToCart}
-            className={cx("btn btn--ghost qcom__cart", cartPending && "is-busy")}
+            className={cx("qcom__cart", cartPending && "is-busy")}
             aria-label={`Add to cart — ${title}`}
           >
             <Icon name="cart" className="qcom__ico" />
             <span className="qcom__label">
               {cartPending ? "Adding…" : "Add to cart"}
             </span>
-          </button>
+          </Button>
         )}
       </div>
       {cartState?.error && (

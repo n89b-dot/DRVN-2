@@ -1,7 +1,6 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { ObjectRow, PageHead, TileHead } from "@/components/ui";
+import { ObjectRow, PageHead, TextLink, TileHead } from "@/components/ui";
 import { writeAudit } from "@/lib/admin/audit";
 import { adminReadClient, requireAdminRead } from "@/lib/admin/guard";
 
@@ -58,7 +57,7 @@ export default async function AdminAgentMember({ params }: { params: Promise<{ i
   return (
     <>
       <PageHead
-        eyebrow={<Link href="/admin/agent" className="jumplink">Agent</Link>}
+        eyebrow={<TextLink href="/admin/agent">Agent</TextLink>}
         title={profile.display_name ?? `@${profile.username ?? "member"}`}
         sub={`Their agent, read-only. Pause it from the agent page's targeted switches (one member's agent).${showLimits ? " Viewing their amounts is recorded in the audit log." : ""}`}
       />

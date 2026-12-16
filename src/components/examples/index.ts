@@ -8,6 +8,7 @@ import * as AgentHeader from "./agent-header.examples";
 import * as AgentResultCard from "./agent-result-card.examples";
 import * as Alert from "./alert.examples";
 import * as AppShell from "./app-shell.examples";
+import * as AttentionText from "./attention-text.examples";
 import * as AuthIntentDialog from "./auth-intent-dialog.examples";
 import * as Avatar from "./avatar.examples";
 import * as Badge from "./badge.examples";
@@ -30,6 +31,7 @@ import * as DataRow from "./data-row.examples";
 import * as DealCard from "./deal-card.examples";
 import * as DealChip from "./deal-chip.examples";
 import * as Dialog from "./dialog.examples";
+import * as Disclosure from "./disclosure.examples";
 import * as DropZone from "./drop-zone.examples";
 import * as EmptyState from "./empty-state.examples";
 import * as FilterButton from "./filter-button.examples";
@@ -48,6 +50,7 @@ import * as HorizontalGallery from "./horizontal-gallery.examples";
 import * as Icon from "./icon.examples";
 import * as KeyValueTable from "./key-value-table.examples";
 import * as KindBadge from "./kind-badge.examples";
+import * as LinkCue from "./link-cue.examples";
 import * as LinkedTitle from "./linked-title.examples";
 import * as ListingCard from "./listing-card.examples";
 import * as ListingMosaicCell from "./listing-mosaic-cell.examples";
@@ -83,7 +86,6 @@ import * as ResultNote from "./result-note.examples";
 import * as Rv from "./rv.examples";
 import * as ScrollActiveIntoView from "./scroll-active-into-view.examples";
 import * as SearchField from "./search-field.examples";
-import * as SectionHeading from "./section-heading.examples";
 import * as SectionLabel from "./section-label.examples";
 import * as Select from "./select.examples";
 import * as SellingNav from "./selling-nav.examples";
@@ -104,6 +106,7 @@ import * as SuggestingSearchField from "./suggesting-search-field.examples";
 import * as TabNav from "./tab-nav.examples";
 import * as TextArea from "./text-area.examples";
 import * as TextField from "./text-field.examples";
+import * as TextLink from "./text-link.examples";
 import * as ThreadDivider from "./thread-divider.examples";
 import * as ThreadEvent from "./thread-event.examples";
 import * as TileHead from "./tile-head.examples";
@@ -122,6 +125,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   AgentResultCard,
   Alert,
   AppShell,
+  AttentionText,
   AuthIntentDialog,
   Avatar,
   Badge,
@@ -144,6 +148,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   DealCard,
   DealChip,
   Dialog,
+  Disclosure,
   DropZone,
   EmptyState,
   FilterButton,
@@ -162,6 +167,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   Icon,
   KeyValueTable,
   KindBadge,
+  LinkCue,
   LinkedTitle,
   ListingCard,
   ListingMosaicCell,
@@ -197,7 +203,6 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   Rv,
   ScrollActiveIntoView,
   SearchField,
-  SectionHeading,
   SectionLabel,
   Select,
   SellingNav,
@@ -218,6 +223,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   TabNav,
   TextArea,
   TextField,
+  TextLink,
   ThreadDivider,
   ThreadEvent,
   TileHead,

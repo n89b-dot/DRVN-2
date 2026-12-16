@@ -13,6 +13,7 @@ import { resolvePaymentsMode, type PaymentsMode } from "@/lib/env";
 import { cx } from "@/lib/format";
 
 import { TestAlertButton, ThemeSetting } from "./settings-controls";
+import { SectionLabel } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -153,14 +154,14 @@ export default async function AdminSettingsPage() {
 
       <div className="deck deck--two mb-8">
         <section className="tile" aria-label="Appearance">
-          <span className="microlabel">Appearance</span>
+          <SectionLabel>Appearance</SectionLabel>
           <Setting name="Theme" desc="This browser only — stored as a cookie, shared with the product app.">
             <ThemeSetting initialNight={night} />
           </Setting>
         </section>
 
         <section className="tile" aria-label="Alerts">
-          <span className="microlabel">Alerts</span>
+          <SectionLabel>Alerts</SectionLabel>
           <Setting
             name="Webhook"
             desc={
@@ -181,7 +182,7 @@ export default async function AdminSettingsPage() {
       </div>
 
       <section className="tile mb-8" aria-label="Background jobs">
-        <span className="microlabel">Background jobs</span>
+        <SectionLabel>Background jobs</SectionLabel>
         <p className="order__meta mb-2">
           {!cronSecretConfigured
             ? "CRON_SECRET is unset, so the scheduler can't run any job. Set it in the deploy environment."
@@ -196,7 +197,7 @@ export default async function AdminSettingsPage() {
 
       <div className="deck deck--two mb-8">
         <section className="tile" aria-label="Operations">
-          <span className="microlabel">Operations</span>
+          <SectionLabel>Operations</SectionLabel>
           <Setting
             name="Payments mode"
             desc={
@@ -247,7 +248,7 @@ export default async function AdminSettingsPage() {
         </section>
 
         <section className="tile" aria-label="Queues and limits">
-          <span className="microlabel">Queues &amp; limits</span>
+          <SectionLabel>Queues &amp; limits</SectionLabel>
           <Setting
             name="Dispute SLA"
             desc="Days of seller silence before a dispute is flagged and the sweep escalates it."
@@ -273,7 +274,7 @@ export default async function AdminSettingsPage() {
         </section>
 
         <section className="tile" aria-label="Access">
-          <span className="microlabel">Access ({roster.length})</span>
+          <SectionLabel>Access ({roster.length})</SectionLabel>
           <div className="rowlist">
             {roster.map((m) => {
               const stub = !m.displayName && !m.username;

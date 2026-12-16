@@ -1,4 +1,3 @@
-import Link from "next/link";
 
 import { Rv } from "@/components/livesheet";
 import {
@@ -10,6 +9,7 @@ import {
 } from "@/features/commerce/disputes";
 import { RETURN_SHIP_DAYS, SELLER_INSPECT_HOURS } from "@/lib/domain/return-policy";
 import { GRADES } from "@/lib/marketplace/grading";
+import { SectionLabel, TextLink } from "@/components/ui";
 
 export const metadata = {
   title: "Buyer & seller protection - DRVN",
@@ -30,7 +30,7 @@ export default function ProtectionPage() {
   return (
     <>
       <Rv as="header" className="pagehead">
-        <span className="microlabel">Protection · plainly</span>
+        <SectionLabel>Protection · plainly</SectionLabel>
         <h1>
           Used parts, honestly sold. <span className="live-word">Backed up.</span>
         </h1>
@@ -44,7 +44,7 @@ export default function ProtectionPage() {
       <section className="deck">
         {/* ---------- The listing is the contract ---------- */}
         <Rv className="tile tile--deep">
-          <span className="microlabel microlabel--ink">The listing is the contract</span>
+          <SectionLabel variant="heading">The listing is the contract</SectionLabel>
           <p className="mt-2 text-body leading-relaxed">
             Everything a seller represents on a listing — the photos, description, part numbers,
             grade, checklist answers, fitment, even the shop&apos;s return policy — is frozen onto
@@ -59,7 +59,7 @@ export default function ProtectionPage() {
 
         {/* ---------- Grades ---------- */}
         <Rv className="tile" stagger={1}>
-          <span className="microlabel microlabel--ink">Condition grades</span>
+          <SectionLabel variant="heading">Condition grades</SectionLabel>
           <p className="mt-2 text-body leading-relaxed">
             Used parts carry a seller-declared letter grade. The scale is deliberately short and
             conservative — there is no &quot;mint&quot;:
@@ -91,7 +91,7 @@ export default function ProtectionPage() {
 
         {/* ---------- Checklists ---------- */}
         <Rv className="tile" stagger={2}>
-          <span className="microlabel microlabel--ink">Condition checklists</span>
+          <SectionLabel variant="heading">Condition checklists</SectionLabel>
           <p className="mt-2 text-body leading-relaxed">
             Alongside the grade, sellers answer a short checklist that changes with the kind of
             part — a turbo gets asked about shaft play and oil in the housings, a wheel about
@@ -107,7 +107,7 @@ export default function ProtectionPage() {
 
         {/* ---------- Fitment ---------- */}
         <Rv className="tile" stagger={3}>
-          <span className="microlabel microlabel--ink">Fitment — always seller-stated</span>
+          <SectionLabel variant="heading">Fitment — always seller-stated</SectionLabel>
           <p className="mt-2 text-body leading-relaxed">
             Sellers declare what a part fits as structured rows — make, model, year range — plus
             freeform notes. When a car in your garage matches, you&apos;ll see a{" "}
@@ -128,7 +128,7 @@ export default function ProtectionPage() {
 
         {/* ---------- The dispute process ---------- */}
         <Rv className="tile tile--deep" stagger={4}>
-          <span className="microlabel microlabel--ink">If something&apos;s wrong: the process</span>
+          <SectionLabel variant="heading">If something&apos;s wrong: the process</SectionLabel>
           <p className="mt-2 text-body leading-relaxed">
             Problems are handled on the order page, in the open, with a clock on every step. Valid
             reasons: the item never arrived, arrived damaged, is significantly not as described,
@@ -202,7 +202,7 @@ export default function ProtectionPage() {
 
         {/* ---------- Returns ---------- */}
         <Rv className="tile tile--deep" stagger={4}>
-          <span className="microlabel microlabel--ink">When the part goes back: returns</span>
+          <SectionLabel variant="heading">When the part goes back: returns</SectionLabel>
           <p className="mt-2 text-body leading-relaxed">
             When a resolution requires the item back, the refund waits for the item — a seller is
             never forced into refund-and-keep, and a buyer is never left holding a paid-for return
@@ -259,7 +259,7 @@ export default function ProtectionPage() {
 
         {/* ---------- Seller protection ---------- */}
         <Rv className="tile" stagger={5}>
-          <span className="microlabel microlabel--ink">Sellers are protected too</span>
+          <SectionLabel variant="heading">Sellers are protected too</SectionLabel>
           <p className="mt-2 text-body leading-relaxed">
             The same records that protect buyers protect sellers: the frozen listing snapshot
             proves what was actually promised; carrier tracking proves dispatch and delivery;
@@ -273,7 +273,7 @@ export default function ProtectionPage() {
 
         {/* ---------- Accountability ---------- */}
         <Rv className="tile" stagger={6}>
-          <span className="microlabel microlabel--ink">Accountability, both directions</span>
+          <SectionLabel variant="heading">Accountability, both directions</SectionLabel>
           <p className="mt-2 text-body leading-relaxed">
             Disputes a seller loses — refunds accepted, forced, or automatic — go on their record
             and inform how DRVN treats their account. Buyers who abuse the process lose access to
@@ -281,12 +281,12 @@ export default function ProtectionPage() {
             needed&quot;) costs neither side anything.
           </p>
           <div className="mt-4 flex flex-wrap gap-4">
-            <Link href="/fees" className="jumplink inline-flex">
+            <TextLink href="/fees" className="inline-flex">
               What DRVN charges
-            </Link>
-            <Link href="/terms" className="jumplink inline-flex">
+            </TextLink>
+            <TextLink href="/terms" className="inline-flex">
               Read the terms
-            </Link>
+            </TextLink>
           </div>
         </Rv>
       </section>

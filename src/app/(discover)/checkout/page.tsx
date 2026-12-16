@@ -4,7 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { Rv } from "@/components/livesheet";
-import { Alert, Foot, ObjectRow, PaymentModeNotice } from "@/components/ui";
+import { Alert, Foot, ObjectRow, PaymentModeNotice, SectionLabel, TextLink } from "@/components/ui";
 import {
   loadCartSummary,
   loadCheckoutResume,
@@ -71,7 +71,9 @@ export default async function CheckoutPage({
   return (
     <div className="wrap wrap--wide pb-10">
       <Rv as="header" className="pagehead pagehead--task">
-        <span className="microlabel">Secure checkout · {cart.lines.length} part{cart.lines.length === 1 ? "" : "s"}</span>
+        <SectionLabel
+
+        >Secure checkout · {cart.lines.length} part{cart.lines.length === 1 ? "" : "s"}</SectionLabel>
         <h1>Nearly yours.</h1>
       </Rv>
 
@@ -103,7 +105,7 @@ export default async function CheckoutPage({
             <details className="ordersum">
               <summary className="ordersum__line">
                 <span className="min-w-0">
-                  <span className="microlabel block">Order total</span>
+                  <SectionLabel className="block">Order total</SectionLabel>
                   <CheckoutHeadlineTotal className="ordersum__total" />
                 </span>
                 <span className="ordersum__meta">
@@ -165,13 +167,13 @@ export default async function CheckoutPage({
             <PaymentModeNotice live={paymentsAreLive()} />
             <p className="field__hint mt-3">
               By placing this order you agree to DRVN&apos;s{" "}
-              <Link href="/terms" className="jumplink">
+              <TextLink href="/terms">
                 Terms
-              </Link>{" "}
+              </TextLink>{" "}
               and{" "}
-              <Link href="/fees" className="jumplink">
+              <TextLink href="/fees">
                 Fees
-              </Link>
+              </TextLink>
               .
             </p>
           </div>
@@ -180,7 +182,7 @@ export default async function CheckoutPage({
         <aside className="max-lg:hidden" aria-label="Order summary">
           <Rv className="tile tile--deep lg:sticky lg:top-20">
             <div className="tile__head">
-              <span className="microlabel microlabel--ink">Order summary</span>
+              <SectionLabel variant="heading">Order summary</SectionLabel>
             </div>
             <div className="rowlist">
               {cart.lines.map((line) => (
@@ -208,13 +210,13 @@ export default async function CheckoutPage({
             <PaymentModeNotice live={paymentsAreLive()} />
             <p className="field__hint mt-3">
               By placing this order you agree to DRVN&apos;s{" "}
-              <Link href="/terms" className="jumplink">
+              <TextLink href="/terms">
                 Terms
-              </Link>{" "}
+              </TextLink>{" "}
               and{" "}
-              <Link href="/fees" className="jumplink">
+              <TextLink href="/fees">
                 Fees
-              </Link>
+              </TextLink>
               .
             </p>
           </Rv>

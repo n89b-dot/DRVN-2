@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 
-import { ActionFooter, Button, Select, TileHead } from "@/components/ui";
+import { ActionFooter, Button, Select, TextLink, TileHead } from "@/components/ui";
 import {
   becomeShop,
   updateShopReturnPolicy,
@@ -64,9 +64,9 @@ export function ShopSection({ shop }: { shop: ShopSettings }) {
           profile fields because they show on the profile's Parts tab. */}
       <p className="field__hint mt-2 max-w-[62ch]">
         Your store note and default offer floor are under{" "}
-        <a href="#profile" className="jumplink">
+        <TextLink href="#profile">
           Profile
-        </a>
+        </TextLink>
         .
       </p>
       {!shop.isShop ? (

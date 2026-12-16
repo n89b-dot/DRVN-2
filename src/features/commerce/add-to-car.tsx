@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useState, useTransition } from "react";
 
-import { Button, Dialog } from "@/components/ui";
+import { Button, Dialog, TextLink } from "@/components/ui";
 
 import { addPurchaseToCar } from "./add-to-car-actions";
 
@@ -47,9 +46,9 @@ export function AddToCar({
         {addedTo && (
           <>
             {" "}
-            <Link href={`/cars/${addedTo.slug}`} className="jumplink">
+            <TextLink href={`/cars/${addedTo.slug}`}>
               On {addedTo.title} →
-            </Link>
+            </TextLink>
           </>
         )}
       </p>
@@ -57,18 +56,18 @@ export function AddToCar({
   }
   if (addedTo) {
     return (
-      <Link href={`/cars/${addedTo.slug}`} className="jumplink">
+      <TextLink href={`/cars/${addedTo.slug}`}>
         On {addedTo.title} →
-      </Link>
+      </TextLink>
     );
   }
   // No garage yet: say so, and point at where a car is added, instead of
   // rendering nothing beside a part that could go on one.
   if (!cars.length) {
     return (
-      <Link href="/garage" className="jumplink">
+      <TextLink href="/garage">
         Add a car first →
-      </Link>
+      </TextLink>
     );
   }
 

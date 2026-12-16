@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 import { cx } from "@/lib/format";
 
 import { Icon } from "./icons";
+import { SectionLabel } from "./section-label";
+import { TextLink } from "./text-link";
 
 /**
  * THE search field — the one `.search` band every search on the platform
@@ -103,18 +105,18 @@ export function Finder({
 
 /** Mono introduction for a refinement row inside a Finder. */
 export function FinderLabel({ children }: { children: ReactNode }) {
-  return <span className="microlabel filters__label w-full sm:w-auto">{children}</span>;
+  return <SectionLabel className="filters__label w-full sm:w-auto">{children}</SectionLabel>;
 }
 
 /** "Clear search" — quiet, right-aligned on wide rows, a full-width 40px
  *  target on compact. */
 export function FinderClear({ href, children = "Clear search" }: { href: string; children?: ReactNode }) {
   return (
-    <Link
+    <TextLink
       href={href}
-      className="jumplink inline-flex min-h-10 w-full items-center sm:ml-auto sm:min-h-0 sm:w-auto"
+      className="inline-flex min-h-10 w-full items-center sm:ml-auto sm:min-h-0 sm:w-auto"
     >
       {children}
-    </Link>
+    </TextLink>
   );
 }

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { Avatar, Media } from "@/components/ui";
+import { Avatar, Media, SectionLabel } from "@/components/ui";
 import { cx, initialsOf } from "@/lib/format";
 
 /**
@@ -145,7 +145,7 @@ export function OfferCard({
   return (
     <div className={cx("offercard", move && "offercard--move", block && "offercard--block")}>
       <div className="offercard__top">
-        <span className="microlabel">{eyebrow}</span>
+        <SectionLabel>{eyebrow}</SectionLabel>
         <span className="offercard__amount">{amount}</span>
       </div>
       {note && <p className="offercard__note">{note}</p>}

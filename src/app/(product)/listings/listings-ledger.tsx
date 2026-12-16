@@ -7,7 +7,7 @@ import { motion } from "motion/react";
 
 import { Countdown } from "@/components/livesheet";
 import { expand } from "@/lib/motion";
-import { Icon, Media } from "@/components/ui";
+import { Icon, Media, SectionLabel, TextLink } from "@/components/ui";
 import type { ListingStatus } from "@/lib/database.types";
 import { cx } from "@/lib/format";
 import { formatPrice } from "@/lib/payments/fee";
@@ -136,11 +136,11 @@ function OfferSummary({ row }: { row: LedgerRow }) {
       )}
 
       <p className="pt-3">
-        <Link href={viewHref} className="jumplink">
+        <TextLink href={viewHref}>
           {live.length > PREVIEW_LIMIT
             ? `View all ${row.offers.length} offers →`
             : "View offers →"}
-        </Link>
+        </TextLink>
       </p>
     </div>
   );
@@ -156,7 +156,7 @@ function ManageRow({ row }: { row: LedgerRow }) {
   const deletable = row.status !== "reserved" && row.status !== "sold" && row.status !== "removed";
   return (
     <div className="ledger__manage">
-      <span className="microlabel">Manage</span>
+      <SectionLabel>Manage</SectionLabel>
       <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {row.status !== "draft" && (
           <Link href={`/listings/${row.id}`} className="relbtn !static">
@@ -252,17 +252,11 @@ export function ListingsLedger({
           a compact sort row stands in at those widths only. */}
       {sorts.length > 0 && (
         <div className="ledger__sortbar" role="group" aria-label="Sort listings">
-          <span className="microlabel">Sort</span>
+          <SectionLabel>Sort</SectionLabel>
           {sorts.map((s) => (
-            <Link
-              key={s.key}
-              href={s.href}
-              scroll={false}
-              className={cx("jumplink", s.active && "!border-live !text-live")}
-              aria-current={s.active ? "true" : undefined}
-            >
+            <TextLink key={s.key} href={s.href} scroll={false} current={s.active}>
               {s.label}
-            </Link>
+            </TextLink>
           ))}
         </div>
       )}
@@ -358,12 +352,9 @@ export function ListingsLedger({
 
                   <td>
                     {row.sourceCar ? (
-                      <Link
-                        href={`/cars/${row.sourceCar.slug}`}
-                        className="jumplink whitespace-nowrap"
-                      >
+                      <TextLink href={`/cars/${row.sourceCar.slug}`} className="whitespace-nowrap">
                         {row.sourceCar.title}
-                      </Link>
+                      </TextLink>
                     ) : (
                       <span className="order__meta" role="img" aria-label="Not linked to a car">
                         —
@@ -417,7 +408,7 @@ export function ListingsLedger({
                       animate={open ? "expanded" : "collapsed"}
                     >
                       <div className="pb-2 pl-5">
-                        <span className="microlabel">Offers on this listing</span>
+                        <SectionLabel>Offers on this listing</SectionLabel>
                         <OfferSummary row={row} />
                         <ManageRow row={row} />
                       </div>

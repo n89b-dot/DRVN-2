@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { Dialog } from "./dialog";
+import { SectionLabel } from "./section-label";
 
 export type ConfirmDialogProps = {
   title: string;
@@ -81,9 +82,9 @@ export function ConfirmDialog({
       {fields}
       {confirmText && (
         <div className="field mt-3 !mb-0">
-          <label className="microlabel" htmlFor="confirm-text-gate">
+          <SectionLabel as="label" htmlFor="confirm-text-gate">
             Type <b className="text-ink normal-case">{confirmText}</b> to confirm
-          </label>
+          </SectionLabel>
           <input
             id="confirm-text-gate"
             value={typed}

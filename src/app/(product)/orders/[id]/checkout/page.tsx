@@ -6,7 +6,7 @@ import { notFound, redirect } from "next/navigation";
 import { CheckoutSteps } from "@/app/(discover)/checkout/checkout-steps";
 import { listSavedCards } from "@/lib/payments/customers";
 import { Rv } from "@/components/livesheet";
-import { Foot, ObjectRow } from "@/components/ui";
+import { Foot, ObjectRow, SectionLabel } from "@/components/ui";
 import { completeReservedOrder } from "@/features/commerce/actions";
 import { PRICE_ROUND_COLUMNS, agentPriceLine, type PriceRound } from "@/features/commerce/agent-price";
 import { requiredRead } from "@/lib/supabase/required-read";
@@ -124,9 +124,9 @@ export default async function CompleteOrderPage({
   return (
     <div className="mx-auto w-full max-w-[820px] px-5 pb-10">
       <Rv as="header" className="pagehead">
-        <span className="microlabel">
+        <SectionLabel>
           Offer accepted · ref {id.slice(0, 8).toUpperCase()}
-        </span>
+        </SectionLabel>
         <h1>
           Finish up and it&apos;s <span className="live-word">yours.</span>
         </h1>
@@ -153,7 +153,7 @@ export default async function CompleteOrderPage({
       <section className="deck deck--two !items-start">
         <div className="grid gap-4">
           <Rv className="tile">
-            <span className="microlabel microlabel--ink">What you&apos;re buying</span>
+            <SectionLabel variant="heading">What you&apos;re buying</SectionLabel>
             <div className="rowlist mt-2">
               {(items ?? []).map((item) => (
                 <ObjectRow
@@ -199,8 +199,8 @@ export default async function CompleteOrderPage({
 
         <Rv className="tile tile--deep" stagger={2}>
           <div className="tile__head">
-            <span className="microlabel microlabel--ink">The money</span>
-            <span className="microlabel">{order.currency}</span>
+            <SectionLabel variant="heading">The money</SectionLabel>
+            <SectionLabel>{order.currency}</SectionLabel>
           </div>
           <dl className="kv mt-2">
             <dt>Agreed price</dt>

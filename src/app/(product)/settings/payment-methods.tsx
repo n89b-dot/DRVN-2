@@ -11,7 +11,7 @@ import {
 } from "@/features/commerce/payment-methods";
 import type { CommerceState } from "@/features/commerce/actions";
 import type { SavedCard } from "@/lib/payments/customers";
-import { Dialog, ObjectRow, Toast } from "@/components/ui";
+import { Dialog, ObjectRow, SectionLabel, TextLink, Toast } from "@/components/ui";
 
 import { setupAlreadySaved } from "./card-setup";
 
@@ -61,7 +61,7 @@ export function PaymentMethods({ cards }: { cards: SavedCard[] }) {
 
   return (
     <div className="mt-4 border-t border-[color:var(--rule-soft)] pt-4">
-      <span className="microlabel microlabel--ink">Payment methods</span>
+      <SectionLabel variant="heading">Payment methods</SectionLabel>
 
       {cards.length === 0 ? (
         <p className="field__hint mt-2">
@@ -96,9 +96,9 @@ export function PaymentMethods({ cards }: { cards: SavedCard[] }) {
         </div>
       )}
 
-      <button type="button" onClick={startAdd} disabled={starting} className="jumplink mt-3 text-left">
+      <TextLink onClick={startAdd} disabled={starting} className="mt-3 text-left">
         {starting ? "Starting…" : "+ Add a card"}
-      </button>
+      </TextLink>
       <p className="field__hint mt-2">
         Card details are held by Stripe — DRVN never sees them.
       </p>
@@ -124,7 +124,7 @@ export function PaymentMethods({ cards }: { cards: SavedCard[] }) {
         label="Add a card"
       >
         <div className="sheet">
-          <span className="microlabel microlabel--ink">Add a card</span>
+          <SectionLabel variant="heading">Add a card</SectionLabel>
           {setupSecret && (
             <AddCardForm
               clientSecret={setupSecret}
