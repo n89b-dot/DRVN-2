@@ -62,7 +62,7 @@ export function IdentityReviewList({ rows }: { rows: IdentityReviewRow[] }) {
           title={
             <span className="flex flex-wrap items-baseline gap-2">
               <Badge tone={r.status === "open" ? "live" : "muted"}>{KIND_LABEL[r.kind]}</Badge>
-              <span className="font-mono text-micro">{r.number ?? "—"}</span>
+              <span className="font-mono text-label">{r.number ?? "—"}</span>
             </span>
           }
           meta={

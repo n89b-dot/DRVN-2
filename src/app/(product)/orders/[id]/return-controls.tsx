@@ -63,7 +63,7 @@ export function ProposeReturnForm({
         <fieldset className="grid gap-1 border-0 p-0">
           <FieldHint as="legend" className="mb-1">What&apos;s coming back?</FieldHint>
           {items.map((item) => (
-            <label key={item.id} className="flex items-center gap-2 text-micro">
+            <label key={item.id} className="flex items-center gap-2 text-label">
               <PlainInput type="checkbox" name="item_id" value={item.id} defaultChecked />
               <span className="min-w-0 truncate">
                 {item.title} — {formatPrice(item.priceCents)}

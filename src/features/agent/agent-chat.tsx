@@ -343,7 +343,7 @@ export function AgentChat({
               )}
               {photos.length > 0 && (
                 <div className="flex flex-wrap items-center gap-2" role="group" aria-label="What are these photos for?">
-                  <span className="text-micro text-dim">Photos for:</span>
+                  <span className="text-label text-dim">Photos for:</span>
                   {(Object.keys(PHOTO_JOB_LABEL) as PhotoJob[]).map((job) => (
                     <FilterButton key={job} pressed={photoJob === job} onClick={() => setPhotoJob(job)}>
                       {PHOTO_JOB_LABEL[job]}

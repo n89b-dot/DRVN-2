@@ -65,7 +65,7 @@ export function ProfileHeader({
           )}
         </span>
         <div className="profhead__id">
-          <h1 className="text-sub font-semibold leading-tight tracking-[-0.01em]">{name}</h1>
+          <h1 className="text-title font-semibold leading-tight tracking-[-0.01em]">{name}</h1>
           {handle && <p className="kv mt-1 text-dim">{handle}</p>}
           {tagline && <p className="mt-2 max-w-[56ch] text-body text-dim">{tagline}</p>}
           {(location || website) && (

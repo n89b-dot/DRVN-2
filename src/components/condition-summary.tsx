@@ -97,7 +97,7 @@ export function ConditionSummary({
       {rows.length > 0 && (
         <ul className="mt-3 flex flex-col gap-2">
           {rows.map((row) => (
-            <li key={row.key} className="flex items-baseline justify-between gap-3 text-micro">
+            <li key={row.key} className="flex items-baseline justify-between gap-3 text-label">
               <span>{row.label}</span>
               <Badge tone={answerTone(row.answer)}>
                 {row.answer === "unknown" ? "Not sure" : row.answer}

@@ -397,7 +397,7 @@ export default async function ListingPage({
             {listing.status === "reserved" ? (
               <div className="mb-3">
                 <Badge tone="spent">Reserved</Badge>
-                <p className="mt-1 text-micro text-dim">
+                <p className="mt-1 text-label text-dim">
                   {isOwn
                     ? "A buyer is paying for this. It goes back on sale if the payment doesn't complete."
                     : "Someone is buying this right now. If the sale doesn't go through, it goes back on sale."}
@@ -439,7 +439,7 @@ export default async function ListingPage({
               {deliveryLabel(listing)}
               {listing.shipping_mode === "flat" && listing.shipping_cents > 0 && <> · <b>{formatPrice(listing.price_cents + listing.shipping_cents)} item + shipping</b></>}
             </FactText>
-            <p className="mt-1 text-micro text-dim">Any applicable tax and your selected delivery are confirmed at checkout.</p>
+            <p className="mt-1 text-label text-dim">Any applicable tax and your selected delivery are confirmed at checkout.</p>
             {/* The condition here; the place is on the seller line below. */}
             {listing.condition && <FactText as="p" className="mt-2 text-dim">{conditionLabel(listing.condition)}</FactText>}
             {publicOfferFloor != null && (
@@ -642,7 +642,7 @@ export default async function ListingPage({
               {checklist.length > 0 && (
                 <ul className="mt-3 flex flex-col gap-2">
                   {checklist.map((row) => (
-                    <li key={row.key} className="flex items-baseline justify-between gap-3 text-micro">
+                    <li key={row.key} className="flex items-baseline justify-between gap-3 text-label">
                       <span>{row.label}</span>
                       <span className="font-mono text-dim">
                         {row.answer === "yes" ? (

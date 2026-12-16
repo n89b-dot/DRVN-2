@@ -280,7 +280,7 @@ export function ImportFlow({
                 <span className="flex flex-wrap items-baseline justify-between gap-2">
                   <span className="text-body">{item.label}</span>
                   {item.priceText && (
-                    <span className="font-mono text-micro uppercase tracking-[0.08em] text-dim">
+                    <span className="font-mono text-label uppercase tracking-[0.08em] text-dim">
                       {item.priceText}
                     </span>
                   )}
