@@ -3,22 +3,20 @@ import { describe, expect, it } from "vitest";
 import { photoShape, photoSize } from "./photo-shape";
 
 describe("a part photo's shape on its card (Tuner 5.1)", () => {
-  it("is square when the sides are equal or close to it", () => {
-    expect(photoShape(1080, 1080)).toBe("square");
-    expect(photoShape(2560, 2560)).toBe("square");
-    // A few pixels off either way, as a crop or a resize leaves it.
-    expect(photoShape(1080, 1064)).toBe("square");
-    expect(photoShape(1000, 1040)).toBe("square");
+  it("is 4:3 for a wide photo: 1.15 times as wide as tall, or more", () => {
+    expect(photoShape(1600, 1200)).toBe("wide"); // 4:3
+    expect(photoShape(1920, 1080)).toBe("wide"); // 16:9
+    expect(photoShape(1350, 1080)).toBe("wide"); // 5:4
+    expect(photoShape(1150, 1000)).toBe("wide"); // the line itself
   });
 
-  it("is 4:3 for every other photo, upright ones too", () => {
-    expect(photoShape(1600, 1200)).toBe("wide");
-    expect(photoShape(1920, 1080)).toBe("wide");
-    expect(photoShape(1200, 1600)).toBe("wide");
-    // 4:5 and 5:4 are not square.
-    expect(photoShape(1080, 1350)).toBe("wide");
-    expect(photoShape(1350, 1080)).toBe("wide");
-    expect(photoShape(1000, 1050)).toBe("wide");
+  it("is square for a square or upright photo (Neil, 13 Dec 2026)", () => {
+    expect(photoShape(1080, 1080)).toBe("square");
+    expect(photoShape(1149, 1000)).toBe("square"); // just short of the line
+    expect(photoShape(1080, 1064)).toBe("square");
+    expect(photoShape(1080, 1350)).toBe("square"); // 4:5
+    expect(photoShape(1200, 1600)).toBe("square"); // 3:4, a phone held upright
+    expect(photoShape(1080, 1920)).toBe("square"); // 9:16
   });
 
   it("is 4:3 when the size is not known or not sensible", () => {

@@ -1,6 +1,6 @@
 -- A part photo records its width and height (Tuner build 5.1, the photo
--- shape). The card shows a square photo square and every other photo at
--- 4:3; to know which, it needs the photo's size.
+-- shape). The card shows a wide photo at 4:3 and a square or upright one
+-- square; to know which, it needs the photo's size.
 --
 -- What it does:
 --   1. public.listing_images gets two columns, width and height, in pixels.

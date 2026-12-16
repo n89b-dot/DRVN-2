@@ -310,7 +310,7 @@ it("reads one cover photo a listing, and the rest only for a listing whose first
   expect(reads[1]).toEqual(expect.arrayContaining([["in", "listing_id", ["b"]], ["order", "position"]]));
 });
 
-it("gives each card its cover's shape from the same read, square only for a square photo (Tuner 5.1)", async () => {
+it("gives each card its cover's shape from the same read: 4:3 when wide, square when square or upright (Tuner 5.1)", async () => {
   const reads: [string, ...unknown[]][][] = [];
   const supabase = {
     from: vi.fn((table: string) => {
@@ -347,7 +347,7 @@ it("gives each card its cover's shape from the same read, square only for a squa
   );
   expect(cards.map((card) => [card.id, card.cover_shape])).toEqual([
     ["sq", "square"],
-    ["up", "wide"],
+    ["up", "square"],
     ["wide", "wide"],
     ["old", "wide"],
     ["bare", "wide"],
