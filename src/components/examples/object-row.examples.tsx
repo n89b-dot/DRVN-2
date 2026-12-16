@@ -65,3 +65,19 @@ export const WithAvatar: Example = {
     </div>
   ),
 };
+
+export const ActionsUnder: Example = {
+  name: "A trailing state that drops under the text on a phone",
+  render: () => (
+    <div className="grid max-w-[640px]">
+      <ObjectRow
+        href={`/listings/${LISTINGS.exhaust.id}`}
+        media={{ src: PHOTO.exhaust, alt: LISTINGS.exhaust.title }}
+        title={LISTINGS.exhaust.title}
+        meta="$1,650.00 offered · $1,895.00 asking"
+        actions={<Badge tone="warn">Waiting on you</Badge>}
+        actionsUnder
+      />
+    </div>
+  ),
+};

@@ -92,6 +92,7 @@ export function ObjectRow({
   title,
   meta,
   actions,
+  actionsUnder = false,
   className,
   children,
 }: {
@@ -112,6 +113,10 @@ export function ObjectRow({
   meta?: ReactNode;
   /** Trailing slot (`.order__actions`) — chips, forms, `quiet` buttons. */
   actions?: ReactNode;
+  /** On a phone, the trailing slot drops under the text instead of taking a
+   *  column from it. For a trailing figure or state (an order's payout, an
+   *  offer's status), which had squeezed a part's title to a few words. */
+  actionsUnder?: boolean;
   className?: string;
   /** Extra direct children after the meta line (rare). */
   children?: ReactNode;
@@ -156,7 +161,7 @@ export function ObjectRow({
     </>
   );
 
-  const rowClass = cx("order", state && `is-${state}`, className);
+  const rowClass = cx("order", state && `is-${state}`, actionsUnder && "order--under", className);
   if (href) {
     return (
       <Link href={href} className={rowClass} data-testid="object-row">
