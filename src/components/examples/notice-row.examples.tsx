@@ -9,7 +9,7 @@ export const Default: Example = {
   render: () => (
     <div className="max-w-[720px]">
       <NoticeRow href="#offer" unread title="New offer on Akrapovič Evolution titanium exhaust" body="$8,100.00 from Lena Park" when="2:02 PM" />
-      <NoticeRow href="#follower" title="Marisol Vega followed you" when="Mon" last />
+      <NoticeRow href="#follower" title="Marisol Vega followed you" when="9:40 AM" last />
     </div>
   ),
 };
@@ -18,7 +18,7 @@ export const NoLink: Example = {
   name: "No link: a report's outcome is plain text",
   render: () => (
     <div className="max-w-[720px]">
-      <NoticeRow title="Thanks — we reviewed your report" body="We took down the listing you reported." when="4 Dec" />
+      <NoticeRow title="Thanks — we reviewed your report" body="We took down the listing you reported." when="Dec 4" />
     </div>
   ),
 };

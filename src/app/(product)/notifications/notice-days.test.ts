@@ -18,11 +18,11 @@ describe("notices grouped by the reader's days (7.2d)", () => {
     expect(today.rows[0].when).toMatch(/2:02/);
     expect(yesterday.rows[0].when).toMatch(/9:15/);
     expect(yesterday.rows[0].when).not.toMatch(/Mon|Tue|Wed/);
-    expect(earlier.rows[0].when).toBe("9 Dec");
+    expect(earlier.rows[0].when).toBe("Dec 9");
   });
 
   it("adds the year once it isn't this one", () => {
-    expect(noticeDays([at("2025-11-30T10:00:00Z")], now, "UTC")[0].rows[0].when).toBe("30 Nov 2025");
+    expect(noticeDays([at("2025-11-30T10:00:00Z")], now, "UTC")[0].rows[0].when).toBe("Nov 30, 2025");
   });
 
   it("uses the reader's day, not the server's", () => {

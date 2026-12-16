@@ -12,6 +12,7 @@ import {
   NoticeRow,
   PageFrame,
   Pagination,
+  ScrollActiveIntoView,
   SectionLabel,
   Statement,
 } from "@/components/ui";
@@ -115,8 +116,13 @@ export function NotificationsView({ show, page, days, failed, nothingEver, hasMo
           Offers, sales and questions on your parts, new followers and saved-search matches land here.
         </EmptyState>
       ) : (
-        <Block className="grid gap-2">
-          <FilterGroup ariaLabel="Show" scroll>
+        // The row sits at the block's own padding, one step (16px) above
+        // the first day: its top and bottom page margins are for a row on
+        // the page, not in a block (the sides keep the phone's bleed).
+        <Block className="grid gap-4">
+          <FilterGroup ariaLabel="Show" scroll className="!my-0">
+            {/* On a phone the chosen filter can be off the edge: bring it into view. */}
+            <ScrollActiveIntoView />
             <FilterLink href={notificationsHref("all")} selected={show === "all"}>
               Everything
             </FilterLink>
@@ -133,7 +139,7 @@ export function NotificationsView({ show, page, days, failed, nothingEver, hasMo
           {days.length ? (
             days.map((day, d) => (
               <section key={day.label} aria-labelledby={`notices-${day.label}`} className="grid">
-                <SectionLabel as="h2" id={`notices-${day.label}`} className="mt-3">
+                <SectionLabel as="h2" id={`notices-${day.label}`}>
                   {day.label}
                 </SectionLabel>
                 <ul>

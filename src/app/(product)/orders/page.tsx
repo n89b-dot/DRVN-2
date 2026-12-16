@@ -28,7 +28,7 @@ import { formatPrice } from "@/lib/marketplace/taxonomy";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 
 import { StatusChip, statusWord } from "@/components/commerce";
-import { cx } from "@/lib/format";
+import { cx, dateSaid } from "@/lib/format";
 import {
   GROUP_LABELS,
   isLate,
@@ -79,11 +79,7 @@ function milestones(order: {
   delivered_at: string | null;
   completed_at: string | null;
 }) {
-  const fmt = (iso: string) =>
-    new Date(iso).toLocaleDateString(undefined, {
-      day: "numeric",
-      month: "short",
-    });
+  const fmt = (iso: string) => dateSaid(iso);
   const stamps: { label: string; date: string }[] = [
     { label: "Placed", date: fmt(order.created_at) },
   ];

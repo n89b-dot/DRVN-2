@@ -28,7 +28,7 @@ export function NoticeRow({
 }: {
   title: ReactNode;
   body?: ReactNode;
-  /** When it came, in words: "2:02 PM", "9 Dec". */
+  /** When it came, in words: "2:02 PM", "Dec 9". */
   when?: ReactNode;
   /** The moment, as an ISO string, for `<time dateTime>`. */
   at?: string;

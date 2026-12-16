@@ -42,7 +42,7 @@ describe("Notifications (7.2d)", () => {
     for (const chip of ["Everything", "Unread", "Buying &amp; selling", "People"]) expect(html).toContain(chip);
     expect(html.indexOf(">Today<")).toBeLessThan(html.indexOf(">Yesterday<"));
     expect(html.indexOf(">Yesterday<")).toBeLessThan(html.indexOf(">Earlier<"));
-    expect(html).toContain(">4 Dec<");
+    expect(html).toContain(">Dec 4<");
     // Only the very last row has no line under it.
     expect(html.match(/noticerow--last/g)).toHaveLength(1);
     expect(html.lastIndexOf("noticerow--last")).toBeGreaterThan(html.indexOf(">Earlier<"));

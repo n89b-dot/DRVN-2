@@ -393,7 +393,7 @@ Menus, tabs, filters, steps and pages of results.
 - **Job:** Scrolls the active nav item into view on mount.
 - **Use it for:** Inside scrolling nav strips.
 - **Built from:** no other shared component
-- **Used by:** components [SellingNav](#sellingnav)
+- **Used by:** components [SellingNav](#sellingnav); pages `/notifications`
 - **Import:** `@/components/ui` (Moving around)
 
 ### SellingNav
