@@ -176,16 +176,20 @@ export function RefundOfferForm({
 export function AcceptRefundButton({
   orderId,
   offerCents,
+  variant,
 }: {
   orderId: string;
   offerCents: number;
+  /** Black when accepting is the order's next move; grey while DRVN decides
+   *  or a return runs. */
+  variant?: "live";
 }) {
   const [state, action, pending] = useRecoverableAction<CommerceState>(acceptRefund);
 
   return (
     <form onSubmit={(event) => { event.preventDefault(); void action(new FormData(event.currentTarget)); }} className="grid gap-2">
       <HiddenField name="order_id" value={orderId} />
-      <Button variant="live" type="submit" disabled={pending}>
+      <Button variant={variant} type="submit" disabled={pending}>
         {pending ? "Confirming…" : `Accept ${formatPrice(offerCents)} refund`}
       </Button>
       <Result state={state} />

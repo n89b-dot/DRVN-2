@@ -107,3 +107,17 @@ export const Question: Example = {
     </FilterGroup>
   ),
 };
+
+export const Segmented: Example = {
+  name: "Two links that split one list, as one grey pill",
+  render: () => (
+    <div className="grid max-w-[340px] gap-3">
+      <FilterGroup ariaLabel="Offer role" segmented>
+        <FilterLink href="#received" selected>
+          Received
+        </FilterLink>
+        <FilterLink href="#made">Made</FilterLink>
+      </FilterGroup>
+    </div>
+  ),
+};

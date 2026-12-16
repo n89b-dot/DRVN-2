@@ -180,10 +180,22 @@ function Seller({ seller }: { seller: NonNullable<ListingCardData["seller"]> }) 
  * Part cards in rows (PRD M-15): two across on a phone; on a wider screen as
  * many as fit, each keeping its width, so one card alone stays a card.
  */
-export function PartGrid({ label, children }: { label: string; children: ReactNode }) {
+export function PartGrid({
+  label,
+  children,
+  twoRows = false,
+}: {
+  label: string;
+  children: ReactNode;
+  /** Two full rows at every width, however many columns it has (four parts
+   *  on a phone, up to ten wide): a page with more to say under the parts
+   *  (the front door), whose "All parts" link has the rest. Give it at
+   *  least ten; with fewer, the last row runs short. */
+  twoRows?: boolean;
+}) {
   const items = Array.isArray(children) ? children : [children];
   return (
-    <div className="partgrid">
+    <div className={twoRows ? "partgrid partgrid--rows2" : "partgrid"}>
       <ul className="partgrid__list" aria-label={label}>
         {items.filter(Boolean).map((child, i) => (
           <li key={(child as { key?: string | null })?.key ?? i} className="partgrid__item">

@@ -359,8 +359,8 @@
     ],
     "proving_tests": [
       {
-        "file": "src/app/(auth)/layout.test.tsx",
-        "name": "auth layout landmarks › renders exactly one main landmark, around the page content"
+        "file": "src/app/(auth)/frame.test.tsx",
+        "name": "the sign-in frame's landmarks › renders exactly one main, around the page, with the aside outside it"
       }
     ],
     "inferred": false,

@@ -174,7 +174,7 @@ async function passwordChanged(userId: string): Promise<AccountState> {
       section: "marketplace",
       title: "Your password was changed",
       body: "If this was you, nothing else to do. If it wasn't, reset your password now from the sign-in page and contact support.",
-      href: "/settings#account",
+      href: "/settings/account",
     });
   } catch (error) {
     reportError("[settings] password-changed notice failed", { userId, error });

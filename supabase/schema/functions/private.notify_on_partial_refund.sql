@@ -14,7 +14,7 @@ begin
      or coalesce(new.cancel_reason, '') like 'Card dispute lost (%' then
     return new;
   end if;
-  v_amount := to_char((new.refunded_cents - old.refunded_cents) / 100.0, 'FM999G999G990D00') || ' ' || upper(new.currency);
+  v_amount := '$' || to_char((new.refunded_cents - old.refunded_cents) / 100.0, 'FM999,999,990.00');
   perform public.notify(new.buyer_id, 'order_partially_refunded', 'marketplace',
     'Part of your order was refunded', v_amount || ' was refunded to the card you paid with.', '/orders/' || new.id, null);
   perform public.notify(new.seller_id, 'order_partially_refunded', 'marketplace',

@@ -658,29 +658,91 @@ a.cartbtn:hover {
     flex: 1 1 240px;
   }
 
-  /* ---------- offers list row ----------
-     A row waiting on you carries the live margin tick — the same mark the
-     rail uses for "you are here", reused for "this needs you". */
+  /* ---------- offers list row (OfferRow) ----------
+     A white card led by the amount, large and in two tones; the offer open
+     beside the list is black. Photo left, a 4:3-ish square at 80px. */
   .offerrow {
-    position: relative;
+    display: grid;
+    grid-template-columns: 80px minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    border-radius: var(--radius-block);
+    background: var(--raised);
+    color: var(--ink);
+    text-decoration: none;
   }
-  .offerrow--needs {
-    padding-left: 12px;
+  .offerrow:hover {
+    background: var(--canvas-2);
   }
-  .offerrow--needs::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 14px;
-    bottom: 14px;
-    width: 2px;
-    background: var(--live);
+  .offerrow:focus-visible {
+    outline: 2px solid var(--live);
+    outline-offset: 2px;
   }
-  .offerrow__flags {
+  .offerrow.is-on,
+  .offerrow.is-on:hover {
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+  .offerrow__img {
+    width: 80px;
+    height: 80px;
+    border-radius: var(--radius-field);
+    overflow: hidden;
+    background: var(--img-fallback);
+  }
+  .offerrow__body {
+    display: grid;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+  .offerrow__flag {
+    display: flex;
+    margin-bottom: var(--space-1);
+  }
+  .offerrow__amount {
+    font-size: var(--text-statement-s);
+    line-height: var(--text-statement-s--line-height);
+    letter-spacing: var(--text-statement-s--letter-spacing);
+    font-weight: var(--text-statement-s--font-weight);
+    font-variant-numeric: tabular-nums;
+  }
+  .offerrow__mark {
+    color: var(--ink-3);
+  }
+  .offerrow.is-on .offerrow__mark {
+    opacity: 0.6;
+    color: inherit;
+  }
+  .offerrow__against {
+    font-size: var(--text-small);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .offerrow__title {
+    margin-top: var(--space-2);
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .offerrow__meta {
+    font-size: var(--text-small);
+    color: var(--ink-2);
+  }
+  .offerrow.is-on .offerrow__meta {
+    color: inherit;
+  }
+  .offerrow__state {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 8px;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+  }
+  /* A list of them: cards a step apart. */
+  .offerrows {
+    display: grid;
+    gap: var(--space-2);
   }
 
   /* A block the top of an order links down to (the seller's Dispatch
@@ -775,6 +837,22 @@ a.cartbtn:hover {
     }
   }
 
+  /* When the next move is in the body (the buyer's Pickup Pass, the seller's
+     handover code), its black button comes before the grey ones. */
+  .onext--body-first {
+    grid-template-areas:
+      "say when"
+      "body when"
+      "act act"
+      "steps steps"
+      "note note";
+  }
+  @media (max-width: 720px) {
+    .onext--body-first {
+      grid-template-areas: "say" "when" "body" "act" "steps" "note";
+    }
+  }
+
   /* The one thing an order row is waiting on: in ink after a solid dot when
      it is the reader's to do, grey after a ring when it is the other side's. */
   .ordernext {
@@ -803,25 +881,6 @@ a.cartbtn:hover {
   .ordernext--wait .ordernext__mark {
     background: transparent;
     box-shadow: inset 0 0 0 1.5px var(--ink-3);
-  }
-
-  /* Listing-scoped offers — the context line above a filtered list. */
-  .scopebar {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-    padding: 12px 0;
-    margin-bottom: 16px;
-    border-top: 1px solid var(--rule-mid);
-    border-bottom: 1px solid var(--rule-soft);
-  }
-  .scopebar__what {
-    min-width: 0;
-  }
-  .scopebar__what b {
-    font-weight: 500;
   }
 
   /* ---------- operational tally ----------
@@ -1083,6 +1142,34 @@ a.cartbtn:hover {
       text-align: center;
     }
   }
+  /* A segmented pair (FilterGroup `segmented`): one grey pill the width of
+     its column, its halves equal, the black piece under the chosen one, as
+     the tab strip draws it. */
+  .filters--seg {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 2px;
+    padding: 4px;
+    border-radius: var(--radius-pill);
+    background: var(--canvas-2);
+  }
+  .filters--seg .fbtn {
+    min-width: 0;
+    background: transparent;
+    color: var(--ink-2);
+  }
+  .filters--seg .fbtn:hover {
+    background: transparent;
+    color: var(--ink);
+  }
+  .filters--seg .fbtn.is-on {
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+  .filters--seg.has-piece .fbtn.is-on {
+    background: transparent;
+  }
   /* A primary chip row that has a secondary row under it closes the gap, so
      the two read as one control block rather than two unrelated bands. */
   .filters--stack {
@@ -1210,6 +1297,24 @@ a.cartbtn:hover {
   .partgrid__item {
     display: flex;
     min-width: 0;
+  }
+  /* PartGrid `twoRows`: two full rows at every width, as many as the
+     columns the grid's width makes (two under 712px, three, four, five from
+     1200px). The last row is short only when there aren't enough parts. */
+  @container partgrid (max-width: 711.98px) {
+    .partgrid--rows2 .partgrid__item:nth-child(n + 5) {
+      display: none;
+    }
+  }
+  @container partgrid (min-width: 712px) and (max-width: 955.98px) {
+    .partgrid--rows2 .partgrid__item:nth-child(n + 7) {
+      display: none;
+    }
+  }
+  @container partgrid (min-width: 956px) and (max-width: 1199.98px) {
+    .partgrid--rows2 .partgrid__item:nth-child(n + 9) {
+      display: none;
+    }
   }
   /* ColumnWall: tiles in columns with no gaps under the short ones. The
      count follows the wall's own width. Before its script runs it is this
@@ -1825,5 +1930,139 @@ a.cartbtn:hover {
     line-height: var(--text-section--line-height);
     letter-spacing: var(--text-section--letter-spacing);
     font-weight: var(--text-section--font-weight);
+  }
+
+  /* ---------- CategoryTiles: the six categories as ways in ----------
+     Each shape over its name, three across. `--large` (the front door)
+     lays a photographed part on each shape; the part answers a hover or a
+     press with one small move, and the tile gives to 96% when pressed. */
+  .shapetiles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    min-width: 0;
+  }
+  .shapetile {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    min-width: 0;
+    color: var(--ink-2);
+    text-decoration: none;
+    border-radius: var(--radius-block);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .shapetile:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 4px;
+  }
+  .shapetile__fig {
+    position: relative;
+    display: block;
+    width: 48px;
+    aspect-ratio: 1 / 1;
+    transition: scale var(--t-press-back) var(--ease-spring);
+  }
+  .shapetile:active .shapetile__fig {
+    scale: 0.96;
+    transition-duration: var(--t-press);
+  }
+  .shapetile__shape {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .shapetile__name {
+    font-size: var(--text-small);
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    text-wrap: balance;
+    transition: color var(--t-fast) var(--ease-fade);
+  }
+  .shapetile:is(:hover, :focus-visible, :active) .shapetile__name {
+    color: var(--ink);
+  }
+  .shapetiles--large .shapetile__fig {
+    width: 100%;
+    max-width: 168px;
+  }
+  .shapetile--a .shapetile__shape {
+    color: var(--shape-a);
+  }
+  .shapetile--b .shapetile__shape {
+    color: var(--shape-b);
+  }
+  .shapetile__part {
+    position: absolute;
+    left: var(--part-left);
+    top: var(--part-top);
+    width: var(--part-width);
+    height: auto;
+    max-width: none;
+    pointer-events: none;
+    transition: transform var(--t-settle) var(--ease-settle);
+  }
+  /* Where each part sits on its shape, from the Tuner drawing. */
+  .shapetile--engine {
+    --part-left: 12%;
+    --part-top: 12%;
+    --part-width: 80%;
+  }
+  .shapetile--wheels-tires {
+    --part-left: 17%;
+    --part-top: 17%;
+    --part-width: 66%;
+  }
+  .shapetile--performance {
+    --part-left: 9%;
+    --part-top: 11%;
+    --part-width: 84%;
+  }
+  .shapetile--interior-lighting {
+    --part-left: 21.5%;
+    --part-top: 13.5%;
+    --part-width: 57%;
+  }
+  .shapetile--brakes-suspension {
+    --part-left: 3%;
+    --part-top: 0%;
+    --part-width: 96%;
+  }
+  .shapetile--exterior-body {
+    --part-left: 12.5%;
+    --part-top: 27.5%;
+    --part-width: 75%;
+  }
+  .shapetile--exterior-body .shapetile__part {
+    rotate: -4deg;
+  }
+  /* One small move each, on a hover, a press or the keyboard's focus. */
+  .shapetile:is(:active, :focus-visible) .shapetile__part {
+    transform: translateY(-4%);
+  }
+  .shapetile--wheels-tires:is(:active, :focus-visible) .shapetile__part {
+    transform: rotate(22deg);
+  }
+  @media (hover: hover) {
+    .shapetile:hover .shapetile__part {
+      transform: translateY(-4%);
+    }
+    .shapetile--wheels-tires:hover .shapetile__part {
+      transform: rotate(22deg);
+    }
+  }
+  @media (max-width: 639px) {
+    .shapetiles {
+      gap: 16px 8px;
+    }
+    .shapetiles--large .shapetile__name {
+      font-size: var(--text-label);
+    }
   }
 }

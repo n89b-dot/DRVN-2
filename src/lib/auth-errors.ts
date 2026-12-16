@@ -149,6 +149,13 @@ export const LOGIN_NOTICES = {
     title: "Account unavailable",
     body: AUTH_ERROR_COPY.access_blocked,
   },
+  // The proxy couldn't read the session (src/lib/supabase/proxy.ts sends
+  // `error=session-unavailable`).
+  "session-unavailable": {
+    tone: "live",
+    title: "Signed out",
+    body: "We couldn't check your sign-in. Sign in again to carry on.",
+  },
 } as const;
 
 export type LoginNotice = keyof typeof LOGIN_NOTICES;

@@ -64,21 +64,21 @@ async function settle(page: Page, path: string) {
       // The masked inventory region must extend beyond the viewport regardless
       // of how many synthetic listings another suite retained for its ledger.
 
-      // The auth pages' live-listing backdrop is data-driven decoration
-      // (inert, scrimmed); left visible, its .mkt grid would be masked
-      // magenta across the page center — swallowing the auth card the
-      // screenshot exists to test.
-      ".authstage { display: none !important; }",
     ].join("\n"),
   });
-  // The landing hero carries a strip of the newest live listings, so how it
-  // looks depends on what other suites left behind. Hidden like the auth
-  // backdrop (direct style: see the CSP note below). That means neither the
-  // baselines nor the overflow checks here (the 320 smoke included) see the
-  // hero's geometry: e2e/landing-hero.spec.ts covers it on the unmodified
-  // page, at 320–1440 in both themes, with and without reduced motion, with
-  // a failed photo, and by keyboard.
-  await page.getByRole("region", { name: "Parts for sale now", exact: true }).evaluateAll(elements => elements.forEach(element => { (element as HTMLElement).style.display = "none"; }));
+  // The front door draws the newest live listings, so how it looks depends
+  // on what other suites left behind. Hidden by a direct style (see the CSP
+  // note below). e2e/landing-hero.spec.ts checks the
+  // parts on the unmodified page, at 390–1440 in both themes.
+  await page.getByRole("region", { name: "For sale now", exact: true }).evaluateAll(elements => elements.forEach(element => { (element as HTMLElement).style.display = "none"; }));
+  // The same parts beside the sign-in pages' form (7.2): hidden, keeping
+  // their box so the form sits where it does, and marked so the mask leaves
+  // their pictures alone. A mask paints over hidden images too, and drew
+  // boxes whenever the newest parts had photos.
+  await page.getByRole("complementary", { name: "For sale now", exact: true }).evaluateAll(elements => elements.forEach(element => {
+    (element as HTMLElement).style.visibility = "hidden";
+    (element as HTMLElement).dataset.unmasked = "";
+  }));
   if (path === "/marketplace") {
     // Direct style properties work under the enforced nonce CSP; an unnonced
     // injected stylesheet is correctly blocked by the browser.
@@ -109,7 +109,8 @@ for (const vp of VIEWPORTS) {
         // Data-driven regions vary run to run (listings, feed tiles, remote
         // images) — mask them; the layout around them is what's under test.
         const mask = [
-          page.locator("img"),
+          // Every picture but those in a hidden aside (settle above).
+          page.locator("img:not([data-unmasked] img)"),
           // The protection page's cards: the direct children of its one
           // section (each is a card; nothing else on these routes is).
           ...(route === "/protection" ? [page.locator("main section > div")] : []),

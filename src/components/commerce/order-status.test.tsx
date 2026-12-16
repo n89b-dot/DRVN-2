@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { StatusChip, orderSteps, statusTone } from "./order-status";
+import { StatusChip, orderSteps, statusTone, statusWord } from "./order-status";
 
 const said = (steps: ReturnType<typeof orderSteps>) => steps.map((step) => `${step.label}:${step.state}`);
 
@@ -19,10 +19,15 @@ describe("orderSteps: a step not yet done never reads as done (7.1a)", () => {
     expect(said(orderSteps("delivered", { collection: true }))).toEqual(["Placed:done", "Paid:done", "Handed over:done"]);
   });
 
-  it("shows a stop in place of the step it stopped before", () => {
-    expect(said(orderSteps("payment_failed"))).toEqual(["Placed:done", "Payment failed:stop", "Dispatch:todo", "Delivery:todo"]);
-    expect(said(orderSteps("cancelled"))).toEqual(["Placed:done", "Cancelled:stop", "Dispatch:todo", "Delivery:todo"]);
-    expect(said(orderSteps("refunded"))).toEqual(["Placed:done", "Paid:done", "Refunded:stop", "Delivery:todo"]);
+  it("ends at the stop when nothing more is coming", () => {
+    expect(said(orderSteps("payment_failed"))).toEqual(["Placed:done", "Payment failed:stop"]);
+    expect(said(orderSteps("cancelled"))).toEqual(["Placed:done", "Cancelled:stop"]);
+    expect(said(orderSteps("refunded"))).toEqual(["Placed:done", "Paid:done", "Refunded:stop"]);
+    expect(said(orderSteps("cancelled", { collection: true }))).toEqual(["Placed:done", "Cancelled:stop"]);
+  });
+
+  it("keeps the steps still to come in a dispute, since the order may go on", () => {
+    expect(said(orderSteps("disputed", { progressStatus: "paid" }))).toEqual(["Placed:done", "Paid:done", "In dispute:stop", "Delivery:todo"]);
     expect(said(orderSteps("disputed", { progressStatus: "shipped" }))).toEqual([
       "Placed:done",
       "Paid:done",
@@ -56,5 +61,14 @@ describe("StatusChip: the colour on the dot, the word in ink (7.1a)", () => {
       '<span class="statusword statusword--warn">Requires action</span>',
     );
     expect(renderToStaticMarkup(<StatusChip status="shipped" late />)).toBe('<span class="statusword statusword--warn">Late</span>');
+  });
+});
+
+describe("statusWord: one set of words for a state (7.1b)", () => {
+  it("says a state in sentence case, the words StatusChip draws", () => {
+    expect(statusWord("requires_action")).toBe("Requires action");
+    expect(statusWord("payment_failed")).toBe("Payment failed");
+    expect(statusWord("paid", { late: true })).toBe("Late");
+    expect(renderToStaticMarkup(<StatusChip status="requires_action" />)).toContain(">Requires action<");
   });
 });

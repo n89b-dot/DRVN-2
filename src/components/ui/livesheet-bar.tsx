@@ -403,10 +403,13 @@ export function LivesheetBar({
                 <Link href="/login" className={cx("topbar__link topbar__signin", isActive("/login") && "is-here")}>
                   Sign in
                 </Link>
-                {/* Grey here: the page under it has its own black button. */}
-                <ButtonLink href="/signup" className="topbar__join">
-                  Join DRVN
-                </ButtonLink>
+                {/* Grey here: the page under it has its own black button.
+                    Not on /signup itself, whose form is the join (7.2). */}
+                {!isActive("/signup") && (
+                  <ButtonLink href="/signup" className="topbar__join">
+                    Join DRVN
+                  </ButtonLink>
+                )}
               </>
             )}
             <button
@@ -553,14 +556,52 @@ export function LivesheetBar({
   );
 }
 
-/** The footer under a page: DRVN, and the links that page needs. */
+/** One column of a site footer: a grey label over its links. */
+export type FootColumn = { label: string; links: { href: string; label: string }[] };
+
+/**
+ * The footer under a page: DRVN, and the links that page needs.
+ *
+ * With `columns` it is the site's footer (the front door, the legal pages):
+ * the columns of links side by side (two across on a phone), then `left`
+ * and `right` on the ruled line under them. On a phone each link is a full
+ * touch target tall. A link goes only to a page that exists.
+ */
 export function Foot({
   left,
   right,
+  columns,
 }: {
   left: string;
   right?: React.ReactNode;
+  columns?: FootColumn[];
 }) {
+  if (columns?.length) {
+    return (
+      <footer className="foot foot--columns">
+        <nav className="foot__cols" aria-label="Site">
+          {columns.map((column) => (
+            <div key={column.label} className="foot__col">
+              <SectionLabel as="p">{column.label}</SectionLabel>
+              <ul className="foot__links">
+                {column.links.map((link) => (
+                  <li key={link.href}>
+                    <Link href={link.href} className="foot__link" prefetch={false}>
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </nav>
+        <div className="foot__base">
+          <SectionLabel>{left}</SectionLabel>
+          {right ? <SectionLabel>{right}</SectionLabel> : null}
+        </div>
+      </footer>
+    );
+  }
   return (
     <footer className="foot">
       <SectionLabel>{left}</SectionLabel>

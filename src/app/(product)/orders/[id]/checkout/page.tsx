@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 
+import { dayTimeSaid } from "@/lib/format";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
@@ -179,11 +180,7 @@ export default async function CompleteOrderPage({
                 {" "}
                 The hold releases{" "}
                 <time dateTime={expiresSoon.toISOString()}>
-                  {expiresSoon.toLocaleString(undefined, {
-                    weekday: "short",
-                    hour: "numeric",
-                    minute: "2-digit",
-                  })}
+                  {dayTimeSaid(expiresSoon)}
                 </time>
                 .
               </>

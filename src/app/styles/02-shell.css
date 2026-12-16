@@ -1126,6 +1126,11 @@
     body:not(:has(.buybar, .savebar, .chatbox:not(.sidepanel *))) .shell:has(.bnav:not([hidden])) .shell__body {
       padding-bottom: calc(var(--bottom-surface-h, 80px) + env(safe-area-inset-bottom, 0px));
     }
+    /* A page outside the app shell that still carries the phone's bar (the
+       front door, signed out): its last line clears the bar the same way. */
+    .pubpage:has(> .bnav:not([hidden])) {
+      padding-bottom: calc(var(--bottom-surface-h, 80px) + env(safe-area-inset-bottom, 0px));
+    }
     /* The bar, the pinned composer, and a gap, so the page's last line
        clears both. */
     body:has(#main .agentchat) .shell:has(.bnav:not([hidden])) .shell__body {

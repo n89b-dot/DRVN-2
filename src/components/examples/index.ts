@@ -10,7 +10,10 @@ import * as AgentResultCard from "./agent-result-card.examples";
 import * as Alert from "./alert.examples";
 import * as AppShell from "./app-shell.examples";
 import * as AttentionText from "./attention-text.examples";
+import * as AuthFrame from "./auth-frame.examples";
+import * as AuthHead from "./auth-head.examples";
 import * as AuthIntentDialog from "./auth-intent-dialog.examples";
+import * as AuthOr from "./auth-or.examples";
 import * as Avatar from "./avatar.examples";
 import * as Badge from "./badge.examples";
 import * as Block from "./block.examples";
@@ -22,6 +25,7 @@ import * as Button from "./button.examples";
 import * as CarBand from "./car-band.examples";
 import * as CarHead from "./car-head.examples";
 import * as CategoryShape from "./category-shape.examples";
+import * as CategoryTiles from "./category-tiles.examples";
 import * as ChatComposer from "./chat-composer.examples";
 import * as Checkbox from "./checkbox.examples";
 import * as ChoiceGroup from "./choice-group.examples";
@@ -77,7 +81,6 @@ import * as Gallery from "./gallery.examples";
 import * as HiddenField from "./hidden-field.examples";
 import * as Icon from "./icon.examples";
 import * as KeyValueTable from "./key-value-table.examples";
-import * as KindBadge from "./kind-badge.examples";
 import * as ListingRow from "./listing-row.examples";
 import * as LiveDim from "./live-dim.examples";
 import * as LivesheetBar from "./livesheet-bar.examples";
@@ -90,13 +93,14 @@ import * as MessageThread from "./message-thread.examples";
 import * as Message from "./message.examples";
 import * as MetricCard from "./metric-card.examples";
 import * as MobileActionBar from "./mobile-action-bar.examples";
-import * as MosaicCell from "./mosaic-cell.examples";
-import * as Mosaic from "./mosaic.examples";
 import * as MotionPolicy from "./motion-policy.examples";
 import * as Note from "./note.examples";
+import * as NoticeRow from "./notice-row.examples";
 import * as ObjectRow from "./object-row.examples";
 import * as OfferCard from "./offer-card.examples";
+import * as OfferList from "./offer-list.examples";
 import * as OfferRound from "./offer-round.examples";
+import * as OfferRow from "./offer-row.examples";
 import * as OrderNext from "./order-next.examples";
 import * as PageFade from "./page-fade.examples";
 import * as PageFrame from "./page-frame.examples";
@@ -134,6 +138,8 @@ import * as SearchField from "./search-field.examples";
 import * as SectionLabel from "./section-label.examples";
 import * as Select from "./select.examples";
 import * as SellingNav from "./selling-nav.examples";
+import * as SettingGroup from "./setting-group.examples";
+import * as SettingRow from "./setting-row.examples";
 import * as ShareButton from "./share-button.examples";
 import * as SheetTabs from "./sheet-tabs.examples";
 import * as SidePanelProvider from "./side-panel-provider.examples";
@@ -152,6 +158,7 @@ import * as StatusChip from "./status-chip.examples";
 import * as Stepper from "./stepper.examples";
 import * as SuggestingSearchField from "./suggesting-search-field.examples";
 import * as SummaryLine from "./summary-line.examples";
+import * as SwitchRow from "./switch-row.examples";
 import * as TextArea from "./text-area.examples";
 import * as TextField from "./text-field.examples";
 import * as TextLink from "./text-link.examples";
@@ -178,7 +185,10 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   Alert,
   AppShell,
   AttentionText,
+  AuthFrame,
+  AuthHead,
   AuthIntentDialog,
+  AuthOr,
   Avatar,
   Badge,
   Block,
@@ -190,6 +200,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   CarBand,
   CarHead,
   CategoryShape,
+  CategoryTiles,
   ChatComposer,
   Checkbox,
   ChoiceGroup,
@@ -245,7 +256,6 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   HiddenField,
   Icon,
   KeyValueTable,
-  KindBadge,
   ListingRow,
   LiveDim,
   LivesheetBar,
@@ -258,13 +268,14 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   Message,
   MetricCard,
   MobileActionBar,
-  MosaicCell,
-  Mosaic,
   MotionPolicy,
   Note,
+  NoticeRow,
   ObjectRow,
   OfferCard,
+  OfferList,
   OfferRound,
+  OfferRow,
   OrderNext,
   PageFade,
   PageFrame,
@@ -302,6 +313,8 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   SectionLabel,
   Select,
   SellingNav,
+  SettingGroup,
+  SettingRow,
   ShareButton,
   SheetTabs,
   SidePanelProvider,
@@ -320,6 +333,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   Stepper,
   SuggestingSearchField,
   SummaryLine,
+  SwitchRow,
   TextArea,
   TextField,
   TextLink,

@@ -83,20 +83,3 @@ export function Badge({
     </Tag>
   );
 }
-
-/** The two kinds a card can be, named and drawn the same way everywhere. */
-export type CardKind = "car" | "part";
-
-const KIND: Record<CardKind, { label: string; icon: IconName }> = {
-  car: { label: "Build", icon: "garage" },
-  part: { label: "For sale", icon: "market" },
-};
-
-export function KindBadge({ kind, className }: { kind: CardKind; className?: string }) {
-  const { label, icon } = KIND[kind];
-  return (
-    <Badge variant="kind" icon={icon} className={className}>
-      {label}
-    </Badge>
-  );
-}

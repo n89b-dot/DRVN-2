@@ -64,3 +64,24 @@ export const Collection: Example = {
     </OrderNext>
   ),
 };
+
+export const BodyFirst: Example = {
+  name: "The black move in the body (a pickup pass), before the grey buttons",
+  render: () => (
+    <OrderNext
+      label={<StatusChip status="paid" late />}
+      when={{ value: 28, digits: 2, unit: "days", label: "left to report it never arrived" }}
+      bodyFirst
+      body={<Button variant="live">Show pickup pass</Button>}
+      actions={
+        <>
+          <Button>Report it never arrived</Button>
+          <Button>Message the seller</Button>
+        </>
+      }
+      steps={orderSteps("paid", { collection: true })}
+    >
+      <strong>Show your Pickup Pass</strong> at handoff
+    </OrderNext>
+  ),
+};

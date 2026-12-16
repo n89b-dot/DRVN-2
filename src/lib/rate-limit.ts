@@ -83,6 +83,10 @@ export const RATE_LIMITS = {
   signUp: { action: "sign-up", limit: 3, windowSeconds: 60 * 60 },
   signUpEmailCeiling: { action: "sign-up-email", limit: 5, windowSeconds: 60 * 60 },
   signUpNetwork: { action: "sign-up-network", limit: 20, windowSeconds: 60 * 60 },
+  /** "Send it again" on the check-your-email page (7.2), keyed with the
+   *  sign-up ceiling and network rules, so one address is mailed no more
+   *  often in all than sign-up alone allows. */
+  signUpResend: { action: "sign-up-resend", limit: 3, windowSeconds: 60 * 60 },
   /** Typing the password to confirm a deletion or email change (N41), per
    *  member: a borrowed session can't be used to guess the password. */
   reauthenticate: { action: "reauthenticate", limit: 10, windowSeconds: 60 * 15 },
