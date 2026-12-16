@@ -3,7 +3,15 @@
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 
-import { Badge, Button, HiddenField, PlainInput, PlainSelect, TextLink } from "@/components/ui";
+import {
+  Badge,
+  Button,
+  FieldError,
+  HiddenField,
+  PlainInput,
+  PlainSelect,
+  TextLink,
+} from "@/components/ui";
 
 import { adminCaseClaim, adminCaseUpdate } from "@/lib/admin/actions";
 
@@ -105,9 +113,7 @@ export function CaseControls({
         </form>
       )}
       {(claimState?.error || editState?.error) && (
-        <span role="alert" className="text-micro text-live">
-          {claimState?.error ?? editState?.error}
-        </span>
+        <FieldError as="span">{claimState?.error ?? editState?.error}</FieldError>
       )}
       {(claimState?.ok || editState?.ok) && (
         <Badge tone="ok" role="status" aria-live="polite">
