@@ -104,26 +104,34 @@ for (const vp of VIEWPORTS) {
         await settle(page, route);
         await assertNoHorizontalOverflow(page, `${route} @ ${vp.width}x${vp.height}`);
 
-        await expect(page).toHaveScreenshot(`${slug(route)}-${vp.width}x${vp.height}.png`, {
+        // Data-driven regions vary run to run (listings, feed tiles, remote
+        // images) — mask them; the layout around them is what's under test.
+        const mask = [
+          page.locator("img"),
+          // The protection page's cards: the direct children of its one
+          // section (each is a card; nothing else on these routes is).
+          ...(route === "/protection" ? [page.locator("main section > div")] : []),
+          // The sidebar's category list carries live counts (M-3).
+          ...(route === "/marketplace"
+            ? [
+                page.getByRole("main").getByRole("region", { name: "Marketplace results", exact: true }),
+                page.getByRole("navigation", { name: "Browse by category", exact: true }).getByText(/^\d+$/),
+              ]
+            : []),
+          page.getByRole("list", { name: "Parts for sale", exact: true }),
+        ];
+        const name = `${slug(route)}-${vp.width}x${vp.height}`;
+        // The same picture, kept with CI's design screenshots on every run, so
+        // a deliberate change of look can take its new baselines from CI's own
+        // renders (the Linux ones CI compares against) without a Linux machine.
+        await page.screenshot({
+          path: `test-results/design/responsive/${name}-chromium-${process.platform}.png`,
           animations: "disabled",
-          // Data-driven regions vary run to run (listings, feed tiles, remote
-          // images) — mask them; the layout around them is what's under test.
-          mask: [
-            page.locator("img"),
-            // The protection page's cards: the direct children of its one
-            // section (each is a card; nothing else on these routes is).
-            ...(route === "/protection" ? [page.locator("main section > div")] : []),
-            // The sidebar's category list carries live counts (M-3).
-            ...(route === "/marketplace"
-              ? [
-                  page.getByRole("main").getByRole("region", { name: "Marketplace results", exact: true }),
-                  page.getByRole("navigation", { name: "Browse by category", exact: true }).getByText(/^\d+$/),
-                ]
-              : []),
-            page.getByRole("list", { name: "Parts for sale", exact: true }),
-          ],
-          maxDiffPixelRatio: 0.02,
+          caret: "hide",
+          scale: "css",
+          mask,
         });
+        await expect(page).toHaveScreenshot(`${name}.png`, { animations: "disabled", mask, maxDiffPixelRatio: 0.02 });
       });
     }
   });
