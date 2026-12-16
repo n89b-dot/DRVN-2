@@ -214,6 +214,17 @@ test("sell pictures: a new listing, an imported draft and an edit, at 390, 1024 
             // and a filled-in section's name says so.
             if (theme === "light" && width !== 1024) {
               if (state === "new") {
+                // The choices are a real radio group (6.3d): a category tile
+                // brings in the part types, and an arrow key moves Condition.
+                await page.getByRole("radio", { name: "Performance", exact: true }).check();
+                await expect(page.getByRole("group", { name: /^Part type/ })).toBeVisible();
+                const used = page.getByRole("group", { name: "Condition", exact: true }).getByRole("radio", { name: "Used", exact: true });
+                await expect(used).toBeChecked();
+                await used.focus();
+                await page.keyboard.press("ArrowRight");
+                await expect(used).not.toBeChecked();
+                await page.keyboard.press("ArrowLeft");
+                await expect(used).toBeChecked();
                 await page.locator("#sell-price").fill("1450");
                 await page.locator('input[name="shipping"]').fill("65");
                 await expect(band.getByRole("link", { name: /^Price, shipping & location\s*, done$/ })).toBeVisible();
