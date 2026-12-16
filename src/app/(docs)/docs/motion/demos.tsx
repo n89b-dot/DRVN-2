@@ -15,10 +15,9 @@ import { expand, press, springs, transitions } from "@/lib/motion";
  */
 
 const SPRING_PRESETS = [
-  { key: "snappy", label: "snappy", spring: springs.snappy, use: "presses, toggles" },
-  { key: "responsive", label: "responsive", spring: springs.responsive, use: "menus, notes" },
-  { key: "spatial", label: "spatial", spring: springs.spatial, use: "sheets, dialogs" },
-  { key: "gentle", label: "gentle", spring: springs.gentle, use: "narrative settling" },
+  { key: "settle", label: "settle", spring: springs.settle, use: "large things: sheets, dialogs" },
+  { key: "spring", label: "spring", spring: springs.spring, use: "small things: the chosen piece, toggles" },
+  { key: "pressBack", label: "press back", spring: springs.pressBack, use: "a press springing back" },
 ] as const;
 
 /** Click to send each preset's plate across the track — same distance, four temperaments. */

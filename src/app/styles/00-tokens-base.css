@@ -197,7 +197,13 @@
   --radius-chip: var(--radius-pill);
   --radius-meter: var(--radius-pill);
 
-  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  /* Movement curves (DESIGN.md, "Movement"), mirrored in src/lib/motion.
+     Large things settle: no overshoot. Small things spring: 4% past and
+     back. Colour and opacity fade on a plain curve. Also Tailwind's
+     `ease-settle`, `ease-spring` and `ease-fade`. */
+  --ease-settle: linear(0, 0.002 0.7%, 0.018 2.2%, 0.058 4.1%, 0.125 6.5%, 0.217 9.3%, 0.325 12.5%, 0.44 16%, 0.551 19.8%, 0.653 23.9%, 0.74 28.3%, 0.812 33%, 0.868 37.9%, 0.91 43.1%, 0.94 48.5%, 0.961 54.2%, 0.976 60.1%, 0.985 66.2%, 0.991 72.5%, 0.995 79.1%, 0.997 85.9%, 0.998 92.8%, 1);
+  --ease-spring: linear(0, 0.001 0.5%, 0.008 1.7%, 0.028 3.2%, 0.065 5%, 0.121 7.2%, 0.198 9.6%, 0.291 12.3%, 0.396 15.2%, 0.507 18.3%, 0.618 21.7%, 0.723 25.3%, 0.816 29%, 0.894 33%, 0.955 37.1%, 0.999 41.5%, 1.027 46%, 1.042 50.7%, 1.046 55.5%, 1.043 60.5%, 1.036 65.7%, 1.028 71.1%, 1.019 76.5%, 1.011 82.2%, 1.006 88%, 1.002 93.9%, 1);
+  --ease-fade: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 /* ---------- the light theme (and every value that is not a colour) ---------- */
@@ -285,12 +291,23 @@
   --r-chip: var(--r-pill);
   --r-meter: var(--r-pill);
 
-  /* Motion timing — mirrored in src/lib/motion (the Motion for React
-     foundation); the two systems share one vocabulary. See /docs/motion. */
-  --spring: cubic-bezier(0.32, 0.72, 0, 1);
-  --t-fast: 160ms;
-  --t-standard: 240ms;
-  --t-move: 380ms;
+  /* Movement times (DESIGN.md, "Movement"), mirrored in src/lib/motion.
+     A press goes down in 80ms to 96% and springs back in 180ms. What leaves
+     fades first and fast; what arrives fades after it. The chosen piece
+     slides; large things settle; changing figures roll. */
+  --t-press: 80ms;
+  --t-press-back: 180ms;
+  --press-scale: 0.96;
+  --t-fade-out: 140ms;
+  --t-fade: 260ms;
+  --t-slide: 520ms;
+  --t-settle: 580ms;
+  --t-roll: 640ms;
+  /* Older names, until phase 3 gives each piece its Tuner movement. */
+  --spring: var(--ease-settle);
+  --t-fast: var(--t-fade-out);
+  --t-standard: var(--t-fade);
+  --t-move: var(--t-settle);
   --t-draw: 650ms;
 
   /* Content is at most 1240px wide (DESIGN.md, "Layout"). */
