@@ -1,4 +1,4 @@
-/* Unlayered motion — part of the Livesheet stylesheet, imported in order by
+/* Unlayered motion — part of the stylesheet, imported in order by
    src/app/globals.css. @property, keyframes and helpers declared outside @layer on purpose (see the notes inside). */
 
 /* ---------- horizontal-rail edge fades (outside @layer: @property and
@@ -45,6 +45,49 @@
     );
     animation: rail-edges linear both;
     animation-timeline: scroll(self inline);
+  }
+}
+
+/* ---------- changing page: a short fade ----------
+   DESIGN.md, "Movement": what leaves goes first and fast, and the next tap
+   can always interrupt. PageFade (src/components/ui/page-fade.tsx) names
+   only the page that leaves (`tuner-page`): its picture fades out over the
+   page that has arrived. Nothing else is captured, not even the root (`view-transition-name:
+   none` on `:root`, in 00-tokens-base.css), so
+   the arriving page is the live page from the first frame and a tap during
+   the fade lands on it (a captured element is not hit-tested, which is why
+   the arriving page is never named). */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(.tuner-page) {
+  animation: var(--t-fade-out) var(--ease-fade) both tuner-fade-out;
+}
+@keyframes tuner-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* ---------- less movement: every movement is a plain cut ----------
+   DESIGN.md: when a person has asked their device for less movement, every
+   movement is a cut. 0.01ms rather than 0, so code that waits for a
+   transition or an animation to end still hears it end. Motion's own
+   animations are cut by MotionPolicy. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }
 
