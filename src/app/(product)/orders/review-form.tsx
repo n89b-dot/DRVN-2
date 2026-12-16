@@ -5,6 +5,7 @@ import { useId, useState } from "react";
 import { submitReview, type CommerceState } from "@/features/commerce/actions";
 import { useRecoverableAction } from "@/features/commerce/use-recoverable-action";
 import { useHydrated } from "@/lib/hooks/useHydrated";
+import { Badge } from "@/components/ui";
 
 const MAX_LEN = 1000;
 const MIN_LEN = 5;
@@ -29,7 +30,7 @@ export function ReviewForm({
   const legendId = useId();
 
   if (state.ok) {
-    return <span role="status" className="chip chip--ok">Review posted — thanks</span>;
+    return <Badge tone="ok" role="status">Review posted — thanks</Badge>;
   }
 
   const trimmed = body.trim();

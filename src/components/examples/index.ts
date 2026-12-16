@@ -12,7 +12,7 @@ import * as AttentionText from "./attention-text.examples";
 import * as AuthIntentDialog from "./auth-intent-dialog.examples";
 import * as Avatar from "./avatar.examples";
 import * as Badge from "./badge.examples";
-import * as BeforeAfter from "./before-after.examples";
+import * as Block from "./block.examples";
 import * as BottomNav from "./bottom-nav.examples";
 import * as BottomSheet from "./bottom-sheet.examples";
 import * as ButtonLink from "./button-link.examples";
@@ -46,12 +46,10 @@ import * as FormField from "./form-field.examples";
 import * as FormSection from "./form-section.examples";
 import * as GalleryLightbox from "./gallery-lightbox.examples";
 import * as Gallery from "./gallery.examples";
-import * as HorizontalGallery from "./horizontal-gallery.examples";
 import * as Icon from "./icon.examples";
 import * as KeyValueTable from "./key-value-table.examples";
 import * as KindBadge from "./kind-badge.examples";
 import * as LinkCue from "./link-cue.examples";
-import * as LinkedTitle from "./linked-title.examples";
 import * as ListingCard from "./listing-card.examples";
 import * as ListingMosaicCell from "./listing-mosaic-cell.examples";
 import * as ListingRow from "./listing-row.examples";
@@ -83,6 +81,8 @@ import * as ProfileHeader from "./profile-header.examples";
 import * as Radio from "./radio.examples";
 import * as RatingStars from "./rating-stars.examples";
 import * as ResultNote from "./result-note.examples";
+import * as RowMeta from "./row-meta.examples";
+import * as RowTitle from "./row-title.examples";
 import * as Rv from "./rv.examples";
 import * as ScrollActiveIntoView from "./scroll-active-into-view.examples";
 import * as SearchField from "./search-field.examples";
@@ -103,7 +103,6 @@ import * as SortableItem from "./sortable-item.examples";
 import * as StatusChip from "./status-chip.examples";
 import * as Stepper from "./stepper.examples";
 import * as SuggestingSearchField from "./suggesting-search-field.examples";
-import * as TabNav from "./tab-nav.examples";
 import * as TextArea from "./text-area.examples";
 import * as TextField from "./text-field.examples";
 import * as TextLink from "./text-link.examples";
@@ -129,7 +128,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   AuthIntentDialog,
   Avatar,
   Badge,
-  BeforeAfter,
+  Block,
   BottomNav,
   BottomSheet,
   ButtonLink,
@@ -163,12 +162,10 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   FormSection,
   GalleryLightbox,
   Gallery,
-  HorizontalGallery,
   Icon,
   KeyValueTable,
   KindBadge,
   LinkCue,
-  LinkedTitle,
   ListingCard,
   ListingMosaicCell,
   ListingRow,
@@ -200,6 +197,8 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   Radio,
   RatingStars,
   ResultNote,
+  RowMeta,
+  RowTitle,
   Rv,
   ScrollActiveIntoView,
   SearchField,
@@ -220,7 +219,6 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   StatusChip,
   Stepper,
   SuggestingSearchField,
-  TabNav,
   TextArea,
   TextField,
   TextLink,

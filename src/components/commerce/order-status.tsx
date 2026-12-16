@@ -1,3 +1,4 @@
+import { Badge, type BadgeTone } from "@/components/ui";
 import type { OrderStatus } from "@/lib/database.types";
 
 /**
@@ -67,16 +68,16 @@ export function OrderPipeline({
   );
 }
 
-/** Chip tone for an order/offer lifecycle state — ok, live, or spent. */
-export function statusChipClass(status: string) {
-  if (["paid", "delivered", "completed", "accepted"].includes(status)) return "chip chip--ok";
+/** Badge tone for an order/offer lifecycle state — ok, live, or spent. */
+export function statusTone(status: string): BadgeTone {
+  if (["paid", "delivered", "completed", "accepted"].includes(status)) return "ok";
   if (["pending", "open", "countered", "shipped", "requires_action"].includes(status)) {
-    return "chip chip--live";
+    return "live";
   }
-  return "chip chip--spent";
+  return "spent";
 }
 
-/** Order/offer status as a toned chip. */
+/** Order/offer status as a toned `Badge`. */
 export function StatusChip({ status }: { status: string }) {
-  return <span className={statusChipClass(status)}>{status.replace(/_/g, " ")}</span>;
+  return <Badge tone={statusTone(status)}>{status.replace(/_/g, " ")}</Badge>;
 }

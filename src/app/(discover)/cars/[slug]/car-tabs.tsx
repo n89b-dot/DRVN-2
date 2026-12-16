@@ -8,6 +8,7 @@ import { useState } from "react";
 import { ListingRow } from "@/components/commerce";
 import { ShowcaseExplorer, type ShowcasePin } from "@/features/garage/showcase";
 import {
+  Badge,
   EmptyState,
   type GalleryImage,
   GalleryLightbox,
@@ -153,19 +154,19 @@ function ModState({
   if (listing) {
     if (listing.status === "active") {
       return (
-        <Link href={`/listings/${listing.id}`} className="chip chip--live">
+        <Badge tone="live" href={`/listings/${listing.id}`}>
           For sale {money(listing.price)}
-        </Link>
+        </Badge>
       );
     }
     if (listing.status !== "sold" && listing.status !== "reserved" && !isOwner) return null;
     return (
-      <Link
+      <Badge
+        tone="spent"
         href={listing.status === "draft" ? `/listings/${listing.id}/edit` : `/listings/${listing.id}`}
-        className="chip chip--spent"
       >
         {listing.status.charAt(0).toUpperCase() + listing.status.slice(1)}
-      </Link>
+      </Badge>
     );
   }
   // Selling starts from a part that came off. A fitted part is taken off in

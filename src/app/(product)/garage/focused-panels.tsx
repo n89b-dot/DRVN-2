@@ -1,7 +1,15 @@
 import Link from "next/link";
 
 import { ListingRow } from "@/components/commerce";
-import { Media, MEDIA_SIZES, ObjectRow, SectionLabel, TextLink, TileHead } from "@/components/ui";
+import {
+  Block,
+  Media,
+  MEDIA_SIZES,
+  ObjectRow,
+  SectionLabel,
+  TextLink,
+  TileHead,
+} from "@/components/ui";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 import { createClient } from "@/lib/supabase/server";
 import { requiredRead } from "@/lib/supabase/required-read";
@@ -60,7 +68,7 @@ export async function GarageCarOverview({
   return (
     <div className="deck deck--two mt-8">
       <div className="grid content-start gap-5">
-        <section className="tile">
+        <Block as="section">
           <TileHead
             label="Parts for sale"
             end={
@@ -98,13 +106,13 @@ export async function GarageCarOverview({
               before fees.
             </p>
           )}
-        </section>
+        </Block>
 
         {/* Photos sit on the left, under the parts, so the two columns end
             nearer each other. One photo is shown wide, not as a quarter-width
             square in an empty tile. */}
         {sheet.photoUrls.length > 0 && (
-          <section className="tile">
+          <Block as="section">
             <TileHead
               label="Photos"
               end={
@@ -138,12 +146,12 @@ export async function GarageCarOverview({
                 />
               ))}
             </div>
-          </section>
+          </Block>
         )}
       </div>
 
       <div className="grid content-start gap-5">
-        <section className="tile">
+        <Block as="section">
           <TileHead
             label={`Current mods${installed.length ? ` · ${installed.length}` : ""}`}
             end={
@@ -174,19 +182,19 @@ export async function GarageCarOverview({
           ) : (
             <p className="text-body text-dim">The mod list is empty.</p>
           )}
-        </section>
+        </Block>
 
         {/* Kept from the old sheet for evaluation (G-4): what needs doing —
             shown only when there is something the other tiles don't say. */}
         {orders.length > 0 && (
-          <section className="tile">
+          <Block as="section">
             <TileHead label="Next" />
             <div className="rowlist">
               {orders.map((order) => (
                 <ObjectRow key={order.label} href={order.href} title={order.label} />
               ))}
             </div>
-          </section>
+          </Block>
         )}
       </div>
     </div>

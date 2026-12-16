@@ -1,6 +1,6 @@
 import { Badge } from "@/components/ui";
 
-import { LONG_CAR_NAME } from "./fixtures";
+import { LISTINGS, LONG_CAR_NAME } from "./fixtures";
 import type { Example, ExampleMeta } from "./types";
 
 export default { title: "Facts and states/Badge", component: Badge } satisfies ExampleMeta;
@@ -17,6 +17,8 @@ export const Default: Example = {
       <Badge tone="info">Imported</Badge>
       <Badge tone="danger">Cancelled</Badge>
       <Badge tone="spent">Sold</Badge>
+      <Badge tone="muted">Test mode</Badge>
+      <Badge tone="emphasis">Console admin</Badge>
     </div>
   ),
 };
@@ -40,6 +42,20 @@ export const LongText: Example = {
   render: () => (
     <div className="max-w-[320px]">
       <Badge>Fits {LONG_CAR_NAME}</Badge>
+    </div>
+  ),
+};
+
+export const AsLink: Example = {
+  name: "A link to what it marks, and a notice on a line of its own",
+  render: () => (
+    <div className="grid justify-items-start gap-2">
+      <Badge href={`/listings/${LISTINGS.exhaust.id}`} tone="ok">
+        For sale
+      </Badge>
+      <Badge as="p" tone="ok" role="status">
+        Saved
+      </Badge>
     </div>
   ),
 };

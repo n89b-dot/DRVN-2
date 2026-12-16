@@ -10,7 +10,7 @@ const noopSubscribe = () => () => {};
 import { Icon, type IconName } from "@/components/ui/icons";
 import type { NavCounts } from "@/lib/admin/queries";
 import { cx } from "@/lib/format";
-import { SectionLabel } from "@/components/ui";
+import { Badge, SectionLabel } from "@/components/ui";
 
 type ConsoleRoute = { href: string; label: string; note: string; icon: IconName };
 
@@ -215,18 +215,15 @@ export function AdminNav({
                     </span>
                     <span className="indexrow__note">{note}</span>
                     {here ? (
-                      <span className="indexrow__end chip chip--live">Here</span>
+                      <Badge tone="live" className="indexrow__end">Here</Badge>
                     ) : badge === null ? (
-                      <span className="indexrow__end chip chip--live" role="img" aria-label="Count unavailable">
+                      <Badge tone="live" role="img" aria-label="Count unavailable" className="indexrow__end">
                         Unavailable
-                      </span>
+                      </Badge>
                     ) : badge > 0 ? (
-                      <span
-                        className="indexrow__end chip chip--live"
-                        role="img" aria-label={`${badge} waiting`}
-                      >
+                      <Badge tone="live" role="img" aria-label={`${badge} waiting`} className="indexrow__end">
                         {badge}
-                      </span>
+                      </Badge>
                     ) : null}
                   </Link>
                 );

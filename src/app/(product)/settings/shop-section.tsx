@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 
-import { ActionFooter, Button, Select, TextLink, TileHead } from "@/components/ui";
+import { ActionFooter, Badge, Block, Button, Select, TextLink, TileHead } from "@/components/ui";
 import {
   becomeShop,
   updateShopReturnPolicy,
@@ -24,14 +24,14 @@ export type ShopSettings = {
 
 function Feedback({ state }: { state: ShopState }) {
   if (!state.error && !state.ok) return null;
-  return (
-    <p
-      role={state.error ? "alert" : "status"}
-      aria-live="polite"
-      className={state.error ? "field__err" : "chip chip--ok"}
-    >
-      {state.error ?? state.ok}
+  return state.error ? (
+    <p role="alert" aria-live="polite" className="field__err">
+      {state.error}
     </p>
+  ) : (
+    <Badge as="p" tone="ok" role="status" aria-live="polite">
+      {state.ok}
+    </Badge>
   );
 }
 
@@ -46,15 +46,15 @@ export function ShopSection({ shop }: { shop: ShopSettings }) {
   );
 
   return (
-    <section id="shop" className="tile">
+    <Block as="section" id="shop">
       <TileHead
         label="Shop — selling as a business"
         end={
           shop.isShop ? (
             shop.verified ? (
-              <span className="chip chip--ok">Verified shop</span>
+              <Badge tone="ok">Verified shop</Badge>
             ) : (
-              <span className="chip">Shop</span>
+              <Badge tone="muted">Shop</Badge>
             )
           ) : undefined
         }
@@ -130,6 +130,6 @@ export function ShopSection({ shop }: { shop: ShopSettings }) {
           )}
         </form>
       )}
-    </section>
+    </Block>
   );
 }

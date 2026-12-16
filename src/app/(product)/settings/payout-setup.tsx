@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, TextLink, TileHead } from "@/components/ui";
+import { Badge, Block, Button, TextLink, TileHead } from "@/components/ui";
 import { useRecoverableAction } from "@/features/commerce/use-recoverable-action";
 
 import { startConnectOnboarding } from "./payouts-actions";
@@ -47,25 +47,25 @@ export function PayoutSetup({
 
   if (!connect.stripeConfigured) {
     return (
-      <section className="tile" aria-labelledby="payout-account">
+      <Block as="section" aria-labelledby="payout-account">
         <TileHead
           label={<span id="payout-account">Payout account</span>}
-          end={<span className="chip">Test mode</span>}
+          end={<Badge tone="muted">Test mode</Badge>}
         />
         <p className="max-w-[62ch] text-dim">
           Payments run through a test provider, so there&apos;s no payout account to connect and
           no money moves. Live payouts go through Stripe once payments are switched on.
         </p>
-      </section>
+      </Block>
     );
   }
 
   if (connect.unavailable) {
     return (
-      <section className="tile" aria-labelledby="payout-account">
+      <Block as="section" aria-labelledby="payout-account">
         <TileHead
           label={<span id="payout-account">Payout account</span>}
-          end={<span className="chip">Unavailable</span>}
+          end={<Badge tone="muted">Unavailable</Badge>}
         />
         <p role="status" className="max-w-[62ch] text-dim">
           We couldn&apos;t check your payout account just now. Nothing has changed with it.
@@ -73,25 +73,25 @@ export function PayoutSetup({
         <TextLink href="/payouts" className="mt-3 inline-block">
           Try again →
         </TextLink>
-      </section>
+      </Block>
     );
   }
 
   return (
-    <section className="tile" aria-labelledby="payout-account">
+    <Block as="section" aria-labelledby="payout-account">
       <TileHead
         label={<span id="payout-account">Payout account</span>}
         end={
           connect.payoutsEnabled ? (
-            <span className="chip chip--ok">Payouts enabled</span>
+            <Badge tone="ok">Payouts enabled</Badge>
           ) : connect.restricted ? (
-            <span className="chip chip--live">Listings paused</span>
+            <Badge tone="live">Listings paused</Badge>
           ) : connect.hasAccount && connect.detailsSubmitted ? (
-            <span className="chip">Stripe is checking</span>
+            <Badge tone="muted">Stripe is checking</Badge>
           ) : connect.hasAccount ? (
-            <span className="chip chip--live">Setup incomplete</span>
+            <Badge tone="live">Setup incomplete</Badge>
           ) : (
-            <span className="chip chip--live">Not set up</span>
+            <Badge tone="live">Not set up</Badge>
           )
         }
       />
@@ -128,6 +128,6 @@ export function PayoutSetup({
           {state.error}
         </p>
       )}
-    </section>
+    </Block>
   );
 }

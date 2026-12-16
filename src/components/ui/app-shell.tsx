@@ -22,6 +22,7 @@ import {
   SELL_HREF,
   type NavEntry,
 } from "./nav-routes";
+import { Badge } from "./badge";
 
 /**
  * The register rail — the drawing's left margin. Signed-in desktop only;
@@ -143,9 +144,9 @@ function AppRail({
                     <span className="railrow__label flex items-center justify-between gap-2">
                       Selling
                       {held > 0 && (
-                        <span className="chip chip--live shrink-0" aria-hidden="true">
+                        <Badge tone="live" aria-hidden="true" className="shrink-0">
                           {held > 9 ? "9+" : held}
-                        </span>
+                        </Badge>
                       )}
                     </span>
                   </Link>
@@ -197,9 +198,9 @@ function AppRail({
                         <span className="railrow__label flex items-center justify-between gap-2">
                           {kid.label}
                           {badge > 0 && (
-                            <span className="chip chip--live shrink-0" aria-hidden="true">
+                            <Badge tone="live" aria-hidden="true" className="shrink-0">
                               {badge > 9 ? "9+" : badge}
-                            </span>
+                            </Badge>
                           )}
                         </span>
                       </Link>
@@ -238,9 +239,9 @@ function AppRail({
               <span className="railrow__label flex items-center justify-between gap-2">
                 {entry.label}
                 {badge > 0 && (
-                  <span className="chip chip--live shrink-0" aria-hidden="true">
+                  <Badge tone="live" aria-hidden="true" className="shrink-0">
                     {badge > 9 ? "9+" : badge}
-                  </span>
+                  </Badge>
                 )}
               </span>
             </Link>

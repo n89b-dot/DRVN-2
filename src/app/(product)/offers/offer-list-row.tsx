@@ -1,4 +1,4 @@
-import { ObjectRow } from "@/components/ui";
+import { Badge, ObjectRow, RowMeta, RowTitle } from "@/components/ui";
 import { cx } from "@/lib/format";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 
@@ -58,10 +58,10 @@ export function OfferListRow({ offer, incoming }: { offer: OfferListItem; incomi
       <span className="min-w-0">
         {flag && (
           <span className="offerrow__flags">
-            <span className="chip chip--live">{flag}</span>
+            <Badge tone="live">{flag}</Badge>
           </span>
         )}
-        <span className="order__name block truncate">{offer.listing_title}</span>
+        <RowTitle as="span" className="block truncate">{offer.listing_title}</RowTitle>
         <span className="kv mt-0.5 block font-medium">
           {formatPrice(offer.amount_cents)}
           {offer.counter_amount_cents !== null && <> → {formatPrice(offer.counter_amount_cents)}</>}
@@ -73,12 +73,12 @@ export function OfferListRow({ offer, incoming }: { offer: OfferListItem; incomi
             </span>
           )}
         </span>
-        <span className="order__meta mt-0.5 block">
+        <RowMeta as="span" className="mt-0.5 block">
           {incoming ? `${offer.counterparty_name} offered` : `To ${offer.counterparty_name}`}
           {" · "}
           {new Date(offer.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short" })}
           {live && offer.expiresLabel && <> · {offer.expiresLabel}</>}
-        </span>
+        </RowMeta>
       </span>
     </ObjectRow>
   );

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 
 import { adminHideReportedCar, adminResolveReport, adminResolveReports } from "@/lib/admin/actions";
@@ -8,6 +7,7 @@ import type { AdminReportRow } from "@/lib/admin/queries";
 import { useHydrated } from "@/lib/hooks/useHydrated";
 
 import { ActionDialog } from "../_components/action-dialog";
+import { Badge, RowMeta, RowTitle } from "@/components/ui";
 
 const REASON_LABEL: Record<string, string> = {
   prohibited_item: "Prohibited item",
@@ -74,7 +74,7 @@ export function OpenReportsList({ rows }: { rows: AdminReportRow[] }) {
           />
           Select all shown
         </label>
-        <span className="order__meta !mb-0">{selected.size} selected</span>
+        <RowMeta as="span" className="!mb-0">{selected.size} selected</RowMeta>
         <ActionDialog
           action={adminResolveReports}
           title={`Resolve ${selected.size} selected report${selected.size === 1 ? "" : "s"}`}
@@ -101,16 +101,16 @@ export function OpenReportsList({ rows }: { rows: AdminReportRow[] }) {
                   aria-label={`Select report on ${r.subjectLabel}`}
                 />
                 <span className="flex flex-wrap items-baseline gap-2">
-                  <span className="chip chip--live">{REASON_LABEL[r.reason]}</span>
-                  <Link href={r.subjectHref} className="order__name hover:text-live">
+                  <Badge tone="live">{REASON_LABEL[r.reason]}</Badge>
+                  <RowTitle href={r.subjectHref}>
                     {r.subjectKind}: {r.subjectLabel}
-                  </Link>
+                  </RowTitle>
                 </span>
               </label>
-              <span className="order__meta">
+              <RowMeta as="span">
                 by {r.reporter?.username ?? "deleted account"} ·{" "}
                 {new Date(r.created_at).toLocaleDateString()}
-              </span>
+              </RowMeta>
             </div>
             {r.detail && <p className="mt-1 text-body">“{r.detail}”</p>}
             <div className="mt-2 flex gap-2">

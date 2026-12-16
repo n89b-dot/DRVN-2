@@ -3,7 +3,7 @@
 import { useRef, useState, useTransition, type ReactNode } from "react";
 import { unstable_rethrow, useRouter } from "next/navigation";
 
-import { Button, Message, MessageThread, Select, TextField } from "@/components/ui";
+import { Button, Message, MessageThread, RowMeta, Select, TextField } from "@/components/ui";
 
 import { openAgentChat, type AgentChatState, type AgentControlState } from "./actions";
 
@@ -93,7 +93,7 @@ export function AgentChatGate({ member }: { member: string }) {
         ))}
       </MessageThread>
     ) : (
-      <p className="order__meta">Opened and audited. This member has no agent chat.</p>
+      <RowMeta>Opened and audited. This member has no agent chat.</RowMeta>
     );
   }
 

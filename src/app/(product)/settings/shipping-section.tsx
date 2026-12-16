@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 
-import { ActionFooter, Button, Select, TextField, TileHead } from "@/components/ui";
+import { ActionFooter, Badge, Block, Button, Select, TextField, TileHead } from "@/components/ui";
 import {
   saveFulfillmentProfile,
   type FulfillmentState,
@@ -44,14 +44,14 @@ export function ShippingSection({
   );
 
   return (
-    <section id="shipping" className="tile">
+    <Block as="section" id="shipping">
       <TileHead
         label="Shipping — where your parts ship from"
         end={
           initial?.verified ? (
-            <span className="chip chip--ok">Address verified</span>
+            <Badge tone="ok">Address verified</Badge>
           ) : initial ? (
-            <span className="chip">Not verified</span>
+            <Badge tone="muted">Not verified</Badge>
           ) : undefined
         }
       />
@@ -185,6 +185,6 @@ export function ShippingSection({
           </Button>
         </ActionFooter>
       </form>
-    </section>
+    </Block>
   );
 }

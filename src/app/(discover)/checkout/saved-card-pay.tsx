@@ -4,7 +4,7 @@ import { loadStripe } from "@stripe/stripe-js";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
 
-import { ObjectRow, SectionLabel, TextLink } from "@/components/ui";
+import { ObjectRow, RowMeta, RowTitle, SectionLabel, TextLink } from "@/components/ui";
 import { payWithSavedCard, type SavedCardPayState } from "@/features/commerce/payment-methods";
 import type { SavedCard } from "@/lib/payments/customers";
 
@@ -82,14 +82,14 @@ export function SavedCardPay({
               className="sq"
             />
             <span className="min-w-0">
-              <span className="order__name block uppercase">
+              <RowTitle as="span" className="block uppercase">
                 {card.kind === "link" ? "Link" : `${card.brand} •••• ${card.last4}`}
-              </span>
-              <span className="order__meta block truncate">
+              </RowTitle>
+              <RowMeta as="span" className="block truncate">
                 {card.kind === "link"
                   ? (card.email ?? "Stripe Link wallet")
                   : `Expires ${String(card.expMonth).padStart(2, "0")}/${String(card.expYear).slice(-2)}`}
-              </span>
+              </RowMeta>
             </span>
           </ObjectRow>
         ))}
