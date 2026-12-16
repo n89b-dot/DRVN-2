@@ -99,7 +99,7 @@ export function PlateSwiper({
           src={photos[0]}
           alt=""
           className="h-full w-full"
-          fallbackClassName="plate-undrawn"
+          fallback="car"
           role="vehicle"
         />
       )}

@@ -315,14 +315,12 @@ export function ListingsLedger({
 
                   <td className="ledger__part">
                     <span className="flex items-center gap-3">
-                      <span className="order__img">
-                        <Media
-                          src={row.cover ?? undefined}
-                          alt={row.title}
-                          className="h-full w-full"
-                          role="row"
-                        />
-                      </span>
+                      <Media
+                        src={row.cover ?? undefined}
+                        alt={row.title}
+                        role="row"
+                        frame="thumb"
+                      />
                       <span className="min-w-0">
                         <RowTitle
                           href={`/listings/${row.id}`}

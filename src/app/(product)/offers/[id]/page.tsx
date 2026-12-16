@@ -312,7 +312,7 @@ export default async function OfferThreadPage({
               src={image?.url ?? undefined}
               alt={listing.title}
               className="h-full w-full"
-              fallbackClassName="plate-undrawn"
+              fallback="part"
               role="row"
             />
           </span>
