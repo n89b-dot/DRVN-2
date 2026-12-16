@@ -194,24 +194,28 @@ test.describe.serial("discovery + marketplace remediation", () => {
       await expect(card).toBeVisible();
       // M-5 (2026-09): add-to-cart belongs on the card — it is for the part
       // you already recognised. Buy now does not: deciding to buy happens on
-      // the item page.
-      await expect(card.getByRole("button", { name: /^buy now|^like/i })).toHaveCount(0);
+      // the item page. M-14 puts one Like on the card, beside the seller.
+      await expect(card.getByRole("button", { name: /^buy now/i })).toHaveCount(0);
+      const like = card.getByRole("button", { name: /^like /i });
+      await expect(like).toHaveCount(1);
+      expect((await like.boundingBox())!.height).toBeGreaterThanOrEqual(40);
       const cart = card.getByRole("button", { name: /add to cart/i });
       await expect(cart).toBeVisible();
       expect((await cart.boundingBox())!.height).toBeGreaterThanOrEqual(40);
       const save = card.getByRole("button", { name: /^save /i });
       await expect(save).toBeVisible();
       expect((await save.boundingBox())!.height).toBeGreaterThanOrEqual(40);
-      // The card's own link is a real, large target beneath the photo.
-      const link = card.getByRole("link").first();
-      expect((await link.boundingBox())!.height).toBeGreaterThan(120);
+      // The photo is a large target for a pointer (hidden from a screen
+      // reader); the title is the card's one named link to the part.
+      expect((await card.locator(".partcard__photo").boundingBox())!.height).toBeGreaterThan(120);
+      await expect(card.getByRole("link", { name: partTitle, exact: true })).toHaveAttribute("href", /^\/listings\//);
     });
   }
 
   test("guest: opening a shopping card preserves context and Buy now continues to cart", async ({ page }) => {
     await page.context().clearCookies();
     await page.goto(`/marketplace?q=${encodeURIComponent(partTitle)}`);
-    await partCards(page).first().getByRole("link").first().click();
+    await partCards(page).first().getByRole("link", { name: partTitle, exact: true }).click();
     await expect(page).toHaveURL(/\/listings\/[^?]+\?from=/);
     expect(new URL(page.url()).searchParams.get("from")).toContain("/marketplace?q=");
     await page.getByRole("button", { name: /buy now/i }).first().click();
@@ -226,8 +230,11 @@ test.describe.serial("discovery + marketplace remediation", () => {
     await expect(card).toBeVisible();
     await expect(card.getByRole("button", { name: /buy now/i })).toHaveCount(0);
     await expect(card.getByRole("button", { name: /add to cart/i })).toHaveCount(0);
-    await card.getByRole("link").first().click();
-    await expect(page.getByRole("button", { name: /buy now|add to cart/i })).toHaveCount(0);
+    await card.getByRole("link", { name: partTitle, exact: true }).click();
+    await expect(page).toHaveURL(/\/listings\/[^/?]+(\?|$)/);
+    // The page's own purchase buttons; the rows of other parts' cards below
+    // keep theirs ("Add to cart — …").
+    await expect(page.getByRole("button", { name: /^(buy now|add to cart)$/i })).toHaveCount(0);
   });
 
   test.afterAll(async () => {

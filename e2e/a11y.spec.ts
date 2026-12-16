@@ -142,7 +142,7 @@ test("authenticated cart and checkout meet automated WCAG A/AA at desktop and 40
   try {
     await signUp(page, user);
     await page.goto(listing.listingPath);
-    await page.getByRole("button", { name: /add to cart/i }).click();
+    await page.getByRole("button", { name: "Add to cart", exact: true }).click();
     await page.getByRole("link", { name: /in cart.*view cart/i }).click();
     await expect(page).toHaveURL(/\/cart/);
     await assertAccessible(page, "authenticated cart");

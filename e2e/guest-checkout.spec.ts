@@ -120,7 +120,7 @@ test.describe.serial("guest checkout", () => {
     await page.context().clearCookies();
     await page.goto(listingPath);
 
-    await page.getByRole("button", { name: /add to cart/i }).first().click();
+    await page.getByRole("button", { name: "Add to cart", exact: true }).first().click();
     await expect(page.getByText(/in cart|added to cart/i).first()).toBeVisible();
   });
 

@@ -73,8 +73,9 @@ test("guest exact identifier, complete card facts, detail and source-build retur
   await expect(page.getByRole("heading", { name: "1 part found" })).toBeVisible();
   const card = partCards(page).first();
   await expect(card.getByText(primaryTitle, { exact: true })).toBeVisible();
-  await expect(card.getByText("No photo provided", { exact: true })).toBeVisible();
-  await expect(card.getByText(/\+ \$15 shipping/)).toBeVisible();
+  // No photo: the card shows the no-photo mark where the photo would be (M-14).
+  await expect(card.locator(".plate-undrawn .undrawn__mark")).toBeVisible();
+  await expect(card.getByText("$15 shipping", { exact: true })).toBeVisible();
   await card.getByRole("link").first().click();
   await expect(page.getByRole("heading", { name: primaryTitle, exact: true })).toBeVisible();
   expect(new URL(page.url()).searchParams.get("from")).toBe(path);
@@ -175,6 +176,27 @@ test("guest Save resumes after sign-in without opening a different part", async 
   await expect(page.getByRole("button", { name: `Save ${primaryTitle}`, exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("button", { name: `Save ${primaryTitle}`, exact: true })).toBeVisible();
+});
+
+test("guest Like on a card finishes on the part page after sign-in, once", async ({ page }) => {
+  await page.goto(`/marketplace?q=MKT${stamp}A&max=500`);
+  await page.getByRole("button", { name: `Like ${primaryTitle}`, exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: /sign in to like/i });
+  await dialog.getByRole("link", { name: /sign in/i }).click();
+  await page.getByLabel(/email/i).fill(email); await page.getByLabel(/^password$/i).fill(password);
+  await page.getByRole("button", { name: /log in|sign in/i }).click();
+  // The part's own page, not the wall: nothing on the wall knows which part it was.
+  await expect(page).toHaveURL(new RegExp(`/listings/${primary}`));
+  await expect(page.getByRole("status").filter({ hasText: `You liked ${primaryTitle}.` })).toBeVisible();
+  expect(new URL(page.url()).searchParams.get("from")).toContain(`q=MKT${stamp}A`);
+  // The intent is used up, so a reload doesn't like it again.
+  await expect.poll(() => new URL(page.url()).searchParams.has("action")).toBe(false);
+  const likes = () => admin.from("likes").select("target_id").eq("user_id", buyer).eq("target_id", primary).throwOnError();
+  expect((await likes()).data).toHaveLength(1);
+  await page.reload();
+  await expect(page.getByRole("status").filter({ hasText: "You liked" })).toHaveCount(0);
+  expect((await likes()).data).toHaveLength(1);
+  await admin.from("likes").delete().eq("user_id", buyer).eq("target_id", primary).throwOnError();
 });
 
 test("catalog failure is recoverable, and keyboard focus returns to the vehicle control", async ({ page }) => {

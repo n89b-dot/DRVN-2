@@ -101,7 +101,7 @@ test.describe.serial("golden path (R-password: fixture accounts take a random pa
 
     // Add-to-cart stays on the listing (in-place confirmation, badge update);
     // going to the cart is the buyer's own step.
-    await page.getByRole("button", { name: /add to cart/i }).click();
+    await page.getByRole("button", { name: "Add to cart", exact: true }).click();
     // No toast since 3daf293: the button turns into the cart link.
     await expect(page.getByRole("link", { name: /in cart.*view cart/i })).toBeVisible();
     await page.getByRole("link", { name: /in cart.*view cart/i }).click();

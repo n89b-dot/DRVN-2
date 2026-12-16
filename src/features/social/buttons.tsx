@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 
 
-import { AuthIntentDialog, buttonClass, FieldError, Pressable } from "@/components/ui";
+import { Alert, AuthIntentDialog, buttonClass, FieldError, Pressable } from "@/components/ui";
 import { Icon } from "@/components/ui/icons";
 import { cx } from "@/lib/format";
 
@@ -172,6 +172,59 @@ export function LikeButton({
       {error && <FieldError as="span" aria-live="polite">{error}</FieldError>}
       <AuthIntentDialog open={askAuth} onClose={() => setAskAuth(false)} intent="like" returnPath={path} />
     </>
+  );
+}
+
+/**
+ * A like asked for while signed out, finished on the part page after signing
+ * in (`?action=like`, which a Like on a card sends there). Once, and the
+ * intent is used up, so a reload or a later unlike never likes it again. A
+ * like is set, not toggled, so a part already liked stays liked. The part
+ * page has no Like button, so this says it was done.
+ */
+export function ResumeLike({
+  targetId,
+  path,
+  isLoggedIn,
+  itemLabel,
+}: {
+  targetId: string;
+  /** The part page's own address, as the card sent it. */
+  path: string;
+  isLoggedIn: boolean;
+  itemLabel: string;
+}) {
+  const [state, setState] = useState<"waiting" | "liked" | "failed">("waiting");
+  const resumed = useRef(false);
+  useEffect(() => {
+    if (!isLoggedIn || resumed.current) return;
+    resumed.current = true;
+    const clearIntent = () => {
+      const url = new URL(window.location.href);
+      if (url.pathname === path.split("?")[0] && url.searchParams.get("action") === "like") {
+        url.searchParams.delete("action");
+        window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+      }
+    };
+    toggleLike("listing", targetId, path, true)
+      .then((result) => {
+        if ("liked" in result) {
+          clearIntent();
+          setState("liked");
+        } else setState("failed");
+      })
+      .catch(() => setState("failed"));
+  }, [isLoggedIn, targetId, path]);
+
+  if (state === "waiting") return null;
+  return (
+    <Alert
+      tone={state === "liked" ? "ok" : "warn"}
+      role="status"
+      title={state === "liked" ? `You liked ${itemLabel}.` : "Couldn't like this part."}
+    >
+      {state === "liked" ? null : "Try again from its card on the Marketplace."}
+    </Alert>
   );
 }
 

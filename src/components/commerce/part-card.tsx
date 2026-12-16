@@ -76,11 +76,14 @@ export function PartCard({
   const square = part.cover_shape === "square";
   const acts = !own && !inert;
 
+  // Signed out, Save and Like ask to sign in and come back to the part's own
+  // page, which finishes the save or the like (`?action=`). The wall cannot:
+  // nothing there knows which part it was.
   const save = acts && (
-    <SaveButton variant="icon" targetType="listing" targetId={part.id} itemLabel={part.title} path={path} initialSaved={Boolean(part.viewer_saved)} isLoggedIn={isLoggedIn} />
+    <SaveButton variant="icon" targetType="listing" targetId={part.id} itemLabel={part.title} path={href} initialSaved={Boolean(part.viewer_saved)} isLoggedIn={isLoggedIn} />
   );
   const like = acts && (
-    <LikeButton targetId={part.id} path={path} initialLiked={Boolean(part.viewer_liked)} isLoggedIn={isLoggedIn} itemLabel={part.title} />
+    <LikeButton targetId={part.id} path={href} initialLiked={Boolean(part.viewer_liked)} isLoggedIn={isLoggedIn} itemLabel={part.title} />
   );
   const cart = acts && form === "marketplace" && !gone && <ListingCartButton listingId={part.id} title={part.title} />;
   const edit = own && !inert && (

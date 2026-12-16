@@ -352,7 +352,7 @@ test.describe.serial("authenticated matrix @ 390x844", () => {
     test.setTimeout(120_000);
     await signIn(page, buyer);
     await page.goto(listingA);
-    await page.getByRole("button", { name: /add to cart/i }).click();
+    await page.getByRole("button", { name: "Add to cart", exact: true }).click();
     // No toast since 3daf293: the button turns into the cart link.
     await expect(page.getByRole("link", { name: /in cart.*view cart/i })).toBeVisible();
     await page.goto("/cart");
