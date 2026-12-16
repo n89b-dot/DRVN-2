@@ -1234,6 +1234,12 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .convrow__end {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
   .convrow__when {
     flex: none;
     font-family: var(--mono);
@@ -1262,9 +1268,9 @@
   }
   .convrow__dot {
     display: inline-block;
+    flex: none;
     width: 8px;
     height: 8px;
-    margin-left: 8px;
     border-radius: 50%;
     background: var(--signal);
     vertical-align: middle;
@@ -1304,10 +1310,11 @@
     text-overflow: ellipsis;
     color: var(--ink-2);
   }
-  /* A deal waiting on the member ("Ship it"): work that is due. The tag stays
-     grey; the state's colour is on its words. */
+  /* A deal waiting on the member ("Ship it"): their turn is said in ink
+     and weight, not a colour (6.4c). The tag stays grey. */
   .dealchip--move {
-    color: var(--warn);
+    color: var(--ink);
+    font-weight: 600;
   }
   .dealchip--move .dealchip__title {
     color: inherit;
@@ -1352,7 +1359,8 @@
     color: var(--ink-3);
   }
   .dealcard--move .dealcard__eyebrow {
-    color: var(--warn);
+    color: var(--ink);
+    font-weight: 600;
   }
   .dealcard__title {
     font-size: var(--text-small);
@@ -1455,6 +1463,9 @@
     .splitinbox--list > .splitinbox__pane {
       display: none;
     }
+    .splitinbox__head--detail {
+      display: none;
+    }
   }
   @container (min-width: 860px) {
     .splitinbox {
@@ -1487,7 +1498,10 @@
     gap: 12px;
     min-width: 0;
   }
+  /* Who takes the room left beside More, on a phone too: More stays on
+     the name's line, and the grey line under the name wraps instead. */
   .convhead__who {
+    flex: 1 1 0;
     display: grid;
     min-width: 0;
     line-height: 1.25;
@@ -1511,23 +1525,6 @@
     gap: 12px;
     flex: none;
   }
-  /* On a phone the person's name keeps the line: Profile, Report and Block
-     (a 44px pill now) take their own line beneath it. */
-  @media (max-width: 479.98px) {
-    .convhead {
-      flex-wrap: wrap;
-      row-gap: 4px;
-    }
-    .convhead__who {
-      flex: 1 1 0;
-    }
-    .convhead__end {
-      flex: 1 1 100%;
-      margin-left: 0;
-      justify-content: flex-end;
-    }
-  }
-
   /* ---------- email / transactional preview ---------- */
   .mail {
     border: 1px solid var(--rule-mid);

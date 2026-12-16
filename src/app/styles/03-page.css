@@ -179,6 +179,8 @@
      amounts) — let the bar grow and wrap instead of crushing the query
      field, and keep the free-text input the widest thing in it. */
   .console-main .search {
+    /* A bar that wraps to two rows keeps a field's corners, not a pill's. */
+    border-radius: var(--radius-field);
     width: 100%;
     max-width: 920px;
     flex-wrap: wrap;

@@ -337,7 +337,6 @@ export default async function OfferThreadPage({
             href={`/listings/${listing.id}`}
             media={{ src: image?.url ?? undefined, alt: listing.title }}
             title={listing.title}
-            meta={`${formatPrice(listing.price_cents)} asking`}
           />
           {expiresLabel && <RowMeta as="p" className="mt-2">{expiresLabel}</RowMeta>}
         </Block>
