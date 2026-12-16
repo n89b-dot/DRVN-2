@@ -4,6 +4,7 @@ import { Component, type ComponentType, type ReactNode } from "react";
 
 import { COMPONENT_EXAMPLES } from "@/components/examples";
 import { examplesOf } from "@/components/examples/types";
+import { TileHead } from "@/components/ui";
 
 /** What the page knows about a component, from the registry. */
 export type ComponentTileEntry = {
@@ -48,13 +49,15 @@ export function ComponentTile({ entry }: { entry: ComponentTileEntry }) {
       aria-labelledby={`component-${entry.name}-name`}
       className={`tile min-w-0 scroll-mt-24 ${wide ? "lg:col-span-2" : ""}`}
     >
-      <div className="tile__head">
-        <h3 id={`component-${entry.name}-name`} className="microlabel microlabel--ink !mb-0">
-          {entry.name}
-          {entry.status !== "active" ? <span className="text-dim"> · {entry.status}</span> : null}
-        </h3>
-        <span className="kv min-w-0 [overflow-wrap:anywhere]">{entry.importPath}</span>
-      </div>
+      <TileHead
+        label={
+          <span role="heading" aria-level={3} id={`component-${entry.name}-name`}>
+            {entry.name}
+            {entry.status !== "active" ? <span className="text-dim"> · {entry.status}</span> : null}
+          </span>
+        }
+        end={<span className="kv min-w-0 [overflow-wrap:anywhere]">{entry.importPath}</span>}
+      />
       <p className="text-body">{entry.description}</p>
       <dl className="mt-2 grid gap-1 text-micro leading-relaxed text-dim">
         <div>
