@@ -1270,6 +1270,16 @@
     height: 16px;
     color: var(--ink-3);
   }
+  /* What a row is set to, or the one thing it does, in place of the arrow. */
+  .settingrow__ctl {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    justify-self: end;
+    display: grid;
+    justify-items: end;
+    gap: 4px;
+    text-align: right;
+  }
   a.settingrow:hover,
   .settingrow.is-on {
     background: var(--canvas-2);

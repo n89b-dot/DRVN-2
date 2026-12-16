@@ -121,29 +121,55 @@ async function moneyWindow(a: Admin, from: string, to: string): Promise<MoneyWin
 }
 
 
+export type DisputeHeadline = { openDisputes: number; disputesOverSla: number; oldestDisputeDays: number | null };
+
+/** How many disputes are open, how many are past the SLA, and how long the
+ *  oldest has waited: Overview's figures and the Disputes head. Each read is
+ *  checked; a failed count must not render as 0. */
+async function disputeHeadline(a: Admin): Promise<DisputeHeadline> {
+  const slaCutoff = new Date(Date.now() - DISPUTE_SLA_DAYS * 86_400_000).toISOString();
+  const [disputes, overSla, oldest] = await Promise.all([
+    a.from("orders").select("id", { count: "exact", head: true }).eq("status", "disputed"),
+    a
+      .from("orders")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "disputed")
+      .lt("disputed_at", slaCutoff),
+    a
+      .from("orders")
+      .select("disputed_at")
+      .eq("status", "disputed")
+      .order("disputed_at", { ascending: true })
+      .limit(1)
+      .maybeSingle(),
+  ]);
+  unlessFailed("open disputes", disputes.error);
+  unlessFailed("disputes over SLA", overSla.error);
+  unlessFailed("the oldest dispute", oldest.error);
+  return {
+    openDisputes: counted(disputes.count),
+    disputesOverSla: counted(overSla.count),
+    oldestDisputeDays: oldest.data?.disputed_at
+      ? Math.floor((Date.now() - new Date(oldest.data.disputed_at).getTime()) / 86_400_000)
+      : null,
+  };
+}
+
+/** The Disputes head's three figures (disputeHeadline). */
+export async function getDisputeHeadline(): Promise<DisputeHeadline> {
+  return disputeHeadline(await admin());
+}
+
 /** Every overview read is checked: a failed count must not render as 0. */
 export async function getOverview(): Promise<AdminOverview> {
   const a = await admin();
   const now = new Date().toISOString();
   const since7d = new Date(Date.now() - 7 * 86_400_000).toISOString();
   const since14d = new Date(Date.now() - 14 * 86_400_000).toISOString();
-  const slaCutoff = new Date(Date.now() - DISPUTE_SLA_DAYS * 86_400_000).toISOString();
 
-  const [disputes, overSla, oldest, reports, recoveries, stuck, week, prevWeek, suspended, removed] =
+  const [headline, reports, recoveries, stuck, week, prevWeek, suspended, removed] =
     await Promise.all([
-      a.from("orders").select("id", { count: "exact", head: true }).eq("status", "disputed"),
-      a
-        .from("orders")
-        .select("id", { count: "exact", head: true })
-        .eq("status", "disputed")
-        .lt("disputed_at", slaCutoff),
-      a
-        .from("orders")
-        .select("disputed_at")
-        .eq("status", "disputed")
-        .order("disputed_at", { ascending: true })
-        .limit(1)
-        .maybeSingle(),
+      disputeHeadline(a),
       a.from("reports").select("id", { count: "exact", head: true }).eq("status", "open"),
       a.from("payment_recoveries").select("id", { count: "exact", head: true }).eq("status", "open"),
       a
@@ -158,23 +184,14 @@ export async function getOverview(): Promise<AdminOverview> {
       a.from("listings").select("id", { count: "exact", head: true }).eq("status", "removed"),
     ]);
 
-  unlessFailed("open disputes", disputes.error);
-  unlessFailed("disputes over SLA", overSla.error);
-  unlessFailed("the oldest dispute", oldest.error);
   unlessFailed("open reports", reports.error);
   unlessFailed("open payment recoveries", recoveries.error);
   unlessFailed("stuck transfers", stuck.error);
   unlessFailed("suspended members", suspended.error);
   unlessFailed("removed listings", removed.error);
 
-  const oldestDisputeDays = oldest.data?.disputed_at
-    ? Math.floor((Date.now() - new Date(oldest.data.disputed_at).getTime()) / 86_400_000)
-    : null;
-
   return {
-    openDisputes: counted(disputes.count),
-    disputesOverSla: counted(overSla.count),
-    oldestDisputeDays,
+    ...headline,
     openReports: counted(reports.count),
     openRecoveries: counted(recoveries.count),
     stuckTransfers: counted(stuck.count),

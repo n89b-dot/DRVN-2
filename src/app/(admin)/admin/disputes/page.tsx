@@ -5,13 +5,15 @@ import {
   FilterLink,
   HiddenField,
   PageHead,
+  PageSub,
   RowList,
   RowMeta,
   SearchField,
   SheetTabs,
+  Statement,
   TextLink,
 } from "@/components/ui";
-import { getDisputeQueue, DISPUTE_SLA_DAYS, DISPUTES_PAGE_SIZE, type DisputeQueueRow } from "@/lib/admin/queries";
+import { getDisputeHeadline, getDisputeQueue, DISPUTE_SLA_DAYS, DISPUTES_PAGE_SIZE, type DisputeQueueRow } from "@/lib/admin/queries";
 import type { DisputeCategory } from "@/lib/database.types";
 import { gradeLabel } from "@/lib/marketplace/grading";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
@@ -116,10 +118,13 @@ export default async function AdminDisputesPage({
     ? (category as DisputeCategory)
     : undefined;
   const filters = { query: q, category: activeCategory, overSlaOnly, page };
-  const [open, resolved] = await Promise.all([
+  const [open, resolved, headline] = await Promise.all([
     getDisputeQueue("open", filters),
     getDisputeQueue("resolved", filters),
+    getDisputeHeadline(),
   ]);
+  const { openDisputes, disputesOverSla, oldestDisputeDays } = headline;
+  const pastSla = disputesOverSla === 0 ? "none" : disputesOverSla === 1 ? "one" : String(disputesOverSla);
 
   const pagerHref = (tab: "open" | "resolved") => (target: number) =>
     `/admin/disputes?${new URLSearchParams({
@@ -142,9 +147,28 @@ export default async function AdminDisputesPage({
     <>
       <PageHead
         reveal
-        title="Disputes"
-        sub={<>Oldest first. Rows past {DISPUTE_SLA_DAYS} days of silence are flagged — open the order to force a refund or resolve for the seller.</>}
-      />
+        eyebrow="Disputes"
+        figure={
+          openDisputes > 0
+            ? { value: oldestDisputeDays, unit: oldestDisputeDays === 1 ? "day" : "days", label: "the oldest has waited" }
+            : undefined
+        }
+      >
+        <Statement size="s">
+          {openDisputes > 0 ? (
+            <>
+              <strong>{openDisputes} open,</strong> {pastSla} past the {DISPUTE_SLA_DAYS}-day SLA.
+            </>
+          ) : (
+            <>
+              <strong>Nothing</strong> is open.
+            </>
+          )}
+        </Statement>
+        <PageSub keep>
+          Oldest first. Rows past {DISPUTE_SLA_DAYS} days of silence are flagged — open the order to force a refund or resolve for the seller.
+        </PageSub>
+      </PageHead>
 
       <div className="mb-4 grid gap-3">
         <form method="get" role="search">

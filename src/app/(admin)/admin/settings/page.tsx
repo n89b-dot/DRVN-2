@@ -8,56 +8,17 @@ import {
   getWorkerJobs,
   type WorkerJobRow,
 } from "@/lib/admin/queries";
+import { COPYRIGHT_PAGE_SIZE } from "@/lib/admin/copyright";
+import { IDENTITY_REVIEWS_PAGE_SIZE } from "@/lib/admin/product-identity";
 import { resolvePaymentsMode, type PaymentsMode } from "@/lib/env";
-import { cx } from "@/lib/format";
+import { dateSaid } from "@/lib/format";
 
 import { TestAlertButton, ThemeSetting } from "./settings-controls";
-import {
-  Badge,
-  type BadgeTone,
-  Block,
-  Deck,
-  FactText,
-  PageHead,
-  RowList,
-  RowMeta,
-  RowTitle,
-  SectionLabel,
-} from "@/components/ui";
+import { ALERT_TRIGGERS, JOB_LABEL } from "./settings-words";
+import { StatusChip, type StatusTone } from "@/components/commerce";
+import { Note, PageHead, PageSub, SettingGroup, SettingRow, Statement } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
-
-/** The five events the webhook carries — mirrored from lib/admin/alerts.ts. */
-const ALERT_TRIGGERS = [
-  "dispute over SLA",
-  "dispute escalated",
-  "auto-refund failed",
-  "recovery case opened",
-  "transfer stuck",
-];
-
-/** Each background job in the words an operator would use for it. */
-const JOB_LABEL: Record<string, string> = {
-  expiries: "Release expired holds",
-  captures: "Confirm captured payments",
-  transfers: "Pay out sellers",
-  transferReconciliation: "Reconcile payouts",
-  refunds: "Finish interrupted refunds",
-  labelVoids: "Void unused shipping labels, register carrier tracking",
-  returns: "Advance return timers",
-  disputes: "Dispute deadlines and auto-refunds",
-  payoutDeadlines: "Payout setup deadline (14 days)",
-  orderEmails: "Order emails",
-  alerts: "Deliver admin alerts",
-  receipts: "Send guest receipts",
-  analytics: "Purchase analytics",
-  search: "Search index",
-  deletions: "Account deletions and exports",
-  savedSearches: "Saved-search and followed-seller notices",
-  savedSearchDigests: "Saved-search email digests",
-  media: "Clean up unused uploads",
-  deliveryAutoConfirm: "Auto-confirm untracked deliveries",
-};
 
 function ago(iso: string): string {
   const minutes = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
@@ -79,37 +40,20 @@ function JobRow({ job }: { job: WorkerJobRow }) {
       : job.lastFailure
         ? `Never succeeded · last attempt failed ${ago(job.lastFailure)}.`
         : "Has never run.";
-  const [tone, label]: [BadgeTone, string] = job.disabled
-    ? ["muted", "off"]
+  // The state's colour is on the dot only; the word is in ink.
+  const [tone, word]: [StatusTone, string] = job.disabled
+    ? ["quiet", "Off"]
     : job.stale
-      ? ["live", job.lastSuccess ? "overdue" : "never ran"]
+      ? ["danger", job.lastSuccess ? "Overdue" : "Never ran"]
       : failedLast
-        ? ["warn", "retrying"]
-        : ["ok", "running"];
+        ? ["warn", "Retrying"]
+        : ["ok", "Running"];
   return (
-    <Setting name={JOB_LABEL[job.family] ?? job.family} desc={desc}>
-      <Badge tone={tone}>{label}</Badge>
-    </Setting>
-  );
-}
-
-function Setting({
-  name,
-  desc,
-  children,
-}: {
-  name: string;
-  desc: string;
-  children?: React.ReactNode;
-}) {
-  return (
-    <div className="setrow">
-      <div className="min-w-0">
-        <p className="setrow__name">{name}</p>
-        <p className="setrow__desc">{desc}</p>
-      </div>
-      {children && <div className="setrow__ctl">{children}</div>}
-    </div>
+    <SettingRow
+      title={JOB_LABEL[job.family] ?? job.family}
+      value={desc}
+      control={<StatusChip tone={tone}>{word}</StatusChip>}
+    />
   );
 }
 
@@ -152,166 +96,141 @@ export default async function AdminSettingsPage() {
   const cronSecretConfigured = Boolean(process.env.CRON_SECRET);
   const overdueJobs = jobs?.filter((job) => job.stale).length ?? 0;
 
+  const [payTone, payWord]: [StatusTone, string] = paymentsModeError
+    ? ["danger", "Can't tell"]
+    : paymentsMode === "stripe"
+      ? stripeTestKey
+        ? ["warn", "Stripe test"]
+        : ["ok", "Live"]
+      : ["warn", "Stub"];
+  const [jobsTone, jobsWord]: [StatusTone, string] = !cronSecretConfigured
+    ? ["danger", "Stopped"]
+    : jobs === null
+      ? ["quiet", "Can't read"]
+      : overdueJobs
+        ? ["danger", `${overdueJobs} overdue`]
+        : ["ok", "On schedule"];
+  const smallerPages = Math.min(IDENTITY_REVIEWS_PAGE_SIZE, COPYRIGHT_PAGE_SIZE);
+
   return (
     <>
-      <PageHead
-        reveal
-        title="Settings"
-        sub="What the console can change from here, and where everything else is really managed. Operational dials deliberately live in code, env, and SQL — not behind a form."
-      />
+      <PageHead reveal eyebrow="Settings">
+        <Statement size="s">
+          <strong>What the console can change</strong> from here.
+        </Statement>
+        <PageSub keep>
+          And where everything else is really managed: operational dials live in code, env and SQL, not behind a form.
+        </PageSub>
+      </PageHead>
 
-      <Deck layout="split" className="mb-8">
-        <Block as="section" aria-label="Appearance">
-          <SectionLabel>Appearance</SectionLabel>
-          <Setting name="Theme" desc="This browser only — stored as a cookie, shared with the product app.">
-            <ThemeSetting initialNight={night} />
-          </Setting>
-        </Block>
+      <div className="grid max-w-[880px] gap-8">
+        <SettingGroup label="Appearance">
+          <SettingRow
+            title="Theme"
+            value="This browser only — stored as a cookie, shared with the product app."
+            control={<ThemeSetting initialNight={night} />}
+          />
+        </SettingGroup>
 
-        <Block as="section" aria-label="Alerts">
-          <SectionLabel>Alerts</SectionLabel>
-          <Setting
-            name="Webhook"
-            desc={
+        <SettingGroup label="Alerts">
+          <SettingRow
+            title="Webhook"
+            value={
               webhookHost
                 ? `Delivering to ${webhookHost} — Slack-compatible JSON.`
                 : "Not configured. Set ADMIN_ALERT_WEBHOOK_URL in the deploy environment; until then alerts are recorded in the outbox but sent nowhere."
             }
-          >
-            <Badge tone={webhookHost ? "ok" : "warn"}>
-              {webhookHost ? "configured" : "off"}
-            </Badge>
-          </Setting>
-          <Setting name="Triggers" desc={ALERT_TRIGGERS.join(" · ")} />
-          <Setting name="Delivery check" desc="Posts a harmless test message down the webhook.">
-            <TestAlertButton configured={Boolean(webhookHost)} />
-          </Setting>
-        </Block>
-      </Deck>
+            control={<StatusChip tone={webhookHost ? "ok" : "warn"}>{webhookHost ? "Configured" : "Off"}</StatusChip>}
+          />
+          <SettingRow title="Triggers" value={ALERT_TRIGGERS.join(" · ")} />
+          <SettingRow
+            title="Delivery check"
+            value="Posts a harmless test message down the webhook."
+            control={<TestAlertButton configured={Boolean(webhookHost)} />}
+          />
+        </SettingGroup>
 
-      <Block as="section" aria-label="Background jobs" className="mb-8">
-        <SectionLabel>Background jobs</SectionLabel>
-        <RowMeta className="mb-2">
-          {!cronSecretConfigured
-            ? "CRON_SECRET is unset, so the scheduler can't run any job. Set it in the deploy environment."
-            : jobs === null
-              ? "Couldn't read job history. Reload to try again."
-              : overdueJobs
-                ? `${overdueJobs} ${overdueJobs === 1 ? "job is" : "jobs are"} overdue — holds, payouts or alerts may be stuck. On a local dev server, run scripts/dev-jobs.sh (see its header).`
-                : "Every job has run on schedule."}
-        </RowMeta>
-        {jobs?.map((job) => <JobRow key={job.family} job={job} />)}
-      </Block>
-
-      <Deck layout="split" className="mb-8">
-        <Block as="section" aria-label="Operations">
-          <SectionLabel>Operations</SectionLabel>
-          <Setting
-            name="Payments mode"
-            desc={
-              paymentsModeError
-                ? "Could not resolve — misconfigured. Fix in the deploy environment; see the exact rule in src/lib/env.ts (resolvePaymentsMode)."
-                : paymentsMode === "stripe"
-                  ? stripeTestKey
-                    ? "Stripe in TEST mode — test cards only, no real money moves."
-                    : "Live Stripe integration — real charges, real transfers."
-                  : "Stub provider — no real money moves. Fine for dev, refused in production without an explicit override."
+        <SettingGroup label="Background jobs">
+          <SettingRow
+            title="Schedule"
+            value={
+              !cronSecretConfigured
+                ? "CRON_SECRET is unset, so the scheduler can't run any job. Set it in the deploy environment."
+                : jobs === null
+                  ? "Couldn't read job history. Reload to try again."
+                  : overdueJobs
+                    ? `${overdueJobs === 1 ? "One job is" : `${overdueJobs} jobs are`} overdue — holds, payouts or alerts may be stuck. On a local dev server, run scripts/dev-jobs.sh (see its header).`
+                    : "Every job has run on schedule."
             }
-          >
-            {paymentsModeError ? (
-              <Badge tone="live">Error</Badge>
-            ) : (
-              <Badge tone={paymentsMode === "stripe" && !stripeTestKey ? "ok" : "warn"}>
-                {paymentsMode === "stripe" && stripeTestKey ? "stripe test" : paymentsMode}
-              </Badge>
-            )}
-          </Setting>
-          <Setting
-            name="Alert destination"
-            desc={
-              webhookHost
-                ? "ADMIN_ALERT_WEBHOOK_URL is set — see Alerts above for delivery detail."
-                : "Not configured — alerts are recorded in the outbox but sent nowhere."
-            }
-          >
-            <Badge tone={webhookHost ? "ok" : "warn"}>
-              {webhookHost ? "configured" : "not configured"}
-            </Badge>
-          </Setting>
-          <Setting
-            name="Monitoring (Sentry)"
-            desc={
-              monitoringConfigured
-                ? "SENTRY_DSN is set — errors and captured messages ship there."
-                : "SENTRY_DSN is unset — errors log to the platform's own logs only. Required for live-money production (validatePaymentsEnv)."
-            }
-          >
-            <Badge tone={monitoringConfigured ? "ok" : "warn"}>
-              {monitoringConfigured ? "configured" : "not configured"}
-            </Badge>
-          </Setting>
-          <RowMeta className="mt-3">
-            Read-only, booleans and resolved mode only — no secret values are ever displayed here.
-          </RowMeta>
-        </Block>
+            control={<StatusChip tone={jobsTone}>{jobsWord}</StatusChip>}
+          />
+          {jobs?.map((job) => <JobRow key={job.family} job={job} />)}
+        </SettingGroup>
 
-        <Block as="section" aria-label="Queues and limits">
-          <SectionLabel>Queues &amp; limits</SectionLabel>
-          <Setting
-            name="Dispute SLA"
-            desc="Days of seller silence before a dispute is flagged and the sweep escalates it."
-          >
-            <FactText>
-              <b>{DISPUTE_SLA_DAYS} days</b>
-            </FactText>
-          </Setting>
-          <Setting name="Table pages" desc="Rows per page across the console's queues.">
-            <FactText>
-              <b>{ORDERS_PAGE_SIZE}</b>
-            </FactText>
-          </Setting>
-          <Setting name="Audit pages" desc="Entries per page in the append-only log.">
-            <FactText>
-              <b>{AUDIT_PAGE_SIZE}</b>
-            </FactText>
-          </Setting>
-          <RowMeta className="mt-3">
-            Compiled into the build (src/lib/admin/queries.ts) — changing them is a code review,
-            on purpose.
-          </RowMeta>
-        </Block>
+        <div className="grid gap-2">
+          <SettingGroup label="Operations">
+            <SettingRow
+              title="Payments mode"
+              value={
+                paymentsModeError
+                  ? "Could not resolve — misconfigured. Fix in the deploy environment; see the exact rule in src/lib/env.ts (resolvePaymentsMode)."
+                  : paymentsMode === "stripe"
+                    ? stripeTestKey
+                      ? "Stripe in test mode — test cards only, no real money moves."
+                      : "Live Stripe integration — real charges, real transfers."
+                    : "Stub provider — no real money moves. Fine for dev, refused in production without an explicit override."
+              }
+              control={<StatusChip tone={payTone}>{payWord}</StatusChip>}
+            />
+            <SettingRow
+              title="Monitoring (Sentry)"
+              value={
+                monitoringConfigured
+                  ? "SENTRY_DSN is set — errors and captured messages ship there."
+                  : "SENTRY_DSN is unset — errors log to the platform's own logs only. Required for live-money production (validatePaymentsEnv)."
+              }
+              control={
+                <StatusChip tone={monitoringConfigured ? "ok" : "warn"}>{monitoringConfigured ? "Configured" : "Not set"}</StatusChip>
+              }
+            />
+          </SettingGroup>
+          <Note>Read-only: what is set and the resolved mode, never the value of a secret.</Note>
+        </div>
 
-        <Block as="section" aria-label="Access">
-          <SectionLabel>Access ({roster.length})</SectionLabel>
-          <RowList>
-            {roster.map((m) => {
-              const stub = !m.displayName && !m.username;
-              return (
-                <div key={m.userId} className="jobrow">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <RowTitle as="span" className={cx("!text-body", stub && "person--stub")}>
-                      {m.displayName ?? (m.username ? `@${m.username}` : `User ${m.userId.slice(0, 8)}`)}
-                    </RowTitle>
-                    {m.role === "viewer" ? (
-                      <Badge tone="warn">read-only</Badge>
-                    ) : (
-                      <span className="status-plain">admin</span>
-                    )}
-                  </div>
-                  <RowMeta className="mt-0.5">
-                    since {new Date(m.addedAt).toLocaleDateString()}
-                    {m.note && ` · “${m.note}”`}
-                  </RowMeta>
-                </div>
-              );
-            })}
-          </RowList>
-          <RowMeta className="mt-3">
-            Membership and roles are managed in SQL (admin_users, 0018/0023) — there is no grant
-            button here, by design. Every mutation re-checks this table server-side.
-          </RowMeta>
-        </Block>
-      </Deck>
+        <div className="grid gap-2">
+          <SettingGroup label="Queues & limits">
+            <SettingRow
+              title="Dispute SLA"
+              value="Days of seller silence before a dispute is flagged and the sweep escalates it."
+              control={<b>{DISPUTE_SLA_DAYS} days</b>}
+            />
+            <SettingRow
+              title="Table pages"
+              value={`Rows per page across the console's queues; product reviews and copyright show ${smallerPages}.`}
+              control={<b>{ORDERS_PAGE_SIZE}</b>}
+            />
+            <SettingRow title="Audit pages" value="Entries per page in the append-only log." control={<b>{AUDIT_PAGE_SIZE}</b>} />
+          </SettingGroup>
+          <Note>Compiled into the build (src/lib/admin/queries.ts) — changing them is a code review, on purpose.</Note>
+        </div>
+
+        <div className="grid gap-2">
+          <SettingGroup label={`Access (${roster.length})`}>
+            {roster.map((m) => (
+              <SettingRow
+                key={m.userId}
+                title={m.displayName ?? (m.username ? `@${m.username}` : `User ${m.userId.slice(0, 8)}`)}
+                value={`Since ${dateSaid(m.addedAt)}${m.note ? ` · “${m.note}”` : ""}`}
+                control={m.role === "viewer" ? "View only" : "Admin"}
+              />
+            ))}
+          </SettingGroup>
+          <Note>
+            Membership and roles are managed in SQL (admin_users, 0018/0023) — there is no grant button here, by design. Every
+            change re-checks this table on the server.
+          </Note>
+        </div>
+      </div>
     </>
   );
 }

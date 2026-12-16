@@ -2,6 +2,7 @@ import { createElement, type ReactNode } from "react";
 
 import { Rv } from "@/components/livesheet";
 import { cx } from "@/lib/format";
+import { Readout } from "./readout";
 import { SectionLabel } from "./section-label";
 
 /**
@@ -20,6 +21,7 @@ export function PageHead({
   keepSub = false,
   reveal = false,
   titleAs = "h1",
+  figure,
   className,
   children,
 }: {
@@ -43,6 +45,10 @@ export function PageHead({
   /** `p` where the page's h1 is further down: the thing open beside a list
    *  (a Settings pane), so the page still has one h1. */
   titleAs?: "h1" | "p";
+  /** One figure beside the head, its unit, and a small label under it
+   *  ("6 days · the oldest has waited"): a staff queue's oldest wait. On a
+   *  phone it sits under the head. Drawn only for a whole number. */
+  figure?: { value: number | null | undefined; unit: ReactNode; label: ReactNode };
   /** Spacing tweaks and a page's own head hook. */
   className?: string;
   children?: ReactNode;
@@ -67,13 +73,29 @@ export function PageHead({
     </>
   );
 
-  const cls = cx("pagehead", task && "pagehead--task", className);
+  const drawFigure = figure != null && typeof figure.value === "number" && Number.isSafeInteger(figure.value);
+  const content = drawFigure ? (
+    <>
+      <div className="pagehead__text">{body}</div>
+      <p className="pagehead__figure">
+        <span className="pagehead__figurerow">
+          <Readout value={figure.value} size="xl" />
+          <span className="pagehead__unit">{figure.unit}</span>
+        </span>
+        <span className="pagehead__figurelabel">{figure.label}</span>
+      </p>
+    </>
+  ) : (
+    body
+  );
+
+  const cls = cx("pagehead", task && "pagehead--task", drawFigure && "pagehead--figure", className);
   if (!reveal) {
-    return <header className={cls}>{body}</header>;
+    return <header className={cls}>{content}</header>;
   }
   return (
     <Rv as="header" className={cls}>
-      {body}
+      {content}
     </Rv>
   );
 }

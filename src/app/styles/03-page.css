@@ -130,6 +130,52 @@
   .pagehead__row > div {
     min-width: 0;
   }
+  /* A figure beside the head (PageHead `figure`): a queue's oldest wait. On
+     a phone it drops under the head, its label beside it. */
+  .pagehead--figure {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 16px 32px;
+  }
+  .pagehead__text {
+    min-width: 0;
+  }
+  .pagehead__figure {
+    display: grid;
+    justify-items: end;
+    gap: 4px;
+    text-align: right;
+  }
+  .pagehead__figurerow {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .pagehead__unit {
+    font-size: var(--text-section);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+  .pagehead__figurelabel {
+    max-width: 240px;
+    font-size: var(--text-label);
+    line-height: 1.35;
+    color: var(--ink-3);
+  }
+  @media (max-width: 640px) {
+    .pagehead--figure {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .pagehead__figure {
+      grid-template-columns: auto minmax(0, 1fr);
+      justify-items: start;
+      align-items: baseline;
+      gap: 12px;
+      text-align: left;
+    }
+  }
   /* Console pages are worked, not read. The product's display headings
      (44px, tight tracking, 1.05 line-height) read as squished in a tool —
      the console gets a calmer scale: smaller, looser, with real air between

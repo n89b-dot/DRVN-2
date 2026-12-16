@@ -50,9 +50,9 @@ test("admin access requires TOTP and respects membership revocation", async ({ p
     await expect(page).toHaveURL(/\/admin$/);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await assertAccessible(page, "admin overview");
-    await page.goto("/admin/invitations");
+    await page.goto("/admin/settings");
     await expect(page.locator("main")).toBeVisible();
-    await assertAccessible(page, "admin invitations");
+    await assertAccessible(page, "admin settings");
     await page.goto("/docs/components");
     const opener = page.getByRole("button", { name: "Open nested dialog example" });
     const outer = page.getByRole("dialog", { name: "Outer example", exact: true });

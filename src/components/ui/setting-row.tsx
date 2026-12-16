@@ -14,12 +14,17 @@ import { SectionLabel } from "./section-label";
  * Without `href` the row opens nothing (a handle that can't be changed): no
  * arrow, not a link. `current` marks the one open beside the list at desktop
  * widths; on a phone the list is a page of its own and nothing is marked.
+ *
+ * `control` puts what the row is set to, or the one thing it can do, at the
+ * right in place of the arrow: a grey button, a figure, a state's word after
+ * its dot (the staff console's Settings). A row with a control opens nothing.
  */
 export function SettingRow({
   title,
   value,
   href,
   current = false,
+  control,
   className,
 }: {
   title: ReactNode;
@@ -29,6 +34,8 @@ export function SettingRow({
   href?: string;
   /** The row open beside the list. */
   current?: boolean;
+  /** At the right, in place of the arrow: a button, a figure or a state. */
+  control?: ReactNode;
   /** Layout only: margins. */
   className?: string;
 }) {
@@ -38,6 +45,13 @@ export function SettingRow({
       {value ? <span className="settingrow__value">{value}</span> : null}
     </>
   );
+  if (control)
+    return (
+      <div className={cx("settingrow", className)}>
+        {body}
+        <div className="settingrow__ctl">{control}</div>
+      </div>
+    );
   if (!href) return <div className={cx("settingrow", "is-fixed", className)}>{body}</div>;
   return (
     <Link href={href} className={cx("settingrow", current && "is-on", className)} aria-current={current ? "page" : undefined}>

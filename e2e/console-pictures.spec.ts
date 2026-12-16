@@ -11,7 +11,7 @@ import { cleanupFixtureUser, confirmAdminAuthenticator, fixtureAdmin } from "./f
  * A page that fails does not stop the rest: the failures are reported
  * together at the end.
  *
- *   - overview, disputes, orders, listings, users: the frame (the side menu
+ *   - overview, disputes, orders, listings, users, settings: the frame (the side menu
  *     wide, the wordmark and "Console" fixed over the pills on a phone) and
  *     each page's rows, from real records
  *   - users-suspend: the confirm step, drawn open (light)
@@ -154,7 +154,7 @@ test.describe("console pictures (7.3a)", () => {
     await testInfo.attach(label, { path: file, contentType: "image/png" });
   }
 
-  test("the console's frame and its first six pages, at 390 and 1440, light and dark (7.3a)", async ({ browser }, testInfo) => {
+  test("the console's frame and its first seven pages, at 390 and 1440, light and dark (7.3a)", async ({ browser }, testInfo) => {
     test.setTimeout(600_000);
     const failures: string[] = [];
     const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
@@ -167,6 +167,7 @@ test.describe("console pictures (7.3a)", () => {
       { name: "orders", path: "/admin/orders", as: "operator", shows: "034 Motorsport downpipe, catted" },
       { name: "listings", path: `/admin/listings?q=${encodeURIComponent("airbag delete")}`, as: "operator", shows: "Removed" },
       { name: "users", path: `/admin/users?q=${stamp}`, as: "operator", shows: "Suspended", dialog: { open: "Suspend", named: /^Suspend / } },
+      { name: "settings", path: "/admin/settings", as: "operator", shows: "Background jobs" },
       { name: "users-viewonly", path: `/admin/users?q=${stamp}`, as: "viewer", shows: "This is a view-only account" },
     ];
 
