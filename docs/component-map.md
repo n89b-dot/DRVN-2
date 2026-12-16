@@ -29,7 +29,7 @@ The frame every page sits in, its heading, and how things arrive on screen.
 - **Use it for:** Product route-group layouts.
 - **Use instead:** Docs and marketing surfaces, which own their chrome.
 - **Built from:** [Badge](#badge), [BottomNav](#bottomnav), [Icon](#icon), [LivesheetBar](#livesheetbar), [SidePanelProvider](#sidepanelprovider)
-- **Used by:** pages `/`
+- **Used by:** pages `(discover) frame`, `(legal) frame`, `(product) frame`
 - **Import:** `@/components/ui` (Page frame)
 
 ### AttentionText
@@ -47,7 +47,7 @@ The frame every page sits in, its heading, and how things arrive on screen.
 - **Use it for:** Bottom of full pages.
 - **Use instead:** nothing listed
 - **Built from:** [SectionLabel](#sectionlabel)
-- **Used by:** pages `/`, `/agent`, `/cars/[slug]`, `/cart`, `/checkout`, `/garage`, `/home`, `/listings`, `/listings/[id]`, `/listings/[id]/edit`, `/notifications`, `/offers`, `/offers/[id]`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/payouts`, `/saved`, `/sell`, `/sell/import`, `/selling`; also `src/features/marketplace/page-content.tsx`
+- **Used by:** pages `(legal) frame`, `/`, `/agent`, `/cars/[slug]`, `/cart`, `/checkout`, `/garage`, `/home`, `/listings`, `/listings/[id]`, `/listings/[id]/edit`, `/notifications`, `/offers`, `/offers/[id]`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/payouts`, `/saved`, `/sell`, `/sell/import`, `/selling`; also `src/features/marketplace/page-content.tsx`
 - **Import:** `@/components/ui` (Page frame)
 
 ### Icon
@@ -65,7 +65,7 @@ The frame every page sits in, its heading, and how things arrive on screen.
 - **Use it for:** Via AppShell / group layouts only.
 - **Use instead:** nothing listed
 - **Built from:** [Badge](#badge), [Icon](#icon), [SectionLabel](#sectionlabel)
-- **Used by:** components [AppShell](#appshell); pages `/`
+- **Used by:** components [AppShell](#appshell); pages `(legal) frame`, `/`
 - **Import:** `@/components/ui` (Page frame)
 
 ### MotionPolicy
@@ -74,7 +74,7 @@ The frame every page sits in, its heading, and how things arrive on screen.
 - **Use it for:** Mounted once in the root layout. Never nest a second one.
 - **Use instead:** Per-feature MotionConfig overrides — the global policy is the contract.
 - **Built from:** no other shared component
-- **Used by:** pages `/`
+- **Used by:** pages `root frame`
 - **Import:** `@/components/ui` (Page frame)
 
 ### NarrowColumn
@@ -110,7 +110,7 @@ The frame every page sits in, its heading, and how things arrive on screen.
 - **Use it for:** Every label on a page. A fieldset's legend is `as="legend"`; a label tied to a control is `as="label" htmlFor`.
 - **Use instead:** Typing `.microlabel` on a page. A whole tile heading row is `TileHead`; a field's own label is `FormField` / `TextField`.
 - **Built from:** no other shared component
-- **Used by:** components [ActiveFilterChip](#activefilterchip), [AgentResultCard](#agentresultcard), [AuthIntentDialog](#authintentdialog), [CheckoutSteps](#checkoutsteps), [ConditionSummary](#conditionsummary), [ConfirmDialog](#confirmdialog), [ConversationRow](#conversationrow), [Countdown](#countdown), [CountedField](#countedfield), [CursorPagination](#cursorpagination), [DealCard](#dealcard), [DealChip](#dealchip), [FilterButton](#filterbutton), [FilterGroup](#filtergroup), [FilterLink](#filterlink), [Finder](#finder), [FinderClear](#finderclear), [FinderLabel](#finderlabel), [Foot](#foot), [GarageSheetCard](#garagesheetcard), [ImportFlow](#importflow), [LiveDim](#livedim), [LivesheetBar](#livesheetbar), [Message](#message), [MessageBubble](#messagebubble), [MessageComposer](#messagecomposer), [MessageRun](#messagerun), [MessageThread](#messagethread), [MetricCard](#metriccard), [MobileActionBar](#mobileactionbar), [OfferCard](#offercard), [PageHead](#pagehead), [Pagination](#pagination), [ProfileBody](#profilebody), [ReportButton](#reportbutton), [Rv](#rv), [SearchField](#searchfield), [SellForm](#sellform), [SkeletonCardGrid](#skeletoncardgrid), [SkeletonLedger](#skeletonledger), [SkeletonPage](#skeletonpage), [SkeletonPdp](#skeletonpdp), [SkeletonRows](#skeletonrows), [ThreadDivider](#threaddivider), [ThreadEvent](#threadevent), [TileHead](#tilehead); pages `/`, `/account-deletion/[reference]`, `/admin`, `/admin/audit`, `/admin/cases`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/orders/[id]`, `/admin/payments`, `/admin/settings`, `/admin/users`, `/admin/users/[id]`, `/cars/[slug]`, `/cart`, `/checkout`, `/email-change`, `/garage`, `/garage/[id]/edit`, `/home`, `/listings`, `/listings/[id]`, `/listings/[id]/edit`, `/login`, `/login/forgot`, `/login/reset`, `/marketplace`, `/messages`, `/notifications`, `/offers`, `/offers/[id]`, `/onboarding`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/privacy`, `/profile`, `/protection`, `/saved`, `/sell`, `/settings`, `/signup`, `/terms`, `/u/[username]`; also `src/features/commerce/message-seller.tsx`, `src/features/marketplace/results.tsx`, `src/features/marketplace/retrieval-error.tsx`
+- **Used by:** components [ActiveFilterChip](#activefilterchip), [AgentResultCard](#agentresultcard), [AuthIntentDialog](#authintentdialog), [CheckoutSteps](#checkoutsteps), [ConditionSummary](#conditionsummary), [ConfirmDialog](#confirmdialog), [ConversationRow](#conversationrow), [Countdown](#countdown), [CountedField](#countedfield), [CursorPagination](#cursorpagination), [DealCard](#dealcard), [DealChip](#dealchip), [FilterButton](#filterbutton), [FilterGroup](#filtergroup), [FilterLink](#filterlink), [Finder](#finder), [FinderClear](#finderclear), [FinderLabel](#finderlabel), [Foot](#foot), [GarageSheetCard](#garagesheetcard), [ImportFlow](#importflow), [LiveDim](#livedim), [LivesheetBar](#livesheetbar), [Message](#message), [MessageBubble](#messagebubble), [MessageComposer](#messagecomposer), [MessageRun](#messagerun), [MessageThread](#messagethread), [MetricCard](#metriccard), [MobileActionBar](#mobileactionbar), [OfferCard](#offercard), [PageHead](#pagehead), [Pagination](#pagination), [ProfileBody](#profilebody), [ReportButton](#reportbutton), [Rv](#rv), [SearchField](#searchfield), [SellForm](#sellform), [SkeletonCardGrid](#skeletoncardgrid), [SkeletonLedger](#skeletonledger), [SkeletonPage](#skeletonpage), [SkeletonPdp](#skeletonpdp), [SkeletonRows](#skeletonrows), [ThreadDivider](#threaddivider), [ThreadEvent](#threadevent), [TileHead](#tilehead); pages `(admin) frame`, `/`, `/account-deletion/[reference]`, `/admin`, `/admin/audit`, `/admin/cases`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/orders/[id]`, `/admin/payments`, `/admin/settings`, `/admin/users`, `/admin/users/[id]`, `/cars/[slug]`, `/cart`, `/checkout`, `/email-change`, `/garage`, `/garage/[id]/edit`, `/home`, `/listings`, `/listings/[id]`, `/listings/[id]/edit`, `/login`, `/login/forgot`, `/login/reset`, `/marketplace`, `/messages`, `/notifications`, `/offers`, `/offers/[id]`, `/onboarding`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/privacy`, `/profile`, `/protection`, `/saved`, `/sell`, `/settings`, `/signup`, `/terms`, `/u/[username]`; also `src/features/commerce/message-seller.tsx`, `src/features/marketplace/results.tsx`, `src/features/marketplace/retrieval-error.tsx`
 - **Import:** `@/components/ui` (Page frame)
 
 ### TileHead
@@ -300,7 +300,7 @@ Things a person presses.
 - **Use it for:** View all, Edit, Retry, an outside link, a link in a sentence, a row of sort or filter links.
 - **Use instead:** Typing `.jumplink` on a page, or a link styled by hand. A call to action is `Button` / `ButtonLink`.
 - **Built from:** no other shared component
-- **Used by:** components [CheckoutSteps](#checkoutsteps), [Finder](#finder), [FinderClear](#finderclear), [FinderLabel](#finderlabel), [FormSection](#formsection), [ImportFlow](#importflow), [KeyValueTable](#keyvaluetable), [ProfileBody](#profilebody), [ProfileHeader](#profileheader), [ReportButton](#reportbutton), [SearchField](#searchfield), [SellForm](#sellform), [ThreadView](#threadview), [UnconfirmedOutcome](#unconfirmedoutcome), [ValidationSummary](#validationsummary), [VehicleGallery](#vehiclegallery), [WebsitePill](#websitepill); pages `/`, `/account-deletion/[reference]`, `/admin`, `/admin/agent/members/[id]`, `/admin/audit`, `/admin/cases`, `/admin/copyright`, `/admin/disputes`, `/admin/orders`, `/admin/orders/[id]`, `/admin/payments`, `/admin/users/[id]`, `/agent`, `/cars/[slug]`, `/checkout`, `/email-change`, `/fees`, `/garage`, `/garage/[id]/edit`, `/home`, `/listings`, `/listings/[id]`, `/listings/[id]/edit`, `/login`, `/login/forgot`, `/marketplace`, `/messages`, `/messages/[id]`, `/offers`, `/offers/[id]`, `/orders`, `/orders/[id]`, `/orders/[id]/pickup`, `/payouts`, `/profile`, `/protection`, `/sell`, `/sell/import`, `/selling`, `/settings`, `/signup`; also `src/features/agent/agent-panel.tsx`, `src/features/commerce/add-to-car.tsx`, `src/features/garage/showcase.tsx`, `src/features/marketplace/page-content.tsx`, `src/features/marketplace/save-search-button.tsx`, `src/features/marketplace/saved-search-list.tsx`
+- **Used by:** components [CheckoutSteps](#checkoutsteps), [Finder](#finder), [FinderClear](#finderclear), [FinderLabel](#finderlabel), [FormSection](#formsection), [ImportFlow](#importflow), [KeyValueTable](#keyvaluetable), [ProfileBody](#profilebody), [ProfileHeader](#profileheader), [ReportButton](#reportbutton), [SearchField](#searchfield), [SellForm](#sellform), [ThreadView](#threadview), [UnconfirmedOutcome](#unconfirmedoutcome), [ValidationSummary](#validationsummary), [VehicleGallery](#vehiclegallery), [WebsitePill](#websitepill); pages `(admin) frame`, `/`, `/account-deletion/[reference]`, `/admin`, `/admin/agent/members/[id]`, `/admin/audit`, `/admin/cases`, `/admin/copyright`, `/admin/disputes`, `/admin/orders`, `/admin/orders/[id]`, `/admin/payments`, `/admin/users/[id]`, `/agent`, `/cars/[slug]`, `/checkout`, `/email-change`, `/fees`, `/garage`, `/garage/[id]/edit`, `/home`, `/listings`, `/listings/[id]`, `/listings/[id]/edit`, `/login`, `/login/forgot`, `/marketplace`, `/messages`, `/messages/[id]`, `/offers`, `/offers/[id]`, `/orders`, `/orders/[id]`, `/orders/[id]/pickup`, `/payouts`, `/profile`, `/protection`, `/sell`, `/sell/import`, `/selling`, `/settings`, `/signup`; also `src/features/agent/agent-panel.tsx`, `src/features/commerce/add-to-car.tsx`, `src/features/garage/showcase.tsx`, `src/features/marketplace/page-content.tsx`, `src/features/marketplace/save-search-button.tsx`, `src/features/marketplace/saved-search-list.tsx`
 - **Import:** `@/components/ui` (Actions)
 
 ## Forms
@@ -461,7 +461,7 @@ A part, a car or an order shown as a card or a row.
 - **Use it for:** Anywhere a listing is browsed: marketplace, Home's sections, PDP rails, saved grid.
 - **Use instead:** Seller-scoped dense lists — that's ListingRow.
 - **Built from:** [ListingMosaicCell](#listingmosaiccell), [Media](#media), [SaveButton](#savebutton)
-- **Used by:** pages `/`, `/home`, `/listings/[id]`, `/saved`; also `src/features/marketplace/results.tsx`
+- **Used by:** pages `(auth) frame`, `/home`, `/listings/[id]`, `/saved`; also `src/features/marketplace/results.tsx`
 - **Import:** `@/components/ui` (Cards and rows)
 
 ### ListingMosaicCell
@@ -488,7 +488,7 @@ A part, a car or an order shown as a card or a row.
 - **Use it for:** Container for MosaicCell families on browse surfaces.
 - **Use instead:** nothing listed
 - **Built from:** no other shared component
-- **Used by:** components [ProfileBody](#profilebody); pages `/`, `/home`, `/listings/[id]`, `/saved`; also `src/features/marketplace/results.tsx`
+- **Used by:** components [ProfileBody](#profilebody); pages `(auth) frame`, `/home`, `/listings/[id]`, `/saved`; also `src/features/marketplace/results.tsx`
 - **Import:** `@/components/ui` (Cards and rows)
 
 ### MosaicCell
@@ -497,7 +497,7 @@ A part, a car or an order shown as a card or a row.
 - **Use it for:** Underlying anatomy for every card; compose, don't fork. Head order: title → `value` (a build's vehicle under its name, mono ink) → `price` (ink, Sans 600, tabular — never green) with `detail` (condition chip + grade) beside it when `detailBesidePrice` is set, else under it. Foot: `byline` (monogram + name, ink) → `sub` (the car: a part's source car) → `meta` (a car's own dim line). Two spacing steps: tight binds a line to the one above, group opens a new one (4/8px on phone cells, 8/16px from a 232px content box; the phone wall's 2×1 wide cell keeps the phone scale).
 - **Use instead:** nothing listed
 - **Built from:** [Badge](#badge), [KindBadge](#kindbadge), [Media](#media)
-- **Used by:** components [ListingMosaicCell](#listingmosaiccell), [ProfileBody](#profilebody); pages `/`
+- **Used by:** components [ListingMosaicCell](#listingmosaiccell), [ProfileBody](#profilebody); pages `(auth) frame`
 - **Import:** `@/components/ui` (Cards and rows)
 
 ### ObjectRow
@@ -515,7 +515,7 @@ A part, a car or an order shown as a card or a row.
 - **Use it for:** Dates, prices, counts and other facts under a row's title.
 - **Use instead:** A state the member should notice at a glance — Badge.
 - **Built from:** no other shared component
-- **Used by:** components [CheckoutSteps](#checkoutsteps), [ListingRow](#listingrow), [ObjectRow](#objectrow); pages `/`, `/admin`, `/admin/agent`, `/admin/agent/members/[id]`, `/admin/audit`, `/admin/cases`, `/admin/copyright`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/orders/[id]`, `/admin/payments`, `/admin/products`, `/admin/reports`, `/admin/settings`, `/admin/users`, `/admin/users/[id]`, `/cart`, `/checkout`, `/listings`, `/offers`, `/offers/[id]`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/saved`, `/settings`; also `src/features/marketplace/results.tsx`, `src/features/marketplace/saved-search-list.tsx`
+- **Used by:** components [CheckoutSteps](#checkoutsteps), [ListingRow](#listingrow), [ObjectRow](#objectrow); pages `(admin) frame`, `/admin`, `/admin/agent`, `/admin/agent/members/[id]`, `/admin/audit`, `/admin/cases`, `/admin/copyright`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/orders/[id]`, `/admin/payments`, `/admin/products`, `/admin/reports`, `/admin/settings`, `/admin/users`, `/admin/users/[id]`, `/cart`, `/checkout`, `/listings`, `/offers`, `/offers/[id]`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/saved`, `/settings`; also `src/features/marketplace/results.tsx`, `src/features/marketplace/saved-search-list.tsx`
 - **Import:** `@/components/ui` (Cards and rows)
 
 ### RowTitle
@@ -555,7 +555,7 @@ Figures, ratings, labelled values and the small marks that say what state someth
 - **Use it for:** A card's condition or grade, a listing's sold/live state, a saved or failed notice, anything that labels what a thing is or what state it is in.
 - **Use instead:** Order/offer lifecycle — StatusChip. Filters — FilterLink/ActiveFilterChip.
 - **Built from:** [Icon](#icon)
-- **Used by:** components [ActionFooter](#actionfooter), [AgentHeader](#agentheader), [AppShell](#appshell), [Avatar](#avatar), [CheckoutSteps](#checkoutsteps), [ConditionSummary](#conditionsummary), [Foot](#foot), [GarageSheetCard](#garagesheetcard), [KindBadge](#kindbadge), [ListingMosaicCell](#listingmosaiccell), [ListingRow](#listingrow), [LivesheetBar](#livesheetbar), [Media](#media), [MetadataTags](#metadatatags), [Mosaic](#mosaic), [MosaicCell](#mosaiccell), [NarrowColumn](#narrowcolumn), [OrderPipeline](#orderpipeline), [ReportButton](#reportbutton), [SellForm](#sellform), [StatusChip](#statuschip); pages `/`, `/admin`, `/admin/agent`, `/admin/agent/members/[id]`, `/admin/cases`, `/admin/copyright`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/orders/[id]`, `/admin/payments`, `/admin/products`, `/admin/reports`, `/admin/settings`, `/admin/users`, `/admin/users/[id]`, `/cars/[slug]`, `/garage/[id]/edit`, `/listings`, `/listings/[id]`, `/notifications`, `/offers`, `/orders`, `/orders/[id]`, `/saved`, `/settings`, `/u/[username]`; also `src/features/agent/agent-panel.tsx`, `src/features/agent/ask-agent-button.tsx`, `src/features/agent/open-agent-button.tsx`
+- **Used by:** components [ActionFooter](#actionfooter), [AgentHeader](#agentheader), [AppShell](#appshell), [Avatar](#avatar), [CheckoutSteps](#checkoutsteps), [ConditionSummary](#conditionsummary), [Foot](#foot), [GarageSheetCard](#garagesheetcard), [KindBadge](#kindbadge), [ListingMosaicCell](#listingmosaiccell), [ListingRow](#listingrow), [LivesheetBar](#livesheetbar), [Media](#media), [MetadataTags](#metadatatags), [Mosaic](#mosaic), [MosaicCell](#mosaiccell), [NarrowColumn](#narrowcolumn), [OrderPipeline](#orderpipeline), [ReportButton](#reportbutton), [SellForm](#sellform), [StatusChip](#statuschip); pages `(admin) frame`, `/admin`, `/admin/agent`, `/admin/agent/members/[id]`, `/admin/cases`, `/admin/copyright`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/orders/[id]`, `/admin/payments`, `/admin/products`, `/admin/reports`, `/admin/settings`, `/admin/users`, `/admin/users/[id]`, `/cars/[slug]`, `/garage/[id]/edit`, `/listings`, `/listings/[id]`, `/notifications`, `/offers`, `/orders`, `/orders/[id]`, `/saved`, `/settings`, `/u/[username]`; also `src/features/agent/agent-panel.tsx`, `src/features/agent/ask-agent-button.tsx`, `src/features/agent/open-agent-button.tsx`
 - **Import:** `@/components/ui` (Facts and states)
 
 ### Countdown

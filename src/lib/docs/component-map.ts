@@ -86,11 +86,15 @@ function isShowcase(path: string): boolean {
 /** `src/app/(product)/garage/[id]/edit/mods-editor.tsx` → `/garage/[id]/edit`. */
 export function routeOf(path: string): string | null {
   if (!path.startsWith("src/app/")) return null;
-  const segments = dirname(path)
-    .slice("src/app".length)
-    .split("/")
-    .filter((s) => s && !/^\(.*\)$/.test(s) && !s.startsWith("_"));
-  return "/" + segments.join("/");
+  const all = dirname(path).slice("src/app".length).split("/").filter(Boolean);
+  const segments = all.filter((s) => !/^\(.*\)$/.test(s) && !s.startsWith("_"));
+  const route = "/" + segments.join("/");
+  // A layout is the frame of every page under it; a group's layout names its group.
+  if (/\/layout\.tsx?$/.test(path)) {
+    const group = all.length && /^\(.*\)$/.test(all[all.length - 1]) ? all[all.length - 1] : null;
+    return group ? `${group} frame` : route === "/" ? "root frame" : `${route} frame`;
+  }
+  return route;
 }
 
 /**

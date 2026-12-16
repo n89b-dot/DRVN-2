@@ -37,6 +37,9 @@ describe("the component map (Tuner 1.5)", () => {
     expect(routeOf("src/app/(product)/garage/[id]/edit/mods-editor.tsx")).toBe("/garage/[id]/edit");
     expect(routeOf("src/app/page.tsx")).toBe("/");
     expect(routeOf("src/app/(admin)/admin/_components/admin-nav.tsx")).toBe("/admin");
+    expect(routeOf("src/app/(product)/layout.tsx")).toBe("(product) frame");
+    expect(routeOf("src/app/(product)/garage/layout.tsx")).toBe("/garage frame");
+    expect(routeOf("src/app/layout.tsx")).toBe("root frame");
     expect(routeOf("src/components/ui/button.tsx")).toBeNull();
   });
 });
