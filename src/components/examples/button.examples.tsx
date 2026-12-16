@@ -1,0 +1,39 @@
+import { Button } from "@/components/ui";
+
+import type { Example, ExampleMeta } from "./types";
+
+export default { title: "Actions/Button", component: Button } satisfies ExampleMeta;
+
+export const Default: Example = {
+  name: "Every variant",
+  render: () => (
+    <div className="flex flex-wrap items-center gap-3">
+      <Button variant="live">Buy now</Button>
+      <Button>Make an offer</Button>
+      <Button variant="ghost">Message seller</Button>
+      <Button variant="destructive">Cancel order</Button>
+      <Button variant="quiet">Remove</Button>
+    </div>
+  ),
+};
+
+export const States: Example = {
+  name: "Busy and disabled",
+  render: () => (
+    <div className="flex flex-wrap items-center gap-3">
+      <Button variant="live" loading pendingLabel="Sending offer…">
+        Send offer
+      </Button>
+      <Button disabled>Sold</Button>
+    </div>
+  ),
+};
+
+export const LongLabel: Example = {
+  name: "A long label on a phone",
+  render: () => (
+    <div className="max-w-[320px]">
+      <Button className="w-full">Ask about the 2019 Alfa Romeo Giulia Quadrifoglio intake</Button>
+    </div>
+  ),
+};

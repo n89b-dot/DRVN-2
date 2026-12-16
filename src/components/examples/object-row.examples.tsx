@@ -1,0 +1,67 @@
+import { Avatar, Badge, Button, ObjectRow } from "@/components/ui";
+
+import { LISTINGS, PHOTO } from "./fixtures";
+import type { Example, ExampleMeta } from "./types";
+
+export default { title: "Cards and rows/ObjectRow", component: ObjectRow } satisfies ExampleMeta;
+
+export const Default: Example = {
+  name: "A listing row with a photo, and a long title with no photo",
+  render: () => (
+    <div className="grid max-w-[640px]">
+      <ObjectRow
+        href={`/listings/${LISTINGS.exhaust.id}`}
+        media={{ src: PHOTO.exhaust, alt: LISTINGS.exhaust.title }}
+        title={LISTINGS.exhaust.title}
+        meta="$1,895.00 · Off a 2019 Volkswagen Golf R"
+        actions={<Badge tone="live">Live</Badge>}
+      />
+      <ObjectRow
+        media={{ src: undefined, alt: LISTINGS.intake.title }}
+        title={LISTINGS.intake.title}
+        meta="$720.00 · Newark, NJ"
+        actions={
+          <Button variant="quiet" onClick={() => {}}>
+            Remove
+          </Button>
+        }
+      />
+    </div>
+  ),
+};
+
+export const States: Example = {
+  name: "Done and gone",
+  render: () => (
+    <div className="grid max-w-[640px]">
+      <ObjectRow
+        state="done"
+        media={{ src: PHOTO.wheels, alt: LISTINGS.wheels.title }}
+        title={LISTINGS.wheels.title}
+        meta="Delivered 14 Dec"
+        actions={<Badge tone="ok">Delivered</Badge>}
+      />
+      <ObjectRow
+        state="gone"
+        media={{ src: PHOTO.golfRInterior, alt: LISTINGS.seats.title }}
+        title={LISTINGS.seats.title}
+        meta="$950.00 · Sold to another buyer"
+        actions={<Badge tone="spent">Sold</Badge>}
+      />
+    </div>
+  ),
+};
+
+export const WithAvatar: Example = {
+  name: "A member's initials leading the row",
+  render: () => (
+    <div className="grid max-w-[640px]">
+      <ObjectRow
+        leading={<Avatar size="sm" initials="KN" />}
+        title="Kaito Nakamura"
+        meta="Are the clamps and gaskets included?"
+        actions={<Badge tone="live">New</Badge>}
+      />
+    </div>
+  ),
+};

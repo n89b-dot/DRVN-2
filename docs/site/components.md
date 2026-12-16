@@ -362,8 +362,9 @@ Two grammars, by audience:
 Adding UI? The workflow is: **look it up** (registry / §12) → **compose** from
 `@/components/ui` + `@/components/commerce` → only if nothing covers it, build
 the new piece from existing primitives and recipes, export it from the barrel,
-add a `registry.ts` entry, run `npm run docs:components`, and add a specimen to
-`/docs/components` if it is visual.
+add a `registry.ts` entry, run `npm run docs:components`, and add an example file in
+`src/components/examples` (`/docs/components` draws every shared component from
+those files; `src/components/examples/types.ts` says how to write one).
 
 Five vitest gates enforce this (`npm test`):
 

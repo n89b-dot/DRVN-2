@@ -100,5 +100,5 @@ The contract. When a change violates one of these, the change is wrong.
 - Keep the 540px/1200px layout primitives (`NarrowColumn`, `.wrap`) — no
   magic numbers per page.
 - New components: add the recipe to its family file in `src/app/styles/`,
-  document it in `docs/site/components.md`, and render a specimen on
-  `/docs/components`.
+  document it in `docs/site/components.md`, and add an example file in
+  `src/components/examples`, which `/docs/components` draws.
