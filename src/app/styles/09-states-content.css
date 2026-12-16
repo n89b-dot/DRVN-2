@@ -1402,6 +1402,12 @@
   .alert--ok .alert__ico {
     color: var(--ok);
   }
+  .alert--warn {
+    background: var(--warn-tint);
+  }
+  .alert--warn .alert__ico {
+    color: var(--warn-text);
+  }
 
   /* ---------- price guidance bar ---------- */
   .guide {
