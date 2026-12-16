@@ -180,6 +180,7 @@
   --tone: #858582; /* the second tone of a statement. 24px and up only */
   --on-ink: #f8f8f7;
   --hair: rgba(11, 11, 11, 0.1);
+  --hair-strong: rgba(11, 11, 11, 0.24); /* the outline of an outlined pill */
   --signal: #ee3124; /* the needle, an unread dot, the wordmark's dot. Never words, never a surface */
   --danger: #b02318; /* an error, in words */
   --ok: #1f5f39; /* done, paid, delivered */
@@ -312,6 +313,7 @@
   --tone: #767673;
   --on-ink: #0a0a0a;
   --hair: rgba(243, 243, 241, 0.12);
+  --hair-strong: rgba(243, 243, 241, 0.28);
   --signal: #ff4a3d;
   --danger: #ff7a6e;
   --ok: #7cc79a;

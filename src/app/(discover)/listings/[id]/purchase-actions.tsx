@@ -354,7 +354,7 @@ export function PurchaseActions({
           <ButtonLink
             variant="ghost"
             href={`/offers/${myOffer.id}`}
-            className="flex-none !px-5"
+            className="flex-none"
             aria-label={
               myOffer.counterCents
                 ? `Seller countered ${formatPrice(myOffer.counterCents)} — view offer`
@@ -367,7 +367,7 @@ export function PurchaseActions({
           <Button
             variant="ghost"
             onClick={() => guard("offer", () => setOfferOpen(true))}
-            className="flex-none !px-5"
+            className="flex-none"
           >
             Offer
           </Button>

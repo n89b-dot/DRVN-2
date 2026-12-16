@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { cx } from "@/lib/format";
 
+import { ChosenPiece } from "./chosen-piece";
 import { FAMILY_HREFS, SELLING_FAMILY, type FamilyKey } from "./nav-routes";
 import { ScrollActiveIntoView } from "./scroll-active";
 
@@ -11,8 +12,9 @@ import { ScrollActiveIntoView } from "./scroll-active";
  * (brief §J). Marketplace surfaces no longer carry this strip: discovery
  * pages are for buying, and their local navigation is categories and filters.
  *
- * One contained plate (`.familynav` in globals.css): a recessed bar with the
- * sheet you're reading raised onto the tile surface under the live tick.
+ * One grey segmented pill (`.familynav`), as Tuner draws tabs: the sheet
+ * you're reading is black, and the black piece slides from the sheet you
+ * came from.
  * It is the family's navigation where the rail isn't — at desktop widths the
  * rail lists the same five members and the plate stands down (CSS), and on
  * phones it scrolls with the page rather than pinning under the bar.
@@ -35,6 +37,7 @@ export function SellingNav({
   return (
     <nav className={cx("familynav", className)} aria-label="Selling sections">
       <div className="familynav__rows">
+        <ChosenPiece remember="selling-nav" />
         {SELLING_FAMILY.map((route) => {
           const key = FAMILY_HREFS[route.href];
           const here = key === current;

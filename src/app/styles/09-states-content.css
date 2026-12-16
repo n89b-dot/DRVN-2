@@ -58,13 +58,6 @@
       display: none;
     }
   }
-  /* A ghost button's paper-deep fill all but vanishes on the plate's ghost
-     wash — inside the plate it stands on the tile surface with a hairline,
-     so the one action reads as a button rather than a line of text. */
-  .undrawn .btn--ghost {
-    background: var(--tile);
-    box-shadow: inset 0 0 0 1px var(--rule-mid);
-  }
 
   /* ghost rows — the shape of rows that don't exist yet */
   .ghostrow {
@@ -583,14 +576,14 @@
     color: var(--on-photo-dim);
     white-space: nowrap;
   }
+  /* On the dark photo viewer the quiet pill takes the photo's light ink. */
   .lightbox .relbtn {
     align-self: flex-start;
-    color: var(--on-ink);
-    border-color: rgba(248, 246, 240, 0.4);
+    color: var(--on-photo);
   }
   .lightbox .relbtn:hover {
-    color: var(--live);
-    border-color: var(--live);
+    color: var(--on-photo);
+    background: var(--photo-scrim);
   }
 
   /* ---------- numbered ruled steps ---------- */
@@ -732,9 +725,6 @@
     .composer__row > .btn {
       flex: 1 0 100%;
       width: 100%;
-    }
-    .composer__row > .btn {
-      min-height: var(--touch);
     }
   }
 
@@ -952,7 +942,6 @@
   }
   .chatbox__row > .btn {
     flex: none;
-    min-height: var(--touch);
   }
   .chatbox__topic {
     display: flex;

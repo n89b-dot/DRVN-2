@@ -7,7 +7,7 @@ Which component to use for what. Find the job you need, open the component, and 
 ## I need to …
 
 - **lay out a page, head it, or bring things on screen:** [AppShell](#appshell), [AttentionText](#attentiontext), [Deck](#deck), [Foot](#foot), [FormPage](#formpage), [Icon](#icon), [LivesheetBar](#livesheetbar), [MotionPolicy](#motionpolicy), [PageFade](#pagefade), [PageFrame](#pageframe), [PageHead](#pagehead), [PageSub](#pagesub), [Rv](#rv), [SectionLabel](#sectionlabel), [SplitView](#splitview), [TileHead](#tilehead), [TitleMark](#titlemark)
-- **let a person move around: a menu, tabs, filters, steps, pages of results:** [BottomNav](#bottomnav), [CurrentFilter](#currentfilter), [CursorPagination](#cursorpagination), [FilterButton](#filterbutton), [FilterCount](#filtercount), [FilterGroup](#filtergroup), [FilterLabel](#filterlabel), [FilterLink](#filterlink), [Finder](#finder), [FinderClear](#finderclear), [FinderLabel](#finderlabel), [Pagination](#pagination), [ScrollActiveIntoView](#scrollactiveintoview), [SellingNav](#sellingnav), [SheetTabs](#sheettabs), [Stepper](#stepper)
+- **let a person move around: a menu, tabs, filters, steps, pages of results:** [BottomNav](#bottomnav), [ChosenPiece](#chosenpiece), [CurrentFilter](#currentfilter), [CursorPagination](#cursorpagination), [FilterButton](#filterbutton), [FilterCount](#filtercount), [FilterGroup](#filtergroup), [FilterLabel](#filterlabel), [FilterLink](#filterlink), [Finder](#finder), [FinderClear](#finderclear), [FinderLabel](#finderlabel), [Pagination](#pagination), [ScrollActiveIntoView](#scrollactiveintoview), [SellingNav](#sellingnav), [SheetTabs](#sheettabs), [Stepper](#stepper)
 - **let a person do something: a button or a link:** [Button](#button), [ButtonLink](#buttonlink), [Disclosure](#disclosure), [LinkCue](#linkcue), [PhotoAction](#photoaction), [PhotoActionBar](#photoactionbar), [Pressable](#pressable), [ShareButton](#sharebutton), [TextLink](#textlink)
 - **ask for input: a field, a choice, a save row:** [ActionFooter](#actionfooter), [Checkbox](#checkbox), [ComboField](#combofield), [CountedField](#countedfield), [FieldError](#fielderror), [FieldGroup](#fieldgroup), [FieldHint](#fieldhint), [FieldRow](#fieldrow), [FieldSuccess](#fieldsuccess), [FormField](#formfield), [FormSection](#formsection), [FormStatus](#formstatus), [HiddenField](#hiddenfield), [PasswordField](#passwordfield), [PlainInput](#plaininput), [PlainSelect](#plainselect), [PlainTextArea](#plaintextarea), [Radio](#radio), [SearchField](#searchfield), [Select](#select), [SuggestingSearchField](#suggestingsearchfield), [TextArea](#textarea), [TextField](#textfield), [ValidationSummary](#validationsummary)
 - **show a part, a car or an order as a card or a row:** [AccountRowList](#accountrowlist), [Block](#block), [ListingCard](#listingcard), [ListingMosaicCell](#listingmosaiccell), [ListingRow](#listingrow), [Mosaic](#mosaic), [MosaicCell](#mosaiccell), [ObjectRow](#objectrow), [RowList](#rowlist), [RowMeta](#rowmeta), [RowTitle](#rowtitle), [VehicleCard](#vehiclecard)
@@ -184,6 +184,17 @@ Menus, tabs, filters, steps and pages of results.
 - **Used by:** components [AppShell](#appshell)
 - **Import:** `@/components/ui` (Moving around)
 
+### ChosenPiece
+
+*Internal.*
+
+- **Job:** The black piece under the chosen chip or tab. It finds the one chosen sibling by its state and slides there on the shared spring when the choice moves, across wrapped lines and inside a sideways scroll; with none or several chosen it stands down and each chosen sibling draws its own black. A cut with reduced movement.
+- **Use it for:** Drawn by FilterGroup, SheetTabs and SellingNav as the first child of their row. `remember` names a row each page draws afresh, so the piece slides on from the page before.
+- **Not for:** Placing it on a page, or in a row of toggles where several can be chosen at once (it stands down there anyway).
+- **Built from:** no other shared component
+- **Used by:** components [FilterGroup](#filtergroup), [SellingNav](#sellingnav), [SheetTabs](#sheettabs)
+- **Import:** `@/components/ui` (Moving around)
+
 ### CurrentFilter
 
 - **Job:** A filter in force that has no chip of its own in the row, drawn as a selected chip that cannot be pressed.
@@ -212,7 +223,7 @@ Menus, tabs, filters, steps and pages of results.
 
 ### FilterCount
 
-- **Job:** The count on a filter chip or tab; `live` paints it red.
+- **Job:** The count on a filter chip or tab, in the chip's own colour. `live` keeps the meaning only: a count is never red.
 - **Use it for:** A count the chip's own `count` cannot draw: an unknown count ("?"), a number with its own label, a zero that must show.
 - **Not for:** A plain number on a FilterLink or FilterButton — pass `count`.
 - **Built from:** no other shared component
@@ -221,15 +232,15 @@ Menus, tabs, filters, steps and pages of results.
 
 ### FilterGroup
 
-- **Job:** Labelled filter cluster. `stack` is the first of two tiers and `sub` the second; `scroll` rows scroll sideways on phones and drop the leading label below 640px; `fit` is for a short, fixed set of segments that must all be visible on a phone — equal columns, icon over word, never a sideways scroll. `as="nav"` when the chips move between sections.
+- **Job:** Labelled filter cluster: grey pills, the chosen one black, and when one is chosen the black piece slides to the new choice (ChosenPiece). `stack` is the first of two tiers and `sub` the second; `scroll` rows scroll sideways on phones and drop the leading label below 640px; `fit` is for a short, fixed set of segments that must all be visible on a phone — equal columns, icon over word, never a sideways scroll. `as="nav"` when the chips move between sections.
 - **Use it for:** Filter bars.
-- **Built from:** [FilterLabel](#filterlabel)
+- **Built from:** [ChosenPiece](#chosenpiece), [FilterLabel](#filterlabel)
 - **Used by:** pages `/admin`, `/admin/audit`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/products`, `/admin/reports`, `/admin/users`, `/garage`, `/home`, `/listings`, `/notifications`, `/offers`, `/orders`, `/saved`; also `src/features/marketplace/page-content.tsx`, `src/features/store/store-panel.tsx`
 - **Import:** `@/components/ui` (Moving around)
 
 ### FilterLabel
 
-- **Job:** The mono name at the start of a row of filters.
+- **Job:** The name at the start of a row of filters.
 - **Use it for:** A row that is not a FilterGroup: the applied filters, the category list, the filter sheet.
 - **Not for:** A FilterGroup — pass `label`.
 - **Built from:** [SectionLabel](#sectionlabel)
@@ -288,17 +299,17 @@ Menus, tabs, filters, steps and pages of results.
 
 ### SellingNav
 
-- **Job:** The Selling family's own navigation where the rail isn't: on phones it scrolls with the page (never pinned under the bar); at desktop widths the rail lists the same five members and the plate stands down.
+- **Job:** The Selling family's own navigation where the rail isn't, drawn as tabs: a grey segmented pill whose black piece slides on from the section you came from. On phones it scrolls with the page (never pinned under the bar); at desktop widths the rail lists the same five members and it stands down.
 - **Use it for:** Marketplace-family pages.
-- **Built from:** [ScrollActiveIntoView](#scrollactiveintoview)
+- **Built from:** [ChosenPiece](#chosenpiece), [ScrollActiveIntoView](#scrollactiveintoview)
 - **Used by:** pages `/listings`, `/offers`, `/offers/[id]`, `/orders`, `/orders/[id]`, `/payouts`, `/selling`
 - **Import:** `@/components/ui` (Moving around)
 
 ### SheetTabs
 
-- **Job:** URL-backed sheet tabs over the `.tabstrip` recipe: Sans labels on a ruled baseline, the current tab underlined in the accent; five tabs with counts fit a 358px phone column. Optional `onChange(key)` for callers that react to the switch (e.g. hiding a rail).
+- **Job:** URL-backed sheet tabs over the `.tabstrip` recipe: one grey segmented pill whose black piece slides to the chosen tab; on a phone it stays inside the page's edge and scrolls sideways when its tabs are wider. Arrow keys, Home and End move the choice. Optional `onChange(key)` for callers that react to the switch (e.g. hiding a rail).
 - **Use it for:** Profile/car sheet sections.
-- **Built from:** no other shared component
+- **Built from:** [ChosenPiece](#chosenpiece)
 - **Used by:** components [ProfileBody](#profilebody); pages `/admin/copyright`, `/admin/disputes`, `/admin/products`, `/admin/reports`, `/agent`, `/cars/[slug]`, `/garage`
 - **Import:** `@/components/ui` (Moving around)
 
@@ -316,8 +327,8 @@ Things a person presses.
 
 ### Button
 
-- **Job:** The canonical action — `.btn` variants plus a defined loading state. `live` is THE action on a surface and the only variant that carries the brackets; `default` (ink) keeps the mono caps voice without them; `ghost` and `destructive` read as words (Plex Sans, sentence case as written).
-- **Use it for:** Every button. One `live` action — one red fill — per surface; secondary actions are `ghost`. Where a component takes a class for its own trigger (ConfirmDialog `triggerClassName`), pass `buttonClass(variant)`.
+- **Job:** The canonical action — `.btn` variants plus a defined loading state. Every variant is a 44px pill in the control type, sentence case as written, and gives under a press. `live` is the black pill, the next thing to press; `default` is grey; `ghost` is outlined; `destructive` is a grey pill whose words say what ends (red is never a button); `quiet` has no fill until hovered. Inside the panel the pills turn over with it.
+- **Use it for:** Every button. One `live` action — one black pill — to a view; the rest are grey. Where a component takes a class for its own trigger (ConfirmDialog `triggerClassName`), pass `buttonClass(variant)`.
 - **Built from:** no other shared component
 - **Used by:** components [ChatComposer](#chatcomposer), [CheckoutSteps](#checkoutsteps), [ImportFlow](#importflow), [ListingQuickCommerce](#listingquickcommerce), [OfferDecision](#offerdecision), [ReportButton](#reportbutton), [SellForm](#sellform), [ShareButton](#sharebutton), [ThreadView](#threadview); pages `(admin) frame`, `/`, `/admin`, `/admin-verify`, `/admin/agent`, `/admin/audit`, `/admin/cases`, `/admin/orders`, `/admin/settings`, `/cart`, `/checkout`, `/copyright`, `/docs/typography`, `/garage`, `/garage/[id]/edit`, `/home`, `/listings`, `/listings/[id]`, `/login`, `/login/forgot`, `/login/reset`, `/marketplace`, `/notifications`, `/onboarding`, `/orders`, `/orders/[id]`, `/profile`, `/sell`, `/settings`, `/signup`; also `src/features/agent/agent-chat.tsx`, `src/features/agent/approval-actions.tsx`, `src/features/agent/ask-agent-button.tsx`, `src/features/commerce/add-to-car.tsx`, `src/features/commerce/cart-remove-button.tsx`, `src/features/commerce/message-seller.tsx`, `src/features/garage/showcase.tsx`, `src/features/marketplace/retrieval-error.tsx`, `src/features/marketplace/sentence-filters.tsx`, `src/features/marketplace/vehicle-control.tsx`, `src/features/marketplace/vehicle-filter-field.tsx`, `src/features/social/block-button.tsx`, `src/features/social/remove-button.tsx`
 - **Import:** `@/components/ui` (Actions)
@@ -714,7 +725,7 @@ Figures, ratings, labelled values and the small marks that say what state someth
 
 ### ActiveFilterChip
 
-- **Job:** Removable applied-filter chip: the filter's words and a × that clears it.
+- **Job:** Removable applied-filter chip: a black pill (an applied filter is a chosen thing) with the filter's words and a × that clears it.
 - **Use it for:** The row of filters applied to a search (Marketplace).
 - **Built from:** no other shared component
 - **Used by:** pages `/marketplace`

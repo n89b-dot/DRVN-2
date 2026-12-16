@@ -20,6 +20,7 @@ import * as Button from "./button.examples";
 import * as CategoryIcon from "./category-icon.examples";
 import * as ChatComposer from "./chat-composer.examples";
 import * as Checkbox from "./checkbox.examples";
+import * as ChosenPiece from "./chosen-piece.examples";
 import * as ComboField from "./combo-field.examples";
 import * as ConditionSummary from "./condition-summary.examples";
 import * as ConfirmDialog from "./confirm-dialog.examples";
@@ -168,6 +169,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   CategoryIcon,
   ChatComposer,
   Checkbox,
+  ChosenPiece,
   ComboField,
   ConditionSummary,
   ConfirmDialog,
