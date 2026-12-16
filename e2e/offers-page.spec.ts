@@ -103,13 +103,13 @@ test.describe("Offers (6.4d)", () => {
 
       await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Offers");
-      const pane = page.getByRole("region", { name: "How offers work" });
-      await expect(pane.getByRole("heading", { name: "How offers work." })).toBeVisible();
+      const pane = page.getByRole("region", { name: "How offers work", exact: true });
+      await expect(pane.getByRole("heading", { name: "How offers work.", exact: true })).toBeVisible();
       await expect(pane.getByText("A buyer can make up to three offers on a listing.")).toBeVisible();
       // No counts on controls.
       await expect(page.getByRole("link", { name: "Received", exact: true })).toBeVisible();
 
-      const list = page.getByRole("list", { name: "Offers" });
+      const list = page.getByRole("list", { name: "Offers", exact: true });
       const brakes = list.getByRole("link").filter({ hasText: "Big brake kit" });
       const coilovers = list.getByRole("link").filter({ hasText: "Coilovers" });
       await expect(brakes).toContainText("$1,300");
@@ -149,7 +149,7 @@ test.describe("Offers (6.4d)", () => {
       await expect(list.getByRole("link", { name: /Big brake kit/ })).toHaveAttribute("aria-current", "page");
       const offer = page.getByRole("region", { name: /^Offer on / });
       await expect(offer.getByText("$1,300", { exact: true })).toHaveCount(1);
-      await expect(offer.getByRole("button", { name: "Accept $1,300" })).toBeVisible();
+      await expect(offer.getByRole("button", { name: "Accept $1,300", exact: true })).toBeVisible();
       expect((await unread()).notices, "opening the offer deals with its notice").toBe(0);
       await assertAccessible(page, "an offer");
 
@@ -161,7 +161,7 @@ test.describe("Offers (6.4d)", () => {
       // On a phone the list goes, and the way back lands on the same filtered list.
       await page.setViewportSize({ width: 390, height: 844 });
       await expect(list).toBeHidden();
-      await page.getByRole("link", { name: "← All offers" }).click();
+      await page.getByRole("link", { name: "← All offers", exact: true }).click();
       await page.waitForURL(/\/offers\?.*status=open/);
 
       // The countered offer leads with the counter.
