@@ -13,6 +13,9 @@ export type ChoiceOption = {
   /** What the form posts for this choice. "" is a real choice ("Not graded"). */
   value: string;
   label: ReactNode;
+  /** `rows`: a line under the name that says what the choice means (a
+   *  grade's meaning), seen before anything is chosen. */
+  meaning?: ReactNode;
   /** `tiles`: the category whose shape stands over the name. */
   shape?: string;
   /** `rows`: the photo beside the name (a car's own photo); null draws the
@@ -26,16 +29,21 @@ export type ChoiceOption = {
  * handful of answers is a row of pills, and the chosen one is black").
  * Inside are real radio inputs under one `name`, so the form posts exactly
  * what a select did, arrow keys move the choice, and a screen reader hears
- * a radio group named by its legend. Each input covers its whole pill,
+ * a radio group named by its legend (`role="radiogroup"` on the fieldset,
+ * which, unlike a plain group, carries `aria-invalid`). Each input covers its whole pill,
  * unseen, so a press anywhere on the pill chooses it. The black piece
  * slides to the chosen one (ChosenPiece).
  *
  * Looks:
  * - `pills` (default): FilterGroup's grey pills, wrapping.
  * - `tiles`: the six category tiles, each shape over its name, three across.
- * - `rows`: one row per choice, a photo beside a name that wraps (a car).
- *   With `fold`, choices past that many go behind a Disclosure; the chosen
- *   one always stays in view.
+ * - `rows`: one row per choice, a photo beside a name that wraps (a car),
+ *   or a name in weight with its meaning under it (a grade).
+ *   With `fold`, choices past that many go behind a Disclosure. Which rows
+ *   sit outside the fold is fixed when the group first draws (the first
+ *   `fold`, and the chosen one if it was further down), so choosing a row
+ *   never moves it and the keyboard keeps its place. A row chosen inside
+ *   the fold stays there, and the fold's summary names it.
  *
  * When none of the choices is chosen, it posts `name=""`, as a select on
  * "Choose…" does, so a form moved from selects to choices sends the same.
@@ -79,12 +87,14 @@ export function ChoiceGroup({
   disabled?: boolean;
   /** `rows`: how many choices show before the rest fold away. */
   fold?: number;
-  /** The words that open the folded choices. */
+  /** The words that open the folded choices. When the chosen row is in the
+   *  fold, its name follows them. */
   foldSummary?: (hidden: number) => string;
   /** Layout only: margins. */
   className?: string;
 }) {
   const own = useId();
+  const legendId = `${own}-legend`;
   const [inner, setInner] = useState(defaultValue ?? "");
   const current = value ?? inner;
   const chosenIndex = options.findIndex((option) => option.value === current);
@@ -119,23 +129,41 @@ export function ChoiceGroup({
             <Media src={option.photo ?? undefined} alt="" className="h-full w-full" sizes="60px" fallback="car" />
           </span>
         )}
-        <span className="choice__label">{option.label}</span>
+        {option.meaning != null ? (
+          <span className="choice__label">
+            <span className="choice__name">{option.label}</span>
+            <span className="choice__meaning">{option.meaning}</span>
+          </span>
+        ) : (
+          <span className="choice__label">{option.label}</span>
+        )}
       </label>
     );
   };
 
+  // Which rows sit outside the fold, fixed at the first draw: a row that
+  // moved between the fold and the list when chosen would be drawn anew,
+  // and the keyboard's place would go with it.
+  const [outside] = useState(() => {
+    const chosenAtStart = options.find((option) => option.value === (value ?? defaultValue ?? ""));
+    return new Set(options.slice(0, fold ?? options.length).map((option) => option.value).concat(chosenAtStart ? [chosenAtStart.value] : []));
+  });
   const folded = look === "rows" && fold !== undefined && options.length > fold + 1;
-  const shown = options.map((option, index) => ({ option, index })).filter(({ index }) => !folded || index < fold! || index === chosenIndex);
-  const hidden = folded ? options.map((option, index) => ({ option, index })).filter(({ index }) => index >= fold! && index !== chosenIndex) : [];
+  const indexed = options.map((option, index) => ({ option, index }));
+  const shown = indexed.filter(({ option }) => !folded || outside.has(option.value));
+  const hidden = folded ? indexed.filter(({ option }) => !outside.has(option.value)) : [];
+  const chosenFolded = hidden.find(({ index }) => index === chosenIndex)?.option;
 
   return (
     <fieldset
+      role="radiogroup"
+      aria-labelledby={legendId}
       aria-describedby={described}
       aria-invalid={error ? true : undefined}
       disabled={disabled}
       className={cx("field choicegroup", error ? "is-invalid" : undefined, className)}
     >
-      <legend className="field__label">
+      <legend id={legendId} className="field__label">
         {legend}
         {optional && <span className="field__opt">{" optional"}</span>}
       </legend>
@@ -144,7 +172,19 @@ export function ChoiceGroup({
         {shown.map(({ option, index }) => pill(option, index))}
       </div>
       {hidden.length > 0 && (
-        <Disclosure summary={foldSummary(hidden.length)} className="choicegroup__more">
+        <Disclosure
+          summary={
+            chosenFolded ? (
+              <>
+                {foldSummary(hidden.length)}
+                <span className="choicegroup__chosen">{" · "}{chosenFolded.label}</span>
+              </>
+            ) : (
+              foldSummary(hidden.length)
+            )
+          }
+          className="choicegroup__more"
+        >
           <div className="choicegroup__row choicegroup__row--rows">
             <ChosenPiece />
             {hidden.map(({ option, index }) => pill(option, index))}

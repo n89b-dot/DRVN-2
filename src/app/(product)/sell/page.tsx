@@ -23,6 +23,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 import { getVehicleMakes } from "@/lib/vehicles/vpic";
 
+import { KeptSellForm } from "./kept-sell-form";
 import { SellForm, type SellFormInitialValues } from "./sell-form";
 import { reportError } from "@/lib/monitoring";
 import { orderCars } from "@/lib/cars/order";
@@ -311,6 +312,27 @@ export default async function SellPage({
   }
 
   const isImportReview = initialValues?.origin === "import";
+  // 6.3e: unfinished work is kept in the browser, except on an import's
+  // review (the import keeps itself for 48 hours). The seed names where the
+  // page began, so a page begun from a part or a car picks up only its own.
+  const keptSeed = initialValues?.modItemId
+    ? `mod:${initialValues.modItemId}`
+    : fromAgent
+      ? `agent:${agentParam}`
+      : initialValues?.carId
+        ? `car:${initialValues.carId}`
+        : "";
+  const formProps = {
+    agentBeta: await agentStepOpen("seller"),
+    agentRefusal: await sellerAgentRefusal(user.id),
+    defaultOfferFloorPct: offerFloorPct ?? null,
+    cars: orderedCars,
+    makes: makes.map((m) => m.name),
+    userId: user.id,
+    initialValues,
+    canPublish,
+    drvnShipping,
+  };
 
   return (
     <PageFrame className="pb-6">
@@ -374,17 +396,7 @@ export default async function SellPage({
         </div>
       )}
 
-      <SellForm
-        agentBeta={await agentStepOpen("seller")}
-        agentRefusal={await sellerAgentRefusal(user.id)}
-        defaultOfferFloorPct={offerFloorPct ?? null}
-        cars={orderedCars}
-        makes={makes.map((m) => m.name)}
-        userId={user.id}
-        initialValues={initialValues}
-        canPublish={canPublish}
-        drvnShipping={drvnShipping}
-      />
+      {isImportReview ? <SellForm {...formProps} /> : <KeptSellForm seed={keptSeed} {...formProps} />}
 
       <div className="mt-6">
         <TextLink href="/listings" className="inline-flex">
