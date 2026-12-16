@@ -706,6 +706,91 @@ a.cartbtn:hover {
     scroll-margin-top: 88px;
   }
 
+  /* The top of an order (OrderNext): what to do now and the sentence on
+     the left, by when as one large figure on the right, the action under
+     the sentence, then where the order is as steps across the block. On a
+     phone the figure comes under the sentence. */
+  .onext {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "say when"
+      "act when"
+      "body body"
+      "steps steps"
+      "note note";
+    gap: 16px 32px;
+    padding: 24px;
+  }
+  .onext__say {
+    grid-area: say;
+    display: grid;
+    gap: 12px;
+    align-content: start;
+  }
+  .onext__when {
+    grid-area: when;
+    display: grid;
+    justify-items: end;
+    align-content: start;
+    gap: 4px;
+    text-align: right;
+  }
+  .onext__figure {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .onext__unit {
+    font-size: var(--text-section);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+  .onext__whenlabel {
+    max-width: 240px;
+    font-size: var(--text-label);
+    line-height: 1.35;
+    color: var(--ink-3);
+  }
+  .onext__act {
+    grid-area: act;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .onext__body {
+    grid-area: body;
+  }
+  .onext__steps {
+    grid-area: steps;
+    margin-top: 8px;
+  }
+  .onext__note {
+    grid-area: note;
+    font-size: var(--text-small);
+    color: var(--ink-2);
+  }
+  @media (max-width: 720px) {
+    .onext {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "say" "when" "act" "body" "steps" "note";
+      gap: 16px;
+      padding: 20px;
+    }
+    .onext__when {
+      grid-template-columns: auto minmax(0, 1fr);
+      justify-items: start;
+      align-items: baseline;
+      gap: 12px;
+      text-align: left;
+    }
+    .onext__act > * {
+      flex: 1 1 100%;
+    }
+  }
+
   /* The one thing an order row is waiting on. */
   .ordernext {
     display: flex;

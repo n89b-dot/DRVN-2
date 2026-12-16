@@ -16,7 +16,7 @@ Which component to use for what. Find the job you need, open the component, and 
 - **open something over the page: a dialog or a sheet:** [AuthIntentDialog](#authintentdialog), [BottomSheet](#bottomsheet), [ConfirmDialog](#confirmdialog), [Dialog](#dialog), [DialogActions](#dialogactions), [DialogPanel](#dialogpanel), [FinderRefineSheet](#finderrefinesheet), [Menu](#menu), [MobileActionBar](#mobileactionbar), [SidePanel](#sidepanel), [SidePanelProvider](#sidepanelprovider)
 - **show or upload photos:** [DropZone](#dropzone), [Gallery](#gallery), [GalleryLightbox](#gallerylightbox), [Media](#media), [PhotoGrid](#photogrid), [PhotoImage](#photoimage), [PhotoTag](#phototag), [PhotoTile](#phototile), [SortableGrid](#sortablegrid), [SortableItem](#sortableitem), [VehicleGallery](#vehiclegallery)
 - **show a conversation or write a message:** [ChatComposer](#chatcomposer), [ConversationHead](#conversationhead), [ConversationRow](#conversationrow), [Message](#message), [MessageBubble](#messagebubble), [MessageComposer](#messagecomposer), [MessageRun](#messagerun), [MessageThread](#messagethread), [ThreadDivider](#threaddivider), [ThreadEvent](#threadevent)
-- **show an offer, an order, a deal or the agent:** [AgentHeader](#agentheader), [AgentResultCard](#agentresultcard), [CategoryShape](#categoryshape), [ConditionSummary](#conditionsummary), [DealCard](#dealcard), [DealChip](#dealchip), [FitLine](#fitline), [OfferCard](#offercard), [OfferRound](#offerround), [OrderPipeline](#orderpipeline), [PaymentModeNotice](#paymentmodenotice)
+- **show an offer, an order, a deal or the agent:** [AgentHeader](#agentheader), [AgentResultCard](#agentresultcard), [CategoryShape](#categoryshape), [ConditionSummary](#conditionsummary), [DealCard](#dealcard), [DealChip](#dealchip), [FitLine](#fitline), [OfferCard](#offercard), [OfferRound](#offerround), [OrderNext](#ordernext), [OrderPipeline](#orderpipeline), [PaymentModeNotice](#paymentmodenotice)
 - **show a member, their profile or who they follow:** [Avatar](#avatar), [ProfileHeader](#profileheader), [WebsitePill](#websitepill)
 
 ## Page frame
@@ -168,7 +168,7 @@ The frame every page sits in, its heading, and how things arrive on screen.
 - **Use it for:** The largest thing on a page, once, at its top: what the page is, said as a sentence ("Parts for your **2022 BMW M4 Competition**"). Also the sentence in a `Panel`.
 - **Not for:** Section headings (use `PageHead`, `TileHead` or `SectionLabel`), more than one at a page's size (a StatementBlock's `xs` is the exception), or a count of parts as its point. Never typed in capitals.
 - **Built from:** no other shared component
-- **Used by:** components [CarHead](#carhead), [ImportFlow](#importflow), [ProfileHeader](#profileheader), [SellForm](#sellform), [StatementBlock](#statementblock); pages `/garage`, `/home`, `/listings/[id]`, `/messages`, `/sell/import`, `/selling`; also `src/features/marketplace/page-content.tsx`
+- **Used by:** components [CarHead](#carhead), [ImportFlow](#importflow), [OrderNext](#ordernext), [ProfileHeader](#profileheader), [SellForm](#sellform), [StatementBlock](#statementblock); pages `/garage`, `/home`, `/listings/[id]`, `/messages`, `/sell/import`, `/selling`; also `src/features/marketplace/page-content.tsx`
 - **Import:** `@/components/ui` (Page frame)
 
 ### TileHead
@@ -378,10 +378,10 @@ Menus, tabs, filters, steps and pages of results.
 
 ### Stepper
 
-- **Job:** Auto-numbered workflow progress rail; live numeral on the current step.
-- **Use it for:** Multi-step workflows (checkout). Workflow state stays with the feature.
+- **Job:** Auto-numbered workflow progress rail; live numeral on the current step. `flow="row"` lays the steps side by side under short rules (where an order is).
+- **Use it for:** Multi-step workflows (checkout); where an order is (OrderNext). Workflow state stays with the feature.
 - **Built from:** no other shared component
-- **Used by:** components [CheckoutSteps](#checkoutsteps), [ImportFlow](#importflow)
+- **Used by:** components [CheckoutSteps](#checkoutsteps), [ImportFlow](#importflow), [OrderNext](#ordernext)
 - **Import:** `@/components/ui` (Moving around)
 
 ## Actions
@@ -695,7 +695,7 @@ A part, a car or an order shown as a card or a row.
 - **Use it for:** Any boxed section: a form section, a summary beside a list, a settings group, a figure on a dashboard.
 - **Not for:** A thing someone browses or buys — use the card family (PartCard, CarCard). A row in a list — ObjectRow.
 - **Built from:** [Rv](#rv)
-- **Used by:** components [AgentResultCard](#agentresultcard), [CheckoutSteps](#checkoutsteps), [FormSection](#formsection), [ImportFlow](#importflow), [MetricCard](#metriccard), [ProfileHeader](#profileheader), [SellForm](#sellform), [SkeletonPdp](#skeletonpdp), [StatementBlock](#statementblock), [ValidationSummary](#validationsummary); pages `/admin/agent`, `/admin/agent/members/[id]`, `/admin/audit`, `/admin/orders/[id]`, `/admin/settings`, `/admin/users`, `/admin/users/[id]`, `/agent`, `/cars/[slug]`, `/cart`, `/checkout`, `/docs/components`, `/fees`, `/garage`, `/garage/[id]/edit`, `/listings`, `/listings/[id]`, `/listings/[id]/edit`, `/notifications`, `/offers`, `/offers/[id]`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/orders/[id]/pickup`, `/protection`, `/saved`, `/sell`, `/settings`
+- **Used by:** components [AgentResultCard](#agentresultcard), [CheckoutSteps](#checkoutsteps), [FormSection](#formsection), [ImportFlow](#importflow), [MetricCard](#metriccard), [OrderNext](#ordernext), [ProfileHeader](#profileheader), [SellForm](#sellform), [SkeletonPdp](#skeletonpdp), [StatementBlock](#statementblock), [ValidationSummary](#validationsummary); pages `/admin/agent`, `/admin/agent/members/[id]`, `/admin/audit`, `/admin/orders/[id]`, `/admin/settings`, `/admin/users`, `/admin/users/[id]`, `/agent`, `/cars/[slug]`, `/cart`, `/checkout`, `/docs/components`, `/fees`, `/garage`, `/garage/[id]/edit`, `/listings`, `/listings/[id]`, `/listings/[id]/edit`, `/notifications`, `/offers`, `/offers/[id]`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/orders/[id]/pickup`, `/protection`, `/saved`, `/sell`, `/settings`
 - **Import:** `@/components/ui` (Cards and rows)
 
 ### CarHead
@@ -840,7 +840,7 @@ Figures, ratings, labelled values and the small marks that say what state someth
 - **Use it for:** A card's condition or grade, a listing's sold/live state, a saved or failed notice, anything that labels what a thing is or what state it is in.
 - **Not for:** Order/offer lifecycle — StatusChip. Filters — FilterLink/ActiveFilterChip.
 - **Built from:** [Icon](#icon)
-- **Used by:** components [ActionFooter](#actionfooter), [AgentHeader](#agentheader), [CheckoutSteps](#checkoutsteps), [ConditionSummary](#conditionsummary), [KindBadge](#kindbadge), [ListingRow](#listingrow), [ReportButton](#reportbutton), [SellForm](#sellform), [StatusChip](#statuschip); pages `(admin) frame`, `/admin`, `/admin/agent`, `/admin/agent/members/[id]`, `/admin/cases`, `/admin/copyright`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/orders/[id]`, `/admin/payments`, `/admin/products`, `/admin/reports`, `/admin/settings`, `/admin/users`, `/admin/users/[id]`, `/cars/[slug]`, `/garage/[id]/edit`, `/listings`, `/listings/[id]`, `/notifications`, `/offers`, `/orders`, `/orders/[id]`, `/saved`, `/settings`, `/u/[username]`; also `src/features/agent/agent-panel.tsx`, `src/features/agent/ask-agent-button.tsx`, `src/features/agent/open-agent-button.tsx`
+- **Used by:** components [ActionFooter](#actionfooter), [AgentHeader](#agentheader), [CheckoutSteps](#checkoutsteps), [ConditionSummary](#conditionsummary), [KindBadge](#kindbadge), [ListingRow](#listingrow), [ReportButton](#reportbutton), [SellForm](#sellform); pages `(admin) frame`, `/admin`, `/admin/agent`, `/admin/agent/members/[id]`, `/admin/cases`, `/admin/copyright`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/orders/[id]`, `/admin/payments`, `/admin/products`, `/admin/reports`, `/admin/settings`, `/admin/users`, `/admin/users/[id]`, `/cars/[slug]`, `/garage/[id]/edit`, `/listings`, `/listings/[id]`, `/notifications`, `/offers`, `/orders`, `/orders/[id]`, `/saved`, `/settings`, `/u/[username]`; also `src/features/agent/agent-panel.tsx`, `src/features/agent/ask-agent-button.tsx`, `src/features/agent/open-agent-button.tsx`
 - **Import:** `@/components/ui` (Facts and states)
 
 ### Countdown
@@ -934,15 +934,15 @@ Figures, ratings, labelled values and the small marks that say what state someth
 - **Use it for:** A figure that is always there and never grows: a price, an offer, "2 days", "30 days". The words it belongs to sit beside it.
 - **Not for:** A number of parts, ever (a count is a word in a sentence), a figure that can grow without limit, or several on one view.
 - **Built from:** no other shared component
-- **Used by:** pages `/listings/[id]`
+- **Used by:** components [OrderNext](#ordernext); pages `/listings/[id]`
 - **Import:** `@/components/ui` (Facts and states)
 
 ### StatusChip
 
-- **Job:** Order/offer lifecycle state as a Badge, its tone picked from the status (`statusTone`).
-- **Use it for:** Orders, offers, and anywhere an order-family status appears.
+- **Job:** Order/offer lifecycle state as a word in ink after a dot in the state's colour (`statusTone`: green done or paid, amber held or due, blue on its way, deep red failed, grey over). `late` says "Late" in amber.
+- **Use it for:** Orders, offers, and anywhere an order-family status appears; OrderNext's label.
 - **Not for:** Any other state — Badge with a tone.
-- **Built from:** [Badge](#badge)
+- **Built from:** no other shared component
 - **Used by:** pages `/offers`, `/offers/[id]`, `/orders/[id]`
 - **Import:** `@/components/commerce` (Facts and states)
 
@@ -1426,6 +1426,15 @@ Offers, orders, deals and the agent.
 - **Not for:** Live decisions (OfferCard) and conversation events (ThreadEvent).
 - **Built from:** no other shared component
 - **Used by:** pages `/admin/orders/[id]`, `/offers/[id]`
+- **Import:** `@/components/commerce` (Buying and selling)
+
+### OrderNext
+
+- **Job:** The top of an order: where it is (Stepper flow=row, from `orderSteps`), what to do now (a two-tone Statement and the action) and by when (one Readout with its unit and words). Composes Block, Statement, Readout and Stepper.
+- **Use it for:** The top of an order, order placed, paying for an accepted offer, and a pickup. One to a view, and the view's only Readout.
+- **Not for:** A list of orders (ObjectRow with StatusChip); a figure about your own things (StatementBlock).
+- **Built from:** [Block](#block), [Readout](#readout), [Statement](#statement), [Stepper](#stepper)
+- **Used by:** pages `/order-placed`
 - **Import:** `@/components/commerce` (Buying and selling)
 
 ### OrderPipeline

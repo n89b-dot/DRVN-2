@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { OrderNext, orderSteps } from "@/components/commerce";
 import {
   Alert,
   Block,
@@ -103,16 +104,23 @@ export default async function OrderPlacedPage({
         }
       />
 
-      {/* The one thing a guest needs to know: how they get back in. */}
-      <div className="nextaction">
-        <SectionLabel>Next</SectionLabel>
-        <p className="nextaction__what">Check your email</p>
-        <Note>
-          An email link is on its way. It opens this order — dispatch updates, tracking and
-          messages to the seller all live there. Opening it also finishes setting up your
-          DRVN account, so you never need a password.
-        </Note>
-      </div>
+      {/* The one thing a guest needs to know: how they get back in. Nothing
+          here is black: the next thing is in their email, not on this page. */}
+      <OrderNext
+        className="mb-6"
+        label={<SectionLabel>Next</SectionLabel>}
+        steps={orderSteps(stillSettling ? "pending" : "paid", { collection: orders.every((o) => o.is_collection) })}
+        stepsLabel={orders.length === 1 ? "Where your order is" : "Where your orders are"}
+        note={
+          <>
+            An email link is on its way. It opens this order — dispatch updates, tracking and
+            messages to the seller all live there. Opening it also finishes setting up your
+            DRVN account, so you never need a password.
+          </>
+        }
+      >
+        <strong>Check your email</strong>
+      </OrderNext>
 
       {skipped && (
         <Alert tone="live" className="mb-6" title={<>Some parts couldn&apos;t be included</>}>
