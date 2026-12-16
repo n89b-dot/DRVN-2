@@ -529,7 +529,7 @@ export async function applyAccountUpdate(
   // (connect-requirements.ts). Setup started (details sent to Stripe) is
   // what lets a seller list and sell (20261108100000); payouts enabled is
   // what releases the money; requirements due is what the Payouts page asks
-  // the seller to finish (20261218100000).
+  // the seller to finish (20261218120000).
   const fields = connectAccountFields(account);
   const payable = fields.payouts_enabled;
   const { data: sellers, error } = await admin

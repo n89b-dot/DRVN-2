@@ -8,7 +8,7 @@ import { canTakeSales, payoutSetupState, type PayoutSetupState } from "./payout-
  * Stripe Connect linkage (Rev D R1). Mirrors customers.ts: the profile holds
  * only the pointer (`stripe_account_id`, migration 0016) plus three synced
  * fields, `payouts_enabled` and `payout_details_submitted` (20261108100000)
- * and `payout_requirements_due` (20261218100000); everything else — KYC
+ * and `payout_requirements_due` (20261218120000); everything else — KYC
  * state, bank details, payout schedule — lives at Stripe.
  *
  * Express accounts: Stripe hosts onboarding and the seller dashboard, we

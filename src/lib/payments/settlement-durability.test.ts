@@ -408,7 +408,7 @@ describe("webhook persistence failures", () => {
     expect(admin.from).toHaveBeenCalledTimes(1);
   });
 
-  it("stores what Stripe still needs, the same reading as the return from onboarding (20261218100000)", async () => {
+  it("stores what Stripe still needs, the same reading as the return from onboarding (20261218120000)", async () => {
     const admin = adminWith({ data: [{ id: "seller_1" }], error: null }, { data: [], error: null });
     await applyAccountUpdate(
       admin as never,

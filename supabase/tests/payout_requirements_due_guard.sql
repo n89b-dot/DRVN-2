@@ -1,4 +1,4 @@
--- Whether Stripe still needs something from a seller (20261218100000, Tuner
+-- Whether Stripe still needs something from a seller (20261218120000, Tuner
 -- build 7.2b). This proves what that migration leaves: the column is
 -- written and read by the server only. A visitor and a signed-in member can
 -- neither read nor change it, and the profile guard refuses a change from
