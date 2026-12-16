@@ -40,6 +40,8 @@ export const durations = {
   settle: 0.58,
   /** Digits rolling to a new figure. CSS `--t-roll`. */
   roll: 0.64,
+  /** Each column of a rolling figure starts this long after the one to its right. CSS `--t-roll-step`. */
+  rollStep: 0.045,
   /** Older names, until phase 3 gives each piece its Tuner movement. */
   fast: 0.14,
   standard: 0.26,
