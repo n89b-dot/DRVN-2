@@ -20,7 +20,7 @@ export const Default: Example = {
           corner="1w ago"
           headline="2019 Volkswagen Golf R"
           byline={{ name: MEMBERS.kaito.name }}
-          meta="6 parts for sale"
+          meta="In the garage since 2021"
         />
         <MosaicCell
           href={`/listings/${LISTINGS.exhaust.id}`}
@@ -60,7 +60,7 @@ export const NoPhoto: Example = {
           kind="car"
           headline={LONG_CAR_NAME}
           byline={{ name: MEMBERS.tommy.name }}
-          meta="1 part for sale"
+          meta="In the garage since 2024"
         />
         <MosaicCell
           href={`/listings/${LISTINGS.intake.id}`}

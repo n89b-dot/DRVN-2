@@ -8,7 +8,7 @@ export default { title: "Cards and rows/ListingRow", component: ListingRow } sat
 export const Default: Example = {
   name: "Live, sold, reserved, paused; a long title with no photo",
   render: () => (
-    <div className="grid max-w-[460px] gap-2">
+    <div className="grid max-w-[460px] grid-cols-1 gap-2">
       <ListingRow listing={{ id: LISTINGS.exhaust.id, title: LISTINGS.exhaust.title, price: "$1,895.00", cover: LISTINGS.exhaust.cover_url, status: "active" }} />
       <ListingRow listing={{ id: LISTINGS.seats.id, title: LISTINGS.seats.title, price: "$950.00", cover: LISTINGS.seats.cover_url, status: "sold" }} />
       <ListingRow listing={{ id: LISTINGS.wheels.id, title: LISTINGS.wheels.title, price: "$2,600.00", cover: LISTINGS.wheels.cover_url, status: "reserved" }} />
@@ -20,7 +20,7 @@ export const Default: Example = {
 export const NoStatus: Example = {
   name: "A list that never shows a state",
   render: () => (
-    <div className="grid max-w-[460px] gap-2">
+    <div className="grid max-w-[460px] grid-cols-1 gap-2">
       <ListingRow
         showStatus={false}
         listing={{ id: LISTINGS.seats.id, title: LISTINGS.seats.title, price: "$950.00", cover: LISTINGS.seats.cover_url, status: "sold" }}

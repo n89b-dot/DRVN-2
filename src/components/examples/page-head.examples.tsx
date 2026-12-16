@@ -20,7 +20,7 @@ export const TitleOnly: Example = {
 export const LongCarName: Example = {
   name: "A long car name, with an action row under it",
   render: () => (
-    <PageHead eyebrow="Garage" title={LONG_CAR_NAME} sub="Eleven parts listed from this car, three sold.">
+    <PageHead eyebrow="Garage" title={LONG_CAR_NAME} sub="Parts that came off this car, and parts that fit it.">
       <div className="mt-4 flex flex-wrap gap-3">
         <Button variant="live">List a part from this car</Button>
         <Button variant="ghost">Edit the car</Button>

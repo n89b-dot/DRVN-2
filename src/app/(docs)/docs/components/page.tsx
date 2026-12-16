@@ -74,7 +74,7 @@ export default function ComponentsPage() {
         </div>
         <Rule className="mb-4" />
         <div className="tile">
-          <table className="spec w-full">
+          <table className="spec w-full [overflow-wrap:anywhere]">
             <tbody>
               {[...FEATURES].sort(byName).map((entry) => (
                 <tr key={entry.name}>

@@ -30,7 +30,7 @@ export const Uniform: Example = {
         kind="car"
         headline="2019 Volkswagen Golf R"
         byline={{ name: MEMBERS.kaito.name }}
-        meta="6 parts for sale"
+        meta="In the garage since 2021"
       />
       <MosaicCell
         href={`/cars/${CARS.mr2.slug}`}
@@ -41,7 +41,7 @@ export const Uniform: Example = {
         kind="car"
         headline="1991 Toyota MR2 Turbo"
         byline={{ name: MEMBERS.kaito.name }}
-        meta="No parts for sale"
+        meta="In the garage since 2019"
       />
       <MosaicCell
         href={`/cars/${CARS.giulia.slug}`}
@@ -52,7 +52,7 @@ export const Uniform: Example = {
         kind="car"
         headline={LONG_CAR_NAME}
         byline={{ name: MEMBERS.kaito.name }}
-        meta="1 part for sale"
+        meta="In the garage since 2024"
       />
     </Mosaic>
   ),

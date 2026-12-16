@@ -53,7 +53,7 @@ export function ComponentTile({ entry }: { entry: ComponentTileEntry }) {
           {entry.name}
           {entry.status !== "active" ? <span className="text-dim"> · {entry.status}</span> : null}
         </h3>
-        <span className="kv">{entry.importPath}</span>
+        <span className="kv min-w-0 [overflow-wrap:anywhere]">{entry.importPath}</span>
       </div>
       <p className="text-body">{entry.description}</p>
       <dl className="mt-2 grid gap-1 text-micro leading-relaxed text-dim">
