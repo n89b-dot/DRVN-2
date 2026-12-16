@@ -146,23 +146,23 @@ export function timeSaid(at: string | number | Date, timeZone?: string): string 
   return new Date(at).toLocaleTimeString(undefined, { timeZone, hour: "numeric", minute: "2-digit" });
 }
 
+/**
+ * A short date as a person reads it: "Dec 11", with the year only when it
+ * isn't this one ("Nov 24, 2025"), in the reader's zone when the caller
+ * knows it. Your orders, Offers and Notifications all say dates this way.
+ */
+export function dateSaid(at: string | number | Date, timeZone?: string, now: Date = new Date()): string {
+  const year = (d: Date) => d.toLocaleDateString("en-US", { timeZone, year: "numeric" });
+  const date = new Date(at);
+  return date.toLocaleDateString(undefined, {
+    timeZone,
+    month: "short",
+    day: "numeric",
+    ...(year(date) === year(now) ? {} : { year: "numeric" }),
+  });
+}
+
 /** A day and a clock time: "Sep 24, 1:53 PM". */
 export function dayTimeSaid(at: string | number | Date, timeZone?: string): string {
   return new Date(at).toLocaleString(undefined, { timeZone, day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
-}
-
-/** A day in full, as a sentence says it: "Thursday 18 December". In the
- *  reader's zone when the caller knows it. */
-export function longDaySaid(at: string | number | Date, timeZone?: string): string {
-  return new Intl.DateTimeFormat("en-GB", { timeZone, weekday: "long", day: "numeric", month: "long" }).format(new Date(at));
-}
-
-/** A day, short, as a row's grey line says it: "Thu 18 Dec". */
-export function shortDaySaid(at: string | number | Date, timeZone?: string): string {
-  return new Intl.DateTimeFormat("en-GB", { timeZone, weekday: "short", day: "numeric", month: "short" }).format(new Date(at));
-}
-
-/** A date with no weekday: "16 Dec". */
-export function dateSaid(at: string | number | Date, timeZone?: string): string {
-  return new Intl.DateTimeFormat("en-GB", { timeZone, day: "numeric", month: "short" }).format(new Date(at));
 }

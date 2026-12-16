@@ -66,6 +66,20 @@ Guard: `supabase/tests/payout_requirements_due_guard.sql` checks the rights, the
 | --- | --- |
 | `20261218120000_payout_requirements_due.sql` | not applied |
 
+## December 18 — a partial refund's notices show their dollars
+
+`20261218110000_partial_refund_notice_dollars.sql`. Changes no row and drops nothing. Tuner build 7.2d (Notifications), approved 16 December 2026. One function is restated from its newest definition (the baseline), with one change; the trigger that calls it, and its grants (none), are unchanged.
+
+- **`private.notify_on_partial_refund()`** now writes the refunded amount as `$15.50`, the way a new offer's notice does (`20261217100000`), where it wrote `15.50 USD`. Orders are in dollars only (`orders_currency_usd`). Who is told, the kinds, titles, the sentence after the amount, the link and every early return are as before. Notices already written are left as they are.
+
+Guard: `supabase/tests/order_email_outbox_guard.sql`, part F (both notices say `$15.50`, then `$4.50` for a second part, and neither says `USD`).
+
+**Order with the app:** either way round. The app shows the notice's words as written.
+
+| File | Applied to |
+| --- | --- |
+| `20261218110000_partial_refund_notice_dollars.sql` | shared-dev 2026-12-16; staging 2026-12-16 |
+
 ## December 17 — an offer's notice shows its dollars; a member likes and saves only what they can see
 
 `20261217100000_offer_notice_dollars_and_visible_social_targets.sql`. Changes no row and drops nothing. Tuner build 6.4a. Two functions are restated from their newest definitions, with one change each; the triggers that call them, and every grant, are unchanged.

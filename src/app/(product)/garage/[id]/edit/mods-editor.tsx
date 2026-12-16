@@ -25,6 +25,7 @@ import {
   TileHead,
 } from "@/components/ui";
 import type { ModItem, ModOrigin, ModStatus } from "@/lib/database.types";
+import { dateSaid } from "@/lib/format";
 import { useHydrated } from "@/lib/hooks/useHydrated";
 import {
   isLowConfidence,
@@ -1008,7 +1009,7 @@ export function ModsEditor({
                 <SectionLabel className="shrink-0">
                   {row.origin === "stock" && "Stock · "}
                   {row.removed_at
-                    ? `Off since ${new Date(row.removed_at).toLocaleDateString()}`
+                    ? `Off since ${dateSaid(row.removed_at)}`
                     : "Coming off when you save"}
                 </SectionLabel>
                 <span className="modrow__foot">

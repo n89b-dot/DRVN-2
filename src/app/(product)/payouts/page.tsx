@@ -21,7 +21,7 @@ import {
   TextLink,
   TileHead,
 } from "@/components/ui";
-import { dateSaid, longDaySaid, shortDaySaid } from "@/lib/format";
+import { dateSaid } from "@/lib/format";
 import { getConnectAccountId, getConnectStatus } from "@/lib/payments/connect";
 import { formatPrice } from "@/lib/payments/fee";
 import { LEDGER_FETCH_CAP, getSellerLedger, type LedgerLine, type SellerLedger } from "@/lib/payments/ledger";
@@ -217,14 +217,9 @@ function MoneyNext({ ledger, timeZone }: { ledger: SellerLedger; timeZone: strin
         <strong>Cleared,</strong> on its way to Stripe.
       </>
     ) : next.kind === "dated" ? (
-      (() => {
-        const [weekday, ...rest] = longDaySaid(next.at!, timeZone).split(" ");
-        return (
-          <>
-            <strong>Clears {weekday}</strong> {rest.join(" ")}.
-          </>
-        );
-      })()
+      <>
+        <strong>Clears</strong> {dateSaid(next.at!, timeZone)}.
+      </>
     ) : (
       <>
         <strong>Clears after</strong> delivery.
@@ -309,7 +304,7 @@ function Line({ line, ledger, account, timeZone, cover }: { line: LedgerLine; le
           ? [<StatusChip key="c" tone="ok">Cleared</StatusChip>, waitingOn ?? "on its way to Stripe"]
           : [
               <StatusChip key="c" tone="info">Clearing</StatusChip>,
-              waitingOn ?? (line.availableAt ? `clears ${shortDaySaid(line.availableAt, timeZone)}` : `clears ${payoutHoldPhrase(ledger.hold)} after it's delivered`),
+              waitingOn ?? (line.availableAt ? `clears ${dateSaid(line.availableAt, timeZone)}` : `clears ${payoutHoldPhrase(ledger.hold)} after it's delivered`),
             ];
   return (
     <ObjectRow

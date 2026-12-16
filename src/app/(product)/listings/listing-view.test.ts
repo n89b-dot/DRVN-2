@@ -40,7 +40,7 @@ describe("My listings: a row's state and its one line of facts (7.2b)", () => {
   });
 
   it("says what a sold, withdrawn or removed listing is, and a sale off DRVN as one", () => {
-    expect(listingFacts(row({ status: "sold", sale: { orderId: "o1", at: "2026-12-03T15:00:00Z", cents: 130000 } }), NOW, "UTC").facts).toEqual(["Sold 3 Dec for $1,300"]);
+    expect(listingFacts(row({ status: "sold", sale: { orderId: "o1", at: "2026-12-03T15:00:00Z", cents: 130000 } }), NOW, "UTC").facts).toEqual(["Sold Dec 3 for $1,300"]);
     expect(listingFacts(row({ status: "sold" }), NOW, "UTC").facts).toEqual(["Sold off DRVN"]);
     expect(listingFacts(row({ status: "archived", hasOffers: true }), NOW, "UTC").facts).toEqual(["Off the market", "its offers ended and the buyers were told"]);
     expect(listingFacts(row({ status: "archived" }), NOW, "UTC").facts).toEqual(["Off the market"]);
