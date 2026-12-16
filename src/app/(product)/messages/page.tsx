@@ -25,12 +25,12 @@ export default async function MessagesPage({
   const user = await getViewer();
   if (!user) redirect("/login");
 
-  const waiting = await readUnreadMessages(supabase, user.id);
+  const unread = await readUnreadMessages(supabase, user.id);
 
   return (
     <PageFrame className="pb-6">
       <SplitView
-        head={<MessagesHead waiting={waiting} as="h1" />}
+        head={<MessagesHead unread={unread} as="h1" />}
         show="list"
         paneLabel="Conversation"
         inbox={<InboxPane supabase={supabase} me={user.id} params={params} />}
