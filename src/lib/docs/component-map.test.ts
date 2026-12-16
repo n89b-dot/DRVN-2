@@ -2,7 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { collectUses, MAP_PATH, renderComponentMap, routeOf } from "./component-map";
+import { collectUses, MAP_PATH, renderComponentMap, routeOf, WAITING_FOR_PAGE, WAITING_FOR_PAGE_MOST } from "./component-map";
 
 /**
  * `docs/component-map.md` is generated from the registry and from the real
@@ -29,8 +29,24 @@ describe("the component map (Tuner 1.5)", () => {
     const unused = uses
       .filter((u) => u.entry.layer !== "feature")
       .filter((u) => u.usedByComponents.length + u.usedByPages.length + u.usedByOther.length === 0)
-      .map((u) => u.entry.name);
+      .map((u) => u.entry.name)
+      .filter((name) => !(name in WAITING_FOR_PAGE));
     expect(unused, "Use it, or remove it with its registry entry and example").toEqual([]);
+  });
+
+  it("the list of components waiting for their page only shrinks", () => {
+    const names = Object.keys(WAITING_FOR_PAGE);
+    expect(names.length, "WAITING_FOR_PAGE only shrinks: lower WAITING_FOR_PAGE_MOST, never raise it").toBeLessThanOrEqual(
+      WAITING_FOR_PAGE_MOST,
+    );
+    expect(WAITING_FOR_PAGE_MOST, "the most it may hold, set when Tuner 3.4 added it").toBeLessThanOrEqual(5);
+    const byName = new Map(uses.map((u) => [u.entry.name, u]));
+    for (const name of names) {
+      const u = byName.get(name);
+      expect(u, `${name} is waiting for its page but is not in the registry`).toBeDefined();
+      const used = u!.usedByComponents.length + u!.usedByPages.length + u!.usedByOther.length;
+      expect(used, `${name} is used now: take it off WAITING_FOR_PAGE and lower WAITING_FOR_PAGE_MOST`).toBe(0);
+    }
   });
 
   it("'Used by components' is the exact reverse of 'Built from'", () => {

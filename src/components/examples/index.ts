@@ -18,6 +18,7 @@ import * as BottomSheet from "./bottom-sheet.examples";
 import * as ButtonLink from "./button-link.examples";
 import * as Button from "./button.examples";
 import * as CategoryIcon from "./category-icon.examples";
+import * as CategoryShape from "./category-shape.examples";
 import * as ChatComposer from "./chat-composer.examples";
 import * as Checkbox from "./checkbox.examples";
 import * as ChosenPiece from "./chosen-piece.examples";
@@ -94,6 +95,7 @@ import * as PageFrame from "./page-frame.examples";
 import * as PageHead from "./page-head.examples";
 import * as PageSub from "./page-sub.examples";
 import * as Pagination from "./pagination.examples";
+import * as Panel from "./panel.examples";
 import * as PasswordField from "./password-field.examples";
 import * as PaymentModeNotice from "./payment-mode-notice.examples";
 import * as PhotoActionBar from "./photo-action-bar.examples";
@@ -109,10 +111,12 @@ import * as Pressable from "./pressable.examples";
 import * as ProfileHeader from "./profile-header.examples";
 import * as Radio from "./radio.examples";
 import * as RatingStars from "./rating-stars.examples";
+import * as Readout from "./readout.examples";
 import * as ResultNote from "./result-note.examples";
 import * as RowList from "./row-list.examples";
 import * as RowMeta from "./row-meta.examples";
 import * as RowTitle from "./row-title.examples";
+import * as Ruler from "./ruler.examples";
 import * as Rv from "./rv.examples";
 import * as ScrollActiveIntoView from "./scroll-active-into-view.examples";
 import * as SearchField from "./search-field.examples";
@@ -131,6 +135,7 @@ import * as SkeletonRows from "./skeleton-rows.examples";
 import * as SortableGrid from "./sortable-grid.examples";
 import * as SortableItem from "./sortable-item.examples";
 import * as SplitView from "./split-view.examples";
+import * as Statement from "./statement.examples";
 import * as StatusChip from "./status-chip.examples";
 import * as Stepper from "./stepper.examples";
 import * as SuggestingSearchField from "./suggesting-search-field.examples";
@@ -167,6 +172,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   ButtonLink,
   Button,
   CategoryIcon,
+  CategoryShape,
   ChatComposer,
   Checkbox,
   ChosenPiece,
@@ -243,6 +249,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   PageHead,
   PageSub,
   Pagination,
+  Panel,
   PasswordField,
   PaymentModeNotice,
   PhotoActionBar,
@@ -258,10 +265,12 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   ProfileHeader,
   Radio,
   RatingStars,
+  Readout,
   ResultNote,
   RowList,
   RowMeta,
   RowTitle,
+  Ruler,
   Rv,
   ScrollActiveIntoView,
   SearchField,
@@ -280,6 +289,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   SortableGrid,
   SortableItem,
   SplitView,
+  Statement,
   StatusChip,
   Stepper,
   SuggestingSearchField,
