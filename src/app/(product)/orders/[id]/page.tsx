@@ -13,6 +13,7 @@ import {
   Media,
   Note,
   ObjectRow,
+  PageFrame,
   PageHead,
   PhotoGrid,
   PhotoTile,
@@ -55,16 +56,18 @@ import { markNotificationsReadForPage } from "@/lib/notifications-read";
 
 import { ReviewForm } from "../review-form";
 import { UNPROVEN_BUYER_REVIEW_MESSAGE } from "@/features/commerce/review-refusal";
-import { finishCheckoutHref, nextAction } from "../next-action";
-import { OrderPipeline, StatusChip } from "@/components/commerce";
+import { finishCheckoutHref, isLate } from "../next-action";
+import { OrderNext, StatusChip, orderSteps } from "@/components/commerce";
+import { buttonClass } from "@/components/ui";
 import {
   AcceptRefundButton,
   CloseDisputeButton,
   DisputeEvidenceForm,
   EscalateDisputeButton,
-  RefundOfferForm,
   ReportProblemForm,
 } from "./disputes";
+import { orderTop } from "./order-top";
+import { RefundOfferDialog } from "./refund-offer-dialog";
 import { CancelOrder } from "@/features/commerce/cancel-order";
 import { DispatchForm, ReceivedButton } from "./fulfilment";
 import { BuyLabelPanel, LabelReadyPanel } from "./shipping-controls";
@@ -167,7 +170,6 @@ export default async function OrderDetailPage({
   const [
     { data: items },
     { data: counterparty },
-    { data: messages },
     { data: reviews },
     { data: payment },
     { data: evidence },
@@ -189,11 +191,6 @@ export default async function OrderDetailPage({
           .eq("id", counterpartyId)
           .maybeSingle()
       : Promise.resolve({ data: null }),
-    supabase
-      .from("messages")
-      .select("id, sender_id, body, created_at")
-      .eq("order_id", id)
-      .order("created_at"),
     supabase
       .from("reviews")
       .select("order_id, reviewer_id, rating")
@@ -406,10 +403,29 @@ export default async function OrderDetailPage({
   // Stripe sent the buyer back before its webhook settled the order: the
   // money is on its way, so don't ask them to pay again.
   const confirmingPayment = Boolean(processing) && isBuyer && order.status === "pending";
-  const action = confirmingPayment ? "Confirming your payment" : nextAction(order, isSeller);
   const canFinishCheckout = isBuyer && order.status === "pending" && !confirmingPayment;
   const canDispatch =
     isSeller && (order.status === "paid" || caseBeforeDispatch) && !order.is_collection;
+  // The top of the order (OrderNext): the sentence, the deadline and the one
+  // black button, from the order's state and which side is reading.
+  const top = orderTop({
+    order,
+    isSeller,
+    nowMs,
+    confirmingPayment,
+    canFinishCheckout,
+    canDispatch,
+    hasLabel: Boolean(pendingLabel || boughtLabel),
+    notReceivedOpen,
+    notReceivedOpensAt,
+    notReceivedClosesAt,
+    sellerResponseDueBy,
+    liveOffer,
+    paymentRefundedCents: payment?.refunded_cents ?? null,
+  });
+  // The Dispatch tile stays for what the top can't hold: a label to buy or
+  // print first, or tracking to add while a never-arrived case is open.
+  const dispatchTile = canDispatch && (Boolean(pendingLabel || boughtLabel) || order.status === "disputed");
   // Money only moved once the order was paid. An unpaid or failed checkout,
   // or one cancelled before payment, charged nobody and pays nobody out.
   const moneyMoved =
@@ -446,16 +462,8 @@ export default async function OrderDetailPage({
     proceeds && carried && carried.settled && carried.carriedCents === proceeds.carriedCents
   );
 
-  const threadMessages = (messages ?? []).map((m) => ({
-    id: m.id,
-    sender_id: m.sender_id,
-    sender_name: m.sender_id === user.id ? "You" : counterpartyName,
-    body: m.body,
-    created_at: m.created_at,
-  }));
-
   return (
-    <div className="mx-auto w-full max-w-[820px] px-5 pb-10">
+    <PageFrame className="pb-10">
       {/* An order sheet is still inside Orders — the family nav says so, and
           the breadcrumb underneath names the way back to the list. */}
 
@@ -471,55 +479,99 @@ export default async function OrderDetailPage({
         }
         title={(items ?? []).length === 1 ? (items![0].title ?? "One part") : `${(items ?? []).length} parts`}
         mark={isBuyer ? "inbound." : "outbound."}
-      >
-        <div className="mt-3 flex flex-wrap items-center gap-3">
-          <OrderPipeline
-            status={order.status}
-            progressStatus={order.pre_dispute_status}
-          />
-          <StatusChip status={order.status} />
-        </div>
-      </PageHead>
-      {/* What this order needs next, above the tiles — a reader shouldn't have
-          to open every panel to work out whose turn it is. The controls stay
-          where they belong; this names the move and points at them. */}
-      {action && (
-        <div className="nextaction">
-          <SectionLabel>Next</SectionLabel>
-          <p className="nextaction__what">{action}</p>
-          {confirmingPayment && (
-            <Note>
-              Payment received — the bank is confirming it. There&apos;s nothing else to do; this
-              page updates once it clears.
-            </Note>
-          )}
-          {canFinishCheckout && (
-            <ButtonLink href={finishCheckoutHref(order)} variant="live" className="mt-2">
-              Finish checkout
-            </ButtonLink>
-          )}
-          {/* The seller's time-limited job, one tap from the top (R-audit-
-              dispatch): it jumps to the Dispatch tile and its form. */}
-          {canDispatch && (
-            <ButtonLink href="#dispatch" variant="live" className="mt-2">
-              {boughtLabel ? "Print the label and dispatch" : pendingLabel ? "Buy a label or dispatch" : "Mark dispatched"}
-            </ButtonLink>
-          )}
-          {originOffer && (
-            <Note>
-              From an accepted offer of{" "}
-              {formatPrice(
-                originOffer.counter_amount_cents ?? originOffer.amount_cents,
-              )}{" "}
-              —{" "}
-              <TextLink href={`/offers/${originOffer.id}`}>
-                open the offer
-              </TextLink>
-            </Note>
-          )}
-        </div>
+      />
+
+      {placed && (
+        <Alert tone="ok" ico="✓" title="Order placed" className="mb-6">
+          {skipped
+            ? `Some lines couldn't be included: ${skipped}. Everything else is confirmed below.`
+            : "Your order went through — everything about it lives on this page."}
+        </Alert>
       )}
-      {!action && originOffer && (
+
+      {/* Where the order is, what to do now and by when — above the tiles,
+          so a reader never opens every panel to work out whose turn it is.
+          The move itself is here: its button, or what it needs shown. */}
+      <OrderNext
+        className="mb-6"
+        label={<StatusChip status={order.status} late={isLate(order, nowMs)} />}
+        when={top.when ? { value: top.when.value, digits: 2, unit: top.when.unit, label: top.when.label } : undefined}
+        actions={
+          <>
+            {top.action === "finish_checkout" && (
+              <ButtonLink href={finishCheckoutHref(order)} variant="live">
+                Finish checkout
+              </ButtonLink>
+            )}
+            {top.action === "dispatch" && <DispatchForm orderId={id} isCollection={false} />}
+            {/* With a DRVN Shipping label in play the label comes first: the
+                top jumps to the Dispatch tile, where it is bought or printed. */}
+            {top.action === "dispatch_jump" && (
+              <ButtonLink href="#dispatch" variant="live">
+                {boughtLabel ? "Print the label and dispatch" : "Buy a label or dispatch"}
+              </ButtonLink>
+            )}
+            {top.action === "received" && <ReceivedButton orderId={id} />}
+            {top.action === "report_not_received" && (
+              <ReportProblemForm
+                orderId={id}
+                categories={disputeCategoriesFor("undispatched")}
+                label="Report it never arrived"
+                variant="live"
+                className="basis-full"
+              />
+            )}
+            {top.action === "offer_refund" && (
+              <RefundOfferDialog orderId={id} totalCents={order.total_cents} />
+            )}
+            {top.action === "ready_pickup" && <ReadyForPickupButton orderId={id} withNote={false} />}
+            <ButtonLink href={`/messages/${id}`}>
+              {isBuyer ? "Message the seller" : "Message the buyer"}
+            </ButtonLink>
+          </>
+        }
+        body={
+          top.body === "redeem_pickup" ? (
+            <RedeemPickupForm orderId={id} />
+          ) : top.body === "pickup_pass" ? (
+            <PickupPassPanel orderId={id} />
+          ) : undefined
+        }
+        steps={orderSteps(order.status, { progressStatus: order.pre_dispute_status, collection: order.is_collection })}
+        note={
+          top.note === "confirming" ? (
+            "Payment received — the bank is confirming it. There's nothing else to do; this page updates once it clears."
+          ) : top.note === "receipt" ? (
+            "Confirming receipt tells DRVN to pay the seller — check the part against its condition disclosure first."
+          ) : top.note === "not_received_open" && notReceivedClosesAt ? (
+            <>
+              {order.is_collection
+                ? order.pickup_ready_at
+                  ? "It still hasn't been handed over."
+                  : "The seller hasn't made it available in time."
+                : "It's past the latest delivery date."}{" "}
+              You can report it never arrived until {notReceivedClosesAt.toLocaleDateString()}. The
+              seller then has {SELLER_RESPONSE_DAYS} business days to add tracking or refund you.{" "}
+              <TextLink href="/protection">How protection works</TextLink>
+            </>
+          ) : top.note === "not_received_before" && notReceivedOpensAt ? (
+            <>
+              {order.is_collection ? "The seller should make it available by " : "It should arrive by "}
+              {notReceivedOpensAt.toLocaleDateString()}. If it hasn&apos;t, you can report it from then.
+            </>
+          ) : top.note === "not_received_closed" ? (
+            "The window to report it never arrived has closed. Message the seller if something isn't right."
+          ) : top.note === "refunded_bank" ? (
+            "Banks usually show it within 5 to 10 business days."
+          ) : top.action === "ready_pickup" ? (
+            "Boxed and waiting? Marking it ready gives the buyer their Pickup Pass — you confirm the handoff by scanning it (or typing its code) when they arrive."
+          ) : undefined
+        }
+      >
+        <strong>{top.lead}</strong>
+        {top.rest ? <> {top.rest}</> : null}
+      </OrderNext>
+      {originOffer && (
         <Note className="mb-4">
           From an accepted offer of{" "}
           {formatPrice(
@@ -530,14 +582,6 @@ export default async function OrderDetailPage({
             open the offer
           </TextLink>
         </Note>
-      )}
-
-      {placed && (
-        <Alert tone="ok" ico="✓" title="Order placed" className="mb-6">
-          {skipped
-            ? `Some lines couldn't be included: ${skipped}. Everything else is confirmed below.`
-            : "Your order went through — everything about it lives on this page."}
-        </Alert>
       )}
 
       <Deck as="section" layout="split" className="!items-start">
@@ -590,14 +634,14 @@ export default async function OrderDetailPage({
                 </ObjectRow>
               ))}
             </RowList>
-          </Block>
 
           {/* As purchased (0024/0049): the condition, identity, fitment and
               photos frozen onto this order at the moment of sale — the
-              contract, not the listing as it reads today. */}
+              contract, not the listing as it reads today. Said in the same
+              block as the parts it describes. */}
           {(items ?? []).length > 0 && (
-            <Block stagger={1}>
-              <SectionLabel variant="heading">As purchased</SectionLabel>
+            <>
+              <SectionLabel variant="heading" className="mt-6 block">As purchased</SectionLabel>
               <div className="mt-3 grid gap-5">
                 {(items ?? []).map((item) => {
                   const snapshot = item.condition_snapshot as ConditionSnapshot;
@@ -663,27 +707,8 @@ export default async function OrderDetailPage({
                   );
                 })}
               </div>
-            </Block>
+            </>
           )}
-
-          <Block stagger={2}>
-            <div className="flex items-baseline justify-between gap-3">
-              <span className="min-w-0">
-                <SectionLabel variant="heading" className="block">
-                  Conversation
-                </SectionLabel>
-                <RowMeta as="span" className="block">
-                  {threadMessages.length > 0
-                    ? `${threadMessages.length} message${threadMessages.length === 1 ? "" : "s"} with ${counterpartyName}`
-                    : `Questions about this order go to ${counterpartyName}`}
-                </RowMeta>
-              </span>
-              <TextLink href={`/messages/${id}`} className="shrink-0">
-                {threadMessages.length > 0
-                  ? "Open the conversation →"
-                  : `Message ${isBuyer ? "the seller" : "the buyer"} →`}
-              </TextLink>
-            </div>
           </Block>
 
           {canReview && (
@@ -804,10 +829,8 @@ export default async function OrderDetailPage({
             ) : (
               <p className="mt-2 font-medium">{counterpartyName}</p>
             )}
-          </Block>
 
-          <Block stagger={2}>
-            <SectionLabel variant="heading">
+            <SectionLabel variant="heading" className="mt-6 block">
               {order.is_collection ? "Collection" : "Delivery"}
             </SectionLabel>
             {order.is_collection ? (
@@ -891,25 +914,6 @@ export default async function OrderDetailPage({
             </Block>
           )}
 
-          {/* Actions, gated by role and stage. */}
-          {isSeller && order.status === "paid" && order.is_collection && (
-            <Block stagger={3}>
-              <SectionLabel variant="heading">Pickup</SectionLabel>
-              {!order.pickup_ready_at && order.available_by && (
-                <Note>
-                  Make it available by {new Date(order.available_by).toLocaleDateString()}.
-                </Note>
-              )}
-              <div className="mt-3">
-                {order.pickup_ready_at ? (
-                  <RedeemPickupForm orderId={id} />
-                ) : (
-                  <ReadyForPickupButton orderId={id} />
-                )}
-              </div>
-            </Block>
-          )}
-
           {/* A not-received case on a collection never handed over: making
               it available and the handoff itself both stay possible; the
               case stays open (pickup_mint_pass / pickup_redeem). */}
@@ -925,14 +929,14 @@ export default async function OrderDetailPage({
                 {caseHandoffOpen ? (
                   <RedeemPickupForm orderId={id} />
                 ) : (
-                  <ReadyForPickupButton orderId={id} />
+                  <ReadyForPickupButton orderId={id} quiet />
                 )}
               </div>
             </Block>
           )}
 
           {isBuyer &&
-            (order.status === "paid" || caseHandoffOpen) &&
+            caseHandoffOpen &&
             order.is_collection &&
             order.pickup_ready_at && (
               <Block stagger={3}>
@@ -943,7 +947,7 @@ export default async function OrderDetailPage({
               </Block>
             )}
 
-          {canDispatch && (
+          {dispatchTile && (
             <Block id="dispatch" stagger={3} className="jumptarget">
               <SectionLabel variant="heading">Dispatch</SectionLabel>
               {order.status === "disputed" ? (
@@ -976,18 +980,18 @@ export default async function OrderDetailPage({
                 {pendingLabel || boughtLabel ? (
                   <Disclosure summary="Shipping it yourself instead?">
                     <div className="mt-3">
-                      <DispatchForm orderId={id} isCollection={order.is_collection} />
+                      <DispatchForm orderId={id} isCollection={order.is_collection} quiet />
                     </div>
                   </Disclosure>
                 ) : (
-                  <DispatchForm orderId={id} isCollection={order.is_collection} />
+                  <DispatchForm orderId={id} isCollection={order.is_collection} quiet />
                 )}
               </div>
             </Block>
           )}
 
           {isSeller && ["pending", "paid"].includes(order.status) && (
-            <Block stagger={4}>
+            <Block quiet stagger={4}>
               <SectionLabel variant="heading">
                 Can&apos;t fulfil this?
               </SectionLabel>
@@ -996,65 +1000,14 @@ export default async function OrderDetailPage({
                 sale. If the buyer asked to cancel, this is where you do it.
               </Note>
               <div className="mt-3">
-                <CancelOrder orderId={id} />
+                <CancelOrder orderId={id} triggerClassName={buttonClass("default")} />
               </div>
-            </Block>
-          )}
-
-          {isBuyer && order.status === "shipped" && (
-            <Block stagger={3}>
-              <SectionLabel variant="heading">
-                Has it arrived?
-              </SectionLabel>
-              <Note>
-                Confirming receipt tells DRVN to pay the seller — check the
-                part against its condition disclosure first.
-              </Note>
-              <div className="mt-3">
-                <ReceivedButton orderId={id} />
-              </div>
-            </Block>
-          )}
-
-          {isBuyer && order.status === "paid" && (
-            <Block stagger={4}>
-              <SectionLabel variant="heading">Hasn&apos;t arrived?</SectionLabel>
-              {notReceivedOpen && notReceivedClosesAt ? (
-                <>
-                  <Note>
-                    {order.is_collection
-                      ? order.pickup_ready_at
-                        ? "It still hasn't been handed over."
-                        : "The seller hasn't made it available in time."
-                      : "It's past the latest delivery date."}{" "}
-                    You can report it never arrived until {notReceivedClosesAt.toLocaleDateString()}.
-                    The seller then has {SELLER_RESPONSE_DAYS} business days to add tracking or
-                    refund you.{" "}
-                    <TextLink href="/protection">
-                      How protection works
-                    </TextLink>
-                  </Note>
-                  <div className="mt-3">
-                    <ReportProblemForm orderId={id} categories={disputeCategoriesFor("undispatched")} />
-                  </div>
-                </>
-              ) : notReceivedOpensAt && nowMs < notReceivedOpensAt.getTime() ? (
-                <Note>
-                  {order.is_collection ? "The seller should make it available by " : "It should arrive by "}
-                  {notReceivedOpensAt.toLocaleDateString()}. If it hasn&apos;t, you can report it
-                  from then.
-                </Note>
-              ) : (
-                <Note>
-                  The window to report it never arrived has closed. Message the seller below.
-                </Note>
-              )}
             </Block>
           )}
 
           {isBuyer &&
             ["shipped", "delivered", "completed"].includes(order.status) && (
-              <Block stagger={4}>
+              <Block quiet stagger={4}>
                 <SectionLabel variant="heading">
                   Something wrong?
                 </SectionLabel>
@@ -1196,11 +1149,8 @@ export default async function OrderDetailPage({
               ) : (
                 isSeller && (
                   <div className="mt-3 grid gap-4">
-                    <RefundOfferForm
-                      orderId={id}
-                      totalCents={order.total_cents}
-                    />
-                    {/* §25: the third resolution — item back first, refund
+                    {/* Offering a refund is the top's black button (a
+                        dialog). §25: the third resolution — item back first, refund
                         after. Hidden once an RMA is already running, and
                         when nothing was ever sent to come back. */}
                     {!activeReturn && !caseBeforeDispatch && (
@@ -1339,6 +1289,6 @@ export default async function OrderDetailPage({
         left={`DRVN — order ${id.slice(0, 8).toUpperCase()}`}
         right={<Link href="/orders">All orders →</Link>}
       />
-    </div>
+    </PageFrame>
   );
 }

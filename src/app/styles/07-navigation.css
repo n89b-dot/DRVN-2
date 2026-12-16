@@ -344,39 +344,6 @@
     grid-column: 3;
   }
 
-  /* ---------- order pipeline dots ---------- */
-  .pipe {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .pipe .pip {
-    width: 9px;
-    height: 9px; /* size */
-    border-radius: 50%;
-    background: var(--paper-deep);
-    position: relative;
-  }
-  .pipe .pip.is-on {
-    background: var(--live);
-  }
-  .pipe .pip + .pip::before {
-    content: "";
-    position: absolute;
-    right: 100%;
-    top: 4px;
-    width: 14px;
-    height: 1px;
-    background: var(--dimline);
-    margin-right: 4px;
-  }
-  .pipe .lbl {
-    font-family: var(--sans);
-    font-size: var(--text-small);
-    color: var(--ink-3);
-    margin-left: 8px;
-  }
-
   /* ---------- FINDER — the search line ----------
      The finder used to gather search and refinements onto one raised plate;
      the plate boxed the search away from the content it searches. Now the

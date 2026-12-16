@@ -83,7 +83,11 @@ test.describe("order page buttons that move money (7.1c)", () => {
     const orderId = await paidOrder({ deliver_by: new Date(Date.now() - 2 * 86_400_000).toISOString() });
     await signIn(page, "buyer");
     await page.goto(`/orders/${orderId}`);
-    await page.getByRole("button", { name: /^(report it never arrived|report a problem)$/i }).click();
+    // Pressed until the form opens: a press before the page is live does nothing.
+    await expect(async () => {
+      await page.getByRole("button", { name: /^(report it never arrived|report a problem)$/i }).click({ timeout: 2_000 });
+      await expect(page.locator('select[name="category"]')).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
     // The one category a part never sent can be reported under, already chosen.
     await expect(page.locator('select[name="category"]')).toHaveValue("item_not_received");
     await page.locator('textarea[name="reason"]').fill("Nothing has come and there is no tracking.");
@@ -96,8 +100,11 @@ test.describe("order page buttons that move money (7.1c)", () => {
     const orderId = await paidOrder();
     await signIn(page, "seller");
     await page.goto(`/orders/${orderId}`);
-    await page.getByRole("button", { name: "Cancel this order", exact: true }).click();
     const dialog = page.getByRole("dialog");
+    await expect(async () => {
+      await page.getByRole("button", { name: "Cancel this order", exact: true }).click({ timeout: 2_000 });
+      await expect(dialog).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
     await expect(dialog).toContainText("Refunds the buyer in full");
     await dialog.getByRole("button", { name: "Confirm cancellation", exact: true }).click();
     await expect.poll(async () => (await status(orderId))?.status).toMatch(/^(cancelled|refunded)$/);

@@ -29,6 +29,7 @@
         "mobile-remediation.spec.ts",
         "mod-sheet-recovery.spec.ts",
         "negotiation-three-rounds.spec.ts",
+        "order-buttons.spec.ts",
         "private-photos.spec.ts",
         "report-recovery.spec.ts",
         "social-notification-recovery.spec.ts"
@@ -46,6 +47,7 @@
         "marketplace-shopping.spec.ts",
         "offer-action-recovery.spec.ts",
         "offer-submission-recovery.spec.ts",
+        "order-pictures.spec.ts",
         "remediation-security.spec.ts",
         "responsive.spec.ts",
         "return-dispute-recovery.spec.ts",
@@ -85,7 +87,6 @@
         "garage-pictures.spec.ts",
         "listing-withdrawal.spec.ts",
         "messages-page.spec.ts",
-        "order-buttons.spec.ts",
         "page-fade.spec.ts",
         "profile-page.spec.ts",
         "sell-pictures.spec.ts",
