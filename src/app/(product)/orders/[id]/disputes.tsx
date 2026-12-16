@@ -17,6 +17,7 @@ import {
   FieldError,
   HiddenField,
   PhotoAction,
+  PhotoTile,
   PlainInput,
   Select,
   TextArea,
@@ -260,13 +261,13 @@ export function DisputeEvidenceForm({ orderId, userId }: { orderId: string; user
       <PlainInput ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => handleFile(e.target.files)} />
       {path ? (
         <>
-          <span className="thumb self-start">
+          <PhotoTile as="span" className="self-start">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {previewUrl && <img src={previewUrl} alt="Evidence photo, ready to attach" />}
             <PhotoAction onClick={() => clearStaged()} aria-label="Remove photo">
               ✕
             </PhotoAction>
-          </span>
+          </PhotoTile>
           <PlainInput name="note" maxLength={500} placeholder="What does this photo show? — optional" className="max-w-none" aria-label="Evidence note" />
           <Button variant="live" type="submit" disabled={pending} className="justify-self-start">
             {pending ? "Attaching…" : "Attach to the dispute"}

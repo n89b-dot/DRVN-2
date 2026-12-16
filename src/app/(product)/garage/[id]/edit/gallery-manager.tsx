@@ -16,7 +16,10 @@ import {
   PhotoAction,
   PhotoActionBar,
   photoActionClass,
+  photoGridClass,
   PhotoImage,
+  PhotoTag,
+  photoTileClass,
   PlainInput,
   Pressable,
   SectionLabel,
@@ -211,7 +214,7 @@ export function GalleryManager({
         <SortableGrid
           ids={ordered.map((image) => image.id)}
           onReorder={saveOrder}
-          className="thumbs thumbs--edit list-none p-0 m-0"
+          className={photoGridClass({ editing: true }, "list-none p-0 m-0")}
         >
           {ordered.map((image, index) => {
             const isCover = currentCoverUrl === image.url;
@@ -220,14 +223,12 @@ export function GalleryManager({
                 key={image.id}
                 id={image.id}
                 label={`Photo ${index + 1}`}
-                className="thumb group"
+                className={photoTileClass(true)}
               >
                 <Media src={image.url} alt={image.alt ?? "Car photo"} className="h-full w-full" role="thumb" />
 
                 {isCover && (
-                  <span className="thumb__tag" aria-hidden="true">
-                    Cover
-                  </span>
+                  <PhotoTag aria-hidden="true">Cover</PhotoTag>
                 )}
 
                 {/* Hover-only controls were unreachable by keyboard and invisible on

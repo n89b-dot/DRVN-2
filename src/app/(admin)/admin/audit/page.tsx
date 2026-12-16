@@ -10,13 +10,13 @@ import { Pager } from "../_components/pager";
 import {
   Block,
   Button,
+  FilterGroup,
   FilterLink,
   HiddenField,
   PageHead,
   PlainInput,
   RowMeta,
   SearchField,
-  SectionLabel,
   TextLink,
   TileHead,
 } from "@/components/ui";
@@ -221,8 +221,7 @@ export default async function AdminAuditPage({
         </Button>
       </form>
 
-      <div className="filters" role="group" aria-label="Filter by subject">
-        <SectionLabel className="filters__label">Subject</SectionLabel>
+      <FilterGroup label="Subject" ariaLabel="Filter by subject">
         <FilterLink selected={!subjectType} href={link({ subject: undefined, page: undefined })}>
           All
         </FilterLink>
@@ -231,7 +230,7 @@ export default async function AdminAuditPage({
             {s}
           </FilterLink>
         ))}
-      </div>
+      </FilterGroup>
       </div>
 
       {rows.length ? (

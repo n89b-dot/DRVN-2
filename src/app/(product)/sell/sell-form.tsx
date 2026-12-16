@@ -24,6 +24,10 @@ import {
   MobileActionBar,
   PhotoAction,
   PhotoActionBar,
+  photoGridClass,
+  PhotoTag,
+  PhotoTile,
+  photoTileClass,
   Radio,
   SectionLabel,
   Select,
@@ -660,14 +664,14 @@ export function SellForm({
                   const byUrl = new Map(images.map((img) => [img.url, img]));
                   setImages(urls.flatMap((url) => (byUrl.has(url) ? [byUrl.get(url)!] : [])));
                 }}
-                className="thumbs thumbs--edit thumbs--cover !mt-0 m-0 list-none p-0"
+                className={photoGridClass({ editing: true, coverFirst: true }, "!mt-0 m-0 list-none p-0")}
               >
                 {images.map((img, index) => (
                   <SortableItem
                     key={img.url}
                     id={img.url}
                     label={`Photo ${index + 1}`}
-                    className="thumb group"
+                    className={photoTileClass(true)}
                   >
                     <Media
                       src={img.url}
@@ -676,9 +680,7 @@ export function SellForm({
                       role="thumb"
                     />
                     {index === 0 && (
-                      <span className="thumb__tag" aria-hidden="true">
-                        Cover
-                      </span>
+                      <PhotoTag aria-hidden="true">Cover</PhotoTag>
                     )}
                     {/* The garage gallery's control bars: reorder + cover on
                         top, describe + remove below. Visible on hover/focus,
@@ -710,13 +712,11 @@ export function SellForm({
                   </SortableItem>
                 ))}
                 {pendingUploads.map((item) => (
-                  <div key={item.id} className="thumb">
+                  <PhotoTile key={item.id}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={item.previewUrl} alt="" className="h-full w-full object-cover opacity-75" />
-                    <span className="thumb__tag">
-                      {item.status === "failed" ? "Failed" : "Uploading…"}
-                    </span>
-                  </div>
+                    <PhotoTag>{item.status === "failed" ? "Failed" : "Uploading…"}</PhotoTag>
+                  </PhotoTile>
                 ))}
               </SortableGrid>
             )}

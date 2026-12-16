@@ -11,13 +11,13 @@ import {
   Badge,
   Block,
   buttonClass,
+  FilterGroup,
   FilterLink,
   HiddenField,
   PageHead,
   RowMeta,
   RowTitle,
   SearchField,
-  SectionLabel,
   TileHead,
 } from "@/components/ui";
 
@@ -188,8 +188,7 @@ export default async function AdminUsersPage({
           {activeState !== "all" && <HiddenField name="state" value={activeState} />}
         </form>
 
-        <div className="filters" role="group" aria-label="Filter by state">
-          <SectionLabel className="filters__label">State</SectionLabel>
+        <FilterGroup label="State" ariaLabel="Filter by state">
           {USER_STATE_FILTERS.map((f) => (
           <FilterLink selected={activeState === f.key} key={f.key} href={`/admin/users?${new URLSearchParams({
               ...(q ? { q } : {}),
@@ -198,7 +197,7 @@ export default async function AdminUsersPage({
             {f.label}
           </FilterLink>
         ))}
-        </div>
+        </FilterGroup>
       </div>
 
       {rows.length ? (

@@ -2,6 +2,7 @@
 import {
   Badge,
   buttonClass,
+  FilterGroup,
   FilterLink,
   PageHead,
   RowMeta,
@@ -180,7 +181,7 @@ export default async function AdminReportsPage({
         </p>
       </PageHead>
 
-      <div className="filters mb-4" role="group" aria-label="Filter by reason">
+      <FilterGroup ariaLabel="Filter by reason" className="mb-4">
         <FilterLink selected={!activeReason} href={linkFor()}>
           All
         </FilterLink>
@@ -189,7 +190,7 @@ export default async function AdminReportsPage({
             {label}
           </FilterLink>
         ))}
-      </div>
+      </FilterGroup>
 
       <SheetTabs
         label="Report queues"

@@ -8,6 +8,8 @@ import {
   buttonClass,
   KeyValueTable,
   PageHead,
+  PhotoGrid,
+  PhotoTile,
   RowMeta,
   RowTitle,
   SectionLabel,
@@ -172,14 +174,14 @@ export default async function AdminOrderPage({
             evidence.length > 0 && (
               <div className="col-span-full mt-2">
                 <SectionLabel>Evidence ({evidence.length})</SectionLabel>
-                <div className="thumbs !mt-1">
+                <PhotoGrid className="!mt-1">
                   {evidence.map((e) => (
-                    <a key={e.id} href={e.url} target="_blank" rel="noreferrer" className="thumb" title={e.note ?? undefined}>
+                    <PhotoTile key={e.id} href={e.url} title={e.note ?? undefined}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={e.url} alt={e.note ?? "Dispute evidence"} className="h-full w-full object-cover" />
-                    </a>
+                    </PhotoTile>
                   ))}
-                </div>
+                </PhotoGrid>
               </div>
             )
           }

@@ -2,13 +2,13 @@ import Link from "next/link";
 
 import {
   Badge,
+  FilterGroup,
   FilterLink,
   HiddenField,
   PageHead,
   RowMeta,
   RowTitle,
   SearchField,
-  SectionLabel,
   SheetTabs,
   TextLink,
 } from "@/components/ui";
@@ -227,8 +227,7 @@ export default async function AdminDisputesPage({
           {view === "resolved" && <HiddenField name="view" value="resolved" />}
         </form>
 
-        <div className="filters" role="group" aria-label="Filter by category">
-          <SectionLabel className="filters__label">Category</SectionLabel>
+        <FilterGroup label="Category" ariaLabel="Filter by category">
           <FilterLink selected={!activeCategory} href={linkFor()}>
             All
           </FilterLink>
@@ -248,7 +247,7 @@ export default async function AdminDisputesPage({
             })}`} className="sm:ml-auto">
             Export CSV ↓
           </TextLink>
-        </div>
+        </FilterGroup>
       </div>
 
       <SheetTabs

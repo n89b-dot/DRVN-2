@@ -38,7 +38,7 @@ export { VehicleCard, type VehicleSummary } from "./vehicle-card";
 export { Button, ButtonLink, buttonClass, type ButtonVariant } from "./button";
 export { ShareButton } from "./share-button";
 export { CursorPagination, Pagination } from "./pagination";
-export { FilterGroup, FilterLink, FilterButton, CurrentFilter, ActiveFilterChip } from "./filters";
+export { FilterGroup, FilterLabel, FilterCount, FilterLink, FilterButton, CurrentFilter, ActiveFilterChip } from "./filters";
 export { Finder, FinderLabel, FinderClear, SearchField } from "./finder";
 export {
   SuggestingSearchField,
@@ -91,6 +91,7 @@ export { Pressable } from "./pressable";
 export { PlainInput, PlainSelect, PlainTextArea, HiddenField } from "./plain-controls";
 export { FieldHint, FieldError, FieldSuccess, FormStatus } from "./field-message";
 export { PhotoAction, PhotoActionBar, photoActionClass } from "./photo-actions";
+export { PhotoGrid, PhotoTile, PhotoTag, photoGridClass, photoTileClass } from "./photo-grid";
 export { PageFrame, FormPage, SplitView } from "./page-frame";
 export {
   MessageThread,

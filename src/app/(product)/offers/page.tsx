@@ -7,6 +7,7 @@ import {
   Block,
   ButtonLink,
   EmptyState,
+  FilterGroup,
   FilterLink,
   Foot,
   PageFrame,
@@ -337,12 +338,7 @@ export default async function OffersPage({
 
       {/* Role leads, status refines — the same two-tier shape Listings and
           Orders use, so the family's filter rows read identically. */}
-      <div
-        className="filters filters--stack filters--scroll"
-        role="group"
-        aria-label="Offer role"
-      >
-        <SectionLabel className="filters__label">Show</SectionLabel>
+      <FilterGroup label="Show" ariaLabel="Offer role" stack scroll>
         <FilterLink selected={role === "received"} href={withParams("/offers", params, {
             role: undefined,
             page: undefined,
@@ -356,18 +352,13 @@ export default async function OffersPage({
           })}>
           Made
         </FilterLink>
-      </div>
+      </FilterGroup>
 
       {/* Status refines a list; over a role with no offers at all it was
           seven chips of chrome with nothing behind them. A status already in
           the URL keeps its row so it can be cleared. */}
       {((roleTotal ?? 0) > 0 || status) && (
-      <div
-        className="filters filters--sub filters--scroll"
-        role="group"
-        aria-label="Offer status"
-      >
-        <SectionLabel className="filters__label">Status</SectionLabel>
+      <FilterGroup label="Status" ariaLabel="Offer status" sub scroll>
         <FilterLink selected={!status} href={withParams("/offers", params, {
             status: undefined,
             page: undefined,
@@ -379,7 +370,7 @@ export default async function OffersPage({
             {s[0].toUpperCase() + s.slice(1)}
           </FilterLink>
         ))}
-      </div>
+      </FilterGroup>
       )}
 
       {error ? (

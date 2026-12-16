@@ -6,12 +6,12 @@ import { CONDITIONS } from "@/lib/marketplace/taxonomy";
 import {
   Button,
   Checkbox,
+  FilterLabel,
   FinderRefineSheet,
   FormField,
   HiddenField,
   PlainInput,
   SearchField,
-  SectionLabel,
   Select,
   TextField,
 } from "@/components/ui";
@@ -123,7 +123,7 @@ export function FilterBar({
           }
         >
           {sidebar && <div className="hidden lg:block">{sidebar}</div>}
-          <SectionLabel className="filters__label">Filters</SectionLabel>
+          <FilterLabel>Filters</FilterLabel>
           {/* Labelled fields: a placeholder that is the only label vanishes
               the moment you type, and "Seller location (te…" truncated. */}
           <Select id="mkt-condition" label="Condition" name="condition" defaultValue={filters.condition ?? ""} className="w-full max-w-none" fieldClassName="!mb-0">

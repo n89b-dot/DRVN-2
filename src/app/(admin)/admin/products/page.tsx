@@ -1,5 +1,5 @@
 
-import { FilterLink, MetricCard, PageHead, RowMeta, SheetTabs } from "@/components/ui";
+import { FilterGroup, FilterLink, MetricCard, PageHead, RowMeta, SheetTabs } from "@/components/ui";
 import {
   getIdentityReviews,
   getProductCoverage,
@@ -118,7 +118,7 @@ export default async function AdminProductsPage({
         </MetricCard>
       </section>
 
-      <div className="filters mb-2" role="group" aria-label="Filter by kind">
+      <FilterGroup ariaLabel="Filter by kind" className="mb-2">
         <FilterLink selected={!activeKind} href={kindHref()}>
           All
         </FilterLink>
@@ -127,7 +127,7 @@ export default async function AdminProductsPage({
             {k.label}
           </FilterLink>
         ))}
-      </div>
+      </FilterGroup>
       {explain && <RowMeta className="mb-4">{explain}</RowMeta>}
 
       <SheetTabs

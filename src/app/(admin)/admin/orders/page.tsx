@@ -10,6 +10,8 @@ import { Pager } from "../_components/pager";
 import {
   Badge,
   Button,
+  FilterCount,
+  FilterGroup,
   FilterLink,
   HiddenField,
   PageHead,
@@ -17,7 +19,6 @@ import {
   RowMeta,
   RowTitle,
   SearchField,
-  SectionLabel,
   TextLink,
 } from "@/components/ui";
 
@@ -121,18 +122,17 @@ export default async function AdminOrdersPage({
         </Button>
       </form>
 
-      <div className="filters" role="group" aria-label="Filter by status">
-        <SectionLabel className="filters__label">Status</SectionLabel>
+      <FilterGroup label="Status" ariaLabel="Filter by status">
         <FilterLink selected={!activeStatus} href={`/admin/orders?${new URLSearchParams({ ...(q ? { q } : {}), ...dateParams })}`}>
-          All <span className="n ml-1">{allCount}</span>
+          All <FilterCount className="ml-1">{allCount}</FilterCount>
         </FilterLink>
         {STATUSES.map((s) => (
           <FilterLink selected={activeStatus === s} key={s} href={`/admin/orders?${new URLSearchParams({ ...(q ? { q } : {}), ...dateParams, status: s })}`}>
             {s.replace("_", " ")}
-            {(counts[s] ?? 0) > 0 && <span className="n ml-1">{counts[s]}</span>}
+            {(counts[s] ?? 0) > 0 && <FilterCount className="ml-1">{counts[s]}</FilterCount>}
           </FilterLink>
         ))}
-      </div>
+      </FilterGroup>
       </div>
 
       {rows.length ? (

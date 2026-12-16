@@ -6,6 +6,7 @@ import {
   Block,
   ButtonLink,
   EmptyState,
+  FilterGroup,
   FilterLink,
   Foot,
   PageFrame,
@@ -312,11 +313,7 @@ export default async function SellerListingsPage({
         </Alert>
       )}
 
-      <div
-        className="filters filters--stack filters--scroll"
-        role="group"
-        aria-label="Filter listings by status"
-      >
+      <FilterGroup ariaLabel="Filter listings by status" stack scroll>
         {PRIMARY_REGISTERS.map((r) => (
           <FilterLink
             selected={r.key === register}
@@ -328,18 +325,13 @@ export default async function SellerListingsPage({
             {r.label} {tally(r.key)}
           </FilterLink>
         ))}
-      </div>
+      </FilterGroup>
 
       {/* The quieter statuses only when they hold something (or are the
           filter in use) — four "0" chips over two live listings was chrome
           with nothing behind it. */}
       {secondary.length > 0 && (
-      <div
-        className="filters filters--sub filters--scroll"
-        role="group"
-        aria-label="Filter listings by other statuses"
-      >
-        <SectionLabel className="filters__label">Status</SectionLabel>
+      <FilterGroup label="Status" ariaLabel="Filter listings by other statuses" sub scroll>
         {secondary.map((r) => (
           <FilterLink
             selected={r.key === register}
@@ -351,7 +343,7 @@ export default async function SellerListingsPage({
             {r.label} {tally(r.key)}
           </FilterLink>
         ))}
-      </div>
+      </FilterGroup>
       )}
 
       {rows.length === 0 ? (

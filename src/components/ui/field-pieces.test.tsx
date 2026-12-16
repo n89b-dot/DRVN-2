@@ -3,9 +3,10 @@ import { describe, expect, it } from "vitest";
 
 import { buttonClass } from "./button";
 import { FieldError, FieldHint, FieldSuccess, FormStatus } from "./field-message";
-import { FilterButton } from "./filters";
+import { FilterButton, FilterCount, FilterGroup } from "./filters";
 import { Checkbox, FieldGroup, FieldRow } from "./form";
 import { PhotoAction, photoActionClass } from "./photo-actions";
+import { PhotoGrid, PhotoTag, PhotoTile, photoGridClass, photoTileClass } from "./photo-grid";
 import { PlainInput, PlainSelect, PlainTextArea, controlLook } from "./plain-controls";
 
 const html = (node: React.ReactElement) => renderToStaticMarkup(node);
@@ -84,5 +85,33 @@ describe("filter, photo and quiet danger buttons", () => {
 
   it("the quiet destructive button is the red text action", () => {
     expect(buttonClass("quiet-destructive")).toContain("relbtn--danger");
+  });
+});
+
+describe("filter rows and counts", () => {
+  it("a filter row is a named group, or a nav without the group role", () => {
+    const group = html(<FilterGroup label="Status" ariaLabel="Filter by status" stack scroll>x</FilterGroup>);
+    expect(group).toContain('class="filters filters--stack filters--scroll"');
+    expect(group).toContain('role="group"');
+    expect(group).toContain('aria-label="Filter by status"');
+    expect(group).toContain("filters__label");
+    const nav = html(<FilterGroup as="nav" ariaLabel="Console sections">x</FilterGroup>);
+    expect(nav.startsWith("<nav")).toBe(true);
+    expect(nav).not.toContain("role=");
+  });
+
+  it("a count passes its own label through", () => {
+    expect(html(<FilterCount live role="img" aria-label="3 waiting">3</FilterCount>)).toBe('<span role="img" aria-label="3 waiting" class="n n--live">3</span>');
+  });
+});
+
+describe("photo grid", () => {
+  it("draws the grid, its options and its tiles", () => {
+    expect(photoGridClass({ editing: true, coverFirst: true }, "m-0")).toBe("thumbs thumbs--edit thumbs--cover m-0");
+    expect(photoTileClass(true)).toBe("thumb group");
+    expect(html(<PhotoGrid>x</PhotoGrid>)).toBe('<div class="thumbs">x</div>');
+    expect(html(<PhotoTile href="/p.jpg">x</PhotoTile>)).toBe('<a href="/p.jpg" target="_blank" rel="noreferrer" class="thumb">x</a>');
+    expect(html(<PhotoTile as="span">x</PhotoTile>)).toBe('<span class="thumb">x</span>');
+    expect(html(<PhotoTag aria-hidden="true">Cover</PhotoTag>)).toBe('<span aria-hidden="true" class="thumb__tag">Cover</span>');
   });
 });

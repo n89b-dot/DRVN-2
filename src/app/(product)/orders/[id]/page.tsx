@@ -12,6 +12,8 @@ import {
   Media,
   ObjectRow,
   PageHead,
+  PhotoGrid,
+  PhotoTile,
   RatingStars,
   RowMeta,
   RowTitle,
@@ -639,15 +641,9 @@ export default async function OrderDetailPage({
                           <SectionLabel>
                             Photos at purchase
                           </SectionLabel>
-                          <div className="thumbs !mt-1">
+                          <PhotoGrid className="!mt-1">
                             {photos.map((p, idx) => (
-                              <a
-                                key={`${item.id}-${idx}`}
-                                href={p.url}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="thumb"
-                              >
+                              <PhotoTile key={`${item.id}-${idx}`} href={p.url}>
                                 <Media
                                   src={p.url}
                                   alt={
@@ -658,9 +654,9 @@ export default async function OrderDetailPage({
                                   className="h-full w-full"
                                   role="row"
                                 />
-                              </a>
+                              </PhotoTile>
                             ))}
-                          </div>
+                          </PhotoGrid>
                         </div>
                       )}
                     </div>
@@ -1195,24 +1191,18 @@ export default async function OrderDetailPage({
               {signedEvidence.length > 0 && (
                 <div className="mt-3">
                   <SectionLabel>Photos on this case</SectionLabel>
-                  <div className="thumbs !mt-1">
+                  <PhotoGrid className="!mt-1">
                     {signedEvidence.map((e) => (
-                      <a
-                        key={e.id}
-                        href={e.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="thumb"
-                      >
+                      <PhotoTile key={e.id} href={e.url}>
                         <Media
                           src={e.url}
                           alt={e.note ?? "Dispute evidence photo"}
                           className="h-full w-full"
                           role="row"
                         />
-                      </a>
+                      </PhotoTile>
                     ))}
-                  </div>
+                  </PhotoGrid>
                 </div>
               )}
               <div className="mt-3">

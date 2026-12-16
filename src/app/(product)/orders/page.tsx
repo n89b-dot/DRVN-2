@@ -9,6 +9,7 @@ import {
   ButtonLink,
   CurrentFilter,
   EmptyState,
+  FilterGroup,
   FilterLink,
   Foot,
   ObjectRow,
@@ -376,26 +377,16 @@ export default async function OrdersPage({
           badge, and duplicating navigation inside page content only made the
           two disagree. */}
 
-      <div
-        className="filters filters--stack filters--scroll"
-        role="group"
-        aria-label="Order view"
-      >
-        <SectionLabel className="filters__label">Show</SectionLabel>
+      <FilterGroup label="Show" ariaLabel="Order view" stack scroll>
         {(["sales", "purchases"] as const).map((v) => (
           <FilterLink selected={view === v} key={v} href={withParams("/orders", params, { view: v, page: undefined })}>
             {v === "sales" ? "Sales" : "Purchases"}
           </FilterLink>
         ))}
-      </div>
+      </FilterGroup>
 
       {((viewTotal ?? 0) > 0 || state || rawStatus) && (
-      <div
-        className="filters filters--sub filters--scroll"
-        role="group"
-        aria-label="Filter orders by state"
-      >
-        <SectionLabel className="filters__label">State</SectionLabel>
+      <FilterGroup label="State" ariaLabel="Filter orders by state" sub scroll>
         <FilterLink selected={!state && !rawStatus} href={withParams("/orders", params, {
             state: undefined,
             status: undefined,
@@ -427,7 +418,7 @@ export default async function OrdersPage({
         {rawStatus && !state && (
           <CurrentFilter>{rawStatus.replace(/_/g, " ")}</CurrentFilter>
         )}
-      </div>
+      </FilterGroup>
       )}
 
       {rows.length > 0 ? (

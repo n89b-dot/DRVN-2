@@ -42,7 +42,9 @@ import * as FieldHint from "./field-hint.examples";
 import * as FieldRow from "./field-row.examples";
 import * as FieldSuccess from "./field-success.examples";
 import * as FilterButton from "./filter-button.examples";
+import * as FilterCount from "./filter-count.examples";
 import * as FilterGroup from "./filter-group.examples";
+import * as FilterLabel from "./filter-label.examples";
 import * as FilterLink from "./filter-link.examples";
 import * as FinderClear from "./finder-clear.examples";
 import * as FinderLabel from "./finder-label.examples";
@@ -88,7 +90,10 @@ import * as PasswordField from "./password-field.examples";
 import * as PaymentModeNotice from "./payment-mode-notice.examples";
 import * as PhotoActionBar from "./photo-action-bar.examples";
 import * as PhotoAction from "./photo-action.examples";
+import * as PhotoGrid from "./photo-grid.examples";
 import * as PhotoImage from "./photo-image.examples";
+import * as PhotoTag from "./photo-tag.examples";
+import * as PhotoTile from "./photo-tile.examples";
 import * as PlainInput from "./plain-input.examples";
 import * as PlainSelect from "./plain-select.examples";
 import * as PlainTextArea from "./plain-text-area.examples";
@@ -175,7 +180,9 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   FieldRow,
   FieldSuccess,
   FilterButton,
+  FilterCount,
   FilterGroup,
+  FilterLabel,
   FilterLink,
   FinderClear,
   FinderLabel,
@@ -221,7 +228,10 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   PaymentModeNotice,
   PhotoActionBar,
   PhotoAction,
+  PhotoGrid,
   PhotoImage,
+  PhotoTag,
+  PhotoTile,
   PlainInput,
   PlainSelect,
   PlainTextArea,

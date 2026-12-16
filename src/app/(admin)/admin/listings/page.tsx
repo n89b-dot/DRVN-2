@@ -12,13 +12,13 @@ import {
   Badge,
   buttonClass,
   Disclosure,
+  FilterGroup,
   FilterLink,
   HiddenField,
   PageHead,
   RowMeta,
   RowTitle,
   SearchField,
-  SectionLabel,
 } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
@@ -73,8 +73,7 @@ export default async function AdminListingsPage({
           {activeCategory && <HiddenField name="category" value={activeCategory} />}
         </form>
 
-        <div className="filters" role="group" aria-label="Filter by status">
-          <SectionLabel className="filters__label">Status</SectionLabel>
+        <FilterGroup label="Status" ariaLabel="Filter by status">
           <FilterLink selected={!activeStatus} href={`/admin/listings?${linkParams({ status: undefined })}`}>
             All
           </FilterLink>
@@ -83,10 +82,9 @@ export default async function AdminListingsPage({
               {s}
             </FilterLink>
           ))}
-        </div>
+        </FilterGroup>
 
-        <div className="filters" role="group" aria-label="Filter by category">
-          <SectionLabel className="filters__label">Category</SectionLabel>
+        <FilterGroup label="Category" ariaLabel="Filter by category">
           <FilterLink selected={!activeCategory} href={`/admin/listings?${linkParams({ category: undefined })}`}>
             All
           </FilterLink>
@@ -95,7 +93,7 @@ export default async function AdminListingsPage({
               {c.label}
             </FilterLink>
           ))}
-        </div>
+        </FilterGroup>
       </div>
 
       {rows.length ? (
