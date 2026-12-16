@@ -18,13 +18,13 @@ import {
 import {
   CarBand,
   PartCard,
-  PartGrid,
   type CarBandChoice,
 } from "@/components/commerce";
 import {
   Alert,
   Button,
   CategoryShape,
+  ColumnWall,
   FilterButton,
   FilterGroup,
   Icon,
@@ -74,6 +74,30 @@ type Wall = {
   wallTop: RefObject<HTMLDivElement | null>;
 };
 
+/**
+ * The wall the member last tapped for, by its address. A tap's new wall
+ * glides from the last; a Back, a Forward or a fresh visit draws it still.
+ * Kept outside React: a new address mounts Home's page afresh (its search
+ * part is part of the page's key), so state held in the page would be gone
+ * by the time the new wall is drawn.
+ */
+let tappedFor: string | null = null;
+
+/** The member chose `href`: the wall drawn for it glides. */
+export function noteTap(href: string) {
+  tappedFor = href;
+}
+
+/** Whether the wall for `href` was asked for by a tap. Read once, as it is drawn. */
+export function wasTapped(href: string) {
+  return tappedFor === href;
+}
+
+/** The wall for `href` has been drawn: a later Back or Forward to it draws still. */
+export function tapAnswered(href: string) {
+  if (tappedFor === href) tappedFor = null;
+}
+
 const WallContext = createContext<Wall | null>(null);
 
 function useWall(): Wall {
@@ -99,6 +123,7 @@ export function WallProvider({
   const go = useCallback(
     (next: WallState, options?: { toWall?: boolean }) => {
       const href = wallHref(next);
+      noteTap(href);
       const mode = historyMode(wanted, next);
       startTransition(() => {
         want(next);
@@ -128,33 +153,32 @@ export function WallSentence({ said, cars }: { said: SaidPiece[]; cars: VehicleS
   const { state, drawn, go } = useWall();
   const shown = wallHref(state) === wallHref(drawn) ? said : wantedSentence(state, cars);
   const last = shown.length - 1;
-  // Clear follows the sentence it clears, on its last line, only when something is chosen.
-  const clear =
-    wallHref(state) !== wallHref(ALL_PARTS) ? (
-      <>
-        {" "}
-        <Button className="wallhead__clear" onClick={() => go(ALL_PARTS)}>
-          Clear
-        </Button>
-      </>
-    ) : null;
+  // Clear follows the sentence it clears, on its last line, only when
+  // something is chosen: beside the heading, not in it, so the page's title
+  // is only its words.
+  const narrowed = wallHref(state) !== wallHref(ALL_PARTS);
   return (
-    <Statement as="h1" size="lead" className="wallhead__said">
-      {shown.map((piece, index) => {
-        const end = index === last ? clear : null;
-        return piece.strong ? (
-          <strong key={index}>
-            {piece.text}
-            {end}
-          </strong>
-        ) : (
-          // A grey ending after the black words takes its own line on a wide screen.
-          <span key={index} className={index === last && index > 0 ? "wallhead__tail" : undefined}>
-            {piece.text}
-            {end}
-          </span>
-        );
-      })}
+    <Statement as="div" size="lead" className="wallhead__said">
+      <h1 className="wallhead__h1">
+        {shown.map((piece, index) =>
+          piece.strong ? (
+            <strong key={index}>{piece.text}</strong>
+          ) : (
+            // A grey ending after the black words takes its own line on a wide screen.
+            <span key={index} className={index === last && index > 0 ? "wallhead__tail" : undefined}>
+              {piece.text}
+            </span>
+          )
+        )}
+      </h1>
+      {narrowed && (
+        <>
+          {" "}
+          <Button className="wallhead__clear" onClick={() => go(ALL_PARTS)}>
+            Clear
+          </Button>
+        </>
+      )}
     </Statement>
   );
 }
@@ -346,6 +370,9 @@ export function WallParts({
 }) {
   const router = useRouter();
   const { drawn, pending, go } = useWall();
+  // Drawn after a tap: the parts that stay glide from the last wall's places.
+  const [glide] = useState(() => wasTapped(wallHref(drawn)));
+  useEffect(() => tapAnswered(wallHref(drawn)), [drawn]);
   // Back or Forward to this wall: what was loaded, as it was kept. Read as
   // the wall is first drawn: after a Back the history entry is already the
   // wall's own. The server's fresh first page wins over what was kept.
@@ -519,19 +546,26 @@ export function WallParts({
       data-pending={pending || undefined}
     >
       {cards.length > 0 && (
-        <PartGrid label="Parts for sale">
-          {cards.map((part, index) => (
-            // Keyed by the marks too: Save and Like read again after Back draw afresh.
-            <PartCard
-              key={`${part.id}:${part.viewer_saved ? 1 : 0}${part.viewer_liked ? 1 : 0}`}
-              part={part}
-              form="home"
-              isLoggedIn
-              path="/home"
-              eager={index === 0}
-            />
-          ))}
-        </PartGrid>
+        <ColumnWall
+          label="Parts for sale"
+          keep="home-wall"
+          glide={glide}
+          // Keyed by the part, so a card drawn again keeps its place in its column.
+          items={cards.map((part, index) => ({
+            key: part.id,
+            content: (
+              // Keyed by the marks too: Save and Like read again after Back draw afresh.
+              <PartCard
+                key={`${part.viewer_saved ? 1 : 0}${part.viewer_liked ? 1 : 0}`}
+                part={part}
+                form="home"
+                isLoggedIn
+                path="/home"
+                eager={index === 0}
+              />
+            ),
+          }))}
+        />
       )}
       {failed && (
         <Alert role="alert" title="These parts didn't load.">

@@ -254,20 +254,20 @@ export function CarTabs({
     <div className="mt-6 grid gap-10">
       {forSale ? (
         <section>
-          <TileHead label="For sale" />
+          <TileHead as="h2" label="For sale" />
           {forSale}
         </section>
       ) : null}
       {sold ? (
         <section>
-          <TileHead label="Sold" />
+          <TileHead as="h2" label="Sold" />
           {sold}
         </section>
       ) : null}
       {takenOff.length > 0 ? (
         // A-2: the parts that left the car, kept on its page, listed or not.
         <section>
-          <TileHead label="Taken off, not listed" />
+          <TileHead as="h2" label="Taken off, not listed" />
           <Block>
             <RowList>
               {takenOff.map((mod) => (

@@ -1130,6 +1130,66 @@ a.cartbtn:hover {
     display: flex;
     min-width: 0;
   }
+  /* ColumnWall: tiles in columns with no gaps under the short ones. The
+     count follows the wall's own width. Before its script runs it is this
+     grid, each tile its own height (so the first row never moves); after,
+     each tile is moved to its place in the shortest column. */
+  .colwall {
+    container: colwall / inline-size;
+  }
+  .colwall__list {
+    --cols: 2;
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    align-items: start;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @container colwall (min-width: 560px) {
+    .colwall__list {
+      --cols: 3;
+      gap: 20px;
+    }
+  }
+  @container colwall (min-width: 900px) {
+    .colwall__list {
+      --cols: 4;
+    }
+  }
+  @container colwall (min-width: 1280px) {
+    .colwall__list {
+      --cols: 5;
+    }
+  }
+  .colwall__item {
+    display: flex;
+    min-width: 0;
+  }
+  .colwall__list[data-placed] {
+    position: relative;
+    display: block;
+  }
+  .colwall__list[data-placed] > .colwall__item {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--tw);
+    transform: translate3d(var(--x, 0px), var(--y, 0px), 0);
+  }
+  /* A photo that arrives with a tile added later fades up once loaded. */
+  .colwall__item img {
+    transition: opacity var(--t-fade) var(--ease-fade);
+  }
+  .colwall__item img[data-arriving] {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .colwall__item img {
+      transition: none;
+    }
+  }
 
   .partcard {
     container: partcard / inline-size;
@@ -1148,6 +1208,7 @@ a.cartbtn:hover {
     aspect-ratio: 4 / 3;
     border-radius: var(--radius-photo);
     background: var(--canvas-3);
+    transition: scale var(--t-fade) var(--ease-spring);
   }
   .partcard__media--square {
     aspect-ratio: 1;
@@ -1161,6 +1222,24 @@ a.cartbtn:hover {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    transition: transform var(--t-settle) var(--ease-settle);
+  }
+  /* Movement (DESIGN.md): the photo gives under the finger while the part is
+     pressed, and springs back; under a pointer it draws a little closer. */
+  .partcard:has(.partcard__photo:active, .partcard__title a:active) .partcard__media {
+    scale: 0.975;
+    transition-duration: var(--t-press);
+  }
+  @media (hover: hover) {
+    .partcard:has(.partcard__photo:hover, .partcard__title a:hover) .partcard__photo img {
+      transform: scale(1.035);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .partcard__media,
+    .partcard__photo img {
+      transition: none;
+    }
   }
   /* Through the photo filter, which the dark theme sets on every photo
      outside the layers (00-tokens-base.css): a plain filter here would lose
@@ -1516,11 +1595,21 @@ a.cartbtn:hover {
     color: var(--ink);
     text-decoration: underline;
   }
-  /* The sentence (Statement's lead size) ends in grey on its own line from
-     1200px; Clear follows it on that line. */
+  /* The heading runs inline in the sentence's block, so Clear follows its
+     last word on the same line. */
+  .wallhead__h1 {
+    display: inline;
+    margin: 0;
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+  }
+  /* From 1200px the grey ending starts its own line (a break, not a block,
+     so Clear still follows it). */
   @media (min-width: 1200px) {
-    .wallhead__tail {
-      display: block;
+    .wallhead__tail::before {
+      content: "\A";
+      white-space: pre;
     }
   }
   .wallhead__clear {
@@ -1550,7 +1639,11 @@ a.cartbtn:hover {
   .wallbar__rows {
     flex: 1;
     min-width: 0;
+    /* As tall as whose (48px), so the bar keeps its height when whose
+       appears as the band scrolls away: the wall under it never jumps. */
+    min-height: 48px;
     display: grid;
+    align-content: start;
     gap: var(--space-2);
     margin-right: calc(var(--gutter, 0px) * -1);
   }

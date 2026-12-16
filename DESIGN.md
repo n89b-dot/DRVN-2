@@ -183,7 +183,7 @@ DRVN should feel good to use, so things move when you touch them. Movement answe
 |---|---|
 | You press something | It gives to about 96% and springs back |
 | You choose something | The black piece slides to it. The needle swings to its place |
-| A list is narrowed | Parts that stay glide to their new places, the rest fade, new ones rise |
+| A list is narrowed | It dims while the new one loads, and the parts that go leave with it. Parts that stay glide to their new places, new ones rise after them |
 | A figure changes | Its digits roll |
 | You open a part | Its photo grows into the part page's photo, and goes back the same way |
 | You change page | A short cross-fade. The black pill travels down the menu |
