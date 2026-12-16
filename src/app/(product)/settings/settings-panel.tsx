@@ -284,7 +284,7 @@ export function SettingsPanel({
                   }`}>
                   <span
                     aria-hidden="true"
-                    className={`mr-2 ${active === x.id ? "text-live" : "opacity-50"}`}
+                    className={`mr-2 ${active === x.id ? "text-live" : "text-ink-3"}`}
                   >
                     {String(index + 1).padStart(2, "0")}
                   </span>

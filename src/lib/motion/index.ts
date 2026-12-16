@@ -1,60 +1,84 @@
 /**
- * DRVN motion foundation — the single source of semantic motion values.
+ * DRVN movement — the single source of the movement values (DESIGN.md,
+ * "Movement"), mirrored by the CSS values in `00-tokens-base.css`
+ * (`--t-press`, `--t-fade`, `--t-slide`, `--t-settle`, `--t-roll`,
+ * `--ease-settle`, `--ease-spring`, `--ease-fade`).
  *
- * Architecture: Motion for React (`motion/react`) owns behavioral and
- * structural animation (presence, layout, gestures, orchestration); CSS keeps
- * simple cosmetic transitions (hover colors, focus rings, ambient loading).
- * Both speak the same timing language defined here, which mirrors the
- * Livesheet CSS tokens in `globals.css` (`--t-fast` / `--t-move` /
- * `--t-draw`, `--spring`).
+ * Motion for React (`motion/react`) owns movement with behaviour (presence,
+ * layout, gestures); CSS keeps simple changes of colour and opacity. Both use
+ * these numbers.
  *
- * Personality: precise, mechanical, controlled, slightly inertial — motion
- * that reads as well-engineered machinery, never rubbery or decorative.
+ * - You press something: it gives to 96% in 80ms and springs back in 180ms.
+ * - Small things spring (about 4% past, then back). Large things settle
+ *   without bouncing.
+ * - What leaves goes first and fast; what arrives comes after.
+ * - With "reduce motion" on, every movement is a plain cut (MotionPolicy for
+ *   Motion, the stylesheet for CSS).
  *
- * This module is pure configuration (no components, no "use client") so it
- * can be imported anywhere without creating a client boundary by itself.
- * Full guidance: /docs/motion (docs/site/motion.md).
+ * Pure configuration (no components, no "use client"), so it can be imported
+ * anywhere without creating a client boundary.
  */
 
 import type { Transition, Variants } from "motion/react";
 
 /* ------------------------------------------------------------------ */
-/* Durations — seconds, for Motion. Mirror the CSS `--t-*` tokens.     */
+/* Times — seconds, for Motion. Mirror the CSS `--t-*` values.         */
 /* ------------------------------------------------------------------ */
 
 export const durations = {
-  /** Cosmetic feedback: hovers, color, small opacity. CSS `--t-fast`. */
-  fast: 0.16,
-  /** Default duration-based UI transition (fades, small state swaps). */
-  standard: 0.24,
-  /** Spatial movement: elements changing place or size. CSS `--t-move`. */
-  move: 0.38,
-  /** Narrative motion: provenance lines, sequential reveals. CSS `--t-draw`. */
+  /** A press going down. CSS `--t-press`. */
+  press: 0.08,
+  /** A press springing back. CSS `--t-press-back`. */
+  pressBack: 0.18,
+  /** What leaves: first and fast. CSS `--t-fade-out`. */
+  fadeOut: 0.14,
+  /** A whole cross-fade; what arrives comes after what leaves. CSS `--t-fade`. */
+  fade: 0.26,
+  /** The chosen piece sliding to its place. CSS `--t-slide`. */
+  slide: 0.52,
+  /** Large things settling. CSS `--t-settle`. */
+  settle: 0.58,
+  /** Digits rolling to a new figure. CSS `--t-roll`. */
+  roll: 0.64,
+  /** Older names, until phase 3 gives each piece its Tuner movement. */
+  fast: 0.14,
+  standard: 0.26,
+  move: 0.58,
   draw: 0.65,
 } as const;
 
-/* ------------------------------------------------------------------ */
-/* Easing — the Livesheet spring curve for duration-based transitions. */
-/* ------------------------------------------------------------------ */
-
-/** CSS `--spring` as a Motion cubic-bezier — decisive start, soft landing. */
-export const ease = [0.32, 0.72, 0, 1] as const;
+/** How far a press gives. CSS `--press-scale`. */
+export const pressScale = 0.96;
 
 /* ------------------------------------------------------------------ */
-/* Springs — true physical motion for spatial/structural animation.    */
-/* Tuned for a mechanical, controlled feel: high stiffness relative to */
-/* mass, damping at or near critical so nothing visibly oscillates.    */
+/* Curves                                                              */
 /* ------------------------------------------------------------------ */
+
+/** Colour and opacity: a plain curve. CSS `--ease-fade`. */
+export const ease = [0.2, 0.8, 0.2, 1] as const;
+
+/* ------------------------------------------------------------------ */
+/* Springs — physical movement for things that change place or size.   */
+/* `bounce: 0` settles; `bounce: 0.3` goes about 4% past and back,      */
+/* the same as the CSS `--ease-spring` curve.                          */
+/* ------------------------------------------------------------------ */
+
+const settle = { type: "spring", duration: durations.settle, bounce: 0 } satisfies Transition;
+const spring = { type: "spring", duration: durations.slide, bounce: 0.3 } satisfies Transition;
+const pressBack = { type: "spring", duration: durations.pressBack, bounce: 0.3 } satisfies Transition;
 
 export const springs = {
-  /** Immediate mechanical feedback: presses, toggles, chips. */
-  snappy: { type: "spring", stiffness: 500, damping: 34, mass: 0.7 } satisfies Transition,
-  /** Default interactive settle: expanding rows, menus, small surfaces. */
-  responsive: { type: "spring", stiffness: 380, damping: 32, mass: 0.9 } satisfies Transition,
-  /** Structural movement: sheets, dialogs, layout reflow, list moves. */
-  spatial: { type: "spring", stiffness: 260, damping: 30, mass: 1 } satisfies Transition,
-  /** Calm settling for larger or narrative surfaces. Slight inertia, no bounce. */
-  gentle: { type: "spring", stiffness: 170, damping: 26, mass: 1 } satisfies Transition,
+  /** Large things: sheets, dialogs, a list making room. No bounce. */
+  settle,
+  /** Small things: the chosen piece, a toggle, a chip. A little past and back. */
+  spring,
+  /** A press springing back. */
+  pressBack,
+  /** Older names, until phase 3: small things spring, larger things settle. */
+  snappy: pressBack,
+  responsive: spring,
+  spatial: settle,
+  gentle: settle,
 } as const;
 
 /* ------------------------------------------------------------------ */
@@ -73,13 +97,14 @@ export const distances = {
 /* ------------------------------------------------------------------ */
 
 export const transitions = {
-  /** Opacity/color-class feedback at `fast`. */
+  /** What leaves: first and fast. */
+  fadeOut: { duration: durations.fadeOut, ease } satisfies Transition,
+  /** What arrives, after what leaves has gone. */
+  fadeIn: { duration: durations.fade - durations.fadeOut, ease, delay: durations.fadeOut } satisfies Transition,
+  /** Older names, until phase 3. */
   fast: { duration: durations.fast, ease } satisfies Transition,
-  /** Default fade / small state swap. */
   standard: { duration: durations.standard, ease } satisfies Transition,
-  /** Duration-based spatial move (when a spring is too lively). */
   move: { duration: durations.move, ease } satisfies Transition,
-  /** Narrative draw — provenance lines, sequential storytelling. */
   draw: { duration: durations.draw, ease } satisfies Transition,
 } as const;
 
@@ -145,10 +170,10 @@ export const expand: Variants = {
   },
 };
 
-/** Press feedback for buttons/pressables — barely-there mechanical give. */
+/** A press: gives to 96% and springs back (DESIGN.md, "Movement"). */
 export const press = {
-  whileTap: { scale: 0.97 },
-  transition: springs.snappy,
+  whileTap: { scale: pressScale, transition: { duration: durations.press, ease } },
+  transition: springs.pressBack,
 } as const;
 
 /**

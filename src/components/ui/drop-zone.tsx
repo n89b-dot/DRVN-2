@@ -81,7 +81,7 @@ export function DropZone({
           setDragOver(false);
           if (!blocked && e.dataTransfer.files.length) onFiles(e.dataTransfer.files);
         }}
-        className={cx("drop", dragOver && "is-over", busy && "opacity-55 cursor-progress", className)}
+        className={cx("drop", dragOver && "is-over", busy && "cursor-progress", className)}
       >
         <span className="drop__mark" aria-hidden="true">
           {busy ? "…" : "+"}

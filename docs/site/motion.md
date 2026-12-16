@@ -48,32 +48,40 @@ transition is not a second design system when it uses the same `--t-*` /
 `--spring` vocabulary.
 
 The app-level policy is `MotionPolicy` (mounted once in the root layout):
-`MotionConfig reducedMotion="user"`, so every Motion-driven animation
-respects the OS reduce-motion preference without per-component wiring.
+with reduce motion on, every Motion animation is a plain cut, without
+per-component wiring.
 
 ## 3. Timing
 
-| Token | CSS | Motion | Used for |
+DESIGN.md, "Movement". Small things spring; large things settle without
+bouncing; what leaves goes first and fast, what arrives comes after.
+
+| Value | CSS | Motion | Used for |
 | --- | --- | --- | --- |
-| fast | `--t-fast` 160ms | `durations.fast` 0.16 | color, press feedback, small opacity |
-| standard | `--t-standard` 240ms | `durations.standard` 0.24 | default fades, small state swaps |
-| move | `--t-move` 380ms | `durations.move` 0.38 | spatial movement, sheets, reveals |
-| draw | `--t-draw` 650ms | `durations.draw` 0.65 | narrative drawing — rules, provenance |
-| easing | `--spring` `cubic-bezier(0.32, 0.72, 0, 1)` | `ease` | every duration-based transition |
+| press | `--t-press` 80ms, `--press-scale` 0.96 | `durations.press`, `pressScale` | a press going down |
+| press back | `--t-press-back` 180ms | `durations.pressBack` | a press springing back |
+| fade out | `--t-fade-out` 140ms | `durations.fadeOut` | what leaves |
+| fade | `--t-fade` 260ms | `durations.fade` | a whole cross-fade |
+| slide | `--t-slide` 520ms | `durations.slide` | the chosen piece sliding to its place |
+| settle | `--t-settle` 580ms | `durations.settle` | large things settling |
+| roll | `--t-roll` 640ms | `durations.roll` | digits rolling |
+| settle curve | `--ease-settle` | `springs.settle` (bounce 0) | large things |
+| spring curve | `--ease-spring` (about 4% past) | `springs.spring` (bounce 0.3) | small things |
+| fade curve | `--ease-fade` `cubic-bezier(0.2, 0.8, 0.2, 1)` | `ease` | colour and opacity |
 
-## 4. Springs
+The older names (`--t-fast`, `--t-standard`, `--t-move`, `--spring`;
+`durations.fast/standard/move`, `springs.snappy/responsive/spatial/gentle`)
+point at these until phase 3 gives each piece its Tuner movement.
 
-True physics for spatial/structural Motion animation — tuned mechanical:
-high stiffness, damping at or near critical, nothing visibly oscillates.
+## 4. Changing page
 
-| Preset | Config | Used for |
-| --- | --- | --- |
-| `springs.snappy` | 500 / 34 / 0.7 | press feedback, toggles, chips |
-| `springs.responsive` | 380 / 32 / 0.9 | menus, small surfaces, result notes |
-| `springs.spatial` | 260 / 30 / 1 | dialogs, sheets, layout reflow |
-| `springs.gentle` | 170 / 26 / 1 | larger/narrative surfaces settling |
-
-(stiffness / damping / mass.)
+The root `template.tsx` and each page group's wrap the page in `PageFade`: the page
+that leaves is drawn as a picture that fades out in 140ms over the page that
+has arrived, which is live from its first frame, and the bar,
+rail and menu stay still. The browser's view transitions draw it. Only the
+leaving page is captured, so a tap during the fade lands on the new page's
+bar or rail; React shows the new page's own content when the fade ends.
+Back and forward don't fade.
 
 ## 5. Distance
 
@@ -92,8 +100,7 @@ Shared variants in `src/lib/motion` — spread these, never re-type numbers:
 - `listItem` — insertion/removal in lists.
 - `expand` — height-auto disclosure (offer counter composer, ledger detail
   rows, the sell-form publish checklist).
-- `press` — `whileTap` scale 0.97 with the snappy spring (engagement
-  buttons, save/follow).
+- `press` — `whileTap` to 96% in 80ms, springing back in 180ms.
 - `stagger(step)` — orchestration helper; default 70ms per index, capped in
   long lists.
 
@@ -102,14 +109,17 @@ recurs, promote it here.
 
 ## 7. Reduced motion
 
-- `MotionPolicy` (`MotionConfig reducedMotion="user"`) disables
-  Motion-driven transform/layout animation globally; opacity still
-  transitions, so state changes stay communicated.
+DESIGN.md: when a person has asked their device for less movement, every
+movement is a plain cut.
+
+- `MotionPolicy` stops Motion's transform and layout movement and skips
+  every Motion animation, fades included; they still finish, so code that
+  waits for an animation's end still hears it.
+- The stylesheet (`10-unlayered-motion.css`) cuts every CSS transition and
+  animation to 0.01ms and turns off the page fade.
 - `Rv` and `BuildEvolution` render settled immediately under reduce — no
   hidden frame, with a timing failsafe so content can never stay at
   `opacity: 0` if an observer never fires.
-- CSS keeps its own `prefers-reduced-motion` guards for the transitions it
-  still owns (draw cascade, pulses, shimmer, tooltips).
 - Information keeps moving: countdowns tick, progress updates, loading
   states communicate — reduced motion removes decoration, never data.
 

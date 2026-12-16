@@ -276,10 +276,23 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     category: "motion",
     status: "active",
     description:
-      "App-level Motion for React policy provider (`MotionConfig reducedMotion=\"user\"`). Semantic tokens/springs/recipes live in `src/lib/motion`.",
+      "App-level Motion for React policy: with reduce motion on, every Motion animation is a cut. The movement values live in `src/lib/motion`.",
     use: "Mounted once in the root layout. Never nest a second one.",
     avoid: "Per-feature MotionConfig overrides — the global policy is the contract.",
-    a11y: "Disables Motion-driven transform/layout animation under prefers-reduced-motion while keeping opacity state communication.",
+    a11y: "With reduce motion on, every Motion animation is a plain cut: no movement and no fade.",
+  },
+  {
+    name: "PageFade",
+    importPath: UI,
+    file: "src/components/ui/page-fade.tsx",
+    layer: "primitive",
+    category: "motion",
+    status: "active",
+    description:
+      "The short fade when the page changes: the page that leaves fades out over the one that has arrived. Drawn by the browser's view transitions; the frame stays still.",
+    use: "Only in `template.tsx` files (the root one and each page group's), around `{children}`. They all have one.",
+    avoid: "Wrapping part of a page, or a layout (a layout stays mounted, so it never fades). Movement inside a page uses `src/lib/motion`.",
+    a11y: "A plain cut with reduce motion on. Only the leaving page is captured, so a tap during the fade lands on the new page's bar or rail; React shows the new page's own content when the fade ends, at most 140ms later.",
   },
   {
     name: "Rv",

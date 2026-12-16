@@ -5,11 +5,16 @@ import { ExpandDemo, PresenceDemo, PressDemo, RevealDemo, SpringComparison } fro
 export const metadata = { title: "Motion" };
 
 const TIMING = [
-  { token: "--t-fast / durations.fast", value: "160ms", role: "color, press feedback, small opacity" },
-  { token: "--t-standard / durations.standard", value: "240ms", role: "default fades, small state swaps" },
-  { token: "--t-move / durations.move", value: "380ms", role: "spatial movement, sheets, reveals" },
-  { token: "--t-draw / durations.draw", value: "650ms", role: "narrative drawing — rules, provenance" },
-  { token: "--spring / ease", value: "cubic-bezier(0.32, 0.72, 0, 1)", role: "every duration-based transition" },
+  { token: "--t-press / durations.press", value: "80ms to 96%", role: "a press going down (--press-scale)" },
+  { token: "--t-press-back / durations.pressBack", value: "180ms", role: "a press springing back" },
+  { token: "--t-fade-out / durations.fadeOut", value: "140ms", role: "what leaves: first and fast" },
+  { token: "--t-fade / durations.fade", value: "260ms", role: "a whole cross-fade; what arrives comes after" },
+  { token: "--t-slide / durations.slide", value: "520ms", role: "the chosen piece sliding to its place" },
+  { token: "--t-settle / durations.settle", value: "580ms", role: "large things settling" },
+  { token: "--t-roll / durations.roll", value: "640ms", role: "digits rolling to a new figure" },
+  { token: "--ease-settle / springs.settle", value: "no overshoot", role: "large things" },
+  { token: "--ease-spring / springs.spring", value: "about 4% past and back", role: "small things" },
+  { token: "--ease-fade / ease", value: "cubic-bezier(0.2, 0.8, 0.2, 1)", role: "colour and opacity" },
 ];
 
 const DISTANCES = [
@@ -45,7 +50,7 @@ export default function MotionDocsPage() {
         <div className="deck deck--two">
           <Specimen
             name="The boundary"
-            note="src/lib/motion is the single source of semantic values. MotionPolicy (root layout) applies reducedMotion='user' globally."
+            note="src/lib/motion is the single source of semantic values. MotionPolicy (root layout) makes every movement a plain cut when reduce motion is on."
           >
             <p className="text-label leading-relaxed">
               <strong>Motion for React owns</strong> animation that represents application
@@ -117,7 +122,7 @@ export default function MotionDocsPage() {
         <Rule className="mb-4" />
         <Specimen
           name="The four temperaments"
-          klass="springs.snappy / responsive / spatial / gentle"
+          klass="springs.settle / spring / pressBack"
           note="Same distance, four configurations — damping at or near critical, so nothing visibly bounces."
         >
           <SpringComparison />
@@ -139,7 +144,7 @@ export default function MotionDocsPage() {
           <Specimen name="presence" klass="ResultNote / Toast / Dialog" note="Feedback enters tied to its cause and exits when cleared — never a pop.">
             <PresenceDemo />
           </Specimen>
-          <Specimen name="press" klass="lib/motion press" note="whileTap scale 0.97, snappy spring — engagement row, save/follow.">
+          <Specimen name="press" klass="lib/motion press" note="whileTap: 96% in 80ms, then springs back in 180ms.">
             <PressDemo />
           </Specimen>
         </div>
