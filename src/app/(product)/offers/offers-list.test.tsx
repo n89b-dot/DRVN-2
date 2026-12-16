@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { OffersAttention, OffersListPane, offersQuery, parseOffersParams, restRange, type OffersListData } from "./offers-list";
+import { OffersAttention, OffersListPane, offersQuery, offersPageRanges, parseOffersParams, type OffersListData } from "./offers-list";
 
 const empty: OffersListData = {
   role: "received",
@@ -112,16 +112,31 @@ describe("the list's state", () => {
 /** What waits on the reader leads every page, so none sits on a later one (6.4e). */
 describe("waiting first, across pages of 25", () => {
   it("fills the rest of page one after the waiting offers", () => {
-    expect(restRange(0, 3, 3)).toEqual([0, 21]);
-    expect(restRange(0, 0, 0)).toEqual([0, 24]);
+    expect(offersPageRanges(1, 3, 40)).toEqual({ first: [0, 2], rest: [0, 21] });
+    expect(offersPageRanges(1, 0, 40)).toEqual({ first: null, rest: [0, 24] });
+    expect(offersPageRanges(1, 0, 0)).toEqual({ first: null, rest: null });
+  });
+  it("reads no waiting range on page two when nothing, or only a few, wait", () => {
+    // 0 waiting: page two is the rest from 25 on, and the waiting read asks for nothing.
+    expect(offersPageRanges(2, 0, 30)).toEqual({ first: null, rest: [25, 29] });
+    // 3 waiting: page one showed them and 22 of the rest; page two carries on from 22.
+    expect(offersPageRanges(2, 3, 30)).toEqual({ first: null, rest: [22, 29] });
   });
   it("leaves no room for the rest while waiting offers fill the page", () => {
-    expect(restRange(0, 30, 25)).toBeNull();
+    // Exactly 25 waiting: page one is all of them, page two starts the rest.
+    expect(offersPageRanges(1, 25, 10)).toEqual({ first: [0, 24], rest: null });
+    expect(offersPageRanges(2, 25, 10)).toEqual({ first: null, rest: [0, 9] });
   });
   it("carries on from where the rest left off on later pages", () => {
     // 30 waiting: page two shows the last 5 of them, then the rest from the start.
-    expect(restRange(25, 30, 5)).toEqual([0, 19]);
+    expect(offersPageRanges(2, 30, 60)).toEqual({ first: [25, 29], rest: [0, 19] });
     // Page three is all rest, picking up after the 20 page two showed.
-    expect(restRange(50, 30, 0)).toEqual([20, 44]);
+    expect(offersPageRanges(3, 30, 60)).toEqual({ first: null, rest: [20, 44] });
+    // The last page runs short.
+    expect(offersPageRanges(4, 30, 60)).toEqual({ first: null, rest: [45, 59] });
+  });
+  it("reads nothing on a page past the end", () => {
+    expect(offersPageRanges(99, 3, 30)).toEqual({ first: null, rest: null });
+    expect(offersPageRanges(2, 3, 22)).toEqual({ first: null, rest: null });
   });
 });

@@ -86,27 +86,33 @@ export type OffersListData = {
 };
 
 /**
- * The list's reads: the page of offers and the counts in one round, then
- * covers, names and unread flags (and the scoped listing's title when no row
- * names it) in a second.
- * What waits on the reader is the shell's own count
- * (`readOffersNeedingAttention`), read in the first round.
+ * The list's reads, in three rounds:
+ *  1. how many offers wait on the reader and how many don't (heads only),
+ *     with the shell's own attention count and the side's total;
+ *  2. the rows of whichever of the two groups this page holds, read
+ *     together (`offersPageRanges` works out which);
+ *  3. covers, names and unread flags (and the scoped listing's title when
+ *     no row names it).
+ * What waits on the reader comes first, on every page: the same states the
+ * rail counts (an open offer received, a counter on one made). Each group is
+ * newest first, so an offer waiting on the reader is never left on a later
+ * page. With a status chosen there is one group.
  */
 export async function loadOffersList(supabase: Supabase, me: string, params: OffersParams, role: OfferRole): Promise<OffersListData> {
-  const from = (params.page - 1) * OFFERS_PAGE_SIZE;
   const columns = "*, listings!inner(id, title, seller_id, price_cents)";
-  const filtered = (head = false) => {
+  const filtered = (count: "rows" | "head") => {
+    const options = count === "head" ? ({ count: "exact", head: true } as const) : undefined;
     let query =
       role === "received"
         ? supabase
             .from("offers")
             // rows-bounded: one page, by .range() where it is read below
-            .select(columns, { count: "exact", head })
+            .select(columns, options)
             .eq("listings.seller_id", me)
         : supabase
             .from("offers")
             // rows-bounded: one page, by .range() where it is read below
-            .select(columns, { count: "exact", head })
+            .select(columns, options)
             .eq("buyer_id", me);
     if (params.status) query = query.eq("status", params.status);
     // Narrowing to a listing composes with role and status, and can't widen
@@ -119,28 +125,35 @@ export async function loadOffersList(supabase: Supabase, me: string, params: Off
       ? supabase.from("offers").select("id, listings!inner(id)", { count: "exact", head: true }).eq("listings.seller_id", me)
       : supabase.from("offers").select("id", { count: "exact", head: true }).eq("buyer_id", me);
 
-  // What waits on the reader comes first, on every page: the same states the
-  // rail counts (an open offer received, a counter on one made). Each group
-  // is newest first. The waiting group's count says where the rest starts,
-  // so an offer waiting on the reader is never left on a later page.
   const waiting = role === "received" ? "open" : "countered";
-  const pageEnd = from + OFFERS_PAGE_SIZE - 1;
   const unsplit = Boolean(params.status);
-  const [first, restCount, attention, roleTotal] = await Promise.all([
-    (unsplit ? filtered() : filtered().eq("status", waiting)).order("created_at", { ascending: false }).range(from, pageEnd),
-    unsplit ? Promise.resolve({ count: 0, error: null }) : filtered(true).neq("status", waiting),
+  // A group's rows: the waiting ones (or, with a status chosen, all of them), or the rest.
+  const group = (which: "first" | "rest", count: "rows" | "head") =>
+    unsplit ? filtered(count) : which === "first" ? filtered(count).eq("status", waiting) : filtered(count).neq("status", waiting);
+
+  const [firstCount, restCount, attention, roleTotal] = await Promise.all([
+    group("first", "head"),
+    unsplit ? Promise.resolve({ count: 0, error: null }) : group("rest", "head"),
     readOffersNeedingAttention(supabase, me),
     roleTotalQuery,
   ]);
-  const waitingTotal = first.count ?? 0;
-  const firstRows = first.data ?? [];
-  // The rest fill the page once the waiting offers run out.
-  const restAt = unsplit || first.error ? null : restRange(from, waitingTotal, firstRows.length);
-  const rest = restAt
-    ? await filtered().neq("status", waiting).order("created_at", { ascending: false }).range(restAt[0], restAt[1])
-    : null;
-  const pageError = first.error ?? restCount.error ?? rest?.error ?? null;
-  const page = { error: pageError, data: pageError ? null : [...firstRows, ...(rest?.data ?? [])], count: waitingTotal + (restCount.count ?? 0) };
+  const countError = firstCount.error ?? restCount.error ?? null;
+  const ranges = countError ? null : offersPageRanges(params.page, firstCount.count ?? 0, restCount.count ?? 0);
+  const read = (which: "first" | "rest", range: [number, number] | null) =>
+    range
+      ? group(which, "rows").order("created_at", { ascending: false }).range(range[0], range[1])
+      : Promise.resolve({ data: [], error: null });
+  const [first, rest] = ranges ? await Promise.all([read("first", ranges.first), read("rest", ranges.rest)]) : [null, null];
+  // The rows are read a moment after the counts: an offer that changed in
+  // between can leave a range past the end, which PostgREST answers with
+  // PGRST103. That is a page with fewer rows, not a failed read.
+  const rowsError = [first?.error, rest?.error].find((error) => error && error.code !== "PGRST103") ?? null;
+  const pageError = countError ?? rowsError;
+  const page = {
+    error: pageError,
+    data: pageError ? null : [...(first?.error ? [] : (first?.data ?? [])), ...(rest?.error ? [] : (rest?.data ?? []))],
+    count: (firstCount.count ?? 0) + (restCount.count ?? 0),
+  };
   if (page.error) reportError("[offers] failed to load offers", page.error);
 
   const rows = page.data ?? [];
@@ -208,14 +221,22 @@ export async function loadOffersList(supabase: Supabase, me: string, params: Off
 }
 
 /**
- * Where the offers that don't wait on the reader start and end on a page,
- * after `got` of the `waitingTotal` waiting ones filled its top; null when
- * the waiting ones fill the whole page.
+ * Which rows of each group a page holds, as `.range()` bounds within that
+ * group, or null where the page holds none of it. The waiting group comes
+ * first, then the rest. A page past the end holds nothing of either, so it
+ * reads nothing (PostgREST refuses a range that starts past the last row).
  */
-export function restRange(from: number, waitingTotal: number, got: number): [number, number] | null {
-  if (got >= OFFERS_PAGE_SIZE) return null;
-  const start = Math.max(0, from - waitingTotal);
-  return [start, start + OFFERS_PAGE_SIZE - got - 1];
+export function offersPageRanges(
+  page: number,
+  firstTotal: number,
+  restTotal: number,
+): { first: [number, number] | null; rest: [number, number] | null } {
+  const from = (Math.max(1, page) - 1) * OFFERS_PAGE_SIZE;
+  const to = from + OFFERS_PAGE_SIZE - 1;
+  const first: [number, number] | null = from < firstTotal ? [from, Math.min(to, firstTotal - 1)] : null;
+  const restFrom = Math.max(from, firstTotal) - firstTotal;
+  const restTo = Math.min(to, firstTotal + restTotal - 1) - firstTotal;
+  return { first, rest: restFrom <= restTo ? [restFrom, restTo] : null };
 }
 
 function shortDate(iso: string) {
