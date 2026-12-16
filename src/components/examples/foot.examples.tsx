@@ -15,7 +15,7 @@ export const LeftOnly: Example = {
 };
 
 export const Columns: Example = {
-  name: "Columns: the site's footer, with a note and the ruled line",
+  name: "Columns: the site's footer, with the ruled line",
   render: () => (
     <Foot
       left="© 2026 DRVN"
@@ -25,7 +25,6 @@ export const Columns: Example = {
         { label: "Selling", links: [{ href: "/fees", label: "Fees" }] },
         { label: "DRVN", links: [{ href: "/protection", label: "Buyer protection" }, { href: "/login", label: "Sign in" }] },
       ]}
-      note="Payments are handled through DRVN. Free to list; 10% when a part sells."
     />
   ),
 };

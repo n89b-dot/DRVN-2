@@ -1572,11 +1572,10 @@ test("home wall: taps build on each other, and Back from a part keeps your place
       ).trim();
       expect(title).toMatch(new RegExp(`Back part \\d+ ${stamp}`));
       await target.scrollIntoViewIfNeeded();
-      // The place left is where the page is at the click, not before it: the
-      // wall can still be reading its last page, and when "Show more" gives
-      // way to the end of the wall the page is shorter and the scroll comes
-      // back with it (1630 read here first, 1592 at the click, and Back
-      // rightly returned 1592).
+      // The place left is where the page is at the click. The page can
+      // still move after the tap while the part's page loads (on one CI run
+      // Home slid 38px, from 1630 to 1592, before the part came); the wall
+      // keeps the place at the tap, so Back returns there.
       await page.evaluate(() =>
         document.addEventListener(
           "click",

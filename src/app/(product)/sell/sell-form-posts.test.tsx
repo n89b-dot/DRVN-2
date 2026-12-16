@@ -155,6 +155,24 @@ describe("what the sell form posts (6.3)", () => {
     ).toEqual(byName(AN_EDIT));
   });
 
+  // 6.3d made seven selects into radio groups. A radio group with nothing
+  // chosen would post no key, where a select on "Choose…" posted `key=""`;
+  // the server reads both the same (readListingFields), and the form keeps
+  // the select's way, so each says which it sends with nothing picked.
+  it("with nothing picked, each choice posts what its select did", () => {
+    const sent = new Map(posted({}));
+    // An empty value: a category not yet chosen, no grade, no source car.
+    expect(sent.get("category")).toBe("");
+    expect(sent.get("grade")).toBe("");
+    expect(sent.get("source_car_id")).toBe("");
+    // Always one chosen: a default stands in.
+    expect(sent.get("condition")).toBe("used");
+    expect(sent.get("part_miles_unit")).toBe("mi");
+    expect(sent.get("shipping_mode")).toBe("flat");
+    // No key: part type is offered only once a category is chosen.
+    expect(sent.has("subcategory")).toBe(false);
+  });
+
   it("a pickup-only edit, with the agent beta on but the agent off", () => {
     const entries = posted({
       agentBeta: true,
