@@ -243,13 +243,13 @@ test.describe.serial("authenticated matrix @ 390x844", () => {
       title: partA,
       price: "180",
       shipping: "12",
-      sourceCarLabel: `Off my sheet — ${carNames[0]}`,
+      sourceCar: `${carNames[0]}`,
     });
     listingB = await publishListing(page, {
       title: partB,
       price: "420",
       shipping: "25",
-      sourceCarLabel: `Off my sheet — ${carNames[0]}`,
+      sourceCar: `${carNames[0]}`,
     });
     expect(listingA).toMatch(/^\/listings\//);
     expect(listingB).toMatch(/^\/listings\//);

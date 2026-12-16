@@ -23,6 +23,7 @@ import * as CarHead from "./car-head.examples";
 import * as CategoryShape from "./category-shape.examples";
 import * as ChatComposer from "./chat-composer.examples";
 import * as Checkbox from "./checkbox.examples";
+import * as ChoiceGroup from "./choice-group.examples";
 import * as ChosenPiece from "./chosen-piece.examples";
 import * as ColumnWall from "./column-wall.examples";
 import * as ComboField from "./combo-field.examples";
@@ -187,6 +188,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   CategoryShape,
   ChatComposer,
   Checkbox,
+  ChoiceGroup,
   ChosenPiece,
   ColumnWall,
   ComboField,
