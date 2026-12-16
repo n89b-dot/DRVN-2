@@ -1,23 +1,14 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { Inter_Tight } from "next/font/google";
 
 import { MotionPolicy } from "@/components/ui";
 import { SITE_DESCRIPTION } from "@/lib/share-copy";
 import { siteUrl } from "@/lib/site";
+import { interTightFaces } from "@/lib/fonts/inter-tight";
 import "./globals.css";
 
 // Runs before paint; a request nonce authorizes the theme bootstrap.
 const THEME_INIT_SCRIPT = `(function(){try{var m=document.cookie.match(/(?:^|; )ls-theme=([^;]*)/);if(m&&decodeURIComponent(m[1])==="night"){document.documentElement.dataset.theme="dark";}}catch(e){}})();`;
-
-// DRVN's one typeface (DESIGN.md, "Type"). next/font copies the files into the
-// build and serves them from the app's own address, so a visit never asks
-// Google for them. The three weights DESIGN.md uses: 400, 500 and 600.
-const interTight = Inter_Tight({
-  variable: "--font-inter-tight",
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-});
 
 /**
  * The root description is the product, not one door (F-2). DRVN is
@@ -56,7 +47,7 @@ export default async function RootLayout({
     <html
       lang="en"
       data-scroll-behavior="smooth"
-      className={`${interTight.variable} h-full antialiased`}
+      className={`${interTightFaces} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>
