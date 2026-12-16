@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
 import {
   addCar,
@@ -9,6 +9,7 @@ import {
   signIn,
   signUp,
 } from "./helpers";
+import { fixtureAdmin } from "./fixtures";
 import { PHONE_TIERS, VIEWPORTS } from "./viewports";
 
 /**
@@ -248,4 +249,190 @@ test.describe.serial("discovery + marketplace remediation", () => {
   test.afterAll(async () => {
     await cleanupE2eUsers();
   });
+});
+
+// Pictures of Home's wall for review (Tuner 5.2b), kept with the run in
+// test-results/design/home-wall/ (uploaded in the part's e2e-part artifact)
+// and attached to the test. Not compared. A seller lists parts that fit in
+// different ways: stated for a 2018 BMW 330i, off the seller's own 330i, stated
+// for a 2019 Toyota Supra and for a car with a very long name, and parts for
+// no car. Three members look at them: one with no car, one with the 330i, and
+// one with all three cars, the Supra with no photo.
+//
+// Dark is the theme cookie (`ls-theme=night`), and each picture waits for the
+// page to say it is dark. Each state is its own step, and a state that fails
+// does not stop the rest: the failures are reported together at the end.
+test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", async ({ browser }, testInfo) => {
+  test.setTimeout(900_000);
+  const admin = fixtureAdmin();
+  const failures: string[] = [];
+  const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
+  const storage = process.env.NEXT_PUBLIC_SUPABASE_URL!.replace(/\/$/, "");
+  const wallStamp = Date.now();
+  const password = "home-wall-fixture-password-only";
+  const made = { users: [] as string[], files: [] as [string, string][], makes: [] as number[], models: [] as number[] };
+  const upload = async (bucket: string, path: string, file: string) => {
+    const { default: sharp } = await import("sharp");
+    const bytes = await sharp(`public/seed/${file}`).resize(1200, 900, { fit: "cover" }).jpeg().toBuffer();
+    const done = await admin.storage.from(bucket).upload(path, bytes, { contentType: "image/jpeg", upsert: true });
+    if (done.error) throw done.error;
+    made.files.push([bucket, path]);
+    return `${storage}/storage/v1/object/public/${bucket}/${path}`;
+  };
+  const identity = async (make: string, model: string) => {
+    const knownMake = await admin.from("catalog_makes").select("id").eq("name", make).maybeSingle().throwOnError();
+    const makeId = knownMake.data?.id ?? (await admin.from("catalog_makes").insert({ name: make }).select("id").single().throwOnError()).data.id;
+    if (!knownMake.data) made.makes.push(makeId);
+    const knownModel = await admin.from("catalog_models").select("id").eq("make_id", makeId).eq("name", model).maybeSingle().throwOnError();
+    const modelId = knownModel.data?.id ?? (await admin.from("catalog_models").insert({ make_id: makeId, name: model }).select("id").single().throwOnError()).data.id;
+    if (!knownModel.data) made.models.push(modelId);
+    return { make, model, catalog_make_id: makeId, catalog_model_id: modelId };
+  };
+  const member = async (role: string) => {
+    const email = `home-wall-${role}-${wallStamp}@example.test`;
+    const created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+    if (created.error) throw created.error;
+    const id = created.data.user.id;
+    made.users.push(id);
+    await admin.from("profiles").update({ username: `wall${role}${wallStamp}`, display_name: `Wall ${role}` }).eq("id", id).throwOnError();
+    return { id, email };
+  };
+  const car = async (owner: string, slug: string, who: { make: string; model: string; catalog_make_id: number; catalog_model_id: number }, year: number, photo: string | null, isPublic = false) => {
+    const row = await admin.from("cars").insert({ owner_id: owner, slug, ...who, year, is_public: isPublic }).select("id").single().throwOnError();
+    if (photo) {
+      const url = await upload("car-images", `${owner}/${row.data.id}/0.jpg`, photo);
+      await admin.from("car_images").insert({ car_id: row.data.id, position: 0, url, alt: `The ${who.model}` }).throwOnError();
+      await admin.from("cars").update({ cover_image_url: url }).eq("id", row.data.id).throwOnError();
+    }
+    return row.data.id;
+  };
+
+  try {
+    const bmw = await identity("BMW", "330i");
+    const supra = await identity("Toyota", "Supra");
+    const alfa = await identity("Alfa Romeo", "Giulia Quadrifoglio Verde Carbon Ceramic Edition");
+    const seller = await member("seller");
+    const none = await member("none");
+    const one = await member("one");
+    const three = await member("three");
+    const source = await car(seller.id, `wall-source-${wallStamp}`, bmw, 2018, "golf-r-2.jpg", true);
+    await car(one.id, `wall-one-bmw-${wallStamp}`, bmw, 2018, "golf-r-1.jpg");
+    const slugs = { bmw: `wall-bmw-${wallStamp}`, supra: `wall-supra-${wallStamp}`, alfa: `wall-alfa-${wallStamp}` };
+    const mainCar = await car(three.id, slugs.bmw, bmw, 2018, "golf-r-1.jpg");
+    await car(three.id, slugs.supra, supra, 2019, null);
+    await car(three.id, slugs.alfa, alfa, 2019, "mr2-1.jpg");
+    await admin.from("profiles").update({ main_car_id: mainCar }).eq("id", three.id).throwOnError();
+
+    // Parts, newest last: what fits comes first on the wall whatever its age.
+    type Spec = { title: string; category: string; subcategory?: string; fits?: typeof bmw; offCar?: boolean; photo?: string; price: number };
+    const specs: Spec[] = [
+      { title: "Coilover kit, adjustable damping", category: "brakes-suspension", fits: bmw, photo: "part-wheels.jpg", price: 89000 },
+      { title: "Stainless cat-back exhaust", category: "performance", subcategory: "exhaust", fits: bmw, photo: "part-exhaust.jpg", price: 64000 },
+      { title: "Cold air intake with heat shield", category: "performance", subcategory: "intake", fits: bmw, price: 21000 },
+      { title: "18-inch forged wheels, set of four", category: "wheels-tires", subcategory: "wheels", fits: bmw, photo: "part-wheels-upright.jpg", price: 120000 },
+      { title: "Front lip, carbon", category: "exterior-body", offCar: true, photo: "golf-r-3.jpg", price: 35000 },
+      { title: "Short shifter", category: "interior-lighting", offCar: true, price: 18000 },
+      { title: "Downpipe, catless", category: "performance", subcategory: "exhaust", offCar: true, photo: "part-exhaust.jpg", price: 42000 },
+      { title: "Big brake kit, six-piston front", category: "brakes-suspension", fits: supra, photo: "golf-r-4.jpg", price: 210000 },
+      { title: "Intercooler, front mount", category: "performance", subcategory: "intercoolers", fits: supra, price: 55000 },
+      { title: "Bucket seats, pair", category: "interior-lighting", fits: alfa, photo: "mr2-2.jpg", price: 99000 },
+      { title: "Roof rack bars", category: "exterior-body", photo: "mr2-3.jpg", price: 15000 },
+      { title: "Floor mats, all weather", category: "interior-lighting", price: 6000 },
+      { title: "Tow strap, red", category: "exterior-body", price: 2500 },
+      { title: "Wheel spacers, 15mm", category: "wheels-tires", subcategory: "wheels", photo: "part-wheels.jpg", price: 9000 },
+      { title: "Oil catch can", category: "engine", price: 12000 },
+      { title: "Steering wheel, suede", category: "interior-lighting", photo: "golf-r-5.jpg", price: 45000 },
+    ];
+    for (const spec of specs) {
+      const part = await admin
+        .from("listings")
+        .insert({
+          seller_id: seller.id, title: spec.title, category: spec.category, subcategory: spec.subcategory ?? null, condition: "used",
+          price_cents: spec.price, shipping_cents: 1500, shipping_mode: "flat", allows_collection: false, location: "Leeds",
+          source_car_id: spec.offCar ? source : null, status: "active", currency: "USD",
+        })
+        .select("id")
+        .single()
+        .throwOnError();
+      if (spec.fits) await admin.from("listing_fitments").insert({ listing_id: part.data.id, make: spec.fits.make, model: spec.fits.model, year_start: 2015, year_end: 2021 }).throwOnError();
+      if (spec.photo) {
+        const url = await upload("listing-images", `${seller.id}/wall-${wallStamp}-${part.data.id}.jpg`, spec.photo);
+        await admin.from("listing_images").insert({ listing_id: part.data.id, position: 0, url, alt: spec.title, width: 1200, height: 900 }).throwOnError();
+      }
+    }
+
+    // One sign-in per member, kept for every picture of theirs.
+    const signedIn: Record<string, Awaited<ReturnType<BrowserContext["storageState"]>>> = {};
+    for (const who of [none, one, three]) {
+      const context = await browser.newContext({ baseURL });
+      const page = await context.newPage();
+      await page.goto("/login");
+      await page.getByLabel(/email/i).fill(who.email);
+      await page.getByLabel(/^password$/i).fill(password);
+      await page.getByRole("button", { name: /log in|sign in/i }).click();
+      await expect(page).not.toHaveURL(/\/login/);
+      signedIn[who.id] = await context.storageState();
+      await context.close();
+    }
+
+    type Shot = { name: string; who: string; path: string; check?: RegExp; scrolled?: boolean; end?: boolean };
+    const picture = async (shot: Shot) => {
+      for (const theme of ["light", "dark"] as const) {
+        for (const width of [390, 1440]) {
+          const context = await browser.newContext({ baseURL, viewport: { width, height: 900 }, storageState: signedIn[shot.who] });
+          try {
+            if (theme === "dark") await context.addCookies([{ name: "ls-theme", value: "night", url: baseURL }]);
+            const page = await context.newPage();
+            await page.goto(shot.path);
+            await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+            if (shot.check) await expect(page.getByRole("heading", { level: 1 })).toHaveText(shot.check);
+            if (theme === "dark") await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+            else await expect(page.locator("html")).not.toHaveAttribute("data-theme", "dark");
+            if (shot.end) await expect(page.getByText("That is everything", { exact: false })).toBeVisible();
+            // Every photo drawn before the picture is taken.
+            await page.locator("main img").evaluateAll((imgs) => Promise.all(imgs.map((img) => (img as HTMLImageElement).decode().catch(() => null))));
+            const file = `test-results/design/home-wall/${shot.name}-${width}-${theme}.png`;
+            if (shot.scrolled) {
+              // Far enough that the band has gone and the kinds bar holds at the top, with whose at its start.
+              await page.mouse.wheel(0, 700);
+              await expect(page.getByRole("button", { name: /whose parts/i })).toBeVisible();
+              await page.screenshot({ path: file, animations: "disabled" });
+            } else {
+              await page.screenshot({ path: file, fullPage: true, animations: "disabled" });
+            }
+            await testInfo.attach(`home wall, ${shot.name}, ${width}px, ${theme}`, { path: file, contentType: "image/png" });
+          } catch (error) {
+            failures.push(`${shot.name} at ${width}px, ${theme}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
+          } finally {
+            await context.close();
+          }
+        }
+      }
+    };
+    const shots: Shot[] = [
+      { name: "no-cars", who: none.id, path: "/home", check: /Parts for sale, newest first/ },
+      { name: "one-car", who: one.id, path: "/home", check: /Parts for sale, yours first/ },
+      { name: "three-cars", who: three.id, path: "/home", check: /Parts for sale, yours first/ },
+      { name: "car-with-no-photo-chosen", who: three.id, path: `/home?whose=car:${slugs.supra}`, check: /for your 2019 Toyota Supra/ },
+      { name: "very-long-name-chosen", who: three.id, path: `/home?whose=car:${slugs.alfa}`, check: /Giulia Quadrifoglio Verde Carbon Ceramic Edition/ },
+      { name: "one-car-chosen", who: three.id, path: `/home?whose=car:${slugs.bmw}`, check: /for your 2018 BMW 330i/ },
+      { name: "category-chosen", who: three.id, path: "/home?cat=performance", check: /Performance parts for sale/ },
+      { name: "end-of-the-wall", who: three.id, path: `/home?whose=car:${slugs.bmw}&cat=performance`, end: true },
+      { name: "scrolled-kinds-bar-holds", who: three.id, path: "/home", scrolled: true },
+    ];
+    for (const shot of shots) await test.step(shot.name, () => picture(shot));
+  } catch (error) {
+    failures.push(`the wall's data couldn't be made: ${error instanceof Error ? error.message : String(error)}`);
+  } finally {
+    for (const id of made.users) {
+      await admin.from("listings").delete().eq("seller_id", id);
+      await admin.from("profiles").update({ main_car_id: null }).eq("id", id);
+      await admin.from("cars").delete().eq("owner_id", id);
+      await admin.auth.admin.deleteUser(id);
+    }
+    for (const [bucket, path] of made.files) await admin.storage.from(bucket).remove([path]);
+    if (made.models.length) await admin.from("catalog_models").delete().in("id", made.models);
+    if (made.makes.length) await admin.from("catalog_makes").delete().in("id", made.makes);
+  }
+  expect(failures, "every state's pictures").toEqual([]);
 });
