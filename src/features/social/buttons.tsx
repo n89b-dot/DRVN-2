@@ -226,7 +226,11 @@ export function FollowButton({
   initialFollowing,
   isLoggedIn,
   labels = ["Follow", "Following"],
+  primary = false,
 }: {
+  /** The page's one black button (a profile's head): black until followed,
+   *  then grey. Without it, grey until followed, then black (a row). */
+  primary?: boolean;
   targetType: FollowTargetType;
   targetId: string;
   path: string;
@@ -259,7 +263,7 @@ export function FollowButton({
 
   return (
     <>
-      <Pressable pressFeedback type="button" onClick={onClick} disabled={pending} className={toggleClass(following)} aria-pressed={following}>
+      <Pressable pressFeedback type="button" onClick={onClick} disabled={pending} className={primary ? buttonClass(following ? "ghost" : "live") : toggleClass(following)} aria-pressed={following}>
         {following ? labels[1] : labels[0]}
       </Pressable>
       {error && <FieldError as="span" aria-live="polite">{error}</FieldError>}
