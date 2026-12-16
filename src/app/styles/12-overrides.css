@@ -323,21 +323,6 @@
   [data-reveal="true"] { opacity: 1 !important; transform: none !important; }
 }
 
-/* P-8. One short line above a member's parts grid — their voice in a grid
-   that is otherwise all product. Quiet and short by design: it answers the
-   questions that would otherwise arrive as five messages, and anything
-   longer belongs in the returns and shipping settings where it is
-   enforceable. */
-.storenote {
-  margin-bottom: 16px;
-  padding: 12px 16px;
-  background: var(--tile-2);
-  border-radius: var(--r-ctl);
-  font-size: var(--text-body);
-  line-height: var(--text-body--line-height);
-  color: var(--ink);
-}
-
 /* Sized to the chosen words, so the toolbar keeps one row at 430. Linux
    measures the words a pixel or two short, which cut the "t" of "Newest":
    48 after the words, against 40, gives them room beside the arrow, on the
