@@ -64,7 +64,12 @@ test("admin decides an ambiguous product identity from the review list", async (
         number_compact: number,
         number: number.toUpperCase(),
         product_id: p.id,
-        basis: "brand_and_number",
+        // "verified", not "brand_and_number": the hourly grow_products() job
+        // closes a number-across-brands review ("Resolved itself") once no
+        // listing or build line still carries a brand_and_number pair, and
+        // these two have none behind them. It counts verified pairs as they
+        // stand, so the review stays open whenever the run lands on :17.
+        basis: "verified",
       }))
     );
     if (members.error) throw members.error;
@@ -99,8 +104,10 @@ test("admin decides an ambiguous product identity from the review list", async (
 
     await expect(page.getByRole("heading", { name: "Products" })).toBeVisible();
     await expect(page.getByLabel("Product coverage")).toContainText("Listings with a product");
-    const row = page.getByTestId("object-row").filter({ hasText: number });
-    await expect(row).toContainText("One number, several brands");
+    // Only the Open tab's rows: a review the job closed sits in the hidden
+    // Decided panel, and this check says so instead of the click timing out.
+    const row = page.locator("#panel-open").getByTestId("object-row").filter({ hasText: number });
+    await expect(row, "the review must still be open").toContainText("One number, several brands");
     await expect(row).toContainText(`Bosch ${tag} · EV14 injector — ${number.toUpperCase()}`);
     await expect(row).toContainText(`Delphi ${tag}`);
 
