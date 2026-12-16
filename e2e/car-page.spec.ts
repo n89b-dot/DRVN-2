@@ -234,17 +234,27 @@ test("car page pictures: a visitor and the owner, a car with no photo, at 390 an
             await expect(page.getByRole("heading", { level: 1 })).toHaveText(shot.title);
             if (theme === "dark") await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
             else await expect(page.locator("html")).not.toHaveAttribute("data-theme", "dark");
+            expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+            // The window as tall as the page, drawn as it is: a full-page
+            // capture slides the main column under the fixed rail. It is made
+            // tall first, so a lazy photo below the fold is asked to load
+            // before anything waits on it.
+            await page.setViewportSize({ width, height: await page.evaluate(() => document.documentElement.scrollHeight) });
             if (shot.photos) {
               await expect
                 .poll(() => page.locator("main img").evaluateAll((imgs) => imgs.filter((img) => (img as HTMLImageElement).naturalWidth > 0).length), { timeout: 15_000 })
                 .toBeGreaterThanOrEqual(shot.photos);
             }
-            await page.locator("main img").evaluateAll((imgs) => Promise.all(imgs.map((img) => (img as HTMLImageElement).decode().catch(() => null))));
-            expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+            // decode() on a photo never asked to load waits for ever: 10s at most.
+            await page
+              .locator("main img")
+              .evaluateAll((imgs) =>
+                Promise.race([
+                  Promise.all(imgs.map((img) => (img as HTMLImageElement).decode().catch(() => null))),
+                  new Promise((resolve) => setTimeout(resolve, 10_000)),
+                ]),
+              );
             const file = `test-results/design/car-page/${shot.name}-${width}-${theme}.png`;
-            // The window as tall as the page, drawn as it is: a full-page
-            // capture slides the main column under the fixed rail.
-            await page.setViewportSize({ width, height: await page.evaluate(() => document.documentElement.scrollHeight) });
             await page.screenshot({ path: file, animations: "disabled" });
             await testInfo.attach(`car page, ${shot.name}, ${width}px, ${theme}`, { path: file, contentType: "image/png" });
           } catch (error) {
