@@ -396,7 +396,8 @@ begin
   insert into public.orders (id, buyer_id, seller_id, status, subtotal_cents, shipping_cents, platform_fee_cents, total_cents, currency) values
     (o_part, buyer, holder, 'paid', 5000, 0, 500, 5000, 'USD');
   update public.orders set refunded_cents = 1550 where id = o_part;
-  if (select count(*) from public.notifications where kind = 'order_partially_refunded' and href = '/orders/' || o_part and body like '15.50 USD %') <> 2
+  if (select count(*) from public.notifications where kind = 'order_partially_refunded' and href = '/orders/' || o_part and body like '$15.50 %') <> 2
+     or exists (select 1 from public.notifications where kind = 'order_partially_refunded' and href = '/orders/' || o_part and body like '%USD%')
      or not exists (select 1 from public.notifications where kind = 'order_partially_refunded' and user_id = buyer and href = '/orders/' || o_part and title = 'Part of your order was refunded')
      or (select count(*) from public.order_email_outbox where order_id = o_part and kind = 'order_partially_refunded') <> 2 then
     fails := fails || format('FAIL F1: a partial refund did not tell both sides, with the amount: %s (N1063)',
@@ -404,7 +405,7 @@ begin
   end if;
   -- A second part: its own amount, not the running total.
   update public.orders set refunded_cents = 2000 where id = o_part;
-  if (select count(*) from public.notifications where kind = 'order_partially_refunded' and href = '/orders/' || o_part and body like '4.50 USD %') <> 2 then
+  if (select count(*) from public.notifications where kind = 'order_partially_refunded' and href = '/orders/' || o_part and body like '$4.50 %') <> 2 then
     fails := fails || 'FAIL F2: a second partial refund did not give its own amount (N1063)'::text;
   end if;
   -- The rest, making it a full refund, and a card dispute the bank decided: neither is a partial refund from DRVN.

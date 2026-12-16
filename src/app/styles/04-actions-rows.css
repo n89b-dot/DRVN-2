@@ -1122,4 +1122,58 @@
       background: transparent;
     }
   }
+
+  /* ---------- NoticeRow — one notification (7.2) ----------
+     The signal dot while unread, on the title's first line; the time on
+     the right; the detail under the title. Rows are parted by straight
+     hairlines. */
+  .noticerow {
+    display: grid;
+    grid-template-columns: 8px minmax(0, 1fr) auto;
+    column-gap: 16px;
+    row-gap: 4px;
+    padding: 16px 0;
+    color: var(--ink);
+    border-bottom: 1px solid var(--hair);
+  }
+  .noticerow--last {
+    border-bottom: 0;
+  }
+  .noticerow__mark {
+    grid-row: 1;
+    display: flex;
+    align-items: center;
+    height: calc(var(--text-body) * 1.4);
+  }
+  .noticerow__dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--signal);
+  }
+  .noticerow__title {
+    grid-column: 2;
+    grid-row: 1;
+    font-size: var(--text-body);
+    line-height: 1.4;
+    font-weight: 500;
+  }
+  .noticerow__when {
+    grid-column: 3;
+    grid-row: 1;
+    font-size: var(--text-small);
+    line-height: calc(var(--text-body) * 1.4);
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+  .noticerow__body {
+    grid-column: 2;
+    font-size: var(--text-small);
+    line-height: 1.4;
+    color: var(--ink-2);
+  }
+  a.noticerow:hover .noticerow__title {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }

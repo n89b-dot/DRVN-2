@@ -49,7 +49,7 @@ describe("OrderNext: where it is, what to do now, by when (7.1a)", () => {
   it("draws money as the figure, with no unit, for the money coming next (7.2b)", () => {
     const html = renderToStaticMarkup(
       <OrderNext label="Coming next" when={{ cents: 724500, label: "from 2 sales" }} note="Clears 2 days after delivery.">
-        <strong>Clears Thursday</strong> 18 December.
+        <strong>Clears</strong> Dec 18.
       </OrderNext>,
     );
     expect(html.match(/class="readout /g)).toHaveLength(1);
