@@ -24,14 +24,14 @@ import { getSellerLedger } from "@/lib/payments/ledger";
 import { getPayoutSetupState } from "@/lib/payments/connect";
 import { PAYOUT_SETUP_DEADLINE_DAYS } from "@/lib/payments/payout-readiness";
 import { liveViewTotal } from "@/lib/seller-page-reads";
-import { loadAgentNeedsCount, loadOffersNeedingAttention } from "@/lib/shell-counts";
+import { loadAgentNeedsCount, readOffersNeedingAttention } from "@/lib/shell-counts";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 import { reportError } from "@/lib/monitoring";
 import { Countdown } from "@/components/livesheet";
 import { agentTabOpen } from "@/lib/agent/beta";
 import { OpenAgentButton } from "@/features/agent/open-agent-button";
 
-import { liveLine, partsSaid, waitingOnYou } from "./statements";
+import { liveLine, needsYou, stockSaid } from "./statements";
 
 export const metadata = { title: "Selling - DRVN" };
 
@@ -50,8 +50,8 @@ export default async function SellingPage() {
   const user = await getViewer();
   if (!user) redirect("/login");
 
-  const [offersCount, tallyRes, questionsRes, toShipRes, ledgerRead, payoutSetup, soonestRes, viewTotal, recentRes, agentNeeds] = await Promise.all([
-    loadOffersNeedingAttention(supabase, user.id),
+  const [offersRead, tallyRes, questionsRes, toShipRes, ledgerRead, payoutSetup, soonestRes, viewTotal, recentRes, agentNeeds] = await Promise.all([
+    readOffersNeedingAttention(supabase, user.id),
     supabase.rpc("seller_register_tally", { p_seller: user.id }),
     supabase.rpc("seller_open_questions", { p_seller: user.id }),
     supabase
@@ -88,19 +88,24 @@ export default async function SellingPage() {
     agentTabOpen().then((open) => (open ? loadAgentNeedsCount(supabase, user.id) : null)),
   ]);
 
+  // A read that failed is reported and said as couldn't load, never as an
+  // empty shop (R2-05, as Payouts does): null below means "not read".
+  const offersCount = offersRead ?? 0;
   // "Three offers waiting" is a number; "the oldest lapses in four hours" is
   // the reason to act on it.
   const soonestOffer = offersCount > 0 ? soonestRes.data : null;
   // Eyes on your parts: how many times the parts you have live were opened.
   if (viewTotal === null) reportError("[selling] live view total failed to load", {});
-  const views = viewTotal ?? 0;
   if (tallyRes.error) reportError("[selling] seller_register_tally failed", tallyRes.error);
-  const tally = Array.isArray(tallyRes.data) ? tallyRes.data[0] : tallyRes.data;
-  const openQuestions = questionsRes.data ?? 0;
-  const toShip = toShipRes.count ?? 0;
+  const tallyFailed = Boolean(tallyRes.error);
+  const tally = tallyFailed ? null : Array.isArray(tallyRes.data) ? tallyRes.data[0] : tallyRes.data;
+  if (questionsRes.error) reportError("[selling] seller_open_questions failed", questionsRes.error);
+  const openQuestions = questionsRes.error ? null : (questionsRes.data ?? 0);
+  if (toShipRes.error) reportError("[selling] orders to dispatch failed", toShipRes.error);
+  const toShip = toShipRes.error ? null : (toShipRes.count ?? 0);
   const live = tally?.live_count ?? 0;
-  const sold = tally?.sold_count ?? 0;
   const drafts = tally?.draft_count ?? 0;
+  const stock = stockSaid(tallyFailed ? null : { live, sold: tally?.sold_count ?? 0 });
   if (recentRes.error) reportError("[selling] recent listings failed", recentRes.error);
   const recent = (recentRes.data ?? []).map((l) => ({
     id: l.id,
@@ -115,7 +120,7 @@ export default async function SellingPage() {
   const ledger = ledgerRead.status === "ok" ? ledgerRead.ledger : null;
   const waitingCents = ledger ? ledger.heldCents + ledger.clearingCents + ledger.availableCents : 0;
 
-  const waiting = waitingOnYou({ offers: offersCount, questions: openQuestions, toDispatch: toShip });
+  const needs = needsYou({ offers: offersRead, questions: openQuestions, toDispatch: toShip });
 
   return (
     <PageFrame>
@@ -179,8 +184,12 @@ export default async function SellingPage() {
           label="Needs you"
           panel
           line={
-            waiting.length === 0 ? (
+            needs.state === "nothing" ? (
               "Offers, questions and orders to dispatch show up here."
+            ) : needs.state === "unchecked" ? (
+              (needs.clear ?? "Try again in a moment.")
+            ) : needs.unchecked ? (
+              `Couldn't check ${needs.unchecked}: try again in a moment.`
             ) : soonestOffer?.expires_at ? (
               <>
                 Oldest offer lapses in <Countdown expiresAt={soonestOffer.expires_at} />
@@ -188,30 +197,40 @@ export default async function SellingPage() {
             ) : null
           }
         >
-          {waiting.length === 0 ? (
+          {needs.state === "nothing" ? (
             <>
               <strong>Nothing</strong> is waiting on you.
             </>
+          ) : needs.state === "unchecked" ? (
+            <>
+              Couldn&apos;t check <strong>{needs.unchecked}.</strong>
+            </>
           ) : (
-            waiting.map((item, index) => (
-              <Fragment key={item.href}>
-                {index > 0 && ", "}
-                <TextLink tone="inline" href={item.href}>
-                  <strong>{item.count}</strong> {item.rest}
-                </TextLink>
-              </Fragment>
-            ))
+            <>
+              {needs.items.map((item, index) => (
+                <Fragment key={item.href}>
+                  {index > 0 && ", "}
+                  <TextLink tone="inline" href={item.href}>
+                    <strong>{item.count}</strong> {item.rest}
+                  </TextLink>
+                </Fragment>
+              ))}
+              .
+            </>
           )}
-          {waiting.length > 0 && "."}
         </StatementBlock>
         <StatementBlock
           label="Live listings"
-          line={liveLine(live, views, drafts)}
+          line={tallyFailed ? "Try again in a moment." : liveLine(live, viewTotal, drafts)}
           link={{ href: "/listings", label: "Manage stock" }}
         >
-          {live > 0 ? (
+          {stock.live.kind === "failed" ? (
             <>
-              <strong>{partsSaid(live)}</strong> for sale.
+              Listings <strong>couldn&apos;t load.</strong>
+            </>
+          ) : stock.live.kind === "some" ? (
+            <>
+              <strong>{stock.live.said}</strong> for sale.
             </>
           ) : (
             <>
@@ -225,9 +244,13 @@ export default async function SellingPage() {
           line="Free to list, 10% when it sells."
           link={{ href: "/orders?view=sales", label: "See sales" }}
         >
-          {sold > 0 ? (
+          {stock.sold.kind === "failed" ? (
             <>
-              <strong>{partsSaid(sold)}</strong> sold.
+              Sales <strong>couldn&apos;t load.</strong>
+            </>
+          ) : stock.sold.kind === "some" ? (
+            <>
+              <strong>{stock.sold.said}</strong> sold.
             </>
           ) : (
             <>
