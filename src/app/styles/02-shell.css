@@ -466,6 +466,11 @@
   }
   .has-piece > .railrow[aria-current="page"] {
     background: transparent;
+    /* Its words turn light as the piece arrives, not before, so they are
+       never light on the light ground while the piece is on its way. */
+    transition:
+      color var(--t-slide) var(--ease-settle),
+      transform var(--t-press-back) var(--ease-spring);
   }
   .railrow__ico {
     position: relative;
