@@ -230,6 +230,8 @@ export function SellForm({
   const isEdit = Boolean(listing);
   const [state, setState] = useState<SellState>({});
   const [pending, setPending] = useState(false);
+  // Which button is saving: Save draft says so itself; Publish stays as it is.
+  const [draftPending, setDraftPending] = useState(false);
   const submitting = useRef(false);
   // The save runs inside this transition so a redirect the action throws
   // (createListing redirects on every success) is rethrown into Next's
@@ -552,7 +554,7 @@ export function SellForm({
   ];
 
   const publishBlocked = !isEdit && !canPublish;
-  const commitLabel = pending
+  const commitLabel = pending && !draftPending
     ? isEdit
       ? "Saving…"
       : "Publishing…"
@@ -691,6 +693,7 @@ export function SellForm({
         }
         submitting.current = true;
         setPending(true);
+        setDraftPending(formData.get("save_draft") !== null);
         // Keep the last saved version: the next save expects it.
         setState((previous) => ({ version: previous.version }));
         startSubmit(async () => {
@@ -1068,16 +1071,18 @@ export function SellForm({
                 id="sell-grade"
                 name="grade"
                 legend="Grade — how honest sellers price"
+                look="rows"
+                // Each grade with what it means, seen before choosing: the
+                // order keeps the grade as the contract.
                 options={[
+                  ...GRADES.map((g) => ({ value: g.value, label: g.label, meaning: g.meaning })),
                   { value: "", label: "Not graded" },
-                  ...GRADES.map((g) => ({ value: g.value, label: g.label })),
                 ]}
                 value={grade}
                 onChange={(next) => {
                   setGrade(next);
                   setAttestAccurate(false);
                 }}
-                hint={GRADES.find((g) => g.value === grade)?.meaning}
               />
               {category && (
                 <FieldGroup
@@ -1538,7 +1543,7 @@ export function SellForm({
               value="1"
               disabled={pending || uploading}
             >
-              Save draft
+              {pending && draftPending ? "Saving…" : "Save draft"}
             </Button>
           )}
           {commitButton}

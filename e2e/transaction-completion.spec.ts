@@ -3,7 +3,7 @@ import { createHmac } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 
 import { fixtureAdmin } from "./fixtures";
-import { chooseOnSellForm, cleanupE2eUsers, enableSellerPayouts, makeUser, publishListing, signUp } from "./helpers";
+import { cleanupE2eUsers, enableSellerPayouts, makeUser, publishListing, signUp } from "./helpers";
 
 /**
  * Transaction-completion golden paths (brief §44), against the stub payment
@@ -155,7 +155,7 @@ async function clickUntil(page: Page, button: RegExp, done: () => Promise<boolea
 async function openDisputeAs(page: Page, orderPath: string, category: string) {
   await page.goto(orderPath);
   await page.getByRole("button", { name: /report a problem/i }).click();
-  await chooseOnSellForm(page, "category", category);
+  await page.locator('select[name="category"]').selectOption(category);
   await page.getByRole("button", { name: /open dispute/i }).click();
   await expect(page.getByText(/in dispute|with drvn support/i).first()).toBeVisible({
     timeout: 15_000,

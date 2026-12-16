@@ -658,29 +658,91 @@ a.cartbtn:hover {
     flex: 1 1 240px;
   }
 
-  /* ---------- offers list row ----------
-     A row waiting on you carries the live margin tick — the same mark the
-     rail uses for "you are here", reused for "this needs you". */
+  /* ---------- offers list row (OfferRow) ----------
+     A white card led by the amount, large and in two tones; the offer open
+     beside the list is black. Photo left, a 4:3-ish square at 80px. */
   .offerrow {
-    position: relative;
+    display: grid;
+    grid-template-columns: 80px minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    border-radius: var(--radius-block);
+    background: var(--raised);
+    color: var(--ink);
+    text-decoration: none;
   }
-  .offerrow--needs {
-    padding-left: 12px;
+  .offerrow:hover {
+    background: var(--canvas-2);
   }
-  .offerrow--needs::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 14px;
-    bottom: 14px;
-    width: 2px;
-    background: var(--live);
+  .offerrow:focus-visible {
+    outline: 2px solid var(--live);
+    outline-offset: 2px;
   }
-  .offerrow__flags {
+  .offerrow.is-on,
+  .offerrow.is-on:hover {
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+  .offerrow__img {
+    width: 80px;
+    height: 80px;
+    border-radius: var(--radius-field);
+    overflow: hidden;
+    background: var(--img-fallback);
+  }
+  .offerrow__body {
+    display: grid;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+  .offerrow__flag {
+    display: flex;
+    margin-bottom: var(--space-1);
+  }
+  .offerrow__amount {
+    font-size: var(--text-statement-s);
+    line-height: var(--text-statement-s--line-height);
+    letter-spacing: var(--text-statement-s--letter-spacing);
+    font-weight: var(--text-statement-s--font-weight);
+    font-variant-numeric: tabular-nums;
+  }
+  .offerrow__mark {
+    color: var(--ink-3);
+  }
+  .offerrow.is-on .offerrow__mark {
+    opacity: 0.6;
+    color: inherit;
+  }
+  .offerrow__against {
+    font-size: var(--text-small);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .offerrow__title {
+    margin-top: var(--space-2);
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .offerrow__meta {
+    font-size: var(--text-small);
+    color: var(--ink-2);
+  }
+  .offerrow.is-on .offerrow__meta {
+    color: inherit;
+  }
+  .offerrow__state {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 8px;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+  }
+  /* A list of them: cards a step apart. */
+  .offerrows {
+    display: grid;
+    gap: var(--space-2);
   }
 
   /* The order sheet's "next" module — a live-ruled block above the tiles. */
@@ -807,25 +869,6 @@ a.cartbtn:hover {
     width: 8px;
     height: 1px;
     background: var(--live);
-  }
-
-  /* Listing-scoped offers — the context line above a filtered list. */
-  .scopebar {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-    padding: 12px 0;
-    margin-bottom: 16px;
-    border-top: 1px solid var(--rule-mid);
-    border-bottom: 1px solid var(--rule-soft);
-  }
-  .scopebar__what {
-    min-width: 0;
-  }
-  .scopebar__what b {
-    font-weight: 500;
   }
 
   /* ---------- operational tally ----------
@@ -1086,6 +1129,34 @@ a.cartbtn:hover {
       min-width: 0;
       text-align: center;
     }
+  }
+  /* A segmented pair (FilterGroup `segmented`): one grey pill the width of
+     its column, its halves equal, the black piece under the chosen one, as
+     the tab strip draws it. */
+  .filters--seg {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 2px;
+    padding: 4px;
+    border-radius: var(--radius-pill);
+    background: var(--canvas-2);
+  }
+  .filters--seg .fbtn {
+    min-width: 0;
+    background: transparent;
+    color: var(--ink-2);
+  }
+  .filters--seg .fbtn:hover {
+    background: transparent;
+    color: var(--ink);
+  }
+  .filters--seg .fbtn.is-on {
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+  .filters--seg.has-piece .fbtn.is-on {
+    background: transparent;
   }
   /* A primary chip row that has a secondary row under it closes the gap, so
      the two read as one control block rather than two unrelated bands. */

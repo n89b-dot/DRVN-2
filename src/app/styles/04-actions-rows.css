@@ -84,6 +84,13 @@
       opacity var(--t-move) ease,
       background var(--t-fast) ease;
   }
+  /* ObjectRow `quiet`: one row on a white block, on grey. */
+  .order--quiet {
+    background: var(--canvas-2);
+  }
+  a.order--quiet:hover {
+    background: var(--canvas-3);
+  }
   /* 10rem, not 17: in a 320px rail the text column couldn't sit beside a
      56px thumbnail at 17rem, so every rail row stacked photo over title. */
   /* Every other child is the row's body; a face (Avatar) keeps its size. */
@@ -410,6 +417,34 @@
   }
   .oround__why {
     color: var(--dim);
+  }
+  /* In a list the moves are one dotted line: a dot at each move, dots down
+     to the next, no rules between them. */
+  .rowlist .jobrow.oround {
+    position: relative;
+    border-top: 0;
+    padding: 0 0 var(--space-4) var(--space-6);
+  }
+  .rowlist .oround::before {
+    content: "";
+    position: absolute;
+    left: 4px;
+    top: 8px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ink);
+  }
+  .rowlist .oround::after {
+    content: "";
+    position: absolute;
+    left: 7px;
+    top: 20px;
+    bottom: 4px;
+    border-left: 2px dotted var(--ink-3);
+  }
+  .rowlist .oround:last-child::after {
+    display: none;
   }
   @media (min-width: 640px) {
     .oround {
