@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { StepperStep } from "@/components/ui";
 import type { OrderStatus } from "@/lib/database.types";
 
@@ -88,9 +89,18 @@ const WORDS: Record<string, string> = { late: "Late" };
 /** Order/offer status as a word in ink after a dot in its colour (the
  *  colour is on the dot only, so an amber word never reads brown). Sentence
  *  case ("Requires action"). `late`: the order is paid or on its way and past
- *  the date it should have arrived by, said "Late" in amber. */
-export function StatusChip({ status, late = false }: { status: string; late?: boolean }) {
-  const key = late ? "late" : status;
+ *  the date it should have arrived by, said "Late" in amber.
+ *
+ *  Another thing's state (a sale's payout, a listing) gives its own words
+ *  and `tone`: `<StatusChip tone="info">Clearing</StatusChip>`. Which word
+ *  and which colour are the page's to work out. */
+export function StatusChip(
+  props: { status: string; late?: boolean; tone?: never; children?: never } | { tone: StatusTone; children: ReactNode; status?: never; late?: never },
+) {
+  if (props.children !== undefined) {
+    return <span className={`statusword statusword--${props.tone}`}>{props.children}</span>;
+  }
+  const key = props.late ? "late" : props.status!;
   const words = WORDS[key] ?? key.replace(/_/g, " ");
   return (
     <span className={`statusword statusword--${statusTone(key)}`}>

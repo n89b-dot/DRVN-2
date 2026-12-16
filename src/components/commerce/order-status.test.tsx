@@ -57,4 +57,9 @@ describe("StatusChip: the colour on the dot, the word in ink (7.1a)", () => {
     );
     expect(renderToStaticMarkup(<StatusChip status="shipped" late />)).toBe('<span class="statusword statusword--warn">Late</span>');
   });
+
+  it("says another thing's state in its own words and colour (7.2b)", () => {
+    const html = renderToStaticMarkup(<StatusChip tone="info">Clearing</StatusChip>);
+    expect(html).toBe('<span class="statusword statusword--info">Clearing</span>');
+  });
 });

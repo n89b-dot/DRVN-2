@@ -62,3 +62,21 @@ export const Actions: Example = {
     />
   ),
 };
+
+export const ActionsWithHints: Example = {
+  name: "A listing's More: each row says what it does",
+  render: () => (
+    <Menu
+      label="More for the 992 GT3 centre-lock wheels"
+      opener={<Icon name="more" className="h-5 w-5" />}
+      round
+      form="actions"
+      items={[
+        { key: "pause", label: "Pause", hint: "Hide it from the market, keep everything", onSelect: () => {} },
+        { key: "sold", label: "Mark sold", hint: "Sold off DRVN — this can't be undone", onSelect: () => {} },
+        { key: "withdraw", label: "Withdraw", hint: "Ends its offers and tells the buyers", onSelect: () => {} },
+        { key: "delete", label: "Delete", hint: "Only while nobody has made an offer", onSelect: () => {} },
+      ]}
+    />
+  ),
+};

@@ -45,4 +45,25 @@ describe("OrderNext: where it is, what to do now, by when (7.1a)", () => {
     );
     expect(html).not.toContain("onext__when");
   });
+
+  it("draws money as the figure, with no unit, for the money coming next (7.2b)", () => {
+    const html = renderToStaticMarkup(
+      <OrderNext label="Coming next" when={{ cents: 724500, label: "from 2 sales" }} note="Clears 2 days after delivery.">
+        <strong>Clears Thursday</strong> 18 December.
+      </OrderNext>,
+    );
+    expect(html.match(/class="readout /g)).toHaveLength(1);
+    expect(html).toContain('<span class="sr-only">$7,245</span>');
+    expect(html).not.toContain("onext__unit");
+    expect(html).toContain("from 2 sales");
+  });
+
+  it("draws no figure when the money can't be said exactly", () => {
+    const html = renderToStaticMarkup(
+      <OrderNext when={{ cents: null, label: "from 2 sales" }}>
+        <strong>Clears</strong> after delivery.
+      </OrderNext>,
+    );
+    expect(html).not.toContain("onext__when");
+  });
 });

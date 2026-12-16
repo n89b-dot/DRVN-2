@@ -140,4 +140,15 @@ describe("Menu", () => {
     ]);
     expect(focused()).toBe("All parts");
   });
+
+  it("a row's hint is drawn under its words and is part of its name (7.2b)", () => {
+    act(() =>
+      root.render(
+        <Menu label="More" opener={<span>More</span>} form="actions" items={[{ key: "pause", label: "Pause", hint: "Hide it from the market, keep everything", onSelect: () => {} }]} />,
+      ),
+    );
+    act(() => opener().click());
+    expect(rows()[0].querySelector(".menu__hint")?.textContent).toBe("Hide it from the market, keep everything");
+    expect(rows()[0].textContent).toBe("PauseHide it from the market, keep everything");
+  });
 });

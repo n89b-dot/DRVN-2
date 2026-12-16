@@ -267,6 +267,15 @@
     min-width: 0;
     overflow-wrap: anywhere;
   }
+  /* A row's grey line under its words: what it does. */
+  .menu__hint {
+    display: block;
+    padding-bottom: 4px;
+    font-size: var(--text-small);
+    line-height: 1.35;
+    font-weight: 400;
+    color: var(--ink-3);
+  }
   .menu__pic {
     flex: none;
     display: grid;

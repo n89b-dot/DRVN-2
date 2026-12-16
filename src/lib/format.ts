@@ -150,3 +150,19 @@ export function timeSaid(at: string | number | Date, timeZone?: string): string 
 export function dayTimeSaid(at: string | number | Date, timeZone?: string): string {
   return new Date(at).toLocaleString(undefined, { timeZone, day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 }
+
+/** A day in full, as a sentence says it: "Thursday 18 December". In the
+ *  reader's zone when the caller knows it. */
+export function longDaySaid(at: string | number | Date, timeZone?: string): string {
+  return new Intl.DateTimeFormat("en-GB", { timeZone, weekday: "long", day: "numeric", month: "long" }).format(new Date(at));
+}
+
+/** A day, short, as a row's grey line says it: "Thu 18 Dec". */
+export function shortDaySaid(at: string | number | Date, timeZone?: string): string {
+  return new Intl.DateTimeFormat("en-GB", { timeZone, weekday: "short", day: "numeric", month: "short" }).format(new Date(at));
+}
+
+/** A date with no weekday: "16 Dec". */
+export function dateSaid(at: string | number | Date, timeZone?: string): string {
+  return new Intl.DateTimeFormat("en-GB", { timeZone, day: "numeric", month: "short" }).format(new Date(at));
+}
