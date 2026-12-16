@@ -34,25 +34,29 @@ export function ProfileForm({ profile }: { profile: SettingsProfile }) {
     },
   });
 
+  // On a phone the pane is a little wider than a field's 320px cap: every
+  // field runs to the same right edge as Bio and Save there.
+  const fill = "max-sm:!max-w-none";
+
   return (
     <form
       action={(fd) => {
         setSaved(true);
         action(fd);
       }}
-      className="grid gap-1"
+      className="grid"
     >
       {profile.username ? (
-        <p>
+        <p className="mb-4">
           <TextLink tone="quiet" href={`/u/${profile.username}`}>
             See your profile as others do →
           </TextLink>
         </p>
       ) : null}
-      <TextField id="profile-display_name" label="Display name" required {...field("display_name")} />
-      <TextField id="profile-headline" label="Headline" optional placeholder="e.g. B9 S4 owner, slowly going single-turbo" {...field("headline")} />
-      <TextField id="profile-location" label="Location" optional {...field("location")} />
-      <Select id="profile-country" label="Country" {...field("country")}>
+      <TextField id="profile-display_name" className={fill} label="Display name" required {...field("display_name")} />
+      <TextField id="profile-headline" className={fill} label="Headline" optional placeholder="e.g. B9 S4 owner, slowly going single-turbo" {...field("headline")} />
+      <TextField id="profile-location" className={fill} label="Location" optional {...field("location")} />
+      <Select id="profile-country" className={fill} label="Country" {...field("country")}>
         <option value="">Not saying</option>
         {COUNTRIES.map((c) => (
           <option key={c.code} value={c.code}>
@@ -62,6 +66,7 @@ export function ProfileForm({ profile }: { profile: SettingsProfile }) {
       </Select>
       <TextField
         id="profile-store_note"
+        className={fill}
         label="Store note"
         optional
         maxLength={180}
@@ -70,10 +75,10 @@ export function ProfileForm({ profile }: { profile: SettingsProfile }) {
         {...field("store_note")}
       />
       <TextArea id="profile-bio" label="Bio" optional rows={3} {...field("bio")} />
-      <TextField id="profile-link_website" label="Website" optional placeholder="https://…" {...field("link_website")} />
+      <TextField id="profile-link_website" className={fill} label="Website" optional placeholder="https://…" {...field("link_website")} />
       <FieldRow>
-        <TextField id="profile-link_instagram" label="Instagram" optional placeholder="https://instagram.com/…" fieldClassName="!mb-0" {...field("link_instagram")} />
-        <TextField id="profile-link_youtube" label="YouTube" optional placeholder="https://youtube.com/…" fieldClassName="!mb-0" {...field("link_youtube")} />
+        <TextField id="profile-link_instagram" className={fill} label="Instagram" optional placeholder="https://instagram.com/…" fieldClassName="!mb-0" {...field("link_instagram")} />
+        <TextField id="profile-link_youtube" className={fill} label="YouTube" optional placeholder="https://youtube.com/…" fieldClassName="!mb-0" {...field("link_youtube")} />
       </FieldRow>
       {state.error && (
         <FieldError aria-live="polite" className="mt-3">

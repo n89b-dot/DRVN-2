@@ -272,7 +272,8 @@ test.describe.serial("Marketplace family", () => {
     await page.getByRole("link", { name: /create an account/i }).click();
     await expect(page).toHaveURL(/\/signup\?next=/);
 
-    await page.getByRole("link", { name: /already have an account/i }).click();
+    // "Already have an account? Sign in", in the page: the bar has a Sign in too.
+    await page.getByRole("main").getByRole("link", { name: "Sign in", exact: true }).click();
     await expect(page).toHaveURL(/\/login\?next=/);
   });
 

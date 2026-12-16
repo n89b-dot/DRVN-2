@@ -22,7 +22,14 @@ export default async function OnboardingLayout({ children }: { children: ReactNo
           <Wordmark />
           {viewer && (
             <form action={logout} className="authbar__out">
-              <span>Not {viewer.email ?? "you"}?</span>
+              <span className="authbar__who">
+                {/* The space is kept for reading aloud; the margin draws it. */}
+                Not{" "}
+                <span className="authbar__email" title={viewer.email ?? undefined}>
+                  {viewer.email ?? "you"}
+                </span>
+                ?
+              </span>
               <Button type="submit" variant="quiet">
                 Sign out
               </Button>
