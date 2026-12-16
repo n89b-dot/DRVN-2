@@ -166,7 +166,6 @@ export default async function AdminUserPage({
                 action={adminSuspendUser}
                 title={`Suspend ${personLabel(user)}`}
                 trigger="Suspend"
-                triggerClassName={buttonClass("live")}
                 hidden={{ user_id: user.id }}
                 confirmNote="Pauses their live listings, hides their stock from browse, and blocks new listings. Existing orders are unaffected — resolve those individually."
                 fields={[{ kind: "reason" }]}

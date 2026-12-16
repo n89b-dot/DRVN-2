@@ -273,7 +273,6 @@ export default async function AdminOrderPage({
                 cannotUndo
                 title="Force refund"
                 trigger={disputed ? "Force refund" : "Refund order"}
-                triggerClassName={buttonClass("live")}
                 hidden={{ order_id: order.id }}
                 confirmNote={
                   order.transfer_reference
