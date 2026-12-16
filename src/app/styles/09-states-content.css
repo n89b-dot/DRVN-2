@@ -1935,6 +1935,16 @@
   .ruler__in:not([data-at]) .ruler__ticks::after {
     display: none;
   }
+  /* sweep: no choices, the needle runs along the ticks and back while
+     something is read (the movement is in 10-unlayered-motion.css). With
+     reduced movement it stands in the middle. */
+  .ruler--sweep {
+    container-type: inline-size;
+  }
+  .ruler--sweep .ruler__in {
+    --nx: 50cqi;
+    padding-bottom: 24px;
+  }
 
   /* CarBand: your cars as a line of large words on a Ruler (DESIGN.md,
      "Band"). Grey until chosen; the chosen one is ink, its photo in colour.

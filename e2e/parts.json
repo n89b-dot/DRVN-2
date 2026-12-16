@@ -61,6 +61,7 @@
         "landing-hero.spec.ts",
         "listing-edit-atomic.spec.ts",
         "listing-import.spec.ts",
+        "import-pictures.spec.ts",
         "listing-recovery.spec.ts",
         "marketplace-browsing.spec.ts",
         "marketplace-family.spec.ts",

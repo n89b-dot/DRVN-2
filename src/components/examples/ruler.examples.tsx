@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { FilterButton, Ruler, SectionLabel } from "@/components/ui";
+import { FilterButton, Ruler, SectionLabel, Statement } from "@/components/ui";
 
 import type { Example, ExampleMeta } from "./types";
 
@@ -54,6 +54,18 @@ export const Nothing: Example = {
     <div className="grid gap-2">
       <SectionLabel as="p">A Ruler with no choices draws nothing below this line.</SectionLabel>
       <Ruler>{null}</Ruler>
+    </div>
+  ),
+};
+
+export const Sweep: Example = {
+  name: "sweep: while something is read, the needle runs along the ticks and back (still in the middle with reduced movement)",
+  render: () => (
+    <div className="grid max-w-[560px] gap-4">
+      <Statement as="p" size="xs">
+        Reading <strong>facebook.com</strong>
+      </Statement>
+      <Ruler sweep />
     </div>
   ),
 };
