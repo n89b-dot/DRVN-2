@@ -1,6 +1,4 @@
-import { matchEvidence, matchEvidenceForCar, type MatchEvidence } from "@/lib/marketplace/fitment";
 import { marketplaceHref } from "@/lib/marketplace/state";
-import { carTitle, platformLabel } from "@/lib/vehicles/label";
 
 /**
  * Home's fixed rules (PRD 2026-12 §4.2, H-7 to H-14). Home is a page of parts
@@ -67,32 +65,6 @@ export function forYourCarsLine(partsShown: number): string {
 }
 
 // ── What a card says (H-9, FT-1 to FT-4) ───────────────────────────────────
-
-type CarRef = { make: string | null; model: string | null; year?: number | null };
-
-/**
- * Why a part is shown for one of the member's cars, in Home's words, by kind
- * of evidence (FT-3: the words are written here, from the kind).
- *
- * "Fits your {car}" is said only for a seller-stated fit that covers the car
- * (FT-2). A part that came off the same model says that, and is never called
- * a fit. The two year kinds keep the shared vocabulary's own label. No
- * evidence, no line: nothing is drawn from a shared make alone (FT-4).
- */
-export function homeFitEvidence(kind: MatchEvidence["kind"] | null | undefined, car: CarRef | null | undefined): MatchEvidence | null {
-  if (!kind || kind === "unknown" || !car?.make) return null;
-  const base = matchEvidence(kind, Boolean(car.model));
-  if (kind === "seller_stated") {
-    // A make with no model chosen is not a car the seller's fitment can cover.
-    if (!car.model) return null;
-    return { ...base, label: `Fits your ${carTitle({ year: car.year ?? null, make: car.make, model: car.model })}` };
-  }
-  if (kind === "source_model") {
-    if (!car.model) return null;
-    return { ...base, label: `Came off a ${platformLabel(car)}` };
-  }
-  return matchEvidenceForCar(kind, car);
-}
 
 /** The line on a card under From sellers you follow. */
 export function followLine(sellerName: string | null | undefined): string {

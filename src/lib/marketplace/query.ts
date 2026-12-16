@@ -5,16 +5,15 @@ import type { ListingCardData } from "@/components/ui";
 import {
   buildGarageFitmentIndex,
   explainMatch,
-  fitIsStated,
-  matchEvidenceForCar,
-  shownForCar,
-  type MatchEvidence,
+  firstFit,
+  FITMENT_ROW_LIMIT,
   type GarageCar,
+  type PartFit,
 } from "@/lib/marketplace/fitment";
 import { reportError } from "@/lib/monitoring";
 import { searchListingPage } from "@/lib/marketplace/search/typesense";
 import { resolveVehicleFilter, type VehicleFilterSelection } from "@/lib/vehicles/catalog";
-import { platformLabel, vehicleLabel } from "@/lib/vehicles/label";
+import { vehicleLabel } from "@/lib/vehicles/label";
 import { normalizeMarketplaceState, type ListingFilters, type ListingSort } from "./state";
 export type { ListingFilters, ListingSort } from "./state";
 
@@ -597,44 +596,35 @@ async function decorateListings(
   // The viewer's saves and likes over this page plus public like/question
   // counts, so each card's engagement strip renders pre-fired. All bounded
   // by the page's ids (a page is at most PAGE_SIZE parts).
-  const viewerSavesPromise = Promise.resolve(viewerId
-    ? supabase
-        .from("saves")
-        .select("target_id")
-        .eq("user_id", viewerId)
-        .eq("target_type", "listing")
-        .in("target_id", ids)
-    : { data: [] as { target_id: string }[] });
+  const marksPromise = viewerMarks(supabase, viewerId, ids, "marketplace");
   // Like and question totals counted by the database: fetching the rows
   // stopped at 1,000 across the page (N30).
   const countsPromise = Promise.resolve(ids.length
     ? supabase.rpc("listing_engagement_counts", { p_listings: ids })
     : { data: [] as { listing_id: string; likes: number; questions: number }[], error: null });
-  const viewerLikesPromise = Promise.resolve(viewerId
-    ? supabase
-        .from("likes")
-        .select("target_id")
-        .eq("user_id", viewerId)
-        .eq("target_type", "listing")
-        .in("target_id", ids)
-    : { data: [] as { target_id: string }[] });
 
-  // Fitment hint for the rows on this page — declared rows (0025) first,
-  // source-car match as the fallback, mirroring the listing page's order.
-  // (The provenance line itself comes from hydrateListingCards.)
-  const fitByListing = new Map<string, string>();
-  const evidenceByListing = new Map<string, MatchEvidence>();
+  // What is known about fit for the rows on this page (FT-3): the kind of
+  // evidence and which car, from the seller's own fitment rows (0025) first
+  // and the source car second, by the one rule `explainMatch`. The card says
+  // it in `fitLine`'s words.
+  const fitByListing = new Map<string, PartFit>();
   if (selection || (viewerId && garageByKey.size)) {
     const sourceCarIds = listings.map((l) => l.source_car_id).filter(Boolean) as string[];
-    const [{ data: pageClaims }, { data: sourceCars }] = await Promise.all([
+    const [{ data: pageClaims, error: claimsError }, { data: sourceCars }] = await Promise.all([
       supabase
         .from("listing_fitments")
         .select("listing_id, make, model, year_start, year_end")
-        .in("listing_id", ids),
+        .in("listing_id", ids)
+        .limit(FITMENT_ROW_LIMIT),
       sourceCarIds.length
         ? supabase.from("cars").select("id, make, model").in("id", sourceCarIds)
         : Promise.resolve({ data: [] as { id: string; make: string | null; model: string | null }[] }),
     ]);
+    // A page whose fitment rows were cut off, or could not be read, may be
+    // missing the row that says a part fits: it could then say "Listed for
+    // other years" falsely. Such a page says nothing about fit.
+    const complete = !claimsError && (pageClaims ?? []).length < FITMENT_ROW_LIMIT;
+    if (claimsError) reportError("[marketplace] fitment read failed", claimsError);
     const sourceById = new Map((sourceCars ?? []).map((c) => [c.id, c]));
 
     const claimsByListing = new Map<string, NonNullable<typeof pageClaims>>();
@@ -643,40 +633,64 @@ async function decorateListings(
       bucket.push(claim);
       claimsByListing.set(claim.listing_id, bucket);
     }
-    for (const listing of listings) {
+    for (const listing of complete ? listings : []) {
       const source = listing.source_car_id ? sourceById.get(listing.source_car_id) ?? null : null;
       const claims = claimsByListing.get(listing.id) ?? [];
-      if (selection) {
-        evidenceByListing.set(listing.id, explainMatch({ make: selection.make, model: selection.model, year: filters.vyear ? Number(filters.vyear) : null }, claims, source));
-      } else {
-        for (const car of garageCars) {
-          const evidence = explainMatch(car, claims, source);
-          if (shownForCar(evidence)) {
-            // "Fits {car}" only when the seller's own fitment covers this car
-            // (FT-2); a part off the same model is described, never called a fit.
-            if (fitIsStated(evidence)) fitByListing.set(listing.id, platformLabel(car));
-            evidenceByListing.set(listing.id, matchEvidenceForCar(evidence.kind, car));
-            break;
-          }
-        }
-      }
+      const kindFor = (car: GarageCar) => explainMatch(car, claims, source).kind;
+      const fit = selection
+        ? { kind: kindFor({ make: selection.make, model: selection.model, year: filters.vyear ? Number(filters.vyear) : null }), car: { make: selection.make, model: selection.model, year: filters.vyear ? Number(filters.vyear) : null } }
+        : firstFit(garageCars, kindFor);
+      if (fit && fit.kind !== "unknown") fitByListing.set(listing.id, fit);
     }
   }
 
-  const [cards, { data: viewerSaves }, counts, { data: viewerLikes }] =
-    await Promise.all([cardsPromise, viewerSavesPromise, countsPromise, viewerLikesPromise]);
+  const [cards, { saved: savedIds, liked: likedIds }, counts] = await Promise.all([cardsPromise, marksPromise, countsPromise]);
   if (counts.error) reportError("[marketplace] engagement counts failed", counts.error);
-  const savedIds = new Set((viewerSaves ?? []).map((s) => s.target_id));
-  const likedIds = new Set((viewerLikes ?? []).map((l) => l.target_id));
   const countsBy = new Map((counts.data ?? []).map((row) => [row.listing_id, row]));
 
   return cards.map((card) => ({
     ...card,
-    fits_car_name: fitByListing.get(card.id) ?? null,
-    match_evidence: evidenceByListing.get(card.id) ?? null,
+    fit: fitByListing.get(card.id) ?? null,
     viewer_saved: savedIds.has(card.id),
     viewer_liked: likedIds.has(card.id),
     like_count: countsBy.get(card.id)?.likes ?? 0,
     question_count: countsBy.get(card.id)?.questions ?? 0,
   }));
+}
+
+/**
+ * Which of a screen's parts the viewer has saved and liked: one read of each
+ * for the whole screen, never one a card. A card's Save and Like are drawn
+ * from these, so a part you have liked shows as liked wherever it appears.
+ * A failed read is reported and shows the parts unmarked: the card is still
+ * true, and pressing the control sets it.
+ */
+export async function viewerMarks(
+  supabase: SupabaseClient<Database>,
+  viewerId: string | null | undefined,
+  ids: string[],
+  screen: string
+): Promise<{ saved: Set<string>; liked: Set<string> }> {
+  if (!viewerId || !ids.length) return { saved: new Set(), liked: new Set() };
+  const read = (table: "saves" | "likes") =>
+    supabase.from(table).select("target_id").eq("user_id", viewerId).eq("target_type", "listing").in("target_id", ids).limit(ids.length);
+  const [saves, likes] = await Promise.all([read("saves"), read("likes")]);
+  if (saves.error) reportError(`[${screen}] saved marks failed`, saves.error);
+  if (likes.error) reportError(`[${screen}] liked marks failed`, likes.error);
+  return {
+    saved: new Set((saves.data ?? []).map((row) => row.target_id)),
+    liked: new Set((likes.data ?? []).map((row) => row.target_id)),
+  };
+}
+
+/** A screen's cards with the viewer's Save and Like marks (see `viewerMarks`). */
+export async function withViewerMarks(
+  supabase: SupabaseClient<Database>,
+  viewerId: string | null | undefined,
+  cards: ListingCardData[],
+  screen: string
+): Promise<ListingCardData[]> {
+  if (!viewerId || !cards.length) return cards;
+  const { saved, liked } = await viewerMarks(supabase, viewerId, cards.map((card) => card.id), screen);
+  return cards.map((card) => ({ ...card, viewer_saved: saved.has(card.id), viewer_liked: liked.has(card.id) }));
 }

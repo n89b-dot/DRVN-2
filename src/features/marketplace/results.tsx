@@ -1,8 +1,7 @@
+import { PartCard, PartGrid } from "@/components/commerce";
 import {
   ButtonLink,
   EmptyState,
-  ListingCard,
-  Mosaic,
   Pagination,
   RowMeta,
   SectionLabel,
@@ -12,7 +11,6 @@ import { withParams } from "@/lib/url-params";
 import { clearRefinements, hasMarketplaceSearch, marketplaceHref, refinementCount } from "@/lib/marketplace/state";
 import { MarketplaceRetrievalError } from "./retrieval-error";
 import { MarketplaceViewEvent } from "./view-events";
-import { ListingCartButton } from "@/features/commerce/quick-commerce";
 import type { ReactNode } from "react";
 
 /** Result count, empty/error recovery, shopping cards and pagination: the
@@ -27,7 +25,6 @@ export function MarketplaceResults({
   isLoggedIn = false,
   viewerId = null,
   store,
-  ownerActions,
   headEnd,
 }: {
   /** A control that belongs on the count's row — the Marketplace's vehicle
@@ -48,8 +45,6 @@ export function MarketplaceResults({
    *  returns to the store rather than to /marketplace, logs no marketplace
    *  view, and says what the count is a count OF — sold parts are in it. */
   store?: { heading: (total: number) => string; pageParam: string };
-  /** Owner-only trailing control per card (an edit link on your own store). */
-  ownerActions?: (listing: { id: string; status_flag?: string | null }) => ReactNode;
 }) {
   if (page.status === "error") return <MarketplaceRetrievalError reference={page.errorReference} />;
   const { results, page: current, hasMore, total } = page;
@@ -101,42 +96,18 @@ export function MarketplaceResults({
       {page.searchTruncated && <RowMeta role="status" className="mb-4">More matches may be available. Add a make, model or part number to narrow your search.</RowMeta>}
       {page.corrections?.length ? <RowMeta className="mb-4">Including results for {page.corrections.map(c => `“${c.correction}”`).join(", ")}.</RowMeta> : null}
       <div className="marketplace-grid">
-      <Mosaic commerce label="Parts for sale">
-        {results.map((listing, index) => {
-          // Your own part in the results is marked as yours (the image flag)
-          // and offers Edit instead of Save / cart — you can't buy it, and
-          // "From the same vehicle model" means nothing about your own car.
-          const own = Boolean(listing.seller_id && listing.seller_id === viewerId);
-          return (
-            <ListingCard
+        <PartGrid label="Parts for sale">
+          {results.map((listing, index) => (
+            <PartCard
               key={listing.id}
-              listing={own && !store ? { ...listing, status_flag: listing.status_flag ?? "Yours", match_evidence: null } : listing}
+              part={listing}
               eager={index === 0}
-              variant="shopping"
-              save={own ? undefined : { isLoggedIn, path: returnPath }}
-              /* M-5: add to cart on the card, never Buy now. Deciding to buy
-                 happens on the item page; this is for the part you already
-                 recognised. Hidden on your own listing — you can't buy it. */
-              actions={
-                own ? (
-                  ownerActions?.(listing) ??
-                  (store ? undefined : (
-                    <ButtonLink href={`/listings/${listing.id}/edit`} variant="quiet">
-                      Edit
-                    </ButtonLink>
-                  ))
-                ) : listing.status_flag ? (
-                  // Sold, reserved: there is nothing to add to a cart. The
-                  // card says which; a button that can only fail says nothing.
-                  undefined
-                ) : (
-                  <ListingCartButton listingId={listing.id} title={listing.title} />
-                )
-              }
+              isLoggedIn={isLoggedIn}
+              viewerId={viewerId}
+              path={returnPath}
             />
-          );
-        })}
-      </Mosaic>
+          ))}
+        </PartGrid>
       </div>
 
       <Pagination

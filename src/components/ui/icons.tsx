@@ -9,6 +9,7 @@ export type IconName =
   | "settings"
   | "bell"
   | "bookmark"
+  | "check"
   | "heart"
   | "play"
   | "back"
@@ -90,6 +91,7 @@ export function Icon({ name, className = "h-5 w-5" }: { name: IconName; classNam
     ),
     bell: <path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6M10 21h4" />,
     bookmark: <path d="M6 4h12v17l-6-4-6 4z" />,
+    check: <path d="M5 12.5 9.5 17 19 7.5" />,
     heart: <path d="M12 20s-7-4.4-7-9.5A3.5 3.5 0 0 1 12 7a3.5 3.5 0 0 1 7 3.5C19 15.6 12 20 12 20z" />,
     play: <path d="M8 5v14l11-7z" />,
     back: <path d="M15 18l-6-6 6-6" />,

@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/lib/database.types";
-import { platformLabel } from "@/lib/vehicles/label";
+import { carTitle, platformLabel } from "@/lib/vehicles/label";
 
 /**
  * Shared fit logic and its one vocabulary (PRD FT-1 to FT-4). A part is called
@@ -117,6 +117,62 @@ export function shownForCar(evidence: Pick<MatchEvidence, "kind"> | null | undef
  */
 export function fitIsStated(evidence: Pick<MatchEvidence, "kind"> | null | undefined): boolean {
   return evidence?.kind === "seller_stated";
+}
+
+/** The most fitment rows read for one screen of cards. A screen that reaches
+ *  it may be missing a part's rows, so it says nothing about fit. */
+export const FITMENT_ROW_LIMIT = 1000;
+
+/**
+ * What a part card knows about fit (FT-3): the kind of evidence and which car
+ * it is about. Never a sentence; the card takes its words from `fitLine`.
+ */
+export type PartFit = {
+  kind: MatchEvidence["kind"];
+  car: { year: number | null; make: string | null; model: string | null };
+};
+
+/**
+ * The fit line on a part card, in the words of the PRD's fit table (FT-2),
+ * or null for no line. `stated` is true only for "Fits your …", the one line
+ * drawn as a claim.
+ *
+ * A car with no model is a make alone, and nothing is said from a shared make
+ * (FT-4): no line, whatever the kind.
+ */
+export function fitLine(fit: PartFit | null | undefined): { text: string; stated: boolean } | null {
+  if (!fit || !fit.car.make || !fit.car.model) return null;
+  switch (fit.kind) {
+    case "seller_stated":
+      return { text: `Fits your ${carTitle(fit.car)}`, stated: true };
+    case "source_model":
+      return { text: "Same model as yours, check it fits", stated: false };
+    case "year_needed":
+      return { text: "Add your car's year to check", stated: false };
+    case "outside_years":
+      return { text: "Listed for other years", stated: false };
+    default:
+      return null;
+  }
+}
+
+/**
+ * The fit for the first of a member's cars a part is shown for, else the
+ * first a year rules on, else none: the order Home and the Marketplace both
+ * use when no one car is chosen.
+ */
+export function firstFit<Car extends PartFit["car"]>(
+  cars: Car[],
+  kindFor: (car: Car) => MatchEvidence["kind"]
+): PartFit | null {
+  let fallback: PartFit | null = null;
+  for (const car of cars) {
+    const kind = kindFor(car);
+    const named = { year: car.year, make: car.make, model: car.model };
+    if (shownForCar({ kind })) return { kind, car: named };
+    if (!fallback && (kind === "year_needed" || kind === "outside_years")) fallback = { kind, car: named };
+  }
+  return fallback;
 }
 
 /** Shared card/detail explanation. Source provenance never becomes a fit guarantee. */

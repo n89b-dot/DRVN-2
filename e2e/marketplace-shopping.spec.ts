@@ -73,19 +73,26 @@ test("guest exact identifier, complete card facts, detail and source-build retur
   await expect(page.getByRole("heading", { name: "1 part found" })).toBeVisible();
   const card = partCards(page).first();
   await expect(card.getByText(primaryTitle, { exact: true })).toBeVisible();
-  await expect(card.getByText("No photo provided", { exact: true })).toBeVisible();
-  await expect(card.getByText(/\+ \$15 shipping/)).toBeVisible();
-  await card.getByRole("link").first().click();
-  await expect(page.getByRole("heading", { name: primaryTitle, exact: true })).toBeVisible();
+  // No photo: the card shows the no-photo mark where the photo would be (M-14).
+  await expect(card.getByTestId("no-photo")).toBeVisible();
+  await expect(card.getByText("$15 shipping", { exact: true })).toBeVisible();
+  // The title, by its name: the card's first link is the car it came off.
+  await card.getByRole("link", { name: primaryTitle, exact: true }).click();
+  // The card's own title is a heading too, so wait for the part's address
+  // first, then its page title (the page's h1).
+  await expect(page).toHaveURL(new RegExp(`/listings/${primary}\\?`));
+  await expect(page.getByRole("heading", { level: 1, name: primaryTitle, exact: true })).toBeVisible();
   expect(new URL(page.url()).searchParams.get("from")).toBe(path);
   await page.locator(`a[href^="/cars/${sourceSlug}?"]`).click();
+  await expect(page).toHaveURL(new RegExp(`/cars/${sourceSlug}\\?`));
   await expect(page.getByRole("link", { name: /Back to the part/ })).toBeVisible();
   await page.getByRole("link", { name: /Back to the part/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/listings/${primary}(\\?|$)`));
   await page.getByRole("navigation", { name: "Return to results" }).getByRole("link").click();
   await expect(page).toHaveURL(path);
 });
 
-test("guest chooses a vehicle and unknown years stay uncertain", async ({ page }) => {
+test("guest chooses a vehicle and unknown years stay uncertain", async ({ page }, testInfo) => {
   await page.goto(`/marketplace?q=${prefix}`);
   await page.getByRole("button", { name: /Choose vehicle/ }).click();
   const sheet = page.getByRole("dialog", { name: "Choose a vehicle", exact: true });
@@ -95,11 +102,25 @@ test("guest chooses a vehicle and unknown years stay uncertain", async ({ page }
   await sheet.getByRole("option", { name: "330i", exact: true }).click();
   await sheet.getByRole("button", { name: /Use vehicle/ }).click();
   await expect(page.getByRole("heading", { name: "1 part found" })).toBeVisible();
-  await expect(partCards(page).getByText(/year needed/i)).toBeVisible();
+  await expect(partCards(page).getByText("Add your car's year to check", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: /Change vehicle/ }).click();
   await sheet.getByLabel(/^Vehicle year/).fill("2018");
   await sheet.getByRole("button", { name: /Use vehicle/ }).click();
-  await expect(partCards(page).getByText(/Seller-stated vehicle match/i)).toBeVisible();
+  await expect(partCards(page).getByText("Fits your 2018 BMW 330i", { exact: true })).toBeVisible();
+  // A picture of the card with a seller-stated fit on the real Marketplace
+  // page, for review: kept with the run (test-results/design/ is uploaded in
+  // the part's e2e-part artifact) and attached to the test. Not compared.
+  const fitCard = partCards(page).filter({ hasText: "Fits your 2018 BMW 330i" }).first();
+  const viewport = page.viewportSize();
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await fitCard.scrollIntoViewIfNeeded();
+    await fitCard.locator("img").evaluateAll((imgs) => Promise.all(imgs.map((img) => (img as HTMLImageElement).decode().catch(() => null))));
+    const path = `test-results/design/part-card-stated-fit-${width}.png`;
+    await fitCard.screenshot({ path, animations: "disabled" });
+    await testInfo.attach(`part card with a stated fit, ${width}px`, { path, contentType: "image/png" });
+  }
+  if (viewport) await page.setViewportSize(viewport);
   await page.getByRole("button", { name: /Change vehicle/ }).click();
   await sheet.getByLabel(/^Vehicle year/).fill("2022");
   await sheet.getByRole("button", { name: /Use vehicle/ }).click();
@@ -161,6 +182,27 @@ test("guest Save resumes after sign-in without opening a different part", async 
   await expect(page.getByRole("button", { name: `Save ${primaryTitle}`, exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("button", { name: `Save ${primaryTitle}`, exact: true })).toBeVisible();
+});
+
+test("guest Like on a card finishes on the part page after sign-in, once", async ({ page }) => {
+  await page.goto(`/marketplace?q=MKT${stamp}A&max=500`);
+  await page.getByRole("button", { name: `Like ${primaryTitle}`, exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: /sign in to like/i });
+  await dialog.getByRole("link", { name: /sign in/i }).click();
+  await page.getByLabel(/email/i).fill(email); await page.getByLabel(/^password$/i).fill(password);
+  await page.getByRole("button", { name: /log in|sign in/i }).click();
+  // The part's own page, not the wall: nothing on the wall knows which part it was.
+  await expect(page).toHaveURL(new RegExp(`/listings/${primary}`));
+  await expect(page.getByRole("status").filter({ hasText: `You liked ${primaryTitle}.` })).toBeVisible();
+  expect(new URL(page.url()).searchParams.get("from")).toContain(`q=MKT${stamp}A`);
+  // The intent is used up, so a reload doesn't like it again.
+  await expect.poll(() => new URL(page.url()).searchParams.has("action")).toBe(false);
+  const likes = () => admin.from("likes").select("target_id").eq("user_id", buyer).eq("target_id", primary).throwOnError();
+  expect((await likes()).data).toHaveLength(1);
+  await page.reload();
+  await expect(page.getByRole("status").filter({ hasText: "You liked" })).toHaveCount(0);
+  expect((await likes()).data).toHaveLength(1);
+  await admin.from("likes").delete().eq("user_id", buyer).eq("target_id", primary).throwOnError();
 });
 
 test("catalog failure is recoverable, and keyboard focus returns to the vehicle control", async ({ page }) => {

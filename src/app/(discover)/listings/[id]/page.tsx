@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { Suspense, cache } from "react";
 
+import { PartCard, PartGrid } from "@/components/commerce";
 import { LiveDim, Rv } from "@/components/livesheet";
 import {
   Alert,
@@ -15,9 +16,7 @@ import {
   FactText,
   Foot,
   Gallery,
-  ListingCard,
   Media,
-  Mosaic,
   Note,
   PageFrame,
   PageHead,
@@ -29,11 +28,11 @@ import {
 } from "@/components/ui";
 import { DISPUTE_WINDOW_DAYS, SELLER_RESPONSE_DAYS } from "@/features/commerce/disputes";
 import { MarketplaceViewEvent } from "@/features/marketplace/view-events";
-import { SaveButton } from "@/features/social/buttons";
+import { ResumeLike, SaveButton } from "@/features/social/buttons";
 import { parseAuthIntent } from "@/lib/auth-intent";
-import { fetchGarageFitment, explainMatch, shownForCar } from "@/lib/marketplace/fitment";
+import { fetchGarageFitment, explainMatch, fitLine, matchEvidence, shownForCar } from "@/lib/marketplace/fitment";
 import { checklistRows, gradeLabel, gradeMeaning } from "@/lib/marketplace/grading";
-import { fetchWatchCounts, hydrateListingCards } from "@/lib/marketplace/query";
+import { fetchWatchCounts, hydrateListingCards, withViewerMarks } from "@/lib/marketplace/query";
 import { conditionLabel, formatPrice, getCategory } from "@/lib/marketplace/taxonomy";
 import { paymentsAreLive } from "@/lib/payments/provider";
 import { getPublicPageClient as createClient, getViewer } from "@/lib/supabase/page-context";
@@ -213,7 +212,8 @@ export default async function ListingPage({
       // they land overlaps the rest of this round instead of following it.
       // Same card shape as the search grid — the rails previously selected a
       // thinner row and rendered a visibly different card on the same page.
-      .then(({ data }) => hydrateListingCards(supabase, data ?? [])),
+      .then(({ data }) => hydrateListingCards(supabase, data ?? []))
+      .then((cards) => withViewerMarks(supabase, user?.id, cards, "part page")),
     // Provenance: the build line this listing was released off, if any —
     // names the line rather than just linking to the whole car sheet.
     // Deliberately unfiltered by status: the part being sold here is usually
@@ -307,6 +307,13 @@ export default async function ListingPage({
   const garageEvidence = garageFitment.cars.map(car => ({ car, evidence: explainMatch(car, fitmentClaims, sourceCar) }));
   const bestGarage = garageEvidence.find(entry => shownForCar(entry.evidence)) ?? garageEvidence.find(entry => entry.evidence.kind === "year_needed");
   const evidence = selectedEvidence ?? bestGarage?.evidence ?? explainMatch(null, fitmentClaims, sourceCar);
+  // The bold line says fit in the card's words (FT-1), about the car it was
+  // worked out for. With no evidence there is no claim, only the advice.
+  const fitCar = selectedVehicle
+    ? { make: selectedVehicle.make, model: selectedVehicle.model, year: shoppingState.vyear ? Number(shoppingState.vyear) : null }
+    : bestGarage?.car ?? null;
+  const fit = fitCar ? fitLine({ kind: evidence.kind, car: fitCar }) : null;
+  const fitDetail = fit ? evidence.detail : matchEvidence("unknown").detail;
 
   const checklist = checklistRows(listing.category, listing.subcategory, listing.condition_checklist);
   const yearsLabel = (f: { year_start: number | null; year_end: number | null }) =>
@@ -415,6 +422,13 @@ export default async function ListingPage({
               <p className="mb-3">
                 <Badge tone="live">Your listing · Live</Badge>
               </p>
+            )}
+            {/* A like asked for from a card while signed out finishes here.
+                Drawn whatever the address says, so it stays, with its
+                message, when the like's save refreshes the page without
+                `action=like`; it acts only when `resume` was true. */}
+            {!isOwn && user && (
+              <ResumeLike targetId={listing.id} path={detailPath} resume={resumeAction === "like"} isLoggedIn itemLabel={listing.title} />
             )}
             <div className="pdp__ask">
               <SectionLabel>Asking</SectionLabel>
@@ -608,8 +622,8 @@ export default async function ListingPage({
               <TileHead label="Compatibility" />
               {selectedVehicle && <FactText as="p" className="mt-2">Selected: {[shoppingState.vyear, selectedVehicle.label].filter(Boolean).join(" ")}</FactText>}
               {!selectedVehicle && bestGarage && <FactText as="p" className="mt-2">Your garage: {carTitle(bestGarage.car)}</FactText>}
-              <p className="mt-2"><strong>{evidence.label}</strong></p>
-              <Note className="mt-1">{evidence.detail}</Note>
+              {fit ? <p className="mt-2"><strong>{fit.text}</strong></p> : null}
+              <Note className="mt-1">{fitDetail}</Note>
               {!selectedVehicle && <TextLink href={returnTo ?? `/marketplace/${listing.category}`} className="mt-3 inline-block">Choose a vehicle in the marketplace</TextLink>}
             </Block>
           )}
@@ -735,19 +749,17 @@ export default async function ListingPage({
 
       {/* Streams in after the page — two more reads that nothing above waits on. */}
       <Suspense fallback={null}>
-        <SimilarInCategory category={listing.category} excludeId={listing.id} excludeSeller={listing.seller_id} supabase={supabase} />
+        <SimilarInCategory category={listing.category} excludeId={listing.id} excludeSeller={listing.seller_id} supabase={supabase} isLoggedIn={Boolean(user)} viewerId={user?.id ?? null} path={detailPath} />
       </Suspense>
 
       {moreFromSellerCards.length > 0 && (
         <Deck as="section">
-          <div className="marketplace-grid">
-            <TileHead label={<>{isOwn ? "Your other listings" : "More from this seller"}</>} />
-            <Mosaic label={isOwn ? "Your other listings" : "More from this seller"}>
-              {moreFromSellerCards.map((card) => (
-                <ListingCard key={card.id} listing={card} variant="shopping" />
-              ))}
-            </Mosaic>
-          </div>
+          <TileHead label={<>{isOwn ? "Your other listings" : "More from this seller"}</>} />
+          <PartGrid label={isOwn ? "Your other listings" : "More from this seller"}>
+            {moreFromSellerCards.map((card) => (
+              <PartCard key={card.id} part={card} isLoggedIn={Boolean(user)} viewerId={user?.id ?? null} path={detailPath} />
+            ))}
+          </PartGrid>
         </Deck>
       )}
 
@@ -764,11 +776,17 @@ async function SimilarInCategory({
   excludeId,
   excludeSeller,
   supabase,
+  isLoggedIn,
+  viewerId,
+  path,
 }: {
   category: string;
   excludeId: string;
   excludeSeller: string;
   supabase: Awaited<ReturnType<typeof createClient>>;
+  isLoggedIn: boolean;
+  viewerId: string | null;
+  path: string;
 }) {
   const { data: similar } = await supabase
     .from("listings")
@@ -783,18 +801,16 @@ async function SimilarInCategory({
   if (!similar?.length) return null;
 
   // Same card shape as the search grid (covers, watch, seller trust).
-  const cards = await hydrateListingCards(supabase, similar);
+  const cards = await withViewerMarks(supabase, viewerId, await hydrateListingCards(supabase, similar), "part page");
 
   return (
     <Deck as="section">
-      <div className="marketplace-grid">
-        <TileHead label="Similar in this category" />
-        <Mosaic label="Similar in this category">
-          {cards.map((card) => (
-            <ListingCard key={card.id} listing={card} variant="shopping" />
-          ))}
-        </Mosaic>
-      </div>
+      <TileHead label="Similar in this category" />
+      <PartGrid label="Similar in this category">
+        {cards.map((card) => (
+          <PartCard key={card.id} part={card} isLoggedIn={isLoggedIn} viewerId={viewerId} path={path} />
+        ))}
+      </PartGrid>
     </Deck>
   );
 }

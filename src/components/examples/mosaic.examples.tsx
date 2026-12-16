@@ -1,18 +1,17 @@
-import { ListingMosaicCell, Mosaic, MosaicCell } from "@/components/ui";
+import { Mosaic, MosaicCell } from "@/components/ui";
 
-import { CARS, LISTINGS, LONG_CAR_NAME, MEMBERS } from "./fixtures";
+import { CARS, LONG_CAR_NAME, MEMBERS } from "./fixtures";
 import type { Example, ExampleMeta } from "./types";
 
 export default { title: "Cards and rows/Mosaic", component: Mosaic } satisfies ExampleMeta;
 
 export const Default: Example = {
-  name: "A wall of parts: photos, a long title with no photo, sold",
+  name: "A wall of cars: photos, a long name",
   render: () => (
-    <Mosaic label="Parts for sale">
-      <ListingMosaicCell listing={LISTINGS.exhaust} />
-      <ListingMosaicCell listing={LISTINGS.wheels} />
-      <ListingMosaicCell listing={LISTINGS.intake} />
-      <ListingMosaicCell listing={LISTINGS.seats} />
+    <Mosaic label="Cars on DRVN">
+      <MosaicCell href={`/cars/${CARS.golfR.slug}`} size="sq" src={CARS.golfR.cover_image_url} alt="" eyebrow="Build" kind="car" headline="2019 Volkswagen Golf R" />
+      <MosaicCell href={`/cars/${CARS.mr2.slug}`} size="wide" src={CARS.mr2.cover_image_url} alt="" eyebrow="Build" kind="car" headline="1991 Toyota MR2 Turbo" />
+      <MosaicCell href={`/cars/${CARS.giulia.slug}`} size="sq" src={CARS.giulia.cover_image_url} alt="" eyebrow="Build" kind="car" headline={LONG_CAR_NAME} />
     </Mosaic>
   ),
 };
@@ -54,16 +53,6 @@ export const Uniform: Example = {
         byline={{ name: MEMBERS.kaito.name }}
         meta="In the garage since 2024"
       />
-    </Mosaic>
-  ),
-};
-
-export const Commerce: Example = {
-  name: "Commerce: the unit grows for an action row",
-  render: () => (
-    <Mosaic commerce label="Parts for your 2019 Volkswagen Golf R">
-      <ListingMosaicCell listing={LISTINGS.exhaust} />
-      <ListingMosaicCell listing={LISTINGS.wheels} />
     </Mosaic>
   ),
 };

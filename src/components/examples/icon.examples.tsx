@@ -14,6 +14,7 @@ const NAMES: Record<IconName, true> = {
   settings: true,
   bell: true,
   bookmark: true,
+  check: true,
   heart: true,
   play: true,
   back: true,
