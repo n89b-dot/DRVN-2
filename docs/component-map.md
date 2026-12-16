@@ -72,7 +72,7 @@ The frame every page sits in, its heading, and how things arrive on screen.
 - **Job:** The stroke icon set.
 - **Use it for:** Any inline icon; never ad-hoc SVGs.
 - **Built from:** no other shared component
-- **Used by:** components [AppShell](#appshell), [Badge](#badge), [BottomNav](#bottomnav), [CardEngagement](#cardengagement), [ChatComposer](#chatcomposer), [EmptyState](#emptystate), [FinderRefineSheet](#finderrefinesheet), [FitLine](#fitline), [ListingCartButton](#listingcartbutton), [LivesheetBar](#livesheetbar), [Media](#media), [PasswordField](#passwordfield), [SaveButton](#savebutton), [SearchField](#searchfield), [SuggestingSearchField](#suggestingsearchfield); pages `/`, `/admin`, `/admin/settings`, `/listings`
+- **Used by:** components [AppShell](#appshell), [Badge](#badge), [BottomNav](#bottomnav), [CardEngagement](#cardengagement), [ChatComposer](#chatcomposer), [EmptyState](#emptystate), [FinderRefineSheet](#finderrefinesheet), [FitLine](#fitline), [ListingCartButton](#listingcartbutton), [LivesheetBar](#livesheetbar), [Media](#media), [PasswordField](#passwordfield), [SaveButton](#savebutton), [SearchField](#searchfield), [SuggestingSearchField](#suggestingsearchfield); pages `/`, `/admin`, `/admin/settings`, `/listings`, `/marketplace`; also `src/components/ui/search-clear.tsx`
 - **Import:** `@/components/ui` (Page frame)
 
 ### LivesheetBar
@@ -141,7 +141,7 @@ The frame every page sits in, its heading, and how things arrive on screen.
 - **Use it for:** Every label on a page. A fieldset's legend is `as="legend"`; a label tied to a control is `as="label" htmlFor`.
 - **Not for:** Typing `.microlabel` on a page. A whole tile heading row is `TileHead`; a field's own label is `FormField` / `TextField`.
 - **Built from:** no other shared component
-- **Used by:** components [AgentResultCard](#agentresultcard), [AuthIntentDialog](#authintentdialog), [CheckoutSteps](#checkoutsteps), [ConditionSummary](#conditionsummary), [ConfirmDialog](#confirmdialog), [CountedField](#countedfield), [DangerPanel](#dangerpanel), [FieldGroup](#fieldgroup), [FilterLabel](#filterlabel), [FinderLabel](#finderlabel), [Foot](#foot), [GarageSheetCard](#garagesheetcard), [ImportFlow](#importflow), [LiveDim](#livedim), [MetricCard](#metriccard), [MobileActionBar](#mobileactionbar), [OfferCard](#offercard), [PageHead](#pagehead), [Pagination](#pagination), [ProfileBody](#profilebody), [ReportButton](#reportbutton), [SellForm](#sellform), [SkeletonLedger](#skeletonledger), [SkeletonPage](#skeletonpage), [ThreadDivider](#threaddivider), [TileHead](#tilehead); pages `(admin) frame`, `/`, `/account-deletion/[reference]`, `/admin`, `/admin/cases`, `/admin/orders/[id]`, `/admin/payments`, `/admin/settings`, `/admin/users/[id]`, `/cars/[slug]`, `/cart`, `/checkout`, `/email-change`, `/garage`, `/garage/[id]/edit`, `/home`, `/listings`, `/listings/[id]`, `/listings/[id]/edit`, `/login`, `/login/forgot`, `/login/reset`, `/marketplace`, `/messages`, `/offers`, `/onboarding`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/profile`, `/protection`, `/settings`, `/signup`, `/u/[username]`; also `src/features/commerce/message-seller.tsx`, `src/features/marketplace/results.tsx`, `src/features/marketplace/retrieval-error.tsx`
+- **Used by:** components [AgentResultCard](#agentresultcard), [AuthIntentDialog](#authintentdialog), [CheckoutSteps](#checkoutsteps), [ConditionSummary](#conditionsummary), [ConfirmDialog](#confirmdialog), [CountedField](#countedfield), [DangerPanel](#dangerpanel), [FieldGroup](#fieldgroup), [FilterLabel](#filterlabel), [FinderLabel](#finderlabel), [Foot](#foot), [GarageSheetCard](#garagesheetcard), [ImportFlow](#importflow), [LiveDim](#livedim), [MetricCard](#metriccard), [MobileActionBar](#mobileactionbar), [OfferCard](#offercard), [PageHead](#pagehead), [Pagination](#pagination), [ProfileBody](#profilebody), [ReportButton](#reportbutton), [SellForm](#sellform), [SkeletonLedger](#skeletonledger), [SkeletonPage](#skeletonpage), [ThreadDivider](#threaddivider), [TileHead](#tilehead); pages `(admin) frame`, `/`, `/account-deletion/[reference]`, `/admin`, `/admin/cases`, `/admin/orders/[id]`, `/admin/payments`, `/admin/settings`, `/admin/users/[id]`, `/cars/[slug]`, `/cart`, `/checkout`, `/email-change`, `/garage`, `/garage/[id]/edit`, `/home`, `/listings`, `/listings/[id]`, `/listings/[id]/edit`, `/login`, `/login/forgot`, `/login/reset`, `/messages`, `/offers`, `/onboarding`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/profile`, `/protection`, `/settings`, `/signup`, `/u/[username]`; also `src/features/commerce/message-seller.tsx`, `src/features/marketplace/retrieval-error.tsx`
 - **Import:** `@/components/ui` (Page frame)
 
 ### SplitView
@@ -168,7 +168,7 @@ The frame every page sits in, its heading, and how things arrive on screen.
 - **Use it for:** The head of any `.tile` section.
 - **Not for:** Heads with bespoke inner structure — keep those raw.
 - **Built from:** [RowTitle](#rowtitle), [SectionLabel](#sectionlabel)
-- **Used by:** components [CheckoutSteps](#checkoutsteps), [ProfileBody](#profilebody); pages `/admin/agent`, `/admin/agent/members/[id]`, `/admin/audit`, `/admin/orders/[id]`, `/admin/users`, `/agent`, `/cars/[slug]`, `/cart`, `/checkout`, `/docs/components`, `/fees`, `/garage`, `/garage/[id]/edit`, `/home`, `/listings`, `/listings/[id]`, `/notifications`, `/offers`, `/offers/[id]`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/saved`, `/selling`, `/settings`
+- **Used by:** components [CheckoutSteps](#checkoutsteps), [ProfileBody](#profilebody); pages `/admin/agent`, `/admin/agent/members/[id]`, `/admin/audit`, `/admin/orders/[id]`, `/admin/users`, `/agent`, `/cars/[slug]`, `/cart`, `/checkout`, `/docs/components`, `/fees`, `/garage`, `/garage/[id]/edit`, `/home`, `/listings`, `/listings/[id]`, `/marketplace`, `/notifications`, `/offers`, `/offers/[id]`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/saved`, `/selling`, `/settings`
 - **Import:** `@/components/ui` (Page frame)
 
 ### TitleMark
@@ -259,7 +259,7 @@ Menus, tabs, filters, steps and pages of results.
 
 ### FilterGroup
 
-- **Job:** Labelled filter cluster: grey pills, the chosen one black, and when one is chosen the black piece slides to the new choice (ChosenPiece). `stack` is the first of two tiers and `sub` the second; `scroll` rows scroll sideways on phones and drop the leading label below 640px; `fit` is for a short, fixed set of segments that must all be visible on a phone — equal columns, icon over word, never a sideways scroll. `tiles` lays FilterLink tiles three across, with a plain chip ("All parts") across the whole row above them; `sticky` stays under the top bar while the page scrolls, on its own background to the page gutter, with no line under it; `lead` is room at its start for one control of the page's own (Home's "whose parts" button), kept in view when the row scrolls sideways. `as="nav"` when the chips move between sections.
+- **Job:** Labelled filter cluster: grey pills, the chosen one black, and when one is chosen the black piece slides to the new choice (ChosenPiece). `stack` is the first of two tiers and `sub` the second; `scroll` rows scroll sideways on phones and drop the leading label below 640px; `fit` is for a short, fixed set of segments that must all be visible on a phone — equal columns, icon over word, never a sideways scroll. `tiles` lays FilterLink tiles three across, with a plain chip ("All parts") across the whole row above them; `sticky` stays under the top bar while the page scrolls, on its own background to the page gutter, with no line under it; `lead` is room at its start for one control of the page's own (Home's "whose parts" button), kept in view when the row scrolls sideways; `question` opens a row that asks ("Shopping for a vehicle?") at body size, where `label` names. `as="nav"` when the chips move between sections.
 - **Use it for:** Filter bars.
 - **Built from:** [ChosenPiece](#chosenpiece), [FilterLabel](#filterlabel)
 - **Used by:** pages `/admin`, `/admin/audit`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/products`, `/admin/reports`, `/admin/users`, `/garage`, `/home`, `/listings`, `/listings/[id]`, `/marketplace`, `/notifications`, `/offers`, `/orders`, `/saved`; also `src/features/agent/agent-chat.tsx`, `src/features/marketplace/vehicle-control.tsx`, `src/features/store/store-panel.tsx`
@@ -308,7 +308,7 @@ Menus, tabs, filters, steps and pages of results.
 
 ### Pagination
 
-- **Job:** Ghost prev/next with mono page marker; renders nothing on a lone first page.
+- **Job:** Ghost prev/next with mono page marker; renders nothing on a lone first page. `status` says something else in the middle, such as the range shown ("Showing 1–24").
 - **Use it for:** Every paginated list. (Admin's jumplink Pager is a deliberate console variant.)
 - **Built from:** [SectionLabel](#sectionlabel)
 - **Used by:** pages `/listings`, `/messages`, `/notifications`, `/offers`, `/orders`, `/saved`; also `src/features/marketplace/results.tsx`
@@ -600,7 +600,7 @@ Fields, choices, and the save row under a form.
 
 ### SearchField
 
-- **Job:** The one search field: icon + native search input on a raised tile.
+- **Job:** The one search field: icon + native search input on a raised tile. `clear` draws its own cross while there is text: `text` empties the field, `search` also sends the form where the field shows the search in use.
 - **Use it for:** Every search input on the platform — never hand-roll `.search` markup. Enter submits.
 - **Built from:** [Icon](#icon)
 - **Used by:** components [Finder](#finder); pages `/admin/audit`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/payments`, `/admin/users`, `/marketplace`
@@ -616,7 +616,7 @@ Fields, choices, and the save row under a form.
 
 ### SuggestingSearchField
 
-- **Job:** The `.search` plate with grouped autocomplete (ARIA combobox over a `.combo` popover): parts, then sellers, then cars — two per group on phones — and a pinned “Search for …” row. Progressive enhancement on a GET search form: debounced fetch from a suggest endpoint, stale requests aborted, Enter without a selection submits. One focus ring, on the pill.
+- **Job:** The `.search` plate with grouped autocomplete (ARIA combobox over a `.combo` popover): parts, then sellers, then cars — two per group on phones — and a pinned “Search for …” row. Progressive enhancement on a GET search form: debounced fetch from a suggest endpoint, stale requests aborted, Enter without a selection submits. One focus ring, on the pill. Its own cross clears the text while there is some; `clear="search"` also sends the form, where the field shows the search in use.
 - **Use it for:** A search field whose short queries should surface direct destinations — the bar's search, on every page.
 - **Not for:** Plain filter search where results are the page anyway (SearchField), and picking one option from a bounded list (ComboField).
 - **Built from:** [Icon](#icon)

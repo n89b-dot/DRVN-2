@@ -20,8 +20,11 @@ function href(basePath: string, filters: Filters, remove: string[]) {
 
 /**
  * Active-filter readout — one removable chip per applied filter, plus
- * "Clear all". Renders nothing when no filters are on, so the browse
- * state stays clean. Each chip is a link back to the same path with that
+ * "Clear filters". Renders nothing when no filters are on, so the browse
+ * state stays clean. The search is not a filter: it is in the field (with
+ * its own clear) and in the results' heading, so it has no chip here.
+ * `clear={false}` leaves "Clear filters" out, for when nothing matches and
+ * the empty state offers it. Each chip is a link back to the same path with that
  * one filter dropped (and `page` reset), so it works without client JS
  * and is announced as "Remove filter: …" to screen readers.
  */
@@ -30,7 +33,9 @@ export function ActiveFilters({
   filters,
   fitCarLabel,
   vehicleLabel,
+  clear = true,
 }: {
+  clear?: boolean;
   basePath: string;
   filters: Filters;
   fitCarLabel?: string | null;
@@ -38,7 +43,6 @@ export function ActiveFilters({
 }) {
   const chips: { keys: string[]; label: string }[] = [];
 
-  if (filters.q) chips.push({ keys: ["q"], label: `“${filters.q}”` });
   if (filters.vehicle) chips.push({ keys: ["vehicle"], label: vehicleLabel ?? "Selected vehicle" });
   if (filters.ymin || filters.ymax) chips.push({ keys: ["ymin", "ymax"], label: `Source-car year: ${filters.ymin ?? "Any"}–${filters.ymax ?? "Any"}` });
   if (filters.condition) {
@@ -79,7 +83,7 @@ export function ActiveFilters({
           <span className="min-w-0 [overflow-wrap:anywhere]">{chip.label}</span>
         </ActiveFilterChip>
       ))}
-      {refinementCount(filters) > 0 && <TextLink href={marketplaceHref(clearRefinements(filters))}>Clear filters</TextLink>}
+      {clear && refinementCount(filters) > 0 && <TextLink href={marketplaceHref(clearRefinements(filters))}>Clear filters</TextLink>}
     </div>
   );
 }

@@ -659,17 +659,32 @@ a.byline:hover {
 
 /* Sized to the chosen words, so the toolbar keeps one row at 430. Linux
    measures the words a pixel or two short, which cut the "t" of "Newest":
-   the padding moves right (12 before the words, 48 after, against 16 and
-   40) so the words have 4px more room beside the arrow, on the scale. */
+   48 after the words, against 40, gives them room beside the arrow, on the
+   scale. A grey pill, as the Filters and Categories pills beside it are
+   (the field's own grey, with its hover and focus). */
 .sortsel {
   width: auto;
   max-width: 100%;
   field-sizing: content;
-  padding-left: 12px;
+  padding-left: 16px;
   padding-right: 48px;
-  min-height: 40px;
+  min-height: var(--touch);
   padding-top: 8px;
   padding-bottom: 8px;
+  border-radius: var(--radius-pill);
   font-size: var(--text-small);
+  font-weight: 600;
+}
+/* Under 360px the Marketplace's sticky row closes its pills up, so Filters,
+   Categories and "Newest" keep one row; a longer sort still wraps. */
+@media (max-width: 359.98px) {
+  .filters--sticky > .fbtn {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .filters--sticky > .sortsel {
+    padding-left: 12px;
+    padding-right: 40px;
+  }
 }
 

@@ -151,8 +151,9 @@ test.describe.serial("discovery + marketplace remediation", () => {
     // own field is not drawn: the bar's is the Marketplace's search (PRD
     // 2026-12 N-2), and it keeps the category you are in.
     await expect(page.getByRole("main").getByLabel(/search parts/i)).toBeHidden();
-    await page.getByPlaceholder("Search parts").fill("coil");
-    await page.getByPlaceholder("Search parts").press("Enter");
+    const barSearch = page.getByRole("combobox", { name: "Search parts" });
+    await barSearch.fill("coil");
+    await barSearch.press("Enter");
     await expect(page).toHaveURL(/\/marketplace\/brakes-suspension\/coilovers\?q=coil/);
 
     // Phones: the left column retires, the sticky row's Categories sheet

@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 
-import { BottomSheet, FilterButton, SectionLabel } from "@/components/ui";
+import { BottomSheet, FilterButton, TileHead } from "@/components/ui";
 
 /**
  * The "Categories" button in the Marketplace's sticky row below 1024px, and
@@ -30,7 +30,7 @@ export function CategorySheet({ chosen, label, children }: {
         Categories
       </FilterButton>
       <BottomSheet open={open} onClose={() => setOpen(false)} label="Browse by category">
-        <SectionLabel variant="heading">Categories</SectionLabel>
+        <TileHead label="Categories" className="!mb-0" />
         {children}
       </BottomSheet>
     </>

@@ -36,7 +36,7 @@ export function VehicleControl({ filters, selection, garage }: { filters: Listin
   }
   return (
     <FilterGroup
-      label={selection || filters.vehicle ? undefined : "Shopping for a vehicle?"}
+      question={selection || filters.vehicle ? undefined : "Shopping for a vehicle?"}
       ariaLabel="Vehicle"
       className="!mb-6 !mt-0"
     >

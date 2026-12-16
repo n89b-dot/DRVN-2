@@ -48,6 +48,7 @@ export function FilterGroup({
   sticky = false,
   tiles = false,
   lead,
+  question,
   as = "div",
   className,
   children,
@@ -56,6 +57,9 @@ export function FilterGroup({
   as?: "div" | "nav";
   /** Visible mono introduction for the axis ("Read state", "Sort"). */
   label?: ReactNode;
+  /** A question that opens the row in the page's own words, at body size
+   *  ("Shopping for a vehicle?"): for a row that asks, where `label` names. */
+  question?: ReactNode;
   /** Accessible name for the group; falls back to `label` when it's a string. */
   ariaLabel?: string;
   stack?: boolean;
@@ -85,11 +89,12 @@ export function FilterGroup({
         className
       )}
       role={as === "nav" ? undefined : "group"}
-      aria-label={ariaLabel ?? (typeof label === "string" ? label : undefined)}
+      aria-label={ariaLabel ?? (typeof label === "string" ? label : typeof question === "string" ? question : undefined)}
     >
       <ChosenPiece />
       {lead != null && lead !== false && <span className="filters__lead">{lead}</span>}
       {label && <FilterLabel>{label}</FilterLabel>}
+      {question && <span className="filters__question">{question}</span>}
       {children}
     </Tag>
   );

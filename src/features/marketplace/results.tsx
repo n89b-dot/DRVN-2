@@ -4,7 +4,6 @@ import {
   EmptyState,
   Pagination,
   RowMeta,
-  SectionLabel,
 } from "@/components/ui";
 import { COUNT_CAP, type ListingPage } from "@/lib/marketplace/query";
 import { withParams } from "@/lib/url-params";
@@ -76,10 +75,8 @@ export function MarketplaceResults({
   const viewEvent = !store && current === 1 ? <MarketplaceViewEvent viewKey={marketplaceHref(params)} entry={{ kind: "results", count: total, hasQuery: Boolean(params.q), filters: refinementCount(params), category: Boolean(params.category) }} /> : null;
   const summary = (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2" role="status" aria-live="polite" aria-atomic="true">
-      {!(noneAtAll && !store) && <h2 className="text-section">{words}</h2>}
-      {/* The range only says something when there is more than one page;
-          on one page it repeats the count. */}
-      {results.length > 0 && (current > 1 || hasMore) && <SectionLabel>Showing {(current - 1) * page.pageSize + 1}–{(current - 1) * page.pageSize + results.length}</SectionLabel>}
+      {/* A long search word breaks rather than running off a phone. */}
+      {!(noneAtAll && !store) && <h2 className="min-w-0 text-section [overflow-wrap:anywhere]">{words}</h2>}
       {headEnd}
     </div>
   );
@@ -95,10 +92,10 @@ export function MarketplaceResults({
         icon="search"
         title={total > 0 ? "No parts on this page" : params.vehicle && vehicleLabel && !store ? `Nothing listed for your ${vehicleLabel} yet` : hasFilters ? "No parts match this search" : emptyTitle}
         action={
-          total > 0 ? <ButtonLink href={withParams(basePath, params, { [pageParam]: undefined, category: undefined, subcategory: undefined })} variant="ghost">Back to page one</ButtonLink>
-          : params.vehicle && !store ? <ButtonLink href={marketplaceHref(params, { vehicle: undefined, vyear: undefined, page: undefined })} variant="ghost">Show all parts</ButtonLink>
-          : refinementCount(params) > 0 ? <ButtonLink href={resetHref} variant="ghost">Clear filters</ButtonLink>
-          : params.q ? <ButtonLink href={withParams(basePath, params, { q: undefined, page: undefined, category: undefined, subcategory: undefined })} variant="ghost">Clear search</ButtonLink>
+          total > 0 ? <ButtonLink href={withParams(basePath, params, { [pageParam]: undefined, category: undefined, subcategory: undefined })} >Back to page one</ButtonLink>
+          : params.vehicle && !store ? <ButtonLink href={marketplaceHref(params, { vehicle: undefined, vyear: undefined, page: undefined })} >Show all parts</ButtonLink>
+          : refinementCount(params) > 0 ? <ButtonLink href={resetHref} >Clear filters</ButtonLink>
+          : params.q ? <ButtonLink href={withParams(basePath, params, { q: undefined, page: undefined, category: undefined, subcategory: undefined })} >Clear search</ButtonLink>
           : undefined
         }
       >
@@ -142,6 +139,9 @@ export function MarketplaceResults({
             subcategory: undefined,
           })
         }
+        /* The range is with the page links, and only when there is more
+           than one page: on one page it would repeat the count. */
+        status={`Showing ${(current - 1) * page.pageSize + 1}–${(current - 1) * page.pageSize + results.length}`}
         className="!mt-8"
       />
     </>

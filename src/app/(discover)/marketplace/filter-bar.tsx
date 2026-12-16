@@ -14,9 +14,9 @@ import {
   HiddenField,
   PlainInput,
   SearchField,
-  SectionLabel,
   Select,
   TextField,
+  TileHead,
 } from "@/components/ui";
 import { refinementCount } from "@/lib/marketplace/state";
 
@@ -86,7 +86,7 @@ export function FilterBar({
       max?.setCustomValidity("");
     }}>
       {["vehicle", "vyear", "ymin", "ymax"].map(key => filters[key] ? <HiddenField key={key} name={key} value={filters[key]} /> : null)}
-      <SearchField label="Search parts" defaultValue={filters.q ?? ""} placeholder="Search parts" className="mt-4 min-[901px]:hidden" />
+      <SearchField label="Search parts" defaultValue={filters.q ?? ""} placeholder="Search parts" clear={filters.q ? "search" : "text"} className="mt-4 min-[901px]:hidden" />
       <FilterGroup sticky ariaLabel="Shop" className="!mb-2 !mt-2 min-[1024px]:!hidden">
         <FilterButton
           selected={activeCount > 0}
@@ -128,7 +128,7 @@ export function FilterBar({
           (formRef.current?.elements.namedItem("max") as HTMLInputElement | null)?.setCustomValidity("");
         }}
       >
-        <SectionLabel variant="heading">Filters</SectionLabel>
+        <TileHead label="Filters" className="!mb-0" />
       {/* Labelled fields: a placeholder that is the only label vanishes
               the moment you type, and "Seller location (te…" truncated. */}
           <Select id="mkt-condition" label="Condition" name="condition" defaultValue={filters.condition ?? ""} className="w-full max-w-none" fieldClassName="!mb-0">

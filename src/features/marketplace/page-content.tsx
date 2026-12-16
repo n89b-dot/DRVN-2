@@ -142,7 +142,10 @@ export async function MarketplacePageContent({ raw, categorySlug, subcategorySlu
           a column on the left and the rest sits beside them. The left
           column draws no box below 1024px (`contents`), so the form's
           sticky row is held for the whole page. */}
-      <div className="grid grid-cols-1 min-[1024px]:grid-cols-[280px_minmax(0,1fr)] min-[1024px]:gap-x-10">
+      {/* The second row takes the height the left column needs beyond the
+          header's, so a short result (nothing found) never opens a gap
+          under the header. */}
+      <div className="grid grid-cols-1 min-[1024px]:grid-cols-[304px_minmax(0,1fr)] min-[1024px]:grid-rows-[auto_1fr] min-[1024px]:gap-x-10">
         <header className="pt-4 min-[1024px]:col-start-2 min-[1024px]:pb-6">
           {/* The statement: "Marketplace", and on a category page the grey
               "Marketplace" (and the category, on a part type) are the way
@@ -156,8 +159,11 @@ export async function MarketplacePageContent({ raw, categorySlug, subcategorySlu
           ) : (
             <Statement size="l">Marketplace</Statement>
           )}
+          {/* Below 640px the title goes straight to the search, so the parts
+              start high on a phone; signed out, one short line still says
+              that every order is covered. */}
           {!category && (
-            <PageSub keep className="mt-3 max-w-[640px]">
+            <PageSub keep className="mt-3 max-w-[640px] max-[639px]:hidden">
               Used parts for modified cars, from the people who ran them. Every order is covered by{" "}
               <TextLink href="/protection">buyer protection</TextLink>.
             </PageSub>
@@ -165,7 +171,12 @@ export async function MarketplacePageContent({ raw, categorySlug, subcategorySlu
           {/* Signed out, the loudest thing in the header is "Join DRVN": say
               plainly that shopping doesn't need it. Guest checkout is open
               (OS-W31), capped at two live holds per device and network. */}
-          {!user && <PageSub keep className="mt-2">No account needed to buy · Payment held until it arrives</PageSub>}
+          {!user && <PageSub keep className="mt-2 max-[639px]:hidden">No account needed to buy · Payment held until it arrives</PageSub>}
+          {!user && (
+            <PageSub keep className="mt-2 min-[640px]:hidden">
+              Every order is covered by <TextLink href="/protection">buyer protection</TextLink>
+            </PageSub>
+          )}
         </header>
         <div className="contents min-[1024px]:col-start-1 min-[1024px]:row-span-2 min-[1024px]:row-start-1 min-[1024px]:block min-[1024px]:pt-4">
           <div className="grid gap-6 max-[1023px]:contents">
@@ -181,7 +192,7 @@ export async function MarketplacePageContent({ raw, categorySlug, subcategorySlu
                   <CategoryPicker {...pickerProps} />
                 </CategorySheet>
               }
-              sidebar={<CategoryPicker {...pickerProps} />}
+              sidebar={<CategoryPicker {...pickerProps} titled />}
             />
           </div>
         </div>
@@ -193,7 +204,13 @@ export async function MarketplacePageContent({ raw, categorySlug, subcategorySlu
           )}
           {/* M-1: the main car is offered, never applied. */}
           <VehicleControl key={`vehicle-${filters.vehicle}-${filters.vyear}`} filters={filters} selection={vehicle} garage={garageChoices} />
-          <ActiveFilters basePath={basePath} filters={filters} vehicleLabel={vehicleLabel} />
+          {/* With nothing found and no vehicle chosen, "Clear filters" is
+              the empty state's own button, so the chips leave theirs out. */}
+          <Suspense key={`chips:${marketplaceHref(filters)}`} fallback={<ActiveFilters basePath={basePath} filters={filters} vehicleLabel={vehicleLabel} />}>
+            {pagePromise.then(page => (
+              <ActiveFilters basePath={basePath} filters={filters} vehicleLabel={vehicleLabel} clear={!(page.status === "success" && page.total === 0 && !filters.vehicle)} />
+            ))}
+          </Suspense>
           {/* A4: a search that reads like a sentence can become filters (signed in, model on). */}
           {user && sentenceSearch && <SentenceFilters sentence={filters.q!} />}
           <Deck as="section" aria-label="Marketplace results">

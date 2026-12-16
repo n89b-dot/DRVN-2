@@ -1611,15 +1611,17 @@ a.cartbtn:hover {
     min-height: var(--touch-control);
     padding: 8px 20px;
   }
+  /* A tile's name is at label size, so the longest ("Performance") keeps
+     air on both sides of a third of the 304px column. */
   .fbtn--tile {
     flex-direction: column;
     gap: 8px;
     min-height: 72px;
-    padding: 12px 8px;
+    padding: 12px 4px;
     border-radius: var(--radius-photo);
     background: var(--raised);
-    font-size: var(--text-small);
-    line-height: var(--text-small--line-height);
+    font-size: var(--text-label);
+    line-height: var(--text-label--line-height);
   }
   .fbtn--tile:not(.is-on):hover {
     background: var(--canvas-2);

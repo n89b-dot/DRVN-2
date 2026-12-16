@@ -42,6 +42,7 @@ const NAMES: Record<IconName, true> = {
   plus: true,
   menu: true,
   close: true,
+  grid: true,
 };
 
 const ALL = Object.keys(NAMES) as IconName[];

@@ -42,6 +42,14 @@
   .undrawn--hero {
     min-height: clamp(200px, 34vw, 320px);
   }
+  /* A grey button on the grey block takes the next grey, so its fill still
+     shows; it lifts to the raised white on hover. */
+  .undrawn .btn:not(.btn--live, .btn--ghost) {
+    background: var(--canvas-3);
+  }
+  .undrawn .btn:not(.btn--live, .btn--ghost):hover {
+    background: var(--raised);
+  }
   /* 404 — recovery under the page head: search first, then the two doors. */
   .notfound__actions {
     display: grid;

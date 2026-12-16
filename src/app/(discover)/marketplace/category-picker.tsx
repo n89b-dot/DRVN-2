@@ -1,4 +1,4 @@
-import { CategoryShape, FilterGroup, FilterLink } from "@/components/ui";
+import { CategoryShape, FilterGroup, FilterLink, Icon, TileHead } from "@/components/ui";
 import { categoryHref, type ListingFilters } from "@/lib/marketplace/state";
 import { CATEGORIES, type Category } from "@/lib/marketplace/taxonomy";
 
@@ -13,14 +13,19 @@ import { CATEGORIES, type Category } from "@/lib/marketplace/taxonomy";
  * is a list nobody learns. An empty one says so on its own page.
  *
  * Choosing one is going somewhere, not ticking a box: plain links, each
- * carrying the search and filters in use (`categoryHref`). The left column
- * shows it from 1024px; below that the "Categories" sheet does.
+ * carrying the search and filters in use (`categoryHref`), and the chosen
+ * one is the page you are on (`aria-current="page"`). The left column
+ * shows it from 1024px, under its "Categories" heading (`titled`); below
+ * that the "Categories" sheet does, which has its own.
  */
 export function CategoryPicker({
   category,
   subcategory,
   filters = {},
+  titled = false,
 }: {
+  /** Heads it "Categories", as the left column's Filters are headed. */
+  titled?: boolean;
   category?: Category | null;
   subcategory?: string | null;
   filters?: ListingFilters;
@@ -28,12 +33,14 @@ export function CategoryPicker({
   const types = category?.subcategories;
   return (
     <div className="grid gap-4">
+      {titled && <TileHead label="Categories" className="!mb-0" />}
       <FilterGroup as="nav" ariaLabel="Browse by category" tiles>
-        <FilterLink href={categoryHref(filters)} selected={!category}>
+        <FilterLink href={categoryHref(filters)} selected={!category} aria-current={category ? undefined : "page"}>
+          <Icon name="grid" className="h-5 w-5" />
           All parts
         </FilterLink>
         {CATEGORIES.map((c) => (
-          <FilterLink key={c.slug} href={categoryHref(filters, c.slug)} tile selected={c.slug === category?.slug}>
+          <FilterLink key={c.slug} href={categoryHref(filters, c.slug)} tile selected={c.slug === category?.slug} aria-current={c.slug === category?.slug ? (subcategory ? "true" : "page") : undefined}>
             <CategoryShape category={c.slug} />
             {c.label}
           </FilterLink>
@@ -41,11 +48,11 @@ export function CategoryPicker({
       </FilterGroup>
       {category && types && types.length > 0 && (
         <FilterGroup as="nav" ariaLabel={`${category.label} part types`} sub className="!m-0">
-          <FilterLink href={categoryHref(filters, category.slug)} selected={!subcategory}>
+          <FilterLink href={categoryHref(filters, category.slug)} selected={!subcategory} aria-current={subcategory ? undefined : "page"}>
             All {category.label}
           </FilterLink>
           {types.map((sub) => (
-            <FilterLink key={sub.slug} href={categoryHref(filters, category.slug, sub.slug)} selected={sub.slug === subcategory}>
+            <FilterLink key={sub.slug} href={categoryHref(filters, category.slug, sub.slug)} selected={sub.slug === subcategory} aria-current={sub.slug === subcategory ? "page" : undefined}>
               {sub.label}
             </FilterLink>
           ))}

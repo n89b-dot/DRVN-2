@@ -1051,9 +1051,10 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     layer: "primitive",
     category: "navigation",
     status: "active",
-    description: "Ghost prev/next with mono page marker; renders nothing on a lone first page.",
+    description: "Ghost prev/next with mono page marker; renders nothing on a lone first page. `status` says something else in the middle, such as the range shown (\"Showing 1–24\").",
     use: "Every paginated list. (Admin's jumplink Pager is a deliberate console variant.)",
     a11y: "nav[aria-label], rel prev/next.",
+    variants: ["status"],
   },
   {
     name: "CursorPagination",
@@ -1105,8 +1106,9 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     layer: "primitive",
     category: "form",
     status: "active",
-    description: "The one search field: icon + native search input on a raised tile.",
+    description: "The one search field: icon + native search input on a raised tile. `clear` draws its own cross while there is text: `text` empties the field, `search` also sends the form where the field shows the search in use.",
     use: "Every search input on the platform — never hand-roll `.search` markup. Enter submits.",
+    variants: ["clear text", "clear search"],
     cssRecipe: ".search",
   },
   {
@@ -1117,7 +1119,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     category: "form",
     status: "active",
     description:
-      "The `.search` plate with grouped autocomplete (ARIA combobox over a `.combo` popover): parts, then sellers, then cars — two per group on phones — and a pinned “Search for …” row. Progressive enhancement on a GET search form: debounced fetch from a suggest endpoint, stale requests aborted, Enter without a selection submits. One focus ring, on the pill.",
+      "The `.search` plate with grouped autocomplete (ARIA combobox over a `.combo` popover): parts, then sellers, then cars — two per group on phones — and a pinned “Search for …” row. Progressive enhancement on a GET search form: debounced fetch from a suggest endpoint, stale requests aborted, Enter without a selection submits. One focus ring, on the pill. Its own cross clears the text while there is some; `clear=\"search\"` also sends the form, where the field shows the search in use.",
     use: "A search field whose short queries should surface direct destinations — the bar's search, on every page.",
     avoid:
       "Plain filter search where results are the page anyway (SearchField), and picking one option from a bounded list (ComboField).",
@@ -1131,9 +1133,9 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     layer: "primitive",
     category: "navigation",
     status: "active",
-    description: "Labelled filter cluster: grey pills, the chosen one black, and when one is chosen the black piece slides to the new choice (ChosenPiece). `stack` is the first of two tiers and `sub` the second; `scroll` rows scroll sideways on phones and drop the leading label below 640px; `fit` is for a short, fixed set of segments that must all be visible on a phone — equal columns, icon over word, never a sideways scroll. `tiles` lays FilterLink tiles three across, with a plain chip (\"All parts\") across the whole row above them; `sticky` stays under the top bar while the page scrolls, on its own background to the page gutter, with no line under it; `lead` is room at its start for one control of the page's own (Home's \"whose parts\" button), kept in view when the row scrolls sideways. `as=\"nav\"` when the chips move between sections.",
+    description: "Labelled filter cluster: grey pills, the chosen one black, and when one is chosen the black piece slides to the new choice (ChosenPiece). `stack` is the first of two tiers and `sub` the second; `scroll` rows scroll sideways on phones and drop the leading label below 640px; `fit` is for a short, fixed set of segments that must all be visible on a phone — equal columns, icon over word, never a sideways scroll. `tiles` lays FilterLink tiles three across, with a plain chip (\"All parts\") across the whole row above them; `sticky` stays under the top bar while the page scrolls, on its own background to the page gutter, with no line under it; `lead` is room at its start for one control of the page's own (Home's \"whose parts\" button), kept in view when the row scrolls sideways; `question` opens a row that asks (\"Shopping for a vehicle?\") at body size, where `label` names. `as=\"nav\"` when the chips move between sections.",
     use: "Filter bars.",
-    variants: ["stack", "sub", "scroll", "fit", "tiles", "sticky", "lead", "as nav"],
+    variants: ["stack", "sub", "scroll", "fit", "tiles", "sticky", "lead", "question", "as nav"],
     cssRecipe: ".filters",
   },
   {

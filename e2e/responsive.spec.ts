@@ -97,7 +97,9 @@ async function assertNoHorizontalOverflow(page: Page, label: string) {
 
 for (const vp of VIEWPORTS) {
   test.describe(`${vp.width}x${vp.height}`, () => {
-    test.use({ viewport: { width: vp.width, height: vp.height }, colorScheme: "dark" });
+    // Light: the theme is the `ls-theme` cookie, and the browser's colour
+    // scheme never reached the page, so these baselines were always light.
+    test.use({ viewport: { width: vp.width, height: vp.height } });
 
     for (const route of ROUTES) {
       test(`${route} fits and matches baseline`, async ({ page }) => {

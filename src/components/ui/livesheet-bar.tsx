@@ -86,6 +86,7 @@ function MarketplaceSearchForm({ className, pathname }: { className: string; pat
         placeholder={SEARCH_LABEL}
         defaultValue={q}
         endpoint={SEARCH_ENDPOINT}
+        clear={q ? "search" : "text"}
       />
     </form>
   );
