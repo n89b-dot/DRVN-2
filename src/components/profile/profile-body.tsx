@@ -1,295 +1,196 @@
-"use client";
-
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
-import { ListingRow } from "@/components/commerce";
 import {
-  Block,
   ButtonLink,
-  DataRow,
-  Deck,
   EmptyState,
-  LinkCue,
-  Media,
-  Mosaic,
-  MosaicCell,
+  Note,
   ObjectRow,
   RatingStars,
   RowList,
-  SectionLabel,
   type SheetTab,
   SheetTabs,
   TextLink,
   TileHead,
+  VehicleCard,
 } from "@/components/ui";
-import type { ProfileView } from "@/lib/profile-data";
+import type { ProfileVehicle, ProfileView } from "@/lib/profile-data";
 
-type ProfileLink = { label: string; url: string };
+/** "3 parts off it for sale"; nothing when none are, or they could not be counted. */
+function offItLine(car: ProfileVehicle): string | null {
+  if (!car.partsForSale) return null;
+  return `${car.partsForSale} ${car.partsForSale === 1 ? "part" : "parts"} off it for sale`;
+}
 
-/** The garage as cards: one photo cell per car. */
-function VehicleCards({ view }: { view: ProfileView }) {
-  if (view.vehicles.length === 0) {
-    return (
-      <EmptyState icon="garage" title="No cars yet" className="mt-5">
-        Cars added to the garage show up here.
-      </EmptyState>
-    );
-  }
+/** A car as the profile shows it: a row to its own page. */
+function CarRow({ car }: { car: ProfileVehicle }) {
   return (
-    <Mosaic uniform label="Cars in the garage">
-      {view.vehicles.map((car, index) => (
-        <MosaicCell
-          key={car.id}
-          href={`/cars/${car.slug}`}
-          size="sq"
-          src={car.cover}
-          alt={car.title}
-          eyebrow={index === 0 && view.vehicles.length > 1 ? "Main car" : "Build"}
-          kind="car"
-          headline={car.title}
-          meta={car.color}
-          eager={index < 3}
-        />
-      ))}
-    </Mosaic>
+    <VehicleCard
+      vehicle={{ id: car.id, slug: car.slug, year: car.year, make: car.make, model: car.model, cover_image_url: car.cover }}
+      meta={offItLine(car)}
+    />
   );
 }
 
-/** The car they lead with (P-4, P-5): one big cover, the name on a scrim. */
-function FeaturedBuild({ view }: { view: ProfileView }) {
-  const car = view.vehicles[0];
-  if (!car) return null;
-  return (
-    <Link href={`/cars/${car.slug}`} className={car.cover ? "featbuild featbuild--photo" : "featbuild"}>
-      <span className="featbuild__img">
-        {car.cover && <Media src={car.cover} alt={car.title} className="h-full w-full" role="hero" />}
-      </span>
-      <span className="featbuild__cap">
-        <span className="min-w-0">
-          <span className="featbuild__name block">{car.title}</span>
-        </span>
-        <LinkCue>View build →</LinkCue>
-      </span>
-    </Link>
-  );
-}
-
-/** The shopfront. A seller profile without this can't answer "what else have you got?". */
-function ListingRows({ view, basePath }: { view: ProfileView; basePath: string }) {
-  if (view.listings.length === 0) {
-    return (
-      <EmptyState icon="market" title="Nothing for sale right now" className="mt-5">
-        Parts listed off these cars show up here.
-      </EmptyState>
-    );
-  }
-
-  return (
-    <RowList className="mt-4">
-      {view.listings.map((listing) => (
-        <ListingRow key={listing.id} listing={listing} />
-      ))}
-      {view.listingsHasMore && (
-        <div className="pt-2">
-          <TextLink href={`${basePath}?view=forsale&listingsPage=${view.listingsPage + 1}`}>
-            Show more listings →
-          </TextLink>
-        </div>
-      )}
-    </RowList>
-  );
-}
-
-/** Reviews were written and displayed nowhere but a single average number. */
-function ReviewRows({ view, basePath }: { view: ProfileView; basePath: string }) {
+function ReviewRows({ view, basePath, firstName }: { view: ProfileView; basePath: string; firstName: string }) {
   if (view.reviews.length === 0) {
     return (
-      <EmptyState title="No reviews yet" className="mt-5">
-        Reviews appear once a sale completes and the buyer confirms delivery.
-      </EmptyState>
+      <EmptyState title="No reviews yet">Reviews appear here after {firstName} completes a sale.</EmptyState>
     );
   }
-
   return (
-    <div className="mt-4">
-      {view.reviews.map((review) => (
-        <article key={review.id} className="review">
-          <div className="review__head">
-            <RatingStars rating={review.rating} />
-            <SectionLabel>
-              {review.reviewerUsername ? (
-                <Link href={`/u/${review.reviewerUsername}`} className="hover:text-live">
+    <>
+      <RowList>
+        {view.reviews.map((review) => (
+          <ObjectRow
+            key={review.id}
+            title={
+              review.reviewerUsername ? (
+                <Link href={`/u/${review.reviewerUsername}`} className="hover:underline">
                   {review.reviewerName}
                 </Link>
               ) : (
                 review.reviewerName
-              )}{" "}
-              · {review.date}
-            </SectionLabel>
-          </div>
-          {review.body && <p className="mt-1 max-w-[62ch] text-body leading-7">{review.body}</p>}
-        </article>
-      ))}
+              )
+            }
+            meta={
+              <>
+                <RatingStars rating={review.rating} /> · {review.date}
+              </>
+            }
+          >
+            {review.body && <p className="mt-1 max-w-[62ch] text-body text-ink-2">{review.body}</p>}
+          </ObjectRow>
+        ))}
+      </RowList>
       {view.reviewsHasMore && (
-        <div className="pt-2">
-          <TextLink href={`${basePath}?view=reviews&reviewsPage=${view.reviewsPage + 1}`}>
-            Show more reviews →
-          </TextLink>
-        </div>
+        <p className="mt-4">
+          <TextLink href={`${basePath}?view=reviews&reviewsPage=${view.reviewsPage + 1}`}>Show more reviews →</TextLink>
+        </p>
       )}
-    </div>
+    </>
   );
 }
 
 /**
- * Profile body: Overview · Garage · Parts · Reviews (P-3).
+ * A profile's tabs: Overview · Garage · Parts · Reviews, and Saved for the
+ * member themself (P-3).
  *
- * The old shape was About / For sale / Reviews / Activity, which read as a
- * seller's page with some cars attached. The new one reads as a person with
- * a garage, whose parts happen to be for sale — same content, opposite
- * emphasis, and it matches how the rest of the product is now organised.
- *
- * The About tab is gone (P-1): a bio is one paragraph, and giving it a whole
- * tab meant the first thing you saw on somebody's profile was prose rather
- * than their cars. It moves into the header and the Overview.
- *
- * Tab state stays URL-backed (`?view=`), and the OLD keys still resolve —
- * links to `?view=forsale` are out in the world, and breaking them to rename
- * a tab would be a poor trade.
+ * Overview (P-4) is their main car as a row, then up to eight of their parts
+ * for sale as the Marketplace's cards. Garage is every public car as a row,
+ * each to its own page. Parts is their shop (P-6), with their note above it
+ * (P-8). Tab state is in the address (`?view=`), and the old keys still open
+ * the right tab (profile-href).
  */
 export function ProfileBody({
-  bio,
   view,
-  contactLinks,
   initialTab,
   basePath,
+  firstName,
+  overviewParts,
+  partsForSale,
   partsPanel,
-  partsCount,
   storeNote,
   savedHref,
+  isOwner = false,
 }: {
-  bio: string | null;
   view: ProfileView;
-  contactLinks: ProfileLink[];
   initialTab?: string;
-  /** Profile URL ("/u/handle") — "Show more" links are built off this. */
+  /** Profile URL ("/u/handle"): the tabs' links are built off it. */
   basePath: string;
-  /** The store grid (P-6) — rendered by the route, which can query. */
-  partsPanel?: ReactNode;
-  partsCount?: number | null;
-  /** One short line above the grid (P-8). */
+  /** "Kaito", for the empty Reviews line. */
+  firstName: string;
+  /** Up to eight parts for sale as cards, drawn by the route; null with none. */
+  overviewParts?: ReactNode;
+  /** How many are for sale, for "All parts →" past the eight. */
+  partsForSale?: number | null;
+  /** The shop (P-6), drawn by the route, which can query. */
+  partsPanel: ReactNode;
+  /** One short note above the shop (P-8). */
   storeNote?: string | null;
-  /** The owner's own profile: a Saved tab that points at their saved parts and cars (/saved). */
+  /** The member's own profile: a Saved tab that points at /saved. */
   savedHref?: string;
+  /** The member's own profile: the Garage tab ends with a way to manage them. */
+  isOwner?: boolean;
 }) {
-  // The rail shows a slice of what the Garage and Parts tabs show in full,
-  // so it steps aside on those tabs — on Parts the store takes the whole
-  // width instead of sitting two cards wide beside its own summary.
-  const [tab, setTab] = useState(initialTab ?? "overview");
-  const forSale = view.listings.filter((l) => l.status === "active").slice(0, 3);
-  const railGarage = view.vehicles.length > 0 && tab !== "garage";
-  const railParts = forSale.length > 0 && tab !== "parts";
-  const showRail = tab !== "parts" && (railGarage || railParts);
+  const main = view.vehicles[0];
+  const more = view.vehicles.length > 1;
 
-  // With no car, no bio and no links the Overview's own column would be
-  // blank (parts for sale sit in the rail from 1024px up), so it says so.
-  const overviewBare = view.vehicles.length === 0 && !bio && contactLinks.length === 0;
-
-  const overviewPanel = (
-    <div className="mt-8 grid gap-10">
-      {/* P-4: the car they lead with. What's for sale is in the rail beside
-          this, and one tab away. */}
-      {view.vehicles.length > 0 && (
-        <section className="grid gap-4">
-          <SectionLabel as="p">Featured build</SectionLabel>
-          <FeaturedBuild view={view} />
-        </section>
-      )}
-      {/* The bio follows the car: with the header's headline above, a second
-          paragraph first meant the Overview opened on prose, not a car. */}
-      {bio && <p className="max-w-[62ch] text-body leading-7">{bio}</p>}
-      {/* Phones have no rail, so below 1024px the parts come straight after
-          the featured build. */}
-      {forSale.length > 0 && (
-        <Block as="section" className="deck--aside__inline">
+  const overview = (
+    <div className="grid gap-8">
+      {main && (
+        <section className="grid gap-3" aria-label={more ? "Main car" : "Car"}>
           <TileHead
-            label={`Parts for sale · ${partsCount ?? forSale.length}`}
-            end={
-              <TextLink href={`${basePath}?view=parts`}>
-                Store →
-              </TextLink>
-            }
+            label={more ? "Main car" : "Car"}
+            end={more ? <TextLink href={`${basePath}?view=garage`}>All {view.vehicles.length} cars →</TextLink> : undefined}
           />
-          <RowList>
-            {forSale.slice(0, 2).map((listing) => (
-              <ListingRow key={listing.id} listing={listing} />
-            ))}
-          </RowList>
-        </Block>
-      )}
-      {overviewBare && (
-        <EmptyState icon="garage" title="No cars yet">
-          Cars added to the garage show up here.
-        </EmptyState>
-      )}
-      {contactLinks.length > 0 && (
-        <section>
-          <SectionLabel as="p">Contact</SectionLabel>
-          <div className="mt-2">
-            {contactLinks.map((link) => (
-              <DataRow
-                key={link.label}
-                label={link.label}
-                value={
-                  <a
-                    href={link.url.startsWith("http") ? link.url : `https://${link.url}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="transition-colors hover:text-live"
-                  >
-                    {link.url.replace(/^https?:\/\//, "").replace(/\/$/, "")} ↗
-                  </a>
-                }
-              />
-            ))}
-          </div>
+          <CarRow car={main} />
         </section>
+      )}
+      {overviewParts && (
+        <section className="grid gap-3" aria-label="For sale">
+          <TileHead
+            label="For sale"
+            end={(partsForSale ?? 0) > 8 ? <TextLink href={`${basePath}?view=parts`}>All parts →</TextLink> : undefined}
+          />
+          {overviewParts}
+        </section>
+      )}
+      {!main && !overviewParts && (
+        <EmptyState icon="garage" title="Nothing here yet">
+          Their cars and the parts they sell show up here.
+        </EmptyState>
       )}
     </div>
   );
 
-  const parts = partsPanel ?? <ListingRows view={view} basePath={basePath} />;
+  const garage =
+    view.vehicles.length === 0 ? (
+      <EmptyState icon="garage" title="No cars yet">
+        Cars added to the garage show up here.
+      </EmptyState>
+    ) : (
+      <div className="grid gap-3">
+        <ul className="grid gap-3" aria-label="Cars">
+          {view.vehicles.map((car) => (
+            <li key={car.id}>
+              <CarRow car={car} />
+            </li>
+          ))}
+        </ul>
+        {isOwner && (
+          <p>
+            <TextLink href="/garage">Manage them in your Garage →</TextLink>
+          </p>
+        )}
+      </div>
+    );
 
   const tabs: SheetTab[] = [
-    { key: "overview", label: "Overview", panel: overviewPanel },
-    {
-      key: "garage",
-      label: "Garage",
-      count: view.vehicles.length || null,
-      panel: (
-        <div className="mt-8">
-          <VehicleCards view={view} />
-        </div>
-      ),
-    },
+    { key: "overview", label: "Overview", panel: <div className="mt-6">{overview}</div> },
+    { key: "garage", label: "Garage", panel: <div className="mt-6">{garage}</div> },
     {
       key: "parts",
       label: "Parts",
-      count: partsCount ?? view.listings.filter((l) => l.status === "active").length ?? null,
-      live: true,
       panel: (
-        <div className="mt-8">
-          {storeNote && <p className="storenote">{storeNote}</p>}
-          {parts}
+        <div className="mt-6">
+          {storeNote && (
+            <Note plain className="mb-4">
+              {storeNote}
+            </Note>
+          )}
+          {partsPanel}
         </div>
       ),
     },
     {
       key: "reviews",
       label: "Reviews",
-      count: view.reviewCount || null,
-      panel: <ReviewRows view={view} basePath={basePath} />,
+      panel: (
+        <div className="mt-6">
+          <ReviewRows view={view} basePath={basePath} firstName={firstName} />
+        </div>
+      ),
     },
     ...(savedHref
       ? [
@@ -297,7 +198,7 @@ export function ProfileBody({
             key: "saved",
             label: "Saved",
             panel: (
-              <div className="mt-8">
+              <div className="mt-6">
                 <EmptyState
                   title="Your saved parts and cars live on one page."
                   action={
@@ -314,57 +215,10 @@ export function ProfileBody({
         ]
       : []),
   ];
+
   return (
-    <Deck className={showRail ? "deck--aside mt-8" : "deck--aside deck--aside--solo mt-8"}>
-      <div>
-        <SheetTabs tabs={tabs} initialTab={initialTab} label="Profile sections" onChange={setTab} />
-      </div>
-      {/* P-4's rail: the garage, then a few parts — desktop only (phones get
-          the parts inline on the Overview). Empty tiles don't render. */}
-      {showRail && (
-        <aside className="deck--aside__rail" aria-label="Garage and parts for sale">
-          {railGarage && (
-            <Block as="section">
-              <TileHead
-                label={`Garage · ${view.vehicles.length}`}
-                end={
-                  <TextLink href={`${basePath}?view=garage`}>
-                    View all →
-                  </TextLink>
-                }
-              />
-              <RowList>
-                {view.vehicles.slice(0, 4).map((car) => (
-                  <ObjectRow
-                    key={car.id}
-                    href={`/cars/${car.slug}`}
-                    media={{ src: car.cover ?? undefined, alt: car.title }}
-                    title={<span className="block truncate">{car.title}</span>}
-                    meta={car.color ? <span className="block truncate">{car.color}</span> : undefined}
-                  />
-                ))}
-              </RowList>
-            </Block>
-          )}
-          {railParts && (
-            <Block as="section">
-              <TileHead
-                label="Parts for sale"
-                end={
-                  <TextLink href={`${basePath}?view=parts`}>
-                    View all →
-                  </TextLink>
-                }
-              />
-              <RowList>
-                {forSale.map((listing) => (
-                  <ListingRow key={listing.id} listing={listing} />
-                ))}
-              </RowList>
-            </Block>
-          )}
-        </aside>
-      )}
-    </Deck>
+    <div className="mt-8">
+      <SheetTabs tabs={tabs} initialTab={initialTab} label="Profile sections" />
+    </div>
   );
 }

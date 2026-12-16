@@ -2,20 +2,20 @@ import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense, cache } from "react";
 
+import Link from "next/link";
+
 import {
   Badge,
   ButtonLink,
+  Foot,
   PageFrame,
-  PageHead,
   ProfileHeader,
-  ratingLine,
-  SectionLabel,
   ShareButton,
   SkeletonCardGrid,
 } from "@/components/ui";
 import { ProfileBody } from "@/components/profile/profile-body";
 import { canonicalProfilePath } from "@/lib/username";
-import { splitLinks } from "@/components/profile/helpers";
+import { firstName, headerLinks, memberSince, profileFacts } from "@/components/profile/helpers";
 import { FollowButton } from "@/features/social/buttons";
 import { ReportButton } from "@/features/moderation/report-button";
 import { BlockButton } from "@/features/social/block-button";
@@ -23,9 +23,9 @@ import { loadProfileView } from "@/lib/profile-data";
 import { parsePageParam } from "@/lib/page-param";
 import { getPublicPageClient as createClient, getViewer } from "@/lib/supabase/page-context";
 import { reportError } from "@/lib/monitoring";
-import { StorePanel, forSaleCount } from "@/features/store/store-panel";
+import { StoreFirstParts, StorePanel, forSaleCount } from "@/features/store/store-panel";
 import { profileBannerUrl } from "@/lib/cars/banner";
-import { defaultProfileView, profileHref, resolveProfileView } from "@/lib/profile-href";
+import { defaultProfileView, resolveProfileView } from "@/lib/profile-href";
 
 /** One profile read per request, shared by the metadata and the page (they
  *  each used to fetch it). React's cache is per render, never cross-user. */
@@ -158,92 +158,76 @@ export default async function PublicProfilePage({
     defaultProfileView({ isShop, carCount: view.vehicles.length, partsForSale: partsForSale ?? 0 });
   const bannerUrl = profileBannerUrl(bannerCars ?? [], profile.main_car_id);
 
-  const { website, rest } = splitLinks(profile.links);
   const name = profile.display_name ?? `@${profile.username}`;
-  const trustLine = ratingLine(view.rating, view.reviewCount);
+  const first = firstName(profile.display_name, profile.username);
   const verifiedShop = shopProfile?.verification_status === "verified";
+  const path = `/u/${profile.username}`;
 
   return (
-    /* The profile is a hub, not a form: full page width, a banner band, and
-       a rail beside the tabs. The narrow column it used to sit in made the
-       store two cards wide and the banner a thumbnail. */
     <PageFrame className="pb-6">
-      <PageHead className="!pb-4">
-        <SectionLabel>
-          {isShop ? "Shop" : "Profile"}
-          {verifiedShop && (
-            <>
-              {" "}
-              <Badge tone="ok">Verified shop</Badge>
-            </>
-          )}
-          {isShop && shopProfile?.returns_accepted && (
-            <> · {shopProfile.return_window_days}-day returns</>
-          )}
-          {trustLine && (
-            <>
-              {" · "}
-              {trustLine}
-            </>
-          )}
-          {view.salesCount > 0 && <> · {view.salesCount} sold</>}
-          {/* P-7: rating · sold · member since. Followers are in the header. */}
-          {profile.created_at && (
-            <> · Member since {new Date(profile.created_at).getFullYear()}</>
-          )}
-        </SectionLabel>
-      </PageHead>
       <ProfileHeader
         name={name}
         handle={`@${profile.username}`}
-        /* The location has its own line below; folding it into the
-           tagline as well said it twice. */
-        tagline={profile.headline ?? undefined}
         avatarUrl={profile.avatar_url}
-        bannerUrl={bannerUrl}
-        location={profile.location}
-        stats={[
-          { label: view.followerCount === 1 ? "Follower" : "Followers", value: String(view.followerCount) },
-          { label: "Following", value: String(view.followingCount) },
-          { label: view.vehicles.length === 1 ? "Car" : "Cars", value: String(view.vehicles.length) },
+        details={[
+          isShop ? "Shop" : null,
+          profile.location,
+          memberSince(profile.created_at),
+          isShop && shopProfile?.returns_accepted ? `${shopProfile.return_window_days}-day returns` : null,
         ]}
-        website={website ? { label: website.url.replace(/^https?:\/\//, "").replace(/\/$/, ""), href: website.url } : undefined}
+        /* A shop's Verified badge is granted by DRVN, never claimed (0056). */
+        badge={verifiedShop ? <Badge tone="ok">Verified shop</Badge> : undefined}
+        tagline={profile.headline}
+        bio={profile.bio}
+        links={headerLinks(profile.links)}
+        carPhotoUrl={bannerUrl}
+        /* P-2: Follow and Share. The Parts tab is the shop, so there is no
+           Store button beside them; and no Message button, a ruling. */
         action={
-          /* P-2: Follow · Store · share. No Message button — a ruling. */
-          <div className="flex flex-wrap items-center gap-2">
-            {!isOwner && (
+          isOwner ? (
+            <>
+              <ButtonLink href="/profile" variant="ghost">
+                Edit profile
+              </ButtonLink>
+              <ShareButton url={path} title={name} />
+            </>
+          ) : (
+            <>
               <FollowButton
+                primary
                 targetType="profile"
                 targetId={profile.id}
-                path={`/u/${profile.username}`}
+                path={path}
                 initialFollowing={isFollowing}
                 isLoggedIn={Boolean(user)}
               />
-            )}
-            {/* Not while you are already standing in it. */}
-            {(partsForSale ?? 0) > 0 && openTab !== "parts" && (
-              <ButtonLink href={profileHref(profile.username ?? username, "parts")} variant="live">
-                Store
-              </ButtonLink>
-            )}
-            <ShareButton url={`/u/${profile.username}`} title={name} />
-          </div>
+              <ShareButton url={path} title={name} />
+            </>
+          )
         }
+        hint={isOwner ? undefined : `Follow ${first} and their new parts show up on your Home.`}
+        facts={profileFacts(view)}
       />
       <ProfileBody
-        /* Remount on a server-side tab change (the Store button links to
-           ?view=parts): the tabs hold their own state, and without a new key
-           the URL changed but the Overview stayed on screen. */
+        /* Remount on a server-side tab change (a link to ?view=parts): the
+           tabs hold their own state. */
         key={openTab}
-        bio={profile.bio}
         view={view}
-        contactLinks={rest}
         initialTab={openTab}
-        basePath={`/u/${profile.username}`}
+        basePath={path}
+        firstName={first}
         /* P-3: the owner also sees Saved — only theirs, never a visitor's. */
         savedHref={isOwner ? "/saved" : undefined}
+        isOwner={isOwner}
         storeNote={profile.store_note}
-        partsCount={partsForSale}
+        partsForSale={partsForSale}
+        overviewParts={
+          (partsForSale ?? 0) > 0 ? (
+            <Suspense fallback={<SkeletonCardGrid label="Loading parts" cards={4} />}>
+              <StoreFirstParts supabase={supabase} sellerId={profile.id} isOwner={isOwner} viewerId={user?.id ?? null} path={path} />
+            </Suspense>
+          ) : null
+        }
         partsPanel={
           // Streams in after the page: the store runs its own two queries.
           <Suspense fallback={<SkeletonCardGrid label="Loading parts" cards={4} />}>
@@ -252,25 +236,29 @@ export default async function PublicProfilePage({
               sellerId={profile.id}
               isOwner={isOwner}
               viewerId={user?.id ?? null}
-              basePath={`/u/${profile.username}`}
+              basePath={path}
               tab={storeTab}
               page={listingsPage}
             />
           </Suspense>
         }
       />
-      {user?.id !== profile.id && (
-        <div className="mt-8 flex flex-wrap items-center gap-4 border-t border-[color:var(--rule-soft)] pt-4">
-          <ReportButton
-            subjectType="user"
-            subjectId={profile.id}
-            subjectLabel={`@${profile.username}`}
-            isLoggedIn={Boolean(user)}
-          />
-          {/* N54: private; they aren't told. */}
-          {user && <BlockButton memberId={profile.id} memberName={`@${profile.username}`} />}
+      {!isOwner && (
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <ReportButton
+              subjectType="user"
+              subjectId={profile.id}
+              subjectLabel={`@${profile.username}`}
+              triggerLabel="Report this seller"
+              isLoggedIn={Boolean(user)}
+            />
+            {/* N54: private; they aren't told. */}
+            {user && <BlockButton memberId={profile.id} memberName={`@${profile.username}`} />}
+          </div>
         </div>
       )}
+      <Foot left="DRVN — a member's profile" right={<Link href="/marketplace">Browse all parts →</Link>} />
     </PageFrame>
   );
 }

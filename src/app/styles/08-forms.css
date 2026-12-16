@@ -558,219 +558,105 @@
     border-radius: var(--r-ctl);
   }
 
-  /* Profile head (P-1). A banner band across the full width of the page — a
-     car's cover, borrowed, never a separate upload — with the identity row
-     BELOW it: the avatar plate overlaps the band's bottom edge, the name and
-     the counts sit on paper. Nothing is ever typeset onto somebody's photo,
-     so no photo can make a name unreadable; the scrim only settles the
-     band's foot into the page. With no eligible cover the band is a plain
-     tile — a clean header, not a missing image. */
-  .profhead {
+  /* ---------- ProfileHeader: who a member is, beside their main car (P-11) ----------
+     A raised block with their photo, name, a grey line, tagline, bio,
+     website, the buttons and a hint, the facts as a line under it, and the
+     car's photo to the right from 1024px. On a phone the photo comes first.
+     Nothing is drawn on the photo. */
+  .profintro {
     display: grid;
+    gap: var(--space-4);
   }
-  .profhead__banner {
-    position: relative;
-    display: block;
-    height: clamp(128px, 21vw, 256px);
-    border-radius: var(--r);
-    overflow: hidden;
-    background: var(--tile);
-  }
-  .profhead__banner::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-      to bottom,
-      transparent 45%,
-      color-mix(in srgb, var(--paper) 55%, transparent) 100%
-    );
-    pointer-events: none;
-  }
-  .profhead__body {
-    position: relative;
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 16px clamp(16px, 2.4vw, 24px);
-    align-items: start;
-    padding: 0 clamp(8px, 2vw, 24px);
-  }
-  .profhead__avatar {
-    width: clamp(88px, 11vw, 136px);
-    height: clamp(88px, 11vw, 136px);
-    margin-top: calc(clamp(88px, 11vw, 136px) * -0.42);
-    border-radius: 50%;
-    overflow: hidden;
-    background: var(--tile);
-    box-shadow: 0 0 0 4px var(--paper);
-  }
-  .profhead__avatar > * {
-    width: 100%;
-    height: 100%;
-  }
-  .profhead__id {
-    min-width: 0;
-    padding-top: 16px;
-  }
-  .profhead__side {
-    grid-column: 1 / -1;
-    display: grid;
-    gap: 16px;
-    min-width: 0;
-  }
-  .profhead__stats {
-    display: flex;
-    gap: clamp(20px, 3vw, 40px);
-    margin: 0;
-  }
-  .profhead__stats > div {
-    display: grid;
-    gap: 2px;
-  }
-  .profhead__stats dd {
-    margin: 0;
-    font: 600 var(--text-section)/1.1 var(--sans);
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.01em;
-  }
-  .profhead__stats .is-zero dd {
-    color: var(--dim);
-    font-weight: 400;
-  }
-  .profhead__stats dt {
-    order: 2;
-    font: 400 var(--text-label)/1.3 var(--mono);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--dim);
-  }
-  @media (min-width: 860px) {
-    .profhead__body {
-      grid-template-columns: auto minmax(0, 1fr) auto;
-    }
-    .profhead__side {
-      grid-column: auto;
-      padding-top: 20px;
-      justify-items: end;
-    }
-  }
-  /* Phones: one column. The avatar overlaps the band on its own, and the
-     name, handle and bio run the full width under it — beside a 88px
-     avatar they were squeezed into a 250px column with a blank square
-     below the photo, and the tabs started at the foot of the first screen. */
-  @media (max-width: 639.98px) {
-    .profhead__body {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 12px;
-    }
-    .profhead__avatar {
-      width: 80px;
-      height: 80px;
-      margin-top: -40px;
-    }
-    .profhead__id {
-      padding-top: 0;
-    }
-    .profhead__id > .text-body {
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-    .profhead__stats dd {
-      font-size: var(--text-body-17);
-    }
-  }
-
-  /* Main column + rail for a profile (P-4): tabs and their panels on the
-     left, the garage and featured parts on the right. Below 1024px the rail
-     simply follows the panel — a profile has no feed to fold it into. */
-  .deck--aside {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: clamp(24px, 3vw, 32px);
-    align-items: start;
-  }
-  .deck--aside > * {
-    min-width: 0;
-  }
-  .deck--aside__rail {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: clamp(16px, 2vw, 20px);
-    align-content: start;
-  }
-  @media (min-width: 1024px) {
-    .deck--aside {
-      grid-template-columns: minmax(0, 1fr) 320px;
-    }
-    /* No rail on this tab (the panel is the rail's content in full). */
-    .deck--aside--solo {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    /* The rail's rows keep thumbnail, text and status on one line — at
-       320px the status chip used to wrap under the title. */
-    .deck--aside__rail .order {
-      flex-wrap: nowrap;
-    }
-    /* Desktop has the rail; the inline copy is for phones. */
-    .deck--aside__inline {
-      display: none;
-    }
-  }
-  /* Below 1024px there is no rail: the Overview carries the parts inline,
-     right after the featured build. */
-  @media (max-width: 1023.98px) {
-    .deck--aside__rail {
-      display: none;
-    }
-  }
-
-  /* The featured build on a profile's Overview: one big cover with the car's
-     name on a scrim at its foot — the same treatment G-2 gives the garage's
-     focused car. */
-  .featbuild {
-    position: relative;
-    display: block;
-    border-radius: var(--r);
-    overflow: hidden;
-    background: var(--tile);
+  .profintro__photo {
     aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: var(--radius-stage);
+    background: var(--canvas-3);
+  }
+  .profintro__side {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+  .profintro__id {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-5);
+  }
+  .profintro__who {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+  }
+  .profintro__name {
+    overflow-wrap: anywhere;
+  }
+  .profintro__line {
+    margin: var(--space-1) 0 0;
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    color: var(--ink-3);
+    overflow-wrap: anywhere;
+  }
+  .profintro__tagline {
+    margin: var(--space-2) 0 0;
+    max-width: 40ch;
+    font-size: var(--text-section);
+    line-height: var(--text-section--line-height);
     color: var(--ink);
+    overflow-wrap: anywhere;
   }
-  .featbuild__img {
-    position: absolute;
-    inset: 0;
+  .profintro__bio {
+    margin: 0;
+    max-width: 62ch;
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    color: var(--ink-2);
+    overflow-wrap: anywhere;
   }
-  /* With a photo, a dark fade under the caption only — the cream paper
-     fade it replaced bleached the car in the light theme. */
-  .featbuild--photo .featbuild__img::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(to top, var(--photo-scrim) 0%, transparent 55%);
-  }
-  .featbuild--photo .featbuild__cap {
-    color: var(--on-photo);
-  }
-  .featbuild--photo .featbuild__cap .text-dim,
-  .featbuild--photo .featbuild__cap .kv,
-  .featbuild--photo .featbuild__cap .jumplink {
-    color: var(--on-photo-dim);
-  }
-  .featbuild__cap {
-    position: absolute;
-    inset: auto 0 0 0;
+  .profintro__links {
     display: flex;
     flex-wrap: wrap;
-    align-items: end;
-    justify-content: space-between;
-    gap: 12px;
-    padding: clamp(16px, 2.4vw, 24px);
+    gap: var(--space-1) var(--space-4);
+    margin: 0;
   }
-  .featbuild__name {
-    font: 600 var(--text-title-20-28) / 1.1 var(--sans);
-    letter-spacing: -0.015em;
+  .profintro__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+  }
+  .profintro__hint {
+    margin: 0;
+    max-width: 40ch;
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    color: var(--ink-3);
+  }
+  .profintro__facts {
+    padding-inline: var(--space-1);
+  }
+  @media (min-width: 1024px) {
+    .profintro {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      align-items: stretch;
+    }
+    /* The photo stands to the right, as tall as the block and its facts. */
+    .profintro__photo {
+      grid-column: 2;
+      grid-row: 1;
+      aspect-ratio: auto;
+      min-height: 320px;
+    }
+    .profintro__side {
+      grid-column: 1;
+      grid-row: 1;
+    }
+    .profintro__id {
+      padding: var(--space-6);
+    }
   }
 
   /* What a pasted product link gave us, under the row it filled in. Quiet by
@@ -1160,20 +1046,7 @@
     letter-spacing: 0;
   }
 
-  /* review entries — ruled, not boxed */
-  .review {
-    padding: 16px 0;
-    border-top: 1px solid var(--rule-soft);
-  }
-  .review:first-of-type {
-    border-top: 0;
-  }
-  .review__head {
-    display: flex;
-    gap: 8px;
-    align-items: baseline;
-    flex-wrap: wrap;
-  }
+  /* RatingStars: a member's stars, in the live colour. */
   .review__stars {
     font-family: var(--mono);
     font-size: var(--text-label);
@@ -1202,12 +1075,6 @@
   .star-pick:focus-visible {
     outline: 2px solid var(--live);
     outline-offset: 2px;
-  }
-  .review p {
-    font-size: var(--text-body);
-    line-height: 1.6;
-    margin-top: 8px;
-    max-width: 72ch;
   }
 
   /* ---------- agent block — "Let DRVN handle offers" (A3a) ----------

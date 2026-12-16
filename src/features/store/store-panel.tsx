@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { PartCard, PartGrid } from "@/components/commerce";
 import { FilterGroup, FilterLink } from "@/components/ui";
 import { MarketplaceResults } from "@/features/marketplace/results";
 import type { Database } from "@/lib/database.types";
@@ -92,3 +93,38 @@ export async function forSaleCount(
     .eq("status", "active");
   return count ?? null;
 }
+
+/**
+ * A profile's Overview (P-4): the first eight of a member's parts for sale,
+ * newest first, as the Marketplace's cards. The Parts tab has the rest.
+ */
+export async function StoreFirstParts({
+  supabase,
+  sellerId,
+  isOwner,
+  viewerId,
+  path,
+}: {
+  supabase: SupabaseClient<Database>;
+  sellerId: string;
+  isOwner: boolean;
+  viewerId: string | null;
+  /** The profile the cards sit on: what a save or like revalidates. */
+  path: string;
+}) {
+  const page = await fetchStorePage(supabase, { sellerId, isOwner, viewerId, tab: "active", pageSize: FIRST_PARTS });
+  if (page.status !== "success" || page.results.length === 0) {
+    return page.status === "success" ? null : <p className="text-body text-ink-2">These parts could not be loaded. Open the Parts tab to try again.</p>;
+  }
+  return (
+    <PartGrid label="For sale">
+      {/* The seller is whose profile this is: the card doesn't say it again. */}
+      {page.results.map((part, i) => (
+        <PartCard key={part.id} part={{ ...part, seller: null }} isLoggedIn={Boolean(viewerId)} viewerId={viewerId} path={path} eager={i < 4} />
+      ))}
+    </PartGrid>
+  );
+}
+
+/** How many parts a profile's Overview shows. */
+export const FIRST_PARTS = 8;

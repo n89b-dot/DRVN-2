@@ -11,12 +11,17 @@ export type ProfileVehicle = {
   slug: string;
   /** What the car is called — "2019 Volkswagen Golf R". */
   title: string;
+  year: number | null;
+  make: string | null;
+  model: string | null;
   /** The colour the owner gave, if any — the one line under the title. */
   color: string | null;
   tags: string[];
   gallery: GalleryImage[];
   /** The card's photo: the chosen cover, else the first gallery image. */
   cover: string | null;
+  /** Parts off it for sale now; null when they could not all be counted. */
+  partsForSale: number | null;
 };
 
 export type ProfileListing = {
@@ -58,6 +63,8 @@ export type ProfileView = {
 
 export const PROFILE_LISTINGS_PAGE_SIZE = 24;
 export const PROFILE_REVIEWS_PAGE_SIZE = 20;
+/** How many parts for sale are read to count them by the car they came off. */
+export const SOURCE_COUNT_ROWS = 500;
 
 const currency = new Intl.NumberFormat("en-US", {
   style: "currency",
@@ -126,6 +133,7 @@ export async function loadProfileView(
 
   const [
     { data: cars },
+    sourceRows,
     { data: mainCar },
     { data: listingRows, count: listingsTotal },
     { data: reviewRows, count: reviewsTotal },
@@ -134,6 +142,16 @@ export async function loadProfileView(
     { data: ratingSummary },
   ] = await Promise.all([
     carsQuery,
+    // Which car each part for sale came off, for "3 parts off it for sale"
+    // on the car's row. One read, bounded: past the bound no car is given a
+    // number rather than a short one.
+    supabase
+      .from("listings")
+      .select("source_car_id")
+      .eq("seller_id", profileId)
+      .eq("status", "active")
+      .not("source_car_id", "is", null)
+      .limit(SOURCE_COUNT_ROWS + 1),
     supabase.from("profiles").select("main_car_id").eq("id", profileId).maybeSingle(),
     listingsQuery,
     supabase
@@ -159,6 +177,14 @@ export async function loadProfileView(
 
   const carList = orderCars(cars ?? [], mainCar?.main_car_id);
 
+  const sourceComplete = !sourceRows.error && (sourceRows.data?.length ?? 0) <= SOURCE_COUNT_ROWS;
+  const offCar = new Map<string, number>();
+  if (sourceComplete) {
+    for (const row of sourceRows.data ?? []) {
+      if (row.source_car_id) offCar.set(row.source_car_id, (offCar.get(row.source_car_id) ?? 0) + 1);
+    }
+  }
+
   const galleryByCar = new Map<string, GalleryImage[]>(
     carList.map((c) => [c.id, (c.car_images ?? []).map((img) => ({ url: img.url, alt: img.alt }))])
   );
@@ -167,10 +193,14 @@ export async function loadProfileView(
     id: c.id,
     slug: c.slug,
     title: carTitle(c),
+    year: c.year,
+    make: c.make,
+    model: c.model,
     color: c.color,
     tags: c.tags ?? [],
     gallery: galleryByCar.get(c.id) ?? [],
     cover: c.cover_image_url ?? galleryByCar.get(c.id)?.[0]?.url ?? null,
+    partsForSale: sourceComplete ? (offCar.get(c.id) ?? 0) : null,
   }));
 
   const coverByListing = new Map<string, string>();
