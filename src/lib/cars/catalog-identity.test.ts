@@ -36,6 +36,9 @@ describe("a saved car's catalogue ids never name a vehicle its words don't (6.2b
     expect(await nextCatalogIds(bmw330i, { make: "Toyota", model: "Supra MkIV hand built" }, catalogue())).toEqual({ catalog_make_id: null, catalog_model_id: null });
     // The same make, but a model that isn't the old one with words added.
     expect(await nextCatalogIds(bmw330i, { make: "BMW", model: "Z4" }, catalogue())).toEqual({ catalog_make_id: null, catalog_model_id: null });
+    // The old model's name inside a longer word is another model.
+    const m3 = { make: "BMW", model: "M3", makeId: BMW, modelId: M3 };
+    expect(await nextCatalogIds(m3, { make: "BMW", model: "M340i" }, catalogue())).toEqual({ catalog_make_id: null, catalog_model_id: null });
     // A make the catalogue doesn't have at all.
     expect(await nextCatalogIds(bmw330i, { make: "Datsun", model: "240Z" }, catalogue())).toEqual({ catalog_make_id: null, catalog_model_id: null });
   });

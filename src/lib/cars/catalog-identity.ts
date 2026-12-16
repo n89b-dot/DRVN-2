@@ -10,8 +10,9 @@
  *   - make and model unchanged: the ids stay (a car with no model id is
  *     matched again, so fixing the catalogue fixes the car);
  *   - changed, and the new words name a catalogue make and model: the new ids;
- *   - changed, no match, the same make, and the new model still starts with
- *     the catalogue model's name ("M3" to "M3 Competition"): the ids stay;
+ *   - changed, no match, the same make, and the new model is the catalogue
+ *     model's name or that name and more words ("M3" to "M3 Competition",
+ *     never "M340i"): the ids stay;
  *   - anything else: both ids are cleared, and the Garage says the car isn't
  *     in the catalogue, with the way to fix it.
  *
@@ -47,7 +48,9 @@ export async function nextCatalogIds(
   if (unchanged) return {};
   if (before.modelId && sameMake) {
     const name = catalogWords(await catalogue.modelName(before.modelId));
-    if (name && catalogWords(after.model).startsWith(name)) return {};
+    // Whole words only: "M3 Competition" is still an M3, "M340i" is not.
+    const words = catalogWords(after.model);
+    if (name && (words === name || words.startsWith(`${name} `))) return {};
   }
   // A car with only a make id keeps it while the make is the same.
   if (!before.modelId && sameMake) return {};
