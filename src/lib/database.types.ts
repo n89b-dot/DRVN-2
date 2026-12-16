@@ -206,6 +206,11 @@ export type ListingImage = {
   alt: string | null;
   position: number;
   created_at: string;
+  /** The photo's size in pixels as the member's browser reported it when it
+   *  was added: both or neither (20261216090000). Only the card's shape reads
+   *  it (`photoShape`); nothing relies on it. */
+  width: number | null;
+  height: number | null;
 };
 
 /** installed | removed. Removal is a state, not a delete (A-2). */

@@ -41,6 +41,46 @@ export function editFingerprint(formData: FormData): string {
   return JSON.stringify(
     [...formData.entries()]
       .filter(([key]) => key !== "request_id")
-      .map(([key, value]) => [key, String(value)]),
+      .map(([key, value]) => [key, key === "image_urls" ? photosWithoutSizes(String(value)) : String(value)]),
   );
+}
+
+/** The request an edit is sent under. */
+export type EditRequest = { id: string; fingerprint: string; unconfirmed: boolean };
+
+/**
+ * The request a submit of the edit form goes under: the same draft keeps its
+ * request id, so a retry can't be applied twice; a changed draft gets a new
+ * one, and the one it replaces is handed back to be checked later when it was
+ * sent and never answered.
+ */
+export function requestForEdit(
+  current: EditRequest | null,
+  formData: FormData,
+  newId: () => string,
+): { request: EditRequest; earlier: string | null } {
+  const fingerprint = editFingerprint(formData);
+  if (current?.fingerprint === fingerprint) return { request: current, earlier: null };
+  return {
+    request: { id: newId(), fingerprint, unconfirmed: false },
+    earlier: current?.unconfirmed ? current.id : null,
+  };
+}
+
+/** The photos without their sizes (Tuner 5.1): the form measures a photo by
+ *  itself, so a size that arrives between two submits is not a change the
+ *  member made, and the edit keeps its request id. */
+function photosWithoutSizes(value: string): string {
+  try {
+    const photos: unknown = JSON.parse(value);
+    if (!Array.isArray(photos)) return value;
+    return JSON.stringify(
+      photos.map((photo) => {
+        if (!photo || typeof photo !== "object") return photo;
+        return Object.fromEntries(Object.entries(photo).filter(([key]) => key !== "width" && key !== "height"));
+      }),
+    );
+  } catch {
+    return value;
+  }
 }

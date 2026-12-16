@@ -19,6 +19,8 @@ export const PHOTO = {
   mr2Rear: "/seed/mr2-3.jpg",
   exhaust: "/seed/part-exhaust.jpg",
   wheels: "/seed/part-wheels.jpg",
+  /** An upright (3:4) photo of a part, cut from `wheels`: a card shows it square. */
+  wheelsUpright: "/seed/part-wheels-upright.jpg",
 } as const;
 
 /** The long car name every layout is tried with (DESIGN.md, "Checking a page"). */

@@ -6,7 +6,9 @@ create table public.listing_images (
   url text not null,
   alt text,
   position integer default 0 not null,
-  created_at timestamp with time zone default now() not null
+  created_at timestamp with time zone default now() not null,
+  width integer,
+  height integer
 );
 
 alter table public.listing_images enable row level security;
@@ -15,6 +17,7 @@ alter table public.listing_images enable row level security;
 alter table public.listing_images add constraint listing_images_listing_id_fkey FOREIGN KEY (listing_id) REFERENCES public.listings(id) ON DELETE CASCADE;
 alter table public.listing_images add constraint listing_images_live_keeps_photo TRIGGER DEFERRABLE INITIALLY DEFERRED;
 alter table public.listing_images add constraint listing_images_pkey PRIMARY KEY (id);
+alter table public.listing_images add constraint listing_images_size_sensible CHECK (width IS NULL AND height IS NULL OR width IS NOT NULL AND height IS NOT NULL AND width >= 1 AND width <= 20000 AND height >= 1 AND height <= 20000);
 
 -- Indexes
 CREATE INDEX listing_images_listing_idx ON public.listing_images USING btree (listing_id);
@@ -24,5 +27,5 @@ CREATE INDEX listing_images_media_key_idx ON public.listing_images USING btree (
 grant select on table public.listing_images to anon;
 grant delete, select on table public.listing_images to authenticated;
 grant all on table public.listing_images to service_role;
-grant insert (listing_id, url, alt, position) on table public.listing_images to authenticated;
+grant insert (listing_id, url, alt, position, width, height) on table public.listing_images to authenticated;
 grant update (url, alt, position) on table public.listing_images to authenticated;

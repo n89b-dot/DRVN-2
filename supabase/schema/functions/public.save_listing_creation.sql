@@ -96,9 +96,10 @@ begin
   end if;
 
   delete from public.listing_images where listing_id=v_id;
-  insert into public.listing_images(listing_id,url,alt,position)
-  select v_id,item->>'url',nullif(item->>'alt',''),ordinality-1
-  from jsonb_array_elements(p_images) with ordinality as image(item,ordinality);
+  insert into public.listing_images(listing_id,url,alt,position,width,height)
+  select v_id,item->>'url',nullif(item->>'alt',''),ordinality-1,sent.width,sent.height
+  from jsonb_array_elements(p_images) with ordinality as image(item,ordinality)
+  cross join lateral public.listing_photo_size(item) as sent;
 
   delete from public.listing_fitments where listing_id=v_id;
   insert into public.listing_fitments(listing_id,make,model,year_start,year_end)

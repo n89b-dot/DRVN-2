@@ -309,3 +309,51 @@ it("reads one cover photo a listing, and the rest only for a listing whose first
   expect(reads).toHaveLength(2);
   expect(reads[1]).toEqual(expect.arrayContaining([["in", "listing_id", ["b"]], ["order", "position"]]));
 });
+
+it("gives each card its cover's shape from the same read: 4:3 when wide, square when square or upright (Tuner 5.1)", async () => {
+  const reads: [string, ...unknown[]][][] = [];
+  const supabase = {
+    from: vi.fn((table: string) => {
+      const filters: [string, ...unknown[]][] = [];
+      if (table === "listing_images") reads.push(filters);
+      const query: Record<string, unknown> = {};
+      for (const method of ["select", "eq", "in", "order", "limit"]) {
+        query[method] = (...args: unknown[]) => {
+          filters.push([method, ...args]);
+          return query;
+        };
+      }
+      query.then = (resolve: (value: { data: unknown[] }) => unknown) => {
+        if (table !== "listing_images") return resolve({ data: [] });
+        return resolve({
+          data: [
+            { listing_id: "sq", url: "https://x.test/sq.webp", position: 0, width: 1080, height: 1080 },
+            { listing_id: "up", url: "https://x.test/up.webp", position: 0, width: 1080, height: 1350 },
+            { listing_id: "wide", url: "https://x.test/wide.webp", position: 0, width: 1600, height: 1200 },
+            // Saved before sizes were kept, or a database without the columns.
+            { listing_id: "old", url: "https://x.test/old.webp", position: 0, width: null, height: null },
+            { listing_id: "bare", url: "https://x.test/bare.webp", position: 0 },
+          ],
+        });
+      };
+      return query;
+    }),
+    rpc: vi.fn(async () => ({ data: [] })),
+  };
+  const ids = ["sq", "up", "wide", "old", "bare"];
+  const cards = await hydrateListingCards(
+    supabase as never,
+    ids.map((id) => ({ id, title: id, price_cents: 100, condition: "used", location: null })) as never,
+  );
+  expect(cards.map((card) => [card.id, card.cover_shape])).toEqual([
+    ["sq", "square"],
+    ["up", "square"],
+    ["wide", "wide"],
+    ["old", "wide"],
+    ["bare", "wide"],
+  ]);
+  // One read of the covers, the one the cards already made, and the whole
+  // row, so it works on a database with or without the size columns.
+  expect(reads).toHaveLength(1);
+  expect(reads[0]).toEqual(expect.arrayContaining([["select", "*"]]));
+});

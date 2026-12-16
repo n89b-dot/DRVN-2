@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { unstable_rethrow } from "next/navigation";
 
 import { AnimatePresence, motion } from "motion/react";
@@ -45,17 +45,20 @@ import { CATEGORIES, CONDITIONS } from "@/lib/marketplace/taxonomy";
 import { shotListFor } from "@/lib/marketplace/photo-guide";
 import { useHydrated } from "@/lib/hooks/useHydrated";
 import { useUploadQueue } from "@/lib/use-upload-queue";
+import { photoSize } from "@/lib/photo-shape";
 import { SortableGrid, SortableItem } from "@/components/ui";
 import { deleteStagedIfUnconsumed } from "@/lib/media-staging";
 import { isLowConfidence } from "@/lib/mods/parse";
 
 import { checkListingEdit, createListing, updateListing, type SellState } from "./actions";
-import { editFingerprint, settleEarlierEdits, type EditCheck } from "./edit-recovery";
+import { editFingerprint, requestForEdit, settleEarlierEdits, type EditCheck, type EditRequest } from "./edit-recovery";
 import { FitmentPicker, type FitmentRow } from "./fitment-picker";
 import { carTitle } from "@/lib/vehicles/label";
 
 /** A gallery photo, in save order — index 0 is always the cover. */
-export type GalleryImage = { url: string; alt: string | null };
+/** `width` and `height`: the photo's size in pixels, saved with it so its
+ *  card can show it square when it is (Tuner 5.1). */
+export type GalleryImage = { url: string; alt: string | null; width?: number | null; height?: number | null };
 
 export type ListingDraft = {
   id: string;
@@ -230,7 +233,7 @@ export function SellForm({
   // committed save instead of tripping the version check; a changed draft is
   // a new edit and gets a new id. `unconfirmed`: it was sent and its outcome
   // is still unknown.
-  const editRequest = useRef<{ id: string; fingerprint: string; unconfirmed: boolean } | null>(null);
+  const editRequest = useRef<EditRequest | null>(null);
   // Requests that were still unconfirmed when a changed draft replaced them.
   // One of them may have committed and moved the listing's version on, so
   // they are asked about before the next save is called a conflict — the
@@ -350,10 +353,29 @@ export function SellForm({
     bucket: "listing-images",
     pathPrefix: userId,
     maxBytes: 10 * 1024 * 1024,
-    onUploaded: ({ url }) => {
-      setImages((u) => (u.some((img) => img.url === url) ? u : [...u, { url, alt: null }]));
+    onUploaded: ({ url, width, height }) => {
+      setImages((u) => (u.some((img) => img.url === url) ? u : [...u, { url, alt: null, ...photoSize(width, height) }]));
     },
   });
+
+  // Every photo is saved with its size (Tuner 5.1). An upload brings its own;
+  // one that came without (an imported listing's, a photo from the agent's
+  // chat, a photo saved before sizes were kept) is measured here, once, from
+  // the stored photo itself.
+  const measured = useRef(new Set<string>());
+  useEffect(() => {
+    for (const img of images) {
+      if (img.width != null || measured.current.has(img.url)) continue;
+      measured.current.add(img.url);
+      const probe = new Image();
+      probe.onload = () => {
+        const size = photoSize(probe.naturalWidth, probe.naturalHeight);
+        if (!size) return;
+        setImages((current) => current.map((c) => (c.url === img.url && c.width == null ? { ...c, ...size } : c)));
+      };
+      probe.src = img.url;
+    }
+  }, [images]);
   const uploading = queue.uploading;
   const pendingUploads = queue.items.filter((item) => item.status !== "done");
 
@@ -543,12 +565,10 @@ export function SellForm({
           creationRequestId.current ??= crypto.randomUUID();
           formData.set("request_id", creationRequestId.current);
         } else {
-          const fingerprint = editFingerprint(formData);
-          if (editRequest.current?.fingerprint !== fingerprint) {
-            if (editRequest.current?.unconfirmed) earlierEdits.current.push(editRequest.current.id);
-            editRequest.current = { id: crypto.randomUUID(), fingerprint, unconfirmed: false };
-          }
-          formData.set("request_id", editRequest.current.id);
+          const { request, earlier } = requestForEdit(editRequest.current, formData, () => crypto.randomUUID());
+          if (earlier) earlierEdits.current.push(earlier);
+          editRequest.current = request;
+          formData.set("request_id", request.id);
         }
         submitting.current = true;
         setPending(true);
