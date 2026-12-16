@@ -69,7 +69,9 @@ export function DispatchForm({ orderId, isCollection }: { orderId: string; isCol
   );
 }
 
-export function ReceivedButton({ orderId }: { orderId: string }) {
+/** Mark as received. Black on the order, where it is the next thing; grey
+ *  (`quiet`) in a list, which can hold several. */
+export function ReceivedButton({ orderId, quiet = false }: { orderId: string; quiet?: boolean }) {
   const [state, action, pending] = useRecoverableAction<CommerceState>(markReceived);
 
   return (
@@ -86,7 +88,7 @@ export function ReceivedButton({ orderId }: { orderId: string }) {
         hidden={{ order_id: orderId }}
         pending={pending}
         error={state.error}
-        triggerClassName={buttonClass("live")}
+        triggerClassName={buttonClass(quiet ? "default" : "live")}
       >
         Mark as received
       </ConfirmDialog>
