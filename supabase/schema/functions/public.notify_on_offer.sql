@@ -18,7 +18,7 @@ begin
   perform public.notify(
     v_seller, 'offer_new', 'marketplace',
     'New offer on ' || v_title,
-    to_char(new.amount_cents / 100.0, 'FM999,999,990.00'),
+    '$' || to_char(new.amount_cents / 100.0, 'FM999,999,990.00'),
     '/offers/' || new.id, new.buyer_id
   );
   return new;

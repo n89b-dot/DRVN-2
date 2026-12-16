@@ -49,6 +49,21 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 17 — an offer's notice shows its dollars; a member likes and saves only what they can see
+
+`20261217100000_offer_notice_dollars_and_visible_social_targets.sql`. Changes no row and drops nothing. Tuner build 6.4a. Two functions are restated from their newest definitions, with one change each; the triggers that call them, and every grant, are unchanged.
+
+- **`public.notify_on_offer()`** now writes a new offer's amount as `$1,300.00`, the way the agent's notices write theirs, where it wrote a bare `1,300.00`. Listings are in dollars only (`listings_currency_usd`). The title, the early return for an offer declined at once, the kind, section, link and actor are as before. Notices already written are left as they are.
+- **`public.social_target_must_exist()`**, the check before a like, save or follow is stored, asked only whether the car, part or member existed. It runs with its owner's rights, so a member could like or save a private car, a draft, paused, archived or removed part, or a suspended member's car or part, by its id. A member's like or save now needs what the member could read: a car that is public and whose owner isn't suspended, or a part that is active, reserved or sold and whose seller isn't suspended, or their own. The refusal is the one for something that doesn't exist (`23503` "That is no longer there"), so a private car can't be told from a missing one, and the app already words it ("That's no longer on DRVN."). Whether the request is a member's is read from the request's claims and role setting. A server path with no member (no claims, or the service role) still only needs the row. Removing a like or save is a delete, which the check doesn't see: a save made while a part was live stays, and can be taken back, after the part is paused. Follows share the function; their row names the member as `follower_id`, so the member is read from the row whichever table it is, and a follow of anything but a member is still refused by the table's own check. The profile branch is unchanged.
+
+Guard: `supabase/tests/offer_notice_and_social_targets_guard.sql` (as a signed-in member, through `set_social_relationship` and straight into the table).
+
+**Order with the app:** either way round. The app sends the same calls before and after, and already handles `23503`.
+
+| File | Applied to |
+| --- | --- |
+| `20261217100000_offer_notice_dollars_and_visible_social_targets.sql` | not applied |
+
 ## December 16 — the Marketplace's read asks for one kind of fit and leaves a seller out
 
 `20261216100000_marketplace_fit_via_not_seller.sql`. Changes no row. Tuner build 5.2a, for Home's wall (PRD H-16, H-9): `marketplace_query_sql`, `marketplace_page` and `marketplace_count` each gain two last arguments, both defaulted. `p_fit_via` is `''` (any fit row, as before), `stated` (only the seller's own fitment) or `source` (only the car the part came off, where the seller stated nothing for that make and model), and anything else is refused (`22023`). It applies where a fit row is read: a chosen vehicle or "fits my garage". `p_not_seller` leaves that seller's parts out of pages and counts on every path. With both at their defaults each function writes the same query text as before, byte for byte (checked on 432 calls, signed out and in, each mode, sort and position). A new argument list is a new function, so the old three are dropped and the new three created in the one transaction, each given exactly the access its old one had, copied from the catalogue, then checked; still SECURITY INVOKER, and one function of each name. Guard: `supabase/tests/marketplace_fit_via_guard.sql`.
