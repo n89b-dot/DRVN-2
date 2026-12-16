@@ -321,82 +321,150 @@ test("sold and unavailable saved parts stay understandable and can be removed", 
 // test-results/design/part-page/ (uploaded in the part's e2e-part artifact)
 // and attached to the test. Not compared. The primary part has a stated fit
 // for a 2018 BMW 330i, no photo, and the car it came off; the sold part lists
-// no fitment; one more part, made here, has the longest title a member can
-// give (140 characters) and came off a car with a long name.
+// no fitment. Made here: a part with four photos (one upright) off a car with
+// a photo, with a description and a grade with its checklist; a part with one
+// square photo; and a part with the longest title a member can give (140
+// characters) off a car with a long name. The photo parts are taken signed in
+// as a buyer, so Ask and the agent button show where they are on.
+//
+// Dark is the theme cookie (`ls-theme=night`, as e2e/a11y.spec.ts sets it),
+// not the browser's colour scheme, and each picture waits for the page to
+// say it is dark.
 //
 // Each state is its own step, and a state that fails does not stop the rest:
 // the failures are reported together at the end, so one bad state never costs
 // the other pictures. The states that need no new data go first.
 test("part page pictures: every state, at 390 and 1440, light and dark (6.1a)", async ({ browser }, testInfo) => {
-  test.setTimeout(600_000);
+  test.setTimeout(900_000);
   const failures: string[] = [];
+  const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
+  const storage = process.env.NEXT_PUBLIC_SUPABASE_URL!.replace(/\/$/, "");
   const from = encodeURIComponent(`/marketplace?vehicle=${bmw}&vyear=2018`);
-  type Shot = { name: string; path: () => string; title: () => string; asSeller?: boolean; check?: string };
+  type Shot = { name: string; path: () => string; title: () => string; as?: "seller" | "buyer"; check?: string; photos?: number };
   const picture = async (shot: Shot) => {
-    for (const colorScheme of ["light", "dark"] as const) {
+    for (const theme of ["light", "dark"] as const) {
       for (const width of [390, 1440]) {
-        const context = await browser.newContext({ baseURL: testInfo.project.use.baseURL, viewport: { width, height: 900 }, colorScheme });
+        const context = await browser.newContext({ baseURL, viewport: { width, height: 900 } });
         try {
+          if (theme === "dark") await context.addCookies([{ name: "ls-theme", value: "night", url: baseURL }]);
           const page = await context.newPage();
-          if (shot.asSeller) {
+          if (shot.as) {
             await page.goto("/login");
-            await page.getByLabel(/email/i).fill(`shopping-seller-${stamp}@example.test`); await page.getByLabel(/^password$/i).fill(password);
+            await page.getByLabel(/email/i).fill(shot.as === "seller" ? `shopping-seller-${stamp}@example.test` : email);
+            await page.getByLabel(/^password$/i).fill(password);
             await page.getByRole("button", { name: /log in|sign in/i }).click();
             await expect(page).not.toHaveURL(/\/login/);
           }
           await page.goto(shot.path());
           await expect(page.getByRole("heading", { level: 1, name: shot.title() })).toBeVisible();
+          if (theme === "dark") await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+          else await expect(page.locator("html")).not.toHaveAttribute("data-theme", "dark");
           if (shot.check) await expect(page.getByTestId("listing-rail").getByText(shot.check, { exact: true })).toBeVisible();
-          if (shot.asSeller) await expect(page.getByTestId("listing-rail").getByRole("link", { name: "Edit listing", exact: true })).toBeVisible();
-          const file = `test-results/design/part-page/${shot.name}-${width}-${colorScheme}.png`;
+          if (shot.as === "seller") await expect(page.getByTestId("listing-rail").getByRole("link", { name: "Edit listing", exact: true })).toBeVisible();
+          if (shot.photos) {
+            await expect(page.getByTestId("no-photo")).toHaveCount(0);
+            // Every photo drawn before the picture is taken.
+            await page.locator("main img").evaluateAll((imgs) => Promise.all(imgs.map((img) => (img as HTMLImageElement).decode().catch(() => null))));
+          }
+          const file = `test-results/design/part-page/${shot.name}-${width}-${theme}.png`;
           await page.screenshot({ path: file, fullPage: true, animations: "disabled" });
-          await testInfo.attach(`part page, ${shot.name}, ${width}px, ${colorScheme}`, { path: file, contentType: "image/png" });
+          await testInfo.attach(`part page, ${shot.name}, ${width}px, ${theme}`, { path: file, contentType: "image/png" });
         } catch (error) {
-          failures.push(`${shot.name} at ${width}px, ${colorScheme}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
+          failures.push(`${shot.name} at ${width}px, ${theme}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
         } finally {
           await context.close();
         }
       }
     }
   };
-  const state = (shot: Shot) => test.step(shot.name, () => picture(shot));
+  // Data a state makes is its own: if it can't be made, that state fails and
+  // the next one is still taken.
+  const made: { listings: string[]; cars: string[]; files: [string, string][] } = { listings: [], cars: [], files: [] };
+  const upload = async (bucket: string, path: string, bytes: Buffer) => {
+    const done = await admin.storage.from(bucket).upload(path, bytes, { contentType: "image/jpeg", upsert: true });
+    if (done.error) throw done.error;
+    made.files.push([bucket, path]);
+    return `${storage}/storage/v1/object/public/${bucket}/${path}`;
+  };
+  const state = (name: string, make: () => Promise<Shot>) =>
+    test.step(name, async () => {
+      let shot: Shot;
+      try {
+        shot = await make();
+      } catch (error) {
+        failures.push(`${name}: its data couldn't be made: ${error instanceof Error ? error.message : String(error)}`);
+        return;
+      }
+      await picture(shot);
+    });
 
-  await state({ name: "for-sale-stated-fit-no-photo", path: () => `/listings/${primary}?from=${from}`, title: () => primaryTitle, check: "Fits your 2018 BMW 330i" });
-  await state({ name: "for-sale-no-fit-line", path: () => `/listings/${primary}`, title: () => primaryTitle });
-  await state({ name: "your-own-part", path: () => `/listings/${primary}`, title: () => primaryTitle, asSeller: true });
-  let soldId = "";
-  await test.step("sold-no-fitment-listed", async () => {
-    try {
-      const sold = await admin.from("listings").select("id").eq("seller_id", seller).eq("status", "sold").single().throwOnError();
-      soldId = sold.data.id;
-    } catch (error) {
-      failures.push(`sold-no-fitment-listed: the sold part couldn't be read: ${error instanceof Error ? error.message : String(error)}`);
-      return;
-    }
-    await picture({ name: "sold-no-fitment-listed", path: () => `/listings/${soldId}`, title: () => `${prefix} sold part` });
+  await state("for-sale-stated-fit-no-photo", async () => ({ name: "for-sale-stated-fit-no-photo", path: () => `/listings/${primary}?from=${from}`, title: () => primaryTitle, check: "Fits your 2018 BMW 330i" }));
+  await state("for-sale-no-fit-line", async () => ({ name: "for-sale-no-fit-line", path: () => `/listings/${primary}`, title: () => primaryTitle }));
+  await state("your-own-part", async () => ({ name: "your-own-part", path: () => `/listings/${primary}`, title: () => primaryTitle, as: "seller" }));
+  await state("sold-no-fitment-listed", async () => {
+    const sold = await admin.from("listings").select("id").eq("seller_id", seller).eq("status", "sold").single().throwOnError();
+    return { name: "sold-no-fitment-listed", path: () => `/listings/${sold.data.id}`, title: () => `${prefix} sold part` };
   });
-  // 140 characters exactly, the longest title a member can give
-  // (listings_text_bounds), built from the prefix's own length.
-  const longTitle = `${prefix} Akrapovič Evolution Line titanium exhaust with carbon tips, link pipes, valve actuators and every mounting bracket for the whole car, front to back`
-    .slice(0, 140)
-    .replace(/ $/, ".");
-  expect(longTitle).toHaveLength(140);
-  let longCarId = "";
-  let longId = "";
-  await test.step("long-title-long-car", async () => {
-    try {
+
+  try {
+    const { default: sharp } = await import("sharp");
+    const seed = (file: string) => `public/seed/${file}`;
+    await state("four-photos-graded", async () => {
+      const car = await admin.from("cars").insert({ owner_id: seller, slug: `shopping-photo-car-${stamp}`, make: "Volkswagen", model: "Golf R", year: 2017, is_public: true }).select("id").single().throwOnError();
+      made.cars.push(car.data.id);
+      const carPhoto = await upload("car-images", `${seller}/${car.data.id}/0.jpg`, await sharp(seed("golf-r-1.jpg")).jpeg().toBuffer());
+      await admin.from("car_images").insert({ car_id: car.data.id, position: 0, url: carPhoto, alt: "The Golf R" }).throwOnError();
+      await admin.from("cars").update({ cover_image_url: carPhoto }).eq("id", car.data.id).throwOnError();
+      const title = `${prefix} 18-inch forged wheels, set of four`;
+      const part = await admin.from("listings").insert({
+        seller_id: seller, title, category: "wheels-tires", subcategory: "wheels", condition: "used", grade: "b",
+        condition_checklist: { photos_actual: "yes", complete: "yes", straight: "yes", no_curb: "no", tread_stated: "unknown" },
+        description: "Off my Golf R after two seasons. Straight and true, balanced last spring.\nCurb rash on two of the four, shown in the photos. Centre caps and bolts included.",
+        price_cents: 120000, shipping_cents: 6500, shipping_mode: "flat", allows_collection: true, location: "Leeds", source_car_id: car.data.id, status: "active", currency: "USD",
+      }).select("id").single().throwOnError();
+      made.listings.push(part.data.id);
+      // Four photos: wide, upright, and two crops of the wide one.
+      const wide = await sharp(seed("part-wheels.jpg")).jpeg().toBuffer();
+      const photos = [
+        { bytes: wide, width: 1280, height: 853 },
+        { bytes: await sharp(seed("part-wheels-upright.jpg")).jpeg().toBuffer(), width: 600, height: 800 },
+        { bytes: await sharp(seed("part-wheels.jpg")).extract({ left: 160, top: 100, width: 960, height: 640 }).jpeg().toBuffer(), width: 960, height: 640 },
+        { bytes: await sharp(seed("part-wheels.jpg")).extract({ left: 0, top: 213, width: 1280, height: 640 }).jpeg().toBuffer(), width: 1280, height: 640 },
+      ];
+      const rows = [];
+      for (const [position, photo] of photos.entries()) {
+        const url = await upload("listing-images", `${seller}/wheels-${stamp}-${position}.jpg`, photo.bytes);
+        rows.push({ listing_id: part.data.id, position, url, alt: `Wheels, photo ${position + 1}`, width: photo.width, height: photo.height });
+      }
+      await admin.from("listing_images").insert(rows).throwOnError();
+      return { name: "four-photos-graded", path: () => `/listings/${part.data.id}`, title: () => title, as: "buyer", photos: 4 };
+    });
+    await state("one-square-photo", async () => {
+      const title = `${prefix} stainless cat-back exhaust`;
+      const part = await admin.from("listings").insert({ seller_id: seller, title, category: "performance", subcategory: "exhaust", condition: "used", price_cents: 64000, shipping_cents: 4500, shipping_mode: "flat", allows_collection: false, location: "Bristol", status: "active", currency: "USD" }).select("id").single().throwOnError();
+      made.listings.push(part.data.id);
+      const url = await upload("listing-images", `${seller}/exhaust-${stamp}-0.jpg`, await sharp(seed("part-exhaust.jpg")).resize(800, 800, { fit: "cover" }).jpeg().toBuffer());
+      await admin.from("listing_images").insert({ listing_id: part.data.id, position: 0, url, alt: "The exhaust", width: 800, height: 800 }).throwOnError();
+      return { name: "one-square-photo", path: () => `/listings/${part.data.id}`, title: () => title, as: "buyer", photos: 1 };
+    });
+    // 140 characters exactly, the longest title a member can give
+    // (listings_text_bounds), built from the prefix's own length.
+    const longTitle = `${prefix} Akrapovič Evolution Line titanium exhaust with carbon tips, link pipes, valve actuators and every mounting bracket for the whole car, front to back`
+      .slice(0, 140)
+      .replace(/ $/, ".");
+    expect(longTitle).toHaveLength(140);
+    await state("long-title-long-car", async () => {
       const longCar = await admin.from("cars").insert({ owner_id: seller, slug: `shopping-long-${stamp}`, make: "Alfa Romeo", model: "Giulia Quadrifoglio Verde Carbon Ceramic Edition", year: 2019, is_public: true }).select("id").single().throwOnError();
-      longCarId = longCar.data.id;
-      const long = await admin.from("listings").insert({ seller_id: seller, title: longTitle, category: "performance", price_cents: 389900, shipping_cents: 9500, shipping_mode: "flat", allows_collection: false, condition: "used", location: "Turin", source_car_id: longCarId, status: "active", currency: "USD" }).select("id").single().throwOnError();
-      longId = long.data.id;
-      await picture({ name: "long-title-long-car", path: () => `/listings/${longId}`, title: () => longTitle });
-    } catch (error) {
-      failures.push(`long-title-long-car: its part couldn't be made: ${error instanceof Error ? error.message : String(error)}`);
-    } finally {
-      // Not left for the other tests to find: their searches count this seller's parts.
-      if (longId) await admin.from("listings").delete().eq("id", longId).throwOnError();
-      if (longCarId) await admin.from("cars").delete().eq("id", longCarId).throwOnError();
-    }
-  });
+      made.cars.push(longCar.data.id);
+      const long = await admin.from("listings").insert({ seller_id: seller, title: longTitle, category: "performance", price_cents: 389900, shipping_cents: 9500, shipping_mode: "flat", allows_collection: false, condition: "used", location: "Turin", source_car_id: longCar.data.id, status: "active", currency: "USD" }).select("id").single().throwOnError();
+      made.listings.push(long.data.id);
+      return { name: "long-title-long-car", path: () => `/listings/${long.data.id}`, title: () => longTitle };
+    });
+  } finally {
+    // Not left for the other tests to find: their searches count this seller's parts.
+    if (made.listings.length) await admin.from("listings").delete().in("id", made.listings).throwOnError();
+    if (made.cars.length) await admin.from("cars").delete().in("id", made.cars).throwOnError();
+    for (const [bucket, path] of made.files) await admin.storage.from(bucket).remove([path]);
+  }
   expect(failures, "every state's pictures").toEqual([]);
 });
