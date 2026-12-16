@@ -6,7 +6,7 @@ import type { ListingCardData } from "@/components/ui";
 import { orderCars, withMainCar } from "@/lib/cars/order";
 import type { Database } from "@/lib/database.types";
 import { explainMatch, firstFit, FITMENT_ROW_LIMIT, shownForCar, type FitmentClaim, type MatchEvidence, type PartFit } from "@/lib/marketplace/fitment";
-import { decodePosition, encodePosition, hydrateListingCards } from "@/lib/marketplace/query";
+import { decodePosition, encodePosition, hydrateListingCards, viewerMarks } from "@/lib/marketplace/query";
 import { reportError } from "@/lib/monitoring";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requiredRead } from "@/lib/supabase/required-read";
@@ -290,10 +290,9 @@ async function buildCards(
   if (!rows.length) return { cards: new Map(), evidence };
   const ids = rows.map((row) => row.id);
   const sourceCarIds = cars.length ? ([...new Set(rows.map((row) => row.source_car_id).filter(Boolean))] as string[]) : [];
-  const [cards, saves, claims, sources] = await Promise.all([
+  const [cards, marks, claims, sources] = await Promise.all([
     hydrateListingCards(supabase, rows),
-    // At most one save a part.
-    supabase.from("saves").select("target_id").eq("user_id", viewerId).eq("target_type", "listing").in("target_id", ids).limit(ids.length),
+    viewerMarks(supabase, viewerId, ids, "home"),
     cars.length
       ? // A part can state many vehicles. Past the limit a card loses its
         // line about the member's car; it never gains one it has no evidence for.
@@ -303,9 +302,8 @@ async function buildCards(
       ? supabase.from("cars").select("id, make, model").in("id", sourceCarIds).limit(sourceCarIds.length)
       : Promise.resolve({ data: [] as { id: string; make: string | null; model: string | null }[], error: null }),
   ]);
-  // A card with no fit line or an unmarked Save is still a true card, so
-  // these three are reported and the page carries on.
-  if (saves.error) reportError("[home] saved marks failed", saves.error);
+  // A card with no fit line is still a true card, so these are reported
+  // and the page carries on (as `viewerMarks` does for Save and Like).
   if (claims.error) reportError("[home] fitment read failed", claims.error);
   evidence.complete = !claims.error && (claims.data ?? []).length < FITMENT_ROW_LIMIT;
   if (sources.error) reportError("[home] source cars read failed", sources.error);
@@ -315,7 +313,6 @@ async function buildCards(
     evidence.claims.set(claim.listing_id, bucket);
   }
   for (const car of sources.data ?? []) evidence.sources.set(car.id, car);
-  const saved = new Set((saves.data ?? []).map((row) => row.target_id));
   const rowById = new Map(rows.map((row) => [row.id, row]));
   return {
     evidence,
@@ -324,7 +321,7 @@ async function buildCards(
         const row = rowById.get(card.id);
         return [
           card.id,
-          { ...card, viewer_saved: saved.has(card.id), fit: row ? garageFit(row, cars, evidence) : null },
+          { ...card, viewer_saved: marks.saved.has(card.id), viewer_liked: marks.liked.has(card.id), fit: row ? garageFit(row, cars, evidence) : null },
         ] as const;
       })
     ),

@@ -31,7 +31,7 @@ import {
 import { RelationshipRemove } from "@/features/social/remove-button";
 import { initialsOf } from "@/lib/format";
 import { withParams as buildParams } from "@/lib/url-params";
-import { hydrateListingCards } from "@/lib/marketplace/query";
+import { hydrateListingCards, withViewerMarks } from "@/lib/marketplace/query";
 import { getPageClient as createClient, getViewer } from "@/lib/supabase/page-context";
 import { reportError } from "@/lib/monitoring";
 import { SavedSearchList } from "@/features/marketplace/saved-search-list";
@@ -190,15 +190,19 @@ export default async function SavedPage({
   // Same hydration as the Marketplace grid, so a saved part is the same card
   // it was when it was saved — cover, source car, seller trust, state flag.
   const listingById = new Map((listings ?? []).map((l) => [l.id, l]));
-  const savedCards = (
+  // Every part here is saved; the read also says which are liked.
+  const savedCards = await withViewerMarks(
+    supabase,
+    user.id,
     await hydrateListingCards(
       supabase,
       pagePartIds.flatMap((id) => {
         const listing = listingById.get(id);
         return listing ? [listing] : [];
       })
-    )
-  ).map((card) => ({ ...card, viewer_saved: true }));
+    ),
+    "saved"
+  );
 
   const carById = new Map<string, CarRowData>((cars ?? []).map((c) => [c.id, c]));
   const savedCars = builds.ids.map((id) => carById.get(id)).filter((c): c is CarRowData => Boolean(c));

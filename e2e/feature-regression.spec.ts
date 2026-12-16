@@ -77,11 +77,11 @@ test.describe.serial("feature regressions", () => {
     const paidCard = partsForSale(page).getByRole("listitem").filter({ hasText: pnTitle }).first();
     // formatPrice drops trailing .00 for whole dollars — accept either form.
     // The shipping cost is on the card's own line, under the price.
-    await expect(paidCard.getByText(/shipping/)).toHaveText(/\+ \$25(\.00)? ship/);
+    await expect(paidCard.getByText(/shipping/)).toHaveText(/^\$25(\.00)? shipping/);
 
     await page.goto(`/marketplace?q=${encodeURIComponent(freeShipTitle)}`);
     const freeCard = partsForSale(page).getByRole("listitem").filter({ hasText: freeShipTitle }).first();
-    await expect(freeCard.getByText(/Shipping included/)).toHaveText(/Shipping included/i);
+    await expect(freeCard.getByText(/Free shipping/)).toHaveText(/Free shipping/);
   });
 
   test("messages inbox filters by side of the deal", async ({ page }) => {

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { ButtonLink, FilterGroup, FilterLink } from "@/components/ui";
+import { FilterGroup, FilterLink } from "@/components/ui";
 import { MarketplaceResults } from "@/features/marketplace/results";
 import type { Database } from "@/lib/database.types";
 import { fetchStorePage } from "@/lib/store/query";
@@ -44,7 +44,7 @@ export async function StorePanel({
   page: number;
 }) {
   const tab = parseStoreTab(rawTab, isOwner);
-  const storePage = await fetchStorePage(supabase, { sellerId, isOwner, tab, page });
+  const storePage = await fetchStorePage(supabase, { sellerId, isOwner, viewerId, tab, page });
 
   return (
     <>
@@ -69,13 +69,6 @@ export async function StorePanel({
         store={{ pageParam: "listingsPage", heading: (total) => storeHeading(tab, total) }}
         isLoggedIn={Boolean(viewerId)}
         viewerId={viewerId}
-        ownerActions={(listing) => (
-          /* The owner's own store gets the edit link where a stranger gets
-             Add to cart — you can't buy your own part. */
-          <ButtonLink variant="quiet" href={`/listings/${listing.id}/edit`} className="shrink-0">
-            Edit
-          </ButtonLink>
-        )}
         emptyTitle={isOwner ? "Nothing here yet" : "No parts for sale"}
         emptyBody={
           isOwner

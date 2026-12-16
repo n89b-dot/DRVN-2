@@ -596,27 +596,12 @@ async function decorateListings(
   // The viewer's saves and likes over this page plus public like/question
   // counts, so each card's engagement strip renders pre-fired. All bounded
   // by the page's ids (a page is at most PAGE_SIZE parts).
-  const viewerSavesPromise = Promise.resolve(viewerId
-    ? supabase
-        .from("saves")
-        .select("target_id")
-        .eq("user_id", viewerId)
-        .eq("target_type", "listing")
-        .in("target_id", ids)
-    : { data: [] as { target_id: string }[] });
+  const marksPromise = viewerMarks(supabase, viewerId, ids, "marketplace");
   // Like and question totals counted by the database: fetching the rows
   // stopped at 1,000 across the page (N30).
   const countsPromise = Promise.resolve(ids.length
     ? supabase.rpc("listing_engagement_counts", { p_listings: ids })
     : { data: [] as { listing_id: string; likes: number; questions: number }[], error: null });
-  const viewerLikesPromise = Promise.resolve(viewerId
-    ? supabase
-        .from("likes")
-        .select("target_id")
-        .eq("user_id", viewerId)
-        .eq("target_type", "listing")
-        .in("target_id", ids)
-    : { data: [] as { target_id: string }[] });
 
   // What is known about fit for the rows on this page (FT-3): the kind of
   // evidence and which car, from the seller's own fitment rows (0025) first
@@ -659,11 +644,8 @@ async function decorateListings(
     }
   }
 
-  const [cards, { data: viewerSaves }, counts, { data: viewerLikes }] =
-    await Promise.all([cardsPromise, viewerSavesPromise, countsPromise, viewerLikesPromise]);
+  const [cards, { saved: savedIds, liked: likedIds }, counts] = await Promise.all([cardsPromise, marksPromise, countsPromise]);
   if (counts.error) reportError("[marketplace] engagement counts failed", counts.error);
-  const savedIds = new Set((viewerSaves ?? []).map((s) => s.target_id));
-  const likedIds = new Set((viewerLikes ?? []).map((l) => l.target_id));
   const countsBy = new Map((counts.data ?? []).map((row) => [row.listing_id, row]));
 
   return cards.map((card) => ({
@@ -674,4 +656,41 @@ async function decorateListings(
     like_count: countsBy.get(card.id)?.likes ?? 0,
     question_count: countsBy.get(card.id)?.questions ?? 0,
   }));
+}
+
+/**
+ * Which of a screen's parts the viewer has saved and liked: one read of each
+ * for the whole screen, never one a card. A card's Save and Like are drawn
+ * from these, so a part you have liked shows as liked wherever it appears.
+ * A failed read is reported and shows the parts unmarked: the card is still
+ * true, and pressing the control sets it.
+ */
+export async function viewerMarks(
+  supabase: SupabaseClient<Database>,
+  viewerId: string | null | undefined,
+  ids: string[],
+  screen: string
+): Promise<{ saved: Set<string>; liked: Set<string> }> {
+  if (!viewerId || !ids.length) return { saved: new Set(), liked: new Set() };
+  const read = (table: "saves" | "likes") =>
+    supabase.from(table).select("target_id").eq("user_id", viewerId).eq("target_type", "listing").in("target_id", ids).limit(ids.length);
+  const [saves, likes] = await Promise.all([read("saves"), read("likes")]);
+  if (saves.error) reportError(`[${screen}] saved marks failed`, saves.error);
+  if (likes.error) reportError(`[${screen}] liked marks failed`, likes.error);
+  return {
+    saved: new Set((saves.data ?? []).map((row) => row.target_id)),
+    liked: new Set((likes.data ?? []).map((row) => row.target_id)),
+  };
+}
+
+/** A screen's cards with the viewer's Save and Like marks (see `viewerMarks`). */
+export async function withViewerMarks(
+  supabase: SupabaseClient<Database>,
+  viewerId: string | null | undefined,
+  cards: ListingCardData[],
+  screen: string
+): Promise<ListingCardData[]> {
+  if (!viewerId || !cards.length) return cards;
+  const { saved, liked } = await viewerMarks(supabase, viewerId, cards.map((card) => card.id), screen);
+  return cards.map((card) => ({ ...card, viewer_saved: saved.has(card.id), viewer_liked: liked.has(card.id) }));
 }

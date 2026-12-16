@@ -1,0 +1,73 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+
+import type { ListingCardData } from "@/components/ui";
+
+// The card's controls call server actions; drawing it calls none.
+vi.mock("@/features/commerce/actions", () => ({ addToCart: vi.fn(), buyNow: vi.fn() }));
+vi.mock("@/features/social/actions", () => ({ toggleLike: vi.fn(), toggleSave: vi.fn(), toggleFollow: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), usePathname: () => "/marketplace" }));
+
+const { PartCard } = await import("./part-card");
+
+const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+
+const part: ListingCardData = {
+  id: "p1",
+  title: "Akrapovič Slip-On Line titanium exhaust",
+  price_cents: 12999,
+  condition: "used",
+  cover_url: null,
+  seller_id: "s1",
+  shipping_mode: "flat",
+  shipping_cents: 4500,
+  seller: { name: "Kaito Nakamura", username: "kaito" },
+  fit: { kind: "seller_stated", car: { year: 2019, make: "Volkswagen", model: "Golf R" } },
+} as ListingCardData;
+
+const draw = (extra: Partial<ListingCardData> = {}, props: Partial<Parameters<typeof PartCard>[0]> = {}) =>
+  renderToStaticMarkup(<PartCard part={{ ...part, ...extra }} isLoggedIn viewerId="me" {...props} />);
+
+describe("the part card (M-14)", () => {
+  it("draws a part you have liked and saved as liked and saved", () => {
+    const html = draw({ viewer_liked: true, viewer_saved: true });
+    expect(html).toMatch(/aria-pressed="true"[^>]*aria-label="Like Akrapovič/);
+    expect(html).toMatch(/class="savebtn[^"]*is-on/);
+    const plain = draw();
+    expect(plain).toMatch(/aria-pressed="false"[^>]*aria-label="Like Akrapovič/);
+  });
+
+  it("says the price with the condition beside it, then the shipping, then the fit", () => {
+    const t = text(draw());
+    expect(t).toMatch(/\$129\.99 Used \$45 shipping .*Fits your 2019 Volkswagen Golf R/);
+    expect(t).not.toContain("+ $45");
+  });
+
+  it("a sold part says Sold, with no shipping and no cart", () => {
+    const html = draw({ status_flag: "sold" });
+    expect(text(html)).toMatch(/\$129\.99 Sold/);
+    expect(text(html)).not.toContain("shipping");
+    expect(html).not.toContain("Add to cart");
+  });
+
+  it("your own part offers Edit, and no Save, cart or Like", () => {
+    const html = draw({}, { viewerId: "s1" });
+    expect(html).toContain('aria-label="Edit Akrapovič');
+    expect(html).not.toMatch(/aria-label="(Save|Like|Add to cart)/);
+  });
+
+  it("a part with no photo shows the no-photo mark", () => {
+    expect(draw()).toContain("plate-undrawn");
+  });
+
+  it("claims no fit without evidence (FT-4)", () => {
+    expect(text(draw({ fit: null }))).not.toMatch(/Fits|Same model|year/);
+  });
+
+  it("Home's form: Save on the photo, the price with Like, then why it is there", () => {
+    const html = renderToStaticMarkup(<PartCard form="home" part={{ ...part, fit: null, shown_because: "You follow Kaito" }} isLoggedIn viewerId="me" />);
+    expect(html).not.toContain("Add to cart");
+    expect(html.indexOf("partcard__onphoto")).toBeLessThan(html.indexOf("partcard__price"));
+    expect(text(html)).toMatch(/\$129\.99 .*Akrapovič.*You follow Kaito/);
+  });
+});

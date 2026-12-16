@@ -27,6 +27,8 @@ const db = vi.hoisted(() => ({
   cars: [] as Record<string, unknown>[],
   mainCarId: null as string | null,
   follows: [] as string[],
+  saved: [] as string[],
+  liked: [] as string[],
   fitments: [] as { listing_id: string; make: string; model: string; year_start: number | null; year_end: number | null }[],
   sourceCars: [] as { id: string; make: string; model: string }[],
   profiles: [] as { id: string; username: string | null; display_name: string | null; avatar_url: string | null }[],
@@ -101,7 +103,10 @@ function answer(kind: string, name: string, args: Record<string, unknown> | unde
     return { data: db.cars, count: db.cars.length, error: null };
   }
   if (name === "follows") return { data: db.follows.map((target_id) => ({ target_id })), error: null };
-  if (name === "saves") return { data: [], error: null };
+  if (name === "saves" || name === "likes") {
+    const ids = call("in")?.[1] as string[];
+    return { data: (name === "saves" ? db.saved : db.liked).filter((id) => ids.includes(id)).map((target_id) => ({ target_id })), error: null };
+  }
   if (name === "listing_fitments") {
     const ids = call("in")?.[1] as string[];
     return { data: db.fitments.filter((f) => ids.includes(f.listing_id)), error: null };
@@ -173,7 +178,7 @@ const everyPartOn = (home: Awaited<ReturnType<typeof loadHome>>) => [
 
 beforeEach(() => {
   minute = 0;
-  Object.assign(db, { parts: [], cars: [], mainCarId: null, follows: [], fitments: [], sourceCars: [], profiles: [], asked: [] });
+  Object.assign(db, { parts: [], cars: [], mainCarId: null, follows: [], saved: [], liked: [], fitments: [], sourceCars: [], profiles: [], asked: [] });
   db.suggested = { data: [], error: null };
 });
 
@@ -189,6 +194,17 @@ describe("Home's first screen (H-7 to H-12)", () => {
     expect(ids(home.newest.cards)).toEqual(["a", "b"]);
     expect(db.asked.filter((q) => q.name === "marketplace_page" && q.args?.p_vehicle)).toEqual([]);
     expect(db.asked.some((q) => q.name === "listings")).toBe(false);
+  });
+
+  it("marks the parts the member has saved and liked, in one read of each for the screen", async () => {
+    db.parts = [part("a", "s1"), part("b", "s2"), part("c", "s3")];
+    db.saved = ["b"];
+    db.liked = ["a", "b"];
+    const home = await loadHome(client(), ME);
+    const card = (id: string) => home.newest.cards.find((c) => c.id === id);
+    expect([card("a")?.viewer_liked, card("b")?.viewer_liked, card("c")?.viewer_liked]).toEqual([true, true, false]);
+    expect([card("a")?.viewer_saved, card("b")?.viewer_saved, card("c")?.viewer_saved]).toEqual([false, true, false]);
+    expect(db.asked.filter((q) => q.name === "likes")).toHaveLength(1);
   });
 
   it("a member who follows nobody has no followed section, and the listings table is not read", async () => {
@@ -432,6 +448,7 @@ describe("Home's reads, counted", () => {
         "admin-rpc suggested_sellers",
         "from profiles", // the suggested sellers, under row security
         "from saves", // which of the parts shown are saved
+        "from likes", // and liked
         "from listing_fitments", // what the sellers stated
         "from cars", // the cars the parts came off
       ].sort()

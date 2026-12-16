@@ -8,14 +8,15 @@ import { Media } from "@/components/ui/primitives";
 import { ListingCartButton } from "@/features/commerce/quick-commerce";
 import { LikeButton, SaveButton } from "@/features/social/buttons";
 import { cx } from "@/lib/format";
-import { deliveryLabel } from "@/lib/marketplace/delivery";
+import { cardDeliveryLabel } from "@/lib/marketplace/delivery";
 import { fitLine } from "@/lib/marketplace/fitment";
 import { listingHref } from "@/lib/marketplace/state";
 import { conditionLabel, formatPrice } from "@/lib/marketplace/taxonomy";
 
 export type PartCardForm = "marketplace" | "home";
 
-/** The words for a part that is not for sale any more, said beside its price. */
+/** The word for a part that is not for sale any more, said beside its price
+ *  in place of its condition. */
 function stateWord(flag: string | null | undefined): string | null {
   if (!flag) return null;
   return flag.charAt(0).toUpperCase() + flag.slice(1);
@@ -24,17 +25,19 @@ function stateWord(flag: string | null | undefined): string | null {
 /**
  * The part card (PRD M-14): one card wherever a part is for sale, in two forms.
  *
- * Marketplace: the photo; the car it came off, as a link; the title; the price
- * with Save and Add to cart; condition and shipping or pickup; the fit line
- * when there is one; the seller's photo and name with Like.
- * Home: the photo; the price with Like and Save; the title; why it is there
- * (the fit line, or "You follow {name}").
+ * Marketplace: the photo, with Save and Add to cart on its corner; the car it
+ * came off, as a link; the title; the price with the condition beside it;
+ * shipping or pickup; the fit line when there is one; the seller's photo and
+ * name with Like.
+ * Home: the photo, with Save on its corner; the price with Like; the title;
+ * why it is there (the fit line, or "You follow {name}").
  *
- * Nothing is drawn over the photo. It is 4:3, or square when the part says
- * its photo is (`cover_shape`, PRD 5.1). The fit line takes its words from
- * `fitLine` (FT-1) and says nothing without evidence (FT-2, FT-4). Every
- * action is named for its part, so one card's buttons are told from the
- * next card's.
+ * The photo is 4:3, or square when the part says its photo is (`cover_shape`,
+ * 5.1). On it are only the round controls, on solid plates, never words about
+ * the part: a car's photo carries nothing (DESIGN.md), and a part's carries
+ * only these. The fit line takes its words from `fitLine` (FT-1) and says
+ * nothing without evidence (FT-2, FT-4). Every action is named for its part,
+ * so one card's buttons are told from the next card's.
  */
 export function PartCard({
   part,
@@ -44,7 +47,6 @@ export function PartCard({
   path = "/marketplace",
   eager = false,
   prefetch = false,
-  ownAction,
   inert = false,
 }: {
   part: ListingCardData;
@@ -58,8 +60,6 @@ export function PartCard({
   /** The first photo on a page loads first. */
   eager?: boolean;
   prefetch?: boolean;
-  /** In place of Edit on your own part (a shop's own control); null for none. */
-  ownAction?: ReactNode;
   /** Drawn as a picture only (the sign-in page's backdrop): no actions. */
   inert?: boolean;
 }) {
@@ -68,40 +68,43 @@ export function PartCard({
   const gone = stateWord(part.status_flag);
   const fit = fitLine(part.fit);
   const why = fit ? null : form === "home" ? part.shown_because ?? null : null;
-  const condition = conditionLabel(part.condition);
-  const delivery =
-    part.shipping_mode || typeof part.shipping_cents === "number" ? deliveryLabel(part) : null;
+  const beside = gone ?? conditionLabel(part.condition);
+  // A part that has sold or is held for a buyer has no shipping to offer.
+  const delivery = gone ? null : cardDeliveryLabel(part);
   const square = part.cover_shape === "square";
+  const acts = !own && !inert;
 
-  const save = !own && !inert && (
+  const save = acts && (
     <SaveButton variant="icon" targetType="listing" targetId={part.id} itemLabel={part.title} path={path} initialSaved={Boolean(part.viewer_saved)} isLoggedIn={isLoggedIn} />
   );
-  const like = !own && !inert && (
+  const like = acts && (
     <LikeButton targetId={part.id} path={path} initialLiked={Boolean(part.viewer_liked)} isLoggedIn={isLoggedIn} itemLabel={part.title} />
   );
-  const cart = !own && !inert && !gone && <ListingCartButton listingId={part.id} title={part.title} />;
-  const edit =
-    own && !inert
-      ? ownAction !== undefined ? ownAction : (
-          <ButtonLink href={`/listings/${part.id}/edit`} variant="ghost" aria-label={`Edit ${part.title}`}>
-            Edit
-          </ButtonLink>
-        )
-      : null;
+  const cart = acts && form === "marketplace" && !gone && <ListingCartButton listingId={part.id} title={part.title} />;
+  const edit = own && !inert && (
+    <ButtonLink href={`/listings/${part.id}/edit`} variant="ghost" className="partcard__edit" aria-label={`Edit ${part.title}`}>
+      Edit
+    </ButtonLink>
+  );
+  const onPhoto = save || cart || edit;
 
   return (
     <article className={cx("partcard", `partcard--${form}`, gone && "is-gone")} data-part={part.id}>
-      {/* The photo opens the part too, for a pointer; the title is the one
-          link a keyboard or screen reader meets. */}
-      <IntentLink href={href} prefetch={prefetch} tabIndex={-1} aria-hidden="true" className={cx("partcard__photo", square && "partcard__photo--square")}>
-        {part.cover_url ? (
-          <Media src={part.cover_url} alt="" eager={eager} role="card" className="h-full w-full" />
-        ) : (
-          <span className="partcard__nophoto">
-            <Icon name="image" className="partcard__nophoto-ico" />
-          </span>
-        )}
-      </IntentLink>
+      <div className={cx("partcard__media", square && "partcard__media--square")}>
+        {/* The photo opens the part too, for a pointer; the title is the one
+            link a keyboard or screen reader meets. */}
+        <IntentLink href={href} prefetch={prefetch} tabIndex={-1} aria-hidden="true" className="partcard__photo">
+          {/* No photo, or one that fails to load, shows the no-photo mark. */}
+          <Media src={part.cover_url ?? undefined} alt="" eager={eager} role="card" className="h-full w-full" fallbackClassName="plate-undrawn" />
+        </IntentLink>
+        {onPhoto ? (
+          <div className="partcard__onphoto">
+            {save}
+            {cart}
+            {edit}
+          </div>
+        ) : null}
+      </div>
       <div className="partcard__body">
         {form === "marketplace" && part.source_car_name ? (
           <p className="partcard__car">
@@ -115,7 +118,12 @@ export function PartCard({
             )}
           </p>
         ) : null}
-        {form === "home" ? <PriceLine price={part.price_cents} actions={<>{like}{save}{edit}</>} /> : null}
+        {form === "home" ? (
+          <div className="partcard__priceline">
+            <p className="partcard__price">{formatPrice(part.price_cents)}</p>
+            {like}
+          </div>
+        ) : null}
         <h3 className="partcard__title">
           <IntentLink href={href} prefetch={prefetch}>
             {part.title}
@@ -123,16 +131,17 @@ export function PartCard({
         </h3>
         {form === "marketplace" ? (
           <>
-            <PriceLine price={part.price_cents} actions={<>{save}{cart}{edit}</>} />
-            {[gone ?? condition, delivery].some(Boolean) ? (
-              <p className="partcard__meta">{[gone ?? condition, delivery].filter(Boolean).join(" · ")}</p>
-            ) : null}
+            <p className="partcard__priceline">
+              <span className="partcard__price">{formatPrice(part.price_cents)}</span>
+              {beside ? <span className="partcard__beside">{beside}</span> : null}
+            </p>
+            {delivery ? <p className="partcard__meta">{delivery}</p> : null}
           </>
         ) : null}
         {fit ? (
           <p className={cx("partcard__fit", fit.stated && "is-stated")}>
             {fit.stated ? <Icon name="check" className="partcard__tick" /> : null}
-            {fit.text}
+            <span>{fit.text}</span>
           </p>
         ) : why ? (
           <p className="partcard__fit">{why}</p>
@@ -145,15 +154,6 @@ export function PartCard({
         ) : null}
       </div>
     </article>
-  );
-}
-
-function PriceLine({ price, actions }: { price: number; actions: ReactNode }) {
-  return (
-    <div className="partcard__priceline">
-      <p className="partcard__price">{formatPrice(price)}</p>
-      <div className="partcard__acts">{actions}</div>
-    </div>
   );
 }
 

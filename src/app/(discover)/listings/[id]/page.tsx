@@ -30,9 +30,9 @@ import { DISPUTE_WINDOW_DAYS, SELLER_RESPONSE_DAYS } from "@/features/commerce/d
 import { MarketplaceViewEvent } from "@/features/marketplace/view-events";
 import { SaveButton } from "@/features/social/buttons";
 import { parseAuthIntent } from "@/lib/auth-intent";
-import { fetchGarageFitment, explainMatch, shownForCar } from "@/lib/marketplace/fitment";
+import { fetchGarageFitment, explainMatch, fitLine, matchEvidence, shownForCar } from "@/lib/marketplace/fitment";
 import { checklistRows, gradeLabel, gradeMeaning } from "@/lib/marketplace/grading";
-import { fetchWatchCounts, hydrateListingCards } from "@/lib/marketplace/query";
+import { fetchWatchCounts, hydrateListingCards, withViewerMarks } from "@/lib/marketplace/query";
 import { conditionLabel, formatPrice, getCategory } from "@/lib/marketplace/taxonomy";
 import { paymentsAreLive } from "@/lib/payments/provider";
 import { getPublicPageClient as createClient, getViewer } from "@/lib/supabase/page-context";
@@ -212,7 +212,8 @@ export default async function ListingPage({
       // they land overlaps the rest of this round instead of following it.
       // Same card shape as the search grid — the rails previously selected a
       // thinner row and rendered a visibly different card on the same page.
-      .then(({ data }) => hydrateListingCards(supabase, data ?? [])),
+      .then(({ data }) => hydrateListingCards(supabase, data ?? []))
+      .then((cards) => withViewerMarks(supabase, user?.id, cards, "part page")),
     // Provenance: the build line this listing was released off, if any —
     // names the line rather than just linking to the whole car sheet.
     // Deliberately unfiltered by status: the part being sold here is usually
@@ -306,6 +307,13 @@ export default async function ListingPage({
   const garageEvidence = garageFitment.cars.map(car => ({ car, evidence: explainMatch(car, fitmentClaims, sourceCar) }));
   const bestGarage = garageEvidence.find(entry => shownForCar(entry.evidence)) ?? garageEvidence.find(entry => entry.evidence.kind === "year_needed");
   const evidence = selectedEvidence ?? bestGarage?.evidence ?? explainMatch(null, fitmentClaims, sourceCar);
+  // The bold line says fit in the card's words (FT-1), about the car it was
+  // worked out for. With no evidence there is no claim, only the advice.
+  const fitCar = selectedVehicle
+    ? { make: selectedVehicle.make, model: selectedVehicle.model, year: shoppingState.vyear ? Number(shoppingState.vyear) : null }
+    : bestGarage?.car ?? null;
+  const fit = fitCar ? fitLine({ kind: evidence.kind, car: fitCar }) : null;
+  const fitDetail = fit ? evidence.detail : matchEvidence("unknown").detail;
 
   const checklist = checklistRows(listing.category, listing.subcategory, listing.condition_checklist);
   const yearsLabel = (f: { year_start: number | null; year_end: number | null }) =>
@@ -607,8 +615,8 @@ export default async function ListingPage({
               <TileHead label="Compatibility" />
               {selectedVehicle && <FactText as="p" className="mt-2">Selected: {[shoppingState.vyear, selectedVehicle.label].filter(Boolean).join(" ")}</FactText>}
               {!selectedVehicle && bestGarage && <FactText as="p" className="mt-2">Your garage: {carTitle(bestGarage.car)}</FactText>}
-              <p className="mt-2"><strong>{evidence.label}</strong></p>
-              <Note className="mt-1">{evidence.detail}</Note>
+              {fit ? <p className="mt-2"><strong>{fit.text}</strong></p> : null}
+              <Note className="mt-1">{fitDetail}</Note>
               {!selectedVehicle && <TextLink href={returnTo ?? `/marketplace/${listing.category}`} className="mt-3 inline-block">Choose a vehicle in the marketplace</TextLink>}
             </Block>
           )}
@@ -786,7 +794,7 @@ async function SimilarInCategory({
   if (!similar?.length) return null;
 
   // Same card shape as the search grid (covers, watch, seller trust).
-  const cards = await hydrateListingCards(supabase, similar);
+  const cards = await withViewerMarks(supabase, viewerId, await hydrateListingCards(supabase, similar), "part page");
 
   return (
     <Deck as="section">

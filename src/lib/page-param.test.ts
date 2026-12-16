@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/marketplace/query", () => ({ hydrateListingCards: async (_s: unknown, rows: unknown[]) => rows }));
+vi.mock("@/lib/marketplace/query", () => ({ hydrateListingCards: async (_s: unknown, rows: unknown[]) => rows, withViewerMarks: async (_s: unknown, _v: unknown, cards: unknown[]) => cards }));
 
 import { boundedPage, MAX_PAGE, parsePageParam } from "./page-param";
 import { fetchStorePage } from "./store/query";

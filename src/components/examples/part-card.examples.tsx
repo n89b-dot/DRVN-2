@@ -20,6 +20,8 @@ const PARTS = {
     source_car_name: "2019 Volkswagen Golf R",
     source_car_slug: CARS.golfR.slug,
     fit: { kind: "seller_stated", car: golf },
+    viewer_saved: true,
+    viewer_liked: true,
   },
   sameModel: {
     ...LISTINGS.exhaust,
@@ -64,7 +66,7 @@ const PARTS = {
 } satisfies Record<string, ListingCardData>;
 
 export const Default: Example = {
-  name: "Marketplace: a fit, the same model with a price in cents, a long title and car with no photo and pickup only",
+  name: "Marketplace: a fit (saved and liked), the same model with a price in cents, a long title and car with no photo and pickup only",
   render: () => (
     <PartGrid label="Parts for sale">
       <PartCard key="a" part={PARTS.fits} isLoggedIn viewerId="me" />
@@ -86,7 +88,7 @@ export const YearLines: Example = {
 };
 
 export const Own: Example = {
-  name: "Your own part: Edit, no Save, cart or Like",
+  name: "Your own part: Edit on the photo, no Save, cart or Like",
   render: () => (
     <PartGrid label="Your parts">
       <PartCard key="a" part={PARTS.fits} isLoggedIn viewerId="seller-marisol" />
@@ -104,7 +106,7 @@ export const SignedOut: Example = {
 };
 
 export const Home: Example = {
-  name: "Home's form: price with Like and Save, the title, and why it is there",
+  name: "Home's form: Save on the photo, the price with Like, the title, and why it is there",
   render: () => (
     <PartGrid label="Parts for your cars">
       <PartCard key="a" form="home" part={PARTS.fits} isLoggedIn viewerId="me" />

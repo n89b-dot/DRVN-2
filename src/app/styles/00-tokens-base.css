@@ -205,6 +205,10 @@
      photo underneath doesn't change with the theme. */
   --photo-scrim: rgba(8, 8, 8, 0.74);
   --on-photo: #ffffff;
+  /* A round control on a part's photo: a solid plate, the same in both
+     themes for the same reason, light at rest and black once chosen. */
+  --photo-plate: #f8f8f7;
+  --photo-plate-ink: #0b0b0b;
   /* The lightbox stage: near-opaque, so the page behind a photo is gone. */
   --lightbox: #0a0a0a;
   --on-photo-dim: rgba(255, 255, 255, 0.78);

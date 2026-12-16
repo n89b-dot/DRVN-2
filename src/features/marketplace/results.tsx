@@ -25,7 +25,6 @@ export function MarketplaceResults({
   isLoggedIn = false,
   viewerId = null,
   store,
-  ownerActions,
   headEnd,
 }: {
   /** A control that belongs on the count's row — the Marketplace's vehicle
@@ -46,8 +45,6 @@ export function MarketplaceResults({
    *  returns to the store rather than to /marketplace, logs no marketplace
    *  view, and says what the count is a count OF — sold parts are in it. */
   store?: { heading: (total: number) => string; pageParam: string };
-  /** Owner-only trailing control per card (an edit link on your own store). */
-  ownerActions?: (listing: { id: string; status_flag?: string | null }) => ReactNode;
 }) {
   if (page.status === "error") return <MarketplaceRetrievalError reference={page.errorReference} />;
   const { results, page: current, hasMore, total } = page;
@@ -108,7 +105,6 @@ export function MarketplaceResults({
               isLoggedIn={isLoggedIn}
               viewerId={viewerId}
               path={returnPath}
-              ownAction={ownerActions ? ownerActions(listing) : store ? null : undefined}
             />
           ))}
         </PartGrid>
