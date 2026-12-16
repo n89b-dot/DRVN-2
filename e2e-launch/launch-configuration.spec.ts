@@ -75,7 +75,9 @@ test.describe.serial("launch configuration (N1078)", () => {
     await enableSellerPayouts(seller.username);
 
     await page.goto("/sell");
-    const modes = await page.getByLabel(/how it ships/i).locator("option").allTextContents();
+    const modes = await page
+      .locator('input[type="radio"][name="shipping_mode"]')
+      .evaluateAll((radios) => radios.map((r) => (r as HTMLInputElement).labels?.[0]?.textContent?.trim() ?? ""));
     expect(modes, "DRVN Shipping is off at launch, so the sell form must not offer it").toEqual(["Flat rate", "Local pickup only"]);
 
     // The agent is off because the environment switch is absent, whatever the
