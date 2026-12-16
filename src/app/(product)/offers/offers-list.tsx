@@ -1,5 +1,5 @@
 import { OfferList, OfferRow, StatusChip } from "@/components/commerce";
-import { Alert, AttentionText, ButtonLink, EmptyState, FilterGroup, FilterLink, Note, Pagination, TextLink, TileHead } from "@/components/ui";
+import { Alert, ButtonLink, EmptyState, FilterGroup, FilterLink, Note, Pagination, TextLink, TileHead } from "@/components/ui";
 import { reportError } from "@/lib/monitoring";
 import { offersWithUnread } from "@/lib/seller-page-reads";
 import type { createClient } from "@/lib/supabase/server";
@@ -323,7 +323,8 @@ export function OffersListPane({ data, params, activeId }: { data: OffersListDat
   );
 }
 
-/** The head's count of what waits on the reader; nothing when it couldn't be read. */
+/** The head's count of what waits on the reader, in ink and weight (not
+ *  a colour: 6.4c); nothing when it couldn't be read. */
 export function OffersAttention({ receivedOpen, madeCountered }: { receivedOpen: number | null; madeCountered: number | null }) {
   // A count that failed is never said as nothing waiting.
   if (receivedOpen == null || madeCountered == null) return <> · Couldn&apos;t load what&apos;s waiting on you</>;
@@ -332,13 +333,13 @@ export function OffersAttention({ receivedOpen, madeCountered }: { receivedOpen:
       {(receivedOpen ?? 0) > 0 && (
         <>
           {" · "}
-          <AttentionText>{receivedOpen} received open</AttentionText>
+          <strong className="font-semibold text-ink">{receivedOpen} received open</strong>
         </>
       )}
       {(madeCountered ?? 0) > 0 && (
         <>
           {" · "}
-          <AttentionText>{madeCountered} countered on you</AttentionText>
+          <strong className="font-semibold text-ink">{madeCountered} countered on you</strong>
         </>
       )}
     </>
