@@ -66,7 +66,9 @@ export function FormPage({
  * the top and scrolls on its own beside it. Narrower, only one shows, and
  * the route says which: `show="list"` (nothing is open: the pane holds what
  * to say instead, shown only beside the list) or `show="detail"` (the list
- * goes, and `back` is a link to it, drawn only then).
+ * goes, and `back` is a link to it, drawn only then). `head` sits above
+ * both and switches with them: with `show="detail"` it shows only beside
+ * the list, so a phone's open conversation starts at `back`.
  */
 export function SplitView(
   props:
@@ -98,15 +100,19 @@ export function SplitView(
         paneLabel: string;
         /** `detail` only: the way back to the list on a phone. */
         back?: { href: string; label: string };
+        /** Above the two (the list's statement). With `show="detail"` it
+         *  goes when the list does. */
+        head?: ReactNode;
         /** The pane: the thing open, or with `show="list"` what to say
          *  while nothing is. */
         children: ReactNode;
       },
 ) {
   if ("show" in props) {
-    const { inbox, show, paneLabel, back, children } = props;
+    const { inbox, show, paneLabel, back, head, children } = props;
     return (
       <div className="splitinbox-room">
+        {head ? <div className={cx("splitinbox__head", show === "detail" && "splitinbox__head--detail")}>{head}</div> : null}
         <div className={cx("splitinbox", show === "list" ? "splitinbox--list" : "splitinbox--detail")}>
           <aside className="splitinbox__list">{inbox}</aside>
           <section className="splitinbox__pane" aria-label={paneLabel}>

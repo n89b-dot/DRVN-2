@@ -261,6 +261,7 @@ export function ThreadView({
               partTitle={offer.title}
               expiresAt={offer.expiresAt}
               round={offer.round}
+              amountShown={false}
             />
           ))}
       </div>

@@ -29,8 +29,8 @@ export default async function MessagesPage({
 
   return (
     <PageFrame className="pb-6">
-      <MessagesHead waiting={waiting} as="h1" />
       <SplitView
+        head={<MessagesHead waiting={waiting} as="h1" />}
         show="list"
         paneLabel="Conversation"
         inbox={<InboxPane supabase={supabase} me={user.id} params={params} />}

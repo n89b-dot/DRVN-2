@@ -116,6 +116,23 @@ test.describe("Messages (6.4c)", () => {
         await page.waitForTimeout(300);
         await page.screenshot({ path: `${SHOTS}/list-${width}.png`, fullPage: width === 390 });
       }
+      // Dark is the theme cookie; each picture waits for the page to say so.
+      const darkShots = async (name: string) => {
+        const origin = new URL(page.url()).origin;
+        await page.context().addCookies([{ name: "ls-theme", value: "night", url: origin }]);
+        await page.reload();
+        await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+        for (const width of [390, 1440]) {
+          await page.setViewportSize({ width, height: 900 });
+          await page.waitForTimeout(300);
+          await page.screenshot({ path: `${SHOTS}/${name}-dark-${width}.png`, fullPage: width === 390 });
+        }
+        await page.context().clearCookies({ name: "ls-theme" });
+        await page.reload();
+        await expect(page.locator("html")).not.toHaveAttribute("data-theme", "dark");
+        await page.setViewportSize({ width: 1440, height: 900 });
+      };
+      await darkShots("list");
 
       await page.setViewportSize({ width: 1440, height: 900 });
       await row.click();
@@ -136,6 +153,15 @@ test.describe("Messages (6.4c)", () => {
       expect(await fill(page.getByRole("button", { name: "Send", exact: true })), "Send is not the black button").not.toBe(await fill(accept));
       await assertAccessible(page, "a conversation");
 
+      // The amount is said once, in the deal card: its label is the state,
+      // and the composer's line names only the part.
+      const pane = page.getByRole("region", { name: "Conversation with Sam Buyer" });
+      await expect(pane.getByText("Selling · Offer", { exact: true })).toBeVisible();
+      const about = pane.getByText(/^About /);
+      await expect(about).toBeVisible();
+      await expect(about).not.toContainText("$");
+      await expect(about).not.toContainText("Selling");
+
       // Writing, one ring: round the pill, none round the field inside it.
       const field = page.getByLabel(/^Message Sam/);
       await field.focus();
@@ -145,11 +171,21 @@ test.describe("Messages (6.4c)", () => {
         "the pill's ring",
       ).toBe("solid");
 
+      // The pictures before the dialogs, so a failure there can't cost them.
+      await field.blur();
+      for (const width of WIDTHS) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.waitForTimeout(300);
+        await page.screenshot({ path: `${SHOTS}/conversation-${width}.png`, fullPage: width === 390 });
+      }
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await darkShots("conversation");
+
       const more = page.getByRole("button", { name: "More about Sam Buyer" });
       await more.click();
       await expect(page.getByRole("menuitem", { name: "Profile" })).toBeVisible();
       await page.getByRole("menuitem", { name: "Block" }).click();
-      const block = page.getByRole("dialog", { name: "Block Sam Buyer?" });
+      const block = page.getByRole("dialog", { name: "Block Sam Buyer" });
       await expect(block).toBeVisible();
       await expect(block.getByRole("button", { name: "Block Sam Buyer" })).toBeVisible();
       await page.screenshot({ path: `${SHOTS}/block-1440.png` });
@@ -165,15 +201,16 @@ test.describe("Messages (6.4c)", () => {
       await expect(report).toBeHidden();
       await expect(more).toBeFocused();
 
-      for (const width of WIDTHS) {
-        await page.setViewportSize({ width, height: 900 });
-        await page.waitForTimeout(300);
-        await page.screenshot({ path: `${SHOTS}/conversation-${width}.png`, fullPage: width === 390 });
-      }
       // On a phone the list goes and the way back to it is one link.
       await page.setViewportSize({ width: 390, height: 844 });
       await expect(page.getByRole("link", { name: "← All conversations" })).toBeVisible();
       await expect(page.getByRole("navigation", { name: "Conversations" })).toBeHidden();
+      // Only the conversation shows, so the list's statement goes with the list.
+      await expect(page.getByText("Nothing waiting on you.", { exact: true })).toBeHidden();
+      // More stays on the name's line.
+      const nameBox = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
+      const moreBox = (await page.getByRole("button", { name: "More about Sam Buyer" }).boundingBox())!;
+      expect(moreBox.y, "More sits on the name's line").toBeLessThan(nameBox.y + nameBox.height);
     } finally {
       for (const id of fixture.users.reverse()) await cleanupFixtureUser(id);
     }

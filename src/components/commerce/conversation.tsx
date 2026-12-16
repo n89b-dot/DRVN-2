@@ -105,15 +105,16 @@ export function ConversationRow({
       </span>
       <span className="convrow__body">
         <span className="convrow__top">
-          <span className="convrow__name">
-            {name}
+          <span className="convrow__name">{name}</span>
+          {/* The date, then the unread dot at the row's right edge. */}
+          <span className="convrow__end">
+            {when && (
+              <time dateTime={when} className="convrow__when">
+                {whenLabel}
+              </time>
+            )}
             {unread > 0 && <span className="convrow__dot" role="img" aria-label={`${unread} unread`} />}
           </span>
-          {when && (
-            <time dateTime={when} className="convrow__when">
-              {whenLabel}
-            </time>
-          )}
         </span>
         <span className="convrow__preview">{preview}</span>
         {deals && <span className="convrow__deals">{deals}</span>}

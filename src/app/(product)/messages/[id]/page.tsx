@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { ConversationHead, DealCard } from "@/components/commerce";
 import { ButtonLink, PageFrame, SplitView } from "@/components/ui";
 import { loadThread, markConversationRead, resolveThreadTarget } from "@/features/commerce/conversations";
-import { defaultDealKey, shortTitle, type Deal } from "@/features/commerce/deals";
+import { composerAbout, defaultDealKey, shortTitle, type Deal } from "@/features/commerce/deals";
 import { markNotificationsReadForPage } from "@/lib/notifications-read";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 import { readUnreadMessages } from "@/lib/shell-counts";
@@ -26,9 +26,6 @@ function stripDeals(deals: Deal[]): Deal[] {
   return (active.length ? active : deals.slice(0, 1)).slice(0, STRIP_MAX);
 }
 
-function composerLabel(deal: Deal) {
-  return `${deal.side === "buying" ? "Buying" : "Selling"} · ${shortTitle(deal.title)} · ${deal.label}`;
-}
 
 /**
  * One conversation — one person. `[id]` is the conversation; an order or offer
@@ -97,8 +94,9 @@ export default async function ConversationPage({
 
   return (
     <PageFrame className="pb-6">
-      <MessagesHead waiting={waiting} as="p" />
       <SplitView
+        // Beside the list only: a phone's open conversation starts at the way back.
+        head={<MessagesHead waiting={waiting} as="p" />}
         show="detail"
         paneLabel={`Conversation with ${person.name}`}
         back={{ href: `/messages${inboxQuery(inboxParams)}`, label: "All conversations" }}
@@ -135,7 +133,7 @@ export default async function ConversationPage({
                 title={deal.title}
                 image={deal.image}
                 tone={deal.tone}
-                eyebrow={`${deal.side === "buying" ? "Buying" : "Selling"} · ${deal.label}`}
+                eyebrow={`${deal.side === "buying" ? "Buying" : "Selling"} · ${deal.state ?? deal.label}`}
                 amount={formatPrice(deal.amountCents)}
                 action={
                   deal.action && deal.kind === "order" ? (
@@ -159,7 +157,7 @@ export default async function ConversationPage({
           events={thread.events}
           aboutLabels={aboutLabels}
           liveOffers={liveOffers}
-          composerDeals={deals.map((d) => ({ key: d.key, label: composerLabel(d) }))}
+          composerDeals={composerAbout(deals)}
           composerDefault={composerDefault}
           hasEarlier={thread.hasEarlier}
           earliest={thread.earliest}
