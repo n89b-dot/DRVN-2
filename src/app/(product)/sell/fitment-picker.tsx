@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 
-import { Button, FieldHint, HiddenField, Pressable, TextField } from "@/components/ui";
+import { Button, FieldHint, HiddenField, TextField } from "@/components/ui";
 
 /** One seller-stated fitment claim, mirrored to listing_fitments (0025). */
 export type FitmentRow = {
@@ -147,47 +147,44 @@ export function FitmentPicker({
         );
       })}
 
-      {suggestion &&
-        rows.length < MAX_FITMENT_ROWS &&
-        !rows.some(
-          (row) =>
-            row.make.trim().toLowerCase() === suggestion.make.trim().toLowerCase() &&
-            row.model.trim().toLowerCase() === suggestion.model.trim().toLowerCase(),
-        ) && (
-          // A suggestion, not a control twin of "Add a vehicle": dashed, and
-          // it says it's a suggestion — the identical ghost buttons left it
-          // unclear whether the car was already on the list.
-          <Pressable type="button" className="suggestchip self-start" onClick={() =>
+      {rows.length < MAX_FITMENT_ROWS && (
+        <div className="flex flex-wrap gap-2">
+          <Button
+            onClick={() =>
               setRows((current) => [
                 ...current,
-                {
-                  make: suggestion.make,
-                  model: suggestion.model,
-                  year_start: suggestion.year,
-                  year_end: suggestion.year,
-                },
+                // Sensible default: repeat the previous row's make.
+                { make: current.at(-1)?.make ?? "", model: "", year_start: null, year_end: null },
               ])
-            }>
-            <span className="suggestchip__k">Suggested</span>
-            Fits {suggestion.label}
-            <span className="suggestchip__add" aria-hidden="true">+ Add</span>
-          </Pressable>
-        )}
-
-      {rows.length < MAX_FITMENT_ROWS && (
-        <Button
-          variant="ghost"
-          className="self-start"
-          onClick={() =>
-            setRows((current) => [
-              ...current,
-              // Sensible default: repeat the previous row's make.
-              { make: current.at(-1)?.make ?? "", model: "", year_start: null, year_end: null },
-            ])
-          }
-        >
-          + Add a vehicle it fits
-        </Button>
+            }
+          >
+            + Add a vehicle it fits
+          </Button>
+          {/* The source car, one tap away: said as the car it adds, so it
+              can't be mistaken for a row already on the list. */}
+          {suggestion &&
+            !rows.some(
+              (row) =>
+                row.make.trim().toLowerCase() === suggestion.make.trim().toLowerCase() &&
+                row.model.trim().toLowerCase() === suggestion.model.trim().toLowerCase(),
+            ) && (
+              <Button
+                onClick={() =>
+                  setRows((current) => [
+                    ...current,
+                    {
+                      make: suggestion.make,
+                      model: suggestion.model,
+                      year_start: suggestion.year,
+                      year_end: suggestion.year,
+                    },
+                  ])
+                }
+              >
+                + Add the {suggestion.label}
+              </Button>
+            )}
+        </div>
       )}
       <FieldHint className="!mt-0">
         Years optional — leave blank if it fits every year of that model. Buyers with a matching
