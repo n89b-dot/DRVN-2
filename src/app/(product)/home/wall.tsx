@@ -72,10 +72,31 @@ type Wall = {
   go: (next: WallState, options?: { toWall?: boolean }) => void;
   band: RefObject<HTMLDivElement | null>;
   wallTop: RefObject<HTMLDivElement | null>;
-  /** The member has chosen something on this visit: a new wall glides
-   *  from the last. A Back to Home or a fresh visit draws it still. */
-  tapped: boolean;
 };
+
+/**
+ * The wall the member last tapped for, by its address. A tap's new wall
+ * glides from the last; a Back, a Forward or a fresh visit draws it still.
+ * Kept outside React: a new address mounts Home's page afresh (its search
+ * part is part of the page's key), so state held in the page would be gone
+ * by the time the new wall is drawn.
+ */
+let tappedFor: string | null = null;
+
+/** The member chose `href`: the wall drawn for it glides. */
+export function noteTap(href: string) {
+  tappedFor = href;
+}
+
+/** Whether the wall for `href` was asked for by a tap. Read once, as it is drawn. */
+export function wasTapped(href: string) {
+  return tappedFor === href;
+}
+
+/** The wall for `href` has been drawn: a later Back or Forward to it draws still. */
+export function tapAnswered(href: string) {
+  if (tappedFor === href) tappedFor = null;
+}
 
 const WallContext = createContext<Wall | null>(null);
 
@@ -99,11 +120,10 @@ export function WallProvider({
   const [wanted, want] = useOptimistic(state);
   const band = useRef<HTMLDivElement>(null);
   const wallTop = useRef<HTMLDivElement>(null);
-  const [tapped, setTapped] = useState(false);
   const go = useCallback(
     (next: WallState, options?: { toWall?: boolean }) => {
       const href = wallHref(next);
-      setTapped(true);
+      noteTap(href);
       const mode = historyMode(wanted, next);
       startTransition(() => {
         want(next);
@@ -117,7 +137,7 @@ export function WallProvider({
   );
   return (
     <WallContext.Provider
-      value={{ state: wanted, drawn: state, pending, go, band, wallTop, tapped }}
+      value={{ state: wanted, drawn: state, pending, go, band, wallTop }}
     >
       {children}
     </WallContext.Provider>
@@ -349,9 +369,10 @@ export function WallParts({
   end: { said: SaidPiece[]; wider: Wider[] };
 }) {
   const router = useRouter();
-  const { drawn, pending, go, tapped } = useWall();
+  const { drawn, pending, go } = useWall();
   // Drawn after a tap: the parts that stay glide from the last wall's places.
-  const [glide] = useState(tapped);
+  const [glide] = useState(() => wasTapped(wallHref(drawn)));
+  useEffect(() => tapAnswered(wallHref(drawn)), [drawn]);
   // Back or Forward to this wall: what was loaded, as it was kept. Read as
   // the wall is first drawn: after a Back the history entry is already the
   // wall's own. The server's fresh first page wins over what was kept.

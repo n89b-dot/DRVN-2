@@ -53,18 +53,39 @@ async function wallGeometry(page: Page) {
   return page.getByRole("list", { name: "Parts for sale" }).evaluate((list) => {
     const style = getComputedStyle(list);
     const gap = Number.parseFloat(style.columnGap) || 0;
+    const cols = Number.parseInt(style.getPropertyValue("--cols"), 10) || 1;
+    const tw = Number.parseFloat(style.getPropertyValue("--tw")) || 0;
     const box = list.getBoundingClientRect();
     const tiles = Array.from(list.children).map((tile) =>
       tile.getBoundingClientRect(),
     );
-    const moving = Array.from(list.children).some(
-      (tile) => tile.getAnimations().length > 0,
-    );
+    // Still moving: a tile's own movement, or the frame around the wall (the
+    // side menu opening as the window widens moves the page's left edge).
+    const moving = document
+      .getAnimations()
+      .some((run) => {
+        const target = (run.effect as KeyframeEffect | null)?.target;
+        return (
+          run.playState === "running" &&
+          run.effect?.getComputedTiming().endTime !== Infinity &&
+          target instanceof Element &&
+          (target.contains(list) || list.contains(target))
+        );
+      });
     const problems: string[] = [];
+    // Every tile is a column wide and starts on a column's line.
+    tiles.forEach((tile, i) => {
+      if (Math.abs(tile.width - tw) > 1)
+        problems.push(`tile ${i + 1} is ${tile.width.toFixed(1)} wide, not ${tw.toFixed(1)}`);
+      const k = Math.round((tile.left - box.left) / (tw + gap));
+      if (k < 0 || k >= cols || Math.abs(box.left + k * (tw + gap) - tile.left) > 1)
+        problems.push(`tile ${i + 1} starts at ${tile.left.toFixed(1)}, off the columns' lines`);
+    });
+    // With a tile for every column, the outer columns meet the list's edges.
     const right = Math.max(...tiles.map((t) => t.right));
     const left = Math.min(...tiles.map((t) => t.left));
     const bottom = Math.max(...tiles.map((t) => t.bottom));
-    if (Math.abs(right - box.right) > 1)
+    if (tiles.length >= cols && Math.abs(right - box.right) > 1)
       problems.push(
         `the last column ends at ${right.toFixed(1)}, the list at ${box.right.toFixed(1)}`,
       );
@@ -94,25 +115,31 @@ async function wallGeometry(page: Page) {
     return {
       problems,
       moving,
-      figures: `list ${box.width.toFixed(1)} wide at ${box.left.toFixed(1)}, tiles ${style.getPropertyValue("--tw")}, ${columns.size} columns, window ${window.innerWidth}x${window.innerHeight}`,
+      figures: `list ${box.width.toFixed(1)} wide at ${box.left.toFixed(1)}, tiles ${tw}px, ${tiles.length} parts in ${columns.size} of ${cols} columns, window ${window.innerWidth}x${window.innerHeight}`,
     };
   });
 }
 
-/** Waits for the wall to settle, then expects its geometry to hold. */
+/** Waits for the wall and the frame round it to settle, then expects its
+ *  geometry to hold. A failure says what was wrong, with the figures. */
 async function expectWallInPlace(page: Page, where: string) {
-  let last = "";
-  await expect
-    .poll(
-      async () => {
-        const read = await wallGeometry(page);
-        last = read.figures;
-        return read.moving ? ["still moving"] : read.problems;
-      },
-      { message: `the wall's columns ${where}`, timeout: 10_000 },
-    )
-    .toEqual([]);
-  console.log(`[wall geometry] ${where}: ${last}`);
+  let last = { problems: [] as string[], moving: false, figures: "" };
+  try {
+    await expect
+      .poll(
+        async () => {
+          last = await wallGeometry(page);
+          return last.moving ? ["still moving"] : last.problems;
+        },
+        { timeout: 10_000 },
+      )
+      .toEqual([]);
+  } catch {
+    throw new Error(
+      `the wall's columns ${where}: ${last.moving ? "still moving after 10s; " : ""}${last.problems.join("; ")} (${last.figures})`,
+    );
+  }
+  console.log(`[wall geometry] ${where}: ${last.figures}`);
 }
 
 async function assertNoNestedInteractives(page: Page, label: string) {
