@@ -13,7 +13,6 @@ export const Default: Example = {
   name: "A member with a car's cover, stats and actions",
   render: () => (
     <ProfileHeader
-      initials="KN"
       name="Kaito Nakamura"
       handle="@kaito"
       tagline="Selling the parts that came off my Golf R when it went back to stock."
@@ -41,7 +40,6 @@ export const LongNameNoPhoto: Example = {
   name: "A long name, no avatar, no car photo, and zeros",
   render: () => (
     <ProfileHeader
-      initials="AW"
       name="Aleksandra Wiśniewska-Nowakowska"
       handle="@aleksandra_wisniewska_nowakowska"
       location="Grand Rapids, MI"
@@ -57,5 +55,5 @@ export const LongNameNoPhoto: Example = {
 
 export const NameOnly: Example = {
   name: "Only a name and a handle",
-  render: () => <ProfileHeader initials="MR" name="Marisol Reyes" handle="@marisol" />,
+  render: () => <ProfileHeader name="Marisol Reyes" handle="@marisol" />,
 };

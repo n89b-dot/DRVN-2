@@ -32,3 +32,16 @@ export const OnePhoto: Example = {
     </div>
   ),
 };
+
+export const UprightCover: Example = {
+  name: "An upright cover photo is framed square, as on its card",
+  render: () => (
+    <div className="max-w-[360px]">
+      <Gallery
+        label="OEM 15-inch alloy wheel with tyre"
+        sizes="360px"
+        images={[{ url: PHOTO.wheelsUpright, width: 600, height: 800 }, { url: PHOTO.wheels }]}
+      />
+    </div>
+  ),
+};

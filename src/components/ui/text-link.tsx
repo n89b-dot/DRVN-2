@@ -12,6 +12,7 @@ import { cx } from "@/lib/format";
  * - `default` — a link of its own: "View all", a section's "Edit".
  * - `quiet`   — a minor action beside a row's content: "Replace", "Unlink".
  * - `inline`  — a link inside a sentence. It keeps the sentence's own type.
+ * - `fine`    — small and grey, under everything else: "Report this listing".
  *
  * What it renders follows from the props:
  * - `href` — a page in DRVN, through Next's `Link` (prefetch, client
@@ -22,7 +23,7 @@ import { cx } from "@/lib/format";
  *   page (retry, add, show the form). `type` defaults to `button`; pass
  *   `submit` inside a form.
  */
-export type TextLinkTone = "default" | "quiet" | "inline";
+export type TextLinkTone = "default" | "quiet" | "inline" | "fine";
 
 type Own = {
   tone?: TextLinkTone;
@@ -59,6 +60,7 @@ const TONE_CLASS: Record<TextLinkTone, string> = {
   default: LINK_CLASS,
   quiet: "jumplink jumplink--quiet disabled:opacity-50",
   inline: "underline",
+  fine: "jumplink jumplink--quiet jumplink--fine",
 };
 
 // The chosen one: its line is drawn in the ink, and a little heavier.

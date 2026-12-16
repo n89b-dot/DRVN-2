@@ -130,15 +130,6 @@
     line-height: 1.5;
     max-width: 46ch;
   }
-  /* An item page (a listing): the title is a name, not a display head. */
-  .pagehead--item {
-    padding-bottom: clamp(20px, 2.4vw, 32px);
-  }
-  .pagehead--item h1 {
-    font-size: var(--text-statement-s-24-32);
-    line-height: 1.2;
-    max-width: 40ch;
-  }
   /* On compact the standfirst is runway, not information. A head that must
      keep its prose on a phone (state it can't show elsewhere) opts back in
      with `.sub--keep`. */

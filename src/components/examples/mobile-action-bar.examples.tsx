@@ -37,3 +37,14 @@ export const Wide: Example = {
     </InABox>
   ),
 };
+
+export const Tucked: Example = {
+  name: "Tucked away while the page's own buttons are on screen",
+  render: () => (
+    <InABox>
+      <MobileActionBar label="Purchase" testId="buy-bar-example" tucked totalLabel="Asking" total="$1,895" ship="+ $45 shipping">
+        <Button variant="live">Buy now</Button>
+      </MobileActionBar>
+    </InABox>
+  ),
+};

@@ -9,9 +9,10 @@ import { cx } from "@/lib/format";
 import { BottomNav, type BottomNavItem } from "./bottom-nav";
 import { Icon } from "./icons";
 import { ButtonLink } from "./button";
+import { Avatar } from "./primitives";
 import { ChosenPiece } from "./chosen-piece";
 import { Wordmark } from "./wordmark";
-import { LivesheetBar, MemberFace, type ShellMember } from "./livesheet-bar";
+import { LivesheetBar, type ShellMember } from "./livesheet-bar";
 import { SidePanelProvider } from "./side-panel";
 import {
   BOTTOM_NAV,
@@ -174,7 +175,7 @@ function AppRail({
       <div className="rail__foot">
         {me && (
           <Link href="/profile" className="rail__me" aria-label={`Your profile, ${me.name}`} title={open ? undefined : me.name}>
-            <MemberFace me={me} className="face" />
+            <Avatar size="s" src={me.avatarUrl} name={me.name} />
             <span className="rail__me-name">{me.name}</span>
           </Link>
         )}
