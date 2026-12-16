@@ -41,3 +41,8 @@ export const Offers: Example = {
     </div>
   ),
 };
+
+export const Late: Example = {
+  name: "Late: paid or on its way, past its date",
+  render: () => <StatusChip status="shipped" late />,
+};

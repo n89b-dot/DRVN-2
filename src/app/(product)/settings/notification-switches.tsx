@@ -12,9 +12,10 @@ type Prefs = Record<NotificationPrefKey, boolean>;
 
 /**
  * What reaches you, as switches that save the moment they move (7.2,
- * ruling 4): no Save button. Saves go one after another, each sending every
- * switch as it stands, so the last one to land is what the member last saw.
- * A save that fails puts its switch back and says so.
+ * ruling 4): no Save button. Saves go one after another. Each sends what is
+ * saved so far with its own switch changed, built when its turn comes: a
+ * save that failed before it is not carried on by the next one. A save that
+ * fails puts its switch back and says so.
  */
 export function NotificationSwitches({ initial }: { initial: unknown }) {
   const [prefs, setPrefs] = useState<Prefs>(() => prefsWhole(initial));
@@ -24,14 +25,16 @@ export function NotificationSwitches({ initial }: { initial: unknown }) {
   const [saving, setSaving] = useState(0);
 
   function flip(key: NotificationPrefKey, on: boolean) {
-    const next = { ...prefs, [key]: on };
-    setPrefs(next);
+    setPrefs((current) => ({ ...current, [key]: on }));
     setStatus(null);
     setSaving((n) => n + 1);
     queue.current = queue.current.then(async () => {
       let result: { error?: string; ok?: string };
+      // What is saved, not what was on screen when the switch moved: an
+      // earlier save that failed must not be written by this one.
+      const payload = { ...saved.current, [key]: on };
       try {
-        result = await saveNotificationPrefs(next);
+        result = await saveNotificationPrefs(payload);
       } catch (error) {
         unstable_rethrow(error);
         result = { error: "That didn't save, so the switch is back as it was. Try again." };
@@ -41,7 +44,7 @@ export function NotificationSwitches({ initial }: { initial: unknown }) {
         setPrefs((current) => ({ ...current, [key]: saved.current[key] }));
         setStatus({ kind: "error", text: result.error, key });
       } else {
-        saved.current = { ...saved.current, [key]: on };
+        saved.current = payload;
         setStatus({ kind: "ok", text: "Saved" });
       }
       setSaving((n) => n - 1);

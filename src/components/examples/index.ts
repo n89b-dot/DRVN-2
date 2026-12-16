@@ -99,6 +99,7 @@ import * as OfferCard from "./offer-card.examples";
 import * as OfferList from "./offer-list.examples";
 import * as OfferRound from "./offer-round.examples";
 import * as OfferRow from "./offer-row.examples";
+import * as OrderNext from "./order-next.examples";
 import * as OrderPipeline from "./order-pipeline.examples";
 import * as PageFade from "./page-fade.examples";
 import * as PageFrame from "./page-frame.examples";
@@ -271,6 +272,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   OfferList,
   OfferRound,
   OfferRow,
+  OrderNext,
   OrderPipeline,
   PageFade,
   PageFrame,

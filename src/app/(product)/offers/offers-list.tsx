@@ -297,7 +297,7 @@ export function OffersListPane({
       {/* Status refines a list; over a side with no offers at all it is chrome
           over nothing. A status already in the URL keeps its row to clear it. */}
       {(data.roleTotal > 0 || params.status) && (
-        <FilterGroup ariaLabel="Offer status" sub scroll className="!m-0">
+        <FilterGroup ariaLabel="Offer status" sub scroll className="!my-0">
           <FilterLink selected={!params.status} href={link({ status: undefined })}>
             All
           </FilterLink>

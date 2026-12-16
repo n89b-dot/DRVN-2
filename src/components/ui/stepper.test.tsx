@@ -30,3 +30,28 @@ describe("Stepper: the step running, the steps to come and the steps done read a
     expect(html).not.toContain("sr-only");
   });
 });
+
+describe("Stepper side by side, and a stop (7.1a)", () => {
+  it("lays the steps in a row and points at a stop", () => {
+    const html = renderToStaticMarkup(
+      <Stepper
+        flow="row"
+        steps={[
+          { label: "Placed", state: "done" },
+          { label: "In dispute", state: "stop" },
+          { label: "Delivery", state: "todo" },
+        ]}
+      />,
+    );
+    expect(html).toContain('class="steps list-none p-0 m-0 steps--row"');
+    expect(html.match(/<li[^>]*>/g)).toEqual([
+      '<li class="step is-done">',
+      '<li class="step is-stop" aria-current="step">',
+      '<li class="step is-todo">',
+    ]);
+  });
+
+  it("stays a list by default", () => {
+    expect(renderToStaticMarkup(<Stepper steps={[{ label: "One" }]} />)).not.toContain("steps--row");
+  });
+});

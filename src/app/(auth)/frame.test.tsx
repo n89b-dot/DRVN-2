@@ -46,7 +46,9 @@ describe("the sign-in frame's landmarks", () => {
 describe("onboarding way out", () => {
   it("always offers sign-out, naming the account", async () => {
     const html = renderToStaticMarkup(await OnboardingLayout({ children: <p>step</p> }));
-    expect(html).toMatch(/Not someone@gmail.test\?<\/span><button[^>]*>Sign out<\/button>/);
+    // One line at every width: the email can end in an ellipsis (it has its
+    // own box, with the whole address as its title); Sign out stays whole.
+    expect(html).toMatch(/Not <span class="authbar__email" title="someone@gmail.test">someone@gmail.test<\/span>\?<\/span><button[^>]*>Sign out<\/button>/);
     // The wordmark goes nowhere: a link would only loop back here.
     expect(html).not.toMatch(/<a[^>]*>\s*<span class="wordmark/);
   });

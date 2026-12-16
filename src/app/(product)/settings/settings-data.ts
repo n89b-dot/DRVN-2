@@ -57,9 +57,11 @@ export type SettingsData = {
   notificationPrefs: Read<unknown>;
   analyticsEnabled: boolean;
   blocked: Read<{ id: string; name: string }[]>;
-  agentChatMessages: number;
+  /** How many stored agent chat messages; the row shows while there are any, or while this can't be read. */
+  agentChatMessages: Read<number>;
   agent: { mode: Awaited<ReturnType<typeof loadAgentMode>>; running: number } | null;
-  deletionStatus: DeletionStatus;
+  /** Where an earlier deletion request stands; failed, the delete pane says it couldn't check and still works. */
+  deletionStatus: Read<DeletionStatus>;
 };
 
 type Client = Awaited<ReturnType<typeof getPageClient>>;
@@ -104,10 +106,10 @@ export async function loadSettings(supabase: Client, user: { id: string; email?:
     fulfillment,
     analyticsEnabled,
     agentOpen,
-    { count: agentChatMessages },
+    chatRead,
     claims,
     google,
-    { data: deletionStatus },
+    deletionRead,
     prefs,
     blocked,
   ] = await Promise.all([
@@ -188,8 +190,8 @@ export async function loadSettings(supabase: Client, user: { id: string; email?:
     notificationPrefs: prefs.error ? failed : ok(prefs.data ?? {}),
     analyticsEnabled,
     blocked,
-    agentChatMessages: agentChatMessages ?? 0,
+    agentChatMessages: chatRead.error ? failed : ok(chatRead.count ?? 0),
     agent,
-    deletionStatus: (deletionStatus as unknown as DeletionStatus) ?? null,
+    deletionStatus: deletionRead.error ? failed : ok((deletionRead.data as unknown as DeletionStatus) ?? null),
   };
 }

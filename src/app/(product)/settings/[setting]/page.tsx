@@ -21,7 +21,9 @@ export default async function SettingPage({ params }: { params: Promise<{ settin
   if (!user) redirect(`/login?next=${encodeURIComponent(`/settings/${setting}`)}`);
   const data = await loadSettings(supabase, user);
   // Shown only while they apply: the agent while it is open to members,
-  // its chat while there is one.
-  if ((setting === "agent" && !data.agent) || (setting === "agent-chat" && !data.agentChatMessages)) redirect("/settings");
+  // its chat while there is one. A chat that couldn't be read stays, to
+  // say so.
+  const noChat = data.agentChatMessages.ok && data.agentChatMessages.value === 0;
+  if ((setting === "agent" && !data.agent) || (setting === "agent-chat" && noChat)) redirect("/settings");
   return <SettingsView data={data} open={setting} show="detail" />;
 }

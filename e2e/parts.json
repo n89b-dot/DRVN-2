@@ -29,6 +29,7 @@
         "mobile-remediation.spec.ts",
         "mod-sheet-recovery.spec.ts",
         "negotiation-three-rounds.spec.ts",
+        "orders-pictures.spec.ts",
         "private-photos.spec.ts",
         "report-recovery.spec.ts",
         "social-notification-recovery.spec.ts"
