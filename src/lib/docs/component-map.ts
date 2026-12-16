@@ -8,8 +8,8 @@ import { COMPONENT_GROUPS, groupOf } from "./component-groups";
 /**
  * `docs/component-map.md`: which component to use for what, generated from
  * the registry and from the imports in `src`. For each component it says its
- * job, what it is built from, which components and pages use it, and what to
- * use instead. Never hand-edited: `component-map.test.ts` fails when it is
+ * job, what it is built from, which components and pages use it, and what it
+ * is not for. Never hand-edited: `component-map.test.ts` fails when it is
  * stale (regenerate with `npm run docs:components`), and when a shared
  * component is used by nothing.
  */
@@ -123,8 +123,9 @@ function drawnBy(
 
 export type ComponentUse = {
   entry: RegistryEntry;
-  /** Registry components whose own file imports this one. */
+  /** Shared components this one draws (`<Name` inside its own function). */
   builtFrom: string[];
+  /** Components that draw this one: the reverse of their `builtFrom`. */
   usedByComponents: string[];
   /** Routes whose files import it (directly), sorted. */
   usedByPages: string[];
@@ -150,37 +151,36 @@ export function collectUses(): ComponentUse[] {
     }
   }
 
-  // Components that share a file use each other without an import: find the
-  // exported function each `<Name` sits in.
-  const sameFile = new Map<string, Set<string>>();
-  for (const [file, entries] of byFile) {
-    if (entries.length < 2) continue;
-    const src = readFileSync(join(ROOT, file), "utf8");
-    const starts = [...src.matchAll(/export\s+(?:async\s+)?function\s+(\w+)/g)].map((m) => ({ at: m.index!, name: m[1] }));
-    for (const entry of entries) {
-      for (const m of src.matchAll(new RegExp(`<${entry.name}\\b`, "g"))) {
-        const owner = starts.filter((f) => f.at < m.index!).pop()?.name;
-        if (owner && owner !== entry.name) sameFile.set(entry.name, (sameFile.get(entry.name) ?? new Set()).add(owner));
-      }
-    }
+  // "Built from" is read from each component's own function; "Used by
+  // components" is its exact reverse, so the two can never disagree.
+  const builtFromOf = new Map(
+    COMPONENT_REGISTRY.map((entry) => [
+      entry.name,
+      drawnBy(entry, byFile.get(entry.file) ?? [], fileUses.get(entry.file) ?? new Set(), homesOf),
+    ]),
+  );
+  const drawnInto = new Map<string, Set<string>>();
+  for (const [owner, parts] of builtFromOf) {
+    for (const part of parts) drawnInto.set(part, (drawnInto.get(part) ?? new Set()).add(owner));
   }
 
   return COMPONENT_REGISTRY.map((entry) => {
-    const users = [...uses.get(entry.name)!];
-    const usedByComponents = new Set<string>(sameFile.get(entry.name) ?? []);
+    const usedByComponents = drawnInto.get(entry.name) ?? new Set<string>();
     const pages = new Set<string>();
     const other = new Set<string>();
-    for (const file of users) {
+    for (const file of uses.get(entry.name)!) {
       const owners = byFile.get(file);
       const route = routeOf(file);
-      if (owners) owners.filter((o) => o.name !== entry.name).forEach((o) => usedByComponents.add(o.name));
-      else if (route !== null) pages.add(route);
+      if (owners) {
+        // A component file that imports this one without any of its
+        // components drawing it (a helper, a type, a hook): still a use.
+        if (!owners.some((o) => builtFromOf.get(o.name)!.includes(entry.name))) other.add(file);
+      } else if (route !== null) pages.add(route);
       else other.add(file);
     }
-    const builtFrom = drawnBy(entry, byFile.get(entry.file) ?? [], fileUses.get(entry.file) ?? new Set(), homesOf);
     return {
       entry,
-      builtFrom: builtFrom.sort(),
+      builtFrom: [...builtFromOf.get(entry.name)!].sort(),
       usedByComponents: [...usedByComponents].sort(),
       usedByPages: [...pages].sort(),
       usedByOther: [...other].sort(),
@@ -198,9 +198,9 @@ export function renderComponentMap(uses: ComponentUse[] = collectUses()): string
   const lines: string[] = [
     "# Component map",
     "",
-    "<!-- Generated from src/components/registry.ts and the imports in src by `npm run docs:components`. Do not edit by hand: docs/component-map.md is checked by src/lib/docs/component-map.test.ts. -->",
+    "<!-- Generated from src/components/registry.ts and the imports in src by `npm run docs:components`. Do not edit by hand: docs/component-map.md is checked by src/lib/docs/component-map.test.ts. When this file conflicts in a merge, do not settle it by hand: take either side and run `npm run docs:components`. -->",
     "",
-    "Which component to use for what. Find the job you need, open the component, and read what it is built from, where it is used already and what to use instead. If nothing here fits, add a component to the system first (`DESIGN.md`, \"Using components\"). Every one is drawn with its examples at `/docs/components`.",
+    "Which component to use for what. Find the job you need, open the component, and read what it is built from, where it is used already and what it is not for. If nothing here fits, add a component to the system first (`DESIGN.md`, \"Using components\"). Every one is drawn with its examples at `/docs/components`.",
     "",
     "## I need to …",
     "",
@@ -251,7 +251,7 @@ function renderEntry(u: ComponentUse): string[] {
     ...(status ? [`*${entry.status[0].toUpperCase()}${entry.status.slice(1)}.*`, ""] : []),
     `- **Job:** ${oneLine(entry.description)}`,
     `- **Use it for:** ${oneLine(entry.use)}`,
-    `- **Use instead:** ${entry.avoid ? oneLine(entry.avoid) : "nothing listed"}`,
+    ...(entry.avoid ? [`- **Not for:** ${oneLine(entry.avoid)}`] : []),
     `- **Built from:** ${u.builtFrom.length ? u.builtFrom.map(link).join(", ") : "no other shared component"}`,
     `- **Used by:** ${usedBy.length ? usedBy.join("; ") : "nothing yet"}`,
     `- **Import:** \`${entry.importPath}\` (${groupOf(entry.category).label})`,

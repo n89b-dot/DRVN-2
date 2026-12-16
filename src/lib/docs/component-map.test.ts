@@ -33,6 +33,22 @@ describe("the component map (Tuner 1.5)", () => {
     expect(unused, "Use it, or remove it with its registry entry and example").toEqual([]);
   });
 
+  it("'Used by components' is the exact reverse of 'Built from'", () => {
+    const byName = new Map(uses.map((u) => [u.entry.name, u]));
+    const mismatches: string[] = [];
+    for (const u of uses) {
+      for (const part of u.builtFrom) {
+        if (!byName.get(part)?.usedByComponents.includes(u.entry.name))
+          mismatches.push(`${u.entry.name} is built from ${part}, but ${part} is not used by it`);
+      }
+      for (const owner of u.usedByComponents) {
+        if (!byName.get(owner)?.builtFrom.includes(u.entry.name))
+          mismatches.push(`${u.entry.name} is used by ${owner}, but ${owner} is not built from it`);
+      }
+    }
+    expect(mismatches).toEqual([]);
+  });
+
   it("reads a route from a file path", () => {
     expect(routeOf("src/app/(product)/garage/[id]/edit/mods-editor.tsx")).toBe("/garage/[id]/edit");
     expect(routeOf("src/app/page.tsx")).toBe("/");
