@@ -10,7 +10,7 @@
     justify-content: center;
     text-align: center;
     font-family: var(--mono);
-    font-size: 12px;
+    font-size: var(--text-label);
     /* CTAs carry the "do this" ask, so they get one weight step over the
        ambient mono (tabs, chips, labels stay 400) — at 12px uppercase the
        regular cut reads faint against filled ink/red fills. */
@@ -72,7 +72,7 @@
   .btn--ghost,
   .btn--destructive {
     font-family: var(--sans);
-    font-size: 14px;
+    font-size: var(--text-small);
     font-weight: 500;
     letter-spacing: 0;
     text-transform: none;
@@ -130,14 +130,14 @@
   }
   .order__name {
     font-weight: 600;
-    font-size: 16px;
+    font-size: var(--text-body);
     line-height: 1.35;
   }
   .order__meta {
     /* Reading size, so Plex Sans (mono is for ≤12px labels and data). */
     font-family: var(--sans);
     font-variant-numeric: tabular-nums;
-    font-size: 16px;
+    font-size: var(--text-body);
     color: var(--dim);
     margin-top: 4px;
     line-height: 1.55;
@@ -157,7 +157,7 @@
   }
   .order__actions .btn {
     padding: 8px 16px;
-    font-size: 12px;
+    font-size: var(--text-label);
   }
   .order.is-done {
     background: var(--ok-tint);
@@ -196,11 +196,11 @@
   }
   .vehicle__name {
     font-weight: 600;
-    font-size: 16px;
+    font-size: var(--text-body);
     line-height: 1.35;
   }
   .vehicle__name--lg {
-    font-size: 20px;
+    font-size: var(--text-section);
     line-height: 28px;
   }
   /* The row's one line of meta ("12 parts listed"), drawn as a quiet mono
@@ -212,7 +212,7 @@
     column-gap: 8px;
     row-gap: 2px;
     font-family: var(--mono);
-    font-size: 11.5px;
+    font-size: var(--text-label-11);
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--dim);
@@ -300,10 +300,10 @@
       align-self: center;
     }
     .vehicle--row .vehicle__name {
-      font-size: 15px;
+      font-size: var(--text-body-15);
     }
     .vehicle--row .vehicle__stats {
-      font-size: 10.5px;
+      font-size: var(--text-label-10);
       letter-spacing: 0.06em;
       margin-top: 4px;
     }
@@ -315,7 +315,7 @@
       aspect-ratio: 3 / 2;
     }
     .vehicle--manage .vehicle__name--lg {
-      font-size: 17px;
+      font-size: var(--text-body-17);
       line-height: 1.3;
     }
     .vehicle--manage .vehicle__actions {
@@ -402,7 +402,7 @@
     gap: 12px;
     align-items: baseline;
     padding: 12px 0;
-    font-size: 16px;
+    font-size: var(--text-body);
     line-height: 1.55;
   }
   .feed li + li {
@@ -410,7 +410,7 @@
   }
   .feed time {
     font-family: var(--mono);
-    font-size: 12px;
+    font-size: var(--text-label);
     color: var(--dim);
     flex: none;
     width: 74px;
@@ -438,7 +438,7 @@
     /* Reading size, so Plex Sans (mono is for ≤12px labels and data). */
     font-family: var(--sans);
     font-variant-numeric: tabular-nums;
-    font-size: 16px;
+    font-size: var(--text-body);
     color: var(--ink);
     font-weight: 500;
   }
@@ -463,7 +463,7 @@
     margin-bottom: 4px;
   }
   .week__day b {
-    font-size: 20px;
+    font-size: var(--text-section);
     font-weight: 600; /* was 650, not a loaded Plex Sans cut */
     font-variant-numeric: tabular-nums;
   }
@@ -478,7 +478,7 @@
   .week__day--hot .tag {
     display: block;
     font-family: var(--mono);
-    font-size: 12px;
+    font-size: var(--text-label);
     letter-spacing: 0.14em;
     margin-top: 4px;
   }
@@ -493,7 +493,7 @@
   }
   .ledger th {
     font-family: var(--mono);
-    font-size: 12px;
+    font-size: var(--text-label);
     font-weight: 500;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -638,7 +638,7 @@
     display: block;
     margin-top: 4px;
     font-family: var(--mono);
-    font-size: 11px;
+    font-size: var(--text-label-11);
     letter-spacing: 0.08em;
     text-transform: uppercase;
     line-height: 1.3;
@@ -719,7 +719,7 @@
 
   .ledger__num {
     font-family: var(--mono);
-    font-size: 12px;
+    font-size: var(--text-label);
     font-variant-numeric: tabular-nums;
     text-align: right;
     white-space: nowrap;
@@ -781,7 +781,7 @@
      offers, then a hand-off to /offers. Not the negotiation itself. */
   .ledgeroffers__line {
     font-family: var(--mono);
-    font-size: 12px;
+    font-size: var(--text-label);
     line-height: 1.6;
     color: var(--dim);
     padding: 8px 0 2px;
@@ -848,7 +848,7 @@
     .ledger__num::before {
       content: attr(data-label) " ";
       font-family: var(--mono);
-      font-size: 12px;
+      font-size: var(--text-label);
       letter-spacing: 0.12em;
       text-transform: uppercase;
       color: var(--dim);
@@ -906,7 +906,7 @@
     }
     .ledger--expand tr.ledger__row > .ledger__num::before {
       display: block;
-      font-size: 10.5px;
+      font-size: var(--text-label-10);
       letter-spacing: 0.1em;
       margin-bottom: 2px;
     }
@@ -936,12 +936,12 @@
   }
   .spec td {
     padding: 12px 0;
-    font-size: 16px;
+    font-size: var(--text-body);
     vertical-align: baseline;
   }
   .spec td:first-child {
     font-family: var(--mono);
-    font-size: 12px;
+    font-size: var(--text-label);
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--dim);
@@ -952,7 +952,7 @@
     /* Reading size, so Plex Sans (mono is for ≤12px labels and data). */
     font-family: var(--sans);
     font-variant-numeric: tabular-nums;
-    font-size: 16px;
+    font-size: var(--text-body);
   }
   .spec tr + tr td {
     border-top: 1px solid var(--rule-soft);
@@ -979,7 +979,7 @@
   }
   .feetable thead th {
     padding-top: 0;
-    font-size: 13px;
+    font-size: var(--text-small-13);
     font-weight: 500;
     color: var(--dim);
   }
@@ -992,7 +992,7 @@
   .feetable__sub {
     display: block;
     margin-top: 2px;
-    font-size: 13px;
+    font-size: var(--text-small-13);
     font-weight: 400;
     color: var(--dim);
   }

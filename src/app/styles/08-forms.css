@@ -6,7 +6,7 @@
     /* What people type is read back as text, so it's set in Sans. Mono at
        16px made every form read like a terminal. */
     font-family: var(--sans);
-    font-size: 16px;
+    font-size: var(--text-control);
     color: var(--ink);
     background: var(--paper-deep);
     border: 1px solid transparent; /* rest border so invalid/ok states paint */
@@ -137,7 +137,7 @@
   }
   .showcase__cardlabel {
     font-weight: 600;
-    font-size: 14px;
+    font-size: var(--text-small);
   }
   .showcase__foot {
     margin-top: 8px;
@@ -189,7 +189,7 @@
   }
   .ba__grip {
     font-family: var(--mono);
-    font-size: 11px;
+    font-size: var(--text-label-11);
     letter-spacing: 0.02em;
     color: var(--ink);
     background: var(--on-ink);
@@ -201,7 +201,7 @@
     position: absolute;
     bottom: 10px;
     font-family: var(--mono);
-    font-size: 10.5px;
+    font-size: var(--text-label-10);
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: var(--on-ink);
@@ -254,7 +254,7 @@
     justify-content: space-between;
     gap: 8px;
     font-family: var(--mono);
-    font-size: 14px;
+    font-size: var(--text-small);
     padding: 8px 12px;
     border-radius: calc(var(--r-ctl) - 4px);
     cursor: pointer;
@@ -266,12 +266,12 @@
     color: var(--live);
   }
   .combo__optnote {
-    font-size: 11px;
+    font-size: var(--text-label-11);
     color: var(--dim);
   }
   .combo__note {
     font-family: var(--mono);
-    font-size: 12px;
+    font-size: var(--text-label);
     color: var(--dim);
     padding: 12px;
   }
@@ -290,17 +290,17 @@
   }
   .combo--suggest .combo__opt {
     font-family: var(--sans);
-    font-size: 15px;
+    font-size: var(--text-body-15);
   }
   .combo--suggest .combo__note {
     font-family: var(--sans);
-    font-size: 13px;
+    font-size: var(--text-small-13);
     font-weight: 500;
   }
   .combo--suggest .combo__optnote {
     flex: none;
     max-width: 45%;
-    font-size: 13px;
+    font-size: var(--text-small-13);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -340,7 +340,7 @@
 
   textarea.ctl {
     font-family: var(--sans);
-    font-size: 16px;
+    font-size: var(--text-control);
     line-height: 1.55;
     min-height: 88px;
     resize: vertical;
@@ -400,7 +400,7 @@
     grid-column: 4;
     align-self: center;
     font-family: var(--sans);
-    font-size: 13px;
+    font-size: var(--text-small-13);
     font-weight: 500;
     letter-spacing: 0;
     color: var(--dim);
@@ -485,7 +485,7 @@
   .modrow__col {
     flex: none;
     font-family: var(--mono);
-    font-size: 11px;
+    font-size: var(--text-label-11);
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: var(--dim);
@@ -586,7 +586,7 @@
   }
   .profhead__stats dd {
     margin: 0;
-    font: 600 20px/1.1 var(--sans);
+    font: 600 var(--text-section)/1.1 var(--sans);
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.01em;
   }
@@ -596,7 +596,7 @@
   }
   .profhead__stats dt {
     order: 2;
-    font: 400 12px/1.3 var(--mono);
+    font: 400 var(--text-label)/1.3 var(--mono);
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--dim);
@@ -635,7 +635,7 @@
       overflow: hidden;
     }
     .profhead__stats dd {
-      font-size: 17px;
+      font-size: var(--text-body-17);
     }
   }
 
@@ -726,7 +726,7 @@
     padding: clamp(16px, 2.4vw, 24px);
   }
   .featbuild__name {
-    font: 600 clamp(20px, 2.4vw, 28px) / 1.1 var(--sans);
+    font: 600 var(--text-title-20-28) / 1.1 var(--sans);
     letter-spacing: -0.015em;
   }
 
@@ -789,7 +789,7 @@
       display: block;
       flex: none;
       font-family: var(--mono);
-      font-size: 12px;
+      font-size: var(--text-label);
       letter-spacing: 0.1em;
       color: var(--dim);
       font-variant-numeric: tabular-nums;
@@ -817,7 +817,7 @@
       /* The `.microlabel` voice one step down: it captions a field, not a
          section, so it must not compete with the record heading above it. */
       font-family: var(--mono);
-      font-size: 11px;
+      font-size: var(--text-label-11);
       font-weight: 500;
       letter-spacing: 0.12em;
       text-transform: uppercase;
@@ -854,7 +854,7 @@
     .modrow__rmtext {
       display: inline;
       font-family: var(--mono);
-      font-size: 12px;
+      font-size: var(--text-label);
       letter-spacing: 0.12em;
       text-transform: uppercase;
     }
@@ -885,7 +885,7 @@
     }
     .modrow__sumname {
       font-weight: 600;
-      font-size: 15px;
+      font-size: var(--text-body-15);
       line-height: 1.3;
       white-space: nowrap;
       overflow: hidden;
@@ -894,14 +894,14 @@
     }
     .modrow__sumgroup {
       font-family: var(--mono);
-      font-size: 11px;
+      font-size: var(--text-label-11);
       letter-spacing: 0.1em;
       text-transform: uppercase;
       color: var(--dim);
     }
     .modrow__sumgo {
       flex: none;
-      font-size: 20px;
+      font-size: var(--text-section);
       color: var(--dim);
     }
   }
@@ -929,7 +929,7 @@
     /* Reading size, so Plex Sans (mono is for ≤12px labels and data). */
     font-family: var(--sans);
     font-variant-numeric: tabular-nums;
-    font-size: 20px;
+    font-size: var(--text-section);
     font-weight: 600;
     line-height: 1.2;
     display: block;
@@ -939,7 +939,7 @@
     flex: none;
     text-align: right;
     font-family: var(--mono);
-    font-size: 12px;
+    font-size: var(--text-label);
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--dim);
@@ -1062,11 +1062,11 @@
   /* Signed-out marketplace: one dim line saying shopping needs no account. */
   .marketplace-head__visitor {
     margin-top: 8px;
-    font-size: 14px;
+    font-size: var(--text-small);
     color: var(--dim);
   }
   .marketplace-head__visitor .jumplink {
-    font-size: 11px;
+    font-size: var(--text-label-11);
   }
 
   /* public monogram plate */
@@ -1080,7 +1080,7 @@
     background: var(--ink);
     color: var(--on-ink);
     font-family: var(--mono);
-    font-size: 20px;
+    font-size: var(--text-section);
     font-weight: 500;
     letter-spacing: 0.04em;
   }
@@ -1088,7 +1088,7 @@
     width: 40px;
     height: 40px;
     border-radius: var(--r-ctl);
-    font-size: 16px;
+    font-size: var(--text-body);
   }
   /* Named avatar scale: sm 40 · md 48 · lg 64 (base) · xl 88. The md and xl
      sizes previously lived as ad-hoc Tailwind utilities on call sites. */
@@ -1096,13 +1096,13 @@
     width: 48px;
     height: 48px;
     border-radius: var(--r-ctl);
-    font-size: 16px;
+    font-size: var(--text-body);
   }
   .monogram--xl {
     width: 88px;
     height: 88px;
     border-radius: var(--r-ctl);
-    font-size: 24px;
+    font-size: var(--text-title);
   }
   /* Glyph-scale plate for card footers — below the avatar scale proper, so
      the radius steps down to the chip radius with the size. */
@@ -1110,7 +1110,7 @@
     width: 22px;
     height: 22px; /* size */
     border-radius: var(--r-chip);
-    font-size: 10px;
+    font-size: var(--text-label-10);
     letter-spacing: 0;
   }
 
@@ -1130,14 +1130,14 @@
   }
   .review__stars {
     font-family: var(--mono);
-    font-size: 12px;
+    font-size: var(--text-label);
     color: var(--live);
     margin-left: auto;
   }
 
   /* interactive star rating — a radiogroup of buttons, not a select */
   .star-pick {
-    font-size: 24px;
+    font-size: var(--text-title);
     line-height: 1;
     color: var(--dimline);
     background: none;
@@ -1158,7 +1158,7 @@
     outline-offset: 2px;
   }
   .review p {
-    font-size: 16px;
+    font-size: var(--text-body);
     line-height: 1.6;
     margin-top: 8px;
     max-width: 72ch;
