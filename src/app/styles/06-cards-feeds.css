@@ -2020,11 +2020,21 @@ a.cartbtn:hover {
     color: var(--ink);
     text-decoration: underline;
   }
-  /* The sentence (Statement's lead size) ends in grey on its own line from
-     1200px; Clear follows it on that line. */
+  /* The heading runs inline in the sentence's block, so Clear follows its
+     last word on the same line. */
+  .wallhead__h1 {
+    display: inline;
+    margin: 0;
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+  }
+  /* From 1200px the grey ending starts its own line (a break, not a block,
+     so Clear still follows it). */
   @media (min-width: 1200px) {
-    .wallhead__tail {
-      display: block;
+    .wallhead__tail::before {
+      content: "\A";
+      white-space: pre;
     }
   }
   .wallhead__clear {

@@ -128,7 +128,10 @@ describe("Home, as a member sees it (H-15 to H-21)", () => {
     state.params = { cat: CATEGORIES[1].slug };
     const html = await render();
     expect(html).toMatch(new RegExp(`aria-pressed="true"[^>]*>.*?${CATEGORIES[1].label}`));
-    expect(html.slice(html.indexOf("<h1"), html.indexOf("</h1>"))).toMatch(/>\s*Clear\s*</);
+    // Clear is beside the heading, not in it: the page's title is only its words.
+    const heading = html.slice(html.indexOf("<h1"), html.indexOf("</h1>") + 5);
+    expect(text(heading)).toBe(`${CATEGORIES[1].label} parts for sale`);
+    expect(html.slice(html.indexOf("</h1>"))).toMatch(/^<\/h1>\s*<button[^>]*>\s*Clear\s*<\/button>/);
   });
 
   it("a kind chosen shows which exactly, and says it in the sentence", async () => {

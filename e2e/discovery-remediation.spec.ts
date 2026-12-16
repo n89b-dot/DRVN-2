@@ -776,6 +776,10 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
               await expect(page.getByRole("heading", { level: 1 })).toHaveText(
                 shot.check,
               );
+            // Clear sits beside the heading, never in its name.
+            await expect(
+              page.getByRole("heading", { level: 1 }),
+            ).not.toContainText("Clear");
             // On a phone the kinds row starts where the page does, 16px in.
             if (width < 768 && !shot.scrolled) {
               const start = await page
@@ -979,7 +983,7 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
         name: "subcategory-chosen",
         who: three.id,
         path: "/home?cat=performance&sub=exhaust",
-        check: /Exhaust & Downpipes/,
+        check: /^Parts in Exhaust & Downpipes for sale$/,
       },
       {
         name: "following-nobody-followed",
