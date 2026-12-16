@@ -183,18 +183,19 @@ function Seller({ seller }: { seller: NonNullable<ListingCardData["seller"]> }) 
 export function PartGrid({
   label,
   children,
-  shortOnPhone = false,
+  twoRows = false,
 }: {
   label: string;
   children: ReactNode;
-  /** Only the first four (two rows) where the grid is two across: a page
-   *  with more to say under the parts (the front door) keeps them short on
-   *  a phone, and its "All parts" link has the rest. */
-  shortOnPhone?: boolean;
+  /** Two full rows at every width, however many columns it has (four parts
+   *  on a phone, up to ten wide): a page with more to say under the parts
+   *  (the front door), whose "All parts" link has the rest. Give it at
+   *  least ten; with fewer, the last row runs short. */
+  twoRows?: boolean;
 }) {
   const items = Array.isArray(children) ? children : [children];
   return (
-    <div className={shortOnPhone ? "partgrid partgrid--short" : "partgrid"}>
+    <div className={twoRows ? "partgrid partgrid--rows2" : "partgrid"}>
       <ul className="partgrid__list" aria-label={label}>
         {items.filter(Boolean).map((child, i) => (
           <li key={(child as { key?: string | null })?.key ?? i} className="partgrid__item">

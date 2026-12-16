@@ -742,10 +742,15 @@
     gap: 20px;
     margin-top: 16px;
   }
+  /* Buying stands as tall as Selling beside it; its buttons sit at its
+     bottom, level with Selling's. */
   .door__lane {
-    display: grid;
-    align-content: start;
+    display: flex;
+    flex-direction: column;
     gap: 16px;
+  }
+  .door__acts {
+    margin-top: auto;
   }
   .door__points {
     display: grid;

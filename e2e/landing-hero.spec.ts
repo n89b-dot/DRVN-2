@@ -71,6 +71,16 @@ for (const viewport of WIDTHS) {
         else await expect(pageSearch).toBeHidden();
         await onFirstScreenUncovered(page, "the search field", visibleSearchFields(page).first());
 
+        // On a phone the signed-out bar is there (PRD N-7): Marketplace,
+        // Sell, Join.
+        const bar = page.getByRole("navigation", { name: "Main", exact: true });
+        if (viewport.width <= 900) {
+          await expect(bar).toBeVisible();
+          for (const name of ["Marketplace", "Sell", "Join"]) await expect(bar.getByRole("link", { name, exact: true })).toBeVisible();
+        } else {
+          await expect(bar).toBeHidden();
+        }
+
         // "What do you drive?" and its button, on the first screen.
         await expect(main.getByRole("heading", { name: "What do you drive?", exact: true })).toBeVisible();
         await onFirstScreenUncovered(page, "Show parts", main.getByRole("button", { name: "Show parts", exact: true }));
@@ -81,6 +91,12 @@ for (const viewport of WIDTHS) {
           const first = parts.getByRole("list", { name: "Parts for sale now", exact: true }).getByRole("listitem").first();
           const top = await first.evaluate((element) => element.getBoundingClientRect().top);
           expect(top, "the first part starts on the first screen").toBeLessThan(viewport.height);
+          // On a phone the first row of photos shows whole, above the bar.
+          if (viewport.width <= 900) {
+            const photoBottom = await first.getByRole("img").first().evaluate((element) => element.getBoundingClientRect().bottom);
+            const barTop = await bar.evaluate((element) => element.getBoundingClientRect().top);
+            expect(photoBottom, "the first photos clear the bottom bar").toBeLessThanOrEqual(barTop);
+          }
         }
 
         // Nothing here counts parts or claims a fit.

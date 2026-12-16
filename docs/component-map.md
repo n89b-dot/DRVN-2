@@ -209,7 +209,7 @@ Menus, tabs, filters, steps and pages of results.
 - **Use it for:** Via AppShell only, fed from BOTTOM_NAV / BOTTOM_NAV_PUBLIC in nav-routes.ts.
 - **Not for:** Page-level actions (MobileActionBar) and in-page section switching (SheetTabs).
 - **Built from:** [Icon](#icon)
-- **Used by:** components [AppShell](#appshell)
+- **Used by:** components [AppShell](#appshell); pages `/`
 - **Import:** `@/components/ui` (Moving around)
 
 ### Breadcrumb
@@ -752,7 +752,7 @@ A part, a car or an order shown as a card or a row.
 ### PartGrid
 
 - **Job:** Part cards in rows (PRD M-15): two across on a phone; on a wider screen as many as fit, 20px apart and 24px down, each keeping its width so one card alone stays a card. A list, named for what it holds.
-- **Use it for:** Around PartCards anywhere they are shown together. `shortOnPhone` keeps the first four where it is two across, for a page with more under the parts and a link to the rest.
+- **Use it for:** Around PartCards anywhere they are shown together. `twoRows` draws two full rows at every width (four to ten parts), for a page with more under the parts and a link to the rest.
 - **Not for:** Cars or members (Mosaic, VehicleCard), or a row that scrolls sideways.
 - **Built from:** no other shared component
 - **Used by:** pages `/`, `/cars/[slug]`, `/garage`, `/listings/[id]`, `/saved`; also `src/features/marketplace/results.tsx`, `src/features/store/store-panel.tsx`

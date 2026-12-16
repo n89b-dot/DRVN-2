@@ -93,7 +93,7 @@ export function VehicleFilterField({
         value={makeId}
         loading={loadingMakes}
         placeholder="Any make"
-        optional
+        optional={!side}
         onChange={(option) => {
           const next = option ? Number(option.id) : null;
           setMakeId(next);
@@ -113,7 +113,7 @@ export function VehicleFilterField({
         loading={loadingModels}
         disabled={!makeId}
         placeholder={makeId ? "Any model" : "Pick a make first"}
-        optional
+        optional={!side}
         onChange={(option) => setModelId(option ? Number(option.id) : null)}
         wide
       />

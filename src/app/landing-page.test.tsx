@@ -46,6 +46,15 @@ vi.mock("@/features/marketplace/vehicle-filter-field", () => ({ VehicleFilterFie
 vi.mock("@/components/ui", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/components/ui")>()),
   LivesheetBar: () => <nav>bar</nav>,
+  BottomNav: ({ items }: { items: { href: string; label: string }[] }) => (
+    <nav aria-label="Main">
+      {items.map((item) => (
+        <a key={item.href} href={item.href}>
+          {item.label}
+        </a>
+      ))}
+    </nav>
+  ),
   SuggestingSearchField: ({ label }: { label: string }) => <input aria-label={label} />,
 }));
 vi.mock("@/components/commerce", async (importOriginal) => ({
@@ -125,6 +134,11 @@ describe("front door (Tuner 6.5)", () => {
     const html = await render();
     expect(html).not.toMatch(/fits your/i);
     expect(html).not.toMatch(/\b\d[\d,]* parts\b/i);
+  });
+
+  it("carries the signed-out phone bar: Marketplace, Sell, Join (PRD N-7)", async () => {
+    const html = await render();
+    expect(html).toMatch(/<nav aria-label="Main"><a href="\/marketplace">Marketplace<\/a><a href="[^"]*">Sell<\/a><a href="\/signup">Join<\/a><\/nav>/);
   });
 
   it("links only to pages that exist, and never to a removed one", async () => {

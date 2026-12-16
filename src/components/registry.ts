@@ -1004,9 +1004,9 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     category: "card",
     status: "active",
     description: "Part cards in rows (PRD M-15): two across on a phone; on a wider screen as many as fit, 20px apart and 24px down, each keeping its width so one card alone stays a card. A list, named for what it holds.",
-    use: "Around PartCards anywhere they are shown together. `shortOnPhone` keeps the first four where it is two across, for a page with more under the parts and a link to the rest.",
+    use: "Around PartCards anywhere they are shown together. `twoRows` draws two full rows at every width (four to ten parts), for a page with more under the parts and a link to the rest.",
     avoid: "Cars or members (Mosaic, VehicleCard), or a row that scrolls sideways.",
-    variants: ["default", "shortOnPhone"],
+    variants: ["default", "twoRows"],
     cssRecipe: ".partgrid",
   },
   {

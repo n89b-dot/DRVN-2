@@ -4,6 +4,7 @@ import { CategoryTiles, PartCard, PartGrid } from "@/components/commerce";
 import {
   Alert,
   Block,
+  BottomNav,
   Button,
   ButtonLink,
   Foot,
@@ -19,6 +20,7 @@ import {
   TileHead,
   type ListingCardData,
 } from "@/components/ui";
+import { BOTTOM_NAV_PUBLIC } from "@/components/ui/nav-routes";
 import { DISPUTE_WINDOW_DAYS } from "@/features/commerce/disputes";
 import { VehicleFilterField } from "@/features/marketplace/vehicle-filter-field";
 import { resolveImportConfig } from "@/lib/listing-import/config";
@@ -36,9 +38,9 @@ const SELL_HREF = "/signup?next=%2Fsell";
 const IMPORT_HREF = "/signup?next=%2Fsell%2Fimport";
 const ADD_CAR_HREF = "/signup?next=%2Fgarage";
 
-/** Parts drawn under "For sale now": twelve fill whole rows of two, three
- *  and four across. */
-const FOR_SALE_SHOWN = 12;
+/** Parts read for "For sale now": enough for two full rows at the widest
+ *  (five across); PartGrid `twoRows` draws two rows at every width. */
+const FOR_SALE_SHOWN = 10;
 
 const LISTING_COLUMNS =
   "id, title, price_cents, shipping_cents, condition, location, part_number, seller_id, source_car_id, status";
@@ -114,7 +116,7 @@ export default async function LandingPage() {
   const importOn = resolveImportConfig().aiMode !== "disabled";
 
   return (
-    <div className="min-h-screen">
+    <div className="pubpage min-h-screen">
       <LivesheetBar signedIn={false} initialNight={night} />
 
       <PageFrame as="main">
@@ -130,9 +132,7 @@ export default async function LandingPage() {
             </form>
 
             <form action="/marketplace" method="get" className="door__picker" aria-labelledby="door-drive">
-              <SectionLabel as="h2" id="door-drive">
-                What do you drive?
-              </SectionLabel>
+              <TileHead as="h2" label={<span id="door-drive">What do you drive?</span>} />
               <div className="door__pick">
                 <VehicleFilterField initial={null} side />
                 <Button type="submit" variant="live">
@@ -164,7 +164,7 @@ export default async function LandingPage() {
                 label={<span id="door-sale">For sale now</span>}
                 end={<TextLink href="/marketplace">All parts →</TextLink>}
               />
-              <PartGrid label="Parts for sale now" shortOnPhone>
+              <PartGrid label="Parts for sale now" twoRows>
                 {forSale.cards.map((card, index) => (
                   <PartCard key={card.id} part={card} eager={index < 2} isLoggedIn={false} viewerId={null} path="/" />
                 ))}
@@ -181,7 +181,7 @@ export default async function LandingPage() {
             You fit the new one. The old one is still good, and somebody with the same car may be looking for it.
           </p>
           <div className="door__lanes">
-            <Panel aria-labelledby="door-selling">
+            <Panel aria-labelledby="door-selling" className="door__lane">
               <SectionLabel as="p" id="door-selling">
                 Selling
               </SectionLabel>
@@ -194,7 +194,7 @@ export default async function LandingPage() {
                 <li>Free to list, {FEE_PERCENT} when it sells.</li>
               </ul>
               <PayoutLine policy={payoutPolicy} />
-              <div className="flex flex-wrap gap-2">
+              <div className="door__acts flex flex-wrap gap-2">
                 <ButtonLink href={SELL_HREF} variant="live">
                   Sell my parts
                 </ButtonLink>
@@ -218,7 +218,7 @@ export default async function LandingPage() {
                 <li>Pay through DRVN. The seller isn&apos;t paid until it arrives.</li>
                 <li>{DISPUTE_WINDOW_DAYS} days from delivery to report a problem.</li>
               </ul>
-              <div className="flex flex-wrap gap-2">
+              <div className="door__acts flex flex-wrap gap-2">
                 <ButtonLink href="/marketplace">Shop parts</ButtonLink>
                 <ButtonLink href="/protection">How protection works</ButtonLink>
               </div>
@@ -251,6 +251,9 @@ export default async function LandingPage() {
           }
         />
       </PageFrame>
+      {/* The phone's bar, signed out (PRD N-7): Marketplace, Sell, Join. The
+          page sits outside the app shell, so it draws the bar itself. */}
+      <BottomNav items={BOTTOM_NAV_PUBLIC.map(({ href, label, icon, primary }) => ({ href, label, icon, primary }))} />
     </div>
   );
 }

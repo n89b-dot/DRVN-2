@@ -1173,8 +1173,21 @@ a.cartbtn:hover {
     display: flex;
     min-width: 0;
   }
-  @container partgrid (max-width: 639.98px) {
-    .partgrid--short .partgrid__item:nth-child(n + 5) {
+  /* PartGrid `twoRows`: two full rows at every width, as many as the
+     columns the grid's width makes (two under 712px, three, four, five from
+     1200px). The last row is short only when there aren't enough parts. */
+  @container partgrid (max-width: 711.98px) {
+    .partgrid--rows2 .partgrid__item:nth-child(n + 5) {
+      display: none;
+    }
+  }
+  @container partgrid (min-width: 712px) and (max-width: 955.98px) {
+    .partgrid--rows2 .partgrid__item:nth-child(n + 7) {
+      display: none;
+    }
+  }
+  @container partgrid (min-width: 956px) and (max-width: 1199.98px) {
+    .partgrid--rows2 .partgrid__item:nth-child(n + 9) {
       display: none;
     }
   }
