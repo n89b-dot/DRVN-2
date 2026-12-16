@@ -18,8 +18,9 @@ import { assertAccessible } from "./accessibility";
  * Each also checks what the page says and where things sit: the band names
  * the five sections and turns one black when it is filled in, the bar keeps
  * to the form's column beside the panel, the fee is said once, a field
- * taken into view stops clear of the band and the bar, and axe finds nothing
- * in either theme.
+ * taken into view stops clear of the band and the bar, the band sits flush
+ * under the real top bar once scrolled (a picture of that too), a short
+ * screen lets both scroll away, and axe finds nothing in either theme.
  */
 assertIsolatedTestTarget({ url: process.env.NEXT_PUBLIC_SUPABASE_URL, projectRef: process.env.E2E_TEST_PROJECT_REF });
 const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
@@ -161,6 +162,22 @@ test("sell pictures: a new listing and an edit, at 390, 1024 and 1440, light and
               }
               await page.evaluate(() => window.scrollTo(0, 0));
               await fieldClear(page, "#sell-price");
+              // Scrolled, the band sits flush under the real top bar: no
+              // gap, not slid under it. Drawn as the screen shows it.
+              const header = (await page.getByRole("banner").first().boundingBox())!;
+              const stuck = (await band.boundingBox())!;
+              expect(Math.abs(stuck.y - (header.y + header.height))).toBeLessThanOrEqual(1);
+              const scrolled = `test-results/design/sell/${state}-${width}-scrolled.png`;
+              await page.screenshot({ path: scrolled, animations: "disabled" });
+              await testInfo.attach(`sell, ${state}, ${width}px, scrolled to the price`, { path: scrolled, contentType: "image/png" });
+              // On a short screen (a phone on its side) the band and the bar
+              // scroll with the page, so they never cover the field.
+              await page.setViewportSize({ width: width === 390 ? 844 : width, height: 390 });
+              await page.locator("#sell-price").focus();
+              await page.evaluate(() => window.scrollBy(0, 200));
+              expect((await band.boundingBox())!.y).toBeLessThan(0);
+              await expect(bar).not.toHaveCSS("position", "sticky");
+              await page.setViewportSize({ width, height: 900 });
               await page.evaluate(() => window.scrollTo(0, 0));
             }
 
