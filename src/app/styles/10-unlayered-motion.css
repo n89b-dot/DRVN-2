@@ -1,4 +1,4 @@
-/* Unlayered motion — part of the Livesheet stylesheet, imported in order by
+/* Unlayered motion — part of the stylesheet, imported in order by
    src/app/globals.css. @property, keyframes and helpers declared outside @layer on purpose (see the notes inside). */
 
 /* ---------- horizontal-rail edge fades (outside @layer: @property and
@@ -45,6 +45,58 @@
     );
     animation: rail-edges linear both;
     animation-timeline: scroll(self inline);
+  }
+}
+
+/* ---------- changing page: a short cross-fade ----------
+   DESIGN.md, "Movement": what leaves goes first and fast, what arrives comes
+   after. PageFade (src/components/ui/page-fade.tsx) names the page content
+   `tuner-page` on a change of address; the rest of the frame stays still. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+/* The next tap is never held up: clicks pass through the fading pictures to
+   the page that has already arrived. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(.tuner-page) {
+  animation: var(--t-fade-out) var(--ease-fade) both tuner-fade-out;
+}
+::view-transition-new(.tuner-page) {
+  animation: calc(var(--t-fade) - var(--t-fade-out)) var(--ease-fade) var(--t-fade-out) both tuner-fade-in;
+}
+@keyframes tuner-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes tuner-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- less movement: every movement is a plain cut ----------
+   DESIGN.md: when a person has asked their device for less movement, every
+   movement is a cut. 0.01ms rather than 0, so code that waits for a
+   transition or an animation to end still hears it end. Motion's own
+   animations are cut by MotionPolicy. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }
 

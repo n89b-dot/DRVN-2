@@ -74,6 +74,7 @@ import * as ObjectRow from "./object-row.examples";
 import * as OfferCard from "./offer-card.examples";
 import * as OfferRound from "./offer-round.examples";
 import * as OrderPipeline from "./order-pipeline.examples";
+import * as PageFade from "./page-fade.examples";
 import * as PageHead from "./page-head.examples";
 import * as Pagination from "./pagination.examples";
 import * as PasswordField from "./password-field.examples";
@@ -191,6 +192,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   OfferCard,
   OfferRound,
   OrderPipeline,
+  PageFade,
   PageHead,
   Pagination,
   PasswordField,
