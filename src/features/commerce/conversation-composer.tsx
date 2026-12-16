@@ -33,6 +33,7 @@ export function ConversationComposer({
   deals,
   defaultDealKey,
   floating,
+  quiet = false,
 }: {
   meId: string;
   otherId: string;
@@ -41,6 +42,9 @@ export function ConversationComposer({
   defaultDealKey: string | null;
   /** Passed to ChatComposer — floats above the pinned composer. */
   floating?: ReactNode;
+  /** An offer is waiting on this member's decision: that is the view's
+   *  black button, so Send is grey. */
+  quiet?: boolean;
 }) {
   const router = useRouter();
   const identity = useRef<string | null>(null);
@@ -172,6 +176,7 @@ export function ConversationComposer({
       onFiles={(files) => void addPhotos(files)}
       attachDisabled={photos.length >= MAX_PHOTOS}
       floating={floating}
+      quiet={quiet}
       topic={
         deals.length > 1 ? (
           <>

@@ -31,7 +31,7 @@ vi.mock("next/navigation", () => ({
   unstable_rethrow: () => {},
 }));
 
-const { OfferDecision } = await import("./offer-decision");
+const { OfferDecision, offerWaitsOnReader } = await import("./offer-decision");
 
 let root: Root | null = null;
 let host: HTMLDivElement;
@@ -156,5 +156,16 @@ describe("OfferDecision's amount on the offer page (6.4b)", () => {
     draw(false);
     expect(host.querySelector(".offercard__amount")).toBeNull();
     expect(Array.from(host.querySelectorAll("button")).map((b) => b.textContent)).toContain("Accept $1,300");
+  });
+});
+
+describe("offerWaitsOnReader: the decision is the reader's (6.4c)", () => {
+  it("a seller's open offer and a buyer's countered offer wait on the reader", () => {
+    expect(offerWaitsOnReader({ incoming: true, status: "open", counterAmountCents: null })).toBe(true);
+    expect(offerWaitsOnReader({ incoming: false, status: "countered", counterAmountCents: 125000 })).toBe(true);
+  });
+  it("a seller's own counter and a buyer's open offer wait on the other person", () => {
+    expect(offerWaitsOnReader({ incoming: true, status: "countered", counterAmountCents: 125000 })).toBe(false);
+    expect(offerWaitsOnReader({ incoming: false, status: "open", counterAmountCents: null })).toBe(false);
   });
 });

@@ -15,7 +15,7 @@ import { buildTimeline, type TimelineMessage } from "@/features/commerce/convers
 import { ConversationComposer, type ComposerDeal } from "@/features/commerce/conversation-composer";
 import type { DealEvent } from "@/features/commerce/deals";
 import { LiveConversation } from "@/features/commerce/live-messages";
-import { OfferDecision } from "@/features/commerce/offer-decision";
+import { OfferDecision, offerWaitsOnReader } from "@/features/commerce/offer-decision";
 import { dayKeyIn, validTimeZone, VIEWER_TZ_COOKIE } from "@/lib/viewer-timezone";
 
 export type LiveOffer = {
@@ -117,6 +117,8 @@ export function ThreadView({
   initialTimeZone: string;
 }) {
   const endRef = useRef<HTMLDivElement>(null);
+  // An offer waiting on this member's decision is the view's black button.
+  const decisionWaiting = liveOffers.some(offerWaitsOnReader);
   // RR-13: hydrate in the zone the server rendered in, then switch to the
   // reader's real zone — and remember it, so the next server render uses it.
   const timeZone = useSyncExternalStore(
@@ -259,6 +261,7 @@ export function ThreadView({
               partTitle={offer.title}
               expiresAt={offer.expiresAt}
               round={offer.round}
+              amountShown={false}
             />
           ))}
       </div>
@@ -276,6 +279,7 @@ export function ThreadView({
           otherFirstName={otherName}
           deals={composerDeals}
           defaultDealKey={composerDefault}
+          quiet={decisionWaiting}
           floating={
             unseen > 0 ? (
               <Button

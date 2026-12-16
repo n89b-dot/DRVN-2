@@ -213,7 +213,7 @@ export function ImportFlow({
     return (
       <Deck className="!pb-0">
         {fatal && (
-          <div ref={errorRef} tabIndex={-1} className="outline-none">
+          <div ref={errorRef} tabIndex={-1}>
             <Alert tone="live" role="alert" title="That import didn't make it">
               {fatal}
             </Alert>
@@ -333,7 +333,7 @@ export function ImportFlow({
     const expired = progress.status === "expired";
     return (
       <Deck className="!pb-0">
-        <div ref={errorRef} tabIndex={-1} className="outline-none">
+        <div ref={errorRef} tabIndex={-1}>
           <Alert
             tone="live"
             role="alert"
