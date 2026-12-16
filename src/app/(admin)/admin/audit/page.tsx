@@ -15,6 +15,7 @@ import {
   HiddenField,
   PageHead,
   PlainInput,
+  RowList,
   RowMeta,
   SearchField,
   TextLink,
@@ -120,13 +121,11 @@ export default async function AdminAuditPage({
 
   return (
     <>
-      <PageHead reveal>
-        <h1>Audit log</h1>
-        <p className="pagehead__sub">
-          Every admin action and every CSV export: who, what, which order, why, when. Append-only
-          at the database level — nothing here can be edited or removed, by anyone.
-        </p>
-      </PageHead>
+      <PageHead
+        reveal
+        title="Audit log"
+        sub="Every admin action and every CSV export: who, what, which order, why, when. Append-only at the database level — nothing here can be edited or removed, by anyone."
+      />
 
       {/* RR-15: provider-facing actions whose outcome was never recorded.
           Each one blocks the same action on the same record until an
@@ -146,7 +145,7 @@ export default async function AdminAuditPage({
             outcome that contradicts them is refused. Until an outcome is recorded, the same action on
             the same record is refused. &ldquo;Can&apos;t tell yet&rdquo; keeps it blocked.
           </RowMeta>
-          <div className="rowlist mt-2">
+          <RowList className="mt-2">
             {pendingOps.map((op) => (
               <div key={op.operationId} className="jobrow auditrow" data-testid="audit-row">
                 <span className="auditrow__ts">{auditStamp(op.requestedAt)}</span>
@@ -190,7 +189,7 @@ export default async function AdminAuditPage({
                 />
               </div>
             ))}
-          </div>
+          </RowList>
         </Block>
       )}
 
@@ -251,7 +250,7 @@ export default async function AdminAuditPage({
               Export CSV ↓
             </TextLink>
           </div>
-          <div className="rowlist">
+          <RowList>
             {rows.map((r) => (
               <div key={r.id} className="jobrow auditrow" data-testid="audit-row">
                 <span className="auditrow__ts">{auditStamp(r.created_at)}</span>
@@ -300,7 +299,7 @@ export default async function AdminAuditPage({
                 </div>
               </div>
             ))}
-          </div>
+          </RowList>
           <Pager
             page={page}
             hasMore={hasMore}

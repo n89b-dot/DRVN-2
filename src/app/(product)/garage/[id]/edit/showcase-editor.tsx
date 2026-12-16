@@ -6,6 +6,7 @@ import type { CarHotspot, CarImage, ModItem } from "@/lib/database.types";
 import {
   Block,
   Button,
+  FactText,
   FieldHint,
   PhotoImage,
   PlainInput,
@@ -80,7 +81,7 @@ export function ShowcaseEditor({
       <fieldset disabled={!ready} className="contents">
       <TileHead
         label="Showcase — optional"
-        end={<span className="kv">{pins.length}/8 pins</span>}
+        end={<FactText>{pins.length}/8 pins</FactText>}
       />
       <FieldHint className="max-w-[62ch]">
         Pick one photo and pin the parts on it — visitors get an &ldquo;Explore this
@@ -153,7 +154,7 @@ export function ShowcaseEditor({
         <div className="mt-3 grid gap-2">
           {pins.map((pin, index) => (
             <div key={pin.key} className="flex flex-wrap items-center gap-2">
-              <span className="kv w-8">{index + 1}</span>
+              <FactText className="w-8">{index + 1}</FactText>
               {mods.length > 0 && (
                 <PlainSelect className="w-56" aria-label={`Pin ${index + 1} build entry`} value={pin.modItemId ?? ""} onChange={(event) => {
                     const mod = mods.find((m) => m.id === event.target.value);

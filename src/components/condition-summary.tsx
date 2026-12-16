@@ -1,7 +1,7 @@
 import type { Json } from "@/lib/database.types";
 import { checklistRows, gradeLabel, gradeMeaning, type ChecklistAnswer } from "@/lib/marketplace/grading";
 import { conditionLabel } from "@/lib/marketplace/taxonomy";
-import { Badge, SectionLabel, type BadgeTone } from "@/components/ui";
+import { Badge, type BadgeTone, Note, SectionLabel } from "@/components/ui";
 
 /**
  * The shape written into order_items.condition_snapshot by the 0024 trigger
@@ -107,9 +107,9 @@ export function ConditionSummary({
         </ul>
       )}
       {snapshot.compatibility_notes && (
-        <p className="spec-note mt-2">{snapshot.compatibility_notes}</p>
+        <Note className="mt-2">{snapshot.compatibility_notes}</Note>
       )}
-      {note && <p className="spec-note mt-2">{note}</p>}
+      {note && <Note className="mt-2">{note}</Note>}
     </div>
   );
 }

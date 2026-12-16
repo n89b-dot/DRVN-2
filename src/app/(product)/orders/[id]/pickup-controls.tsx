@@ -9,6 +9,7 @@ import {
   Button,
   FieldError,
   HiddenField,
+  Note,
   TextField,
   UnconfirmedOutcome,
 } from "@/components/ui";
@@ -59,11 +60,11 @@ export function ReadyForPickupButton({ orderId }: { orderId: string }) {
   return (
     <form action={action} className="grid gap-2">
       <HiddenField name="order_id" value={orderId} />
-      <p className="spec-note">
+      <Note>
         Boxed and waiting? Marking it ready gives the buyer their Pickup Pass —
         you confirm the handoff by scanning it (or typing its code) when they
         arrive.
-      </p>
+      </Note>
       <Button type="submit" variant="live" loading={pending} pendingLabel="Marking…">
         Mark ready for pickup
       </Button>
@@ -88,9 +89,9 @@ export function RedeemPickupForm({
       {initialToken ? (
         <>
           <HiddenField name="token" value={initialToken} />
-          <p className="spec-note">
+          <Note>
             Pass scanned — confirm the part changed hands to complete the order.
-          </p>
+          </Note>
         </>
       ) : (
         <TextField
@@ -146,18 +147,18 @@ export function PickupPassPanel({ orderId }: { orderId: string }) {
           {state.code && (
             <p className="font-mono text-xl tracking-[0.3em]" data-testid="pickup-code">{state.code}</p>
           )}
-          <p className="spec-note !mt-0">
+          <Note className="!mt-0">
             Show this at handoff — the seller scans the QR or types the code.
             {state.expiresAt
               ? ` Fresh for an hour (until ${new Date(state.expiresAt).toLocaleTimeString()}); reopen for a new one.`
               : ""}
-          </p>
+          </Note>
         </motion.div>
       ) : (
-        <p className="spec-note">
+        <Note>
           Your Pickup Pass proves the handoff. Open it when you&apos;re with the
           seller — each pass is single-use and lasts an hour.
-        </p>
+        </Note>
       )}
       <form action={action}>
         <HiddenField name="order_id" value={orderId} />

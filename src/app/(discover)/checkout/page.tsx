@@ -9,10 +9,12 @@ import {
   Block,
   FieldHint,
   Foot,
+  Note,
   ObjectRow,
   PageFrame,
   PageHead,
   PaymentModeNotice,
+  RowList,
   RowMeta,
   RowTitle,
   SectionLabel,
@@ -85,7 +87,7 @@ export default async function CheckoutPage({
 
   return (
     <PageFrame width="wide" className="pb-10">
-      <PageHead reveal className="pagehead--task">
+      <PageHead reveal task>
         <SectionLabel
 
         >Secure checkout · {cart.lines.length} part{cart.lines.length === 1 ? "" : "s"}</SectionLabel>
@@ -111,7 +113,7 @@ export default async function CheckoutPage({
             <aside className="max-lg:hidden" aria-label="Order summary">
               <Block reveal quiet className="lg:sticky lg:top-20">
                 <TileHead label="Order summary" />
-                <div className="rowlist">
+                <RowList>
                   {cart.lines.map((line) => (
                     <ObjectRow
                       key={line.id}
@@ -124,15 +126,15 @@ export default async function CheckoutPage({
                       </span>
                     </ObjectRow>
                   ))}
-                </div>
+                </RowList>
                 <div className="mt-3">
                   <CheckoutTotalRows goodsCents={cart.goodsCents} />
                 </div>
                 {cart.sellerCount > 1 && (
-                  <p className="spec-note">
+                  <Note>
                     This basket covers {cart.sellerCount} sellers, so it becomes {cart.sellerCount}{" "}
                     separate orders — one payment.
-                  </p>
+                  </Note>
                 )}
                 <PaymentModeNotice live={paymentsAreLive()} />
                 <FieldHint className="mt-3">
@@ -175,7 +177,7 @@ export default async function CheckoutPage({
                 </span>
               </summary>
               <div className="ordersum__body">
-                <div className="rowlist">
+                <RowList>
                   {cart.lines.map((line) => (
                     <ObjectRow key={line.id} actions={<b>{formatPrice(line.priceCents)}</b>}>
                       <span className="min-w-0">
@@ -184,15 +186,15 @@ export default async function CheckoutPage({
                       </span>
                     </ObjectRow>
                   ))}
-                </div>
+                </RowList>
                 <div className="mt-3">
                   <CheckoutTotalRows goodsCents={cart.goodsCents} />
                 </div>
                 {cart.sellerCount > 1 && (
-                  <p className="spec-note">
+                  <Note>
                     This basket covers {cart.sellerCount} sellers, so it becomes {cart.sellerCount}{" "}
                     separate orders — one payment.
-                  </p>
+                  </Note>
                 )}
               </div>
             </details>

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 
-import { Alert, PageFrame, PageHead, SectionLabel } from "@/components/ui";
+import { Alert, Deck, PageFrame, PageHead } from "@/components/ui";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 import { requiredRead } from "@/lib/supabase/required-read";
 
@@ -92,22 +92,21 @@ export default async function CarEditPage({
 
   return (
     <PageFrame>
-      <PageHead>
-        <SectionLabel>
-          <Link href="/garage" className="hover:text-live">
-            The garage
-          </Link>{" "}
-          / manage ·{" "}
-          <Link href={`/cars/${car.slug}`} className="hover:text-live">
-            view build page →
-          </Link>
-        </SectionLabel>
-        <h1>Manage {carTitle(car)}</h1>
-        <p className="sub">
-          Everything here shows on the car&apos;s public build page — and on any part you list off
-          it.
-        </p>
-      </PageHead>
+      <PageHead
+        eyebrow={
+          <>
+            <Link href="/garage" className="hover:text-live">
+              The garage
+            </Link>{" "}
+            / manage ·{" "}
+            <Link href={`/cars/${car.slug}`} className="hover:text-live">
+              view build page →
+            </Link>
+          </>
+        }
+        title={<>Manage {carTitle(car)}</>}
+        sub={<>Everything here shows on the car&apos;s public build page — and on any part you list off it.</>}
+      />
 
       {/* N53: an admin hid this build. It stays private, and the switch to
           public does nothing, until DRVN lifts the hold. */}
@@ -117,7 +116,7 @@ export default async function CarEditPage({
         </Alert>
       )}
 
-      <div className="deck">
+      <Deck>
         <CarDetailsForm car={car} isMain={profile?.main_car_id === car.id} />
         <GalleryManager
           carId={car.id}
@@ -134,7 +133,7 @@ export default async function CarEditPage({
           initial={hotspots ?? []}
         />
         <DangerZone carId={car.id} carTitle={carTitle(car)} />
-      </div>
+      </Deck>
     </PageFrame>
   );
 }

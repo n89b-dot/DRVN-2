@@ -4,8 +4,12 @@ import {
   Badge,
   Block,
   buttonClass,
+  Deck,
+  FactText,
   KeyValueTable,
   PageHead,
+  PageSub,
+  RowList,
   RowMeta,
   RowTitle,
   SectionLabel,
@@ -32,7 +36,7 @@ function OrderList({
 }) {
   if (!rows.length) return <RowMeta className="mt-2">{empty}</RowMeta>;
   return (
-    <div className="rowlist">
+    <RowList>
       {rows.map((o) => (
         <div key={o.id} className="jobrow">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -44,7 +48,7 @@ function OrderList({
               <Badge tone={ORDER_STATUS_TONE[o.status] ?? "spent"}>
                 {o.status.replace("_", " ")}
               </Badge>
-              <span className="kv">{formatPrice(o.totalCents)}</span>
+              <FactText>{formatPrice(o.totalCents)}</FactText>
             </span>
           </div>
           <RowMeta className="mt-0.5">
@@ -57,7 +61,7 @@ function OrderList({
           </RowMeta>
         </div>
       ))}
-    </div>
+    </RowList>
   );
 }
 
@@ -95,7 +99,7 @@ export default async function AdminUserPage({
           )}
           {user.isAdmin && <Badge tone="emphasis">console admin</Badge>}
         </div>
-        <p className="pagehead__sub">
+        <PageSub>
           @{user.username ?? "—"} · joined {new Date(user.createdAt).toLocaleDateString()} ·{" "}
           {plural(user.totals.purchases, "purchase")} · {plural(user.totals.sales, "sale")} ·{" "}
           {plural(user.totals.disputes, "dispute")}
@@ -108,10 +112,10 @@ export default async function AdminUserPage({
               </span>
             </>
           )}
-        </p>
+        </PageSub>
       </PageHead>
 
-      <div className="deck deck--two mb-8">
+      <Deck layout="split" className="mb-8">
         <Block as="section" aria-label="Account">
           <SectionLabel>Account</SectionLabel>
           <KeyValueTable
@@ -184,7 +188,7 @@ export default async function AdminUserPage({
             {user.totals.listings > user.listings.length ? `, latest ${user.listings.length}` : ""})
           </SectionLabel>
           {user.listings.length ? (
-            <div className="rowlist">
+            <RowList>
               {user.listings.map((l) => (
                 <div key={l.id} className="jobrow">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -203,7 +207,7 @@ export default async function AdminUserPage({
                       >
                         {l.status}
                       </Badge>
-                      <span className="kv">{formatPrice(l.price_cents)}</span>
+                      <FactText>{formatPrice(l.price_cents)}</FactText>
                     </span>
                   </div>
                   {l.status === "removed" && l.removed_reason && (
@@ -211,14 +215,14 @@ export default async function AdminUserPage({
                   )}
                 </div>
               ))}
-            </div>
+            </RowList>
           ) : (
             <RowMeta className="mt-2">No listings.</RowMeta>
           )}
         </Block>
-      </div>
+      </Deck>
 
-      <div className="deck deck--two mb-8">
+      <Deck layout="split" className="mb-8">
         <Block as="section" aria-label="Sales">
           <SectionLabel>
             Sales ({user.totals.sales}
@@ -235,12 +239,12 @@ export default async function AdminUserPage({
           </SectionLabel>
           <OrderList rows={user.purchases} role="buyer" empty="Nothing bought." />
         </Block>
-      </div>
+      </Deck>
 
       {user.reportsAgainst.length > 0 && (
         <section aria-label="Reports against this user" className="mb-8">
           <SectionLabel>Reports against this user</SectionLabel>
-          <div className="rowlist">
+          <RowList>
             {user.reportsAgainst.map((r) => (
               <div key={r.id} className="jobrow">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -257,7 +261,7 @@ export default async function AdminUserPage({
                 {r.detail && <p className="mt-1 text-body">“{r.detail}”</p>}
               </div>
             ))}
-          </div>
+          </RowList>
         </section>
       )}
 
@@ -276,7 +280,7 @@ export default async function AdminUserPage({
           />
         </div>
         {user.adminHistory.length ? (
-          <div className="rowlist">
+          <RowList>
             {user.adminHistory.map((a) => (
               <div key={a.id} className="jobrow">
                 <RowMeta>
@@ -285,7 +289,7 @@ export default async function AdminUserPage({
                 <p className="mt-0.5 text-body">“{a.reason}”</p>
               </div>
             ))}
-          </div>
+          </RowList>
         ) : (
           <RowMeta className="mt-2">None. Anything done here is recorded permanently.</RowMeta>
         )}

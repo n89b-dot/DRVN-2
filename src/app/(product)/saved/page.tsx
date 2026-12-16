@@ -8,6 +8,7 @@ import {
   Block,
   ButtonLink,
   CursorPagination,
+  Deck,
   EmptyState,
   FieldError,
   FieldHint,
@@ -23,9 +24,9 @@ import {
   PageFrame,
   PageHead,
   Pagination,
+  RowList,
   RowMeta,
   RowTitle,
-  SectionLabel,
   TileHead,
 } from "@/components/ui";
 import { RelationshipRemove } from "@/features/social/remove-button";
@@ -239,21 +240,25 @@ export default async function SavedPage({
   return (
     // One measure with Cart and Notifications (the bar's three icons).
     <PageFrame width="wide">
-      <PageHead reveal className="pagehead--task">
-        <SectionLabel>
-          Saved · {totalListingSaves} part{totalListingSaves === 1 ? "" : "s"} · {totalCarSaves}{" "}
-          build{totalCarSaves === 1 ? "" : "s"} · {sellerCount} seller{sellerCount === 1 ? "" : "s"}
-        </SectionLabel>
-        <h1>
-          Everything you&apos;re
-          <br />
-          keeping an eye on.
-        </h1>
-        <p className="sub sub--keep">
-          The parts and builds you&apos;ve saved, and the sellers you follow. Sold listings stay
-          here so you can see what things actually went for.
-        </p>
-      </PageHead>
+      <PageHead
+        reveal
+        task
+        eyebrow={
+          <>
+            Saved · {totalListingSaves} part{totalListingSaves === 1 ? "" : "s"} · {totalCarSaves}{" "}
+            build{totalCarSaves === 1 ? "" : "s"} · {sellerCount} seller{sellerCount === 1 ? "" : "s"}
+          </>
+        }
+        title={
+          <>
+            Everything you&apos;re
+            <br />
+            keeping an eye on.
+          </>
+        }
+        sub={<>The parts and builds you&apos;ve saved, and the sellers you follow. Sold listings stay here so you can see what things actually went for.</>}
+        keepSub
+      />
 
       <FilterGroup ariaLabel="Saved vs following">
         <FilterLink
@@ -277,11 +282,11 @@ export default async function SavedPage({
       {/* Nothing anywhere: one empty state, and nothing around it — no
           section heads, search or sort over lists with nothing in them. */}
       {isEmpty && (
-        <section className="deck">
+        <Deck as="section">
           <Rv>
             <EmptyState
               mark="◎"
-              className="undrawn--hero"
+              hero
               title="Nothing saved yet"
               action={
                 <ButtonLink href="/marketplace" variant="live">
@@ -292,11 +297,11 @@ export default async function SavedPage({
               Save parts and builds and follow sellers as you browse — they all collect here.
             </EmptyState>
           </Rv>
-        </section>
+        </Deck>
       )}
 
       {tab === "saved" && (totalListingSaves > 0 || totalUnavailable > 0) && (
-        <section className="deck">
+        <Deck as="section">
           <div>
             <TileHead label="Saved parts" end={<Badge tone="muted">{totalListingSaves}</Badge>} />
 
@@ -373,22 +378,22 @@ export default async function SavedPage({
                 <FieldHint className="mt-6">
                   {totalUnavailable} saved part{totalUnavailable === 1 ? " is" : "s are"} no longer available.
                 </FieldHint>
-                <div className="rowlist">
+                <RowList>
                   {unavailable.ids.map((id) => (
                     <ObjectRow key={id} actions={<RelationshipRemove kind="save" targetType="listing" targetId={id} label="Unsave" />}>
                       <span><RowTitle as="span" className="block">Unavailable saved part</RowTitle><RowMeta as="span">This part is no longer publicly available.</RowMeta></span>
                     </ObjectRow>
                   ))}
-                </div>
+                </RowList>
                 <CursorPagination label="Unavailable saved parts" {...sectionLinks("unavailable_part", unavailable)} />
               </>
             )}
           </div>
-        </section>
+        </Deck>
       )}
 
       {tab === "saved" && (savedSearches ?? []).length > 0 && (
-        <section className="deck">
+        <Deck as="section">
           <Block reveal>
             <TileHead label="Saved searches" end={<Badge tone="muted">{(savedSearches ?? []).length}</Badge>} />
             {/* Named from what's set, so searches saved before names said
@@ -399,28 +404,28 @@ export default async function SavedPage({
               Notifications, never your inbox.
             </FieldHint>
           </Block>
-        </section>
+        </Deck>
       )}
 
       {tab === "saved" && totalCarSaves > 0 && (
-        <section className="deck">
+        <Deck as="section">
           <Block reveal>
             <TileHead label={<>Builds you&apos;ve saved</>} end={<Badge tone="muted">{totalCarSaves}</Badge>} />
-            <div className="rowlist">
+            <RowList>
               {savedCars.map((car) => (
                 <CarRow key={car.id} car={car} />
               ))}
-            </div>
+            </RowList>
             <CursorPagination label="Builds you've saved" {...sectionLinks("build", builds)} />
           </Block>
-        </section>
+        </Deck>
       )}
 
       {tab === "following" && sellerCount > 0 && (
-        <section className="deck">
+        <Deck as="section">
           <Block reveal quiet>
             <TileHead label="Sellers you follow" end={<Badge tone="muted">{sellerCount}</Badge>} />
-            <div className="rowlist">
+            <RowList>
               {followedSellers.map((p) => (
                 <ObjectRow
                   key={p.id}
@@ -445,14 +450,14 @@ export default async function SavedPage({
                   </span>
                 </ObjectRow>
               ))}
-            </div>
+            </RowList>
             <CursorPagination label="Sellers you follow" {...sectionLinks("followed_seller", sellers)} />
           </Block>
-        </section>
+        </Deck>
       )}
 
       {!isEmpty && !followsError && tab === "following" && sellerCount === 0 && (
-        <section className="deck">
+        <Deck as="section">
           <Rv>
             <EmptyState
               mark="◎"
@@ -466,7 +471,7 @@ export default async function SavedPage({
               Follow a seller from their profile and they&apos;re listed here.
             </EmptyState>
           </Rv>
-        </section>
+        </Deck>
       )}
 
       <Foot

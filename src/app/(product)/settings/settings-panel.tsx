@@ -9,6 +9,7 @@ import {
   Block,
   Button,
   DataRow,
+  Deck,
   FieldError,
   FieldHint,
   FieldRow,
@@ -20,6 +21,7 @@ import {
   SectionLabel,
   Select,
   SplitView,
+  SummaryLine,
   TextArea,
   TextField,
   TextLink,
@@ -244,7 +246,7 @@ export function SettingsPanel({
   return (
     <div>
       <PageHead
-        className="pagehead--task"
+        task
         eyebrow="Settings"
         title="Settings."
         sub="Change what you need and hit save — nothing sticks until you do."
@@ -282,7 +284,7 @@ export function SettingsPanel({
                   }`}>
                   <span
                     aria-hidden="true"
-                    className={`mr-2 ${active === x.id ? "text-live" : "opacity-50"}`}
+                    className={`mr-2 ${active === x.id ? "text-live" : "text-ink-3"}`}
                   >
                     {String(index + 1).padStart(2, "0")}
                   </span>
@@ -295,7 +297,7 @@ export function SettingsPanel({
         }
       >
 
-        <div className="deck !mt-0">
+        <Deck className="!mt-0">
         {active === "account" && (
         <Block as="section" id="account">
           <TileHead label="Account — your sign-in identity" />
@@ -450,7 +452,7 @@ export function SettingsPanel({
         </Block>
         )}
 
-        {active === "privacy" && privacySection}
+        {active === "privacy" && <>{privacySection}</>}
 
         {active === "agent" &&
           (agentSection ?? (
@@ -469,18 +471,9 @@ export function SettingsPanel({
               : "Test mode — no real money moves yet."}
           </FieldHint>
           <div className="mt-3">
-            <div className="sheet__row">
-              <span>DRVN fee on a sale</span>
-              <b>10%</b>
-            </div>
-            <div className="sheet__row">
-              <span>Charged on</span>
-              <b>Price + shipping</b>
-            </div>
-            <div className="sheet__row">
-              <span>Cost to list</span>
-              <b>Free</b>
-            </div>
+            <SummaryLine label="DRVN fee on a sale" value="10%" />
+            <SummaryLine label="Charged on" value="Price + shipping" />
+            <SummaryLine label="Cost to list" value="Free" />
           </div>
           <FieldHint className="mt-3 max-w-[62ch]">
             The buyer pays the asking price plus your shipping. DRVN&apos;s 10% is taken on that
@@ -499,9 +492,9 @@ export function SettingsPanel({
         </Block>
         )}
 
-        {active === "shipping" && shippingSection}
+        {active === "shipping" && <>{shippingSection}</>}
 
-        {active === "shop" && shopSection}
+        {active === "shop" && <>{shopSection}</>}
 
         {active === "danger" && (
         <Block as="section" id="danger">
@@ -525,7 +518,7 @@ export function SettingsPanel({
           </div>
         </Block>
         )}
-        </div>
+        </Deck>
       </SplitView>
 
       {/* Signing out isn't an account edit — it sat inside the Account form

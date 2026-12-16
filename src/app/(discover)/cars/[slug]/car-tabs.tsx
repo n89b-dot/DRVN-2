@@ -12,6 +12,7 @@ import {
   type GalleryImage,
   GalleryLightbox,
   ObjectRow,
+  RowList,
   SectionLabel,
   type SheetTab,
   SheetTabs,
@@ -114,7 +115,7 @@ function ModRow({
     );
   return (
     <ObjectRow
-      className={off ? "opacity-60" : undefined}
+      className={off ? "[&_img]:opacity-60" : undefined}
       media={plate ? { src: mod.imageUrl ?? undefined, alt: "" } : undefined}
       title={name}
       meta={meta ?? undefined}
@@ -237,7 +238,7 @@ export function CarTabs({
         <section className={about ? "mt-8" : ""}>
           {/* No "The build" heading: the tab is already called that. */}
           {flat ? (
-            <div className="rowlist">
+            <RowList>
               {modGroups.flatMap((group) =>
                 group.items.map((mod) => (
                   <ModRow agentAsk={agentAsk}
@@ -250,7 +251,7 @@ export function CarTabs({
                   />
                 ))
               )}
-            </div>
+            </RowList>
           ) : (
             modGroups.map((group) => (
               <div key={group.label}>
@@ -261,11 +262,11 @@ export function CarTabs({
                 </div>
                 {/* Only states we can actually stand behind — this row once
                     stamped "Fitted" on every entry regardless. */}
-                <div className="rowlist">
+                <RowList>
                   {group.items.map((mod) => (
                     <ModRow agentAsk={agentAsk} key={mod.id} mod={mod} carId={carId} isOwner={isOwner} plate={buildHasPhotos} />
                   ))}
-                </div>
+                </RowList>
               </div>
             ))
           )}
@@ -278,7 +279,7 @@ export function CarTabs({
                 <SectionLabel variant="heading">Came off this car</SectionLabel>
                 <SectionLabel>{cameOff.length}</SectionLabel>
               </div>
-              <div className="rowlist">
+              <RowList>
                 {cameOff.map((mod) => (
                   <ModRow agentAsk={agentAsk}
                     key={mod.id}
@@ -289,7 +290,7 @@ export function CarTabs({
                     plate={cameOff.some((m) => m.imageUrl)}
                   />
                 ))}
-              </div>
+              </RowList>
             </div>
           )}
         </section>
@@ -325,11 +326,11 @@ export function CarTabs({
               {forSale.filter((i) => i.status !== "sold").length} for sale · {soldFrom} sold
             </SectionLabel>
           </div>
-          <div className="rowlist mt-2">
+          <RowList className="mt-2">
             {forSale.map((item) => (
               <ListingRow key={item.id} listing={item} />
             ))}
-          </div>
+          </RowList>
           <div className="mt-4">
             <TextLink href="/marketplace" className="inline-flex">
               Browse the whole marketplace

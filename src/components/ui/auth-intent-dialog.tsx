@@ -9,7 +9,8 @@ import {
 } from "@/lib/auth-intent";
 
 import { ButtonLink } from "./button";
-import { Dialog } from "./dialog";
+import { Dialog, DialogActions, DialogPanel } from "./dialog";
+import { Note } from "./note";
 import { SectionLabel } from "./section-label";
 
 /**
@@ -51,7 +52,7 @@ export function AuthIntentDialog({
 
   return (
     <Dialog open={open} onClose={onClose} label={copy.title} align="center">
-      <div className="sheet">
+      <DialogPanel>
         <SectionLabel variant="heading">Account needed</SectionLabel>
         <h2 className="mt-2 text-[22px] font-[600] leading-[1.15] tracking-[-0.02em]">
           {copy.title}
@@ -64,16 +65,16 @@ export function AuthIntentDialog({
           ))}
         </ul>
 
-        <div className="sheet__actions">
+        <DialogActions>
           <ButtonLink href={authHref("/login", returnTo)} variant="live" className="flex-1">
             {copy.signIn}
           </ButtonLink>
           <ButtonLink href={authHref("/signup", returnTo)} variant="ghost" className="flex-1">
             Create account
           </ButtonLink>
-        </div>
-        <p className="spec-note">{copy.returnNote}</p>
-      </div>
+        </DialogActions>
+        <Note>{copy.returnNote}</Note>
+      </DialogPanel>
     </Dialog>
   );
 }

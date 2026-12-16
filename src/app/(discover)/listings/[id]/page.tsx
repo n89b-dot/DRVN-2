@@ -10,12 +10,15 @@ import {
   Badge,
   Block,
   ButtonLink,
+  Deck,
   EmptyState,
+  FactText,
   Foot,
   Gallery,
   ListingCard,
   Media,
   Mosaic,
+  Note,
   PageFrame,
   PageHead,
   ratingLine,
@@ -346,23 +349,25 @@ export default async function ListingPage({
       {returnTo && <nav aria-label="Return to results" className="marketplace-breadcrumb"><Link href={returnTo}>← Back to results</Link></nav>}
       {/* An item title, not a display head: ~28–32px, so the gallery starts
           right under it instead of under two lines of 52px type. */}
-      <PageHead reveal className="pagehead--item">
-        <SectionLabel>
-          <Link href="/marketplace" className="hover:text-live">
-            Marketplace
-          </Link>
-          {category && (
-            <>
-              {" / "}
-              <Link href={`/marketplace/${category.slug}`} className="hover:text-live">
-                {category.label}
-              </Link>
-            </>
-          )}
-          {listing.part_number && ` · part no. ${listing.part_number}`}
-        </SectionLabel>
-        <h1>{listing.title}</h1>
-      </PageHead>
+      <PageHead reveal className="pagehead--item"
+        eyebrow={
+          <>
+            <Link href="/marketplace" className="hover:text-live">
+              Marketplace
+            </Link>
+            {category && (
+              <>
+                {" / "}
+                <Link href={`/marketplace/${category.slug}`} className="hover:text-live">
+                  {category.label}
+                </Link>
+              </>
+            )}
+            {listing.part_number && ` · part no. ${listing.part_number}`}
+          </>
+        }
+        title={listing.title}
+      />
 
       {/* DOM order is the mobile reading order — media, then price/purchase,
           then the long-form facts, then secondary tiles. Desktop re-places the
@@ -379,7 +384,7 @@ export default async function ListingPage({
               />
             </Rv>
           ) : (
-            <EmptyState mark="✎" title="No photos yet" className="undrawn--hero">
+            <EmptyState mark="✎" title="No photos yet" hero>
               The seller hasn&apos;t photographed this part yet. Ask them below.
             </EmptyState>
           )}
@@ -428,18 +433,18 @@ export default async function ListingPage({
                 />
               )}
             </div>
-            <p className="num-giant mt-1" data-testid="asking-price">{formatPrice(listing.price_cents)}</p>
+            <FactText as="p" size="giant" className="mt-1" data-testid="asking-price">{formatPrice(listing.price_cents)}</FactText>
             {/* Shipping was charged at checkout but never shown here, so a
                 buyer met the real total only after committing. */}
-            <p className="kv mt-1">
+            <FactText as="p" className="mt-1">
               {deliveryLabel(listing)}
               {listing.shipping_mode === "flat" && listing.shipping_cents > 0 && <> · <b>{formatPrice(listing.price_cents + listing.shipping_cents)} item + shipping</b></>}
-            </p>
+            </FactText>
             <p className="mt-1 text-micro text-dim">Any applicable tax and your selected delivery are confirmed at checkout.</p>
             {/* The condition here; the place is on the seller line below. */}
-            {listing.condition && <p className="kv mt-2 text-dim">{conditionLabel(listing.condition)}</p>}
+            {listing.condition && <FactText as="p" className="mt-2 text-dim">{conditionLabel(listing.condition)}</FactText>}
             {publicOfferFloor != null && (
-              <p className="spec-note mt-2">Offers accepted from {formatPrice(publicOfferFloor)}.</p>
+              <Note className="mt-2">Offers accepted from {formatPrice(publicOfferFloor)}.</Note>
             )}
             {isOwn ? (
               /* The owner's panel: what they came to their own listing to do.
@@ -577,11 +582,11 @@ export default async function ListingPage({
                 <LiveDim label="Part number" value={listing.part_number} />
               )}
               {listing.status === "active" && (
-                <p className="spec-note mt-2">
+                <Note className="mt-2">
                   {isOwn
                     ? "Dispatch within 3 working days of a sale."
                     : "Sellers are expected to dispatch within 3 working days of a sale."}
-                </p>
+                </Note>
               )}
               {!isOwn && (
                 <div className="mt-3">
@@ -601,10 +606,10 @@ export default async function ListingPage({
           {!isOwn && (
             <Block stagger={3}>
               <TileHead label="Compatibility" />
-              {selectedVehicle && <p className="kv mt-2">Selected: {[shoppingState.vyear, selectedVehicle.label].filter(Boolean).join(" ")}</p>}
-              {!selectedVehicle && bestGarage && <p className="kv mt-2">Your garage: {carTitle(bestGarage.car)}</p>}
+              {selectedVehicle && <FactText as="p" className="mt-2">Selected: {[shoppingState.vyear, selectedVehicle.label].filter(Boolean).join(" ")}</FactText>}
+              {!selectedVehicle && bestGarage && <FactText as="p" className="mt-2">Your garage: {carTitle(bestGarage.car)}</FactText>}
               <p className="mt-2"><strong>{evidence.label}</strong></p>
-              <p className="spec-note mt-1">{evidence.detail}</p>
+              <Note className="mt-1">{evidence.detail}</Note>
               {!selectedVehicle && <TextLink href={returnTo ?? `/marketplace/${listing.category}`} className="mt-3 inline-block">Choose a vehicle in the marketplace</TextLink>}
             </Block>
           )}
@@ -657,9 +662,9 @@ export default async function ListingPage({
                   ))}
                 </ul>
               )}
-              <p className="spec-note mt-2">
+              <Note className="mt-2">
                 Declared by the seller at listing time and recorded on the order if you buy.
-              </p>
+              </Note>
             </div>
           )}
 
@@ -683,12 +688,12 @@ export default async function ListingPage({
               {listing.compatibility_notes && (
                 <p className="whitespace-pre-line">{listing.compatibility_notes}</p>
               )}
-              <p className="spec-note col-span-full mt-2">
+              <Note className="col-span-full mt-2">
                 <b>Seller-stated.</b> Not verified by DRVN — always confirm fitment for your car.{" "}
                 <TextLink href="/protection">
                   How protection works
                 </TextLink>
-              </p>
+              </Note>
                 </>
               }
             />
@@ -716,10 +721,10 @@ export default async function ListingPage({
                 Covered: the item never arrives, arrives damaged, is significantly not as described,
                 or is the wrong item.
               </p>
-              <p className="spec-note mt-2">
+              <Note className="mt-2">
                 Report a problem within {DISPUTE_WINDOW_DAYS} days of delivery and the seller has{" "}
                 {SELLER_RESPONSE_DAYS} business days to respond before DRVN can step in.
-              </p>
+              </Note>
               <TextLink href="/protection" className="mt-2 inline-flex">
                 How protection &amp; disputes work
               </TextLink>
@@ -734,7 +739,7 @@ export default async function ListingPage({
       </Suspense>
 
       {moreFromSellerCards.length > 0 && (
-        <section className="deck">
+        <Deck as="section">
           <div className="marketplace-grid">
             <TileHead label={<>{isOwn ? "Your other listings" : "More from this seller"}</>} />
             <Mosaic label={isOwn ? "Your other listings" : "More from this seller"}>
@@ -743,7 +748,7 @@ export default async function ListingPage({
               ))}
             </Mosaic>
           </div>
-        </section>
+        </Deck>
       )}
 
       <Foot
@@ -781,7 +786,7 @@ async function SimilarInCategory({
   const cards = await hydrateListingCards(supabase, similar);
 
   return (
-    <section className="deck">
+    <Deck as="section">
       <div className="marketplace-grid">
         <TileHead label="Similar in this category" />
         <Mosaic label="Similar in this category">
@@ -790,6 +795,6 @@ async function SimilarInCategory({
           ))}
         </Mosaic>
       </div>
-    </section>
+    </Deck>
   );
 }
