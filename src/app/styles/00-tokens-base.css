@@ -207,6 +207,9 @@
 
 /* ---------- the light theme (and every value that is not a colour) ---------- */
 :root {
+  /* Changing page captures only the leaving page, never the root, so the
+     arriving page can be tapped at once (10-unlayered-motion.css). */
+  view-transition-name: none;
   /* DESIGN.md's colours. Every text colour clears 4.5 to 1 on the canvas,
      canvas-2 and a raised block in both themes; tone is for type of 24px
      and up, and clears 3 to 1 on the canvas and a block
