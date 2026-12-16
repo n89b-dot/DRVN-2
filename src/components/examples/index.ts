@@ -17,6 +17,7 @@ import * as BottomNav from "./bottom-nav.examples";
 import * as BottomSheet from "./bottom-sheet.examples";
 import * as ButtonLink from "./button-link.examples";
 import * as Button from "./button.examples";
+import * as CarBand from "./car-band.examples";
 import * as CategoryIcon from "./category-icon.examples";
 import * as CategoryShape from "./category-shape.examples";
 import * as ChatComposer from "./chat-composer.examples";
@@ -172,6 +173,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   BottomSheet,
   ButtonLink,
   Button,
+  CarBand,
   CategoryIcon,
   CategoryShape,
   ChatComposer,

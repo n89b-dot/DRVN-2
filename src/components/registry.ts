@@ -1822,6 +1822,22 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     cssRecipe: ".order",
   },
   {
+    name: "CarBand",
+    importPath: COMMERCE,
+    file: "src/components/commerce/car-band.tsx",
+    layer: "pattern",
+    category: "navigation",
+    status: "active",
+    description:
+      "Your cars as a line of large words with their photos, on a Ruler (DESIGN.md, \"Band\"): All parts, each car by its full name, then Following. The chosen one is ink with its photo in colour; the rest are grey. A car with no photo has the grey block with the garage mark.",
+    use: "Home's first step, whose parts the wall shows (PRD H-15). The caller keeps the choice (`all`, `car:<slug>`, `following`) and reads the wall.",
+    avoid: "Filters or categories (FilterGroup), tabs between pages, or anywhere but Home. Never a count of parts.",
+    states: ["All parts chosen", "a car chosen", "Following chosen", "no cars (All parts and Following)", "a car with no photo"],
+    a11y: "A labelled group of toggle buttons (`aria-pressed`); a car's photo is decorative, its name says which car. Left and Right move between choices; Tab reaches each. A plain cut with reduce motion on.",
+    responsive: "Scrolls sideways when wider than the screen, with the next choice showing; the Ruler keeps the chosen one in view. A long name wraps to two lines at most. Larger photos and more room from 768px.",
+    cssRecipe: ".carband",
+  },
+  {
     name: "AccountRowList",
     importPath: COMMERCE,
     file: "src/components/commerce/account-row-list.tsx",

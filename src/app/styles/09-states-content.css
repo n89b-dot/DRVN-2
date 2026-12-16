@@ -1800,6 +1800,81 @@
     display: none;
   }
 
+  /* CarBand: your cars as a line of large words on a Ruler (DESIGN.md,
+     "Band"). Grey until chosen; the chosen one is ink, its photo in colour.
+     A name wraps to two lines at most, so the next choice still shows. */
+  .carband__in {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+  .carband__who {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    max-width: 16em;
+    border-radius: var(--radius-field);
+    color: var(--tone);
+    font-size: var(--text-title);
+    line-height: var(--text-title--line-height);
+    letter-spacing: var(--text-title--letter-spacing);
+    font-weight: var(--text-title--font-weight);
+    text-align: start;
+    transition:
+      color var(--t-fade) var(--ease-fade),
+      scale var(--t-press) var(--ease-fade);
+  }
+  .carband__who:hover {
+    color: var(--ink-3);
+  }
+  .carband__who:active {
+    scale: 0.97;
+  }
+  .carband__who[aria-pressed="true"] {
+    color: var(--ink);
+  }
+  .carband__name {
+    overflow-wrap: anywhere;
+  }
+  .carband__img {
+    flex: none;
+    width: 48px;
+    height: 32px;
+    border-radius: var(--radius-field);
+    background: var(--canvas-3);
+  }
+  .carband__img img {
+    filter: grayscale(1);
+    opacity: 0.55;
+    transition:
+      filter var(--t-fade) var(--ease-fade),
+      opacity var(--t-fade) var(--ease-fade);
+  }
+  .carband__who[aria-pressed="true"] .carband__img img {
+    filter: none;
+    opacity: 1;
+  }
+  .carband__img--none {
+    display: grid;
+    place-items: center;
+    color: var(--ink-3);
+  }
+  .carband__mark {
+    width: 20px;
+    height: 20px;
+  }
+  @media (min-width: 768px) {
+    .carband__in {
+      gap: 32px;
+    }
+    .carband__img {
+      width: 56px;
+      height: 40px;
+    }
+  }
+
   /* Readout: a very large figure; padding zeros and the marks before it in
      the second tone. Each digit is a strip of 0 to 9 moved to its figure
      (--d), units first (--i is its order from the right). Statement's sizes,
