@@ -987,7 +987,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     status: "active",
     description: "The phone and tablet tab bar, fixed to the bottom edge below 1081px where the rail goes away. One item may be `primary`: the bar's one filled item (List a part; Sell when signed out). An item can carry a dot (Messages, when something is unread). Stands down while the keyboard is up and wherever another bottom surface (buybar, savebar, chatbox) owns the edge; `hidden` takes it off focused screens.",
     use: "Via AppShell only, fed from BOTTOM_NAV / BOTTOM_NAV_PUBLIC in nav-routes.ts.",
-    avoid: "Page-level actions (MobileActionBar) and in-page section switching (TabNav).",
+    avoid: "Page-level actions (MobileActionBar) and in-page section switching (SheetTabs).",
     cssRecipe: ".bnav",
   },
 
