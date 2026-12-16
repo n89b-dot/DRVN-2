@@ -2053,23 +2053,15 @@ a.cartbtn:hover {
     color: var(--ink);
     text-decoration: underline;
   }
-  /* The sentence: 32px on a phone (Statement's own), its largest from
-     1200px, with a grey ending on its own line there. Clear follows it. */
+  /* The sentence (Statement's lead size) ends in grey on its own line from
+     1200px; Clear follows it on that line. */
   @media (min-width: 1200px) {
-    .wallhead__said {
-      font-size: var(--text-statement-xl);
-      line-height: var(--text-statement-xl--line-height);
-      letter-spacing: var(--text-statement-xl--letter-spacing);
-    }
     .wallhead__tail {
       display: block;
     }
   }
   .wallhead__clear {
-    margin-left: var(--space-2);
     vertical-align: middle;
-    color: var(--ink);
-    background: var(--canvas-2);
   }
   /* The bar: whose (once the band has gone), then the kinds and a chosen
      kind's own row, holding under the top bar (64px, 56px on a phone) on
@@ -2090,18 +2082,27 @@ a.cartbtn:hover {
       top: 56px;
     }
   }
+  /* The rows run on to the screen's edge, so what does not fit scrolls
+     under a fade there (the gutter's width); a row that fits ends before it. */
   .wallbar__rows {
     flex: 1;
     min-width: 0;
     display: grid;
     gap: var(--space-2);
+    margin-right: calc(var(--gutter, 0px) * -1);
   }
-  /* Each row is one line at every width and scrolls sideways when it has to. */
+  /* Each row is one line at every width and scrolls sideways when it has to.
+     It starts where the page does (a phone's scrolling row would bleed into
+     the gutter: the bar already has it). */
   .wallbar .filters {
     flex-wrap: nowrap;
     margin: 0;
+    padding: 2px var(--gutter, 0px) 2px 0;
+    scroll-padding-inline: 0 var(--gutter, 0px);
     overflow-x: auto;
     scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, black calc(100% - var(--gutter, 0px)), transparent);
+    mask-image: linear-gradient(90deg, black calc(100% - var(--gutter, 0px)), transparent);
   }
   .wallbar .filters::-webkit-scrollbar {
     display: none;

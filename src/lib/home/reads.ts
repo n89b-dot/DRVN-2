@@ -71,7 +71,7 @@ export type HomeSeller = {
   username: string | null;
   display_name: string | null;
   avatar_url: string | null;
-  meta: string;
+  meta: string | null;
 };
 
 // ── The member ─────────────────────────────────────────────────────────────
@@ -328,16 +328,14 @@ async function readSellersToFollow(supabase: Client, viewerId: string): Promise<
     return suggested.flatMap((row) => {
       const profile = visible.get(row.id);
       if (!profile?.username) return [];
-      const forSale = Number(row.for_sale);
       return [
         {
           id: profile.id,
           username: profile.username,
           display_name: profile.display_name,
           avatar_url: profile.avatar_url,
-          meta: [row.same_model ? "Owns your model" : null, `${forSale} ${forSale === 1 ? "part" : "parts"} for sale`]
-            .filter(Boolean)
-            .join(" · "),
+          // No count of their parts: a count shows only for the member's own car.
+          meta: row.same_model ? "Owns your model" : null,
         },
       ];
     });

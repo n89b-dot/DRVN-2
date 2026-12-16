@@ -306,9 +306,9 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
       "The two-tone sentence at the top of a page: grey, with the words that carry it (in `<strong>`) black. With none picked out it is all black. A car's name is ordinary text in it and wraps.",
     use: "The largest thing on a page, once, at its top: what the page is, said as a sentence (\"Parts for your **2022 BMW M4 Competition**\"). Also the sentence in a `Panel`.",
     avoid: "Section headings (use `PageHead`, `TileHead` or `SectionLabel`), more than one on a page, or a count of parts as its point. Never typed in capitals.",
-    variants: ["s (32)", "m (32, then 40 from 768px; default)", "l (40, then 48)", "xl (48, then 64)"],
+    variants: ["s (32)", "m (32, then 40 from 768px; default)", "l (40, then 48)", "xl (48, then 64)", "lead (32, then 64 from 1200px: a page that is its sentence, as Home)"],
     a11y: "Renders the heading level you give it (`as`: h1 by default, h2, h3, or p). The two tones are colour only; the words read straight through.",
-    responsive: "One size up from 768px wide, except `s`. Long words break rather than widen the page.",
+    responsive: "One size up from 768px wide, except `s` and `lead` (one step, at 1200px). Long words break rather than widen the page.",
   },
   {
     name: "Panel",

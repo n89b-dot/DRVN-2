@@ -765,6 +765,11 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
               await expect(page.getByRole("heading", { level: 1 })).toHaveText(
                 shot.check,
               );
+            // The sentence's size: 32px on a phone, its largest (64px) on a wide screen.
+            await expect(
+              page.getByRole("heading", { level: 1 }),
+              "the sentence's size",
+            ).toHaveCSS("font-size", width >= 1200 ? "64px" : "32px");
             if (theme === "dark")
               await expect(page.locator("html")).toHaveAttribute(
                 "data-theme",
@@ -845,7 +850,10 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
                   () =>
                     page
                       .getByRole("group", { name: "What kind of part" })
-                      .evaluate((el) => el.getBoundingClientRect().top - foot),
+                      .evaluate(
+                        (el, under) => el.getBoundingClientRect().top - under,
+                        foot,
+                      ),
                   {
                     message: "the kinds bar holds under the top bar",
                   },

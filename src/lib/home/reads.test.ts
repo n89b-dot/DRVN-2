@@ -380,8 +380,8 @@ describe("Following (H-16, H-21, B-1)", () => {
     expect(wall.cards).toEqual([]);
     // Only the members the member's own row security lets them read.
     expect(wall.sellers.map((seller) => [seller.id, seller.meta])).toEqual([
-      ["s1", "Owns your model · 3 parts for sale"],
-      ["s2", "1 part for sale"],
+      ["s1", "Owns your model"],
+      ["s2", null],
     ]);
     expect(db.asked.some((q) => q.name === "listings")).toBe(false);
   });

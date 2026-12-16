@@ -186,13 +186,16 @@ describe("Home, as a member sees it (H-15 to H-21)", () => {
     state.wall = wall({
       cards: [],
       followCount: 0,
-      sellers: [{ id: "s2", username: "felix", display_name: "Felix Brandt", avatar_url: null, meta: "Owns your model · 2 parts for sale" }],
+      sellers: [{ id: "s2", username: "felix", display_name: "Felix Brandt", avatar_url: null, meta: "Owns your model" }],
     });
     const html = await render();
     expect(text(html)).toContain("You follow no one yet");
     expect(html).toContain("Sellers to follow");
     expect(html).toContain("Felix Brandt");
-    expect(html).toContain("Owns your model · 2 parts for sale");
+    expect(html).toContain("Owns your model");
+    expect(text(html)).not.toMatch(/parts? for sale/);
+    // No photo: the first letter of the name, as a face is everywhere.
+    expect(html).toMatch(/class="monogram[^"]*"[^>]*>F</);
     expect(html).not.toContain('aria-label="Parts for sale"');
   });
 

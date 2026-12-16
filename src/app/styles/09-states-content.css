@@ -1756,6 +1756,14 @@
     line-height: var(--text-statement-l--line-height);
     letter-spacing: var(--text-statement-l--letter-spacing);
   }
+  /* lead: a page that is its sentence. 32 (the base) until 1200px, then 64. */
+  @media (min-width: 1200px) {
+    .statement--lead {
+      font-size: var(--text-statement-xl);
+      line-height: var(--text-statement-xl--line-height);
+      letter-spacing: var(--text-statement-xl--letter-spacing);
+    }
+  }
 
   /* Panel: black with fine vertical lines; white in dark. Inside it, the
      page's colour names are the panel's, so anything put in it (a button, a

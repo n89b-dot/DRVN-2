@@ -86,7 +86,8 @@
   }
   /* 10rem, not 17: in a 320px rail the text column couldn't sit beside a
      56px thumbnail at 17rem, so every rail row stacked photo over title. */
-  .order > *:not(.order__img):not(.order__actions) {
+  /* Every other child is the row's body; a face (Avatar) keeps its size. */
+  .order > *:not(.order__img):not(.order__actions):not(.monogram) {
     flex: 1 1 10rem;
     min-width: 0;
   }

@@ -665,7 +665,7 @@ A part, a car or an order shown as a card or a row.
 - **Job:** People as compact identity rows — avatar, name, one line of who they are, optional trailing action.
 - **Use it for:** Anywhere a list of members is shown: Home's Sellers to follow.
 - **Not for:** A single member's header — that's ProfileHeader.
-- **Built from:** [ObjectRow](#objectrow)
+- **Built from:** [Avatar](#avatar), [ObjectRow](#objectrow)
 - **Used by:** pages `/home`
 - **Import:** `@/components/commerce` (Cards and rows)
 
@@ -1404,7 +1404,7 @@ A member's profile and the people they follow.
 - **Job:** A person: their photo, or the first letter of their name when they have none (one rule everywhere, `initialOf`), always in a circle. Sizes xs 24 · s 32 · sm 40 · md 48 · ml 56 · lg 64 · xl 88. Decorative unless `alt` is given, since a name usually stands beside it.
 - **Use it for:** Every member's face. A part's photo goes through Media as a rounded square.
 - **Built from:** [Media](#media)
-- **Used by:** components [AppShell](#appshell), [ConversationRow](#conversationrow), [LivesheetBar](#livesheetbar), [MosaicCell](#mosaiccell), [PartCard](#partcard), [ProfileHeader](#profileheader); pages `/cars/[slug]`, `/listings/[id]`, `/messages/[id]`, `/profile`, `/saved`
+- **Used by:** components [AccountRowList](#accountrowlist), [AppShell](#appshell), [ConversationRow](#conversationrow), [LivesheetBar](#livesheetbar), [MosaicCell](#mosaiccell), [PartCard](#partcard), [ProfileHeader](#profileheader); pages `/cars/[slug]`, `/listings/[id]`, `/messages/[id]`, `/profile`, `/saved`
 - **Import:** `@/components/ui` (Members)
 
 ### ProfileHeader
