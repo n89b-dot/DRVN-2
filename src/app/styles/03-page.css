@@ -636,6 +636,10 @@
     border-radius: var(--radius-pill);
     background: var(--canvas-2);
     color: var(--ink-2);
+    /* A tag is a few words on one line: beside a long heading it keeps its
+       width rather than breaking "4 new" in two. */
+    white-space: nowrap;
+    flex: none;
   }
   .chip--live {
     background: var(--live-tint);
