@@ -150,10 +150,13 @@ describe("Tuner colours can be read (DESIGN.md: 4.5 to 1, 3 to 1 at 24px and up)
       for (const state of ["--danger", "--ok", "--warn", "--info"]) {
         for (const ground of ["--canvas", "--raised"]) {
           const wash = composite(resolveColor(t, `${state}-tint`), opaque(t, ground));
-          const ratio = contrastRatio(opaque(t, state), wash);
-          expect(ratio, `${theme} ${state} on ${state}-tint over ${ground} = ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(
-            4.5,
-          );
+          // The state's own words, and an alert's body text (ink-2), on its wash.
+          for (const text of [state, "--ink", "--ink-2"]) {
+            const ratio = contrastRatio(opaque(t, text), wash);
+            expect(ratio, `${theme} ${text} on ${state}-tint over ${ground} = ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(
+              4.5,
+            );
+          }
         }
       }
     });

@@ -1389,7 +1389,9 @@
   }
   .alert p {
     font-size: var(--text-body);
-    color: var(--dim);
+    /* ink-2, not the small grey: on a state's wash the small grey falls
+       under 4.5 to 1 (token-contrast.test.ts). */
+    color: var(--ink-2);
     line-height: 1.55;
     max-width: 62ch;
   }
