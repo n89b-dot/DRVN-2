@@ -85,7 +85,7 @@ test("guest exact identifier, complete card facts, detail and source-build retur
   await expect(page).toHaveURL(path);
 });
 
-test("guest chooses a vehicle and unknown years stay uncertain", async ({ page }) => {
+test("guest chooses a vehicle and unknown years stay uncertain", async ({ page }, testInfo) => {
   await page.goto(`/marketplace?q=${prefix}`);
   await page.getByRole("button", { name: /Choose vehicle/ }).click();
   const sheet = page.getByRole("dialog", { name: "Choose a vehicle", exact: true });
@@ -100,6 +100,20 @@ test("guest chooses a vehicle and unknown years stay uncertain", async ({ page }
   await sheet.getByLabel("Vehicle year (optional)").fill("2018");
   await sheet.getByRole("button", { name: /Use vehicle/ }).click();
   await expect(partCards(page).getByText("Fits your 2018 BMW 330i", { exact: true })).toBeVisible();
+  // A picture of the card with a seller-stated fit on the real Marketplace
+  // page, for review: kept with the run (test-results/design/ is uploaded in
+  // the part's e2e-part artifact) and attached to the test. Not compared.
+  const fitCard = partCards(page).filter({ hasText: "Fits your 2018 BMW 330i" }).first();
+  const viewport = page.viewportSize();
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await fitCard.scrollIntoViewIfNeeded();
+    await fitCard.locator("img").evaluateAll((imgs) => Promise.all(imgs.map((img) => (img as HTMLImageElement).decode().catch(() => null))));
+    const path = `test-results/design/part-card-stated-fit-${width}.png`;
+    await fitCard.screenshot({ path, animations: "disabled" });
+    await testInfo.attach(`part card with a stated fit, ${width}px`, { path, contentType: "image/png" });
+  }
+  if (viewport) await page.setViewportSize(viewport);
   await page.getByRole("button", { name: /Change vehicle/ }).click();
   await sheet.getByLabel("Vehicle year (optional)").fill("2022");
   await sheet.getByRole("button", { name: /Use vehicle/ }).click();

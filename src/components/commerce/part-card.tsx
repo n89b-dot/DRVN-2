@@ -66,7 +66,9 @@ export function PartCard({
   const href = listingHref(part.id, path);
   const own = Boolean(viewerId && part.seller_id === viewerId);
   const gone = stateWord(part.status_flag);
-  const fit = fitLine(part.fit);
+  // Your own part says nothing about fit: your garage matching the part you
+  // are selling tells you nothing (the part page holds the same rule).
+  const fit = own ? null : fitLine(part.fit);
   const why = fit ? null : form === "home" ? part.shown_because ?? null : null;
   const beside = gone ?? conditionLabel(part.condition);
   // A part that has sold or is held for a buyer has no shipping to offer.

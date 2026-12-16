@@ -56,6 +56,12 @@ describe("the part card (M-14)", () => {
     expect(html).not.toMatch(/aria-label="(Save|Like|Add to cart)/);
   });
 
+  it("your own part says nothing about fit, even when it came off your own car", () => {
+    const html = draw({ fit: { kind: "source_model", car: { year: 2003, make: "BMW", model: "M3" } } }, { viewerId: "s1" });
+    expect(text(html)).not.toMatch(/Same model|Fits/);
+    expect(text(draw({ fit: { kind: "source_model", car: { year: 2003, make: "BMW", model: "M3" } } }))).toContain("Same model as yours, check it fits");
+  });
+
   it("a part with no photo shows the no-photo mark", () => {
     expect(draw()).toContain("plate-undrawn");
   });
