@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { BottomSheet, Button, PlainInput, PlainSelect } from "@/components/ui";
+import { BottomSheet, Button, Select, TextField } from "@/components/ui";
 import { marketplaceHref, type ListingFilters } from "@/lib/marketplace/state";
 import type { VehicleFilterSelection } from "@/lib/vehicles/catalog";
 import { VehicleFilterField } from "./vehicle-filter-field";
@@ -55,12 +55,12 @@ export function VehicleControl({ filters, selection, garage }: { filters: Listin
         }}>
           <h2 className="text-section">Choose a vehicle</h2>
           <p className="text-body text-dim">See seller-stated matches and parts from similar builds. Always confirm compatibility before buying.</p>
-          {garage.length > 0 && <label className="grid gap-2">Your garage<PlainSelect className="w-full max-w-none" defaultValue="" onChange={event => {
+          {garage.length > 0 && <Select id="vehicle-garage" label="Your garage" fieldClassName="!mb-0" className="w-full max-w-none" defaultValue="" onChange={event => {
             const car = garage[Number(event.currentTarget.value)];
             if (car) choose(car.vehicle, car.year);
-          }}><option value="" disabled>Choose one of your cars</option>{garage.map((car, index) => <option key={`${car.vehicle}-${index}`} value={index}>{car.label}</option>)}</PlainSelect></label>}
+          }}><option value="" disabled>Choose one of your cars</option>{garage.map((car, index) => <option key={`${car.vehicle}-${index}`} value={index}>{car.label}</option>)}</Select>}
           <VehicleFilterField initial={selection} />
-          <label className="grid gap-2">Vehicle year (optional)<PlainInput className="w-full max-w-none" name="vyear" type="number" min="1900" max={new Date().getFullYear() + 1} defaultValue={filters.vyear ?? ""} placeholder="Year not known" /></label>
+          <TextField id="vehicle-year" label="Vehicle year" optional fieldClassName="!mb-0" className="w-full max-w-none" name="vyear" type="number" min="1900" max={new Date().getFullYear() + 1} defaultValue={filters.vyear ?? ""} placeholder="Year not known" />
           <Button type="submit" variant="live">Use vehicle</Button>
         </form>
       </BottomSheet>

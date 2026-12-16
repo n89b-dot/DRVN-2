@@ -70,7 +70,8 @@ export function ReviewForm({
 
       <TextArea
         id={bodyId}
-        label={<>Review {revieweeName} (optional)</>}
+        label={<>Review {revieweeName}</>}
+        optional
         disabled={pending}
         name="body"
         value={body}

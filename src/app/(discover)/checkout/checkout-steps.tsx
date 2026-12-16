@@ -523,7 +523,8 @@ export function CheckoutSteps({
                 />
                 <TextField
                   id="checkout-ship-line2"
-                  label="Address line 2 (optional)"
+                  label="Address line 2"
+                  optional
                   name="ship_line2"
                   className="!max-w-none"
                   autoComplete="address-line2"
@@ -580,7 +581,8 @@ export function CheckoutSteps({
                   </Select>
                   <TextField
                     id="checkout-ship-state"
-                    label={`State / province / region${stateRequired ? "" : " (optional)"}`}
+                    label="State / province / region"
+                    optional={!stateRequired}
                     name="ship_state"
                     className="!max-w-none"
                     required={stateRequired}
@@ -598,7 +600,8 @@ export function CheckoutSteps({
 
             <TextField
               id="checkout-ship-phone"
-              label="Phone (optional)"
+              label="Phone"
+              optional
               name="ship_phone"
               className="!max-w-none"
               autoComplete="tel"

@@ -107,7 +107,8 @@ export function ReportProblemForm({
       </Select>
       <TextArea
         id={`${uid}-reason`}
-        label="Details (optional)"
+        label="Details"
+        optional
         name="reason"
         rows={4}
         maxLength={1000}

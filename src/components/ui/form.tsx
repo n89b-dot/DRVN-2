@@ -71,7 +71,7 @@ export function FormField({
   const labelNode = (
     <label htmlFor={id} className="field__label">
       {label}
-      {optional && <span className="field__opt">optional</span>}
+      {optional && <span className="field__opt">{" optional"}</span>}
     </label>
   );
 

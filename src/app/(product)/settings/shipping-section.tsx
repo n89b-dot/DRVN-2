@@ -84,7 +84,8 @@ export function ShippingSection({
           />
           <TextField
             id="ship-company"
-            label="Company (optional)"
+            label="Company"
+            optional
             name="company"
             defaultValue={initial?.company ?? ""}
             autoComplete="organization"
@@ -104,7 +105,8 @@ export function ShippingSection({
         />
         <TextField
           id="ship-street2"
-          label="Apt, suite, unit (optional)"
+          label="Apt, suite, unit"
+          optional
           name="street2"
           defaultValue={initial?.street2 ?? ""}
           autoComplete="address-line2"

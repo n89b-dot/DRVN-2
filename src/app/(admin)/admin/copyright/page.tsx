@@ -78,7 +78,8 @@ function OpenNotice({ notice }: { notice: CopyrightNoticeRow }) {
             {
               kind: "text",
               name: "more",
-              label: "More listings or photo links (optional)",
+              label: "More listings or photo links",
+              optional: true,
               hint: "Listing ids, listing pages or photo links, separated by spaces.",
             },
             { kind: "reason", label: "Note to the member and the audit log", placeholder: "Copyright notice from the photographer" },

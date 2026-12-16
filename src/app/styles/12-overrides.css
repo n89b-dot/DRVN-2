@@ -515,9 +515,11 @@
 }
 
 /* A field draws its own ring while you type in it (`.ctl:focus`), so the
-   global outline stands down: unlayered, as the global rule is. */
+   global outline stands down: unlayered, as the global rule is. It turns
+   transparent rather than off, because Windows high contrast mode drops the
+   ring (a shadow) and draws a transparent outline in its own colour. */
 .ctl:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
 }
 
 /* The prefixed field's input fills its plate and draws no ring of its own —
@@ -527,7 +529,7 @@
 }
 .ctl__prefix .ctl:focus,
 .ctl__prefix .ctl:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: none;
 }
 

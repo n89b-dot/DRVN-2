@@ -93,10 +93,10 @@ export function CarDetailsForm({ car, isMain }: { car: Car; isMain: boolean }) {
         {/* Left manual: TextField renders a single hint slot, and this field
             carries two — the decode explainer plus the conditional "✓ Decoded"
             line. */}
-        <FormField id="car-vin" label="VIN — optional, verifies the fields above" className="!mb-0">
+        <FormField id="car-vin" label="VIN" optional className="!mb-0">
           <PlainInput id="car-vin" name="vin" aria-describedby={car.vin_decoded_at ? "car-vin-hint car-vin-decoded" : "car-vin-hint"} defaultValue={car.vin ?? ""} maxLength={17} placeholder="17 characters, on the windshield or door jamb" autoCapitalize="characters" spellCheck={false} className="max-w-none font-mono uppercase" />
           <FieldHint as="span" id="car-vin-hint">
-            We decode it once (via the US NHTSA database) to fill and verify year, make, model,
+            It verifies the fields above. We decode it once (via the US NHTSA database) to fill and verify year, make, model,
             trim and engine — that&apos;s what &quot;fits your car&quot; checks against. Never shown
             publicly.
           </FieldHint>

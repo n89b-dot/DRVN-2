@@ -136,13 +136,12 @@
     font-family: var(--sans);
     font-size: var(--text-small);
     line-height: var(--text-small--line-height);
-    font-weight: 500;
-    color: var(--ink-2);
+    font-weight: 600;
+    color: var(--ink);
   }
   /* "optional", a quiet word after the label (DESIGN.md: never a dash and
      never capitals). */
   .field__opt {
-    margin-left: 4px;
     font-weight: 400;
     color: var(--ink-3);
   }
@@ -159,6 +158,11 @@
     align-items: baseline;
     justify-content: space-between;
     gap: 12px;
+  }
+  /* What sits at the end of a label's row (Forgot?, a counter) is set at the
+     label's size. */
+  .field__labelrow > :not(.field__label) {
+    font-size: var(--text-small);
   }
   .field__count {
     font-family: var(--sans);

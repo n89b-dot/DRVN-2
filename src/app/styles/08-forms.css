@@ -151,6 +151,11 @@
     position: relative;
     max-width: 320px;
   }
+  /* A combo that fills its row (ComboField `wide`): it and its menu are as
+     wide as the fields around them. */
+  .combo--wide {
+    max-width: none;
+  }
   .combo .ctl {
     max-width: none;
   }
@@ -186,7 +191,7 @@
     cursor: pointer;
   }
   .combo__opt.is-active {
-    background: var(--canvas-2);
+    background: var(--canvas-3);
   }
   .combo__opt.is-selected {
     color: var(--ink);
@@ -319,7 +324,9 @@
     margin: 0;
     border-radius: 8px;
     background: var(--canvas-2);
-    box-shadow: inset 0 0 0 1px var(--hair-strong);
+    /* The empty box's line is --ink-3: at least 3:1 against what is around
+       it, so the box is seen before it is chosen. */
+    box-shadow: inset 0 0 0 1px var(--ink-3);
     cursor: pointer;
     transition:
       background var(--t-fade-out) var(--ease-fade),
