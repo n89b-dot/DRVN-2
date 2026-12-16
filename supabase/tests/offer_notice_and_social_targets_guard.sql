@@ -75,6 +75,7 @@ begin
     (offered_part, owner, 'Social target offered', 'performance', 145000, 'active');
   update public.listings set status = 'reserved' where id = reserved_part;
   update public.listings set status = 'sold' where id = sold_part;
+  update public.listings set status = 'paused' where id = paused_part;
   update public.listings set status = 'removed' where id = removed_part;
   update public.profiles set suspended_at = now(), suspended_reason = 'guard' where id = banned;
 
