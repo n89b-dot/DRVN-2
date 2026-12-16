@@ -136,6 +136,15 @@ test.describe("Messages (6.4c)", () => {
       expect(await fill(page.getByRole("button", { name: "Send", exact: true })), "Send is not the black button").not.toBe(await fill(accept));
       await assertAccessible(page, "a conversation");
 
+      // Writing, one ring: round the pill, none round the field inside it.
+      const field = page.getByLabel(/^Message Sam/);
+      await field.focus();
+      expect(await field.evaluate((node) => getComputedStyle(node).outlineStyle), "no ring on the field").toBe("none");
+      expect(
+        await field.evaluate((node) => getComputedStyle(node.parentElement!).outlineStyle),
+        "the pill's ring",
+      ).toBe("solid");
+
       const more = page.getByRole("button", { name: "More about Sam Buyer" });
       await more.click();
       await expect(page.getByRole("menuitem", { name: "Profile" })).toBeVisible();
