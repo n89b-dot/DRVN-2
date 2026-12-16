@@ -17,6 +17,7 @@
         "agent-nudges.spec.ts",
         "agent-photos.spec.ts",
         "buyer-agent.spec.ts",
+        "car-page.spec.ts",
         "copyright-takedown.spec.ts",
         "direction-journeys.spec.ts",
         "feature-regression.spec.ts",

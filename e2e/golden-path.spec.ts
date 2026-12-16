@@ -76,7 +76,7 @@ test.describe.serial("golden path (R-password: fixture accounts take a random pa
     await expect(page.getByRole("heading", { name: partTitle })).toBeVisible();
   });
 
-  test("the part appears on the car sheet's For sale tab", async ({ page }) => {
+  test("the part appears on the car page's Parts off it tab", async ({ page }) => {
     await signIn(page, seller);
     await page.goto("/garage");
     // The Garage opens on the cards (G-7); Manage opens the car, and its own
@@ -84,8 +84,8 @@ test.describe.serial("golden path (R-password: fixture accounts take a random pa
     await page.getByRole("link", { name: "Manage →" }).first().click();
     await page.getByRole("link", { name: /view the car's page/i }).click();
 
-    await page.getByRole("tab", { name: /for sale/i }).click();
-    await expect(page.getByText(partTitle)).toBeVisible();
+    await page.getByRole("tab", { name: "Parts off it" }).click();
+    await expect(page.getByRole("list", { name: "For sale", exact: true }).getByText(partTitle)).toBeVisible();
 
     // The tab is deep-linkable: that was the point of URL-backed state.
     await expect(page).toHaveURL(/[?&]view=forsale/);

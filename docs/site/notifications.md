@@ -127,7 +127,9 @@ Source of truth: `src/lib/notifications/kinds.ts`.
 | `follow` | engagement | `profile_follows` | DB trigger | Someone followed your profile. |
 | `save` | engagement | `car_engagement` | DB trigger | Someone saved your car or profile. |
 | `review` | engagement | `reviews` | DB trigger | A review after a completed trade. |
+| `like` | engagement | `car_engagement` | DB trigger | Someone liked your car: "{name} liked your car", opening its page. Once a day per member and car; never a private car or across a block (notify_on_like, 20261216110000). |
 | `listing_save` | marketplace | `listing_saves` | DB trigger | Someone saved your listing. |
+| `listing_like` | marketplace | `listing_saves` | DB trigger | Someone liked your part: "{name} liked your part", opening the part. Once a day per member and part; never across a block (notify_on_like, 20261216110000). |
 | `question` | marketplace | `questions` | DB trigger | A question on one of your parts. |
 | `offer_new` | marketplace | `offers_sales` | DB trigger | A new offer on your listing. |
 | `offer_countered` | marketplace | `offers_sales` | DB trigger | The seller countered your offer — opens the offer. |

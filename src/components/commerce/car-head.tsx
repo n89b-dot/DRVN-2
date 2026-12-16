@@ -1,13 +1,14 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { FactLine, Media, MEDIA_SIZES, Statement, type LineFact } from "@/components/ui";
+import { Avatar, FactLine, Media, MEDIA_SIZES, Statement, type LineFact } from "@/components/ui";
 import { cx } from "@/lib/format";
 import { carTitle, type VehicleParts } from "@/lib/vehicles/label";
 
 /**
  * A car's name and what can be done with it, beside its photo (G-8, W-9):
  * the photo on the left with nothing on it, and beside it a grey line saying
- * whose car it is, the name as the page's statement with the year in grey,
+ * whose car it is (or a grey pill with who built it, linked to them), the name as the page's statement with the year in grey,
  * its colour and tags, the actions, and its facts as a line at the foot. On a
  * phone the photo comes first, full width.
  *
@@ -18,6 +19,7 @@ import { carTitle, type VehicleParts } from "@/lib/vehicles/label";
 export function CarHead({
   car,
   label,
+  by,
   color,
   tags,
   actions,
@@ -28,8 +30,11 @@ export function CarHead({
     cover_image_url?: string | null;
     cover_focal?: { x: number | null; y: number | null } | null;
   };
-  /** The grey line above the name: "Your car", or who built it. */
+  /** The grey line above the name: "Your car". */
   label?: ReactNode;
+  /** Who built it, on someone else's car (W-9): a grey pill with their
+   *  photo and name, linked to them. Drawn in place of `label`. */
+  by?: { name: string; href: string; avatarUrl?: string | null };
   color?: string | null;
   tags?: string[];
   /** The buttons: one black, the rest grey. */
@@ -56,7 +61,16 @@ export function CarHead({
         />
       </div>
       <div className="carintro__body">
-        {label ? <p className="carintro__label">{label}</p> : null}
+        {by ? (
+          <Link href={by.href} className="carintro__by">
+            <Avatar size="xs" src={by.avatarUrl} name={by.name} />
+            <span>
+              Built by <b>{by.name}</b>
+            </span>
+          </Link>
+        ) : label ? (
+          <p className="carintro__label">{label}</p>
+        ) : null}
         <Statement as="h1" size="l" className="carintro__name">
           {year ? `${year} ` : null}
           {rest ? <strong>{rest}</strong> : null}

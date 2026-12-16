@@ -8,7 +8,6 @@ import { requiredRead } from "@/lib/supabase/required-read";
 
 import { CarDetailsForm } from "./car-details-form";
 import { GalleryManager } from "./gallery-manager";
-import { ShowcaseEditor } from "./showcase-editor";
 import { ModsEditor } from "./mods-editor";
 import { DangerZone } from "./danger-zone";
 import { CAR_COLUMNS } from "@/lib/cars/columns";
@@ -59,7 +58,7 @@ export default async function CarEditPage({
   const { data: modRevision, error: revisionError } = await supabase.rpc("mod_sheet_revision", { p_car: id });
   if (revisionError || !modRevision) throw new Error("Couldn't load this build sheet.");
 
-  const [imagesResult, modsResult, hotspotsResult, profileResult] =
+  const [imagesResult, modsResult, profileResult] =
     await Promise.all([
       supabase.from("car_images").select("*").eq("car_id", id).order("position"),
       supabase
@@ -67,7 +66,6 @@ export default async function CarEditPage({
         .select("*, linked_listing:listings!mod_items_linked_listing_id_fkey(status)")
         .eq("car_id", id)
         .order("position"),
-      supabase.from("car_hotspots").select("*").eq("car_id", id).order("created_at"),
       supabase.from("profiles").select("main_car_id").eq("id", user.id).maybeSingle(),
     ]);
   // The draft is read from the member's own chat, so only their agent's
@@ -87,7 +85,6 @@ export default async function CarEditPage({
   }
   const images = requiredRead(imagesResult, "this car's photos");
   const mods = requiredRead(modsResult, "this car's mod list");
-  const hotspots = requiredRead(hotspotsResult, "this car's showcase");
   const profile = requiredRead(profileResult, "your profile");
 
   return (
@@ -126,12 +123,6 @@ export default async function CarEditPage({
           coverFocal={{ x: car.cover_focal_x, y: car.cover_focal_y }}
         />
         <ModsEditor carId={car.id} carMake={car.make} initialMods={mods ?? []} initialRevision={modRevision} draft={draft} />
-        <ShowcaseEditor
-          carId={car.id}
-          images={images ?? []}
-          mods={mods ?? []}
-          initial={hotspots ?? []}
-        />
         <DangerZone carId={car.id} carTitle={carTitle(car)} />
       </Deck>
     </PageFrame>

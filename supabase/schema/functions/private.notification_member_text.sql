@@ -7,7 +7,7 @@ CREATE OR REPLACE FUNCTION private.notification_member_text(p_kind text)
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
   select case
-    when p_kind in ('follow', 'save', 'listing_save', 'review', 'question', 'message',
+    when p_kind in ('follow', 'save', 'listing_save', 'like', 'listing_like', 'review', 'question', 'message',
                     'followed_seller_listing') then 'actor'
     when p_kind in ('offer_new', 'offer_countered', 'offer_declined', 'offer_accepted', 'offer_counter_accepted', 'offer_withdrawn',
                     'offer_countered_back', 'offer_expired', 'offer_agent_recommends_accept', 'offer_agent_deal_reached',

@@ -23,6 +23,7 @@ begin
            when coalesce(private.notification_member_text(nt.kind), 'actor') <> 'actor' then nt.title
            when nt.kind = 'follow' then left_drvn || ' followed you'
            when nt.kind in ('save', 'listing_save') then left_drvn || ' saved this'
+           when nt.kind in ('like', 'listing_like') then left_drvn || ' liked this'
            when nt.kind = 'review' then left_drvn || ' left you a review'
            when nt.kind = 'question' then left_drvn || ' wrote about your part'
            when nt.kind = 'message' then 'Message from a member who has since left DRVN'

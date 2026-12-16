@@ -84,7 +84,6 @@ import * as MessageComposer from "./message-composer.examples";
 import * as MessageRun from "./message-run.examples";
 import * as MessageThread from "./message-thread.examples";
 import * as Message from "./message.examples";
-import * as MetadataTags from "./metadata-tags.examples";
 import * as MetricCard from "./metric-card.examples";
 import * as MobileActionBar from "./mobile-action-bar.examples";
 import * as MosaicCell from "./mosaic-cell.examples";
@@ -247,7 +246,6 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   MessageRun,
   MessageThread,
   Message,
-  MetadataTags,
   MetricCard,
   MobileActionBar,
   MosaicCell,
