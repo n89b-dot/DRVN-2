@@ -679,7 +679,7 @@ export function SellForm({
             "Up to 12. The first is the cover — drag to reorder (or use the arrows), ★ makes a photo the cover."
           }
         >
-          <div id="sell-photos" tabIndex={-1} className="flex flex-col gap-3 outline-none">
+          <div id="sell-photos" tabIndex={-1} className="flex flex-col gap-3">
             {(images.length > 0 || pendingUploads.length > 0) && (
               <SortableGrid
                 ids={images.map((img) => img.url)}
