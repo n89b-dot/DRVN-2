@@ -136,9 +136,8 @@ test("selling pictures: a new seller and a shop, at 390, 1024 and 1440, light an
         /^4 parts for sale\.$/,
         /^1 part sold\.$/,
         /1 draft/,
-        // The countdown draws "—" until the page's script ticks it: the
-        // picture waits for the time itself.
-        /^Oldest offer lapses in \d/,
+        // The time left in words, with a number, never a dash.
+        /^Oldest offer lapses in \d+ (hours?|minutes?|days?)\.$/,
         LONG,
         "+ $85 shipping · Pickup available",
         "Pickup only",
@@ -177,6 +176,7 @@ test("selling pictures: a new seller and a shop, at 390, 1024 and 1440, light an
             // The fee is said once, in Sold. No second New listing: List a
             // part is in the menu.
             await expect(main.getByText("10% when it sells")).toHaveCount(1);
+            await expect(main.getByText(/lapses in —/)).toHaveCount(0);
             await expect(main.getByRole("link", { name: /^new listing$/i })).toHaveCount(0);
             // No count is drawn as a large figure: under the page's own
             // sentence, no words on the page are larger than 32px.

@@ -19,6 +19,7 @@ import {
 import { ListingRow } from "@/components/commerce";
 import { deliveryLabel } from "@/lib/marketplace/delivery";
 import { formatPrice } from "@/lib/payments/fee";
+import { timeLeftSaid } from "@/lib/format";
 import { carTitle } from "@/lib/vehicles/label";
 import { getSellerLedger } from "@/lib/payments/ledger";
 import { getPayoutSetupState } from "@/lib/payments/connect";
@@ -27,7 +28,6 @@ import { liveViewTotal } from "@/lib/seller-page-reads";
 import { loadAgentNeedsCount, readOffersNeedingAttention } from "@/lib/shell-counts";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 import { reportError } from "@/lib/monitoring";
-import { Countdown } from "@/components/livesheet";
 import { agentTabOpen } from "@/lib/agent/beta";
 import { OpenAgentButton } from "@/features/agent/open-agent-button";
 
@@ -96,6 +96,9 @@ export default async function SellingPage() {
   // "Three offers waiting" is a number; "the oldest lapses in four hours" is
   // the reason to act on it.
   const soonestOffer = offersCount > 0 ? soonestRes.data : null;
+  // In words, drawn on the server: no ticking clock with seconds in a
+  // sentence, and nothing to fill in once the page has loaded.
+  const lapsesIn = soonestOffer?.expires_at ? timeLeftSaid(soonestOffer.expires_at) : null;
   // Eyes on your parts: how many times the parts you have live were opened.
   if (viewTotal === null) reportError("[selling] live view total failed to load", {});
   if (tallyRes.error) reportError("[selling] seller_register_tally failed", tallyRes.error);
@@ -200,10 +203,8 @@ export default async function SellingPage() {
               (needs.clear ?? "Try again in a moment.")
             ) : needs.unchecked ? (
               `Couldn't check ${needs.unchecked}: try again in a moment.`
-            ) : soonestOffer?.expires_at ? (
-              <>
-                Oldest offer lapses in <Countdown expiresAt={soonestOffer.expires_at} />
-              </>
+            ) : lapsesIn ? (
+              `Oldest offer lapses in ${lapsesIn}.`
             ) : null
           }
         >
