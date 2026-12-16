@@ -133,7 +133,7 @@ export default async function SellingPage() {
 
   return (
     <PageFrame>
-      <SellingNav current="selling" offersCount={offersCount} />
+      <SellingNav current="selling" />
 
       {/* The buttons sit under the sentence on a phone; from 901px at the
           right, level with the line under it, as drawn. */}

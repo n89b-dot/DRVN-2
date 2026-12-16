@@ -324,7 +324,7 @@ export default async function OfferThreadPage({
 
   return (
     <PageFrame>
-      <SellingNav current="offers" offersCount={list.attention ?? 0} />
+      <SellingNav current="offers" />
       <SplitView
         show="detail"
         paneLabel={`Offer on ${listing.title}`}

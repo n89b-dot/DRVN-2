@@ -31,6 +31,7 @@ export default async function OffersPage({
   const supabase = await getPageClient();
   const user = await getViewer();
   if (!user) redirect("/login");
+
   // No side in the URL: someone who has never listed a part only makes
   // offers, so they open on Made rather than an empty Received.
   const list = async () => {
@@ -43,12 +44,10 @@ export default async function OffersPage({
   };
   // Whether to offer "Ask your agent" is read alongside the list, not after it.
   const [data, askAgent] = await Promise.all([list(), showAskAgent(user.id)]);
-  // The rail's count takes a failed read as 0; the head says it in words.
-  const attention = data.attention ?? 0;
 
   return (
     <PageFrame>
-      <SellingNav current="offers" offersCount={attention} />
+      <SellingNav current="offers" />
       <SplitView
         show="list"
         idleTop
