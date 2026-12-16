@@ -112,7 +112,7 @@ export default async function AdminOverviewPage() {
           label={`Over SLA (${DISPUTE_SLA_DAYS}d)`}
           value={o.disputesOverSla}
           live={o.disputesOverSla > 0}
-          href="/admin/disputes"
+          href="/admin/disputes?sla=over"
           detail="silence past the escalation window"
         />
         <Kpi

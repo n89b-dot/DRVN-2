@@ -193,7 +193,7 @@ export default async function AdminListingsPage({
                 triggerClassName={buttonClass("quiet")}
                 hidden={{ listing_id: l.id }}
                 confirmNote="Removes the listing from the marketplace immediately. The reason is shown to the seller."
-                fields={[{ kind: "reason", placeholder: "e.g. Prohibited item — airbag (terms §4)" }]}
+                fields={[{ kind: "reason", label: "Reason — the seller is told this", placeholder: "e.g. Prohibited item — airbag (terms §4)" }]}
                 submitLabel="Remove listing"
               />
             )
