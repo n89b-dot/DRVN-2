@@ -1230,6 +1230,20 @@
   .switchrow__error {
     grid-column: 1 / -1;
   }
+  /* Beside other controls on a row: the switch, then its short name. */
+  .switchrow--inline {
+    display: inline-flex;
+    gap: 12px;
+    min-height: var(--touch);
+    padding: 0;
+    box-shadow: none;
+  }
+  .switchrow--inline input.switch {
+    order: -1;
+  }
+  .switchrow--inline .switchrow__name {
+    font-size: var(--text-small);
+  }
   input.switch {
     appearance: none;
     position: relative;

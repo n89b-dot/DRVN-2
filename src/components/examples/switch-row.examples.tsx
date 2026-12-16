@@ -37,3 +37,13 @@ export const Failed: Example = {
     </div>
   ),
 };
+
+export const Inline: Example = {
+  name: "Inline: the switch and a short name beside other controls",
+  render: () => <InlineLive />,
+};
+
+function InlineLive() {
+  const [on, setOn] = useState(true);
+  return <SwitchRow inline label="Tell me" checked={on} onChange={(event) => setOn(event.target.checked)} />;
+}

@@ -168,7 +168,9 @@ test("a leaf search saves all criteria, reopens from page one, and leaves alerts
   await page.goto("/saved");
   // The list shows the persisted name (vehicle · “query” · subcategory).
   expect(saved.data.name).toContain(`“${prefix}”`);
-  await page.getByRole("link", { name: saved.data.name, exact: true }).click();
+  // Open it, from the search's More.
+  await page.getByRole("button", { name: `More for ${saved.data.name}`, exact: true }).click();
+  await page.getByRole("menuitem", { name: "Open it" }).click();
   await expect(page).toHaveURL(/\/marketplace\/performance\/turbo\?/);
   const restored = new URL(page.url());
   expect(restored.pathname).toBe("/marketplace/performance/turbo");
@@ -321,10 +323,11 @@ test("sold and unavailable saved parts stay understandable and can be removed", 
   await login(page); await page.goto("/saved");
   await expect(page.getByText(`${prefix} sold part`, { exact: true })).toBeVisible();
   await expect(page.getByText(/^sold$/i).first()).toBeVisible();
-  const row = page.getByTestId("object-row").filter({ hasText: "Unavailable saved part" });
-  await expect(page.getByText("This part is no longer publicly available.")).toBeVisible();
-  await row.getByRole("button", { name: /Unsave/ }).click();
-  await expect(page.getByText("Unavailable saved part", { exact: true })).toHaveCount(0);
+  // One line, not a row per gone part; Clear them lets go of them all.
+  await expect(page.getByText("1 saved part is no longer for sale.")).toBeVisible();
+  await page.getByRole("button", { name: "Clear them" }).click();
+  await expect(page.getByText("1 saved part is no longer for sale.")).toHaveCount(0);
+  await expect.poll(async () => (await admin.from("saves").select("target_id").eq("user_id", buyer).eq("target_id", unavailable)).data?.length).toBe(0);
 });
 
 // Pictures of the part page for review (Tuner 6.1a), kept with the run in
