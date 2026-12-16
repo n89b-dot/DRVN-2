@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 
-import { Alert, SectionLabel } from "@/components/ui";
+import { Alert, PageFrame, PageHead, SectionLabel } from "@/components/ui";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 import { requiredRead } from "@/lib/supabase/required-read";
 
@@ -91,8 +91,8 @@ export default async function CarEditPage({
   const profile = requiredRead(profileResult, "your profile");
 
   return (
-    <div className="wrap">
-      <header className="pagehead">
+    <PageFrame>
+      <PageHead>
         <SectionLabel>
           <Link href="/garage" className="hover:text-live">
             The garage
@@ -107,7 +107,7 @@ export default async function CarEditPage({
           Everything here shows on the car&apos;s public build page — and on any part you list off
           it.
         </p>
-      </header>
+      </PageHead>
 
       {/* N53: an admin hid this build. It stays private, and the switch to
           public does nothing, until DRVN lifts the hold. */}
@@ -135,6 +135,6 @@ export default async function CarEditPage({
         />
         <DangerZone carId={car.id} carTitle={carTitle(car)} />
       </div>
-    </div>
+    </PageFrame>
   );
 }

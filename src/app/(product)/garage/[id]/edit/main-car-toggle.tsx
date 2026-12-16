@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { useHydrated } from "@/lib/hooks/useHydrated";
 
 import { setMainCar } from "../../actions";
+import { PlainInput } from "@/components/ui";
 
 /**
  * P-5, the one place a member answers "which car do you actually mean?".
@@ -41,18 +42,12 @@ export function MainCarToggle({ carId, isMain }: { carId: string; isMain: boolea
   return (
     <div>
       <label className="flex items-center gap-2 font-mono text-micro uppercase tracking-[0.1em] text-dim">
-        <input
-          type="checkbox"
-          checked={main}
-          disabled={pending || !ready}
-          onChange={(e) => {
+        <PlainInput type="checkbox" checked={main} disabled={pending || !ready} onChange={(e) => {
             // It saves by itself — kept from bubbling to the details form it
             // sits in, which would otherwise mark "Unsaved changes".
             e.stopPropagation();
             toggle(e.target.checked);
-          }}
-          className="sq"
-        />
+          }} className="sq" />
         My main car — leads your profile, garage and car lists
       </label>
       {error && (

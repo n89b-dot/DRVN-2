@@ -2,7 +2,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Fragment } from "react";
 
-import { Rv } from "@/components/livesheet";
 import {
   Alert,
   AttentionText,
@@ -11,6 +10,8 @@ import {
   EmptyState,
   Foot,
   ObjectRow,
+  PageFrame,
+  PageHead,
   Pagination,
   RowMeta,
   RowTitle,
@@ -324,9 +325,9 @@ export default async function OrdersPage({
   };
 
   return (
-    <div className="wrap">
+    <PageFrame>
       <SellingNav current="orders" offersCount={offersCount} />
-      <Rv as="header" className="pagehead pagehead--task">
+      <PageHead reveal className="pagehead--task">
         <SectionLabel>
           Transactions
           {(needsDispatchCount ?? 0) > 0 && (
@@ -353,7 +354,7 @@ export default async function OrdersPage({
         <p className="sub">
           Purchases and sales, with dispatch and delivery dates as they land.
         </p>
-      </Rv>
+      </PageHead>
       {processing && !placed && (
         <Alert tone="ok" ico="✓" title="Payment received" className="mb-6">
           The bank is confirming it. There&apos;s nothing else to do — your orders update once it
@@ -535,6 +536,6 @@ export default async function OrdersPage({
         left="DRVN — payouts release once delivery is confirmed"
         right={<Link href="/protection">How buyer protection works →</Link>}
       />
-    </div>
+    </PageFrame>
   );
 }

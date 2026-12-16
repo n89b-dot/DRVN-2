@@ -2,7 +2,14 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 
-import { Button, Checkbox, CountedField, SectionLabel, TextField } from "@/components/ui";
+import {
+  Button,
+  Checkbox,
+  CountedField,
+  HiddenField,
+  SectionLabel,
+  TextField,
+} from "@/components/ui";
 import {
   AGE_CONFIRMATION_FIELD,
   AGE_CONFIRMATION_HINT,
@@ -83,7 +90,7 @@ export function OnboardingForm({
       <form action={action} className="mt-6">
         <fieldset disabled={!ready} className="contents">
         {/* Where this account was headed before it had to pick a handle. */}
-        {next && <input type="hidden" name="next" value={next} />}
+        {next && <HiddenField name="next" value={next} />}
         <TextField
           id="onb-username"
           label="Handle"

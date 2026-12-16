@@ -1,5 +1,4 @@
 
-import { Rv } from "@/components/livesheet";
 import {
   adminCancelCarryPayout,
   adminReplayWebhookEvent,
@@ -20,8 +19,10 @@ import { ConsoleEmpty } from "../_components/console-empty";
 import { PayloadViewer } from "../_components/payload-viewer";
 import {
   Badge,
+  buttonClass,
   Disclosure,
   ObjectRow,
+  PageHead,
   RowMeta,
   RowTitle,
   SearchField,
@@ -70,13 +71,13 @@ export default async function AdminPaymentsPage({
 
   return (
     <>
-      <Rv as="header" className="pagehead">
+      <PageHead reveal>
         <h1>Payments ops</h1>
         <p className="pagehead__sub">
           Recovery cases need an audited resolution. Late refund failures require verified seller
           recredit and a settled replacement buyer refund before they can close.
         </p>
-      </Rv>
+      </PageHead>
 
       <form method="get" className="finder mb-6" role="search">
         <div className="finder__main">
@@ -117,7 +118,7 @@ export default async function AdminPaymentsPage({
                     action={adminReplaceFailedRefund}
                     title="Replace failed buyer refund"
                     trigger="Replace refund"
-                    triggerClassName="relbtn !static"
+                    triggerClassName={buttonClass("quiet")}
                     hidden={{recovery_id: r.id}}
                     confirmNote="This sends the failed refund amount to the buyer again. Verify any seller repayment first. Repeated submissions resume the recorded replacement; the case remains open until settlement is confirmed."
                     fields={[
@@ -133,7 +134,7 @@ export default async function AdminPaymentsPage({
                       action={adminRetryDisputeRecovery}
                       title="Retry this chargeback"
                       trigger="Retry"
-                      triggerClassName="relbtn !static"
+                      triggerClassName={buttonClass("quiet")}
                       hidden={{ recovery_id: r.id }}
                       confirmNote={`Chargeback ${r.recovery_key.slice("stripe:dispute:".length)} on ${r.order_id ? r.orderTitle : "orders not yet attributed"}, ${r.amount_cents != null ? formatPrice(r.amount_cents) : "amount unknown"}. Replays the Stripe event that held it (or the newest since) through the normal handling, which checks it against the payment again. If it still doesn't match, it stays held for review. A chargeback already settled before the hold can't be retried. Nothing is decided by hand.`}
                       fields={[{ kind: "reason", placeholder: "e.g. The payment record was corrected" }]}
@@ -144,7 +145,7 @@ export default async function AdminPaymentsPage({
                     action={adminResolveRecovery}
                     title="Close recovery case"
                     trigger="Close case"
-                    triggerClassName="relbtn !static"
+                    triggerClassName={buttonClass("quiet")}
                     hidden={{ recovery_id: r.id }}
                     confirmNote={r.kind === "refund_late_failure" ? "Seller repayment alone does not settle this case. The replacement buyer refund must also be completed and linked to the failed refund." : "Recovered = the money is back where it belongs. Written off = the platform absorbs it, on record."}
                     fields={[
@@ -207,7 +208,7 @@ export default async function AdminPaymentsPage({
             action={adminRunTransferWorker}
             title="Run background money jobs"
             trigger="Run worker now"
-            triggerClassName="relbtn !static"
+            triggerClassName={buttonClass("quiet")}
             hidden={{}}
             confirmNote="Runs the scheduled money pass now: payouts, expired holds, refunds, returns, disputes, alerts and receipts. Safe to repeat: one transfer per order, ever."
             fields={[{ kind: "reason", placeholder: "e.g. seller finished onboarding, paying out stuck funds" }]}
@@ -259,7 +260,7 @@ export default async function AdminPaymentsPage({
                           action={adminRetryTransfer}
                           title="Retry seller payout"
                           trigger="Retry payout"
-                          triggerClassName="relbtn !static"
+                          triggerClassName={buttonClass("quiet")}
                           hidden={{ order_id: i.order_id }}
                           confirmNote={
                             i.provider_call_may_have_occurred
@@ -316,7 +317,7 @@ export default async function AdminPaymentsPage({
                       action={adminRetryCarryPayout}
                       title="Retry seller credit payout"
                       trigger="Retry"
-                      triggerClassName="relbtn !static"
+                      triggerClassName={buttonClass("quiet")}
                       hidden={{ payout_id: p.id }}
                       confirmNote={
                         p.provider_call_may_have_occurred
@@ -330,7 +331,7 @@ export default async function AdminPaymentsPage({
                       action={adminCancelCarryPayout}
                       title="Cancel seller credit payout"
                       trigger="Cancel"
-                      triggerClassName="relbtn !static"
+                      triggerClassName={buttonClass("quiet")}
                       triggerDisabled={p.provider_call_may_have_occurred}
                       hidden={{ payout_id: p.id }}
                       danger
@@ -464,7 +465,7 @@ export default async function AdminPaymentsPage({
                       action={adminReplayWebhookEvent}
                       title={`Replay ${e.type}`}
                       trigger="Replay"
-                      triggerClassName="relbtn !static"
+                      triggerClassName={buttonClass("quiet")}
                       hidden={{ event_id: e.id }}
                       confirmNote={
                         e.payload

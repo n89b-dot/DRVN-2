@@ -119,6 +119,7 @@ export function MessageComposer({
   maxLength,
   autoFocus = false,
   pending = false,
+  submitDisabled = false,
   sendLabel = "Send",
   pendingLabel = "Sending…",
   ghost = true,
@@ -140,6 +141,8 @@ export function MessageComposer({
   maxLength?: number;
   autoFocus?: boolean;
   pending?: boolean;
+  /** Holds the send button back while the row is not ready (empty draft). */
+  submitDisabled?: boolean;
   sendLabel?: ReactNode;
   pendingLabel?: ReactNode;
   /** Ghost submit (the thread convention); false = contained `.btn`. */
@@ -169,7 +172,7 @@ export function MessageComposer({
         placeholder={placeholder}
         className={cx("ctl max-w-none flex-1", inputClassName)}
       />
-      <button type="submit" disabled={pending} className={ghost ? "btn btn--ghost" : "btn"}>
+      <button type="submit" disabled={pending || submitDisabled} className={ghost ? "btn btn--ghost" : "btn"}>
         {pending ? pendingLabel : sendLabel}
       </button>
       {after}

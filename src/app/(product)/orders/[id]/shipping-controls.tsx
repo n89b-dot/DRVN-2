@@ -2,7 +2,14 @@
 
 import { motion } from "motion/react";
 
-import { Button, ButtonLink, ResultNote, TextLink, UnconfirmedOutcome } from "@/components/ui";
+import {
+  Button,
+  ButtonLink,
+  HiddenField,
+  ResultNote,
+  TextLink,
+  UnconfirmedOutcome,
+} from "@/components/ui";
 import { useRecoverableAction } from "@/features/commerce/use-recoverable-action";
 import { springs, transitions } from "@/lib/motion";
 import {
@@ -37,7 +44,7 @@ export function BuyLabelPanel({
   if (state.error === BUY_UNCONFIRMED) return <UnconfirmedOutcome>{BUY_UNCONFIRMED}</UnconfirmedOutcome>;
   return (
     <form action={action} className="grid gap-2">
-      <input type="hidden" name="order_id" value={orderId} />
+      <HiddenField name="order_id" value={orderId} />
       <p className="spec-note">
         The buyer already paid{quotedCents != null ? ` ${formatPrice(quotedCents)}` : ""} for
         this shipping — the label cost nets out of your payout against it.
@@ -95,7 +102,7 @@ export function LabelReadyPanel({
       ) : (
         <>
           <form action={action}>
-            <input type="hidden" name="shipment_id" value={shipmentId} />
+            <HiddenField name="shipment_id" value={shipmentId} />
             <TextLink type="submit" disabled={pending}>
               {pending ? "Voiding…" : "Bought by mistake? Void the label"}
             </TextLink>

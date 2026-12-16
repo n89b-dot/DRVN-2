@@ -1,6 +1,5 @@
 import Link from "next/link";
 
-import { Rv } from "@/components/livesheet";
 import { adminResumeAccountDeletion, adminSuspendUser, adminUnsuspendUser } from "@/lib/admin/actions";
 import { deletionBlockerLabel, isDeletionPending, SUSPENDED_TONE } from "@/lib/admin/presentation";
 import { ACCOUNT_DELETIONS_PAGE_SIZE, getAccountDeletionCases, searchUsers, USER_STATE_FILTERS, USERS_PAGE_SIZE, type UserStateFilter } from "@/lib/admin/queries";
@@ -12,6 +11,9 @@ import { Pager } from "../_components/pager";
 import {
   Badge,
   Block,
+  buttonClass,
+  HiddenField,
+  PageHead,
   RowMeta,
   RowTitle,
   SearchField,
@@ -71,13 +73,13 @@ export default async function AdminUsersPage({
 
   return (
     <>
-      <Rv as="header" className="pagehead">
+      <PageHead reveal>
         <h1>Users</h1>
         <p className="pagehead__sub">
           Suspension pauses a seller&apos;s live stock and blocks new listings; the database
           enforces both. Admin membership is managed in SQL, never from here.
         </p>
-      </Rv>
+      </PageHead>
 
       {/* N35: every account deletion that hasn't finished, oldest first,
           with who acts next. "Operator attention" used to exist only inside
@@ -149,7 +151,7 @@ export default async function AdminUsersPage({
                           action={adminResumeAccountDeletion}
                           title="Resume this deletion"
                           trigger="Resume deletion"
-                          triggerClassName="relbtn !static"
+                          triggerClassName={buttonClass("quiet")}
                           hidden={{ user_id: d.userId }}
                           confirmNote={
                             d.job?.status === "failed"
@@ -183,7 +185,7 @@ export default async function AdminUsersPage({
       <div className="finder mb-4">
         <form method="get" className="finder__main" role="search">
           <SearchField label="Search users" defaultValue={q ?? ""} placeholder="Username or display name…" />
-          {activeState !== "all" && <input type="hidden" name="state" value={activeState} />}
+          {activeState !== "all" && <HiddenField name="state" value={activeState} />}
         </form>
 
         <div className="filters" role="group" aria-label="Filter by state">
@@ -283,7 +285,7 @@ export default async function AdminUsersPage({
                       action={adminUnsuspendUser}
                       title={`Lift suspension — ${u.username ?? u.id.slice(0, 8)}`}
                       trigger="Unsuspend"
-                      triggerClassName="relbtn !static"
+                      triggerClassName={buttonClass("quiet")}
                       hidden={{ user_id: u.id }}
                       confirmNote="Clears the suspension and reactivates the listings it paused."
                       fields={[{ kind: "reason" }]}
@@ -294,7 +296,7 @@ export default async function AdminUsersPage({
                       action={adminSuspendUser}
                       title={`Suspend ${u.username ?? u.id.slice(0, 8)}`}
                       trigger="Suspend"
-                      triggerClassName="relbtn !static"
+                      triggerClassName={buttonClass("quiet")}
                       danger
                       hidden={{ user_id: u.id }}
                       confirmNote="Pauses their live listings, hides their stock from browse, and blocks new listings. Existing orders are unaffected — resolve those individually."

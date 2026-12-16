@@ -83,35 +83,30 @@ function Thread({
           </TextLink>
         )}
         {replying && (
-          <form
+          <MessageComposer
             action={(formData) => action(formData, () => {
               setDraft("");
               setOperationId("");
               setReplying(false);
             })}
-            className="composer__row mt-1"
-          >
-            <input type="hidden" name="listing_id" value={listingId} />
-            <input type="hidden" name="parent_id" value={item.id} />
-            <input type="hidden" name="operation_id" value={operationId} />
-            <input
-              name="body"
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              disabled={pending}
-              required
-              autoFocus
-              aria-label={`Reply to ${item.authorName}`}
-              placeholder="Write a reply…"
-              className="ctl flex-1"
-            />
-            <button type="submit" disabled={pending || !operationId || !draft.trim()} className="btn">
-              {pending && result.operationId === operationId ? "Posting…" : "Post"}
-            </button>
-            <TextLink onClick={() => setReplying(false)} className="text-xs">
-              Cancel
-            </TextLink>
-          </form>
+            className="mt-1"
+            hidden={{ listing_id: listingId, parent_id: item.id, operation_id: operationId }}
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            pending={pending}
+            submitDisabled={!operationId || !draft.trim()}
+            autoFocus
+            inputLabel={`Reply to ${item.authorName}`}
+            placeholder="Write a reply…"
+            ghost={false}
+            sendLabel={pending && result.operationId === operationId ? "Posting…" : "Post"}
+            pendingLabel={pending && result.operationId === operationId ? "Posting…" : "Post"}
+            after={
+              <TextLink onClick={() => setReplying(false)} className="text-xs">
+                Cancel
+              </TextLink>
+            }
+          />
         )}
       </Message>
       {replies.map((child) => (

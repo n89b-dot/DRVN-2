@@ -27,6 +27,7 @@ import * as ConversationRow from "./conversation-row.examples";
 import * as Countdown from "./countdown.examples";
 import * as CountedField from "./counted-field.examples";
 import * as CursorPagination from "./cursor-pagination.examples";
+import * as DangerPanel from "./danger-panel.examples";
 import * as DataRow from "./data-row.examples";
 import * as DealCard from "./deal-card.examples";
 import * as DealChip from "./deal-chip.examples";
@@ -43,9 +44,11 @@ import * as FinderRefineSheet from "./finder-refine-sheet.examples";
 import * as Finder from "./finder.examples";
 import * as Foot from "./foot.examples";
 import * as FormField from "./form-field.examples";
+import * as FormPage from "./form-page.examples";
 import * as FormSection from "./form-section.examples";
 import * as GalleryLightbox from "./gallery-lightbox.examples";
 import * as Gallery from "./gallery.examples";
+import * as HiddenField from "./hidden-field.examples";
 import * as Icon from "./icon.examples";
 import * as KeyValueTable from "./key-value-table.examples";
 import * as KindBadge from "./kind-badge.examples";
@@ -67,16 +70,20 @@ import * as MobileActionBar from "./mobile-action-bar.examples";
 import * as MosaicCell from "./mosaic-cell.examples";
 import * as Mosaic from "./mosaic.examples";
 import * as MotionPolicy from "./motion-policy.examples";
-import * as NarrowColumn from "./narrow-column.examples";
 import * as ObjectRow from "./object-row.examples";
 import * as OfferCard from "./offer-card.examples";
 import * as OfferRound from "./offer-round.examples";
 import * as OrderPipeline from "./order-pipeline.examples";
+import * as PageFrame from "./page-frame.examples";
 import * as PageHead from "./page-head.examples";
 import * as Pagination from "./pagination.examples";
 import * as PasswordField from "./password-field.examples";
 import * as PaymentModeNotice from "./payment-mode-notice.examples";
 import * as PhotoImage from "./photo-image.examples";
+import * as PlainInput from "./plain-input.examples";
+import * as PlainSelect from "./plain-select.examples";
+import * as PlainTextArea from "./plain-text-area.examples";
+import * as Pressable from "./pressable.examples";
 import * as ProfileHeader from "./profile-header.examples";
 import * as Radio from "./radio.examples";
 import * as RatingStars from "./rating-stars.examples";
@@ -100,6 +107,7 @@ import * as SkeletonPdp from "./skeleton-pdp.examples";
 import * as SkeletonRows from "./skeleton-rows.examples";
 import * as SortableGrid from "./sortable-grid.examples";
 import * as SortableItem from "./sortable-item.examples";
+import * as SplitView from "./split-view.examples";
 import * as StatusChip from "./status-chip.examples";
 import * as Stepper from "./stepper.examples";
 import * as SuggestingSearchField from "./suggesting-search-field.examples";
@@ -143,6 +151,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   Countdown,
   CountedField,
   CursorPagination,
+  DangerPanel,
   DataRow,
   DealCard,
   DealChip,
@@ -159,9 +168,11 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   Finder,
   Foot,
   FormField,
+  FormPage,
   FormSection,
   GalleryLightbox,
   Gallery,
+  HiddenField,
   Icon,
   KeyValueTable,
   KindBadge,
@@ -183,16 +194,20 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   MosaicCell,
   Mosaic,
   MotionPolicy,
-  NarrowColumn,
   ObjectRow,
   OfferCard,
   OfferRound,
   OrderPipeline,
+  PageFrame,
   PageHead,
   Pagination,
   PasswordField,
   PaymentModeNotice,
   PhotoImage,
+  PlainInput,
+  PlainSelect,
+  PlainTextArea,
+  Pressable,
   ProfileHeader,
   Radio,
   RatingStars,
@@ -216,6 +231,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   SkeletonRows,
   SortableGrid,
   SortableItem,
+  SplitView,
   StatusChip,
   Stepper,
   SuggestingSearchField,

@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import {
+  PageFrame,
+  PageHead,
   ProfileHeader,
   SectionLabel,
   ShareButton,
@@ -61,15 +63,15 @@ export default async function ProfilePage({
   const links = (Array.isArray(profile?.links) ? profile!.links : []) as ProfileLink[];
 
   return (
-    <div className="wrap pb-6">
-      <div className="pagehead pagehead--task !pb-4">
+    <PageFrame className="pb-6">
+      <PageHead className="pagehead--task !pb-4">
         <SectionLabel>
           Your profile ·{" "}
           <Link href={`/u/${profile?.username}`} className="hover:text-live">
             view public →
           </Link>
         </SectionLabel>
-      </div>
+      </PageHead>
       <ProfileHeader
         initials={initialsFrom(name)}
         name={name}
@@ -137,6 +139,6 @@ export default async function ProfilePage({
           {new URL(siteUrl()).host}/u/{profile?.username}
         </TextLink>
       </p>
-    </div>
+    </PageFrame>
   );
 }

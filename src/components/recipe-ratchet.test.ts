@@ -22,11 +22,16 @@ import { describe, expect, it } from "vitest";
  */
 
 const RECIPE_COMPONENT: Record<string, string> = {
-  btn: "Button / ButtonLink",
+  btn: "Button / ButtonLink (buttonClass for a class string)",
+  "btn--live": "Button variant=\"live\"",
+  "btn--ghost": "Button variant=\"ghost\"",
+  "btn--destructive": "Button variant=\"destructive\"",
+  relbtn: "Button variant=\"quiet\"",
   field__label: "TextField / TextArea / Select / FormField",
   pagehead: "PageHead",
   tile__head: "TileHead",
-  undrawn: "EmptyState",
+  undrawn: "EmptyState / DangerPanel",
+  undrawn__mark: "EmptyState mark",
   alert: "Alert",
   order: "ObjectRow (row container; order__* atoms inside custom children are fine)",
   thread: "MessageThread",
@@ -58,6 +63,10 @@ const RECIPE_COMPONENT: Record<string, string> = {
   "chip--x": "ActiveFilterChip",
   order__name: "RowTitle (or ObjectRow title)",
   order__meta: "RowMeta (or ObjectRow meta)",
+  wrap: "PageFrame",
+  "wrap--wide": "PageFrame width=\"wide\"",
+  "wrap--medium": "PageFrame width=\"medium\"",
+  "wrap--narrow": "PageFrame width=\"narrow\"",
 };
 
 const ROOT = resolve(__dirname, "..", "..");
@@ -82,14 +91,15 @@ function walk(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-/** All class tokens appearing in className attributes: a plain string, a
+/** All class tokens appearing in className attributes (and the
+ *  `triggerClassName`-style props that pass one on): a plain string, a
  *  template literal, or the string literals inside an expression such as
  *  `className={cx("jumplink", active && "is-on")}`. */
 function classTokens(source: string): string[] {
   const tokens: string[] = [];
   const push = (raw: string) =>
     tokens.push(...raw.replace(/\$\{[^}]*\}/g, " ").split(/\s+/).filter(Boolean));
-  for (const match of source.matchAll(/className=\s*(?:"([^"]*)"|\{)/g)) {
+  for (const match of source.matchAll(/[cC]lassName=\s*(?:"([^"]*)"|\{)/g)) {
     if (match[1] !== undefined) {
       push(match[1]);
       continue;

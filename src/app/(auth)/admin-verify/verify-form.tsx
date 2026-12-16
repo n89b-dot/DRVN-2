@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { Button, PlainInput } from "@/components/ui";
 
 /** What the operator checks with the new member before confirming it (N136). */
 function AwaitingConfirmation({ factorId, enrolledAt }: { factorId: string; enrolledAt?: string }) {
@@ -59,7 +60,7 @@ export function AdminVerifyForm({ factorId, next = "/admin", awaitingConfirmatio
   }
   if (confirmed) return <AwaitingConfirmation factorId={confirmed.factorId} enrolledAt={confirmed.enrolledAt} />;
   return <>
-    {!factor && <button className="relbtn" disabled={busy} onClick={enroll}>Set up authenticator</button>}
+    {!factor && <Button variant="quiet" disabled={busy} onClick={enroll}>Set up authenticator</Button>}
     {enrollment && <div className="my-4">
       {/* The auth service returns a data URL, displayed only during enrollment. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -67,7 +68,7 @@ export function AdminVerifyForm({ factorId, next = "/admin", awaitingConfirmatio
       <p className="my-2 break-all">Manual setup key: <code>{enrollment.secret}</code></p>
       <p>Save this key in your password manager for recovery.</p>
     </div>}
-    {factor && <form action={verify}><label className="block">Authenticator code<input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" required className="ctl my-3 block" /></label><button className="relbtn" disabled={busy}>Verify</button></form>}
+    {factor && <form action={verify}><label className="block">Authenticator code<PlainInput name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" required className="ctl my-3 block" /></label><Button variant="quiet" type="submit" disabled={busy}>Verify</Button></form>}
     {error && <p role="alert" className="field__err mt-3">{error}</p>}
   </>;
 }

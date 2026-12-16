@@ -6,6 +6,7 @@ import {
   Block,
   ButtonLink,
   Foot,
+  FormPage,
   Media,
   PageHead,
   SectionLabel,
@@ -133,7 +134,7 @@ export default async function EditListingPage({
   const cover = images?.[0]?.url;
 
   return (
-    <div className="mx-auto w-full max-w-[860px] px-5 pb-10">
+    <FormPage>
       {/* A task head names the thing being edited — photo, title, price,
           where it came off — with a way back to the public page. */}
       <PageHead
@@ -279,6 +280,6 @@ export default async function EditListingPage({
         left="DRVN — edits publish immediately"
         right={<Link href="/listings">← All your listings</Link>}
       />
-    </div>
+    </FormPage>
   );
 }

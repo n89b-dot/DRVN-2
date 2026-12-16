@@ -1,9 +1,8 @@
 
-import { Rv } from "@/components/livesheet";
 import { getOverview, DISPUTE_SLA_DAYS } from "@/lib/admin/queries";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 import { cx, formatMoneyCompact } from "@/lib/format";
-import { Block, RowMeta, SectionLabel } from "@/components/ui";
+import { Block, PageHead, RowMeta, SectionLabel } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -78,12 +77,12 @@ export default async function AdminOverviewPage() {
 
   return (
     <>
-      <Rv as="header" className="pagehead">
+      <PageHead reveal>
         <h1>Operations</h1>
         <p className="pagehead__sub">
           What needs intervention, oldest first. Every action taken here lands in the audit log.
         </p>
-      </Rv>
+      </PageHead>
 
       <section aria-label="Needs attention" className="deck deck--kpi mb-2">
         <Kpi

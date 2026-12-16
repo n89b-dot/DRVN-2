@@ -1,7 +1,5 @@
 "use client";
 
-import Link from "next/link";
-
 import { AskAgentButton } from "@/features/agent/ask-agent-button";
 import { useState } from "react";
 
@@ -9,6 +7,7 @@ import { ListingRow } from "@/components/commerce";
 import { ShowcaseExplorer, type ShowcasePin } from "@/features/garage/showcase";
 import {
   Badge,
+  ButtonLink,
   EmptyState,
   type GalleryImage,
   GalleryLightbox,
@@ -174,9 +173,9 @@ function ModState({
   // fitted and for sale at once.
   if (!isOwner || !off) return null;
   return (
-    <Link href={`/sell?car=${carId}&mod=${mod.id}`} className="relbtn !static">
+    <ButtonLink variant="quiet" href={`/sell?car=${carId}&mod=${mod.id}`}>
       Sell it
-    </Link>
+    </ButtonLink>
   );
 }
 
@@ -301,9 +300,9 @@ export function CarTabs({
             title="No mods listed yet"
             action={
               isOwner && (
-                <Link href={`/garage/${carId}/edit`} className="btn btn--ghost">
+                <ButtonLink variant="ghost" href={`/garage/${carId}/edit`}>
                   Record a mod
-                </Link>
+                </ButtonLink>
               )
             }
           >
@@ -343,9 +342,9 @@ export function CarTabs({
           title="Nothing for sale from this car"
           action={
             isOwner && (
-              <Link href={`/sell?car=${carId}`} className="btn btn--live">
+              <ButtonLink variant="live" href={`/sell?car=${carId}`}>
                 List a part
-              </Link>
+              </ButtonLink>
             )
           }
         >
@@ -367,9 +366,9 @@ export function CarTabs({
           title="No photos yet"
           action={
             isOwner && (
-              <Link href={`/garage/${carId}/edit`} className="btn btn--ghost">
+              <ButtonLink variant="ghost" href={`/garage/${carId}/edit`}>
                 Add photos
-              </Link>
+              </ButtonLink>
             )
           }
         >

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button } from "@/components/ui";
+import { Button, buttonClass } from "@/components/ui";
 
 type ExportRequest = { id: string; status: string; expires_at: string; last_error: string | null; download_url: string | null };
 
@@ -34,7 +34,7 @@ export function ExportAccount() {
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Your export could not be queued."); }
     finally { setPending(false); }
   }
-  if (request?.status === "completed" && request.download_url) return <a href={request.download_url} download className="btn btn--ghost">Download export package</a>;
+  if (request?.status === "completed" && request.download_url) return <a href={request.download_url} download className={buttonClass("ghost")}>Download export package</a>;
   return <div>
     <Button type="button" variant="ghost" loading={pending} pendingLabel="Requesting…" onClick={start} disabled={request?.status === "pending" || request?.status === "processing"}>
       {request?.status === "pending" || request?.status === "processing" ? "Preparing export…" : "Request my data"}

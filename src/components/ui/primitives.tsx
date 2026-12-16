@@ -1,6 +1,5 @@
 "use client";
 
-import type { ReactNode } from "react";
 import Image from "next/image";
 
 import { cx } from "@/lib/format";
@@ -8,20 +7,6 @@ import { usePhotoFallback } from "./photo-image";
 
 import { Icon } from "./icons";
 import { Badge } from "./badge";
-
-/** Constrained page column. Despite its name this rendered the full 1200px
- *  `.wrap` for years — every "narrow" page was actually full-width. It now
- *  does what it says: `narrow` (720px) for reading/list surfaces, with
- *  `medium`/`wide` variants for pages that need more room. */
-export function NarrowColumn({
-  children,
-  width = "narrow",
-}: {
-  children: ReactNode;
-  width?: "narrow" | "medium" | "wide";
-}) {
-  return <div className={`wrap wrap--${width} pb-6`}>{children}</div>;
-}
 
 /** Identity mark — a Livesheet monogram plate (soft square, never a circle). */
 /** Named avatar scale — sm 40 · md 48 · lg 64 · xl 88. Sizes live in CSS

@@ -2,12 +2,10 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 
-import { motion } from "motion/react";
 
-import { AuthIntentDialog } from "@/components/ui";
+import { AuthIntentDialog, buttonClass, Pressable } from "@/components/ui";
 import { Icon } from "@/components/ui/icons";
 import { cx } from "@/lib/format";
-import { press } from "@/lib/motion";
 
 import {
   toggleFollow,
@@ -18,7 +16,7 @@ import {
 
 function toggleClass(active: boolean) {
   // Livesheet: a fired toggle reads as a live state, rest state is a ghost.
-  return cx("btn", active ? "btn--live" : "btn--ghost");
+  return buttonClass(active ? "live" : "ghost");
 }
 
 export function SaveButton({
@@ -97,24 +95,15 @@ export function SaveButton({
 
   return (
     <>
-      <motion.button
-        type="button"
-        onClick={onClick}
-        disabled={pending}
-        className={variant === "icon" ? cx("savebtn", saved && "is-on") : toggleClass(saved)}
-        aria-pressed={saved}
-        aria-label={
+      <Pressable pressFeedback type="button" onClick={onClick} disabled={pending} className={variant === "icon" ? cx("savebtn", saved && "is-on") : toggleClass(saved)} aria-pressed={saved} aria-label={
           itemLabel
             ? `${saved ? "Unsave" : "Save"} ${itemLabel}`
             : variant === "icon"
               ? saved ? "Saved — tap to remove" : "Save"
               : undefined
-        }
-        data-tip={variant === "icon" ? (saved ? "Saved" : "Save") : undefined}
-        {...press}
-      >
+        } data-tip={variant === "icon" ? (saved ? "Saved" : "Save") : undefined}>
         {variant === "icon" ? <Icon name="bookmark" className="savebtn__ico" /> : saved ? "Saved" : "Save"}
-      </motion.button>
+      </Pressable>
       {error && <span role="alert" aria-live="polite" className="field__err">{error}</span>}
       <AuthIntentDialog
         open={askAuth}
@@ -166,16 +155,9 @@ export function FollowButton({
 
   return (
     <>
-      <motion.button
-        type="button"
-        onClick={onClick}
-        disabled={pending}
-        className={toggleClass(following)}
-        aria-pressed={following}
-        {...press}
-      >
+      <Pressable pressFeedback type="button" onClick={onClick} disabled={pending} className={toggleClass(following)} aria-pressed={following}>
         {following ? labels[1] : labels[0]}
-      </motion.button>
+      </Pressable>
       {error && <span role="alert" aria-live="polite" className="field__err">{error}</span>}
       <AuthIntentDialog
         open={askAuth}

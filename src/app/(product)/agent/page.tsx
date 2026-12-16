@@ -9,6 +9,7 @@ import {
   EmptyState,
   Foot,
   ObjectRow,
+  PageFrame,
   SheetTabs,
   TextLink,
   ThreadDivider,
@@ -311,7 +312,7 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
   capture(user.id, { event: "agent_tab_viewed", props: { needs: pending.length === 0 ? "0" : pending.length === 1 ? "1" : pending.length <= 5 ? "2-5" : "6+" } });
 
   return (
-    <div className="wrap">
+    <PageFrame>
       <AgentHeader status={status} />
 
       {/* Mounted whatever the page shows, so "Stopped." outlives the row
@@ -420,6 +421,6 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
       </StopNotices>
 
       <Foot left={AGENT_FOOT} right={<Link href="/offers">All offers →</Link>} />
-    </div>
+    </PageFrame>
   );
 }

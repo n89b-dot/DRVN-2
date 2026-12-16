@@ -5,7 +5,7 @@ import { unstable_rethrow } from "next/navigation";
 
 import { setListingStatus } from "@/app/(product)/sell/actions";
 import type { ListingStatus } from "@/lib/database.types";
-import { Badge, TextLink } from "@/components/ui";
+import { Badge, Button, HiddenField, TextLink } from "@/components/ui";
 
 /**
  * Publish / pause / archive controls for a listing row.
@@ -60,11 +60,11 @@ export function ListingStatusActions({
     <>
       {actions.map((action) => (
         <form key={action.next + action.label} action={formAction} className="contents">
-          <input type="hidden" name="id" value={id} />
-          <input type="hidden" name="status" value={action.next} />
-          <button type="submit" className="relbtn !static" title={action.hint} disabled={pending}>
+          <HiddenField name="id" value={id} />
+          <HiddenField name="status" value={action.next} />
+          <Button variant="quiet" type="submit" title={action.hint} disabled={pending}>
             {action.label}
-          </button>
+          </Button>
         </form>
       ))}
       {state?.error && (

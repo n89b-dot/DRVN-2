@@ -1,6 +1,5 @@
 import { cookies } from "next/headers";
 
-import { Rv } from "@/components/livesheet";
 import {
   AUDIT_PAGE_SIZE,
   DISPUTE_SLA_DAYS,
@@ -13,7 +12,15 @@ import { resolvePaymentsMode, type PaymentsMode } from "@/lib/env";
 import { cx } from "@/lib/format";
 
 import { TestAlertButton, ThemeSetting } from "./settings-controls";
-import { Badge, type BadgeTone, Block, RowMeta, RowTitle, SectionLabel } from "@/components/ui";
+import {
+  Badge,
+  type BadgeTone,
+  Block,
+  PageHead,
+  RowMeta,
+  RowTitle,
+  SectionLabel,
+} from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -144,13 +151,13 @@ export default async function AdminSettingsPage() {
 
   return (
     <>
-      <Rv as="header" className="pagehead">
+      <PageHead reveal>
         <h1>Settings</h1>
         <p className="pagehead__sub">
           What the console can change from here, and where everything else is really managed.
           Operational dials deliberately live in code, env, and SQL — not behind a form.
         </p>
-      </Rv>
+      </PageHead>
 
       <div className="deck deck--two mb-8">
         <Block as="section" aria-label="Appearance">

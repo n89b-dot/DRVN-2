@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 
 import type { SocialRemovalState } from "./actions";
+import { Button, HiddenField } from "@/components/ui";
 
 export function RelationshipRemove({
   kind,
@@ -34,11 +35,11 @@ export function RelationshipRemove({
         } catch { setState({ error: "Couldn't confirm the removal. Try again; repeating it is safe." }); }
       });
     }}>
-      <input type="hidden" name="target_type" value={targetType} />
-      <input type="hidden" name="target_id" value={targetId} />
-      <button type="submit" disabled={pending} className="relbtn !static inline-flex min-h-10 items-center">
+      <HiddenField name="target_type" value={targetType} />
+      <HiddenField name="target_id" value={targetId} />
+      <Button variant="quiet" type="submit" disabled={pending} className="inline-flex min-h-10 items-center">
         {pending ? "Removing…" : label}
-      </button>
+      </Button>
       {state.error && (
         <span role="alert" aria-live="polite" className="field__err mt-1 block max-w-40">
           {state.error}

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { Button, ComboField, type ComboOption } from "@/components/ui";
+import { Button, ComboField, type ComboOption, HiddenField } from "@/components/ui";
 
 /**
  * The Vehicle refinement (brief §17): two ComboFields over the canonical
@@ -80,7 +80,7 @@ export function VehicleFilterField({
 
   return (
     <span className="grid w-full gap-3 sm:grid-cols-2">
-      <input type="hidden" name="vehicle" value={vehicleValue} disabled={!vehicleValue} />
+      <HiddenField name="vehicle" value={vehicleValue} disabled={!vehicleValue} />
       <ComboField
         id="catalog-vehicle-make"
         label="Make"
