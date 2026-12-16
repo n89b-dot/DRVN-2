@@ -206,8 +206,9 @@ test.describe.serial("discovery + marketplace remediation", () => {
       await expect(save).toBeVisible();
       expect((await save.boundingBox())!.height).toBeGreaterThanOrEqual(40);
       // The photo is a large target for a pointer (hidden from a screen
-      // reader); the title is the card's one named link to the part.
-      expect((await card.locator(".partcard__photo").boundingBox())!.height).toBeGreaterThan(120);
+      // reader): a 4:3 photo two across is about 93px high at 320. The
+      // title is the card's one named link to the part.
+      expect((await card.getByTestId("partcard-photo").boundingBox())!.height).toBeGreaterThanOrEqual(80);
       await expect(card.getByRole("link", { name: partTitle, exact: true })).toHaveAttribute("href", /^\/listings\//);
     });
   }

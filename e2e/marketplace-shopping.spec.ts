@@ -74,9 +74,10 @@ test("guest exact identifier, complete card facts, detail and source-build retur
   const card = partCards(page).first();
   await expect(card.getByText(primaryTitle, { exact: true })).toBeVisible();
   // No photo: the card shows the no-photo mark where the photo would be (M-14).
-  await expect(card.locator(".plate-undrawn .undrawn__mark")).toBeVisible();
+  await expect(card.getByTestId("no-photo")).toBeVisible();
   await expect(card.getByText("$15 shipping", { exact: true })).toBeVisible();
-  await card.getByRole("link").first().click();
+  // The title, by its name: the card's first link is the car it came off.
+  await card.getByRole("link", { name: primaryTitle, exact: true }).click();
   await expect(page.getByRole("heading", { name: primaryTitle, exact: true })).toBeVisible();
   expect(new URL(page.url()).searchParams.get("from")).toBe(path);
   await page.locator(`a[href^="/cars/${sourceSlug}?"]`).click();

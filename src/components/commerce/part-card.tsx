@@ -98,7 +98,7 @@ export function PartCard({
       <div className={cx("partcard__media", square && "partcard__media--square")}>
         {/* The photo opens the part too, for a pointer; the title is the one
             link a keyboard or screen reader meets. */}
-        <IntentLink href={href} prefetch={prefetch} tabIndex={-1} aria-hidden="true" className="partcard__photo">
+        <IntentLink href={href} prefetch={prefetch} tabIndex={-1} aria-hidden="true" className="partcard__photo" data-testid="partcard-photo">
           {/* No photo, or one that fails to load, shows the no-photo mark. */}
           <Media src={part.cover_url ?? undefined} alt="" eager={eager} role="card" className="h-full w-full" fallbackClassName="plate-undrawn" />
         </IntentLink>
