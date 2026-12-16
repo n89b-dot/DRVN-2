@@ -16,7 +16,10 @@ import {
   Badge,
   type BadgeTone,
   Block,
+  Deck,
+  FactText,
   PageHead,
+  RowList,
   RowMeta,
   RowTitle,
   SectionLabel,
@@ -151,15 +154,13 @@ export default async function AdminSettingsPage() {
 
   return (
     <>
-      <PageHead reveal>
-        <h1>Settings</h1>
-        <p className="pagehead__sub">
-          What the console can change from here, and where everything else is really managed.
-          Operational dials deliberately live in code, env, and SQL — not behind a form.
-        </p>
-      </PageHead>
+      <PageHead
+        reveal
+        title="Settings"
+        sub="What the console can change from here, and where everything else is really managed. Operational dials deliberately live in code, env, and SQL — not behind a form."
+      />
 
-      <div className="deck deck--two mb-8">
+      <Deck layout="split" className="mb-8">
         <Block as="section" aria-label="Appearance">
           <SectionLabel>Appearance</SectionLabel>
           <Setting name="Theme" desc="This browser only — stored as a cookie, shared with the product app.">
@@ -186,7 +187,7 @@ export default async function AdminSettingsPage() {
             <TestAlertButton configured={Boolean(webhookHost)} />
           </Setting>
         </Block>
-      </div>
+      </Deck>
 
       <Block as="section" aria-label="Background jobs" className="mb-8">
         <SectionLabel>Background jobs</SectionLabel>
@@ -202,7 +203,7 @@ export default async function AdminSettingsPage() {
         {jobs?.map((job) => <JobRow key={job.family} job={job} />)}
       </Block>
 
-      <div className="deck deck--two mb-8">
+      <Deck layout="split" className="mb-8">
         <Block as="section" aria-label="Operations">
           <SectionLabel>Operations</SectionLabel>
           <Setting
@@ -260,19 +261,19 @@ export default async function AdminSettingsPage() {
             name="Dispute SLA"
             desc="Days of seller silence before a dispute is flagged and the sweep escalates it."
           >
-            <span className="kv">
+            <FactText>
               <b>{DISPUTE_SLA_DAYS} days</b>
-            </span>
+            </FactText>
           </Setting>
           <Setting name="Table pages" desc="Rows per page across the console's queues.">
-            <span className="kv">
+            <FactText>
               <b>{ORDERS_PAGE_SIZE}</b>
-            </span>
+            </FactText>
           </Setting>
           <Setting name="Audit pages" desc="Entries per page in the append-only log.">
-            <span className="kv">
+            <FactText>
               <b>{AUDIT_PAGE_SIZE}</b>
-            </span>
+            </FactText>
           </Setting>
           <RowMeta className="mt-3">
             Compiled into the build (src/lib/admin/queries.ts) — changing them is a code review,
@@ -282,7 +283,7 @@ export default async function AdminSettingsPage() {
 
         <Block as="section" aria-label="Access">
           <SectionLabel>Access ({roster.length})</SectionLabel>
-          <div className="rowlist">
+          <RowList>
             {roster.map((m) => {
               const stub = !m.displayName && !m.username;
               return (
@@ -304,13 +305,13 @@ export default async function AdminSettingsPage() {
                 </div>
               );
             })}
-          </div>
+          </RowList>
           <RowMeta className="mt-3">
             Membership and roles are managed in SQL (admin_users, 0018/0023) — there is no grant
             button here, by design. Every mutation re-checks this table server-side.
           </RowMeta>
         </Block>
-      </div>
+      </Deck>
     </>
   );
 }

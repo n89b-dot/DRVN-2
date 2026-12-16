@@ -5,10 +5,13 @@ import {
   Alert,
   Block,
   ButtonLink,
+  Deck,
   Foot,
   FormPage,
   Media,
+  Note,
   PageHead,
+  PageSub,
   SectionLabel,
   TextLink,
 } from "@/components/ui";
@@ -138,11 +141,11 @@ export default async function EditListingPage({
       {/* A task head names the thing being edited — photo, title, price,
           where it came off — with a way back to the public page. */}
       <PageHead
-        className="pagehead--task"
+        task
         eyebrow={`Editing · ${statusLabel[listing.status] ?? listing.status}`}
         title={listing.title}
       >
-        <p className="sub sub--keep flex items-center gap-3">
+        <PageSub keep className="flex items-center gap-3">
           <Media
             src={cover}
             alt={listing.title}
@@ -153,7 +156,7 @@ export default async function EditListingPage({
             {formatPrice(listing.price_cents)}
             {sourceCar && <> · Off your {carTitle(sourceCar)}</>}
           </span>
-        </p>
+        </PageSub>
         <div className="jumprow !mb-0 !mt-4">
           {listing.status !== "draft" && (
             <TextLink href={`/listings/${listing.id}`}>
@@ -262,18 +265,18 @@ export default async function EditListingPage({
       {/* A sold or reserved part is part of an order record: deleting it is
           refused, so it isn't offered (the ledger's rule). */}
       {!locked && (
-      <section className="deck mt-10">
+      <Deck as="section" className="mt-10">
         <Block reveal>
           <SectionLabel variant="heading">Remove it entirely</SectionLabel>
-          <p className="spec-note">
+          <Note>
             Deleting takes the listing off DRVN for good. Past orders keep their record, so
             receipts and reviews survive.
-          </p>
+          </Note>
           <div className="mt-3">
             <DeleteListing listingId={listing.id} />
           </div>
         </Block>
-      </section>
+      </Deck>
       )}
 
       <Foot

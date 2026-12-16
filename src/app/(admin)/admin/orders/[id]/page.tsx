@@ -6,10 +6,14 @@ import {
   Badge,
   Block,
   buttonClass,
+  Deck,
+  FactText,
   KeyValueTable,
   PageHead,
+  PageSub,
   PhotoGrid,
   PhotoTile,
+  RowList,
   RowMeta,
   RowTitle,
   SectionLabel,
@@ -154,9 +158,9 @@ export default async function AdminOrderPage({
             <span className="status-plain">{order.status.replace("_", " ")}</span>
           )}
         </div>
-        <p className="pagehead__sub">
+        <PageSub>
           {order.id} · placed {days(order.created_at)} · {formatPrice(order.total_cents)}
-        </p>
+        </PageSub>
       </PageHead>
 
       {disputed && (
@@ -202,7 +206,7 @@ export default async function AdminOrderPage({
         </Alert>
       )}
 
-      <div className="deck deck--two mb-8">
+      <Deck layout="split" className="mb-8">
         {/* ---------- Money ---------- */}
         <Block as="section" aria-label="Money state">
           <SectionLabel>Money</SectionLabel>
@@ -404,13 +408,13 @@ export default async function AdminOrderPage({
             <RowMeta>Account deleted</RowMeta>
           )}
         </Block>
-      </div>
+      </Deck>
 
       {/* ---------- Condition: purchased vs current ---------- */}
       {items.some((i) => i.conditionSnapshot || i.currentListing) && (
         <section aria-label="Condition comparison" className="mb-8">
           <SectionLabel>Condition — purchased vs current</SectionLabel>
-          <div className="deck deck--two mt-2">
+          <Deck layout="split" className="mt-2">
             {items.map((item) => {
               const purchased = item.conditionSnapshot as ConditionSnapshot;
               const current: ConditionSnapshot = item.currentListing
@@ -455,7 +459,7 @@ export default async function AdminOrderPage({
                 </Block>
               );
             })}
-          </div>
+          </Deck>
         </section>
       )}
 
@@ -465,7 +469,7 @@ export default async function AdminOrderPage({
             Negotiation ({rounds.length} round{rounds.length === 1 ? "" : "s"}
             {rounds.some((r) => r.actor_task_id) ? ", agent involved" : ""})
           </SectionLabel>
-          <ol className="rowlist">
+          <RowList as="ol">
             {rounds.map((r) => (
               <OfferRound
                 key={r.round_no}
@@ -475,7 +479,7 @@ export default async function AdminOrderPage({
                 viaAgent={Boolean(r.actor_task_id)}
               />
             ))}
-          </ol>
+          </RowList>
         </section>
       ) : null}
 
@@ -484,13 +488,13 @@ export default async function AdminOrderPage({
         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
           <SectionLabel className="!mb-0">Transaction timeline ({timeline.length})</SectionLabel>
           {order.correlation_id ? (
-            <span className="kv" title="Shared by every order in this checkout and stamped into the Stripe PaymentIntent metadata.">
+            <FactText title="Shared by every order in this checkout and stamped into the Stripe PaymentIntent metadata.">
               correlation {order.correlation_id.slice(0, 8)}
-            </span>
+            </FactText>
           ) : null}
         </div>
         {timeline.length ? (
-          <div className="rowlist">
+          <RowList>
             {timeline.map((event, index) => (
               <div key={`${event.at}-${event.label}-${index}`} className="jobrow">
                 <RowMeta>
@@ -502,7 +506,7 @@ export default async function AdminOrderPage({
                 </p>
               </div>
             ))}
-          </div>
+          </RowList>
         ) : (
           <RowMeta className="mt-2">No recorded events yet.</RowMeta>
         )}
@@ -512,7 +516,7 @@ export default async function AdminOrderPage({
       <section aria-label="Order thread" className="mb-8">
         <SectionLabel>Order thread ({messages.length})</SectionLabel>
         {messages.length ? (
-          <div className="rowlist">
+          <RowList>
             {messages.map((m) => (
               <div key={m.id} className="jobrow">
                 <RowMeta>
@@ -522,7 +526,7 @@ export default async function AdminOrderPage({
                 <p className="mt-0.5 text-body">{m.body}</p>
               </div>
             ))}
-          </div>
+          </RowList>
         ) : (
           <RowMeta className="mt-2">No messages on this order.</RowMeta>
         )}
@@ -556,7 +560,7 @@ export default async function AdminOrderPage({
           </span>
         </div>
         {audit.length ? (
-          <div className="rowlist">
+          <RowList>
             {audit.map((a) => (
               <div key={a.id} className="jobrow">
                 <RowMeta>
@@ -565,7 +569,7 @@ export default async function AdminOrderPage({
                 <p className="mt-0.5 text-body">“{a.reason}”</p>
               </div>
             ))}
-          </div>
+          </RowList>
         ) : (
           <RowMeta className="mt-2">None. Anything done here is recorded permanently.</RowMeta>
         )}

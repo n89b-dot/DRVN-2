@@ -42,3 +42,12 @@ export const TitleOnly: Example = {
   name: "Title only",
   render: () => <EmptyState title="No questions yet" />,
 };
+
+export const Hero: Example = {
+  name: "The page's whole content",
+  render: () => (
+    <EmptyState hero mark="+" title="Your car goes here">
+      Add the car you&apos;re building. Photos, the mod list and every part you sell off it live on one build page.
+    </EmptyState>
+  ),
+};

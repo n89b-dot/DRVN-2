@@ -36,13 +36,10 @@ export default async function ImportPage({
   return (
     <FormPage width="narrow">
       <PageHead
-        className="pagehead--task"
+        task
         eyebrow="Bring over a listing — nothing publishes without you"
-        title={
-          <>
-            Import an existing <span className="live-word">listing.</span>
-          </>
-        }
+        title="Import an existing"
+        mark="listing."
         sub="Already posted this part somewhere else? Paste the link, or the post itself, and we'll do the formatting — you review everything before it goes anywhere."
       />
 

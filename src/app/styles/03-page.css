@@ -178,7 +178,7 @@
     line-height: 1.25;
     margin-top: 0;
   }
-  .console-main .pagehead__sub {
+  .console-main .pagehead .sub {
     color: var(--dim);
     font-size: var(--text-body);
     line-height: 1.55;

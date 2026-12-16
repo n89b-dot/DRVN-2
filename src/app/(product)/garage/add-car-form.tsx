@@ -7,6 +7,8 @@ import {
   ComboField,
   type ComboOption,
   Dialog,
+  DialogActions,
+  DialogPanel,
   FieldError,
   FieldHint,
   FieldRow,
@@ -108,7 +110,7 @@ export function AddCarForm({ quiet = false }: { quiet?: boolean } = {}) {
       </Button>
 
       <Dialog open={open} onClose={() => setOpen(false)} label="Add a car" align="center">
-        <div className="sheet text-left">
+        <DialogPanel className="text-left">
           <SectionLabel variant="heading">Add a car</SectionLabel>
           <FieldHint className="mt-1">
             {mode === "picker" && "Find the actual vehicle — photos and mods come next."}
@@ -198,7 +200,7 @@ export function AddCarForm({ quiet = false }: { quiet?: boolean } = {}) {
               </FieldError>
             )}
 
-            <div className="sheet__actions">
+            <DialogActions>
               <Button
                 type="submit"
                 variant="live"
@@ -212,7 +214,7 @@ export function AddCarForm({ quiet = false }: { quiet?: boolean } = {}) {
               <Button variant="ghost" onClick={() => setOpen(false)}>
                 Cancel
               </Button>
-            </div>
+            </DialogActions>
 
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
               <span className="flex flex-wrap gap-3">
@@ -237,7 +239,7 @@ export function AddCarForm({ quiet = false }: { quiet?: boolean } = {}) {
               </span>
             </div>
           </form>
-        </div>
+        </DialogPanel>
       </Dialog>
     </>
   );

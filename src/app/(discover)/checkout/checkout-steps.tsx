@@ -15,11 +15,13 @@ import {
   FormStatus,
   HiddenField,
   PlainInput,
+  RowList,
   RowMeta,
   RowTitle,
   SectionLabel,
   Select,
   Stepper,
+  SummaryLine,
   TextField,
   TextLink,
   TileHead,
@@ -331,34 +333,25 @@ export function CheckoutSteps({
             )}
 
             {reviewItems && reviewItems.length > 0 && (
-              <div className="rowlist">
+              <RowList>
                 {reviewItems.map((item) => (
                   <div key={item.id} className="flex items-baseline justify-between gap-3">
                     <RowTitle as="span" className="min-w-0 truncate">{item.title}</RowTitle>
                     <b className="shrink-0">{item.priceLabel}</b>
                   </div>
                 ))}
-              </div>
+              </RowList>
             )}
 
             {(reviewSubtotal || shownShipping) && (
               <div>
                 {reviewSubtotal && (
-                  <div className="sheet__row">
-                    <span>Subtotal</span>
-                    <b>{reviewSubtotal}</b>
-                  </div>
+                  <SummaryLine label="Subtotal" value={reviewSubtotal} />
                 )}
                 {shownShipping && (totals || !collection) && (
-                  <div className="sheet__row">
-                    <span>Shipping</span>
-                    <b>{shownShipping}</b>
-                  </div>
+                  <SummaryLine label="Shipping" value={shownShipping} />
                 )}
-                <div className="sheet__row sheet__total">
-                  <span>Total</span>
-                  <b>{liveTotal}</b>
-                </div>
+                <SummaryLine total label="Total" value={liveTotal} />
               </div>
             )}
             {priceNote && <RowMeta>{priceNote}</RowMeta>}

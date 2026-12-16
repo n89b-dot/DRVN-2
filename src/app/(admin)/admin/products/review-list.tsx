@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 
-import { Badge, buttonClass, ObjectRow } from "@/components/ui";
+import { Badge, buttonClass, ObjectRow, RowList } from "@/components/ui";
 import { adminResolveIdentityReview } from "@/lib/admin/actions";
 import type { IdentityReviewRow } from "@/lib/admin/product-identity";
 
@@ -55,7 +55,7 @@ function productLine(p: IdentityReviewRow["products"][number]) {
  */
 export function IdentityReviewList({ rows }: { rows: IdentityReviewRow[] }) {
   return (
-    <div className="rowlist mt-4">
+    <RowList className="mt-4">
       {rows.map((r) => (
         <ObjectRow
           key={r.id}
@@ -116,6 +116,6 @@ export function IdentityReviewList({ rows }: { rows: IdentityReviewRow[] }) {
           }
         />
       ))}
-    </div>
+    </RowList>
   );
 }

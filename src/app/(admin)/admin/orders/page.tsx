@@ -89,12 +89,11 @@ export default async function AdminOrdersPage({
 
   return (
     <>
-      <PageHead reveal>
-        <h1>Orders</h1>
-        <p className="pagehead__sub">
-          Search by order id, payment reference (pi_…), or either party&apos;s username.
-        </p>
-      </PageHead>
+      <PageHead
+        reveal
+        title="Orders"
+        sub={<>Search by order id, payment reference (pi_…), or either party&apos;s username.</>}
+      />
 
       <div className="finder mb-4">
       {/* Keeps its submit: the date fields block implicit Enter submission. */}

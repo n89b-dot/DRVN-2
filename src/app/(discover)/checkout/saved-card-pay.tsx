@@ -10,6 +10,7 @@ import {
   HiddenField,
   ObjectRow,
   PlainInput,
+  RowList,
   RowMeta,
   RowTitle,
   SectionLabel,
@@ -81,7 +82,7 @@ export function SavedCardPay({
       <HiddenField name="orders" value={orderIds.join(",")} />
       <HiddenField name="payment_method_id" value={selected} />
 
-      <div className="rowlist">
+      <RowList>
         {savedCards.map((card) => (
           <ObjectRow key={card.id} as="label" className="cursor-pointer">
             <PlainInput type="radio" name="card_choice" checked={selected === card.id} onChange={() => setSelected(card.id)} />
@@ -97,7 +98,7 @@ export function SavedCardPay({
             </span>
           </ObjectRow>
         ))}
-      </div>
+      </RowList>
 
       <TextLink onClick={() => setUseNewCard(true)} className="text-left">
         + Use a new card

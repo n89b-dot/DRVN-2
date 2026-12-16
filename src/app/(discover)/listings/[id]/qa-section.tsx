@@ -10,6 +10,7 @@ import {
   Message,
   MessageComposer,
   MessageThread,
+  Note,
   TextLink,
   TileHead,
 } from "@/components/ui";
@@ -204,12 +205,12 @@ export function QASection({
         label={isSeller ? "Buyers' questions" : "Questions for the seller"}
         end={topLevel.length > 0 ? <Badge tone="muted">{topLevel.length}</Badge> : undefined}
       />
-      <p className="spec-note !mt-1">
+      <Note className="!mt-1">
         Public — anyone viewing this listing can read these questions and answers.{" "}
         {isSeller
           ? "Buyers you've sold to can also message you privately from their order."
           : "Private, order-specific messaging opens once you buy — use this thread for anything the next buyer would want to know too."}
-      </p>
+      </Note>
 
       <MessageThread className="mt-3">
         {topLevel.map((q) => (

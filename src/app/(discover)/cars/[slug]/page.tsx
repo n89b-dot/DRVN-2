@@ -7,6 +7,7 @@ import {
   Avatar,
   Block,
   ButtonLink,
+  FactText,
   Foot,
   Media,
   MetadataTags,
@@ -290,7 +291,7 @@ export default async function CarPage({
         <div className="carhead__row">
           <div className="min-w-0">
             <h1>{title}</h1>
-            {car.color && <p className="kv mt-2 text-dim">{car.color}</p>}
+            {car.color && <FactText as="p" className="mt-2 text-dim">{car.color}</FactText>}
           </div>
           {/* The owner gets their tools where a visitor gets Save — not just
               a link in the kicker. */}

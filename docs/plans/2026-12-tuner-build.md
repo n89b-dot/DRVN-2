@@ -60,17 +60,17 @@ Each row is one pull request. Pages behave the same before and after unless the 
 | PR | What it does |
 |---|---|
 | 5.1 Photo shape | Width and height are recorded when a photo is uploaded, with a migration. Photos already there show at 4:3 |
-| 5.2 The wall | PRD H-6 to H-21 |
+| 5.2 The wall | PRD H-6 to H-21. Takes Home's own arrangement to zero: `deck--main` and its parts, `homesecs`, `pagehead--home` |
 
 ### 6. Pages Tuner has drawn
 
 | PR | Pages | Keep from the app | Style names it takes to zero |
 |---|---|---|---|
-| 6.1 | Marketplace (3), part | Every filter, saved searches, the vehicle picker. Questions, buyer protection, Message seller, offers, agent buttons | `cattile` and its parts, `marketplace-grid`, `marketplace-breadcrumb`, `finder`, `finder__main` |
-| 6.2 | Garage, car, profile, public profile | Adding a car, the tabs inside a car. Save, like, share and sharing settings. Followers and following, reviews, the store note | `plate-undrawn`, `order--under`, `order__img` |
+| 6.1 | Marketplace (3), part | Every filter, saved searches, the vehicle picker. Questions, buyer protection, Message seller, offers, agent buttons | `cattile` and its parts, `marketplace-grid`, `marketplace-breadcrumb`, `finder`, `finder__main`, `pagehead--item` |
+| 6.2 | Garage, car, profile, public profile | Adding a car, the tabs inside a car. Save, like, share and sharing settings. Followers and following, reviews, the store note | `plate-undrawn`, `order--under`, `order__img`, `deck--aside` and its parts |
 | 6.3 | Selling, list a part, import | The payouts warning, every field, photo rules, autosave | — |
 | 6.4 | Offers (2), messages (2), agent | Accept, counter and pass rules, countdowns, agent offers, order and offer events in a conversation | `chatbox__*`, `convhead__name`, `msgsplit` and its parts |
-| 6.5 | Front door | Headline, "What do you drive?" and search on the first screen (PRD F-1) | — |
+| 6.5 | Front door | Headline, "What do you drive?" and search on the first screen (PRD F-1) | `pagehead--landing` |
 
 The mockup is wrong in four places, and the PRD wins: no "Alert me to new parts" button (M-10), no Follow on a car (P-10), no large part counts in the Garage (G-7), and the front door's first screen (F-1).
 
@@ -82,7 +82,7 @@ They are drawn first, in the same mockup set, then built.
 |---|---|---|
 | 7.1 | Cart, checkout, order placed, orders, order detail, pay for an order, pickup | `nextaction`, `nextaction__what` |
 | 7.2 | Payouts, my listings, edit a listing, edit a car, saved, notifications, settings, sign-in pages (8), onboarding | `ledger` and its parts, `ledgeroffers` and its parts |
-| 7.3 | Admin (17), legal (5), in-app docs (10), emails, share images, loading, error and not-found pages | `jobrow`, `person--stub`, `status-plain`, `prose` |
+| 7.3 | Admin (17), legal (5), in-app docs (10), emails, share images, loading, error and not-found pages | `jobrow`, `person--stub`, `status-plain`, `prose`. The in-app docs pages sit outside the style check and still type `deck deck--two` and other looks by hand: this row moves them onto the pieces and ends the exemption |
 
 ### 8. Clean up
 

@@ -21,10 +21,13 @@ export function EmptyState({
   children,
   action,
   reveal = false,
+  hero = false,
   className,
 }: {
   mark?: ReactNode | null;
   title: ReactNode;
+  /** The page's whole content is this empty state: drawn taller, to hold the page. */
+  hero?: boolean;
   /** Body copy — rendered inside the `<p>`. */
   children?: ReactNode;
   action?: ReactNode;
@@ -43,8 +46,9 @@ export function EmptyState({
       {action}
     </>
   );
-  if (reveal) return <Rv className={cx("undrawn", className)}>{body}</Rv>;
-  return <div className={cx("undrawn", className)}>{body}</div>;
+  const cls = cx("undrawn", hero && "undrawn--hero", className);
+  if (reveal) return <Rv className={cls}>{body}</Rv>;
+  return <div className={cls}>{body}</div>;
 }
 
 /**

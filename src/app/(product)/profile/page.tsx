@@ -64,7 +64,7 @@ export default async function ProfilePage({
 
   return (
     <PageFrame className="pb-6">
-      <PageHead className="pagehead--task !pb-4">
+      <PageHead task className="!pb-4">
         <SectionLabel>
           Your profile ·{" "}
           <Link href={`/u/${profile?.username}`} className="hover:text-live">

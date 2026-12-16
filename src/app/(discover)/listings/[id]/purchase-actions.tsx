@@ -16,6 +16,8 @@ import {
   buttonClass,
   ButtonLink,
   Dialog,
+  DialogActions,
+  DialogPanel,
   FieldError,
   FieldHint,
   FilterButton,
@@ -250,7 +252,7 @@ export function PurchaseActions({
           lock. The amount input is a real <label> now — screen readers used
           to announce it as "edit text, blank". */}
       <Dialog open={offerOpen} onClose={() => setOfferOpen(false)} label="Make an offer">
-        <div className="sheet">
+        <DialogPanel>
           <span className="flex items-center gap-3">
             <SectionLabel variant="heading">Make an offer</SectionLabel>
             {agentOffers && <Badge>Beta</Badge>}
@@ -312,16 +314,16 @@ export function PurchaseActions({
               value={offerMessage}
               onChange={(event) => setOfferMessage(event.target.value)}
             />
-            <div className="sheet__actions">
+            <DialogActions>
               {/* The dialog's own corner Close dismisses it; a second Close
                   beside Send read as a duplicate. */}
               <Button type="submit" variant="live" disabled={offerPending} className="flex-1">
                 {offerPending ? "Sending…" : "Send offer"}
               </Button>
-            </div>
+            </DialogActions>
           </form>
           )}
-        </div>
+        </DialogPanel>
       </Dialog>
 
       {/* Phone-only sticky purchase bar (hidden ≥981px in CSS). `inert` keeps

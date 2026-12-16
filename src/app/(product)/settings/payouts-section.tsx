@@ -6,6 +6,7 @@ import {
   FieldHint,
   RowMeta,
   RowTitle,
+  SummaryLine,
   TextLink,
   TileHead,
 } from "@/components/ui";
@@ -97,30 +98,15 @@ export function PayoutsSection({
       </FieldHint>
 
       <div className="mt-3">
-        <div className="sheet__row items-baseline">
-          <span>Clearing</span>
-          <b>{compactMoney(ledger.clearingCents)}</b>
-        </div>
-        <div className="sheet__row items-baseline">
-          <span>Available</span>
-          <b>{compactMoney(ledger.availableCents)}</b>
-        </div>
+        <SummaryLine label="Clearing" value={compactMoney(ledger.clearingCents)} className="items-baseline" />
+        <SummaryLine label="Available" value={compactMoney(ledger.availableCents)} className="items-baseline" />
         {ledger.owedCents > 0 && (
-          <div className="sheet__row items-baseline">
-            <span>Label costs owed — off your next payout</span>
-            <b>−{compactMoney(ledger.owedCents)}</b>
-          </div>
+          <SummaryLine label="Label costs owed — off your next payout" value={<>−{compactMoney(ledger.owedCents)}</>} className="items-baseline" />
         )}
         {ledger.creditCents > 0 && (
-          <div className="sheet__row items-baseline">
-            <span>Label refund credit — sent to your Stripe balance within a day</span>
-            <b>{compactMoney(ledger.creditCents)}</b>
-          </div>
+          <SummaryLine label="Label refund credit — sent to your Stripe balance within a day" value={compactMoney(ledger.creditCents)} className="items-baseline" />
         )}
-        <div className="sheet__row items-baseline">
-          <span>{ledger.truncated ? `Net, every unpaid sale and the latest ${LEDGER_FETCH_CAP} paid` : "Lifetime net"}</span>
-          <b>{compactMoney(lifetimeCents)}</b>
-        </div>
+        <SummaryLine label={ledger.truncated ? `Net, every unpaid sale and the latest ${LEDGER_FETCH_CAP} paid` : "Lifetime net"} value={compactMoney(lifetimeCents)} className="items-baseline" />
       </div>
       {ledger.truncated && (
         <FieldHint className="mt-2 max-w-[62ch]">
