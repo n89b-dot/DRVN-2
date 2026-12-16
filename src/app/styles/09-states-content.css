@@ -2,24 +2,27 @@
    src/app/globals.css. Everything here sits in @layer components. */
 @layer components {
   /* ---------- EMPTY STATES — "the sheet is blank" ---------- */
+  /* An empty state is a quiet grey block, told from the page by its colour,
+     with no outline (DESIGN.md: blocks are told apart by colour). */
   .undrawn {
-    border: 1px dashed var(--dimline);
-    border-radius: var(--r);
-    background: var(--ghost);
+    border-radius: var(--radius-block);
+    background: var(--canvas-2);
     display: grid;
     place-items: center;
     text-align: center;
     padding: clamp(24px, 5vw, 40px) 20px;
     gap: 8px;
   }
+  /* Its mark: a raised circle with the glyph on it, as the photo drop area
+     has. No lines. */
   .undrawn__mark {
-    width: 40px;
-    height: 40px;
-    border-radius: var(--r-ctl);
-    border: 1px dashed var(--dimline);
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--raised);
     display: grid;
     place-items: center;
-    color: var(--dim);
+    color: var(--ink-3);
     font-size: var(--text-section);
   }
   .undrawn h3 {
@@ -71,20 +74,23 @@
   .ghostrow:first-child {
     border-top: 0;
   }
+  /* Loading: grey shapes where the words and photos will be — canvas-2 for
+     a line of text, canvas-3 for a photo (DESIGN.md: the space a photo
+     loads into). */
   .gbar {
     height: 8px;
-    border-radius: var(--r-meter);
-    background: var(--ghost-strong);
+    border-radius: var(--radius-pill);
+    background: var(--canvas-3);
   }
   .gbar--sm {
     height: 8px;
-    background: var(--ghost);
+    background: var(--canvas-2);
   }
   .gbox {
-    width: 56px;
-    height: 40px;
-    border-radius: var(--r-ctl);
-    background: var(--ghost-strong);
+    width: 64px;
+    height: 48px;
+    border-radius: var(--radius-field);
+    background: var(--canvas-3);
   }
   .ghostrow .stack {
     display: grid;
@@ -100,7 +106,7 @@
   /* loading: the same ghosts, drawing themselves */
   .is-loading .gbar,
   .is-loading .gbox {
-    background: linear-gradient(90deg, var(--ghost) 0%, var(--ghost-strong) 50%, var(--ghost) 100%);
+    background: linear-gradient(90deg, var(--canvas-2) 0%, var(--canvas-3) 50%, var(--canvas-2) 100%);
     background-size: 200% 100%;
     animation: draw 1.5s ease-in-out infinite;
   }
@@ -665,56 +671,56 @@
     display: grid;
     gap: 2px;
   }
+  /* A message: who wrote it, small and grey, over what they wrote in a
+     grey block; yours is black. No lines (DESIGN.md: blocks are told apart
+     by colour). */
   .msg {
     display: grid;
-    gap: 8px;
-    padding: 16px 0 16px 16px;
-    border-left: 2px solid var(--rule-mid);
+    gap: 4px;
+    justify-items: start;
+    padding: 8px 0;
     position: relative;
   }
-  .msg--me {
-    border-left-color: var(--live);
-  }
-  .msg--sys {
-    border-left-style: dashed;
-  }
   .msg__who {
-    font-family: var(--mono);
-    font-size: var(--text-label);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--dim);
-  }
-  .msg--me .msg__who {
-    color: var(--live);
+    font-family: var(--sans);
+    font-size: var(--text-small);
+    font-weight: 500;
+    color: var(--ink-3);
   }
   .msg__body {
     font-size: var(--text-body);
-    line-height: 1.55;
+    line-height: 1.5;
     max-width: 62ch;
+    padding: 12px 16px;
+    border-radius: var(--radius-block);
+    background: var(--canvas-2);
+    color: var(--ink);
+  }
+  .msg--me .msg__body {
+    background: var(--ink);
+    color: var(--on-ink);
   }
   .msg__meta {
-    font-family: var(--mono);
-    font-size: var(--text-label);
-    color: var(--dim);
+    font-family: var(--sans);
+    font-size: var(--text-small);
+    color: var(--ink-3);
   }
   .msg__attach {
     display: inline-flex;
     align-items: center;
     gap: 8px;
     margin-top: 4px;
-    background: var(--paper-deep);
-    border-radius: var(--r-ctl);
+    background: var(--canvas-2);
+    border-radius: var(--radius-field);
     padding: 8px 12px;
-    font-family: var(--mono);
-    font-size: var(--text-label);
+    font-family: var(--sans);
+    font-size: var(--text-small);
     color: var(--ink);
   }
   .composer {
     display: grid;
     gap: 8px;
     margin-top: 8px;
-    border-top: 1px solid var(--rule-soft);
     padding-top: 16px;
   }
   /* Conversation-native composer (message thread, handheld widths): the
@@ -789,9 +795,9 @@
     font-size: var(--text-label);
     line-height: 1;
     padding: 4px 8px;
-    border-radius: var(--r-chip);
-    background: var(--ghost);
-    color: var(--dim);
+    border-radius: var(--radius-pill);
+    background: var(--canvas-2);
+    color: var(--ink-2);
     max-width: 22ch;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -806,9 +812,8 @@
     display: grid;
     gap: 8px;
     padding: 12px 16px;
-    border-radius: var(--r);
-    background: var(--tile);
-    border: 1px solid var(--rule-soft);
+    border-radius: var(--radius-block);
+    background: var(--canvas-2);
     color: var(--ink);
     font-size: var(--text-body);
     line-height: 1.5;
@@ -821,7 +826,6 @@
   }
   .msgrun--me > .bubble {
     background: var(--ink);
-    border-color: var(--ink);
     color: var(--on-ink);
   }
   .msgrun--me > .bubble + .bubble {
@@ -866,12 +870,9 @@
     max-width: min(92%, 520px);
     margin-top: 8px;
     padding: 8px 12px;
-    border-radius: var(--r-ctl);
-    border: 1px dashed var(--rule-mid);
-    background: var(--tile);
-    font-size: var(--text-small-13);
+    font-size: var(--text-small);
     line-height: 1.4;
-    color: var(--dim);
+    color: var(--ink-3);
     text-align: center;
   }
   .tevent b {
@@ -879,8 +880,8 @@
     font-weight: 500;
   }
   .tevent--live {
-    border-color: var(--live);
-    color: var(--live-text);
+    color: var(--ink);
+    font-weight: 500;
   }
   .convthread {
     display: grid;
@@ -1415,9 +1416,9 @@
     grid-template-columns: auto 1fr;
     gap: 4px 12px;
     align-items: start;
-    padding: 16px;
-    border-radius: var(--r-ctl);
-    background: var(--paper-deep);
+    padding: 16px 20px;
+    border-radius: var(--radius-block);
+    background: var(--canvas-2);
   }
   .alert__ico {
     font-size: var(--text-body);

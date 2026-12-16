@@ -6,11 +6,11 @@ import { cx } from "@/lib/format";
 import { SectionLabel } from "./section-label";
 
 /**
- * The `.undrawn` empty-plate recipe — dashed mark badge, drawn-but-empty
- * voice — previously hand-rolled at ~24 sites. Every empty state in the
+ * The `.undrawn` empty state — a quiet grey block with a mark on a raised
+ * circle — previously hand-rolled at ~24 sites. Every empty state in the
  * product speaks through this one component so the grammar can't fork.
  *
- * `mark` is the single glyph in the dashed badge ("—", "?", "⏱", an icon);
+ * `mark` is the single glyph in the circle ("—", "?", "⏱", an icon);
  * `null` leaves the badge out. `action` renders after the body — a
  * `ButtonLink`, a `TextLink`, or a short form. `reveal` brings it in with the
  * page's entrance movement.

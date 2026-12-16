@@ -101,10 +101,9 @@ export function Media({
         aria-label={alt}
         role="img"
       >
-        {/* The same dashed badge every empty state uses (`.undrawn__mark`),
-            carrying the image icon rather than a text glyph — so a missing
-            photograph is spoken in the identical voice as a missing order or
-            a missing build entry. */}
+        {/* The picture icon on the plain block (`.undrawn__mark`, drawn
+            without its circle here), so a missing photograph is held the
+            same way everywhere. */}
         {marked && (
           <span className="undrawn__mark" aria-hidden="true">
             <Icon name="image" />

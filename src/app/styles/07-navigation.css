@@ -284,14 +284,14 @@
     gap: 4px 16px;
     align-items: baseline;
     padding: 16px 0;
-    border-top: 1px solid var(--rule-soft);
+    border-top: 1px solid var(--hair);
   }
+  /* What a data row names: a grey line in sentence case. */
   .bline__label {
-    font-family: var(--mono);
-    font-size: var(--text-label);
-    letter-spacing: 0.13em;
-    text-transform: uppercase;
-    color: var(--dim);
+    font-family: var(--sans);
+    font-size: var(--text-small);
+    font-weight: 500;
+    color: var(--ink-3);
   }
   .bline__val {
     font-size: var(--text-body);
@@ -301,9 +301,9 @@
   }
   .bline__note {
     grid-column: 2;
-    font-size: var(--text-body);
-    color: var(--dim);
-    line-height: 1.55;
+    font-size: var(--text-small);
+    color: var(--ink-2);
+    line-height: 1.45;
     max-width: 64ch;
   }
   /* A row's quiet button sits in the row's last column; anywhere else it
