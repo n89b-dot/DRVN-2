@@ -1843,6 +1843,7 @@ a.cartbtn:hover {
     aspect-ratio: 4 / 3;
     border-radius: var(--radius-photo);
     background: var(--canvas-3);
+    transition: scale var(--t-fade) var(--ease-spring);
   }
   .partcard__media--square {
     aspect-ratio: 1;
@@ -1856,6 +1857,24 @@ a.cartbtn:hover {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    transition: transform var(--t-settle) var(--ease-settle);
+  }
+  /* Movement (DESIGN.md): the photo gives under the finger while the part is
+     pressed, and springs back; under a pointer it draws a little closer. */
+  .partcard:has(.partcard__photo:active, .partcard__title a:active) .partcard__media {
+    scale: 0.975;
+    transition-duration: var(--t-press);
+  }
+  @media (hover: hover) {
+    .partcard:has(.partcard__photo:hover, .partcard__title a:hover) .partcard__photo img {
+      transform: scale(1.035);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .partcard__media,
+    .partcard__photo img {
+      transition: none;
+    }
   }
   /* Through the photo filter, which the dark theme sets on every photo
      outside the layers (00-tokens-base.css): a plain filter here would lose
