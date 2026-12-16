@@ -144,6 +144,18 @@ describe("keeping an unfinished listing in this browser (6.3e)", () => {
     expect(pickUpPhotos).not.toHaveBeenCalled();
   });
 
+  it("opens a picked-up form at the top, where its notice is, and leaves a fresh one where it is", async () => {
+    const scrollTo = vi.fn();
+    window.scrollTo = scrollTo as unknown as typeof window.scrollTo;
+    await draw(<KeptSellForm seed="" cars={CARS} makes={["Lotus"]} userId={USER} />);
+    expect(scrollTo).not.toHaveBeenCalled();
+    redraw();
+    window.localStorage.setItem(KEY, JSON.stringify({ v: 1, savedAt: Date.now() - 60_000, seed: "", fields: { title: "Intercooler" }, photos: [], hadFloor: false }));
+    await draw(<KeptSellForm seed="" cars={CARS} makes={["Lotus"]} userId={USER} />);
+    expect(host.textContent).toContain("Picked up where you left off");
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "instant" });
+  });
+
   it("brings back only the photos the server still holds, and says what it left out", async () => {
     window.localStorage.setItem(
       KEY,

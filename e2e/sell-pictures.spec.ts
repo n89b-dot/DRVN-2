@@ -390,9 +390,40 @@ test("an unfinished listing is kept in this browser, picked up again, and forgot
     await expect(page.getByLabel(/^Title/)).toHaveValue("Kept: 034 Motorsport downpipe");
     await expect(page.locator("#sell-price")).toHaveValue("450.00");
     await expect(page.locator("#sell-offer_floor")).toHaveValue("");
-    const file = "test-results/design/sell/kept-390-light.png";
-    await page.screenshot({ path: file, animations: "disabled" });
-    await testInfo.attach("sell, picked up again, 390px, light", { path: file, contentType: "image/png" });
+    // The reload would put the member back mid-form; a picked-up form opens at the top, at its notice.
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    const shootKept = async (name: string, label: string) => {
+      await page.waitForFunction(() =>
+        document.getAnimations().every((motion) => motion.playState !== "running" || motion.effect?.getTiming().iterations === Infinity),
+      );
+      const file = `test-results/design/sell/${name}.png`;
+      await page.screenshot({ path: file, animations: "disabled" });
+      await testInfo.attach(label, { path: file, contentType: "image/png" });
+    };
+    await shootKept("kept-390-light", "sell, picked up again, 390px, light");
+
+    // A fresh visit, dark.
+    await context.addCookies([{ name: "ls-theme", value: "night", url: baseURL }]);
+    await page.goto("/sell");
+    await expect(notice).toBeVisible({ timeout: 15_000 });
+    await shootKept("kept-390-dark", "sell, picked up again, 390px, dark");
+    await context.clearCookies({ name: "ls-theme" });
+
+    // A photo the server couldn't check: it stays kept, the form says so, with Try again.
+    await page.evaluate((key) => {
+      const copy = JSON.parse(window.localStorage.getItem(key)!);
+      copy.photos = [{ url: `${window.location.origin}/storage/v1/object/public/listing-images/kept/front.jpg`, alt: "Front" }];
+      window.localStorage.setItem(key, JSON.stringify(copy));
+    }, `drvn:sell:kept:${sellerId}/new`);
+    const refuseActions = (route: import("@playwright/test").Route) =>
+      route.request().method() === "POST" && route.request().headers()["next-action"] ? route.abort("failed") : route.continue();
+    await page.route("**/sell", refuseActions);
+    await page.goto("/sell");
+    await expect(notice).toContainText("Your photo couldn't be loaded just now. It's still kept on this device.", { timeout: 15_000 });
+    await expect(notice.getByRole("button", { name: "Try again" })).toBeVisible();
+    expect(await kept()).toContain("kept/front.jpg");
+    await shootKept("kept-photo-unread-390-light", "sell, a kept photo that couldn't be loaded, 390px, light");
+    await page.unroute("**/sell", refuseActions);
 
     // The edit page keeps nothing of its own.
     await page.goto(`/listings/${listingId}/edit`);
@@ -401,7 +432,8 @@ test("an unfinished listing is kept in this browser, picked up again, and forgot
     expect(await page.evaluate(() => Object.keys(window.localStorage).filter((key) => key.startsWith("drvn:sell:kept:")).length)).toBe(1);
 
     // Signing out forgets it.
-    await page.evaluate(() => document.querySelector<HTMLFormElement>('form[action="/logout"]')!.requestSubmit());
+    await page.getByRole("button", { name: "Open the menu" }).click();
+    await page.getByRole("dialog", { name: "Menu", exact: true }).getByRole("button", { name: "Log out" }).click();
     await expect(page).toHaveURL(/\/login/);
     await expect.poll(kept).toBeNull();
   } finally {

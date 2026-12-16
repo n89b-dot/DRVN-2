@@ -69,6 +69,21 @@ export function KeptSellForm({ seed, ...props }: ComponentProps<typeof SellForm>
   const [holding, setHolding] = useState(true);
   // A new value redraws the form from its starting values (the copy, or the page's own).
   const [drawn, setDrawn] = useState(0);
+  // A picked-up form opens at the top, where its notice is: after a reload the
+  // browser would put the member back mid-form, past "Picked up where you left off".
+  const toTop = useRef(false);
+  useEffect(() => {
+    if (!toTop.current) return;
+    toTop.current = false;
+    const top = () => window.scrollTo({ top: 0, behavior: "instant" });
+    top();
+    // The browser puts a reloaded page back where it was as it finishes
+    // loading: if that is still to come, go to the top again after it.
+    if (document.readyState === "complete") return;
+    const afterLoad = () => requestAnimationFrame(top);
+    window.addEventListener("load", afterLoad, { once: true });
+    return () => window.removeEventListener("load", afterLoad);
+  }, [drawn]);
 
   useEffect(() => {
     let live = true;
@@ -102,6 +117,7 @@ export function KeptSellForm({ seed, ...props }: ComponentProps<typeof SellForm>
         notes: keptNotes(copy, answer.checked ? photos.length : copy.photos.length),
         ago: agoSaid(copy.savedAt, Date.now()),
       });
+      toTop.current = true;
       setDrawn((n) => n + 1);
       setHolding(false);
     })();
