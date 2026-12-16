@@ -62,7 +62,7 @@ Guard: `supabase/tests/offer_notice_and_social_targets_guard.sql` (as a signed-i
 
 | File | Applied to |
 | --- | --- |
-| `20261217100000_offer_notice_dollars_and_visible_social_targets.sql` | not applied |
+| `20261217100000_offer_notice_dollars_and_visible_social_targets.sql` | shared-dev 2026-12-16; staging 2026-12-16 |
 
 ## December 16 — the Marketplace's read asks for one kind of fit and leaves a seller out
 

@@ -74,7 +74,6 @@ import * as HiddenField from "./hidden-field.examples";
 import * as Icon from "./icon.examples";
 import * as KeyValueTable from "./key-value-table.examples";
 import * as KindBadge from "./kind-badge.examples";
-import * as LinkCue from "./link-cue.examples";
 import * as ListingRow from "./listing-row.examples";
 import * as LiveDim from "./live-dim.examples";
 import * as LivesheetBar from "./livesheet-bar.examples";
@@ -159,6 +158,7 @@ import * as UnconfirmedOutcome from "./unconfirmed-outcome.examples";
 import * as ValidationSummary from "./validation-summary.examples";
 import * as VehicleCard from "./vehicle-card.examples";
 import * as VehicleGallery from "./vehicle-gallery.examples";
+import * as VehicleList from "./vehicle-list.examples";
 import * as WebsitePill from "./website-pill.examples";
 import * as Wordmark from "./wordmark.examples";
 
@@ -236,7 +236,6 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   Icon,
   KeyValueTable,
   KindBadge,
-  LinkCue,
   ListingRow,
   LiveDim,
   LivesheetBar,
@@ -321,6 +320,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   ValidationSummary,
   VehicleCard,
   VehicleGallery,
+  VehicleList,
   WebsitePill,
   Wordmark,
 };

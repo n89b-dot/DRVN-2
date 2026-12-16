@@ -83,7 +83,7 @@ export function ProfileEditor({
 
   return (
     <>
-      <Button variant="ghost" onClick={() => setOpen(true)}>
+      <Button onClick={() => setOpen(true)}>
         Edit profile
       </Button>
 
