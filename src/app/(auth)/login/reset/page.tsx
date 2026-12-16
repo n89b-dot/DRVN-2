@@ -55,7 +55,7 @@ export default async function ResetPasswordPage() {
           <ButtonLink href="/login/forgot" variant="live">
             Email me a reset link
           </ButtonLink>
-          <ButtonLink href="/settings#account" variant="ghost">
+          <ButtonLink href="/settings/account" variant="ghost">
             Go to Settings
           </ButtonLink>
         </div>

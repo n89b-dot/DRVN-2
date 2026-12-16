@@ -111,7 +111,7 @@ export default async function TermsPage() {
         </p>
         <p>
           You can delete your account at any time from{" "}
-          <Link href="/settings#danger">Settings → Danger zone</Link>. If you have an order,
+          <Link href="/settings/delete">Settings → Delete your account</Link>. If you have an order,
           payment, refund or payout still in progress, deletion waits until it&apos;s finished.
           Orders you&apos;ve already traded stay on the other party&apos;s record with your name
           removed — they need their own receipts. See the{" "}

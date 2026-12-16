@@ -667,30 +667,6 @@ export async function updateCarImageAlt(formData: FormData): Promise<ActionState
   return { ok: "Saved" };
 }
 
-export async function updateNotificationPrefs(
-  _prev: ActionState,
-  formData: FormData
-): Promise<ActionState> {
-  const { supabase, user } = await requireUser();
-
-  const { NOTIFICATION_PREFS } = await import("@/lib/notification-prefs");
-  const prefs = Object.fromEntries(
-    NOTIFICATION_PREFS.map((p) => [p.key, formData.get(`pref_${p.key}`) === "on"])
-  );
-
-  const { error } = await supabase
-    .from("profiles")
-    // Members can update only some profile columns; updated_at isn't one of
-    // them, and sending it made Postgres refuse the whole save.
-    .update({ notification_prefs: prefs })
-    .eq("id", user.id);
-  if (error) return { error: error.message };
-
-  revalidatePath("/notifications");
-  revalidatePath("/settings");
-  return {};
-}
-
 export async function updateProfile(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase, user } = await requireUser();
 
@@ -747,22 +723,6 @@ export async function updateProfile(_prev: ActionState, formData: FormData): Pro
     if (!place) return { error: "Couldn't save your settings. Try again." };
   }
 
-  // P-9: a default for the sell form. Percent of the asking price, and a
-  // floor below 10% is a typo rather than an intent.
-  let offerFloor: { default_offer_floor_pct: number | null } | null = null;
-  if (formData.has("default_offer_floor_pct")) {
-    const raw = String(formData.get("default_offer_floor_pct") ?? "").trim();
-    if (!raw) {
-      offerFloor = { default_offer_floor_pct: null };
-    } else {
-      const pct = Number(raw);
-      if (!Number.isInteger(pct) || pct < 10 || pct > 100) {
-        return { error: "Lowest offer must be a whole number between 10 and 100." };
-      }
-      offerFloor = { default_offer_floor_pct: pct };
-    }
-  }
-
   // P-8: one line above the parts grid. Voice, not policy — the database
   // caps it at 180. Written only by a form that carries it, like the rest.
   let storeNote: { store_note: string | null } | null = null;
@@ -781,7 +741,6 @@ export async function updateProfile(_prev: ActionState, formData: FormData): Pro
       location: String(formData.get("location") ?? "").trim() || null,
       links,
       ...(place ?? {}),
-      ...(offerFloor ?? {}),
       ...(storeNote ?? {}),
       ...(avatarUrl ? { avatar_url: avatarUrl } : {}),
     })

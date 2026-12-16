@@ -1,7 +1,8 @@
 /**
- * Notification preference keys — all default to enabled when unset. Grouped to
- * mirror the two sections on the Notifications page (PRD §8.10): Profile
- * (engagement) first, Marketplace second.
+ * Notification preference keys — all default to enabled when unset. In the
+ * order and the two groups Settings shows them (7.2): what happens around
+ * buying and selling first, then what people do. Each has a short name for
+ * the Notifications row's summary ("On, except saves and likes").
  *
  * Widened alongside migration 0009: the old list covered four events, so the
  * majority of what the product now raises — questions, reviews,
@@ -10,74 +11,84 @@
  */
 export const NOTIFICATION_PREFS = [
   {
-    key: "profile_follows",
-    group: "Profile",
-    label: "New followers",
-    hint: "Someone follows your profile",
-  },
-  {
-    key: "car_engagement",
-    group: "Profile",
-    label: "Car saves and likes",
-    hint: "Someone saves or likes one of your cars",
-  },
-  {
-    key: "reviews",
-    group: "Profile",
-    label: "Reviews",
-    hint: "Someone rates you after a completed trade",
-  },
-  {
-    key: "listing_saves",
-    group: "Marketplace",
-    label: "Listing saves and likes",
-    hint: "Someone saves or likes one of your listings",
-  },
-  {
     key: "offers_sales",
-    group: "Marketplace",
-    label: "Offers & sales",
-    hint: "New offers, counters, accepted offers and sold items",
+    group: "Buying and selling",
+    label: "Offers and sales",
+    short: "offers and sales",
+    hint: "New offers, counters, accepted offers and sold parts",
   },
   {
     key: "questions",
-    group: "Marketplace",
+    group: "Buying and selling",
     label: "Questions",
+    short: "questions",
     hint: "A buyer asks about one of your parts",
   },
   {
     key: "order_updates",
-    group: "Marketplace",
-    label: "Dispatch & delivery",
-    hint: "Dispatch, delivery and problems on your orders, in the app and by email. Receipts, refunds and payout notices are always sent",
+    group: "Buying and selling",
+    label: "Dispatch and delivery",
+    short: "dispatch and delivery",
+    hint: "Dispatch, delivery and problems on your orders, in the app and by email. Receipts, refunds and payout notices always come.",
   },
   {
     key: "saved_searches",
-    group: "Marketplace",
+    group: "Buying and selling",
     label: "Saved-search matches",
-    hint: "New inventory matching a search you asked to be told about",
+    short: "saved-search matches",
+    hint: "New parts matching a search you switched on",
   },
   {
     // The email channel for the same matches (N78): one digest a day per
     // search at most. Governs no in-app kind; turning off the preference
     // above stops these emails too.
     key: "saved_search_emails",
-    group: "Marketplace",
+    group: "Buying and selling",
     label: "Saved-search emails",
-    hint: "One email a day at most for each search, listing its new matches",
+    short: "saved-search emails",
+    hint: "One email a day at most for each search",
   },
   {
     // PRD 2026-12 B-2. In the app only. The database reads this key when it
     // writes the notice (deliver_followed_seller_notices, 20261208150000),
     // so the name is fixed there too.
     key: "followed_sellers",
-    group: "Marketplace",
+    group: "Buying and selling",
     label: "New parts from sellers you follow",
-    hint: "A seller you follow lists parts. One notice per seller, however many they list",
+    short: "sellers you follow",
+    hint: "One notice per seller, however many they list",
+  },
+  {
+    key: "profile_follows",
+    group: "People",
+    label: "New followers",
+    short: "new followers",
+    hint: "Someone follows you",
+  },
+  {
+    key: "listing_saves",
+    group: "People",
+    label: "Saves and likes on your parts",
+    short: "saves and likes",
+    hint: "Someone saves or likes one of your parts",
+  },
+  {
+    key: "car_engagement",
+    group: "People",
+    label: "Saves and likes on your cars",
+    short: "saves and likes",
+    hint: "Someone saves or likes one of your cars",
+  },
+  {
+    key: "reviews",
+    group: "People",
+    label: "Reviews",
+    short: "reviews",
+    hint: "Someone rates you after a sale",
   },
 ] as const;
 
-export const NOTIFICATION_PREF_GROUPS = ["Profile", "Marketplace"] as const;
+export const NOTIFICATION_PREF_GROUPS = ["Buying and selling", "People"] as const;
 
 export type NotificationPrefKey = (typeof NOTIFICATION_PREFS)[number]["key"];
 export type NotificationPrefs = Partial<Record<NotificationPrefKey, boolean>>;
@@ -164,4 +175,28 @@ export function mutedKindFilter(prefs: unknown): string | null {
   }
   if (exact.size) terms.unshift(`kind.not.in.(${[...exact].join(",")})`);
   return terms.length ? `and(${terms.join(",")})` : null;
+}
+
+/**
+ * What the Notifications row in Settings says: "All on", "All off", "On,
+ * except saves and likes" or "Off, except questions". Names that mean the
+ * same to a reader (the two "saves and likes") are said once; past three
+ * names it says "Some on, some off" rather than a list.
+ */
+export function prefsSummary(prefs: unknown): string {
+  const on = NOTIFICATION_PREFS.filter((p) => prefEnabled(prefs, p.key));
+  const off = NOTIFICATION_PREFS.filter((p) => !prefEnabled(prefs, p.key));
+  if (!off.length) return "All on";
+  if (!on.length) return "All off";
+  const said = (list: readonly { short: string }[]) => [...new Set(list.map((p) => p.short))];
+  const [lead, names] = off.length <= on.length ? ["On, except", said(off)] : ["Off, except", said(on)];
+  if (names.length > 3) return "Some on, some off";
+  const words = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  return `${lead} ${words}`;
+}
+
+/** Every preference as stored: true or false for each key, the shape
+ *  Settings saves whole after each switch. */
+export function prefsWhole(prefs: unknown): Record<NotificationPrefKey, boolean> {
+  return Object.fromEntries(NOTIFICATION_PREFS.map((p) => [p.key, prefEnabled(prefs, p.key)])) as Record<NotificationPrefKey, boolean>;
 }

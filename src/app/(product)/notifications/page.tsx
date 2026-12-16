@@ -236,7 +236,7 @@ export default async function NotificationsPage({
           icon="bell"
           title="You're all caught up"
           action={
-            <ButtonLink href="/settings#signals" variant="ghost">
+            <ButtonLink href="/settings/notifications" variant="ghost">
               Choose what notifies you
             </ButtonLink>
           }
@@ -323,7 +323,7 @@ export default async function NotificationsPage({
 
       <Foot
         left="DRVN — notifications"
-        right={<Link href="/settings#signals">Choose what notifies you →</Link>}
+        right={<Link href="/settings/notifications">Choose what notifies you →</Link>}
       />
     </PageFrame>
   );

@@ -133,6 +133,8 @@ import * as SearchField from "./search-field.examples";
 import * as SectionLabel from "./section-label.examples";
 import * as Select from "./select.examples";
 import * as SellingNav from "./selling-nav.examples";
+import * as SettingGroup from "./setting-group.examples";
+import * as SettingRow from "./setting-row.examples";
 import * as ShareButton from "./share-button.examples";
 import * as SheetTabs from "./sheet-tabs.examples";
 import * as SidePanelProvider from "./side-panel-provider.examples";
@@ -151,6 +153,7 @@ import * as StatusChip from "./status-chip.examples";
 import * as Stepper from "./stepper.examples";
 import * as SuggestingSearchField from "./suggesting-search-field.examples";
 import * as SummaryLine from "./summary-line.examples";
+import * as SwitchRow from "./switch-row.examples";
 import * as TextArea from "./text-area.examples";
 import * as TextField from "./text-field.examples";
 import * as TextLink from "./text-link.examples";
@@ -300,6 +303,8 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   SectionLabel,
   Select,
   SellingNav,
+  SettingGroup,
+  SettingRow,
   ShareButton,
   SheetTabs,
   SidePanelProvider,
@@ -318,6 +323,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   Stepper,
   SuggestingSearchField,
   SummaryLine,
+  SwitchRow,
   TextArea,
   TextField,
   TextLink,

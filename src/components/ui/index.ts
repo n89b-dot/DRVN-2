@@ -106,6 +106,8 @@ export { Block } from "./block";
 export { Pressable } from "./pressable";
 export { PlainInput, PlainSelect, PlainTextArea, HiddenField } from "./plain-controls";
 export { FieldHint, FieldError, FieldSuccess, FormStatus } from "./field-message";
+export { SwitchRow } from "./switch-row";
+export { SettingRow, SettingGroup } from "./setting-row";
 export { PhotoAction, PhotoActionBar, photoActionClass } from "./photo-actions";
 export { PhotoGrid, PhotoTile, PhotoTag, photoGridClass, photoTileClass } from "./photo-grid";
 export { PageFrame, FormPage, SplitView } from "./page-frame";

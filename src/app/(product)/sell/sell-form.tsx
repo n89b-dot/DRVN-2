@@ -1217,7 +1217,7 @@ export function SellForm({
                 // AG-7: the member turned their agent down in Settings; the box stays off here.
                 <FieldHint className="!mt-0">
                   {agentRefusal}{" "}
-                  <TextLink href="/settings#agent">
+                  <TextLink href="/settings/agent">
                     Change it →
                   </TextLink>
                 </FieldHint>

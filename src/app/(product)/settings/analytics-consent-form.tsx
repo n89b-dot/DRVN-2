@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 
-import { ActionFooter, Block, Button, Checkbox, TextLink, TileHead } from "@/components/ui";
+import { ActionFooter, Button, Checkbox, TextLink } from "@/components/ui";
 
 import {
   saveAnalyticsConsent,
@@ -20,8 +20,7 @@ export function AnalyticsConsentForm({ initialEnabled }: { initialEnabled: boole
   const [pending, startTransition] = useTransition();
 
   return (
-    <Block as="section" id="privacy">
-      <TileHead label="Privacy — what this browser shares" />
+    <div className="grid gap-4">
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -73,6 +72,6 @@ export function AnalyticsConsentForm({ initialEnabled }: { initialEnabled: boole
           Buyer &amp; seller protection →
         </TextLink>
       </div>
-    </Block>
+    </div>
   );
 }

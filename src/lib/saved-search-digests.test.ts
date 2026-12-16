@@ -11,7 +11,7 @@ describe("renderDigest", () => {
     expect(email.subject).toBe("New match for E46 coilovers: Part 1");
     expect(email.text).toContain("- Part 1 ($125)\n  https://drvn.example/listings/listing-1");
     expect(email.text).toContain("See them all: https://drvn.example/marketplace?q=coilovers");
-    expect(email.text).toContain("Stop these emails: https://drvn.example/settings#signals");
+    expect(email.text).toContain("Stop these emails: https://drvn.example/settings/notifications");
     expect(email.text).toContain("Turn off alerts for this search: https://drvn.example/saved");
     expect(email.text).not.toContain("more.");
   });

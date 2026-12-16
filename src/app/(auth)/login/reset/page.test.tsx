@@ -26,7 +26,7 @@ describe("reset password page", () => {
     const html = await render();
     expect(html).not.toContain('name="password"');
     expect(html).toContain('href="/login/forgot"');
-    expect(html).toContain('href="/settings#account"');
+    expect(html).toContain('href="/settings/account"');
   });
 
   it("says the link expired when there is no session", async () => {

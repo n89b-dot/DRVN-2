@@ -239,7 +239,7 @@ export function renderDigest(
   }));
   const more = digest.match_count - items.length;
   const all = origin + digest.href;
-  const settings = `${origin}/settings#signals`;
+  const settings = `${origin}/settings/notifications`;
   const saved = `${origin}/saved`;
   const footer = "You get at most one email a day for each saved search with alerts on.";
 

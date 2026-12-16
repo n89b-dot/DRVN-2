@@ -36,7 +36,7 @@ describe("password section", () => {
 // the member actually has.
 describe("confirm it's you", () => {
   const render = (proof: IdentityProof, needsGoogle = false) =>
-    renderToStaticMarkup(<ReconfirmIdentity id="x" proof={proof} returnTo="/settings#danger" needsGoogle={needsGoogle} />);
+    renderToStaticMarkup(<ReconfirmIdentity id="x" proof={proof} returnTo="/settings/delete" needsGoogle={needsGoogle} />);
 
   it("asks a member with a password to type it", () => {
     const html = render(passwordMember);
@@ -60,7 +60,11 @@ describe("confirm it's you", () => {
     expect(render({ ...googleMember, google: false })).toContain("hello@drvn.app");
   });
 
-  it("keeps the delete flow closed until asked", () => {
-    expect(renderToStaticMarkup(<DeleteAccount proof={passwordMember} />)).toContain("Delete my account");
+  it("asks for DELETE and the password on its own pane, the delete the one black button (7.2)", () => {
+    const html = renderToStaticMarkup(<DeleteAccount proof={passwordMember} />);
+    expect(html).toContain("DELETE");
+    expect(html).toMatch(/btn--live[^>]*>[^<]*Delete my account/);
+    expect(html).toContain('href="/settings"');
+    expect(html).toContain("Keep my account");
   });
 });
