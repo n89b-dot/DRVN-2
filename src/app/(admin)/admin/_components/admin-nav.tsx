@@ -10,6 +10,7 @@ const noopSubscribe = () => () => {};
 import { Icon, type IconName } from "@/components/ui/icons";
 import type { NavCounts } from "@/lib/admin/queries";
 import { cx } from "@/lib/format";
+import { SectionLabel } from "@/components/ui";
 
 type ConsoleRoute = { href: string; label: string; note: string; icon: IconName };
 
@@ -189,8 +190,8 @@ export function AdminNav({
         <div className="indexsheet" ref={panelRef}>
           <div className="wrap">
             <div className="index__head">
-              <span className="microlabel">Console</span>
-              <span className="microlabel">{LINKS.length} sections</span>
+              <SectionLabel>Console</SectionLabel>
+              <SectionLabel>{LINKS.length} sections</SectionLabel>
             </div>
             <div className="dimline-h" aria-hidden="true" />
 

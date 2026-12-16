@@ -4,7 +4,7 @@ import { loadStripe } from "@stripe/stripe-js";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
 
-import { ObjectRow } from "@/components/ui";
+import { ObjectRow, SectionLabel, TextLink } from "@/components/ui";
 import { payWithSavedCard, type SavedCardPayState } from "@/features/commerce/payment-methods";
 import type { SavedCard } from "@/lib/payments/customers";
 
@@ -57,16 +57,16 @@ export function SavedCardPay({
     return (
       <div className="grid gap-3">
         <PaymentConfirm clientSecret={clientSecret} orderIds={orderIds} total={total} canSaveCard />
-        <button type="button" onClick={() => setUseNewCard(false)} className="jumplink text-left">
+        <TextLink onClick={() => setUseNewCard(false)} className="text-left">
           ← Use a saved card
-        </button>
+        </TextLink>
       </div>
     );
   }
 
   return (
     <form action={action} className="grid gap-3">
-      <span className="microlabel microlabel--ink">Payment</span>
+      <SectionLabel variant="heading">Payment</SectionLabel>
       <input type="hidden" name="reference" value={reference} />
       <input type="hidden" name="orders" value={orderIds.join(",")} />
       <input type="hidden" name="payment_method_id" value={selected} />
@@ -95,9 +95,9 @@ export function SavedCardPay({
         ))}
       </div>
 
-      <button type="button" onClick={() => setUseNewCard(true)} className="jumplink text-left">
+      <TextLink onClick={() => setUseNewCard(true)} className="text-left">
         + Use a new card
-      </button>
+      </TextLink>
 
       {state.error && (
         <p role="alert" aria-live="polite" className="field__err">

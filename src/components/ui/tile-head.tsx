@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 
 import { cx } from "@/lib/format";
 
+import { SectionLabel } from "./section-label";
+
 /**
  * The `.tile__head` rule line — ink microlabel on the left, optional trailing
  * slot (a chip, a `jumplink`) on the right. This exact pair was hand-typed at
@@ -20,7 +22,7 @@ export function TileHead({
 }) {
   return (
     <div className={cx("tile__head", className)}>
-      <span className="microlabel microlabel--ink">{label}</span>
+      <SectionLabel variant="heading">{label}</SectionLabel>
       {end}
     </div>
   );

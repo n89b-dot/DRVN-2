@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { Rv } from "@/components/livesheet";
-import { Alert, ButtonLink, Foot, Media, PageHead } from "@/components/ui";
+import { Alert, ButtonLink, Foot, Media, PageHead, SectionLabel, TextLink } from "@/components/ui";
 import { formatPrice } from "@/lib/payments/fee";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
@@ -147,13 +147,13 @@ export default async function EditListingPage({
         </p>
         <div className="jumprow !mb-0 !mt-4">
           {listing.status !== "draft" && (
-            <Link href={`/listings/${listing.id}`} className="jumplink">
+            <TextLink href={`/listings/${listing.id}`}>
               View listing →
-            </Link>
+            </TextLink>
           )}
-          <Link href="/listings" className="jumplink">
+          <TextLink href="/listings">
             All listings
-          </Link>
+          </TextLink>
           {/* "Publish it from here" has to be true: the ledger's own
               Publish / Relist control, for a listing that isn't live. */}
           {(listing.status === "draft" || listing.status === "paused" || listing.status === "archived") && (
@@ -255,7 +255,7 @@ export default async function EditListingPage({
       {!locked && (
       <section className="deck mt-10">
         <Rv className="tile">
-          <span className="microlabel microlabel--ink">Remove it entirely</span>
+          <SectionLabel variant="heading">Remove it entirely</SectionLabel>
           <p className="spec-note">
             Deleting takes the listing off DRVN for good. Past orders keep their record, so
             receipts and reviews survive.

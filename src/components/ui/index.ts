@@ -23,7 +23,6 @@ export {
   ProfileHeader,
   VehicleGallery,
   KeyValueTable,
-  SectionHeading,
   type GalleryImage,
 } from "./patterns";
 export { Badge, KindBadge, type BadgeTone, type CardKind } from "./badge";
@@ -35,7 +34,6 @@ export {
   MEDIA_SIZES,
   type MediaRole,
   MetadataTags,
-  SectionLabel,
   HorizontalGallery,
   TabNav,
 } from "./primitives";
@@ -82,6 +80,8 @@ export { PaymentModeNotice } from "./payment-mode-notice";
 export { ScrollActiveIntoView } from "./scroll-active";
 export { PageHead } from "./page-head";
 export { TileHead } from "./tile-head";
+export { SectionLabel, AttentionText, type SectionLabelVariant } from "./section-label";
+export { TextLink, LinkCue, Disclosure, type TextLinkProps, type TextLinkTone } from "./text-link";
 export { EmptyState } from "./empty-state";
 export { Alert } from "./alert";
 export { Stepper, type StepperStep } from "./stepper";

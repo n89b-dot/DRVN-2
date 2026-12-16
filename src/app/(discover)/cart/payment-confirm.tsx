@@ -8,6 +8,7 @@ import { useMemo, useRef, useState, useTransition } from "react";
 import { saveCardOnIntent } from "@/features/commerce/payment-methods";
 
 import { afterConfirmError, completeUrl } from "./payment-outcome";
+import { SectionLabel } from "@/components/ui";
 
 /** Livesheet tokens → Stripe appearance. Reads the computed CSS custom
  *  properties so the iframe follows any palette retune; hexes are only the
@@ -178,7 +179,7 @@ function ConfirmInner({
 
   return (
     <form onSubmit={confirm} className="mt-4 grid gap-4">
-      <span className="microlabel microlabel--ink">Payment</span>
+      <SectionLabel variant="heading">Payment</SectionLabel>
       <PaymentElement />
       {canSaveCard && (
         <label className="flex items-center gap-2 text-micro">

@@ -20,6 +20,7 @@ import { PAYOUT_SETUP_DEADLINE_DAYS } from "@/lib/payments/payout-readiness";
 import { deliveryLabel } from "@/lib/marketplace/delivery";
 import { paymentsAreLive } from "@/lib/payments/provider";
 import { createPublicClient } from "@/lib/supabase/public";
+import { SectionLabel } from "@/components/ui";
 
 export const metadata = {
   title: "Terms of Service - DRVN",
@@ -71,7 +72,7 @@ export default async function TermsPage() {
   return (
     <>
       <Rv as="header" className="pagehead">
-        <span className="microlabel">Terms of Service · updated {UPDATED}</span>
+        <SectionLabel>Terms of Service · updated {UPDATED}</SectionLabel>
         <h1>The ground rules.</h1>
         <p className="sub">
           DRVN is a home for modified cars and a marketplace for the parts that come off them.

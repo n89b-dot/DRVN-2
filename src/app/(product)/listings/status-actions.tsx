@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState } from "react";
 import { unstable_rethrow } from "next/navigation";
 
 import { setListingStatus } from "@/app/(product)/sell/actions";
 import type { ListingStatus } from "@/lib/database.types";
+import { TextLink } from "@/components/ui";
 
 /**
  * Publish / pause / archive controls for a listing row.
@@ -73,9 +73,9 @@ export function ListingStatusActions({
           {state.needsOnboarding && (
             <>
               {" "}
-              <Link href="/payouts" className="jumplink">
+              <TextLink href="/payouts">
                 Set up payouts →
-              </Link>
+              </TextLink>
             </>
           )}
         </span>

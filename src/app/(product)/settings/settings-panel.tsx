@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
@@ -10,9 +9,11 @@ import {
   DataRow,
   PageHead,
   ScrollActiveIntoView,
+  SectionLabel,
   Select,
   TextArea,
   TextField,
+  TextLink,
   TileHead,
 } from "@/components/ui";
 import { NOTIFICATION_PREFS, NOTIFICATION_PREF_GROUPS, prefEnabled } from "@/lib/notification-prefs";
@@ -62,7 +63,7 @@ function NotificationPrefsForm({ prefs }: { prefs: unknown }) {
       {NOTIFICATION_PREF_GROUPS.map((group) => (
         <div key={group}>
           <div className="bsec">
-            <span className="microlabel microlabel--live">{group}</span>
+            <SectionLabel variant="attention">{group}</SectionLabel>
           </div>
           {NOTIFICATION_PREFS.filter((p) => p.group === group).map((pref) => (
             <label
@@ -138,7 +139,7 @@ function PayoutPointer({ connect }: { connect: ConnectSummary }) {
   return (
     <div className="mt-4 border-t border-[color:var(--rule-soft)] pt-4">
       <div className="flex items-center justify-between gap-4">
-        <span className="microlabel microlabel--ink">Payout account</span>
+        <SectionLabel variant="heading">Payout account</SectionLabel>
         {!connect.stripeConfigured ? (
           <span className="chip">Test mode</span>
         ) : connect.unavailable ? (
@@ -152,11 +153,11 @@ function PayoutPointer({ connect }: { connect: ConnectSummary }) {
         )}
       </div>
       <p className="mt-2">
-        <Link href="/payouts" className="jumplink">
+        <TextLink href="/payouts">
           {connect.stripeConfigured && !connect.unavailable && !connect.payoutsEnabled
             ? "Set up payouts →"
             : "Payouts and earnings →"}
-        </Link>
+        </TextLink>
       </p>
     </div>
   );
@@ -295,7 +296,7 @@ export function SettingsPanel({
         {active === "account" && (
         <section id="account" className="tile">
           <div className="tile__head">
-            <span className="microlabel microlabel--ink">Account — your sign-in identity</span>
+            <SectionLabel variant="heading">Account — your sign-in identity</SectionLabel>
           </div>
           <DataRow
             label="Username"
@@ -311,10 +312,12 @@ export function SettingsPanel({
         {active === "profile" && (
         <section id="profile" className="tile">
           <div className="tile__head">
-            <span className="microlabel microlabel--ink">Profile — shown publicly on your listings and builds</span>
-            <Link href={`/u/${profile.username}`} className="microlabel mono hover:text-live">
+            <SectionLabel
+              variant="heading"
+            >Profile — shown publicly on your listings and builds</SectionLabel>
+            <TextLink tone="quiet" href={`/u/${profile.username}`} className="mono">
               View public profile →
-            </Link>
+            </TextLink>
           </div>
           <form
             action={(fd) => {
@@ -447,7 +450,7 @@ export function SettingsPanel({
         {active === "notifications" && (
         <section id="notifications" className="tile">
           <div className="tile__head">
-            <span className="microlabel microlabel--ink">Notifications — what reaches you</span>
+            <SectionLabel variant="heading">Notifications — what reaches you</SectionLabel>
           </div>
           <NotificationPrefsForm prefs={profile.notification_prefs} />
         </section>
@@ -466,7 +469,7 @@ export function SettingsPanel({
         {active === "payments" && (
         <section id="payments" className="tile tile--deep">
           <div className="tile__head">
-            <span className="microlabel microlabel--ink">Payments &amp; fees</span>
+            <SectionLabel variant="heading">Payments &amp; fees</SectionLabel>
             {!paymentsLive && <span className="chip">Test mode</span>}
           </div>
           <p className="field__hint max-w-[62ch]">
@@ -493,12 +496,12 @@ export function SettingsPanel({
             whole amount and comes out of your payout, so what you list is what they see.
           </p>
           <div className="mt-4 flex flex-wrap gap-4">
-            <Link href="/orders" className="jumplink">
+            <TextLink href="/orders">
               Purchase &amp; sales history →
-            </Link>
-            <Link href="/fees" className="jumplink">
+            </TextLink>
+            <TextLink href="/fees">
               Full fee schedule →
-            </Link>
+            </TextLink>
           </div>
           <PayoutPointer connect={connect} />
           <PaymentMethods cards={savedCards} />
@@ -512,7 +515,7 @@ export function SettingsPanel({
         {active === "danger" && (
         <section id="danger" className="tile">
           <div className="tile__head">
-            <span className="microlabel microlabel--ink">Your data</span>
+            <SectionLabel variant="heading">Your data</SectionLabel>
           </div>
           <p className="field__hint max-w-[62ch]">
             Request a private package of your account, content, both sides of your conversations
@@ -523,7 +526,7 @@ export function SettingsPanel({
             <ExportAccount />
           </div>
           <div className="tile__head">
-            <span className="microlabel microlabel--ink">Delete your account</span>
+            <SectionLabel variant="heading">Delete your account</SectionLabel>
           </div>
           <p className="field__hint max-w-[62ch]">
             Deleting removes your profile, cars, photos and listings. If you have an order still
@@ -544,7 +547,7 @@ export function SettingsPanel({
         action={logout}
         className="mt-10 flex items-center justify-between gap-4 border-t border-[color:var(--rule-soft)] pt-6"
       >
-        <span className="microlabel min-w-0 break-all">Signed in as {profile.email}</span>
+        <SectionLabel className="min-w-0 break-all">Signed in as {profile.email}</SectionLabel>
         <Button type="submit" variant="ghost" className="shrink-0">
           Log out
         </Button>

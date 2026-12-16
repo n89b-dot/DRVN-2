@@ -1,6 +1,6 @@
-import Link from "next/link";
 
 import { ForgotForm } from "./forgot-form";
+import { SectionLabel, TextLink } from "@/components/ui";
 
 export const metadata = { title: "Reset your password - DRVN" };
 
@@ -12,7 +12,7 @@ export const metadata = { title: "Reset your password - DRVN" };
 export default function ForgotPasswordPage() {
   return (
     <div className="sheet-card">
-      <span className="microlabel">Access · recovery</span>
+      <SectionLabel>Access · recovery</SectionLabel>
       <h1 className="mt-1">
         Lost your <span className="live-word">key.</span>
       </h1>
@@ -23,7 +23,7 @@ export default function ForgotPasswordPage() {
       <ForgotForm />
 
       <p className="mt-5 text-body text-dim">
-        Remembered it? <Link href="/login" className="jumplink">Back to sign in</Link>
+        Remembered it? <TextLink href="/login">Back to sign in</TextLink>
       </p>
     </div>
   );

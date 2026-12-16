@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { Alert, Foot, PageHead, SellingNav } from "@/components/ui";
+import { Alert, Foot, PageHead, SellingNav, TextLink } from "@/components/ui";
 import { getConnectAccountId, getConnectStatus } from "@/lib/payments/connect";
 import { PAYOUT_SETUP_DEADLINE_DAYS } from "@/lib/payments/payout-readiness";
 import { getSellerLedger } from "@/lib/payments/ledger";
@@ -68,13 +68,13 @@ export default async function PayoutsPage({
   const restricted = connectKnown && (setupRead?.restricted ?? false);
   const draftsLink =
     (draftCount ?? 0) > 0 ? (
-      <Link href="/listings?register=draft" className="jumplink">
+      <TextLink href="/listings?register=draft">
         {draftCount === 1 ? "Back to your draft →" : `Back to your ${draftCount} drafts →`}
-      </Link>
+      </TextLink>
     ) : (
-      <Link href="/listings" className="jumplink">
+      <TextLink href="/listings">
         Back to your listings →
-      </Link>
+      </TextLink>
     );
 
   return (

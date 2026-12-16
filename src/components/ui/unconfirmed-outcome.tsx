@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 
 import { cx } from "@/lib/format";
+import { TextLink } from "./text-link";
 
 /**
  * A mutation whose outcome is unknown: the Server Action's response was lost
@@ -22,9 +23,9 @@ export function UnconfirmedOutcome({
   return (
     <div role="alert" aria-live="polite" className={cx("grid justify-items-start gap-1", className)}>
       <p className="field__err">{children}</p>
-      <button type="button" className="jumplink" onClick={() => window.location.reload()}>
+      <TextLink onClick={() => window.location.reload()}>
         Reload to check →
-      </button>
+      </TextLink>
     </div>
   );
 }

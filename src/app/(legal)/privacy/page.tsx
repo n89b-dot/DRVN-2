@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { Rv } from "@/components/livesheet";
+import { SectionLabel } from "@/components/ui";
 
 export const metadata = {
   title: "Privacy Policy - DRVN",
@@ -27,7 +28,7 @@ export default function PrivacyPage() {
   return (
     <>
       <Rv as="header" className="pagehead">
-        <span className="microlabel">Privacy Policy · updated {UPDATED}</span>
+        <SectionLabel>Privacy Policy · updated {UPDATED}</SectionLabel>
         <h1>What we hold, and why.</h1>
         <p className="sub">
           Short version: enough to run a home for your car and a parts marketplace, nothing to

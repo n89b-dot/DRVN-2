@@ -9,7 +9,7 @@ import { cx, isPersonStub, personLabel } from "@/lib/format";
 
 import { ConsoleEmpty } from "../_components/console-empty";
 import { Pager } from "../_components/pager";
-import { SearchField } from "@/components/ui";
+import { SearchField, SectionLabel, TextLink } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -132,7 +132,7 @@ export default async function AdminOrdersPage({
       </form>
 
       <div className="filters" aria-label="Filter by status">
-        <span className="microlabel filters__label">Status</span>
+        <SectionLabel className="filters__label">Status</SectionLabel>
         <Link
           href={`/admin/orders?${new URLSearchParams({ ...(q ? { q } : {}), ...dateParams })}`}
           className={cx("fbtn", !activeStatus && "is-on")}
@@ -159,8 +159,7 @@ export default async function AdminOrdersPage({
             Showing {page * ORDERS_PAGE_SIZE + 1}–{page * ORDERS_PAGE_SIZE + rows.length} · newest
             first
           </p>
-          <a
-            href={`/admin/export?${new URLSearchParams({
+          <TextLink href={`/admin/export?${new URLSearchParams({
               view: "orders",
               ...(q ? { q } : {}),
               ...(activeStatus ? { status: activeStatus } : {}),
@@ -168,11 +167,9 @@ export default async function AdminOrdersPage({
               ...(toIso ? { to: toIso } : {}),
               ...(minCents != null && min ? { min } : {}),
               ...(maxCents != null && max ? { max } : {}),
-            })}`}
-            className="jumplink"
-          >
+            })}`}>
             Export CSV ↓
-          </a>
+          </TextLink>
         </div>
         <table className="ledger">
           <thead>

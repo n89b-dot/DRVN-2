@@ -9,7 +9,7 @@ import { cx, isPersonStub, personLabel } from "@/lib/format";
 import { ActionDialog } from "../_components/action-dialog";
 import { ConsoleEmpty } from "../_components/console-empty";
 import { Pager } from "../_components/pager";
-import { SearchField, TileHead } from "@/components/ui";
+import { SearchField, SectionLabel, TextLink, TileHead } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -145,9 +145,9 @@ export default async function AdminAuditPage({
                   <p className="mt-1 text-body">“{op.reason}”</p>
                   {op.orderId && (
                     <p className="order__meta mt-0.5">
-                      <Link href={`/admin/orders/${op.orderId}`} className="jumplink">
+                      <TextLink href={`/admin/orders/${op.orderId}`}>
                         order {op.orderId.slice(0, 8)} →
-                      </Link>
+                      </TextLink>
                     </p>
                   )}
                 </div>
@@ -214,7 +214,7 @@ export default async function AdminAuditPage({
       </form>
 
       <div className="filters" aria-label="Filter by subject">
-        <span className="microlabel filters__label">Subject</span>
+        <SectionLabel className="filters__label">Subject</SectionLabel>
         <Link href={link({ subject: undefined, page: undefined })} className={cx("fbtn", !subjectType && "is-on")}>
           All
         </Link>
@@ -237,19 +237,16 @@ export default async function AdminAuditPage({
               Showing {page * AUDIT_PAGE_SIZE + 1}–{page * AUDIT_PAGE_SIZE + rows.length} · newest
               first
             </p>
-            <a
-              href={`/admin/export?${new URLSearchParams({
+            <TextLink href={`/admin/export?${new URLSearchParams({
                 view: "audit",
                 ...(action ? { action } : {}),
                 ...(actor ? { actor } : {}),
                 ...(subjectType ? { subject: subjectType } : {}),
                 ...(fromIso ? { from: fromIso } : {}),
                 ...(toIso ? { to: toIso } : {}),
-              })}`}
-              className="jumplink"
-            >
+              })}`}>
               Export CSV ↓
-            </a>
+            </TextLink>
           </div>
           <div className="rowlist">
             {rows.map((r) => (
@@ -279,9 +276,9 @@ export default async function AdminAuditPage({
                         {exportLine(r.metadata)} · export {r.subject_id.slice(0, 8)}
                       </>
                     ) : r.order_id === r.subject_id ? (
-                      <Link href={`/admin/orders/${r.order_id}`} className="jumplink">
+                      <TextLink href={`/admin/orders/${r.order_id}`}>
                         order {r.order_id.slice(0, 8)} →
-                      </Link>
+                      </TextLink>
                     ) : (
                       <>
                         <span className="sr-only">{r.subject_type} </span>
@@ -289,9 +286,9 @@ export default async function AdminAuditPage({
                         {r.order_id && (
                           <>
                             {" · "}
-                            <Link href={`/admin/orders/${r.order_id}`} className="jumplink">
+                            <TextLink href={`/admin/orders/${r.order_id}`}>
                               order {r.order_id.slice(0, 8)} →
-                            </Link>
+                            </TextLink>
                           </>
                         )}
                       </>

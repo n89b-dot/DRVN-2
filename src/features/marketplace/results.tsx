@@ -1,4 +1,11 @@
-import { ButtonLink, EmptyState, ListingCard, Mosaic, Pagination } from "@/components/ui";
+import {
+  ButtonLink,
+  EmptyState,
+  ListingCard,
+  Mosaic,
+  Pagination,
+  SectionLabel,
+} from "@/components/ui";
 import { COUNT_CAP, type ListingPage } from "@/lib/marketplace/query";
 import { withParams } from "@/lib/url-params";
 import { clearRefinements, hasMarketplaceSearch, marketplaceHref, refinementCount } from "@/lib/marketplace/state";
@@ -58,7 +65,7 @@ export function MarketplaceResults({
       <h2>{store ? store.heading(total) : `${countLabel} ${total === 1 && !capped ? "part" : "parts"}${hasFilters ? " found" : " available"}`}</h2>
       {/* The range only says something when there is more than one page;
           on one page it repeats the count. */}
-      {results.length > 0 && (current > 1 || hasMore) && <span className="microlabel">Showing {(current - 1) * page.pageSize + 1}–{(current - 1) * page.pageSize + results.length}</span>}
+      {results.length > 0 && (current > 1 || hasMore) && <SectionLabel>Showing {(current - 1) * page.pageSize + 1}–{(current - 1) * page.pageSize + results.length}</SectionLabel>}
       {headEnd}
     </div>
   );

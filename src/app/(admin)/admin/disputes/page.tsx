@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { Rv } from "@/components/livesheet";
-import { SearchField, SheetTabs } from "@/components/ui";
+import { SearchField, SectionLabel, SheetTabs, TextLink } from "@/components/ui";
 import { getDisputeQueue, DISPUTE_SLA_DAYS, DISPUTES_PAGE_SIZE, type DisputeQueueRow } from "@/lib/admin/queries";
 import type { DisputeCategory } from "@/lib/database.types";
 import { gradeLabel } from "@/lib/marketplace/grading";
@@ -221,7 +221,7 @@ export default async function AdminDisputesPage({
         </form>
 
         <div className="filters" aria-label="Filter by category">
-          <span className="microlabel filters__label">Category</span>
+          <SectionLabel className="filters__label">Category</SectionLabel>
           <Link href={linkFor()} className={cx("fbtn", !activeCategory && "is-on")}>
             All
           </Link>
@@ -237,17 +237,14 @@ export default async function AdminDisputesPage({
           >
             Over SLA
           </Link>
-          <a
-            href={`/admin/export?${new URLSearchParams({
+          <TextLink href={`/admin/export?${new URLSearchParams({
               view: "disputes",
               scope: view === "resolved" ? "resolved" : "open",
               ...(q ? { q } : {}),
               ...(activeCategory ? { category: activeCategory } : {}),
-            })}`}
-            className="jumplink sm:ml-auto"
-          >
+            })}`} className="sm:ml-auto">
             Export CSV ↓
-          </a>
+          </TextLink>
         </div>
       </div>
 

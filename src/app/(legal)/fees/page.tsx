@@ -1,7 +1,6 @@
-import Link from "next/link";
 
 import { Rv } from "@/components/livesheet";
-import { Alert, PageHead, TileHead } from "@/components/ui";
+import { Alert, PageHead, TextLink, TileHead } from "@/components/ui";
 import { PLATFORM_FEE_BPS, platformFeeCents } from "@/lib/payments/fee";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 import { paymentsAreLive } from "@/lib/payments/provider";
@@ -53,9 +52,9 @@ export default function FeesPage() {
           DRVN currently runs on a test payment provider: orders are real records, but no money
           moves and no payouts are made yet. The fee maths below is already live in the code, so
           nothing about the numbers will change when real payments switch on.{" "}
-          <Link href="/terms" className="jumplink">
+          <TextLink href="/terms">
             Read the terms
-          </Link>
+          </TextLink>
         </Alert>
       )}
 
@@ -131,9 +130,9 @@ export default function FeesPage() {
               checkout shipped.
             </p>
             <div className="mt-4">
-              <Link href="/terms" className="jumplink inline-flex">
+              <TextLink href="/terms" className="inline-flex">
                 Read the terms
-              </Link>
+              </TextLink>
             </div>
           </Rv>
         )}

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { cx } from "@/lib/format";
+import { TextLink } from "./text-link";
 
 /**
  * Numbered form section — a `.tile` with a mono step numeral (01, 02…) and a
@@ -73,9 +74,9 @@ export function ValidationSummary({
       <ul className="mt-1 list-disc pl-5 text-micro">
         {entries.map((entry) => (
           <li key={entry.anchor}>
-            <a href={`#${entry.anchor}`} className="jumplink underline">
+            <TextLink href={`#${entry.anchor}`} className="underline">
               {entry.label}
-            </a>
+            </TextLink>
             {" — "}
             {entry.message}
           </li>

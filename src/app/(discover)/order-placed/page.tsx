@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { Rv } from "@/components/livesheet";
-import { Alert, Foot, ObjectRow } from "@/components/ui";
+import { Alert, Foot, ObjectRow, SectionLabel } from "@/components/ui";
 import { readGuestOrders } from "@/lib/guest-checkout";
 import { formatPrice } from "@/lib/payments/fee";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -78,9 +78,9 @@ export default async function OrderPlacedPage({
   return (
     <div className="wrap wrap--narrow pb-10">
       <Rv as="header" className="pagehead">
-        <span className="microlabel">
+        <SectionLabel>
           {orders.length === 1 ? "Your order" : `${orders.length} orders`}
-        </span>
+        </SectionLabel>
         <h1>
           {stillSettling ? (
             <>
@@ -101,7 +101,7 @@ export default async function OrderPlacedPage({
 
       {/* The one thing a guest needs to know: how they get back in. */}
       <div className="nextaction">
-        <span className="microlabel">Next</span>
+        <SectionLabel>Next</SectionLabel>
         <p className="nextaction__what">Check your email</p>
         <p className="spec-note">
           An email link is on its way. It opens this order — dispatch updates, tracking and
@@ -118,10 +118,10 @@ export default async function OrderPlacedPage({
 
       <Rv className="tile">
         <div className="tile__head">
-          <span className="microlabel microlabel--ink">What you bought</span>
-          <span className="microlabel">
+          <SectionLabel variant="heading">What you bought</SectionLabel>
+          <SectionLabel>
             Ref {orders.map((o) => o.id.slice(0, 8).toUpperCase()).join(" · ")}
-          </span>
+          </SectionLabel>
         </div>
         <div className="rowlist">
           {(items ?? []).map((item) => (

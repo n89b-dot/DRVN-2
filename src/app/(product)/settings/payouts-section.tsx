@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { TileHead } from "@/components/ui";
+import { TextLink, TileHead } from "@/components/ui";
 
 import { formatPrice } from "@/lib/payments/fee";
 import {
@@ -60,9 +60,9 @@ export function PayoutsSection({
           We couldn&apos;t load your earnings just now, so there are no totals to show. Your
           sales and payouts are unaffected.
         </p>
-        <a href="/payouts" className="jumplink mt-3 inline-block">
+        <TextLink href="/payouts" className="mt-3 inline-block">
           Try again →
-        </a>
+        </TextLink>
       </section>
     );
   }
@@ -197,12 +197,12 @@ export function PayoutsSection({
       )}
 
       <div className="mt-4 flex flex-wrap gap-4">
-        <Link href="/orders?view=sales" className="jumplink">
+        <TextLink href="/orders?view=sales">
           Sales history →
-        </Link>
-        <Link href="/fees" className="jumplink">
+        </TextLink>
+        <TextLink href="/fees">
           Fee schedule →
-        </Link>
+        </TextLink>
       </div>
     </section>
   );

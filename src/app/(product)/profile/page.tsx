@@ -1,7 +1,13 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { ProfileHeader, ShareButton, SkeletonCardGrid } from "@/components/ui";
+import {
+  ProfileHeader,
+  SectionLabel,
+  ShareButton,
+  SkeletonCardGrid,
+  TextLink,
+} from "@/components/ui";
 import { profileBannerUrl } from "@/lib/cars/banner";
 import { ProfileBody } from "@/components/profile/profile-body";
 import { initialsFrom, splitLinks } from "@/components/profile/helpers";
@@ -57,12 +63,12 @@ export default async function ProfilePage({
   return (
     <div className="wrap pb-6">
       <div className="pagehead pagehead--task !pb-4">
-        <span className="microlabel">
+        <SectionLabel>
           Your profile ·{" "}
           <Link href={`/u/${profile?.username}`} className="hover:text-live">
             view public →
           </Link>
-        </span>
+        </SectionLabel>
       </div>
       <ProfileHeader
         initials={initialsFrom(name)}
@@ -126,10 +132,10 @@ export default async function ProfilePage({
       />
 
       <p className="mt-10">
-        <span className="microlabel">Your public profile — </span>
-        <Link href={`/u/${profile?.username}`} className="jumplink">
+        <SectionLabel>Your public profile — </SectionLabel>
+        <TextLink href={`/u/${profile?.username}`}>
           {new URL(siteUrl()).host}/u/{profile?.username}
-        </Link>
+        </TextLink>
       </p>
     </div>
   );

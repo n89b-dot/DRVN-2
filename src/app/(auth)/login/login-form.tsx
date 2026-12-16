@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState, useState } from "react";
 
-import { Alert, Button, PasswordField, TextField } from "@/components/ui";
+import { Alert, Button, PasswordField, SectionLabel, TextField, TextLink } from "@/components/ui";
 import { LOGIN_NOTICES, loginNotice } from "@/lib/auth-errors";
 import { useHydrated } from "@/lib/hooks/useHydrated";
 
@@ -35,7 +34,7 @@ export function LoginForm({
 
   return (
     <div>
-      <span className="microlabel">Sign in</span>
+      <SectionLabel>Sign in</SectionLabel>
       <h1 className="mt-2 text-[clamp(26px,4vw,36px)] font-[600] leading-[1.05] tracking-[-0.02em]">
         Welcome <span className="text-live">back.</span>
       </h1>
@@ -76,9 +75,9 @@ export function LoginForm({
           labelEnd={
             /* The only route into account recovery — the reset actions existed
                with nothing linking to them. */
-            <Link href="/login/forgot" className="jumplink">
+            <TextLink href="/login/forgot">
               Forgot?
-            </Link>
+            </TextLink>
           }
           name="password"
           required
@@ -96,14 +95,14 @@ export function LoginForm({
       </form>
 
       <div className="authswap">
-        <Link href={`/signup${carry}`} className="jumplink">
+        <TextLink href={`/signup${carry}`}>
           New here? Create an account
-        </Link>
+        </TextLink>
       </div>
 
       {google && (
         <div className="mt-6">
-          <span className="microlabel">Or use an account you already have</span>
+          <SectionLabel>Or use an account you already have</SectionLabel>
           <div className="mt-3">
             <OAuthButton next={next} />
           </div>

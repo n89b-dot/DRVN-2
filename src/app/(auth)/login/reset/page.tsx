@@ -1,4 +1,4 @@
-import { ButtonLink } from "@/components/ui";
+import { ButtonLink, SectionLabel } from "@/components/ui";
 import { hasRecoveryAuthorisation } from "@/lib/reauthentication";
 import { createClient } from "@/lib/supabase/server";
 
@@ -26,7 +26,7 @@ export default async function ResetPasswordPage() {
   if (!signedIn) {
     return (
       <div className="sheet-card">
-        <span className="microlabel">Access · new key</span>
+        <SectionLabel>Access · new key</SectionLabel>
         <h1 className="mt-1">
           This link has <span className="live-word">expired.</span>
         </h1>
@@ -43,7 +43,7 @@ export default async function ResetPasswordPage() {
   if (!hasRecoveryAuthorisation(data!.claims)) {
     return (
       <div className="sheet-card">
-        <span className="microlabel">Access · new key</span>
+        <SectionLabel>Access · new key</SectionLabel>
         <h1 className="mt-1">
           Open this page from a <span className="live-word">reset link.</span>
         </h1>
@@ -65,7 +65,7 @@ export default async function ResetPasswordPage() {
 
   return (
     <div className="sheet-card">
-      <span className="microlabel">Access · new key</span>
+      <SectionLabel>Access · new key</SectionLabel>
       <h1 className="mt-1">
         Set a new <span className="live-word">password.</span>
       </h1>

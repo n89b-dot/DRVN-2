@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { Rv } from "@/components/livesheet";
-import { KeyValueTable } from "@/components/ui";
+import { KeyValueTable, SectionLabel, TextLink } from "@/components/ui";
 import { adminAddNote, adminSuspendUser, adminUnsuspendUser } from "@/lib/admin/actions";
 import { getUserDetail, type AdminUserOrderRow } from "@/lib/admin/queries";
 import { isDeletionPending, ORDER_STATUS_CHIP } from "@/lib/admin/presentation";
@@ -70,9 +70,9 @@ export default async function AdminUserPage({
   return (
     <>
       <nav aria-label="Breadcrumb" className="mt-2">
-        <Link href="/admin/users" className="jumplink">
+        <TextLink href="/admin/users">
           ← Users
-        </Link>
+        </TextLink>
       </nav>
 
       <Rv as="header" className="pagehead">
@@ -105,7 +105,7 @@ export default async function AdminUserPage({
 
       <div className="deck deck--two mb-8">
         <section className="tile" aria-label="Account">
-          <span className="microlabel">Account</span>
+          <SectionLabel>Account</SectionLabel>
           <KeyValueTable
             rows={[
               { label: "User id", value: user.id },
@@ -127,9 +127,9 @@ export default async function AdminUserPage({
           />
           <div className="mt-4 flex flex-wrap gap-2">
             {user.username && (
-              <Link href={`/u/${user.username}`} className="jumplink">
+              <TextLink href={`/u/${user.username}`}>
                 Public profile →
-              </Link>
+              </TextLink>
             )}
             {user.isAdmin ? (
               <span className="chip chip--spent">Admins are managed in SQL</span>
@@ -171,10 +171,10 @@ export default async function AdminUserPage({
         </section>
 
         <section className="tile" aria-label="Listings">
-          <span className="microlabel">
+          <SectionLabel>
             Listings ({user.totals.listings}
             {user.totals.listings > user.listings.length ? `, latest ${user.listings.length}` : ""})
-          </span>
+          </SectionLabel>
           {user.listings.length ? (
             <div className="rowlist">
               {user.listings.map((l) => (
@@ -213,26 +213,26 @@ export default async function AdminUserPage({
 
       <div className="deck deck--two mb-8">
         <section aria-label="Sales" className="tile">
-          <span className="microlabel">
+          <SectionLabel>
             Sales ({user.totals.sales}
             {user.totals.sales > user.sales.length ? `, latest ${user.sales.length}` : ""})
-          </span>
+          </SectionLabel>
           <OrderList rows={user.sales} role="seller" empty="Nothing sold." />
         </section>
         <section aria-label="Purchases" className="tile">
-          <span className="microlabel">
+          <SectionLabel>
             Purchases ({user.totals.purchases}
             {user.totals.purchases > user.purchases.length
               ? `, latest ${user.purchases.length}`
               : ""})
-          </span>
+          </SectionLabel>
           <OrderList rows={user.purchases} role="buyer" empty="Nothing bought." />
         </section>
       </div>
 
       {user.reportsAgainst.length > 0 && (
         <section aria-label="Reports against this user" className="mb-8">
-          <span className="microlabel">Reports against this user</span>
+          <SectionLabel>Reports against this user</SectionLabel>
           <div className="rowlist">
             {user.reportsAgainst.map((r) => (
               <div key={r.id} className="jobrow">
@@ -256,7 +256,7 @@ export default async function AdminUserPage({
 
       <section aria-label="Admin history">
         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-          <span className="microlabel !mb-0">Admin actions on this user</span>
+          <SectionLabel className="!mb-0">Admin actions on this user</SectionLabel>
           <ActionDialog
             action={adminAddNote}
             title="Internal note"

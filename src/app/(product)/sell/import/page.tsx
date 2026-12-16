@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { EmptyState, Foot, PageHead } from "@/components/ui";
+import { EmptyState, Foot, PageHead, TextLink } from "@/components/ui";
 import { resolveImportConfig } from "@/lib/listing-import/config";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 
@@ -51,9 +51,9 @@ export default async function ImportPage({
           mark="⏱"
           title="Importing is temporarily unavailable"
           action={
-            <Link href="/sell" className="jumplink">
+            <TextLink href="/sell">
               Create the listing yourself →
-            </Link>
+            </TextLink>
           }
         >
           The organizer behind imports is offline right now — your post is safe where it is.

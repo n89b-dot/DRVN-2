@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, TextArea, TextField } from "@/components/ui";
+import { Button, Disclosure, TextArea, TextField, TextLink } from "@/components/ui";
 import { useRecoverableAction } from "@/features/commerce/use-recoverable-action";
 import {
   cancelReturn,
@@ -94,9 +94,9 @@ export function ReturnShippingPanel({
             Get a prepaid return label
           </Button>
           {labelState.labelUrl && (
-            <a href={labelState.labelUrl} target="_blank" rel="noreferrer" className="jumplink">
+            <TextLink href={labelState.labelUrl} external>
               Print the return label →
-            </a>
+            </TextLink>
           )}
           <Result state={labelState} />
         </form>
@@ -131,9 +131,9 @@ export function ReturnShippingPanel({
 
       <form onSubmit={(event) => { event.preventDefault(); void cancelAction(new FormData(event.currentTarget)); }}>
         <input type="hidden" name="return_id" value={returnId} />
-        <button type="submit" disabled={cancelPending} className="jumplink">
+        <TextLink type="submit" disabled={cancelPending}>
           {cancelPending ? "Withdrawing…" : "Changed your mind? Withdraw the return"}
-        </button>
+        </TextLink>
         <Result state={cancelState} />
       </form>
     </div>
@@ -155,10 +155,7 @@ export function ReturnInspectionPanel({ returnId }: { returnId: string }) {
         <Result state={confirmState} />
       </form>
 
-      <details>
-        <summary className="jumplink cursor-pointer">
-          Wrong item, damaged, or not what you sent?
-        </summary>
+      <Disclosure summary="Wrong item, damaged, or not what you sent?">
         <form onSubmit={(event) => { event.preventDefault(); void problemAction(new FormData(event.currentTarget)); }} className="mt-3 grid gap-2">
           <input type="hidden" name="return_id" value={returnId} />
           <TextArea
@@ -176,7 +173,7 @@ export function ReturnInspectionPanel({ returnId }: { returnId: string }) {
           </Button>
           <Result state={problemState} />
         </form>
-      </details>
+      </Disclosure>
     </div>
   );
 }
@@ -234,9 +231,9 @@ export function ShopReturnApprovalPanel({ returnId }: { returnId: string }) {
       </form>
       <form onSubmit={(event) => { event.preventDefault(); void rejectAction(new FormData(event.currentTarget)); }}>
         <input type="hidden" name="return_id" value={returnId} />
-        <button type="submit" disabled={rejectPending} className="jumplink">
+        <TextLink type="submit" disabled={rejectPending}>
           {rejectPending ? "Declining…" : "Decline this request"}
-        </button>
+        </TextLink>
         <Result state={rejectState} />
       </form>
     </div>

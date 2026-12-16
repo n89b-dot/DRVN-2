@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { TextLink } from "@/components/ui";
 
 /**
  * Shared webhook-payload presentation: collapsible top-level keys, one-click
@@ -32,11 +33,7 @@ function CopyButton({ label, value }: { label: string; value?: string }) {
   const [copied, setCopied] = useState(false);
   if (!value) return null;
   return (
-    <button
-      type="button"
-      className="jumplink"
-      title={value}
-      onClick={() => {
+    <TextLink title={value} onClick={() => {
         navigator.clipboard
           ?.writeText(value)
           .then(() => {
@@ -44,10 +41,9 @@ function CopyButton({ label, value }: { label: string; value?: string }) {
             setTimeout(() => setCopied(false), 1200);
           })
           .catch(() => {});
-      }}
-    >
+      }}>
       {copied ? `${label} copied ✓` : `Copy ${label}`}
-    </button>
+    </TextLink>
   );
 }
 

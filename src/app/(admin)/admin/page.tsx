@@ -4,6 +4,7 @@ import { Rv } from "@/components/livesheet";
 import { getOverview, DISPUTE_SLA_DAYS } from "@/lib/admin/queries";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 import { cx, formatMoneyCompact } from "@/lib/format";
+import { SectionLabel } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,7 @@ function Kpi({
   const blank = value === 0;
   return (
     <Link href={href} className="tile tile--hover block">
-      <span className="microlabel">{label}</span>
+      <SectionLabel>{label}</SectionLabel>
       <span className={cx("num-giant block", live && "text-live", blank && "num-giant--blank")}>
         {value}
       </span>
@@ -118,19 +119,19 @@ export default async function AdminOverviewPage() {
 
       <section aria-label="Last seven days" className="deck deck--kpi deck--kpi-5 mb-8">
         <div className="tile">
-          <span className="microlabel">Orders · 7d</span>
+          <SectionLabel>Orders · 7d</SectionLabel>
           <span className="num-giant block">{o.orders7d}</span>
           <Delta now={o.orders7d} prev={o.orders7dPrev} />
         </div>
         <div className="tile">
-          <span className="microlabel">GMV · 7d</span>
+          <SectionLabel>GMV · 7d</SectionLabel>
           <span className="num-giant block" title={formatPrice(o.gmv7dCents)}>
             {formatMoneyCompact(o.gmv7dCents)}
           </span>
           <Delta now={o.gmv7dCents} prev={o.gmv7dPrevCents} money />
         </div>
         <div className="tile">
-          <span className="microlabel">Fees earned · 7d</span>
+          <SectionLabel>Fees earned · 7d</SectionLabel>
           <span className="num-giant block" title={formatPrice(o.fees7dCents)}>
             {formatMoneyCompact(o.fees7dCents)}
           </span>
@@ -138,7 +139,7 @@ export default async function AdminOverviewPage() {
           <Delta now={o.fees7dCents} prev={o.fees7dPrevCents} money />
         </div>
         <div className="tile">
-          <span className="microlabel">Refunded · 7d</span>
+          <SectionLabel>Refunded · 7d</SectionLabel>
           <span
             className={cx("num-giant block", o.refunds7dCents > 0 && "text-live")}
             title={formatPrice(o.refunds7dCents)}
@@ -148,7 +149,7 @@ export default async function AdminOverviewPage() {
           <Delta now={o.refunds7dCents} prev={o.refunds7dPrevCents} money badWhenUp />
         </div>
         <div className="tile">
-          <span className="microlabel">Moderation state</span>
+          <SectionLabel>Moderation state</SectionLabel>
           <span className="num-giant block">{o.suspendedSellers + o.removedListings}</span>
           <span className="order__meta mt-1 block">
             {o.suspendedSellers} suspended · {o.removedListings} removed listings

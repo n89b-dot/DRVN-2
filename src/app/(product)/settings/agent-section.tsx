@@ -1,9 +1,16 @@
 "use client";
 
-import Link from "next/link";
 import { useState, useTransition } from "react";
 
-import { ActionFooter, Badge, Button, Radio, TileHead } from "@/components/ui";
+import {
+  ActionFooter,
+  Badge,
+  Button,
+  Radio,
+  SectionLabel,
+  TextLink,
+  TileHead,
+} from "@/components/ui";
 import { AGENT_MODE_HINT, AGENT_MODE_LABEL, AGENT_MODES, type AgentMode } from "@/lib/agent/mode";
 
 import { AGENT_MODE_SAVED, announceAgentEvent } from "@/features/agent/chat-events";
@@ -42,7 +49,7 @@ export function AgentSection({ initialMode, running }: { initialMode: AgentMode;
         }}
       >
         <fieldset className="field">
-          <legend className="microlabel">Your agent</legend>
+          <SectionLabel as="legend">Your agent</SectionLabel>
           <div className="grid gap-1" role="radiogroup" aria-label="Your agent">
             {AGENT_MODES.map((option) => (
               <Radio
@@ -67,9 +74,9 @@ export function AgentSection({ initialMode, running }: { initialMode: AgentMode;
         <p className="field__hint max-w-[62ch]">
           Limits live on each listing: a minimum and target when selling, a private max when buying. Your agent never messages
           anyone else, and you can stop it on any listing from{" "}
-          <Link href="/agent" className="jumplink">
+          <TextLink href="/agent">
             Agent
-          </Link>
+          </TextLink>
           .
         </p>
         <ActionFooter

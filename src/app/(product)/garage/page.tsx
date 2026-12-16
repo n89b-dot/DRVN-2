@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { Rv } from "@/components/livesheet";
-import { Foot } from "@/components/ui";
+import { Foot, SectionLabel, TextLink } from "@/components/ui";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 import { getPageClient as createClient, getViewer } from "@/lib/supabase/page-context";
 import { requiredRead } from "@/lib/supabase/required-read";
@@ -104,7 +104,7 @@ export default async function GaragePage({
       <Rv as="header" className="pagehead pagehead--task garagehead">
         <div className="pagehead__row">
           <div>
-            <span className="microlabel">
+            <SectionLabel>
               {/* On a phone the tally alone fits one line; "Garage" is the
                   page's name in the nav already. */}
               <span className="max-sm:hidden">Garage{tally ? " — " : ""}</span>
@@ -112,7 +112,7 @@ export default async function GaragePage({
               {totals.sales > 0 && (
                 <span className="max-sm:hidden"> · {formatPrice(totals.sales)} in sales off them</span>
               )}
-            </span>
+            </SectionLabel>
             {/* Provenance stays a supporting fact (brand doc): the headline is
                 the cars; the tally and the sheets carry what's happening. */}
             <h1>
@@ -171,9 +171,9 @@ export default async function GaragePage({
                 {/* Details, the showcase and deleting the car stay on the
                     full page (G-5 keeps it) — they are occasional, and this
                     view is for what changes week to week. */}
-                <Link href={`/garage/${focused.id}/edit`} className="jumplink justify-self-start">
+                <TextLink href={`/garage/${focused.id}/edit`} className="justify-self-start">
                   Car details, showcase and more →
-                </Link>
+                </TextLink>
               </div>
             ),
           }}

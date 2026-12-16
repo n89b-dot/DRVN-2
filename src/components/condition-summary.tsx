@@ -1,6 +1,7 @@
 import type { Json } from "@/lib/database.types";
 import { checklistRows, gradeLabel, gradeMeaning, type ChecklistAnswer } from "@/lib/marketplace/grading";
 import { conditionLabel } from "@/lib/marketplace/taxonomy";
+import { SectionLabel } from "@/components/ui";
 
 /**
  * The shape written into order_items.condition_snapshot by the 0024 trigger
@@ -80,7 +81,7 @@ export function ConditionSummary({
 
   return (
     <div>
-      <span className="microlabel microlabel--ink">{label}</span>
+      <SectionLabel variant="heading">{label}</SectionLabel>
       {(snapshot.grade || snapshot.condition) && (
         <p className="mt-2 text-body">
           {snapshot.grade && <span className="chip chip--ok">{gradeLabel(snapshot.grade)}</span>}{" "}

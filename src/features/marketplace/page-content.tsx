@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { Alert, FilterGroup, FilterLink, Foot, PageHead } from "@/components/ui";
+import { Alert, FilterGroup, FilterLink, Foot, PageHead, TextLink } from "@/components/ui";
 import { fetchListings } from "@/lib/marketplace/query";
 import { CATEGORY_REDIRECTS, categoryHref, hasMarketplaceSearch, marketplaceHref, marketplacePath, normalizeMarketplaceState, type RawMarketplaceParams } from "@/lib/marketplace/state";
 import { getCategory } from "@/lib/marketplace/taxonomy";
@@ -143,7 +143,7 @@ export async function MarketplacePageContent({ raw, categorySlug, subcategorySlu
         {!user && (
           <p className="marketplace-head__visitor">
             No account needed to buy · Payment held until it arrives ·{" "}
-            <Link href="/protection" className="jumplink">Buyer protection</Link>
+            <TextLink href="/protection">Buyer protection</TextLink>
           </p>
         )}
       </PageHead>

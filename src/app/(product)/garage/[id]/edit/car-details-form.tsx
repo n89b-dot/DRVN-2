@@ -3,7 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { unstable_rethrow } from "next/navigation";
 
-import { Button, TextArea, TextField } from "@/components/ui";
+import { Button, SectionLabel, TextArea, TextField } from "@/components/ui";
 import type { Car } from "@/lib/database.types";
 
 import { updateCar, type ActionState } from "../../actions";
@@ -25,7 +25,7 @@ export function CarDetailsForm({ car, isMain }: { car: Car; isMain: boolean }) {
   return (
     <section className="tile">
       <div className="tile__head">
-        <span className="microlabel microlabel--ink">Details — shown on the build page</span>
+        <SectionLabel variant="heading">Details — shown on the build page</SectionLabel>
       </div>
       <form className="flex flex-col gap-4" onChange={() => { revision.current += 1; setDirty(true); }} onSubmit={(event) => {
         event.preventDefault();
@@ -83,7 +83,7 @@ export function CarDetailsForm({ car, isMain }: { car: Car; isMain: boolean }) {
             carries two — the decode explainer plus the conditional "✓ Decoded"
             line. */}
         <label className="field !mb-0">
-          <span className="microlabel">VIN — optional, verifies the fields above</span>
+          <SectionLabel>VIN — optional, verifies the fields above</SectionLabel>
           <input
             name="vin"
             defaultValue={car.vin ?? ""}
@@ -154,9 +154,9 @@ export function CarDetailsForm({ car, isMain }: { car: Car; isMain: boolean }) {
         )}
         <div className="flex items-center justify-end gap-4">
           {dirty && !pending && (
-            <span className="microlabel" role="status">
+            <SectionLabel role="status">
               Unsaved changes
-            </span>
+            </SectionLabel>
           )}
           <Button type="submit" variant="live" loading={pending} pendingLabel="Saving…">
             Save changes

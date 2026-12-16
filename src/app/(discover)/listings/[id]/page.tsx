@@ -15,6 +15,8 @@ import {
   Media,
   Mosaic,
   ratingLine,
+  SectionLabel,
+  TextLink,
   TileHead,
   VehicleCard,
 } from "@/components/ui";
@@ -341,7 +343,7 @@ export default async function ListingPage({
       {/* An item title, not a display head: ~28–32px, so the gallery starts
           right under it instead of under two lines of 52px type. */}
       <Rv as="header" className="pagehead pagehead--item">
-        <span className="microlabel">
+        <SectionLabel>
           <Link href="/marketplace" className="hover:text-live">
             Marketplace
           </Link>
@@ -354,7 +356,7 @@ export default async function ListingPage({
             </>
           )}
           {listing.part_number && ` · part no. ${listing.part_number}`}
-        </span>
+        </SectionLabel>
         <h1>{listing.title}</h1>
       </Rv>
 
@@ -406,7 +408,7 @@ export default async function ListingPage({
               </p>
             )}
             <div className="pdp__ask">
-              <span className="microlabel">Asking</span>
+              <SectionLabel>Asking</SectionLabel>
               {/* Save is a bookmark beside the price, not a fourth full-width
                   button under Buy / Cart / Offer. */}
               {!isOwn && (
@@ -446,9 +448,9 @@ export default async function ListingPage({
                 <ButtonLink href={`/offers?listing=${listing.id}`} variant="ghost" className="w-full">
                   {(openOfferCount ?? 0) > 0 ? `Offers (${openOfferCount})` : "Offers"}
                 </ButtonLink>
-                <Link href="/listings" className="jumplink mt-1 justify-self-start">
+                <TextLink href="/listings" className="mt-1 justify-self-start">
                   Pause or archive in My Listings
-                </Link>
+                </TextLink>
               </div>
             ) : (
               <PurchaseActions
@@ -519,9 +521,9 @@ export default async function ListingPage({
             )}
             {sourceCar?.is_public && (
               <div className="pdp__source">
-                <span className="microlabel microlabel--ink">
+                <SectionLabel variant="heading">
                   {modLineName ? `Came off this car — ${modLineName}` : "Came off this car"}
-                </span>
+                </SectionLabel>
                 <VehicleCard
                   vehicle={{
                     id: sourceCar.id,
@@ -599,7 +601,7 @@ export default async function ListingPage({
               {!selectedVehicle && bestGarage && <p className="kv mt-2">Your garage: {carTitle(bestGarage.car)}</p>}
               <p className="mt-2"><strong>{evidence.label}</strong></p>
               <p className="spec-note mt-1">{evidence.detail}</p>
-              {!selectedVehicle && <Link href={returnTo ?? `/marketplace/${listing.category}`} className="jumplink mt-3 inline-block">Choose a vehicle in the marketplace</Link>}
+              {!selectedVehicle && <TextLink href={returnTo ?? `/marketplace/${listing.category}`} className="mt-3 inline-block">Choose a vehicle in the marketplace</TextLink>}
             </Rv>
           )}
         </div>
@@ -608,7 +610,7 @@ export default async function ListingPage({
         <div className="pdp__content min-w-0">
           {listing.description && (
             <div className="mt-8">
-              <span className="microlabel microlabel--ink">Description</span>
+              <SectionLabel variant="heading">Description</SectionLabel>
               <p className="mt-2 whitespace-pre-line text-body leading-relaxed">
                 {listing.description}
               </p>
@@ -619,7 +621,7 @@ export default async function ListingPage({
               exactly what freezes onto the order at purchase. */}
           {(listing.grade || checklist.length > 0) && (
             <div className="mt-8">
-              <span className="microlabel microlabel--ink">Condition — seller-declared</span>
+              <SectionLabel variant="heading">Condition — seller-declared</SectionLabel>
               {listing.grade && (
                 <p className="mt-2 text-body">
                   <Badge>{gradeLabel(listing.grade)}</Badge>{" "}
@@ -678,9 +680,9 @@ export default async function ListingPage({
               )}
               <p className="spec-note col-span-full mt-2">
                 <b>Seller-stated.</b> Not verified by DRVN — always confirm fitment for your car.{" "}
-                <Link href="/protection" className="jumplink">
+                <TextLink href="/protection">
                   How protection works
-                </Link>
+                </TextLink>
               </p>
             </div>
           )}
@@ -711,9 +713,9 @@ export default async function ListingPage({
                 Report a problem within {DISPUTE_WINDOW_DAYS} days of delivery and the seller has{" "}
                 {SELLER_RESPONSE_DAYS} business days to respond before DRVN can step in.
               </p>
-              <Link href="/protection" className="jumplink mt-2 inline-flex">
+              <TextLink href="/protection" className="mt-2 inline-flex">
                 How protection &amp; disputes work
-              </Link>
+              </TextLink>
             </Rv>
           </div>
         )}
@@ -728,7 +730,9 @@ export default async function ListingPage({
         <section className="deck">
           <div className="marketplace-grid">
             <div className="tile__head">
-              <span className="microlabel microlabel--ink">{isOwn ? "Your other listings" : "More from this seller"}</span>
+              <SectionLabel
+                variant="heading"
+              >{isOwn ? "Your other listings" : "More from this seller"}</SectionLabel>
             </div>
             <Mosaic label={isOwn ? "Your other listings" : "More from this seller"}>
               {moreFromSellerCards.map((card) => (
@@ -777,7 +781,7 @@ async function SimilarInCategory({
     <section className="deck">
       <div className="marketplace-grid">
         <div className="tile__head">
-          <span className="microlabel microlabel--ink">Similar in this category</span>
+          <SectionLabel variant="heading">Similar in this category</SectionLabel>
         </div>
         <Mosaic label="Similar in this category">
           {cards.map((card) => (

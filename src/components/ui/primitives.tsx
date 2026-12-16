@@ -8,6 +8,7 @@ import { cx } from "@/lib/format";
 import { usePhotoFallback } from "./photo-image";
 
 import { Icon } from "./icons";
+import { SectionLabel } from "./section-label";
 
 /** Constrained page column. Despite its name this rendered the full 1200px
  *  `.wrap` for years — every "narrow" page was actually full-width. It now
@@ -164,10 +165,6 @@ export function MetadataTags({ tags }: { tags: string[] }) {
   );
 }
 
-export function SectionLabel({ children }: { children: ReactNode }) {
-  return <p className="microlabel microlabel--ink">{children}</p>;
-}
-
 /** Scrollable thumbnail strip — media plates on the sheet, no borders.
  *  Native scrollbar is suppressed (`.hgallery`); overflow is signalled by
  *  edge fades and hover paddles instead. */
@@ -259,7 +256,7 @@ export function TabNav({
 }) {
   return (
     <div className="jumprow">
-      <span className="microlabel">On this page</span>
+      <SectionLabel>On this page</SectionLabel>
       {tabs.map((tab) => (
         <button
           key={tab}

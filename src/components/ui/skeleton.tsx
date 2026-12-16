@@ -1,3 +1,4 @@
+import { SectionLabel } from "./section-label";
 /**
  * Loading skeletons using the `.ghostrow` / `.gbar` / `.gbox` language that
  * shipped in the Livesheet stylesheet and had no call site — every route
@@ -41,7 +42,7 @@ export function SkeletonCardGrid({ label = "Loading", cards = 6 }: { label?: str
         {label}…
       </p>
       <header className="pagehead is-loading" aria-hidden="true">
-        <span className="microlabel">{label}…</span>
+        <SectionLabel>{label}…</SectionLabel>
         <span className="gbar mt-3 !h-8 !w-[60%]" />
         <span className="gbar gbar--sm mt-3 !w-[40%]" />
       </header>
@@ -63,7 +64,7 @@ export function SkeletonPdp() {
         Loading listing…
       </p>
       <header className="pagehead is-loading" aria-hidden="true">
-        <span className="microlabel">Loading…</span>
+        <SectionLabel>Loading…</SectionLabel>
         <span className="gbar mt-3 !h-8 !w-[55%]" />
       </header>
       <div className="grid gap-6 lg:grid-cols-[1.35fr_1fr] is-loading" aria-hidden="true">
@@ -93,7 +94,7 @@ export function SkeletonLedger({ rows = 6 }: { rows?: number }) {
         Loading…
       </p>
       <header className="pagehead is-loading" aria-hidden="true">
-        <span className="microlabel">Loading…</span>
+        <SectionLabel>Loading…</SectionLabel>
         <span className="gbar mt-3 !h-8 !w-[35%]" />
       </header>
       <SkeletonRows rows={rows} />
@@ -116,7 +117,7 @@ export function SkeletonPage({
         {label}…
       </p>
       <header className="pagehead is-loading" aria-hidden="true">
-        <span className="microlabel">{label}…</span>
+        <SectionLabel>{label}…</SectionLabel>
         <span className="gbar mt-3 !h-8 !w-[60%]" />
         <span className="gbar gbar--sm mt-3 !w-[40%]" />
       </header>

@@ -3,7 +3,7 @@
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 
-import { ConfirmDialog } from "@/components/ui";
+import { ConfirmDialog, SectionLabel } from "@/components/ui";
 
 import { deleteCar, type ActionState } from "../../actions";
 
@@ -39,7 +39,7 @@ export function DangerZone({ carId, carTitle }: { carId: string; carTitle: strin
 
   return (
     <section className="undrawn !place-items-start text-left">
-      <span className="microlabel microlabel--live">Delete this car — irreversible</span>
+      <SectionLabel variant="attention">Delete this car — irreversible</SectionLabel>
       <p className="!m-0 max-w-[62ch]">
         Removes the car, its build page, photos, mods and updates. Parts you&apos;ve already sold
         keep their record. This cannot be undone.

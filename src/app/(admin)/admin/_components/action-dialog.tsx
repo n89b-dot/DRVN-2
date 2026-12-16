@@ -1,12 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 
-import { Button, Dialog, TextField } from "@/components/ui";
+import { Button, Dialog, SectionLabel, TextField, TextLink } from "@/components/ui";
 import type { AdminActionState } from "@/lib/admin/actions";
-import { cx } from "@/lib/format";
 
 import { announceAdminAction } from "./admin-action-toast";
 
@@ -156,9 +154,9 @@ export function ActionDialog({
               if (f.kind === "reason") {
                 return (
                   <div key={fieldId} className="field">
-                    <label htmlFor={fieldId} className="microlabel">
+                    <SectionLabel as="label" htmlFor={fieldId}>
                       {f.label ?? "Reason (recorded in the audit log)"}
-                    </label>
+                    </SectionLabel>
                     <textarea
                       id={fieldId}
                       name={f.name ?? "reason"}
@@ -177,9 +175,9 @@ export function ActionDialog({
               if (f.kind === "amount") {
                 return (
                   <div key={fieldId} className="field">
-                    <label htmlFor={fieldId} className="microlabel">
+                    <SectionLabel as="label" htmlFor={fieldId}>
                       {f.label}
-                    </label>
+                    </SectionLabel>
                     <input
                       id={fieldId}
                       name={f.name ?? "amount"}
@@ -196,9 +194,9 @@ export function ActionDialog({
               }
               return (
                 <div key={fieldId} className="field">
-                  <label htmlFor={fieldId} className="microlabel">
+                  <SectionLabel as="label" htmlFor={fieldId}>
                     {f.label}
-                  </label>
+                  </SectionLabel>
                   <select
                     id={fieldId}
                     name={f.name}
@@ -227,9 +225,9 @@ export function ActionDialog({
                 {/reconcil/i.test(state.error) && (
                   <>
                     {" "}
-                    <Link href="/admin/audit#pending" className="jumplink">
+                    <TextLink href="/admin/audit#pending">
                       Pending operations →
-                    </Link>
+                    </TextLink>
                   </>
                 )}
               </p>
@@ -259,13 +257,14 @@ export function ActionDialog({
                 Reload to see what happened
               </Button>
             ) : (
-              <button
+              <Button
                 type="submit"
+                variant={danger ? "live" : "default"}
                 disabled={pending}
-                className={cx("btn", danger && "btn--live", pending && "opacity-60")}
+                className={pending ? "opacity-60" : undefined}
               >
                 {pending ? "Working…" : submitLabel}
-              </button>
+              </Button>
             )}
           </form>
         </div>

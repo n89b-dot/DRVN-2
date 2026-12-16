@@ -2,7 +2,18 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { AgentHeader } from "@/components/commerce";
-import { Alert, ButtonLink, EmptyState, Foot, ObjectRow, SheetTabs, ThreadDivider, ThreadEvent, TileHead } from "@/components/ui";
+import {
+  Alert,
+  ButtonLink,
+  EmptyState,
+  Foot,
+  ObjectRow,
+  SheetTabs,
+  TextLink,
+  ThreadDivider,
+  ThreadEvent,
+  TileHead,
+} from "@/components/ui";
 import { ApprovalActions } from "@/features/agent/approval-actions";
 import { buyerStops } from "@/features/agent/buyer-stops";
 import { StopBuyerAgent } from "@/features/agent/stop-buyer-agent";
@@ -216,9 +227,9 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
     const why = task?.offer_id ? (
       <>
         {" · "}
-        <Link href={`/offers/${task.offer_id}`} className="underline decoration-dotted">
+        <TextLink tone="inline" href={`/offers/${task.offer_id}`} className="decoration-dotted">
           why
-        </Link>
+        </TextLink>
       </>
     ) : null;
     if (event.kind === "move") {
@@ -311,16 +322,16 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
             {mode === "off"
               ? "It does nothing until you turn it back on. "
               : "It answers and suggests, but won't negotiate or start anything for you. "}
-            <Link href="/settings#agent" className="jumplink">
+            <TextLink href="/settings#agent">
               Change it in Settings →
-            </Link>
+            </TextLink>
             {!chatOpen && (
               <>
                 {" "}
                 Your chat with it is under{" "}
-                <Link href="/settings#privacy" className="jumplink">
+                <TextLink href="/settings#privacy">
                   Settings → Privacy
-                </Link>
+                </TextLink>
                 , where you can clear it.
               </>
             )}
