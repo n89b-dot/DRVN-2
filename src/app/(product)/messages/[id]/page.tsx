@@ -57,9 +57,12 @@ export default async function ConversationPage({
   if (!target) notFound();
 
   // Opened by order/offer id but the person's conversation exists: land on it,
-  // with the reply defaulted to the deal the link was about.
+  // with the reply defaulted to the deal the link was about. A history link
+  // (`before`) keeps its place: dropping it showed the latest messages and the
+  // composer to someone who had asked for the earlier ones.
   if (target.conversationId && target.conversationId !== id) {
-    redirect(`/messages/${target.conversationId}${inboxQuery(inboxParams, { about: target.dealKey ?? undefined })}`);
+    const before = raw.before && !Number.isNaN(Date.parse(raw.before)) ? raw.before : undefined;
+    redirect(`/messages/${target.conversationId}${inboxQuery(inboxParams, { about: target.dealKey ?? undefined, before })}`);
   }
 
   const markRead = target.conversationId ? markConversationRead(supabase, user.id, target.conversationId) : Promise.resolve();

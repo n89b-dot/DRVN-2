@@ -397,6 +397,31 @@
   .deck--three {
     grid-template-columns: repeat(3, 1fr);
   }
+  /* A seller's shop as statements (StatementBlock): two across on a phone
+     with the first and last the full width, two across to 1180px, then the
+     first wider and four across. */
+  .deck--statements {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+  .deck--statements > :first-child,
+  .deck--statements > :last-child {
+    grid-column: 1 / -1;
+  }
+  @media (min-width: 901px) {
+    .deck--statements {
+      gap: var(--space-3);
+    }
+    .deck--statements > :first-child,
+    .deck--statements > :last-child {
+      grid-column: auto;
+    }
+  }
+  @media (min-width: 1181px) {
+    .deck--statements {
+      grid-template-columns: 1.3fr 1fr 1fr 1fr;
+    }
+  }
 
   .tile {
     background: var(--tile);

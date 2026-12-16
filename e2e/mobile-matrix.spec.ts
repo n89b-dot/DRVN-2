@@ -407,14 +407,27 @@ test.describe.serial("authenticated matrix @ 390x844", () => {
       ).toBeGreaterThanOrEqual(16);
       await input.fill("Matrix check — does this fit the MX car?");
       await composer.getByRole("button", { name: /send/i }).click();
-      // Server action + router.refresh on a cold production route can take a
-      // while — the default 10s flaked.
-      await expect(page.getByText(/does this fit the MX car/i).first()).toBeVisible({
+      // The box empties only once the send is stored, and the conversation
+      // with it. The text alone was found in the box itself while sending (a
+      // controlled textarea carries its value as text), so the history visit
+      // below raced the send: before it was stored the order id had no
+      // conversation and stayed put; after, it redirected. Server action +
+      // router.refresh on a cold production route can take a while — the
+      // default 10s flaked.
+      await expect(input).toHaveValue("", { timeout: 30_000 });
+      // In the conversation: once stored, the message is also the inbox
+      // list's preview, and on a phone the list is hidden.
+      await expect(page.getByTestId("conversation").getByText(/does this fit the MX car/i)).toBeVisible({
         timeout: 30_000,
       });
 
-      // History mode retires the composer and offers the way back.
+      // History mode retires the composer and offers the way back. The order
+      // id now has a conversation, so this goes through its redirect, which
+      // keeps `before`.
       await page.goto(`/messages/${orderId}?before=${encodeURIComponent(new Date().toISOString())}`);
+      await expect(page).toHaveURL(
+        (url) => url.pathname !== `/messages/${orderId}` && url.searchParams.has("before"),
+      );
       await expect(page.getByTestId("chat-composer")).toHaveCount(0);
       await expect(page.getByRole("link", { name: /back to the latest to reply/i })).toBeVisible();
     } else {
