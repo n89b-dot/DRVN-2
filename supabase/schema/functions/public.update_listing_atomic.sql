@@ -10,6 +10,7 @@ declare
   v_row public.listings%rowtype;
   v_removed text[];
   v_updated_at timestamptz;
+  v_sizes jsonb;
   v_floor integer;
 begin
   if v_actor is null then raise exception 'Sign in first' using errcode = '42501'; end if;
@@ -94,10 +95,20 @@ begin
     where li.listing_id = p_listing
       and li.url not in (select item->>'url' from jsonb_array_elements(p_images) as image(item));
 
+    -- A photo kept from before keeps its size when the edit doesn't send one
+    -- (a photo saved before sizes were recorded, or an older page).
+    select coalesce(jsonb_object_agg(li.url, jsonb_build_object('width', li.width, 'height', li.height)), '{}')
+      into v_sizes
+    from public.listing_images li
+    where li.listing_id = p_listing and li.width is not null;
+
     delete from public.listing_images where listing_id = p_listing;
-    insert into public.listing_images(listing_id, url, alt, position)
-    select p_listing, item->>'url', nullif(item->>'alt', ''), ordinality - 1
-    from jsonb_array_elements(p_images) with ordinality as image(item, ordinality);
+    insert into public.listing_images(listing_id, url, alt, position, width, height)
+    select p_listing, item->>'url', nullif(item->>'alt', ''), ordinality - 1,
+           coalesce(sent.width, kept.width), coalesce(sent.height, kept.height)
+    from jsonb_array_elements(p_images) with ordinality as image(item, ordinality)
+    cross join lateral public.listing_photo_size(item) as sent
+    cross join lateral public.listing_photo_size(v_sizes->(item->>'url')) as kept;
   end if;
 
   delete from public.listing_fitments where listing_id = p_listing;

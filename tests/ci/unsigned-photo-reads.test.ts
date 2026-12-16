@@ -121,7 +121,8 @@ describe("N1053: a member photo read with the service role is read signed, or sa
     const sources = new Map(walk(join(ROOT, "src")).sort().map((file) => [file, readFileSync(file, "utf8")]));
     const helpers = photoHelpers(sources);
     // The card helper every listing grid uses must be among the functions followed, or the scan has gone blind.
-    expect(helpers.get("hydrateListingCards")?.get(0)).toBe("listing_images.url");
+    // It reads the cover row whole (`*`, Tuner 5.1), for the photo's size.
+    expect(helpers.get("hydrateListingCards")?.get(0)).toBe("listing_images.*");
     for (const [file, source] of sources) {
       const reads = unsignedPhotoReads(source, helpers, file);
       if (!reads.length) continue;

@@ -15,6 +15,7 @@ import { searchListingPage } from "@/lib/marketplace/search/typesense";
 import { resolveVehicleFilter, type VehicleFilterSelection } from "@/lib/vehicles/catalog";
 import { vehicleLabel } from "@/lib/vehicles/label";
 import { normalizeMarketplaceState, type ListingFilters, type ListingSort } from "./state";
+import { photoShape, type PhotoShape } from "@/lib/photo-shape";
 export type { ListingFilters, ListingSort } from "./state";
 
 type ListingPageContext = {
@@ -135,10 +136,12 @@ export async function hydrateListingCards(
       // photo of every listing on the page (up to a dozen each) and keep the
       // first. Both save paths number a listing's photos from 0
       // (save_listing_creation, update_listing_atomic), so the cover is the
-      // row at position 0.
+      // row at position 0. The whole row, for the photo's size (Tuner 5.1):
+      // naming width and height would break every card on a database that
+      // has not had 20261216090000 yet; `*` reads them where they are.
       supabase
         .from("listing_images")
-        .select("listing_id, url, position")
+        .select("*")
         .in("listing_id", ids)
         .eq("position", 0)
         // At most one row a listing.
@@ -168,9 +171,14 @@ export async function hydrateListingCards(
         : Promise.resolve({ data: [] }),
     ]);
 
-  const coverByListing = new Map<string, string>();
+  type Cover = { url: string; shape: PhotoShape };
+  const coverOf = (image: { url: string; width?: number | null; height?: number | null }): Cover => ({
+    url: image.url,
+    shape: photoShape(image.width, image.height),
+  });
+  const coverByListing = new Map<string, Cover>();
   for (const image of images ?? []) {
-    if (!coverByListing.has(image.listing_id)) coverByListing.set(image.listing_id, image.url);
+    if (!coverByListing.has(image.listing_id)) coverByListing.set(image.listing_id, coverOf(image));
   }
   // A listing with photos but none at position 0: its first photo was
   // removed without the rest being renumbered (a copyright takedown deletes
@@ -180,13 +188,13 @@ export async function hydrateListingCards(
   if (uncovered.length) {
     const { data: rest } = await supabase
       .from("listing_images")
-      .select("listing_id, url, position")
+      .select("*")
       .in("listing_id", uncovered)
       .order("position")
       // A few listings' photos at most; the first of each is all that is used.
       .limit(1000);
     for (const image of rest ?? []) {
-      if (!coverByListing.has(image.listing_id)) coverByListing.set(image.listing_id, image.url);
+      if (!coverByListing.has(image.listing_id)) coverByListing.set(image.listing_id, coverOf(image));
     }
   }
 
@@ -234,7 +242,8 @@ export async function hydrateListingCards(
       shipping_mode: r.shipping_mode === "flat" || r.shipping_mode === "drvn" || r.shipping_mode === "pickup_only" ? r.shipping_mode : undefined,
       condition: r.condition,
       location: r.location,
-      cover_url: coverByListing.get(r.id) ?? null,
+      cover_url: coverByListing.get(r.id)?.url ?? null,
+      cover_shape: coverByListing.get(r.id)?.shape ?? "wide",
       part_number: r.part_number,
       brand: r.brand ?? null,
       part_miles: r.part_miles ?? null,

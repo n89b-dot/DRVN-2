@@ -117,10 +117,13 @@ export const Home: Example = {
 };
 
 export const Square: Example = {
-  name: "A square photo, once photos record their shape",
+  name: "A square photo, an upright one and a 4:3 one",
   render: () => (
     <PartGrid label="Parts for sale">
       <PartCard key="a" part={{ ...PARTS.sameModel, cover_shape: "square" }} isLoggedIn viewerId="me" />
+      {/* An upright photo (3:4) is shown square, not cut to 4:3. */}
+      <PartCard key="u" part={{ ...PARTS.yearNeeded, id: "pc-upright", title: "OEM 15-inch alloy wheel with tyre", cover_url: PHOTO.wheelsUpright, cover_shape: "square" }} isLoggedIn viewerId="me" />
+      <PartCard key="b" part={{ ...PARTS.yearNeeded, cover_shape: "wide" }} isLoggedIn viewerId="me" />
     </PartGrid>
   ),
 };
