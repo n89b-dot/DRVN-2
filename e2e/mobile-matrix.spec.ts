@@ -457,4 +457,19 @@ test.describe.serial("authenticated matrix @ 390x844", () => {
       }, { timeout: 30_000 })
       .toBeGreaterThan(0);
   });
+
+  // Signed in, the marketplace offers "Parts for my <car>": a long car name
+  // must wrap inside the screen, not push the page wider (Tuner 2.1).
+  test("marketplace, signed in with a long car name: nothing wider than the screen", async ({ page }) => {
+    test.setTimeout(120_000);
+    const longCar = makeUser("mx-longcar", stamp);
+    await signUp(page, longCar);
+    await addCar(page, `Alfa Romeo Giulia Quadrifoglio Verde Carbon Edition ${stamp}`);
+    for (const tier of PHONE_TIERS) {
+      await page.setViewportSize(VIEWPORTS[tier]);
+      await page.goto("/marketplace");
+      await expect(page.getByRole("button", { name: /^Parts for my Alfa Romeo/ })).toBeVisible();
+      await assertNoHorizontalOverflow(page);
+    }
+  });
 });

@@ -1138,9 +1138,10 @@
     text-overflow: ellipsis;
     color: var(--dim);
   }
+  /* A deal waiting on the member ("Ship it"): work that is due, in warn. */
   .dealchip--move {
-    background: var(--live-tint);
-    color: var(--live-text);
+    background: var(--warn-tint);
+    color: var(--warn);
   }
   .dealchip--move .dealchip__title {
     color: inherit;
@@ -1185,7 +1186,7 @@
     color: var(--dim);
   }
   .dealcard--move .dealcard__eyebrow {
-    color: var(--live-text);
+    color: var(--warn);
   }
   .dealcard__title {
     font-size: var(--text-small);
