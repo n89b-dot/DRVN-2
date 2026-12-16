@@ -51,7 +51,7 @@ function render(myOffer: { id: string; amountCents: number; counterCents: number
 }
 
 const buybar = () => {
-  const bar = host.querySelector(".buybar");
+  const bar = host.querySelector('[data-testid="buy-bar"]');
   if (!bar) throw new Error("No buy bar");
   return bar;
 };

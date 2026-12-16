@@ -134,12 +134,14 @@ for (const tier of PHONE_TIERS) {
       // when an image settled (or failed) between reads and shifted layout.
       const order = await page.evaluate(() => {
         const rail = document.querySelector("[data-testid=listing-rail]");
-        if (!rail) return null;
+        const content = document.querySelector("[data-testid=listing-content]");
+        if (!rail || !content) return null;
         const y = (el: Element | null | undefined) =>
           el ? el.getBoundingClientRect().top + window.scrollY : null;
         const buttons = [...rail.querySelectorAll("button")];
         const buy = buttons.find((b) => /buy now/i.test(b.textContent ?? ""));
-        const watching = [...rail.querySelectorAll("*")].find(
+        // The watcher count is one of the part's facts, below the rail.
+        const watching = [...content.querySelectorAll("*")].find(
           (el) => el.children.length === 0 && /^watching$/i.test((el.textContent ?? "").trim())
         );
         const dispatch = [...rail.querySelectorAll("p")].find((el) =>
@@ -160,11 +162,11 @@ for (const tier of PHONE_TIERS) {
       expect(order!.buyHeight!).toBeGreaterThanOrEqual(40);
       expect(order!.price!).toBeLessThan(order!.buy!);
       // The fixture's one watcher is public (listing_watch_counts, R2-09),
-      // so "Watching" is drawn for a guest and sits after the actions. The
-      // dispatch note is always part of the record.
+      // so "Watching" is drawn for a guest, among the part's facts after the
+      // actions. The dispatch note is always part of the seller's block.
       expect(order!.watching, "a guest sees the public watcher count").not.toBeNull();
       expect(order!.buy!).toBeLessThan(order!.watching!);
-      await expect(page.getByTestId("listing-rail").getByText("1 watching")).toBeVisible();
+      await expect(page.getByTestId("listing-content").getByText("1 watching")).toBeVisible();
       expect(order!.dispatch, "the dispatch note must render").not.toBeNull();
       expect(order!.buy!).toBeLessThan(order!.dispatch!);
 

@@ -535,4 +535,37 @@
     max-width: min(60ch, 92vw);
     text-align: center;
   }
+
+  /* ---------- Breadcrumb: where a page sits ("Marketplace / Performance") ----------
+     The earlier links grey, the last (the nearest way back) black. */
+  .crumbs__list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+  }
+  .crumbs__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    color: var(--ink-3);
+  }
+  .crumbs__item:last-child {
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .crumbs__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch);
+    color: inherit;
+    overflow-wrap: anywhere;
+  }
+  .crumbs__link:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
 }

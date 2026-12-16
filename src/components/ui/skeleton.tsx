@@ -56,32 +56,38 @@ export function SkeletonCardGrid({ label = "Loading", cards = 6 }: { label?: str
   );
 }
 
-/** Two-column PDP placeholder — media block left, purchase rail right,
- *  mirroring the `.pdp` desktop grid and stacking on mobile. */
+/** The part page's placeholder, in its own columns: the way back, then the
+ *  photos; beside them from 981px (below them on a phone) the title, the
+ *  car it came off and the price block with its three buttons. */
 export function SkeletonPdp() {
   return (
     <div className="wrap">
       <p role="status" aria-live="polite" className="sr-only">
-        Loading listing…
+        Loading the part…
       </p>
-      <header className="pagehead is-loading" aria-hidden="true">
-        <SectionLabel>Loading…</SectionLabel>
-        <span className="gbar mt-3 !h-8 !w-[55%]" />
-      </header>
-      <div className="grid gap-6 lg:grid-cols-[1.35fr_1fr] is-loading" aria-hidden="true">
-        <div>
-          <span className="gbox block !h-auto !w-full aspect-[16/8.5] !rounded-r" />
-          <span className="gbar mt-6 !w-[85%]" />
-          <span className="gbar gbar--sm mt-2 !w-[70%]" />
-          <span className="gbar gbar--sm mt-2 !w-[60%]" />
+      <div className="is-loading" aria-hidden="true">
+        <span className="gbar gbar--sm mb-4 !w-[40%] max-w-[240px]" />
+        <div className="grid grid-cols-1 gap-6 min-[981px]:grid-cols-[minmax(0,1fr)_400px] min-[981px]:gap-x-12">
+          <div>
+            <span className="gbox block aspect-[4/3] !h-auto !w-full !rounded-[var(--radius-stage)]" />
+            <div className="mt-2 flex gap-2">
+              <span className="gbox !h-16 !w-16 !rounded-[var(--radius-field)]" />
+              <span className="gbox !h-16 !w-16 !rounded-[var(--radius-field)]" />
+              <span className="gbox !h-16 !w-16 !rounded-[var(--radius-field)]" />
+            </div>
+          </div>
+          <div className="flex flex-col gap-4">
+            <span className="gbar !h-8 !w-[85%]" />
+            <span className="gbox block !h-[88px] !w-full !rounded-[var(--radius-block)]" />
+            <Block>
+              <span className="gbar gbar--sm !w-[30%]" />
+              <span className="gbar mt-3 !h-10 !w-[55%]" />
+              <span className="gbar gbar--sm mt-3 !w-[65%]" />
+              <span className="gbar mt-5 !h-10 !w-full !rounded-[var(--radius-pill)]" />
+              <span className="gbar mt-2 !h-10 !w-full !rounded-[var(--radius-pill)]" />
+            </Block>
+          </div>
         </div>
-        <Block>
-          <span className="gbar gbar--sm !w-[30%]" />
-          <span className="gbar mt-3 !h-10 !w-[55%]" />
-          <span className="gbar gbar--sm mt-3 !w-[65%]" />
-          <span className="gbar mt-5 !h-10 !w-full !rounded-ctl" />
-          <span className="gbar mt-2 !h-10 !w-full !rounded-ctl" />
-        </Block>
       </div>
     </div>
   );

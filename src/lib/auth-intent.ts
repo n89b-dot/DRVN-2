@@ -148,3 +148,58 @@ export function authReturnTo(path: string, intent: AuthIntent): string {
 export function authHref(target: "/login" | "/signup", returnTo: string): string {
   return `${target}?next=${encodeURIComponent(returnTo)}`;
 }
+
+/**
+ * The intent a visitor set out to finish, kept in this browser while they
+ * sign in. A link carrying `?action=like` or `?action=save` acts only when
+ * this matches it: otherwise anyone could share such a link and every
+ * signed-in member who opened it would like or save the part without
+ * pressing anything. Kept in `localStorage` (not the session) so a sign-in
+ * that finishes in another tab, from an emailed link, still counts.
+ */
+const REMEMBERED_INTENT_KEY = "drvn:auth-intent";
+/** How long a remembered intent stays good: a sign-in, not a visit next week. */
+export const REMEMBERED_INTENT_TTL_MS = 30 * 60 * 1000;
+
+type RememberedIntent = { intent: AuthIntent; path: string; at: number };
+
+function pathOnly(path: string): string {
+  return path.split(/[?#]/)[0];
+}
+
+/** Notes, as the visitor leaves to sign in, what they were doing and where. */
+export function rememberAuthIntent(intent: AuthIntent, returnPath: string, now = Date.now()): void {
+  try {
+    const entry: RememberedIntent = { intent, path: pathOnly(returnPath), at: now };
+    window.localStorage.setItem(REMEMBERED_INTENT_KEY, JSON.stringify(entry));
+  } catch {
+    // Storage refused (private mode, full): the action just won't resume.
+  }
+}
+
+/**
+ * Whether this page may finish `intent`: true once, when this browser noted
+ * it for this page within the last half hour. The note is used up either
+ * way it matches, so a reload never acts twice.
+ */
+export function takeAuthIntent(intent: AuthIntent, path: string, now = Date.now()): boolean {
+  try {
+    const raw = window.localStorage.getItem(REMEMBERED_INTENT_KEY);
+    if (!raw) return false;
+    const entry = JSON.parse(raw) as Partial<RememberedIntent>;
+    if (entry.intent !== intent || entry.path !== pathOnly(path)) return false;
+    window.localStorage.removeItem(REMEMBERED_INTENT_KEY);
+    return typeof entry.at === "number" && now - entry.at >= 0 && now - entry.at <= REMEMBERED_INTENT_TTL_MS;
+  } catch {
+    return false;
+  }
+}
+
+/** Takes `?action=<intent>` off the address, whether or not it was acted on. */
+export function clearActionFromAddress(intent: AuthIntent, path: string): void {
+  const url = new URL(window.location.href);
+  if (url.pathname === pathOnly(path) && url.searchParams.get("action") === intent) {
+    url.searchParams.delete("action");
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+  }
+}

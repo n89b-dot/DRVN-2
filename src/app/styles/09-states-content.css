@@ -468,36 +468,89 @@
 
   /* ---------- interactive gallery + lightbox (src/components/ui/gallery.tsx) ---------- */
   .gallery__hero {
+    position: relative;
     display: block;
     width: 100%;
+    aspect-ratio: 4 / 3;
     padding: 0;
     border: 0;
+    border-radius: var(--radius-stage);
+    overflow: hidden;
+    background: var(--canvas-3);
     cursor: zoom-in;
     -webkit-tap-highlight-color: transparent;
   }
+  /* "1 / 12": which photo this is, on a small ink pill in the corner. */
+  .gallery__count {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    padding: 4px 8px;
+    border-radius: var(--radius-pill);
+    background: var(--ink);
+    color: var(--on-ink);
+    font-size: var(--text-label);
+    font-weight: 600;
+    line-height: 16px;
+    font-variant-numeric: tabular-nums;
+  }
+  /* The ruler's own -8px reaches past the photo; here it starts 8px below. */
+  .gallery .gallery__ruler {
+    margin-top: 0;
+  }
   .gallery__thumbs {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+    display: flex;
     gap: 8px;
-    margin-top: 8px;
   }
   .gallery__thumb {
-    /* min 40px touch target even where the grid would otherwise pack tighter */
-    min-height: var(--touch);
+    position: relative;
+    flex: none;
+    width: 64px;
+    height: 64px;
     padding: 0;
     border: 0;
+    border-radius: var(--radius-field);
+    overflow: hidden;
+    background: var(--canvas-3);
     cursor: pointer;
-    opacity: 0.55;
-    transition: opacity var(--t-fast) ease, outline-color var(--t-fast) ease;
     outline: 2px solid transparent;
     outline-offset: 2px;
-  }
-  .gallery__thumb:hover {
-    opacity: 0.85;
+    transition: outline-color var(--t-fast) ease;
   }
   .gallery__thumb.is-active {
-    opacity: 1;
-    outline-color: var(--live);
+    outline-color: var(--ink);
+  }
+
+  /* ---------- FactGrid: a few facts as small raised tiles ---------- */
+  .factgrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .factgrid__item {
+    display: grid;
+    gap: 4px;
+    padding: 12px 16px;
+    border-radius: var(--radius-field);
+    background: var(--raised);
+    min-width: 0;
+  }
+  .factgrid__label {
+    font-size: var(--text-label);
+    line-height: 16px;
+    color: var(--ink-3);
+  }
+  .factgrid__value {
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    font-weight: 500;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+  @media (min-width: 768px) {
+    .factgrid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
   }
 
   /* A true full-screen stage: the page behind a photo is gone (a 45% scrim

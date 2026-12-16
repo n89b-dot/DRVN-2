@@ -2,11 +2,12 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { ButtonLink, type ListingCardData } from "@/components/ui";
-import { Icon } from "@/components/ui/icons";
 import { IntentLink } from "@/components/ui/intent-link";
 import { Avatar, Media } from "@/components/ui/primitives";
 import { ListingCartButton } from "@/features/commerce/quick-commerce";
 import { LikeButton, SaveButton } from "@/features/social/buttons";
+
+import { FitLine } from "./fit-line";
 import { cx } from "@/lib/format";
 import { cardDeliveryLabel } from "@/lib/marketplace/delivery";
 import { fitLine } from "@/lib/marketplace/fitment";
@@ -143,14 +144,7 @@ export function PartCard({
             {delivery ? <p className="partcard__meta">{delivery}</p> : null}
           </>
         ) : null}
-        {fit ? (
-          <p className={cx("partcard__fit", fit.stated && "is-stated")}>
-            {fit.stated ? <Icon name="check" className="partcard__tick" /> : null}
-            <span>{fit.text}</span>
-          </p>
-        ) : why ? (
-          <p className="partcard__fit">{why}</p>
-        ) : null}
+        <FitLine fit={fit ?? (why ? { text: why } : null)} />
         {form === "marketplace" && (part.seller || like) ? (
           <div className="partcard__foot">
             {part.seller ? <Seller seller={part.seller} /> : <span />}

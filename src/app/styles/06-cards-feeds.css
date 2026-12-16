@@ -456,6 +456,18 @@ a.cartbtn:hover {
   width: 16px;
   height: 16px;
 }
+/* Save beside Like on the part page's price: a grey circle, no outline. */
+.savebtn--round {
+  border-radius: var(--radius-pill);
+  background: var(--canvas-2);
+  box-shadow: none;
+}
+.savebtn--round:hover {
+  background: var(--canvas-3);
+}
+.savebtn--round.is-on {
+  color: var(--ink);
+}
 .marketplace-card__foot .cartbtn {
   width: var(--touch);
   height: var(--touch);
@@ -1887,7 +1899,8 @@ a.cartbtn:hover {
     line-height: var(--text-small--line-height);
     color: var(--ink-3);
   }
-  .partcard__fit {
+  /* FitLine: the one line of fit, on the part card and the part page. */
+  .fitline {
     display: flex;
     align-items: flex-start;
     gap: 4px;
@@ -1897,11 +1910,11 @@ a.cartbtn:hover {
     overflow-wrap: anywhere;
     text-wrap: pretty;
   }
-  .partcard__fit.is-stated {
+  .fitline.is-stated {
     color: var(--ink);
     font-weight: 600;
   }
-  .partcard__tick {
+  .fitline__tick {
     flex: none;
     width: 16px;
     height: 16px;
@@ -1954,5 +1967,19 @@ a.cartbtn:hover {
   }
   .likebtn.is-on .likebtn__ico {
     fill: currentColor;
+  }
+  /* Like beside Save on the part page's price: the same grey circle. */
+  .likebtn--round {
+    margin: 0;
+    background: var(--canvas-2);
+    color: var(--ink);
+    transition: background var(--t-fast) ease;
+  }
+  .likebtn--round:hover {
+    background: var(--canvas-3);
+  }
+  .likebtn--round .likebtn__ico {
+    width: 16px;
+    height: 16px;
   }
 }

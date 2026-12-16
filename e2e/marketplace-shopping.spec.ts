@@ -193,16 +193,38 @@ test("guest Like on a card finishes on the part page after sign-in, once", async
   await page.getByRole("button", { name: /log in|sign in/i }).click();
   // The part's own page, not the wall: nothing on the wall knows which part it was.
   await expect(page).toHaveURL(new RegExp(`/listings/${primary}`));
-  await expect(page.getByRole("status").filter({ hasText: `You liked ${primaryTitle}.` })).toBeVisible();
+  const like = page.getByTestId("listing-rail").getByRole("button", { name: `Like ${primaryTitle}`, exact: true });
+  await expect(like).toHaveAttribute("aria-pressed", "true");
   expect(new URL(page.url()).searchParams.get("from")).toContain(`q=MKT${stamp}A`);
   // The intent is used up, so a reload doesn't like it again.
   await expect.poll(() => new URL(page.url()).searchParams.has("action")).toBe(false);
   const likes = () => admin.from("likes").select("target_id").eq("user_id", buyer).eq("target_id", primary).throwOnError();
-  expect((await likes()).data).toHaveLength(1);
+  await expect.poll(async () => (await likes()).data?.length).toBe(1);
   await page.reload();
-  await expect(page.getByRole("status").filter({ hasText: "You liked" })).toHaveCount(0);
+  await expect(like).toHaveAttribute("aria-pressed", "true");
   expect((await likes()).data).toHaveLength(1);
   await admin.from("likes").delete().eq("user_id", buyer).eq("target_id", primary).throwOnError();
+});
+
+test("a shared link with ?action=like or ?action=save does nothing for a member who didn't ask (6.1)", async ({ page }) => {
+  // Signed in the ordinary way: nothing was pressed before signing in.
+  await page.goto("/login");
+  await page.getByLabel(/email/i).fill(email); await page.getByLabel(/^password$/i).fill(password);
+  await page.getByRole("button", { name: /log in|sign in/i }).click();
+  await expect(page).not.toHaveURL(/\/login/);
+  const rail = page.getByTestId("listing-rail");
+  for (const action of ["like", "save"] as const) {
+    await page.goto(`/listings/${primary}?action=${action}`);
+    await expect(page.getByRole("heading", { level: 1, name: primaryTitle })).toBeVisible();
+    // The action comes off the address, and nothing is pressed.
+    await expect.poll(() => new URL(page.url()).searchParams.has("action")).toBe(false);
+    await expect(rail.getByRole("button", { name: `Like ${primaryTitle}`, exact: true })).toHaveAttribute("aria-pressed", "false");
+    await expect(rail.getByRole("button", { name: `Save ${primaryTitle}`, exact: true })).toHaveAttribute("aria-pressed", "false");
+  }
+  const likes = await admin.from("likes").select("target_id").eq("user_id", buyer).eq("target_id", primary).throwOnError();
+  const saves = await admin.from("saves").select("target_id").eq("user_id", buyer).eq("target_id", primary).throwOnError();
+  expect(likes.data).toHaveLength(0);
+  expect(saves.data).toHaveLength(0);
 });
 
 test("catalog failure is recoverable, and keyboard focus returns to the vehicle control", async ({ page }) => {

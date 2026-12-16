@@ -19,6 +19,8 @@ export function MobileActionBar({
   total,
   ship,
   wide = false,
+  tucked = false,
+  testId = "action-bar",
   className,
   children,
 }: {
@@ -32,12 +34,25 @@ export function MobileActionBar({
   /** `wide` keeps the bar through tablet widths (to 1024px) for pages whose
    *  side column only returns at `lg` — cart, checkout. */
   wide?: boolean;
+  /** Slid away below the screen and out of reach (`inert`) while the page's
+   *  own controls are in view: the part page's buy bar shows only once its
+   *  buttons have scrolled away, so the same button is never on screen twice. */
+  tucked?: boolean;
+  /** The bar's test id ("buy-bar" on the part page). */
+  testId?: string;
   className?: string;
   /** The action — a ButtonLink or Button, usually variant="live". */
   children: ReactNode;
 }) {
   return (
-    <div role="region" className={cx("buybar", wide && "buybar--wide", className)} aria-label={label} data-testid="action-bar">
+    <div
+      role="region"
+      className={cx("buybar", wide && "buybar--wide", className)}
+      aria-label={label}
+      data-testid={testId}
+      data-hidden={tucked ? "true" : undefined}
+      inert={tucked}
+    >
       <span className="buybar__total">
         <SectionLabel>{totalLabel}</SectionLabel>
         <span className="buybar__price">{total}</span>

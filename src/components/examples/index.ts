@@ -15,6 +15,7 @@ import * as Badge from "./badge.examples";
 import * as Block from "./block.examples";
 import * as BottomNav from "./bottom-nav.examples";
 import * as BottomSheet from "./bottom-sheet.examples";
+import * as Breadcrumb from "./breadcrumb.examples";
 import * as ButtonLink from "./button-link.examples";
 import * as Button from "./button.examples";
 import * as CategoryIcon from "./category-icon.examples";
@@ -41,6 +42,7 @@ import * as Dialog from "./dialog.examples";
 import * as Disclosure from "./disclosure.examples";
 import * as DropZone from "./drop-zone.examples";
 import * as EmptyState from "./empty-state.examples";
+import * as FactGrid from "./fact-grid.examples";
 import * as FactText from "./fact-text.examples";
 import * as FieldError from "./field-error.examples";
 import * as FieldGroup from "./field-group.examples";
@@ -56,6 +58,7 @@ import * as FinderClear from "./finder-clear.examples";
 import * as FinderLabel from "./finder-label.examples";
 import * as FinderRefineSheet from "./finder-refine-sheet.examples";
 import * as Finder from "./finder.examples";
+import * as FitLine from "./fit-line.examples";
 import * as Foot from "./foot.examples";
 import * as FormField from "./form-field.examples";
 import * as FormPage from "./form-page.examples";
@@ -169,6 +172,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   Block,
   BottomNav,
   BottomSheet,
+  Breadcrumb,
   ButtonLink,
   Button,
   CategoryIcon,
@@ -195,6 +199,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   Disclosure,
   DropZone,
   EmptyState,
+  FactGrid,
   FactText,
   FieldError,
   FieldGroup,
@@ -210,6 +215,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   FinderLabel,
   FinderRefineSheet,
   Finder,
+  FitLine,
   Foot,
   FormField,
   FormPage,

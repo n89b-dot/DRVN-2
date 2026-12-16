@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Dialog } from "./dialog";
 import { PhotoImage } from "./photo-image";
+import { Ruler } from "./ruler";
 
 export type GalleryImage = { url: string; alt?: string | null };
 
@@ -42,7 +43,7 @@ export function Gallery({
     <div className="gallery">
       <button
         type="button"
-        className="gallery__hero hero-media"
+        className="gallery__hero"
         onClick={() => setOpen(true)}
         aria-label={`View full-screen — image ${clampedActive + 1} of ${images.length}${
           hero.alt ? `, ${hero.alt}` : ""
@@ -60,9 +61,17 @@ export function Gallery({
           fetchPriority={clampedActive === 0 ? "high" : undefined}
           className="object-cover"
         />
+        {images.length > 1 && (
+          <span className="gallery__count" aria-hidden="true">
+            {clampedActive + 1} / {images.length}
+          </span>
+        )}
       </button>
 
+      {/* The thumbnails scroll sideways with the next one showing, and the
+          Ruler's needle stands under the photo that is shown. */}
       {images.length > 1 && (
+        <Ruler className="gallery__ruler">
         <div className="gallery__thumbs" role="tablist" aria-label={`${label} thumbnails`}>
           {images.map((image, index) => (
             <button
@@ -72,12 +81,13 @@ export function Gallery({
               aria-selected={index === clampedActive}
               aria-label={`Show image ${index + 1} of ${images.length}`}
               onClick={() => setActive(index)}
-              className={`gallery__thumb thumb ${index === clampedActive ? "is-active" : ""}`}
+              className={`gallery__thumb ${index === clampedActive ? "is-active" : ""}`}
             >
-              <PhotoImage src={image.url} alt="" fill sizes="88px" className="object-cover" />
+              <PhotoImage src={image.url} alt="" fill sizes="64px" className="object-cover" />
             </button>
           ))}
         </div>
+        </Ruler>
       )}
 
       <GalleryLightbox
