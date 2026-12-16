@@ -1054,7 +1054,7 @@ export function ModsEditor({
             Unsaved changes
           </SectionLabel>
         )}
-        <Button variant="live" onClick={save} loading={pending} pendingLabel="Saving…">
+        <Button onClick={save} loading={pending} pendingLabel="Saving…">
           Save the build
         </Button>
       </ActionFooter>

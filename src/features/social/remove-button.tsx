@@ -37,7 +37,7 @@ export function RelationshipRemove({
     }}>
       <HiddenField name="target_type" value={targetType} />
       <HiddenField name="target_id" value={targetId} />
-      <Button variant="quiet" type="submit" disabled={pending} className="inline-flex min-h-10 items-center">
+      <Button variant="quiet" type="submit" disabled={pending}>
         {pending ? "Removing…" : label}
       </Button>
       {state.error && (

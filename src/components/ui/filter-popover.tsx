@@ -108,7 +108,7 @@ export function FilterPopover({
         hidden={!open}
       >
         {children}
-        <button type="submit" className="btn w-full">
+        <button type="submit" className="btn btn--live w-full">
           Apply
         </button>
       </div>

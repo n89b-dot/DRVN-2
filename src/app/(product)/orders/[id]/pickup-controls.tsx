@@ -162,7 +162,7 @@ export function PickupPassPanel({ orderId }: { orderId: string }) {
       )}
       <form action={action}>
         <HiddenField name="order_id" value={orderId} />
-        <Button type="submit" loading={pending} pendingLabel="Opening…">
+        <Button type="submit" variant="live" loading={pending} pendingLabel="Opening…">
           {state.qrDataUrl ? "Refresh the pass" : "Show pickup pass"}
         </Button>
       </form>

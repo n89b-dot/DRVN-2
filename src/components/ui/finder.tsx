@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { cx } from "@/lib/format";
 
+import { ChosenPiece } from "./chosen-piece";
 import { Icon } from "./icons";
 import { SectionLabel } from "./section-label";
 import { TextLink } from "./text-link";
@@ -98,7 +99,12 @@ export function Finder({
           </Link>
         )}
       </div>
-      {refine && <div className="finder__refine">{refine}</div>}
+      {refine && (
+        <div className="finder__refine">
+          <ChosenPiece />
+          {refine}
+        </div>
+      )}
     </form>
   );
 }

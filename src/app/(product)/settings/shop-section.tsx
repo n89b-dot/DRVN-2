@@ -89,7 +89,7 @@ export function ShopSection({ shop }: { shop: ShopSettings }) {
             DRVN performs; switching never grants a verified badge by itself.
           </FieldHint>
           <div>
-            <Button type="submit" loading={convertPending} pendingLabel="Switching…">
+            <Button type="submit" variant="live" loading={convertPending} pendingLabel="Switching…">
               Sell as a shop
             </Button>
           </div>
@@ -125,7 +125,7 @@ export function ShopSection({ shop }: { shop: ShopSettings }) {
               policyState.ok ? { kind: "ok", message: "Policy saved" } : null
             }
           >
-            <Button type="submit" loading={policyPending} pendingLabel="Saving…">
+            <Button type="submit" variant="live" loading={policyPending} pendingLabel="Saving…">
               Save return policy
             </Button>
           </ActionFooter>

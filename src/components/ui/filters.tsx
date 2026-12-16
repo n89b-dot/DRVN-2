@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
 import { cx } from "@/lib/format";
+import { ChosenPiece } from "./chosen-piece";
 import { SectionLabel } from "./section-label";
 
 /**
@@ -9,12 +10,11 @@ import { SectionLabel } from "./section-label";
  * semantic components, so no page decides for itself whether a filter row
  * wraps, scrolls, or stacks.
  *
- * Material's chip/segmented model supplies the behavioral contract: an axis
- * of related refinements is one labelled group; single-select uses
+ * An axis of related refinements is one labelled group; single-select uses
  * `aria-current` (link mode) or `aria-pressed` (button mode); every target
- * keeps the 40px floor the stylesheet bakes into `.fbtn` at every width.
- * The look — mono microcaps, ink-inverted selection, 6px chip geometry,
- * gutter-bleed compact scrolling — is Livesheet's.
+ * keeps the 40px floor at every width. Tuner's look: each chip is a grey
+ * pill and the chosen one is black, and when one chip in the group is chosen
+ * the black piece slides to it (`ChosenPiece`).
  *
  * Axis grammar (already in the CSS, now named):
  * - default        — a plain wrapping row (tab-like registers).
@@ -68,6 +68,7 @@ export function FilterGroup({
       role={as === "nav" ? undefined : "group"}
       aria-label={ariaLabel ?? (typeof label === "string" ? label : undefined)}
     >
+      <ChosenPiece />
       {label && <FilterLabel>{label}</FilterLabel>}
       {children}
     </Tag>
@@ -75,7 +76,7 @@ export function FilterGroup({
 }
 
 /**
- * The mono name at the start of a row of filters. FilterGroup draws its own
+ * The name at the start of a row of filters. FilterGroup draws its own
  * from `label`; this is for a row that is not a FilterGroup (the applied
  * filters, the category list, the filter sheet).
  */
@@ -86,7 +87,8 @@ export function FilterLabel({ children }: { children: ReactNode }) {
 /**
  * The count on a filter chip or tab, when it is not a plain number the chip
  * draws from `count` (an unknown count, a number with its own label). `live`
- * paints it red.
+ * once painted it red; a count is never red now (DESIGN.md, "Colour"), so it
+ * looks like any other count and the option only keeps the meaning.
  */
 export function FilterCount({
   live = false,
@@ -101,7 +103,7 @@ export function FilterCount({
   );
 }
 
-/** Optional count suffix on a filter target — `live` paints it in signal red. */
+/** Optional count suffix on a filter target. */
 function Count({ count, live }: { count?: number | null; live?: boolean }) {
   if (count == null || count <= 0) return null;
   return <FilterCount live={live}>{count}</FilterCount>;
@@ -139,8 +141,8 @@ export function FilterLink({
 
 /**
  * Button-mode filter chip — for client-state toggles. `aria-pressed` drives
- * the live-fill selected treatment in the stylesheet, so state and styling
- * cannot drift apart.
+ * the black of a chosen chip in the stylesheet, so state and styling cannot
+ * drift apart.
  *
  * `selected` (instead of `pressed`) is for a chip that opens something, such
  * as a sheet of categories, and shows whether its filter is set: it is not a

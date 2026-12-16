@@ -58,13 +58,6 @@
       display: none;
     }
   }
-  /* A ghost button's paper-deep fill all but vanishes on the plate's ghost
-     wash — inside the plate it stands on the tile surface with a hairline,
-     so the one action reads as a button rather than a line of text. */
-  .undrawn .btn--ghost {
-    background: var(--tile);
-    box-shadow: inset 0 0 0 1px var(--rule-mid);
-  }
 
   /* ghost rows — the shape of rows that don't exist yet */
   .ghostrow {
@@ -583,14 +576,14 @@
     color: var(--on-photo-dim);
     white-space: nowrap;
   }
+  /* On the dark photo viewer the quiet pill takes the photo's light ink. */
   .lightbox .relbtn {
     align-self: flex-start;
-    color: var(--on-ink);
-    border-color: rgba(248, 246, 240, 0.4);
+    color: var(--on-photo);
   }
   .lightbox .relbtn:hover {
-    color: var(--live);
-    border-color: var(--live);
+    color: var(--on-photo);
+    background: var(--photo-scrim);
   }
 
   /* ---------- numbered ruled steps ---------- */
@@ -732,9 +725,6 @@
     .composer__row > .btn {
       flex: 1 0 100%;
       width: 100%;
-    }
-    .composer__row > .btn {
-      min-height: var(--touch);
     }
   }
 
@@ -952,7 +942,6 @@
   }
   .chatbox__row > .btn {
     flex: none;
-    min-height: var(--touch);
   }
   .chatbox__topic {
     display: flex;
@@ -1336,6 +1325,22 @@
     gap: 12px;
     flex: none;
   }
+  /* On a phone the person's name keeps the line: Profile, Report and Block
+     (a 44px pill now) take their own line beneath it. */
+  @media (max-width: 479.98px) {
+    .convhead {
+      flex-wrap: wrap;
+      row-gap: 4px;
+    }
+    .convhead__who {
+      flex: 1 1 0;
+    }
+    .convhead__end {
+      flex: 1 1 100%;
+      margin-left: 0;
+      justify-content: flex-end;
+    }
+  }
 
   /* ---------- email / transactional preview ---------- */
   .mail {
@@ -1651,6 +1656,10 @@
     --tone: var(--panel-tone);
     --on-ink: var(--panel);
     --hair: color-mix(in srgb, var(--panel-ink) 14%, transparent);
+    /* An outlined pill's line, and the black pill's hover: the buttons
+       read these, so a button in a panel needs no rule of its own. */
+    --hair-strong: color-mix(in srgb, var(--panel-ink) 30%, transparent);
+    --ink-hover: color-mix(in srgb, var(--panel-ink) 86%, var(--panel));
     --canvas: var(--panel);
     --canvas-2: color-mix(in srgb, var(--panel-ink) 14%, var(--panel));
     --canvas-3: color-mix(in srgb, var(--panel-ink) 22%, var(--panel));

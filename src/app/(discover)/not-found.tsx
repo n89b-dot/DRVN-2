@@ -18,7 +18,7 @@ export default function DiscoverNotFound() {
             <SuggestingSearchField label="Search parts" placeholder="Search parts" endpoint="/api/search/suggest" />
           </form>
           <div className="flex flex-wrap gap-3">
-            <ButtonLink href="/marketplace">Shop parts</ButtonLink>
+            <ButtonLink href="/marketplace" variant="live">Shop parts</ButtonLink>
           </div>
         </div>
       </PageHead>

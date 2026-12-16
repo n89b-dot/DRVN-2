@@ -21,6 +21,7 @@ import {
   FieldError,
   FieldHint,
   FilterButton,
+  FilterGroup,
   PaymentModeNotice,
   SectionLabel,
   TextArea,
@@ -258,7 +259,7 @@ export function PurchaseActions({
             {agentOffers && <Badge>Beta</Badge>}
           </span>
           {agentOffers && (
-            <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="How to offer">
+            <FilterGroup ariaLabel="How to offer" className="!mb-0 !mt-4">
               <FilterButton pressed={offerMode === "offer"} onClick={() => setOfferMode("offer")}>
                 Make an offer
               </FilterButton>
@@ -275,7 +276,7 @@ export function PurchaseActions({
                   {agentRefusal}
                 </FieldHint>
               )}
-            </div>
+            </FilterGroup>
           )}
           {agentOffers && offerMode === "agent" ? (
             <div className="mt-4">
@@ -354,7 +355,7 @@ export function PurchaseActions({
           <ButtonLink
             variant="ghost"
             href={`/offers/${myOffer.id}`}
-            className="flex-none !px-5"
+            className="flex-none"
             aria-label={
               myOffer.counterCents
                 ? `Seller countered ${formatPrice(myOffer.counterCents)} — view offer`
@@ -367,7 +368,7 @@ export function PurchaseActions({
           <Button
             variant="ghost"
             onClick={() => guard("offer", () => setOfferOpen(true))}
-            className="flex-none !px-5"
+            className="flex-none"
           >
             Offer
           </Button>
