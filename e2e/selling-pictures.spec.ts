@@ -45,11 +45,11 @@ test.beforeAll(async () => {
     .from("listings")
     .insert([
       part("Golf R downpipe", "active", "performance"),
-      part("KW V3 coilover kit", "active", "suspension"),
-      part("BBS CH-R 19in wheels", "active", "wheels"),
-      part("Recaro Sportster CS seats", "active", "interior"),
+      part("KW V3 coilover kit", "active", "brakes-suspension"),
+      part("BBS CH-R 19in wheels", "active", "wheels-tires"),
+      part("Recaro Sportster CS seats", "active", "interior-lighting"),
       part("Akrapovic slip-on", "draft", "performance"),
-      part("Brembo GT front kit", "sold", "brakes"),
+      part("Brembo GT front kit", "sold", "brakes-suspension"),
     ])
     .select("id, status")
     .throwOnError();
