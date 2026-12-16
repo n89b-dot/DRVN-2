@@ -223,10 +223,10 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     category: "motion",
     status: "active",
     description:
-      "The short cross-fade when the page changes: what leaves fades first and fast, what arrives after. Drawn by the browser's view transitions; the frame stays still.",
+      "The short fade when the page changes: the page that leaves fades out over the one that has arrived. Drawn by the browser's view transitions; the frame stays still.",
     use: "Only in `template.tsx` files (the root one and each page group's), around `{children}`. They all have one.",
     avoid: "Wrapping part of a page, or a layout (a layout stays mounted, so it never fades). Movement inside a page uses `src/lib/motion`.",
-    a11y: "A plain cut with reduce motion on; clicks pass through while it plays, so nothing waits on it.",
+    a11y: "A plain cut with reduce motion on. Only the leaving page is captured, so a tap during the fade lands on the new page's bar or rail; React shows the new page's own content when the fade ends, at most 140ms later.",
   },
   {
     name: "Rv",

@@ -76,9 +76,12 @@ point at these until phase 3 gives each piece its Tuner movement.
 ## 4. Changing page
 
 The root `template.tsx` and each page group's wrap the page in `PageFade`: the page
-that leaves fades out in 140ms, the next fades in after it, and the bar,
-rail and menu stay still. The browser's view transitions draw it; clicks
-pass through while it plays.
+that leaves is drawn as a picture that fades out in 140ms over the page that
+has arrived, which is live from its first frame, and the bar,
+rail and menu stay still. The browser's view transitions draw it. Only the
+leaving page is captured, so a tap during the fade lands on the new page's
+bar or rail; React shows the new page's own content when the fade ends.
+Back and forward don't fade.
 
 ## 5. Distance
 
@@ -113,7 +116,7 @@ movement is a plain cut.
   every Motion animation, fades included; they still finish, so code that
   waits for an animation's end still hears it.
 - The stylesheet (`10-unlayered-motion.css`) cuts every CSS transition and
-  animation to 0.01ms and turns off the page cross-fade.
+  animation to 0.01ms and turns off the page fade.
 - `Rv` and `BuildEvolution` render settled immediately under reduce — no
   hidden frame, with a timing failsafe so content can never stay at
   `opacity: 0` if an observer never fires.
