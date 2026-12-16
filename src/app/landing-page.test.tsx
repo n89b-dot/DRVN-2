@@ -79,6 +79,24 @@ beforeEach(() => {
 });
 
 describe("front door (Tuner 6.5)", () => {
+  it("reads in three blocks: the intro with its two buttons and the categories, What do you drive?, then For sale now", async () => {
+    const html = await render();
+    const at = (text: string) => {
+      const index = html.indexOf(text);
+      expect(index, text).toBeGreaterThan(-1);
+      return index;
+    };
+    const intro = at("Shop parts for what you drive.");
+    expect(at("Shop all parts")).toBeGreaterThan(intro);
+    expect(at('aria-label="Categories"')).toBeGreaterThan(at("Shop all parts"));
+    expect(at('id="door-drive"')).toBeGreaterThan(at('aria-label="Categories"'));
+    expect(at("Show parts")).toBeGreaterThan(at('id="door-drive"'));
+    expect(at("For sale now")).toBeGreaterThan(at("Show parts"));
+    // The intro's grey Sell my parts is the Selling card's sign-up link.
+    expect(html).toContain('href="/signup?next=%2Fsell"');
+    expect(html).toContain("Fitment is always the seller&#x27;s word, so check it against your car.");
+  });
+
   it("draws the newest parts under For sale now", async () => {
     const html = await render();
     expect(html).toContain("For sale now");
@@ -110,16 +128,19 @@ describe("front door (Tuner 6.5)", () => {
     expect(html).toContain("Free to list, 10% when it sells.");
     expect(html).toContain("30 days from delivery to report a problem.");
     expect(html).toMatch(/days(<!-- -->)? after delivery/);
-    expect(html).toContain("Sellers are paid 2 days after delivery.");
+    expect(html).toMatch(/class="sr-only"[^>]*>2</);
+    // Said once, in the Selling panel: the footer doesn't repeat it.
+    expect(html.match(/10%/g)).toHaveLength(1);
+    expect(html).not.toContain("Payments are handled through DRVN");
   });
 
   it("follows the owner's payout setting, and says no number when it can't be read", async () => {
     mocks.policy.mockResolvedValue({ mode: "fixed", holdDays: 5 });
-    expect(await render()).toContain("Sellers are paid 5 days after delivery.");
+    expect(await render()).toMatch(/class="sr-only"[^>]*>5</);
     mocks.policy.mockResolvedValue(null);
     const html = await render();
     expect(html).toContain("You&#x27;re paid once the part is delivered.");
-    expect(html).not.toContain("Sellers are paid");
+    expect(html).not.toMatch(/days(<!-- -->)? after delivery/);
   });
 
   it("offers importing only while the importer is on", async () => {

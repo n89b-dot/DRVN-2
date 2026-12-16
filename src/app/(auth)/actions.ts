@@ -223,7 +223,8 @@ export async function resendSignupEmail(_prev: AuthState, formData: FormData): P
 export async function logout() {
   const supabase = await createClient();
   await supabase.auth.signOut();
-  redirect("/login");
+  // signed_out: the sign-in page forgets what this browser kept for the member (6.3e).
+  redirect("/login?signed_out=1");
 }
 
 export async function completeOnboarding(

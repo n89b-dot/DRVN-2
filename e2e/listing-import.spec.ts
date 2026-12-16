@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-import { enableSellerPayouts, makeUser, signIn, signUp } from "./helpers";
+import { chooseOnSellForm, enableSellerPayouts, makeUser, signIn, signUp } from "./helpers";
 import { VIEWPORTS } from "./viewports";
 
 /**
@@ -116,7 +116,7 @@ test.describe("listing importer", () => {
     await expect(page.getByText(/original post/i).first()).toBeVisible();
 
     // Pick the category the stub can't invent, then save a draft.
-    await page.getByLabel(/^category/i).selectOption("performance");
+    await chooseOnSellForm(page, "category", "performance");
     await page.getByRole("button", { name: /save draft/i }).click();
     await page.waitForURL(/\/listings\/[\w-]+\/edit\?saved=draft/, { timeout: 30_000 });
 
@@ -196,7 +196,7 @@ test.describe("listing importer", () => {
     await enableSellerPayouts(user.username);
     await page.reload();
     await expect(page.getByLabel(/asking price/i)).toHaveValue("250.00");
-    await page.getByLabel(/^category/i).selectOption("performance");
+    await chooseOnSellForm(page, "category", "performance");
 
     // Publishing needs a photo (2026-09-24). A text-only paste brings none, so
     // attach one through the form's own uploader and wait for it to land.

@@ -92,6 +92,7 @@
         "sell-pictures.spec.ts",
         "seller-agent.spec.ts",
         "selling-pictures.spec.ts",
+        "settings-pictures.spec.ts",
         "thread-reading.spec.ts"
       ],
       "firefox": [
