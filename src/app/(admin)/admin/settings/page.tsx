@@ -219,7 +219,7 @@ export default async function AdminSettingsPage() {
             }
           >
             {paymentsModeError ? (
-              <Badge tone="live">error</Badge>
+              <Badge tone="live">Error</Badge>
             ) : (
               <Badge tone={paymentsMode === "stripe" && !stripeTestKey ? "ok" : "warn"}>
                 {paymentsMode === "stripe" && stripeTestKey ? "stripe test" : paymentsMode}

@@ -1203,12 +1203,12 @@
     min-width: 0;
     line-height: 1.3;
   }
+  /* The small label above a deal: a grey line in sentence case. */
   .dealcard__eyebrow {
-    font-family: var(--mono);
-    font-size: var(--text-label-11);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--dim);
+    font-family: var(--sans);
+    font-size: var(--text-label);
+    font-weight: 500;
+    color: var(--ink-3);
   }
   .dealcard--move .dealcard__eyebrow {
     color: var(--warn);

@@ -132,7 +132,7 @@ function OfferSummary({ row }: { row: LedgerRow }) {
           {live.slice(0, PREVIEW_LIMIT).map((offer) => (
             <li key={offer.id}>
               <Link href={`/offers/${offer.id}`} className="ledgeroffers__row">
-                <Badge tone="live">{offer.status}</Badge>
+                <Badge tone="live">{offer.status.charAt(0).toUpperCase() + offer.status.slice(1)}</Badge>
                 <RowTitle as="span" className="min-w-0 truncate !text-body">
                   {offer.buyerName}
                 </RowTitle>

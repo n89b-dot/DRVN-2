@@ -135,7 +135,7 @@ export default async function AdminAgentPage() {
                 meta={item.what}
                 actions={
                   !stepsKnown ? (
-                    <Badge tone="warn">unknown</Badge>
+                    <Badge tone="warn">Unknown</Badge>
                   ) : canAct ? (
                     <AgentActionForm
                       action={setAgentBetaStep}
@@ -176,7 +176,7 @@ export default async function AdminAgentPage() {
         <RowList>
           {AGENT_SWITCH_SCOPES.filter((item) => ["all", "seller", "buyer"].includes(item.scope)).map((item) => {
             if (!kill.known) {
-              return <ObjectRow key={item.scope} title={item.label} meta={`${item.stops} State unknown.`} actions={<Badge tone="warn">unknown</Badge>} />;
+              return <ObjectRow key={item.scope} title={item.label} meta={`${item.stops} State unknown.`} actions={<Badge tone="warn">Unknown</Badge>} />;
             }
             const on = kill.isOn(item.scope);
             return (
@@ -298,7 +298,7 @@ export default async function AdminAgentPage() {
                     <tr key={`${def.scope}:${def.measure}`}>
                       <th scope="row" title={note ? `${def.definition} Approximation: ${note}` : def.definition}>
                         {def.label}
-                        {def.role === "gate" ? <Badge className="ml-2">gate</Badge> : null}
+                        {def.role === "gate" ? <Badge className="ml-2">Gate</Badge> : null}
                         {note ? <Badge className="ml-2">approx.</Badge> : null}
                       </th>
                       {days.map((day) => {
