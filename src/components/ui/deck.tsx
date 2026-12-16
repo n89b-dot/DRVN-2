@@ -7,6 +7,7 @@ const LAYOUT = {
   split: "deck--two",
   figures: "deck--kpi",
   "figures-five": "deck--kpi deck--kpi-5",
+  statements: "deck--statements",
 } as const;
 
 /**
@@ -17,6 +18,8 @@ const LAYOUT = {
  * - `split`: a wide column and a narrower one beside it; one column on a phone.
  * - `figures`: four MetricCards in a row; two, then one, as the page narrows.
  * - `figures-five`: the same with five across on a wide screen.
+ * - `statements`: four StatementBlocks, the first wider: four across from
+ *   1181px, two across below, and on a phone the first and last full width.
  *
  * In a client component, a section a server page made and passed in as a
  * prop goes in as `<>{section}</>`, not straight among the deck's children:

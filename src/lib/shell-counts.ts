@@ -143,6 +143,18 @@ export async function loadOffersNeedingAttention(
   supabase: SupabaseClient<Database>,
   userId: string
 ): Promise<number> {
+  return (await readOffersNeedingAttention(supabase, userId)) ?? 0;
+}
+
+/**
+ * The same count, or null when either read failed (reported): for a page that
+ * says what is waiting in words (Selling's Needs you), where a failed read
+ * must not be said as "nothing waiting". A badge can take the 0.
+ */
+export async function readOffersNeedingAttention(
+  supabase: SupabaseClient<Database>,
+  userId: string
+): Promise<number | null> {
   const [received, made] = await Promise.all([
     supabase
       .from("offers")
@@ -158,6 +170,7 @@ export async function loadOffersNeedingAttention(
 
   if (received.error) reportError("[shell] offers count: received failed", received.error);
   if (made.error) reportError("[shell] offers count: made failed", made.error);
+  if (received.error || made.error) return null;
 
   return (received.count ?? 0) + (made.count ?? 0);
 }

@@ -1,51 +1,57 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Fragment } from "react";
 
 import {
   Alert,
-  Block,
   ButtonLink,
   Deck,
   Foot,
-  MetricCard,
   PageFrame,
-  PageHead,
-  RowList,
+  PageSub,
+  SectionLabel,
   SellingNav,
+  Statement,
+  StatementBlock,
   TextLink,
   TileHead,
 } from "@/components/ui";
 import { ListingRow } from "@/components/commerce";
+import { deliveryLabel } from "@/lib/marketplace/delivery";
 import { formatPrice } from "@/lib/payments/fee";
+import { timeLeftSaid } from "@/lib/format";
+import { carTitle } from "@/lib/vehicles/label";
 import { getSellerLedger } from "@/lib/payments/ledger";
 import { getPayoutSetupState } from "@/lib/payments/connect";
 import { PAYOUT_SETUP_DEADLINE_DAYS } from "@/lib/payments/payout-readiness";
 import { liveViewTotal } from "@/lib/seller-page-reads";
-import { loadAgentNeedsCount, loadOffersNeedingAttention } from "@/lib/shell-counts";
+import { loadAgentNeedsCount, readOffersNeedingAttention } from "@/lib/shell-counts";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 import { reportError } from "@/lib/monitoring";
-import { Countdown, LiveDim } from "@/components/livesheet";
 import { agentTabOpen } from "@/lib/agent/beta";
 import { OpenAgentButton } from "@/features/agent/open-agent-button";
+
+import { liveLine, needsYou, stockSaid } from "./statements";
 
 export const metadata = { title: "Selling - DRVN" };
 
 const money = (cents: number) => `$${(cents / 100).toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
 
 /**
- * The Selling overview (brief §J) — a seller's shop at a glance, composed
- * entirely from surfaces that already exist: what needs you first (offers,
- * questions, orders to ship), how the stock stands, and where the money is.
- * Deliberately NOT a browse surface: Marketplace is where people buy; this is
- * where sellers operate.
+ * The Selling overview — a seller's shop at a glance: what needs you first
+ * (offers, questions, orders to dispatch), how the stock stands, and where
+ * the money is. Tuner 6.3a: each figure is said as a sentence in a
+ * StatementBlock ("**4 parts** for sale."), never a large number, and a new
+ * seller's empty shop is said in words. Deliberately NOT a browse surface:
+ * Marketplace is where people buy; this is where sellers operate.
  */
 export default async function SellingPage() {
   const supabase = await getPageClient();
   const user = await getViewer();
   if (!user) redirect("/login");
 
-  const [offersCount, tallyRes, questionsRes, toShipRes, ledgerRead, payoutSetup, soonestRes, viewTotal, recentRes, agentNeeds] = await Promise.all([
-    loadOffersNeedingAttention(supabase, user.id),
+  const [offersRead, tallyRes, questionsRes, toShipRes, ledgerRead, payoutSetup, soonestRes, viewTotal, recentRes, agentNeeds] = await Promise.all([
+    readOffersNeedingAttention(supabase, user.id),
     supabase.rpc("seller_register_tally", { p_seller: user.id }),
     supabase.rpc("seller_open_questions", { p_seller: user.id }),
     supabase
@@ -72,29 +78,41 @@ export default async function SellingPage() {
     // seller never sees: the most recent working listings, cover first.
     supabase
       .from("listings")
-      .select("id, title, price_cents, status, listing_images(url, position)")
+      .select(
+        "id, title, price_cents, status, shipping_cents, shipping_mode, allows_collection, listing_images(url, position), source_car:cars!listings_source_car_id_fkey(year, make, model)",
+      )
       .eq("seller_id", user.id)
       .in("status", ["active", "draft", "paused", "reserved"])
       .order("created_at", { ascending: false })
-      .limit(4),
+      .limit(6),
     // The agent is opened from here and nowhere else in the navigation (PRD
     // 2026-12 AG-8). null while it is off for this member: no entry at all.
     agentTabOpen().then((open) => (open ? loadAgentNeedsCount(supabase, user.id) : null)),
   ]);
 
+  // A read that failed is reported and said as couldn't load, never as an
+  // empty shop (R2-05, as Payouts does): null below means "not read".
+  const offersCount = offersRead ?? 0;
   // "Three offers waiting" is a number; "the oldest lapses in four hours" is
   // the reason to act on it.
   const soonestOffer = offersCount > 0 ? soonestRes.data : null;
+  // In words, drawn on the server: no ticking clock with seconds in a
+  // sentence, and nothing to fill in once the page has loaded.
+  const lapsesIn = soonestOffer?.expires_at ? timeLeftSaid(soonestOffer.expires_at) : null;
   // Eyes on your parts: how many times the parts you have live were opened.
   if (viewTotal === null) reportError("[selling] live view total failed to load", {});
-  const views = viewTotal ?? 0;
   if (tallyRes.error) reportError("[selling] seller_register_tally failed", tallyRes.error);
-  const tally = Array.isArray(tallyRes.data) ? tallyRes.data[0] : tallyRes.data;
-  const openQuestions = questionsRes.data ?? 0;
-  const toShip = toShipRes.count ?? 0;
-  const live = tally?.live_count ?? 0;
-  const sold = tally?.sold_count ?? 0;
+  const tallyFailed = Boolean(tallyRes.error);
+  const tally = tallyFailed ? null : Array.isArray(tallyRes.data) ? tallyRes.data[0] : tallyRes.data;
+  if (questionsRes.error) reportError("[selling] seller_open_questions failed", questionsRes.error);
+  const openQuestions = questionsRes.error ? null : (questionsRes.data ?? 0);
+  if (toShipRes.error) reportError("[selling] orders to dispatch failed", toShipRes.error);
+  const toShip = toShipRes.error ? null : (toShipRes.count ?? 0);
+  // For sale: live parts and live parts under offer (the register counts
+  // those apart, as "under offer"; they are still for sale).
+  const live = (tally?.live_count ?? 0) + (tally?.offer_count ?? 0);
   const drafts = tally?.draft_count ?? 0;
+  const stock = stockSaid(tallyFailed ? null : { live, sold: tally?.sold_count ?? 0 });
   if (recentRes.error) reportError("[selling] recent listings failed", recentRes.error);
   const recent = (recentRes.data ?? []).map((l) => ({
     id: l.id,
@@ -103,37 +121,45 @@ export default async function SellingPage() {
     status: l.status,
     cover:
       [...(l.listing_images ?? [])].sort((a, b) => a.position - b.position)[0]?.url ?? null,
+    delivery: deliveryLabel(l),
+    sourceCar: carTitle(Array.isArray(l.source_car) ? l.source_car[0] : l.source_car) || null,
   }));
 
   // R2-05: an unreadable ledger is unavailable, not $0.
   const ledger = ledgerRead.status === "ok" ? ledgerRead.ledger : null;
   const waitingCents = ledger ? ledger.heldCents + ledger.clearingCents + ledger.availableCents : 0;
 
-  const attention: { label: string; href: string; count: number }[] = [
-    { label: "Offers waiting on you", href: "/offers", count: offersCount },
-    { label: "Questions to answer", href: "/listings", count: openQuestions },
-    { label: "Orders to dispatch", href: "/orders?view=sales&status=paid", count: toShip },
-  ].filter((item) => item.count > 0);
+  const needs = needsYou({ offers: offersRead, questions: openQuestions, toDispatch: toShip });
 
   return (
     <PageFrame>
       <SellingNav current="selling" offersCount={offersCount} />
 
-      <PageHead
-        eyebrow="Selling — your shop"
-        task
-        title="Run the"
-        mark="stall."
-        sub="Everything selling-related in one place: what needs you first, how the stock stands, and where the money is."
-      >
-        {agentNeeds !== null && <OpenAgentButton needs={agentNeeds} className="mt-4" />}
-      </PageHead>
+      {/* The buttons sit under the sentence on a phone; from 901px at the
+          right, level with the line under it, as drawn. */}
+      <header className="mb-6 grid gap-x-6 gap-y-3 pt-4 md:mb-8 min-[901px]:grid-cols-[minmax(0,1fr)_auto] min-[901px]:items-end">
+        <div className="grid min-w-0 gap-3">
+          <SectionLabel as="p">Selling — your shop</SectionLabel>
+          <Statement size="m">
+            Run <strong>the stall.</strong>
+          </Statement>
+          <PageSub keep className="max-w-[640px]">
+            What needs you first, how the stock stands, and where the money is.
+          </PageSub>
+        </div>
+        {/* New listing is not here: List a part is in the menu on every
+            screen, and a second button to the same place repeats it. */}
+        <div className="mt-1 flex flex-wrap items-center gap-3 min-[901px]:mt-0">
+          <ButtonLink href="/sell/import">Import a listing</ButtonLink>
+          {agentNeeds !== null && <OpenAgentButton needs={agentNeeds} />}
+        </div>
+      </header>
 
       {/* Where payout setup stands (N244, 20261108100000): publishing
           needs it started, the money needs it finished, and 14 days after a
           sale an unfinished setup takes the listings down. */}
       {payoutSetup === "not_started" && (
-        <Alert tone="live" title="Payouts aren't set up yet">
+        <Alert tone="live" title="Payouts aren't set up yet" className="mb-6">
           {waitingCents > 0
             ? `You have ${money(waitingCents)} from sales waiting, and new listings can't go live until `
             : "Publishing needs somewhere to send your money — "}
@@ -144,7 +170,7 @@ export default async function SellingPage() {
         </Alert>
       )}
       {payoutSetup === "verifying" && (
-        <Alert title="Stripe is checking your payout details">
+        <Alert title="Stripe is checking your payout details" className="mb-6">
           You can list and sell meanwhile. Your sale money is paid out once Stripe switches payouts
           on. If it still hasn&apos;t {PAYOUT_SETUP_DEADLINE_DAYS} days after a sale, an order you
           haven&apos;t dispatched is cancelled and the buyer refunded, and your listings come down
@@ -155,7 +181,7 @@ export default async function SellingPage() {
         </Alert>
       )}
       {payoutSetup === "restricted" && (
-        <Alert tone="live" title="Your listings are off sale">
+        <Alert tone="live" title="Your listings are off sale" className="mb-6">
           A sale passed {PAYOUT_SETUP_DEADLINE_DAYS} days without your payouts switched on, so your
           live listings were paused and any order you hadn&apos;t dispatched was cancelled and
           refunded.{" "}
@@ -166,116 +192,138 @@ export default async function SellingPage() {
         </Alert>
       )}
 
-      <Deck as="section" layout="figures" className="!pb-4">
-        <MetricCard
+      <Deck as="section" layout="statements" aria-label="Your shop at a glance" className="!pb-0 mb-6">
+        <StatementBlock
           label="Needs you"
-          live={attention.length > 0}
-          value={attention.reduce((sum, item) => sum + item.count, 0)}
-          blank={attention.length === 0}
-          footer={
-            attention.length > 0 ? (
-              <span className="flex flex-col gap-1">
-                {attention.map((item) => (
-                  <TextLink key={item.href} href={item.href}>
-                    {item.count} {item.label.toLowerCase()} →
+          panel
+          line={
+            needs.state === "nothing" ? (
+              "Offers, questions and orders to dispatch show up here."
+            ) : needs.state === "unchecked" ? (
+              (needs.clear ?? "Try again in a moment.")
+            ) : needs.unchecked ? (
+              `Couldn't check ${needs.unchecked}: try again in a moment.`
+            ) : lapsesIn ? (
+              `Oldest offer lapses in ${lapsesIn}.`
+            ) : null
+          }
+        >
+          {needs.state === "nothing" ? (
+            <>
+              <strong>Nothing</strong> is waiting on you.
+            </>
+          ) : needs.state === "unchecked" ? (
+            <>
+              Couldn&apos;t check <strong>{needs.unchecked}.</strong>
+            </>
+          ) : (
+            <>
+              {needs.items.map((item, index) => (
+                <Fragment key={item.href}>
+                  {index > 0 && ", "}
+                  <TextLink tone="inline" href={item.href}>
+                    <strong>{item.count}</strong> {item.rest}
                   </TextLink>
-                ))}
-              </span>
-            ) : (
-              <span className="text-label text-dim">Nothing waiting — nice.</span>
-            )
-          }
-        >
-          {soonestOffer?.expires_at && (
-            <LiveDim
-              label="Oldest offer lapses in"
-              value={<Countdown expiresAt={soonestOffer.expires_at} />}
-              live
-            />
+                </Fragment>
+              ))}
+              .
+            </>
           )}
-        </MetricCard>
-        <MetricCard
+        </StatementBlock>
+        <StatementBlock
           label="Live listings"
-          value={live}
-          blank={live === 0}
-          footer={
-            <TextLink href="/listings">
-              {drafts > 0 ? `${drafts} draft${drafts === 1 ? "" : "s"} · ` : ""}Manage stock →
-            </TextLink>
-          }
+          line={tallyFailed ? "Try again in a moment." : liveLine(live, viewTotal, drafts)}
+          link={{ href: "/listings", label: "Manage stock" }}
         >
-          {live > 0 && (
-            <LiveDim
-              label="Eyes on your parts"
-              value={views > 0 ? `${views.toLocaleString("en-US")} view${views === 1 ? "" : "s"}` : "None yet"}
-            />
+          {stock.live.kind === "failed" ? (
+            <>
+              Listings <strong>couldn&apos;t load.</strong>
+            </>
+          ) : stock.live.kind === "some" ? (
+            <>
+              <strong>{stock.live.said}</strong> for sale.
+            </>
+          ) : (
+            <>
+              <strong>Nothing</strong> for sale yet.
+            </>
           )}
-        </MetricCard>
-        <MetricCard
+        </StatementBlock>
+        {/* The fee is said here, once on the page. */}
+        <StatementBlock
           label="Sold"
-          value={sold}
-          blank={sold === 0}
-          footer={
-            <TextLink href="/orders?view=sales">
-              Sales →
-            </TextLink>
+          line="Free to list, 10% when it sells."
+          link={{ href: "/orders?view=sales", label: "See sales" }}
+        >
+          {stock.sold.kind === "failed" ? (
+            <>
+              Sales <strong>couldn&apos;t load.</strong>
+            </>
+          ) : stock.sold.kind === "some" ? (
+            <>
+              <strong>{stock.sold.said}</strong> sold.
+            </>
+          ) : (
+            <>
+              Your <strong>first sale</strong> shows up here.
+            </>
+          )}
+        </StatementBlock>
+        {/* Money is a figure that never grows into a count of parts, so it is
+            the statement's black words. R2-05: unreadable is said, not $0. */}
+        <StatementBlock
+          label="Payouts"
+          line={
+            !ledger
+              ? "Try again in a moment."
+              : ledger.clearingCents > 0
+                ? `${money(ledger.clearingCents)} clearing`
+                : null
           }
-        />
-        <MetricCard
-          label="Available to pay out"
-          value={ledger ? money(ledger.availableCents) : "Unavailable"}
-          blank={!ledger || ledger.availableCents === 0}
-          footer={
-            <TextLink href="/payouts">
-              {!ledger
-                ? "Couldn't load — "
-                : ledger.clearingCents > 0
-                  ? `${money(ledger.clearingCents)} clearing · `
-                  : ""}
-              Payouts →
-            </TextLink>
-          }
-        />
+          link={{ href: "/payouts", label: "Open Payouts" }}
+        >
+          {!ledger ? (
+            <>
+              Payouts <strong>couldn&apos;t load.</strong>
+            </>
+          ) : ledger.availableCents > 0 ? (
+            <>
+              <strong>{money(ledger.availableCents)}</strong> ready to pay out.
+            </>
+          ) : (
+            <>
+              <strong>Paid</strong> two days after delivery.
+            </>
+          )}
+        </StatementBlock>
       </Deck>
 
-      {/* The parts and the way to add another, side by side at desktop —
-          stacked decks each carried their own 80px floor, which left a dead
-          band under the KPIs and a page that ended after one short tile. */}
-      <Deck as="section" layout={recent.length > 0 ? "split" : "stack"}>
-        {recent.length > 0 && (
-          <Block>
-            <TileHead
-              label="Your parts"
-              end={
-                <TextLink href="/listings">
-                  All listings →
-                </TextLink>
-              }
-            />
-            <RowList>
-              {recent.map((listing) => (
-                <ListingRow key={listing.id} listing={listing} />
-              ))}
-            </RowList>
-          </Block>
-        )}
-        <Block className="flex flex-col">
-          <TileHead label="List something" />
-          <p className="max-w-[62ch] text-dim">
-            Parts off a car in your garage carry the build&apos;s context automatically — open a
-            car&apos;s build sheet and use &ldquo;Sell it&rdquo; on the line, or start from
-            scratch.
-          </p>
-          <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-3 pt-5">
-            <ButtonLink variant="live" href="/sell">
-              New listing
-            </ButtonLink>
-            <TextLink href="/sell/import">
-              Import an existing listing →
-            </TextLink>
+      {/* Your parts, the full width of the page: the title on the page
+          itself, then each part a white row of its own. */}
+      {recent.length > 0 && (
+        <section className="mb-3 mt-10">
+          <TileHead
+            as="h2"
+            label="Your parts"
+            end={<TextLink href="/listings">All listings →</TextLink>}
+          />
+          <div className="grid gap-2">
+            {recent.map((listing) => (
+              <ListingRow key={listing.id} listing={listing} form="stock" />
+            ))}
           </div>
-        </Block>
-      </Deck>
+        </section>
+      )}
+
+      {/* The one other way to list: List it on a car's mod line (A-4). One
+          short row under the parts. */}
+      <StatementBlock
+        row
+        line="Parts off a car in your garage carry the car with them: open the car's mods and use List it on the line."
+        link={{ href: "/garage", label: "Open the Garage" }}
+      >
+        List <strong>from your garage.</strong>
+      </StatementBlock>
 
       <Foot left="DRVN — Selling" right={<Link href="/marketplace">Browse the marketplace →</Link>} />
     </PageFrame>

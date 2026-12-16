@@ -3,7 +3,13 @@ import { expect, it, vi } from "vitest";
 
 import type { Database } from "@/lib/database.types";
 
-import { loadUnreadMessages, loadUnreadNotificationCount, readUnreadMessages } from "./shell-counts";
+import {
+  loadOffersNeedingAttention,
+  loadUnreadMessages,
+  loadUnreadNotificationCount,
+  readOffersNeedingAttention,
+  readUnreadMessages,
+} from "./shell-counts";
 
 vi.mock("@/lib/monitoring", () => ({ reportError: vi.fn() }));
 vi.mock("@/lib/agent/beta", () => ({ agentTabOpen: vi.fn() }));
@@ -68,4 +74,26 @@ it("6.4c: who's waiting is null when it can't be read, so Messages never says 'N
   expect(await loadUnreadMessages(failed, "me")).toBe(0);
   expect(await readUnreadMessages(unreadsClient({ count: 3, error: null }), "me")).toBe(3);
   expect(await readUnreadMessages(unreadsClient({ count: 0, error: null }), "me")).toBe(0);
+});
+
+/** Two offer counts: the seller's open offers, then the member's countered ones. */
+function offersClient(received: { count: number | null; error: unknown }, made: { count: number | null; error: unknown }) {
+  const answers = [received, made];
+  const from = vi.fn(() => {
+    const answer = answers.shift()!;
+    const query: Record<string, unknown> = {};
+    for (const method of ["select", "eq"]) query[method] = () => query;
+    query.then = (resolve: (v: unknown) => unknown) => Promise.resolve(answer).then(resolve);
+    return query;
+  });
+  return { from } as unknown as SupabaseClient<Database>;
+}
+
+it("offers needing attention: a failed read is null for a page that says it in words, 0 for a badge (Tuner 6.3a)", async () => {
+  const ok = { count: 2, error: null };
+  const failed = { count: null, error: { message: "down" } };
+  expect(await readOffersNeedingAttention(offersClient(ok, { count: 1, error: null }), "member")).toBe(3);
+  expect(await readOffersNeedingAttention(offersClient(failed, ok), "member")).toBeNull();
+  expect(await readOffersNeedingAttention(offersClient(ok, failed), "member")).toBeNull();
+  expect(await loadOffersNeedingAttention(offersClient(failed, ok), "member")).toBe(0);
 });
