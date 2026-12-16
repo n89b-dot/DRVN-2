@@ -1,0 +1,74 @@
+import { FilterButton, FilterGroup, FilterLink } from "@/components/ui";
+
+import type { Example, ExampleMeta } from "./types";
+
+export default { title: "Moving around/FilterGroup", component: FilterGroup } satisfies ExampleMeta;
+
+export const Default: Example = {
+  name: "One labelled axis that wraps",
+  render: () => (
+    <FilterGroup label="Category">
+      <FilterLink href="#exhaust" selected>
+        Exhaust
+      </FilterLink>
+      <FilterLink href="#suspension">Suspension</FilterLink>
+      <FilterLink href="#brakes">Brakes</FilterLink>
+      <FilterLink href="#wheels">Wheels</FilterLink>
+      <FilterLink href="#seats">Seats</FilterLink>
+    </FilterGroup>
+  ),
+};
+
+export const PrimaryAndSub: Example = {
+  name: "A primary axis with a quieter one under it",
+  render: () => (
+    <div>
+      <FilterGroup label="Category" stack>
+        <FilterLink href="#wheels" selected>
+          Wheels
+        </FilterLink>
+        <FilterLink href="#brakes">Brakes</FilterLink>
+        <FilterLink href="#suspension">Suspension</FilterLink>
+      </FilterGroup>
+      <FilterGroup label="Condition" sub>
+        <FilterLink href="#any" selected>
+          Any
+        </FilterLink>
+        <FilterLink href="#used">Used</FilterLink>
+        <FilterLink href="#new">New</FilterLink>
+      </FilterGroup>
+    </div>
+  ),
+};
+
+export const Scroll: Example = {
+  name: "Scrolls sideways on a phone instead of wrapping",
+  render: () => (
+    <div className="max-w-[390px]">
+      <FilterGroup label="Category" scroll sub>
+        <FilterLink href="#all">All parts</FilterLink>
+        <FilterLink href="#exhaust">Exhaust</FilterLink>
+        <FilterLink href="#intake">Intake</FilterLink>
+        <FilterLink href="#suspension">Suspension</FilterLink>
+        <FilterLink href="#brakes" selected>
+          Brakes
+        </FilterLink>
+        <FilterLink href="#wheels">Wheels</FilterLink>
+        <FilterLink href="#lighting">Lighting</FilterLink>
+      </FilterGroup>
+    </div>
+  ),
+};
+
+export const Fit: Example = {
+  name: "A short fixed set that shares one phone row",
+  render: () => (
+    <div className="max-w-[390px]">
+      <FilterGroup label="Show" fit>
+        <FilterButton pressed>All</FilterButton>
+        <FilterButton>Buying</FilterButton>
+        <FilterButton>Selling</FilterButton>
+      </FilterGroup>
+    </div>
+  ),
+};

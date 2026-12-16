@@ -1,0 +1,41 @@
+"use client";
+
+import { useState } from "react";
+
+import { FilterButton, FilterGroup } from "@/components/ui";
+
+import type { Example, ExampleMeta } from "./types";
+
+export default { title: "Moving around/FilterButton", component: FilterButton } satisfies ExampleMeta;
+
+function Toggles() {
+  const [fits, setFits] = useState(true);
+  const [shipping, setShipping] = useState(false);
+  return (
+    <FilterGroup label="Refine">
+      <FilterButton pressed={fits} onClick={() => setFits(!fits)}>
+        For my cars
+      </FilterButton>
+      <FilterButton pressed={shipping} onClick={() => setShipping(!shipping)}>
+        Free shipping
+      </FilterButton>
+    </FilterGroup>
+  );
+}
+
+export const Default: Example = {
+  name: "Toggles held on the page: press to switch",
+  render: () => <Toggles />,
+};
+
+export const WithCount: Example = {
+  name: "Pressed, with a live count",
+  render: () => (
+    <FilterGroup label="Offers">
+      <FilterButton pressed count={2} live>
+        Waiting on you
+      </FilterButton>
+      <FilterButton>Waiting on them</FilterButton>
+    </FilterGroup>
+  ),
+};

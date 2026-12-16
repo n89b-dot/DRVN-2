@@ -1,0 +1,39 @@
+import { Checkbox } from "@/components/ui";
+
+import type { Example, ExampleMeta } from "./types";
+
+export default { title: "Forms/Checkbox", component: Checkbox } satisfies ExampleMeta;
+
+export const Default: Example = {
+  name: "Off and on",
+  render: () => (
+    <div className="grid gap-1">
+      <Checkbox name="ex-checkbox-offers" label="Offers welcome" />
+      <Checkbox name="ex-checkbox-clamps" label="Clamps and gaskets included" defaultChecked />
+    </div>
+  ),
+};
+
+export const WithHint: Example = {
+  name: "With a hint",
+  render: () => (
+    <div className="max-w-[360px]">
+      <Checkbox
+        name="ex-checkbox-pickup"
+        label="Local pickup in Portland, OR"
+        hint="Buyers near you can collect the part instead of paying for shipping."
+        defaultChecked
+      />
+    </div>
+  ),
+};
+
+export const Disabled: Example = {
+  name: "Disabled",
+  render: () => (
+    <div className="grid gap-1">
+      <Checkbox name="ex-checkbox-fit" label="Potential matches for my garage" disabled />
+      <Checkbox name="ex-checkbox-paid" label="Paid out to the account ending 4821" defaultChecked disabled />
+    </div>
+  ),
+};
