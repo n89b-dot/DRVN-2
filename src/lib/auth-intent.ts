@@ -108,18 +108,23 @@ export const AUTH_INTENT_COPY: Record<AuthIntent, AuthIntentCopy> = {
   },
 };
 
-/** What a signed-out save is about — the dialog names it rather than
- *  calling every build a part. */
-export type AuthIntentSubject = "part" | "build";
+/** What a signed-out save or like is about — the dialog names it rather
+ *  than calling every car a part. */
+export type AuthIntentSubject = "part" | "car";
 
 const SAVE_LEAD: Record<AuthIntentSubject, string> = {
   part: "Saved parts live on your account so they're there on your next visit.",
-  build: "Saved builds live on your account, so you can find this car again.",
+  car: "Saved cars live on your account, so you can find this one again.",
 };
 
 const LIKE_TITLE: Record<AuthIntentSubject, string> = {
   part: "Sign in to like this part",
-  build: "Sign in to like this build",
+  car: "Sign in to like this car",
+};
+
+const LIKE_RETURN: Record<AuthIntentSubject, string> = {
+  part: "You'll come back to this part, liked, when you're in.",
+  car: "You'll come back to this car, liked, when you're in.",
 };
 
 /** The copy for an intent, worded for what it's about when that's known. */
@@ -127,7 +132,7 @@ export function authIntentCopy(intent: AuthIntent, subject?: AuthIntentSubject):
   const copy = AUTH_INTENT_COPY[intent];
   if (!subject) return copy;
   if (intent === "save") return { ...copy, lead: SAVE_LEAD[subject] };
-  if (intent === "like") return { ...copy, title: LIKE_TITLE[subject] };
+  if (intent === "like") return { ...copy, title: LIKE_TITLE[subject], returnNote: LIKE_RETURN[subject] };
   return copy;
 }
 

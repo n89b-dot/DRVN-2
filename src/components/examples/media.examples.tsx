@@ -1,6 +1,6 @@
 import { Media } from "@/components/ui";
 
-import { LISTINGS, PHOTO } from "./fixtures";
+import { LISTINGS, LONG_CAR_NAME, PHOTO } from "./fixtures";
 import type { Example, ExampleMeta } from "./types";
 
 export default { title: "Photos/Media", component: Media } satisfies ExampleMeta;
@@ -15,16 +15,22 @@ export const Default: Example = {
 };
 
 export const NoPhoto: Example = {
-  name: "No photo: the undrawn plate, and the plain one for a thumbnail",
+  name: "No photo: a part's block, a car's block, and the plain one for a thumbnail",
   render: () => (
     <div className="flex flex-wrap items-start gap-4">
-      <Media
-        alt={LISTINGS.intake.title}
-        role="card"
-        fallbackClassName="plate-undrawn"
-        className="aspect-[4/3] w-60 rounded-ctl"
-      />
+      <Media alt={LISTINGS.intake.title} role="card" fallback="part" className="aspect-[4/3] w-60 rounded-ctl" />
+      <Media alt={LONG_CAR_NAME} role="vehicle" fallback="car" className="aspect-[4/3] w-60 rounded-ctl" />
       <Media alt={LISTINGS.intake.title} role="thumb" className="h-20 w-20 rounded-ctl" />
+    </div>
+  ),
+};
+
+export const Thumb: Example = {
+  name: "The row thumbnail, outside a row (a table cell, a page head)",
+  render: () => (
+    <div className="flex flex-wrap items-center gap-4">
+      <Media src={PHOTO.exhaust} alt={LISTINGS.exhaust.title} role="row" frame="thumb" />
+      <Media alt={LISTINGS.intake.title} role="row" frame="thumb" />
     </div>
   ),
 };

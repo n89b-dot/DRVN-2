@@ -657,6 +657,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     description: "Optimized image plate with role-based `sizes` presets and the undrawn no-photo fallback.",
     use: "Every product image. Pick a `role` (hero/card/row/thumb/avatar…).",
     avoid: "Raw <img> tags anywhere.",
+    variants: ["fallback: part | car (the grey block with the picture or the garage mark)", "frame: thumb (the 64×48 row thumbnail)"],
     states: ["image", "no-image fallback (+plate-undrawn mark)", "unsigned or failed member photo → fallback (N940)"],
   },
   {
@@ -873,7 +874,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
       "The `.order` dense row — leading media plate, then one text column (name over dim meta), trailing actions — inside `.rowlist`. With `meta` set, title and meta stack as a single column at every width; never nest meta spans inside `title` (they inherit its weight).",
     use: "Any object in a dense collection (saved items, cart lines, inbox rows, task rows).",
     avoid: "Marketplace browsing — that's the mosaic card family. Sortable tables — that's `.ledger`.",
-    variants: ["link row (href)", "div/li/label row", "state: done/gone/invalid"],
+    variants: ["link row (href)", "div/li/label row", "state: done/gone/invalid", "actionsUnder: the trailing slot drops under the text on a phone"],
     cssRecipe: ".order / .rowlist",
   },
   {

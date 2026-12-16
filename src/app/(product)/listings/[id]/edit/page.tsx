@@ -151,8 +151,8 @@ export default async function EditListingPage({
           <Media
             src={cover}
             alt={listing.title}
-            className="order__img"
             role="thumb"
+            frame="thumb"
           />
           <span>
             {formatPrice(listing.price_cents)}
