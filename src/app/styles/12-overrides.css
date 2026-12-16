@@ -1198,10 +1198,12 @@ a.byline:hover {
 .marketplace-page .marketplace-subcats { margin: 0 0 16px; }
 /* Sort as a compact control on the Filters/Categories row: sized to the
    chosen option where the browser can, so it doesn't claim a row alone. */
+/* Sized by its longest choice, as a select is by default. Sized to the chosen
+   words (field-sizing: content) it measured them a pixel short on Linux and
+   cut the "t" of "Newest". */
 .sortsel {
   width: auto;
   max-width: 100%;
-  field-sizing: content;
   min-height: 40px;
   padding-top: 8px;
   padding-bottom: 8px;
