@@ -1112,7 +1112,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     description: "One notification: the red signal dot while unread (named \"unread\"), the title with its time on the right, the detail under it. With `href` the row is a link that never prefetches; without one it is plain text.",
     use: "The list on /notifications, grouped by day under small labels.",
     avoid: "A person in the inbox (ConversationRow); a part, order or offer (ObjectRow, OfferRow).",
-    states: ["unread", "read", "no link", "long title"],
+    states: ["unread", "read", "no link", "long title", "last (no line under it)"],
     cssRecipe: ".noticerow",
     a11y: "The dot is role=img with the name \"unread\"; the time is a <time> with its moment.",
   },

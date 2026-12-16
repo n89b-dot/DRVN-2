@@ -131,13 +131,13 @@ export function NotificationsView({ show, page, days, failed, nothingEver, hasMo
             </FilterLink>
           </FilterGroup>
           {days.length ? (
-            days.map((day) => (
+            days.map((day, d) => (
               <section key={day.label} aria-labelledby={`notices-${day.label}`} className="grid">
                 <SectionLabel as="h2" id={`notices-${day.label}`} className="mt-3">
                   {day.label}
                 </SectionLabel>
                 <ul>
-                  {day.rows.map(({ row, when }) => (
+                  {day.rows.map(({ row, when }, r) => (
                     <li key={row.id}>
                       <NoticeRow
                         // Opening goes through /notifications/open/[id], so
@@ -148,6 +148,8 @@ export function NotificationsView({ show, page, days, failed, nothingEver, hasMo
                         body={row.body}
                         when={when}
                         at={row.created_at}
+                        // The list ends without a line under its last row.
+                        last={d === days.length - 1 && r === day.rows.length - 1}
                       />
                     </li>
                   ))}

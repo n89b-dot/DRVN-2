@@ -43,6 +43,9 @@ describe("Notifications (7.2d)", () => {
     expect(html.indexOf(">Today<")).toBeLessThan(html.indexOf(">Yesterday<"));
     expect(html.indexOf(">Yesterday<")).toBeLessThan(html.indexOf(">Earlier<"));
     expect(html).toContain(">4 Dec<");
+    // Only the very last row has no line under it.
+    expect(html.match(/noticerow--last/g)).toHaveLength(1);
+    expect(html.lastIndexOf("noticerow--last")).toBeGreaterThan(html.indexOf(">Earlier<"));
   });
 
   it("marks unread with the red dot named unread; a linked row opens through the read receipt, without prefetching", () => {

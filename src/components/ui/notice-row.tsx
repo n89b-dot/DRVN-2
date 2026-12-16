@@ -8,7 +8,7 @@ import { cx } from "@/lib/format";
  * as an unread conversation, named "unread" for a screen reader), the title
  * with its time on the right, and the detail under the title. The dot sits
  * on the title's first line, however many lines the title takes. Rows are
- * parted by straight hairlines.
+ * parted by straight hairlines; the list's `last` row has none under it.
  *
  * With `href` the row is the link to what it is about. Without one (a
  * report's outcome) it is plain text. `when` is already said by the caller
@@ -23,6 +23,7 @@ export function NoticeRow({
   at,
   href,
   unread = false,
+  last = false,
   className,
 }: {
   title: ReactNode;
@@ -33,6 +34,8 @@ export function NoticeRow({
   at?: string;
   href?: string;
   unread?: boolean;
+  /** The list's last row: no line under it. */
+  last?: boolean;
   /** Layout only: margins. */
   className?: string;
 }) {
@@ -48,7 +51,7 @@ export function NoticeRow({
       {body ? <span className="noticerow__body">{body}</span> : null}
     </>
   );
-  const cls = cx("noticerow", unread && "is-unread", className);
+  const cls = cx("noticerow", unread && "is-unread", last && "noticerow--last", className);
   return href ? (
     <Link href={href} prefetch={false} className={cls}>
       {inner}

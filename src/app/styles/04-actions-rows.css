@@ -1136,6 +1136,9 @@
     color: var(--ink);
     border-bottom: 1px solid var(--hair);
   }
+  .noticerow--last {
+    border-bottom: 0;
+  }
   .noticerow__mark {
     grid-row: 1;
     display: flex;
