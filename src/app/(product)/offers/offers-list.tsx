@@ -1,6 +1,8 @@
 import { OfferList, OfferRow, StatusChip } from "@/components/commerce";
 import { Alert, ButtonLink, EmptyState, FilterGroup, FilterLink, Note, Pagination, TextLink, TileHead } from "@/components/ui";
+import { timeLeftSaid } from "@/lib/format";
 import { reportError } from "@/lib/monitoring";
+import { readOffersNeedingAttention } from "@/lib/shell-counts";
 import { offersWithUnread } from "@/lib/seller-page-reads";
 import type { createClient } from "@/lib/supabase/server";
 import { withParams } from "@/lib/url-params";
@@ -75,8 +77,9 @@ export type OffersListData = {
   total: number;
   /** Everything this side has ever held, unfiltered. */
   roleTotal: number;
-  receivedOpen: number | null;
-  madeCountered: number | null;
+  /** Offers waiting on the reader (readOffersNeedingAttention): null when
+   *  it couldn't be read, never said as nothing waiting. */
+  attention: number | null;
   scopedTitle: string | null;
 };
 
@@ -84,10 +87,8 @@ export type OffersListData = {
  * The list's reads: the page of offers and the counts in one round, then
  * covers, names and unread flags (and the scoped listing's title when no row
  * names it) in a second.
- *
- * TODO(6.4d, #321): the counts of what needs the reader come from
- * `readOffersNeedingAttention` once #321 is on main; until then they are
- * read here, and a failed count is null, never a zero.
+ * What waits on the reader is the shell's own count
+ * (`readOffersNeedingAttention`), read in the first round.
  */
 export async function loadOffersList(supabase: Supabase, me: string, params: OffersParams, role: OfferRole): Promise<OffersListData> {
   const from = (params.page - 1) * OFFERS_PAGE_SIZE;
@@ -113,14 +114,12 @@ export async function loadOffersList(supabase: Supabase, me: string, params: Off
       ? supabase.from("offers").select("id, listings!inner(id)", { count: "exact", head: true }).eq("listings.seller_id", me)
       : supabase.from("offers").select("id", { count: "exact", head: true }).eq("buyer_id", me);
 
-  const [page, receivedOpen, madeCountered, roleTotal] = await Promise.all([
+  const [page, attention, roleTotal] = await Promise.all([
     query.order("created_at", { ascending: false }).range(from, from + OFFERS_PAGE_SIZE - 1),
-    supabase.from("offers").select("id, listings!inner(id)", { count: "exact", head: true }).eq("listings.seller_id", me).eq("status", "open"),
-    supabase.from("offers").select("id", { count: "exact", head: true }).eq("buyer_id", me).eq("status", "countered"),
+    readOffersNeedingAttention(supabase, me),
     roleTotalQuery,
   ]);
   if (page.error) reportError("[offers] failed to load offers", page.error);
-  if (receivedOpen.error || madeCountered.error) reportError("[offers] attention counts failed", receivedOpen.error ?? madeCountered.error);
 
   const rows = page.data ?? [];
   const listingIds = [...new Set(rows.map((o) => o.listing_id))];
@@ -165,8 +164,7 @@ export async function loadOffersList(supabase: Supabase, me: string, params: Off
     failed: Boolean(page.error),
     total: page.count ?? 0,
     roleTotal: roleTotal.count ?? 0,
-    receivedOpen: receivedOpen.error ? null : (receivedOpen.count ?? 0),
-    madeCountered: madeCountered.error ? null : (madeCountered.count ?? 0),
+    attention,
     scopedTitle: scopedOnPage ?? scoped.data?.title ?? null,
     items: rows.map((o) => ({
       id: o.id,
@@ -191,9 +189,9 @@ function shortDate(iso: string) {
   return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 }
 
-function lapses(iso: string | null) {
-  if (!iso) return null;
-  return `lapses ${new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`;
+function timeLeft(iso: string | null) {
+  const left = iso ? timeLeftSaid(iso) : null;
+  return left ? `${left} left` : null;
 }
 
 /**
@@ -278,7 +276,7 @@ export function OffersListPane({ data, params, activeId }: { data: OffersListDat
                   meta={
                     <>
                       {data.role === "received" ? `${offer.name} offered` : `To ${offer.name}`} · {shortDate(offer.createdAt)}
-                      {live && lapses(offer.expiresAt) && <> · {lapses(offer.expiresAt)}</>}
+                      {live && timeLeft(offer.expiresAt) && <> · {timeLeft(offer.expiresAt)}</>}
                     </>
                   }
                   status={<StatusChip status={offer.status} />}
@@ -324,24 +322,15 @@ export function OffersListPane({ data, params, activeId }: { data: OffersListDat
 }
 
 /** The head's count of what waits on the reader, in ink and weight (not
- *  a colour: 6.4c); nothing when it couldn't be read. */
-export function OffersAttention({ receivedOpen, madeCountered }: { receivedOpen: number | null; madeCountered: number | null }) {
-  // A count that failed is never said as nothing waiting.
-  if (receivedOpen == null || madeCountered == null) return <> · Couldn&apos;t load what&apos;s waiting on you</>;
+ *  a colour: 6.4c); nothing when nothing waits, and said when it couldn't
+ *  be read. */
+export function OffersAttention({ waiting }: { waiting: number | null }) {
+  if (waiting == null) return <> · Couldn&apos;t load what&apos;s waiting on you</>;
+  if (waiting === 0) return null;
   return (
     <>
-      {(receivedOpen ?? 0) > 0 && (
-        <>
-          {" · "}
-          <strong className="font-semibold text-ink">{receivedOpen} received open</strong>
-        </>
-      )}
-      {(madeCountered ?? 0) > 0 && (
-        <>
-          {" · "}
-          <strong className="font-semibold text-ink">{madeCountered} countered on you</strong>
-        </>
-      )}
+      {" · "}
+      <strong className="font-semibold text-ink">{waiting} waiting on you</strong>
     </>
   );
 }

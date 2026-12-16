@@ -24,7 +24,6 @@ import {
   TileHead,
 } from "@/components/ui";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
-import { loadOffersNeedingAttention } from "@/lib/shell-counts";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 import { reportError } from "@/lib/monitoring";
 import { markThreadMessagesRead } from "@/features/commerce/actions";
@@ -42,6 +41,8 @@ import { OfferDecision } from "@/features/commerce/offer-decision";
 import { offerHistoryFromRounds, type HistoryMandate, type OfferRound } from "@/features/commerce/offer-history";
 
 import { loadOffersList, OffersListPane, offersQuery, parseOffersParams } from "../offers-list";
+import { timeLeftSaid } from "@/lib/format";
+
 import { againstAsking, liveAmountCents } from "./live-amount";
 
 /** How much of the conversation the offer page previews. */
@@ -111,7 +112,6 @@ export default async function OfferThreadPage({
     { count: buyerOffersUsed },
     { data: ownMandate },
     list,
-    offersCount,
   ] = await Promise.all([
       supabase
         .from("listing_images")
@@ -165,8 +165,6 @@ export default async function OfferThreadPage({
       // The list beside it, in the same round. Opened from a notice with no
       // list state in the URL, it shows the side this member is on.
       loadOffersList(supabase, user.id, listParams, listParams.role ?? (incoming ? "received" : "made")),
-      // TODO(6.4d, #321): readOffersNeedingAttention, which says when it failed.
-      loadOffersNeedingAttention(supabase, user.id),
     ]);
 
   // This viewer's read receipt for the thread — scoped to messages
@@ -293,9 +291,12 @@ export default async function OfferThreadPage({
     withdrawn: ["Withdrawn", offer.updated_at],
     expired: ["Expired", offer.responded_at ?? offer.expires_at],
   };
+  // While it is live the decision card says when the turn runs out, except
+  // to a seller waiting on their own counter: only then is it said here.
+  const left = offer.expires_at ? timeLeftSaid(offer.expires_at) : null;
   const expiresLabel = live
-    ? offer.expires_at
-      ? `Expires ${stamp(offer.expires_at)}`
+    ? incoming && offer.status === "countered" && left
+      ? `Expires in ${left}`
       : null
     : settledAt[offer.status]
       ? [settledAt[offer.status][0], stamp(settledAt[offer.status][1])].filter(Boolean).join(" ")
@@ -307,7 +308,7 @@ export default async function OfferThreadPage({
 
   return (
     <PageFrame>
-      <SellingNav current="offers" offersCount={offersCount} />
+      <SellingNav current="offers" offersCount={list.attention ?? 0} />
       <SplitView
         show="detail"
         paneLabel={`Offer on ${listing.title}`}
