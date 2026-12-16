@@ -200,7 +200,7 @@ export default function DesignSystemPage() {
                 </tr>
                 <tr>
                   <td>Narrow column</td>
-                  <td>720px (profile-type surfaces — PageFrame width="narrow")</td>
+                  <td>720px (profile-type surfaces — narrow PageFrame)</td>
                 </tr>
               </tbody>
             </table>

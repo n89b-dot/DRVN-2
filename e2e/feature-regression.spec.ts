@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { cleanupFixtureUser, fixtureAdmin } from "./fixtures";
 import {
@@ -23,6 +23,8 @@ const PART_NUMBER = "11-42-7-566-327";
 const PART_NUMBER_COMPACT = "11427566327";
 const pnTitle = `E2E PN Downpipe ${stamp}`;
 const freeShipTitle = `E2E Free Ship Gasket ${stamp}`;
+/** The Marketplace's wall of part cards: its "Parts for sale" list. */
+const partsForSale = (page: Page) => page.getByRole("list", { name: "Parts for sale", exact: true });
 
 test.describe.serial("feature regressions", () => {
   test("seller lists a part-numbered listing and a free-shipping listing", async ({ page }) => {
@@ -53,9 +55,9 @@ test.describe.serial("feature regressions", () => {
       }
     });
     await page.goto(`/marketplace?q=${encodeURIComponent(PART_NUMBER)}`);
-    await expect(page.locator(".mosaic").getByText(pnTitle)).toBeVisible();
+    await expect(partsForSale(page).getByText(pnTitle)).toBeVisible();
     // The shopping card and detail both preserve the original identifier.
-    await page.locator(".mosaic a.marketplace-card__link", { hasText: pnTitle }).first().click();
+    await partsForSale(page).getByRole("listitem").getByRole("link").filter({ hasText: pnTitle }).first().click();
     await expect(page.getByRole("heading", { name: pnTitle, exact: true })).toBeVisible();
     await expect(page.getByText(PART_NUMBER).first()).toBeVisible();
     expect(prefetchedListings).toEqual([]);
@@ -67,19 +69,19 @@ test.describe.serial("feature regressions", () => {
     // like "11427566327" matches via the stored generated column
     // part_number_compact (migration 0033) — both sides normalised.
     await page.goto(`/marketplace?q=${PART_NUMBER_COMPACT}`);
-    await expect(page.locator(".mosaic").getByText(pnTitle)).toBeVisible();
+    await expect(partsForSale(page).getByText(pnTitle)).toBeVisible();
   });
 
   test("marketplace cards state the shipping cost", async ({ page }) => {
     await page.goto(`/marketplace?q=${encodeURIComponent(pnTitle)}`);
-    const paidCard = page.locator(".mosaic a.marketplace-card__link", { hasText: pnTitle }).first();
+    const paidCard = partsForSale(page).getByRole("listitem").getByRole("link").filter({ hasText: pnTitle }).first();
     // formatPrice drops trailing .00 for whole dollars — accept either form.
     // The card says "ship", not "shipping": the line truncates in a card
     // footer, so the copy is deliberately terse.
     await expect(paidCard.getByText(/shipping/)).toHaveText(/\+ \$25(\.00)? ship/);
 
     await page.goto(`/marketplace?q=${encodeURIComponent(freeShipTitle)}`);
-    const freeCard = page.locator(".mosaic a.marketplace-card__link", { hasText: freeShipTitle }).first();
+    const freeCard = partsForSale(page).getByRole("listitem").getByRole("link").filter({ hasText: freeShipTitle }).first();
     await expect(freeCard.getByText(/Shipping included/)).toHaveText(/Shipping included/i);
   });
 

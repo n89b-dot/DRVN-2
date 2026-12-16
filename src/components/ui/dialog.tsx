@@ -40,7 +40,7 @@ export function Dialog({ open, onClose, label, children, className = "", align =
     }}
     onCancel={(event) => { event.preventDefault(); onClose(); }}
     onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-    {open && <motion.div className={`dialogbox ${className}`} initial={{ opacity: 0, y: 16 }}
+    {open && <motion.div className={`dialogbox ${className}`} data-testid="dialog-panel" initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0, transition: { ...springs.spatial, opacity: transitions.standard } }}>
       {children}
       {/* Inside the panel's corner. After the children it floated on the

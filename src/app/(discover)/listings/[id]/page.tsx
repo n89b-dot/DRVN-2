@@ -388,7 +388,7 @@ export default async function ListingPage({
         {/* Purchase rail: asking plate + fitment-vs-garage. On mobile this sits
             directly under the gallery so price and actions come before the
             long description; on desktop it is the right column. */}
-        <div className="pdp__rail flex min-w-0 flex-col gap-4 self-start">
+        <div className="pdp__rail flex min-w-0 flex-col gap-4 self-start" data-testid="listing-rail">
           <Block stagger={1}>
             {listing.status === "reserved" ? (
               <div className="mb-3">
@@ -428,7 +428,7 @@ export default async function ListingPage({
                 />
               )}
             </div>
-            <p className="num-giant mt-1">{formatPrice(listing.price_cents)}</p>
+            <p className="num-giant mt-1" data-testid="asking-price">{formatPrice(listing.price_cents)}</p>
             {/* Shipping was charged at checkout but never shown here, so a
                 buyer met the real total only after committing. */}
             <p className="kv mt-1">
@@ -611,7 +611,7 @@ export default async function ListingPage({
         </div>
 
         {/* Content: long-form facts + Q&A */}
-        <div className="pdp__content min-w-0">
+        <div className="pdp__content min-w-0" data-testid="listing-content">
           {listing.description && (
             <div className="mt-8">
               <SectionLabel variant="heading">Description</SectionLabel>

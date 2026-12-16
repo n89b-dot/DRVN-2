@@ -46,17 +46,19 @@ async function seedConversation(messageCount: number, firstAt: Date) {
 }
 
 /** The open conversation — the inbox pane beside it repeats the latest line. */
-const thread = (page: Page) => page.locator(".convthread");
+const thread = (page: Page) => page.getByTestId("conversation");
 
 /** Day dividers between "Earlier message 1" and "Earlier message 2", in
  *  document order — 0 when both sit under the same New York day. */
 function dividersBetweenTheTwo(page: Page) {
   return page.evaluate(() => {
-    const nodes = Array.from(document.querySelectorAll(".convthread .convthread__day, .convthread .msgrun"));
-    const at = (text: string) => nodes.findIndex((n) => n.classList.contains("msgrun") && n.textContent?.includes(text));
+    const nodes = Array.from(
+      document.querySelectorAll("[data-testid=conversation] [data-testid=day-divider], [data-testid=conversation] [data-testid=message-run]")
+    );
+    const at = (text: string) => nodes.findIndex((n) => n.getAttribute("data-testid") === "message-run" && n.textContent?.includes(text));
     const [a, b] = [at("Earlier message 1"), at("Earlier message 2")];
     if (a < 0 || b < 0) return -1;
-    return nodes.slice(a, b).filter((n) => n.classList.contains("convthread__day")).length;
+    return nodes.slice(a, b).filter((n) => n.getAttribute("data-testid") === "day-divider").length;
   });
 }
 

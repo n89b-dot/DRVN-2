@@ -19,9 +19,9 @@ import { cleanupFixtureUser, fixtureAdmin } from "./fixtures";
 async function assertComposerClear(page: Page, when: string) {
   const viewport = page.viewportSize()!;
   const nav = page.getByRole("navigation", { name: "Main" }).last();
-  const composer = page.locator("#main .agentchat .chatbox");
+  const composer = page.locator("#main").getByRole("region", { name: "Chat with your agent" }).getByTestId("chat-composer");
   const field = page.getByLabel("Message your agent");
-  const send = page.locator("#main .agentchat .chatbox").getByRole("button", { name: /send/i });
+  const send = composer.getByRole("button", { name: /send/i });
 
   await expect(nav, `${when}: the bottom bar stays on /agent`).toBeVisible();
   await expect(composer, `${when}: composer`).toBeInViewport({ ratio: 1 });
@@ -75,8 +75,8 @@ test("on a phone the agent composer sits fully above the bottom bar", async ({ b
     // bar, where a composer pinned inside that section had nowhere to go but
     // under the bar.
     await page.evaluate(() => {
-      const chat = document.querySelector("#main .agentchat")!.getBoundingClientRect();
-      const bar = document.querySelector("nav.bnav")!.getBoundingClientRect();
+      const chat = document.querySelector('#main section[aria-label="Chat with your agent"]')!.getBoundingClientRect();
+      const bar = document.querySelector('nav[aria-label="Main"]')!.getBoundingClientRect();
       window.scrollBy(0, chat.top - (bar.top - 20));
     });
     await assertComposerClear(page, "chat section starting just above the bar");

@@ -361,7 +361,7 @@ export function ListingsLedger({
                         {row.sourceCar.title}
                       </TextLink>
                     ) : (
-                      <RowMeta as="span" aria-label="Not linked to a car">
+                      <RowMeta as="span" role="img" aria-label="Not linked to a car">
                         —
                       </RowMeta>
                     )}

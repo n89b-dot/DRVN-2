@@ -346,7 +346,7 @@ function FramingDialog({
             style={{ left: `${point.x * 100}%`, top: `${point.y * 100}%` }}
           />
         </Pressable>
-        <div className="mt-3 grid grid-cols-3 gap-2" aria-label="Framing previews">
+        <div className="mt-3 grid grid-cols-3 gap-2" role="group" aria-label="Framing previews">
           {[
             ["aspect-[3/1]", "Hero"],
             ["aspect-[3/2]", "Card"],

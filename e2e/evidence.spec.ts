@@ -41,10 +41,10 @@ test.describe.serial("remediation evidence capture", () => {
     await settle(page);
     await page.screenshot({ path: `${dir}/marketplace-390.png` });
 
-    const card = page.locator('.mosaic a[href^="/listings/"]').first();
+    const card = page.getByRole("list", { name: "Parts for sale" }).locator('a[href^="/listings/"]').first();
     if (await card.count()) {
       await card.click();
-      await page.locator(".pdp__rail .num-giant").waitFor();
+      await page.getByTestId("asking-price").waitFor();
       await settle(page);
       await page.screenshot({ path: `${dir}/pdp-390.png`, fullPage: false });
     }

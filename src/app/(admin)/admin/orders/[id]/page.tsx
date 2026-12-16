@@ -424,7 +424,7 @@ export default async function AdminOrderPage({
               const category = item.currentListing?.category;
               const subcategory = item.currentListing?.subcategory;
               return (
-                <Block key={item.id} aria-label={item.title ?? "Item"}>
+                <Block key={item.id} role="group" aria-label={item.title ?? "Item"}>
                   <TileHead
                     names="item"
                     label={item.title ?? "Part"}

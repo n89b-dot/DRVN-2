@@ -107,7 +107,7 @@ export default async function CheckoutPage({
       >
       <SplitView
         aside={
-            <aside className="max-lg:hidden">
+            <aside className="max-lg:hidden" aria-label="Order summary">
               <Block reveal quiet className="lg:sticky lg:top-20">
                 <TileHead label="Order summary" />
                 <div className="rowlist">

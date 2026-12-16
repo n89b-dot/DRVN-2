@@ -186,7 +186,7 @@ export function ThreadView({
         </p>
       )}
 
-      <div className="convthread" aria-live="polite">
+      <div className="convthread" aria-live="polite" data-testid="conversation">
         {hasEarlier && earliest && (
           <div className="flex justify-center pb-2">
             <TextLink href={`${basePath}?before=${encodeURIComponent(earliest)}`}>
@@ -204,7 +204,7 @@ export function ThreadView({
         {timeline.map((item) => {
           if (item.type === "day") {
             return (
-              <div key={item.key} className="convthread__day">
+              <div key={item.key} className="convthread__day" data-testid="day-divider">
                 <ThreadDivider>
                   <span suppressHydrationWarning>{dayLabel(item.at, timeZone)}</span>
                 </ThreadDivider>

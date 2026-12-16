@@ -44,9 +44,12 @@ test("result totals, category navigation and breadcrumbs preserve the search and
   await expect(page.getByText("Showing 25–27", { exact: true })).toBeVisible();
   // M-3: at this width categories are the sidebar's list. A category opens
   // to its part types in place, and both steps carry the search with them.
-  await page.locator(".catside").getByRole("link", { name: /^Engine/ }).click();
+  // The sidebar's list sits inside the search form; the tile grid and tree,
+  // which share its name, sit outside it.
+  const sidebar = page.getByRole("search").getByRole("navigation", { name: "Browse by category" });
+  await sidebar.getByRole("link", { name: /^Engine/ }).click();
   await expect(page).toHaveURL(/\/marketplace\/engine\?/);
-  await page.locator(".catside").getByRole("link", { name: /Internals & Rotating Assembly/ }).click();
+  await sidebar.getByRole("link", { name: /Internals & Rotating Assembly/ }).click();
   await expect(page).toHaveURL(/\/marketplace\/engine\/internals\?/);
   expect(new URL(page.url()).searchParams.get("q")).toBe(title);
   expect(new URL(page.url()).searchParams.get("max")).toBe("500");
@@ -111,7 +114,7 @@ test("invalid draft prices explain the problem and Cancel restores a usable sear
   await page.keyboard.press("Escape");
   // The page's own field: the bar's has the same label and is not drawn at
   // this width.
-  await page.locator(".finder").getByLabel("Search parts", { exact: true }).press("Enter");
+  await page.getByRole("main").getByLabel("Search parts", { exact: true }).press("Enter");
   await expect(page.getByRole("heading", { name: "26 parts found" })).toBeVisible();
 });
 
@@ -119,8 +122,10 @@ for (const width of [320, 390, 768, 1440]) {
   test(`inventory stays legible and category access survives filtering at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`/marketplace?${query}`);
+    // The part cards: the items of the "Parts for sale" list.
+    const partCards = page.getByRole("list", { name: "Parts for sale", exact: true }).getByRole("listitem");
     await expect(page.getByRole("heading", { name: "27 parts found" })).toBeVisible();
-    const card = page.locator("article.marketplace-card").first();
+    const card = partCards.first();
     await expect(card).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     expect(overflow).toBe(false);
@@ -132,7 +137,7 @@ for (const width of [320, 390, 768, 1440]) {
       await expect(page).toHaveURL(/\/marketplace\/engine\?/);
       expect(new URL(page.url()).searchParams.get("q")).toBe(title);
       await expect(page.getByRole("heading", { name: "26 parts found" })).toBeVisible();
-      await expect(page.locator("article.marketplace-card").first()).toBeVisible();
+      await expect(partCards.first()).toBeVisible();
     } else {
       await expect(page.getByRole("navigation", { name: "Browse by category", exact: true })).toBeVisible();
     }

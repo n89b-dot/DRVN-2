@@ -188,7 +188,7 @@ export default async function AdminUsersPage({
           {activeState !== "all" && <HiddenField name="state" value={activeState} />}
         </form>
 
-        <div className="filters" aria-label="Filter by state">
+        <div className="filters" role="group" aria-label="Filter by state">
           <SectionLabel className="filters__label">State</SectionLabel>
           {USER_STATE_FILTERS.map((f) => (
           <Link

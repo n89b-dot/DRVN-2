@@ -159,10 +159,10 @@ export function ObjectRow({
   const rowClass = cx("order", state && `is-${state}`, className);
   if (href) {
     return (
-      <Link href={href} className={rowClass}>
+      <Link href={href} className={rowClass} data-testid="object-row">
         {body}
       </Link>
     );
   }
-  return <Tag className={rowClass}>{body}</Tag>;
+  return <Tag className={rowClass} data-testid="object-row">{body}</Tag>;
 }

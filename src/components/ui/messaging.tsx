@@ -227,7 +227,7 @@ export function MessageRun({
   children: ReactNode;
 }) {
   return (
-    <div className={cx("msgrun", me && "msgrun--me")}>
+    <div className={cx("msgrun", me && "msgrun--me")} data-testid="message-run">
       <span className="msgrun__meta">
         <span className="msgrun__who">{who}</span>
         {when && (

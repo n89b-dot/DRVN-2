@@ -174,7 +174,7 @@ export default async function AdminReportsPage({
         </p>
       </PageHead>
 
-      <div className="filters mb-4" aria-label="Filter by reason">
+      <div className="filters mb-4" role="group" aria-label="Filter by reason">
         <Link href={linkFor()} className={cx("fbtn", !activeReason && "is-on")}>
           All
         </Link>
