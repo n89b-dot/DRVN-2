@@ -780,6 +780,28 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
             await expect(
               page.getByRole("heading", { level: 1 }),
             ).not.toContainText("Clear");
+            // Sellers to follow: one row each, Follow at its right end (not stacked under the name).
+            if (shot.name === "following-nobody-followed") {
+              const sellers = page.getByRole("region", {
+                name: "Sellers to follow",
+              });
+              const follows = sellers.getByRole("button", { name: /^follow/i });
+              const count = await follows.count();
+              if (count > 0) {
+                const box = await sellers.boundingBox();
+                for (let i = 0; i < count; i += 1) {
+                  const follow = await follows.nth(i).boundingBox();
+                  expect(
+                    follow!.x,
+                    "Follow is at the row's right end",
+                  ).toBeGreaterThan(box!.x + box!.width / 2);
+                }
+                expect(
+                  box!.height / count,
+                  "one row to a seller",
+                ).toBeLessThanOrEqual(96 + 48);
+              }
+            }
             // On a phone the kinds row starts where the page does, 16px in.
             if (width < 768 && !shot.scrolled) {
               const start = await page
@@ -1012,6 +1034,57 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
       },
     ];
     for (const shot of shots) await test.step(shot.name, () => picture(shot));
+
+    // Mid-glide (5.2c): from all parts to Performance, pictures about 100, 200 and
+    // 300ms after the new wall appears (the glide starts then, not at the tap).
+    await test.step("mid-glide", async () => {
+      for (const width of [390, 1440]) {
+        const context = await browser.newContext({
+          baseURL,
+          viewport: { width, height: 900 },
+          storageState: signedIn[three.id],
+        });
+        try {
+          const page = await context.newPage();
+          await page.goto("/home");
+          const wall = page.getByRole("list", { name: "Parts for sale" });
+          await expect(wall.getByRole("listitem").first()).toBeVisible();
+          await page.waitForLoadState("load");
+          const keys = () =>
+            wall.evaluate((list) =>
+              Array.from(list.children)
+                .map((tile) => tile.getAttribute("data-key"))
+                .join(","),
+            );
+          const before = await keys();
+          await page
+            .getByRole("group", { name: "What kind of part" })
+            .getByRole("button", { name: "Performance" })
+            .click();
+          await page.waitForFunction(
+            (was) =>
+              Array.from(
+                document.querySelector('[aria-label="Parts for sale"]')
+                  ?.children ?? [],
+              )
+                .map((tile) => tile.getAttribute("data-key"))
+                .join(",") !== was,
+            before,
+            { polling: "raf" },
+          );
+          const start = Date.now();
+          for (const at of [100, 200, 300]) {
+            const wait = start + at - Date.now();
+            if (wait > 0) await page.waitForTimeout(wait);
+            await page.screenshot({
+              path: `test-results/design/home-wall/mid-glide-${at}ms-${width}.png`,
+            });
+          }
+        } finally {
+          await context.close();
+        }
+      }
+    });
   } catch (error) {
     failures.push(
       `the wall's data couldn't be made: ${error instanceof Error ? error.message : String(error)}`,

@@ -27,8 +27,9 @@ import { cx } from "@/lib/format";
  * `items` are keyed by what each tile is, so a tile drawn again (its marks
  * read afresh) keeps its place.
  *
- * Narrowed (DESIGN.md: "parts that stay glide to their new places, the rest
- * fade, new ones rise"): a wall given a `keep` name notes where its tiles
+ * Narrowed (DESIGN.md, "Movement": the list dims while the new one loads and
+ * the parts that go leave with it; parts that stay glide, new ones rise): a
+ * wall given a `keep` name notes where its tiles
  * stood as it goes; the next wall of that name, drawn with `glide`, moves
  * the tiles it shares from there to their new places and lets the new ones
  * rise after them. Only when the caller says the change was asked for (a
