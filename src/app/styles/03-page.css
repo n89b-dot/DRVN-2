@@ -38,7 +38,7 @@
     /* 1.05 set two-line headlines almost touching — display heads keep a
        visible channel of air between their lines. */
     line-height: 1.14;
-    font-size: clamp(32px, 4vw, 48px);
+    font-size: var(--text-statement-l-32-48);
     margin-top: 16px;
     /* No one-word orphan on the second line ("That's / it."). */
     text-wrap: balance;
@@ -73,11 +73,11 @@
      selectors tie with the base on specificity (one class + element), so
      source order is what lets them win. */
   .pagehead--tight h1 {
-    font-size: clamp(26px, 2.6vw, 34px);
+    font-size: var(--text-statement-s-26-34);
     margin-top: 8px;
   }
   .pagehead--tight .sub {
-    font-size: 15px;
+    font-size: var(--text-body-15);
     max-width: 60ch;
     margin-top: 8px;
   }
@@ -94,12 +94,12 @@
     padding: clamp(16px, 2.2vw, 24px) 0 clamp(24px, 3.5vw, 40px);
   }
   .pagehead--task h1 {
-    font-size: clamp(24px, 2.6vw, 34px);
+    font-size: var(--text-statement-s-24-34);
     line-height: 1.22;
     margin-top: 8px;
   }
   .pagehead--task .sub {
-    font-size: 15px;
+    font-size: var(--text-body-15);
     max-width: 60ch;
     margin-top: 12px;
   }
@@ -120,13 +120,13 @@
     padding: clamp(24px, 3vw, 32px) 0;
   }
   .pagehead--landing h1 {
-    font-size: clamp(36px, 5.6vw, 64px);
+    font-size: var(--text-statement-xl-36-64);
     line-height: 1.06;
     letter-spacing: -0.025em;
     max-width: 20ch;
   }
   .pagehead--landing .sub {
-    font-size: clamp(16px, 1.6vw, 20px);
+    font-size: var(--text-section-16-20);
     line-height: 1.5;
     max-width: 46ch;
   }
@@ -135,7 +135,7 @@
     padding-bottom: clamp(20px, 2.4vw, 32px);
   }
   .pagehead--item h1 {
-    font-size: clamp(24px, 2.2vw, 32px);
+    font-size: var(--text-statement-s-24-32-22);
     line-height: 1.2;
     max-width: 40ch;
   }
@@ -172,7 +172,7 @@
     padding: 24px 0 24px;
   }
   .console-main .pagehead h1 {
-    font-size: clamp(24px, 2.6vw, 32px);
+    font-size: var(--text-statement-s-24-32-26);
     font-weight: 600; /* was 620 — not a loaded Plex Sans cut, silently snapped to 600 */
     letter-spacing: -0.008em;
     line-height: 1.25;
@@ -180,7 +180,7 @@
   }
   .console-main .pagehead__sub {
     color: var(--dim);
-    font-size: 16px;
+    font-size: var(--text-body);
     line-height: 1.55;
     max-width: 64ch;
     margin-top: 8px;
@@ -189,7 +189,7 @@
      .num-giant (up to 64px) filled a KPI tile edge-to-edge and shouted.
      A stat should be the loudest thing in its card by a step, not a wall. */
   .console-main .num-giant {
-    font-size: clamp(24px, 2.1vw, 32px);
+    font-size: var(--text-statement-s-24-32-21);
     line-height: 1.1;
     letter-spacing: -0.015em;
     margin: 8px 0 2px;
@@ -276,7 +276,7 @@
   }
   .console-main .auditrow__ts {
     font-family: var(--mono);
-    font-size: 12px;
+    font-size: var(--text-label);
     color: var(--dim);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -284,11 +284,11 @@
   }
   .console-main .auditrow__actor {
     font-weight: 700;
-    font-size: 16px;
+    font-size: var(--text-body);
   }
   .console-main .auditrow__action {
     font-family: var(--mono);
-    font-size: 12px;
+    font-size: var(--text-label);
     color: var(--dim);
   }
   .console-main .auditrow__dot {
@@ -328,7 +328,7 @@
      them dim mono so a real name and a placeholder never read as peers. */
   .console-main .person--stub {
     font-family: var(--mono);
-    font-size: 0.88em;
+    font-size: var(--text-small-relative);
     font-weight: 400;
     color: var(--dim);
   }
@@ -347,12 +347,12 @@
     padding-top: 12px;
   }
   .console-main .setrow__name {
-    font-size: 16px;
+    font-size: var(--text-body);
     font-weight: 600;
   }
   .console-main .setrow__desc {
     font-family: var(--mono);
-    font-size: 12px;
+    font-size: var(--text-label);
     color: var(--dim);
     line-height: 1.5;
     max-width: 48ch;
@@ -365,7 +365,7 @@
      the ink — a routine row should read as texture, an exception as signal. */
   .console-main .status-plain {
     font-family: var(--mono);
-    font-size: 12px;
+    font-size: var(--text-label);
     color: var(--dim);
     white-space: nowrap;
   }
@@ -485,7 +485,7 @@
   }
   .livedim .val {
     font-family: var(--mono);
-    font-size: 12px;
+    font-size: var(--text-label);
     font-weight: 500;
     color: var(--ink);
     font-variant-numeric: tabular-nums;
@@ -548,7 +548,7 @@
     border-radius: var(--r-ctl);
     padding: 8px 12px;
     font-family: var(--mono);
-    font-size: 12px;
+    font-size: var(--text-label);
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--ink);
@@ -587,7 +587,7 @@
     border-radius: var(--r-ctl);
     padding: 8px 16px;
     font-family: var(--mono);
-    font-size: 16px;
+    font-size: var(--text-body);
     letter-spacing: 0.06em;
   }
   .capsule .dot {
@@ -621,7 +621,7 @@
     align-items: center;
     gap: 8px;
     font-family: var(--mono);
-    font-size: 12px;
+    font-size: var(--text-label);
     letter-spacing: 0.12em;
     text-transform: uppercase;
     padding: 4px 12px;
@@ -697,7 +697,7 @@
     gap: var(--space-4);
   }
   .landing-sec__title {
-    font-size: clamp(24px, 3vw, var(--text-head));
+    font-size: var(--text-statement-s-24-32-30);
     line-height: 1.2;
     font-weight: 600;
     letter-spacing: -0.015em;
@@ -736,7 +736,7 @@
   }
   .landing-floor__label {
     font-family: var(--mono);
-    font-size: var(--text-micro);
+    font-size: var(--text-label);
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--on-photo-dim);
@@ -774,7 +774,7 @@
   }
   .landing-floor__price {
     font-weight: 600;
-    font-size: 16px;
+    font-size: var(--text-body);
     font-variant-numeric: tabular-nums;
   }
   .landing-floor__title,
@@ -782,7 +782,7 @@
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-    font-size: 13px;
+    font-size: var(--text-small-13);
   }
   .landing-floor__off {
     color: var(--on-photo-dim);
@@ -836,7 +836,7 @@
   }
   .landing-platform__meta {
     font-family: var(--mono);
-    font-size: var(--text-micro);
+    font-size: var(--text-label);
     letter-spacing: 0.06em;
     color: var(--on-photo-dim);
   }
@@ -886,7 +886,7 @@
     border-radius: 50%;
     box-shadow: inset 0 0 0 1.5px var(--ink);
     font-family: var(--mono);
-    font-size: 11px;
+    font-size: var(--text-label-11);
     font-weight: 500;
   }
   .landing-inline {
@@ -930,7 +930,7 @@
   }
   .landing-pair__price {
     font-weight: 600;
-    font-size: 20px;
+    font-size: var(--text-section);
     font-variant-numeric: tabular-nums;
   }
   .landing-pair__title {
@@ -941,7 +941,7 @@
   .landing-pair__off {
     margin-top: var(--space-1);
     font-family: var(--mono);
-    font-size: var(--text-micro);
+    font-size: var(--text-label);
     letter-spacing: 0.04em;
     color: var(--live-text);
   }
@@ -962,7 +962,7 @@
   }
   .landing-whys strong {
     font-weight: 600;
-    font-size: 17px;
+    font-size: var(--text-body-17);
   }
   .landing-whys span {
     color: var(--dim);
@@ -977,7 +977,7 @@
     border-radius: var(--r-ctl);
     box-shadow: inset 0 0 0 1px var(--rule-mid);
     font-family: var(--mono);
-    font-size: var(--text-micro);
+    font-size: var(--text-label);
     letter-spacing: 0.06em;
     text-transform: uppercase;
   }
@@ -1013,7 +1013,7 @@
   }
   .landing-build__sale {
     font-family: var(--mono);
-    font-size: var(--text-micro);
+    font-size: var(--text-label);
     letter-spacing: 0.04em;
     color: var(--live-text);
   }
@@ -1042,7 +1042,7 @@
   }
   .landing-sold__flag {
     font-family: var(--mono);
-    font-size: 11px;
+    font-size: var(--text-label-11);
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--ok-text);
@@ -1054,7 +1054,7 @@
   }
   .landing-sold__off {
     color: var(--dim);
-    font-size: 14px;
+    font-size: var(--text-small);
   }
   .landing-sold__price {
     font-weight: 600;

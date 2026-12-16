@@ -94,12 +94,12 @@ for (const tier of PHONE_TIERS) {
       // Inventory beats chrome: the first listing card starts inside the
       // first viewport at the 390/430 tiers (SYS-03 acceptance), and within
       // 1.5 viewports even at 320×568.
-      const firstCard = page.getByTestId("mosaic-cell").first();
-      if (await firstCard.count()) {
-        const box = await firstCard.boundingBox();
-        const budget = tier === "compactShort" ? vp.height * 1.5 : vp.height;
-        expect(box!.y, "first listing must begin within the viewport budget").toBeLessThan(budget);
-      }
+      // No cards is a failure: the discovery fixture lists parts.
+      const firstCard = page.getByRole("list", { name: "Parts for sale", exact: true }).getByRole("listitem").first();
+      await expect(firstCard, "the marketplace must show a part card").toBeVisible();
+      const box = await firstCard.boundingBox();
+      const budget = tier === "compactShort" ? vp.height * 1.5 : vp.height;
+      expect(box!.y, "first listing must begin within the viewport budget").toBeLessThan(budget);
     });
 
     test("marketplace: refine sheet discards a cancelled draft and restores focus", async ({ page }) => {
