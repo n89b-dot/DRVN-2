@@ -106,9 +106,6 @@
   .deck--three {
     grid-template-columns: 1fr;
   }
-  .hero-media {
-    aspect-ratio: 4 / 3;
-  }
   .callout {
     font-size: var(--text-label);
     padding: 8px 12px;

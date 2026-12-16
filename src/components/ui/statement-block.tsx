@@ -18,7 +18,8 @@ import { TextLink } from "./text-link";
  * with ("Needs you"). At most one on a page, as the Panel is.
  *
  * With no label the statement is the block's heading, for a block that says
- * one thing ("List **from your garage.**").
+ * one thing ("List **from your garage.**"). With `row` it is one short row:
+ * the words at the left and the link at the right, as tall as the words.
  *
  * The statement may hold inline links (TextLink `inline`) when each counted
  * thing is its own way in ("**2 offers** waiting on you").
@@ -29,6 +30,7 @@ export function StatementBlock({
   line,
   link,
   panel = false,
+  row = false,
   className,
 }: {
   /** What the block is about ("Live listings"): the block's heading. With
@@ -42,6 +44,8 @@ export function StatementBlock({
   link?: { href: string; label: string };
   /** Drawn as the page's Panel (black; white in dark). */
   panel?: boolean;
+  /** One short row: the words at the left, the link at the right. */
+  row?: boolean;
   /** Layout only: grid placement. */
   className?: string;
 }) {
@@ -52,7 +56,7 @@ export function StatementBlock({
           {label}
         </SectionLabel>
       ) : null}
-      <Statement as={label ? "p" : "h2"} size="xs">
+      <Statement as={label ? "p" : "h2"} size="xs" className="stmtblock__say">
         {children}
       </Statement>
       {line ? <p className="stmtblock__line">{line}</p> : null}
@@ -64,9 +68,9 @@ export function StatementBlock({
     </>
   );
   return panel ? (
-    <Panel className={cx("stmtblock", className)}>{body}</Panel>
+    <Panel className={cx("stmtblock", row && "stmtblock--row", className)}>{body}</Panel>
   ) : (
-    <Block as="section" className={cx("stmtblock", className)}>
+    <Block as="section" className={cx("stmtblock", row && "stmtblock--row", className)}>
       {body}
     </Block>
   );

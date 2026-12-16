@@ -482,6 +482,47 @@
     color: var(--live);
   }
 
+  /* ---------- a car's photos: VehicleGallery (src/components/ui/gallery.tsx) ----------
+     An even grid, tops level: each tile its photo's shape (4:3 wide,
+     square otherwise), the same corner on all four sides. */
+  .vgallery {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .vgallery__tile {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-block);
+    overflow: hidden;
+    background: var(--canvas-3);
+  }
+  .vgallery__tile--square {
+    aspect-ratio: 1;
+  }
+  button.vgallery__tile {
+    cursor: zoom-in;
+    -webkit-tap-highlight-color: transparent;
+  }
+  @media (min-width: 640px) {
+    .vgallery {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1024px) {
+    .vgallery {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
   /* ---------- interactive gallery + lightbox (src/components/ui/gallery.tsx) ---------- */
   .gallery__hero {
     position: relative;
@@ -1105,6 +1146,10 @@
     object-fit: cover;
     display: block;
   }
+  /* Still uploading: faded until it is ready to send. */
+  .chatbox__thumb img.is-waiting {
+    opacity: 0.5;
+  }
   /* Remove: a 40px hit area (the touch floor) at the thumb's corner, drawing
      the same 24px disc it always did — the gradient is the disc, centred
      where the glyph sits. */
@@ -1359,39 +1404,41 @@
     color: var(--dim);
   }
 
-  /* ---------- messages layout: people list beside the conversation ---------- */
-  .msgsplit {
+  /* ---------- SplitView inbox: a list beside the one thing open ----------
+     Messages, and an offer beside the offers list. Narrow, the route shows
+     one: the list (--list) or the thing open (--detail). */
+  .splitinbox {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
     align-items: start;
   }
-  .msgsplit__list {
+  .splitinbox__list {
     min-width: 0;
   }
-  .msgsplit__pane {
+  .splitinbox__pane {
     min-width: 0;
     display: grid;
     gap: 16px;
     align-content: start;
   }
-  .msgsplit__empty {
+  .splitinbox__empty {
     display: none;
   }
   @media (max-width: 980px) {
-    .msgsplit--thread > .msgsplit__list {
+    .splitinbox--detail > .splitinbox__list {
       display: none;
     }
-    .msgsplit--inbox > .msgsplit__pane {
+    .splitinbox--list > .splitinbox__pane {
       display: none;
     }
   }
   @media (min-width: 981px) {
-    .msgsplit {
+    .splitinbox {
       grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
       gap: 32px;
     }
-    .msgsplit__list {
+    .splitinbox__list {
       position: sticky;
       top: 84px;
       max-height: calc(100dvh - 104px);
@@ -1399,12 +1446,12 @@
       overscroll-behavior: contain;
       padding-right: 4px;
     }
-    .msgsplit__empty {
+    .splitinbox__empty {
       display: grid;
       place-items: center;
       min-height: 60vh;
     }
-    .msgsplit__back {
+    .splitinbox__back {
       display: none;
     }
   }
@@ -1825,15 +1872,23 @@
     overflow: hidden;
   }
 
-  /* StatementBlock: a label, a small statement, a grey line and a link at
-     the foot. As a tile or as the Panel, the same rows. */
+  /* StatementBlock: the label at the top; the statement, its grey line and
+     its link together at the foot, the space between them and the label.
+     As a tile or as the Panel, the same rows. */
   .stmtblock {
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
   }
+  /* The label at a tile title's weight, not a 12px microlabel. */
   .stmtblock__label {
     margin: 0;
+    font-size: var(--text-body);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .stmtblock__say {
+    margin-top: auto;
   }
   .stmtblock__line {
     display: -webkit-box;
@@ -1848,11 +1903,38 @@
   }
   .stmtblock__go {
     align-self: flex-start;
-    margin-top: auto;
+  }
+  /* As a row: the words at the left, the link at the right, as tall as the
+     words need. On a phone the link drops under them. */
+  .stmtblock--row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2) var(--space-6);
+  }
+  .stmtblock--row .stmtblock__say {
+    margin-top: 0;
+  }
+  /* A row is as tall as its words: its line is never cut. */
+  .stmtblock--row .stmtblock__line {
+    display: block;
+  }
+  @media (min-width: 901px) {
+    .stmtblock--row {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+    }
+    .stmtblock--row .stmtblock__go {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      align-self: end;
+    }
   }
   @media (min-width: 1181px) {
     .stmtblock {
       min-height: 208px;
+    }
+    .stmtblock--row {
+      min-height: 0;
     }
   }
 

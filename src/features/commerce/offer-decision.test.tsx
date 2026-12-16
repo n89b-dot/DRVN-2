@@ -126,3 +126,35 @@ describe("OfferDecision after the move that settles the offer", () => {
     expect(host.innerHTML).toBe("");
   });
 });
+
+describe("OfferDecision's amount on the offer page (6.4b)", () => {
+  function draw(amountShown?: boolean) {
+    act(() => {
+      root ??= createRoot(host);
+      root.render(
+        <OfferDecision
+          offerId="00000000-0000-4000-8000-000000000001"
+          status="open"
+          amountCents={130000}
+          counterAmountCents={null}
+          incoming
+          counterpartyName="@buyer"
+          round={1}
+          block
+          amountShown={amountShown}
+        />,
+      );
+    });
+  }
+
+  it("shows the amount in a conversation", () => {
+    draw();
+    expect(host.querySelector(".offercard__amount")?.textContent).toBe("$1,300");
+  });
+
+  it("leaves the card's amount out where the page leads with it, and the buttons keep theirs", () => {
+    draw(false);
+    expect(host.querySelector(".offercard__amount")).toBeNull();
+    expect(Array.from(host.querySelectorAll("button")).map((b) => b.textContent)).toContain("Accept $1,300");
+  });
+});

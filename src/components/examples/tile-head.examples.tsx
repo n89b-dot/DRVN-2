@@ -31,6 +31,11 @@ export const WithLink: Example = {
   ),
 };
 
+export const AsHeading: Example = {
+  name: "A section heading a screen reader moves between (h2), looking the same",
+  render: () => <TileHead as="h2" label="Taken off, not listed" />,
+};
+
 export const Item: Example = {
   name: "Naming one part, not a section",
   render: () => <TileHead names="item" label="Akrapovič Slip-On Line titanium exhaust" />,

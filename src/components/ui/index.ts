@@ -28,7 +28,6 @@ export type { ListingCardData, ListingCardSeller } from "./listing-card-data";
 export {
   WebsitePill,
   ProfileHeader,
-  VehicleGallery,
   KeyValueTable,
   type GalleryImage,
 } from "./patterns";
@@ -39,7 +38,6 @@ export {
   Media,
   MEDIA_SIZES,
   type MediaRole,
-  MetadataTags,
 } from "./primitives";
 export { PhotoImage, usePhotoFallback } from "./photo-image";
 export { VehicleCard, type VehicleSummary } from "./vehicle-card";
@@ -79,7 +77,7 @@ export { CountedField } from "./counted-field";
 export { DropZone } from "./drop-zone";
 export { AuthIntentDialog } from "./auth-intent-dialog";
 export { ConfirmDialog, type ConfirmDialogProps } from "./confirm-dialog";
-export { Gallery, GalleryLightbox, type GalleryImage as GalleryPhoto } from "./gallery";
+export { Gallery, GalleryLightbox, VehicleGallery, type GalleryImage as GalleryPhoto } from "./gallery";
 export { SheetTabs, resolveTab, type SheetTab } from "./sheet-tabs";
 export { Toast } from "./toast";
 export { PaymentModeNotice } from "./payment-mode-notice";
@@ -120,7 +118,7 @@ export {
   MessageBubble,
   ThreadEvent,
 } from "./messaging";
-export { ChatComposer } from "./chat-composer";
+export { ChatComposer, type ChatPhoto } from "./chat-composer";
 export { ResultNote } from "./result-note";
 export { UnconfirmedOutcome } from "./unconfirmed-outcome";
 export { FormSection, ValidationSummary, type ValidationEntry } from "./form-section";

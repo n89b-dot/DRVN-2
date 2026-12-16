@@ -71,89 +71,6 @@
     cursor: grabbing;
   }
 
-  /* ShowcaseExplorer (features/garage/showcase.tsx) — the annotated build
-     photo (§U). At rest: a clean photograph. Explored: pins fade in staggered
-     and one card at a time explains a part. Pins are drawn in the sheet's own
-     materials — on-ink dot on scrim ring — so they read on any photograph. */
-  .showcase__frame {
-    position: relative;
-    border-radius: var(--r-ctl);
-    overflow: hidden;
-    background: var(--img-fallback);
-  }
-  .showcase__img {
-    display: block;
-    width: 100%;
-  }
-  .showcase__pin {
-    position: absolute;
-    width: 28px;
-    height: 28px; /* size */
-    transform: translate(-50%, -50%);
-    border-radius: 50%;
-    background: var(--scrim);
-    display: grid;
-    place-items: center;
-    cursor: pointer;
-    opacity: 0;
-    animation: showcase-pin-in var(--t-move) var(--spring) forwards;
-  }
-  .showcase__pin span {
-    width: 10px;
-    height: 10px; /* size */
-    border-radius: 50%;
-    background: var(--on-ink);
-    transition: transform var(--t-fast) ease, background var(--t-fast) ease;
-  }
-  .showcase__pin:hover span,
-  .showcase__pin.is-active span {
-    background: var(--live);
-    transform: scale(1.25);
-  }
-  .showcase__pin:focus-visible {
-    outline: 2px solid var(--live);
-    outline-offset: 2px;
-  }
-  @keyframes showcase-pin-in {
-    from {
-      opacity: 0;
-      transform: translate(-50%, -30%);
-    }
-    to {
-      opacity: 1;
-      transform: translate(-50%, -50%);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .showcase__pin {
-      animation: none;
-      opacity: 1;
-    }
-  }
-  .showcase__card {
-    position: absolute;
-    transform: translateX(-50%);
-    background: var(--tile);
-    border-radius: var(--r-ctl);
-    box-shadow: 0 12px 28px var(--scrim);
-    padding: 12px 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    max-width: 240px;
-    z-index: 5;
-  }
-  .showcase__cardlabel {
-    font-weight: 600;
-    font-size: var(--text-small);
-  }
-  .showcase__foot {
-    margin-top: 8px;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
   /* ComboField — the searchable single-select (combo-field.tsx). The input
      is a plain `.ctl`; the popover is a tile floated off its bottom edge,
      drawn with the sheet's own materials (tile ground, soft rules, mono
@@ -265,6 +182,23 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
+  }
+  /* A grey round icon button: More, beside a conversation's head. */
+  .menu__opener--round {
+    justify-content: center;
+    width: var(--touch);
+    height: var(--touch);
+    border-radius: var(--radius-pill);
+    background: var(--canvas-2);
+    color: var(--ink);
+    transition: transform var(--t-press-back) var(--ease-spring);
+  }
+  .menu__opener--round:hover {
+    background: var(--canvas-3);
+  }
+  .menu__opener--round:active {
+    transform: scale(var(--press-scale));
+    transition-duration: var(--t-press);
   }
   .menu__chev {
     width: 16px;

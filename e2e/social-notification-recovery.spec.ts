@@ -57,12 +57,12 @@ test("social actions recover from a failed response and persist through removal 
     expect((await admin.from("saves").select("target_id").eq("user_id", viewer.id).eq("target_type", "car").eq("target_id", car.data.id)).data).toEqual([]);
 
     await page.getByRole("button", { name: /Save\b/ }).click();
-    await expect(page.getByRole("button", { name: /Saved/ })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", { name: /^Unsave / })).toHaveAttribute("aria-pressed", "true");
     await expect.poll(async () => (await admin.from("saves").select("target_id").eq("user_id", viewer.id).eq("target_id", car.data.id)).data?.length).toBe(1);
     await page.reload();
-    await expect(page.getByRole("button", { name: /Saved/ })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", { name: /^Unsave / })).toHaveAttribute("aria-pressed", "true");
 
-    await page.getByRole("button", { name: /Saved/ }).click();
+    await page.getByRole("button", { name: /^Unsave / }).click();
     await expect(page.getByRole("button", { name: /Save\b/ })).toHaveAttribute("aria-pressed", "false");
     await expect.poll(async () => (await admin.from("saves").select("target_id").eq("user_id", viewer.id).eq("target_id", car.data.id)).data?.length).toBe(0);
     await page.reload();

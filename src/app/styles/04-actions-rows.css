@@ -349,6 +349,82 @@
     }
   }
 
+  /* ---------- stock rows: the seller's own parts (ListingRow stock) ----------
+     Each part a white row of its own, not a ruled line in a tile. On a phone
+     the photo sits beside the title, the price and state under it, the car
+     last; from 901px one line, the same columns on every row. */
+  .stockrow {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "img part part"
+      "img price state"
+      ". car car";
+    gap: 4px 16px;
+    align-items: center;
+    padding: 12px 16px 12px 12px;
+    border-radius: var(--r);
+    background: var(--tile);
+    transition: background var(--t-fast) ease;
+  }
+  .stockrow__img {
+    grid-area: img;
+    align-self: start;
+    width: 64px;
+    height: 48px; /* size */
+    border-radius: var(--radius-field);
+    overflow: hidden;
+    background: var(--img-fallback);
+  }
+  .stockrow__part {
+    grid-area: part;
+    min-width: 0;
+  }
+  .stockrow__part .order__meta {
+    margin-top: 4px;
+  }
+  .stockrow:hover .order__name {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .stockrow__car {
+    grid-area: car;
+    min-width: 0;
+    margin: 0;
+  }
+  .stockrow__price {
+    grid-area: price;
+    font-size: var(--text-price);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+  .stockrow__state {
+    grid-area: state;
+    justify-self: end;
+  }
+  @media (min-width: 901px) {
+    .stockrow {
+      grid-template-columns: 80px minmax(0, 2fr) minmax(0, 1fr) 6rem 5.5rem;
+      grid-template-areas: "img part car price state";
+      gap: 0 16px;
+      padding: 12px 24px 12px 12px;
+    }
+    .stockrow__img {
+      align-self: center;
+      width: 80px;
+      height: 60px; /* size */
+    }
+    .stockrow__price {
+      text-align: right;
+    }
+  }
+  @media (min-width: 1181px) {
+    .stockrow {
+      gap: 0 24px;
+    }
+  }
+
   /* ---------- rowlist: ruled rows inside a tile ---------- */
   .rowlist {
     display: block;

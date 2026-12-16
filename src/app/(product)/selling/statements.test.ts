@@ -1,28 +1,33 @@
 import { describe, expect, it } from "vitest";
 
-import { liveLine, partsSaid, viewsSaid, waitingOnYou } from "./statements";
+import { liveLine, needsYou, partsSaid, stockSaid, viewsSaid } from "./statements";
 
 describe("Selling says each count in words, with its plural right (Tuner 6.3a)", () => {
   it("one of each is singular: never '1 orders'", () => {
-    expect(waitingOnYou({ offers: 1, questions: 1, toDispatch: 1 })).toEqual([
-      { count: "1 offer", rest: "waiting on you", href: "/offers" },
-      { count: "1 question", rest: "to answer", href: "/listings" },
-      { count: "1 order", rest: "to dispatch", href: "/orders?view=sales&status=paid" },
-    ]);
+    expect(needsYou({ offers: 1, questions: 1, toDispatch: 1 })).toEqual({
+      state: "waiting",
+      unchecked: null,
+      items: [
+        { count: "1 offer", rest: "waiting on you", href: "/offers" },
+        { count: "1 question", rest: "to answer", href: "/listings" },
+        { count: "1 order", rest: "to dispatch", href: "/orders?view=sales&status=paid" },
+      ],
+    });
   });
 
   it("two of each is plural, and the link's words still say what waits", () => {
-    const waiting = waitingOnYou({ offers: 2, questions: 2, toDispatch: 2 });
-    expect(waiting.map((item) => `${item.count} ${item.rest}`)).toEqual([
+    const needs = needsYou({ offers: 2, questions: 2, toDispatch: 2 });
+    expect(needs.state === "waiting" && needs.items.map((item) => `${item.count} ${item.rest}`)).toEqual([
       "2 offers waiting on you",
       "2 questions to answer",
       "2 orders to dispatch",
     ]);
   });
 
-  it("nothing waiting is said in words by the page, so none is listed", () => {
-    expect(waitingOnYou({ offers: 0, questions: 0, toDispatch: 0 })).toEqual([]);
-    expect(waitingOnYou({ offers: 0, questions: 3, toDispatch: 0 }).map((item) => item.count)).toEqual(["3 questions"]);
+  it("nothing waiting, every read having worked, is said as nothing", () => {
+    expect(needsYou({ offers: 0, questions: 0, toDispatch: 0 })).toEqual({ state: "nothing" });
+    const some = needsYou({ offers: 0, questions: 3, toDispatch: 0 });
+    expect(some.state === "waiting" && some.items.map((item) => item.count)).toEqual(["3 questions"]);
   });
 
   it("parts and views, one and many", () => {
@@ -38,5 +43,45 @@ describe("Selling says each count in words, with its plural right (Tuner 6.3a)",
     expect(liveLine(4, 1, 1)).toBe("Eyes on your parts: 1 view · 1 draft");
     expect(liveLine(0, 0, 0)).toBe("List the first part you took off.");
     expect(liveLine(0, 0, 3)).toBe("3 drafts saved.");
+  });
+});
+
+describe("a read that failed is never said as an empty shop (Tuner 6.3a, R2-05)", () => {
+  it("one failed read with others waiting: what loaded is shown, and the failed one is named", () => {
+    const needs = needsYou({ offers: 2, questions: null, toDispatch: 0 });
+    expect(needs).toEqual({
+      state: "waiting",
+      unchecked: "questions",
+      items: [{ count: "2 offers", rest: "waiting on you", href: "/offers" }],
+    });
+  });
+
+  it("the dispatch read failed and nothing else waits: never 'Nothing is waiting on you'", () => {
+    expect(needsYou({ offers: 0, questions: 0, toDispatch: null })).toEqual({
+      state: "unchecked",
+      unchecked: "orders to dispatch",
+      clear: "No offers waiting and no questions to answer.",
+    });
+  });
+
+  it("every read failed: all three are named, and nothing is said to be clear", () => {
+    expect(needsYou({ offers: null, questions: null, toDispatch: null })).toEqual({
+      state: "unchecked",
+      unchecked: "offers, questions and orders to dispatch",
+      clear: null,
+    });
+  });
+
+  it("a failed tally: Live listings and Sold say they couldn't load, never 'Nothing for sale yet'", () => {
+    expect(stockSaid(null)).toEqual({ live: { kind: "failed" }, sold: { kind: "failed" } });
+    expect(stockSaid({ live: 0, sold: 0 })).toEqual({ live: { kind: "none" }, sold: { kind: "none" } });
+    expect(stockSaid({ live: 4, sold: 1 })).toEqual({
+      live: { kind: "some", said: "4 parts" },
+      sold: { kind: "some", said: "1 part" },
+    });
+  });
+
+  it("views that couldn't be read are said so, not 'none yet'", () => {
+    expect(liveLine(4, null, 2)).toBe("Eyes on your parts: couldn't load · 2 drafts");
   });
 });

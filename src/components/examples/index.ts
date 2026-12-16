@@ -28,6 +28,7 @@ import * as ColumnWall from "./column-wall.examples";
 import * as ComboField from "./combo-field.examples";
 import * as ConditionSummary from "./condition-summary.examples";
 import * as ConfirmDialog from "./confirm-dialog.examples";
+import * as ConversationHead from "./conversation-head.examples";
 import * as ConversationRow from "./conversation-row.examples";
 import * as Countdown from "./countdown.examples";
 import * as CountedField from "./counted-field.examples";
@@ -84,7 +85,6 @@ import * as MessageComposer from "./message-composer.examples";
 import * as MessageRun from "./message-run.examples";
 import * as MessageThread from "./message-thread.examples";
 import * as Message from "./message.examples";
-import * as MetadataTags from "./metadata-tags.examples";
 import * as MetricCard from "./metric-card.examples";
 import * as MobileActionBar from "./mobile-action-bar.examples";
 import * as MosaicCell from "./mosaic-cell.examples";
@@ -191,6 +191,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   ComboField,
   ConditionSummary,
   ConfirmDialog,
+  ConversationHead,
   ConversationRow,
   Countdown,
   CountedField,
@@ -247,7 +248,6 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   MessageRun,
   MessageThread,
   Message,
-  MetadataTags,
   MetricCard,
   MobileActionBar,
   MosaicCell,
