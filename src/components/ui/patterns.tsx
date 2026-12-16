@@ -58,11 +58,7 @@ export function ProfileHeader({
       </span>
       <header className="profhead__body">
         <span className="profhead__avatar">
-          {avatarUrl ? (
-            <Media src={avatarUrl} alt={name} className="h-full w-full" role="avatar" />
-          ) : (
-            <Avatar size="xl" initials={initials} />
-          )}
+          <Avatar size="xl" src={avatarUrl} alt={name} initials={initials} />
         </span>
         <div className="profhead__id">
           <h1 className="text-title font-semibold leading-tight tracking-[-0.01em]">{name}</h1>

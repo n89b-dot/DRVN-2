@@ -155,7 +155,7 @@ describe("the register", () => {
   });
 });
 
-/** PRD 2026-12 N-4: the bottom bar below 1081px. */
+/** PRD 2026-12 N-7: the bottom bar at 900px and down. */
 describe("the bottom bar", () => {
   it("is Home · Marketplace · List a part · Garage · Messages when signed in", () => {
     expect(BOTTOM_NAV.map((r) => r.label)).toEqual(["Home", "Marketplace", "List a part", "Garage", "Messages"]);

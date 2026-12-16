@@ -6,11 +6,21 @@
      from the page by their colour). It lightens to the raised white and
      takes a thin black ring while you type in it; an error rings it in the
      danger colour and says so in words beneath. */
+  /* The parts search (the bar's, and the field on a page that has its own:
+     `form[data-parts-search]`) is a field too: the same grey, the same
+     lighter grey under the pointer, and the same white with a black ring
+     while you type. Its pill shape is the bar's (02-shell.css). */
+  .ctl,
+  :is(.topbar__search, form[data-parts-search]) .search {
+    background: var(--canvas-2);
+    transition:
+      background var(--t-fade-out) var(--ease-fade),
+      box-shadow var(--t-fade-out) var(--ease-fade);
+  }
   .ctl {
     font-family: var(--sans);
     font-size: var(--text-body);
     color: var(--ink);
-    background: var(--canvas-2);
     border: 1px solid transparent; /* holds the box steady; rings are inset shadows */
     border-radius: var(--radius-field);
     padding: calc(12px - 1px) 16px;
@@ -18,14 +28,13 @@
     min-width: 0;
     width: 100%;
     max-width: 320px;
-    transition:
-      background var(--t-fade-out) var(--ease-fade),
-      box-shadow var(--t-fade-out) var(--ease-fade);
   }
-  .ctl:hover:not(:disabled, :focus) {
+  .ctl:hover:not(:disabled, :focus),
+  :is(.topbar__search, form[data-parts-search]) .search:hover:not(:focus-within) {
     background: var(--canvas-3);
   }
-  .ctl:focus {
+  .ctl:focus,
+  :is(.topbar__search, form[data-parts-search]) .search:focus-within {
     background: var(--raised);
     box-shadow: inset 0 0 0 1.5px var(--ink);
   }
@@ -570,7 +579,7 @@
     width: clamp(88px, 11vw, 136px);
     height: clamp(88px, 11vw, 136px);
     margin-top: calc(clamp(88px, 11vw, 136px) * -0.42);
-    border-radius: var(--r);
+    border-radius: 50%;
     overflow: hidden;
     background: var(--tile);
     box-shadow: 0 0 0 4px var(--paper);
@@ -828,13 +837,11 @@
       margin: 8px 0 0;
       overflow: visible;
       clip-path: none;
-      /* The `.microlabel` voice one step down: it captions a field, not a
-         section, so it must not compete with the record heading above it. */
-      font-family: var(--mono);
-      font-size: var(--text-label-11);
+      /* The `.microlabel` voice: it captions a field, not a section, so it
+         must not compete with the record heading above it. */
+      font-family: var(--sans);
+      font-size: var(--text-label);
       font-weight: 500;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
       color: var(--dim);
     }
     /* `.ctl` caps itself at 320px for the desktop sheet. In a stacked record
@@ -1079,24 +1086,32 @@
   }
 
   /* public monogram plate */
+  /* A person is round: their photo, or their initials in ink on the quiet
+     grey (black would say "chosen", and a wall of sellers without photos
+     would be a wall of black discs). */
   .monogram {
     width: 64px;
     height: 64px;
-    border-radius: var(--r-ctl);
+    border-radius: 50%;
+    overflow: hidden;
     flex: none;
     display: grid;
     place-items: center;
-    background: var(--ink);
-    color: var(--on-ink);
-    font-family: var(--mono);
+    background: var(--canvas-2);
+    color: var(--ink);
+    font-family: var(--sans);
     font-size: var(--text-section);
-    font-weight: 500;
-    letter-spacing: 0.04em;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+  /* Inside a block, white or grey, the quiet grey would vanish (in dark the
+     white block is nearly --canvas-2): a step darker there. */
+  :is(.tile, .partcard, .order, .undrawn, .alert, .capsule--quiet) .monogram {
+    background: var(--canvas-3);
   }
   .monogram--sm {
     width: 40px;
     height: 40px;
-    border-radius: var(--r-ctl);
     font-size: var(--text-body);
   }
   /* Named avatar scale: sm 40 · md 48 · lg 64 (base) · xl 88. The md and xl
@@ -1104,21 +1119,17 @@
   .monogram--md {
     width: 48px;
     height: 48px;
-    border-radius: var(--r-ctl);
     font-size: var(--text-body);
   }
   .monogram--xl {
     width: 88px;
     height: 88px;
-    border-radius: var(--r-ctl);
     font-size: var(--text-title);
   }
-  /* Glyph-scale plate for card footers — below the avatar scale proper, so
-     the radius steps down to the chip radius with the size. */
+  /* Glyph-scale face for card footers, below the avatar scale proper. */
   .monogram--xs {
-    width: 22px;
-    height: 22px; /* size */
-    border-radius: var(--r-chip);
+    width: 24px;
+    height: 24px;
     font-size: var(--text-label-10);
     letter-spacing: 0;
   }

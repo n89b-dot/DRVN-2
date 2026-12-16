@@ -121,10 +121,10 @@
 
 /* ---------- responsive ---------- */
 /* ---------- the undrawn plate ----------
-   The same drafting-absence language the empty states use, scaled to sit
-   inside a card cover. A listing without a photograph is not an error and
-   not an empty box — it is a plate nobody has drawn yet, and it should say
-   so in the system's own voice rather than show a dead grey slab.
+   A listing with no photograph keeps the space a photo loads into: a plain
+   `--canvas-3` block with the picture icon on it, no lines (DESIGN.md: "the
+   space is held by a plain grey block"). No words go on it: canvas-3 carries
+   no small text.
 
    Declared outside `@layer components` deliberately: it has to outrank the
    `bg-img-fallback` utility on the same element, and rules added to the
@@ -132,18 +132,15 @@
 .plate-undrawn {
   display: grid;
   place-items: center;
-  background: var(--ghost);
-  /* Dashed, not solid. `--dimline` is the drafting/leader-line ink and the
-     system reserves it for construction lines — never for a card border. A
-     solid inset ring in this colour reads as a bordered plate, which is the
-     one thing the tile language does not do; dashed reads as an unfinished
-     drawing, exactly as `.undrawn` already does for empty collections. */
-  border: 1px dashed var(--dimline);
+  background: var(--canvas-3);
 }
-/* The mark inside the plate is `.undrawn__mark` itself — the same dashed badge
-   the empty states use — so nothing bespoke is introduced here. It only needs
-   its icon sized to sit where the text glyphs do. */
+/* The mark is only the icon, in the label grey, sized to the card. */
+.plate-undrawn .undrawn__mark {
+  width: auto;
+  height: auto;
+  background: none;
+}
 .plate-undrawn .undrawn__mark svg {
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
 }

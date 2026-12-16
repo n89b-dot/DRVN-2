@@ -107,7 +107,7 @@ function ClosedNotice({ notice }: { notice: CopyrightNoticeRow }) {
     <div className="jobrow">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <span className="flex items-baseline gap-2">
-          <Badge tone={notice.status === "actioned" ? "live" : "muted"}>{notice.status}</Badge>
+          <Badge tone={notice.status === "actioned" ? "live" : "muted"}>{notice.status.charAt(0).toUpperCase() + notice.status.slice(1)}</Badge>
           <RowTitle as="span">{notice.claimant_name}</RowTitle>
         </span>
         <RowMeta as="span">
@@ -179,7 +179,7 @@ export default async function AdminCopyrightPage({
                 <Pager page={page} hasMore={open.hasMore} href={href("open")} prevLabel="← Back" nextLabel="More →" />
               </>
             ) : (
-              <ConsoleEmpty className="mt-4" mark="—" title="No open notices" body="Notices sent from /copyright land here." />
+              <ConsoleEmpty className="mt-4" title="No open notices" body="Notices sent from /copyright land here." />
             ),
           },
           {
@@ -195,7 +195,7 @@ export default async function AdminCopyrightPage({
                 <Pager page={page} hasMore={closed.hasMore} href={href("closed")} prevLabel="← Newer" nextLabel="Older →" />
               </>
             ) : (
-              <ConsoleEmpty className="mt-4" mark="—" title="No closed notices yet" body="Notices move here once taken down or rejected." />
+              <ConsoleEmpty className="mt-4" title="No closed notices yet" body="Notices move here once taken down or rejected." />
             ),
           },
         ]}

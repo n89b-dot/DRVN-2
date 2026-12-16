@@ -120,7 +120,8 @@
   }
 }
 
-/* Compact bar: below 1080px the full register (6 links + 3 icons + the
+/* The admin console's and the docs' bar (the app's own frame is in
+   02-shell.css and switches at 900/901px). Compact bar: below 1080px the full register (6 links + 3 icons + the
    lighting switch) wraps the bar onto a second row, so it moves into the
    index instead. Measured, not guessed — 1080px is the last width that fits. */
 @media (max-width: 1080px) {
@@ -136,112 +137,6 @@
   }
   .bar__nav {
     gap: 2px;
-  }
-}
-
-/* The rail is a desktop instrument; below this the index does the work. */
-@media (min-width: 1081px) {
-  /* The Selling family plate stands down wherever the rail lists the same
-     five members: the expanded rail with the family unfolded, or the 68px
-     icon rail (which always shows them). A reader who folded the family
-     keeps the plate. */
-  .shell[data-signed-in="true"]:has(.railkids:not(.is-folded)) .familynav,
-  .shell[data-signed-in="true"][data-rail="closed"] .familynav {
-    display: none;
-  }
-  .shell[data-signed-in="true"] .shell__body {
-    padding-left: var(--rail-w);
-    transition: padding-left var(--t-move) var(--spring);
-  }
-  .shell[data-signed-in="true"] .rail {
-    display: flex;
-    flex-direction: column;
-    position: fixed;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    z-index: 61;
-    width: var(--rail-w);
-    padding: 16px 0 16px;
-    background: var(--paper);
-    border-right: 1px solid var(--rule-mid);
-    overflow: hidden;
-    transition: width var(--t-move) var(--spring);
-  }
-  /* The signed-in bar is furniture only — the rail carries the wordmark. */
-  .shell[data-signed-in="true"] .bar__logo {
-    display: none;
-  }
-  .shell[data-signed-in="true"] .bar__nav {
-    margin-left: auto;
-  }
-
-  /* Collapsed: the labels go, the icons stay — a glyph rail that still says
-     what each row is (with the title tooltip naming it), where the old bare
-     register numbers said nothing. */
-  .shell[data-rail="closed"] .railrow,
-  .shell[data-rail="closed"] .railtoggle {
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
-    padding-left: 0;
-    padding-right: 0;
-  }
-  .shell[data-rail="closed"] .railrow__label {
-    display: none;
-  }
-  /* At 68px there are no labels for the fold to quiet, so the disclosure
-     disappears and the whole family always shows as icons. */
-  .shell[data-rail="closed"] .railfam__toggle {
-    display: none;
-  }
-  .shell[data-rail="closed"] .railfam__link {
-    padding-right: 0;
-  }
-  .shell[data-rail="closed"] .railkids.is-folded {
-    grid-template-rows: 1fr;
-  }
-  .shell[data-rail="closed"] .railrow--child {
-    padding-left: 0;
-  }
-  .shell[data-rail="closed"] .railrow--child::after {
-    left: 12px;
-    /* Stronger than the expanded rail's hairline: at 68px the rule is the
-       only thing left saying these four icons belong to Marketplace. */
-    background: var(--rule-mid);
-  }
-  /* Collapsed the head stacks: mark over the toggle, both centred. */
-  .shell[data-rail="closed"] .rail__head {
-    flex-direction: column;
-    gap: 4px;
-    padding: 0;
-  }
-  .shell[data-rail="closed"] .rail__logo {
-    justify-content: center;
-  }
-  .shell[data-rail="closed"] .rail__logo-full {
-    display: none;
-  }
-  .shell[data-rail="closed"] .rail__logo-mark {
-    display: inline;
-  }
-  .shell[data-rail="closed"] .rail__foot {
-    padding-left: 12px;
-    padding-right: 12px;
-  }
-  .shell[data-rail="closed"] .rail__cta {
-    padding-left: 0;
-    padding-right: 0;
-  }
-  .shell[data-rail="closed"] .rail__cta::before,
-  .shell[data-rail="closed"] .rail__cta::after {
-    content: none;
-  }
-  .shell[data-rail="closed"] .rail__cta-full {
-    display: none;
-  }
-  .shell[data-rail="closed"] .rail__cta-mark {
-    display: inline;
-    font-size: var(--text-body);
   }
 }
 
@@ -264,7 +159,6 @@
   }
   .mkt .tile .microlabel {
     font-size: var(--text-label-10);
-    letter-spacing: 0.08em;
   }
   .mkt .mkt__name {
     font-size: var(--text-small-13);
@@ -380,9 +274,7 @@
     margin-top: 2px;
   }
   .order .order__actions .chip {
-    font-size: var(--text-label);
     padding: 4px 8px;
-    letter-spacing: 0.1em;
   }
   .order:has(.order__actions .btn) {
     grid-template-columns: 56px minmax(0, 1fr);
@@ -458,7 +350,6 @@
   }
   .deck--kpi .tile > .microlabel {
     font-size: var(--text-label-10);
-    letter-spacing: 0.1em;
     line-height: 1.35;
     min-height: calc(2 * 1.35em);
     overflow-wrap: anywhere;
@@ -474,7 +365,6 @@
   }
   .deck--kpi .livedim .microlabel {
     font-size: var(--text-label-10);
-    letter-spacing: 0.08em;
     line-height: 1.35;
     white-space: normal;
     overflow-wrap: anywhere;
@@ -491,13 +381,12 @@
   .deck--kpi .alert {
     padding: 12px 16px;
   }
+  .alert + .deck--kpi {
+    margin-top: 8px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .railrow:hover .railrow__ico {
-    transform: none;
-    transition: none;
-  }
   .pagehead h1 .live-word::after {
     transform: none;
     transition: none;

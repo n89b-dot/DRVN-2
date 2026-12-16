@@ -160,7 +160,6 @@
 .mcell__kind {
   font-size: var(--text-label-9);
   line-height: 11px;
-  letter-spacing: 0.08em;
   padding: 2px 8px;
   gap: 4px;
   min-width: 0;
@@ -313,7 +312,6 @@
 .mcell__detail .mcell__cond {
   font-size: var(--text-label-10);
   font-weight: 600;
-  letter-spacing: 0.06em;
   padding: 2px 8px;
   vertical-align: 1px;
   margin-right: 2px;
@@ -1130,7 +1128,6 @@ a.cartbtn:hover {
   }
   .gsheet__dims .livedim .microlabel {
     font-size: var(--text-label-10);
-    letter-spacing: 0.08em;
   }
   .gsheet__notes {
     grid-template-columns: 1fr;
@@ -1158,7 +1155,6 @@ a.cartbtn:hover {
   }
   .buybar__total .microlabel {
     font-size: var(--text-label-11);
-    letter-spacing: 0.12em;
   }
 
   /* The engagement strip — like · comment · share · save at the foot of a
@@ -1521,6 +1517,10 @@ a.cartbtn:hover {
     font-weight: var(--text-control--font-weight);
     letter-spacing: var(--text-control--letter-spacing);
     text-transform: none;
+    /* It holds what the member typed, so unlike a tag it wraps and shrinks
+       rather than running off a narrow screen. */
+    white-space: normal;
+    flex: 0 1 auto;
     transition:
       transform var(--t-press-back) var(--ease-spring),
       background var(--t-fade-out) var(--ease-fade);
@@ -1931,17 +1931,6 @@ a.cartbtn:hover {
   }
   .partcard__face {
     flex: none;
-    width: 24px;
-    height: 24px;
-    border-radius: var(--radius-pill);
-    overflow: hidden;
-  }
-  .partcard__face--none {
-    display: grid;
-    place-items: center;
-    background: var(--canvas-2);
-    font-size: var(--text-label);
-    font-weight: 600;
   }
   /* Like: a line heart in a 40px target, black and filled once liked. Its
      target reaches past the line's ends so the heart sits on the text edge. */

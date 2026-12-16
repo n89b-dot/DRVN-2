@@ -90,11 +90,12 @@
     flex: 1 1 10rem;
     min-width: 0;
   }
+  /* A row's photo: 4:3, as every part photo is, with the field's corners. */
   .order__img {
     flex: none;
-    width: 56px;
-    height: 44px; /* size */
-    border-radius: var(--r-ctl);
+    width: 64px;
+    height: 48px; /* size */
+    border-radius: var(--radius-field);
     overflow: hidden;
     background: var(--img-fallback);
   }
@@ -108,14 +109,15 @@
     font-size: var(--text-body);
     line-height: 1.35;
   }
+  /* The line under a row's name: small, in the second ink (DESIGN.md,
+     ink-2 is secondary text). */
   .order__meta {
-    /* Reading size, so Plex Sans (mono is for ≤12px labels and data). */
     font-family: var(--sans);
     font-variant-numeric: tabular-nums;
-    font-size: var(--text-body);
-    color: var(--dim);
+    font-size: var(--text-small);
+    color: var(--ink-2);
     margin-top: 4px;
-    line-height: 1.55;
+    line-height: 1.45;
     max-width: 62ch;
   }
   .order__meta .cd {
@@ -130,9 +132,7 @@
     margin-left: auto;
     flex: 0 0 auto;
   }
-  .order.is-done {
-    background: var(--ok-tint);
-  }
+  /* A finished row keeps its block; the state's colour is on its words. */
   .order.is-done .order__meta {
     color: var(--ok);
   }
@@ -448,9 +448,7 @@
   }
   .week__day--hot .tag {
     display: block;
-    font-family: var(--mono);
     font-size: var(--text-label);
-    letter-spacing: 0.14em;
     margin-top: 4px;
   }
 

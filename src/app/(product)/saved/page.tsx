@@ -290,7 +290,7 @@ export default async function SavedPage({
         <Deck as="section">
           <Rv>
             <EmptyState
-              mark="◎"
+              icon="bookmark"
               hero
               title="Nothing saved yet"
               action={
@@ -459,7 +459,7 @@ export default async function SavedPage({
         <Deck as="section">
           <Rv>
             <EmptyState
-              mark="◎"
+              icon="user"
               title="Not following anyone yet"
               action={
                 <ButtonLink href="/marketplace" variant="ghost">

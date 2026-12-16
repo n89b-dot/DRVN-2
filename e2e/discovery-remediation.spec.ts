@@ -56,7 +56,7 @@ test.describe.serial("discovery + marketplace remediation", () => {
     await signIn(page, seller);
     // The register moved into the Selling family (§J): discovery pages carry
     // no operational strip; sellers reach their stock from /selling.
-    // From 1081px the rail lists the same children and the plate stands down
+    // Where the open side menu lists the same rows the plate stands down
     // (11-responsive.css, selling-nav.tsx), so read the plate below that.
     await page.setViewportSize(VIEWPORTS.tabletPortrait);
     await page.goto("/selling");
@@ -69,13 +69,13 @@ test.describe.serial("discovery + marketplace remediation", () => {
       page.getByRole("navigation", { name: /selling sections/i }).getByRole("link", { name: "My Listings" })
     ).toHaveAttribute("aria-current", "page");
 
-    // Desktop rail (≥1081px) and the phone index read the same register.
+    // The side menu and the phone menu read the same register.
     await page.setViewportSize({ width: 1440, height: 900 });
     await expect(page.getByRole("complementary", { name: /sections/i }).getByRole("link", { name: "My Listings" })).toBeVisible();
     await page.setViewportSize(VIEWPORTS.phone);
-    await page.getByRole("button", { name: /open the index/i }).click();
+    await page.getByRole("button", { name: /open the menu/i }).click();
     await expect(
-      page.getByRole("dialog", { name: /navigation index/i }).locator('a[href="/listings"]')
+      page.getByRole("dialog", { name: "Menu", exact: true }).locator('a[href="/listings"]')
     ).toContainText("My Listings");
   });
 
@@ -233,9 +233,15 @@ test.describe.serial("discovery + marketplace remediation", () => {
     await expect(card.getByRole("button", { name: /add to cart/i })).toHaveCount(0);
     await card.getByRole("link", { name: partTitle, exact: true }).click();
     await expect(page).toHaveURL(/\/listings\/[^/?]+(\?|$)/);
-    // The page's own purchase buttons; the rows of other parts' cards below
-    // keep theirs ("Add to cart — …").
-    await expect(page.getByRole("button", { name: /^(buy now|add to cart)$/i })).toHaveCount(0);
+    // Proved ready (its title, and the seller's own controls in their place)
+    // before a count of nothing is trusted. Only the page's own purchase
+    // buttons are asked about; other parts' cards below keep theirs
+    // ("Add to cart — …").
+    await expect(page.getByRole("heading", { level: 1, name: partTitle })).toBeVisible();
+    const rail = page.getByTestId("listing-rail");
+    await expect(rail.getByRole("link", { name: "Edit listing", exact: true })).toBeVisible();
+    await expect(rail.getByRole("button", { name: /^(buy now|add to cart)$/i })).toHaveCount(0);
+    await expect(page.getByTestId("buy-bar")).toHaveCount(0);
   });
 
   test.afterAll(async () => {

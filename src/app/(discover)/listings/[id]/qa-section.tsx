@@ -228,12 +228,12 @@ export function QASection({
         ))}
         {topLevel.length === 0 && (
           isSeller ? (
-            <EmptyState mark="?" title="No questions yet">
+            <EmptyState icon="comment" title="No questions yet">
               Buyers&apos; questions appear here, and you&apos;re notified when one arrives. Your answer is
               public, so the next buyer sees it too.
             </EmptyState>
           ) : (
-            <EmptyState mark="?" title="No questions yet">
+            <EmptyState icon="comment" title="No questions yet">
               Ask the seller anything — answers appear here for everyone.
             </EmptyState>
           )

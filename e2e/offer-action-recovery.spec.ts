@@ -86,7 +86,7 @@ test.describe("offer decision interruption recovery", () => {
     await page.getByRole("button", { name: /pass/i }).click();
     // The settled page and the move's note, together: the note outlives the
     // buttons it came from rather than flashing before the page settles.
-    await expect(page.getByRole("main").getByText("declined", { exact: true })).toBeVisible();
+    await expect(page.getByRole("main").getByText("Declined", { exact: true })).toBeVisible();
     await expect(page.getByRole("main").getByRole("alert").filter({ hasText: "Offer declined" })).toBeVisible();
   });
 
@@ -98,7 +98,7 @@ test.describe("offer decision interruption recovery", () => {
     await page.getByRole("button", { name: /withdraw offer/i }).click();
     await expect(page.getByRole("main").getByRole("alert").filter({ hasText: "Retry to check the saved result" })).toBeVisible();
     await page.getByRole("button", { name: /withdraw offer/i }).click();
-    await expect(page.getByRole("main").getByText("withdrawn", { exact: true })).toBeVisible();
+    await expect(page.getByRole("main").getByText("Withdrawn", { exact: true })).toBeVisible();
     await expect.poll(async () => (await fixtureAdmin().from("offers").select("status").eq("id", row.id).single()).data?.status).toBe("withdrawn");
   });
 

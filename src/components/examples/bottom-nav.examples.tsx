@@ -3,7 +3,7 @@ import { BottomNav, type BottomNavItem } from "@/components/ui";
 import type { Example, ExampleMeta } from "./types";
 
 /**
- * The phone's bottom bar. It only shows below 1081px, where it is fixed to
+ * The phone's bottom bar. It only shows at 900px and down, where it is fixed to
  * the bottom edge: each example sits in a phone-sized box that holds it
  * (`contain: paint`), so at desktop widths the box is empty. Narrow the
  * window, or view the docs on a phone, to see it.
@@ -13,7 +13,7 @@ export default { title: "Moving around/BottomNav", component: BottomNav } satisf
 const SIGNED_IN: BottomNavItem[] = [
   { href: "/home", label: "Home", icon: "home", active: true },
   { href: "/marketplace", label: "Marketplace", icon: "market" },
-  { href: "/sell", label: "List a part", icon: "sell", primary: true },
+  { href: "/sell", label: "List a part", icon: "plus", primary: true },
   { href: "/garage", label: "Garage", icon: "garage" },
   {
     href: "/messages",
@@ -26,7 +26,7 @@ const SIGNED_IN: BottomNavItem[] = [
 
 const SIGNED_OUT: BottomNavItem[] = [
   { href: "/marketplace", label: "Marketplace", icon: "market", active: true },
-  { href: "/signup?next=%2Fsell", label: "Sell", icon: "sell", primary: true },
+  { href: "/signup?next=%2Fsell", label: "Sell", icon: "plus", primary: true },
   { href: "/signup", label: "Join", icon: "user" },
 ];
 

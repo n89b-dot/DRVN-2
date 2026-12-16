@@ -168,7 +168,7 @@ export default async function AdminListingsPage({
                 </td>
                 <td data-label="Status">
                   {l.status === "removed" ? (
-                    <Badge tone="live">removed</Badge>
+                    <Badge tone="live">Removed</Badge>
                   ) : (
                     <span className="status-plain">{l.status}</span>
                   )}

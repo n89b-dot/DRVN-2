@@ -320,11 +320,7 @@ export default async function CarPage({
           {owner && (
             <Link href={`/u/${owner.username}`} className="byline">
               <span className="byline__avatar">
-                {owner.avatar_url ? (
-                  <Media src={owner.avatar_url} alt="" className="h-full w-full" role="avatar" />
-                ) : (
-                  <Avatar size="sm" initials={ownerName.replace(/^@/, "").slice(0, 2).toUpperCase()} />
-                )}
+                <Avatar size="sm" src={owner.avatar_url} initials={ownerName.replace(/^@/, "").slice(0, 2).toUpperCase()} />
               </span>
               <span>
                 <span className="text-dim">Built by </span>

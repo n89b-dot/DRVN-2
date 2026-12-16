@@ -86,7 +86,7 @@ export function CaseControls({
     });
   }
 
-  if (resolved) return <Badge tone="ok">resolved</Badge>;
+  if (resolved) return <Badge tone="ok">Resolved</Badge>;
 
   return (
     <span className="flex flex-wrap items-center gap-2">

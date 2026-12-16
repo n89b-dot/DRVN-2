@@ -282,6 +282,8 @@
 
   /* Content is at most 1240px wide (DESIGN.md, "Layout"). */
   --maxw: 1240px;
+  /* The phone menu's width; the page moves aside by as much. */
+  --drawer-w: min(84vw, 320px);
 
   /* Spacing (DESIGN.md): 4 · 8 · 12 · 16 · 20 · 24 · 32 · 40 · 48 · 64 · 80
      · 96. N is the value in 4px units, the same numbers Tailwind's gap-N /
@@ -432,15 +434,17 @@ body {
   textarea {
     font: inherit;
   }
+  /* The same trap: outside a layer this faded every switched-off button to
+     55%, over the component's own switched-off look (a primary is a grey or
+     white pill with --ink-3 words at full strength). */
+  button:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
 }
 
 button {
   cursor: pointer;
-}
-
-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
 }
 
 img,

@@ -174,7 +174,6 @@ export default async function AdminPaymentsPage({
         ) : (
           <ConsoleEmpty
             className="mt-2"
-            mark="—"
             title="Nothing open"
             body="Failed reversals and refunds land here."
           />
@@ -283,7 +282,6 @@ export default async function AdminPaymentsPage({
         ) : (
           <ConsoleEmpty
             className="mt-2"
-            mark="—"
             title="No held or stuck transfers"
             body="Sellers who sold before finishing payout onboarding appear here instead of vanishing into an error log."
           />
@@ -347,7 +345,6 @@ export default async function AdminPaymentsPage({
         ) : (
           <ConsoleEmpty
             className="mt-2"
-            mark="—"
             title="No stuck credit payouts"
             body="A seller credit the worker gave up paying out (20261008100100) lands here with Retry and Cancel instead of only an alert."
           />
@@ -400,7 +397,6 @@ export default async function AdminPaymentsPage({
         ) : (
           <ConsoleEmpty
             className="mt-2"
-            mark="—"
             title="No refund operations in flight"
             body="Every refund is a durable state machine (0026) — anything a crash abandons appears here and is resumed by the worker pass."
           />
@@ -437,7 +433,6 @@ export default async function AdminPaymentsPage({
         ) : (
           <ConsoleEmpty
             className="mt-2"
-            mark="—"
             title="Nothing undelivered"
             body="Alerts are durable outbox rows (0026): delivery failures retry with backoff here instead of vanishing."
           />
@@ -494,7 +489,6 @@ export default async function AdminPaymentsPage({
         ) : (
           <ConsoleEmpty
             className="mt-2"
-            mark="—"
             title="No events recorded yet"
             body="The dedup table fills as Stripe delivers."
           />

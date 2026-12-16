@@ -359,8 +359,8 @@ export default async function LandingPage() {
                 <li><span>See the car a part came off and who fitted it, when the seller links it.</span></li>
                 <li>
                   <span>
-                    Pay through DRVN. The seller isn’t paid until it arrives
-                    , and you don’t need an account to buy.
+                    Pay through DRVN. The seller isn’t paid until it arrives,
+                    and you don’t need an account to buy.
                   </span>
                 </li>
               </ol>

@@ -3,20 +3,22 @@ import type { ReactNode } from "react";
 import { Rv } from "@/components/livesheet";
 import { cx } from "@/lib/format";
 
+import { Icon, type IconName } from "./icons";
 import { SectionLabel } from "./section-label";
 
 /**
- * The `.undrawn` empty-plate recipe — dashed mark badge, drawn-but-empty
- * voice — previously hand-rolled at ~24 sites. Every empty state in the
- * product speaks through this one component so the grammar can't fork.
+ * The `.undrawn` empty state — a quiet grey block, with the page's icon on a
+ * raised circle when it passes one — previously hand-rolled at ~24 sites.
+ * Every empty state in the product speaks through this one component so the
+ * grammar can't fork.
  *
- * `mark` is the single glyph in the dashed badge ("—", "?", "⏱", an icon);
- * `null` leaves the badge out. `action` renders after the body — a
- * `ButtonLink`, a `TextLink`, or a short form. `reveal` brings it in with the
- * page's entrance movement.
+ * `icon` names what is missing (Saved passes the bookmark); with none, no
+ * mark is drawn. `action` renders after the body — a `ButtonLink`, a
+ * `TextLink`, or a short form. `reveal` brings it in with the page's entrance
+ * movement.
  */
 export function EmptyState({
-  mark = "—",
+  icon,
   title,
   children,
   action,
@@ -24,7 +26,8 @@ export function EmptyState({
   hero = false,
   className,
 }: {
-  mark?: ReactNode | null;
+  /** What is missing, as an icon. None: no mark. */
+  icon?: IconName;
   title: ReactNode;
   /** The page's whole content is this empty state: drawn taller, to hold the page. */
   hero?: boolean;
@@ -36,9 +39,9 @@ export function EmptyState({
 }) {
   const body = (
     <>
-      {mark !== null && (
+      {icon && (
         <span className="undrawn__mark" aria-hidden="true">
-          {mark}
+          <Icon name={icon} className="h-6 w-6" />
         </span>
       )}
       <h3>{title}</h3>

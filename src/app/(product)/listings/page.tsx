@@ -348,7 +348,7 @@ export default async function SellerListingsPage({
       {rows.length === 0 ? (
         <EmptyState
           hero
-          mark="✎"
+          icon="sell"
           title={
             register === "all"
               ? "Nothing listed yet"

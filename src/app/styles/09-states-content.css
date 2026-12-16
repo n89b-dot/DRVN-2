@@ -2,24 +2,27 @@
    src/app/globals.css. Everything here sits in @layer components. */
 @layer components {
   /* ---------- EMPTY STATES — "the sheet is blank" ---------- */
+  /* An empty state is a quiet grey block, told from the page by its colour,
+     with no outline (DESIGN.md: blocks are told apart by colour). */
   .undrawn {
-    border: 1px dashed var(--dimline);
-    border-radius: var(--r);
-    background: var(--ghost);
+    border-radius: var(--radius-block);
+    background: var(--canvas-2);
     display: grid;
     place-items: center;
     text-align: center;
     padding: clamp(24px, 5vw, 40px) 20px;
     gap: 8px;
   }
+  /* Its mark: a raised circle with the glyph on it, as the photo drop area
+     has. No lines. */
   .undrawn__mark {
-    width: 40px;
-    height: 40px;
-    border-radius: var(--r-ctl);
-    border: 1px dashed var(--dimline);
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--raised);
     display: grid;
     place-items: center;
-    color: var(--dim);
+    color: var(--ink-3);
     font-size: var(--text-section);
   }
   .undrawn h3 {
@@ -53,7 +56,7 @@
     }
   }
   /* Where the bar carries its own search, a second field would duplicate it. */
-  @media (min-width: 980px) {
+  @media (min-width: 901px) {
     .notfound__search {
       display: none;
     }
@@ -71,20 +74,23 @@
   .ghostrow:first-child {
     border-top: 0;
   }
+  /* Loading: grey shapes where the words and photos will be — canvas-2 for
+     a line of text, canvas-3 for a photo (DESIGN.md: the space a photo
+     loads into). */
   .gbar {
     height: 8px;
-    border-radius: var(--r-meter);
-    background: var(--ghost-strong);
+    border-radius: var(--radius-pill);
+    background: var(--canvas-3);
   }
   .gbar--sm {
     height: 8px;
-    background: var(--ghost);
+    background: var(--canvas-2);
   }
   .gbox {
-    width: 56px;
-    height: 40px;
-    border-radius: var(--r-ctl);
-    background: var(--ghost-strong);
+    width: 64px;
+    height: 48px;
+    border-radius: var(--radius-field);
+    background: var(--canvas-3);
   }
   .ghostrow .stack {
     display: grid;
@@ -100,7 +106,7 @@
   /* loading: the same ghosts, drawing themselves */
   .is-loading .gbar,
   .is-loading .gbox {
-    background: linear-gradient(90deg, var(--ghost) 0%, var(--ghost-strong) 50%, var(--ghost) 100%);
+    background: linear-gradient(90deg, var(--canvas-2) 0%, var(--canvas-3) 50%, var(--canvas-2) 100%);
     background-size: 200% 100%;
     animation: draw 1.5s ease-in-out infinite;
   }
@@ -405,18 +411,18 @@
      area (4px top + 24px badge + 20px) rather than merely its badge. */
   @media (pointer: coarse) {
   }
+  /* A photo's tag ("Cover"): a word on a black pill, not set in capitals. */
   .thumb__tag {
     position: absolute;
     left: 4px;
     bottom: 4px;
-    font-family: var(--mono);
+    font-family: var(--sans);
     font-size: var(--text-label);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    font-weight: 600;
     background: var(--ink);
     color: var(--on-ink);
     padding: 2px 8px;
-    border-radius: var(--r-chip);
+    border-radius: var(--radius-pill);
   }
   .thumb--ghost {
     border: 1px dashed var(--dimline);
@@ -665,56 +671,56 @@
     display: grid;
     gap: 2px;
   }
+  /* A message: who wrote it, small and grey, over what they wrote in a
+     grey block; yours is black. No lines (DESIGN.md: blocks are told apart
+     by colour). */
   .msg {
     display: grid;
-    gap: 8px;
-    padding: 16px 0 16px 16px;
-    border-left: 2px solid var(--rule-mid);
+    gap: 4px;
+    justify-items: start;
+    padding: 8px 0;
     position: relative;
   }
-  .msg--me {
-    border-left-color: var(--live);
-  }
-  .msg--sys {
-    border-left-style: dashed;
-  }
   .msg__who {
-    font-family: var(--mono);
-    font-size: var(--text-label);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--dim);
-  }
-  .msg--me .msg__who {
-    color: var(--live);
+    font-family: var(--sans);
+    font-size: var(--text-small);
+    font-weight: 500;
+    color: var(--ink-3);
   }
   .msg__body {
     font-size: var(--text-body);
-    line-height: 1.55;
+    line-height: 1.5;
     max-width: 62ch;
+    padding: 12px 16px;
+    border-radius: var(--radius-block);
+    background: var(--canvas-2);
+    color: var(--ink);
+  }
+  .msg--me .msg__body {
+    background: var(--ink);
+    color: var(--on-ink);
   }
   .msg__meta {
-    font-family: var(--mono);
-    font-size: var(--text-label);
-    color: var(--dim);
+    font-family: var(--sans);
+    font-size: var(--text-small);
+    color: var(--ink-3);
   }
   .msg__attach {
     display: inline-flex;
     align-items: center;
     gap: 8px;
     margin-top: 4px;
-    background: var(--paper-deep);
-    border-radius: var(--r-ctl);
+    background: var(--canvas-2);
+    border-radius: var(--radius-field);
     padding: 8px 12px;
-    font-family: var(--mono);
-    font-size: var(--text-label);
+    font-family: var(--sans);
+    font-size: var(--text-small);
     color: var(--ink);
   }
   .composer {
     display: grid;
     gap: 8px;
     margin-top: 8px;
-    border-top: 1px solid var(--rule-soft);
     padding-top: 16px;
   }
   /* Conversation-native composer (message thread, handheld widths): the
@@ -789,9 +795,9 @@
     font-size: var(--text-label);
     line-height: 1;
     padding: 4px 8px;
-    border-radius: var(--r-chip);
-    background: var(--ghost);
-    color: var(--dim);
+    border-radius: var(--radius-pill);
+    background: var(--canvas-2);
+    color: var(--ink-2);
     max-width: 22ch;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -806,9 +812,8 @@
     display: grid;
     gap: 8px;
     padding: 12px 16px;
-    border-radius: var(--r);
-    background: var(--tile);
-    border: 1px solid var(--rule-soft);
+    border-radius: var(--radius-block);
+    background: var(--canvas-2);
     color: var(--ink);
     font-size: var(--text-body);
     line-height: 1.5;
@@ -821,7 +826,6 @@
   }
   .msgrun--me > .bubble {
     background: var(--ink);
-    border-color: var(--ink);
     color: var(--on-ink);
   }
   .msgrun--me > .bubble + .bubble {
@@ -866,12 +870,9 @@
     max-width: min(92%, 520px);
     margin-top: 8px;
     padding: 8px 12px;
-    border-radius: var(--r-ctl);
-    border: 1px dashed var(--rule-mid);
-    background: var(--tile);
-    font-size: var(--text-small-13);
+    font-size: var(--text-small);
     line-height: 1.4;
-    color: var(--dim);
+    color: var(--ink-3);
     text-align: center;
   }
   .tevent b {
@@ -879,8 +880,8 @@
     font-weight: 500;
   }
   .tevent--live {
-    border-color: var(--live);
-    color: var(--live-text);
+    color: var(--ink);
+    font-weight: 500;
   }
   .convthread {
     display: grid;
@@ -893,8 +894,9 @@
     margin: 16px 0 2px;
   }
 
-  /* The composer: an auto-growing field, a photo button, one Send. Pinned to
-     the bottom of the viewport so the reply box is always reachable. */
+  /* The composer: one grey pill holding a photo button, an auto-growing
+     field and a black Send. Pinned to the bottom of the viewport so the
+     reply box is always reachable; no line above it, no outlines in it. */
   .chatbox {
     position: sticky;
     bottom: 0;
@@ -904,7 +906,6 @@
     margin-top: 12px;
     padding: 12px 0 calc(12px + env(safe-area-inset-bottom, 0px));
     background: var(--paper);
-    border-top: 1px solid var(--rule-soft);
   }
   /* Floats above the pinned composer (the sticky .chatbox is its containing
      block), centred over the thread — the "N new messages" jump. */
@@ -920,10 +921,18 @@
   .chatbox__float > * {
     pointer-events: auto;
   }
+  /* A pill while the field is one line; as it grows the ends stay round. */
   .chatbox__row {
     display: flex;
     align-items: flex-end;
-    gap: 8px;
+    gap: 4px;
+    padding: 4px;
+    border-radius: var(--radius-block);
+    background: var(--canvas-2);
+  }
+  .chatbox__row:focus-within {
+    outline: 2px solid var(--live);
+    outline-offset: 2px;
   }
   .chatbox__input {
     flex: 1;
@@ -935,18 +944,21 @@
     max-height: 40vh;
     resize: none;
     overflow-y: auto;
-    padding: calc(8px - 1px) 12px;
-    border-radius: var(--r-ctl);
-    border: 1px solid var(--rule-mid);
-    background: var(--tile);
+    padding: 8px 12px;
+    border: 0;
+    border-radius: var(--radius-field);
+    background: transparent;
     color: var(--ink);
     font: inherit;
     font-size: var(--text-control);
-    line-height: 1.45;
+    line-height: 1.5;
   }
+  .chatbox__input::placeholder {
+    color: var(--ink-3);
+  }
+  /* The pill draws the focus ring around all of it. */
   .chatbox__input:focus-visible {
-    outline: 2px solid var(--live);
-    outline-offset: 1px;
+    outline: none;
   }
   .chatbox__attach {
     flex: none;
@@ -954,21 +966,33 @@
     height: var(--touch);
     display: grid;
     place-items: center;
-    border-radius: var(--r-ctl);
-    border: 1px solid var(--rule-mid);
-    background: var(--tile);
-    color: var(--dim);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ink-2);
     cursor: pointer;
   }
   .chatbox__attach:hover {
+    background: var(--canvas-3);
     color: var(--ink);
-  }
-  .chatbox__attach:focus-within {
-    outline: 2px solid var(--live);
-    outline-offset: 1px;
   }
   .chatbox__row > .btn {
     flex: none;
+  }
+  /* Switched off, Send is a white pill with grey words: still readable on
+     the composer's grey, never mistaken for the thing to press. */
+  .chatbox__row > .btn--live:disabled:not([aria-busy]) {
+    background: var(--raised);
+    color: var(--ink-3);
+  }
+  /* Below 360 the field would be ten characters wide: the photo button and
+     the field share the first line, Send takes the whole second one. */
+  @media (max-width: 359.98px) {
+    .chatbox__row {
+      flex-wrap: wrap;
+    }
+    .chatbox__row > .btn {
+      flex: 1 0 100%;
+    }
   }
   .chatbox__topic {
     display: flex;
@@ -1050,23 +1074,19 @@
     outline: 2px solid var(--live);
     outline-offset: -2px;
   }
-  .convrow.is-on {
-    background: var(--ghost-strong);
+  /* The chosen conversation is black, its words in the page colour. */
+  .convrow.is-on,
+  .convrow.is-on:hover {
+    background: var(--ink);
+    color: var(--canvas);
   }
-  .convrow.is-on::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 10px;
-    bottom: 10px;
-    width: 3px;
-    border-radius: 0 var(--r-meter) var(--r-meter) 0;
-    background: var(--live);
+  .convrow.is-on:focus-visible {
+    outline-offset: 2px;
   }
   .convrow__avatar {
     width: 40px;
     height: 40px;
-    border-radius: var(--r-ctl);
+    border-radius: 50%;
     overflow: hidden;
   }
   .convrow__avatar > .monogram {
@@ -1108,15 +1128,14 @@
   .convrow.is-unread .convrow__name {
     font-weight: 600;
   }
-  /* On the chosen row's grey, small grey text is a step darker to keep 4.5 to 1. */
   .convrow.is-on .convrow__preview,
   .convrow.is-on .convrow__when {
-    color: var(--ink-2);
+    color: var(--canvas);
   }
-  .convrow.is-unread .convrow__preview {
+  .convrow.is-unread:not(.is-on) .convrow__preview {
     color: var(--ink);
   }
-  .convrow.is-unread .convrow__when {
+  .convrow.is-unread:not(.is-on) .convrow__when {
     color: var(--live);
   }
   .convrow__dot {
@@ -1142,8 +1161,8 @@
     max-width: 100%;
     min-width: 0;
     padding: 4px 8px;
-    border-radius: var(--r-chip);
-    background: var(--ghost);
+    border-radius: var(--radius-pill);
+    background: var(--canvas-2);
     color: var(--ink);
     font-size: var(--text-label);
     line-height: 1.2;
@@ -1157,43 +1176,40 @@
     max-width: 16ch;
     overflow: hidden;
     text-overflow: ellipsis;
-    /* The chip is a grey plate, often on a chosen row's grey: a step darker than labels. */
     color: var(--ink-2);
   }
-  /* A deal waiting on the member ("Ship it"): work that is due, in warn. */
-  /* The tint sits on the page colour, so a chosen row's grey never shows
-     through it and the words keep 4.5 to 1. */
+  /* A deal waiting on the member ("Ship it"): work that is due. The tag stays
+     grey; the state's colour is on its words. */
   .dealchip--move {
-    background: linear-gradient(var(--warn-tint), var(--warn-tint)), var(--canvas);
     color: var(--warn);
   }
   .dealchip--move .dealchip__title {
     color: inherit;
   }
   .dealchip--ok {
-    background: linear-gradient(var(--ok-tint), var(--ok-tint)), var(--canvas);
     color: var(--ok-text);
   }
   .dealchip--ok .dealchip__title {
     color: inherit;
   }
 
-  /* A deal between the two people, in the conversation header. */
+  /* A deal between the two people, in the conversation header: a raised
+     white block on the grey page, no outline. */
   .dealcard {
     display: grid;
     grid-template-columns: 48px minmax(0, 1fr) auto;
     align-items: center;
-    gap: 8px;
-    padding: 8px 12px;
-    border-radius: var(--r-ctl);
-    border: 1px solid var(--rule-mid);
-    background: var(--tile);
+    gap: 12px;
+    padding: 8px 12px 8px 8px;
+    border-radius: var(--radius-block);
+    background: var(--raised);
     min-width: 0;
   }
+  /* A part's photo: a rounded square (a person is round). */
   .dealcard__img {
     width: 48px;
     height: 48px;
-    border-radius: var(--r-chip);
+    border-radius: var(--radius-field);
     overflow: hidden;
   }
   .dealcard__text {
@@ -1202,12 +1218,12 @@
     min-width: 0;
     line-height: 1.3;
   }
+  /* The small label above a deal: a grey line in sentence case. */
   .dealcard__eyebrow {
-    font-family: var(--mono);
-    font-size: var(--text-label-11);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--dim);
+    font-family: var(--sans);
+    font-size: var(--text-label);
+    font-weight: 500;
+    color: var(--ink-3);
   }
   .dealcard--move .dealcard__eyebrow {
     color: var(--warn);
@@ -1243,19 +1259,16 @@
     width: min(440px, 100%);
     margin-top: 12px;
     padding: 12px 16px;
-    border-radius: var(--r);
-    border: 1px solid var(--rule-mid);
-    background: var(--tile);
-  }
-  .offercard--move {
-    border-color: var(--live);
+    border-radius: var(--radius-block);
+    /* A block of colour, no outline: raised white while the thread sits on
+       the grey page; on a white thread it becomes the grey block. */
+    background: var(--raised);
   }
   .offercard--block {
     justify-self: stretch;
     width: 100%;
     margin-top: 0;
     padding: 16px 20px;
-    border-radius: var(--r);
   }
   .offercard__top {
     display: flex;
@@ -1415,9 +1428,14 @@
     grid-template-columns: auto 1fr;
     gap: 4px 12px;
     align-items: start;
-    padding: 16px;
-    border-radius: var(--r-ctl);
-    background: var(--paper-deep);
+    padding: 16px 20px;
+    border-radius: var(--radius-block);
+    background: var(--canvas-2);
+  }
+  /* Figures under an alert stand the same distance off it as from each
+     other, so a white alert never runs into the white tiles. */
+  .alert + .deck--kpi {
+    margin-top: 16px;
   }
   .alert__ico {
     font-size: var(--text-body);
@@ -1436,20 +1454,23 @@
     line-height: 1.55;
     max-width: 62ch;
   }
+  /* State colours go on the mark only, never the block (DESIGN.md: red is a
+     mark and never a surface). An alert that asks for something stands out
+     as the raised white block; the others stay the quiet grey one. */
   .alert--live {
-    background: var(--danger-tint);
+    background: var(--raised);
   }
   .alert--live .alert__ico {
     color: var(--danger);
   }
   .alert--ok {
-    background: var(--ok-tint);
+    background: var(--canvas-2);
   }
   .alert--ok .alert__ico {
     color: var(--ok);
   }
   .alert--warn {
-    background: var(--warn-tint);
+    background: var(--canvas-2);
   }
   .alert--warn .alert__ico {
     color: var(--warn-text);
@@ -1570,7 +1591,7 @@
   }
   .authcard {
     background: var(--tile);
-    border-radius: var(--r);
+    border-radius: var(--radius-stage);
     padding: clamp(20px, 4vw, 24px);
   }
   /* The gate's top row: lockup left, the way out right — each on a paper
@@ -1589,7 +1610,7 @@
     padding: 0 16px;
     background: var(--tile);
     color: var(--ink);
-    border-radius: var(--r-ctl);
+    border-radius: var(--radius-pill);
   }
   .authtop__close {
     gap: 8px;
@@ -1608,8 +1629,7 @@
     display: flex;
     gap: 16px;
     margin-top: 16px;
-    font-family: var(--mono);
-    font-size: var(--text-label);
+    font-size: var(--text-small);
   }
 
   /* ---------- edge-case helpers ---------- */

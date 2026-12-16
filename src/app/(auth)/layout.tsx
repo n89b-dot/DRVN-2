@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 
 import { PartCard } from "@/components/commerce";
-import { Mosaic, MosaicCell, PageFrame } from "@/components/ui";
+import { Mosaic, MosaicCell, PageFrame, Wordmark } from "@/components/ui";
 import { hydrateListingCards } from "@/lib/marketplace/query";
 import { timedCopy } from "@/lib/photo-copies";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -124,7 +124,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
             only navigation on the page. */}
         <div className="authtop">
           <Link href="/" className="authtop__plate bar__logo" aria-label="DRVN home">
-            DRVN<em>.</em>
+            <Wordmark />
           </Link>
           <AuthClose />
         </div>

@@ -60,7 +60,7 @@ describe("shared looks draw the same markup the pages typed", () => {
   });
 
   it("EmptyState hero and MetricCard as a door", () => {
-    expect(html(<EmptyState hero mark={null} title="Nothing" />)).toBe('<div class="undrawn undrawn--hero"><h3>Nothing</h3></div>');
+    expect(html(<EmptyState hero title="Nothing" />)).toBe('<div class="undrawn undrawn--hero"><h3>Nothing</h3></div>');
     const card = html(<MetricCard href="/admin/cases" label="Cases" value={0} blank valueTitle="none" />);
     expect(card).toContain('href="/admin/cases"');
     expect(card).toContain('<p class="num-giant mt-1 num-giant--blank" title="none">0</p>');

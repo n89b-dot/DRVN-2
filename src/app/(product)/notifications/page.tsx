@@ -233,7 +233,7 @@ export default async function NotificationsPage({
           instead of two filter rows over two empty group cards. */}
       {nothingEver ? (
         <EmptyState
-          mark="●"
+          icon="bell"
           title="You're all caught up"
           action={
             <ButtonLink href="/settings#signals" variant="ghost">

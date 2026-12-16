@@ -38,7 +38,7 @@ export default async function NotFound() {
           sub="That page doesn't exist, or whoever posted it has taken it down. Search for the part you were after, or start from the Marketplace."
         >
           <div className="notfound__actions">
-            <form action="/marketplace" role="search" className="notfound__search">
+            <form action="/marketplace" role="search" data-parts-search className="notfound__search">
               <SuggestingSearchField label="Search parts" placeholder="Search parts" endpoint="/api/search/suggest" />
             </form>
             <div className="flex flex-wrap gap-3">

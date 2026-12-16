@@ -297,7 +297,6 @@ export function CarTabs({
       ) : (
         !about && (
           <EmptyState
-            mark="✎"
             title="No mods listed yet"
             action={
               isOwner && (
@@ -339,7 +338,7 @@ export function CarTabs({
         </>
       ) : (
         <EmptyState
-          mark="⌕"
+          icon="market"
           title="Nothing for sale from this car"
           action={
             isOwner && (
@@ -363,7 +362,7 @@ export function CarTabs({
         <VehicleGallery images={gallery} onSelect={(i) => setLightbox(i)} />
       ) : (
         <EmptyState
-          mark="✎"
+          icon="image"
           title="No photos yet"
           action={
             isOwner && (

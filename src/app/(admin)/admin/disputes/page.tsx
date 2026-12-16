@@ -52,7 +52,6 @@ function DisputeTable({
     return (
       <ConsoleEmpty
         className="mt-4"
-        mark={total > 0 ? "⌕" : "—"}
         title={total > 0 ? "Nothing matches" : "Queue clear"}
         body={total > 0 ? `${total} in the queue without filters.` : empty}
         actionHref={total > 0 ? "/admin/disputes" : undefined}

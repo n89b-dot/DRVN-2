@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { ButtonLink, type ListingCardData } from "@/components/ui";
 import { Icon } from "@/components/ui/icons";
 import { IntentLink } from "@/components/ui/intent-link";
-import { Media } from "@/components/ui/primitives";
+import { Avatar, Media } from "@/components/ui/primitives";
 import { ListingCartButton } from "@/features/commerce/quick-commerce";
 import { LikeButton, SaveButton } from "@/features/social/buttons";
 import { cx } from "@/lib/format";
@@ -163,12 +163,9 @@ export function PartCard({
 }
 
 function Seller({ seller }: { seller: NonNullable<ListingCardData["seller"]> }) {
-  const face = seller.avatar_url ? (
-    <Media src={seller.avatar_url} alt="" role="avatar" className="partcard__face" />
-  ) : (
-    <span className="partcard__face partcard__face--none" aria-hidden="true">
-      {(seller.name.trim()[0] ?? "?").toUpperCase()}
-    </span>
+  // The seller is a person, so round: the shared Avatar, at its smallest.
+  const face = (
+    <Avatar size="xs" src={seller.avatar_url} initials={(seller.name.trim()[0] ?? "?").toUpperCase()} className="partcard__face" />
   );
   return seller.username ? (
     <Link href={`/u/${seller.username}`} prefetch={false} className="partcard__seller">

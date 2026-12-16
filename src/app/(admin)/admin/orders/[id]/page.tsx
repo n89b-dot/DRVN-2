@@ -153,7 +153,7 @@ export default async function AdminOrderPage({
           {/* Same exception-first rule as the orders table: nominal states are
               plain text, only actionable ones get a chip. */}
           {ORDER_STATUS_TONE[order.status] ? (
-            <Badge tone={ORDER_STATUS_TONE[order.status]}>{order.status.replace("_", " ")}</Badge>
+            <Badge tone={ORDER_STATUS_TONE[order.status]}>{(order.status.charAt(0).toUpperCase() + order.status.slice(1)).replace("_", " ")}</Badge>
           ) : (
             <span className="status-plain">{order.status.replace("_", " ")}</span>
           )}
@@ -375,7 +375,7 @@ export default async function AdminOrderPage({
                 >
                   {personLabel(buyer)}
                 </Link>
-                {buyer.suspendedAt && <Badge tone="danger" className="ml-2">suspended</Badge>}
+                {buyer.suspendedAt && <Badge tone="danger" className="ml-2">Suspended</Badge>}
               </RowTitle>
               <RowMeta className="mt-1">
                 {plural(buyer.orderCount, "order")} · {plural(buyer.disputeCount, "dispute")}
@@ -397,7 +397,7 @@ export default async function AdminOrderPage({
                 >
                   {personLabel(seller)}
                 </Link>
-                {seller.suspendedAt && <Badge tone="danger" className="ml-2">suspended</Badge>}
+                {seller.suspendedAt && <Badge tone="danger" className="ml-2">Suspended</Badge>}
               </RowTitle>
               <RowMeta className="mt-1">
                 {plural(seller.salesCount, "sale")} · {plural(seller.disputeCount, "dispute")} ·{" "}
