@@ -408,7 +408,10 @@ export function WallParts({
   // history entry is this one; and, after a Back, the member's place.
   useLayoutEffect(() => {
     memory.current = wallMemoryKey(viewer, wallHref(drawn));
-    if (start) window.scrollTo(0, start.scrollY);
+    // At once, not a glide: the page's `scroll-behavior: smooth` would
+    // otherwise slide Home down from the top on every Back, and the slide
+    // was cut short (left at 1630, landed at 1592). As in Messages.
+    if (start) window.scrollTo({ top: start.scrollY, behavior: "instant" });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the wall appears
   }, []);
 
