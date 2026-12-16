@@ -3,7 +3,14 @@
 import { unstable_rethrow } from "next/navigation";
 import { useOptimistic, useState, useTransition } from "react";
 
-import { EmptyState, Message, MessageComposer, MessageThread, TileHead } from "@/components/ui";
+import {
+  EmptyState,
+  Message,
+  MessageComposer,
+  MessageThread,
+  TextLink,
+  TileHead,
+} from "@/components/ui";
 import { askQuestion, type CommerceState } from "@/features/commerce/actions";
 import { useHydrated } from "@/lib/hooks/useHydrated";
 
@@ -70,13 +77,9 @@ function Thread({
         meta={item.optimistic ? "Posting…" : formatTimestamp(item.created_at)}
       >
         {isLoggedIn && !replying && (
-          <button
-            type="button"
-            onClick={startReply}
-            className="jumplink !mt-1 justify-self-start text-xs"
-          >
+          <TextLink onClick={startReply} className="!mt-1 justify-self-start text-xs">
             Reply
-          </button>
+          </TextLink>
         )}
         {replying && (
           <form
@@ -104,9 +107,9 @@ function Thread({
             <button type="submit" disabled={pending || !operationId || !draft.trim()} className="btn">
               {pending && result.operationId === operationId ? "Posting…" : "Post"}
             </button>
-            <button type="button" onClick={() => setReplying(false)} className="jumplink text-xs">
+            <TextLink onClick={() => setReplying(false)} className="text-xs">
               Cancel
-            </button>
+            </TextLink>
           </form>
         )}
       </Message>

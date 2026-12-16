@@ -1,4 +1,4 @@
-import { DataRow, PageHead, SheetTabs } from "@/components/ui";
+import { DataRow, PageHead, SheetTabs, TextLink } from "@/components/ui";
 import { adminCopyrightTakedown, adminRejectCopyrightNotice } from "@/lib/admin/actions";
 import { getCopyrightNotices, type CopyrightNoticeRow } from "@/lib/admin/copyright";
 import { copyrightHosts } from "@/lib/copyright/hosts";
@@ -33,9 +33,9 @@ function OpenNotice({ notice }: { notice: CopyrightNoticeRow }) {
       <ul className="mt-2 grid gap-1">
         {notice.content_urls.map((url) => (
           <li key={url} className="order__meta !mb-0 break-all">
-            <a href={url} target="_blank" rel="noreferrer noopener" className="jumplink">
+            <TextLink href={url} external>
               {url}
-            </a>
+            </TextLink>
           </li>
         ))}
       </ul>

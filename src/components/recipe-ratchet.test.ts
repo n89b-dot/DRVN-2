@@ -39,6 +39,10 @@ const RECIPE_COMPONENT: Record<string, string> = {
   ghostrow: "SkeletonRows and friends",
   livedim: "LiveDim",
   toast: "Toast",
+  microlabel: "SectionLabel",
+  "microlabel--ink": "SectionLabel variant=\"heading\"",
+  "microlabel--live": "SectionLabel variant=\"attention\" / AttentionText",
+  jumplink: "TextLink / Disclosure / LinkCue",
 };
 
 const ROOT = resolve(__dirname, "..", "..");
@@ -63,13 +67,30 @@ function walk(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-/** All class tokens appearing in className string/template literals. */
+/** All class tokens appearing in className attributes: a plain string, a
+ *  template literal, or the string literals inside an expression such as
+ *  `className={cx("jumplink", active && "is-on")}`. */
 function classTokens(source: string): string[] {
   const tokens: string[] = [];
-  const attr = /className=\s*(?:"([^"]*)"|\{`([^`]*)`\})/g;
-  for (const match of source.matchAll(attr)) {
-    const raw = (match[1] ?? match[2] ?? "").replace(/\$\{[^}]*\}/g, " ");
-    tokens.push(...raw.split(/\s+/).filter(Boolean));
+  const push = (raw: string) =>
+    tokens.push(...raw.replace(/\$\{[^}]*\}/g, " ").split(/\s+/).filter(Boolean));
+  for (const match of source.matchAll(/className=\s*(?:"([^"]*)"|\{)/g)) {
+    if (match[1] !== undefined) {
+      push(match[1]);
+      continue;
+    }
+    // Walk the braces of the expression and collect its string literals.
+    let depth = 1;
+    let i = (match.index ?? 0) + match[0].length;
+    let expr = "";
+    while (i < source.length && depth > 0) {
+      const c = source[i];
+      if (c === "{") depth++;
+      else if (c === "}") depth--;
+      if (depth > 0) expr += c;
+      i++;
+    }
+    for (const lit of expr.matchAll(/"([^"]*)"|`([^`]*)`|'([^']*)'/g)) push(lit[1] ?? lit[2] ?? lit[3] ?? "");
   }
   return tokens;
 }

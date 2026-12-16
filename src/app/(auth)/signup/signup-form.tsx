@@ -1,9 +1,16 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState, useState, type FormEvent } from "react";
 
-import { Alert, Button, Checkbox, PasswordField, TextField } from "@/components/ui";
+import {
+  Alert,
+  Button,
+  Checkbox,
+  PasswordField,
+  SectionLabel,
+  TextField,
+  TextLink,
+} from "@/components/ui";
 import {
   AGE_CONFIRMATION_FIELD,
   AGE_CONFIRMATION_HINT,
@@ -47,7 +54,7 @@ export function SignupForm({
 
   return (
     <div>
-      <span className="microlabel">Create an account</span>
+      <SectionLabel>Create an account</SectionLabel>
       <h1 className="mt-2 text-[clamp(26px,4vw,36px)] font-[600] leading-[1.05] tracking-[-0.02em]">
         Join <span className="text-live">DRVN.</span>
       </h1>
@@ -118,26 +125,26 @@ export function SignupForm({
           </Button>
           <p className="field__hint mt-3 text-center">
             By creating an account you agree to the{" "}
-            <Link href="/terms" className="jumplink">
+            <TextLink href="/terms">
               Terms
-            </Link>{" "}
+            </TextLink>{" "}
             and{" "}
-            <Link href="/privacy" className="jumplink">
+            <TextLink href="/privacy">
               Privacy Policy
-            </Link>
+            </TextLink>
             .
           </p>
         </form>
 
       <div className="authswap">
-        <Link href={`/login${carry}`} className="jumplink">
+        <TextLink href={`/login${carry}`}>
           Already have an account? Sign in
-        </Link>
+        </TextLink>
       </div>
 
       {google && (
         <div className="mt-6">
-          <span className="microlabel">Or use an account you already have</span>
+          <SectionLabel>Or use an account you already have</SectionLabel>
           <div className="mt-3">
             <OAuthButton next={next} />
           </div>

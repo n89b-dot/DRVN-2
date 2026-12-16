@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { conditionLabel } from "@/lib/marketplace/taxonomy";
 import { clearRefinements, marketplaceHref, refinementCount } from "@/lib/marketplace/state";
+import { SectionLabel, TextLink } from "@/components/ui";
 
 type Filters = Record<string, string | undefined>;
 
@@ -69,7 +70,7 @@ export function ActiveFilters({
 
   return (
     <div className="filterchips" role="group" aria-label="Active filters">
-      <span className="microlabel filters__label">Filtered by</span>
+      <SectionLabel className="filters__label">Filtered by</SectionLabel>
       {chips.map((chip) => (
         <Link
           key={chip.keys.join("-")}
@@ -81,7 +82,7 @@ export function ActiveFilters({
           <span aria-hidden="true">×</span>
         </Link>
       ))}
-      {refinementCount(filters) > 0 && <Link href={marketplaceHref(clearRefinements(filters))} className="jumplink">Clear filters</Link>}
+      {refinementCount(filters) > 0 && <TextLink href={marketplaceHref(clearRefinements(filters))}>Clear filters</TextLink>}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { cx } from "@/lib/format";
+import { SectionLabel } from "./section-label";
 
 /**
  * Persistent compact-screen action bar — the `.buybar` recipe as a
@@ -38,7 +39,7 @@ export function MobileActionBar({
   return (
     <div className={cx("buybar", wide && "buybar--wide", className)} aria-label={label}>
       <span className="buybar__total">
-        <span className="microlabel">{totalLabel}</span>
+        <SectionLabel>{totalLabel}</SectionLabel>
         <span className="buybar__price">{total}</span>
         {ship && <span className="buybar__ship">{ship}</span>}
       </span>

@@ -30,6 +30,7 @@ export type RvTag = keyof typeof MOTION_TAGS;
 
 import { reveal } from "@/lib/motion";
 import { useReducedMotion } from "@/lib/hooks/useReducedMotion";
+import { SectionLabel } from "@/components/ui";
 
 /* ------------------------------------------------------------------ */
 /* Rv — Livesheet spring reveal, staggered per index.                 */
@@ -124,7 +125,7 @@ export function LiveDim({
   const variant = live ? " livedim--live" : blank ? " livedim--blank" : "";
   return (
     <div className={`livedim${variant} ${className}`}>
-      <span className="microlabel">{label}</span>
+      <SectionLabel>{label}</SectionLabel>
       {value !== undefined && <span className="val">{value}</span>}
       <span className="livedim__tick" aria-hidden="true" />
     </div>

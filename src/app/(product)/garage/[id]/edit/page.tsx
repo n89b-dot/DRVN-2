@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 
-import { Alert } from "@/components/ui";
+import { Alert, SectionLabel } from "@/components/ui";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 import { requiredRead } from "@/lib/supabase/required-read";
 
@@ -93,7 +93,7 @@ export default async function CarEditPage({
   return (
     <div className="wrap">
       <header className="pagehead">
-        <span className="microlabel">
+        <SectionLabel>
           <Link href="/garage" className="hover:text-live">
             The garage
           </Link>{" "}
@@ -101,7 +101,7 @@ export default async function CarEditPage({
           <Link href={`/cars/${car.slug}`} className="hover:text-live">
             view build page →
           </Link>
-        </span>
+        </SectionLabel>
         <h1>Manage {carTitle(car)}</h1>
         <p className="sub">
           Everything here shows on the car&apos;s public build page — and on any part you list off

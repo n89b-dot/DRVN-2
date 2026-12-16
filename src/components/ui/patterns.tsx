@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 
 import { Avatar, Media } from "./primitives";
+import { TextLink } from "./text-link";
 
 export type GalleryImage = { url: string; alt?: string | null };
 
@@ -22,20 +23,10 @@ export function LinkedTitle({ href, label }: { href: string; label: string }) {
 /** Quiet mono ref-link for a profile's website. */
 export function WebsitePill({ label, href }: { label: string; href: string }) {
   return (
-    <a
-      href={href.startsWith("http") ? href : `https://${href}`}
-      target="_blank"
-      rel="noreferrer"
-      className="jumplink"
-    >
+    <TextLink href={href.startsWith("http") ? href : `https://${href}`} external>
       {label} ↗
-    </a>
+    </TextLink>
   );
-}
-
-/** Mono microlabel section heading. */
-export function SectionHeading({ children }: { children: ReactNode }) {
-  return <p className="microlabel">{children}</p>;
 }
 
 /**

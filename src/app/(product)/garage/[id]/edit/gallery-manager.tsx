@@ -4,7 +4,19 @@ import { useRef, useState, useTransition } from "react";
 
 import type { CarImage } from "@/lib/database.types";
 import { uploadFailureMessage, uploadImages } from "@/lib/media-upload";
-import { Button, ConfirmDialog, Dialog, DropZone, Media, PhotoImage, SortableGrid, SortableItem, TileHead } from "@/components/ui";
+import {
+  Button,
+  ConfirmDialog,
+  Dialog,
+  DropZone,
+  Media,
+  PhotoImage,
+  SectionLabel,
+  SortableGrid,
+  SortableItem,
+  TextLink,
+  TileHead,
+} from "@/components/ui";
 
 import {
   addCarImage,
@@ -157,9 +169,9 @@ export function GalleryManager({
         label="Photos"
         end={
           currentCoverUrl ? (
-            <button type="button" className="jumplink" onClick={() => setFraming(true)}>
+            <TextLink onClick={() => setFraming(true)}>
               Frame the cover
-            </button>
+            </TextLink>
           ) : undefined
         }
       />
@@ -178,9 +190,12 @@ export function GalleryManager({
         <div role="alert" aria-live="polite" className="field__err mt-3 flex items-center gap-3">
           <span>{error}</span>
           {(failedFiles.length > 0 || pendingUploads.length > 0) && (
-            <button type="button" onClick={retryFailed} className="jumplink pointer-coarse:inline-flex pointer-coarse:min-h-10 pointer-coarse:items-center">
+            <TextLink
+              onClick={retryFailed}
+              className="pointer-coarse:inline-flex pointer-coarse:min-h-10 pointer-coarse:items-center"
+            >
               Retry
-            </button>
+            </TextLink>
           )}
         </div>
       )}
@@ -331,7 +346,7 @@ function FramingDialog({
   return (
     <Dialog open={open} onClose={onClose} label="Frame the cover" align="center">
       <div className="sheet text-left">
-        <span className="microlabel microlabel--ink">Frame the cover</span>
+        <SectionLabel variant="heading">Frame the cover</SectionLabel>
         <p className="field__hint mt-1">
           Click where the car is — heroes, cards and thumbnails all keep that point in frame.
           The photo itself is never cropped.
@@ -372,7 +387,7 @@ function FramingDialog({
                   style={{ objectPosition: `${point.x * 100}% ${point.y * 100}%` }}
                 />
               </span>
-              <figcaption className="microlabel !mb-0 mt-1">{label}</figcaption>
+              <SectionLabel as="figcaption" className="!mb-0 mt-1">{label}</SectionLabel>
             </figure>
           ))}
         </div>

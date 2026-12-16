@@ -1,9 +1,15 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
-import { Button, MessageBubble, MessageRun, ThreadDivider, ThreadEvent } from "@/components/ui";
+import {
+  Button,
+  MessageBubble,
+  MessageRun,
+  TextLink,
+  ThreadDivider,
+  ThreadEvent,
+} from "@/components/ui";
 import { buildTimeline, type TimelineMessage } from "@/features/commerce/conversation-timeline";
 import { ConversationComposer, type ComposerDeal } from "@/features/commerce/conversation-composer";
 import type { DealEvent } from "@/features/commerce/deals";
@@ -174,18 +180,18 @@ export function ThreadView({
       {viewingHistory && (
         <p className="field__hint">
           Viewing earlier messages —{" "}
-          <Link href={basePath} className="jumplink">
+          <TextLink href={basePath}>
             back to the latest →
-          </Link>
+          </TextLink>
         </p>
       )}
 
       <div className="convthread" aria-live="polite">
         {hasEarlier && earliest && (
           <div className="flex justify-center pb-2">
-            <Link href={`${basePath}?before=${encodeURIComponent(earliest)}`} className="jumplink">
+            <TextLink href={`${basePath}?before=${encodeURIComponent(earliest)}`}>
               ← Earlier messages
-            </Link>
+            </TextLink>
           </div>
         )}
 
@@ -258,9 +264,9 @@ export function ThreadView({
 
       {viewingHistory ? (
         <div className="flex justify-center pt-3">
-          <Link href={basePath} className="jumplink">
+          <TextLink href={basePath}>
             Back to the latest to reply →
-          </Link>
+          </TextLink>
         </div>
       ) : (
         <ConversationComposer

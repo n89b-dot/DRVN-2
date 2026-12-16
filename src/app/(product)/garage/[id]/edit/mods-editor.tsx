@@ -5,7 +5,16 @@ import { unstable_rethrow } from "next/navigation";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 
-import { ActionFooter, Button, Checkbox, PhotoImage, TextField, TileHead } from "@/components/ui";
+import {
+  ActionFooter,
+  Button,
+  Checkbox,
+  PhotoImage,
+  SectionLabel,
+  TextField,
+  TextLink,
+  TileHead,
+} from "@/components/ui";
 import type { ModItem, ModOrigin, ModStatus } from "@/lib/database.types";
 import { useHydrated } from "@/lib/hooks/useHydrated";
 import {
@@ -624,7 +633,7 @@ export function ModsEditor({
     <section className="tile scroll-mt-24" id="mods">
       <fieldset disabled={!ready} className="contents">
       <div className="tile__head">
-        <span className="microlabel microlabel--ink">The build — seed the lines</span>
+        <SectionLabel variant="heading">The build — seed the lines</SectionLabel>
         <Button variant="ghost" onClick={() => setShowPaste((s) => !s)}>
           Paste a list
         </Button>
@@ -728,7 +737,7 @@ export function ModsEditor({
             <span className="modrow__col modrow__col--grow">Product</span>
             <span className="modrow__col modrow__col--short">Part no.</span>
             <span className="modrow__col modrow__col--cat">Category</span>
-            <span className="invisible microlabel shrink-0">Replace</span>
+            <SectionLabel className="invisible shrink-0">Replace</SectionLabel>
             <span className="invisible modrow__rm shrink-0 px-1">✕</span>
           </div>
           {installed.map((row, index) => {
@@ -861,27 +870,27 @@ export function ModsEditor({
                     >
                       {linkedListingChip(row).label}
                     </Link>
-                    <button
-                      type="button"
+                    <TextLink
+                      tone="quiet"
                       onClick={() => unlink(row)}
                       disabled={pending && unlinkingKey === row.key}
-                      className="microlabel shrink-0 underline decoration-dotted transition hover:text-live disabled:opacity-50"
                       title="Unlink this line from its listing — the listing itself stays as-is"
+                      className="shrink-0"
                     >
                       {pending && unlinkingKey === row.key ? "Unlinking…" : "Unlink"}
-                    </button>
+                    </TextLink>
                   </span>
                 )}
                 {/* Replace is offered on every line, including an unfiled one:
                     it is an editing gesture, not a release. */}
-                <button
-                  type="button"
+                <TextLink
+                  tone="quiet"
                   onClick={() => replaceRow(row.key)}
-                  className="microlabel shrink-0 py-3 underline decoration-dotted transition hover:text-live"
                   title="The old part comes off and keeps its record; a new line takes its place"
+                  className="shrink-0 py-3"
                 >
                   Replace
-                </button>
+                </TextLink>
                 <button
                   type="button"
                   onClick={() => setAsking(asking === row.key ? null : row.key)}
@@ -900,18 +909,18 @@ export function ModsEditor({
                      so typing a different part over it rewrites the listing's
                      provenance. A typo fix is fine; a swap wants Replace. */
                   <span className="modrow__via" role="status">
-                    <span className="microlabel">
+                    <SectionLabel>
                       This part is listed for sale. Fixing a typo is fine — if it&rsquo;s a different
                       part now, use{" "}
-                      <button
-                        type="button"
+                      <TextLink
+                        tone="inline"
                         onClick={() => replaceRow(row.key)}
-                        className="underline decoration-dotted transition hover:text-live"
+                        className="decoration-dotted transition hover:text-live"
                       >
                         Replace
-                      </button>{" "}
+                      </TextLink>{" "}
                       so the listing keeps pointing at the right one.
-                    </span>
+                    </SectionLabel>
                   </span>
                 )}
               {(row.source_domain || row.ref_price_cents !== null) && (
@@ -923,20 +932,20 @@ export function ModsEditor({
                     <PhotoImage plain src={row.image_url} alt="" className="modrow__thumb" />
                   )}
                   {row.product_url ? (
-                    <a href={row.product_url} target="_blank" rel="nofollow noreferrer" className="jumplink">
+                    <TextLink href={row.product_url} external nofollow>
                       via {row.source_domain ?? "the shop"} →
-                    </a>
+                    </TextLink>
                   ) : (
-                    <span className="microlabel">via {row.source_domain}</span>
+                    <SectionLabel>via {row.source_domain}</SectionLabel>
                   )}
                   {row.ref_price_cents !== null && row.ref_price_currency && (
-                    <span className="microlabel">
+                    <SectionLabel>
                       listed at{" "}
                       {new Intl.NumberFormat("en", {
                         style: "currency",
                         currency: row.ref_price_currency,
                       }).format(row.ref_price_cents / 100)}
-                    </span>
+                    </SectionLabel>
                   )}
                 </span>
               )}
@@ -947,7 +956,7 @@ export function ModsEditor({
                    car". Delete is only offered where it can't orphan a
                    listing. */
                 <div className="modrow__ask" role="group" aria-label={`What happens to ${rowLabel(row)}?`}>
-                  <span className="microlabel">What happens to the old part?</span>
+                  <SectionLabel>What happens to the old part?</SectionLabel>
                   <Button
                     variant="ghost"
                     onClick={() => listIt(row)}
@@ -960,29 +969,29 @@ export function ModsEditor({
                     Just remove it
                   </Button>
                   {!row.linked_listing_id && !row.bought && (
-                    <button
-                      type="button"
+                    <TextLink
+                      tone="quiet"
                       onClick={() => deleteRow(row.key)}
-                      className="microlabel shrink-0 py-3 underline decoration-dotted transition hover:text-live"
                       title="This line was never on the car — delete it outright"
+                      className="shrink-0 py-3"
                     >
                       Delete — added by mistake
-                    </button>
+                    </TextLink>
                   )}
                 </div>
               )}
               {replaced?.newKey === row.key && (
                 <span className="modrow__via" role="status">
-                  <span className="microlabel">
+                  <SectionLabel>
                     {replaced.label} moved to Came off this car ·{" "}
-                    <button
-                      type="button"
+                    <TextLink
+                      tone="inline"
                       onClick={undoReplace}
-                      className="underline decoration-dotted transition hover:text-live"
+                      className="decoration-dotted transition hover:text-live"
                     >
                       Undo
-                    </button>
-                  </span>
+                    </TextLink>
+                  </SectionLabel>
                 </span>
               )}
               {(() => {
@@ -1015,9 +1024,9 @@ export function ModsEditor({
           <TileHead
             label="Came off this car"
             end={
-              <span className="microlabel">
+              <SectionLabel>
                 {cameOff.length} part{cameOff.length === 1 ? "" : "s"}
-              </span>
+              </SectionLabel>
             }
           />
           <div className="mt-2 flex flex-col gap-2 max-sm:gap-0">
@@ -1029,12 +1038,12 @@ export function ModsEditor({
                   </span>
                   <span className="text-body font-medium">{rowLabel(row)}</span>
                 </span>
-                <span className="microlabel shrink-0">
+                <SectionLabel className="shrink-0">
                   {row.origin === "stock" && "Stock · "}
                   {row.removed_at
                     ? `Off since ${new Date(row.removed_at).toLocaleDateString()}`
                     : "Coming off when you save"}
-                </span>
+                </SectionLabel>
                 <span className="modrow__foot">
                   {row.linked_listing_id ? (
                     <Link
@@ -1055,14 +1064,14 @@ export function ModsEditor({
                       List it
                     </button>
                   )}
-                  <button
-                    type="button"
+                  <TextLink
+                    tone="quiet"
                     onClick={() => markInstalled(row.key)}
-                    className="microlabel shrink-0 py-3 underline decoration-dotted transition hover:text-live"
                     title="Put this part back on the car"
+                    className="shrink-0 py-3"
                   >
                     Put it back
-                  </button>
+                  </TextLink>
                   {!row.linked_listing_id && !row.bought && (
                     <button
                       type="button"
@@ -1085,21 +1094,17 @@ export function ModsEditor({
 
       <ActionFooter
         aux={
-          <button
-            type="button"
-            onClick={() => setRows((r) => [...r, blankRow()])}
-            className="jumplink"
-          >
+          <TextLink onClick={() => setRows((r) => [...r, blankRow()])}>
             + Add a line manually
-          </button>
+          </TextLink>
         }
         // "Saved ✓" stops being true the moment the sheet changes again.
         status={status && !(dirty && status.kind === "ok") ? { kind: status.kind, message: status.message } : null}
       >
         {dirty && !pending && (
-          <span className="microlabel" role="status">
+          <SectionLabel role="status">
             Unsaved changes
-          </span>
+          </SectionLabel>
         )}
         <Button variant="live" onClick={save} loading={pending} pendingLabel="Saving…">
           Save the build
@@ -1137,7 +1142,7 @@ function StockOffer({
     <div className="modrow__ask" role="group" aria-label={`Did stock parts come off for ${label}?`}>
       {type ? (
         <>
-          <span className="microlabel">Did stock parts come off?</span>
+          <SectionLabel>Did stock parts come off?</SectionLabel>
           {parts.map((part, i) => (
             <Checkbox
               key={part}
@@ -1160,26 +1165,22 @@ function StockOffer({
         </>
       ) : (
         <>
-          <span className="microlabel">Did it replace stock parts? What is it?</span>
+          <SectionLabel>Did it replace stock parts? What is it?</SectionLabel>
           {PICK_LIST.map((t) => (
-            <button
+            <TextLink
+              tone="quiet"
               key={t.key}
-              type="button"
               onClick={() => onPick(t.key)}
-              className="microlabel shrink-0 py-3 underline decoration-dotted transition hover:text-live"
+              className="shrink-0 py-3"
             >
               {t.label}
-            </button>
+            </TextLink>
           ))}
         </>
       )}
-      <button
-        type="button"
-        onClick={onClose}
-        className="microlabel shrink-0 py-3 underline decoration-dotted transition hover:text-live"
-      >
+      <TextLink tone="quiet" onClick={onClose} className="shrink-0 py-3">
         Nothing came off
-      </button>
+      </TextLink>
     </div>
   );
 }

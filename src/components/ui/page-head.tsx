@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { Rv } from "@/components/livesheet";
 import { cx } from "@/lib/format";
+import { SectionLabel } from "./section-label";
 
 /**
  * The `.pagehead` recipe as a contract — mono eyebrow, display h1, optional
@@ -30,7 +31,7 @@ export function PageHead({
 }) {
   const body = (
     <>
-      {eyebrow && <span className="microlabel">{eyebrow}</span>}
+      {eyebrow && <SectionLabel>{eyebrow}</SectionLabel>}
       <h1>{title}</h1>
       {sub && <p className="sub">{sub}</p>}
       {children}

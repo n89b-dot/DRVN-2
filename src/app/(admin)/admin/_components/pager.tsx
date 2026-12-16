@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { TextLink } from "@/components/ui";
 
 /**
  * The console's one pagination idiom (the Orders/Audit pattern): newer/older
@@ -24,16 +24,16 @@ export function Pager({
   return (
     <div className="mt-4 flex items-center justify-between">
       {page > 0 ? (
-        <Link href={href(page - 1)} className="jumplink">
+        <TextLink href={href(page - 1)}>
           {prevLabel}
-        </Link>
+        </TextLink>
       ) : (
         <span />
       )}
       {hasMore && (
-        <Link href={href(page + 1)} className="jumplink">
+        <TextLink href={href(page + 1)}>
           {nextLabel}
-        </Link>
+        </TextLink>
       )}
     </div>
   );

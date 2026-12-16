@@ -1,10 +1,16 @@
 "use client";
 
-import Link from "next/link";
 import { unstable_rethrow, usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-import { Badge, ButtonLink, SidePanel, SkeletonRows, useSidePanel } from "@/components/ui";
+import {
+  Badge,
+  ButtonLink,
+  SidePanel,
+  SkeletonRows,
+  TextLink,
+  useSidePanel,
+} from "@/components/ui";
 
 import { AgentChat } from "./agent-chat";
 import { AGENT_CHAT_CLEARED, AGENT_MODE_SAVED, useAgentEvent } from "./chat-events";
@@ -101,9 +107,9 @@ export function PanelThread({ aboutRef }: { aboutRef: AgentAboutRef | null }) {
     return (
       <p className="field__hint mt-4">
         {disabled}{" "}
-        <Link href="/settings#agent" className="jumplink">
+        <TextLink href="/settings#agent">
           Change it →
-        </Link>
+        </TextLink>
       </p>
     );
   }

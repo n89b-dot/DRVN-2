@@ -9,7 +9,7 @@ import { cx, isPersonStub, personLabel } from "@/lib/format";
 import { ActionDialog } from "../_components/action-dialog";
 import { ConsoleEmpty } from "../_components/console-empty";
 import { Pager } from "../_components/pager";
-import { SearchField, TileHead } from "@/components/ui";
+import { SearchField, SectionLabel, TileHead } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -171,7 +171,7 @@ export default async function AdminUsersPage({
         </form>
 
         <div className="filters" aria-label="Filter by state">
-          <span className="microlabel filters__label">State</span>
+          <SectionLabel className="filters__label">State</SectionLabel>
           {USER_STATE_FILTERS.map((f) => (
           <Link
             key={f.key}

@@ -8,15 +8,17 @@ import {
   ButtonLink,
   DataRow,
   EmptyState,
+  LinkCue,
   Media,
   Mosaic,
   MosaicCell,
   ObjectRow,
   RatingStars,
-  SectionHeading,
-  SheetTabs,
-  TileHead,
+  SectionLabel,
   type SheetTab,
+  SheetTabs,
+  TextLink,
+  TileHead,
 } from "@/components/ui";
 import type { ProfileView } from "@/lib/profile-data";
 
@@ -64,7 +66,7 @@ function FeaturedBuild({ view }: { view: ProfileView }) {
         <span className="min-w-0">
           <span className="featbuild__name block">{car.title}</span>
         </span>
-        <span className="jumplink">View build →</span>
+        <LinkCue>View build →</LinkCue>
       </span>
     </Link>
   );
@@ -87,12 +89,9 @@ function ListingRows({ view, basePath }: { view: ProfileView; basePath: string }
       ))}
       {view.listingsHasMore && (
         <div className="pt-2">
-          <Link
-            href={`${basePath}?view=forsale&listingsPage=${view.listingsPage + 1}`}
-            className="jumplink"
-          >
+          <TextLink href={`${basePath}?view=forsale&listingsPage=${view.listingsPage + 1}`}>
             Show more listings →
-          </Link>
+          </TextLink>
         </div>
       )}
     </div>
@@ -115,7 +114,7 @@ function ReviewRows({ view, basePath }: { view: ProfileView; basePath: string })
         <article key={review.id} className="review">
           <div className="review__head">
             <RatingStars rating={review.rating} />
-            <span className="microlabel">
+            <SectionLabel>
               {review.reviewerUsername ? (
                 <Link href={`/u/${review.reviewerUsername}`} className="hover:text-live">
                   {review.reviewerName}
@@ -124,19 +123,16 @@ function ReviewRows({ view, basePath }: { view: ProfileView; basePath: string })
                 review.reviewerName
               )}{" "}
               · {review.date}
-            </span>
+            </SectionLabel>
           </div>
           {review.body && <p className="mt-1 max-w-[62ch] text-body leading-7">{review.body}</p>}
         </article>
       ))}
       {view.reviewsHasMore && (
         <div className="pt-2">
-          <Link
-            href={`${basePath}?view=reviews&reviewsPage=${view.reviewsPage + 1}`}
-            className="jumplink"
-          >
+          <TextLink href={`${basePath}?view=reviews&reviewsPage=${view.reviewsPage + 1}`}>
             Show more reviews →
-          </Link>
+          </TextLink>
         </div>
       )}
     </div>
@@ -203,7 +199,7 @@ export function ProfileBody({
           this, and one tab away. */}
       {view.vehicles.length > 0 && (
         <section className="grid gap-4">
-          <SectionHeading>Featured build</SectionHeading>
+          <SectionLabel as="p">Featured build</SectionLabel>
           <FeaturedBuild view={view} />
         </section>
       )}
@@ -217,9 +213,9 @@ export function ProfileBody({
           <TileHead
             label={`Parts for sale · ${partsCount ?? forSale.length}`}
             end={
-              <Link href={`${basePath}?view=parts`} className="jumplink">
+              <TextLink href={`${basePath}?view=parts`}>
                 Store →
-              </Link>
+              </TextLink>
             }
           />
           <div className="rowlist">
@@ -236,7 +232,7 @@ export function ProfileBody({
       )}
       {contactLinks.length > 0 && (
         <section>
-          <SectionHeading>Contact</SectionHeading>
+          <SectionLabel as="p">Contact</SectionLabel>
           <div className="mt-2">
             {contactLinks.map((link) => (
               <DataRow
@@ -329,9 +325,9 @@ export function ProfileBody({
               <TileHead
                 label={`Garage · ${view.vehicles.length}`}
                 end={
-                  <Link href={`${basePath}?view=garage`} className="jumplink">
+                  <TextLink href={`${basePath}?view=garage`}>
                     View all →
-                  </Link>
+                  </TextLink>
                 }
               />
               <div className="rowlist">
@@ -352,9 +348,9 @@ export function ProfileBody({
               <TileHead
                 label="Parts for sale"
                 end={
-                  <Link href={`${basePath}?view=parts`} className="jumplink">
+                  <TextLink href={`${basePath}?view=parts`}>
                     View all →
-                  </Link>
+                  </TextLink>
                 }
               />
               <div className="rowlist">

@@ -2,7 +2,16 @@
 
 import { useActionState, useEffect, useId, useRef, useState } from "react";
 
-import { Button, ComboField, Dialog, Select, TextField, type ComboOption } from "@/components/ui";
+import {
+  Button,
+  ComboField,
+  type ComboOption,
+  Dialog,
+  SectionLabel,
+  Select,
+  TextField,
+  TextLink,
+} from "@/components/ui";
 
 import { createCar, type ActionState } from "./actions";
 
@@ -82,24 +91,20 @@ export function AddCarForm({ quiet = false }: { quiet?: boolean } = {}) {
   }));
 
   const manualLink = (
-    <button type="button" className="jumplink" onClick={() => setMode("manual")}>
+    <TextLink onClick={() => setMode("manual")}>
       Can&rsquo;t find your vehicle? Enter it manually
-    </button>
+    </TextLink>
   );
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className={quiet ? "btn btn--ghost" : "btn btn--live"}
-      >
+      <Button variant={quiet ? "ghost" : "live"} onClick={() => setOpen(true)}>
         Add a car
-      </button>
+      </Button>
 
       <Dialog open={open} onClose={() => setOpen(false)} label="Add a car" align="center">
         <div className="sheet text-left">
-          <span className="microlabel microlabel--ink">Add a car</span>
+          <SectionLabel variant="heading">Add a car</SectionLabel>
           <p className="field__hint mt-1">
             {mode === "picker" && "Find the actual vehicle — photos and mods come next."}
             {mode === "vin" && "Your VIN stays private. Decoding it identifies the car."}
@@ -220,27 +225,22 @@ export function AddCarForm({ quiet = false }: { quiet?: boolean } = {}) {
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
               <span className="flex flex-wrap gap-3">
                 {mode !== "picker" && (
-                  <button type="button" className="jumplink" onClick={() => setMode("picker")}>
+                  <TextLink onClick={() => setMode("picker")}>
                     Choose the vehicle instead
-                  </button>
+                  </TextLink>
                 )}
                 {mode !== "vin" && (
-                  <button type="button" className="jumplink" onClick={() => setMode("vin")}>
+                  <TextLink onClick={() => setMode("vin")}>
                     Enter VIN instead
-                  </button>
+                  </TextLink>
                 )}
                 {mode !== "manual" ? manualLink : null}
               </span>
               <span className="text-micro text-dim">
                 Vehicle data:{" "}
-                <a
-                  href="https://vehiclesdb.com"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="underline"
-                >
+                <TextLink tone="inline" href="https://vehiclesdb.com" external>
                   VehiclesDB
-                </a>{" "}
+                </TextLink>{" "}
                 · NHTSA
               </span>
             </div>

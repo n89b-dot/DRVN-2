@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { CategoryIcon } from "@/components/ui";
+import { CategoryIcon, SectionLabel } from "@/components/ui";
 import { categoryHref, type ListingFilters } from "@/lib/marketplace/state";
 import { cx } from "@/lib/format";
 import { CATEGORIES, type Category } from "@/lib/marketplace/taxonomy";
@@ -73,7 +73,7 @@ export function CategoryNav({
     return (
       <nav className="catnav hidden sm:block" aria-label={`Browse ${category.label}`}>
         <div className="catnav__head">
-          <span className="microlabel">Browse {category.label}</span>
+          <SectionLabel>Browse {category.label}</SectionLabel>
           <CategorySheet currentCategory={category?.slug} currentSubcategory={subcategory} filters={filters} />
         </div>
         <div className="catgrid">
@@ -111,7 +111,7 @@ export function CategoryNav({
   return (
     <nav className="catnav hidden sm:block" aria-label="Browse by category">
       <div className="catnav__head">
-        <span className="microlabel">Browse available categories</span>
+        <SectionLabel>Browse available categories</SectionLabel>
         <CategorySheet filters={filters} />
       </div>
       <div className="catgrid">
@@ -166,7 +166,7 @@ export function CategorySidebarList({
   const empty = (key: string) => Boolean(counts) && (counts?.[key] ?? 0) === 0;
   return (
     <nav className="catside" aria-label="Browse by category">
-      <span className="microlabel filters__label">Categories</span>
+      <SectionLabel className="filters__label">Categories</SectionLabel>
       <ul className="catside__list">
         <li>
           <Link href={categoryHref(filters)} className="catside__row" aria-current={!category ? "page" : undefined}>

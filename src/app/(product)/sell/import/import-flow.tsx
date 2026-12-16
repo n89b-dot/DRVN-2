@@ -3,7 +3,16 @@
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { useActionState, useCallback, useEffect, useRef, useState, useTransition } from "react";
 
-import { Alert, Button, Checkbox, Stepper, TextArea, TextField } from "@/components/ui";
+import {
+  Alert,
+  Button,
+  Checkbox,
+  SectionLabel,
+  Stepper,
+  TextArea,
+  TextField,
+  TextLink,
+} from "@/components/ui";
 import type { ImportProgress } from "@/lib/listing-import/engine";
 
 import {
@@ -203,13 +212,9 @@ export function ImportFlow({
               <Button type="submit" variant="live" disabled={urlPending}>
                 {urlPending ? "Starting…" : "Import listing"}
               </Button>
-              <button
-                type="button"
-                className="jumplink"
-                onClick={() => setPasteOpen(true)}
-              >
+              <TextLink onClick={() => setPasteOpen(true)}>
                 Paste your post instead →
-              </button>
+              </TextLink>
             </div>
           </form>
         )}
@@ -242,9 +247,9 @@ export function ImportFlow({
                 {pastePending ? "Starting…" : "Build my listing"}
               </Button>
               {!pasteRequired && (
-                <button type="button" className="jumplink" onClick={() => setPasteOpen(false)}>
+                <TextLink onClick={() => setPasteOpen(false)}>
                   ← Back to the link
-                </button>
+                </TextLink>
               )}
             </div>
           </form>
@@ -333,17 +338,13 @@ export function ImportFlow({
               Try again
             </Button>
           )}
-          <button
-            type="button"
-            className="jumplink"
-            onClick={() => {
+          <TextLink onClick={() => {
               setImportOverride("cleared");
               setProgress(null);
               setFatal(null);
-            }}
-          >
+            }}>
             Start a different import →
-          </button>
+          </TextLink>
         </div>
       </div>
     );
@@ -352,9 +353,9 @@ export function ImportFlow({
   // --------------------------------------------------------------- working
   return (
     <div className="deck !pb-0" role="status" aria-live="polite">
-      <p className="microlabel microlabel--ink">
+      <SectionLabel as="p" variant="heading">
         {ready ? "Ready — opening your listing…" : `Reading from ${progress?.sourceLabel ?? "your source"}`}
-      </p>
+      </SectionLabel>
       <Stepper steps={progressSteps(progress)} label="Import progress" />
       <p className="spec-note">
         This usually takes under half a minute. Nothing publishes without your say-so.

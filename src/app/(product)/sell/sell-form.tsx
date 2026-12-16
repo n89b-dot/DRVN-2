@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { unstable_rethrow } from "next/navigation";
 
@@ -12,14 +11,17 @@ import {
   Badge,
   Button,
   Checkbox,
+  Disclosure,
   DropZone,
   FormSection,
   Media,
   MobileActionBar,
   Radio,
+  SectionLabel,
   Select,
   TextArea,
   TextField,
+  TextLink,
   ValidationSummary,
 } from "@/components/ui";
 import { SELLER_AGENT_HINT } from "@/lib/agent/copy";
@@ -582,17 +584,17 @@ export function SellForm({
           <Alert tone="live" ico="!" title="Set up payouts to publish">
             A sale needs somewhere to send your money, so publishing waits until payouts are on.
             You can fill this in and save it as a draft now.{" "}
-            <Link href="/payouts" className="jumplink">
+            <TextLink href="/payouts">
               Set up payouts →
-            </Link>
+            </TextLink>
           </Alert>
         )}
 
         {importReview && (
           <div role="status" className="tile !mb-0">
-            <p className="microlabel microlabel--ink">
+            <SectionLabel as="p" variant="heading">
               Imported from {importReview.sourceLabel} — check the details before publishing.
-            </p>
+            </SectionLabel>
             {importReview.issues.length > 0 && (
               <ul className="mt-1 list-disc pl-5 text-micro text-dim">
                 {importReview.issues.map((issue) => (
@@ -601,14 +603,11 @@ export function SellForm({
               </ul>
             )}
             {importReview.originalText && (
-              <details className="mt-2">
-                <summary className="jumplink cursor-pointer text-micro">
-                  Original post — nothing was lost
-                </summary>
+              <Disclosure className="mt-2" summary="Original post — nothing was lost">
                 <p className="mt-1 whitespace-pre-wrap text-micro text-dim">
                   {importReview.originalText}
                 </p>
-              </details>
+              </Disclosure>
             )}
           </div>
         )}
@@ -751,13 +750,13 @@ export function SellForm({
                 <p key={item.id} className="field__err flex-wrap">
                   <span>{item.error}</span>
                   {item.retryable && (
-                    <button type="button" className="jumplink" onClick={() => queue.retry(item.id)}>
+                    <TextLink onClick={() => queue.retry(item.id)}>
                       Retry
-                    </button>
+                    </TextLink>
                   )}
-                  <button type="button" className="jumplink" onClick={() => queue.remove(item.id)}>
+                  <TextLink onClick={() => queue.remove(item.id)}>
                     Remove
-                  </button>
+                  </TextLink>
                 </p>
               ))}
 
@@ -795,9 +794,9 @@ export function SellForm({
             {/* Suggested shots: a prompt, never a requirement — one photo
                 still publishes. Generic until the part type is known. */}
             <p className="field__hint !mt-0" aria-live="polite">
-              <span className="microlabel">
+              <SectionLabel>
                 {subcategory ? "Shots buyers look for" : "Good first shots"}
-              </span>{" "}
+              </SectionLabel>{" "}
               {shotListFor(subcategory || null, titleText).join(" · ")}
             </p>
             {(fieldErrors.photos || uploadError) && (
@@ -930,7 +929,7 @@ export function SellForm({
                   input's baseline rather than a select that rendered taller
                   than the field beside it. */}
               <fieldset className="field">
-                <legend className="microlabel">Unit</legend>
+                <SectionLabel as="legend">Unit</SectionLabel>
                 <span className="flex gap-5">
                   <Radio
                     name="part_miles_unit"
@@ -986,9 +985,9 @@ export function SellForm({
               </Select>
               {category && (
                 <fieldset className="field">
-                  <legend className="microlabel">
+                  <SectionLabel as="legend">
                     Condition checklist — each answer shows on the listing
-                  </legend>
+                  </SectionLabel>
                   <div
                     className="flex flex-col"
                     onChange={() => setAttestAccurate(false)}
@@ -1179,9 +1178,9 @@ export function SellForm({
                 // AG-7: the member turned their agent down in Settings; the box stays off here.
                 <p className="field__hint !mt-0">
                   {agentRefusal}{" "}
-                  <Link href="/settings#agent" className="jumplink">
+                  <TextLink href="/settings#agent">
                     Change it →
-                  </Link>
+                  </TextLink>
                 </p>
               ) : (
                 <p className="field__hint !mt-0">{SELLER_AGENT_HINT}</p>
@@ -1225,7 +1224,7 @@ export function SellForm({
                     label={agentOn ? "Show my minimum on the listing" : "Show this minimum on the listing"}
                     hint="Off by default. When it's on, buyers see “offers accepted from” this amount."
                   />                  <fieldset className="field">
-                    <legend className="microlabel">Style</legend>
+                    <SectionLabel as="legend">Style</SectionLabel>
                     <span className="flex flex-wrap gap-x-4" role="radiogroup" aria-label="Style">
                       {(["firm", "balanced", "flexible"] as const).map((style) => (
                         <Radio
@@ -1381,24 +1380,24 @@ export function SellForm({
                     className="overflow-hidden"
                   >
               <div role="status" aria-live="polite" id="publish-checklist" className="tile !mb-0">
-                <p className="microlabel microlabel--ink">Before you publish</p>
+                <SectionLabel as="p" variant="heading">Before you publish</SectionLabel>
                 <ul className="mt-1 list-disc pl-5 text-micro text-dim">
                   {/* Blockers lead: money needs somewhere to go, and a public
                       listing needs its picture. */}
                   {!canPublish && (
                     <li>
                       <b className="text-ink">Payouts aren&apos;t set up — required to publish.</b>{" "}
-                      <Link href="/payouts" className="jumplink">
+                      <TextLink href="/payouts">
                         Set up payouts →
-                      </Link>
+                      </TextLink>
                     </li>
                   )}
                   {needsPhoto && (
                     <li>
                       <b className="text-ink">No photos yet — add at least one to publish.</b>{" "}
-                      <a href="#sell-photos" className="jumplink">
+                      <TextLink href="#sell-photos">
                         Add photos →
-                      </a>
+                      </TextLink>
                     </li>
                   )}
                   {warnings.map((w) => (
@@ -1427,9 +1426,9 @@ export function SellForm({
                 // checklist it points at (R-audit-sell).
                 <b id="publish-blocked-note">
                   Publish is off until payouts are set up.{" "}
-                  <Link href="/payouts" className="jumplink">
+                  <TextLink href="/payouts">
                     Set up payouts →
-                  </Link>{" "}
+                  </TextLink>{" "}
                   Save draft keeps your work.
                 </b>
               ) : (

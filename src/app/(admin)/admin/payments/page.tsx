@@ -19,7 +19,7 @@ import { cx, isPersonStub, personLabel } from "@/lib/format";
 import { ActionDialog } from "../_components/action-dialog";
 import { ConsoleEmpty } from "../_components/console-empty";
 import { PayloadViewer } from "../_components/payload-viewer";
-import { ObjectRow, SearchField } from "@/components/ui";
+import { Disclosure, ObjectRow, SearchField, SectionLabel, TextLink } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -77,10 +77,10 @@ export default async function AdminPaymentsPage({
       </form>
 
       <section aria-label="Recovery cases" className="mb-8">
-        <span className="microlabel">
+        <SectionLabel>
           Recovery cases ({ops.openRecoveryTotal} open
           {!q && openRecoveries.length < ops.openRecoveryTotal ? `, newest ${openRecoveries.length} shown` : ""})
-        </span>
+        </SectionLabel>
         {openRecoveries.length ? (
           <div className="rowlist">
             {openRecoveries.map((r) => (
@@ -96,9 +96,9 @@ export default async function AdminPaymentsPage({
                 </div>
                 <p className="mt-1 text-body">
                   {r.order_id ? (
-                    <Link href={`/admin/orders/${r.order_id}`} className="jumplink">
+                    <TextLink href={`/admin/orders/${r.order_id}`}>
                       {r.orderTitle} →
-                    </Link>
+                    </TextLink>
                   ) : (
                     "No order attributed"
                   )}
@@ -171,10 +171,10 @@ export default async function AdminPaymentsPage({
           />
         )}
         {closedRecoveries.length > 0 && (
-          <details className="mt-3">
-            <summary className="jumplink cursor-pointer">
-              {closedRecoveries.length} closed case{closedRecoveries.length === 1 ? "" : "s"}
-            </summary>
+          <Disclosure
+            className="mt-3"
+            summary={`${closedRecoveries.length} closed case${closedRecoveries.length === 1 ? "" : "s"}`}
+          >
             <div className="rowlist mt-2">
               {closedRecoveries.map((r) => (
                 <div key={r.id} className="jobrow">
@@ -186,13 +186,15 @@ export default async function AdminPaymentsPage({
                 </div>
               ))}
             </div>
-          </details>
+          </Disclosure>
         )}
       </section>
 
       <section aria-label="Transfer pipeline" className="mb-8">
         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-          <span className="microlabel !mb-0">Transfer pipeline ({ops.stuckIntents.length})</span>
+          <SectionLabel
+            className="!mb-0"
+          >Transfer pipeline ({ops.stuckIntents.length})</SectionLabel>
           <ActionDialog
             action={adminRunTransferWorker}
             title="Run background money jobs"
@@ -280,7 +282,7 @@ export default async function AdminPaymentsPage({
       </section>
 
       <section aria-label="Seller credit payouts" className="mb-8">
-        <span className="microlabel">Seller credit payouts stuck ({ops.stuckCarryPayouts.length})</span>
+        <SectionLabel>Seller credit payouts stuck ({ops.stuckCarryPayouts.length})</SectionLabel>
         {ops.stuckCarryPayouts.length ? (
           <div className="rowlist">
             {ops.stuckCarryPayouts.map((p) => (
@@ -344,7 +346,7 @@ export default async function AdminPaymentsPage({
       </section>
 
       <section aria-label="Refund operations" className="mb-8">
-        <span className="microlabel">Refund operations ({ops.refundOps.length} not completed)</span>
+        <SectionLabel>Refund operations ({ops.refundOps.length} not completed)</SectionLabel>
         {ops.refundOps.length ? (
           <table className="ledger">
             <thead>
@@ -397,7 +399,7 @@ export default async function AdminPaymentsPage({
       </section>
 
       <section aria-label="Alert delivery" className="mb-8">
-        <span className="microlabel">Alert delivery backlog ({ops.alertBacklog.length})</span>
+        <SectionLabel>Alert delivery backlog ({ops.alertBacklog.length})</SectionLabel>
         {ops.alertBacklog.length ? (
           <div className="rowlist">
             {ops.alertBacklog.map((alertRow) => (
@@ -434,7 +436,7 @@ export default async function AdminPaymentsPage({
       </section>
 
       <section aria-label="Webhook events">
-        <span className="microlabel">Webhook events — not yet applied first, then recent</span>
+        <SectionLabel>Webhook events — not yet applied first, then recent</SectionLabel>
         {ops.recentEvents.length ? (
           <div className="rowlist">
             {ops.recentEvents.map((e) => (
@@ -473,10 +475,9 @@ export default async function AdminPaymentsPage({
                     : ""}
                 </p>
                 {e.payload && (
-                  <details className="mt-1">
-                    <summary className="jumplink cursor-pointer">payload</summary>
+                  <Disclosure className="mt-1" summary="payload">
                     <PayloadViewer payload={e.payload} eventType={e.type} />
-                  </details>
+                  </Disclosure>
                 )}
               </div>
             ))}

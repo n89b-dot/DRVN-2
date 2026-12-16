@@ -1,7 +1,17 @@
-import Link from "next/link";
 
 import { ConversationRow, DealChip } from "@/components/commerce";
-import { Alert, ButtonLink, EmptyState, FilterLink, Finder, PageHead, Pagination } from "@/components/ui";
+import {
+  Alert,
+  AttentionText,
+  ButtonLink,
+  EmptyState,
+  FilterLink,
+  Finder,
+  PageHead,
+  Pagination,
+  SectionLabel,
+  TextLink,
+} from "@/components/ui";
 import { inboxDeals, shortTitle } from "@/features/commerce/deals";
 import { INBOX_FILTERS, loadInbox, loadOpenQuestions, type InboxFilter } from "@/features/commerce/conversations";
 import type { createClient } from "@/lib/supabase/server";
@@ -86,13 +96,13 @@ export async function InboxPane({
       {activeId ? (
         <div className="flex flex-wrap items-baseline justify-between gap-2 pt-2">
           <span className="convhead__name">Messages</span>
-          {unreadPeople > 0 && <span className="microlabel microlabel--live">{unreadPeople} waiting on you</span>}
+          {unreadPeople > 0 && <SectionLabel variant="attention">{unreadPeople} waiting on you</SectionLabel>}
         </div>
       ) : (
         <PageHead
           className="pagehead--task !pb-0"
           title="Messages"
-          eyebrow={unreadPeople > 0 ? <span className="microlabel--live">{unreadPeople} waiting on you</span> : undefined}
+          eyebrow={unreadPeople > 0 ? <AttentionText>{unreadPeople} waiting on you</AttentionText> : undefined}
         />
       )}
 
@@ -101,17 +111,17 @@ export async function InboxPane({
           {questions.slice(0, 3).map((q, i) => (
             <span key={q.id}>
               {i > 0 && " · "}
-              <Link href={`/listings/${q.listingId}#q-${q.id}`} className="jumplink">
+              <TextLink href={`/listings/${q.listingId}#q-${q.id}`}>
                 {shortTitle(q.listingTitle)}
-              </Link>
+              </TextLink>
             </span>
           ))}
           {questions.length > 3 && (
             <>
               {" · "}
-              <Link href="/listings" className="jumplink">
+              <TextLink href="/listings">
                 all →
-              </Link>
+              </TextLink>
             </>
           )}
         </Alert>

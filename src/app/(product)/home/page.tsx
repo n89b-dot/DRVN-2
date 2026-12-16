@@ -3,7 +3,17 @@ import { redirect } from "next/navigation";
 
 import { Rv } from "@/components/livesheet";
 import { AccountRowList } from "@/components/commerce";
-import { FilterGroup, FilterLink, Foot, PageHead, SuggestingSearchField, TileHead, VehicleCard } from "@/components/ui";
+import {
+  FilterGroup,
+  FilterLink,
+  Foot,
+  PageHead,
+  SectionLabel,
+  SuggestingSearchField,
+  TextLink,
+  TileHead,
+  VehicleCard,
+} from "@/components/ui";
 import { FollowButton } from "@/features/social/buttons";
 import { loadHome } from "@/lib/home/reads";
 import { carCountLabel, NEWEST_HREF } from "@/lib/home/rules";
@@ -97,9 +107,9 @@ export default async function HomePage() {
                       <div className="homesec__head">
                         <h3>{title}</h3>
                         {/* D-10: the Marketplace can filter by one car. */}
-                        <Link href={block.href} className="jumplink" aria-label={`See all parts for your ${title}`}>
+                        <TextLink href={block.href} aria-label={`See all parts for your ${title}`}>
                           See all
-                        </Link>
+                        </TextLink>
                       </div>
                       <HomePartsGrid cards={block.cards} label={`Parts for your ${title}`} eagerFirst={eagerIn === "cars" && index === 0} />
                     </div>
@@ -135,7 +145,7 @@ export default async function HomePage() {
               <section className="homesec" aria-labelledby="home-makes">
                 <div className="homesec__head">
                   <h2 id="home-makes">More for your makes</h2>
-                  <span className="microlabel">{home.makes.names.join(" · ")}</span>
+                  <SectionLabel>{home.makes.names.join(" · ")}</SectionLabel>
                 </div>
                 <HomeMoreParts
                   section="makes"
@@ -153,9 +163,9 @@ export default async function HomePage() {
               <div className="homesec__head">
                 <h2 id="home-newest">Newly listed</h2>
                 {/* D-10: the Marketplace sorts by newest. */}
-                <Link href={NEWEST_HREF} className="jumplink" aria-label="See all newly listed parts">
+                <TextLink href={NEWEST_HREF} aria-label="See all newly listed parts">
                   See all
-                </Link>
+                </TextLink>
               </div>
               {home.newest.cards.length > 0 || home.newest.hasMore ? (
                 <HomeMoreParts
@@ -188,9 +198,9 @@ export default async function HomePage() {
                     ))}
                   </div>
                   <div className="mt-3">
-                    <Link href="/garage?car=all" className="jumplink">
+                    <TextLink href="/garage?car=all">
                       {home.carCount > home.cars.length ? `All ${home.carCount} cars in the garage` : "Manage the garage"}
-                    </Link>
+                    </TextLink>
                   </div>
                 </Rv>
               </aside>

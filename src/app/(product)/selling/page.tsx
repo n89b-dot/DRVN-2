@@ -8,6 +8,7 @@ import {
   MetricCard,
   PageHead,
   SellingNav,
+  TextLink,
   TileHead,
 } from "@/components/ui";
 import { ListingRow } from "@/components/commerce";
@@ -135,9 +136,9 @@ export default async function SellingPage() {
           {waitingCents > 0
             ? `You have ${money(waitingCents)} from sales waiting, and new listings can't go live until `
             : "Publishing needs somewhere to send your money — "}
-          <Link href="/payouts" className="underline">
+          <TextLink tone="inline" href="/payouts">
             {waitingCents > 0 ? "payouts are set up" : "set up payouts"}
-          </Link>
+          </TextLink>
           . Drafts still save.
         </Alert>
       )}
@@ -147,9 +148,9 @@ export default async function SellingPage() {
           on. If it still hasn&apos;t {PAYOUT_SETUP_DEADLINE_DAYS} days after a sale, an order you
           haven&apos;t dispatched is cancelled and the buyer refunded, and your listings come down
           until it has.{" "}
-          <Link href="/payouts" className="underline">
+          <TextLink tone="inline" href="/payouts">
             Check payouts
-          </Link>
+          </TextLink>
         </Alert>
       )}
       {payoutSetup === "restricted" && (
@@ -157,9 +158,9 @@ export default async function SellingPage() {
           A sale passed {PAYOUT_SETUP_DEADLINE_DAYS} days without your payouts switched on, so your
           live listings were paused and any order you hadn&apos;t dispatched was cancelled and
           refunded.{" "}
-          <Link href="/payouts" className="underline">
+          <TextLink tone="inline" href="/payouts">
             Finish payout setup
-          </Link>{" "}
+          </TextLink>{" "}
           and your listings come back on their own.
         </Alert>
       )}
@@ -174,9 +175,9 @@ export default async function SellingPage() {
             attention.length > 0 ? (
               <span className="flex flex-col gap-1">
                 {attention.map((item) => (
-                  <Link key={item.href} href={item.href} className="jumplink">
+                  <TextLink key={item.href} href={item.href}>
                     {item.count} {item.label.toLowerCase()} →
-                  </Link>
+                  </TextLink>
                 ))}
               </span>
             ) : (
@@ -197,9 +198,9 @@ export default async function SellingPage() {
           value={live}
           blank={live === 0}
           footer={
-            <Link href="/listings" className="jumplink">
+            <TextLink href="/listings">
               {drafts > 0 ? `${drafts} draft${drafts === 1 ? "" : "s"} · ` : ""}Manage stock →
-            </Link>
+            </TextLink>
           }
         >
           {live > 0 && (
@@ -214,9 +215,9 @@ export default async function SellingPage() {
           value={sold}
           blank={sold === 0}
           footer={
-            <Link href="/orders?view=sales" className="jumplink">
+            <TextLink href="/orders?view=sales">
               Sales →
-            </Link>
+            </TextLink>
           }
         />
         <MetricCard
@@ -224,14 +225,14 @@ export default async function SellingPage() {
           value={ledger ? money(ledger.availableCents) : "Unavailable"}
           blank={!ledger || ledger.availableCents === 0}
           footer={
-            <Link href="/payouts" className="jumplink">
+            <TextLink href="/payouts">
               {!ledger
                 ? "Couldn't load — "
                 : ledger.clearingCents > 0
                   ? `${money(ledger.clearingCents)} clearing · `
                   : ""}
               Payouts →
-            </Link>
+            </TextLink>
           }
         />
       </section>
@@ -245,9 +246,9 @@ export default async function SellingPage() {
             <TileHead
               label="Your parts"
               end={
-                <Link href="/listings" className="jumplink">
+                <TextLink href="/listings">
                   All listings →
-                </Link>
+                </TextLink>
               }
             />
             <div className="rowlist">
@@ -268,9 +269,9 @@ export default async function SellingPage() {
             <ButtonLink variant="live" href="/sell">
               New listing
             </ButtonLink>
-            <Link href="/sell/import" className="jumplink">
+            <TextLink href="/sell/import">
               Import an existing listing →
-            </Link>
+            </TextLink>
           </div>
         </div>
       </section>

@@ -3,7 +3,7 @@
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 
-import { Button, ButtonLink, Dialog, ResultNote, TextArea } from "@/components/ui";
+import { Button, ButtonLink, Dialog, ResultNote, SectionLabel, TextArea } from "@/components/ui";
 
 import type { CommerceState } from "./action-types";
 import { messageSeller } from "./message-actions";
@@ -77,7 +77,7 @@ export function MessageSellerButton({
       </Button>
       <Dialog open={open} onClose={() => setOpen(false)} label={`Message ${sellerName}`} align="center">
         <div className="sheet text-left">
-          <span className="microlabel microlabel--ink">Message {sellerName}</span>
+          <SectionLabel variant="heading">Message {sellerName}</SectionLabel>
           <form
             className="mt-3 flex flex-col gap-3"
             onSubmit={(event) => {

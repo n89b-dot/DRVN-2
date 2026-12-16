@@ -1,5 +1,4 @@
 import { cookies } from "next/headers";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
@@ -11,6 +10,7 @@ import { cx } from "@/lib/format";
 import { SlashFocus } from "@/components/ui/slash-focus";
 import { AdminNav } from "./admin/_components/admin-nav";
 import { AdminActionToast } from "./admin/_components/admin-action-toast";
+import { SectionLabel, TextLink } from "@/components/ui";
 
 /**
  * Metadata must not leak the console's existence: a static `title` here would
@@ -64,7 +64,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         <div className="wrap flex flex-wrap items-center justify-between gap-3 py-4">
           <div className="flex items-baseline gap-3">
             <span className="font-display text-section font-semibold tracking-tight">DRVN</span>
-            <span className="microlabel !mb-0">Console</span>
+            <SectionLabel className="!mb-0">Console</SectionLabel>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-baseline gap-2" title={userRes.data.user?.email ?? undefined}>
@@ -80,9 +80,9 @@ export default async function AdminLayout({ children }: { children: ReactNode })
                 {ctx.role === "viewer" ? "read-only viewer" : "admin"}
               </span>
             </div>
-            <Link href="/home" className="jumplink">
+            <TextLink href="/home">
               ← Back to DRVN
-            </Link>
+            </TextLink>
             <form action={logout}>
               <button type="submit" className="btn">
                 Sign out

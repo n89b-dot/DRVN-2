@@ -3,7 +3,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { Rv } from "@/components/livesheet";
-import { Avatar, ButtonLink, Foot, Media, MetadataTags, TileHead } from "@/components/ui";
+import {
+  Avatar,
+  ButtonLink,
+  Foot,
+  Media,
+  MetadataTags,
+  SectionLabel,
+  TileHead,
+} from "@/components/ui";
 import { AskAgentButton } from "@/features/agent/ask-agent-button";
 import { agentStepOpen, agentTabOpen } from "@/lib/agent/beta";
 import { loadAgentMode } from "@/lib/agent/member-mode";
@@ -275,7 +283,7 @@ export default async function CarPage({
           Save, and the at-a-glance line — so the capped cover
           below it and the tabs under that both reach the first screen. */}
       <Rv as="header" className="pagehead carhead">
-        <span className="microlabel">{isOwner ? "Your build" : "Build"}</span>
+        <SectionLabel>{isOwner ? "Your build" : "Build"}</SectionLabel>
         <div className="carhead__row">
           <div className="min-w-0">
             <h1>{title}</h1>
@@ -320,7 +328,7 @@ export default async function CarPage({
               </span>
             </Link>
           )}
-          {glance.length > 0 && <span className="microlabel">{glance.join(" · ")}</span>}
+          {glance.length > 0 && <SectionLabel>{glance.join(" · ")}</SectionLabel>}
         </div>
         {car.tags.length > 0 && (
           <div className="mt-4">

@@ -10,6 +10,7 @@ import {
   MobileActionBar,
   ObjectRow,
   PaymentModeNotice,
+  SectionLabel,
 } from "@/components/ui";
 import { getCartIds } from "@/lib/cart";
 import { loadOwnCheckoutHolds } from "@/lib/checkout-data";
@@ -164,9 +165,9 @@ export default async function CartPage({
   return (
     <div className="wrap wrap--wide pb-10">
       <Rv as="header" className="pagehead pagehead--task">
-        <span className="microlabel">
+        <SectionLabel>
           Cart · {active.length} part{active.length === 1 ? "" : "s"}
-        </span>
+        </SectionLabel>
         <h1>{ids.length === 0 ? "Your cart is empty." : "Check it over before you pay."}</h1>
       </Rv>
 
@@ -199,9 +200,9 @@ export default async function CartPage({
           {invalid.length > 0 && (
             <Rv className="tile">
               <div className="tile__head">
-                <span className="microlabel microlabel--ink">
+                <SectionLabel variant="heading">
                   {invalid.length} part{invalid.length === 1 ? "" : "s"} can&apos;t be bought right now
-                </span>
+                </SectionLabel>
               </div>
               <div className="rowlist">
                 {invalid.map((line) => (
@@ -263,9 +264,9 @@ export default async function CartPage({
             return (
               <Rv key={sellerId} className="tile" stagger={index}>
                 <div className="tile__head">
-                  <span className="microlabel microlabel--ink">
+                  <SectionLabel variant="heading">
                     From {sellerName(sellerId)} · one order
-                  </span>
+                  </SectionLabel>
                 </div>
                 <div className="rowlist">
                   {lines.map((listing) => (
@@ -310,7 +311,7 @@ export default async function CartPage({
           <aside>
           <Rv className="tile tile--deep lg:sticky lg:top-20" stagger={sellerIds.length}>
             <div className="tile__head">
-              <span className="microlabel microlabel--ink">Order summary</span>
+              <SectionLabel variant="heading">Order summary</SectionLabel>
             </div>
             <div>
               <div className="sheet__row">

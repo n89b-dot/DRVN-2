@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 
-import { Button, Checkbox, CountedField, TextField } from "@/components/ui";
+import { Button, Checkbox, CountedField, SectionLabel, TextField } from "@/components/ui";
 import {
   AGE_CONFIRMATION_FIELD,
   AGE_CONFIRMATION_HINT,
@@ -74,7 +74,7 @@ export function OnboardingForm({
 
   return (
     <div>
-      <span className="microlabel">One last thing</span>
+      <SectionLabel>One last thing</SectionLabel>
       <h1 className="mt-2 text-[clamp(26px,4vw,36px)] font-[600] leading-[1.05] tracking-[-0.02em]">
         What should we <span className="text-live">call you?</span>
       </h1>

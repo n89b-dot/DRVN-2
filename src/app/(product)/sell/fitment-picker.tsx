@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 
-import { Button } from "@/components/ui";
+import { Button, SectionLabel } from "@/components/ui";
 
 /** One seller-stated fitment claim, mirrored to listing_fitments (0025). */
 export type FitmentRow = {
@@ -92,7 +92,7 @@ export function FitmentPicker({
         return (
           <div key={index} className="flex flex-wrap items-end gap-2">
             <label className="field !mb-0 min-w-0 flex-1 basis-[130px]">
-              <span className="microlabel">Make</span>
+              <SectionLabel>Make</SectionLabel>
               <input
                 value={row.make}
                 onChange={(e) => update(index, { make: e.target.value, model: "" })}
@@ -104,7 +104,7 @@ export function FitmentPicker({
               />
             </label>
             <label className="field !mb-0 min-w-0 flex-1 basis-[150px]">
-              <span className="microlabel">Model</span>
+              <SectionLabel>Model</SectionLabel>
               <input
                 value={row.model}
                 onChange={(e) => update(index, { model: e.target.value })}
@@ -121,7 +121,7 @@ export function FitmentPicker({
               </datalist>
             </label>
             <label className="field !mb-0 w-24">
-              <span className="microlabel">From</span>
+              <SectionLabel>From</SectionLabel>
               <input
                 value={row.year_start ?? ""}
                 onChange={(e) => update(index, { year_start: toYear(e.target.value) })}
@@ -133,7 +133,7 @@ export function FitmentPicker({
               />
             </label>
             <label className="field !mb-0 w-24">
-              <span className="microlabel">To</span>
+              <SectionLabel>To</SectionLabel>
               <input
                 value={row.year_end ?? ""}
                 onChange={(e) => update(index, { year_end: toYear(e.target.value) })}

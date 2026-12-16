@@ -2,7 +2,19 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { LiveDim, Rv } from "@/components/livesheet";
-import { Alert, ButtonLink, Foot, SellingNav, Media, ObjectRow, RatingStars, TileHead } from "@/components/ui";
+import {
+  Alert,
+  ButtonLink,
+  Disclosure,
+  Foot,
+  Media,
+  ObjectRow,
+  RatingStars,
+  SectionLabel,
+  SellingNav,
+  TextLink,
+  TileHead,
+} from "@/components/ui";
 import {
   ConditionSummary,
   type ConditionSnapshot,
@@ -438,13 +450,13 @@ export default async function OrderDetailPage({
 
       <SellingNav current="orders" offersCount={offersCount} />
       <Rv as="header" className="pagehead pagehead--task">
-        <span className="microlabel">
-          <Link href="/orders" className="jumplink">
+        <SectionLabel>
+          <TextLink href="/orders">
             Orders
-          </Link>{" "}
+          </TextLink>{" "}
           / {id.slice(0, 8).toUpperCase()} ·{" "}
           {isBuyer ? "your purchase" : "your sale"}
-        </span>
+        </SectionLabel>
         <h1>
           {(items ?? []).length === 1
             ? (items![0].title ?? "One part")
@@ -466,7 +478,7 @@ export default async function OrderDetailPage({
           where they belong; this names the move and points at them. */}
       {action && (
         <div className="nextaction">
-          <span className="microlabel">Next</span>
+          <SectionLabel>Next</SectionLabel>
           <p className="nextaction__what">{action}</p>
           {confirmingPayment && (
             <p className="spec-note">
@@ -493,9 +505,9 @@ export default async function OrderDetailPage({
                 originOffer.counter_amount_cents ?? originOffer.amount_cents,
               )}{" "}
               —{" "}
-              <Link href={`/offers/${originOffer.id}`} className="jumplink">
+              <TextLink href={`/offers/${originOffer.id}`}>
                 open the offer
-              </Link>
+              </TextLink>
             </p>
           )}
         </div>
@@ -507,9 +519,9 @@ export default async function OrderDetailPage({
             originOffer.counter_amount_cents ?? originOffer.amount_cents,
           )}{" "}
           —{" "}
-          <Link href={`/offers/${originOffer.id}`} className="jumplink">
+          <TextLink href={`/offers/${originOffer.id}`}>
             open the offer
-          </Link>
+          </TextLink>
         </p>
       )}
 
@@ -524,9 +536,9 @@ export default async function OrderDetailPage({
       <section className="deck deck--two !items-start">
         <div className="grid gap-4">
           <Rv className="tile">
-            <span className="microlabel microlabel--ink">
+            <SectionLabel variant="heading">
               What&apos;s on this order
-            </span>
+            </SectionLabel>
             <div className="rowlist mt-2">
               {(items ?? []).map((item) => (
                 <ObjectRow
@@ -578,7 +590,7 @@ export default async function OrderDetailPage({
               contract, not the listing as it reads today. */}
           {(items ?? []).length > 0 && (
             <Rv className="tile" stagger={1}>
-              <span className="microlabel microlabel--ink">As purchased</span>
+              <SectionLabel variant="heading">As purchased</SectionLabel>
               <div className="mt-3 grid gap-5">
                 {(items ?? []).map((item) => {
                   const snapshot = item.condition_snapshot as ConditionSnapshot;
@@ -619,9 +631,9 @@ export default async function OrderDetailPage({
                       )}
                       {photos.length > 0 && (
                         <div>
-                          <span className="microlabel">
+                          <SectionLabel>
                             Photos at purchase
-                          </span>
+                          </SectionLabel>
                           <div className="thumbs !mt-1">
                             {photos.map((p, idx) => (
                               <a
@@ -656,28 +668,28 @@ export default async function OrderDetailPage({
           <Rv className="tile" stagger={2}>
             <div className="flex items-baseline justify-between gap-3">
               <span className="min-w-0">
-                <span className="microlabel microlabel--ink block">
+                <SectionLabel variant="heading" className="block">
                   Conversation
-                </span>
+                </SectionLabel>
                 <span className="order__meta block">
                   {threadMessages.length > 0
                     ? `${threadMessages.length} message${threadMessages.length === 1 ? "" : "s"} with ${counterpartyName}`
                     : `Questions about this order go to ${counterpartyName}`}
                 </span>
               </span>
-              <Link href={`/messages/${id}`} className="jumplink shrink-0">
+              <TextLink href={`/messages/${id}`} className="shrink-0">
                 {threadMessages.length > 0
                   ? "Open the conversation →"
                   : `Message ${isBuyer ? "the seller" : "the buyer"} →`}
-              </Link>
+              </TextLink>
             </div>
           </Rv>
 
           {canReview && (
             <Rv className="tile" stagger={3}>
-              <span className="microlabel microlabel--ink">
+              <SectionLabel variant="heading">
                 Rate this trade
-              </span>
+              </SectionLabel>
               <div className="mt-3">
                 <ReviewForm orderId={id} revieweeName={counterpartyName} />
               </div>
@@ -686,16 +698,16 @@ export default async function OrderDetailPage({
 
           {reviewWindowOpen && buyerUnproven && (
             <Rv className="tile" stagger={3}>
-              <span className="microlabel microlabel--ink">
+              <SectionLabel variant="heading">
                 Rate this trade
-              </span>
+              </SectionLabel>
               <p className="mt-2 text-dim">{UNPROVEN_BUYER_REVIEW_MESSAGE}</p>
             </Rv>
           )}
 
           {myReview && (
             <Rv className="tile" stagger={3}>
-              <span className="microlabel microlabel--ink">Your review</span>
+              <SectionLabel variant="heading">Your review</SectionLabel>
               <p className="mt-2">
                 <RatingStars rating={myReview.rating} className="!ml-0" />
               </p>
@@ -706,10 +718,10 @@ export default async function OrderDetailPage({
         <div className="grid gap-4">
           <Rv className="tile tile--deep">
             <div className="tile__head">
-              <span className="microlabel microlabel--ink">
+              <SectionLabel variant="heading">
                 {isSeller ? "Payout breakdown" : "Payment summary"}
-              </span>
-              <span className="microlabel">{order.currency}</span>
+              </SectionLabel>
+              <SectionLabel>{order.currency}</SectionLabel>
             </div>
             {/* Werkbank C3 — the seller's side is arithmetic they can check
                 line by line, so every step is its own ruled row rather than a
@@ -814,9 +826,9 @@ export default async function OrderDetailPage({
           </Rv>
 
           <Rv className="tile" stagger={1}>
-            <span className="microlabel microlabel--ink block">
+            <SectionLabel variant="heading" className="block">
               {isBuyer ? "The seller" : "The buyer"}
-            </span>
+            </SectionLabel>
             {counterparty?.username ? (
               <p className="mt-2">
                 <Link
@@ -832,9 +844,9 @@ export default async function OrderDetailPage({
           </Rv>
 
           <Rv className="tile" stagger={2}>
-            <span className="microlabel microlabel--ink">
+            <SectionLabel variant="heading">
               {order.is_collection ? "Collection" : "Delivery"}
-            </span>
+            </SectionLabel>
             {order.is_collection ? (
               <p className="mt-2 text-body">
                 Collection in person — arrange it in the conversation.
@@ -878,7 +890,7 @@ export default async function OrderDetailPage({
               per-parcel detail lives here rather than in more order states. */}
           {liveShipments.length > 0 && (
             <Rv className="tile" stagger={2}>
-              <span className="microlabel microlabel--ink">Tracking</span>
+              <SectionLabel variant="heading">Tracking</SectionLabel>
               <div className="mt-2 grid gap-3">
                 {liveShipments.map((shipment) => {
                   const latest = latestEventFor(shipment.id);
@@ -925,7 +937,7 @@ export default async function OrderDetailPage({
           {/* Actions, gated by role and stage. */}
           {isSeller && order.status === "paid" && order.is_collection && (
             <Rv className="tile" stagger={3}>
-              <span className="microlabel microlabel--ink">Pickup</span>
+              <SectionLabel variant="heading">Pickup</SectionLabel>
               {!order.pickup_ready_at && order.available_by && (
                 <p className="spec-note">
                   Make it available by {new Date(order.available_by).toLocaleDateString()}.
@@ -946,7 +958,7 @@ export default async function OrderDetailPage({
               case stays open (pickup_mint_pass / pickup_redeem). */}
           {isSeller && caseBeforeDispatch && order.is_collection && (
             <Rv className="tile" stagger={3}>
-              <span className="microlabel microlabel--ink">Pickup</span>
+              <SectionLabel variant="heading">Pickup</SectionLabel>
               <p className="spec-note">
                 {order.pickup_ready_at
                   ? "The buyer reported it never arrived. Scan their Pickup Pass at handoff — the case stays open until it's closed."
@@ -967,7 +979,7 @@ export default async function OrderDetailPage({
             order.is_collection &&
             order.pickup_ready_at && (
               <Rv className="tile" stagger={3}>
-                <span className="microlabel microlabel--ink">Pickup Pass</span>
+                <SectionLabel variant="heading">Pickup Pass</SectionLabel>
                 <div className="mt-3">
                   <PickupPassPanel orderId={id} />
                 </div>
@@ -976,7 +988,7 @@ export default async function OrderDetailPage({
 
           {canDispatch && (
             <Rv id="dispatch" className="tile jumptarget" stagger={3}>
-              <span className="microlabel microlabel--ink">Dispatch</span>
+              <SectionLabel variant="heading">Dispatch</SectionLabel>
               {order.status === "disputed" ? (
                 <p className="spec-note">
                   The buyer reported it never arrived. Add tracking now, or offer a refund in the
@@ -1005,14 +1017,11 @@ export default async function OrderDetailPage({
                   />
                 )}
                 {pendingLabel || boughtLabel ? (
-                  <details>
-                    <summary className="jumplink cursor-pointer">
-                      Shipping it yourself instead?
-                    </summary>
+                  <Disclosure summary="Shipping it yourself instead?">
                     <div className="mt-3">
                       <DispatchForm orderId={id} isCollection={order.is_collection} />
                     </div>
-                  </details>
+                  </Disclosure>
                 ) : (
                   <DispatchForm orderId={id} isCollection={order.is_collection} />
                 )}
@@ -1022,9 +1031,9 @@ export default async function OrderDetailPage({
 
           {isSeller && ["pending", "paid"].includes(order.status) && (
             <Rv className="tile" stagger={4}>
-              <span className="microlabel microlabel--ink">
+              <SectionLabel variant="heading">
                 Can&apos;t fulfil this?
-              </span>
+              </SectionLabel>
               <p className="spec-note">
                 Cancelling refunds the buyer in full and puts the part back on
                 sale. If the buyer asked to cancel, this is where you do it.
@@ -1037,9 +1046,9 @@ export default async function OrderDetailPage({
 
           {isBuyer && order.status === "shipped" && (
             <Rv className="tile" stagger={3}>
-              <span className="microlabel microlabel--ink">
+              <SectionLabel variant="heading">
                 Has it arrived?
-              </span>
+              </SectionLabel>
               <p className="spec-note">
                 Confirming receipt tells DRVN to pay the seller — check the
                 part against its condition disclosure first.
@@ -1052,7 +1061,7 @@ export default async function OrderDetailPage({
 
           {isBuyer && order.status === "paid" && (
             <Rv className="tile" stagger={4}>
-              <span className="microlabel microlabel--ink">Hasn&apos;t arrived?</span>
+              <SectionLabel variant="heading">Hasn&apos;t arrived?</SectionLabel>
               {notReceivedOpen && notReceivedClosesAt ? (
                 <>
                   <p className="spec-note">
@@ -1064,9 +1073,9 @@ export default async function OrderDetailPage({
                     You can report it never arrived until {notReceivedClosesAt.toLocaleDateString()}.
                     The seller then has {SELLER_RESPONSE_DAYS} business days to add tracking or
                     refund you.{" "}
-                    <Link href="/protection" className="jumplink">
+                    <TextLink href="/protection">
                       How protection works
-                    </Link>
+                    </TextLink>
                   </p>
                   <div className="mt-3">
                     <ReportProblemForm orderId={id} categories={disputeCategoriesFor("undispatched")} />
@@ -1089,15 +1098,15 @@ export default async function OrderDetailPage({
           {isBuyer &&
             ["shipped", "delivered", "completed"].includes(order.status) && (
               <Rv className="tile" stagger={4}>
-                <span className="microlabel microlabel--ink">
+                <SectionLabel variant="heading">
                   Something wrong?
-                </span>
+                </SectionLabel>
                 <p className="spec-note">
                   Item missing, damaged or not as described — open a dispute and
                   the seller can offer a refund.{" "}
-                  <Link href="/protection" className="jumplink">
+                  <TextLink href="/protection">
                     How protection works
-                  </Link>
+                  </TextLink>
                 </p>
                 {/* The claim window (dispute-command.ts): 30 days from
                     delivery. Once it has closed, the form would only be
@@ -1128,7 +1137,7 @@ export default async function OrderDetailPage({
           {order.status === "disputed" && (
             <Rv className="tile tile--deep" stagger={4}>
               <div className="tile__head">
-                <span className="microlabel microlabel--ink">Dispute</span>
+                <SectionLabel variant="heading">Dispute</SectionLabel>
                 <span
                   className={
                     order.dispute_escalated_at
@@ -1200,7 +1209,7 @@ export default async function OrderDetailPage({
               {/* Evidence: photos beat adjectives in a condition argument. */}
               {signedEvidence.length > 0 && (
                 <div className="mt-3">
-                  <span className="microlabel">Photos on this case</span>
+                  <SectionLabel>Photos on this case</SectionLabel>
                   <div className="thumbs !mt-1">
                     {signedEvidence.map((e) => (
                       <a
@@ -1371,7 +1380,7 @@ export default async function OrderDetailPage({
 
           {canRequestShopReturn && shopReturnDeadline && frozenPolicy && (
             <Rv className="tile" stagger={5}>
-              <span className="microlabel microlabel--ink">Returns</span>
+              <SectionLabel variant="heading">Returns</SectionLabel>
               <div className="mt-3">
                 <RequestShopReturnForm
                   orderId={id}
