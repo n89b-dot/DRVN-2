@@ -3,7 +3,15 @@
 import { unstable_rethrow } from "next/navigation";
 import { useState, useTransition } from "react";
 
-import { Button, PasswordField, TextField } from "@/components/ui";
+import {
+  Badge,
+  Button,
+  FieldError,
+  FieldHint,
+  FieldRow,
+  PasswordField,
+  TextField,
+} from "@/components/ui";
 import { useHydrated } from "@/lib/hooks/useHydrated";
 
 import { changeEmail, changePassword, sendPasswordSetupLink, type AccountState } from "./account-actions";
@@ -11,14 +19,14 @@ import { ReconfirmIdentity, type IdentityProof } from "./reconfirm-identity";
 
 function Feedback({ state }: { state: AccountState }) {
   if (!state.error && !state.ok) return null;
-  return (
-    <p
-      role={state.error ? "alert" : "status"}
-      aria-live="polite"
-      className={state.error ? "field__err" : "chip chip--ok"}
-    >
-      {state.error ?? state.ok}
-    </p>
+  return state.error ? (
+    <FieldError aria-live="polite">
+      {state.error}
+    </FieldError>
+  ) : (
+    <Badge as="p" tone="ok" role="status" aria-live="polite">
+      {state.ok}
+    </Badge>
   );
 }
 
@@ -159,10 +167,10 @@ export function PasswordSection({ currentEmail, proof }: { currentEmail: string;
            form could never succeed. Say why, and offer the set-password
            link instead. */
         <div className="grid gap-3">
-          <p className="field__hint max-w-[62ch]">
+          <FieldHint className="max-w-[62ch]">
             You sign in with Google, so there&apos;s no password to change. To add one, we&apos;ll
             email {currentEmail || "you"} a link that sets it. Google sign-in keeps working.
-          </p>
+          </FieldHint>
           <PasswordLinkButton label="Email me a link to set a password" variant="default" />
         </div>
       ) : (
@@ -206,7 +214,7 @@ export function PasswordSection({ currentEmail, proof }: { currentEmail: string;
           className="!max-w-none"
           fieldClassName="!mb-0"
         />
-        <div className="field--row">
+        <FieldRow>
           <PasswordField
             id="account-new-password"
             label="New password"
@@ -239,7 +247,7 @@ export function PasswordSection({ currentEmail, proof }: { currentEmail: string;
             className="!max-w-none"
             fieldClassName="!mb-0"
           />
-        </div>
+        </FieldRow>
         <div>
           <Button type="submit" disabled={passwordPending}>
             {passwordPending ? "Saving…" : "Change password"}
@@ -251,7 +259,7 @@ export function PasswordSection({ currentEmail, proof }: { currentEmail: string;
       )}
       {proof.usesPassword && (
         <div className="grid gap-2">
-          <p className="field__hint">Forgotten your password? We can email you a link to set a new one.</p>
+          <FieldHint>Forgotten your password? We can email you a link to set a new one.</FieldHint>
           <PasswordLinkButton label="Email me a reset link" variant="quiet" />
         </div>
       )}

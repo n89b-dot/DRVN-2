@@ -1,8 +1,7 @@
-import Link from "next/link";
 
 import { conditionLabel } from "@/lib/marketplace/taxonomy";
 import { clearRefinements, marketplaceHref, refinementCount } from "@/lib/marketplace/state";
-import { SectionLabel, TextLink } from "@/components/ui";
+import { ActiveFilterChip, FilterLabel, TextLink } from "@/components/ui";
 
 type Filters = Record<string, string | undefined>;
 
@@ -70,17 +69,15 @@ export function ActiveFilters({
 
   return (
     <div className="filterchips" role="group" aria-label="Active filters">
-      <SectionLabel className="filters__label">Filtered by</SectionLabel>
+      <FilterLabel>Filtered by</FilterLabel>
       {chips.map((chip) => (
-        <Link
+        <ActiveFilterChip
           key={chip.keys.join("-")}
           href={href(basePath, filters, chip.keys)}
-          className="chip chip--x"
-          aria-label={`Remove filter: ${chip.label}`}
+          label={`Remove filter: ${chip.label}`}
         >
           <span className="marketplace-filter-label">{chip.label}</span>
-          <span aria-hidden="true">×</span>
-        </Link>
+        </ActiveFilterChip>
       ))}
       {refinementCount(filters) > 0 && <TextLink href={marketplaceHref(clearRefinements(filters))}>Clear filters</TextLink>}
     </div>

@@ -6,6 +6,8 @@ import {
   Alert,
   Button,
   Checkbox,
+  FieldHint,
+  HiddenField,
   PasswordField,
   SectionLabel,
   TextField,
@@ -62,7 +64,7 @@ export function SignupForm({
 
       {/* OS-W31: joining is open; the invitation step is gone. */}
         <form action={action} onSubmit={onSubmit} noValidate className="mt-6">
-          {next && <input type="hidden" name="next" value={next} />}
+          {next && <HiddenField name="next" value={next} />}
           {state.error && !state.field && (
             <Alert tone="live" role="alert" className="mb-5" title="Couldn't create your account">
               {state.error}
@@ -123,7 +125,7 @@ export function SignupForm({
           >
             Create account
           </Button>
-          <p className="field__hint mt-3 text-center">
+          <FieldHint className="mt-3 text-center">
             By creating an account you agree to the{" "}
             <TextLink href="/terms">
               Terms
@@ -133,7 +135,7 @@ export function SignupForm({
               Privacy Policy
             </TextLink>
             .
-          </p>
+          </FieldHint>
         </form>
 
       <div className="authswap">

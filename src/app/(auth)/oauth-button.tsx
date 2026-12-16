@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { Button } from "@/components/ui";
+import { Button, FieldError } from "@/components/ui";
 import { startGoogleSignIn } from "@/lib/google-sign-in";
 
 /**
@@ -23,9 +23,9 @@ export function OAuthButton({ next }: { next?: string }) {
         Continue with Google
       </Button>
       {error && (
-        <p role="alert" aria-live="polite" className="field__err mt-2">
+        <FieldError aria-live="polite" className="mt-2">
           {error}
-        </p>
+        </FieldError>
       )}
     </div>
   );

@@ -146,7 +146,7 @@ export default function RulesPage() {
                 Server actions re-verify auth themselves; layouts are convenience gates. Admin and
                 this microsite 404 — never 403 — to non-members.
               </li>
-              <li>Keep the layout primitives (NarrowColumn 720px, .wrap 1200px (semantic: wrap--narrow 720 / wrap--medium 900 / wrap--wide 1060)) — no magic numbers.</li>
+              <li>Keep the layout primitives (PageFrame: 1200px, or width narrow 720 / medium 900 / wide 1060) — no magic numbers.</li>
             </ul>
           </Specimen>
           <Specimen name="Build gotchas">

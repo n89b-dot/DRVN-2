@@ -3,7 +3,17 @@
 import { useRef, useState, useTransition, type ReactNode } from "react";
 import { unstable_rethrow, useRouter } from "next/navigation";
 
-import { Button, Message, MessageThread, Select, TextField } from "@/components/ui";
+import {
+  Button,
+  FieldError,
+  FieldSuccess,
+  HiddenField,
+  Message,
+  MessageThread,
+  RowMeta,
+  Select,
+  TextField,
+} from "@/components/ui";
 
 import { openAgentChat, type AgentChatState, type AgentControlState } from "./actions";
 
@@ -61,7 +71,7 @@ export function AgentActionForm({
       }}
     >
       {Object.entries(hidden).map(([name, value]) => (
-        <input key={name} type="hidden" name={name} value={value} />
+        <HiddenField key={name} name={name} value={value} />
       ))}
       {fields}
       <TextField id={`${id}-reason`} name="reason" label="Reason" hint="Goes in the audit log." required maxLength={1000} disabled={pending} />
@@ -69,8 +79,8 @@ export function AgentActionForm({
         <Button type="submit" variant={destructive ? "destructive" : "default"} loading={pending} pendingLabel={pendingLabel}>
           {submitLabel}
         </Button>
-        {state?.error && <span className="field__err" role="alert">{state.error}</span>}
-        {state?.ok && <span className="field__ok !block" role="status">{state.ok}</span>}
+        {state?.error && <FieldError as="span">{state.error}</FieldError>}
+        {state?.ok && <FieldSuccess as="span" className="!block" role="status">{state.ok}</FieldSuccess>}
       </div>
     </form>
   );
@@ -93,7 +103,7 @@ export function AgentChatGate({ member }: { member: string }) {
         ))}
       </MessageThread>
     ) : (
-      <p className="order__meta">Opened and audited. This member has no agent chat.</p>
+      <RowMeta>Opened and audited. This member has no agent chat.</RowMeta>
     );
   }
 
@@ -117,7 +127,7 @@ export function AgentChatGate({ member }: { member: string }) {
         });
       }}
     >
-      <input type="hidden" name="member" value={member} />
+      <HiddenField name="member" value={member} />
       <Select id="agent-chat-case-kind" name="case_kind" label="For" defaultValue="report" disabled={pending}>
         <option value="report">An abuse report</option>
         <option value="dispute">A dispute (the order&apos;s id)</option>
@@ -128,7 +138,7 @@ export function AgentChatGate({ member }: { member: string }) {
         <Button type="submit" variant="destructive" loading={pending} pendingLabel="Opening…">
           Open the chat
         </Button>
-        {state?.error && <span className="field__err" role="alert">{state.error}</span>}
+        {state?.error && <FieldError as="span">{state.error}</FieldError>}
       </div>
     </form>
   );

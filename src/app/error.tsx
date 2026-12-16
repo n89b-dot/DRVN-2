@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect } from "react";
 
-import { Alert } from "@/components/ui";
+import { Alert, Button, ButtonLink, PageFrame } from "@/components/ui";
 
 /**
  * Route-level error boundary. Previously any thrown error landed on Next's
@@ -32,7 +31,7 @@ export default function RouteError({
   }, [error]);
 
   return (
-    <div className="wrap">
+    <PageFrame>
       <Alert ico="⚠" title="Something went wrong" role="alert">
         This page failed to load. It&apos;s been logged — trying again usually sorts it.
         {error.digest && (
@@ -43,13 +42,13 @@ export default function RouteError({
         )}
       </Alert>
       <div className="mt-5 flex flex-wrap gap-3">
-        <button type="button" onClick={reset} className="btn btn--live">
+        <Button variant="live" type="button" onClick={reset}>
           Try again
-        </button>
-        <Link href="/" className="btn btn--ghost">
+        </Button>
+        <ButtonLink variant="ghost" href="/">
           Back to the start
-        </Link>
+        </ButtonLink>
       </div>
-    </div>
+    </PageFrame>
   );
 }

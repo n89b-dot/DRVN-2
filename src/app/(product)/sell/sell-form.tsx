@@ -9,13 +9,25 @@ import {
   ActionFooter,
   Alert,
   Badge,
+  Block,
   Button,
   Checkbox,
   Disclosure,
   DropZone,
+  FieldError,
+  FieldGroup,
+  FieldHint,
+  FieldRow,
   FormSection,
+  HiddenField,
   Media,
   MobileActionBar,
+  PhotoAction,
+  PhotoActionBar,
+  photoGridClass,
+  PhotoTag,
+  PhotoTile,
+  photoTileClass,
   Radio,
   SectionLabel,
   Select,
@@ -567,15 +579,15 @@ export function SellForm({
       className="deck !pb-0"
     >
       <fieldset disabled={!ready} className="contents">
-        <input type="hidden" name="image_urls" value={JSON.stringify(images)} />
-        {listing && <input type="hidden" name="id" value={listing.id} />}
+        <HiddenField name="image_urls" value={JSON.stringify(images)} />
+        {listing && <HiddenField name="id" value={listing.id} />}
         {listing?.updated_at && (
-          <input type="hidden" name="expected_updated_at" value={latestVersion(listing.updated_at, state.version)} />
+          <HiddenField name="expected_updated_at" value={latestVersion(listing.updated_at, state.version)} />
         )}
         {prefill?.modItemId && (
-          <input type="hidden" name="mod_item_id" value={prefill.modItemId} />
+          <HiddenField name="mod_item_id" value={prefill.modItemId} />
         )}
-        {importReview && <input type="hidden" name="import_id" value={importReview.id} />}
+        {importReview && <HiddenField name="import_id" value={importReview.id} />}
 
         {/* R-audit-sell: the one blocker no field can fix is said first, with
             its fix, before the seller fills anything in — not discovered in
@@ -591,7 +603,7 @@ export function SellForm({
         )}
 
         {importReview && (
-          <div role="status" className="tile !mb-0">
+          <Block role="status" className="!mb-0">
             <SectionLabel as="p" variant="heading">
               Imported from {importReview.sourceLabel} — check the details before publishing.
             </SectionLabel>
@@ -609,7 +621,7 @@ export function SellForm({
                 </p>
               </Disclosure>
             )}
-          </div>
+          </Block>
         )}
 
         <ValidationSummary
@@ -652,14 +664,14 @@ export function SellForm({
                   const byUrl = new Map(images.map((img) => [img.url, img]));
                   setImages(urls.flatMap((url) => (byUrl.has(url) ? [byUrl.get(url)!] : [])));
                 }}
-                className="thumbs thumbs--edit thumbs--cover !mt-0 m-0 list-none p-0"
+                className={photoGridClass({ editing: true, coverFirst: true }, "!mt-0 m-0 list-none p-0")}
               >
                 {images.map((img, index) => (
                   <SortableItem
                     key={img.url}
                     id={img.url}
                     label={`Photo ${index + 1}`}
-                    className="thumb group"
+                    className={photoTileClass(true)}
                   >
                     <Media
                       src={img.url}
@@ -668,76 +680,43 @@ export function SellForm({
                       role="thumb"
                     />
                     {index === 0 && (
-                      <span className="thumb__tag" aria-hidden="true">
-                        Cover
-                      </span>
+                      <PhotoTag aria-hidden="true">Cover</PhotoTag>
                     )}
                     {/* The garage gallery's control bars: reorder + cover on
                         top, describe + remove below. Visible on hover/focus,
                         always on touch. */}
-                    <div className="thumb__ctl absolute inset-x-0 top-1 z-10 flex items-start justify-between px-1 opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100">
-                      <div className="thumb__ctl flex">
-                        <button
-                          type="button"
-                          onClick={() => moveImage(index, -1)}
-                          disabled={index === 0}
-                          aria-label={`Move photo ${index + 1} earlier`}
-                          className="thumb__x !relative !top-0 !right-0 disabled:opacity-30"
-                        >
+                    <PhotoActionBar>
+                      <PhotoActionBar row="group">
+                        <PhotoAction inBar onClick={() => moveImage(index, -1)} disabled={index === 0} aria-label={`Move photo ${index + 1} earlier`}>
                           ←
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => moveImage(index, 1)}
-                          disabled={index === images.length - 1}
-                          aria-label={`Move photo ${index + 1} later`}
-                          className="thumb__x !relative !top-0 !right-0 disabled:opacity-30"
-                        >
+                        </PhotoAction>
+                        <PhotoAction inBar onClick={() => moveImage(index, 1)} disabled={index === images.length - 1} aria-label={`Move photo ${index + 1} later`}>
                           →
-                        </button>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => makeCover(index)}
-                        disabled={index === 0}
-                        aria-label={index === 0 ? `Photo ${index + 1} is the cover` : `Set photo ${index + 1} as cover`}
-                        className="thumb__x !relative !top-0 !right-0 disabled:opacity-30"
-                      >
+                        </PhotoAction>
+                      </PhotoActionBar>
+                      <PhotoAction inBar onClick={() => makeCover(index)} disabled={index === 0} aria-label={index === 0 ? `Photo ${index + 1} is the cover` : `Set photo ${index + 1} as cover`}>
                         ★
-                      </button>
-                    </div>
-                    <div className="thumb__ctl thumb__ctl--second absolute right-1 z-10 flex opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100">
-                      <button
-                        type="button"
-                        onClick={() => setEditingAlt(editingAlt === img.url ? null : img.url)}
-                        aria-label={`Describe photo ${index + 1}`}
-                        aria-expanded={editingAlt === img.url}
-                        className="thumb__x !relative !top-0 !right-0"
-                      >
+                      </PhotoAction>
+                    </PhotoActionBar>
+                    <PhotoActionBar row="second">
+                      <PhotoAction inBar onClick={() => setEditingAlt(editingAlt === img.url ? null : img.url)} aria-label={`Describe photo ${index + 1}`} aria-expanded={editingAlt === img.url}>
                         ✎
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
+                      </PhotoAction>
+                      <PhotoAction inBar onClick={() => {
                           if (editingAlt === img.url) setEditingAlt(null);
                           removeImage(index);
-                        }}
-                        aria-label={`Remove photo ${index + 1}`}
-                        className="thumb__x !relative !top-0 !right-0"
-                      >
+                        }} aria-label={`Remove photo ${index + 1}`}>
                         ✕
-                      </button>
-                    </div>
+                      </PhotoAction>
+                    </PhotoActionBar>
                   </SortableItem>
                 ))}
                 {pendingUploads.map((item) => (
-                  <div key={item.id} className="thumb">
+                  <PhotoTile key={item.id}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={item.previewUrl} alt="" className="h-full w-full object-cover opacity-75" />
-                    <span className="thumb__tag">
-                      {item.status === "failed" ? "Failed" : "Uploading…"}
-                    </span>
-                  </div>
+                    <PhotoTag>{item.status === "failed" ? "Failed" : "Uploading…"}</PhotoTag>
+                  </PhotoTile>
                 ))}
               </SortableGrid>
             )}
@@ -747,7 +726,7 @@ export function SellForm({
             {pendingUploads
               .filter((item) => item.status === "failed")
               .map((item) => (
-                <p key={item.id} className="field__err flex-wrap">
+                <FieldError key={item.id} className="flex-wrap">
                   <span>{item.error}</span>
                   {item.retryable && (
                     <TextLink onClick={() => queue.retry(item.id)}>
@@ -757,7 +736,7 @@ export function SellForm({
                   <TextLink onClick={() => queue.remove(item.id)}>
                     Remove
                   </TextLink>
-                </p>
+                </FieldError>
               ))}
 
             {editingAlt !== null &&
@@ -793,16 +772,16 @@ export function SellForm({
             )}
             {/* Suggested shots: a prompt, never a requirement — one photo
                 still publishes. Generic until the part type is known. */}
-            <p className="field__hint !mt-0" aria-live="polite">
+            <FieldHint className="!mt-0" aria-live="polite">
               <SectionLabel>
                 {subcategory ? "Shots buyers look for" : "Good first shots"}
               </SectionLabel>{" "}
               {shotListFor(subcategory || null, titleText).join(" · ")}
-            </p>
+            </FieldHint>
             {(fieldErrors.photos || uploadError) && (
-              <p role="alert" aria-live="polite" className="field__err">
+              <FieldError aria-live="polite">
                 {fieldErrors.photos ?? uploadError}
-              </p>
+              </FieldError>
             )}
           </div>
         </FormSection>
@@ -822,7 +801,7 @@ export function SellForm({
           />
           {/* .field--row collapses to one column on small screens; a bare
               grid-cols-2 kept these side by side at 375px. */}
-          <div className="field--row">
+          <FieldRow>
             <Select
               id="sell-category"
               name="category"
@@ -867,8 +846,8 @@ export function SellForm({
                 </option>
               ))}
             </Select>
-          </div>
-          <div className="field--row">
+          </FieldRow>
+          <FieldRow>
             <Select
               id="sell-condition"
               name="condition"
@@ -895,7 +874,7 @@ export function SellForm({
               className="max-w-none"
               hint="Who made it. Buyers filter by this more than anything else."
             />
-          </div>
+          </FieldRow>
           <TextField
             id="sell-part_number"
             name="part_number"
@@ -910,7 +889,7 @@ export function SellForm({
           {/* M-7. Used parts only: on a new part it would be a contradiction
               rather than a detail, and a zero would read as a claim. */}
           {condition !== "new" && (
-            <div className="field--row">
+            <FieldRow>
               <TextField
                 id="sell-part_miles"
                 name="part_miles"
@@ -928,8 +907,7 @@ export function SellForm({
               {/* Two options, one visible choice — a segmented pair on the
                   input's baseline rather than a select that rendered taller
                   than the field beside it. */}
-              <fieldset className="field">
-                <SectionLabel as="legend">Unit</SectionLabel>
+              <FieldGroup legend="Unit">
                 <span className="flex gap-5">
                   <Radio
                     name="part_miles_unit"
@@ -944,8 +922,8 @@ export function SellForm({
                     defaultChecked={listing?.part_miles_unit === "km"}
                   />
                 </span>
-              </fieldset>
-            </div>
+              </FieldGroup>
+            </FieldRow>
           )}
           <TextField
             id="sell-alt_part_numbers"
@@ -984,10 +962,10 @@ export function SellForm({
                 ))}
               </Select>
               {category && (
-                <fieldset className="field">
-                  <SectionLabel as="legend">
-                    Condition checklist — each answer shows on the listing
-                  </SectionLabel>
+                <FieldGroup
+                  legend="Condition checklist — each answer shows on the listing"
+                  hint={'Answer what you know — honest "not sure" beats a wrong yes. These are part of the sale record if there\'s ever a dispute.'}
+                >
                   <div
                     className="flex flex-col"
                     onChange={() => setAttestAccurate(false)}
@@ -1015,28 +993,17 @@ export function SellForm({
                       </div>
                     ))}
                   </div>
-                  <span className="field__hint">
-                    Answer what you know — honest &quot;not sure&quot; beats a wrong yes. These are
-                    part of the sale record if there&apos;s ever a dispute.
-                  </span>
-                </fieldset>
+                </FieldGroup>
               )}
               {grade && (
-                <div className={fieldErrors.attest_accurate ? "field is-invalid" : "field"}>
-                  <Checkbox
-                    id="sell-attest"
-                    name="attest_accurate"
-                    checked={attestAccurate}
-                    onChange={(e) => setAttestAccurate(e.target.checked)}
-                    aria-describedby={fieldErrors.attest_accurate ? "sell-attest-error" : undefined}
-                    label="I confirm this condition disclosure is accurate."
-                  />
-                  {fieldErrors.attest_accurate && (
-                    <p id="sell-attest-error" className="field__err">
-                      {fieldErrors.attest_accurate}
-                    </p>
-                  )}
-                </div>
+                <Checkbox
+                  id="sell-attest"
+                  name="attest_accurate"
+                  checked={attestAccurate}
+                  onChange={(e) => setAttestAccurate(e.target.checked)}
+                  label="I confirm this condition disclosure is accurate."
+                  error={fieldErrors.attest_accurate}
+                />
               )}
             </>
           )}
@@ -1117,7 +1084,7 @@ export function SellForm({
         </FormSection>
 
         <FormSection step={5} title="Price, shipping & location">
-          <div className="field--row">
+          <FieldRow>
             <TextField
               id="sell-price"
               name="price"
@@ -1159,10 +1126,10 @@ export function SellForm({
                   hint="Off by default. When it's on, buyers see “offers accepted from” this amount."
                 />              </>
             )}
-          </div>
+          </FieldRow>
           {agentBeta && (
             <div className="agentblock">
-              <input type="hidden" name="agent_present" value="1" />
+              <HiddenField name="agent_present" value="1" />
               <div className="flex flex-wrap items-center gap-3">
                 <Checkbox
                   id="sell-agent_on"
@@ -1176,18 +1143,18 @@ export function SellForm({
               </div>
               {agentRefusal && !agentOn ? (
                 // AG-7: the member turned their agent down in Settings; the box stays off here.
-                <p className="field__hint !mt-0">
+                <FieldHint className="!mt-0">
                   {agentRefusal}{" "}
                   <TextLink href="/settings#agent">
                     Change it →
                   </TextLink>
-                </p>
+                </FieldHint>
               ) : (
-                <p className="field__hint !mt-0">{SELLER_AGENT_HINT}</p>
+                <FieldHint className="!mt-0">{SELLER_AGENT_HINT}</FieldHint>
               )}
               {agentOn && (
                 <>
-                  <div className="field--row">
+                  <FieldRow>
                     <TextField
                       id="sell-offer_floor"
                       name="offer_floor"
@@ -1215,7 +1182,7 @@ export function SellForm({
                       prefix="$"
                       hint="What your agent aims for. Starts at your asking price."
                     />
-                  </div>
+                  </FieldRow>
                   <Checkbox
                     id="sell-show_offer_floor"
                     name="show_offer_floor"
@@ -1223,8 +1190,8 @@ export function SellForm({
                 onChange={(e) => setShowFloor(e.target.checked)}
                     label={agentOn ? "Show my minimum on the listing" : "Show this minimum on the listing"}
                     hint="Off by default. When it's on, buyers see “offers accepted from” this amount."
-                  />                  <fieldset className="field">
-                    <SectionLabel as="legend">Style</SectionLabel>
+                  />
+                  <FieldGroup legend="Style" hint={AGENT_STYLE_HINT[agentStyle]}>
                     <span className="flex flex-wrap gap-x-4" role="radiogroup" aria-label="Style">
                       {(["firm", "balanced", "flexible"] as const).map((style) => (
                         <Radio
@@ -1237,8 +1204,7 @@ export function SellForm({
                         />
                       ))}
                     </span>
-                    <span className="field__hint">{AGENT_STYLE_HINT[agentStyle]}</span>
-                  </fieldset>
+                  </FieldGroup>
                   <div className="agentblock__ack">
                     <Checkbox
                       id="sell-agent_ack"
@@ -1332,10 +1298,10 @@ export function SellForm({
                 error={fieldErrors.height_in}
                 fieldClassName="!mb-0"
               />
-              <p className="field__hint sm:col-span-4 !mt-0">
+              <FieldHint className="sm:col-span-4 !mt-0">
                 Measure the part boxed, as it will ship. Buyers see carrier rates
                 calculated from this at checkout.
-              </p>
+              </FieldHint>
             </div>
           )}
           <TextField
@@ -1379,7 +1345,7 @@ export function SellForm({
                     exit="collapsed"
                     className="overflow-hidden"
                   >
-              <div role="status" aria-live="polite" id="publish-checklist" className="tile !mb-0">
+              <Block role="status" aria-live="polite" id="publish-checklist" className="!mb-0">
                 <SectionLabel as="p" variant="heading">Before you publish</SectionLabel>
                 <ul className="mt-1 list-disc pl-5 text-micro text-dim">
                   {/* Blockers lead: money needs somewhere to go, and a public
@@ -1404,12 +1370,12 @@ export function SellForm({
                     <li key={w}>{w}</li>
                   ))}
                 </ul>
-                <p className="field__hint mt-1">
+                <FieldHint className="mt-1">
                   {!canPublish || needsPhoto
                     ? "A draft needs a title, category and price — publishing unlocks once the bold items are done."
                     : "These are nudges, not blockers — you can still publish or save a draft as-is."}
-                </p>
-              </div>
+                </FieldHint>
+              </Block>
                   </motion.div>
                 )}
               </AnimatePresence>

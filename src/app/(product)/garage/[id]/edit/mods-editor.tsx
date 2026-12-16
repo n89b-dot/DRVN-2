@@ -1,15 +1,22 @@
 "use client";
 
-import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 
 import {
   ActionFooter,
+  Badge,
+  type BadgeTone,
+  Block,
   Button,
   Checkbox,
+  FieldHint,
   PhotoImage,
+  PlainInput,
+  PlainSelect,
+  PlainTextArea,
+  Pressable,
   SectionLabel,
   TextField,
   TextLink,
@@ -195,7 +202,7 @@ function linkedListingChip(row: Pick<Row, "linked_listing_id" | "linked_status">
         : "Listed";
   return {
     label,
-    className: `chip ${status === "active" ? "chip--ok" : status === "reserved" ? "chip--live" : "chip--spent"} !static`,
+    tone: (status === "active" ? "ok" : status === "reserved" ? "live" : "spent") as BadgeTone,
     href:
       status === "draft"
         ? `/listings/${row.linked_listing_id}/edit`
@@ -219,8 +226,6 @@ function rowLabel(row: Pick<Row, "brand" | "product" | "raw_text">): string {
 function parsePaste(text: string): Row[] {
   return parsePasteText(text).map((r) => ({ ...blankRow(), ...r }));
 }
-
-const inputClass = "ctl";
 
 /** What a save would send, as one comparable string — the dirty check. */
 function snapshot(rows: Row[]): string {
@@ -630,21 +635,18 @@ export function ModsEditor({
   const save = () => persist(rows);
 
   return (
-    <section className="tile scroll-mt-24" id="mods">
+    <Block as="section" id="mods" className="scroll-mt-24">
       <fieldset disabled={!ready} className="contents">
-      <div className="tile__head">
-        <SectionLabel variant="heading">The build — seed the lines</SectionLabel>
-        <Button variant="ghost" onClick={() => setShowPaste((s) => !s)}>
+      <TileHead label="The build — seed the lines" end={<Button variant="ghost" onClick={() => setShowPaste((s) => !s)}>
           Paste a list
-        </Button>
-      </div>
+        </Button>} />
 
       {draft && dirty && (
-        <p className="field__hint mt-3" role="status">
+        <FieldHint className="mt-3" role="status">
           {draft.kind === "build_list"
             ? "From your agent: check the new lines (flagged ones especially), then Save."
             : `From your agent: check the new line${draft.replaces ? " and the part it replaces" : ""}, then Save.`}
-        </p>
+        </FieldHint>
       )}
 
       <div className="mt-4 flex flex-wrap items-end gap-2">
@@ -689,24 +691,17 @@ export function ModsEditor({
           Add from link
         </Button>
       </div>
-      <p className="field__hint mt-2">
+      <FieldHint className="mt-2">
         Fills in the title, brand, part number, photo and what the shop was charging. Everything
         stays editable, and typing it in yourself works just as well.
-      </p>
+      </FieldHint>
 
       {showPaste && (
         <div className="mt-4">
           <label htmlFor="mods-paste" className="sr-only">
             Paste your mod list
           </label>
-          <textarea
-            id="mods-paste"
-            value={paste}
-            onChange={(e) => setPaste(e.target.value)}
-            rows={6}
-            placeholder={"Paste your mod list, e.g.\n\nPerformance:\n034 High-flow downpipe\nCTS turbo inlet\n\nSuspension:\nKW V3 coilovers"}
-            className="ctl"
-          />
+          <PlainTextArea id="mods-paste" value={paste} onChange={(e) => setPaste(e.target.value)} rows={6} placeholder={"Paste your mod list, e.g.\n\nPerformance:\n034 High-flow downpipe\nCTS turbo inlet\n\nSuspension:\nKW V3 coilovers"} />
           <div className="mt-2 flex justify-end">
             <Button
               onClick={() => {
@@ -727,7 +722,7 @@ export function ModsEditor({
            with its own top rule, and 8px on top of that reads as a stray band
            between lines rather than as a ruled sheet. */
         <div className="mt-4 flex flex-col gap-2 max-sm:gap-0">
-          <p className="field__hint">Confirm or edit the parsed lines before saving.</p>
+          <FieldHint>Confirm or edit the parsed lines before saving.</FieldHint>
           {/* Desktop column captions. The trailing controls are mirrored,
               invisibly, so the flexible Product column lines up with the
               rows below it. Phones caption each field instead. */}
@@ -761,12 +756,7 @@ export function ModsEditor({
               {folded && (
                 /* Phone-only: the folded line. Hidden on desktop, where the
                    ledger line is already one row. */
-                <button
-                  type="button"
-                  className="modrow__sum"
-                  onClick={() => openRow(row.key)}
-                  aria-label={`Edit ${rowLabel(row)}`}
-                >
+                <Pressable type="button" className="modrow__sum" onClick={() => openRow(row.key)} aria-label={`Edit ${rowLabel(row)}`}>
                   <span className="modrow__n">{String(index + 1).padStart(2, "0")}</span>
                   <span className="modrow__sumtext">
                     <span className="modrow__sumname">{rowLabel(row)}</span>
@@ -778,7 +768,7 @@ export function ModsEditor({
                   <span aria-hidden="true" className="modrow__sumgo">
                     ›
                   </span>
-                </button>
+                </Pressable>
               )}
               <span className="modrow__head">
                 <span className="modrow__n" aria-hidden="true">
@@ -787,12 +777,7 @@ export function ModsEditor({
                 <label htmlFor={`${row.key}-group`} className="modrow__lab">
                   Group
                 </label>
-                <select
-                  id={`${row.key}-group`}
-                  value={row.group_label}
-                  onChange={(e) => updateRow(row.key, { group_label: e.target.value })}
-                  className="ctl min-w-0 flex-1 sm:w-[160px] sm:flex-none"
-                >
+                <PlainSelect id={`${row.key}-group`} value={row.group_label} onChange={(e) => updateRow(row.key, { group_label: e.target.value })} className="min-w-0 flex-1 sm:w-[160px] sm:flex-none">
                   {/* A parsed group outside the list (e.g. "Brakes") must
                       still show as itself — otherwise the select silently
                       displays the first option instead. */}
@@ -802,74 +787,53 @@ export function ModsEditor({
                   {MOD_GROUPS.map((g) => (
                     <option key={g}>{g}</option>
                   ))}
-                </select>
+                </PlainSelect>
               </span>
               <label htmlFor={`${row.key}-brand`} className="modrow__lab">
                 Brand
               </label>
-              <input
-                id={`${row.key}-brand`}
-                value={row.brand}
-                onChange={(e) => updateRow(row.key, { brand: e.target.value })}
-                placeholder="Brand"
-                className={`${inputClass} w-full shrink-0 sm:w-[110px]`}
-              />
+              <PlainInput id={`${row.key}-brand`} value={row.brand} onChange={(e) => updateRow(row.key, { brand: e.target.value })} placeholder="Brand" className="w-full shrink-0 sm:w-[110px]" />
               <label htmlFor={`${row.key}-product`} className="modrow__lab">
                 Product
               </label>
-              <input
-                id={`${row.key}-product`}
-                value={row.product}
-                onChange={(e) => updateRow(row.key, { product: e.target.value })}
-                placeholder="Product"
-                className="ctl w-full max-w-none flex-1 sm:min-w-[150px]"
-              />
+              <PlainInput id={`${row.key}-product`} value={row.product} onChange={(e) => updateRow(row.key, { product: e.target.value })} placeholder="Product" className="w-full max-w-none flex-1 sm:min-w-[150px]" />
               <label htmlFor={`${row.key}-part`} className="modrow__lab">
                 Part number
               </label>
-              <input
-                id={`${row.key}-part`}
-                value={row.part_number}
-                onChange={(e) => updateRow(row.key, { part_number: e.target.value })}
-                placeholder="Part no."
-                className={`${inputClass} w-full shrink-0 sm:w-[110px]`}
-              />
+              <PlainInput id={`${row.key}-part`} value={row.part_number} onChange={(e) => updateRow(row.key, { part_number: e.target.value })} placeholder="Part no." className="w-full shrink-0 sm:w-[110px]" />
               <label htmlFor={`${row.key}-category`} className="modrow__lab">
                 Category
               </label>
-              <select
-                id={`${row.key}-category`}
-                value={row.category ?? ""}
-                onChange={(e) =>
+              <PlainSelect id={`${row.key}-category`} value={row.category ?? ""} onChange={(e) =>
                   updateRow(row.key, { category: (e.target.value || null) as ModCategory | null })
-                }
-                className="ctl w-full shrink-0 sm:w-[130px]"
-              >
+                } className="w-full shrink-0 sm:w-[130px]">
                 <option value="">Category</option>
                 {MOD_CATEGORIES.map((c) => (
                   <option key={c} value={c}>
                     {CATEGORY_LABELS[c]}
                   </option>
                 ))}
-              </select>
+              </PlainSelect>
               {flagged && (
-                <span
-                  className="chip chip--live mt-2 shrink-0 self-start sm:mt-0 sm:self-auto"
+                <Badge
+                  tone="live"
                   title="Low-confidence parse — check this line before saving"
+                  className="mt-2 shrink-0 self-start sm:mt-0 sm:self-auto"
                 >
                   Check this
-                </span>
+                </Badge>
               )}
               <span className="modrow__foot">
                 {row.linked_listing_id && (
                   <span className="flex shrink-0 items-center gap-2">
-                    <Link
+                    <Badge
                       href={linkedListingChip(row).href}
-                      className={linkedListingChip(row).className}
+                      tone={linkedListingChip(row).tone}
+                      className="!static"
                       title="See the listing this line released"
                     >
                       {linkedListingChip(row).label}
-                    </Link>
+                    </Badge>
                     <TextLink
                       tone="quiet"
                       onClick={() => unlink(row)}
@@ -891,18 +855,12 @@ export function ModsEditor({
                 >
                   Replace
                 </TextLink>
-                <button
-                  type="button"
-                  onClick={() => setAsking(asking === row.key ? null : row.key)}
-                  className="modrow__rm shrink-0 px-1"
-                  aria-expanded={asking === row.key}
-                  aria-label={`Take ${rowLabel(row)} off this car`}
-                >
+                <Pressable type="button" onClick={() => setAsking(asking === row.key ? null : row.key)} className="modrow__rm shrink-0 px-1" aria-expanded={asking === row.key} aria-label={`Take ${rowLabel(row)} off this car`}>
                   <span aria-hidden="true">✕</span>
                   <span className="modrow__rmtext" aria-hidden="true">
                     Remove
                   </span>
-                </button>
+                </Pressable>
               </span>
               {retyped && (
                   /* A-2. This line is what a live listing says it came from,
@@ -1046,23 +1004,18 @@ export function ModsEditor({
                 </SectionLabel>
                 <span className="modrow__foot">
                   {row.linked_listing_id ? (
-                    <Link
+                    <Badge
                       href={linkedListingChip(row).href}
-                      className={linkedListingChip(row).className}
+                      tone={linkedListingChip(row).tone}
+                      className="!static"
                       title="See the listing this part was released to"
                     >
                       {linkedListingChip(row).label}
-                    </Link>
+                    </Badge>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={() => listIt(row)}
-                      disabled={pending}
-                      className="relbtn !static shrink-0 disabled:opacity-50"
-                      title="List this part for sale with its provenance attached"
-                    >
+                    <Button variant="quiet" type="button" onClick={() => listIt(row)} disabled={pending} className="shrink-0 disabled:opacity-50" title="List this part for sale with its provenance attached">
                       List it
-                    </button>
+                    </Button>
                   )}
                   <TextLink
                     tone="quiet"
@@ -1073,17 +1026,12 @@ export function ModsEditor({
                     Put it back
                   </TextLink>
                   {!row.linked_listing_id && !row.bought && (
-                    <button
-                      type="button"
-                      onClick={() => deleteRow(row.key)}
-                      className="modrow__rm shrink-0 px-1"
-                      aria-label={`Delete the record of ${rowLabel(row)}`}
-                    >
+                    <Pressable type="button" onClick={() => deleteRow(row.key)} className="modrow__rm shrink-0 px-1" aria-label={`Delete the record of ${rowLabel(row)}`}>
                       <span aria-hidden="true">✕</span>
                       <span className="modrow__rmtext" aria-hidden="true">
                         Delete
                       </span>
-                    </button>
+                    </Pressable>
                   )}
                 </span>
               </div>
@@ -1111,7 +1059,7 @@ export function ModsEditor({
         </Button>
       </ActionFooter>
       </fieldset>
-    </section>
+    </Block>
   );
 }
 

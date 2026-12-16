@@ -3,15 +3,7 @@
 import { unstable_rethrow } from "next/navigation";
 import { useId, useState, useTransition, type FormEvent } from "react";
 
-import {
-  Alert,
-  Button,
-  Checkbox,
-  Radio,
-  ResultNote,
-  SectionLabel,
-  TextField,
-} from "@/components/ui";
+import { Alert, Button, Checkbox, FieldGroup, Radio, ResultNote, TextField } from "@/components/ui";
 import { startBuyerAgent } from "@/features/agent/actions";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 
@@ -70,8 +62,7 @@ export function NegotiateForMe({
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-3">
-      <fieldset className="field">
-        <SectionLabel as="legend">Your max covers</SectionLabel>
+      <FieldGroup legend="Your max covers">
         <span className="flex flex-wrap gap-x-4" role="radiogroup" aria-label="Your max covers">
           <Radio name={`${id}-basis`} value="item" label="Item" checked={basis === "item"} onChange={() => setBasis("item")} />
           {shippingCents > 0 && (
@@ -84,7 +75,7 @@ export function NegotiateForMe({
             />
           )}
         </span>
-      </fieldset>
+      </FieldGroup>
       <TextField
         id={`${id}-max`}
         label="Your max — private"
@@ -99,8 +90,10 @@ export function NegotiateForMe({
             : "The seller never sees it."
         }
       />
-      <fieldset className="field">
-        <SectionLabel as="legend">Style</SectionLabel>
+      <FieldGroup
+        legend="Style"
+        hint={<>How hard it opens.{opening != null ? ` ${style.charAt(0).toUpperCase() + style.slice(1)}: near ${formatPrice(opening)}.` : ""}</>}
+      >
         <span className="flex flex-wrap gap-x-4" role="radiogroup" aria-label="Style">
           {(["firm", "balanced", "flexible"] as const).map((option) => (
             <Radio
@@ -113,10 +106,7 @@ export function NegotiateForMe({
             />
           ))}
         </span>
-        <span className="field__hint">
-          How hard it opens.{opening != null ? ` ${style.charAt(0).toUpperCase() + style.slice(1)}: near ${formatPrice(opening)}.` : ""}
-        </span>
-      </fieldset>
+      </FieldGroup>
       {validMax && (
         <Alert title={`A counter at ${formatPrice(maxCents)} or less is accepted.`}>
           You then pay by hand within 24 hours. The seller sees normal offers marked “via agent”, never your max.

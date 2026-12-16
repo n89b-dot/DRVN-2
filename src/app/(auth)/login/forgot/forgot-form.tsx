@@ -2,7 +2,7 @@
 
 import { useActionState, useId } from "react";
 
-import { Button, TextField } from "@/components/ui";
+import { Button, FormStatus, TextField } from "@/components/ui";
 import { requestPasswordReset, type AuthState } from "@/app/(auth)/actions";
 
 export function ForgotForm() {
@@ -32,14 +32,9 @@ export function ForgotForm() {
       {/* One live region for both outcomes: the success copy is deliberately
           identical whether or not the address exists, so this never becomes a
           way to test which emails have accounts. */}
-      <p
-        id={statusId}
-        role="status"
-        aria-live="polite"
-        className={state.error ? "field__err" : state.ok ? "spec-note" : "sr-only"}
-      >
-        {state.error ?? state.ok ?? ""}
-      </p>
+      <FormStatus id={statusId} tone={state.error ? "error" : "note"}>
+        {state.error ?? state.ok}
+      </FormStatus>
     </form>
   );
 }

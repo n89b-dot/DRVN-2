@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   Badge,
   ButtonLink,
+  FieldHint,
   SidePanel,
   SkeletonRows,
   TextLink,
@@ -105,15 +106,15 @@ export function PanelThread({ aboutRef }: { aboutRef: AgentAboutRef | null }) {
 
   if (disabled) {
     return (
-      <p className="field__hint mt-4">
+      <FieldHint className="mt-4">
         {disabled}{" "}
         <TextLink href="/settings#agent">
           Change it →
         </TextLink>
-      </p>
+      </FieldHint>
     );
   }
-  if (failed) return <p className="field__hint mt-4">Couldn&apos;t open your agent here. Try the full page.</p>;
+  if (failed) return <FieldHint className="mt-4">Couldn&apos;t open your agent here. Try the full page.</FieldHint>;
   if (!messages) return <SkeletonRows rows={3} />;
   return <AgentChat initial={messages} about={about} jobs={jobs} userId={userId} />;
 }

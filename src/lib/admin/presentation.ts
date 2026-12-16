@@ -7,38 +7,41 @@ import type { OrderStatus } from "@/lib/database.types";
  * plain dim text (`.status-plain`) instead, so a routine page carries no
  * colour and the one exceptional row is the only thing that pops.
  */
-export const ORDER_STATUS_CHIP: Partial<Record<OrderStatus, string>> = {
-  requires_action: "chip--warn",
-  payment_failed: "chip--live",
-  disputed: "chip--live",
+/** A `Badge` tone, for the states that need a human. */
+export type AdminTone = "warn" | "live" | "danger";
+
+export const ORDER_STATUS_TONE: Partial<Record<OrderStatus, AdminTone>> = {
+  requires_action: "warn",
+  payment_failed: "live",
+  disputed: "live",
 };
 
 /**
  * Money-movement states, same policy, one source. Previously three inline
  * ternary ladders encoded near-identical semantics per table — and terminal
- * negatives borrowed `chip--live`, the exact live/danger collision the chip
+ * negatives borrowed the live tone, the exact live/danger collision the chip
  * CSS warns against. Null means nominal: render `.status-plain`, no chip.
  */
-export function transferChip(status: string): string | null {
-  if (status === "blocked_unpayable" || status === "failed") return "chip--danger";
-  if (status === "ready") return "chip--warn";
+export function transferTone(status: string): AdminTone | null {
+  if (status === "blocked_unpayable" || status === "failed") return "danger";
+  if (status === "ready") return "warn";
   return null;
 }
 
-export function refundChip(status: string): string | null {
-  if (status === "failed" || status === "recovery_required") return "chip--danger";
-  if (status === "reversal_pending") return "chip--warn";
+export function refundTone(status: string): AdminTone | null {
+  if (status === "failed" || status === "recovery_required") return "danger";
+  if (status === "reversal_pending") return "warn";
   return null;
 }
 
-export function payoutAlertChip(status: string): string | null {
-  if (status === "failed") return "chip--danger";
+export function payoutAlertTone(status: string): AdminTone | null {
+  if (status === "failed") return "danger";
   if (status === "disabled") return null;
-  return "chip--warn";
+  return "warn";
 }
 
 /** Suspension is an enforced terminal state, not a live event. */
-export const SUSPENDED_CHIP = "chip--danger";
+export const SUSPENDED_TONE: AdminTone = "danger";
 
 /**
  * The reason the privacy RPCs write when a member asks to delete their

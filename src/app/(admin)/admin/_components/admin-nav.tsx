@@ -10,7 +10,15 @@ const noopSubscribe = () => () => {};
 import { Icon, type IconName } from "@/components/ui/icons";
 import type { NavCounts } from "@/lib/admin/queries";
 import { cx } from "@/lib/format";
-import { SectionLabel } from "@/components/ui";
+import {
+  Badge,
+  FilterCount,
+  FilterGroup,
+  FilterLink,
+  PageFrame,
+  Pressable,
+  SectionLabel,
+} from "@/components/ui";
 
 type ConsoleRoute = { href: string; label: string; note: string; icon: IconName };
 
@@ -128,59 +136,40 @@ export function AdminNav({
       {/* One flex group so the header's justify-between keeps brand left and
           this whole control cluster right. */}
       <div className="flex items-center gap-2">
-      <nav aria-label="Console sections" className="filters console-nav !mb-0">
+      <FilterGroup as="nav" ariaLabel="Console sections" className="console-nav !mb-0">
         {LINKS.map(({ href, label, icon }) => {
           const active = isActive(href);
           const badge = href in badgeFor ? badgeFor[href] : 0;
           return (
-            <Link
-              key={href}
-              href={href}
-              className={cx("fbtn", active && "is-on")}
-              aria-current={active ? "page" : undefined}
-            >
+            <FilterLink selected={active} aria-current={active ? "page" : undefined} key={href} href={href}>
               <Icon name={icon} className="h-4 w-4" />
               {label}
               {badge === null ? (
-                <span className="n n--live" role="img" aria-label="Count unavailable" title="Count unavailable">
+                <FilterCount live role="img" aria-label="Count unavailable" title="Count unavailable">
                   ?
-                </span>
+                </FilterCount>
               ) : badge > 0 ? (
-                <span className="n n--live" role="img" aria-label={`${badge} waiting`}>
+                <FilterCount live role="img" aria-label={`${badge} waiting`}>
                   {badge}
-                </span>
+                </FilterCount>
               ) : null}
-            </Link>
+            </FilterLink>
           );
         })}
-      </nav>
+      </FilterGroup>
 
-      <button
-        type="button"
-        className="bar__link bar__link--ico"
-        onClick={toggleTheme}
-        aria-pressed={night}
-        aria-label={night ? "Switch to light theme" : "Switch to dark theme"}
-        title={night ? "Dark theme" : "Light theme"}
-      >
+      <Pressable type="button" className="bar__link bar__link--ico" onClick={toggleTheme} aria-pressed={night} aria-label={night ? "Switch to light theme" : "Switch to dark theme"} title={night ? "Dark theme" : "Light theme"}>
         <Icon name={night ? "moon" : "sun"} className="h-4 w-4" />
-      </button>
+      </Pressable>
 
-      <button
-        type="button"
-        className={cx("indexbtn console-indexbtn", open && "is-open")}
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        aria-controls="console-index"
-        aria-label={open ? "Close the index" : "Open the index"}
-      >
+      <Pressable type="button" className={cx("indexbtn console-indexbtn", open && "is-open")} onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="console-index" aria-label={open ? "Close the index" : "Open the index"}>
         <span className="indexbtn__rules" aria-hidden="true">
           <i />
           <i />
           <i />
         </span>
         <span className="indexbtn__label">{open ? "Close" : "Index"}</span>
-      </button>
+      </Pressable>
       </div>
 
       {/* THE INDEX — the console's sections as a sheet unrolled over the queue */}
@@ -188,7 +177,7 @@ export function AdminNav({
         createPortal(
           <div className={cx("indexwrap", open && "is-open")} id="console-index" aria-hidden={!open}>
         <div className="indexsheet" ref={panelRef}>
-          <div className="wrap">
+          <PageFrame>
             <div className="index__head">
               <SectionLabel>Console</SectionLabel>
               <SectionLabel>{LINKS.length} sections</SectionLabel>
@@ -215,18 +204,15 @@ export function AdminNav({
                     </span>
                     <span className="indexrow__note">{note}</span>
                     {here ? (
-                      <span className="indexrow__end chip chip--live">Here</span>
+                      <Badge tone="live" className="indexrow__end">Here</Badge>
                     ) : badge === null ? (
-                      <span className="indexrow__end chip chip--live" role="img" aria-label="Count unavailable">
+                      <Badge tone="live" role="img" aria-label="Count unavailable" className="indexrow__end">
                         Unavailable
-                      </span>
+                      </Badge>
                     ) : badge > 0 ? (
-                      <span
-                        className="indexrow__end chip chip--live"
-                        role="img" aria-label={`${badge} waiting`}
-                      >
+                      <Badge tone="live" role="img" aria-label={`${badge} waiting`} className="indexrow__end">
                         {badge}
-                      </span>
+                      </Badge>
                     ) : null}
                   </Link>
                 );
@@ -234,18 +220,12 @@ export function AdminNav({
             </nav>
 
             <div className="index__foot">
-              <button
-                type="button"
-                className="indexlight"
-                onClick={toggleTheme}
-                aria-pressed={night}
-                tabIndex={open ? undefined : -1}
-              >
+              <Pressable type="button" className="indexlight" onClick={toggleTheme} aria-pressed={night} tabIndex={open ? undefined : -1}>
                 <Icon name={night ? "moon" : "sun"} className="h-4 w-4" />
                 Theme <b>{night ? "Dark" : "Light"}</b>
-              </button>
+              </Pressable>
             </div>
-          </div>
+          </PageFrame>
         </div>
           </div>,
           document.body,

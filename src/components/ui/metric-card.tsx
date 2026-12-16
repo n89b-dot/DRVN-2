@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 
-import { Rv } from "@/components/livesheet";
 import { cx } from "@/lib/format";
 import { SectionLabel } from "./section-label";
+import { Block } from "./block";
 
 /**
  * KPI tile — microlabel, giant numeral, a `LiveDim` (or any measured line)
@@ -42,13 +42,13 @@ export function MetricCard({
   children?: ReactNode;
 }) {
   return (
-    <Rv className={cx("tile", footer ? "flex flex-col" : undefined, className)} stagger={stagger}>
+    <Block stagger={stagger} className={cx(footer ? "flex flex-col" : undefined, className)}>
       <SectionLabel variant={live ? "attention" : "label"}>{label}</SectionLabel>
       <p className={cx("num-giant mt-1", blank && "num-giant--blank", valueLive && !blank && "text-live")}>
         {value}
       </p>
       {children}
       {footer}
-    </Rv>
+    </Block>
   );
 }

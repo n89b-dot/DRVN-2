@@ -4,7 +4,7 @@ import { agentModeAllowsMandates, agentModeRefusal } from "@/lib/agent/mode";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { Alert, Foot, PageHead, TextLink } from "@/components/ui";
+import { Alert, Foot, FormPage, PageHead, TextLink } from "@/components/ui";
 import { capture } from "@/lib/analytics";
 import { sourceLabelFor } from "@/lib/listing-import/engine";
 import {
@@ -313,7 +313,7 @@ export default async function SellPage({
   const isImportReview = initialValues?.origin === "import";
 
   return (
-    <div className="mx-auto w-full max-w-[860px] px-5 pb-10">
+    <FormPage>
       <PageHead
         className="pagehead--task"
         eyebrow={
@@ -376,6 +376,6 @@ export default async function SellPage({
         left="DRVN — drafts stay private until you publish"
         right={<Link href="/marketplace">← Back to the marketplace</Link>}
       />
-    </div>
+    </FormPage>
   );
 }

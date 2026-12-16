@@ -4,7 +4,8 @@ import { Component, type ComponentType, type ReactNode } from "react";
 
 import { COMPONENT_EXAMPLES } from "@/components/examples";
 import { examplesOf } from "@/components/examples/types";
-import { TileHead } from "@/components/ui";
+import { Block, FieldError, TileHead } from "@/components/ui";
+import { cx } from "@/lib/format";
 
 /** What the page knows about a component, from the registry. */
 export type ComponentTileEntry = {
@@ -25,9 +26,9 @@ class ExampleBoundary extends Component<{ label: string; children: ReactNode }, 
   render() {
     if (this.state.error) {
       return (
-        <p role="alert" className="text-micro text-live">
+        <FieldError>
           {this.props.label} could not be drawn: {this.state.error.message}
-        </p>
+        </FieldError>
       );
     }
     return this.props.children;
@@ -44,10 +45,11 @@ export function ComponentTile({ entry }: { entry: ComponentTileEntry }) {
   const examples = mod ? examplesOf(mod) : [];
   const wide = mod?.default.parameters?.layout === "fullscreen";
   return (
-    <section
+    <Block
+      as="section"
       id={`component-${entry.name}`}
       aria-labelledby={`component-${entry.name}-name`}
-      className={`tile min-w-0 scroll-mt-24 ${wide ? "lg:col-span-2" : ""}`}
+      className={cx("min-w-0 scroll-mt-24", wide && "lg:col-span-2")}
     >
       <TileHead
         label={
@@ -72,9 +74,9 @@ export function ComponentTile({ entry }: { entry: ComponentTileEntry }) {
         ) : null}
       </dl>
       {examples.length === 0 ? (
-        <p role="alert" className="mt-4 text-micro text-live">
+        <FieldError className="mt-4">
           No example yet: add src/components/examples for {entry.name}.
-        </p>
+        </FieldError>
       ) : (
         examples.map(([key, example]) => {
           const Render = example.render as ComponentType;
@@ -90,6 +92,6 @@ export function ComponentTile({ entry }: { entry: ComponentTileEntry }) {
           );
         })
       )}
-    </section>
+    </Block>
   );
 }

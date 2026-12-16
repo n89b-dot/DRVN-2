@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { CategoryIcon, SectionLabel } from "@/components/ui";
+import { CategoryIcon, FilterLabel, SectionLabel } from "@/components/ui";
 import { categoryHref, type ListingFilters } from "@/lib/marketplace/state";
 import { cx } from "@/lib/format";
 import { CATEGORIES, type Category } from "@/lib/marketplace/taxonomy";
@@ -166,7 +166,7 @@ export function CategorySidebarList({
   const empty = (key: string) => Boolean(counts) && (counts?.[key] ?? 0) === 0;
   return (
     <nav className="catside" aria-label="Browse by category">
-      <SectionLabel className="filters__label">Categories</SectionLabel>
+      <FilterLabel>Categories</FilterLabel>
       <ul className="catside__list">
         <li>
           <Link href={categoryHref(filters)} className="catside__row" aria-current={!category ? "page" : undefined}>

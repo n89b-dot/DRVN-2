@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 
-import { ObjectRow } from "@/components/ui";
+import { Badge, buttonClass, ObjectRow } from "@/components/ui";
 import { adminResolveIdentityReview } from "@/lib/admin/actions";
 import type { IdentityReviewRow } from "@/lib/admin/product-identity";
 
@@ -61,7 +61,7 @@ export function IdentityReviewList({ rows }: { rows: IdentityReviewRow[] }) {
           key={r.id}
           title={
             <span className="flex flex-wrap items-baseline gap-2">
-              <span className={r.status === "open" ? "chip chip--live" : "chip"}>{KIND_LABEL[r.kind]}</span>
+              <Badge tone={r.status === "open" ? "live" : "muted"}>{KIND_LABEL[r.kind]}</Badge>
               <span className="font-mono text-micro">{r.number ?? "—"}</span>
             </span>
           }
@@ -102,7 +102,7 @@ export function IdentityReviewList({ rows }: { rows: IdentityReviewRow[] }) {
                 action={adminResolveIdentityReview}
                 title={r.kind === "brandless_number" ? "Dismiss this review" : "Decide product identity"}
                 trigger={r.kind === "brandless_number" ? "Dismiss" : "Decide"}
-                triggerClassName="relbtn !static"
+                triggerClassName={buttonClass("quiet")}
                 hidden={r.kind === "brandless_number" ? { review_id: r.id, decision: "dismiss" } : { review_id: r.id }}
                 confirmNote={
                   r.kind === "brandless_number"

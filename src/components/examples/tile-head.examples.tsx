@@ -30,3 +30,8 @@ export const WithLink: Example = {
     </div>
   ),
 };
+
+export const Item: Example = {
+  name: "Naming one part, not a section",
+  render: () => <TileHead names="item" label="Akrapovič Slip-On Line titanium exhaust" />,
+};

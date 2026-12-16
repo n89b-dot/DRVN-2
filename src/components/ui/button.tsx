@@ -20,8 +20,10 @@ import { cx } from "@/lib/format";
  * - `destructive` — outlined red; the terminal negative. Never `live` styling.
  * - `quiet`   — the bracketed mono text action (`.relbtn`) for row-level
  *   release/remove actions inside ledgers and lists.
+ * - `quiet-destructive` — the same text action, in red, for a row-level
+ *   action that ends or removes something (delete a draft, withdraw).
  */
-export type ButtonVariant = "default" | "live" | "ghost" | "destructive" | "quiet";
+export type ButtonVariant = "default" | "live" | "ghost" | "destructive" | "quiet" | "quiet-destructive";
 
 const VARIANT_CLASS: Record<ButtonVariant, string> = {
   default: "btn",
@@ -31,6 +33,7 @@ const VARIANT_CLASS: Record<ButtonVariant, string> = {
   // `!static` because .relbtn positions itself for build-sheet rows; as a
   // standalone action it flows inline.
   quiet: "relbtn !static",
+  "quiet-destructive": "relbtn relbtn--danger !static",
 };
 
 /** Pure class resolver — exported so the contract is unit-testable. */

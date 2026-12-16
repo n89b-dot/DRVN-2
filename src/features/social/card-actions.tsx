@@ -5,9 +5,9 @@ import { useState, useTransition, type MouseEvent, type ReactNode } from "react"
 
 import { AnimatePresence, motion } from "motion/react";
 
-import { AuthIntentDialog } from "@/components/ui";
+import { AuthIntentDialog, FieldError, Pressable } from "@/components/ui";
 import { Icon } from "@/components/ui/icons";
-import { press, transitions } from "@/lib/motion";
+import { transitions } from "@/lib/motion";
 import { cx } from "@/lib/format";
 
 import { toggleLike, toggleSave } from "./actions";
@@ -161,16 +161,7 @@ export function CardEngagement({
 
   return (
     <span className={cx("cardeng", compact && "cardeng--compact")}>
-      <motion.button
-        type="button"
-        onClick={onLike}
-        disabled={pending}
-        className={cx("cardeng__act", liked && "is-on")}
-        aria-pressed={liked}
-        aria-label={liked ? "Liked — tap to remove" : "Like"}
-        data-tip={liked ? "Liked" : "Like"}
-        {...press}
-      >
+      <Pressable pressFeedback type="button" onClick={onLike} disabled={pending} className={cx("cardeng__act", liked && "is-on")} aria-pressed={liked} aria-label={liked ? "Liked — tap to remove" : "Like"} data-tip={liked ? "Liked" : "Like"}>
         {/* Turning a like ON gets a mechanical settle; removing one doesn't
             celebrate. */}
         <motion.span
@@ -181,28 +172,14 @@ export function CardEngagement({
           <Icon name="heart" className="cardeng__ico" />
         </motion.span>
         {likes > 0 && <span className="cardeng__count">{likes}</span>}
-      </motion.button>
+      </Pressable>
       {questionsHref && (
-        <motion.button
-          type="button"
-          onClick={onQuestions}
-          className="cardeng__act"
-          aria-label={questionCount > 0 ? `Questions (${questionCount})` : "Ask a question"}
-          data-tip="Questions"
-          {...press}
-        >
+        <Pressable pressFeedback type="button" onClick={onQuestions} className="cardeng__act" aria-label={questionCount > 0 ? `Questions (${questionCount})` : "Ask a question"} data-tip="Questions">
           <Icon name="comment" className="cardeng__ico" />
           {questionCount > 0 && <span className="cardeng__count">{questionCount}</span>}
-        </motion.button>
+        </Pressable>
       )}
-      <motion.button
-        type="button"
-        onClick={onShare}
-        className={cx("cardeng__act", shared && "is-on")}
-        aria-label="Share"
-        data-tip={shared ? "Link copied" : "Share"}
-        {...press}
-      >
+      <Pressable pressFeedback type="button" onClick={onShare} className={cx("cardeng__act", shared && "is-on")} aria-label="Share" data-tip={shared ? "Link copied" : "Share"}>
         <Icon name="share" className="cardeng__ico" />
         <AnimatePresence>
           {shared && (
@@ -216,17 +193,8 @@ export function CardEngagement({
             </motion.span>
           )}
         </AnimatePresence>
-      </motion.button>
-      <motion.button
-        type="button"
-        onClick={onSave}
-        disabled={pending}
-        className={cx("cardeng__act", "cardeng__act--end", saved && "is-on")}
-        aria-pressed={saved}
-        aria-label={saved ? "Saved — tap to remove" : "Save"}
-        data-tip={saved ? "Saved" : "Save"}
-        {...press}
-      >
+      </Pressable>
+      <Pressable pressFeedback type="button" onClick={onSave} disabled={pending} className={cx("cardeng__act", "cardeng__act--end", saved && "is-on")} aria-pressed={saved} aria-label={saved ? "Saved — tap to remove" : "Save"} data-tip={saved ? "Saved" : "Save"}>
         <motion.span
           className="inline-flex"
           animate={saved ? { scale: [1, 1.2, 1] } : { scale: 1 }}
@@ -234,12 +202,12 @@ export function CardEngagement({
         >
           <Icon name="bookmark" className="cardeng__ico" />
         </motion.span>
-      </motion.button>
+      </Pressable>
       {trailing}
       {error && (
-        <span role="alert" aria-live="polite" className="field__err">
+        <FieldError as="span" aria-live="polite">
           {error}
-        </span>
+        </FieldError>
       )}
       <AuthIntentDialog
         open={askAuth}

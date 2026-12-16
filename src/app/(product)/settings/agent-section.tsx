@@ -5,9 +5,12 @@ import { useState, useTransition } from "react";
 import {
   ActionFooter,
   Badge,
+  Block,
   Button,
+  FieldGroup,
+  FieldHint,
   Radio,
-  SectionLabel,
+  RowMeta,
   TextLink,
   TileHead,
 } from "@/components/ui";
@@ -30,7 +33,7 @@ export function AgentSection({ initialMode, running }: { initialMode: AgentMode;
   const willStop = mode !== "act" && running > 0;
 
   return (
-    <section id="agent" className="tile">
+    <Block as="section" id="agent">
       <TileHead label="Agent — how far it may go" end={<Badge>Beta</Badge>} />
       <form
         onSubmit={(event) => {
@@ -48,8 +51,7 @@ export function AgentSection({ initialMode, running }: { initialMode: AgentMode;
           });
         }}
       >
-        <fieldset className="field">
-          <SectionLabel as="legend">Your agent</SectionLabel>
+        <FieldGroup legend="Your agent">
           <div className="grid gap-1" role="radiogroup" aria-label="Your agent">
             {AGENT_MODES.map((option) => (
               <Radio
@@ -64,21 +66,21 @@ export function AgentSection({ initialMode, running }: { initialMode: AgentMode;
                 label={
                   <>
                     {AGENT_MODE_LABEL[option]}
-                    <span className="order__meta block">{AGENT_MODE_HINT[option]}</span>
+                    <RowMeta as="span" className="block">{AGENT_MODE_HINT[option]}</RowMeta>
                   </>
                 }
               />
             ))}
           </div>
-        </fieldset>
-        <p className="field__hint max-w-[62ch]">
+        </FieldGroup>
+        <FieldHint className="max-w-[62ch]">
           Limits live on each listing: a minimum and target when selling, a private max when buying. Your agent never messages
           anyone else, and you can stop it on any listing from{" "}
           <TextLink href="/agent">
             Agent
           </TextLink>
           .
-        </p>
+        </FieldHint>
         <ActionFooter
           status={
             result.error ? { kind: "error", message: result.error } : result.ok ? { kind: "ok", message: result.ok } : null
@@ -89,6 +91,6 @@ export function AgentSection({ initialMode, running }: { initialMode: AgentMode;
           </Button>
         </ActionFooter>
       </form>
-    </section>
+    </Block>
   );
 }

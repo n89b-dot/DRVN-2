@@ -6,7 +6,9 @@ import { Suspense, cache } from "react";
 
 import { LiveDim, Rv } from "@/components/livesheet";
 import {
+  Alert,
   Badge,
+  Block,
   ButtonLink,
   EmptyState,
   Foot,
@@ -14,6 +16,8 @@ import {
   ListingCard,
   Media,
   Mosaic,
+  PageFrame,
+  PageHead,
   ratingLine,
   SectionLabel,
   TextLink,
@@ -337,12 +341,12 @@ export default async function ListingPage({
   const gallery = images ?? [];
 
   return (
-    <div className="wrap">
+    <PageFrame>
       <MarketplaceViewEvent viewKey={`listing:${listing.id}`} entry={{ kind: "listing", arrival }} />
       {returnTo && <nav aria-label="Return to results" className="marketplace-breadcrumb"><Link href={returnTo}>← Back to results</Link></nav>}
       {/* An item title, not a display head: ~28–32px, so the gallery starts
           right under it instead of under two lines of 52px type. */}
-      <Rv as="header" className="pagehead pagehead--item">
+      <PageHead reveal className="pagehead--item">
         <SectionLabel>
           <Link href="/marketplace" className="hover:text-live">
             Marketplace
@@ -358,7 +362,7 @@ export default async function ListingPage({
           {listing.part_number && ` · part no. ${listing.part_number}`}
         </SectionLabel>
         <h1>{listing.title}</h1>
-      </Rv>
+      </PageHead>
 
       {/* DOM order is the mobile reading order — media, then price/purchase,
           then the long-form facts, then secondary tiles. Desktop re-places the
@@ -385,7 +389,7 @@ export default async function ListingPage({
             directly under the gallery so price and actions come before the
             long description; on desktop it is the right column. */}
         <div className="pdp__rail flex min-w-0 flex-col gap-4 self-start" data-testid="listing-rail">
-          <Rv className="tile" stagger={1}>
+          <Block stagger={1}>
             {listing.status === "reserved" ? (
               <div className="mb-3">
                 <Badge tone="spent">Reserved</Badge>
@@ -590,19 +594,19 @@ export default async function ListingPage({
                 </div>
               )}
             </div>
-          </Rv>
+          </Block>
 
           {/* Compatibility is a buyer's question — the seller's own garage
               matching their own part says nothing. */}
           {!isOwn && (
-            <Rv className="tile" stagger={3}>
+            <Block stagger={3}>
               <TileHead label="Compatibility" />
               {selectedVehicle && <p className="kv mt-2">Selected: {[shoppingState.vyear, selectedVehicle.label].filter(Boolean).join(" ")}</p>}
               {!selectedVehicle && bestGarage && <p className="kv mt-2">Your garage: {carTitle(bestGarage.car)}</p>}
               <p className="mt-2"><strong>{evidence.label}</strong></p>
               <p className="spec-note mt-1">{evidence.detail}</p>
               {!selectedVehicle && <TextLink href={returnTo ?? `/marketplace/${listing.category}`} className="mt-3 inline-block">Choose a vehicle in the marketplace</TextLink>}
-            </Rv>
+            </Block>
           )}
         </div>
 
@@ -660,18 +664,19 @@ export default async function ListingPage({
           )}
 
           {(fitmentClaims.length > 0 || listing.compatibility_notes) && (
-            <div className="alert mt-8">
-              <span className="alert__ico" aria-hidden="true">
-                ⚠
-              </span>
-              <h4>Fitment — seller-stated</h4>
+            <Alert
+              ico="⚠"
+              title="Fitment — seller-stated"
+              className="mt-8"
+              after={
+                <>
               {fitmentClaims.length > 0 && (
                 <ul className="flex flex-wrap gap-2">
                   {fitmentClaims.map((f, i) => (
-                    <li key={i} className="chip">
+                    <Badge as="li" key={i} tone="muted">
                       {f.make} {f.model}
                       {yearsLabel(f)}
-                    </li>
+                    </Badge>
                   ))}
                 </ul>
               )}
@@ -684,7 +689,9 @@ export default async function ListingPage({
                   How protection works
                 </TextLink>
               </p>
-            </div>
+                </>
+              }
+            />
           )}
 
           <QASection
@@ -703,7 +710,7 @@ export default async function ListingPage({
             {/* Buyer protection summary — the dispute rules live on /protection;
                 this is the short version so a buyer sees the guarantee before
                 they need it, not only after something goes wrong. */}
-            <Rv className="tile" stagger={2}>
+            <Block stagger={2}>
               <TileHead label="Buyer protection" />
               <p className="text-body mt-2">
                 Covered: the item never arrives, arrives damaged, is significantly not as described,
@@ -716,7 +723,7 @@ export default async function ListingPage({
               <TextLink href="/protection" className="mt-2 inline-flex">
                 How protection &amp; disputes work
               </TextLink>
-            </Rv>
+            </Block>
           </div>
         )}
       </div>
@@ -729,11 +736,7 @@ export default async function ListingPage({
       {moreFromSellerCards.length > 0 && (
         <section className="deck">
           <div className="marketplace-grid">
-            <div className="tile__head">
-              <SectionLabel
-                variant="heading"
-              >{isOwn ? "Your other listings" : "More from this seller"}</SectionLabel>
-            </div>
+            <TileHead label={<>{isOwn ? "Your other listings" : "More from this seller"}</>} />
             <Mosaic label={isOwn ? "Your other listings" : "More from this seller"}>
               {moreFromSellerCards.map((card) => (
                 <ListingCard key={card.id} listing={card} variant="shopping" />
@@ -747,7 +750,7 @@ export default async function ListingPage({
         left="DRVN — used parts from modified cars"
         right={<Link href={returnTo ?? "/marketplace"}>{returnTo ? "← Back to results" : "← Back to the marketplace"}</Link>}
       />
-    </div>
+    </PageFrame>
   );
 }
 
@@ -780,9 +783,7 @@ async function SimilarInCategory({
   return (
     <section className="deck">
       <div className="marketplace-grid">
-        <div className="tile__head">
-          <SectionLabel variant="heading">Similar in this category</SectionLabel>
-        </div>
+        <TileHead label="Similar in this category" />
         <Mosaic label="Similar in this category">
           {cards.map((card) => (
             <ListingCard key={card.id} listing={card} variant="shopping" />

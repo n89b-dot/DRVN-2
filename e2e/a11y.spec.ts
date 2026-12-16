@@ -220,7 +220,8 @@ test.describe("agent surfaces meet automated WCAG A/AA", () => {
       await page.goto(listing.listingPath);
       await page.getByRole("link", { name: /view offer/i }).click();
       await expect(page).toHaveURL(/\/offers\//);
-      await expect(page.locator("main")).toBeVisible();
+      // The loading placeholder has a main too: wait for the offer itself.
+      await expect(page.getByRole("heading", { level: 1, name: /Your offer/ })).toBeVisible();
       await assertAccessible(page, "offer page");
     } finally {
       await listing.cleanup();

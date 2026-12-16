@@ -391,13 +391,6 @@
 .\!text-live {
   color: var(--live-text) !important;
 }
-/* An error message coloured with `text-live` (role="alert") reads as an
-   error, in danger, until row 1.3b moves those few places to the shared
-   error piece. */
-[role="alert"].text-live,
-[role="alert"] .text-live {
-  color: var(--danger);
-}
 @media (hover: hover) {
   .hover\:text-live:hover,
   .group:hover .group-hover\:text-live {

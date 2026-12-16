@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 
 import {
   acceptRefund,
@@ -11,7 +11,18 @@ import {
   type CommerceState,
 } from "@/features/commerce/actions";
 import { DISPUTE_CATEGORIES } from "@/features/commerce/disputes";
-import { TextField } from "@/components/ui";
+import {
+  Badge,
+  Button,
+  FieldError,
+  HiddenField,
+  PhotoAction,
+  PhotoTile,
+  PlainInput,
+  Select,
+  TextArea,
+  TextField,
+} from "@/components/ui";
 import { formatPrice } from "@/lib/payments/fee";
 import { uploadFailureMessage, uploadImages } from "@/lib/media-upload";
 import { useRecoverableAction } from "@/features/commerce/use-recoverable-action";
@@ -19,9 +30,15 @@ import { useRecoverableAction } from "@/features/commerce/use-recoverable-action
 function Result({ state }: { state: CommerceState }) {
   if (!state.error && !state.ok) return null;
   return (
-    <p role="alert" aria-live="polite" className={state.error ? "field__err" : "chip chip--ok"}>
-      {state.error ?? state.ok}
-    </p>
+    state.error ? (
+      <FieldError aria-live="polite">
+        {state.error}
+      </FieldError>
+    ) : (
+      <Badge as="p" tone="ok" role="alert" aria-live="polite">
+        {state.ok}
+      </Badge>
+    )
   );
 }
 
@@ -40,12 +57,13 @@ export function ReportProblemForm({
   const [pending, setPending] = useState(false);
   const submitting = useRef(false);
   const [open, setOpen] = useState(false);
+  const uid = useId();
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="relbtn !static">
+      <Button variant="quiet" type="button" onClick={() => setOpen(true)}>
         Report a problem
-      </button>
+      </Button>
     );
   }
 
@@ -69,15 +87,15 @@ export function ReportProblemForm({
       } catch { setState({ error: "The result could not be confirmed. Reload the order before trying again." }); }
       finally { submitting.current = false; setPending(false); }
     }}>
-      <input type="hidden" name="order_id" value={orderId} />
-      <label className="field">
-        <span className="field__label">What went wrong</span>
-        <select
-          name="category"
-          required
-          defaultValue={categories.length === 1 ? categories[0].value : ""}
-          className="ctl !max-w-none"
-        >
+      <HiddenField name="order_id" value={orderId} />
+      <Select
+        id={`${uid}-category`}
+        label="What went wrong"
+        name="category"
+        required
+        defaultValue={categories.length === 1 ? categories[0].value : ""}
+        className="!max-w-none"
+      >
           <option value="" disabled>
             Choose one…
           </option>
@@ -86,25 +104,22 @@ export function ReportProblemForm({
               {c.label}
             </option>
           ))}
-        </select>
-      </label>
-      <label className="field">
-        <span className="field__label">Details (optional)</span>
-        <textarea
-          name="reason"
-          rows={4}
-          maxLength={1000}
-          placeholder="Anything that helps the seller understand what happened…"
-          className="ctl"
-        />
-      </label>
+      </Select>
+      <TextArea
+        id={`${uid}-reason`}
+        label="Details (optional)"
+        name="reason"
+        rows={4}
+        maxLength={1000}
+        placeholder="Anything that helps the seller understand what happened…"
+      />
       <div className="flex gap-2">
-        <button type="submit" disabled={pending} className="btn btn--live">
+        <Button variant="live" type="submit" disabled={pending}>
           {pending ? "Opening…" : "Open dispute"}
-        </button>
-        <button type="button" onClick={() => setOpen(false)} className="btn btn--ghost">
+        </Button>
+        <Button variant="ghost" type="button" onClick={() => setOpen(false)}>
           Cancel
-        </button>
+        </Button>
       </div>
       <Result state={state} />
     </form>
@@ -126,7 +141,7 @@ export function RefundOfferForm({
 
   return (
     <form onSubmit={(event) => { event.preventDefault(); void action(new FormData(event.currentTarget)); }} className="grid gap-3">
-      <input type="hidden" name="order_id" value={orderId} />
+      <HiddenField name="order_id" value={orderId} />
       <TextField
         id={`refund-amount-${orderId}`}
         label="Refund amount"
@@ -138,9 +153,9 @@ export function RefundOfferForm({
         fieldClassName="!mb-0"
         hint={`Leave empty for the full ${formatPrice(totalCents)}. A partial refund settles the dispute and the buyer keeps the item — useful when return postage makes no sense.`}
       />
-      <button type="submit" disabled={pending} className="btn btn--live">
+      <Button variant="live" type="submit" disabled={pending}>
         {pending ? "Sending…" : "Offer this refund"}
-      </button>
+      </Button>
       <Result state={state} />
     </form>
   );
@@ -158,10 +173,10 @@ export function AcceptRefundButton({
 
   return (
     <form onSubmit={(event) => { event.preventDefault(); void action(new FormData(event.currentTarget)); }} className="grid gap-2">
-      <input type="hidden" name="order_id" value={orderId} />
-      <button type="submit" disabled={pending} className="btn btn--live">
+      <HiddenField name="order_id" value={orderId} />
+      <Button variant="live" type="submit" disabled={pending}>
         {pending ? "Confirming…" : `Accept ${formatPrice(offerCents)} refund`}
-      </button>
+      </Button>
       <Result state={state} />
     </form>
   );
@@ -176,10 +191,10 @@ export function EscalateDisputeButton({ orderId }: { orderId: string }) {
 
   return (
     <form onSubmit={(event) => { event.preventDefault(); void action(new FormData(event.currentTarget)); }} className="grid gap-2">
-      <input type="hidden" name="order_id" value={orderId} />
-      <button type="submit" disabled={pending} className="btn">
+      <HiddenField name="order_id" value={orderId} />
+      <Button type="submit" disabled={pending}>
         {pending ? "Escalating…" : "Ask DRVN to step in"}
-      </button>
+      </Button>
       <Result state={state} />
     </form>
   );
@@ -241,54 +256,32 @@ export function DisputeEvidenceForm({ orderId, userId }: { orderId: string; user
 
   return (
     <form onSubmit={(event) => { event.preventDefault(); void action(new FormData(event.currentTarget)); }} className="grid gap-2">
-      <input type="hidden" name="order_id" value={orderId} />
-      <input type="hidden" name="url" value={path ?? ""} />
-      <input
-        ref={fileRef}
-        type="file"
-        accept="image/*"
-        hidden
-        onChange={(e) => handleFile(e.target.files)}
-      />
+      <HiddenField name="order_id" value={orderId} />
+      <HiddenField name="url" value={path ?? ""} />
+      <PlainInput ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => handleFile(e.target.files)} />
       {path ? (
         <>
-          <span className="thumb self-start">
+          <PhotoTile as="span" className="self-start">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {previewUrl && <img src={previewUrl} alt="Evidence photo, ready to attach" />}
-            <button
-              type="button"
-              onClick={() => clearStaged()}
-              className="thumb__x"
-              aria-label="Remove photo"
-            >
+            <PhotoAction onClick={() => clearStaged()} aria-label="Remove photo">
               ✕
-            </button>
-          </span>
-          <input
-            name="note"
-            maxLength={500}
-            placeholder="What does this photo show? — optional"
-            className="ctl max-w-none"
-            aria-label="Evidence note"
-          />
-          <button type="submit" disabled={pending} className="btn btn--live justify-self-start">
+            </PhotoAction>
+          </PhotoTile>
+          <PlainInput name="note" maxLength={500} placeholder="What does this photo show? — optional" className="max-w-none" aria-label="Evidence note" />
+          <Button variant="live" type="submit" disabled={pending} className="justify-self-start">
             {pending ? "Attaching…" : "Attach to the dispute"}
-          </button>
+          </Button>
         </>
       ) : (
-        <button
-          type="button"
-          onClick={() => fileRef.current?.click()}
-          disabled={uploading}
-          className="btn btn--ghost justify-self-start"
-        >
+        <Button variant="ghost" type="button" onClick={() => fileRef.current?.click()} disabled={uploading} className="justify-self-start">
           {uploading ? "Uploading…" : "+ Add a photo"}
-        </button>
+        </Button>
       )}
       {uploadError && (
-        <p role="alert" aria-live="polite" className="field__err">
+        <FieldError aria-live="polite">
           {uploadError}
-        </p>
+        </FieldError>
       )}
       <Result state={state} />
     </form>
@@ -302,10 +295,10 @@ export function CloseDisputeButton({ orderId }: { orderId: string }) {
 
   return (
     <form onSubmit={(event) => { event.preventDefault(); void action(new FormData(event.currentTarget)); }} className="grid gap-2">
-      <input type="hidden" name="order_id" value={orderId} />
-      <button type="submit" disabled={pending} className="btn btn--ghost">
+      <HiddenField name="order_id" value={orderId} />
+      <Button variant="ghost" type="submit" disabled={pending}>
         {pending ? "Closing…" : "Resolved — no action needed"}
-      </button>
+      </Button>
       <Result state={state} />
     </form>
   );

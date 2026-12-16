@@ -1,13 +1,13 @@
 "use client";
 
-import Link from "next/link";
-
 import { AskAgentButton } from "@/features/agent/ask-agent-button";
 import { useState } from "react";
 
 import { ListingRow } from "@/components/commerce";
 import { ShowcaseExplorer, type ShowcasePin } from "@/features/garage/showcase";
 import {
+  Badge,
+  ButtonLink,
   EmptyState,
   type GalleryImage,
   GalleryLightbox,
@@ -153,19 +153,19 @@ function ModState({
   if (listing) {
     if (listing.status === "active") {
       return (
-        <Link href={`/listings/${listing.id}`} className="chip chip--live">
+        <Badge tone="live" href={`/listings/${listing.id}`}>
           For sale {money(listing.price)}
-        </Link>
+        </Badge>
       );
     }
     if (listing.status !== "sold" && listing.status !== "reserved" && !isOwner) return null;
     return (
-      <Link
+      <Badge
+        tone="spent"
         href={listing.status === "draft" ? `/listings/${listing.id}/edit` : `/listings/${listing.id}`}
-        className="chip chip--spent"
       >
         {listing.status.charAt(0).toUpperCase() + listing.status.slice(1)}
-      </Link>
+      </Badge>
     );
   }
   // Selling starts from a part that came off. A fitted part is taken off in
@@ -173,9 +173,9 @@ function ModState({
   // fitted and for sale at once.
   if (!isOwner || !off) return null;
   return (
-    <Link href={`/sell?car=${carId}&mod=${mod.id}`} className="relbtn !static">
+    <ButtonLink variant="quiet" href={`/sell?car=${carId}&mod=${mod.id}`}>
       Sell it
-    </Link>
+    </ButtonLink>
   );
 }
 
@@ -300,9 +300,9 @@ export function CarTabs({
             title="No mods listed yet"
             action={
               isOwner && (
-                <Link href={`/garage/${carId}/edit`} className="btn btn--ghost">
+                <ButtonLink variant="ghost" href={`/garage/${carId}/edit`}>
                   Record a mod
-                </Link>
+                </ButtonLink>
               )
             }
           >
@@ -342,9 +342,9 @@ export function CarTabs({
           title="Nothing for sale from this car"
           action={
             isOwner && (
-              <Link href={`/sell?car=${carId}`} className="btn btn--live">
+              <ButtonLink variant="live" href={`/sell?car=${carId}`}>
                 List a part
-              </Link>
+              </ButtonLink>
             )
           }
         >
@@ -366,9 +366,9 @@ export function CarTabs({
           title="No photos yet"
           action={
             isOwner && (
-              <Link href={`/garage/${carId}/edit`} className="btn btn--ghost">
+              <ButtonLink variant="ghost" href={`/garage/${carId}/edit`}>
                 Add photos
-              </Link>
+              </ButtonLink>
             )
           }
         >

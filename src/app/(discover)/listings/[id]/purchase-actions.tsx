@@ -13,11 +13,15 @@ import {
   AuthIntentDialog,
   Badge,
   Button,
+  buttonClass,
   ButtonLink,
   Dialog,
+  FieldError,
+  FieldHint,
   FilterButton,
   PaymentModeNotice,
   SectionLabel,
+  TextArea,
   TextField,
 } from "@/components/ui";
 import type { AuthIntent } from "@/lib/auth-intent";
@@ -182,7 +186,7 @@ export function PurchaseActions({
         {pending ? "Processing…" : "Buy now"}
       </Button>
       {cartState?.ok ? (
-        <a href="/cart" className="btn btn--ghost w-full">
+        <a href="/cart" className={buttonClass("ghost", "w-full")}>
           In cart ✓ — view cart
         </a>
       ) : (
@@ -225,9 +229,9 @@ export function PurchaseActions({
         </Button>
       )}
       {cartState?.error && (
-        <p role="alert" aria-live="polite" className="field__err">
+        <FieldError aria-live="polite">
           {cartState.error}
-        </p>
+        </FieldError>
       )}
       {/* No toast: the button turns into "In cart ✓ — view cart" and the
           bar's cart badge counts it; a toast said it a third time, over the
@@ -265,9 +269,9 @@ export function PurchaseActions({
                 Negotiate for me
               </FilterButton>
               {agentRefusal && (
-                <span id={`${idBase}-agent-off`} className="field__hint basis-full !mt-0">
+                <FieldHint as="span" id={`${idBase}-agent-off`} className="basis-full !mt-0">
                   {agentRefusal}
-                </span>
+                </FieldHint>
               )}
             </div>
           )}
@@ -299,20 +303,15 @@ export function PurchaseActions({
               error={offerState.error}
               ok={offerState.ok}
             />
-            <div className="field">
-              <SectionLabel as="label" htmlFor={`${idBase}-message`}>
-                Message — optional
-              </SectionLabel>
-              <textarea
-                id={`${idBase}-message`}
-                name="message"
-                rows={2}
-                placeholder="Anything the seller should know"
-                className="ctl"
-                value={offerMessage}
-                onChange={(event) => setOfferMessage(event.target.value)}
-              />
-            </div>
+            <TextArea
+              id={`${idBase}-message`}
+              label="Message — optional"
+              name="message"
+              rows={2}
+              placeholder="Anything the seller should know"
+              value={offerMessage}
+              onChange={(event) => setOfferMessage(event.target.value)}
+            />
             <div className="sheet__actions">
               {/* The dialog's own corner Close dismisses it; a second Close
                   beside Send read as a duplicate. */}

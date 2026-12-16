@@ -1,11 +1,19 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { Rv } from "@/components/livesheet";
-import { KeyValueTable, SectionLabel, TextLink } from "@/components/ui";
+import {
+  Badge,
+  Block,
+  buttonClass,
+  KeyValueTable,
+  PageHead,
+  RowMeta,
+  RowTitle,
+  SectionLabel,
+  TextLink,
+} from "@/components/ui";
 import { adminAddNote, adminSuspendUser, adminUnsuspendUser } from "@/lib/admin/actions";
 import { getUserDetail, type AdminUserOrderRow } from "@/lib/admin/queries";
-import { isDeletionPending, ORDER_STATUS_CHIP } from "@/lib/admin/presentation";
+import { isDeletionPending, ORDER_STATUS_TONE } from "@/lib/admin/presentation";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 import { cx, isPersonStub, personLabel, plural } from "@/lib/format";
 
@@ -22,31 +30,31 @@ function OrderList({
   role: "buyer" | "seller";
   empty: string;
 }) {
-  if (!rows.length) return <p className="order__meta mt-2">{empty}</p>;
+  if (!rows.length) return <RowMeta className="mt-2">{empty}</RowMeta>;
   return (
     <div className="rowlist">
       {rows.map((o) => (
         <div key={o.id} className="jobrow">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <Link href={`/admin/orders/${o.id}`} className="order__name hover:text-live">
+            <RowTitle href={`/admin/orders/${o.id}`}>
               {o.title}
-            </Link>
+            </RowTitle>
             <span className="flex items-baseline gap-2">
-              {o.disputed && <span className="chip chip--live">disputed</span>}
-              <span className={cx("chip", ORDER_STATUS_CHIP[o.status] ?? "chip--spent")}>
+              {o.disputed && <Badge tone="live">disputed</Badge>}
+              <Badge tone={ORDER_STATUS_TONE[o.status] ?? "spent"}>
                 {o.status.replace("_", " ")}
-              </span>
+              </Badge>
               <span className="kv">{formatPrice(o.totalCents)}</span>
             </span>
           </div>
-          <p className="order__meta mt-0.5">
+          <RowMeta className="mt-0.5">
             {new Date(o.createdAt).toLocaleDateString()} ·{" "}
             {role === "buyer" ? "from" : "to"}{" "}
             <span className={cx(isPersonStub(o.counterparty) && "person--stub")}>
               {personLabel(o.counterparty)}
             </span>
             {o.refundedCents > 0 && ` · refunded ${formatPrice(o.refundedCents)}`}
-          </p>
+          </RowMeta>
         </div>
       ))}
     </div>
@@ -75,17 +83,17 @@ export default async function AdminUserPage({
         </TextLink>
       </nav>
 
-      <Rv as="header" className="pagehead">
+      <PageHead reveal>
         <div className="flex flex-wrap items-baseline gap-3">
           <h1 className={cx(isPersonStub(user) && "person--stub")}>{personLabel(user)}</h1>
           {user.suspendedAt && isDeletionPending(user.suspendedReason) ? (
-            <span className="chip chip--warn">deletion in progress</span>
+            <Badge tone="warn">deletion in progress</Badge>
           ) : user.suspendedAt ? (
-            <span className="chip chip--live">suspended</span>
+            <Badge tone="live">suspended</Badge>
           ) : (
-            <span className="chip chip--ok">active</span>
+            <Badge tone="ok">active</Badge>
           )}
-          {user.isAdmin && <span className="chip chip--ink">console admin</span>}
+          {user.isAdmin && <Badge tone="emphasis">console admin</Badge>}
         </div>
         <p className="pagehead__sub">
           @{user.username ?? "—"} · joined {new Date(user.createdAt).toLocaleDateString()} ·{" "}
@@ -101,10 +109,10 @@ export default async function AdminUserPage({
             </>
           )}
         </p>
-      </Rv>
+      </PageHead>
 
       <div className="deck deck--two mb-8">
-        <section className="tile" aria-label="Account">
+        <Block as="section" aria-label="Account">
           <SectionLabel>Account</SectionLabel>
           <KeyValueTable
             rows={[
@@ -132,18 +140,18 @@ export default async function AdminUserPage({
               </TextLink>
             )}
             {user.isAdmin ? (
-              <span className="chip chip--spent">Admins are managed in SQL</span>
+              <Badge tone="spent">Admins are managed in SQL</Badge>
             ) : user.suspendedAt && isDeletionPending(user.suspendedReason) ? (
-              <span className="order__meta">
+              <RowMeta as="span">
                 The member asked to delete their account. Their profile stays hidden while the
                 deletion job runs.
-              </span>
+              </RowMeta>
             ) : user.suspendedAt ? (
               <ActionDialog
                 action={adminUnsuspendUser}
                 title={`Lift suspension — ${personLabel(user)}`}
                 trigger="Unsuspend"
-                triggerClassName="btn"
+                triggerClassName={buttonClass()}
                 hidden={{ user_id: user.id }}
                 confirmNote="Clears the suspension and reactivates the listings it paused."
                 fields={[{ kind: "reason" }]}
@@ -154,7 +162,7 @@ export default async function AdminUserPage({
                 action={adminSuspendUser}
                 title={`Suspend ${personLabel(user)}`}
                 trigger="Suspend"
-                triggerClassName="btn btn--live"
+                triggerClassName={buttonClass("live")}
                 danger
                 hidden={{ user_id: user.id }}
                 confirmNote="Pauses their live listings, hides their stock from browse, and blocks new listings. Existing orders are unaffected — resolve those individually."
@@ -164,13 +172,13 @@ export default async function AdminUserPage({
             )}
           </div>
           {user.suspendedAt && user.suspendedReason && (
-            <p className="order__meta mt-3 text-live">
+            <RowMeta tone="attention" className="mt-3">
               Suspended {new Date(user.suspendedAt).toLocaleDateString()} — “{user.suspendedReason}”
-            </p>
+            </RowMeta>
           )}
-        </section>
+        </Block>
 
-        <section className="tile" aria-label="Listings">
+        <Block as="section" aria-label="Listings">
           <SectionLabel>
             Listings ({user.totals.listings}
             {user.totals.listings > user.listings.length ? `, latest ${user.listings.length}` : ""})
@@ -180,46 +188,45 @@ export default async function AdminUserPage({
               {user.listings.map((l) => (
                 <div key={l.id} className="jobrow">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <Link href={`/listings/${l.id}`} className="order__name hover:text-live">
+                    <RowTitle href={`/listings/${l.id}`}>
                       {l.title}
-                    </Link>
+                    </RowTitle>
                     <span className="flex items-baseline gap-2">
-                      <span
-                        className={cx(
-                          "chip",
+                      <Badge
+                        tone={
                           l.status === "removed"
-                            ? "chip--live"
+                            ? "live"
                             : l.status === "active"
-                              ? "chip--ok"
-                              : "chip--spent"
-                        )}
+                              ? "ok"
+                              : "spent"
+                        }
                       >
                         {l.status}
-                      </span>
+                      </Badge>
                       <span className="kv">{formatPrice(l.price_cents)}</span>
                     </span>
                   </div>
                   {l.status === "removed" && l.removed_reason && (
-                    <p className="order__meta mt-0.5 text-live">“{l.removed_reason}”</p>
+                    <RowMeta tone="attention" className="mt-0.5">“{l.removed_reason}”</RowMeta>
                   )}
                 </div>
               ))}
             </div>
           ) : (
-            <p className="order__meta mt-2">No listings.</p>
+            <RowMeta className="mt-2">No listings.</RowMeta>
           )}
-        </section>
+        </Block>
       </div>
 
       <div className="deck deck--two mb-8">
-        <section aria-label="Sales" className="tile">
+        <Block as="section" aria-label="Sales">
           <SectionLabel>
             Sales ({user.totals.sales}
             {user.totals.sales > user.sales.length ? `, latest ${user.sales.length}` : ""})
           </SectionLabel>
           <OrderList rows={user.sales} role="seller" empty="Nothing sold." />
-        </section>
-        <section aria-label="Purchases" className="tile">
+        </Block>
+        <Block as="section" aria-label="Purchases">
           <SectionLabel>
             Purchases ({user.totals.purchases}
             {user.totals.purchases > user.purchases.length
@@ -227,7 +234,7 @@ export default async function AdminUserPage({
               : ""})
           </SectionLabel>
           <OrderList rows={user.purchases} role="buyer" empty="Nothing bought." />
-        </section>
+        </Block>
       </div>
 
       {user.reportsAgainst.length > 0 && (
@@ -237,15 +244,15 @@ export default async function AdminUserPage({
             {user.reportsAgainst.map((r) => (
               <div key={r.id} className="jobrow">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <span className="chip chip--live">{r.reason.replaceAll("_", " ")}</span>
-                  <span className="order__meta">
+                  <Badge tone="live">{r.reason.replaceAll("_", " ")}</Badge>
+                  <RowMeta as="span">
                     by{" "}
                     <span className={cx(isPersonStub(r.reporter) && "person--stub")}>
                       {personLabel(r.reporter)}
                     </span>{" "}
                     · {new Date(r.created_at).toLocaleDateString()} ·{" "}
                     {r.status}
-                  </span>
+                  </RowMeta>
                 </div>
                 {r.detail && <p className="mt-1 text-body">“{r.detail}”</p>}
               </div>
@@ -261,7 +268,7 @@ export default async function AdminUserPage({
             action={adminAddNote}
             title="Internal note"
             trigger="Add note"
-            triggerClassName="relbtn !static"
+            triggerClassName={buttonClass("quiet")}
             hidden={{ subject_type: "user", subject_id: user.id }}
             confirmNote="Internal only — lands in the history below and the audit log, visible to admins alone."
             fields={[{ kind: "reason", label: "Note", placeholder: "What the next admin needs to know" }]}
@@ -272,15 +279,15 @@ export default async function AdminUserPage({
           <div className="rowlist">
             {user.adminHistory.map((a) => (
               <div key={a.id} className="jobrow">
-                <p className="order__meta">
+                <RowMeta>
                   {a.action} · {new Date(a.created_at).toLocaleString()}
-                </p>
+                </RowMeta>
                 <p className="mt-0.5 text-body">“{a.reason}”</p>
               </div>
             ))}
           </div>
         ) : (
-          <p className="order__meta mt-2">None. Anything done here is recorded permanently.</p>
+          <RowMeta className="mt-2">None. Anything done here is recorded permanently.</RowMeta>
         )}
       </section>
     </>
