@@ -13,7 +13,7 @@ export default { title: "Moving around/BottomNav", component: BottomNav } satisf
 const SIGNED_IN: BottomNavItem[] = [
   { href: "/home", label: "Home", icon: "home", active: true },
   { href: "/marketplace", label: "Marketplace", icon: "market" },
-  { href: "/sell", label: "List a part", icon: "sell", primary: true },
+  { href: "/sell", label: "List a part", icon: "plus", primary: true },
   { href: "/garage", label: "Garage", icon: "garage" },
   {
     href: "/messages",

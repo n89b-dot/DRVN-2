@@ -32,11 +32,13 @@
   }
   .wordmark::after {
     content: "";
-    align-self: flex-end;
+    /* An empty box's baseline is its bottom edge, so the dot sits on the
+       letters' baseline at any size. */
+    align-self: baseline;
     flex: none;
     width: 6px; /* size */
     height: 6px; /* size */
-    margin: 0 0 5px 3px; /* size */
+    margin-left: 3px; /* size */
     border-radius: 50%;
     background: var(--signal);
   }
@@ -838,6 +840,9 @@
     padding: calc(16px + env(safe-area-inset-top, 0px)) 24px calc(16px + env(safe-area-inset-bottom, 0px));
     overflow-y: auto;
     overscroll-behavior: contain;
+    /* It scrolls itself, so it sets its own: up and down scroll it,
+       sideways is the drag that closes it. */
+    touch-action: pan-y;
     background: var(--canvas);
     transform: translateX(-100%);
     transition: transform var(--t-move) var(--ease-settle);

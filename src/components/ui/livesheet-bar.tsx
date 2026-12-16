@@ -174,7 +174,9 @@ export function LivesheetBar({
   const drawerRef = useRef<HTMLDivElement>(null);
   const menuBtnRef = useRef<HTMLButtonElement>(null);
   const searchBtnRef = useRef<HTMLButtonElement>(null);
-  const drag = useRef<{ x: number; y: number; t: number; on: boolean; dx: number; w: number } | null>(null);
+  // Where a drag began, how far it has pulled (dx), and how fast it was
+  // last moving (v, px per ms; negative is back towards the edge).
+  const drag = useRef<{ x: number; y: number; t: number; on: boolean; dx: number; v: number; w: number } | null>(null);
   const eatClick = useRef(false);
   const FOCUSABLE_SEL =
     'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -294,7 +296,7 @@ export function LivesheetBar({
   const onDrawerPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (!open || (e.pointerType === "mouse" && e.button !== 0)) return;
     const w = drawerRef.current?.getBoundingClientRect().width || 1;
-    drag.current = { x: e.clientX, y: e.clientY, t: e.timeStamp, on: false, dx: 0, w };
+    drag.current = { x: e.clientX, y: e.clientY, t: e.timeStamp, on: false, dx: 0, v: 0, w };
   };
   const onDrawerPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     const d = drag.current;
@@ -311,15 +313,22 @@ export function LivesheetBar({
       d.on = true;
       e.currentTarget.setPointerCapture?.(e.pointerId);
     }
-    d.dx = Math.max(-d.w, Math.min(0, dx));
+    const next = Math.max(-d.w, Math.min(0, dx));
+    // Speed from the last move, so a finger that rested before flicking
+    // still flicks.
+    const dt = e.timeStamp - d.t;
+    if (dt > 0) d.v = (next - d.dx) / dt;
+    d.t = e.timeStamp;
+    d.dx = next;
     setDrawerPull(d.dx, d.w);
   };
   const onDrawerPointerEnd = (e: ReactPointerEvent<HTMLDivElement>) => {
     const d = drag.current;
     drag.current = null;
     if (!d?.on) return;
-    const speed = d.dx / Math.max(1, e.timeStamp - d.t);
-    const flick = e.type === "pointerup" && d.dx < -24 && speed < -0.5;
+    // A flick: back towards the edge, faster than 300px a second, and lifted
+    // within a moment of the last move.
+    const flick = e.type === "pointerup" && d.dx < -24 && d.v < -0.3 && e.timeStamp - d.t < 100;
     // A drag is not a press on whatever lies under the finger.
     eatClick.current = true;
     setTimeout(() => {
