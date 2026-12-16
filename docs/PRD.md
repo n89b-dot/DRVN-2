@@ -128,7 +128,7 @@ Three things about design are product requirements, because they decide what peo
 | M-9 | A signed-in buyer can message a seller about a part for sale. New contacts are limited, and a block between two members stops them, except about an order they share | P0 |
 | M-10 | A search is saved from the Marketplace, and its alert is switched on from Saved. There is no one-tap "Alert me to new parts" button | P1 |
 | M-11 | A part's questions and answers are public and are the one place people write about a part | P0 |
-| M-12 | A part can be saved and liked | P1 |
+| M-12 | A part can be saved and liked. When someone likes a part, its seller is told | P1 |
 
 ### Fit
 
@@ -176,7 +176,7 @@ The line on a part that says whether it goes on your car. It is the promise the 
 | L-2 | The link fills in title, brand, part number, image, shop and price, all editable. A failed link falls back to typing | P1 |
 | L-3 | The public car page shows each mod's picture and a plain link to the shop | P1 |
 | L-4 | A shop's product photo never becomes a listing photo | P0 |
-| W-9 | The public car page shows the car's photos, its mods, what came off it and the parts for sale from it. A car can be saved and liked, not followed | P1 |
+| W-9 | The public car page shows the car's photos, its mods, what came off it and the parts for sale from it. A car can be saved and liked, not followed. When someone likes a car, its owner is told | P1 |
 
 ### How parts move
 
