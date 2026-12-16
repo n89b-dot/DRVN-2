@@ -53,7 +53,7 @@
     }
   }
   /* Where the bar carries its own search, a second field would duplicate it. */
-  @media (min-width: 980px) {
+  @media (min-width: 901px) {
     .notfound__search {
       display: none;
     }
@@ -1570,7 +1570,7 @@
   }
   .authcard {
     background: var(--tile);
-    border-radius: var(--r);
+    border-radius: var(--radius-stage);
     padding: clamp(20px, 4vw, 24px);
   }
   /* The gate's top row: lockup left, the way out right — each on a paper
@@ -1589,7 +1589,7 @@
     padding: 0 16px;
     background: var(--tile);
     color: var(--ink);
-    border-radius: var(--r-ctl);
+    border-radius: var(--radius-pill);
   }
   .authtop__close {
     gap: 8px;
@@ -1608,8 +1608,7 @@
     display: flex;
     gap: 16px;
     margin-top: 16px;
-    font-family: var(--mono);
-    font-size: var(--text-label);
+    font-size: var(--text-small);
   }
 
   /* ---------- edge-case helpers ---------- */

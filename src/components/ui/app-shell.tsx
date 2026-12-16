@@ -8,7 +8,10 @@ import { StreamedShellCounts, type ShellCounts } from "./streamed-shell-counts";
 import { cx } from "@/lib/format";
 import { BottomNav, type BottomNavItem } from "./bottom-nav";
 import { Icon } from "./icons";
-import { LivesheetBar } from "./livesheet-bar";
+import { ButtonLink } from "./button";
+import { ChosenPiece } from "./chosen-piece";
+import { Wordmark } from "./wordmark";
+import { LivesheetBar, MemberFace, type ShellMember } from "./livesheet-bar";
 import { SidePanelProvider } from "./side-panel";
 import {
   BOTTOM_NAV,
@@ -22,23 +25,22 @@ import {
   SELL_HREF,
   type NavEntry,
 } from "./nav-routes";
-import { Badge } from "./badge";
 
 /**
- * The register rail — the drawing's left margin. Signed-in desktop only;
- * below 1081px the index (in the bar) carries navigation instead. Collapsed
- * it keeps the stroke icons, which is how the margin indexes itself when
- * there's no room for words.
+ * The side menu (PRD 2026-12 N-1; DESIGN.md "Layout": 232px, or 72 folded).
+ * Signed in, from 901px; a phone has the bottom bar and the phone menu
+ * instead. From 901 to 1180px it is always folded; wider, it is open unless
+ * the member folded it (the `ls-rail` cookie).
  *
- * Selling is a collapsible *section*: the parent row is a real link to
- * /selling, styled like every other top-level page, with a disclosure beside
- * it for the management children (Listings, Offers, Orders, Payouts).
- * Folded by default and unfolded on the selling routes themselves: most of a
- * member's day is Home, the Marketplace and the garage, where four seller
- * rows were a third of the rail. The disclosure is never a gate a child hides behind —
- * every family surface carries the family subnav, the Offers count rides on
- * the folded parent, and unfolding is one tap here (held until the reader
- * moves between selling and non-selling pages).
+ * Every row is a pill and the page you are on is the black one. The black is
+ * one piece (ChosenPiece) that travels to the new row when you change page.
+ *
+ * Selling is a section: the row is a real link to /selling, with a chevron
+ * beside it for the management rows (My Listings, Offers, Orders, Payouts).
+ * They unfold on the selling pages and fold elsewhere; a tap overrides that
+ * until the reader moves between selling and other pages. Folded (or in the
+ * 72px menu) the Selling row stands in for them, black while you are on one,
+ * and carries the Offers count.
  *
  * There is no Agent row (PRD 2026-12 N-1, AG-8): the agent is opened from
  * the Selling page.
@@ -46,28 +48,23 @@ import { Badge } from "./badge";
 function AppRail({
   open,
   onToggle,
-  initialMktOpen = true,
   offersCount = 0,
   messagesCount = 0,
+  me = null,
 }: {
   open: boolean;
   onToggle: () => void;
-  /** Deprecated: the Selling section now follows the route (see above). */
-  initialMktOpen?: boolean;
-  /** Offers waiting on this user — shown next to the Offers row so the rail
-   *  keeps saying what the old inline /orders microlabel used to. */
+  /** Offers waiting on this user, on the Offers row (and on Selling, folded). */
   offersCount?: number;
-  /** Conversations with something unread (N-5). A count, not a dot: a buyer
-   *  waiting on one answer and a seller with nine threads open are different
-   *  situations and the rail can say which. */
+  /** Conversations with something unread (N-5). A count, not a dot. */
   messagesCount?: number;
+  /** Who is signed in, named at the foot. */
+  me?: ShellMember | null;
 }) {
   const pathname = usePathname();
   const familyHere = isSellingFamily(pathname);
   // null = follow the route (unfolded on selling pages, folded elsewhere);
   // a tap overrides that until the reader crosses into or out of the family.
-  // `initialMktOpen` (the old per-browser cookie) no longer decides it.
-  void initialMktOpen;
   const [mktChoice, setMktChoice] = useState<boolean | null>(null);
   const [choiceFamily, setChoiceFamily] = useState(familyHere);
   if (choiceFamily !== familyHere) {
@@ -75,7 +72,6 @@ function AppRail({
     setMktChoice(null);
   }
   const mktOpen = mktChoice ?? familyHere;
-  const toggleMkt = () => setMktChoice(!mktOpen);
   const isActive = (href: string) => {
     // Family members overlap on prefix (/listings vs /listings/<id>), so they
     // resolve through the family matcher rather than a bare startsWith.
@@ -83,181 +79,111 @@ function AppRail({
     if (familyKey) return matchesFamily(pathname, familyKey);
     return pathname === href || pathname.startsWith(`${href}/`);
   };
+  const kids = PRIMARY_NAV.filter(
+    (e): e is Extract<NavEntry, { kind: "route" }> => e.kind === "route" && Boolean(e.child) && e.href !== "/selling"
+  );
+  const count = (n: number) => (n > 9 ? "9+" : String(n));
+
+  const row = (entry: Extract<NavEntry, { kind: "route" }>, extra?: string, badge = 0, badgeLabel?: string) => {
+    const here = isActive(entry.href);
+    return (
+      <Link
+        key={entry.href}
+        href={entry.href}
+        className={cx("railrow", extra)}
+        aria-current={here ? "page" : undefined}
+        title={open ? undefined : entry.label}
+        aria-label={badge > 0 ? badgeLabel : undefined}
+      >
+        <span className="railrow__ico" aria-hidden="true">
+          <Icon name={entry.icon} className="h-5 w-5" />
+          {/* The folded menu has no room for a count, so it keeps the dot. */}
+          {badge > 0 && <span className="railrow__dot" />}
+        </span>
+        <span className="railrow__label">{entry.label}</span>
+        {badge > 0 && (
+          <span className="railrow__count" aria-hidden="true">
+            {count(badge)}
+          </span>
+        )}
+      </Link>
+    );
+  };
 
   return (
     <aside className="rail" aria-label="Sections">
       <div className="rail__head">
         <Link href="/home" className="rail__logo" aria-label="DRVN home">
-          <span className="rail__logo-full">
-            DRVN<em>.</em>
-          </span>
-          <span className="rail__logo-mark" aria-hidden="true">
-            D<em>.</em>
-          </span>
+          <Wordmark />
         </Link>
         <button
           type="button"
           className="railtoggle"
           onClick={onToggle}
           aria-pressed={!open}
-          aria-label={open ? "Collapse the rail" : "Expand the rail"}
-          title={open ? "Collapse the rail" : "Expand the rail"}
+          aria-label={open ? "Fold the menu" : "Unfold the menu"}
+          title={open ? "Fold the menu" : "Unfold the menu"}
         >
-          <Icon name="rail" className="h-4 w-4" />
+          <Icon name="rail" className="h-5 w-5" />
         </button>
       </div>
 
-      <nav className="rail__rows">
-        {/* Stroke icons carry the margin (they survive the collapsed rail,
-            which bare register numbers never did); the label carries the row;
-            weight belongs to the row you're on, not to every row at once. */}
-        {PRIMARY_NAV.map((entry) => {
-          // The group caption and its /marketplace child fold into one parent
-          // row — a real link at top-level weight, with the disclosure toggle
-          // beside it and the three management children in one container.
+      <nav className={cx("rail__rows", mktOpen && "is-unfolded")}>
+        <ChosenPiece remember="rail" />
+        {PRIMARY_NAV.flatMap((entry) => {
           if (entry.kind === "group") {
-            const parentHere = matchesFamily(pathname, "selling");
-            // Folding the section must not hide attention: the Offers count
-            // rides on the parent while the children are away.
             const held = !mktOpen ? offersCount : 0;
-            const kids = PRIMARY_NAV.filter(
-              (e): e is Extract<NavEntry, { kind: "route" }> =>
-                e.kind === "route" && Boolean(e.child) && e.href !== "/selling"
-            );
-            return (
-              <div key="family-selling" className="railfamily">
-                <div className="railfam">
-                  <Link
-                    href="/selling"
-                    className={cx(
-                      "railrow railfam__link",
-                      parentHere && "is-here",
-                      !mktOpen && familyHere && !parentHere && "is-holding"
-                    )}
-                    aria-current={parentHere ? "page" : undefined}
-                    title={open ? undefined : "Selling"}
-                  >
-                    <span className="railrow__ico" aria-hidden="true">
-                      <Icon name="sell" className="h-4 w-4" />
-                      {held > 0 && <span className="railrow__dot" />}
-                    </span>
-                    <span className="railrow__label flex items-center justify-between gap-2">
-                      Selling
-                      {held > 0 && (
-                        <Badge tone="live" aria-hidden="true" className="shrink-0">
-                          {held > 9 ? "9+" : held}
-                        </Badge>
-                      )}
-                    </span>
-                  </Link>
-                  <button
-                    type="button"
-                    className={cx("railfam__toggle", mktOpen && "is-open")}
-                    onClick={toggleMkt}
-                    aria-expanded={mktOpen}
-                    aria-controls="rail-selling-kids"
-                    aria-label={
-                      mktOpen
-                        ? "Collapse the Selling section"
-                        : "Expand the Selling section"
-                    }
-                  >
-                    <Icon name="back" className="h-3 w-3" />
-                  </button>
-                </div>
-
-                {/* Folded children stay mounted: the 68px icon rail has no
-                    labels to declutter, so it always shows the whole family
-                    (CSS overrides the fold below 1081px/collapsed). */}
-                <div
-                  id="rail-selling-kids"
-                  className={cx("railkids", !mktOpen && "is-folded")}
-                >
-                  <div className="railkids__in">
-                  {kids.map((kid) => {
-                    const here = isActive(kid.href);
-                    const badge = kid.href === "/offers" ? offersCount : 0;
-                    return (
-                      <Link
-                        key={kid.href}
-                        href={kid.href}
-                        className={cx("railrow railrow--child", here && "is-here")}
-                        aria-current={here ? "page" : undefined}
-                        title={
-                          open ? undefined : badge > 0 ? `${kid.label} (${badge})` : kid.label
-                        }
-                        aria-label={
-                          badge > 0 ? `${kid.label}, ${badge} needing your attention` : undefined
-                        }
-                        tabIndex={mktOpen ? undefined : -1}
-                      >
-                        <span className="railrow__ico" aria-hidden="true">
-                          <Icon name={kid.icon} className="h-4 w-4" />
-                          {badge > 0 && <span className="railrow__dot" />}
-                        </span>
-                        <span className="railrow__label flex items-center justify-between gap-2">
-                          {kid.label}
-                          {badge > 0 && (
-                            <Badge tone="live" aria-hidden="true" className="shrink-0">
-                              {badge > 9 ? "9+" : badge}
-                            </Badge>
-                          )}
-                        </span>
-                      </Link>
-                    );
-                  })}
-                  </div>
-                </div>
-              </div>
-            );
+            const parent = PRIMARY_NAV.find(
+              (e): e is Extract<NavEntry, { kind: "route" }> => e.kind === "route" && e.href === "/selling"
+            )!;
+            return [
+              row(
+                parent,
+                cx("railrow--family", familyHere && !matchesFamily(pathname, "selling") && "is-holding"),
+                held,
+                `Selling, ${held} needing your attention`
+              ),
+              <button
+                key="selling-fold"
+                type="button"
+                className={cx("railfold", mktOpen && "is-open")}
+                onClick={() => setMktChoice(!mktOpen)}
+                aria-expanded={mktOpen}
+                aria-label={mktOpen ? "Fold the Selling section" : "Unfold the Selling section"}
+              >
+                <Icon name="back" className="h-4 w-4" />
+              </button>,
+              ...kids.map((kid) =>
+                row(kid, "railrow--child", kid.href === "/offers" ? offersCount : 0, `${kid.label}, ${offersCount} needing your attention`)
+              ),
+            ];
           }
-
-          // Family children render inside the disclosure above.
-          if (entry.child) return null;
-
-          const here = isActive(entry.href);
-          const badge = entry.href === "/messages" ? messagesCount : 0;
-          return (
-            <Link
-              key={entry.href}
-              href={entry.href}
-              className={cx("railrow", here && "is-here")}
-              aria-current={here ? "page" : undefined}
-              title={open ? undefined : badge > 0 ? `${entry.label} (${badge})` : entry.label}
-              aria-label={
-                badge > 0
-                  ? `${entry.label}, ${badge} conversation${badge === 1 ? "" : "s"} with unread messages`
-                  : undefined
-              }
-            >
-              <span className="railrow__ico" aria-hidden="true">
-                <Icon name={entry.icon} className="h-4 w-4" />
-                {/* The collapsed rail has no room for a count, so it keeps
-                    the dot — same information, one bit of it. */}
-                {badge > 0 && <span className="railrow__dot" />}
-              </span>
-              <span className="railrow__label flex items-center justify-between gap-2">
-                {entry.label}
-                {badge > 0 && (
-                  <Badge tone="live" aria-hidden="true" className="shrink-0">
-                    {badge > 9 ? "9+" : badge}
-                  </Badge>
-                )}
-              </span>
-            </Link>
-          );
+          // Family children are drawn with their section above.
+          if (entry.child) return [];
+          return [
+            row(
+              entry,
+              undefined,
+              entry.href === "/messages" ? messagesCount : 0,
+              `${entry.label}, ${messagesCount} conversation${messagesCount === 1 ? "" : "s"} with unread messages`
+            ),
+          ];
         })}
       </nav>
 
       <div className="rail__foot">
-        {/* The shell's one filled action (PRD 2026-12 N-3). Below 1081px the
+        {me && (
+          <Link href="/profile" className="rail__me" aria-label={`Your profile, ${me.name}`} title={open ? undefined : me.name}>
+            <MemberFace me={me} className="face" />
+            <span className="rail__me-name">{me.name}</span>
+          </Link>
+        )}
+        {/* The frame's one filled action (PRD 2026-12 N-3). On a phone the
             bottom bar's centre item is the same action. */}
-        <Link href={SELL_HREF} className="btn btn--live rail__cta" title="List a part">
+        <ButtonLink href={SELL_HREF} variant="live" className="rail__cta" title="List a part">
+          <Icon name="plus" className="h-5 w-5" />
           <span className="rail__cta-full">List a part</span>
-          <span className="rail__cta-mark" aria-hidden="true">
-            +
-          </span>
-        </Link>
+        </ButtonLink>
       </div>
     </aside>
   );
@@ -308,6 +234,7 @@ export function AppShell({
   initialNight,
   initialRailOpen,
   initialMktOpen = true,
+  me = null,
   cartCount = 0,
   unreadCount = 0,
   offersCount = 0,
@@ -320,8 +247,10 @@ export function AppShell({
   signedIn: boolean;
   initialNight: boolean;
   initialRailOpen: boolean;
-  /** Whether the rail's Marketplace section starts expanded (cookie-backed). */
+  /** Deprecated and unread: the Selling section follows the page (AppRail). */
   initialMktOpen?: boolean;
+  /** Who is signed in: named at the side menu's foot and the phone menu's head. */
+  me?: ShellMember | null;
   cartCount?: number;
   unreadCount?: number;
   /** Offers waiting on this user — badges the Offers row in the rail and index. */
@@ -335,6 +264,7 @@ export function AppShell({
   /** The panel open before this render (the `ls-panel` cookie), so it renders open. */
   initialPanel?: string | null;
 }) {
+  void initialMktOpen;
   const [railOpen, setRailOpen] = useState(initialRailOpen);
 
   const toggleRail = () => {
@@ -344,10 +274,10 @@ export function AppShell({
   };
 
   const renderRail = (values: ShellCounts) => (
-    <AppRail open={railOpen} onToggle={toggleRail} initialMktOpen={initialMktOpen} offersCount={values.offersCount} messagesCount={values.messagesCount} />
+    <AppRail open={railOpen} onToggle={toggleRail} offersCount={values.offersCount} messagesCount={values.messagesCount} me={values.me ?? me} />
   );
   const renderBar = (values: ShellCounts) => (
-    <LivesheetBar initialNight={initialNight} signedIn={signedIn} {...values} />
+    <LivesheetBar initialNight={initialNight} signedIn={signedIn} {...values} me={values.me ?? me} />
   );
   const initialCounts = { cartCount, unreadCount, offersCount, messagesCount };
 

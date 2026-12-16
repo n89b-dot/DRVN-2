@@ -20,14 +20,37 @@
     align-items: center;
     gap: clamp(12px, 3vw, 32px);
   }
-  .bar__logo {
+  /* The wordmark (Wordmark): the name alone, then a small round red dot
+     on its baseline (DESIGN.md "Colour"; F-2). It takes its size from
+     where it sits. */
+  .wordmark {
+    display: inline-flex;
+    align-items: baseline;
     font-weight: 600;
-    letter-spacing: 0.02em;
-    font-size: var(--text-body);
+    letter-spacing: -0.03em;
+    white-space: nowrap;
   }
-  .bar__logo em {
-    font-style: normal;
-    color: var(--signal);
+  .wordmark::after {
+    content: "";
+    /* An empty box's baseline is its bottom edge, so the dot sits on the
+       letters' baseline at any size. */
+    align-self: baseline;
+    flex: none;
+    width: 6px; /* size */
+    height: 6px; /* size */
+    margin-left: 3px; /* size */
+    border-radius: 50%;
+    background: var(--signal);
+  }
+  /* The link home that holds it: a full touch target. */
+  .bar__logo {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    font-size: var(--text-section);
+    white-space: nowrap;
   }
   .bar__nav {
     display: flex;
@@ -75,392 +98,6 @@
   .bar__cta {
     margin-left: 4px;
   }
-  /* Count badge on cart and notifications. A number in the signal colour is
-     legitimate here: it *is* something live — parts waiting, or news unread. */
-  .barbadge {
-    position: absolute;
-    top: 2px;
-    right: 1px;
-    min-width: 16px;
-    height: 16px;
-    padding: 0 4px;
-    border-radius: 999px;
-    background: var(--live);
-    color: var(--on-ink);
-    /* A paper ring lifts the badge off the glyph it sits on. */
-    box-shadow: 0 0 0 2px var(--paper);
-    font-family: var(--sans);
-    font-size: var(--text-label-10);
-    font-weight: 600;
-    line-height: 16px;
-    text-align: center;
-    font-variant-numeric: tabular-nums;
-  }
-  .bar__link .dot {
-    position: absolute;
-    top: 6px;
-    right: 8px;
-    width: 6px;
-    height: 6px; /* size */
-    border-radius: 50%;
-    background: var(--signal);
-    animation: pulse 2.2s ease-in-out infinite;
-  }
-
-  .bar__theme {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-family: var(--mono);
-    font-size: var(--text-label);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    padding: 8px 12px;
-    border-radius: var(--r-ctl);
-    background: var(--paper-deep);
-    color: var(--dim);
-    transition:
-      color var(--t-fast) ease,
-      background var(--t-fast) ease;
-  }
-  .bar__theme:hover {
-    color: var(--ink);
-  }
-  .bar__theme b {
-    color: var(--live);
-    font-weight: 500;
-  }
-  .bar__theme .sw {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    border: 1.5px solid var(--live);
-    background: transparent;
-    transition: background var(--t-fast) ease;
-  }
-  [data-theme="dark"] .bar__theme .sw {
-    background: var(--live);
-  }
-
-  /* ---------- THE REGISTER RAIL — the drawing's left margin ----------
-     Signed-in desktop only. Collapsed it keeps the register numbers, which
-     is how a drawing indexes itself when there's no room for words. */
-  .shell {
-    --rail-w: 232px;
-    /* The desktop side panel's width (.sidepanel, 05-sheets-detail.css). */
-    --panel-w: 400px;
-    min-height: 100vh;
-  }
-  .shell[data-rail="closed"] {
-    --rail-w: 68px;
-  }
-  .rail {
-    display: none;
-  }
-
-  .rail__head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 0 16px 0 20px;
-    flex: none;
-  }
-  .rail__logo {
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    font-size: var(--text-body);
-    height: 40px;
-    display: flex;
-    align-items: center;
-  }
-  .rail__logo em {
-    font-style: normal;
-    color: var(--signal);
-  }
-  .rail__logo-mark {
-    display: none;
-  }
-
-  .rail__rows {
-    display: block;
-    margin-top: 16px;
-    flex: 1 1 auto;
-    overflow-y: auto;
-  }
-  .railrow {
-    display: grid;
-    grid-template-columns: 22px minmax(0, 1fr);
-    align-items: center;
-    gap: 12px;
-    min-height: var(--touch);
-    padding: 8px 20px;
-    position: relative;
-    white-space: nowrap;
-    transition: background var(--t-fast) ease;
-  }
-  .railrow:hover {
-    background: var(--tile-2);
-  }
-  /* The margin column: a stroke icon where the register number used to be.
-     Icons survive the collapsed rail, which bare digits never did. */
-  .railrow__ico {
-    position: relative;
-    display: grid;
-    place-items: center;
-    color: var(--dim);
-    transition:
-      color var(--t-fast) ease,
-      transform var(--t-move) var(--spring);
-  }
-  .railrow:hover .railrow__ico {
-    transform: translateX(2px);
-  }
-  .railrow.is-here .railrow__ico {
-    transform: none;
-  }
-  /* Attention, said small enough to survive collapse: a live dot riding the
-     icon. The full count lives in the label's chip when the rail is open. */
-  .railrow__dot {
-    position: absolute;
-    top: -2px;
-    right: -3px;
-    width: 6px;
-    height: 6px; /* size */
-    border-radius: 50%;
-    background: var(--signal);
-    /* A paper ring so the dot reads against any icon stroke behind it. */
-    box-shadow: 0 0 0 2px var(--paper);
-  }
-  /* Weight belongs to the row you're on. Every row used to be 16/600, which
-     spent the emphasis before anything was selected and left parents and
-     children indistinguishable. */
-  .railrow__label {
-    font-size: var(--text-small);
-    font-weight: 500;
-    letter-spacing: -0.005em;
-    color: var(--ink);
-    overflow: hidden;
-    opacity: 1;
-    transition:
-      opacity var(--t-fast) ease 80ms,
-      transform var(--t-move) var(--spring);
-  }
-  /* Every row keeps one height. The page chip is 26px tall, which pushed a
-     badged row (Marketplace holding a count, Offers) 5px past its neighbours
-     and broke the rail's pitch — in the rail it's a count pill, sized to sit
-     inside the label's line box. */
-  .railrow .chip {
-    height: 20px;
-    min-width: 18px;
-    justify-content: center;
-    padding: 0 4px;
-    font-size: var(--text-label-10);
-    letter-spacing: 0.04em;
-  }
-  .railrow:hover .railrow__ico {
-    color: var(--ink);
-  }
-  /* the register you're on: a raised plate, live margin ink, and the one
-     weight step the rail reserves for it */
-  .railrow.is-here {
-    background: var(--tile);
-  }
-  .railrow.is-here .railrow__ico {
-    color: var(--live);
-  }
-  .railrow.is-here .railrow__label {
-    font-weight: 600;
-  }
-  .railrow.is-here::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 50%;
-    width: 3px;
-    height: 16px;
-    margin-top: -8px;
-    background: var(--live);
-  }
-
-  /* ---------- rail section heading — the Marketplace family ----------
-     A caption on the four rows beneath it, never a link and never a
-     disclosure: every child stays one click from anywhere in the app. It
-     carries the family's active state so the rail says which *section* you're
-     in as well as which sheet. */
-  /* Parent row + disclosure. The link fills the row at top-level weight;
-     the chevron is its own 32px control so expanding never risks a
-     navigation, and vice versa. */
-  /* The family is one block in the rail's rhythm: the same air above the
-     parent row as below the last child, folded or open. The old margin sat on
-     the parent row alone, so Marketplace hung 6px low and its children ran
-     straight into Garage. */
-  /* No margin: Marketplace is an ordinary top-level row, so it must sit on
-     exactly the same rhythm as Home/Garage/Messages. A 6px band above
-     and below put it in a slot 12px taller than every other row, which reads
-     as a row that isn't quite aligned with its neighbours. The family reads as
-     a group from the indent and margin rule on its children, not from air. */
-  .railfamily {
-    margin: 0;
-  }
-  .railfam {
-    position: relative;
-  }
-  .railfam__link {
-    padding-right: 40px;
-  }
-  .railfam__toggle {
-    position: absolute;
-    right: 10px;
-    top: 50%;
-    transform: translateY(-50%);
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    border-radius: var(--r-ctl);
-    color: var(--dim);
-    transition:
-      color var(--t-fast) ease,
-      background var(--t-fast) ease;
-  }
-  .railfam__toggle:hover {
-    color: var(--ink);
-    background: var(--ghost);
-  }
-  /* The back-chevron points left; open rotates it to point down, closed to
-     point right — the same grammar as every disclosure since the dawn of
-     sidebars. */
-  .railfam__toggle > svg {
-    transform: rotate(180deg);
-    transition: transform var(--t-move) var(--spring);
-  }
-  .railfam__toggle.is-open > svg {
-    transform: rotate(-90deg);
-  }
-  /* Passing through the family with the section folded: the parent holds the
-     live margin ink without claiming aria-current. */
-  .railrow.is-holding .railrow__ico {
-    color: var(--live);
-  }
-  .railrow.is-holding::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 50%;
-    width: 3px;
-    height: 16px;
-    margin-top: -8px;
-    background: var(--live);
-    opacity: 0.55;
-  }
-
-  /* The disclosure body: rows stay mounted so the collapsed icon rail can
-     always show them; the fold is a grid-rows collapse, which animates
-     without measuring heights. */
-  .railkids {
-    display: grid;
-    grid-template-rows: 1fr;
-    transition: grid-template-rows var(--t-move) var(--spring);
-  }
-  .railkids__in {
-    min-height: 0;
-    overflow: hidden;
-  }
-  /* Air at the ends of the open list, so the children sit *inside* the
-     section instead of butting against the parent row and Garage. It rides on
-     the first/last rows rather than the container, so a 0fr fold still
-     collapses to nothing. */
-  .railkids__in > .railrow--child:first-child {
-    margin-top: 4px;
-  }
-  .railkids.is-folded {
-    grid-template-rows: 0fr;
-  }
-
-  /* Kept for the mobile index, which still uses the caption-style heading. */
-  .railgroup {
-    display: block;
-    padding: 20px 20px 8px;
-    white-space: nowrap;
-  }
-  .railgroup__label {
-    display: block;
-    font-family: var(--mono);
-    font-size: var(--text-label-10);
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: var(--dim);
-    overflow: hidden;
-  }
-  .railgroup.is-family .railgroup__label {
-    color: var(--live);
-  }
-  /* Children step down, not sideways: one size below the top-level rows,
-     dimmer ink at rest, under a hairline margin rule. The old version indented
-     them but kept 16/600 — they read as five more top-level pages. */
-  .railrow--child {
-    padding-top: 8px;
-    padding-bottom: 8px;
-    padding-left: 32px;
-  }
-  .railrow--child .railrow__label {
-    font-size: var(--text-small-13);
-    font-weight: 400; /* loaded Plex cuts only — 450 would synthesize */
-    color: var(--dim);
-  }
-  .railrow--child:hover .railrow__label {
-    color: var(--ink);
-  }
-  .railrow--child.is-here .railrow__label {
-    color: var(--ink);
-    font-weight: 600;
-  }
-  .railrow--child .railrow__ico > svg {
-    width: 15px;
-    height: 15px; /* size */
-  }
-  .railrow--child::after {
-    content: "";
-    position: absolute;
-    left: 20px;
-    top: 0;
-    bottom: 0;
-    width: 1px;
-    background: var(--rule-soft);
-  }
-  .railrow--child.is-here::after {
-    background: var(--rule-mid);
-  }
-
-  .rail__foot {
-    flex: none;
-    display: grid;
-    gap: 8px;
-    padding: 12px 16px 0;
-    border-top: 1px solid var(--rule-soft);
-    margin-top: 12px;
-  }
-  .rail__cta-mark {
-    display: none;
-  }
-  .railtoggle {
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    border-radius: var(--r-ctl);
-    flex: none;
-    color: var(--dim);
-    transition:
-      color var(--t-fast) ease,
-      background var(--t-fast) ease;
-  }
-  .railtoggle:hover {
-    color: var(--ink);
-    background: var(--paper-deep);
-  }
-
   /* ---------- THE INDEX — mobile/compact navigation ----------
      A second sheet unrolls over the page: numbered registers on ruled rows.
      The trigger is a stack of drafting rules that folds into a cross-out. */
@@ -650,30 +287,6 @@
     background: var(--live);
   }
 
-  /* ---------- index section heading — the Marketplace family ----------
-     Same contract as the rail's: a caption, not a link. Its children follow it
-     as ordinary index rows so Index → Orders stays one tap. */
-  .indexgroup {
-    display: grid;
-    grid-template-columns: 34px minmax(0, 1fr);
-    gap: 2px 16px;
-    padding: 16px 2px 4px;
-    border-top: 1px solid var(--rule-soft);
-  }
-  .indexgroup__label {
-    grid-column: 2;
-    font-family: var(--mono);
-    font-size: var(--text-label-11);
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--dim);
-  }
-  .indexgroup__note {
-    display: none;
-  }
-  .indexgroup.is-family .indexgroup__label {
-    color: var(--live);
-  }
   .indexrow--child {
     padding-left: 16px;
     min-height: var(--touch);
@@ -728,24 +341,603 @@
       transform var(--t-move) var(--spring) 420ms;
   }
 
-  .cat-ico {
-    width: 40px;
-    height: 40px;
-    border-radius: var(--r-ctl);
-    display: grid;
+  /* ---------- THE FRAME (DESIGN.md "Layout"; PRD 2026-12 N-1 to N-7) ----------
+     One frame for every page, signed in or out. Three arrangements:
+     - 900px and down, a phone: the top bar (56px) with the wordmark and
+       icons, the phone menu (a drawer), and the bar of icons at the bottom.
+     - 901 to 1180px: the side menu folded to 72px (signed in), the top bar
+       with its search field.
+     - Wider: the side menu at 232px, unless the member folded it.
+     Signed out there is no side menu: the top bar is the public header. */
+  .shell {
+    --rail-w: 232px;
+    /* The desktop side panel's width (.sidepanel, 05-sheets-detail.css). */
+    --panel-w: 400px;
+    min-height: 100vh;
+  }
+  .shell[data-rail="closed"] {
+    --rail-w: 72px;
+  }
+
+  /* The member's face: their photo, or the first letter of their name. */
+  .face {
+    display: inline-grid;
     place-items: center;
-    background: var(--paper-deep);
+    flex: none;
+    width: 32px;
+    height: 32px;
+    overflow: hidden;
+    border-radius: 50%;
+    background: var(--canvas-3);
     color: var(--ink);
+    font-size: var(--text-small);
+    font-weight: 600;
+  }
+  .face img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .face--lg {
+    width: 56px;
+    height: 56px;
     font-size: var(--text-section);
   }
 
-  /* ---------- bottom bar — phones and tablets (BottomNav) ----------
-     Below 1081px the rail goes away; the few top-level places move to a tab
-     bar on the bottom edge. It follows the bottom-surface contract (tokens):
-     one surface owns the edge, so it stands down wherever a purchase bar, a
-     save bar or a message composer is on the page, and while the keyboard
-     is up (the component sets `hidden`). Content reserves the same 76px
-     clearance as every other bottom surface. */
+  /* ---------- the side menu ----------
+     Every row a pill; the page you are on is the black one, and the black is
+     one piece (ChosenPiece) that travels to the new row. The menu is a size
+     container, so its folded look follows its own width, whether the window
+     is narrow or the member folded it. */
+  .rail {
+    display: none;
+    container: rail / inline-size;
+  }
+  .rail__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex: none;
+    min-height: var(--touch);
+    padding-left: 12px;
+  }
+  .rail__logo {
+    display: flex;
+    align-items: center;
+    min-height: var(--touch);
+    font-size: var(--text-section);
+  }
+  .railtoggle {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: var(--touch);
+    height: var(--touch);
+    border-radius: var(--radius-pill);
+    color: var(--ink-3);
+    transition:
+      color var(--t-fast) ease,
+      background var(--t-fast) ease;
+  }
+  .railtoggle:hover {
+    background: var(--canvas-2);
+    color: var(--ink);
+  }
+  .rail__rows {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1 1 auto;
+    margin-top: 16px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .rail__rows > .chosen-piece {
+    z-index: 0;
+  }
+  .railrow {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: var(--touch);
+    padding: 0 12px;
+    border-radius: var(--radius-pill);
+    color: var(--ink-2);
+    font-size: var(--text-body);
+    font-weight: 500;
+    letter-spacing: -0.012em;
+    white-space: nowrap;
+    transition:
+      background var(--t-fast) ease,
+      color var(--t-fast) ease,
+      transform var(--t-press-back) var(--ease-spring);
+  }
+  .railrow:hover {
+    background: var(--canvas-2);
+    color: var(--ink);
+  }
+  .railrow:active {
+    transform: scale(var(--press-scale));
+    transition-duration: var(--t-press);
+  }
+  /* The page you are on. Before the piece is placed (and wherever it stands
+     down) the row draws its own black; once it is placed the row lets it
+     show through. */
+  .railrow[aria-current="page"] {
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+  .has-piece > .railrow[aria-current="page"] {
+    background: transparent;
+    /* Its words turn light as the piece arrives, not before, so they are
+       never light on the light ground while the piece is on its way. */
+    transition:
+      color var(--t-slide) var(--ease-settle),
+      transform var(--t-press-back) var(--ease-spring);
+  }
+  .railrow__ico {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 24px;
+  }
+  .railrow__label {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* A count is black, never red (DESIGN.md "Colour"). */
+  .railrow__count {
+    flex: none;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 4px;
+    border-radius: var(--radius-pill);
+    background: var(--ink);
+    color: var(--on-ink);
+    font-size: var(--text-label);
+    font-weight: 600;
+    line-height: 20px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .railrow[aria-current="page"] .railrow__count {
+    background: var(--on-ink);
+    color: var(--ink);
+  }
+  /* The unread dot: where there is no room for a count (the folded menu,
+     the phone's bar). The one red in the frame besides the wordmark's. */
+  .railrow__dot {
+    position: absolute;
+    top: -2px;
+    right: -4px;
+    display: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--signal);
+    box-shadow: 0 0 0 2px var(--canvas);
+  }
+  /* Selling and its rows. The chevron is its own 40px control beside the
+     row, so unfolding never risks a navigation. */
+  /* A small gap above Selling, as drawn: what you buy and own above, what
+     you sell below. */
+  .railrow--family {
+    margin-top: 12px;
+    padding-right: 48px;
+  }
+  .railfold {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    flex: none;
+    align-self: flex-end;
+    width: var(--touch);
+    height: var(--touch);
+    /* Over the Selling row it follows: a row's height and the gap above. */
+    margin: calc(-1 * (var(--touch) + 4px)) 0 0 0;
+    border-radius: var(--radius-pill);
+    color: var(--ink-3);
+    transition: color var(--t-fast) ease;
+  }
+  .railfold:hover {
+    color: var(--ink);
+  }
+  .railrow--family[aria-current="page"] + .railfold,
+  .rail__rows:not(.is-unfolded) > .railrow--family.is-holding + .railfold {
+    color: var(--on-ink);
+  }
+  .railfold > svg {
+    transform: rotate(180deg);
+    transition: transform var(--t-move) var(--ease-spring);
+  }
+  .railfold.is-open > svg {
+    transform: rotate(-90deg);
+  }
+  .railrow--child {
+    padding-left: 48px;
+    font-size: var(--text-small);
+  }
+  .railrow--child .railrow__ico {
+    display: none;
+  }
+  .rail__rows:not(.is-unfolded) > .railrow--child {
+    display: none;
+  }
+  /* Folded with you on one of its rows: Selling stands in for it. */
+  .rail__rows:not(.is-unfolded) > .railrow--family.is-holding {
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+  .rail__foot {
+    display: grid;
+    gap: 8px;
+    flex: none;
+    margin-top: 8px;
+    padding-top: 12px;
+  }
+  .rail__me {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    padding: 4px 8px;
+    border-radius: var(--radius-pill);
+    transition: background var(--t-fast) ease;
+  }
+  .rail__me:hover {
+    background: var(--canvas-2);
+  }
+  .rail__me-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--text-small);
+    font-weight: 600;
+  }
+  /* List a part: the one filled action in the menus (N-3), a pill like
+     every button, in the large size, at the foot. (Through the foot, so it
+     outranks the button's own height, which is set later.) */
+  .rail__foot .rail__cta {
+    min-height: 56px;
+    white-space: nowrap;
+  }
+  /* Folded (72px): the seven icons stay, the words go; the title names
+     each row. No wordmark (F-2: the name, or nothing): the top is empty, or
+     holds the unfold button when the member folded the menu. Selling is a
+     plain link to its page; its rows are on the Selling strip there. */
+  @container rail (max-width: 120px) {
+    .rail__head {
+      justify-content: center;
+      padding-left: 0;
+    }
+    .rail__logo,
+    .railrow__count,
+    .railfold,
+    .rail__rows > .railrow--child {
+      display: none;
+    }
+    /* Out of sight, still each link's name. */
+    .railrow__label,
+    .rail__me-name,
+    .rail__cta-full {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .railrow {
+      justify-content: center;
+      padding: 0;
+    }
+    .railrow__dot {
+      display: block;
+    }
+    /* On one of Selling's pages, Selling is the black one. */
+    .rail__rows > .railrow--family.is-holding {
+      background: var(--ink);
+      color: var(--on-ink);
+    }
+    .rail__me {
+      justify-content: center;
+      padding: 4px 0;
+    }
+    .rail__foot .rail__cta {
+      padding: 0;
+    }
+  }
+
+  /* ---------- the top bar ---------- */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    background: var(--canvas);
+  }
+  .topbar__in {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    height: 64px;
+    max-width: var(--maxw);
+    margin: 0 auto;
+    padding: 0 clamp(16px, 4vw, 40px);
+  }
+  /* Signed out, the top bar is the public header: a rounded bar of its own
+     colour floating over the page's top, the page's width plus a little,
+     on every screen (glasshouse.css, .pubnav). */
+  .topbar[data-signed-in="false"] {
+    padding: 12px clamp(16px, 4vw, 40px) 0;
+    background: transparent;
+  }
+  .topbar[data-signed-in="false"] .topbar__in {
+    height: 56px;
+    max-width: calc(var(--maxw) - 40px);
+    padding: 0 8px 0 20px;
+    border-radius: var(--radius-pill);
+    background: var(--raised);
+  }
+  .topbar__search {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 440px;
+  }
+  /* The one search, and the parts fields on Home and the Marketplace: a
+     pill. Its colours, and its ring while you type, are the fields' own
+     (08-forms.css). */
+  :is(.topbar__search, form[data-parts-search]) .search {
+    border-radius: var(--radius-pill);
+  }
+  .topbar__links {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .topbar__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch);
+    padding: 0 16px;
+    border-radius: var(--radius-pill);
+    color: var(--ink-2);
+    font-size: var(--text-small);
+    font-weight: 500;
+    white-space: nowrap;
+    transition:
+      background var(--t-fast) ease,
+      color var(--t-fast) ease;
+  }
+  .topbar__link:hover {
+    background: var(--canvas-2);
+    color: var(--ink);
+  }
+  .topbar__link.is-here {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .topbar__acts {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+  }
+  .topbar__ico {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: var(--touch);
+    height: var(--touch);
+    border-radius: var(--radius-pill);
+    color: var(--ink-2);
+    transition:
+      background var(--t-fast) ease,
+      color var(--t-fast) ease,
+      transform var(--t-press-back) var(--ease-spring);
+  }
+  .topbar__ico:hover {
+    background: var(--canvas-2);
+    color: var(--ink);
+  }
+  .topbar__ico:active {
+    transform: scale(var(--press-scale));
+    transition-duration: var(--t-press);
+  }
+  .topbar__ico.is-here {
+    color: var(--ink);
+  }
+  /* A count on the cart or the bell: black, never red. */
+  .topbar__count {
+    position: absolute;
+    top: 0;
+    right: 0;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: var(--radius-pill);
+    background: var(--ink);
+    color: var(--on-ink);
+    box-shadow: 0 0 0 2px var(--canvas);
+    font-size: var(--text-label-10);
+    font-weight: 600;
+    line-height: 16px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .topbar__join {
+    margin-left: 4px;
+  }
+  /* Phone-only controls. */
+  .topbar__searchbtn,
+  .topbar__menubtn,
+  .topbar__searchclose {
+    display: none;
+  }
+  .topbar__menubtn {
+    background: var(--canvas-2);
+    color: var(--ink);
+  }
+
+  /* ---------- the phone menu: a drawer from the left ---------- */
+  .navdrawer {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    touch-action: pan-y;
+    visibility: hidden;
+    pointer-events: none;
+    transition: visibility 0s linear var(--t-move);
+  }
+  .navdrawer.is-open {
+    visibility: visible;
+    pointer-events: auto;
+    transition-delay: 0s;
+  }
+  /* The menu and the dimming follow a drag back (--drawer-pull, 0 to minus
+     the menu's width; --drawer-k, 1 to 0), set by LivesheetBar. Only a
+     sideways drag is the menu's: up and down still scroll it. */
+  .navdrawer__scrim {
+    position: absolute;
+    inset: 0;
+    background: var(--scrim);
+    opacity: 0;
+    transition:
+      opacity var(--t-move) var(--ease-settle),
+      translate var(--t-move) var(--ease-settle);
+  }
+  .navdrawer.is-open .navdrawer__scrim {
+    opacity: var(--drawer-k, 1);
+    translate: calc(var(--drawer-w) + var(--drawer-pull, 0px)) 0;
+  }
+  .navdrawer__panel {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    width: var(--drawer-w);
+    padding: calc(16px + env(safe-area-inset-top, 0px)) 24px calc(16px + env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* It scrolls itself, so it sets its own: up and down scroll it,
+       sideways is the drag that closes it. */
+    touch-action: pan-y;
+    background: var(--canvas);
+    transform: translateX(-100%);
+    transition: transform var(--t-move) var(--ease-settle);
+  }
+  .navdrawer.is-open .navdrawer__panel {
+    transform: translateX(var(--drawer-pull, 0px));
+  }
+  /* While a finger holds it, nothing eases: it is where the finger is. */
+  .drawer-drag .navdrawer__scrim,
+  .drawer-drag .navdrawer__panel {
+    transition: none;
+  }
+  .navdrawer__me {
+    display: grid;
+    justify-items: start;
+    gap: 8px;
+    padding: 8px 0;
+    font-size: var(--text-body);
+  }
+  .navdrawer__brand {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch);
+  }
+  .navdrawer__acts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 16px;
+  }
+  /* The sections as one list in two tones: grey, and the page you are on
+     black. */
+  .navdrawer__list {
+    display: grid;
+    margin-top: 16px;
+  }
+  .navrow {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-height: 48px;
+    color: var(--tone);
+    font-size: var(--text-title-26);
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+    transition: color var(--t-fast) ease;
+  }
+  .navrow:hover,
+  .navrow[aria-current="page"] {
+    color: var(--ink);
+  }
+  .navrow__ico {
+    flex: none;
+    width: 24px;
+    height: 24px;
+  }
+  .navrow--child {
+    min-height: var(--touch);
+    padding-left: 40px;
+    color: var(--ink-3);
+    font-size: var(--text-body-17);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+  }
+  .navrow__count {
+    margin-left: auto;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 8px;
+    border-radius: var(--radius-pill);
+    background: var(--ink);
+    color: var(--on-ink);
+    font-size: var(--text-label);
+    font-weight: 600;
+    letter-spacing: 0;
+    line-height: 24px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .navrow--quiet {
+    width: 100%;
+    color: var(--ink-2);
+    font-size: var(--text-body);
+    font-weight: 500;
+    letter-spacing: 0;
+    text-align: left;
+  }
+  .navdrawer__foot {
+    display: grid;
+    gap: 4px;
+    margin-top: auto;
+    padding-top: 16px;
+  }
+  .navdrawer__cta {
+    margin-top: 8px;
+  }
+
+  /* ---------- the phone's bar of icons (N-7) ----------
+     Icons only, a dot under the one you are on, List a part the one black
+     pill. One surface owns the bottom edge, so it stands down wherever a
+     purchase bar, a save bar or a message composer is on the page, and
+     while the keyboard is up (the component sets `hidden`). */
   .bnav {
     display: none;
   }
@@ -758,59 +950,152 @@
     list-style: none;
   }
   .bnav__item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
+    position: relative;
+    display: grid;
+    place-items: center;
     min-height: 56px;
-    color: var(--dim);
-    text-decoration: none;
-    /* The rail's live tick, moved to the top edge of the tab. */
-    box-shadow: inset 0 2px 0 transparent;
-    transition: color var(--t-move) ease, box-shadow var(--t-move) ease;
+    color: var(--ink-3);
+    transition: color var(--t-fast) ease;
   }
   .bnav__item.is-here {
     color: var(--ink);
-    box-shadow: inset 0 2px 0 var(--live);
+  }
+  .bnav__item.is-here::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 4px;
+    width: 4px;
+    height: 4px;
+    margin-left: -2px; /* size */
+    border-radius: 50%;
+    background: currentColor;
   }
   .bnav__item:focus-visible {
-    outline: 2px solid var(--live);
-    outline-offset: -2px;
+    outline: 2px solid var(--ink);
+    outline-offset: -4px;
+    border-radius: var(--radius-pill);
   }
   .bnav__ico {
     position: relative;
     display: grid;
     place-items: center;
+    transition: transform var(--t-press-back) var(--ease-spring);
   }
-  /* The bar's one filled item — "List a part", in the centre (PRD 2026-12
-     N-3, N-4). An action, not a place: its icon rides a filled plate the
-     width of a touch target, and its label reads at full ink beside the dim
-     places around it. The plate is 28px tall so plate, gap and label still
-     fit the 56px tab. */
-  .bnav__item--primary {
-    color: var(--ink);
+  .bnav__item:active .bnav__ico {
+    transform: scale(var(--press-scale));
+    transition-duration: var(--t-press);
   }
   .bnav__item--primary .bnav__ico {
-    width: var(--touch);
-    height: 28px; /* size */
-    border-radius: var(--r-ctl);
-    background: var(--live);
+    width: 52px;
+    height: 36px; /* size */
+    border-radius: var(--radius-pill);
+    background: var(--ink);
     color: var(--on-ink);
-    transition: background var(--t-fast) ease;
   }
-  .bnav__item--primary:hover .bnav__ico {
-    background: var(--live-hover);
+  .bnav .railrow__dot {
+    display: block;
   }
-  .bnav__label {
-    /* A label at 12px: Plex Sans, as the tabs are, not the mono data face. */
-    font-family: var(--sans);
-    font-weight: 500;
-    font-size: var(--text-label);
-    line-height: 16px;
-    white-space: nowrap;
+
+  /* ---------- the three arrangements ---------- */
+  @media (min-width: 901px) {
+    .shell[data-signed-in="true"] .rail {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 61;
+      display: flex;
+      flex-direction: column;
+      width: var(--rail-w);
+      padding: 12px;
+      background: var(--canvas);
+      transition: width var(--t-move) var(--ease-settle);
+    }
+    .shell[data-signed-in="true"] .shell__body {
+      padding-left: var(--rail-w);
+      transition: padding-left var(--t-move) var(--ease-settle);
+    }
+    /* Signed in, the side menu carries the wordmark. */
+    .shell[data-signed-in="true"] .topbar__brand {
+      display: none;
+    }
+    /* Signed out, Marketplace and Sell sit on the right with the icons. */
+    .topbar__links {
+      margin-left: auto;
+    }
+    .topbar__links + .topbar__acts {
+      margin-left: 0;
+    }
+    /* The part page's buy bar (shown up to 980px, the cart's to 1023px)
+       starts where the menu ends rather than under it. */
+    .shell[data-signed-in="true"] .buybar {
+      left: var(--rail-w);
+    }
   }
-  @media (max-width: 1080px) {
+  @media (min-width: 901px) and (max-width: 1180px) {
+    .shell {
+      --rail-w: 72px;
+    }
+    .railtoggle {
+      display: none;
+    }
+  }
+  /* The Selling strip on a page stands down only beside the open side
+     menu with Selling unfolded, which lists the same rows. Beside the
+     folded menu (the window from 901 to 1180px, or folded by the member)
+     and with Selling folded, the strip is how you reach them. */
+  @media (min-width: 1181px) {
+    .shell[data-signed-in="true"]:not([data-rail="closed"]):has(.rail__rows.is-unfolded) .familynav {
+      display: none;
+    }
+  }
+  @media (max-width: 900px) {
+    .topbar__in {
+      gap: 8px;
+      height: 56px;
+    }
+    .topbar[data-signed-in="false"] .topbar__in {
+      padding: 0 8px 0 16px;
+    }
+    /* Signed out: cart, search and the menu. Join DRVN is on the bar at
+       the bottom and in the menu, so it leaves the header here. */
+    .topbar__search,
+    .topbar__links,
+    .topbar__theme,
+    .topbar__signin,
+    .topbar .topbar__join {
+      display: none;
+    }
+    .topbar__searchbtn,
+    .topbar__menubtn {
+      display: inline-grid;
+    }
+    /* A page with its own search (the Marketplace, Home) has no search
+       button: one search to a page. */
+    body:has(main form[data-parts-search]) .topbar__searchbtn {
+      display: none;
+    }
+    /* The search opened from its button: the field over the bar, and a way
+       to close it. */
+    .topbar.is-searching .topbar__search {
+      position: absolute;
+      top: 8px;
+      left: 16px;
+      right: 64px;
+      display: block;
+      max-width: none;
+    }
+    .topbar.is-searching .topbar__searchclose {
+      position: absolute;
+      top: 8px;
+      right: 16px;
+      display: inline-grid;
+    }
+    .topbar.is-searching .topbar__brand,
+    .topbar.is-searching .topbar__acts {
+      visibility: hidden;
+    }
     .bnav {
       position: fixed;
       z-index: 40;
@@ -819,27 +1104,33 @@
       bottom: 0;
       display: block;
       padding: 0 8px env(safe-area-inset-bottom, 0px);
-      background: var(--tile);
-      border-top: 1px solid var(--rule-mid);
+      background: var(--canvas);
+      box-shadow: inset 0 1px 0 var(--hair);
+      transition:
+        transform var(--t-move) var(--ease-settle),
+        translate var(--t-move) var(--ease-settle);
+    }
+    /* Scrolled down, the bar slides away (BottomNav sets data-away); what
+       sits just above it follows it down rather than being left floating. */
+    .bnav[data-away] {
+      transform: translateY(100%);
+    }
+    body:has(.bnav[data-away]:not([hidden])) #main .agentchat .chatbox {
+      transform: translateY(calc(56px + 1px + env(safe-area-inset-bottom, 0px)));
     }
     /* The agent's own chat keeps the bar (A3 design 02): its composer sits
        just above it instead of taking the edge. The desktop side panel's
        chatbox never counts: the panel keeps its thread mounted while closed
-       and below 1081px (where it isn't drawn), so without this the bar went
-       missing on a phone-width window that had once opened the panel. */
+       and is not drawn here. */
     .bnav[hidden],
     body:has(.buybar, .savebar) .bnav,
     body:has(.chatbox:not(.sidepanel *)):not(:has(#main .agentchat)) .bnav {
       display: none;
     }
     /* R-audit-composer: pinned to the screen, just above the bar (56px of
-       tab plus its 1px rule, plus the safe area the bar pads itself with).
-       It used to be sticky, which only pins inside the chat section, and
-       that section starts mid-page: whenever its top edge was near the
-       bottom of the screen (on arrival, or scrolling) the composer slid
-       under the bar. Fixed, it is always whole and reachable. The page
-       keeps room for it: AgentChat publishes its measured height as
-       --agent-composer-h. Left and right follow the page's own gutter. */
+       bar, its 1px line, and the safe area the bar pads itself with), so it
+       is always whole and reachable. The page keeps room for it: AgentChat
+       publishes its measured height as --agent-composer-h. */
     #main .agentchat .chatbox {
       position: fixed;
       left: 0;
@@ -847,6 +1138,9 @@
       bottom: calc(56px + 1px + env(safe-area-inset-bottom, 0px));
       margin: 0;
       padding: 12px var(--gutter, 16px);
+      transition:
+        transform var(--t-move) var(--ease-settle),
+        translate var(--t-move) var(--ease-settle);
     }
     /* Keyboard up: the bar stands down (BottomNav), so the composer takes
        the edge itself, clear of the home indicator. */
@@ -865,12 +1159,63 @@
     body:not(:has(.buybar, .savebar, .chatbox:not(.sidepanel *))):has(.bnav:not([hidden])) .toast {
       bottom: calc(var(--bottom-surface-h, 80px) + 8px + env(safe-area-inset-bottom, 0px));
     }
+    /* A toast keeps its place by the edge when the bar has slid away (its
+       own movement is the toast's, so it moves by its bottom, not a slide). */
+    body:not(:has(.buybar, .savebar, .chatbox:not(.sidepanel *))):has(.bnav[data-away]:not([hidden])) .toast {
+      bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    }
+    /* The phone menu pushes the page aside by its width (glasshouse.js),
+       and a drag back brings it with the finger. The page moves by `left`,
+       not a transform, so what is pinned inside it stays pinned to the
+       screen; the bars pinned to the bottom move themselves. */
+    main {
+      position: relative;
+      left: 0;
+      transition: left var(--t-move) var(--ease-settle);
+    }
+    .topbar,
+    .foot:not(main *),
+    .buybar,
+    .savebar {
+      transition: translate var(--t-move) var(--ease-settle);
+    }
+    body:has(.navdrawer.is-open) main {
+      left: calc(var(--drawer-w) + var(--drawer-pull, 0px));
+    }
+    body:has(.navdrawer.is-open) :is(.topbar, .foot:not(main *), .bnav, .buybar, .savebar, #main .agentchat .chatbox) {
+      translate: calc(var(--drawer-w) + var(--drawer-pull, 0px)) 0;
+    }
+    .drawer-drag main,
+    .drawer-drag :is(.topbar, .foot:not(main *), .bnav, .buybar, .savebar, #main .agentchat .chatbox) {
+      transition: none;
+    }
   }
-  /* Five tabs on the narrowest phones (320px): the bar gives its side
-     padding to the columns, so "Marketplace" and "List a part" do not touch. */
+  /* The narrowest phones (320px): the bar gives its side padding to the
+     icons. */
   @media (max-width: 340px) {
     .bnav {
       padding-inline: 0;
+    }
+  }
+  /* Less movement asked for: the menu and the drawer arrive as a cut. */
+  @media (prefers-reduced-motion: reduce) {
+    .rail,
+    .shell__body,
+    .railrow,
+    .railfold > svg,
+    #main .agentchat .chatbox,
+    .navdrawer,
+    .navdrawer__scrim,
+    .navdrawer__panel,
+    main,
+    .topbar,
+    .foot,
+    .buybar,
+    .savebar,
+    .topbar__ico,
+    .bnav,
+    .bnav__ico {
+      transition: none;
     }
   }
 }
