@@ -452,7 +452,7 @@ export function SettingsPanel({
         </Block>
         )}
 
-        {active === "privacy" && privacySection}
+        {active === "privacy" && <>{privacySection}</>}
 
         {active === "agent" &&
           (agentSection ?? (
@@ -492,9 +492,9 @@ export function SettingsPanel({
         </Block>
         )}
 
-        {active === "shipping" && shippingSection}
+        {active === "shipping" && <>{shippingSection}</>}
 
-        {active === "shop" && shopSection}
+        {active === "shop" && <>{shopSection}</>}
 
         {active === "danger" && (
         <Block as="section" id="danger">
