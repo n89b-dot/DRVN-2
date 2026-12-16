@@ -6,7 +6,6 @@ import { useActionState, useId, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 
 import {
-  Badge,
   Block,
   Button,
   Checkbox,
@@ -254,22 +253,21 @@ export function CheckoutSteps({
     countryLabel(address.country),
   ].filter(Boolean);
 
+  // Where the buyer is, at the top of the step's first block: the two steps
+  // on one line, a tick once Shipping is done and the current one in ink.
+  const steps = (
+    <Stepper
+      flow="row"
+      label="Checkout progress"
+      steps={[
+        { label: "Shipping", state: paymentStep ? "done" : "now" },
+        { label: "Payment", state: paymentStep ? "now" : "todo" },
+      ]}
+    />
+  );
+
   return (
     <div className="grid gap-4">
-      {/* The system's documented step recipe (auto-numbered 01/02, live
-          numeral on the current step) — checkout previously hand-rolled a
-          dot-separated microlabel list while `.steps` had zero call sites. */}
-      <Stepper
-        label="Checkout progress"
-        steps={[
-          {
-            label: "Shipping",
-            state: paymentStep ? "done" : "now",
-            end: paymentStep ? <Badge tone="ok">Done</Badge> : undefined,
-          },
-          { label: "Payment", state: paymentStep ? "now" : "todo" },
-        ]}
-      />
 
       {/* Address form ↔ payment review is the app's largest single content
           swap; the crossfade keeps it reading as one continuous flow rather
@@ -290,6 +288,7 @@ export function CheckoutSteps({
               previous anatomy scattered four identical "Change" controls,
               three of which did the same thing. */}
           <Block className="grid gap-3">
+            {steps}
             <TileHead label={<>Delivery &amp; contact</>} end={<TextLink onClick={() => setEditingAddress(true)} className="shrink-0">
                 Edit
               </TextLink>} />
@@ -418,6 +417,7 @@ export function CheckoutSteps({
             }}
               className="grid gap-4"
           >
+          {steps}
           <fieldset disabled={!ready} className="contents">
           <HiddenField name="idempotency_key" value={idempotencyKey} />
           {orderId && <HiddenField name="order_id" value={orderId} />}

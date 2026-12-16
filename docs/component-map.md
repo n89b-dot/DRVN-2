@@ -168,7 +168,7 @@ The frame every page sits in, its heading, and how things arrive on screen.
 - **Use it for:** The largest thing on a page, once, at its top: what the page is, said as a sentence ("Parts for your **2022 BMW M4 Competition**"). Also the sentence in a `Panel`.
 - **Not for:** Section headings (use `PageHead`, `TileHead` or `SectionLabel`), more than one at a page's size (a StatementBlock's `xs` is the exception), or a count of parts as its point. Never typed in capitals.
 - **Built from:** no other shared component
-- **Used by:** components [CarHead](#carhead), [ImportFlow](#importflow), [OrderNext](#ordernext), [ProfileHeader](#profileheader), [SellForm](#sellform), [StatementBlock](#statementblock); pages `/garage`, `/home`, `/listings/[id]`, `/messages`, `/sell/import`, `/selling`; also `src/features/marketplace/page-content.tsx`
+- **Used by:** components [CarHead](#carhead), [ImportFlow](#importflow), [OrderNext](#ordernext), [ProfileHeader](#profileheader), [SellForm](#sellform), [StatementBlock](#statementblock); pages `/cart`, `/checkout`, `/garage`, `/home`, `/listings/[id]`, `/messages`, `/sell/import`, `/selling`; also `src/features/marketplace/page-content.tsx`
 - **Import:** `@/components/ui` (Page frame)
 
 ### TileHead
@@ -177,7 +177,7 @@ The frame every page sits in, its heading, and how things arrive on screen.
 - **Use it for:** The head of any `.tile` section.
 - **Not for:** Heads with bespoke inner structure — keep those raw.
 - **Built from:** [RowTitle](#rowtitle), [SectionLabel](#sectionlabel)
-- **Used by:** components [CheckoutSteps](#checkoutsteps), [ProfileBody](#profilebody); pages `/admin/agent`, `/admin/agent/members/[id]`, `/admin/audit`, `/admin/orders/[id]`, `/admin/users`, `/agent`, `/cars/[slug]`, `/cart`, `/checkout`, `/docs/components`, `/fees`, `/garage`, `/garage/[id]/edit`, `/listings`, `/listings/[id]`, `/marketplace`, `/notifications`, `/offers`, `/offers/[id]`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/saved`, `/selling`, `/settings`
+- **Used by:** components [CheckoutSteps](#checkoutsteps), [ProfileBody](#profilebody); pages `/admin/agent`, `/admin/agent/members/[id]`, `/admin/audit`, `/admin/orders/[id]`, `/admin/users`, `/agent`, `/cars/[slug]`, `/cart`, `/docs/components`, `/fees`, `/garage`, `/garage/[id]/edit`, `/listings`, `/listings/[id]`, `/marketplace`, `/notifications`, `/offers`, `/offers/[id]`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/saved`, `/selling`, `/settings`
 - **Import:** `@/components/ui` (Page frame)
 
 ### TitleMark
@@ -840,7 +840,7 @@ Figures, ratings, labelled values and the small marks that say what state someth
 - **Use it for:** A card's condition or grade, a listing's sold/live state, a saved or failed notice, anything that labels what a thing is or what state it is in.
 - **Not for:** Order/offer lifecycle — StatusChip. Filters — FilterLink/ActiveFilterChip.
 - **Built from:** [Icon](#icon)
-- **Used by:** components [ActionFooter](#actionfooter), [AgentHeader](#agentheader), [CheckoutSteps](#checkoutsteps), [ConditionSummary](#conditionsummary), [KindBadge](#kindbadge), [ListingRow](#listingrow), [ReportButton](#reportbutton), [SellForm](#sellform); pages `(admin) frame`, `/admin`, `/admin/agent`, `/admin/agent/members/[id]`, `/admin/cases`, `/admin/copyright`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/orders/[id]`, `/admin/payments`, `/admin/products`, `/admin/reports`, `/admin/settings`, `/admin/users`, `/admin/users/[id]`, `/cars/[slug]`, `/garage/[id]/edit`, `/listings`, `/listings/[id]`, `/notifications`, `/offers`, `/orders`, `/orders/[id]`, `/saved`, `/settings`, `/u/[username]`; also `src/features/agent/agent-panel.tsx`, `src/features/agent/ask-agent-button.tsx`, `src/features/agent/open-agent-button.tsx`
+- **Used by:** components [ActionFooter](#actionfooter), [AgentHeader](#agentheader), [ConditionSummary](#conditionsummary), [KindBadge](#kindbadge), [ListingRow](#listingrow), [ReportButton](#reportbutton), [SellForm](#sellform); pages `(admin) frame`, `/admin`, `/admin/agent`, `/admin/agent/members/[id]`, `/admin/cases`, `/admin/copyright`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/orders/[id]`, `/admin/payments`, `/admin/products`, `/admin/reports`, `/admin/settings`, `/admin/users`, `/admin/users/[id]`, `/cars/[slug]`, `/garage/[id]/edit`, `/listings`, `/listings/[id]`, `/notifications`, `/offers`, `/orders`, `/orders/[id]`, `/saved`, `/settings`, `/u/[username]`; also `src/features/agent/agent-panel.tsx`, `src/features/agent/ask-agent-button.tsx`, `src/features/agent/open-agent-button.tsx`
 - **Import:** `@/components/ui` (Facts and states)
 
 ### Countdown
@@ -934,16 +934,16 @@ Figures, ratings, labelled values and the small marks that say what state someth
 - **Use it for:** A figure that is always there and never grows: a price, an offer, "2 days", "30 days". The words it belongs to sit beside it.
 - **Not for:** A number of parts, ever (a count is a word in a sentence), a figure that can grow without limit, or several on one view.
 - **Built from:** no other shared component
-- **Used by:** components [OrderNext](#ordernext); pages `/listings/[id]`
+- **Used by:** components [OrderNext](#ordernext); pages `/cart`, `/checkout`, `/listings/[id]`
 - **Import:** `@/components/ui` (Facts and states)
 
 ### StatusChip
 
-- **Job:** Order/offer lifecycle state as a word in ink after a dot in the state's colour (`statusTone`: green done or paid, amber held or due, blue on its way, deep red failed, grey over). `late` says "Late" in amber.
-- **Use it for:** Orders, offers, and anywhere an order-family status appears; OrderNext's label.
-- **Not for:** Any other state — Badge with a tone.
+- **Job:** Order/offer lifecycle state as a word in ink after a dot in the state's colour (`statusTone`: green done or paid, amber held or due, blue on its way, deep red failed, grey over). `late` says "Late" in amber. Given words as children and a `tone`, it says a state that isn't an order's the same way (a cart line "Already sold").
+- **Use it for:** Orders, offers, and anywhere an order-family status appears; OrderNext's label; why a cart line can't be bought.
+- **Not for:** A count or a category — Badge with a tone.
 - **Built from:** no other shared component
-- **Used by:** pages `/offers`, `/offers/[id]`, `/orders`, `/orders/[id]`
+- **Used by:** pages `/cart`, `/offers`, `/offers/[id]`, `/orders`, `/orders/[id]`
 - **Import:** `@/components/commerce` (Facts and states)
 
 ### SummaryLine
@@ -979,7 +979,7 @@ What a person is told after an action, when there is nothing to show, and while 
 
 ### EmptyState
 
-- **Job:** The undrawn grey block — the page's icon on a raised circle (no `icon`, no mark), title, body, optional action; `reveal` brings it in with the page. `hero` draws it taller when it is the page's whole content.
+- **Job:** The undrawn grey block — the page's icon on a raised circle (no `icon`, no mark), title (left out where the page's heading already says it), body, optional action; `reveal` brings it in with the page. `hero` draws it taller when it is the page's whole content.
 - **Use it for:** Every empty collection or missing object.
 - **Built from:** [Icon](#icon), [Rv](#rv)
 - **Used by:** components [ProfileBody](#profilebody); pages `/`, `/admin`, `/agent`, `/cars/[slug]`, `/cart`, `/garage`, `/listings`, `/listings/[id]`, `/messages`, `/notifications`, `/offers`, `/orders`, `/saved`, `/sell/import`; also `src/features/marketplace/results.tsx`, `src/features/marketplace/retrieval-error.tsx`
@@ -1490,7 +1490,7 @@ Workflows that live with their page and are not shared. Listed so you find them 
 
 - **Job:** The checkout workflow (shipping → payment), shared by cart and order checkout.
 - **Use it for:** Feature-owned; the Stepper and field primitives inside it are the reusable parts.
-- **Built from:** [Badge](#badge), [Block](#block), [Button](#button), [Checkbox](#checkbox), [FieldHint](#fieldhint), [FieldRow](#fieldrow), [FormStatus](#formstatus), [HiddenField](#hiddenfield), [PlainInput](#plaininput), [RowList](#rowlist), [RowMeta](#rowmeta), [RowTitle](#rowtitle), [SectionLabel](#sectionlabel), [Select](#select), [Stepper](#stepper), [SummaryLine](#summaryline), [TextField](#textfield), [TextLink](#textlink), [TileHead](#tilehead)
+- **Built from:** [Block](#block), [Button](#button), [Checkbox](#checkbox), [FieldHint](#fieldhint), [FieldRow](#fieldrow), [FormStatus](#formstatus), [HiddenField](#hiddenfield), [PlainInput](#plaininput), [RowList](#rowlist), [RowMeta](#rowmeta), [RowTitle](#rowtitle), [SectionLabel](#sectionlabel), [Select](#select), [Stepper](#stepper), [SummaryLine](#summaryline), [TextField](#textfield), [TextLink](#textlink), [TileHead](#tilehead)
 - **Used by:** pages `/checkout`, `/orders/[id]/checkout`
 - **Import:** `@/app/(discover)/checkout/checkout-steps` (Buying and selling)
 
