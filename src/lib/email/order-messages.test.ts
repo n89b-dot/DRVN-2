@@ -32,8 +32,8 @@ describe("order emails say what happened, safely (OS-W41, report five #116)", ()
     expect(email.html).not.toContain("<script>");
     expect(email.html).not.toContain("<b>999");
     expect(email.text).toContain("https://drvn.example/orders/a1b2c3d4-0000-4000-8000-000000000001");
-    expect(email.text).toContain("Notification settings: https://drvn.example/settings#notifications");
-    expect(email.html).toContain('href="https://drvn.example/settings#notifications"');
+    expect(email.text).toContain("Notification settings: https://drvn.example/settings/notifications");
+    expect(email.html).toContain('href="https://drvn.example/settings/notifications"');
   });
 
   it("the sale email gives the dispatch deadline; the dispatch email the tracking", () => {

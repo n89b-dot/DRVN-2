@@ -229,7 +229,7 @@ test("Flow A — DRVN Shipping: rates → label → webhook delivery", async ({ 
   await signUp(buyer, buyerA);
 
   // Seller ship-from profile (stub provider verifies instantly).
-  await seller.goto("/settings#shipping");
+  await seller.goto("/settings/shipping");
   await seller.getByLabel(/^name$/i).fill("E2E Seller");
   await seller.getByLabel(/street address/i).fill("2 Seller Way");
   await seller.getByLabel(/^city$/i).fill("Boise");
@@ -394,7 +394,7 @@ test("Flow E — return for refund: item travels back before money", async ({ br
   await signUp(seller, s);
   await enableSellerPayouts(s.username);
   // Return labels rate from the seller's ship-from profile.
-  await seller.goto("/settings#shipping");
+  await seller.goto("/settings/shipping");
   await seller.getByLabel(/^name$/i).fill("E2E Seller E");
   await seller.getByLabel(/street address/i).fill("3 Seller Way");
   await seller.getByLabel(/^city$/i).fill("Boise");

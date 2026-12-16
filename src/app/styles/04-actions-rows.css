@@ -1076,4 +1076,58 @@
   .feetable .feetable__net {
     font-weight: 600;
   }
+
+  /* ---------- SettingRow — one thing in Settings (7.2) ----------
+     Its name, what it is set to now in the second ink, an arrow when it
+     opens. Groups are white blocks of rows; the row open beside the list is
+     grey (only where the list and the open one share the screen). */
+  .settinggroup {
+    display: grid;
+    gap: 8px;
+  }
+  .settinggroup__rows {
+    display: grid;
+    padding: 8px;
+    border-radius: var(--r-block);
+    background: var(--raised);
+  }
+  .settingrow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2px 12px;
+    min-height: 48px;
+    padding: 12px 16px;
+    border-radius: var(--r-ctl);
+    color: var(--ink);
+  }
+  .settingrow.is-fixed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .settingrow__name {
+    grid-column: 1;
+    font-size: var(--text-body);
+    font-weight: 600;
+  }
+  .settingrow__value {
+    grid-column: 1;
+    font-size: var(--text-small);
+    color: var(--ink-2);
+  }
+  .settingrow__arrow {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    width: 16px;
+    height: 16px;
+    color: var(--ink-3);
+  }
+  a.settingrow:hover,
+  .settingrow.is-on {
+    background: var(--canvas-2);
+  }
+  @media (max-width: 640px) {
+    .settingrow.is-on {
+      background: transparent;
+    }
+  }
 }

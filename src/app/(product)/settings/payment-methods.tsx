@@ -13,12 +13,13 @@ import type { CommerceState } from "@/features/commerce/actions";
 import type { SavedCard } from "@/lib/payments/customers";
 import {
   Button,
+  buttonClass,
+  ConfirmDialog,
   Dialog,
   DialogActions,
   DialogPanel,
   FieldError,
   FieldHint,
-  HiddenField,
   ObjectRow,
   RowList,
   RowMeta,
@@ -29,6 +30,10 @@ import {
 } from "@/components/ui";
 
 import { setupAlreadySaved } from "./card-setup";
+
+function cardName(card: SavedCard) {
+  return card.kind === "link" ? "Link" : `${card.brand.charAt(0).toUpperCase()}${card.brand.slice(1)} •••• ${card.last4}`;
+}
 
 /**
  * P22 — saved cards in Settings. Reference pass: Preply (concise section),
@@ -75,30 +80,36 @@ export function PaymentMethods({ cards }: { cards: SavedCard[] }) {
   }
 
   return (
-    <div className="mt-4 border-t border-[color:var(--rule-soft)] pt-4">
-      <SectionLabel variant="heading">Payment methods</SectionLabel>
-
+    <div className="grid gap-3">
       {cards.length === 0 ? (
-        <FieldHint className="mt-2">
+        <FieldHint>
           No saved cards. Cards you save at checkout appear here.
         </FieldHint>
       ) : (
-        <RowList className="mt-2">
+        <RowList>
           {cards.map((card) => (
             <ObjectRow
               key={card.id}
               actions={
-                <form action={removeAction}>
-                  <HiddenField name="payment_method_id" value={card.id} />
-                  <Button variant="quiet" type="submit" disabled={removing}>
-                    Remove
-                  </Button>
-                </form>
+                // Asks first (7.2): a removed card has to be typed in again.
+                <ConfirmDialog
+                  title={`Remove ${cardName(card)}?`}
+                  consequences="It comes off your saved cards. You can add it again at checkout or here."
+                  confirmLabel="Remove card"
+                  cancelLabel="Keep it"
+                  triggerClassName={buttonClass("quiet")}
+                  triggerDisabled={removing}
+                  formAction={removeAction}
+                  hidden={{ payment_method_id: card.id }}
+                  pending={removing}
+                >
+                  Remove
+                </ConfirmDialog>
               }
             >
               <span className="min-w-0">
                 <RowTitle as="span" className="block uppercase">
-                  {card.kind === "link" ? "Link" : `${card.brand} •••• ${card.last4}`}
+                  {cardName(card)}
                 </RowTitle>
                 <RowMeta as="span" className="block truncate">
                   {card.kind === "link"
@@ -111,10 +122,10 @@ export function PaymentMethods({ cards }: { cards: SavedCard[] }) {
         </RowList>
       )}
 
-      <TextLink onClick={startAdd} disabled={starting} className="mt-3 text-left">
+      <TextLink onClick={startAdd} disabled={starting} className="text-left">
         {starting ? "Starting…" : "+ Add a card"}
       </TextLink>
-      <FieldHint className="mt-2">
+      <FieldHint>
         Card details are held by Stripe — DRVN never sees them.
       </FieldHint>
 

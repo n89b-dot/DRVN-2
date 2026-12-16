@@ -28,7 +28,10 @@ export async function proxy(request: NextRequest) {
   request.headers.set("x-nonce", nonce);
   request.headers.set("Content-Security-Policy", csp);
   const response = await updateSession(request);
-  response.headers.set("Content-Security-Policy", csp);
+  // /confirm draws its own page under a stricter policy of its own
+  // (`default-src 'none'` and its one stylesheet's hash, 7.2): setting the
+  // app's here would replace it on the way out.
+  if (request.nextUrl.pathname !== "/confirm") response.headers.set("Content-Security-Policy", csp);
   response.headers.set("Reporting-Endpoints", reportingEndpointsHeader());
   // A signed-out visitor's browse pages may be kept by the browser for Back;
   // everything else is kept by nothing (src/lib/http/page-cache.ts).
