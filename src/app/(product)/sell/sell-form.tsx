@@ -3,8 +3,6 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { unstable_rethrow } from "next/navigation";
 
-import { AnimatePresence, motion } from "motion/react";
-
 import {
   ActionFooter,
   Alert,
@@ -20,10 +18,11 @@ import {
   FieldHint,
   FieldRow,
   FormSection,
+  FormSectionNav,
   HiddenField,
   Media,
-  MobileActionBar,
   Note,
+  Panel,
   PhotoAction,
   PhotoActionBar,
   photoGridClass,
@@ -33,13 +32,14 @@ import {
   Radio,
   SectionLabel,
   Select,
+  Statement,
   TextArea,
   TextField,
   TextLink,
   ValidationSummary,
 } from "@/components/ui";
 import { SELLER_AGENT_HINT } from "@/lib/agent/copy";
-import { expand } from "@/lib/motion";
+import { cx } from "@/lib/format";
 import { checklistFor, GRADES, type ChecklistAnswer } from "@/lib/marketplace/grading";
 import { CATEGORIES, CONDITIONS } from "@/lib/marketplace/taxonomy";
 import { shotListFor } from "@/lib/marketplace/photo-guide";
@@ -104,6 +104,9 @@ export type ListingAgentLimits = {
   style: "firm" | "balanced" | "flexible";
   acknowledged: boolean;
 };
+
+/** The most photos a listing holds (the server keeps no more). */
+const MAX_PHOTOS = 12;
 
 const AGENT_STYLE_HINT: Record<ListingAgentLimits["style"], string> = {
   firm: "Firm holds near your target and moves in small steps.",
@@ -222,7 +225,8 @@ export function SellForm({
   const [shippingMode, setShippingMode] = useState<"flat" | "drvn" | "pickup_only">(
     listing?.shipping_mode ?? "flat"
   );
-  const [uploadError, setUploadError] = useState<string | null>(null);
+  /** Said when a drop or a choice brought more photos than there is room for. */
+  const [photoNote, setPhotoNote] = useState<string | null>(null);
   /** The photo whose alt-text field is open (one at a time). */
   const [editingAlt, setEditingAlt] = useState<string | null>(null);
   // Kept for the lifetime of this form so a retry after a lost Server Action
@@ -275,6 +279,9 @@ export function SellForm({
   const [fitmentCount, setFitmentCount] = useState(
     listing?.fitments?.length ?? prefill?.fitment?.length ?? 0
   );
+  // The fitment notes stay uncontrolled; this copy only tells the band
+  // whether Fitment is filled in.
+  const [notesText, setNotesText] = useState(listing?.compatibility_notes ?? prefill?.compatibilityNotes ?? "");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const usedNeedsGrade = condition !== "new";
@@ -379,10 +386,15 @@ export function SellForm({
   const uploading = queue.uploading;
   const pendingUploads = queue.items.filter((item) => item.status !== "done");
 
+  /** A listing holds 12 photos. More than there is room for: the first
+   *  that fit are taken, and the seller is told, rather than every one
+   *  uploading and the server quietly keeping 12. */
   function handleFiles(files: FileList | null) {
     if (!files?.length) return;
-    setUploadError(null);
-    queue.addFiles(files);
+    const room = Math.max(0, MAX_PHOTOS - images.length - pendingUploads.length);
+    const taken = Array.from(files).slice(0, room);
+    setPhotoNote(taken.length < files.length ? "A listing takes up to 12 photos." : null);
+    if (taken.length) queue.addFiles(taken);
   }
 
   /** Reorder is a swap with a neighbour; moving index 0 changes the cover. */
@@ -422,17 +434,49 @@ export function SellForm({
 
   const errorEntries = Object.entries(fieldErrors);
 
-  // The four things a strong listing has, shown at the top and — on a phone,
-  // where the top scrolls away — in the pinned commit bar.
-  const readiness = [
-    { label: "Photos", done: images.length > 0 },
-    { label: "Condition", done: !usedNeedsGrade || Boolean(grade) },
-    { label: "Fitment", done: fitmentCount > 0 },
-    // "0.00" is the blank default, not a decision — only a real price (or a
-    // non-flat mode) counts, matching the "$0 shipping" check below.
-    { label: "Shipping", done: shippingMode !== "flat" || Number(shipping) > 0 },
+  // "0.00" is the blank default, not a decision — only a real price (or a
+  // non-flat mode) counts as shipping decided, matching the "$0 shipping"
+  // line in Before you publish.
+  const shippingDecided = shippingMode !== "flat" || Number(shipping) > 0;
+  const priceSet = price.trim() !== "" && Number.isFinite(Number(price)) && Number(price) > 0;
+  // The band over the form: a section's name turns black once it is in.
+  const sections = [
+    { id: "sell-sec-photos", label: "Photos", done: images.length > 0 },
+    {
+      id: "sell-sec-part",
+      label: "The part",
+      done: Boolean(titleText.trim()) && Boolean(category) && (!usedNeedsGrade || Boolean(grade)),
+    },
+    { id: "sell-sec-source", label: "Where it came from", done: Boolean(sourceCarId) },
+    { id: "sell-sec-fitment", label: "Fitment", done: fitmentCount > 0 || Boolean(notesText.trim()) },
+    { id: "sell-sec-price", label: "Price, shipping & location", done: priceSet && shippingDecided },
   ];
-  const readyCount = readiness.filter((r) => r.done).length;
+  const sourceCar = cars.find((car) => car.id === sourceCarId);
+
+  // Before you publish (a new listing only). Blockers first: money needs
+  // somewhere to go, and a public listing needs its picture. Then advice.
+  const showChecklist = !isEdit;
+  const checklist: { key: string; need: boolean; done: boolean; text: string; fix?: { href: string; label: string } }[] = [
+    ...(canPublish
+      ? []
+      : [{ key: "payouts", need: true, done: false, text: "Payouts aren't set up — required to publish.", fix: { href: "/payouts", label: "Set up payouts →" } }]),
+    images.length
+      ? { key: "photos", need: true, done: true, text: `${images.length} ${images.length === 1 ? "photo" : "photos"} added.` }
+      : { key: "photos", need: true, done: false, text: "No photos yet — add at least one to publish.", fix: { href: "#sell-photos", label: "Add photos →" } },
+    ...(usedNeedsGrade
+      ? [grade
+          ? { key: "grade", need: false, done: true, text: "Graded, with its condition said." }
+          : { key: "grade", need: false, done: false, text: "No grade set for a used part — buyers weight this heavily." }]
+      : []),
+    shippingDecided
+      ? { key: "shipping", need: false, done: true, text: "Shipping decided." }
+      : { key: "shipping", need: false, done: false, text: "Shipping is $0 — confirm that's intentional, not just unset." },
+    ...(cars.length
+      ? [sourceCar
+          ? { key: "source", need: false, done: true, text: `From your ${carTitle(sourceCar)}.` }
+          : { key: "source", need: false, done: false, text: "No source car linked." }]
+      : []),
+  ];
 
   const publishBlocked = !isEdit && !canPublish;
   const commitLabel = pending
@@ -442,7 +486,7 @@ export function SellForm({
     : isEdit
       ? "Save changes"
       : "Publish";
-  /** The primary submit — the in-flow row and the phone's pinned bar share it. */
+  /** The one submit, in the floating bar at every width. */
   const commitButton = (
     // Gated publish stays focusable (a `disabled` button vanishes from the
     // tab order, so its checklist reference would never be announced) —
@@ -655,23 +699,24 @@ export function SellForm({
           }))}
         />
 
-        {/* Completeness checklist — a lightweight, live-updating nudge toward a
-            strong listing. The hard requirements are enforced in validate()
-            and on the server. */}
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-label uppercase tracking-[0.08em] text-dim">
-          {readiness.map((r, index) => (
-            <span key={r.label} className="contents">
-              {index > 0 && <span aria-hidden="true">·</span>}
-              <span>
-                {r.label} {r.done ? "✓" : "—"}
-              </span>
-            </span>
-          ))}
-        </div>
+        {/* The sections as a band: a name turns black when its part of the
+            listing is in, and the needle stands under the one on screen. */}
+        <FormSectionNav sections={sections} />
 
+        {/* A new listing has Before you publish beside the form from 901px,
+            and under it on a phone; an edit is the form alone. */}
+        <div
+          className={
+            showChecklist
+              ? "grid min-w-0 items-start gap-2 min-[901px]:grid-cols-[minmax(0,1fr)_clamp(300px,31%,380px)] min-[901px]:gap-3"
+              : "min-w-0"
+          }
+        >
+        <div className="grid min-w-0 gap-2 min-[901px]:gap-3">
         {/* Photos lead (M-5/W-2): the photo is what a buyer sees first on every
             card, and a public listing needs one. */}
         <FormSection
+          id="sell-sec-photos"
           step={1}
           title="Photos"
           hint={
@@ -781,15 +826,15 @@ export function SellForm({
                 );
               })()}
 
-            {images.length + pendingUploads.length < 12 && (
+            {images.length + pendingUploads.length < MAX_PHOTOS && (
               <DropZone
                 onFiles={handleFiles}
                 busy={uploading}
                 title={images.length ? "Add more photos" : "Add photos"}
                 body={
                   images.length
-                    ? "Drop them here or choose files. Drag the tiles above to reorder."
-                    : "Drop them here or choose files. Show the actual part, from a few angles."
+                    ? `${images.length} of ${MAX_PHOTOS} added. Show the actual part, from a few angles.`
+                    : "Show the actual part, from a few angles."
                 }
               />
             )}
@@ -801,15 +846,16 @@ export function SellForm({
               </SectionLabel>{" "}
               {shotListFor(subcategory || null, titleText).join(" · ")}
             </FieldHint>
-            {(fieldErrors.photos || uploadError) && (
+            {photoNote && <FieldHint className="!mt-0" aria-live="polite">{photoNote}</FieldHint>}
+            {fieldErrors.photos && (
               <FieldError aria-live="polite">
-                {fieldErrors.photos ?? uploadError}
+                {fieldErrors.photos}
               </FieldError>
             )}
           </div>
         </FormSection>
 
-        <FormSection step={2} title="The part — what you're releasing">
+        <FormSection id="sell-sec-part" step={2} title="The part" hint="What you're releasing.">
           <TextField
             id="sell-title"
             name="title"
@@ -1043,9 +1089,10 @@ export function SellForm({
         </FormSection>
 
         <FormSection
+          id="sell-sec-source"
           step={3}
           title="Where it came from"
-          hint="Optional — linking a car in your garage attaches the sheet's context to the listing."
+          hint="Optional — linking a car in your garage attaches its build to the listing."
         >
           <Select
             id="sell-source_car"
@@ -1056,7 +1103,7 @@ export function SellForm({
             className="max-w-none"
             hint={
               prefill?.modItemId
-                ? "Released off a build line — the listing will show on that line of the car sheet."
+                ? "Off a mod line — the listing shows on that line in your Garage."
                 : undefined
             }
           >
@@ -1070,9 +1117,10 @@ export function SellForm({
         </FormSection>
 
         <FormSection
+          id="sell-sec-fitment"
           step={4}
-          title="Fitment — what it fits"
-          hint="Seller-stated, shown as informational. Never a guarantee."
+          title="Fitment"
+          hint="What it fits. Seller-stated, shown as informational. Never a guarantee."
         >
           <FitmentPicker
             makes={makes}
@@ -1101,27 +1149,28 @@ export function SellForm({
             rows={3}
             maxLength={2000}
             defaultValue={listing?.compatibility_notes ?? prefill?.compatibilityNotes ?? ""}
+            onChange={(e) => setNotesText(e.target.value)}
             placeholder='e.g. "Needs the OEM bracket from a facelift car. Verify for RS5."'
             className="!max-w-none"
           />
         </FormSection>
 
-        <FormSection step={5} title="Price, shipping & location">
-          <FieldRow>
-            <TextField
-              id="sell-price"
-              name="price"
-              label="Asking price"
-              inputMode="decimal"
-              value={price}
-              onChange={(e) => setPrice(e.target.value)}
-              placeholder="0"
-              prefix="$"
-              error={fieldErrors.price}
-              hint={issueFor("price")}
-            />
-            {!agentOn && (
-              <>
+        <FormSection id="sell-sec-price" step={5} title="Price, shipping & location">
+          <TextField
+            id="sell-price"
+            name="price"
+            label="Asking price"
+            inputMode="decimal"
+            value={price}
+            onChange={(e) => setPrice(e.target.value)}
+            placeholder="0"
+            money
+            className="max-w-none"
+            error={fieldErrors.price}
+            hint={issueFor("price")}
+          />
+          {!agentOn && (
+            <div className="flex flex-col gap-4">
                 <TextField
                   id="sell-offer_floor"
                   name="offer_floor"
@@ -1147,9 +1196,9 @@ export function SellForm({
                 onChange={(e) => setShowFloor(e.target.checked)}
                   label={agentOn ? "Show my minimum on the listing" : "Show this minimum on the listing"}
                   hint="Off by default. When it's on, buyers see “offers accepted from” this amount."
-                />              </>
-            )}
-          </FieldRow>
+                />
+            </div>
+          )}
           {agentBeta && (
             <div className="agentblock">
               <HiddenField name="agent_present" value="1" />
@@ -1348,82 +1397,82 @@ export function SellForm({
           )}
         </FormSection>
 
-        {!isEdit &&
-          (() => {
-            const warnings: string[] = [];
-            if (usedNeedsGrade && !grade) warnings.push("No grade set for a used part — buyers weight this heavily.");
-            if (shippingMode === "flat" && (!shipping.trim() || Number(shipping) === 0)) warnings.push("Shipping is $0 — confirm that's intentional, not just unset.");
-            const needsPhoto = images.length === 0;
-            const show = warnings.length > 0 || !canPublish || needsPhoto;
-            // The checklist folds in and out as answers change — while typing,
-            // an instant blink here read as the form glitching.
-            return (
-              <AnimatePresence initial={false}>
-                {show && (
-                  <motion.div
-                    key="publish-checklist"
-                    variants={expand}
-                    initial="collapsed"
-                    animate="expanded"
-                    exit="collapsed"
-                    className="overflow-hidden"
-                  >
-              <Block role="status" aria-live="polite" id="publish-checklist" className="!mb-0">
-                <SectionLabel as="p" variant="heading">Before you publish</SectionLabel>
-                <ul className="mt-1 list-disc pl-5 text-label text-dim">
-                  {/* Blockers lead: money needs somewhere to go, and a public
-                      listing needs its picture. */}
-                  {!canPublish && (
-                    <li>
-                      <b className="text-ink">Payouts aren&apos;t set up — required to publish.</b>{" "}
-                      <TextLink href="/payouts">
-                        Set up payouts →
-                      </TextLink>
-                    </li>
-                  )}
-                  {needsPhoto && (
-                    <li>
-                      <b className="text-ink">No photos yet — add at least one to publish.</b>{" "}
-                      <TextLink href="#sell-photos">
-                        Add photos →
-                      </TextLink>
-                    </li>
-                  )}
-                  {warnings.map((w) => (
-                    <li key={w}>{w}</li>
-                  ))}
-                </ul>
-                <FieldHint className="mt-1">
-                  {!canPublish || needsPhoto
-                    ? "A draft needs a title, category and price — publishing unlocks once the bold items are done."
-                    : "These are nudges, not blockers — you can still publish or save a draft as-is."}
-                </FieldHint>
-              </Block>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            );
-          })()}
+        </div>
 
+        {showChecklist && (
+          // What the page ends on, beside the form while it is filled in:
+          // the page's one black panel. Blockers are said in the panel's
+          // ink, advice in its grey, and each line says in words whether it
+          // is done; the mark beside it is for the eye.
+          <Panel
+            as="aside"
+            id="publish-checklist"
+            aria-labelledby="publish-checklist-h"
+            className="grid gap-3 min-[901px]:sticky min-[901px]:top-[148px] [@media(max-height:560px)]:static"
+          >
+            <Statement as="h2" size="xs" id="publish-checklist-h">
+              Before <strong>you publish.</strong>
+            </Statement>
+            <FieldHint className="!mt-0">
+              {!canPublish || images.length === 0
+                ? "A draft needs a title, category and price — publishing unlocks once the bold items are done."
+                : "These are nudges, not blockers — you can still publish or save a draft as-is."}
+            </FieldHint>
+            <ul className="mt-1 grid gap-3">
+              {checklist.map((line) => (
+                <li
+                  key={line.key}
+                  className={cx(
+                    "flex items-start gap-3 text-small leading-snug",
+                    line.need || line.done ? "text-panel-ink" : "text-panel-tone",
+                    line.need && !line.done && "font-semibold",
+                  )}
+                >
+                  <span aria-hidden="true" className="w-4 flex-none text-center">
+                    {line.done ? "✓" : "○"}
+                  </span>
+                  <span>
+                    {line.text}
+                    {line.fix && (
+                      <>
+                        {" "}
+                        <TextLink href={line.fix.href}>{line.fix.label}</TextLink>
+                      </>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        )}
+        </div>
+
+        {/* The one commit, floating at the foot of the screen while the form
+            is on it: what state the listing is in, and the two things to do
+            with it. Beside the panel it keeps to the form's column. */}
         <ActionFooter
+          floating
+          label={isEdit ? "Save listing" : "Publish listing"}
           aux={
-            <Note as="span" className="!mt-0 !border-t-0 !pt-0">
-              {isEdit ? (
-                <>Changes go live on the market immediately.</>
-              ) : publishBlocked ? (
-                // Said beside the greyed-out button itself, not only in the
-                // checklist it points at (R-audit-sell).
-                <b id="publish-blocked-note">
-                  Publish is off until payouts are set up.{" "}
-                  <TextLink href="/payouts">
-                    Set up payouts →
-                  </TextLink>{" "}
-                  Save draft keeps your work.
-                </b>
-              ) : (
-                <b>Save a draft and nothing reaches the market until you publish.</b>
-              )}
-            </Note>
+            isEdit
+              ? "Editing a live listing"
+              : publishBlocked
+                ? "Payouts needed to publish"
+                : "Draft, not public yet"
+          }
+          auxLine={
+            isEdit ? (
+              "Changes go live on the market immediately."
+            ) : publishBlocked ? (
+              // Said beside the greyed-out button itself, not only in the
+              // checklist it points at (R-audit-sell).
+              <span id="publish-blocked-note">
+                Publish is off until payouts are set up.{" "}
+                <TextLink href="/payouts">Set up payouts →</TextLink> Save draft keeps your work.
+              </span>
+            ) : (
+              "Free to list. 10% when it sells. Paid two days after delivery."
+            )
           }
           status={
             state.error
@@ -1432,39 +1481,20 @@ export function SellForm({
                 ? { kind: "ok", message: state.ok }
                 : null
           }
-          className="!mt-0"
+          className={showChecklist ? "min-[901px]:mr-[calc(clamp(300px,31%,380px)+12px)]" : undefined}
         >
-          <span className="flex flex-wrap justify-end gap-2">
-            {!isEdit && (
-              <Button
-                type="submit"
-                variant="ghost"
-                name="save_draft"
-                value="1"
-                disabled={pending || uploading}
-              >
-                Save draft
-              </Button>
-            )}
-            {commitButton}
-          </span>
-        </ActionFooter>
-
-        {/* Compact widths: the commit is ~5 screens down, so it rides in a
-            pinned bar with the asking price and how complete the listing is.
-            (Save draft stays with the in-flow row.) */}
-        <MobileActionBar
-          label={isEdit ? "Save listing" : "Publish listing"}
-          totalLabel="Asking"
-          total={
-            price.trim() && Number.isFinite(Number(price))
-              ? `$${Number(price).toLocaleString("en-US", { maximumFractionDigits: 2 })}`
-              : "Not set"
-          }
-          ship={publishBlocked ? "Payouts needed to publish" : `${readyCount} of ${readiness.length} ready`}
-        >
+          {!isEdit && (
+            <Button
+              type="submit"
+              name="save_draft"
+              value="1"
+              disabled={pending || uploading}
+            >
+              Save draft
+            </Button>
+          )}
           {commitButton}
-        </MobileActionBar>
+        </ActionFooter>
       </fieldset>
     </Deck>
   );

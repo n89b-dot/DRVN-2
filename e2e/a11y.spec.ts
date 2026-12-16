@@ -111,7 +111,7 @@ test("keyboard-only signup order and announced authentication error", async ({ p
 test("authenticated account, settings and garage dialog meet automated WCAG A/AA", async ({page}) => {
   const user=makeUser("a11y-member",Date.now());
   await signUp(page,user);
-  for (const path of ["/home","/settings","/garage","/orders","/selling","/sell/import"]) {
+  for (const path of ["/home","/settings","/garage","/orders","/selling","/sell","/sell/import"]) {
     await page.goto(path);
     await expect(page.locator("main")).toBeVisible();
     await assertAccessible(page,path);

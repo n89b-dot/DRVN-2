@@ -961,6 +961,94 @@
     }
   }
 
+  /* ActionFooter floating: a white bar that floats at the foot of the
+     screen while its form is on screen. The state of the work on the left
+     (a bold line, a small one under it), the actions on the right. On a
+     phone the small line goes and the buttons keep their size; at 350px
+     and narrower the words go too and the buttons share the width. On a
+     short screen it scrolls with the page, so it never covers a field. */
+  .saverow--float {
+    position: sticky;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    z-index: 40;
+    min-width: 0;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 0;
+    padding: 8px 8px 8px 24px;
+    border-radius: var(--radius-pill);
+    background: var(--raised);
+    box-shadow: var(--shadow-float);
+  }
+  .saverow__main {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+  .saverow__say {
+    font-weight: 600;
+    letter-spacing: -0.012em;
+  }
+  .saverow__line {
+    font-size: var(--text-small);
+    color: var(--ink-2);
+  }
+  .saverow__acts {
+    display: flex;
+    flex: none;
+    gap: 8px;
+  }
+  .saverow__acts .btn {
+    min-height: 48px;
+    padding-inline: 24px;
+  }
+  @media (max-width: 900px) {
+    .saverow--float {
+      gap: 12px;
+      padding: 8px 8px 8px 20px;
+    }
+    .saverow--float .saverow__line {
+      display: none;
+    }
+    .saverow--float .saverow__say {
+      font-size: var(--text-small);
+      line-height: 1.15;
+    }
+    .saverow__acts .btn {
+      padding-inline: 16px;
+    }
+  }
+  /* The plain row stacks under 520px; the floating bar stays a bar. */
+  @media (max-width: 520px) {
+    .saverow--float {
+      flex-direction: row;
+      align-items: center;
+    }
+    .saverow--float .btn {
+      width: auto;
+    }
+  }
+  @media (max-width: 350px) {
+    .saverow--float {
+      padding-left: 8px;
+    }
+    .saverow--float .saverow__main {
+      display: none;
+    }
+    .saverow--float .saverow__acts {
+      flex: 1;
+    }
+    .saverow--float .saverow__acts .btn {
+      flex: 1;
+    }
+  }
+  @media (max-height: 560px) {
+    .saverow--float {
+      position: static;
+    }
+  }
+
   /* sticky save bar */
   .savebar {
     position: sticky;
