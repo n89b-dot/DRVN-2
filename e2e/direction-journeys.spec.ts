@@ -237,6 +237,8 @@ test("journey 3 — a signed-out visitor finds a part four different ways", asyn
   await guest.goto(`/marketplace?q=${encodeURIComponent(`intercooler ${stamp}`)}`);
   await guest.getByText(title).first().click();
   await expect(guest).toHaveURL(/\/listings\//, { timeout: 30_000 });
+  // The page is proved ready before "no link" is trusted.
+  await expect(guest.getByRole("heading", { level: 1, name: title })).toBeVisible({ timeout: 30_000 });
   const carMention = guest.getByText("Journey Three Car").first();
   if (await carMention.count()) {
     await expect(carMention.locator("xpath=ancestor::a")).toHaveCount(0);
@@ -315,8 +317,17 @@ test("journey 4 — a sold part stays in the store, and drafts never leak", asyn
   await expect(guest.getByRole("link", { name: "Not live", exact: true })).toHaveCount(0);
 
   // And the sold part is unbuyable rather than merely unlabelled.
+  // Only this part's own controls are asked about: the cards under "Similar
+  // in this category" are other parts, each with its own "Add to cart — …".
+  // The page is proved ready (its title and its "Sold" words) before a count
+  // of nothing is trusted.
   await guest.goto(soldPath);
-  await expect(guest.getByRole("button", { name: /add to cart|buy it now/i })).toHaveCount(0);
+  await expect(guest.getByRole("heading", { level: 1, name: soldTitle })).toBeVisible({ timeout: 30_000 });
+  const rail = guest.getByTestId("listing-rail");
+  await expect(rail.getByText("Sold", { exact: true })).toBeVisible();
+  await expect(rail.getByRole("button", { name: /^(buy now|buy it now|add to cart)$/i })).toHaveCount(0);
+  await expect(guest.getByTestId("buy-bar")).toHaveCount(0);
+  await expect(guest.getByRole("button", { name: `Add to cart — ${soldTitle}`, exact: true })).toHaveCount(0);
 });
 
 // ---------------------------------------------------------------------------

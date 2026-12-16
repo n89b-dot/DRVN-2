@@ -233,9 +233,15 @@ test.describe.serial("discovery + marketplace remediation", () => {
     await expect(card.getByRole("button", { name: /add to cart/i })).toHaveCount(0);
     await card.getByRole("link", { name: partTitle, exact: true }).click();
     await expect(page).toHaveURL(/\/listings\/[^/?]+(\?|$)/);
-    // The page's own purchase buttons; the rows of other parts' cards below
-    // keep theirs ("Add to cart — …").
-    await expect(page.getByRole("button", { name: /^(buy now|add to cart)$/i })).toHaveCount(0);
+    // Proved ready (its title, and the seller's own controls in their place)
+    // before a count of nothing is trusted. Only the page's own purchase
+    // buttons are asked about; other parts' cards below keep theirs
+    // ("Add to cart — …").
+    await expect(page.getByRole("heading", { level: 1, name: partTitle })).toBeVisible();
+    const rail = page.getByTestId("listing-rail");
+    await expect(rail.getByRole("link", { name: "Edit listing", exact: true })).toBeVisible();
+    await expect(rail.getByRole("button", { name: /^(buy now|add to cart)$/i })).toHaveCount(0);
+    await expect(page.getByTestId("buy-bar")).toHaveCount(0);
   });
 
   test.afterAll(async () => {
