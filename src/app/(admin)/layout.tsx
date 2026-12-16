@@ -8,7 +8,7 @@ import { getAdminIdentity, getNavCounts } from "@/lib/admin/queries";
 import { SlashFocus } from "@/components/ui/slash-focus";
 import { ConsoleFrame } from "./admin/_components/console-frame";
 import { AdminActionToast } from "./admin/_components/admin-action-toast";
-import { PageFrame } from "@/components/ui";
+import { Note, PageFrame } from "@/components/ui";
 
 /**
  * Metadata must not leak the console's existence: a static `title` here would
@@ -64,6 +64,10 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       <PageFrame as="main" className="console-main py-8">
         {/* `/` jumps to the page's search — the console is a power-user surface. */}
         <SlashFocus />
+        {/* Said once, at the top of every page: the controls are not drawn. */}
+        {ctx.role === "viewer" && (
+          <Note className="mb-4">This is a view-only account: you can look at everything here, and change nothing.</Note>
+        )}
         {children}
       </PageFrame>
       <AdminActionToast />

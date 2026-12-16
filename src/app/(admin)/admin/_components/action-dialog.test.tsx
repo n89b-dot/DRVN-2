@@ -17,6 +17,7 @@ vi.mock("@/components/ui", async (importOriginal) => ({
 vi.mock("./admin-action-toast", () => ({ announceAdminAction: vi.fn() }));
 
 const { ActionDialog } = await import("./action-dialog");
+const { CanActScope } = await import("./console-frame");
 
 const select = (placeholder?: string) =>
   renderToStaticMarkup(
@@ -36,5 +37,19 @@ describe("ActionDialog select placeholder", () => {
     expect(html).toMatch(/<select(?=[^>]*name="outcome")(?=[^>]*required)/);
     expect(html).toContain('<option value="" disabled="" selected="">Choose an outcome</option>');
     expect(html).not.toMatch(/<option value="recovered" selected/);
+  });
+});
+
+describe("ActionDialog for a view-only login (7.3a)", () => {
+  const draw = (canAct: boolean) =>
+    renderToStaticMarkup(
+      <CanActScope canAct={canAct}>
+        <ActionDialog action={async () => null} title="Suspend Tommy" trigger="Suspend" hidden={{ user_id: "u-1" }} fields={[{ kind: "reason" }]} submitLabel="Suspend user" />
+      </CanActScope>
+    );
+
+  it("is not drawn at all; an admin sees it", () => {
+    expect(draw(false)).toBe("");
+    expect(draw(true)).toContain(">Suspend<");
   });
 });

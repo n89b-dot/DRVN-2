@@ -2,11 +2,24 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useRef, useSyncExternalStore, type ReactNode } from "react";
 
 import { ChosenPiece, FilterCount, FilterGroup, FilterLink, Pressable, Wordmark } from "@/components/ui";
 import { Icon, type IconName } from "@/components/ui/icons";
 import type { NavCounts } from "@/lib/admin/queries";
+
+const CanAct = createContext(true);
+
+/** Whether this login can act. A view-only login sees no controls; every
+ *  action still checks the role on the server (src/lib/admin/actions.ts). */
+export function useCanAct() {
+  return useContext(CanAct);
+}
+
+/** Sets whether the pages inside can act (ConsoleFrame does, from the role). */
+export function CanActScope({ canAct, children }: { canAct: boolean; children: ReactNode }) {
+  return <CanAct.Provider value={canAct}>{children}</CanAct.Provider>;
+}
 
 type ConsoleRoute = { href: string; label: string; icon: IconName; waits?: keyof NavCounts };
 
@@ -169,7 +182,7 @@ export function ConsoleFrame({
       </div>
 
       <div className="console__body">
-        {children}
+        <CanActScope canAct={role === "admin"}>{children}</CanActScope>
         <div className="console__foot">
           <p className="console__who" title={email}>
             <b>{who}</b> · {roleSaid}
