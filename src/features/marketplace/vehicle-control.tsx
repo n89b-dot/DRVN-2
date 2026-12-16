@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { BottomSheet, Button, Select, TextField } from "@/components/ui";
+import { BottomSheet, Button, FilterButton, FilterGroup, FilterLabel, Select, TextField } from "@/components/ui";
 import { marketplaceHref, type ListingFilters } from "@/lib/marketplace/state";
 import type { VehicleFilterSelection } from "@/lib/vehicles/catalog";
 import { VehicleFilterField } from "./vehicle-filter-field";
@@ -29,24 +29,34 @@ export function VehicleControl({ filters, selection, garage }: { filters: Listin
   // arrives main-car-first (lib/cars/order.ts), so this is the same answer
   // every other surface gives — the newest car when no main car is set.
   const mainCar = garage.find(car => car.isMain) ?? garage[0] ?? null;
+  const vehicleName = selection ? `${filters.vyear ? `${filters.vyear} ` : ""}${selection.label}` : "";
   function choose(vehicle?: string, vyear?: string) {
     startTransition(() => router.push(marketplaceHref(filters, { vehicle, vyear, fit: undefined, page: undefined })));
     close();
   }
   return (
-    <div className="marketplace-vehicle" data-marketplace-pending={pending} aria-busy={pending}>
-      {pending && <span role="status">Updating parts…</span>}
-      <span>{selection ? `${filters.vyear ? `${filters.vyear} ` : ""}${selection.label}` : filters.vehicle ? "Vehicle unavailable — choose another or clear it" : "Shopping for a vehicle?"}</span>
+    <FilterGroup
+      label={selection || filters.vehicle ? undefined : "Shopping for a vehicle?"}
+      ariaLabel="Vehicle"
+      className="!mb-6 !mt-0"
+    >
+      {pending && <span role="status" className="sr-only">Updating parts…</span>}
+      {/* Chosen, the vehicle is a black pill that opens the picker again. */}
+      {selection ? (
+        <FilterButton selected aria-label={`Change vehicle, now ${vehicleName}`} onClick={() => setOpen(true)}>
+          {vehicleName}
+        </FilterButton>
+      ) : filters.vehicle ? (
+        <FilterLabel>Vehicle unavailable: choose another or clear it</FilterLabel>
+      ) : null}
       {/* One tap to the car you actually mean. Offered only while no vehicle
-          is in play at all: once the shopper has chosen one — or cleared the
-          filter on purpose — this button would be arguing with them. */}
+          is in play at all: once the shopper has chosen one, or cleared the
+          filter on purpose, this button would be arguing with them. */}
       {!filters.vehicle && mainCar && (
-        <Button variant="ghost" onClick={() => choose(mainCar.vehicle, mainCar.year)}>
-          Parts for my {mainCar.label}
-        </Button>
+        <FilterButton onClick={() => choose(mainCar.vehicle, mainCar.year)}>Parts for my {mainCar.label}</FilterButton>
       )}
-      <Button variant="ghost" onClick={() => setOpen(true)}>{selection ? "Change vehicle" : "Choose vehicle"}</Button>
-      {filters.vehicle && <Button variant="ghost" onClick={() => choose()}>Clear vehicle</Button>}
+      {!selection && <FilterButton onClick={() => setOpen(true)}>{filters.vehicle ? "Change vehicle" : "Choose vehicle"}</FilterButton>}
+      {filters.vehicle && <FilterButton onClick={() => choose()}>Clear vehicle</FilterButton>}
       <BottomSheet open={open} onClose={close} closeLabel="Cancel" label="Choose a vehicle" align="center">
         <form key={draftKey} className="grid gap-4" onSubmit={event => {
           event.preventDefault();
@@ -64,6 +74,6 @@ export function VehicleControl({ filters, selection, garage }: { filters: Listin
           <Button type="submit" variant="live">Use vehicle</Button>
         </form>
       </BottomSheet>
-    </div>
+    </FilterGroup>
   );
 }

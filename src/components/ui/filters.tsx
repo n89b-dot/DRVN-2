@@ -26,6 +26,9 @@ import { SectionLabel } from "./section-label";
  *                    must all be visible on a phone: below 640px they share
  *                    the row in equal columns, icon over word, and the
  *                    leading label steps aside. Never a sideways scroll.
+ * - `tiles`        — the six category tiles (FilterLink `tile`), three
+ *                    across; a plain chip in the group ("All parts") takes
+ *                    the whole row above them.
  * - `sticky`       — stays under the top bar while the page scrolls, on a
  *                    phone and a wide screen, on its own background to the
  *                    page gutter and with no line under it. `lead` is room
@@ -43,6 +46,7 @@ export function FilterGroup({
   scroll = false,
   fit = false,
   sticky = false,
+  tiles = false,
   lead,
   as = "div",
   className,
@@ -60,6 +64,8 @@ export function FilterGroup({
   fit?: boolean;
   /** Stays under the top bar while the page scrolls. */
   sticky?: boolean;
+  /** A grid of FilterLink tiles, three across. */
+  tiles?: boolean;
   /** A control of the page's own at the row's start, kept in view when the row scrolls sideways. */
   lead?: ReactNode;
   className?: string;
@@ -75,6 +81,7 @@ export function FilterGroup({
         scroll && "filters--scroll",
         fit && "filters--fit",
         sticky && "filters--sticky",
+        tiles && "filters--tiles",
         className
       )}
       role={as === "nav" ? undefined : "group"}
@@ -128,6 +135,7 @@ function Count({ count, live }: { count?: number | null; live?: boolean }) {
  */
 export function FilterLink({
   selected = false,
+  tile = false,
   count,
   live,
   className,
@@ -135,6 +143,9 @@ export function FilterLink({
   ...rest
 }: {
   selected?: boolean;
+  /** A category tile: its shape (CategoryShape) over its name, in a raised
+   *  rounded square, black when chosen. In a FilterGroup `tiles`. */
+  tile?: boolean;
   count?: number | null;
   live?: boolean;
   className?: string;
@@ -142,7 +153,7 @@ export function FilterLink({
 } & ComponentPropsWithoutRef<typeof Link>) {
   return (
     <Link
-      className={cx("fbtn", selected && "is-on", className)}
+      className={cx("fbtn", tile && "fbtn--tile", selected && "is-on", className)}
       aria-current={selected ? "true" : undefined}
       {...rest}
     >

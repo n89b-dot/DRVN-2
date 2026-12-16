@@ -443,7 +443,6 @@
     color: var(--ink-2);
   }
 
-
   /* ---------- mods editor line ----------
      Desktop is a ledger row, and that is the right instrument for it: group,
      brand, product, part number, category and the release/remove actions read
@@ -1076,13 +1075,6 @@
     height: 1px;
     background: color-mix(in srgb, var(--on-ink) 30%, transparent);
     margin: 8px 0;
-  }
-
-  /* Signed-out marketplace: one dim line saying shopping needs no account. */
-  .marketplace-head__visitor {
-    margin-top: 8px;
-    font-size: var(--text-small);
-    color: var(--dim);
   }
 
   /* public monogram plate */

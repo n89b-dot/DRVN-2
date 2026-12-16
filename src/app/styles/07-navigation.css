@@ -25,7 +25,8 @@
     transition:
       transform var(--t-slide) var(--ease-spring),
       width var(--t-slide) var(--ease-spring),
-      height var(--t-slide) var(--ease-spring);
+      height var(--t-slide) var(--ease-spring),
+      border-radius var(--t-slide) var(--ease-spring);
   }
 
   /* ---------- tab strip — real tabs ----------

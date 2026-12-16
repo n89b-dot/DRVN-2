@@ -70,7 +70,10 @@ test.afterAll(async () => {
 test("guest exact identifier, complete card facts, detail and source-build return", async ({ page }) => {
   const path = `/marketplace/performance/turbo?q=MKT${stamp}A&min=400&max=500&sort=price_asc`;
   await page.goto(path);
-  await expect(page.getByRole("heading", { name: "1 part found" })).toBeVisible();
+  // No vehicle chosen, so the head is words, not a count (6.1 ruling 1):
+  // how many is the cards themselves.
+  await expect(page.getByRole("heading", { level: 2, name: new RegExp(`^“MKT${stamp}A” in `) })).toBeVisible();
+  await expect(partCards(page)).toHaveCount(1);
   const card = partCards(page).first();
   await expect(card.getByText(primaryTitle, { exact: true })).toBeVisible();
   // No photo: the card shows the no-photo mark where the photo would be (M-14).
@@ -124,9 +127,14 @@ test("guest chooses a vehicle and unknown years stay uncertain", async ({ page }
   await page.getByRole("button", { name: /Change vehicle/ }).click();
   await sheet.getByLabel(/^Vehicle year/).fill("2022");
   await sheet.getByRole("button", { name: /Use vehicle/ }).click();
-  await expect(page.getByRole("heading", { name: "0 parts found" })).toBeVisible();
+  // Nothing for that year: the empty state says so for the car, and offers
+  // every part back.
+  await expect(page.getByRole("heading", { name: /^Nothing listed for your 2022 BMW 330i yet$/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Show all parts", exact: true })).toBeVisible();
   await page.getByRole("button", { name: /Clear vehicle/ }).click();
-  await expect(page.getByRole("heading", { name: "2 parts found" })).toBeVisible();
+  // With no vehicle the head is the search in words, and the cards are the count.
+  await expect(page.getByRole("heading", { level: 2, name: `“${prefix}”`, exact: true })).toBeVisible();
+  await expect(partCards(page)).toHaveCount(2);
 });
 
 test("a buyer with two garage cars can select each explicitly", async ({ page }) => {

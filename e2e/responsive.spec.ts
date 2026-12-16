@@ -111,12 +111,9 @@ for (const vp of VIEWPORTS) {
           // The protection page's cards: the direct children of its one
           // section (each is a card; nothing else on these routes is).
           ...(route === "/protection" ? [page.locator("main section > div")] : []),
-          // The sidebar's category list carries live counts (M-3).
+          // The Marketplace's results change run to run.
           ...(route === "/marketplace"
-            ? [
-                page.getByRole("main").getByRole("region", { name: "Marketplace results", exact: true }),
-                page.getByRole("navigation", { name: "Browse by category", exact: true }).getByText(/^\d+$/),
-              ]
+            ? [page.getByRole("main").getByRole("region", { name: "Marketplace results", exact: true })]
             : []),
           page.getByRole("list", { name: "Parts for sale", exact: true }),
         ];

@@ -1709,7 +1709,6 @@
     min-width: 0;
   }
   .order__name,
-  .mkt__name,
   .bline__val {
     overflow-wrap: anywhere;
   }

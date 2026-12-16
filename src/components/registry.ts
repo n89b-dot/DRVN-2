@@ -365,7 +365,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     description:
       "The solid shape of one of the six categories: a cross, an eight-sided nut, a square, a flat-topped round, five bars, a disc. The only solid icons in DRVN.",
     use: "Beside a category's name, keyed by its catalogue slug (\"engine\"). It takes the colour of the words beside it, so a chosen category's shape is black.",
-    avoid: "Any other icon (every other icon is a line), or a shape with no name beside it where the name fits. Replaces `CategoryIcon` when the Marketplace moves to Tuner (row 6.1).",
+    avoid: "Any other icon (every other icon is a line), or a shape with no name beside it where the name fits.",
     a11y: "Hidden from screen readers beside its name; give `label` only where it stands alone.",
   },
   {
@@ -634,16 +634,6 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     status: "active",
     description: "The stroke icon set.",
     use: "Any inline icon; never ad-hoc SVGs.",
-  },
-  {
-    name: "CategoryIcon",
-    importPath: UI,
-    file: "src/components/ui/category-icon.tsx",
-    layer: "pattern",
-    category: "commerce",
-    status: "active",
-    description: "Marketplace taxonomy category mark.",
-    use: "Category navigation and headers.",
   },
   {
     name: "Avatar",
@@ -1141,9 +1131,9 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     layer: "primitive",
     category: "navigation",
     status: "active",
-    description: "Labelled filter cluster: grey pills, the chosen one black, and when one is chosen the black piece slides to the new choice (ChosenPiece). `stack` is the first of two tiers and `sub` the second; `scroll` rows scroll sideways on phones and drop the leading label below 640px; `fit` is for a short, fixed set of segments that must all be visible on a phone — equal columns, icon over word, never a sideways scroll. `sticky` stays under the top bar while the page scrolls, on its own background to the page gutter, with no line under it; `lead` is room at its start for one control of the page's own (Home's \"whose parts\" button), kept in view when the row scrolls sideways. `as=\"nav\"` when the chips move between sections.",
+    description: "Labelled filter cluster: grey pills, the chosen one black, and when one is chosen the black piece slides to the new choice (ChosenPiece). `stack` is the first of two tiers and `sub` the second; `scroll` rows scroll sideways on phones and drop the leading label below 640px; `fit` is for a short, fixed set of segments that must all be visible on a phone — equal columns, icon over word, never a sideways scroll. `tiles` lays FilterLink tiles three across, with a plain chip (\"All parts\") across the whole row above them; `sticky` stays under the top bar while the page scrolls, on its own background to the page gutter, with no line under it; `lead` is room at its start for one control of the page's own (Home's \"whose parts\" button), kept in view when the row scrolls sideways. `as=\"nav\"` when the chips move between sections.",
     use: "Filter bars.",
-    variants: ["stack", "sub", "scroll", "fit", "sticky", "lead", "as nav"],
+    variants: ["stack", "sub", "scroll", "fit", "tiles", "sticky", "lead", "as nav"],
     cssRecipe: ".filters",
   },
   {
@@ -1178,8 +1168,9 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     layer: "primitive",
     category: "navigation",
     status: "active",
-    description: "GET filter as a link.",
-    use: "Stateless filters.",
+    description: "GET filter as a link. `tile` is a category tile: the category's shape (CategoryShape) over its name in a raised rounded square, black when chosen, for a FilterGroup `tiles`.",
+    use: "Stateless filters; the six category tiles (Marketplace, its category sheet).",
+    variants: ["tile"],
     cssRecipe: ".fbtn",
   },
   {
@@ -1536,7 +1527,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     layer: "pattern",
     category: "overlay",
     status: "active",
-    description: "Finder filters in a sheet at every width; optional onDismiss discards drafts and labels the close action Cancel. `actions` renders one footer row inside the sheet (quiet Reset left, Apply right) — pass it instead of stacking full-width buttons, and the sheet adds no extra Cancel.",
+    description: "Finder filters in a sheet at every width; optional onDismiss discards drafts and labels the close action Cancel. `actions` renders one footer row inside the sheet (quiet Reset left, Apply right) — pass it instead of stacking full-width buttons, and the sheet adds no extra Cancel. `trigger={false}` leaves the Filters button to the page (a row of its own, such as the Marketplace's sticky row), which opens the sheet through `open` and `onOpenChange`.",
     use: "Finder filtering — a sliders-icon trigger (\"Filters\" label ≥640px, icon-only on compact) with a live count, opening the refinement sheet (bottom sheet on compact, centered dialog wider).",
   },
   {
@@ -1920,8 +1911,9 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     layer: "primitive",
     category: "loading",
     status: "active",
-    description: "Card-grid placeholder matching the marketplace 3→2→1 grid.",
-    use: "loading.tsx for card-grid routes.",
+    description: "The part cards' placeholder in PartGrid's arrangement (two across on a phone, as many as fit wider): raised blocks with a 4:3 photo and three lines. `head` adds the page's title lines and wrapper.",
+    use: "A Suspense around a page's part cards; with `head`, a card-grid route's loading.tsx.",
+    variants: ["head"],
   },
   {
     name: "SkeletonPdp",

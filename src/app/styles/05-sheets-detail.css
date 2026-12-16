@@ -157,6 +157,13 @@
     .bsheet--inline-lg .btn--live:hover {
       background: var(--canvas-3);
     }
+    /* Laid out in a page's column, the fields sit in one raised block
+       (the Marketplace's "Filters"), on the grey fields' own contrast. */
+    .bsheet--inline-lg .finder__refine {
+      padding: 24px;
+      border-radius: var(--radius-block);
+      background: var(--raised);
+    }
   }
   @media (min-width: 640px) {
     /* An all-widths sheet floats as a centered dialog once there's room —

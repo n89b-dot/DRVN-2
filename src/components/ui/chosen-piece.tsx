@@ -61,6 +61,10 @@ export function ChosenPiece({ remember }: { remember?: string }) {
         piece.classList.add("is-live");
       }
       setPlace(piece, to);
+      // The piece takes the chosen one's corners: a pill in a row of pills,
+      // a rounded tile in a grid of tiles (FilterGroup `tiles`).
+      const corners = getComputedStyle(on).borderRadius;
+      if (piece.style.borderRadius !== corners) piece.style.borderRadius = corners;
       if (remember) lastPlace.set(remember, { ...to, at: Date.now() });
       if (!row.classList.contains("has-piece")) row.classList.add("has-piece");
     };

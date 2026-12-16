@@ -13,8 +13,14 @@ import { MarketplaceRetrievalError } from "./retrieval-error";
 import { MarketplaceViewEvent } from "./view-events";
 import type { ReactNode } from "react";
 
-/** Result count, empty/error recovery, shopping cards and pagination: the
- * Marketplace's results, and the Parts tab on a profile (`store`).
+/** The results' head, empty/error recovery, shopping cards and pagination:
+ * the Marketplace's results, and the Parts tab on a profile (`store`).
+ *
+ * The Marketplace's head says what the results are in words ("Parts for
+ * sale", the category, the search in quotes: `heading`), and gives a count
+ * only while a vehicle is chosen, where someone is filtering for their car
+ * (Neil, 13 Dec 2026). With nothing found the empty state says so, and the
+ * head keeps only its controls.
  */
 export function MarketplaceResults({
   page,
@@ -25,11 +31,16 @@ export function MarketplaceResults({
   isLoggedIn = false,
   viewerId = null,
   store,
+  heading = "Parts for sale",
+  vehicleLabel,
   headEnd,
 }: {
-  /** A control that belongs on the count's row — the Marketplace's vehicle
-   *  picker, so a phone isn't handed a fourth row of chrome before a part. */
+  /** Controls on the head's row: Save search, and the sort from 1024px. */
   headEnd?: ReactNode;
+  /** What the results are, in words, when no vehicle is chosen. */
+  heading?: string;
+  /** The chosen vehicle's name ("2018 BMW 330i"), for the empty state. */
+  vehicleLabel?: string;
   page: ListingPage;
   basePath: string;
   /** Current query params, preserved across sort and page links. */
@@ -55,10 +66,17 @@ export function MarketplaceResults({
   const resetHref = marketplaceHref(clearRefinements(params));
   const pageParam = store?.pageParam ?? "page";
   const returnPath = store ? withParams(basePath, params) : marketplaceHref(params);
+  const counted = Boolean(store) || Boolean(params.vehicle);
+  const words = store
+    ? store.heading(total)
+    : counted
+      ? `${countLabel} ${total === 1 && !capped ? "part" : "parts"} found`
+      : heading;
+  const noneAtAll = results.length === 0 && total === 0;
   const viewEvent = !store && current === 1 ? <MarketplaceViewEvent viewKey={marketplaceHref(params)} entry={{ kind: "results", count: total, hasQuery: Boolean(params.q), filters: refinementCount(params), category: Boolean(params.category) }} /> : null;
   const summary = (
-    <div className="marketplace-results-head" role="status" aria-live="polite" aria-atomic="true">
-      <h2>{store ? store.heading(total) : `${countLabel} ${total === 1 && !capped ? "part" : "parts"}${hasFilters ? " found" : " available"}`}</h2>
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2" role="status" aria-live="polite" aria-atomic="true">
+      {!(noneAtAll && !store) && <h2 className="text-section">{words}</h2>}
       {/* The range only says something when there is more than one page;
           on one page it repeats the count. */}
       {results.length > 0 && (current > 1 || hasMore) && <SectionLabel>Showing {(current - 1) * page.pageSize + 1}–{(current - 1) * page.pageSize + results.length}</SectionLabel>}
@@ -75,15 +93,16 @@ export function MarketplaceResults({
       {summary}
       <EmptyState
         icon="search"
-        title={total > 0 ? "No parts on this page" : hasFilters ? "No parts match this search" : emptyTitle}
+        title={total > 0 ? "No parts on this page" : params.vehicle && vehicleLabel && !store ? `Nothing listed for your ${vehicleLabel} yet` : hasFilters ? "No parts match this search" : emptyTitle}
         action={
           total > 0 ? <ButtonLink href={withParams(basePath, params, { [pageParam]: undefined, category: undefined, subcategory: undefined })} variant="ghost">Back to page one</ButtonLink>
+          : params.vehicle && !store ? <ButtonLink href={marketplaceHref(params, { vehicle: undefined, vyear: undefined, page: undefined })} variant="ghost">Show all parts</ButtonLink>
           : refinementCount(params) > 0 ? <ButtonLink href={resetHref} variant="ghost">Clear filters</ButtonLink>
           : params.q ? <ButtonLink href={withParams(basePath, params, { q: undefined, page: undefined, category: undefined, subcategory: undefined })} variant="ghost">Clear search</ButtonLink>
           : undefined
         }
       >
-        {total > 0 ? "Return to the first page to see the available parts." : hasFilters ? `Try another search or remove a filter.${params.category ? " Your category stays selected." : ""}` : emptyBody}
+        {total > 0 ? "Return to the first page to see the available parts." : params.vehicle && vehicleLabel && !store ? "Show all parts, or choose another vehicle." : hasFilters ? `Try another search or remove a filter.${params.category ? " Your category stays selected." : ""}` : emptyBody}
       </EmptyState>
       </>
     );
@@ -95,8 +114,7 @@ export function MarketplaceResults({
       {summary}
       {page.searchTruncated && <RowMeta role="status" className="mb-4">More matches may be available. Add a make, model or part number to narrow your search.</RowMeta>}
       {page.corrections?.length ? <RowMeta className="mb-4">Including results for {page.corrections.map(c => `“${c.correction}”`).join(", ")}.</RowMeta> : null}
-      <div className="marketplace-grid">
-        <PartGrid label="Parts for sale">
+      <PartGrid label="Parts for sale">
           {results.map((listing, index) => (
             <PartCard
               key={listing.id}
@@ -107,8 +125,7 @@ export function MarketplaceResults({
               path={returnPath}
             />
           ))}
-        </PartGrid>
-      </div>
+      </PartGrid>
 
       <Pagination
         page={current}

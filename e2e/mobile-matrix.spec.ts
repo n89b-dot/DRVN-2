@@ -86,7 +86,8 @@ for (const tier of PHONE_TIERS) {
       const refine = page.getByRole("button", { name: /filters/i });
       await expect(refine).toBeVisible();
       expect((await refine.boundingBox())!.height).toBeGreaterThanOrEqual(40);
-      await expect(page.locator('select[name="sort"]')).toBeVisible();
+      // The sticky row's sort; the results' own is drawn from 1024px.
+      await expect(page.getByRole("combobox", { name: "Sort results", exact: true })).toBeVisible();
 
       // The desktop sort chips stay retired on compact — one sort control.
       await expect(page.locator('div[role="group"][aria-label="Sort results"]')).toBeHidden();

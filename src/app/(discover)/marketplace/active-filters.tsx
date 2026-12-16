@@ -76,7 +76,7 @@ export function ActiveFilters({
           href={href(basePath, filters, chip.keys)}
           label={`Remove filter: ${chip.label}`}
         >
-          <span className="marketplace-filter-label">{chip.label}</span>
+          <span className="min-w-0 [overflow-wrap:anywhere]">{chip.label}</span>
         </ActiveFilterChip>
       ))}
       {refinementCount(filters) > 0 && <TextLink href={marketplaceHref(clearRefinements(filters))}>Clear filters</TextLink>}

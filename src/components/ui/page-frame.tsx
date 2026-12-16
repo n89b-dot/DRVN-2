@@ -15,7 +15,7 @@ export function PageFrame({
 }: {
   width?: "full" | "wide" | "medium" | "narrow";
   as?: "div" | "main";
-  /** Spacing and page hooks only (`pb-6`, `marketplace-page`). */
+  /** Spacing and page hooks only (`pb-6`). */
   className?: string;
   children: ReactNode;
 }) {
