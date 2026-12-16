@@ -1854,6 +1854,18 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
 
   /* ---------------- commerce domain (shared) ---------------- */
   {
+    name: "ActionDialog",
+    importPath: COMMERCE,
+    file: "src/components/commerce/action-dialog.tsx",
+    layer: "pattern",
+    category: "overlay",
+    status: "active",
+    description: "One staff action, confirmed: a button opening the system Dialog with the action's title, a note on what will happen, its fields with real labels, a required reason, the answer said in place, and Cancel beside the one black submit. One request id per command until it is done; with no answer it isn't offered again until reload. `cannotUndo` says \"This can't be undone from here.\" above the buttons.",
+    use: "Every console action that changes something: refunds, payouts, take downs, suspensions, notes, resolving a case. Mark `cannotUndo` only where it is true: nothing with a way back on the console (restore, lift) and no retry.",
+    avoid: "A member's own confirmations — ConfirmDialog. A choice with no reason to record — a plain Button.",
+    states: ["cannot be undone", "with a way back", "a select with no default", "refused", "uncertain"],
+  },
+  {
     name: "QueueRow",
     importPath: COMMERCE,
     file: "src/components/commerce/queue-row.tsx",

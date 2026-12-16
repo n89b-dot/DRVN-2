@@ -291,7 +291,6 @@ export default async function AdminUsersPage({
                       title={`Suspend ${u.username ?? u.id.slice(0, 8)}`}
                       trigger="Suspend"
                       triggerClassName={buttonClass("quiet")}
-                      danger
                       hidden={{ user_id: u.id }}
                       confirmNote="Pauses their live listings, hides their stock from browse, and blocks new listings. Existing orders are unaffected — resolve those individually."
                       fields={[{ kind: "reason" }]}

@@ -2,6 +2,7 @@
 import type { ExampleModule } from "./types";
 
 import * as AccountRowList from "./account-row-list.examples";
+import * as ActionDialog from "./action-dialog.examples";
 import * as ActionFooter from "./action-footer.examples";
 import * as ActiveFilterChip from "./active-filter-chip.examples";
 import * as AgentHeader from "./agent-header.examples";
@@ -169,6 +170,7 @@ import * as Wordmark from "./wordmark.examples";
 
 export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   AccountRowList,
+  ActionDialog,
   ActionFooter,
   ActiveFilterChip,
   AgentHeader,

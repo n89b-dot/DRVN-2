@@ -167,6 +167,7 @@ export default async function AdminAuditPage({
                 </div>
                 <ActionDialog
                   action={adminReconcileOperation}
+                  cannotUndo
                   title="Record what happened"
                   trigger="Resolve"
                   hidden={{ operation_id: op.operationId, seen_through: String(op.seenThrough) }}

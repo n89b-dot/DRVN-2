@@ -270,10 +270,10 @@ export default async function AdminOrderPage({
             {refundable > 0 && payment?.provider_reference ? (
               <ActionDialog
                 action={adminForceRefund}
+                cannotUndo
                 title="Force refund"
                 trigger={disputed ? "Force refund" : "Refund order"}
                 triggerClassName={buttonClass("live")}
-                danger
                 hidden={{ order_id: order.id }}
                 confirmNote={
                   order.transfer_reference
@@ -539,6 +539,7 @@ export default async function AdminOrderPage({
           <span className="flex gap-2">
             <ActionDialog
               action={adminAddNote}
+              cannotUndo
               title="Internal note"
               trigger="Add note"
               triggerClassName={buttonClass("quiet")}
@@ -549,6 +550,7 @@ export default async function AdminOrderPage({
             />
             <ActionDialog
               action={adminMessageParties}
+              cannotUndo
               title="Message both parties"
               trigger="Message parties"
               triggerClassName={buttonClass("quiet")}

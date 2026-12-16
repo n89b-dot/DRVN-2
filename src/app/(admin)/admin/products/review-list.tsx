@@ -100,6 +100,7 @@ export function IdentityReviewList({ rows }: { rows: IdentityReviewRow[] }) {
             r.status === "open" ? (
               <ActionDialog
                 action={adminResolveIdentityReview}
+                cannotUndo
                 title={r.kind === "brandless_number" ? "Dismiss this review" : "Decide product identity"}
                 trigger={r.kind === "brandless_number" ? "Dismiss" : "Decide"}
                 triggerClassName={buttonClass("quiet")}

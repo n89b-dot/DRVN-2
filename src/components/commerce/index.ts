@@ -5,6 +5,7 @@
  *
  * Import from here (`@/components/commerce`), never from a route folder.
  */
+export { ActionDialog, type ActionDialogState, type ActionField } from "./action-dialog";
 export { OrderNext } from "./order-next";
 export { StatusChip, orderSteps, statusTone, type StatusTone } from "./order-status";
 export { QueueRow } from "./queue-row";

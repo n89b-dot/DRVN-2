@@ -64,10 +64,10 @@ function OpenNotice({ notice }: { notice: CopyrightNoticeRow }) {
       <div className="mt-3 flex flex-wrap gap-2">
         <ActionDialog
           action={adminCopyrightTakedown}
+          cannotUndo
           title="Take this content down"
           trigger="Take down"
           triggerClassName={buttonClass("quiet")}
-          danger
           hidden={{
             notice_id: notice.id,
             listing_ids: targets.listingIds.join(" "),
@@ -88,6 +88,7 @@ function OpenNotice({ notice }: { notice: CopyrightNoticeRow }) {
         />
         <ActionDialog
           action={adminRejectCopyrightNotice}
+          cannotUndo
           title="Close this notice with no action"
           trigger="Reject"
           triggerClassName={buttonClass("quiet")}

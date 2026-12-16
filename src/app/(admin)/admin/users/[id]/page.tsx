@@ -167,7 +167,6 @@ export default async function AdminUserPage({
                 title={`Suspend ${personLabel(user)}`}
                 trigger="Suspend"
                 triggerClassName={buttonClass("live")}
-                danger
                 hidden={{ user_id: user.id }}
                 confirmNote="Pauses their live listings, hides their stock from browse, and blocks new listings. Existing orders are unaffected — resolve those individually."
                 fields={[{ kind: "reason" }]}
@@ -270,6 +269,7 @@ export default async function AdminUserPage({
           <SectionLabel className="!mb-0">Admin actions on this user</SectionLabel>
           <ActionDialog
             action={adminAddNote}
+            cannotUndo
             title="Internal note"
             trigger="Add note"
             triggerClassName={buttonClass("quiet")}

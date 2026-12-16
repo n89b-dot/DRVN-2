@@ -116,6 +116,7 @@ export default async function AdminPaymentsPage({
                 <div className="mt-2">
                   {r.kind === "refund_late_failure" && <ActionDialog
                     action={adminReplaceFailedRefund}
+                    cannotUndo
                     title="Replace failed buyer refund"
                     trigger="Replace refund"
                     triggerClassName={buttonClass("quiet")}
@@ -143,6 +144,7 @@ export default async function AdminPaymentsPage({
                   ) : (
                   <ActionDialog
                     action={adminResolveRecovery}
+                    cannotUndo
                     title="Close recovery case"
                     trigger="Close case"
                     triggerClassName={buttonClass("quiet")}
@@ -327,12 +329,12 @@ export default async function AdminPaymentsPage({
                     />
                     <ActionDialog
                       action={adminCancelCarryPayout}
+                      cannotUndo
                       title="Cancel seller credit payout"
                       trigger="Cancel"
                       triggerClassName={buttonClass("quiet")}
                       triggerDisabled={p.provider_call_may_have_occurred}
                       hidden={{ payout_id: p.id }}
-                      danger
                       confirmNote={`Ends this payout and puts ${formatPrice(p.amount_cents)} back on the seller's credit balance, where the next payout run or transfer collects it. Only possible while nothing was sent to Stripe.`}
                       fields={[{ kind: "reason", placeholder: "e.g. account closing, credit to be settled on the next transfer" }]}
                       submitLabel="Cancel payout"

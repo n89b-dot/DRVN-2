@@ -70,6 +70,7 @@ export function OpenReportsList({ rows }: { rows: AdminReportRow[] }) {
         <RowMeta as="span" className="!mb-0">{selected.size} selected</RowMeta>
         <ActionDialog
           action={adminResolveReports}
+          cannotUndo
           title={`Resolve ${selected.size} selected report${selected.size === 1 ? "" : "s"}`}
           trigger={`Resolve selected (${selected.size})`}
           triggerClassName={buttonClass("quiet")}
@@ -102,6 +103,7 @@ export function OpenReportsList({ rows }: { rows: AdminReportRow[] }) {
             <div className="mt-2 flex gap-2">
               <ActionDialog
                 action={adminResolveReport}
+                cannotUndo
                 title="Resolve report"
                 trigger="Resolve"
                 triggerClassName={buttonClass("quiet")}
