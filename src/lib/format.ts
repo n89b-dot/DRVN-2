@@ -119,3 +119,20 @@ export function relativeTime(iso: string): string {
   if (months < 12) return `${months}mo ago`;
   return `${Math.floor(days / 365)}y ago`;
 }
+
+/**
+ * Time left until a moment, in words a person says: minutes under an hour,
+ * hours up to two days, then days ("20 hours", "45 minutes", "3 days").
+ * Rounded down, so it never promises more time than there is. Null once the
+ * moment has passed.
+ */
+export function timeLeftSaid(until: string | number | Date, now: number = Date.now()): string | null {
+  const ms = new Date(until).getTime() - now;
+  if (!(ms > 0)) return null;
+  const minutes = Math.max(1, Math.floor(ms / 60_000));
+  const unit = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  if (minutes < 60) return unit(minutes, "minute");
+  const hours = Math.floor(minutes / 60);
+  if (hours <= 48) return unit(hours, "hour");
+  return unit(Math.floor(hours / 24), "day");
+}

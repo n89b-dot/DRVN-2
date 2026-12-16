@@ -77,9 +77,9 @@ type Wall = {
 /**
  * The wall the member last tapped for, by its address. A tap's new wall
  * glides from the last; a Back, a Forward or a fresh visit draws it still.
- * Kept outside React: a new address mounts Home's page afresh (its search
- * part is part of the page's key), so state held in the page would be gone
- * by the time the new wall is drawn.
+ * Noted by address, not as "tapped on this visit": the page is kept across a
+ * tap, so a flag held for the visit made a later Back glide too. The note is
+ * cleared once its wall is drawn, so Back and Forward draw still.
  */
 let tappedFor: string | null = null;
 

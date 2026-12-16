@@ -39,8 +39,8 @@ export default async function OffersPage({
     role = count ? "received" : "made";
   }
   const data = await loadOffersList(supabase, user.id, params, role);
-  // TODO(6.4d, #321): SellingNav's count from readOffersNeedingAttention.
-  const attention = (data.receivedOpen ?? 0) + (data.madeCountered ?? 0);
+  // The rail's count takes a failed read as 0; the head says it in words.
+  const attention = data.attention ?? 0;
 
   return (
     <PageFrame>
@@ -50,7 +50,7 @@ export default async function OffersPage({
         eyebrow={
           <>
             Negotiations
-            <OffersAttention receivedOpen={data.receivedOpen} madeCountered={data.madeCountered} />
+            <OffersAttention waiting={data.attention} />
           </>
         }
         title="Offers"

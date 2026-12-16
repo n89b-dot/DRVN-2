@@ -1572,9 +1572,24 @@ test("home wall: taps build on each other, and Back from a part keeps your place
       ).trim();
       expect(title).toMatch(new RegExp(`Back part \\d+ ${stamp}`));
       await target.scrollIntoViewIfNeeded();
-      const left = await page.evaluate(() => window.scrollY);
+      // The place left is where the page is at the click, not before it: the
+      // wall can still be reading its last page, and when "Show more" gives
+      // way to the end of the wall the page is shorter and the scroll comes
+      // back with it (1630 read here first, 1592 at the click, and Back
+      // rightly returned 1592).
+      await page.evaluate(() =>
+        document.addEventListener(
+          "click",
+          () => sessionStorage.setItem("e2e-left-at", String(window.scrollY)),
+          { capture: true, once: true },
+        ),
+      );
       await target.getByRole("link", { name: title }).click();
       await expect(page).toHaveURL(/\/listings\//);
+      const left = Number(
+        await page.evaluate(() => sessionStorage.getItem("e2e-left-at")),
+      );
+      expect(left, "the place left is read at the click").toBeGreaterThan(0);
       await page
         .getByRole("button", { name: `Save ${title}`, exact: true })
         .click();

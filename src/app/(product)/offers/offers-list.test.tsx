@@ -9,8 +9,7 @@ const empty: OffersListData = {
   items: [],
   total: 0,
   roleTotal: 0,
-  receivedOpen: 0,
-  madeCountered: 0,
+  attention: 0,
   scopedTitle: null,
 };
 
@@ -23,11 +22,11 @@ describe("the offers list when a read fails", () => {
   });
 
   it("a count that couldn't be read says so, never nothing waiting", () => {
-    const html = renderToStaticMarkup(<OffersAttention receivedOpen={null} madeCountered={2} />);
+    const html = renderToStaticMarkup(<OffersAttention waiting={null} />);
     expect(html).toContain("Couldn&#x27;t load what&#x27;s waiting on you");
-    expect(html).not.toContain("countered on you");
-    expect(renderToStaticMarkup(<OffersAttention receivedOpen={0} madeCountered={0} />)).toBe("");
-    expect(renderToStaticMarkup(<OffersAttention receivedOpen={1} madeCountered={0} />)).toContain("1 received open");
+    expect(html).not.toContain("waiting on you</strong>");
+    expect(renderToStaticMarkup(<OffersAttention waiting={0} />)).toBe("");
+    expect(renderToStaticMarkup(<OffersAttention waiting={3} />)).toContain("3 waiting on you");
   });
 });
 
