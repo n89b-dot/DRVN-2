@@ -1176,4 +1176,91 @@
     padding-top: 12px;
     border-top: 1px solid var(--rule-soft);
   }
+
+  /* ChoiceGroup: one choice from a handful, as a form's field. Real radios
+     in FilterGroup's pills (`.fbtn`), the chosen one black, the black piece
+     sliding to it. Each radio covers its whole pill, unseen, and the pill
+     draws the radio's focus ring. A fieldset keeps to its column (its
+     default width is its widest content). On the form's white sections the
+     tiles and rows are grey, as they are in a sheet. */
+  .choicegroup {
+    min-width: 0;
+  }
+  .choicegroup > legend {
+    margin-bottom: 8px;
+  }
+  .choicegroup__row {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .choicegroup__row--tiles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .choicegroup__row--rows {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .choice {
+    cursor: pointer;
+  }
+  .choice__input {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    border-radius: inherit;
+    opacity: 0;
+    appearance: none;
+    cursor: inherit;
+  }
+  .choice:has(> .choice__input:focus-visible) {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+  }
+  .choicegroup .fbtn--tile:not(.is-on),
+  .choice--row:not(.is-on) {
+    background: var(--canvas-2);
+  }
+  .choicegroup .fbtn--tile:not(.is-on):hover,
+  .choice--row:not(.is-on):hover {
+    background: var(--canvas-3);
+  }
+  /* A car: its photo beside its full name, which wraps. */
+  .choice--row {
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 8px 16px 8px 8px;
+    border-radius: var(--radius-field);
+    text-align: left;
+  }
+  .choice__photo {
+    flex: none;
+    width: 60px; /* size */
+    height: 44px; /* size */
+    border-radius: var(--radius-field);
+    overflow: hidden;
+    background: var(--img-fallback);
+  }
+  .choice__label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  /* Until the form is ready (its fieldset is disabled while it hydrates),
+     the choices read as waiting, not as chosen and dead. */
+  .choice:has(> .choice__input:disabled) {
+    cursor: default;
+    color: var(--ink-3);
+  }
+  .choicegroup__more {
+    margin-top: 8px;
+  }
+  .choicegroup__more > .choicegroup__row {
+    margin-top: 8px;
+  }
 }

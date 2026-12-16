@@ -218,6 +218,46 @@ test.describe("Offers (6.4d)", () => {
     }
   });
 
+  // #330 review: page two read the waiting group from offset 25 whatever
+  // its size, which PostgREST refuses, so it said the offers didn't load
+  // for anyone with 26 or more. One offer waits here, among 29.
+  test("page two of a long list loads, after the one offer waiting led page one", async ({ browser }) => {
+    const fixture = await seed();
+    try {
+      const spares = await fixture.admin
+        .from("listings")
+        .insert({ seller_id: fixture.seller, title: "Wheel spacers, 15mm", category: "wheels-tires", price_cents: 9000, shipping_cents: 0, currency: "USD", status: "active" })
+        .select("id")
+        .single();
+      if (spares.error) throw spares.error;
+      const buyer = fixture.users[1];
+      const declined = await fixture.admin.from("offers").insert(
+        Array.from({ length: 26 }, (_, i) => ({
+          listing_id: spares.data.id,
+          buyer_id: buyer,
+          amount_cents: 5000 + i * 100,
+          status: "declined",
+          created_at: new Date(Date.now() - (i + 1) * 60_000).toISOString(),
+        })),
+      );
+      if (declined.error) throw declined.error;
+
+      const seller = await signedIn(browser, fixture.sellerEmail, fixture.password);
+      const rows = seller.getByRole("list", { name: "Offers", exact: true }).getByRole("link");
+      await seller.goto("/offers");
+      await expect(rows).toHaveCount(25);
+      await expect(rows.first()).toContainText("Big brake");
+      await seller.goto("/offers?page=2");
+      await expect(seller.getByText("Couldn't load offers")).toHaveCount(0);
+      await expect(rows).toHaveCount(4);
+      // Past the end: nothing to show, and nothing said to have failed.
+      await seller.goto("/offers?page=99");
+      await expect(seller.getByText("Couldn't load offers")).toHaveCount(0);
+    } finally {
+      for (const id of fixture.users.reverse()) await cleanupFixtureUser(id);
+    }
+  });
+
   // A buyer accepting a counter leaves the offer's amount at their own figure
   // and the counter where it was; the order is priced at the counter. The
   // row, the offer page and the order all say the counter.

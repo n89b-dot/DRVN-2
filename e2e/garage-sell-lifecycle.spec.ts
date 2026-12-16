@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import { fixtureAdmin } from "./fixtures";
 import {
   addCar,
+  chooseOnSellForm,
   cleanupE2eUsers,
   enableSellerPayouts,
   makeUser,
@@ -139,7 +140,7 @@ test("sell: a listing without a photo can't publish, but saves as a draft", asyn
   await signInFresh(page);
   await page.goto("/sell");
   await page.getByLabel(/title/i).fill(`E2E photo-less part ${stamp}`);
-  await page.getByLabel(/^category/i).selectOption({ index: 1 });
+  await chooseOnSellForm(page, "category");
   await page.getByLabel(/asking price/i).fill("90");
   await page.locator('input[name="shipping"]').fill("10");
 
