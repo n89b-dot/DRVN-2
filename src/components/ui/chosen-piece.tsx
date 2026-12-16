@@ -81,14 +81,15 @@ export function ChosenPiece({ remember }: { remember?: string }) {
       attributes: true,
       attributeFilter: ["aria-selected", "aria-current", "aria-pressed", "class"],
     });
-    const sizes = new ResizeObserver(soon);
-    sizes.observe(row);
-    for (const child of row.children) if (child !== piece) sizes.observe(child);
+    // Absent in some test environments; the piece still follows the choice.
+    const sizes = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(soon);
+    sizes?.observe(row);
+    for (const child of row.children) if (child !== piece) sizes?.observe(child);
 
     return () => {
       if (frame) cancelAnimationFrame(frame);
       changes.disconnect();
-      sizes.disconnect();
+      sizes?.disconnect();
       row.classList.remove("has-piece");
     };
   }, [remember]);

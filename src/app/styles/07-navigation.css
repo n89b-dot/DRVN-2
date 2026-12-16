@@ -373,6 +373,8 @@
     min-width: 0;
   }
   .finder__refine {
+    position: relative;
+    isolation: isolate;
     display: flex;
     flex-wrap: wrap;
     gap: 8px 8px;

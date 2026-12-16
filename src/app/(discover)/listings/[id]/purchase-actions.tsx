@@ -21,6 +21,7 @@ import {
   FieldError,
   FieldHint,
   FilterButton,
+  FilterGroup,
   PaymentModeNotice,
   SectionLabel,
   TextArea,
@@ -258,7 +259,7 @@ export function PurchaseActions({
             {agentOffers && <Badge>Beta</Badge>}
           </span>
           {agentOffers && (
-            <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="How to offer">
+            <FilterGroup ariaLabel="How to offer" className="!mb-0 !mt-4">
               <FilterButton pressed={offerMode === "offer"} onClick={() => setOfferMode("offer")}>
                 Make an offer
               </FilterButton>
@@ -275,7 +276,7 @@ export function PurchaseActions({
                   {agentRefusal}
                 </FieldHint>
               )}
-            </div>
+            </FilterGroup>
           )}
           {agentOffers && offerMode === "agent" ? (
             <div className="mt-4">

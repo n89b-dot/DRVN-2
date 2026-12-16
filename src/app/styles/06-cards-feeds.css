@@ -1579,8 +1579,8 @@ a.cartbtn:hover {
     color: var(--on-ink);
   }
   /* The piece draws the black; the chosen chip's words sit on it. */
-  .filters.has-piece > .fbtn.is-on,
-  .filters.has-piece > .fbtn[aria-pressed="true"] {
+  .has-piece > .fbtn.is-on,
+  .has-piece > .fbtn[aria-pressed="true"] {
     z-index: 3;
     background: transparent;
   }
