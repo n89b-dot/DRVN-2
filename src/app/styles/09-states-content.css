@@ -1092,6 +1092,11 @@
   .convrow.is-unread .convrow__name {
     font-weight: 600;
   }
+  /* On the chosen row's grey, small grey text is a step darker to keep 4.5 to 1. */
+  .convrow.is-on .convrow__preview,
+  .convrow.is-on .convrow__when {
+    color: var(--ink-2);
+  }
   .convrow.is-unread .convrow__preview {
     color: var(--ink);
   }
@@ -1136,7 +1141,8 @@
     max-width: 16ch;
     overflow: hidden;
     text-overflow: ellipsis;
-    color: var(--dim);
+    /* The chip is a grey plate, often on a chosen row's grey: a step darker than labels. */
+    color: var(--ink-2);
   }
   /* A deal waiting on the member ("Ship it"): work that is due, in warn. */
   .dealchip--move {
