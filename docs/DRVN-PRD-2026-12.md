@@ -1,6 +1,8 @@
 # DRVN Product Requirements — December 2026 direction
 
-> **Status (2026-12-08): current.** Approved by Neil on 8 Dec 2026. This is the product definition DRVN is being built towards. It supersedes [`DRVN-PRD-2026-09.md`](DRVN-PRD-2026-09.md), which is retained as history; where the two disagree, this document wins. The work that delivers it is in `plans/2026-12-marketplace-first-plan.md` (in git history), and the decision is recorded in [`decisions/marketplace-first.md`](decisions/marketplace-first.md).
+> **Superseded on 15 December 2026 by [`PRD.md`](PRD.md)**, which is the current product definition. Kept as history.
+
+> **Status (2026-12-08):** Approved by Neil on 8 Dec 2026. This is the product definition DRVN is being built towards. It supersedes [`DRVN-PRD-2026-09.md`](DRVN-PRD-2026-09.md), which is retained as history; where the two disagree, this document wins. The work that delivers it is in `plans/2026-12-marketplace-first-plan.md` (in git history), and the decision is recorded in [`decisions/marketplace-first.md`](decisions/marketplace-first.md).
 >
 > **Where it comes from.** Neil's direction notes and conversation of 5 Dec 2026 (launch as a marketplace, social later), his steer of 7 Dec (no posting; removed code is deleted), the Glasshouse v5 mockup's arrangement of pages (`design-mockups/glasshouse-v5/README.md`, 4 Dec), the marketplace-first review of 5 Dec, and a check of that review against `main` at `f4691926`.
 >

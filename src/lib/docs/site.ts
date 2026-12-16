@@ -135,9 +135,29 @@ export const REFERENCE_DOCS: DocEntry[] = [
   },
   {
     slug: "prd",
-    title: "PRD — December 2026 direction (current)",
-    description:
-      "The current product definition: DRVN launches as the marketplace for parts for modified cars. No Explore, no feed, no posting. Supersedes September 2026.",
+    title: "PRD",
+    description: "The product definition: what DRVN is, what each page holds and how it behaves. Kept current in place.",
+    file: "docs/PRD.md",
+    kind: "reference",
+  },
+  {
+    slug: "design-md",
+    title: "DESIGN.md, the design system",
+    description: "Tuner: type, colour, shape, movement, the signature pieces, and the rule about using components.",
+    file: "DESIGN.md",
+    kind: "reference",
+  },
+  {
+    slug: "decision-tuner",
+    title: "Decision: Tuner is the design system (15 Dec 2026)",
+    description: "Neil's rulings on the move to Tuner, and what they end.",
+    file: "docs/decisions/tuner-design-system.md",
+    kind: "reference",
+  },
+  {
+    slug: "prd-2026-12",
+    title: "PRD, December 2026 (historical)",
+    description: "SUPERSEDED by the PRD. The marketplace-first direction as it was first written.",
     file: "docs/DRVN-PRD-2026-12.md",
     kind: "reference",
   },

@@ -7,7 +7,7 @@ members keep their cars and what is on them (digital garages, modification
 histories), and parts listed for sale carry the provenance of the car they
 came off — what the vehicle was, how the part was used, what condition it is
 in, and what the seller disclosed. **Provenance creates trust.** The product
-definition is `docs/DRVN-PRD-2026-12.md`; the community is added later.
+definition is `docs/PRD.md`; the community is added later.
 
 The product distinguishes three kinds of claim everywhere it speaks:
 *source-vehicle facts* (recorded from the car), *seller claims* (grades,
@@ -26,10 +26,11 @@ inferences* (potential fitment matches — never presented as verified).
   soon after delivery (`settlement_settings`; `docs/decisions/payout-hold.md`),
   refunds via a durable state machine. Separate
   charges and transfers; the platform account is merchant of record.
-- **Design system** — "Livesheet" (components in `src/components/registry.ts`; the
-  stylesheet is split by recipe family in `src/app/styles/`, tokens in
+- **Design system** — Tuner, described in `DESIGN.md`; the app is being moved onto it
+  from "Livesheet" (`docs/plans/2026-12-tuner-build.md`). Components are listed in
+  `src/components/registry.ts`; the stylesheet is split by recipe family in `src/app/styles/`, tokens in
   `00-tokens-base.css`, imported in order by `src/app/globals.css`;
-  primitives in `src/components/ui/`). Internal design microsite at `/docs`
+  primitives in `src/components/ui/`. Internal design microsite at `/docs`
   (admin-gated, same MFA as `/admin`).
 
 ### Money model (the part worth understanding first)

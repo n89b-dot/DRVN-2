@@ -1,10 +1,14 @@
 # DRVN — Product Overview & Design Rationale
 
 > **What to read this for:** the plain-English "what and why" behind DRVN. The
-> [PRD (DRVN-PRD-2026-12.md)](DRVN-PRD-2026-12.md) is the authoritative spec; this document is
+> [PRD](PRD.md) is the authoritative spec; this document is
 > the narrative companion — what the app essentially is, what we're trying to build, and *why*
 > the pages and design choices are the way they are. Where this and the PRD ever disagree,
 > the PRD wins.
+>
+> **The design changed on 2026-12-15.** DRVN is moving to the Tuner design system
+> ([DESIGN.md](../DESIGN.md), [decision](decisions/tuner-design-system.md)). Where this document
+> describes how something looks, `DESIGN.md` wins.
 >
 > **Direction changed on 2026-12-08.** DRVN launches as the marketplace for parts for modified
 > cars; Explore, the Home feed and posting were removed and the community is added later
@@ -81,7 +85,7 @@ itself: the car is the context for every part.) Eight principles drive every dec
 ### The agent, and the map of cars and parts underneath it (added 2026-10-17)
 
 DRVN stays the car-centred marketplace above. Two things are being added
-underneath and on top of it ([PRD §4.9](DRVN-PRD-2026-12.md),
+underneath and on top of it ([PRD, "The agent"](PRD.md),
 plan (in git history)):
 
 - **A structured map of cars and parts.** Which generation a car is, which listings are the
