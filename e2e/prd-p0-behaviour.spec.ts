@@ -64,22 +64,52 @@ test("F-3 — Add your car on the landing page carries next=/garage into sign-up
   await expect(page.locator('form input[type="hidden"][name="next"]')).toHaveValue("/garage");
 });
 
-test("G-1 — the garage strip shows every car, main first, with All cars and one Add vehicle", async ({ page }) => {
+test("G-7 — the Garage opens on a card per car, main car first, each with List a part and Manage", async ({ page }) => {
   test.setTimeout(120_000);
-  const { id } = await newMember(page, "switch");
+  const { id } = await newMember(page, "cards");
   // Created oldest to newest; the oldest is made the main car.
   const [first, second, third] = await giveCars(id, ["Oldest Main", "Middle Car", "Newest Car"]);
   const set = await fixtureAdmin().from("profiles").update({ main_car_id: first }).eq("id", id);
   if (set.error) throw set.error;
 
   await page.goto("/garage");
+  const cards = page.getByRole("list", { name: "Your cars" }).getByRole("article");
+  await expect(cards.getByRole("heading", { level: 2 })).toHaveText(["Oldest Main", "Newest Car", "Middle Car"]);
+  for (const [name, carId] of [["Oldest Main", first], ["Newest Car", third], ["Middle Car", second]] as const) {
+    const card = cards.filter({ has: page.getByRole("heading", { name, exact: true }) });
+    await expect(card.getByRole("heading").getByRole("link")).toHaveAttribute("href", `/garage?car=${carId}`);
+    await expect(card.getByRole("link", { name: "List a part", exact: true })).toHaveAttribute("href", `/sell?car=${carId}`);
+    await expect(card.getByRole("link", { name: "Manage →", exact: true })).toHaveAttribute("href", `/garage?car=${carId}`);
+    // Typed by hand, these cars aren't in the catalogue: no count, and the
+    // line says what to fix.
+    await expect(card.getByText(/listed for it/)).toHaveCount(0);
+    await expect(card.getByRole("link", { name: "Check its make and model →" })).toHaveAttribute("href", `/garage/${carId}/edit`);
+  }
+  // No panel and no large figure: the page's one statement is its h1.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your cars, and the parts for them.");
+  // One Add a car on the whole page.
+  await expect(page.getByRole("button", { name: /^add (a car|vehicle)$/i })).toHaveCount(1);
+});
+
+test("G-1 — Manage's pills show every car, main first, with All cars", async ({ page }) => {
+  test.setTimeout(120_000);
+  const { id } = await newMember(page, "switch");
+  const [first, second, third] = await giveCars(id, ["Oldest Main", "Middle Car", "Newest Car"]);
+  const set = await fixtureAdmin().from("profiles").update({ main_car_id: first }).eq("id", id);
+  if (set.error) throw set.error;
+
+  await page.goto(`/garage?car=${first}`);
   const strip = page.getByRole("group", { name: "Choose a car" });
   await expect(strip.getByRole("link")).toHaveText(["All cars", "Oldest Main", "Newest Car", "Middle Car"]);
   await expect(strip.getByRole("link", { name: "Oldest Main" })).toHaveAttribute("aria-current", "true");
+  await expect(strip.getByRole("link", { name: "All cars" })).toHaveAttribute("href", "/garage");
   await expect(strip.getByRole("link", { name: "Newest Car" })).toHaveAttribute("href", `/garage?car=${third}`);
   await expect(strip.getByRole("link", { name: "Middle Car" })).toHaveAttribute("href", `/garage?car=${second}`);
-  // One Add vehicle control on the whole page, not one per surface.
-  await expect(page.getByRole("button", { name: /^add (a car|vehicle)$/i })).toHaveCount(1);
+  // Manage's tabs, with no counts on them.
+  await expect(page.getByRole("tab")).toHaveText(["Overview", "Mods", "Parts", "Media"]);
+  // An old link to the list opens the cards.
+  await page.goto("/garage?car=all");
+  await expect(page.getByRole("list", { name: "Your cars" })).toBeVisible();
 });
 
 async function givePublicListing(sellerId: string, title: string, carId?: string) {
@@ -179,7 +209,7 @@ test("P-2 and P-3 — a visitor gets Follow, Store and share, and the profile's 
   await expect(page.getByRole("link", { name: "Open Saved →" })).toHaveAttribute("href", "/saved");
 });
 
-test("G-2 — the focused car's cover has a gradient scrim, with only the car's own label on it", async ({ page }) => {
+test("G-8 — Manage puts the car's name and actions beside its photo, with nothing on the photo", async ({ page }) => {
   test.setTimeout(120_000);
   const { id } = await newMember(page, "cover");
   const admin = fixtureAdmin();
@@ -192,26 +222,27 @@ test("G-2 — the focused car's cover has a gradient scrim, with only the car's 
   if (upload.error) throw upload.error;
   try {
     const cover = admin.storage.from("car-images").getPublicUrl(path).data.publicUrl;
-    const [carId] = await giveCars(id, ["Scrim Car"]);
+    const [carId] = await giveCars(id, ["Cover Car"]);
     const set = await admin.from("cars").update({ cover_image_url: cover, year: 1993, make: "Mazda", model: "RX-7" }).eq("id", carId);
     if (set.error) throw set.error;
 
     await page.goto(`/garage?car=${carId}`);
-    const focus = page.getByTestId("focused-car");
-    const coverPlate = focus.getByTestId("car-cover");
-    // The cover is drawn from the car's own photo.
-    await expect(coverPlate.locator("img")).toHaveAttribute("src", /cover\.png/);
-    const scrim = await coverPlate.evaluate((el) => getComputedStyle(el, "::after").backgroundImage);
-    expect(scrim).toContain("linear-gradient");
-    // The photo itself carries no text: decorative, no caption.
-    await expect(coverPlate.locator("img")).toHaveAttribute("alt", "");
-    await expect(coverPlate).toHaveText("");
-    // What sits over it is the car's own label and the actions — no
-    // free-form text (description, update copy) from the member.
-    const body = focus.locator(":scope > div");
-    await expect(body.locator(":scope > *")).toHaveCount(2);
-    await expect(body.locator(":scope > h1")).toHaveText("1993 Mazda RX-7");
-    await expect(body.getByRole("link")).toHaveText(["Edit the car", "Parts for this car", "View the build page →"]);
+    const head = page.getByRole("region", { name: "1993 Mazda RX-7" });
+    const photo = head.getByTestId("car-photo");
+    // The photo is the car's own, decorative, with nothing in its box: no
+    // text, no link, no button, and no scrim over it.
+    await expect(photo.locator("img")).toHaveAttribute("src", /cover\.png/);
+    await expect(photo.locator("img")).toHaveAttribute("alt", "");
+    await expect(photo).toHaveText("");
+    await expect(photo.locator("a, button, h1, h2, p")).toHaveCount(0);
+    expect(
+      await photo.evaluate((el) => [getComputedStyle(el, "::after").backgroundImage, getComputedStyle(el, "::before").backgroundImage])
+    ).toEqual(["none", "none"]);
+    // The name is the page's one h1, beside the photo rather than on it.
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("1993 Mazda RX-7");
+    await expect(head.getByText("Your car", { exact: true })).toBeVisible();
+    await expect(head.getByRole("link")).toHaveText(["List a part off it", "Edit the car", "View the car's page →"]);
+    await expect(head.getByRole("link", { name: "List a part off it" })).toHaveAttribute("href", `/sell?car=${carId}`);
   } finally {
     await admin.storage.from("car-images").remove([path]);
   }

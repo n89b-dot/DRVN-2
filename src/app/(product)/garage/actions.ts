@@ -174,7 +174,7 @@ export async function updateCar(_prev: ActionState, formData: FormData): Promise
   }
   const { data: existingCar, error: existingError } = await supabase
     .from("cars")
-    .select("slug")
+    .select("slug, catalog_make_id, catalog_model_id")
     .eq("id", id)
     .maybeSingle();
   if (existingError || !existingCar) return { error: "Car not found." };
@@ -215,6 +215,15 @@ export async function updateCar(_prev: ActionState, formData: FormData): Promise
   }
   // The make is what a car is called at the least (cars.make is required).
   if (!make) return { error: "Make is required." };
+  // A car typed by hand that the catalogue never matched has no parts matched
+  // to it (G-7 links here to fix that): words that now name a catalogue make
+  // and model quietly gain its ids, as they do when a car is added. A car
+  // already in the catalogue keeps the ids it has.
+  let catalogIds: Partial<Pick<Car, "catalog_make_id" | "catalog_model_id">> = {};
+  if (!existingCar.catalog_model_id) {
+    const match = await matchCatalogByName(make, model);
+    if (match.makeId && match.modelId) catalogIds = { catalog_make_id: match.makeId, catalog_model_id: match.modelId };
+  }
 
   const { data: updated, error } = await supabase
     .from("cars")
@@ -224,6 +233,7 @@ export async function updateCar(_prev: ActionState, formData: FormData): Promise
       year,
       vin: vinRaw || null,
       ...decodedFields,
+      ...catalogIds,
       color: String(formData.get("color") ?? "").trim() || null,
       about: String(formData.get("about") ?? "").trim() || null,
       tags: tagsRaw ? tagsRaw.split(",").map((t) => t.trim()).filter(Boolean) : [],

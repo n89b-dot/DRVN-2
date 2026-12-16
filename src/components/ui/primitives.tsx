@@ -81,7 +81,6 @@ export function Media({
   src,
   alt,
   className = "",
-  fallbackClassName = "",
   fallback,
   frame,
   role,
@@ -92,11 +91,6 @@ export function Media({
   src?: string;
   alt: string;
   className?: string;
-  /** Extra classes for the no-photo plate only. Card covers pass
-   *  `plate-undrawn` so an unphotographed listing reads as a plate that
-   *  hasn't been drawn yet rather than a dead grey block. Thumbnails and
-   *  inline media leave it off and keep the plain fallback. */
-  fallbackClassName?: string;
   /** What the no-photo block stands for. `part`: the plain grey block with
    *  the picture mark (a part's card or page). `car`: the same block with the
    *  garage mark (DESIGN.md, Shape: "a plain grey block with the garage
@@ -132,12 +126,14 @@ export function Media({
   if (!shown) {
     // The plate variants carry a drawn mark; the plain fallback stays empty so
     // thumbnails and inline media don't sprout a badge at 40px.
-    const marked = fallback !== undefined || fallbackClassName.includes("plate-undrawn");
+    const marked = fallback !== undefined;
     return (
       <span
-        className={cx("block bg-img-fallback", marked && "plate-undrawn", fallbackClassName, framed)}
-        aria-label={alt}
-        role="img"
+        className={cx("block bg-img-fallback", marked && "plate-undrawn", framed)}
+        /* A photo with no words of its own (alt="", its name beside it) is
+           decoration either way: the block is hidden from a screen reader,
+           not announced as a picture with no name. */
+        {...(alt ? { role: "img", "aria-label": alt } : { "aria-hidden": true })}
       >
         {/* The mark on the plain block (`.undrawn__mark`, drawn without its
             circle here), so a missing photograph is held the same way

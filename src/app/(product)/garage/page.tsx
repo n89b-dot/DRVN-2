@@ -1,24 +1,25 @@
 import Link from "next/link";
 
+import { CarHead } from "@/components/commerce";
 import {
+  ButtonLink,
   EmptyState,
   Foot,
   PageFrame,
-  PageHead,
   PageSub,
-  SectionLabel,
+  type SheetTab,
+  SheetTabs,
+  Statement,
   TextLink,
-  TitleMark,
 } from "@/components/ui";
-import { formatPrice } from "@/lib/marketplace/taxonomy";
+import { countPartsForCars } from "@/lib/cars/part-count";
 import { getPageClient as createClient, getViewer } from "@/lib/supabase/page-context";
 import { requiredRead } from "@/lib/supabase/required-read";
 
 import { AddCarForm } from "./add-car-form";
-import { loadGarageCars, measureGarageSheets } from "./garage-data";
-import { GarageSheetCard } from "./garage-sheet";
+import { GarageCarCard } from "./garage-car-card";
+import { loadGarageCars, measureGarageSheets, type GarageSheet } from "./garage-data";
 import { GarageSwitcher } from "./garage-switcher";
-import { FocusedCar } from "./focused-car";
 import { GarageCarOverview, GarageCarParts } from "./focused-panels";
 import { GalleryManager } from "./[id]/edit/gallery-manager";
 import { ModsEditor } from "./[id]/edit/mods-editor";
@@ -26,10 +27,11 @@ import { ModsEditor } from "./[id]/edit/mods-editor";
 export const metadata = { title: "Garage - DRVN" };
 
 /**
- * The garage is the owner's drawer of build sheets — one sheet per car,
- * each measured (parts live, sold, earned) and each carrying its open
- * work orders. The page's job is "what's happening to
- * my cars and what do I do next", not "confirm I own a car".
+ * The Garage (G-7, G-8). It opens on a card per car, main car first: what is
+ * on it, how many parts are listed for it and the way to them, List a part
+ * and Manage. `?car=<id>` opens one car to manage: its photo with its name
+ * and actions beside it, then Overview, Mods, Parts and Media. An unknown id
+ * (a stale link to a deleted car) and the old `?car=all` open the cards.
  */
 export default async function GaragePage({
   searchParams,
@@ -41,168 +43,147 @@ export default async function GaragePage({
   const user = await getViewer();
 
   const cars = await loadGarageCars(supabase, user!.id);
-  // G-1: `?car=` focuses one car; without it the garage is the list it has
-  // always been. An unknown id falls back to the list rather than a 404 —
-  // a stale link from a deleted car should land somewhere useful.
-  // The garage opens on the main car (cars arrive main-first). "All cars"
-  // is `?car=all` — a destination you choose, not the default.
-  const focusedId = carParam === "all" ? undefined : (cars.find((c) => c.id === carParam) ?? cars[0])?.id;
+  const focusedId = cars.find((c) => c.id === carParam)?.id;
 
-  // G-3: the focused car's mods and photos are edited here, in place — the
-  // same editors the full car page mounts, given the same rows. Loaded only
-  // when a car is focused (the list view needs none of it), and beside the
-  // sheets' measuring rather than after it.
-  // N65: the focused sheet's revision is read before the sheet itself, so it
-  // can only be older than the lines the editor shows, never newer.
-  const focusedRevision = focusedId
-    ? requiredRead(await supabase.rpc("mod_sheet_revision", { p_car: focusedId }), "this car's mod list")
-    : null;
-  const [sheets, [focusedCarResult, focusedImagesResult, focusedModsResult]] = await Promise.all([
+  if (!focusedId) {
+    // The cards: the cars measured, and each one's count of parts listed for
+    // it, in one round. A count that fails drops its number, not the card.
+    const [sheets, counts] = await Promise.all([
+      measureGarageSheets(supabase, cars),
+      countPartsForCars(supabase, user!.id, cars),
+    ]);
+    return (
+      <PageFrame>
+        <header className="mb-6 grid gap-3 md:mb-8">
+          <Statement size="m">
+            Your cars, <strong>and the parts for them.</strong>
+          </Statement>
+          <PageSub keep className="max-w-[640px]">
+            Add the car you drive and DRVN shows you the parts listed for it.
+          </PageSub>
+          {/* G-1: one Add a car on the page. With no cars it is the empty
+              state's own action instead. */}
+          {sheets.length > 0 && (
+            <div id="add-car" className="mt-1 scroll-mt-24">
+              <AddCarForm />
+            </div>
+          )}
+        </header>
+
+        {sheets.length > 0 ? (
+          <ul className="garagecards" aria-label="Your cars">
+            {sheets.map((sheet, i) => (
+              <li key={sheet.id}>
+                <GarageCarCard sheet={sheet} count={counts.get(sheet.id)} eager={i === 0} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <EmptyState reveal icon="garage" title="Your car goes here" hero action={<AddCarForm />}>
+            Add the car you drive. Its photos, its mods and every part you sell off it live in one
+            place, and DRVN shows you the parts listed for it.
+          </EmptyState>
+        )}
+
+        <Foot left="DRVN — link a car to a part and buyers see where it came off" right={<Link href="/home">← Home</Link>} />
+      </PageFrame>
+    );
+  }
+
+  // One car to manage. Its mods and photos are edited here, in place: the
+  // same editors the car's edit page mounts, given the same rows.
+  // N65: the mod sheet's revision is read before the sheet itself, so it can
+  // only be older than the lines the editor shows, never newer.
+  const revision = requiredRead(await supabase.rpc("mod_sheet_revision", { p_car: focusedId }), "this car's mod list");
+  const [sheets, imagesResult, modsResult] = await Promise.all([
     measureGarageSheets(supabase, cars),
-    focusedId
-      ? Promise.all([
-          supabase
-            .from("cars")
-            .select("id, cover_image_url, cover_focal_x, cover_focal_y")
-            .eq("id", focusedId)
-            .eq("owner_id", user!.id)
-            .maybeSingle(),
-          supabase.from("car_images").select("*").eq("car_id", focusedId).order("position"),
-          supabase
-            .from("mod_items")
-            .select("*, linked_listing:listings!mod_items_linked_listing_id_fkey(status)")
-            .eq("car_id", focusedId)
-            .order("position"),
-        ])
-      : Promise.resolve([
-          { data: null, error: null },
-          { data: null, error: null },
-          { data: null, error: null },
-        ] as const),
+    supabase.from("car_images").select("*").eq("car_id", focusedId).order("position"),
+    supabase
+      .from("mod_items")
+      .select("*, linked_listing:listings!mod_items_linked_listing_id_fkey(status)")
+      .eq("car_id", focusedId)
+      .order("position"),
   ]);
   // RR-11: the editors below are mounted with these rows, and the mod
   // editor's save replaces the car's whole list. A failed read must never
   // reach them as an empty list.
-  const focusedCar = requiredRead(focusedCarResult, "this car");
-  const focusedImages = requiredRead(focusedImagesResult, "this car's photos");
-  const focusedMods = requiredRead(focusedModsResult, "this car's mod list");
-  const focused = focusedId ? sheets.find((s) => s.id === focusedId) : undefined;
+  const images = requiredRead(imagesResult, "this car's photos");
+  const mods = requiredRead(modsResult, "this car's mod list");
+  const focused = sheets.find((s) => s.id === focusedId)!;
 
-  // The garage's own tally — what the whole drawer has done.
-  const totals = sheets.reduce(
-    (t, s) => ({
-      live: t.live + s.partsLive,
-      sales: t.sales + s.salesCents,
-      offers: t.offers + s.openOffers,
-    }),
-    { live: 0, sales: 0, offers: 0 }
-  );
-  const tally =
-    sheets.length > 0
-      ? [
-          `${sheets.length} car${sheets.length === 1 ? "" : "s"}`,
-          `${totals.live} live`,
-        ]
-          .filter(Boolean)
-          .join(" · ")
-      : null;
+  const tabs: SheetTab[] = [
+    {
+      key: "overview",
+      label: "Overview",
+      panel: <GarageCarOverview sheet={focused} mods={mods ?? []} viewerId={user!.id} />,
+    },
+    {
+      key: "mods",
+      label: "Mods",
+      panel: (
+        <div className="mt-6">
+          <ModsEditor carId={focused.id} carMake={focused.make} initialMods={mods ?? []} initialRevision={revision ?? ""} />
+        </div>
+      ),
+    },
+    { key: "parts", label: "Parts", panel: <GarageCarParts sheet={focused} /> },
+    {
+      key: "media",
+      label: "Media",
+      panel: (
+        <div className="mt-6 grid gap-4">
+          <GalleryManager
+            carId={focused.id}
+            userId={user!.id}
+            images={images ?? []}
+            coverImageUrl={focused.cover_image_url}
+            coverFocal={focused.cover_focal}
+          />
+          {/* Details and deleting the car stay on its edit page: they are
+              occasional, and this view is for what changes week to week. */}
+          <TextLink href={`/garage/${focused.id}/edit`} className="justify-self-start">
+            Car details and more →
+          </TextLink>
+        </div>
+      ),
+    },
+  ];
 
   return (
     <PageFrame>
-      <PageHead reveal task className="garagehead">
-        <div className="pagehead__row">
-          <div>
-            <SectionLabel>
-              {/* On a phone the tally alone fits one line; "Garage" is the
-                  page's name in the nav already. */}
-              <span className="max-sm:hidden">Garage{tally ? " — " : ""}</span>
-              {tally}
-              {totals.sales > 0 && (
-                <span className="max-sm:hidden"> · {formatPrice(totals.sales)} in sales off them</span>
-              )}
-            </SectionLabel>
-            {/* Provenance stays a supporting fact (brand doc): the headline is
-                the cars; the tally and the sheets carry what's happening. */}
-            <h1>
-              The cars you&apos;re <TitleMark>building.</TitleMark>
-            </h1>
-          </div>
-          {/* G-1: Add vehicle exists once — here, where it is visible on a
-              phone, rather than as the last chip of a strip that scrolls it
-              off-screen. */}
-          {sheets.length > 0 && (
-            <span id="add-car" className="scroll-mt-24">
-              <AddCarForm quiet />
-            </span>
-          )}
-        </div>
-        {sheets.length > 0 ? (
-          totals.offers > 0 && (
-            <PageSub>
-              {`${totals.offers} offer${totals.offers === 1 ? "" : "s"} waiting on parts off your cars.`}
-            </PageSub>
-          )
-        ) : (
-          <PageSub>
-            Add the car you&apos;re building. Photos, the mod list and every part you sell off it
-            live on one build page.
-          </PageSub>
-        )}
-      </PageHead>
-
-      <GarageSwitcher sheets={sheets} currentCarId={focused?.id} />
-
-      {focused ? (
-        <FocusedCar
-          sheet={focused}
-          initialTab={view}
-          panels={{
-            overview: <GarageCarOverview sheet={focused} mods={focusedMods ?? []} />,
-            mods: (
-              <div className="mt-6">
-                <ModsEditor carId={focused.id} carMake={focused.make} initialMods={focusedMods ?? []} initialRevision={focusedRevision ?? ""} />
-              </div>
-            ),
-            parts: <GarageCarParts sheet={focused} />,
-            media: (
-              <div className="mt-6 grid gap-4">
-                <GalleryManager
-                  carId={focused.id}
-                  userId={user!.id}
-                  images={focusedImages ?? []}
-                  coverImageUrl={focusedCar?.cover_image_url ?? null}
-                  coverFocal={{
-                    x: focusedCar?.cover_focal_x ?? null,
-                    y: focusedCar?.cover_focal_y ?? null,
-                  }}
-                />
-                {/* Details, the showcase and deleting the car stay on the
-                    full page (G-5 keeps it) — they are occasional, and this
-                    view is for what changes week to week. */}
-                <TextLink href={`/garage/${focused.id}/edit`} className="justify-self-start">
-                  Car details, showcase and more →
-                </TextLink>
-              </div>
-            ),
-          }}
-        />
-      ) : (
-      <section className="gsheets">
-        {sheets.length > 0 ? (
-          sheets.map((sheet, i) => <GarageSheetCard key={sheet.id} sheet={sheet} stagger={i} />)
-        ) : (
-          <EmptyState reveal icon="garage" title="Your car goes here" hero action={<AddCarForm />}>
-            Add the car you&apos;re building. Photos, the full mod list, and every part you sell
-            off it all live on one build page.
-          </EmptyState>
-        )}
-      </section>
-      )}
-
-      <Foot
-        left="DRVN — link a car to a part and buyers see where it came off"
-        right={<Link href="/home">← Home</Link>}
-      />
+      <GarageSwitcher sheets={sheets} currentCarId={focused.id} />
+      <ManageHead sheet={focused} />
+      <div className="mt-8">
+        <SheetTabs tabs={tabs} initialTab={view} label="Car sections" />
+      </div>
+      <Foot left="DRVN — link a car to a part and buyers see where it came off" right={<Link href="/garage">← All cars</Link>} />
     </PageFrame>
+  );
+}
+
+/** G-8: the car's photo with nothing on it, and its name and actions beside it. */
+function ManageHead({ sheet }: { sheet: GarageSheet }) {
+  return (
+    <CarHead
+      className="mt-6"
+      car={sheet}
+      label={sheet.is_public ? "Your car" : "Your car · its page is private"}
+      color={sheet.color}
+      tags={sheet.tags}
+      actions={
+        <>
+          <ButtonLink variant="live" href={`/sell?car=${sheet.id}`}>
+            List a part off it
+          </ButtonLink>
+          <ButtonLink href={`/garage/${sheet.id}/edit`}>Edit the car</ButtonLink>
+          {sheet.is_public && <ButtonLink href={`/cars/${sheet.slug}`}>View the car&apos;s page →</ButtonLink>}
+        </>
+      }
+      facts={[
+        { n: sheet.mods, label: sheet.mods === 1 ? "mod on it" : "mods on it" },
+        { n: sheet.partsLive, label: "for sale" },
+        { n: sheet.photos, label: sheet.photos === 1 ? "photo" : "photos" },
+      ]}
+    />
   );
 }

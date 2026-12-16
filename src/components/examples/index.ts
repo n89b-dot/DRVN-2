@@ -18,6 +18,7 @@ import * as BottomSheet from "./bottom-sheet.examples";
 import * as Breadcrumb from "./breadcrumb.examples";
 import * as ButtonLink from "./button-link.examples";
 import * as Button from "./button.examples";
+import * as CarHead from "./car-head.examples";
 import * as CategoryIcon from "./category-icon.examples";
 import * as CategoryShape from "./category-shape.examples";
 import * as ChatComposer from "./chat-composer.examples";
@@ -43,6 +44,7 @@ import * as Disclosure from "./disclosure.examples";
 import * as DropZone from "./drop-zone.examples";
 import * as EmptyState from "./empty-state.examples";
 import * as FactGrid from "./fact-grid.examples";
+import * as FactLine from "./fact-line.examples";
 import * as FactText from "./fact-text.examples";
 import * as FieldError from "./field-error.examples";
 import * as FieldGroup from "./field-group.examples";
@@ -176,6 +178,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   Breadcrumb,
   ButtonLink,
   Button,
+  CarHead,
   CategoryIcon,
   CategoryShape,
   ChatComposer,
@@ -201,6 +204,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   DropZone,
   EmptyState,
   FactGrid,
+  FactLine,
   FactText,
   FieldError,
   FieldGroup,

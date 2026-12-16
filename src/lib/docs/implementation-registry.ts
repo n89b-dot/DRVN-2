@@ -1455,7 +1455,8 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
     surfaces: [
       "src/app/(product)/garage/page.tsx",
       "src/app/(product)/garage/garage-switcher.tsx",
-      "src/app/(product)/garage/focused-car.tsx",
+      "src/app/(product)/garage/garage-car-card.tsx",
+      "src/components/commerce/car-head.tsx",
       "src/app/(product)/garage/focused-panels.tsx",
     ],
     benefit:
@@ -1463,7 +1464,7 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
     approach:
       "?car= drives the selection, so the view is linkable and the back button works. The panels mount the editors that already exist rather than reimplementing them.",
     dependsOn: ["main-car"],
-    uxRules: ["The main car leads the switcher; 'All cars' is always one tap away."],
+    uxRules: ["/garage opens on a card per car, main car first (G-7, December 2026); a car's Manage is one tap away, and its pills lead with All cars."],
     validation:
       "Verified in the running app: switcher, three-tile stat strip, and the four tabs with their counts. Full unit suite and typecheck green.",
   },

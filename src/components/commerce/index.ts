@@ -15,3 +15,4 @@ export { AgentHeader } from "./agent-header";
 export { AgentResultCard } from "./agent-result-card";
 export { PartCard, PartGrid, type PartCardForm } from "./part-card";
 export { FitLine } from "./fit-line";
+export { CarHead } from "./car-head";

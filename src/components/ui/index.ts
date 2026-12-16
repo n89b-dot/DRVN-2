@@ -90,6 +90,7 @@ export { TextLink, LinkCue, Disclosure, type TextLinkProps, type TextLinkTone } 
 export { EmptyState, DangerPanel } from "./empty-state";
 export { Note } from "./note";
 export { FactText } from "./fact-text";
+export { FactLine, type LineFact } from "./fact-line";
 export { RowList } from "./row-list";
 export { Deck } from "./deck";
 export { SummaryLine } from "./summary-line";

@@ -101,45 +101,30 @@ test.describe.serial("mobile layout @ 375x812", () => {
     expect(layoutWidth).toBeGreaterThanOrEqual(96);
   });
 
-  test("garage: build sheet — full-width plate, folded details, three-tool rail", async ({ page }) => {
+  test("garage: a car's card lies sideways, with List a part and Manage at a press's size (G-7)", async ({ page }) => {
     await signIn(page, seller);
-    // /garage opens on the main car; the sheet list is ?car=all.
-    await page.goto("/garage?car=all");
-    // Each sheet is an article named by its car's heading (aria-labelledby).
-    const sheet = page.getByRole("article", { name: carName });
-    await expect(sheet).toBeVisible();
-    // On phones the cover plate runs the sheet's full inner width above the
-    // identity — the car leads, then what's measured about it.
-    const plate = await sheet.getByTestId("car-plate").boundingBox();
-    const sheetBox = await sheet.boundingBox();
-    expect(plate!.width).toBeGreaterThanOrEqual(sheetBox!.width - 40);
-    // The measured half is folded behind a digest on phones; the tool rail
-    // stays visible regardless: Manage, List a part and Parts for this car,
-    // each a 44px tool.
-    const toggle = sheet.getByRole("button", { expanded: false });
-    await expect(toggle).toBeVisible();
-    await expect(sheet.getByTestId("car-dims")).toBeHidden();
-    const rail = sheet.getByTestId("sheet-tools").locator("a");
-    await expect(rail).toHaveCount(3);
-    for (const tool of await rail.all()) {
-      await expect(tool).toBeVisible();
-      const box = await tool.boundingBox();
-      expect(box!.height).toBeGreaterThanOrEqual(40);
+    await page.goto("/garage");
+    // Each card is an article named by its car's heading (aria-labelledby).
+    const card = page.getByRole("article", { name: carName });
+    await expect(card).toBeVisible();
+    // On a phone the photo sits left of the name at a fixed width, so a long
+    // name wraps beside it and never squeezes it.
+    const photo = (await card.getByTestId("garage-card-photo").boundingBox())!;
+    const name = (await card.getByRole("heading", { level: 2 }).boundingBox())!;
+    expect(photo.width).toBe(120);
+    expect(name.x).toBeGreaterThan(photo.x + photo.width);
+    // List a part and Manage are each at least 40px tall, and Manage opens
+    // the car to manage.
+    for (const link of [card.getByRole("link", { name: "List a part", exact: true }), card.getByRole("link", { name: "Manage →" })]) {
+      await expect(link).toBeVisible();
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(40);
     }
-    // Unfold: up to four dimensions (Earned retired 22 Aug 2026), each label
-    // on one line. Zero-valued ones are left off (3daf293); this seller has a
-    // part live, so at least that one is drawn.
-    await toggle.click();
-    const dims = sheet.getByTestId("car-dims").getByTestId("live-dim");
-    await expect(dims.first()).toBeVisible();
-    expect(await dims.count()).toBeLessThanOrEqual(4);
-    for (const label of await dims.locator("span:first-child").all()) {
-      const box = await label.boundingBox();
-      expect(box!.height).toBeLessThanOrEqual(18);
-    }
-    // The car's title is the way to its build page.
-    await sheet.getByRole("heading", { level: 2 }).getByRole("link").click();
-    await expect(page).toHaveURL(/\/cars\/[\w-]+/);
+    // Nothing on the card pushes the page sideways.
+    const box = (await card.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(390);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await card.getByRole("link", { name: "Manage →" }).click();
+    await expect(page).toHaveURL(/\/garage\?car=[\w-]+$/);
   });
 
   test("marketplace: filter chips only when filters are applied", async ({ page }) => {

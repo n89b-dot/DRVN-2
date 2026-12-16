@@ -1,5 +1,7 @@
 
-import { ListingRow } from "@/components/commerce";
+import Link from "next/link";
+
+import { ListingRow, PartCard, PartGrid } from "@/components/commerce";
 import {
   Block,
   ButtonLink,
@@ -12,12 +14,15 @@ import {
   TextLink,
   TileHead,
 } from "@/components/ui";
+import { carVehicle } from "@/lib/home/rules";
+import { fetchListings, withViewerMarks } from "@/lib/marketplace/query";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
+import { reportError } from "@/lib/monitoring";
 import { createClient } from "@/lib/supabase/server";
 import { requiredRead } from "@/lib/supabase/required-read";
 
-import type { GarageSheet } from "./garage-data";
-import { workOrders } from "./garage-sheet";
+import { workOrders, type GarageSheet } from "./garage-data";
+import { GenerationPicker } from "./generation-picker";
 
 type OverviewMod = {
   id: string;
@@ -30,28 +35,51 @@ type OverviewMod = {
   status?: string | null;
 };
 
+/** Parts for the car shown on Overview; the Marketplace has the rest. */
+const PARTS_FOR_IT = 4;
+/** Photos shown on Overview; Media has them all. */
+const PHOTOS_SHOWN = 8;
+
 /**
- * G-4's Overview: the car at a glance, in two columns — what's for sale and
- * its photos on the left; what's on the car and what needs doing on the
- * right. Every tile is a summary of a tab (or a page) and
- * links to it; a tile with nothing to show says so in one line rather than
- * disappearing, because on your own car "nothing yet" is a prompt.
+ * G-8's Overview, in two columns from 1024px. On the left, parts listed for
+ * this car with the way to the rest (G-6), then its photos. On the right,
+ * what is on it, what needs doing, and what the member has for sale off it.
+ * Every block is a summary of a tab or a page and links to it; a block with
+ * nothing to show says so in one line, because on your own car "nothing yet"
+ * is a prompt.
  */
 export async function GarageCarOverview({
   sheet,
   mods,
+  viewerId,
 }: {
   sheet: GarageSheet;
   mods: OverviewMod[];
+  viewerId: string;
 }) {
   const supabase = await createClient();
-  const { data: listings } = await supabase
-    .from("listings")
-    .select("id, title, price_cents, status")
-    .eq("source_car_id", sheet.id)
-    .in("status", ["active", "reserved"])
-    .order("created_at", { ascending: false })
-    .limit(4);
+  const vehicle = carVehicle(sheet);
+  const [{ data: listings }, partsForIt] = await Promise.all([
+    supabase
+      .from("listings")
+      .select("id, title, price_cents, status")
+      .eq("source_car_id", sheet.id)
+      .in("status", ["active", "reserved"])
+      .order("created_at", { ascending: false })
+      .limit(4),
+    // The Marketplace's own first page for the car, less the member's own
+    // parts. An extra: a failure is reported and the block keeps its link.
+    vehicle
+      ? fetchListings(supabase, vehicle, viewerId).then(async (page) => {
+          if (page.status !== "success") return null;
+          const cards = page.results.filter((card) => card.seller_id !== viewerId).slice(0, PARTS_FOR_IT);
+          return withViewerMarks(supabase, viewerId, cards, "garage");
+        }, (error: unknown) => {
+          reportError("[garage] parts for the car failed", error);
+          return null;
+        })
+      : Promise.resolve(null),
+  ]);
   const listingIds = (listings ?? []).map((l) => l.id);
   const { data: listingImages } = listingIds.length
     ? await supabase.from("listing_images").select("listing_id, url, position").in("listing_id", listingIds).order("position")
@@ -62,23 +90,105 @@ export async function GarageCarOverview({
 
   const installed = mods.filter((m) => m.status !== "removed");
   const modsHavePhotos = installed.slice(0, 6).some((m) => m.image_url);
-  // Next says only what the tiles beside it don't: the Parts tile already
+  // Next says only what the blocks beside it don't: Parts for sale already
   // says nothing is listed.
   const orders = workOrders(sheet).filter((o) => !o.href.startsWith("/sell"));
+  const askGeneration = sheet.generationId == null && sheet.generationChoices.length > 1;
   const tab = (view: string) => `/garage?car=${sheet.id}&view=${view}`;
 
   return (
     <Deck layout="split" className="mt-8">
-      <div className="grid content-start gap-5">
-        <Block as="section">
+      <div className="grid content-start gap-8">
+        <section>
           <TileHead
-            label="Parts for sale"
-            end={
-              <TextLink href={tab("parts")}>
-                View all →
-              </TextLink>
-            }
+            label="Parts for this car"
+            end={vehicle ? <TextLink href={sheet.partsHref}>Shop them →</TextLink> : undefined}
           />
+          {!vehicle ? (
+            // A car the catalogue doesn't know: nothing can be matched to it.
+            <p className="text-body text-dim">
+              It isn&apos;t in the catalogue, so no part is matched to it.{" "}
+              <TextLink href={`/garage/${sheet.id}/edit`}>Check its make and model →</TextLink>
+            </p>
+          ) : partsForIt?.length ? (
+            <PartGrid label="Parts for this car">
+              {partsForIt.map((part) => (
+                <PartCard key={part.id} part={part} isLoggedIn viewerId={viewerId} path="/garage" />
+              ))}
+            </PartGrid>
+          ) : (
+            <p className="text-body text-dim">
+              {partsForIt ? "Nothing is listed for it yet." : "The parts for it couldn't be shown just now."}{" "}
+              <TextLink href={sheet.partsHref}>Shop parts →</TextLink>
+            </p>
+          )}
+        </section>
+
+        {sheet.photoUrls.length > 0 && (
+          <section>
+            <TileHead label="Photos" end={<TextLink href={tab("media")}>Manage →</TextLink>} />
+            <ul className="flex flex-wrap gap-2">
+              {sheet.photoUrls.slice(0, PHOTOS_SHOWN).map((url) => (
+                <li key={url} className="w-36">
+                  <Link href={tab("media")} tabIndex={-1} aria-hidden="true" className="block">
+                    <Media src={url} alt="" className="aspect-[4/3] w-full rounded-ctl" sizes={MEDIA_SIZES.thumb} />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
+
+      <div className="grid content-start gap-8">
+        <section>
+          <TileHead label="Current mods" end={<TextLink href={tab("mods")}>{installed.length ? "Edit →" : "Add a mod →"}</TextLink>} />
+          {installed.length ? (
+            <Block>
+              <RowList>
+                {installed.slice(0, 6).map((mod) => (
+                  <ObjectRow
+                    key={mod.id}
+                    href={tab("mods")}
+                    /* Most typed lines have no picture. A column of blank
+                       plates read as failed loads, so the plates only appear
+                       when at least one line has a photo to put in one. */
+                    media={modsHavePhotos ? { src: mod.image_url ?? undefined, alt: "" } : undefined}
+                    title={[mod.brand, mod.product].filter(Boolean).join(" ") || mod.raw_text || "A part"}
+                    meta={mod.group_label ?? mod.category ?? undefined}
+                  />
+                ))}
+              </RowList>
+              {installed.length > 6 && (
+                <p className="mt-3">
+                  <TextLink href={tab("mods")}>All {installed.length} mods →</TextLink>
+                </p>
+              )}
+            </Block>
+          ) : (
+            <p className="text-body text-dim">The mod list is empty.</p>
+          )}
+        </section>
+
+        {/* What needs doing, shown only when there is something the other
+            blocks don't say. A changeover year asks which generation the car
+            is first: fitment hangs on the answer. */}
+        {(orders.length > 0 || askGeneration) && (
+          <section>
+            <TileHead label="Next" />
+            {askGeneration && <GenerationPicker carId={sheet.id} choices={sheet.generationChoices} />}
+            {orders.length > 0 && (
+              <RowList className={askGeneration ? "mt-4" : undefined}>
+                {orders.map((order) => (
+                  <ObjectRow key={order.label} href={order.href} title={order.label} />
+                ))}
+              </RowList>
+            )}
+          </section>
+        )}
+
+        <section>
+          <TileHead label="Parts for sale" end={listings?.length ? <TextLink href={tab("parts")}>View all →</TextLink> : undefined} />
           {listings?.length ? (
             <RowList>
               {listings.map((l) => (
@@ -96,108 +206,15 @@ export async function GarageCarOverview({
             </RowList>
           ) : (
             <p className="text-body text-dim">
-              Nothing listed off this car.{" "}
-              <TextLink href={`/sell?car=${sheet.id}`}>
-                List a part →
-              </TextLink>
+              Nothing listed off this car. <TextLink href={`/sell?car=${sheet.id}`}>List a part →</TextLink>
             </p>
           )}
           {sheet.salesCents > 0 && (
             <p className="mt-3 text-body text-dim">
-              {formatPrice(sheet.salesCents)} in DRVN sales from parts off this car, after refunds and
-              before fees.
+              {formatPrice(sheet.salesCents)} in DRVN sales from parts off this car, after refunds and before fees.
             </p>
           )}
-        </Block>
-
-        {/* Photos sit on the left, under the parts, so the two columns end
-            nearer each other. One photo is shown wide, not as a quarter-width
-            square in an empty tile. */}
-        {sheet.photoUrls.length > 0 && (
-          <Block as="section">
-            <TileHead
-              label="Photos"
-              end={
-                <TextLink href={tab("media")}>
-                  View all →
-                </TextLink>
-              }
-            />
-            <div
-              className={
-                sheet.photoUrls.length === 1
-                  ? "grid grid-cols-1"
-                  : sheet.photoUrls.length === 2
-                    ? "grid grid-cols-2 gap-2"
-                    : "grid grid-cols-4 gap-2"
-              }
-            >
-              {sheet.photoUrls.slice(0, 4).map((url) => (
-                <Media
-                  key={url}
-                  src={url}
-                  alt=""
-                  className={
-                    sheet.photoUrls.length === 1
-                      ? "aspect-video w-full rounded-ctl"
-                      : sheet.photoUrls.length === 2
-                        ? "aspect-[4/3] w-full rounded-ctl"
-                        : "aspect-square w-full rounded-ctl"
-                  }
-                  sizes={sheet.photoUrls.length === 1 ? MEDIA_SIZES.vehicle : MEDIA_SIZES.row}
-                />
-              ))}
-            </div>
-          </Block>
-        )}
-      </div>
-
-      <div className="grid content-start gap-5">
-        <Block as="section">
-          <TileHead
-            label={`Current mods${installed.length ? ` · ${installed.length}` : ""}`}
-            end={
-              <TextLink href={tab("mods")}>
-                {installed.length ? "View all →" : "Add a mod →"}
-              </TextLink>
-            }
-          />
-          {installed.length ? (
-            <RowList>
-              {installed.slice(0, 6).map((mod) => (
-                <ObjectRow
-                  key={mod.id}
-                  href={tab("mods")}
-                  /* Most typed lines have no picture. A column of blank
-                     plates read as failed loads, so the plates only appear
-                     when at least one line has a photo to put in one. */
-                  media={modsHavePhotos ? { src: mod.image_url ?? undefined, alt: "" } : undefined}
-                  title={
-                    <span className="block truncate">
-                      {[mod.brand, mod.product].filter(Boolean).join(" ") || mod.raw_text || "A part"}
-                    </span>
-                  }
-                  meta={mod.group_label ?? mod.category ?? undefined}
-                />
-              ))}
-            </RowList>
-          ) : (
-            <p className="text-body text-dim">The mod list is empty.</p>
-          )}
-        </Block>
-
-        {/* Kept from the old sheet for evaluation (G-4): what needs doing —
-            shown only when there is something the other tiles don't say. */}
-        {orders.length > 0 && (
-          <Block as="section">
-            <TileHead label="Next" />
-            <RowList>
-              {orders.map((order) => (
-                <ObjectRow key={order.label} href={order.href} title={order.label} />
-              ))}
-            </RowList>
-          </Block>
-        )}
+        </section>
       </div>
     </Deck>
   );

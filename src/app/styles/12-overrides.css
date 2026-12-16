@@ -552,90 +552,6 @@
 .marketplace-card__price { font-size: var(--text-section); line-height: var(--text-section--line-height); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
 .marketplace-card__meta, .marketplace-card__seller { font-size: var(--text-label); line-height: var(--text-label--line-height); color: var(--dim); }
 .marketplace-card__seller { margin-top: auto; padding-top: 8px; color: var(--ink); }
-/* G-1's switcher strip — thumbnails inside the filter links. */
-.garageswitch { margin-bottom: clamp(16px, 3vw, 24px); }
-/* Thumbnail and name need air between them, and the chip centres both. */
-.garageswitch .fbtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-/* The garage head is a task head: the switcher is the page's first control,
-   so the runway above it is short (it was ~80px of empty grid). */
-.pagehead.garagehead {
-  padding-bottom: clamp(12px, 1.6vw, 20px);
-}
-.garageswitch__thumb {
-  width: 22px;
-  height: 22px; /* size */
-  border-radius: 6px;
-  object-fit: cover;
-  background: var(--img-fallback);
-  flex: none;
-}
-
-/* G-2. The focused car: its cover with a gradient scrim so the name reads on
-   any photo — a white car in direct sun and a black one at night both have
-   to work. No user text is ever drawn INTO the image; the scrim sits over
-   it and the text sits over the scrim, so the photo stays a photo. */
-.carfocus {
-  position: relative;
-  border-radius: var(--r);
-  overflow: hidden;
-  background: var(--tile);
-  min-height: clamp(224px, 34vw, 336px);
-  display: flex;
-  align-items: flex-end;
-}
-.carfocus__cover { position: absolute; inset: 0; display: block; }
-/* With a photo, a dark fade rises under the name and actions only; the top
-   of the car stays untouched. The cream paper fade it replaced bleached the
-   whole photo in the light theme. */
-.carfocus--photo .carfocus__cover::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to top, var(--photo-scrim) 0%, transparent 62%);
-}
-.carfocus--photo .carfocus__body {
-  color: var(--on-photo);
-}
-.carfocus--photo .carfocus__body > .microlabel,
-.carfocus--photo .carfocus__body .jumplink {
-  color: var(--on-photo-dim);
-}
-.carfocus__body {
-  position: relative;
-  padding: clamp(16px, 3vw, 24px);
-  width: 100%;
-}
-.carfocus__name {
-  font-size: var(--text-statement-26-40);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  margin: 4px 0 0;
-}
-.carfocus__actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-top: 16px;
-}
-/* Phones: the two buttons share one row at equal width and the build-page
-   link sits under them, and the hero is tall enough that the car shows
-   above the controls instead of behind them. */
-@media (max-width: 640px) {
-  .carfocus { min-height: 336px; }
-  .carfocus__actions {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-  .carfocus__actions .btn { padding-inline: 12px; }
-  .carfocus__actions .jumplink { grid-column: 1 / -1; justify-self: start; margin-top: 4px; }
-}
-
 /* The public build page's head: name and vehicle with Follow · Save beside
    them, then the owner (avatar + name, not a 12px mono link) and a one-line
    at-a-glance count. The cover under it is capped so the tabs and the
@@ -699,31 +615,6 @@ a.byline:hover {
   .carhead.pagehead {
     padding-bottom: clamp(20px, 2.4vw, 32px);
   }
-}
-
-/* G-3. The strip renders only with three or more real values (the component
-   decides); this is just the shelf they sit on. */
-.carstats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
-  gap: 4px 24px;
-  margin-top: clamp(16px, 3vw, 24px);
-}
-/* Phones: three across and compact — one short row of facts, not three
-   tall dimension blocks. */
-@media (max-width: 640px) {
-  .carstats {
-    grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
-    gap: 0 12px;
-  }
-  .carstats .livedim { margin-top: 8px; padding-left: 12px; }
-  .carstats .livedim .microlabel {
-    font-size: var(--text-label-10);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .carstats .livedim .val { font-size: var(--text-body-15); font-weight: 600; }
 }
 
 /* H-4. Main column plus a rail — the `.deck` family's main+aside modifier
