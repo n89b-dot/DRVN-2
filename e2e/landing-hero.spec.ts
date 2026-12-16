@@ -108,6 +108,18 @@ for (const viewport of WIDTHS) {
           clientWidth: document.documentElement.clientWidth,
         }));
         expect(scrollWidth, "no sideways scroll").toBeLessThanOrEqual(clientWidth + 1);
+
+        // The whole page for review, signed out, at each width and theme.
+        // Scrolled through first, so the photos further down have loaded.
+        await page.evaluate(async () => {
+          for (let y = 0; y < document.documentElement.scrollHeight; y += window.innerHeight) {
+            window.scrollTo(0, y);
+            await new Promise((resolve) => setTimeout(resolve, 150));
+          }
+          window.scrollTo(0, 0);
+        });
+        await page.waitForLoadState("networkidle").catch(() => undefined);
+        await page.screenshot({ path: `test-results/design/landing/landing-${viewport.width}-${theme}.png`, fullPage: true });
       });
     }
   });
