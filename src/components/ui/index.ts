@@ -22,7 +22,7 @@ export { Panel } from "./panel";
 export { Readout, type ReadoutSize } from "./readout";
 export { Ruler } from "./ruler";
 export { Statement, type StatementSize } from "./statement";
-export { ListingCard, type ListingCardData, type ListingCardSeller } from "./listing-card";
+export type { ListingCardData, ListingCardSeller } from "./listing-card-data";
 export {
   WebsitePill,
   ProfileHeader,
@@ -31,7 +31,7 @@ export {
   type GalleryImage,
 } from "./patterns";
 export { Badge, KindBadge, type BadgeTone, type CardKind } from "./badge";
-export { Mosaic, MosaicCell, ListingMosaicCell, mosaicSize, type MosaicSize } from "./mosaic";
+export { Mosaic, MosaicCell, mosaicSize, type MosaicSize } from "./mosaic";
 export {
   Avatar,
   Media,

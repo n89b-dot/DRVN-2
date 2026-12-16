@@ -10,7 +10,6 @@ import {
   fillWithoutRepeats,
   followLine,
   forYourCarsLine,
-  homeFitEvidence,
   homePlan,
   MAX_SELLER_RUN,
   mergeNewest,
@@ -99,42 +98,7 @@ describe("Home: which sections a member gets (H-8, H-11)", () => {
   });
 });
 
-describe("Home: what a card says, by kind of evidence (H-9, FT-1 to FT-4)", () => {
-  const m3 = { make: "BMW", model: "M3", year: 2003 };
-
-  it("says Fits your {car} only for a seller-stated fit that covers the car", () => {
-    expect(homeFitEvidence("seller_stated", m3)).toMatchObject({ kind: "seller_stated", label: "Fits your 2003 BMW M3" });
-  });
-
-  it("a part off the same model says it came off that model, and is never called a fit", () => {
-    const evidence = homeFitEvidence("source_model", m3);
-    expect(evidence).toMatchObject({ kind: "source_model", label: "Came off a BMW M3" });
-    expect(evidence?.label).not.toMatch(/fit/i);
-  });
-
-  it("no kind but seller_stated ever says Fits", () => {
-    for (const kind of ["source_model", "year_needed", "outside_years", "unknown"] as const) {
-      expect(homeFitEvidence(kind, m3)?.label ?? "").not.toMatch(/^Fits/);
-    }
-  });
-
-  it("the two year kinds keep the shared vocabulary's words and name the car", () => {
-    expect(homeFitEvidence("year_needed", { make: "BMW", model: "M3", year: null })?.label).toBe("Vehicle year needed · BMW M3");
-    expect(homeFitEvidence("outside_years", m3)?.label).toBe("Outside the seller's stated years · BMW M3");
-  });
-
-  it("no evidence, no line: nothing is said from a shared make alone (FT-4)", () => {
-    expect(homeFitEvidence("unknown", m3)).toBeNull();
-    expect(homeFitEvidence(null, m3)).toBeNull();
-    expect(homeFitEvidence("seller_stated", null)).toBeNull();
-    expect(homeFitEvidence("seller_stated", { make: "BMW", model: null })).toBeNull();
-    expect(homeFitEvidence("source_model", { make: "BMW", model: null })).toBeNull();
-  });
-
-  it("a car with no year is still named, without one", () => {
-    expect(homeFitEvidence("seller_stated", { make: "BMW", model: "M3", year: null })?.label).toBe("Fits your BMW M3");
-  });
-
+describe("Home: what a card says (H-9)", () => {
   it("a followed seller's part says who", () => {
     expect(followLine("Kaito")).toBe("You follow Kaito");
     expect(followLine("  ")).toBe("From a seller you follow");

@@ -9,6 +9,7 @@ import { cx } from "@/lib/format";
 
 import {
   toggleFollow,
+  toggleLike,
   toggleSave,
   type FollowTargetType,
   type SaveTargetType,
@@ -111,6 +112,65 @@ export function SaveButton({
         intent="save"
         returnPath={path}
       />
+    </>
+  );
+}
+
+/**
+ * Like a part, as an icon on its card (PRD M-12). Named for the part it
+ * likes, so a screen reader can tell one card's from the next. Signed out it
+ * explains, through the shared auth-intent dialog, rather than doing nothing.
+ */
+export function LikeButton({
+  targetId,
+  path,
+  initialLiked,
+  isLoggedIn,
+  itemLabel,
+}: {
+  targetId: string;
+  /** The page the like revalidates, and where signing in returns to. */
+  path: string;
+  initialLiked: boolean;
+  isLoggedIn: boolean;
+  /** The part's title. */
+  itemLabel: string;
+}) {
+  const [liked, setLiked] = useState(initialLiked);
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const [askAuth, setAskAuth] = useState(false);
+
+  function onClick() {
+    if (!isLoggedIn) {
+      setAskAuth(true);
+      return;
+    }
+    const next = !liked;
+    setError(null);
+    setLiked(next);
+    startTransition(async () => {
+      try {
+        const result = await toggleLike("listing", targetId, path, next);
+        if ("liked" in result) setLiked(result.liked);
+        else {
+          setLiked(!next);
+          setError(result.error === "login" ? "Sign in again to like this." : "Couldn't update that like. Try again.");
+        }
+      } catch {
+        setLiked(!next);
+        setError("Couldn't update that like. Try again.");
+      }
+    });
+  }
+
+  return (
+    <>
+      <Pressable pressFeedback type="button" onClick={onClick} disabled={pending} className={cx("likebtn", liked && "is-on")} aria-pressed={liked} aria-label={`Like ${itemLabel}`} data-tip={liked ? "Liked" : "Like"}>
+        <Icon name="heart" className="likebtn__ico" />
+      </Pressable>
+      {error && <FieldError as="span" aria-live="polite">{error}</FieldError>}
+      <AuthIntentDialog open={askAuth} onClose={() => setAskAuth(false)} intent="like" returnPath={path} />
     </>
   );
 }

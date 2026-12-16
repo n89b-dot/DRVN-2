@@ -5,16 +5,15 @@ import type { ListingCardData } from "@/components/ui";
 import {
   buildGarageFitmentIndex,
   explainMatch,
-  fitIsStated,
-  matchEvidenceForCar,
-  shownForCar,
-  type MatchEvidence,
+  firstFit,
+  FITMENT_ROW_LIMIT,
   type GarageCar,
+  type PartFit,
 } from "@/lib/marketplace/fitment";
 import { reportError } from "@/lib/monitoring";
 import { searchListingPage } from "@/lib/marketplace/search/typesense";
 import { resolveVehicleFilter, type VehicleFilterSelection } from "@/lib/vehicles/catalog";
-import { platformLabel, vehicleLabel } from "@/lib/vehicles/label";
+import { vehicleLabel } from "@/lib/vehicles/label";
 import { normalizeMarketplaceState, type ListingFilters, type ListingSort } from "./state";
 export type { ListingFilters, ListingSort } from "./state";
 
@@ -619,22 +618,28 @@ async function decorateListings(
         .in("target_id", ids)
     : { data: [] as { target_id: string }[] });
 
-  // Fitment hint for the rows on this page — declared rows (0025) first,
-  // source-car match as the fallback, mirroring the listing page's order.
-  // (The provenance line itself comes from hydrateListingCards.)
-  const fitByListing = new Map<string, string>();
-  const evidenceByListing = new Map<string, MatchEvidence>();
+  // What is known about fit for the rows on this page (FT-3): the kind of
+  // evidence and which car, from the seller's own fitment rows (0025) first
+  // and the source car second, by the one rule `explainMatch`. The card says
+  // it in `fitLine`'s words.
+  const fitByListing = new Map<string, PartFit>();
   if (selection || (viewerId && garageByKey.size)) {
     const sourceCarIds = listings.map((l) => l.source_car_id).filter(Boolean) as string[];
-    const [{ data: pageClaims }, { data: sourceCars }] = await Promise.all([
+    const [{ data: pageClaims, error: claimsError }, { data: sourceCars }] = await Promise.all([
       supabase
         .from("listing_fitments")
         .select("listing_id, make, model, year_start, year_end")
-        .in("listing_id", ids),
+        .in("listing_id", ids)
+        .limit(FITMENT_ROW_LIMIT),
       sourceCarIds.length
         ? supabase.from("cars").select("id, make, model").in("id", sourceCarIds)
         : Promise.resolve({ data: [] as { id: string; make: string | null; model: string | null }[] }),
     ]);
+    // A page whose fitment rows were cut off, or could not be read, may be
+    // missing the row that says a part fits: it could then say "Listed for
+    // other years" falsely. Such a page says nothing about fit.
+    const complete = !claimsError && (pageClaims ?? []).length < FITMENT_ROW_LIMIT;
+    if (claimsError) reportError("[marketplace] fitment read failed", claimsError);
     const sourceById = new Map((sourceCars ?? []).map((c) => [c.id, c]));
 
     const claimsByListing = new Map<string, NonNullable<typeof pageClaims>>();
@@ -643,23 +648,14 @@ async function decorateListings(
       bucket.push(claim);
       claimsByListing.set(claim.listing_id, bucket);
     }
-    for (const listing of listings) {
+    for (const listing of complete ? listings : []) {
       const source = listing.source_car_id ? sourceById.get(listing.source_car_id) ?? null : null;
       const claims = claimsByListing.get(listing.id) ?? [];
-      if (selection) {
-        evidenceByListing.set(listing.id, explainMatch({ make: selection.make, model: selection.model, year: filters.vyear ? Number(filters.vyear) : null }, claims, source));
-      } else {
-        for (const car of garageCars) {
-          const evidence = explainMatch(car, claims, source);
-          if (shownForCar(evidence)) {
-            // "Fits {car}" only when the seller's own fitment covers this car
-            // (FT-2); a part off the same model is described, never called a fit.
-            if (fitIsStated(evidence)) fitByListing.set(listing.id, platformLabel(car));
-            evidenceByListing.set(listing.id, matchEvidenceForCar(evidence.kind, car));
-            break;
-          }
-        }
-      }
+      const kindFor = (car: GarageCar) => explainMatch(car, claims, source).kind;
+      const fit = selection
+        ? { kind: kindFor({ make: selection.make, model: selection.model, year: filters.vyear ? Number(filters.vyear) : null }), car: { make: selection.make, model: selection.model, year: filters.vyear ? Number(filters.vyear) : null } }
+        : firstFit(garageCars, kindFor);
+      if (fit && fit.kind !== "unknown") fitByListing.set(listing.id, fit);
     }
   }
 
@@ -672,8 +668,7 @@ async function decorateListings(
 
   return cards.map((card) => ({
     ...card,
-    fits_car_name: fitByListing.get(card.id) ?? null,
-    match_evidence: evidenceByListing.get(card.id) ?? null,
+    fit: fitByListing.get(card.id) ?? null,
     viewer_saved: savedIds.has(card.id),
     viewer_liked: likedIds.has(card.id),
     like_count: countsBy.get(card.id)?.likes ?? 0,

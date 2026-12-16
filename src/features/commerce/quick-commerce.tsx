@@ -137,7 +137,7 @@ export function ListingCartButton({ listingId, title }: { listingId: string; tit
 
   if (state?.ok) {
     return (
-      <a href="/cart" className="cartbtn" aria-label="In cart — view cart" data-tip="In cart">
+      <a href="/cart" className="cartbtn" aria-label={`In cart — view cart (${title})`} data-tip="In cart">
         <Icon name="cart" className="cartbtn__ico" />
         <Toast message="Added to cart ✓" />
       </a>

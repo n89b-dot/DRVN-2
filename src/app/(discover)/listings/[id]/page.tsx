@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { Suspense, cache } from "react";
 
+import { PartCard, PartGrid } from "@/components/commerce";
 import { LiveDim, Rv } from "@/components/livesheet";
 import {
   Alert,
@@ -15,9 +16,7 @@ import {
   FactText,
   Foot,
   Gallery,
-  ListingCard,
   Media,
-  Mosaic,
   Note,
   PageFrame,
   PageHead,
@@ -735,19 +734,17 @@ export default async function ListingPage({
 
       {/* Streams in after the page — two more reads that nothing above waits on. */}
       <Suspense fallback={null}>
-        <SimilarInCategory category={listing.category} excludeId={listing.id} excludeSeller={listing.seller_id} supabase={supabase} />
+        <SimilarInCategory category={listing.category} excludeId={listing.id} excludeSeller={listing.seller_id} supabase={supabase} isLoggedIn={Boolean(user)} viewerId={user?.id ?? null} path={detailPath} />
       </Suspense>
 
       {moreFromSellerCards.length > 0 && (
         <Deck as="section">
-          <div className="marketplace-grid">
-            <TileHead label={<>{isOwn ? "Your other listings" : "More from this seller"}</>} />
-            <Mosaic label={isOwn ? "Your other listings" : "More from this seller"}>
-              {moreFromSellerCards.map((card) => (
-                <ListingCard key={card.id} listing={card} variant="shopping" />
-              ))}
-            </Mosaic>
-          </div>
+          <TileHead label={<>{isOwn ? "Your other listings" : "More from this seller"}</>} />
+          <PartGrid label={isOwn ? "Your other listings" : "More from this seller"}>
+            {moreFromSellerCards.map((card) => (
+              <PartCard key={card.id} part={card} isLoggedIn={Boolean(user)} viewerId={user?.id ?? null} path={detailPath} />
+            ))}
+          </PartGrid>
         </Deck>
       )}
 
@@ -764,11 +761,17 @@ async function SimilarInCategory({
   excludeId,
   excludeSeller,
   supabase,
+  isLoggedIn,
+  viewerId,
+  path,
 }: {
   category: string;
   excludeId: string;
   excludeSeller: string;
   supabase: Awaited<ReturnType<typeof createClient>>;
+  isLoggedIn: boolean;
+  viewerId: string | null;
+  path: string;
 }) {
   const { data: similar } = await supabase
     .from("listings")
@@ -787,14 +790,12 @@ async function SimilarInCategory({
 
   return (
     <Deck as="section">
-      <div className="marketplace-grid">
-        <TileHead label="Similar in this category" />
-        <Mosaic label="Similar in this category">
-          {cards.map((card) => (
-            <ListingCard key={card.id} listing={card} variant="shopping" />
-          ))}
-        </Mosaic>
-      </div>
+      <TileHead label="Similar in this category" />
+      <PartGrid label="Similar in this category">
+        {cards.map((card) => (
+          <PartCard key={card.id} part={card} isLoggedIn={isLoggedIn} viewerId={viewerId} path={path} />
+        ))}
+      </PartGrid>
     </Deck>
   );
 }

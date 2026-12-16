@@ -67,8 +67,6 @@ import * as Icon from "./icon.examples";
 import * as KeyValueTable from "./key-value-table.examples";
 import * as KindBadge from "./kind-badge.examples";
 import * as LinkCue from "./link-cue.examples";
-import * as ListingCard from "./listing-card.examples";
-import * as ListingMosaicCell from "./listing-mosaic-cell.examples";
 import * as ListingRow from "./listing-row.examples";
 import * as LiveDim from "./live-dim.examples";
 import * as LivesheetBar from "./livesheet-bar.examples";
@@ -95,6 +93,8 @@ import * as PageHead from "./page-head.examples";
 import * as PageSub from "./page-sub.examples";
 import * as Pagination from "./pagination.examples";
 import * as Panel from "./panel.examples";
+import * as PartCard from "./part-card.examples";
+import * as PartGrid from "./part-grid.examples";
 import * as PasswordField from "./password-field.examples";
 import * as PaymentModeNotice from "./payment-mode-notice.examples";
 import * as PhotoActionBar from "./photo-action-bar.examples";
@@ -220,8 +220,6 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   KeyValueTable,
   KindBadge,
   LinkCue,
-  ListingCard,
-  ListingMosaicCell,
   ListingRow,
   LiveDim,
   LivesheetBar,
@@ -248,6 +246,8 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   PageSub,
   Pagination,
   Panel,
+  PartCard,
+  PartGrid,
   PasswordField,
   PaymentModeNotice,
   PhotoActionBar,

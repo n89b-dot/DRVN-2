@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { fitLine } from "@/lib/marketplace/fitment";
 import type { ListingCardData } from "@/components/ui";
 
 /**
@@ -243,10 +244,10 @@ describe("Home's first screen (H-7 to H-12)", () => {
     const home = await loadHome(client(), ME);
     expect(home.blocks.map((block) => block.car.id)).toEqual(["car-m3", "car-s15"]);
     expect(home.blocks[0].href).toBe("/marketplace?vehicle=12-340&vyear=2003");
-    const line = (id: string) => home.blocks.flatMap((block) => block.cards).find((card) => card.id === id)?.match_evidence;
-    expect(line("stated")).toMatchObject({ kind: "seller_stated", label: "Fits your 2003 BMW M3" });
-    expect(line("off-one")).toMatchObject({ kind: "source_model", label: "Came off a BMW M3" });
-    expect(line("silvia")?.label).toBe("Fits your 1999 Nissan Silvia");
+    const line = (id: string) => fitLine(home.blocks.flatMap((block) => block.cards).find((card) => card.id === id)?.fit)?.text;
+    expect(line("stated")).toBe("Fits your 2003 BMW M3");
+    expect(line("off-one")).toBe("Same model as yours, check it fits");
+    expect(line("silvia")).toBe("Fits your 1999 Nissan Silvia");
     expect(home.forYourCarsLine).toBe("That's everything for your cars right now");
     expect(home.cars.map((row) => [row.car.id, row.count])).toEqual([["car-m3", 2], ["car-s15", 1]]);
   });
@@ -289,7 +290,7 @@ describe("Home's first screen (H-7 to H-12)", () => {
     ];
     const home = await loadHome(client(), ME);
     expect(ids(home.followed!.cards)).toEqual(["a0", "a1", "a2", "b0", "a3", "a4", "a5", "b1"]);
-    expect(home.followed!.cards.every((card) => card.shown_because === `You follow Seller ${card.seller_id}` && !card.match_evidence)).toBe(true);
+    expect(home.followed!.cards.every((card) => card.shown_because === `You follow Seller ${card.seller_id}` && !card.fit)).toBe(true);
     expect(home.followed!.hasMore).toBe(false);
     expect(home.followed!.run.held).toEqual([]);
     // What the followed section took is not in Newly listed.
@@ -302,7 +303,7 @@ describe("Home's first screen (H-7 to H-12)", () => {
     const home = await loadHome(client(), ME);
     expect(ids(home.makes!.cards)).toEqual(["e46", "180sx"]);
     expect(home.makes!.names.sort()).toEqual(["BMW", "Nissan"]);
-    expect(home.makes!.cards.every((card) => !card.match_evidence?.label.startsWith("Fits"))).toBe(true);
+    expect(home.makes!.cards.every((card) => !fitLine(card.fit)?.stated)).toBe(true);
     expect(ids(home.newest.cards)).toEqual(["other"]);
   });
 

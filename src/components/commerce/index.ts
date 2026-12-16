@@ -13,3 +13,4 @@ export { ConversationRow, DealChip, DealCard, OfferCard, type DealTone } from ".
 export { OfferRound } from "./offer-round";
 export { AgentHeader } from "./agent-header";
 export { AgentResultCard } from "./agent-result-card";
+export { PartCard, PartGrid, type PartCardForm } from "./part-card";

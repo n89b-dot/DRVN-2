@@ -5,7 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ListingCardData } from "@/components/ui";
 import { orderCars, withMainCar } from "@/lib/cars/order";
 import type { Database } from "@/lib/database.types";
-import { explainMatch, shownForCar, type FitmentClaim, type MatchEvidence } from "@/lib/marketplace/fitment";
+import { explainMatch, firstFit, FITMENT_ROW_LIMIT, shownForCar, type FitmentClaim, type MatchEvidence, type PartFit } from "@/lib/marketplace/fitment";
 import { decodePosition, encodePosition, hydrateListingCards } from "@/lib/marketplace/query";
 import { reportError } from "@/lib/monitoring";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -25,7 +25,6 @@ import {
   forYourCarsLine,
   HOME_CAR_LIMIT,
   HOME_PAGE_SIZE,
-  homeFitEvidence,
   homePlan,
   mergeNewest,
   notOwn,
@@ -257,10 +256,10 @@ function positionOf(row: PartRow | undefined): string | null {
 
 // ── Cards ──────────────────────────────────────────────────────────────────
 
-/** The most fitment rows read for one screen of cards. */
-const FITMENT_ROW_LIMIT = 1000;
-
-type Evidence = { claims: Map<string, FitmentClaim[]>; sources: Map<string, { make: string | null; model: string | null }> };
+/** `complete` is false when the fitment rows were cut off or not read: a
+ *  card may then be missing the row that says it fits, so no card on the
+ *  screen says anything about fit. */
+type Evidence = { claims: Map<string, FitmentClaim[]>; sources: Map<string, { make: string | null; model: string | null }>; complete: boolean };
 
 /** Why a part is shown for a car, by the shared rule (`explainMatch`). */
 function evidenceKind(row: PartRow, car: HomeCar, evidence: Evidence): MatchEvidence["kind"] {
@@ -268,16 +267,11 @@ function evidenceKind(row: PartRow, car: HomeCar, evidence: Evidence): MatchEvid
   return explainMatch(car, evidence.claims.get(row.id) ?? [], source).kind;
 }
 
-/** The line a card carries about the member's cars: the first car the part
- *  is shown for, else a year the seller's fitment needs or rules out. */
-function garageLine(row: PartRow, cars: HomeCar[], evidence: Evidence): MatchEvidence | null {
-  let fallback: MatchEvidence | null = null;
-  for (const car of cars) {
-    const kind = evidenceKind(row, car, evidence);
-    if (shownForCar({ kind })) return homeFitEvidence(kind, car);
-    if (!fallback && (kind === "year_needed" || kind === "outside_years")) fallback = homeFitEvidence(kind, car);
-  }
-  return fallback;
+/** What a card knows about the member's cars: the first car the part is
+ *  shown for, else a year the seller's fitment needs or rules out. */
+function garageFit(row: PartRow, cars: HomeCar[], evidence: Evidence): PartFit | null {
+  if (!evidence.complete) return null;
+  return firstFit(cars, (car) => evidenceKind(row, car, evidence));
 }
 
 /**
@@ -292,7 +286,7 @@ async function buildCards(
   rows: PartRow[],
   cars: HomeCar[]
 ): Promise<{ cards: Map<string, ListingCardData>; evidence: Evidence }> {
-  const evidence: Evidence = { claims: new Map(), sources: new Map() };
+  const evidence: Evidence = { claims: new Map(), sources: new Map(), complete: true };
   if (!rows.length) return { cards: new Map(), evidence };
   const ids = rows.map((row) => row.id);
   const sourceCarIds = cars.length ? ([...new Set(rows.map((row) => row.source_car_id).filter(Boolean))] as string[]) : [];
@@ -313,6 +307,7 @@ async function buildCards(
   // these three are reported and the page carries on.
   if (saves.error) reportError("[home] saved marks failed", saves.error);
   if (claims.error) reportError("[home] fitment read failed", claims.error);
+  evidence.complete = !claims.error && (claims.data ?? []).length < FITMENT_ROW_LIMIT;
   if (sources.error) reportError("[home] source cars read failed", sources.error);
   for (const claim of claims.data ?? []) {
     const bucket = evidence.claims.get(claim.listing_id) ?? [];
@@ -329,7 +324,7 @@ async function buildCards(
         const row = rowById.get(card.id);
         return [
           card.id,
-          { ...card, viewer_saved: saved.has(card.id), match_evidence: row ? garageLine(row, cars, evidence) : null, fits_car_name: null },
+          { ...card, viewer_saved: saved.has(card.id), fit: row ? garageFit(row, cars, evidence) : null },
         ] as const;
       })
     ),
@@ -345,7 +340,7 @@ function pick(cards: Map<string, ListingCardData>, rows: PartRow[]): ListingCard
 
 /** A followed seller's part says who, and nothing about fit: one line. */
 function asFollowed(card: ListingCardData): ListingCardData {
-  return { ...card, shown_because: followLine(card.seller?.name), match_evidence: null };
+  return { ...card, shown_because: followLine(card.seller?.name), fit: null };
 }
 
 // ── Sellers to follow ──────────────────────────────────────────────────────
@@ -499,8 +494,8 @@ export async function loadHome(supabase: Client, viewerId: string): Promise<Home
         // rule finds no evidence (a car whose typed name differs from the
         // catalogue's), the card keeps whatever line the garage gives it and
         // claims nothing.
-        const kind = evidenceKind(row, car, evidence);
-        return [shownForCar({ kind }) ? { ...card, match_evidence: homeFitEvidence(kind, car) } : card];
+        const kind = evidence.complete ? evidenceKind(row, car, evidence) : "unknown";
+        return [shownForCar({ kind }) ? { ...card, fit: { kind, car: { year: car.year, make: car.make, model: car.model } } } : card];
       }),
     });
   }

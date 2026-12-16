@@ -1,12 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
-vi.mock("@/features/social/card-actions", () => ({
-  CardEngagement: () => <div className="engage" />,
-}));
-
-import type { ListingCardData } from "./listing-card";
-import { ListingMosaicCell, MosaicCell } from "./mosaic";
+import { MosaicCell } from "./mosaic";
 
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 
@@ -33,20 +28,5 @@ describe("mosaic card kinds", () => {
     expect(t.split("2019 Volkswagen Golf R")).toHaveLength(2);
     expect(t).toContain("Lapiz Blue");
     expect(html).not.toContain("mcell__price");
-  });
-
-  it("part: the price, the seller and the car it came off", () => {
-    const listing = {
-      id: "l1", title: "Stock exhaust", price_cents: 25000, condition: "used_good", cover_url: null,
-      source_car_name: "2019 Volkswagen Golf R", seller: { name: "Dana" },
-    } as unknown as ListingCardData;
-    const html = renderToStaticMarkup(<ListingMosaicCell listing={listing} />);
-    const t = text(html);
-    expect(html).toContain("mcell__price");
-    expect(t).toContain("$250");
-    expect(t).toContain("Dana");
-    expect(t).toContain("2019 Volkswagen Golf R");
-    // A part with no source car simply has no car line.
-    expect(text(renderToStaticMarkup(<ListingMosaicCell listing={{ ...listing, source_car_name: null }} />))).not.toContain("Golf R");
   });
 });

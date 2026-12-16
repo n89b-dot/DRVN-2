@@ -74,14 +74,13 @@ test.describe.serial("feature regressions", () => {
 
   test("marketplace cards state the shipping cost", async ({ page }) => {
     await page.goto(`/marketplace?q=${encodeURIComponent(pnTitle)}`);
-    const paidCard = partsForSale(page).getByRole("listitem").getByRole("link").filter({ hasText: pnTitle }).first();
+    const paidCard = partsForSale(page).getByRole("listitem").filter({ hasText: pnTitle }).first();
     // formatPrice drops trailing .00 for whole dollars — accept either form.
-    // The card says "ship", not "shipping": the line truncates in a card
-    // footer, so the copy is deliberately terse.
+    // The shipping cost is on the card's own line, under the price.
     await expect(paidCard.getByText(/shipping/)).toHaveText(/\+ \$25(\.00)? ship/);
 
     await page.goto(`/marketplace?q=${encodeURIComponent(freeShipTitle)}`);
-    const freeCard = partsForSale(page).getByRole("listitem").getByRole("link").filter({ hasText: freeShipTitle }).first();
+    const freeCard = partsForSale(page).getByRole("listitem").filter({ hasText: freeShipTitle }).first();
     await expect(freeCard.getByText(/Shipping included/)).toHaveText(/Shipping included/i);
   });
 

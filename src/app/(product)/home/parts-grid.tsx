@@ -1,16 +1,11 @@
-import { ListingCard, Mosaic, type ListingCardData } from "@/components/ui";
-import { ListingCartButton } from "@/features/commerce/quick-commerce";
+import { PartCard, PartGrid } from "@/components/commerce";
+import type { ListingCardData } from "@/components/ui";
 
 /**
- * A grid of parts on Home: the Marketplace's own grid and its own card
- * (H-8), with Save and Add to cart exactly as the Marketplace has them. Home
- * never holds a member's own part or one that is not for sale, so there is
- * no "Yours" or sold state to draw here.
- *
- * The Marketplace's grid wrapper around the shared Mosaic, as
- * `MarketplaceResults` has it, so its columns and phone spacing apply
- * unchanged. Used by the server page and by the "Show more" blocks, so it
- * has no state of its own.
+ * A grid of parts on Home: the part card in its Home form (PRD M-14), in the
+ * shared grid. Home never holds a member's own part or one that is not for
+ * sale. Used by the server page and by the "Show more" blocks, so it has no
+ * state of its own.
  */
 export function HomePartsGrid({
   cards,
@@ -24,19 +19,10 @@ export function HomePartsGrid({
   eagerFirst?: boolean;
 }) {
   return (
-    <div className="marketplace-grid">
-      <Mosaic commerce label={label}>
-        {cards.map((listing, index) => (
-          <ListingCard
-            key={listing.id}
-            listing={listing}
-            variant="shopping"
-            eager={eagerFirst && index === 0}
-            save={{ isLoggedIn: true, path: "/home" }}
-            actions={<ListingCartButton listingId={listing.id} title={listing.title} />}
-          />
-        ))}
-      </Mosaic>
-    </div>
+    <PartGrid label={label}>
+      {cards.map((part, index) => (
+        <PartCard key={part.id} part={part} form="home" isLoggedIn path="/home" eager={eagerFirst && index === 0} />
+      ))}
+    </PartGrid>
   );
 }

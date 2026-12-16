@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ListingCardData } from "@/components/ui";
 import type { HomeCar, HomeData } from "@/lib/home/reads";
-import { emptySellerRun, homeFitEvidence, homePlan } from "@/lib/home/rules";
+import { emptySellerRun, homePlan } from "@/lib/home/rules";
 import { CATEGORIES } from "@/lib/marketplace/taxonomy";
 
 const state = vi.hoisted(() => ({ home: null as unknown, viewer: { id: "me" } as { id: string } | null }));
@@ -62,8 +62,8 @@ function home(over: Partial<HomeData> = {}): HomeData {
         car: m3,
         href: "/marketplace?vehicle=12-340&vyear=2003",
         cards: [
-          part("p1", "Coilovers", { match_evidence: homeFitEvidence("seller_stated", m3) }),
-          part("p2", "Front bumper", { match_evidence: homeFitEvidence("source_model", m3) }),
+          part("p1", "Coilovers", { fit: { kind: "seller_stated", car: { year: m3.year, make: m3.make, model: m3.model } } }),
+          part("p2", "Front bumper", { fit: { kind: "source_model", car: { year: m3.year, make: m3.make, model: m3.model } } }),
         ],
       },
     ],
@@ -111,7 +111,7 @@ describe("Home, as a member sees it (H-7 to H-13)", () => {
     const html = await render();
     const cars = section(html, "For your cars");
     expect(cars).toContain("Fits your 2003 BMW M3");
-    expect(cars).toContain("Came off a BMW M3");
+    expect(cars).toContain("Same model as yours, check it fits");
     expect(cars.match(/Fits your/g)).toHaveLength(1);
     expect(section(html, "From sellers you follow")).toContain("You follow Kaito");
     expect(section(html, "Newly listed")).not.toMatch(/Fits your|You follow/);
