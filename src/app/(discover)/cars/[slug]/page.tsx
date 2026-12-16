@@ -5,10 +5,13 @@ import { notFound } from "next/navigation";
 import { Rv } from "@/components/livesheet";
 import {
   Avatar,
+  Block,
   ButtonLink,
   Foot,
   Media,
   MetadataTags,
+  PageFrame,
+  PageHead,
   SectionLabel,
   TileHead,
 } from "@/components/ui";
@@ -277,12 +280,12 @@ export default async function CarPage({
   ].filter(Boolean);
 
   return (
-    <div className="wrap">
+    <PageFrame>
       {returnListing && <nav aria-label="Return to part" className="marketplace-breadcrumb"><Link href={returnListing}>← Back to the part</Link></nav>}
       {/* The head holds who and what in one block — the car, its owner,
           Save, and the at-a-glance line — so the capped cover
           below it and the tabs under that both reach the first screen. */}
-      <Rv as="header" className="pagehead carhead">
+      <PageHead reveal className="carhead">
         <SectionLabel>{isOwner ? "Your build" : "Build"}</SectionLabel>
         <div className="carhead__row">
           <div className="min-w-0">
@@ -335,7 +338,7 @@ export default async function CarPage({
             <MetadataTags tags={car.tags} />
           </div>
         )}
-      </Rv>
+      </PageHead>
 
       {car.cover_image_url && (
         <Rv className="hero-media carhero mb-6" immediate>
@@ -376,7 +379,7 @@ export default async function CarPage({
       {/* The page people land on from a shared link — the moment to say the
           visitor's own car could have one. Signed-out viewers only. */}
       {!user && (
-        <section className="tile mt-10">
+        <Block as="section" className="mt-10">
           <TileHead label="Your car deserves a page like this" />
           <p className="max-w-[56ch] text-body text-dim">
             Put your car on DRVN: the build, and every part you sell off it — with the car
@@ -387,13 +390,13 @@ export default async function CarPage({
               Add your car
             </ButtonLink>
           </div>
-        </section>
+        </Block>
       )}
 
       <Foot
         left="DRVN — build page"
         right={<Link href="/marketplace">Browse parts →</Link>}
       />
-    </div>
+    </PageFrame>
   );
 }

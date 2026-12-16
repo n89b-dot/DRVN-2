@@ -1,4 +1,13 @@
-import { DataRow, PageHead, SheetTabs, TextLink } from "@/components/ui";
+import {
+  Badge,
+  buttonClass,
+  DataRow,
+  PageHead,
+  RowMeta,
+  RowTitle,
+  SheetTabs,
+  TextLink,
+} from "@/components/ui";
 import { adminCopyrightTakedown, adminRejectCopyrightNotice } from "@/lib/admin/actions";
 import { getCopyrightNotices, type CopyrightNoticeRow } from "@/lib/admin/copyright";
 import { copyrightHosts } from "@/lib/copyright/hosts";
@@ -23,20 +32,20 @@ function OpenNotice({ notice }: { notice: CopyrightNoticeRow }) {
   return (
     <div className="jobrow" data-testid="copyright-notice">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <span className="order__name">{notice.claimant_name}</span>
-        <span className="order__meta">
+        <RowTitle as="span">{notice.claimant_name}</RowTitle>
+        <RowMeta as="span">
           {notice.claimant_email} · {new Date(notice.created_at).toLocaleDateString()}
-        </span>
+        </RowMeta>
       </div>
-      {notice.rights_holder && <p className="order__meta mt-1">For {notice.rights_holder}</p>}
+      {notice.rights_holder && <RowMeta className="mt-1">For {notice.rights_holder}</RowMeta>}
       <p className="mt-2 text-body">“{notice.work_description}”</p>
       <ul className="mt-2 grid gap-1">
         {notice.content_urls.map((url) => (
-          <li key={url} className="order__meta !mb-0 break-all">
+          <RowMeta as="li" key={url} className="!mb-0 break-all">
             <TextLink href={url} external>
               {url}
             </TextLink>
-          </li>
+          </RowMeta>
         ))}
       </ul>
       <div className="mt-2">
@@ -56,7 +65,7 @@ function OpenNotice({ notice }: { notice: CopyrightNoticeRow }) {
           action={adminCopyrightTakedown}
           title="Take this content down"
           trigger="Take down"
-          triggerClassName="relbtn !static"
+          triggerClassName={buttonClass("quiet")}
           danger
           hidden={{
             notice_id: notice.id,
@@ -79,7 +88,7 @@ function OpenNotice({ notice }: { notice: CopyrightNoticeRow }) {
           action={adminRejectCopyrightNotice}
           title="Close this notice with no action"
           trigger="Reject"
-          triggerClassName="relbtn !static"
+          triggerClassName={buttonClass("quiet")}
           hidden={{ notice_id: notice.id }}
           confirmNote="For a notice that is incomplete or doesn't concern DRVN. Nothing is removed. Reply to the claimant yourself with the reason."
           fields={[{ kind: "reason", label: "Why (audit log)", placeholder: "No DRVN link, or the statements are missing" }]}
@@ -96,14 +105,14 @@ function ClosedNotice({ notice }: { notice: CopyrightNoticeRow }) {
     <div className="jobrow">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <span className="flex items-baseline gap-2">
-          <span className={notice.status === "actioned" ? "chip chip--live" : "chip"}>{notice.status}</span>
-          <span className="order__name">{notice.claimant_name}</span>
+          <Badge tone={notice.status === "actioned" ? "live" : "muted"}>{notice.status}</Badge>
+          <RowTitle as="span">{notice.claimant_name}</RowTitle>
         </span>
-        <span className="order__meta">
+        <RowMeta as="span">
           {notice.resolved_at ? new Date(notice.resolved_at).toLocaleDateString() : ""}
-        </span>
+        </RowMeta>
       </div>
-      <p className="order__meta mt-1">“{notice.resolution_note}”</p>
+      <RowMeta className="mt-1">“{notice.resolution_note}”</RowMeta>
       {notice.status === "actioned" && (
         <div className="mt-2">
           <DataRow label="Listings removed" value={takedown.removedListings?.length ?? 0} />

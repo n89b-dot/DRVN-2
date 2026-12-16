@@ -1,7 +1,7 @@
 import type { Json } from "@/lib/database.types";
 import { checklistRows, gradeLabel, gradeMeaning, type ChecklistAnswer } from "@/lib/marketplace/grading";
 import { conditionLabel } from "@/lib/marketplace/taxonomy";
-import { SectionLabel } from "@/components/ui";
+import { Badge, SectionLabel, type BadgeTone } from "@/components/ui";
 
 /**
  * The shape written into order_items.condition_snapshot by the 0024 trigger
@@ -37,10 +37,10 @@ function rawChecklistRows(stored: Json | null | undefined): { key: string; label
   );
 }
 
-function answerChipClass(answer: ChecklistAnswer): string {
-  if (answer === "yes") return "chip chip--ok";
-  if (answer === "no") return "chip chip--spent";
-  return "chip";
+function answerTone(answer: ChecklistAnswer): BadgeTone {
+  if (answer === "yes") return "ok";
+  if (answer === "no") return "spent";
+  return "muted";
 }
 
 /**
@@ -84,10 +84,10 @@ export function ConditionSummary({
       <SectionLabel variant="heading">{label}</SectionLabel>
       {(snapshot.grade || snapshot.condition) && (
         <p className="mt-2 text-body">
-          {snapshot.grade && <span className="chip chip--ok">{gradeLabel(snapshot.grade)}</span>}{" "}
+          {snapshot.grade && <Badge tone="ok">{gradeLabel(snapshot.grade)}</Badge>}{" "}
           {snapshot.grade && <span className="text-dim">{gradeMeaning(snapshot.grade)}</span>}
           {!snapshot.grade && snapshot.condition && (
-            <span className="chip">{conditionLabel(snapshot.condition)}</span>
+            <Badge tone="muted">{conditionLabel(snapshot.condition)}</Badge>
           )}
           {snapshot.grade && snapshot.condition && (
             <span className="text-dim"> · {conditionLabel(snapshot.condition)}</span>
@@ -99,9 +99,9 @@ export function ConditionSummary({
           {rows.map((row) => (
             <li key={row.key} className="flex items-baseline justify-between gap-3 text-micro">
               <span>{row.label}</span>
-              <span className={answerChipClass(row.answer)}>
+              <Badge tone={answerTone(row.answer)}>
                 {row.answer === "unknown" ? "Not sure" : row.answer}
-              </span>
+              </Badge>
             </li>
           ))}
         </ul>

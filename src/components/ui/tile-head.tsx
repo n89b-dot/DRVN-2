@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { cx } from "@/lib/format";
 
+import { RowTitle } from "./object-row";
 import { SectionLabel } from "./section-label";
 
 /**
@@ -13,16 +14,24 @@ import { SectionLabel } from "./section-label";
 export function TileHead({
   label,
   end,
+  names = "section",
   className,
 }: {
   label: ReactNode;
+  /** What the label names: the section (default, a heading label), or the
+   *  one thing the box is about (a part's name, in a row title's type). */
+  names?: "section" | "item";
   /** Trailing slot — a count chip, a "View all →" jumplink. */
   end?: ReactNode;
   className?: string;
 }) {
   return (
     <div className={cx("tile__head", className)}>
-      <SectionLabel variant="heading">{label}</SectionLabel>
+      {names === "item" ? (
+        <RowTitle as="span">{label}</RowTitle>
+      ) : (
+        <SectionLabel variant="heading">{label}</SectionLabel>
+      )}
       {end}
     </div>
   );

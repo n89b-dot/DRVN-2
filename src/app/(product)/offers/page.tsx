@@ -1,13 +1,16 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { Rv } from "@/components/livesheet";
 import {
   Alert,
   AttentionText,
+  Block,
   ButtonLink,
   EmptyState,
+  FilterGroup,
+  FilterLink,
   Foot,
+  PageFrame,
   PageHead,
   Pagination,
   SectionLabel,
@@ -282,7 +285,7 @@ export default async function OffersPage({
   };
 
   return (
-    <div className="wrap">
+    <PageFrame>
       <SellingNav current="offers" offersCount={attentionCount} />
       {/* A plain task title: "Every offer, in one place." repeated the
           Messages formula word for word. The counts that need the reader
@@ -335,66 +338,39 @@ export default async function OffersPage({
 
       {/* Role leads, status refines — the same two-tier shape Listings and
           Orders use, so the family's filter rows read identically. */}
-      <div
-        className="filters filters--stack filters--scroll"
-        role="group"
-        aria-label="Offer role"
-      >
-        <SectionLabel className="filters__label">Show</SectionLabel>
-        <Link
-          href={withParams("/offers", params, {
+      <FilterGroup label="Show" ariaLabel="Offer role" stack scroll>
+        <FilterLink selected={role === "received"} href={withParams("/offers", params, {
             role: undefined,
             page: undefined,
-          })}
-          className={`fbtn ${role === "received" ? "is-on" : ""}`}
-          aria-current={role === "received" ? "true" : undefined}
-        >
+          })}>
           Received
           {(receivedOpenCount ?? 0) > 0 ? ` (${receivedOpenCount})` : ""}
-        </Link>
-        <Link
-          href={withParams("/offers", params, {
+        </FilterLink>
+        <FilterLink selected={role === "made"} href={withParams("/offers", params, {
             role: "made",
             page: undefined,
-          })}
-          className={`fbtn ${role === "made" ? "is-on" : ""}`}
-          aria-current={role === "made" ? "true" : undefined}
-        >
+          })}>
           Made
-        </Link>
-      </div>
+        </FilterLink>
+      </FilterGroup>
 
       {/* Status refines a list; over a role with no offers at all it was
           seven chips of chrome with nothing behind them. A status already in
           the URL keeps its row so it can be cleared. */}
       {((roleTotal ?? 0) > 0 || status) && (
-      <div
-        className="filters filters--sub filters--scroll"
-        role="group"
-        aria-label="Offer status"
-      >
-        <SectionLabel className="filters__label">Status</SectionLabel>
-        <Link
-          href={withParams("/offers", params, {
+      <FilterGroup label="Status" ariaLabel="Offer status" sub scroll>
+        <FilterLink selected={!status} href={withParams("/offers", params, {
             status: undefined,
             page: undefined,
-          })}
-          className={`fbtn ${!status ? "is-on" : ""}`}
-          aria-current={!status ? "true" : undefined}
-        >
+          })}>
           All
-        </Link>
+        </FilterLink>
         {STATUSES.map((s) => (
-          <Link
-            key={s}
-            href={withParams("/offers", params, { status: s, page: undefined })}
-            className={`fbtn ${status === s ? "is-on" : ""}`}
-            aria-current={status === s ? "true" : undefined}
-          >
+          <FilterLink selected={status === s} key={s} href={withParams("/offers", params, { status: s, page: undefined })}>
             {s[0].toUpperCase() + s.slice(1)}
-          </Link>
+          </FilterLink>
         ))}
-      </div>
+      </FilterGroup>
       )}
 
       {error ? (
@@ -402,7 +378,7 @@ export default async function OffersPage({
           Try refreshing — if this keeps happening, it&apos;s on us.
         </Alert>
       ) : items.length > 0 ? (
-        <Rv className="tile">
+        <Block reveal>
           <TileHead
             label={
               <>
@@ -425,7 +401,7 @@ export default async function OffersPage({
               />
             ))}
           </div>
-        </Rv>
+        </Block>
       ) : (
         <EmptyState
           mark="⏱"
@@ -478,6 +454,6 @@ export default async function OffersPage({
         left="DRVN — each turn on an offer lasts 72 hours"
         right={<Link href="/messages">Messages →</Link>}
       />
-    </div>
+    </PageFrame>
   );
 }

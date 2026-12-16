@@ -7,6 +7,11 @@ import {
   ComboField,
   type ComboOption,
   Dialog,
+  FieldError,
+  FieldHint,
+  FieldRow,
+  HiddenField,
+  PlainInput,
   SectionLabel,
   Select,
   TextField,
@@ -105,20 +110,20 @@ export function AddCarForm({ quiet = false }: { quiet?: boolean } = {}) {
       <Dialog open={open} onClose={() => setOpen(false)} label="Add a car" align="center">
         <div className="sheet text-left">
           <SectionLabel variant="heading">Add a car</SectionLabel>
-          <p className="field__hint mt-1">
+          <FieldHint className="mt-1">
             {mode === "picker" && "Find the actual vehicle — photos and mods come next."}
             {mode === "vin" && "Your VIN stays private. Decoding it identifies the car."}
             {mode === "manual" &&
               "Type it your way — kit cars, imports and one-offs are welcome here."}
-          </p>
+          </FieldHint>
 
           <form action={action} className="mt-4">
-            <input type="hidden" name="mode" value={mode} />
+            <HiddenField name="mode" value={mode} />
 
             {mode === "picker" && (
               <>
-                <input type="hidden" name="catalog_make_id" value={makeId ?? ""} />
-                <input type="hidden" name="catalog_model_id" value={modelId ?? ""} />
+                <HiddenField name="catalog_make_id" value={makeId ?? ""} />
+                <HiddenField name="catalog_model_id" value={modelId ?? ""} />
                 <Select id={`${idBase}-year`} label="Year" name="year" defaultValue="">
                   <option value="">Year — optional</option>
                   {YEARS.map((year) => (
@@ -171,39 +176,26 @@ export function AddCarForm({ quiet = false }: { quiet?: boolean } = {}) {
             )}
 
             {mode === "manual" && (
-              <div className="field field--row !grid-cols-3">
+              <FieldRow className="mb-4 !grid-cols-3">
                 <label htmlFor={`${idBase}-year-m`} className="sr-only">
                   Year
                 </label>
-                <input
-                  id={`${idBase}-year-m`}
-                  name="year"
-                  placeholder="Year"
-                  inputMode="numeric"
-                  className="ctl"
-                />
+                <PlainInput id={`${idBase}-year-m`} name="year" placeholder="Year" inputMode="numeric" />
                 <label htmlFor={`${idBase}-make-m`} className="sr-only">
                   Make
                 </label>
-                <input
-                  id={`${idBase}-make-m`}
-                  name="make"
-                  placeholder="Make"
-                  required
-                  maxLength={120}
-                  className="ctl"
-                />
+                <PlainInput id={`${idBase}-make-m`} name="make" placeholder="Make" required maxLength={120} />
                 <label htmlFor={`${idBase}-model-m`} className="sr-only">
                   Model
                 </label>
-                <input id={`${idBase}-model-m`} name="model" placeholder="Model" className="ctl" />
-              </div>
+                <PlainInput id={`${idBase}-model-m`} name="model" placeholder="Model" />
+              </FieldRow>
             )}
 
             {state.error && (
-              <p role="alert" aria-live="polite" className="field__err">
+              <FieldError aria-live="polite">
                 {state.error}
-              </p>
+              </FieldError>
             )}
 
             <div className="sheet__actions">

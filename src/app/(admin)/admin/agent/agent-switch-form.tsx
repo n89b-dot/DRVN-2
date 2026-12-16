@@ -3,7 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { unstable_rethrow, useRouter } from "next/navigation";
 
-import { Button, Select, TextField } from "@/components/ui";
+import { Button, FieldError, FieldSuccess, HiddenField, Select, TextField } from "@/components/ui";
 
 import { setAgentControl, type AgentControlState } from "./actions";
 import { AGENT_SWITCH_SCOPES, type AgentSwitchScope } from "./switches";
@@ -51,7 +51,7 @@ export function AgentSwitchForm({ scope, subject, on, add = false }: { scope?: A
         });
       }}
     >
-      <input type="hidden" name="on" value={String(on)} />
+      <HiddenField name="on" value={String(on)} />
       {add ? (
         <>
           <Select id={`${idBase}-scope`} name="scope" label="Pause" defaultValue="member" disabled={pending}>
@@ -63,8 +63,8 @@ export function AgentSwitchForm({ scope, subject, on, add = false }: { scope?: A
         </>
       ) : (
         <>
-          <input type="hidden" name="scope" value={scope} />
-          {subject && <input type="hidden" name="subject" value={subject} />}
+          <HiddenField name="scope" value={scope} />
+          {subject && <HiddenField name="subject" value={subject} />}
         </>
       )}
       <TextField id={`${idBase}-reason`} name="reason" label="Reason" hint="Goes in the audit log." required maxLength={1000} disabled={pending} />
@@ -72,8 +72,8 @@ export function AgentSwitchForm({ scope, subject, on, add = false }: { scope?: A
         <Button type="submit" variant={on ? "destructive" : "default"} loading={pending} pendingLabel={on ? "Pausing…" : "Lifting…"}>
           {on ? "Pause" : "Lift"}
         </Button>
-        {state?.error && <span className="field__err" role="alert">{state.error}</span>}
-        {state?.ok && <span className="field__ok !block" role="status">{state.ok}</span>}
+        {state?.error && <FieldError as="span">{state.error}</FieldError>}
+        {state?.ok && <FieldSuccess as="span" className="!block" role="status">{state.ok}</FieldSuccess>}
       </div>
     </form>
   );

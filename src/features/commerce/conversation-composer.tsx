@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
 import { unstable_rethrow, useRouter } from "next/navigation";
 
-import { ChatComposer, ResultNote } from "@/components/ui";
+import { ChatComposer, FieldHint, PlainSelect, Pressable, ResultNote } from "@/components/ui";
 import { useHydrated } from "@/lib/hooks/useHydrated";
 import { uploadImages } from "@/lib/media-upload";
 import { deleteStagedIfUnconsumed } from "@/lib/media-staging";
@@ -153,9 +153,9 @@ export function ConversationComposer({
 
   if (!deals.length) {
     return (
-      <p className="field__hint">
+      <FieldHint>
         Messages here are about an order or an offer between you and {otherFirstName}. There isn&apos;t one open to reply to.
-      </p>
+      </FieldHint>
     );
   }
 
@@ -177,13 +177,13 @@ export function ConversationComposer({
           {deals.length > 1 ? (
             <span className="chatbox__topic">
               <label htmlFor={topicId}>About</label>
-              <select id={topicId} value={dealKey} onChange={(event) => setChosen(event.target.value)} disabled={pending}>
+              <PlainSelect unstyled id={topicId} value={dealKey} onChange={(event) => setChosen(event.target.value)} disabled={pending}>
                 {deals.map((deal) => (
                   <option key={deal.key} value={deal.key}>
                     {deal.label}
                   </option>
                 ))}
-              </select>
+              </PlainSelect>
             </span>
           ) : (
             <span className="chatbox__topic">About {deals[0].label}</span>
@@ -195,9 +195,9 @@ export function ConversationComposer({
                   {/* Local object URL preview — never optimised. */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={photo.preview} alt={photo.error ? `Failed: ${photo.error}` : "Photo to send"} style={{ opacity: photo.path ? 1 : 0.5 }} />
-                  <button type="button" onClick={() => removePhoto(photo.id)} aria-label="Remove photo">
+                  <Pressable type="button" onClick={() => removePhoto(photo.id)} aria-label="Remove photo">
                     ×
-                  </button>
+                  </Pressable>
                 </span>
               ))}
             </span>

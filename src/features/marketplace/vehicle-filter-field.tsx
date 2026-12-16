@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { Button, ComboField, type ComboOption } from "@/components/ui";
+import { Button, ComboField, type ComboOption, FieldError, HiddenField } from "@/components/ui";
 
 /**
  * The Vehicle refinement (brief §17): two ComboFields over the canonical
@@ -80,7 +80,7 @@ export function VehicleFilterField({
 
   return (
     <span className="grid w-full gap-3 sm:grid-cols-2">
-      <input type="hidden" name="vehicle" value={vehicleValue} disabled={!vehicleValue} />
+      <HiddenField name="vehicle" value={vehicleValue} disabled={!vehicleValue} />
       <ComboField
         id="catalog-vehicle-make"
         label="Make"
@@ -99,7 +99,7 @@ export function VehicleFilterField({
         }}
         className="w-full max-w-none"
       />
-      {catalogError && <span className="sm:col-span-2"><span role="alert" className="field__err">{catalogError}</span><Button variant="ghost" type="button" onClick={() => { setCatalogError(null); setRetry(value => value + 1); }}>Retry vehicle list</Button></span>}
+      {catalogError && <span className="sm:col-span-2"><FieldError as="span">{catalogError}</FieldError><Button variant="ghost" type="button" onClick={() => { setCatalogError(null); setRetry(value => value + 1); }}>Retry vehicle list</Button></span>}
       <ComboField
         id="catalog-vehicle-model"
         label="Model"

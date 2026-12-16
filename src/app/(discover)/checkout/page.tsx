@@ -4,7 +4,22 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { Rv } from "@/components/livesheet";
-import { Alert, Foot, ObjectRow, PaymentModeNotice, SectionLabel, TextLink } from "@/components/ui";
+import {
+  Alert,
+  Block,
+  FieldHint,
+  Foot,
+  ObjectRow,
+  PageFrame,
+  PageHead,
+  PaymentModeNotice,
+  RowMeta,
+  RowTitle,
+  SectionLabel,
+  SplitView,
+  TextLink,
+  TileHead,
+} from "@/components/ui";
 import {
   loadCartSummary,
   loadCheckoutResume,
@@ -69,13 +84,13 @@ export default async function CheckoutPage({
   const resume = byOrder?.resume ?? (await loadCheckoutResume(user?.id ?? null, rememberedKey));
 
   return (
-    <div className="wrap wrap--wide pb-10">
-      <Rv as="header" className="pagehead pagehead--task">
+    <PageFrame width="wide" className="pb-10">
+      <PageHead reveal className="pagehead--task">
         <SectionLabel
 
         >Secure checkout · {cart.lines.length} part{cart.lines.length === 1 ? "" : "s"}</SectionLabel>
         <h1>Nearly yours.</h1>
-      </Rv>
+      </PageHead>
 
       {/* A restarted checkout reserved its parts but stopped before payment
           (e.g. its delivery plan couldn't be finished): this is that
@@ -91,7 +106,50 @@ export default async function CheckoutPage({
       <CheckoutTotalsProvider
         base={{ goodsCents: cart.goodsCents, flatShippingCents: cart.shippingCents, quotedLines: cart.drvnLines.length }}
       >
-      <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
+      <SplitView
+        aside={
+            <aside className="max-lg:hidden" aria-label="Order summary">
+              <Block reveal quiet className="lg:sticky lg:top-20">
+                <TileHead label="Order summary" />
+                <div className="rowlist">
+                  {cart.lines.map((line) => (
+                    <ObjectRow
+                      key={line.id}
+                      media={{ src: line.coverUrl ?? undefined, alt: line.title }}
+                      actions={<b>{formatPrice(line.priceCents)}</b>}
+                    >
+                      <span className="min-w-0">
+                        <RowTitle as="span" className="block truncate">{line.title}</RowTitle>
+                        <RowMeta as="span" className="block">From {line.sellerName}</RowMeta>
+                      </span>
+                    </ObjectRow>
+                  ))}
+                </div>
+                <div className="mt-3">
+                  <CheckoutTotalRows goodsCents={cart.goodsCents} />
+                </div>
+                {cart.sellerCount > 1 && (
+                  <p className="spec-note">
+                    This basket covers {cart.sellerCount} sellers, so it becomes {cart.sellerCount}{" "}
+                    separate orders — one payment.
+                  </p>
+                )}
+                <PaymentModeNotice live={paymentsAreLive()} />
+                <FieldHint className="mt-3">
+                  By placing this order you agree to DRVN&apos;s{" "}
+                  <TextLink href="/terms">
+                    Terms
+                  </TextLink>{" "}
+                  and{" "}
+                  <TextLink href="/fees">
+                    Fees
+                  </TextLink>
+                  .
+                </FieldHint>
+              </Block>
+            </aside>
+        }
+      >
         <div>
           {/* Phone/tablet only. The desktop aside is a persistent companion to
               a form beside it; stacked, it becomes a second full order recital
@@ -101,7 +159,7 @@ export default async function CheckoutPage({
               total stays permanently on screen while shipping is entered, the
               full contents stay one tap away, and the authoritative final
               review remains the one inside CheckoutSteps at the payment step. */}
-          <Rv className="tile tile--deep mb-4 lg:hidden">
+          <Block reveal quiet className="mb-4 lg:hidden">
             <details className="ordersum">
               <summary className="ordersum__line">
                 <span className="min-w-0">
@@ -121,8 +179,8 @@ export default async function CheckoutPage({
                   {cart.lines.map((line) => (
                     <ObjectRow key={line.id} actions={<b>{formatPrice(line.priceCents)}</b>}>
                       <span className="min-w-0">
-                        <span className="order__name block truncate">{line.title}</span>
-                        <span className="order__meta block">From {line.sellerName}</span>
+                        <RowTitle as="span" className="block truncate">{line.title}</RowTitle>
+                        <RowMeta as="span" className="block">From {line.sellerName}</RowMeta>
                       </span>
                     </ObjectRow>
                   ))}
@@ -138,7 +196,7 @@ export default async function CheckoutPage({
                 )}
               </div>
             </details>
-          </Rv>
+          </Block>
 
           <CheckoutSteps
             idempotencyKey={idempotencyKey}
@@ -165,7 +223,7 @@ export default async function CheckoutPage({
               the journey instead of preceding it. */}
           <div className="mt-4 lg:hidden">
             <PaymentModeNotice live={paymentsAreLive()} />
-            <p className="field__hint mt-3">
+            <FieldHint className="mt-3">
               By placing this order you agree to DRVN&apos;s{" "}
               <TextLink href="/terms">
                 Terms
@@ -175,56 +233,14 @@ export default async function CheckoutPage({
                 Fees
               </TextLink>
               .
-            </p>
+            </FieldHint>
           </div>
         </div>
 
-        <aside className="max-lg:hidden" aria-label="Order summary">
-          <Rv className="tile tile--deep lg:sticky lg:top-20">
-            <div className="tile__head">
-              <SectionLabel variant="heading">Order summary</SectionLabel>
-            </div>
-            <div className="rowlist">
-              {cart.lines.map((line) => (
-                <ObjectRow
-                  key={line.id}
-                  media={{ src: line.coverUrl ?? undefined, alt: line.title }}
-                  actions={<b>{formatPrice(line.priceCents)}</b>}
-                >
-                  <span className="min-w-0">
-                    <span className="order__name block truncate">{line.title}</span>
-                    <span className="order__meta block">From {line.sellerName}</span>
-                  </span>
-                </ObjectRow>
-              ))}
-            </div>
-            <div className="mt-3">
-              <CheckoutTotalRows goodsCents={cart.goodsCents} />
-            </div>
-            {cart.sellerCount > 1 && (
-              <p className="spec-note">
-                This basket covers {cart.sellerCount} sellers, so it becomes {cart.sellerCount}{" "}
-                separate orders — one payment.
-              </p>
-            )}
-            <PaymentModeNotice live={paymentsAreLive()} />
-            <p className="field__hint mt-3">
-              By placing this order you agree to DRVN&apos;s{" "}
-              <TextLink href="/terms">
-                Terms
-              </TextLink>{" "}
-              and{" "}
-              <TextLink href="/fees">
-                Fees
-              </TextLink>
-              .
-            </p>
-          </Rv>
-        </aside>
-      </div>
+      </SplitView>
       </CheckoutTotalsProvider>
 
       <Foot left="DRVN — nothing is charged until you confirm" right={<Link href="/cart">← Back to cart</Link>} />
-    </div>
+    </PageFrame>
   );
 }

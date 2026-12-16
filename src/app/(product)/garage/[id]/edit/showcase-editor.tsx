@@ -3,7 +3,16 @@
 import { useState, useTransition } from "react";
 
 import type { CarHotspot, CarImage, ModItem } from "@/lib/database.types";
-import { Button, PhotoImage, TileHead } from "@/components/ui";
+import {
+  Block,
+  Button,
+  FieldHint,
+  PhotoImage,
+  PlainInput,
+  PlainSelect,
+  Pressable,
+  TileHead,
+} from "@/components/ui";
 import { cx } from "@/lib/format";
 import { useHydrated } from "@/lib/hooks/useHydrated";
 
@@ -67,55 +76,42 @@ export function ShowcaseEditor({
   };
 
   return (
-    <section className="tile">
+    <Block as="section">
       <fieldset disabled={!ready} className="contents">
       <TileHead
         label="Showcase — optional"
         end={<span className="kv">{pins.length}/8 pins</span>}
       />
-      <p className="field__hint max-w-[62ch]">
+      <FieldHint className="max-w-[62ch]">
         Pick one photo and pin the parts on it — visitors get an &ldquo;Explore this
         build&rdquo; toggle on the public page. The rest of the gallery stays clean.
-      </p>
+      </FieldHint>
 
       <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Showcase photo">
         {images.slice(0, 8).map((image) => (
-          <button
-            key={image.id}
-            type="button"
-            role="radio"
-            aria-checked={image.url === imageUrl}
-            className={cx(
+          <Pressable key={image.id} type="button" role="radio" aria-checked={image.url === imageUrl} className={cx(
               "h-14 w-20 overflow-hidden rounded-ctl border-2",
               image.url === imageUrl ? "border-[var(--live)]" : "border-transparent",
-            )}
-            onClick={() => {
+            )} onClick={() => {
               if (image.url !== imageUrl) {
                 setImageUrl(image.url);
                 setPins([]);
               }
-            }}
-          >
+            }}>
             { }
             <PhotoImage plain src={image.url} alt={image.alt ?? "Car photo"} className="h-full w-full object-cover" />
-          </button>
+          </Pressable>
         ))}
       </div>
 
       {imageUrl && (
         <>
-          <p id="showcase-keys" className="field__hint mt-3 max-w-[62ch]">
+          <FieldHint id="showcase-keys" className="mt-3 max-w-[62ch]">
             Click the photo to drop a pin, or focus it and press Enter to drop one in the middle. Then
             focus a pin and move it with the arrow keys (hold Shift for bigger steps).
-          </p>
+          </FieldHint>
           <div className="relative mt-2">
-            <button
-              type="button"
-              className="block w-full cursor-crosshair overflow-hidden rounded-ctl p-0"
-              aria-label={pins.length >= 8 ? "Showcase photo — 8 pins, the most it takes" : "Add a pin to the showcase photo"}
-              aria-describedby="showcase-keys"
-              aria-disabled={pins.length >= 8}
-              onClick={(event) => {
+            <Pressable type="button" className="block w-full cursor-crosshair overflow-hidden rounded-ctl p-0" aria-label={pins.length >= 8 ? "Showcase photo — 8 pins, the most it takes" : "Add a pin to the showcase photo"} aria-describedby="showcase-keys" aria-disabled={pins.length >= 8} onClick={(event) => {
                 if (pins.length >= 8) return;
                 const at = pinFromActivation(event, event.currentTarget.getBoundingClientRect());
                 const key = crypto.randomUUID();
@@ -130,33 +126,24 @@ export function ShowcaseEditor({
                 ]);
                 // A keyboard drop hands focus to the new pin so it can be moved at once.
                 if (event.detail === 0) setFocusKey(key);
-              }}
-            >
+              }}>
               { }
               <PhotoImage plain src={imageUrl} alt="Showcase" className="block w-full" draggable={false} />
-            </button>
+            </Pressable>
             {pins.map((pin, index) => (
-              <button
-                key={pin.key}
-                type="button"
-                ref={(node) => {
+              <Pressable key={pin.key} type="button" ref={(node) => {
                   if (node && focusKey === pin.key) {
                     node.focus();
                     setFocusKey(null);
                   }
-                }}
-                aria-label={pinPositionLabel(index, pin)}
-                className="absolute grid h-6 w-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[var(--scrim)] font-mono text-[11px] text-[var(--on-ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--live)]"
-                style={{ left: `${pin.x * 100}%`, top: `${pin.y * 100}%` }}
-                onKeyDown={(event) => {
+                }} aria-label={pinPositionLabel(index, pin)} className="absolute grid h-6 w-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[var(--scrim)] font-mono text-[11px] text-[var(--on-ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--live)]" style={{ left: `${pin.x * 100}%`, top: `${pin.y * 100}%` }} onKeyDown={(event) => {
                   const next = nudgePin(pin, event.key, event.shiftKey);
                   if (!next) return;
                   event.preventDefault();
                   setPins((current) => current.map((p) => (p.key === pin.key ? { ...p, ...next } : p)));
-                }}
-              >
+                }}>
                 {index + 1}
-              </button>
+              </Pressable>
             ))}
           </div>
         </>
@@ -168,11 +155,7 @@ export function ShowcaseEditor({
             <div key={pin.key} className="flex flex-wrap items-center gap-2">
               <span className="kv w-8">{index + 1}</span>
               {mods.length > 0 && (
-                <select
-                  className="ctl w-56"
-                  aria-label={`Pin ${index + 1} build entry`}
-                  value={pin.modItemId ?? ""}
-                  onChange={(event) => {
+                <PlainSelect className="w-56" aria-label={`Pin ${index + 1} build entry`} value={pin.modItemId ?? ""} onChange={(event) => {
                     const mod = mods.find((m) => m.id === event.target.value);
                     setPins((current) =>
                       current.map((p) =>
@@ -181,27 +164,20 @@ export function ShowcaseEditor({
                           : p,
                       ),
                     );
-                  }}
-                >
+                  }}>
                   <option value="">Custom label…</option>
                   {mods.map((mod) => (
                     <option key={mod.id} value={mod.id}>
                       {modLabel(mod)}
                     </option>
                   ))}
-                </select>
+                </PlainSelect>
               )}
-              <input
-                className="ctl min-w-0 flex-1"
-                aria-label={`Pin ${index + 1} label`}
-                maxLength={80}
-                value={pin.label}
-                onChange={(event) =>
+              <PlainInput className="min-w-0 flex-1" aria-label={`Pin ${index + 1} label`} maxLength={80} value={pin.label} onChange={(event) =>
                   setPins((current) =>
                     current.map((p) => (p.key === pin.key ? { ...p, label: event.target.value } : p)),
                   )
-                }
-              />
+                } />
               <Button
                 variant="ghost"
                 aria-label={`Remove pin ${index + 1}`}
@@ -228,6 +204,6 @@ export function ShowcaseEditor({
         )}
       </div>
       </fieldset>
-    </section>
+    </Block>
   );
 }

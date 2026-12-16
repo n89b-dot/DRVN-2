@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 
 import { DealCard } from "@/components/commerce";
-import { Avatar, ButtonLink, Media, TextLink } from "@/components/ui";
+import { Avatar, ButtonLink, Media, PageFrame, TextLink } from "@/components/ui";
 import { loadThread, markConversationRead, resolveThreadTarget } from "@/features/commerce/conversations";
 import { defaultDealKey, shortTitle, type Deal } from "@/features/commerce/deals";
 import { ReportButton } from "@/features/moderation/report-button";
@@ -97,7 +97,7 @@ export default async function ConversationPage({
     .join(" · ");
 
   return (
-    <div className="wrap pb-6">
+    <PageFrame className="pb-6">
       <div className="msgsplit msgsplit--thread">
         <aside className="msgsplit__list">
           <InboxPane
@@ -188,6 +188,6 @@ export default async function ConversationPage({
           />
         </section>
       </div>
-    </div>
+    </PageFrame>
   );
 }

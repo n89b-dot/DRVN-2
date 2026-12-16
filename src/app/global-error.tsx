@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { Pressable } from "@/components/ui";
 
 /**
  * Last resort: an error in the root layout itself, where the app's own CSS and
@@ -56,10 +57,7 @@ export default function GlobalError({
             The app failed to start. Reloading usually clears it.
             {error.digest ? ` (ref ${error.digest})` : ""}
           </p>
-          <button
-            type="button"
-            onClick={reset}
-            style={{
+          <Pressable type="button" onClick={reset} style={{
               marginTop: "20px",
               padding: "10px 20px",
               borderRadius: "999px",
@@ -67,10 +65,9 @@ export default function GlobalError({
               background: "#0b0b0b",
               color: "#f8f8f7",
               cursor: "pointer",
-            }}
-          >
+            }}>
             Reload
-          </button>
+          </Pressable>
         </main>
       </body>
     </html>

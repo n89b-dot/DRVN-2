@@ -39,3 +39,14 @@ export const WithCount: Example = {
     </FilterGroup>
   ),
 };
+
+export const Opens: Example = {
+  name: "Opens a sheet; shows its filter is set",
+  render: () => (
+    <FilterGroup label="Browse">
+      <FilterButton selected aria-haspopup="dialog">
+        Categories
+      </FilterButton>
+    </FilterGroup>
+  ),
+};

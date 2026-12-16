@@ -1,15 +1,26 @@
-import Link from "next/link";
 
-import { Rv } from "@/components/livesheet";
 import { getOrderStatusCounts, ORDERS_PAGE_SIZE, searchOrders } from "@/lib/admin/queries";
-import { ORDER_STATUS_CHIP } from "@/lib/admin/presentation";
+import { ORDER_STATUS_TONE } from "@/lib/admin/presentation";
 import type { OrderStatus } from "@/lib/database.types";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 import { cx, isPersonStub, personLabel } from "@/lib/format";
 
 import { ConsoleEmpty } from "../_components/console-empty";
 import { Pager } from "../_components/pager";
-import { SearchField, SectionLabel, TextLink } from "@/components/ui";
+import {
+  Badge,
+  Button,
+  FilterCount,
+  FilterGroup,
+  FilterLink,
+  HiddenField,
+  PageHead,
+  PlainInput,
+  RowMeta,
+  RowTitle,
+  SearchField,
+  TextLink,
+} from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -78,87 +89,59 @@ export default async function AdminOrdersPage({
 
   return (
     <>
-      <Rv as="header" className="pagehead">
+      <PageHead reveal>
         <h1>Orders</h1>
         <p className="pagehead__sub">
           Search by order id, payment reference (pi_…), or either party&apos;s username.
         </p>
-      </Rv>
+      </PageHead>
 
       <div className="finder mb-4">
       {/* Keeps its submit: the date fields block implicit Enter submission. */}
       <form method="get" className="finder__main" role="search">
         <SearchField label="Search orders" defaultValue={q ?? ""} placeholder="Order id, pi_…, or username…" />
-        {activeStatus && <input type="hidden" name="status" value={activeStatus} />}
+        {activeStatus && <HiddenField name="status" value={activeStatus} />}
         <label htmlFor="admin-order-from" className="sr-only">
           From date
         </label>
-        <input id="admin-order-from" type="date" name="from" defaultValue={from ?? ""} className="ctl" />
+        <PlainInput id="admin-order-from" type="date" name="from" defaultValue={from ?? ""} />
         <label htmlFor="admin-order-to" className="sr-only">
           To date
         </label>
-        <input id="admin-order-to" type="date" name="to" defaultValue={to ?? ""} className="ctl" />
+        <PlainInput id="admin-order-to" type="date" name="to" defaultValue={to ?? ""} />
         <label htmlFor="admin-order-min" className="sr-only">
           Minimum total ($)
         </label>
-        <input
-          id="admin-order-min"
-          type="number"
-          inputMode="decimal"
-          min={0}
-          step="0.01"
-          name="min"
-          defaultValue={min ?? ""}
-          placeholder="Min $"
-          className="ctl max-w-[10ch]"
-        />
+        <PlainInput id="admin-order-min" type="number" inputMode="decimal" min={0} step="0.01" name="min" defaultValue={min ?? ""} placeholder="Min $" className="max-w-[10ch]" />
         <label htmlFor="admin-order-max" className="sr-only">
           Maximum total ($)
         </label>
-        <input
-          id="admin-order-max"
-          type="number"
-          inputMode="decimal"
-          min={0}
-          step="0.01"
-          name="max"
-          defaultValue={max ?? ""}
-          placeholder="Max $"
-          className="ctl max-w-[10ch]"
-        />
-        <button type="submit" className="btn">
+        <PlainInput id="admin-order-max" type="number" inputMode="decimal" min={0} step="0.01" name="max" defaultValue={max ?? ""} placeholder="Max $" className="max-w-[10ch]" />
+        <Button type="submit">
           Search
-        </button>
+        </Button>
       </form>
 
-      <div className="filters" role="group" aria-label="Filter by status">
-        <SectionLabel className="filters__label">Status</SectionLabel>
-        <Link
-          href={`/admin/orders?${new URLSearchParams({ ...(q ? { q } : {}), ...dateParams })}`}
-          className={cx("fbtn", !activeStatus && "is-on")}
-        >
-          All <span className="n ml-1">{allCount}</span>
-        </Link>
+      <FilterGroup label="Status" ariaLabel="Filter by status">
+        <FilterLink selected={!activeStatus} href={`/admin/orders?${new URLSearchParams({ ...(q ? { q } : {}), ...dateParams })}`}>
+          All <FilterCount className="ml-1">{allCount}</FilterCount>
+        </FilterLink>
         {STATUSES.map((s) => (
-          <Link
-            key={s}
-            href={`/admin/orders?${new URLSearchParams({ ...(q ? { q } : {}), ...dateParams, status: s })}`}
-            className={cx("fbtn", activeStatus === s && "is-on")}
-          >
+          <FilterLink selected={activeStatus === s} key={s} href={`/admin/orders?${new URLSearchParams({ ...(q ? { q } : {}), ...dateParams, status: s })}`}>
             {s.replace("_", " ")}
-            {(counts[s] ?? 0) > 0 && <span className="n ml-1">{counts[s]}</span>}
-          </Link>
+            {(counts[s] ?? 0) > 0 && <FilterCount className="ml-1">{counts[s]}</FilterCount>}
+          </FilterLink>
         ))}
-      </div>
+      </FilterGroup>
       </div>
 
       {rows.length ? (
         <>
         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-          <p className="order__meta !mb-0">
+          <RowMeta className="!mb-0">
             Showing {page * ORDERS_PAGE_SIZE + 1}–{page * ORDERS_PAGE_SIZE + rows.length} · newest
             first
-          </p>
+          </RowMeta>
           <TextLink href={`/admin/export?${new URLSearchParams({
               view: "orders",
               ...(q ? { q } : {}),
@@ -190,16 +173,16 @@ export default async function AdminOrdersPage({
             {rows.map((r) => (
               <tr key={r.id}>
                 <td>
-                  <Link href={`/admin/orders/${r.id}`} className="order__name block hover:text-live">
+                  <RowTitle href={`/admin/orders/${r.id}`} className="block">
                     {r.title}
-                  </Link>
-                  <span className="order__meta">
+                  </RowTitle>
+                  <RowMeta as="span">
                     {/* When the title is already the id fallback, repeating the
                         id below it says nothing — the date carries the line. */}
                     {r.title === `Order ${r.id.slice(0, 8)}`
                       ? new Date(r.createdAt).toLocaleDateString()
                       : `${r.id.slice(0, 8)} · ${new Date(r.createdAt).toLocaleDateString()}`}
-                  </span>
+                  </RowMeta>
                 </td>
                 <td data-label="Buyer">
                   <span className={cx(isPersonStub(r.buyer) && "person--stub")}>
@@ -218,7 +201,7 @@ export default async function AdminOrdersPage({
                   {/* A completed refund is settled history, not an alarm —
                       spent desaturates rather than shouting. */}
                   {r.refundedCents > 0 ? (
-                    <span className="chip chip--spent">Refunded {formatPrice(r.refundedCents)}</span>
+                    <Badge tone="spent">Refunded {formatPrice(r.refundedCents)}</Badge>
                   ) : (
                     <span className="status-plain">
                       {r.transferred
@@ -231,10 +214,10 @@ export default async function AdminOrdersPage({
                   )}
                 </td>
                 <td data-label="Status">
-                  {ORDER_STATUS_CHIP[r.status] ? (
-                    <span className={cx("chip", ORDER_STATUS_CHIP[r.status])}>
+                  {ORDER_STATUS_TONE[r.status] ? (
+                    <Badge tone={ORDER_STATUS_TONE[r.status]}>
                       {r.status.replace("_", " ")}
-                    </span>
+                    </Badge>
                   ) : (
                     <span className="status-plain">{r.status.replace("_", " ")}</span>
                   )}

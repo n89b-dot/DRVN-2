@@ -4,9 +4,13 @@ import { redirect } from "next/navigation";
 import { Rv } from "@/components/livesheet";
 import {
   Avatar,
+  Badge,
+  Block,
   ButtonLink,
   CursorPagination,
   EmptyState,
+  FieldError,
+  FieldHint,
   FilterGroup,
   FilterLink,
   Finder,
@@ -16,7 +20,11 @@ import {
   ListingCard,
   Mosaic,
   ObjectRow,
+  PageFrame,
+  PageHead,
   Pagination,
+  RowMeta,
+  RowTitle,
   SectionLabel,
   TileHead,
 } from "@/components/ui";
@@ -219,12 +227,9 @@ export default async function SavedPage({
       }
     >
       <span className="min-w-0">
-        <Link
-          href={`/cars/${car.slug}`}
-          className="order__name block truncate transition-colors hover:text-live"
-        >
+        <RowTitle href={`/cars/${car.slug}`} className="block truncate transition-colors">
           {carTitle(car)}
-        </Link>
+        </RowTitle>
       </span>
     </ObjectRow>
   );
@@ -233,8 +238,8 @@ export default async function SavedPage({
 
   return (
     // One measure with Cart and Notifications (the bar's three icons).
-    <div className="wrap wrap--wide">
-      <Rv as="header" className="pagehead pagehead--task">
+    <PageFrame width="wide">
+      <PageHead reveal className="pagehead--task">
         <SectionLabel>
           Saved · {totalListingSaves} part{totalListingSaves === 1 ? "" : "s"} · {totalCarSaves}{" "}
           build{totalCarSaves === 1 ? "" : "s"} · {sellerCount} seller{sellerCount === 1 ? "" : "s"}
@@ -248,7 +253,7 @@ export default async function SavedPage({
           The parts and builds you&apos;ve saved, and the sellers you follow. Sold listings stay
           here so you can see what things actually went for.
         </p>
-      </Rv>
+      </PageHead>
 
       <FilterGroup ariaLabel="Saved vs following">
         <FilterLink
@@ -265,10 +270,10 @@ export default async function SavedPage({
         </FilterLink>
       </FilterGroup>
 
-      {(savesError || searchesError) && <p role="alert" className="field__err">Some saved items couldn’t be loaded. Reload this page to try again.</p>}
+      {(savesError || searchesError) && <FieldError>Some saved items couldn’t be loaded. Reload this page to try again.</FieldError>}
       {/* An unread follows list is not an empty one: say so on the tab it
           feeds instead of offering "Not following anyone yet". */}
-      {followsError && tab === "following" && <p role="alert" className="field__err">The sellers you follow couldn’t be loaded. Reload this page to try again.</p>}
+      {followsError && tab === "following" && <FieldError>The sellers you follow couldn’t be loaded. Reload this page to try again.</FieldError>}
       {/* Nothing anywhere: one empty state, and nothing around it — no
           section heads, search or sort over lists with nothing in them. */}
       {isEmpty && (
@@ -293,10 +298,7 @@ export default async function SavedPage({
       {tab === "saved" && (totalListingSaves > 0 || totalUnavailable > 0) && (
         <section className="deck">
           <div>
-            <div className="tile__head">
-              <SectionLabel variant="heading">Saved parts</SectionLabel>
-              <span className="chip">{totalListingSaves}</span>
-            </div>
+            <TileHead label="Saved parts" end={<Badge tone="muted">{totalListingSaves}</Badge>} />
 
             {/* Searching and sorting are two different operations, and as one
                 wrapping `.filters` row they collapsed into a single blob of
@@ -337,7 +339,7 @@ export default async function SavedPage({
               }
             />
 
-            {listingsError ? <p role="alert" className="field__err">Saved parts couldn’t be loaded. Reload this page to try again.</p> : savedCards.length > 0 ? (
+            {listingsError ? <FieldError>Saved parts couldn’t be loaded. Reload this page to try again.</FieldError> : savedCards.length > 0 ? (
               <div className="mt-4">
                 <Mosaic label="Saved parts">
                   {savedCards.map((card) => (
@@ -368,13 +370,13 @@ export default async function SavedPage({
                 they can be let go, a page at a time. */}
             {unavailable.ids.length > 0 && (
               <>
-                <p className="field__hint mt-6">
+                <FieldHint className="mt-6">
                   {totalUnavailable} saved part{totalUnavailable === 1 ? " is" : "s are"} no longer available.
-                </p>
+                </FieldHint>
                 <div className="rowlist">
                   {unavailable.ids.map((id) => (
                     <ObjectRow key={id} actions={<RelationshipRemove kind="save" targetType="listing" targetId={id} label="Unsave" />}>
-                      <span><span className="order__name block">Unavailable saved part</span><span className="order__meta">This part is no longer publicly available.</span></span>
+                      <span><RowTitle as="span" className="block">Unavailable saved part</RowTitle><RowMeta as="span">This part is no longer publicly available.</RowMeta></span>
                     </ObjectRow>
                   ))}
                 </div>
@@ -387,43 +389,37 @@ export default async function SavedPage({
 
       {tab === "saved" && (savedSearches ?? []).length > 0 && (
         <section className="deck">
-          <Rv className="tile">
-            <TileHead label="Saved searches" end={<span className="chip">{(savedSearches ?? []).length}</span>} />
+          <Block reveal>
+            <TileHead label="Saved searches" end={<Badge tone="muted">{(savedSearches ?? []).length}</Badge>} />
             {/* Named from what's set, so searches saved before names said
                 "2003 BMW M3 · KW" read the same as new ones. */}
             <SavedSearchList searches={await Promise.all((savedSearches ?? []).map(async (search) => ({ ...search, name: (await savedSearchName(search.params)) ?? search.name })))} />
-            <p className="field__hint mt-2">
+            <FieldHint className="mt-2">
               Alerts are off unless you turn them on — matching inventory then lands in
               Notifications, never your inbox.
-            </p>
-          </Rv>
+            </FieldHint>
+          </Block>
         </section>
       )}
 
       {tab === "saved" && totalCarSaves > 0 && (
         <section className="deck">
-          <Rv className="tile">
-            <div className="tile__head">
-              <SectionLabel variant="heading">Builds you&apos;ve saved</SectionLabel>
-              <span className="chip">{totalCarSaves}</span>
-            </div>
+          <Block reveal>
+            <TileHead label={<>Builds you&apos;ve saved</>} end={<Badge tone="muted">{totalCarSaves}</Badge>} />
             <div className="rowlist">
               {savedCars.map((car) => (
                 <CarRow key={car.id} car={car} />
               ))}
             </div>
             <CursorPagination label="Builds you've saved" {...sectionLinks("build", builds)} />
-          </Rv>
+          </Block>
         </section>
       )}
 
       {tab === "following" && sellerCount > 0 && (
         <section className="deck">
-          <Rv className="tile tile--deep">
-            <div className="tile__head">
-              <SectionLabel variant="heading">Sellers you follow</SectionLabel>
-              <span className="chip">{sellerCount}</span>
-            </div>
+          <Block reveal quiet>
+            <TileHead label="Sellers you follow" end={<Badge tone="muted">{sellerCount}</Badge>} />
             <div className="rowlist">
               {followedSellers.map((p) => (
                 <ObjectRow
@@ -439,19 +435,19 @@ export default async function SavedPage({
                   }
                 >
                   <span className="min-w-0">
-                    <Link
+                    <RowTitle
                       href={`/u/${p.username}`}
-                      className="order__name block truncate transition-colors hover:text-live"
+                      className="block truncate transition-colors"
                     >
                       {p.display_name ?? (p.username ? `@${p.username}` : "DRVN member")}
-                    </Link>
-                    <span className="order__meta block">view profile →</span>
+                    </RowTitle>
+                    <RowMeta as="span" className="block">view profile →</RowMeta>
                   </span>
                 </ObjectRow>
               ))}
             </div>
             <CursorPagination label="Sellers you follow" {...sectionLinks("followed_seller", sellers)} />
-          </Rv>
+          </Block>
         </section>
       )}
 
@@ -477,6 +473,6 @@ export default async function SavedPage({
         left="DRVN — saved parts, builds and sellers"
         right={<Link href="/marketplace">← Marketplace</Link>}
       />
-    </div>
+    </PageFrame>
   );
 }

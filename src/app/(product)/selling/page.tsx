@@ -3,9 +3,11 @@ import { redirect } from "next/navigation";
 
 import {
   Alert,
+  Block,
   ButtonLink,
   Foot,
   MetricCard,
+  PageFrame,
   PageHead,
   SellingNav,
   TextLink,
@@ -112,7 +114,7 @@ export default async function SellingPage() {
   ].filter((item) => item.count > 0);
 
   return (
-    <div className="wrap">
+    <PageFrame>
       <SellingNav current="selling" offersCount={offersCount} />
 
       <PageHead
@@ -242,7 +244,7 @@ export default async function SellingPage() {
           band under the KPIs and a page that ended after one short tile. */}
       <section className={recent.length > 0 ? "deck deck--two" : "deck"}>
         {recent.length > 0 && (
-          <div className="tile">
+          <Block>
             <TileHead
               label="Your parts"
               end={
@@ -256,9 +258,9 @@ export default async function SellingPage() {
                 <ListingRow key={listing.id} listing={listing} />
               ))}
             </div>
-          </div>
+          </Block>
         )}
-        <div className="tile flex flex-col">
+        <Block className="flex flex-col">
           <TileHead label="List something" />
           <p className="max-w-[62ch] text-dim">
             Parts off a car in your garage carry the build&apos;s context automatically — open a
@@ -273,10 +275,10 @@ export default async function SellingPage() {
               Import an existing listing →
             </TextLink>
           </div>
-        </div>
+        </Block>
       </section>
 
       <Foot left="DRVN — Selling" right={<Link href="/marketplace">Browse the marketplace →</Link>} />
-    </div>
+    </PageFrame>
   );
 }

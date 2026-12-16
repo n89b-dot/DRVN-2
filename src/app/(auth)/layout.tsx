@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 
-import { ListingCard, Mosaic, MosaicCell } from "@/components/ui";
+import { ListingCard, Mosaic, MosaicCell, PageFrame } from "@/components/ui";
 import { hydrateListingCards } from "@/lib/marketplace/query";
 import { timedCopy } from "@/lib/photo-copies";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -85,7 +85,7 @@ async function LiveBackdrop() {
 
   return (
     <div aria-hidden="true" inert className="authstage">
-      <div className="wrap pt-8">
+      <PageFrame className="pt-8">
         <Mosaic>
           {cards.map((card) =>
             card.kind === "listing" ? (
@@ -105,7 +105,7 @@ async function LiveBackdrop() {
             )
           )}
         </Mosaic>
-      </div>
+      </PageFrame>
     </div>
   );
 }

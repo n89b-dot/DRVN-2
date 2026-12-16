@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-import { EmptyState } from "@/components/ui";
+import { EmptyState, PageFrame } from "@/components/ui";
 import { loadUnreadMessages } from "@/lib/shell-counts";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 
@@ -27,7 +27,7 @@ export default async function MessagesPage({
   const unreadPeople = await loadUnreadMessages(supabase, user.id);
 
   return (
-    <div className="wrap pb-6">
+    <PageFrame className="pb-6">
       <div className="msgsplit msgsplit--inbox">
         <aside className="msgsplit__list">
           <InboxPane supabase={supabase} me={user.id} params={params} unreadPeople={unreadPeople} />
@@ -40,6 +40,6 @@ export default async function MessagesPage({
           </div>
         </section>
       </div>
-    </div>
+    </PageFrame>
   );
 }

@@ -1,10 +1,8 @@
-import Link from "next/link";
 
-import { Rv } from "@/components/livesheet";
 import { getOverview, DISPUTE_SLA_DAYS } from "@/lib/admin/queries";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 import { cx, formatMoneyCompact } from "@/lib/format";
-import { SectionLabel } from "@/components/ui";
+import { Block, PageHead, RowMeta, SectionLabel } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -25,16 +23,16 @@ function Kpi({
   // explanatory text at the secondary-text contrast required for body copy.
   const blank = value === 0;
   return (
-    <Link href={href} className="tile tile--hover block">
+    <Block href={href}>
       <SectionLabel>{label}</SectionLabel>
       <span className={cx("num-giant block", live && "text-live", blank && "num-giant--blank")}>
         {value}
       </span>
-      {detail && <span className="order__meta mt-1 block">{detail}</span>}
+      {detail && <RowMeta as="span" className="mt-1 block">{detail}</RowMeta>}
       <span className="tile__go" aria-hidden="true">
         →
       </span>
-    </Link>
+    </Block>
   );
 }
 
@@ -52,19 +50,21 @@ function Delta({
 }) {
   const diff = now - prev;
   if (diff === 0) {
-    return <span className="order__meta mt-1 block">level with the prior 7d</span>;
+    return <RowMeta as="span" className="mt-1 block">level with the prior 7d</RowMeta>;
   }
   const up = diff > 0;
   const bad = badWhenUp ? up : !up;
   const magnitude = money ? formatMoneyCompact(Math.abs(diff)) : String(Math.abs(diff));
   return (
-    <span
-      className={cx("order__meta mt-1 block", bad && "text-live")}
+    <RowMeta
+      as="span"
+      tone={bad ? "attention" : undefined}
+      className="mt-1 block"
       title={money ? `${diff > 0 ? "+" : "−"}${formatPrice(Math.abs(diff))} vs prior 7d` : undefined}
     >
       {up ? "↑" : "↓"} {up ? "+" : "−"}
       {magnitude} vs prior 7d
-    </span>
+    </RowMeta>
   );
 }
 
@@ -77,12 +77,12 @@ export default async function AdminOverviewPage() {
 
   return (
     <>
-      <Rv as="header" className="pagehead">
+      <PageHead reveal>
         <h1>Operations</h1>
         <p className="pagehead__sub">
           What needs intervention, oldest first. Every action taken here lands in the audit log.
         </p>
-      </Rv>
+      </PageHead>
 
       <section aria-label="Needs attention" className="deck deck--kpi mb-2">
         <Kpi
@@ -118,27 +118,27 @@ export default async function AdminOverviewPage() {
       </section>
 
       <section aria-label="Last seven days" className="deck deck--kpi deck--kpi-5 mb-8">
-        <div className="tile">
+        <Block>
           <SectionLabel>Orders · 7d</SectionLabel>
           <span className="num-giant block">{o.orders7d}</span>
           <Delta now={o.orders7d} prev={o.orders7dPrev} />
-        </div>
-        <div className="tile">
+        </Block>
+        <Block>
           <SectionLabel>GMV · 7d</SectionLabel>
           <span className="num-giant block" title={formatPrice(o.gmv7dCents)}>
             {formatMoneyCompact(o.gmv7dCents)}
           </span>
           <Delta now={o.gmv7dCents} prev={o.gmv7dPrevCents} money />
-        </div>
-        <div className="tile">
+        </Block>
+        <Block>
           <SectionLabel>Fees earned · 7d</SectionLabel>
           <span className="num-giant block" title={formatPrice(o.fees7dCents)}>
             {formatMoneyCompact(o.fees7dCents)}
           </span>
-          <span className="order__meta mt-1 block">net of fee shares refunded</span>
+          <RowMeta as="span" className="mt-1 block">net of fee shares refunded</RowMeta>
           <Delta now={o.fees7dCents} prev={o.fees7dPrevCents} money />
-        </div>
-        <div className="tile">
+        </Block>
+        <Block>
           <SectionLabel>Refunded · 7d</SectionLabel>
           <span
             className={cx("num-giant block", o.refunds7dCents > 0 && "text-live")}
@@ -147,14 +147,14 @@ export default async function AdminOverviewPage() {
             {formatMoneyCompact(o.refunds7dCents)}
           </span>
           <Delta now={o.refunds7dCents} prev={o.refunds7dPrevCents} money badWhenUp />
-        </div>
-        <div className="tile">
+        </Block>
+        <Block>
           <SectionLabel>Moderation state</SectionLabel>
           <span className="num-giant block">{o.suspendedSellers + o.removedListings}</span>
-          <span className="order__meta mt-1 block">
+          <RowMeta as="span" className="mt-1 block">
             {o.suspendedSellers} suspended · {o.removedListings} removed listings
-          </span>
-        </div>
+          </RowMeta>
+        </Block>
       </section>
     </>
   );
