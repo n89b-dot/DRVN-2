@@ -79,6 +79,7 @@
         "agent-jobs.spec.ts",
         "dispute-recovery-matrix.spec.ts",
         "gallery-upload-response-loss.spec.ts",
+        "garage-pictures.spec.ts",
         "listing-withdrawal.spec.ts",
         "page-fade.spec.ts",
         "seller-agent.spec.ts",

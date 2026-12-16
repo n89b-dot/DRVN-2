@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { ListingCardData } from "@/components/ui";
 import { orderCars, withMainCar } from "@/lib/cars/order";
+import { countPartsForCars } from "@/lib/cars/part-count";
 import type { Database } from "@/lib/database.types";
 import { explainMatch, firstFit, FITMENT_ROW_LIMIT, shownForCar, type FitmentClaim, type MatchEvidence, type PartFit } from "@/lib/marketplace/fitment";
 import { decodePosition, encodePosition, hydrateListingCards, viewerMarks } from "@/lib/marketplace/query";
@@ -13,7 +14,6 @@ import { requiredRead } from "@/lib/supabase/required-read";
 
 import {
   arrangeBySeller,
-  CAR_COUNT_CAP,
   carVehicle,
   chosenCar,
   emptySellerRun,
@@ -622,31 +622,12 @@ async function readTiers(
   return { cards: page, cursor: next ? encodeWallCursor(next) : null, incomplete };
 }
 
-/** One car's count for the sentence, the member's own left out; null when it could not be counted. */
-async function countForCar(supabase: Client, viewerId: string, car: HomeCar, narrow: Narrow): Promise<number | null> {
-  const vehicle = carVehicle(car);
-  if (!vehicle) return null;
-  const { data, error } = await supabase.rpc("marketplace_count", {
-    p_vehicle: vehicle.vehicle,
-    p_vyear: Number(vehicle.vyear ?? 0),
-    p_category: narrow.cat ?? "",
-    p_subcategory: narrow.sub ?? "",
-    p_not_seller: viewerId,
-    p_cap: CAR_COUNT_CAP + 1,
-  });
-  if (error) {
-    reportError("[home] car part count failed", error);
-    return null;
-  }
-  return Number(data ?? 0);
-}
-
 export type WallData = WallPage & {
   /** The band's cars: the main car, then the newest. */
   cars: HomeCar[];
   followCount: number;
   plan: Pick<WallPlan, "car" | "unmatched">;
-  /** The chosen car's count, capped above CAR_COUNT_CAP. */
+  /** The chosen car's count, capped one past CAR_COUNT_CAP (rules). */
   count: number | null;
   /** H-21: on Following, for a member who follows nobody. */
   sellers: HomeSeller[];
@@ -659,7 +640,10 @@ export async function readWall(supabase: Client, viewerId: string, readState: (c
   const plan = wallPlan(state, cars, followed);
   const [page, count, sellers] = await Promise.all([
     readTiers(supabase, viewerId, plan, state, cars, followed, null),
-    plan.car && !plan.unmatched ? countForCar(supabase, viewerId, plan.car, state) : Promise.resolve(null),
+    // The Garage's count, narrowed to what is chosen: one way to count a car.
+    plan.car && !plan.unmatched
+      ? countPartsForCars(supabase, viewerId, [plan.car], state).then((counts) => counts.get(plan.car!.id) ?? null)
+      : Promise.resolve(null),
     state.whose === "following" && !followed.length ? readSellersToFollow(supabase, viewerId) : Promise.resolve([]),
   ]);
   return { ...page, state, cars, followCount: followed.length, plan: { car: plan.car, unmatched: plan.unmatched }, count, sellers };

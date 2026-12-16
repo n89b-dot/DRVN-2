@@ -541,608 +541,6 @@ a.cartbtn:hover {
   -webkit-line-clamp: 3;
 }
 
-/* ---------- garage build sheets (unlayered, see mosaic note) ----------
-   One sheet per car: cover plate with a sheet number, identity, five
-   dimension lines, the latest entry and the open work orders. The plate
-   leads on the left the way a drawing's title block carries its figure;
-   everything measured sits to its right. */
-.gsheets {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.gsheet {
-  display: grid;
-  grid-template-columns: minmax(280px, 5fr) 7fr;
-  gap: 24px;
-  padding: 20px;
-  background: var(--tile);
-  border-radius: var(--r);
-  min-width: 0;
-}
-.gsheet__plate {
-  position: relative;
-  display: block;
-  aspect-ratio: 4 / 3;
-  border-radius: var(--r-ctl);
-  overflow: hidden;
-  background: var(--img-fallback);
-  align-self: start;
-}
-.gsheet__plate img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.7s var(--spring);
-}
-.gsheet__plate:hover img {
-  transform: scale(1.03);
-}
-/* Swipeable plate: a scroll-snapped track of the car's photos. The link
-   to the build page lies beneath the track (it only receives the pointer
-   where there's one photo and no track) and is reached by the name link
-   for keyboards. */
-.gsheet__track {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-  overscroll-behavior-x: contain;
-  z-index: 1;
-}
-.gsheet__track::-webkit-scrollbar {
-  display: none;
-}
-.gsheet__track:focus-visible {
-  outline: 2px solid var(--live);
-  outline-offset: -3px;
-}
-.gsheet__slide {
-  flex: none;
-  width: 100%;
-  height: 100%;
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
-}
-.gsheet__track img {
-  transition: none;
-}
-.gsheet__platelink {
-  position: absolute;
-  inset: 0;
-}
-.gsheet__plate .gsheet__no {
-  z-index: 2;
-}
-/* The controls — one compact cluster in the corner: ‹ pips 1/6 ›. Dark
-   glass so it reads on any photo without covering it. */
-.gsheet__ctl {
-  position: absolute;
-  right: 8px;
-  bottom: 8px;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 2px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(6px);
-  color: #fff;
-}
-.gsheet__arrow {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-family: var(--mono);
-  font-size: var(--text-price);
-  line-height: 1;
-  color: #fff;
-  transition: background var(--t-fast) ease;
-}
-.gsheet__arrow:hover {
-  background: rgba(255, 255, 255, 0.18);
-}
-.gsheet__arrow:focus-visible,
-.gsheet__pips button:focus-visible {
-  outline: 2px solid var(--live);
-  outline-offset: 1px;
-}
-.gsheet__pips {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 0 2px;
-}
-.gsheet__pips button {
-  width: 14px;
-  height: 32px;
-  display: grid;
-  place-items: center;
-}
-.gsheet__pips button::before {
-  content: "";
-  width: 5px;
-  height: 5px; /* size */
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.5);
-  transition: background var(--t-fast) ease, transform var(--t-fast) var(--spring);
-}
-.gsheet__pips button.is-on::before {
-  background: #fff;
-  transform: scale(1.4);
-}
-.gsheet__count {
-  font-family: var(--mono);
-  font-size: var(--text-label-10);
-  letter-spacing: 0.08em;
-  padding: 0 4px;
-  font-variant-numeric: tabular-nums;
-}
-@media (max-width: 640px) {
-  .gsheet__pips {
-    display: none;
-  }
-}
-/* Sheet number — a title-block stamp on the plate's corner. */
-.gsheet__no {
-  position: absolute;
-  left: 10px;
-  bottom: 10px;
-  font-family: var(--mono);
-  font-size: var(--text-label-10);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #fff;
-  background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(6px);
-  padding: 4px 8px;
-  border-radius: var(--r-chip);
-}
-.gsheet__no--ledger {
-  left: auto;
-  right: 10px;
-  color: var(--on-ink);
-  background: var(--ink);
-  backdrop-filter: none;
-}
-.gsheet__body {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-/* ≥641px the plate sits beside the body. Folding the details must not
-   change the sheet's height or move the tool rail, so a folded pane keeps
-   its box and only hides its content (the pane fades and settles; the sheet
-   is always as tall as its open state). Phones collapse the pane's height;
-   there the fold exists to save height. The hide/show mechanics live with
-   the fold rules further down. */
-@media (min-width: 641px) {
-  .gsheet__more {
-    flex: 1 1 auto;
-    min-height: 0;
-  }
-  .gsheet__rail {
-    flex: none;
-  }
-}
-/* Sheet number — a title-block stamp on the plate's corner. */
-.gsheet__no {
-  position: absolute;
-  left: 10px;
-  bottom: 10px;
-  font-family: var(--mono);
-  font-size: var(--text-label-10);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #fff;
-  background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(6px);
-  padding: 4px 8px;
-  border-radius: var(--r-chip);
-}
-.gsheet__no--ledger {
-  left: auto;
-  right: 10px;
-  color: var(--on-ink);
-  background: var(--ink);
-  backdrop-filter: none;
-}
-.gsheet__body {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-/* ≥641px the plate sits beside the body and the sheet's height is the
-   plate's (4:3 of its column), so folding or unfolding the details never
-   moves the tool rail — the details pane scrolls inside itself if it runs
-   long. The plate column is 5/12 (desktop) or 2/5 (tablet) of the sheet's
-   inner width. */
-.gsheet__head .microlabel {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.gsheet__flag {
-  font-size: var(--text-label-10);
-  padding: 2px 8px;
-}
-.gsheet__name {
-  font-size: var(--text-title-22-28);
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  line-height: 1.15;
-  margin-top: 8px;
-}
-/* Five dimensions in one row; each keeps the livedim's own spine. */
-.gsheet__dims {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 8px;
-}
-.gsheet__dims .livedim {
-  margin-top: 16px;
-  padding-left: 16px;
-}
-.gsheet__dims .livedim .val {
-  font-size: var(--text-body);
-  font-weight: 500;
-  display: block;
-  margin-top: 2px;
-}
-/* Labels wrap at the word, never clip mid-word ("FOLLOW…"). */
-.gsheet__dims .livedim .microlabel {
-  white-space: normal;
-  overflow-wrap: normal;
-  line-height: 1.3;
-}
-/* The sheet draws itself: each dimension's spine scales in from the top
-   and its ticks follow, staggered left to right as the sheet reveals — the
-   same draw-in the horizontal dimlines already do. Reduced motion: drawn. */
-@media (prefers-reduced-motion: no-preference) {
-  .gsheet .livedim::before {
-    transform-origin: top;
-    transform: scaleY(0);
-    transition: transform var(--t-draw) var(--spring);
-  }
-  .gsheet .livedim::after,
-  .gsheet .livedim .livedim__tick {
-    opacity: 0;
-    transition: opacity 0.3s ease;
-  }
-  .gsheet.is-in .livedim::before {
-    transform: scaleY(1);
-  }
-  .gsheet.is-in .livedim::after,
-  .gsheet.is-in .livedim .livedim__tick {
-    opacity: 1;
-  }
-  .gsheet .livedim:nth-child(1)::before { transition-delay: 120ms; }
-  .gsheet .livedim:nth-child(2)::before { transition-delay: 200ms; }
-  .gsheet .livedim:nth-child(3)::before { transition-delay: 280ms; }
-  .gsheet .livedim:nth-child(4)::before { transition-delay: 360ms; }
-  .gsheet .livedim:nth-child(5)::before { transition-delay: 440ms; }
-  .gsheet .livedim:nth-child(1) .livedim__tick, .gsheet .livedim:nth-child(1)::after { transition-delay: 420ms; }
-  .gsheet .livedim:nth-child(2) .livedim__tick, .gsheet .livedim:nth-child(2)::after { transition-delay: 500ms; }
-  .gsheet .livedim:nth-child(3) .livedim__tick, .gsheet .livedim:nth-child(3)::after { transition-delay: 580ms; }
-  .gsheet .livedim:nth-child(4) .livedim__tick, .gsheet .livedim:nth-child(4)::after { transition-delay: 660ms; }
-  .gsheet .livedim:nth-child(5) .livedim__tick, .gsheet .livedim:nth-child(5)::after { transition-delay: 740ms; }
-}
-/* Next — the annotation under the dimensions. */
-.gsheet__notes {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 20px;
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid var(--rule-soft);
-}
-.gsheet__note {
-  min-width: 0;
-}
-.gsheet__empty {
-  font-size: var(--text-small-13);
-  line-height: 1.45;
-  color: var(--dim);
-  margin-top: 8px;
-  max-width: 34ch;
-}
-.gsheet__orders {
-  max-width: 44ch;
-}
-/* Work orders — checkbox-ruled lines, the way a job card lists tasks. */
-.gsheet__orders {
-  margin-top: 8px;
-  display: flex;
-  flex-direction: column;
-}
-.gsheet__order {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 32px;
-  font-size: var(--text-small-13);
-  color: var(--ink);
-  transition: color var(--t-fast) ease;
-}
-.gsheet__order:hover {
-  color: var(--live);
-}
-/* Each order is a link to its fix, so it ends in an arrow rather than
-   starting with a checkbox nobody can tick. */
-.gsheet__ordergo {
-  flex: none;
-  color: var(--dim);
-  transition: transform var(--t-fast) var(--spring), color var(--t-fast) ease;
-}
-.gsheet__order:hover .gsheet__ordergo {
-  color: currentColor;
-  transform: translateX(3px);
-}
-.gsheet__order--live {
-  color: var(--live);
-}
-/* Name → build page. The arrow is the nav cue; the plate is the same link
-   (tabindex -1, so the keyboard meets it once). */
-.gsheet__namelink {
-  color: inherit;
-  transition: color var(--t-fast) ease;
-}
-.gsheet__namelink:hover {
-  color: var(--live);
-}
-.gsheet__go {
-  font-family: var(--mono);
-  font-weight: 400;
-  font-size: var(--text-label-relative);
-  color: var(--dim);
-  margin-left: 8px;
-  transition: transform var(--t-fast) var(--spring), color var(--t-fast) ease;
-  display: inline-block;
-}
-.gsheet__namelink:hover .gsheet__go {
-  color: var(--live);
-  transform: translateX(4px);
-}
-/* Tool rail, pinned to the sheet's foot: the sheet's tools as quiet links. */
-.gsheet__rail {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 24px;
-  margin-top: auto;
-  padding-top: 20px;
-}
-.gsheet__rail .btn {
-  white-space: nowrap;
-}
-/* The fold. Desktop: no toggle, always open. Phones: a digest line you
-   tap to unfold the dimensions and notes. */
-.gsheet__toggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 12px;
-  padding: 4px 0 4px 2px;
-  border-top: 1px solid var(--rule-soft);
-  border-bottom: 1px solid var(--rule-soft);
-}
-.gsheet__digest {
-  font-family: var(--mono);
-  font-size: var(--text-label-11);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--dim);
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* The control says what it does — a small recessed pill, not a glyph. */
-.gsheet__togglebtn {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 0 12px 0 12px;
-  border-radius: var(--r-chip);
-  background: var(--paper-deep);
-  color: var(--ink);
-  font-family: var(--mono);
-  font-size: var(--text-label-11);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  transition: background var(--t-fast) ease;
-}
-.gsheet__togglebtn:hover {
-  background: var(--ghost-hover);
-}
-.gsheet__chevico {
-  width: 14px;
-  height: 14px; /* size */
-  transition: transform var(--t-fast) var(--spring);
-}
-.gsheet__chev-closed,
-.gsheet__toggle.is-open .gsheet__chev-closed {
-  display: none;
-}
-.gsheet__toggle.is-open .gsheet__chev-open {
-  display: inline;
-}
-.gsheet__toggle.is-open .gsheet__chevico {
-  transform: rotate(180deg);
-}
-.gsheet__toggle.is-closed .gsheet__chev-open {
-  display: none;
-}
-.gsheet__toggle.is-closed .gsheet__chev-closed {
-  display: inline;
-}
-@media (min-width: 641px) {
-  .gsheet__toggle:not(.is-closed) .gsheet__chevico {
-    transform: rotate(180deg);
-  }
-}
-@media (max-width: 640px) {
-  .gsheet__toggle:not(.is-open) .gsheet__chev-open {
-    display: none;
-  }
-  .gsheet__toggle:not(.is-open) .gsheet__chev-closed {
-    display: inline;
-  }
-}
-/* Untouched: open on desktop, folded on phones. Toggled: the class wins.
-   The fold is drawn, not cut: the pane is a single grid row that animates
-   1fr → 0fr on phones (a real unfold), while the content fades and rises.
-   Desktop never collapses the row — the sheet keeps its open height so the
-   tool rail never moves — so there the fold is the content settling in and
-   out of an otherwise steady box. */
-.gsheet__more {
-  display: grid;
-  grid-template-rows: 1fr;
-}
-.gsheet__morepane {
-  min-height: 0;
-}
-@media (min-width: 641px) {
-  .gsheet__morepane {
-    transition:
-      opacity 220ms ease,
-      translate 380ms var(--spring),
-      visibility 0s;
-  }
-  .gsheet__more.is-closed .gsheet__morepane {
-    opacity: 0;
-    translate: 0 10px;
-    visibility: hidden;
-    /* Hiding waits for the fade; showing (the base rule) is immediate. */
-    transition:
-      opacity 220ms ease,
-      translate 380ms var(--spring),
-      visibility 0s linear 220ms;
-  }
-  /* The plate runs the full height of the body beside it — its bottom edge
-     lands on the rail's bottom edge, whatever the sheet's content — instead
-     of a fixed 4:3 that left the rail hanging below the photo. */
-  .gsheet__plate {
-    align-self: stretch;
-    aspect-ratio: auto;
-    min-height: 240px;
-  }
-}
-@media (max-width: 640px) {
-  .gsheet__more {
-    transition:
-      grid-template-rows 380ms var(--spring),
-      visibility 0s;
-  }
-  .gsheet__morepane {
-    overflow: clip;
-    transition:
-      opacity 200ms ease 140ms,
-      translate 380ms var(--spring);
-  }
-  .gsheet__more.is-closed,
-  .gsheet__more:not(.is-open) {
-    grid-template-rows: 0fr;
-    visibility: hidden;
-    /* Hiding waits for the collapse; unfolding shows immediately. */
-    transition:
-      grid-template-rows 380ms var(--spring),
-      visibility 0s linear 380ms;
-  }
-  .gsheet__more.is-closed .gsheet__morepane,
-  .gsheet__more:not(.is-open) .gsheet__morepane {
-    opacity: 0;
-    translate: 0 -8px;
-    transition:
-      opacity 160ms ease,
-      translate 380ms var(--spring);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .gsheet__more,
-  .gsheet__morepane {
-    transition: none;
-  }
-}
-@media (max-width: 640px) {
-  .gsheet__more .gsheet__dims {
-    margin-top: 0;
-  }
-  .gsheet__more .gsheet__notes {
-    border-top: 0;
-    padding-top: 4px;
-  }
-  .gsheet__rail {
-    padding-top: 12px;
-    gap: 8px 16px;
-  }
-  /* The one button takes the row; the two quiet links share the next. */
-  .gsheet__rail .btn {
-    flex: 1 1 100%;
-  }
-  /* Quiet in voice, not in reach: the links keep a full 40px tap height. */
-  .gsheet__rail .jumplink {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--touch);
-  }
-  /* The digest wraps rather than truncating mid-word: it is only there to
-     be read at a glance, and the toggle drops to its own line under it. */
-  .gsheet__toggle {
-    flex-wrap: wrap;
-    gap: 8px 12px;
-  }
-  .gsheet__digest {
-    white-space: normal;
-    flex: 1 1 12rem;
-    line-height: 1.5;
-  }
-}
-
-@media (max-width: 980px) {
-  .gsheet {
-    grid-template-columns: minmax(220px, 2fr) 3fr;
-    gap: 16px;
-  }
-  .gsheet__dims {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (max-width: 640px) {
-  .gsheet {
-    grid-template-columns: 1fr;
-    gap: 16px;
-    padding: 12px 12px 16px;
-  }
-  .gsheet__plate {
-    aspect-ratio: 16 / 10;
-  }
-  .gsheet__dims {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-  .gsheet__dims .livedim .val {
-    font-size: var(--text-small);
-  }
-  .gsheet__dims .livedim .microlabel {
-    font-size: var(--text-label-10);
-  }
-  .gsheet__notes {
-    grid-template-columns: 1fr;
-    gap: 16px;
-  }
-}
-
 @media (max-width: 980px) {
     body:has(.buybar:not(.buybar--phone)) {
       padding-bottom: var(--buybar-room, calc(var(--bottom-surface-h, 80px) + env(safe-area-inset-bottom, 0px)));
@@ -2076,6 +1474,104 @@ a.cartbtn:hover {
   .likebtn--round .likebtn__ico {
     width: 16px;
     height: 16px;
+  }
+
+  /* ---------- The Garage's cards (G-7) ----------
+     One card per car at a fixed width: one car is one card, not a stretched
+     one, and twelve wrap. On a phone each card lies sideways, its photo a
+     fixed 120px so a long name wraps beside it and never squeezes it. */
+  .garagecards {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  /* The cards in a row end level: each fills its row's height, and List a
+     part and Manage sit at its foot. */
+  .garagecards > li {
+    display: grid;
+  }
+  .gcard {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: var(--space-3);
+    padding: var(--space-2);
+    border-radius: var(--radius-block);
+    background: var(--raised);
+  }
+  .gcard__photo {
+    display: block;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: var(--radius-photo);
+    background: var(--canvas-3);
+  }
+  .gcard__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+    padding-block: var(--space-1);
+  }
+  .gcard__name {
+    margin: 0;
+    font-size: var(--text-price);
+    line-height: var(--text-price--line-height);
+    letter-spacing: var(--text-price--letter-spacing);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .gcard__name a {
+    color: var(--ink);
+  }
+  .gcard .factline {
+    gap: 0 var(--space-3);
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+  }
+  .gcard__listed {
+    margin: 0;
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    color: var(--ink-2);
+  }
+  .gcard__listed a {
+    font-weight: 600;
+    color: var(--ink);
+    /* The arrow stays with its words. */
+    white-space: nowrap;
+  }
+  .gcard__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-top: auto;
+    padding-top: var(--space-2);
+  }
+  @media (min-width: 640px) {
+    .garagecards {
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: var(--space-4);
+    }
+    .gcard {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+    }
+    .gcard__photo {
+      aspect-ratio: 4 / 3;
+    }
+    .gcard__body {
+      gap: var(--space-2);
+      padding: var(--space-2) var(--space-2) var(--space-1);
+    }
+    .gcard__name {
+      font-size: var(--text-section);
+      line-height: var(--text-section--line-height);
+      letter-spacing: var(--text-section--letter-spacing);
+    }
   }
 }
 
