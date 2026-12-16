@@ -695,18 +695,10 @@
     max-width: 440px;
   }
   /* The one search, and the parts fields on Home and the Marketplace: a
-     grey pill that turns white with a black ring while you type, as the
-     fields do. */
+     pill. Its colours, and its ring while you type, are the fields' own
+     (08-forms.css). */
   :is(.topbar__search, form[data-parts-search]) .search {
     border-radius: var(--radius-pill);
-    background: var(--canvas-2);
-    transition:
-      background var(--t-fast) ease,
-      box-shadow var(--t-fast) ease;
-  }
-  :is(.topbar__search, form[data-parts-search]) .search:focus-within {
-    background: var(--raised);
-    box-shadow: inset 0 0 0 1.5px var(--ink);
   }
   .topbar__links {
     display: flex;
