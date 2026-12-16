@@ -112,6 +112,23 @@ const RECIPE_COMPONENT: Record<string, string> = {
   "undrawn--hero": "EmptyState hero",
   "num-giant": 'MetricCard, or FactText size="giant"',
   "num-giant--blank": "MetricCard blank",
+  "deck--main": "a piece from Tuner row 5.2 (The wall)",
+  "deck--main--solo": "a piece from Tuner row 5.2 (The wall)",
+  "deck--main__aside": "a piece from Tuner row 5.2 (The wall)",
+  "deck--main__aside--first": "a piece from Tuner row 5.2 (The wall)",
+  "deck--main__aside--rest": "a piece from Tuner row 5.2 (The wall)",
+  "deck--main__feed": "a piece from Tuner row 5.2 (The wall)",
+  "deck--main__feed--lead": "a piece from Tuner row 5.2 (The wall)",
+  "deck--main__feeds": "a piece from Tuner row 5.2 (The wall)",
+  "deck--main__rail": "a piece from Tuner row 5.2 (The wall)",
+  "homesecs": "a piece from Tuner row 5.2 (The wall)",
+  "pagehead--home": "a piece from Tuner row 5.2 (The wall)",
+  "deck--aside": "a piece from Tuner row 6.2 (Garage)",
+  "deck--aside--solo": "a piece from Tuner row 6.2 (Garage)",
+  "deck--aside__inline": "a piece from Tuner row 6.2 (Garage)",
+  "deck--aside__rail": "a piece from Tuner row 6.2 (Garage)",
+  "pagehead--item": "a piece from Tuner row 6.1 (Marketplace and part)",
+  "pagehead--landing": "a piece from Tuner row 6.5 (Front door)",
   /* Looks that belong to one page family. Each is held at its count on the
      day it was listed, so it can only go down; the row of the Tuner build
      plan named here takes it to zero with its page. */
