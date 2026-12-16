@@ -360,8 +360,25 @@ export const WALL_PAGE_SIZE = 24;
  */
 type Line = "garage" | "car" | "followed";
 
+/**
+ * A tier's name says what it is, so a position taken on one page still
+ * means the same tier on the next, even if the member followed someone or
+ * added a car in between and the tiers moved. `rank` orders them: a tier
+ * that has gone is read on from the next one, from its start.
+ */
+type TierName = "stated" | "near" | "newest" | "source" | "followed";
+const TIER_RANK: Record<TierName, number> = { stated: 0, near: 1, source: 1, followed: 0, newest: 2 };
+
+/** A stream's name, the key its position is kept under. */
+type StreamName = "stated" | "source" | "followed" | "newest";
+function streamName(stream: Stream): StreamName {
+  if (stream.kind === "followed") return "followed";
+  return stream.via ?? "newest";
+}
+
 /** One tier of the wall: its streams, merged newest first. */
 type Tier = {
+  name: TierName;
   streams: Stream[];
   line: Line;
   /** The newest parts: without them there is no wall (RR-11). */
@@ -386,7 +403,7 @@ export type WallPlan = {
  */
 export function wallPlan(state: WallState, cars: HomeCar[], followed: string[]): WallPlan {
   if (state.whose === "following") {
-    return { tiers: followed.length ? [{ streams: [{ kind: "followed" }], line: "followed" }] : [], car: null, unmatched: false };
+    return { tiers: followed.length ? [{ name: "followed", streams: [{ kind: "followed" }], line: "followed" }] : [], car: null, unmatched: false };
   }
   const car = chosenCar(state, cars);
   if (car) {
@@ -394,27 +411,43 @@ export function wallPlan(state: WallState, cars: HomeCar[], followed: string[]):
     if (!vehicle) return { tiers: [], car, unmatched: true };
     return {
       tiers: [
-        { streams: [{ kind: "market", via: "stated", ...vehicle }], line: "car" },
-        { streams: [{ kind: "market", via: "source", ...vehicle }], line: "car" },
+        { name: "stated", streams: [{ kind: "market", via: "stated", ...vehicle }], line: "car" },
+        { name: "source", streams: [{ kind: "market", via: "source", ...vehicle }], line: "car" },
       ],
       car,
       unmatched: false,
     };
   }
   const tiers: Tier[] = [];
-  if (cars.length) tiers.push({ streams: [{ kind: "market", fit: true, via: "stated" }], line: "garage" });
+  if (cars.length) tiers.push({ name: "stated", streams: [{ kind: "market", fit: true, via: "stated" }], line: "garage" });
   const second: Stream[] = [
     ...(cars.length ? [{ kind: "market", fit: true, via: "source" } as const] : []),
     ...(followed.length ? [{ kind: "followed" } as const] : []),
   ];
-  if (second.length) tiers.push({ streams: second, line: "garage" });
-  tiers.push({ streams: [{ kind: "market" }], line: "garage", required: true, dropFollowed: followed.length > 0 });
+  if (second.length) tiers.push({ name: "near", streams: second, line: "garage" });
+  tiers.push({ name: "newest", streams: [{ kind: "market" }], line: "garage", required: true, dropFollowed: followed.length > 0 });
   return { tiers, car: null, unmatched: false };
 }
 
-/** Where the wall reads on from: the tier, each of its streams' positions,
- *  and the run of one seller the page ended on (B-1). */
-type Cursor = { t: number; p: (string | null)[]; r: [string | null, number] };
+/** Where the wall reads on from: the tier by name, each of its streams'
+ *  positions by name, and the run of one seller the page ended on (B-1). */
+type Cursor = { t: TierName; p: Partial<Record<StreamName, string>>; r: [string | null, number] };
+
+const TIER_NAMES = Object.keys(TIER_RANK) as TierName[];
+const STREAM_NAMES: StreamName[] = ["stated", "source", "followed", "newest"];
+
+/**
+ * Where in today's plan a cursor reads on: its own tier at its positions,
+ * or, if that tier has gone, the next one from its start.
+ */
+function resume(plan: WallPlan, cursor: Cursor | null): { start: number; positions: (tier: Tier) => (string | null)[] } | null {
+  const none = (tier: Tier) => tier.streams.map(() => null);
+  if (!cursor) return { start: 0, positions: none };
+  const same = plan.tiers.findIndex((tier) => tier.name === cursor.t);
+  if (same >= 0) return { start: same, positions: (tier) => tier.streams.map((stream) => cursor.p[streamName(stream)] ?? null) };
+  const later = plan.tiers.findIndex((tier) => TIER_RANK[tier.name] > TIER_RANK[cursor.t]);
+  return later >= 0 ? { start: later, positions: none } : null;
+}
 
 export function encodeWallCursor(cursor: Cursor): string {
   return Buffer.from(JSON.stringify(cursor)).toString("base64url");
@@ -428,11 +461,13 @@ export function decodeWallCursor(token: string | null | undefined): Cursor | nul
     if (!value || typeof value !== "object") return null;
     const { t, p, r } = value as Record<string, unknown>;
     const position = (x: unknown) => x === null || (typeof x === "string" && x.length <= 200 && decodePosition(x, "newest") !== null);
-    if (!Number.isInteger(t) || (t as number) < 0 || (t as number) > 3) return null;
-    if (!Array.isArray(p) || p.length > 2 || !p.every(position)) return null;
+    if (typeof t !== "string" || !TIER_NAMES.includes(t as TierName)) return null;
+    if (!p || typeof p !== "object" || Array.isArray(p)) return null;
+    const entries = Object.entries(p as Record<string, unknown>);
+    if (entries.length > 2 || !entries.every(([name, at]) => STREAM_NAMES.includes(name as StreamName) && typeof at === "string" && position(at))) return null;
     if (!Array.isArray(r) || r.length !== 2 || !(r[0] === null || (typeof r[0] === "string" && r[0].length <= 64))) return null;
     if (!Number.isInteger(r[1]) || (r[1] as number) < 0 || (r[1] as number) > 3) return null;
-    return { t: t as number, p: p as (string | null)[], r: [r[0] as string | null, r[1] as number] };
+    return { t: t as TierName, p: p as Cursor["p"], r: [r[0] as string | null, r[1] as number] };
   } catch {
     return null;
   }
@@ -468,8 +503,11 @@ async function readTiers(
   followed: string[],
   cursor: Cursor | null
 ): Promise<WallPage> {
-  const start = cursor?.t ?? 0;
+  const from = resume(plan, cursor);
+  if (!from) return { cards: [], cursor: null, incomplete: false };
+  const { start } = from;
   const tiers = plan.tiers.slice(start);
+  const firstPositions = tiers.length ? from.positions(tiers[0]) : [];
   if (!tiers.length) return { cards: [], cursor: null, incomplete: false };
   // The tier read on from reads a page; the ones after it read more, so a
   // page still fills after the parts an earlier tier showed are left out.
@@ -479,7 +517,7 @@ async function readTiers(
     tiers.map((tier, k) =>
       Promise.all(
         tier.streams.map((stream, s) => {
-          const position = k === 0 ? cursor?.p[s] ?? null : null;
+          const position = k === 0 ? firstPositions[s] : null;
           return stream.kind === "market"
             ? marketRows(supabase, viewerId, stream, narrow, limitFor(k), position)
             : followedRows(supabase, viewerId, followed, narrow, limitFor(k), position);
@@ -517,7 +555,7 @@ async function readTiers(
     // with more: a row older than that may have a newer one still unread.
     const bounds = lists.flatMap((list, s) => (more[s] && list.length ? [list[list.length - 1]] : []));
     const merged = mergeNewest(lists, Number.MAX_SAFE_INTEGER).rows;
-    const positions = tier.streams.map((_, s) => (k === 0 ? cursor?.p[s] ?? null : null));
+    const positions = tier.streams.map((_, s) => (k === 0 ? firstPositions[s] : null));
     let stopped = false;
     for (const item of merged) {
       if (taken.length >= WALL_PAGE_SIZE || bounds.some((bound) => byNewest(item, bound) > 0)) {
@@ -532,7 +570,11 @@ async function readTiers(
       taken.push({ row, tier: start + k, stream });
     }
     if (stopped || more.some(Boolean)) {
-      next = { t: start + k, p: positions, r: [null, 0] };
+      const p: Cursor["p"] = {};
+      tier.streams.forEach((stream, s) => {
+        if (positions[s]) p[streamName(stream)] = positions[s];
+      });
+      next = { t: tier.name, p, r: [null, 0] };
       break;
     }
   }
@@ -545,7 +587,7 @@ async function readTiers(
   let ordered = taken;
   if (inRuns.length) {
     const last = taken[taken.length - 1];
-    const carried = cursor && runs(cursor.t) ? cursor.r : ([null, 0] as const);
+    const carried = cursor && runs(start) ? cursor.r : ([null, 0] as const);
     const arranged = arrangeBySeller(
       { ...emptySellerRun<Taken & { id: string; seller_id: string | null }>(), seller: carried[0], count: carried[1] },
       inRuns.map((item) => ({ ...item, id: item.row.id, seller_id: item.row.seller_id })),
@@ -553,7 +595,7 @@ async function readTiers(
     );
     const firstRun = taken.indexOf(inRuns[0]);
     ordered = [...before.filter((item) => taken.indexOf(item) < firstRun), ...arranged.placed, ...before.filter((item) => taken.indexOf(item) > firstRun)];
-    if (next && runs(next.t) && runs(last.tier)) next.r = [arranged.state.seller, Math.min(arranged.state.count, 3)];
+    if (next && runs(plan.tiers.findIndex((tier) => tier.name === next!.t)) && runs(last.tier)) next.r = [arranged.state.seller, Math.min(arranged.state.count, 3)];
   }
 
   const { cards, evidence } = await buildCards(

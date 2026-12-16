@@ -52,6 +52,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       <WallProvider state={state}>
         <header className="wallhead">
           <WallSentence
+            cars={wall.cars}
             said={
               state.whose === "following" && wall.followCount === 0
                 ? [{ text: "You follow no one yet", strong: true }]
@@ -73,7 +74,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
         {wall.plan.unmatched && car ? (
           // A car the catalogue does not know: nothing is claimed for it.
-          <Alert title="This car isn't in the catalogue, so no part can be matched to it.">
+          <Alert title="This car isn't in the catalogue.">
             <Link href={`/garage?car=${encodeURIComponent(car.slug)}`}>Fix it in the Garage</Link>
           </Alert>
         ) : state.whose === "following" && wall.followCount === 0 ? (
@@ -96,6 +97,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         ) : (
           <WallParts
             key={wallHref(state)}
+            viewer={user.id}
             initialCards={wall.cards}
             initialCursor={wall.cursor}
             initialIncomplete={wall.incomplete}

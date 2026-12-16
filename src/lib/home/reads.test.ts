@@ -434,9 +434,40 @@ describe("When a read fails (RR-11)", () => {
     await expect(readWallPage(client(), ME, stateFrom({}), first.cursor!)).rejects.toThrow();
   });
 
+  it("unfollowing between pages carries on at the next tier, never ending early", async () => {
+    db.follows = ["s1"];
+    db.parts = [...Array.from({ length: 30 }, (_, i) => part(uid(i), "s1")), ...Array.from({ length: 10 }, (_, i) => part(`other-${i}`, "s2"))];
+    const first = await readWall(client(), ME, stateFrom({}));
+    expect(first.cursor).not.toBeNull();
+    db.follows = [];
+    const seen = new Set(ids(first.cards));
+    let cursor = first.cursor;
+    for (let guard = 0; cursor && guard < 20; guard += 1) {
+      const page = await readWallPage(client(), ME, stateFrom({}), cursor);
+      for (const card of page.cards) seen.add(card.id);
+      cursor = page.cursor;
+    }
+    expect(Array.from({ length: 10 }, (_, i) => `other-${i}`).every((id) => seen.has(id))).toBe(true);
+  });
+
+  it("following someone between pages keeps the place in the tier the page was in", async () => {
+    db.cars = [M3];
+    db.parts = [...Array.from({ length: 30 }, (_, i) => part(uid(i), "s3", [], { source: FOR_M3 })), part("late", "s9"), part("last", "s2")];
+    const first = await readWall(client(), ME, stateFrom({}));
+    db.follows = ["s9"];
+    const page = await readWallPage(client(), ME, stateFrom({}), first.cursor!);
+    // The same-model parts go on from where they stopped, with the newly
+    // followed seller's part merged in; only then the newest tier, whose
+    // repeats the browser drops.
+    expect(ids(first.cards).at(-1)).toBe(uid(23));
+    const near = ids(page.cards).slice(0, 7);
+    expect(near.filter((id) => id !== "late")).toEqual([24, 25, 26, 27, 28, 29].map(uid));
+    expect(near).toContain("late");
+  });
+
   it("a position that is not one ends the wall instead of failing", async () => {
     db.parts = [part("a", "s1")];
-    for (const bad of ["not-a-position", "", "x".repeat(700), Buffer.from('{"t":9,"p":[],"r":[null,0]}').toString("base64url")]) {
+    for (const bad of ["not-a-position", "", "x".repeat(700), Buffer.from('{"t":9,"p":[],"r":[null,0]}').toString("base64url"), Buffer.from('{"t":"near","p":["x"],"r":[null,0]}').toString("base64url"), Buffer.from('{"t":"elsewhere","p":{},"r":[null,0]}').toString("base64url")]) {
       expect(await readWallPage(client(), ME, stateFrom({}), bad)).toEqual({ cards: [], cursor: null, incomplete: false });
     }
   });

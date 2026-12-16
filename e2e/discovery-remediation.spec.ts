@@ -89,11 +89,12 @@ test.describe.serial("discovery + marketplace remediation", () => {
     // No feed and no tabs: whose parts, the kinds, then the parts.
     await expect(page.getByRole("group", { name: /which feed to show/i })).toHaveCount(0);
     await expect(page.getByRole("group", { name: "Whose parts to show" })).toBeVisible();
+    // The wall, or, where no one else has a part for sale, the sentence that says so.
     const wall = page.getByRole("list", { name: "Parts for sale" });
-    await expect(wall).toBeVisible();
+    await expect(wall.or(page.getByRole("heading", { level: 1, name: "Nothing is for sale right now" }))).toBeVisible();
 
     // H-16: a member's own parts are left out.
-    await expect(wall.getByText(partTitle)).toHaveCount(0);
+    await expect(page.getByRole("main").getByText(partTitle)).toHaveCount(0);
 
     // H-15: a kind is one tap, and the address keeps it.
     const kinds = page.getByRole("group", { name: "What kind of part" });
@@ -468,4 +469,119 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
     if (made.makes.length) await admin.from("catalog_makes").delete().in("id", made.makes);
   }
   expect(failures, "every state's pictures").toEqual([]);
+});
+
+// Home's wall as it is used (5.2b): a second tap builds on the first while
+// the first is still loading, and Back from a part puts the member where
+// they were, with a Save made on the part's own page showing on return.
+test("home wall: taps build on each other, and Back from a part keeps your place (5.2b)", async ({ browser }, testInfo) => {
+  test.setTimeout(300_000);
+  const admin = fixtureAdmin();
+  const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
+  const stamp = Date.now();
+  const password = "home-wall-back-fixture-password-only";
+  const made = { users: [] as string[], make: null as number | null, model: null as number | null };
+  const member = async (role: string) => {
+    const email = `home-back-${role}-${stamp}@example.test`;
+    const created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+    if (created.error) throw created.error;
+    made.users.push(created.data.user.id);
+    await admin.from("profiles").update({ username: `back${role}${stamp}`, display_name: `Back ${role}` }).eq("id", created.data.user.id).throwOnError();
+    return { id: created.data.user.id, email };
+  };
+  try {
+    const make = (await admin.from("catalog_makes").insert({ name: `Backmake ${stamp}` }).select("id").single().throwOnError()).data.id;
+    made.make = make;
+    const model = (await admin.from("catalog_models").insert({ make_id: make, name: `Backmodel ${stamp}` }).select("id").single().throwOnError()).data.id;
+    made.model = model;
+    const seller = await member("seller");
+    const buyer = await member("buyer");
+    const slug = `back-car-${stamp}`;
+    await admin
+      .from("cars")
+      .insert({ owner_id: buyer.id, slug, make: `Backmake ${stamp}`, model: `Backmodel ${stamp}`, catalog_make_id: make, catalog_model_id: model, year: 2018, is_public: false })
+      .throwOnError();
+    // Thirty parts, the newest on the site: four fit the car, all in Engine.
+    for (let i = 0; i < 30; i += 1) {
+      const part = await admin
+        .from("listings")
+        .insert({
+          seller_id: seller.id, title: `Back part ${i} ${stamp}`, category: "engine", condition: "used", price_cents: 10000 + i,
+          shipping_cents: 1500, shipping_mode: "flat", allows_collection: false, location: "Leeds", status: "active", currency: "USD",
+        })
+        .select("id")
+        .single()
+        .throwOnError();
+      if (i < 4) {
+        await admin.from("listing_fitments").insert({ listing_id: part.data.id, make: `Backmake ${stamp}`, model: `Backmodel ${stamp}`, year_start: 2015, year_end: 2021 }).throwOnError();
+      }
+    }
+
+    const context: BrowserContext = await browser.newContext({ baseURL, viewport: { width: 1440, height: 900 } });
+    const page = await context.newPage();
+    await page.goto("/login");
+    await page.getByLabel(/email/i).fill(buyer.email);
+    await page.getByLabel(/^password$/i).fill(password);
+    await page.getByRole("button", { name: /log in|sign in/i }).click();
+    await expect(page).not.toHaveURL(/\/login/);
+
+    await test.step("a second tap builds on the first while the first is still loading", async () => {
+      await page.goto("/home");
+      const carName = `2018 Backmake ${stamp} Backmodel ${stamp}`;
+      // Hold the server's answer to the first tap until the second is made.
+      let release: () => void = () => {};
+      const held = new Promise<void>((done) => (release = done));
+      const firstTap = (url: URL) => url.pathname === "/home" && (url.searchParams.get("whose") ?? "").startsWith("car:") && !url.searchParams.has("cat");
+      await page.route(
+        firstTap,
+        async (route) => {
+          const headers = route.request().headers();
+          if (headers["rsc"] && !headers["next-router-prefetch"]) await held;
+          await route.continue().catch(() => {});
+        }
+      );
+      const band = page.getByRole("group", { name: "Whose parts to show" });
+      await band.getByRole("button", { name: carName }).click();
+      await expect(band.getByRole("button", { name: carName }), "the car is chosen at once").toHaveAttribute("aria-pressed", "true");
+      await expect(page.getByRole("heading", { level: 1 })).toContainText(carName);
+      const kinds = page.getByRole("group", { name: "What kind of part" });
+      await kinds.getByRole("button", { name: "Engine" }).click();
+      await expect(kinds.getByRole("button", { name: "Engine" })).toHaveAttribute("aria-pressed", "true");
+      await expect(band.getByRole("button", { name: carName }), "the car stays chosen").toHaveAttribute("aria-pressed", "true");
+      release();
+      await expect(page).toHaveURL((url) => url.searchParams.get("whose") === `car:${slug}` && url.searchParams.get("cat") === "engine");
+      await expect(page.getByRole("heading", { level: 1 })).toContainText("Engine");
+      await expect(page.getByRole("heading", { level: 1 })).toContainText(carName);
+      await page.unroute(firstTap);
+    });
+
+    await test.step("Back from a part on the second page returns to it, saved", async () => {
+      await page.goto("/home");
+      const wall = page.getByRole("list", { name: "Parts for sale" });
+      await expect(wall.getByRole("listitem")).toHaveCount(24);
+      await page.getByRole("button", { name: "Show more" }).scrollIntoViewIfNeeded();
+      await expect.poll(() => wall.getByRole("listitem").count()).toBeGreaterThan(26);
+      const target = wall.getByRole("listitem").nth(26);
+      const title = ((await target.getByRole("heading").textContent()) ?? "").trim();
+      expect(title).toMatch(new RegExp(`Back part \\d+ ${stamp}`));
+      await target.getByRole("link", { name: title }).click();
+      await expect(page).toHaveURL(/\/listings\//);
+      await page.getByRole("button", { name: `Save ${title}`, exact: true }).click();
+      await expect(page.getByRole("button", { name: `Unsave ${title}`, exact: true })).toHaveAttribute("aria-pressed", "true");
+      await page.goBack();
+      await expect(page).toHaveURL(/\/home$/);
+      const back = page.getByRole("list", { name: "Parts for sale" }).getByRole("listitem").filter({ hasText: title });
+      await expect(back.getByRole("link", { name: title }), "the part is on screen again").toBeInViewport();
+      await expect(back.getByRole("button", { name: `Unsave ${title}`, exact: true }), "its Save shows as made on its page").toHaveAttribute("aria-pressed", "true");
+    });
+    await context.close();
+  } finally {
+    for (const id of made.users) {
+      await admin.from("listings").delete().eq("seller_id", id);
+      await admin.from("cars").delete().eq("owner_id", id);
+      await admin.auth.admin.deleteUser(id);
+    }
+    if (made.model) await admin.from("catalog_models").delete().eq("id", made.model);
+    if (made.make) await admin.from("catalog_makes").delete().eq("id", made.make);
+  }
 });
