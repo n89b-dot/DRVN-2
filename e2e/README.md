@@ -9,7 +9,7 @@ can't reach any of that.
 ## The acceptance journeys
 
 `direction-journeys.spec.ts` holds five of the six journeys from
-`docs/plans/2026-09-direction-build-plan.md`; the fifth, a quick post, went
+`docs/plans/2026-09-direction-build-plan.md` (in git history); the fifth, a quick post, went
 with posting (December 2026). Each workstream has its own
 tests; these are the ones that only pass if several workstreams agree — the
 seams nobody owns, which is where a change lands that is individually correct
@@ -183,7 +183,7 @@ cannot parse `supabase/config.toml` — it predates the `local_smtp` section
   target but the isolated loopback stack on port 54321 or a reviewed
   disposable project. The launchd dev server on :3005 uses the shared dev
   project, so point e2e at the isolated stack instead (see
-  `docs/remediation-rollout.md`, "Isolated verification environment").
+  `docs/remediation-rollout.md` (in git history), "Isolated verification environment").
 
 ## Money-completing specs and payments mode (Aug 2026)
 

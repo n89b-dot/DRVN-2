@@ -13,7 +13,7 @@ is approved, the engineer replaces that sentence with the agreed periods and
 builds the purge jobs (§6).
 
 The family list follows `docs/remediation-data-inventory.md`, plus what rounds
-three and four added (`docs/plans/2026-10-release-r3-record.md`,
+three and four added (`docs/plans/2026-10-release-r3-record.md` (in git history),
 `-r4-record.md`) and two families the inventory doesn't list (beta
 invitations, unclaimed guest accounts).
 

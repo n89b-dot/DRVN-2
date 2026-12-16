@@ -1,6 +1,6 @@
 # DRVN product requirements
 
-> **Status: draft for Neil's approval, 15 December 2026.** Once approved, this is the one product definition. It replaces `DRVN-PRD-2026-12.md`, `DRVN-PRD-2026-09.md` and everything before them, which stay only as history.
+> **Approved by Neil, 15 December 2026.** This is the one product definition. It replaces `DRVN-PRD-2026-12.md`, `DRVN-PRD-2026-09.md` and everything before them, which stay only as history.
 >
 > **How this file is kept.** It says what DRVN is, in the present tense. When a ruling changes something, the sentence here is rewritten. Nothing is added as an amendment, and nothing here says what used to be true. Why a thing was decided, and when, goes in [`decisions/`](decisions/). How work is done goes in [`plans/`](plans/). How it looks goes in [`../DESIGN.md`](../DESIGN.md).
 >
@@ -64,7 +64,7 @@ What each of these waits for is under [Parked](#parked).
 
 ## 3. Design
 
-[`DESIGN.md`](../DESIGN.md) is the design system: typeface, colour, shape, movement, components and how pages are laid out. The design it describes is Tuner (`design-mockups/tuner/`). This document says what is on a page and how it behaves; `DESIGN.md` says how it looks. Where a drawn Tuner page and this document disagree about what is on a page, this document wins.
+[`DESIGN.md`](../DESIGN.md) is the design system: typeface, colour, shape, movement, components and how pages are laid out. The design it describes is called Tuner. This document says what is on a page and how it behaves; `DESIGN.md` says how it looks. Where a drawn Tuner page and this document disagree about what is on a page, this document wins.
 
 Three things about design are product requirements, because they decide what people can do:
 
@@ -202,7 +202,7 @@ The line on a part that says whether it goes on your car. It is the promise the 
 
 ### The agent
 
-**Off at launch.** No member sees agent controls. It is opened from Selling when it is switched on. How it rolls out is in [`plans/2026-10-agent-and-graph-plan.md`](plans/2026-10-agent-and-graph-plan.md); the shapes it is built to are in [`decisions/agent-foundations.md`](decisions/agent-foundations.md).
+**Off at launch.** No member sees agent controls. It is opened from Selling when it is switched on. The shapes it is built to are in [`decisions/agent-foundations.md`](decisions/agent-foundations.md).
 
 | ID | Requirement | P |
 |---|---|---|

@@ -92,7 +92,6 @@ export default function ImplementationPage() {
         index="09"
         liveWord="Implementation"
         titleRest="— the living record"
-        mdSlug="implementation"
         sub="The platform-evolution workstream, rendered from src/lib/docs/implementation-registry.ts. Statuses are honest: Implemented means the code compiles green; Validated means the tests and responsive checks actually ran."
       />
 

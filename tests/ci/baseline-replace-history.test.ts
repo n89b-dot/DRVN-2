@@ -1,6 +1,6 @@
 // Plan 2 item A6, step 5: scripts/baseline/replace-history.mjs replaces the
 // history rows of shared dev and staging with the baseline's one row. The
-// end-to-end rehearsal is on a throwaway database (docs/plans/2026-11-a6-step5-runbook.md);
+// end-to-end rehearsal is on a throwaway database (docs/plans/2026-11-a6-step5-runbook.md (in git history));
 // these hold the parts that decide whether anything is written.
 import fs from "node:fs";
 import path from "node:path";

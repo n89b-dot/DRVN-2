@@ -43,4 +43,5 @@ On an 8 GB Mac the Docker VM has 6 GB: 2M parts (an 11 GB database) fit, but
 not the 2M database and a full search engine at once (the engine needs about
 3.3 KB of memory per part document). The seed builds 2M in about 30 minutes.
 Results and what they led to are in `docs/performance/query-plans.md`; the
-raw TSVs are in `scripts/perf/results/`.
+raw TSVs are written to `scripts/perf/results/`, which git ignores (the
+October 2026 runs are in git history).

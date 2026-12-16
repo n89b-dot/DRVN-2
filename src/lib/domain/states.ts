@@ -16,7 +16,7 @@ import type {
  * order state machine but deliberately NOT a framework: PostgreSQL's CHECK
  * constraints, column-guard triggers and RPCs remain the authoritative
  * enforcement (0007/0012/0026…). These maps exist for developer clarity, UI
- * state mapping, generated documentation (/docs) and tests — a transition
+ * state mapping and tests — a transition
  * missing here that the database allows is a documentation bug; a transition
  * listed here that the database refuses is a modelling bug. Both fail loudly
  * in states.test.ts's completeness checks.
@@ -49,7 +49,10 @@ export const ORDER_TRANSITIONS: TransitionMap<OrderStatus> = {
   refunded: [],
 };
 
-/** Listings (0001/0012/0018). `removed` is moderation-only in both directions. */
+/** Listings (0001/0012/0018). `removed` is moderation-only in both directions.
+ *  A `reserved` listing, held by a checkout (15 min) or an accepted offer
+ *  (24 h), stays publicly readable (20260928150000) and its page says
+ *  Reserved; browse, Home, store and search show `active` parts only. */
 export const LISTING_TRANSITIONS: TransitionMap<ListingStatus> = {
   draft: ["active", "archived"],
   // → sold from active/paused is the seller's "Mark sold" (sold elsewhere,

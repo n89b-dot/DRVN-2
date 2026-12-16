@@ -335,12 +335,7 @@ export default function DesignSystemPage() {
               </tr>
               <tr>
                 <td>Component inventory</td>
-                <td>
-                  docs/livesheet-inventory.md —{" "}
-                  <Link className="jumplink" href="/docs/md/livesheet-inventory">
-                    read ↗
-                  </Link>
-                </td>
+                <td>src/components/registry.ts</td>
               </tr>
               <tr>
                 <td>React chrome + primitives</td>

@@ -2,7 +2,7 @@
 // Plan 2 item A6, step 5 (N1075, N786): on a database the old migration files
 // already built (shared dev, staging), replace the history rows with the
 // baseline's one row. Nothing else is written: no table, function or row of
-// member data. docs/plans/2026-11-a6-step5-runbook.md is the procedure; it is
+// member data. docs/plans/2026-11-a6-step5-runbook.md (in git history) is the procedure; it is
 // run only after the lead's `APPROVED A6 STEP 5`, staging first.
 //
 //   node scripts/baseline/replace-history.mjs --target <name> <baseline.sql>            dry run (read-only)

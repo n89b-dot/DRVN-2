@@ -1,7 +1,8 @@
 # Decision: Tuner is DRVN's design system
 
 **Status: decided 15 December 2026 (Neil).** The design is described in
-[`../../DESIGN.md`](../../DESIGN.md). The drawing it comes from is `design-mockups/tuner/`.
+[`../../DESIGN.md`](../../DESIGN.md). The drawing it comes from is the Tuner mockup, which is kept on Neil's Mac and is not in the repo.
+Neil approved `DESIGN.md` and [`../PRD.md`](../PRD.md) the same day, and asked for the plan to be built through to the end.
 
 ## Rulings of 15 December 2026
 

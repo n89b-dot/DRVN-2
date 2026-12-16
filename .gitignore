@@ -46,6 +46,12 @@ next-env.d.ts
 /test-results/
 /playwright-report/
 /blob-report/
+
+# Evidence captures (e2e/evidence.spec.ts with EVIDENCE=1) are output, not source
+/screenshots/
+
+# Raw timings the perf scripts write (scripts/perf/README.md)
+/scripts/perf/results/
 /.playwright/
 .env.test.local
 

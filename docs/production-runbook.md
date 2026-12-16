@@ -1,6 +1,6 @@
 # Production runbook
 
-For the September 2026 change, follow [the remediation rollout](remediation-rollout.md) before using the historical setup instructions below. Its migrations have been applied to disposable local databases and, on 2026-09-24, to the shared dev project (see `supabase/MIGRATIONS.md`) — never to production.
+For the September 2026 change, follow the remediation rollout (in git history) before using the historical setup instructions below. Its migrations have been applied to disposable local databases and, on 2026-09-24, to the shared dev project (see `supabase/MIGRATIONS.md`) — never to production.
 
 How to stand up (and stand back up) a production DRVN, separate from the dev
 project `grunnjojhdevhuckujmc`. Written to be followed top to bottom the first
@@ -129,7 +129,7 @@ node scripts/baseline/render-snapshot.mjs "<owner connection string>" /tmp/drvn-
 diff -r <artifact>/B/snapshot /tmp/drvn-production-snapshot
 ```
 
-Expected, and nothing else (from staging's comparison, `docs/plans/2026-11-a6-step5-runbook.md` step 4):
+Expected, and nothing else (from staging's comparison, `docs/plans/2026-11-a6-step5-runbook.md` (in git history) step 4):
 `role-settings.sql` lines the platform sets on a hosted project or the local
 stack sets for itself, and any read-only login created for the project before
 the check (`deploy_reader`, `os_reader`) in `roles.sql` and `role-settings.sql`.
@@ -163,7 +163,7 @@ first underscore; name = the rest), so a project built with it needs no
 seeding: a new project's history is the baseline's one row, then one row per
 later migration. Shared dev and staging, which the old files built, had their
 history replaced by the baseline's row in plan 2 item A6 step 5
-(`scripts/baseline/replace-history.mjs`, `docs/plans/2026-11-a6-step5-runbook.md`);
+(`scripts/baseline/replace-history.mjs`, `docs/plans/2026-11-a6-step5-runbook.md` (in git history));
 their old rows are kept in `supabase_migrations.schema_migrations_archive_<yyyymmdd>`.
 Never hand-seed history rows: a missing row is recorded with `--record-only`,
 which verifies every object first (`supabase/MIGRATIONS.md`).
@@ -695,7 +695,7 @@ holds the chargeback again. Do not edit `stripe_dispute_journal` by hand. Writin
 off a chargeback the bank kept is a separate control
 ([#207](https://github.com/n89b-dot/DRVN-2/pull/207)), set aside until after
 launch; DRVN absorbs that loss, counted from the bank's decision (decisions
-D1 and D4 of `docs/plans/2026-11-work-review-remediation-plan.md`).
+D1 and D4 of `docs/plans/2026-11-work-review-remediation-plan.md` (in git history)).
 
 If a **Resume deletion** is refused after the console offered it (a hold that
 committed in between, or a passing error), the refusal closes its own journal
@@ -738,7 +738,7 @@ The console can take content down after a copyright notice. It cannot yet put
 it back: the control for that
 ([#209](https://github.com/n89b-dot/DRVN-2/pull/209)) is set aside until
 after launch (decision D2 of
-`docs/plans/2026-11-work-review-remediation-plan.md`). Until it returns, a
+`docs/plans/2026-11-work-review-remediation-plan.md` (in git history)). Until it returns, a
 counter-notice is handled by hand, as below. This is the procedure of the US
 DMCA (17 U.S.C. §512(g)); counsel confirms it for the entity and its market
 before the first real one (owner item F4), and decides anything this section

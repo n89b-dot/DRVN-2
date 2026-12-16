@@ -5,7 +5,7 @@ current_as_of: "2026-12-15"
 description: >
   DRVN's design system. Black is what you have chosen, grey is everything else,
   and one red needle shows where you are.
-reference: "design-mockups/tuner/ (kit.html shows every piece; README.md has the reasoning)"
+reference: "The Tuner mockup, design-mockups/tuner/ on Neil's Mac (kit.html shows every piece). It is not in the repo"
 source_of_truth: "src/app/styles/00-tokens-base.css for values, src/components/registry.ts for components"
 themes: [light, dark]
 
@@ -82,7 +82,7 @@ motion:
 
 # Tuner, the DRVN design system
 
-> **Status: draft for Neil's approval, 15 December 2026.** The app is being moved onto this system; the order of work is in `docs/plans/`. Until a page has moved, it still shows the older "Livesheet" look. Where `docs/site/` and this file disagree about design, this file wins.
+> **Approved by Neil, 15 December 2026.** The app is being moved onto this system; the order of work is in `docs/plans/2026-12-tuner-build.md`. Until a page has moved, it still shows the older "Livesheet" look. Where `docs/site/` and this file disagree about design, this file wins.
 
 **Black is what you have chosen. Grey is everything else. One red needle shows where you are.**
 
