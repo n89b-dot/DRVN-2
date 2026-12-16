@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { createClient } from "@supabase/supabase-js";
 import { assertIsolatedTestTarget } from "../tests/support/test-target";
+import { expectPressReaches, expectTopBarCovered } from "./helpers";
 
 assertIsolatedTestTarget({ url: process.env.NEXT_PUBLIC_SUPABASE_URL, projectRef: process.env.E2E_TEST_PROJECT_REF });
 const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
@@ -70,7 +71,10 @@ test.afterAll(async () => {
 test("guest exact identifier, complete card facts, detail and source-build return", async ({ page }) => {
   const path = `/marketplace/performance/turbo?q=MKT${stamp}A&min=400&max=500&sort=price_asc`;
   await page.goto(path);
-  await expect(page.getByRole("heading", { name: "1 part found" })).toBeVisible();
+  // No vehicle chosen, so the head is words, not a count (6.1 ruling 1):
+  // how many is the cards themselves.
+  await expect(page.getByRole("heading", { level: 2, name: new RegExp(`^“MKT${stamp}A” in `) })).toBeVisible();
+  await expect(partCards(page)).toHaveCount(1);
   const card = partCards(page).first();
   await expect(card.getByText(primaryTitle, { exact: true })).toBeVisible();
   // No photo: the card shows the no-photo mark where the photo would be (M-14).
@@ -100,6 +104,10 @@ test("guest chooses a vehicle and unknown years stay uncertain", async ({ page }
   await sheet.getByRole("option", { name: "BMW", exact: true }).click();
   await sheet.getByRole("combobox", { name: /^Model/ }).fill("330i");
   await sheet.getByRole("option", { name: "330i", exact: true }).click();
+  // The sheet is above everything on the page: the parts' photos once drew
+  // over "Use vehicle", and the top bar sat above the scrim.
+  await expectPressReaches(sheet.getByRole("button", { name: /Use vehicle/ }), "Use vehicle");
+  await expectTopBarCovered(page);
   await sheet.getByRole("button", { name: /Use vehicle/ }).click();
   await expect(page.getByRole("heading", { name: "1 part found" })).toBeVisible();
   await expect(partCards(page).getByText("Add your car's year to check", { exact: true })).toBeVisible();
@@ -124,9 +132,14 @@ test("guest chooses a vehicle and unknown years stay uncertain", async ({ page }
   await page.getByRole("button", { name: /Change vehicle/ }).click();
   await sheet.getByLabel(/^Vehicle year/).fill("2022");
   await sheet.getByRole("button", { name: /Use vehicle/ }).click();
-  await expect(page.getByRole("heading", { name: "0 parts found" })).toBeVisible();
+  // Nothing for that year: the empty state says so for the car, and offers
+  // every part back.
+  await expect(page.getByRole("heading", { name: /^Nothing listed for your 2022 BMW 330i yet$/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Show all parts", exact: true })).toBeVisible();
   await page.getByRole("button", { name: /Clear vehicle/ }).click();
-  await expect(page.getByRole("heading", { name: "2 parts found" })).toBeVisible();
+  // With no vehicle the head is the search in words, and the cards are the count.
+  await expect(page.getByRole("heading", { level: 2, name: `“${prefix}”`, exact: true })).toBeVisible();
+  await expect(partCards(page)).toHaveCount(2);
 });
 
 test("a buyer with two garage cars can select each explicitly", async ({ page }) => {
@@ -242,11 +255,16 @@ test("catalog failure is recoverable, and keyboard focus returns to the vehicle 
 });
 
 for (const scheme of ["light", "dark"] as const) {
-  test(`shopping accessibility, long titles and 200% text at 320px in ${scheme}`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+  test(`shopping accessibility, long titles and 200% text at 320px in ${scheme}`, async ({ page, baseURL }) => {
+    // Dark is the theme cookie, not the browser's colour scheme: the page
+    // is checked dark only once it says it is.
+    await page.context().addCookies([{ name: "ls-theme", value: scheme === "dark" ? "night" : "day", url: baseURL ?? "http://localhost:3000" }]);
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width: 320, height: 900 });
     await page.goto(`/marketplace?q=${prefix}`);
     await expect(partCards(page).first()).toBeVisible();
+    if (scheme === "dark") await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    else await expect(page.locator("html")).not.toHaveAttribute("data-theme", "dark");
     const audit = await new AxeBuilder({ page }).include("main").withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
     expect(audit.violations).toEqual([]);
     await page.screenshot({ path: test.info().outputPath(`shopping-${scheme}-320.png`), fullPage: true });
@@ -477,6 +495,136 @@ test("part page pictures: every state, at 390 and 1440, light and dark (6.1a)", 
     if (made.listings.length) await admin.from("listings").delete().in("id", made.listings).throwOnError();
     if (made.cars.length) await admin.from("cars").delete().in("id", made.cars).throwOnError();
     for (const [bucket, path] of made.files) await admin.storage.from(bucket).remove([path]);
+  }
+  expect(failures, "every state's pictures").toEqual([]);
+});
+
+// Pictures of the Marketplace for review (Tuner 6.1b), kept with the run in
+// test-results/design/marketplace/ and attached to the test. Not compared.
+// Signed in as the buyer, whose garage has two cars. Made here: four parts
+// with real photos, wide and square together, that fit the buyer's 2018 BMW
+// 330i, so the vehicle's results have pictures too. Dark is the theme cookie,
+// and each picture waits for the page to say it is dark. Each state is its
+// own step; a state that fails does not stop the rest, and the failures are
+// reported together at the end.
+test("marketplace pictures: every state, at 390 and 1440, light and dark (6.1b)", async ({ browser }, testInfo) => {
+  test.setTimeout(900_000);
+  const failures: string[] = [];
+  const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
+  const storage = process.env.NEXT_PUBLIC_SUPABASE_URL!.replace(/\/$/, "");
+  const files: [string, string][] = [];
+  const made: string[] = [];
+  type Shot = { name: string; path: string; widths?: number[]; act?: (page: Page) => Promise<void>; whole?: boolean };
+  // The buyer signs in once and every picture reuses the session: the app
+  // limits how often one email may sign in.
+  let signedIn: Awaited<ReturnType<import("@playwright/test").BrowserContext["storageState"]>> | undefined;
+  const session = async () => {
+    if (signedIn) return signedIn;
+    const context = await browser.newContext({ baseURL });
+    try {
+      const page = await context.newPage();
+      await page.goto("/login");
+      await page.getByLabel(/email/i).fill(email);
+      await page.getByLabel(/^password$/i).fill(password);
+      await page.getByRole("button", { name: /log in|sign in/i }).click();
+      await expect(page).not.toHaveURL(/\/login/);
+      signedIn = await context.storageState();
+      return signedIn;
+    } finally {
+      await context.close();
+    }
+  };
+  const picture = async (shot: Shot) => {
+    for (const theme of ["light", "dark"] as const) {
+      for (const width of shot.widths ?? [390, 1440]) {
+        let context;
+        try {
+          context = await browser.newContext({ baseURL, viewport: { width, height: 900 }, storageState: await session() });
+          if (theme === "dark") await context.addCookies([{ name: "ls-theme", value: "night", url: baseURL }]);
+          const page = await context.newPage();
+          await page.goto(shot.path);
+          await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+          if (theme === "dark") await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+          else await expect(page.locator("html")).not.toHaveAttribute("data-theme", "dark");
+          // Every photo on the page loaded first: scroll it through, so the
+          // lazy ones start, then back to the top.
+          await page.evaluate(async () => {
+            for (let y = 0; y < document.body.scrollHeight; y += 600) { window.scrollTo(0, y); await new Promise((done) => setTimeout(done, 60)); }
+            window.scrollTo(0, 0);
+          });
+          await page.waitForFunction(() => [...document.querySelectorAll("main img")].every((img) => (img as HTMLImageElement).complete), null, { timeout: 15_000 }).catch(() => undefined);
+          if (shot.act) await shot.act(page);
+          const file = `test-results/design/marketplace/${shot.name}-${width}-${theme}.png`;
+          await page.screenshot({ path: file, fullPage: shot.whole ?? true, animations: "disabled" });
+          await testInfo.attach(`marketplace, ${shot.name}, ${width}px, ${theme}`, { path: file, contentType: "image/png" });
+        } catch (error) {
+          failures.push(`${shot.name} at ${width}px, ${theme}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
+        } finally {
+          await context?.close();
+        }
+      }
+    }
+  };
+  const state = (shot: Shot) => test.step(shot.name, () => picture(shot));
+
+  try {
+    // Four parts with photos, newest of all, so they lead every list they are in.
+    await test.step("parts with photos", async () => {
+      const { default: sharp } = await import("sharp");
+      const seed = (file: string) => `public/seed/${file}`;
+      const photoParts = [
+        { title: `${prefix} titanium cat-back exhaust`, category: "performance", subcategory: "exhaust", price_cents: 189000, photo: () => sharp(seed("part-exhaust.jpg")).jpeg().toBuffer(), width: 1280, height: 468 },
+        { title: `${prefix} stainless downpipe`, category: "performance", subcategory: "exhaust", price_cents: 42000, photo: () => sharp(seed("part-exhaust.jpg")).resize(800, 800, { fit: "cover" }).jpeg().toBuffer(), width: 800, height: 800 },
+        { title: `${prefix} forged wheels, set of four`, category: "wheels-tires", subcategory: "wheels", price_cents: 240000, photo: () => sharp(seed("part-wheels.jpg")).jpeg().toBuffer(), width: 1280, height: 853 },
+        { title: `${prefix} wheel, single`, category: "wheels-tires", subcategory: "wheels", price_cents: 52000, photo: () => sharp(seed("part-wheels-upright.jpg")).resize(800, 800, { fit: "cover" }).jpeg().toBuffer(), width: 800, height: 800 },
+      ];
+      for (const part of photoParts) {
+        const row = await admin.from("listings").insert({
+          seller_id: seller, title: part.title, category: part.category, subcategory: part.subcategory, condition: "used",
+          price_cents: part.price_cents, shipping_cents: 2500, shipping_mode: "flat", allows_collection: false, status: "active", currency: "USD",
+        }).select("id").single().throwOnError();
+        made.push(row.data.id);
+        const path = `${seller}/browse-${stamp}-${made.length}.jpg`;
+        const uploaded = await admin.storage.from("listing-images").upload(path, await part.photo(), { contentType: "image/jpeg", upsert: true });
+        if (uploaded.error) throw uploaded.error;
+        files.push(["listing-images", path]);
+        await admin.from("listing_images").insert({ listing_id: row.data.id, position: 0, url: `${storage}/storage/v1/object/public/listing-images/${path}`, alt: part.title, width: part.width, height: part.height }).throwOnError();
+        await admin.from("listing_fitments").insert({ listing_id: row.data.id, make: "BMW", model: "330i", year_start: 2016, year_end: 2020 }).throwOnError();
+      }
+    });
+
+    await state({ name: "nothing-chosen", path: "/marketplace", act: async (page) => {
+      // The made parts' own photos have loaded: a photo that fails draws
+      // the no-photo mark instead.
+      for (const name of ["titanium cat-back exhaust", "forged wheels, set of four"]) {
+        const card = partCards(page).filter({ hasText: `${prefix} ${name}` });
+        await expect(card.getByTestId("no-photo")).toHaveCount(0);
+        await expect.poll(() => card.locator("img").first().evaluate((img) => (img as HTMLImageElement).naturalWidth), { timeout: 15_000 }).toBeGreaterThan(0);
+      }
+    } });
+    await state({ name: "vehicle-chosen", path: `/marketplace?vehicle=${bmw}&vyear=2018`, act: async (page) => {
+      await expect(page.getByRole("heading", { level: 2, name: /^\d[\d,]* parts? found$/ })).toBeVisible();
+    } });
+    await state({ name: "category-and-type", path: "/marketplace/performance/exhaust" });
+    await state({ name: "filters-on", path: "/marketplace/performance?condition=used&min=100&max=2000", act: async (page) => {
+      await expect(page.getByRole("group", { name: "Active filters" })).toBeVisible();
+    } });
+    await state({ name: "no-results", path: `/marketplace?q=${encodeURIComponent(`nothing ${stamp}`)}&max=5`, act: async (page) => {
+      await expect(page.getByRole("link", { name: "Clear filters", exact: true })).toHaveCount(1);
+    } });
+    await state({ name: "categories-sheet", path: "/marketplace", widths: [390], whole: false, act: async (page) => {
+      await page.getByRole("button", { name: /browse categories/i }).click();
+      await expect(page.getByRole("dialog", { name: "Browse by category" })).toBeVisible();
+      await page.waitForTimeout(400);
+    } });
+    await state({ name: "sticky-row", path: "/marketplace", widths: [390], whole: false, act: async (page) => {
+      await page.evaluate(() => window.scrollTo(0, 900));
+      await expect(page.getByRole("group", { name: "Shop" })).toBeInViewport();
+      await page.waitForTimeout(400);
+    } });
+  } finally {
+    if (made.length) await admin.from("listings").delete().in("id", made).throwOnError();
+    for (const [bucket, path] of files) await admin.storage.from(bucket).remove([path]);
   }
   expect(failures, "every state's pictures").toEqual([]);
 });

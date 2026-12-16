@@ -19,7 +19,6 @@ import * as Breadcrumb from "./breadcrumb.examples";
 import * as ButtonLink from "./button-link.examples";
 import * as Button from "./button.examples";
 import * as CarBand from "./car-band.examples";
-import * as CategoryIcon from "./category-icon.examples";
 import * as CategoryShape from "./category-shape.examples";
 import * as ChatComposer from "./chat-composer.examples";
 import * as Checkbox from "./checkbox.examples";
@@ -180,7 +179,6 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   ButtonLink,
   Button,
   CarBand,
-  CategoryIcon,
   CategoryShape,
   ChatComposer,
   Checkbox,

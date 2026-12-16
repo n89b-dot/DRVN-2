@@ -28,3 +28,10 @@ export const LongQuery: Example = {
     </div>
   ),
 };
+
+export const Clear: Example = {
+  name: "With its own clear, while there is text",
+  render: () => (
+    <SearchField label="Search parts" name="ex-search-clear" placeholder="Search parts" defaultValue="coilovers" clear="search" />
+  ),
+};

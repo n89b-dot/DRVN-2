@@ -128,33 +128,32 @@ export function WallSentence({ said, cars }: { said: SaidPiece[]; cars: VehicleS
   const { state, drawn, go } = useWall();
   const shown = wallHref(state) === wallHref(drawn) ? said : wantedSentence(state, cars);
   const last = shown.length - 1;
-  // Clear follows the sentence it clears, on its last line, only when something is chosen.
-  const clear =
-    wallHref(state) !== wallHref(ALL_PARTS) ? (
-      <>
-        {" "}
-        <Button className="wallhead__clear" onClick={() => go(ALL_PARTS)}>
-          Clear
-        </Button>
-      </>
-    ) : null;
+  // Clear follows the sentence it clears, on its last line, only when
+  // something is chosen: beside the heading, not in it, so the page's title
+  // is only its words.
+  const narrowed = wallHref(state) !== wallHref(ALL_PARTS);
   return (
-    <Statement as="h1" size="lead" className="wallhead__said">
-      {shown.map((piece, index) => {
-        const end = index === last ? clear : null;
-        return piece.strong ? (
-          <strong key={index}>
-            {piece.text}
-            {end}
-          </strong>
-        ) : (
-          // A grey ending after the black words takes its own line on a wide screen.
-          <span key={index} className={index === last && index > 0 ? "wallhead__tail" : undefined}>
-            {piece.text}
-            {end}
-          </span>
-        );
-      })}
+    <Statement as="div" size="lead" className="wallhead__said">
+      <h1 className="wallhead__h1">
+        {shown.map((piece, index) =>
+          piece.strong ? (
+            <strong key={index}>{piece.text}</strong>
+          ) : (
+            // A grey ending after the black words takes its own line on a wide screen.
+            <span key={index} className={index === last && index > 0 ? "wallhead__tail" : undefined}>
+              {piece.text}
+            </span>
+          )
+        )}
+      </h1>
+      {narrowed && (
+        <>
+          {" "}
+          <Button className="wallhead__clear" onClick={() => go(ALL_PARTS)}>
+            Clear
+          </Button>
+        </>
+      )}
     </Statement>
   );
 }

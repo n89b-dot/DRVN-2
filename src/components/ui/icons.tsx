@@ -176,8 +176,8 @@ export function Icon({ name, className = "h-5 w-5" }: { name: IconName; classNam
     "chevron-down": <path d="m6 9 6 6 6-6" />,
     // Down, then along: a row that follows from the one above it.
     turn: <path d="M6 4v7a4 4 0 0 0 4 4h9M15 11l4 4-4 4" />,
-    // Four squares: every part, the whole grid of them.
-    grid: <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />,
+    // Four rounded squares: everything, before a category is chosen.
+    grid: <path d="M5.5 3.5h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2ZM15.5 3.5h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2ZM5.5 13.5h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2ZM15.5 13.5h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2Z" />,
     // Two people: the members you follow.
     people: (
       <>

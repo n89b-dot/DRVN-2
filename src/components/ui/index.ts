@@ -16,7 +16,6 @@ export {
   type NavRoute,
 } from "./nav-routes";
 export { SellingNav } from "./selling-nav";
-export { CategoryIcon } from "./category-icon";
 export { CATEGORY_SHAPES, CategoryShape } from "./category-shape";
 export { Panel } from "./panel";
 export { Readout, type ReadoutSize } from "./readout";

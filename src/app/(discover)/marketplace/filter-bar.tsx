@@ -1,12 +1,14 @@
 "use client";
 
-import { useRef, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
 import { CONDITIONS } from "@/lib/marketplace/taxonomy";
 import {
   Button,
   Checkbox,
-  FilterLabel,
+  FilterButton,
+  FilterCount,
+  FilterGroup,
   FinderRefineSheet,
   FormField,
   HiddenField,
@@ -14,29 +16,31 @@ import {
   SearchField,
   Select,
   TextField,
+  TileHead,
 } from "@/components/ui";
 import { refinementCount } from "@/lib/marketplace/state";
 
 import { SortSelect } from "./sort-select";
 
 /**
- * GET-form filter bar with client-side draft cancellation and price validation.
- * Search and Apply submit to the current path with query params.
+ * The Marketplace's GET form: the search, the filters and the sort, which
+ * submit to the current path as query params (every state is an address).
  *
- * The Marketplace's control hierarchy, top to bottom:
+ * Where each part sits (Tuner 6.1b):
  *
- *   Search   — the query line: find something by text (this plate's top row)
- *   Category — where you are in the taxonomy (CategoryNav / the Browse
- *              sheet — navigation, deliberately not inside this form)
- *   Filters  — narrow the current set: condition · location · price · garage
- *              fit (sheeted behind one "Filters" control at every width)
- *   Sort     — one select in the plate row, every width
- *   Active   — the removable chips under the plate (ActiveFilters)
- *   Results  — the wall
+ *   Search  — the page's own field, on a phone (900px and down); wider, the
+ *             top bar has it. Hidden or not, it carries the words in use.
+ *   Row     — Filters · Categories · sort, held under the top bar as the
+ *             parts scroll (FilterGroup `sticky`), below 1024px.
+ *   Left    — from 1024px the categories (`sidebar`) and the filters sit in
+ *             the left column, and the sort moves to the results' head.
+ *   Filters — one set of fields: a sheet below 1024px, a block in the left
+ *             column at or above it (FinderRefineSheet `inline="lg"`).
  *
- * Carries `sort` through as a field so choosing a sort and then searching
- * doesn't silently reset it. `page` is deliberately *not* carried: a new
- * search should start at page one.
+ * The form draws no box of its own (`contents`), so the sticky row is held
+ * for the whole page, not just the form's height. Its sort select carries
+ * `sort` through a new search; `page` is deliberately not carried, so a new
+ * search starts at page one.
  */
 export function FilterBar({
   action,
@@ -53,23 +57,22 @@ export function FilterBar({
   showFitToggle: boolean;
   /** Names the garage car the fit filter refers to, when there's just one. */
   fitCarLabel?: string | null;
-  /** The compact-width category browser (CategorySheet), placed in the
-   *  toolbar beside Refine and Sort so browsing is one tap on a phone. */
+  /** The "Categories" button and its sheet, in the row below 1024px. */
   browse?: ReactNode;
-  /** The category list, shown at the top of the panel only where the panel
-   *  is a sidebar (≥1024px). In the sheet, categories have their own sheet. */
+  /** The categories, in the left column from 1024px. */
   sidebar?: ReactNode;
-  /** Brands that actually have parts live, with their counts (M-6). */
+  /** Brands that actually have parts live (M-6); offered by name only. */
   brands?: { brand: string; total: number }[];
   /** Conditions that have parts listed; the others aren't offered (the
    *  selected one always is). Undefined when unknown: offer them all. */
   conditions?: readonly string[];
 }) {
   const formRef = useRef<HTMLFormElement>(null);
+  const [refineOpen, setRefineOpen] = useState(false);
   const activeCount = refinementCount(filters);
 
   return (
-    <form ref={formRef} action={action} method="get" className="finder" role="search" data-parts-search onSubmit={event => {
+    <form ref={formRef} action={action} method="get" className="contents" role="search" data-parts-search onSubmit={event => {
       const form = event.currentTarget;
       const min = form.elements.namedItem("min") as HTMLInputElement;
       const max = form.elements.namedItem("max") as HTMLInputElement;
@@ -83,48 +86,50 @@ export function FilterBar({
       max?.setCustomValidity("");
     }}>
       {["vehicle", "vyear", "ymin", "ymax"].map(key => filters[key] ? <HiddenField key={key} name={key} value={filters[key]} /> : null)}
-      <div className="finder__main">
-        <SearchField label="Search parts" defaultValue={filters.q ?? ""} placeholder="Search…" />
-
-        {/* The dense refinements live one step behind the query line at
-            every width (see FinderRefineSheet) — a "Filters" control with a
-            live count opens the sheet; the fields stay mounted either way,
-            so they always submit with the search. Browse stays compact-only
-            (≥640px CategoryNav provides tiles or a category tree); Sort rides in the
-            same row so the plate reads Search · Filters · Sort. */}
-        <FinderRefineSheet
-          /* M-3: a sidebar at ≥1024px, the same fields as a sheet below it. */
-          inline="lg"
-          /* One footer row: Reset quiet on the left, Apply on the right. */
-          actions={
-            <>
-              <Button type="button" variant="quiet" onClick={() => {
-                const form = formRef.current;
-                for (const key of ["condition", "brand", "location", "min", "max", "fit", "ymin", "ymax"]) {
-                  const field = form?.elements.namedItem(key);
-                  if (field instanceof HTMLInputElement && field.type === "checkbox") field.checked = false;
-                  else if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement) field.value = "";
-                }
-                (form?.elements.namedItem("max") as HTMLInputElement | null)?.setCustomValidity("");
-              }}>Reset</Button>
-              <Button type="submit" variant="live">Apply filters</Button>
-            </>
-          }
-          activeCount={activeCount}
-          onDismiss={() => {
-            formRef.current?.reset();
-            (formRef.current?.elements.namedItem("max") as HTMLInputElement | null)?.setCustomValidity("");
-          }}
-          aside={
-            <>
-              <span className="contents sm:hidden">{browse}</span>
-              <SortSelect value={filters.sort} filters={filters} />
-            </>
-          }
+      <SearchField label="Search parts" defaultValue={filters.q ?? ""} placeholder="Search parts" clear={filters.q ? "search" : "text"} className="mt-4 min-[901px]:hidden" />
+      <FilterGroup sticky ariaLabel="Shop" className="!mb-2 !mt-2 min-[1024px]:!hidden">
+        <FilterButton
+          selected={activeCount > 0}
+          aria-haspopup="dialog"
+          aria-expanded={refineOpen}
+          aria-label={activeCount > 0 ? `Filters, ${activeCount} active` : "Filters"}
+          onClick={() => setRefineOpen(true)}
         >
-          {sidebar && <div className="hidden lg:block">{sidebar}</div>}
-          <FilterLabel>Filters</FilterLabel>
-          {/* Labelled fields: a placeholder that is the only label vanishes
+          Filters
+          {activeCount > 0 && <FilterCount>{activeCount}</FilterCount>}
+        </FilterButton>
+        {browse}
+        <SortSelect value={filters.sort} filters={filters} className="ml-auto" />
+      </FilterGroup>
+      {sidebar && <div className="hidden min-[1024px]:block">{sidebar}</div>}
+      <FinderRefineSheet
+        trigger={false}
+        open={refineOpen}
+        onOpenChange={setRefineOpen}
+        /* M-3: a block in the left column at ≥1024px, the same fields as a sheet below it. */
+        inline="lg"
+        /* One footer row: Reset quiet on the left, Apply on the right. */
+        actions={
+          <>
+            <Button type="button" variant="quiet" onClick={() => {
+              const form = formRef.current;
+              for (const key of ["condition", "brand", "location", "min", "max", "fit", "ymin", "ymax"]) {
+                const field = form?.elements.namedItem(key);
+                if (field instanceof HTMLInputElement && field.type === "checkbox") field.checked = false;
+                else if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement) field.value = "";
+              }
+              (form?.elements.namedItem("max") as HTMLInputElement | null)?.setCustomValidity("");
+            }}>Reset</Button>
+            <Button type="submit" variant="live">Apply filters</Button>
+          </>
+        }
+        onDismiss={() => {
+          formRef.current?.reset();
+          (formRef.current?.elements.namedItem("max") as HTMLInputElement | null)?.setCustomValidity("");
+        }}
+      >
+        <TileHead label="Filters" className="!mb-0" />
+      {/* Labelled fields: a placeholder that is the only label vanishes
               the moment you type, and "Seller location (te…" truncated. */}
           <Select id="mkt-condition" label="Condition" name="condition" defaultValue={filters.condition ?? ""} className="w-full max-w-none" fieldClassName="!mb-0">
             <option value="">Any condition</option>
@@ -150,9 +155,7 @@ export function FilterBar({
           {brands.length > 0 && (
             <datalist id="marketplace-brands">
               {brands.map((b) => (
-                <option key={b.brand} value={b.brand}>
-                  {b.total} for sale
-                </option>
+                <option key={b.brand} value={b.brand} />
               ))}
             </datalist>
           )}
@@ -182,8 +185,7 @@ export function FilterBar({
               label={fitCarLabel ? `Potential matches for ${fitCarLabel}` : "Potential matches for my garage"}
             />
           )}
-        </FinderRefineSheet>
-      </div>
+      </FinderRefineSheet>
     </form>
   );
 }

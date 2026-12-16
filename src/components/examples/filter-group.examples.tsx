@@ -97,3 +97,13 @@ export const Sticky: Example = {
     </div>
   ),
 };
+
+export const Question: Example = {
+  name: "A row that asks, in the page's own words",
+  render: () => (
+    <FilterGroup question="Shopping for a vehicle?">
+      <FilterButton>Parts for my 2018 BMW 330i</FilterButton>
+      <FilterButton>Choose vehicle</FilterButton>
+    </FilterGroup>
+  ),
+};

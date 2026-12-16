@@ -17,3 +17,8 @@ export const Few: Example = {
   name: "Three cards",
   render: () => <SkeletonCardGrid label="Loading saved parts" cards={3} />,
 };
+
+export const WithHead: Example = {
+  name: "A whole page loading: title lines, then the cards",
+  render: () => <SkeletonCardGrid label="Loading parts" cards={4} head />,
+};
