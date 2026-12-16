@@ -67,7 +67,7 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 | File | Applied to |
 | --- | --- |
-| `20261216090000_listing_photo_size.sql` | not applied |
+| `20261216090000_listing_photo_size.sql` | shared-dev 2026-12-16; staging 2026-12-16 |
 
 ## December 8 — the admin log no longer holds a removed post or reply
 
