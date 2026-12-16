@@ -32,7 +32,9 @@
   .pagehead--tight {
     padding: clamp(20px, 2.4vw, 24px) 0 clamp(16px, 1.8vw, 20px);
   }
-  .pagehead h1 {
+  /* The title is an h1, or a `.pagehead__title` paragraph where the page's
+     h1 is the thing open beside a list (Settings' open pane). */
+  .pagehead :is(h1, .pagehead__title) {
     font-weight: 600; /* was 650, not a loaded Plex Sans cut */
     letter-spacing: -0.02em;
     /* 1.05 set two-line headlines almost touching — display heads keep a
@@ -93,7 +95,7 @@
        each other, and the head read as part of the first tile row. */
     padding: clamp(16px, 2.2vw, 24px) 0 clamp(24px, 3.5vw, 40px);
   }
-  .pagehead--task h1 {
+  .pagehead--task :is(h1, .pagehead__title) {
     font-size: var(--text-statement-s-24-34);
     line-height: 1.22;
     margin-top: 8px;

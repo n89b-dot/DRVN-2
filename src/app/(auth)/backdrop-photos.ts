@@ -1,6 +1,6 @@
 import { anyUnsignedMemberPhoto } from "@/lib/photo-copies";
 
-/** The two kinds of card the sign-in pages' backdrop draws, as far as their photos go. */
+/** The parts "For sale now" draws beside the sign-in pages' form (7.2), as far as their photos go. */
 export type BackdropPhotoCard = { kind: "listing"; listing: { cover_url: string | null } } | { kind: "build"; build: { cover_image_url: string | null } };
 
 /**

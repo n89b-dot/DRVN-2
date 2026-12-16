@@ -2,18 +2,7 @@
 
 import { useActionState } from "react";
 
-import {
-  ActionFooter,
-  Badge,
-  Block,
-  Button,
-  FieldError,
-  FieldHint,
-  PlainInput,
-  Select,
-  TextLink,
-  TileHead,
-} from "@/components/ui";
+import { ActionFooter, Badge, Button, FieldError, FieldHint, PlainInput, Select } from "@/components/ui";
 import {
   becomeShop,
   updateShopReturnPolicy,
@@ -57,31 +46,9 @@ export function ShopSection({ shop }: { shop: ShopSettings }) {
   );
 
   return (
-    <Block as="section" id="shop">
-      <TileHead
-        label="Shop — selling as a business"
-        end={
-          shop.isShop ? (
-            shop.verified ? (
-              <Badge tone="ok">Verified shop</Badge>
-            ) : (
-              <Badge tone="muted">Shop</Badge>
-            )
-          ) : undefined
-        }
-      />
-
-      {/* Sellers look here for store settings; two of them live with the
-          profile fields because they show on the profile's Parts tab. */}
-      <FieldHint className="mt-2 max-w-[62ch]">
-        Your store note and default offer floor are under{" "}
-        <TextLink href="#profile">
-          Profile
-        </TextLink>
-        .
-      </FieldHint>
+    <div className="grid gap-4">
       {!shop.isShop ? (
-        <form action={convertAction} className="mt-3 grid gap-3">
+        <form action={convertAction} className="grid gap-3">
           <FieldHint className="max-w-[62ch]">
             Selling a lot? A shop keeps the same account — cars, builds,
             followers — and adds business features: a storefront-first profile
@@ -96,7 +63,7 @@ export function ShopSection({ shop }: { shop: ShopSettings }) {
           <Feedback state={convertState} />
         </form>
       ) : (
-        <form action={policyAction} className="mt-3 grid gap-3">
+        <form action={policyAction} className="grid gap-3">
           <FieldHint id="shop-returns-hint" className="max-w-[62ch]">
             DRVN Protection always covers not-as-described, wrong-item and
             transit-damage claims. On top of that, a shop can voluntarily take
@@ -136,6 +103,6 @@ export function ShopSection({ shop }: { shop: ShopSettings }) {
           )}
         </form>
       )}
-    </Block>
+    </div>
   );
 }

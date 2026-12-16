@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { onboardingPath, safeRedirectPath } from "@/lib/safe-redirect";
 
+import { CONFIRM_CSP, CONFIRM_CSS } from "./confirm-page";
+
 const headers = { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Frame-Options": "DENY" };
 const escape = (value: string) => value.replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]!);
 function origin(request: Request) { return new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url).origin; }
@@ -73,12 +75,14 @@ function linkPlan(type: string, next: string | null, redirectTo: string | null, 
   return { flow: "orders", next: safeRedirectPath(next, "/orders") };
 }
 
-const COPY: Record<Flow, { title: string; heading: string; body: string; button: string }> = {
-  orders: { title: "Open your orders", heading: "Open your DRVN orders", body: "Continue to sign in securely. This link can be used once.", button: "Continue to orders" },
-  signup: { title: "Confirm your email", heading: "Confirm your email", body: "Continue to finish setting up your DRVN account. This link can be used once.", button: "Confirm and continue" },
-  recovery: { title: "Reset your password", heading: "Reset your DRVN password", body: "Continue to choose a new password. This link can be used once.", button: "Choose a new password" },
-  email_change: { title: "Confirm your new email", heading: "Confirm your new DRVN email", body: "Continue to confirm the change to your sign-in email. Both the old and the new address receive a link; the change completes once both have been opened. This link can be used once.", button: "Confirm the change" },
+/** The heading is in two tones, as the sign-in pages' (7.2): `strong` in ink, the rest grey. */
+const COPY: Record<Flow, { title: string; strong: string; rest: string; body: string; button: string }> = {
+  orders: { title: "Open your orders", strong: "Open", rest: "your DRVN orders.", body: "Continue to sign in securely. This link can be used once.", button: "Continue to orders" },
+  signup: { title: "Confirm your email", strong: "Confirm", rest: "your email.", body: "Continue to finish setting up your DRVN account. This link can be used once.", button: "Confirm and continue" },
+  recovery: { title: "Reset your password", strong: "Reset", rest: "your DRVN password.", body: "Continue to choose a new password. This link can be used once.", button: "Choose a new password" },
+  email_change: { title: "Confirm your new email", strong: "Confirm", rest: "your new DRVN email.", body: "Continue to confirm the change to your sign-in email. Both the old and the new address receive a link; the change completes once both have been opened. This link can be used once.", button: "Confirm the change" },
 };
+
 
 /** GET/HEAD/prefetch never consumes a token or creates a session. */
 export async function GET(request: Request) {
@@ -86,7 +90,7 @@ export async function GET(request: Request) {
   const token = params.get("token_hash"), type = params.get("type") ?? "", site = origin(request);
   if (!token || token.length > 512 || !LINK_TYPES.has(type)) return NextResponse.redirect(`${site}/login?message=auth-error`, { headers });
   const plan = linkPlan(type, params.get("next"), params.get("redirect_to"), params.get("flow"), site), copy = COPY[plan.flow];
-  return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${copy.title} · DRVN</title></head><body><main><h1>${copy.heading}</h1><p>${copy.body}</p><form method="post" action="/confirm"><input type="hidden" name="token_hash" value="${escape(token)}"><input type="hidden" name="next" value="${escape(plan.next)}"><input type="hidden" name="type" value="${escape(type)}"><input type="hidden" name="flow" value="${plan.flow}"><button type="submit">${copy.button}</button></form></main></body></html>`, { headers: { ...headers, "Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": "default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'" } });
+  return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${copy.title} · DRVN</title><style>${CONFIRM_CSS}</style></head><body><header><span class="wordmark">DRVN</span></header><main><div><h1><strong>${copy.strong}</strong> ${copy.rest}</h1><p>${copy.body}</p></div><form method="post" action="/confirm"><input type="hidden" name="token_hash" value="${escape(token)}"><input type="hidden" name="next" value="${escape(plan.next)}"><input type="hidden" name="type" value="${escape(type)}"><input type="hidden" name="flow" value="${plan.flow}"><button type="submit">${copy.button}</button></form></main></body></html>`, { headers: { ...headers, "Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": CONFIRM_CSP } });
 }
 
 export async function POST(request: Request) {

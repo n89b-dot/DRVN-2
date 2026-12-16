@@ -226,7 +226,7 @@ function body(kind: OrderEmailKind, facts: OrderEmailFacts): Body {
 export function renderOrderEmail(kind: OrderEmailKind, facts: OrderEmailFacts, { origin, guest }: { origin: string; guest: boolean }): RenderedEmail {
   const { subject, lines } = body(kind, facts);
   const orderUrl = `${origin}/orders/${facts.orderId}`;
-  const settingsUrl = `${origin}/settings#notifications`;
+  const settingsUrl = `${origin}/settings/notifications`;
   const action = guest
     ? "To see your order, use the order link we emailed you when you paid."
     : `See the order: ${orderUrl}`;
