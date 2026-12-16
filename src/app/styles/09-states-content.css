@@ -1655,6 +1655,10 @@
     --tone: var(--panel-tone);
     --on-ink: var(--panel);
     --hair: color-mix(in srgb, var(--panel-ink) 14%, transparent);
+    /* An outlined pill's line, and the black pill's hover: the buttons
+       read these, so a button in a panel needs no rule of its own. */
+    --hair-strong: color-mix(in srgb, var(--panel-ink) 30%, transparent);
+    --ink-hover: color-mix(in srgb, var(--panel-ink) 86%, var(--panel));
     --canvas: var(--panel);
     --canvas-2: color-mix(in srgb, var(--panel-ink) 14%, var(--panel));
     --canvas-3: color-mix(in srgb, var(--panel-ink) 22%, var(--panel));

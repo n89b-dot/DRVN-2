@@ -16,7 +16,7 @@ export const Default: Example = {
         <strong>Sell the parts</strong> you took off.
       </Statement>
       <div className="flex flex-wrap gap-2">
-        <ButtonLink href="/sell">List a part</ButtonLink>
+        <ButtonLink href="/sell" variant="live">List a part</ButtonLink>
         <ButtonLink href="/sell/import" variant="ghost">
           Import a listing
         </ButtonLink>

@@ -47,6 +47,7 @@
     background: var(--canvas-2);
     overflow-x: auto;
     scrollbar-width: none;
+    scroll-padding-inline: 4px; /* a focused end tab stops inside the padding */
     /* SheetTabs scrolls the strip to the top on a phone tab change; this
        keeps it clear of the sticky bar. */
     scroll-margin-top: 88px;
@@ -137,9 +138,17 @@
     border-radius: var(--radius-pill);
     overflow-x: auto;
     scrollbar-width: none;
+    scroll-padding-inline: 4px; /* a focused end section stops inside the padding */
   }
   .familynav__rows::-webkit-scrollbar {
     display: none;
+  }
+  /* A row that scrolls drops its end padding once scrolled to the end; this
+     keeps a sliver past the last section, so its focus ring isn't cut. */
+  .familynav__rows::after {
+    content: "";
+    flex: none;
+    width: 1px;
   }
   .familynav__rows > .chosen-piece {
     z-index: 0;

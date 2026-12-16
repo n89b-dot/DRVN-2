@@ -69,23 +69,6 @@
     background: var(--canvas-2);
     color: var(--ink);
   }
-  /* Inside the panel (black, white in dark) the pills turn over with it:
-     filled in the panel's ink, outlined in a fainter line of it. */
-  .panel .btn {
-    background: var(--panel-ink);
-    color: var(--panel);
-  }
-  .panel .btn:hover {
-    background: color-mix(in srgb, var(--panel-ink) 86%, var(--panel));
-  }
-  .panel .btn--ghost {
-    background: transparent;
-    color: var(--panel-ink);
-    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--panel-ink) 30%, transparent);
-  }
-  .panel .btn--ghost:hover {
-    box-shadow: inset 0 0 0 1.5px var(--panel-ink);
-  }
 
   /* ---------- offer / work-order rows ---------- */
   .order {
