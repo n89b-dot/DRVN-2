@@ -22,11 +22,16 @@ export const CAR_COUNTS_MOST = 24;
  * (nothing can be matched to it), and neither is one past CAR_COUNTS_MOST. A
  * count that fails is reported and left out, so the page drops the number and
  * keeps the link. Missing from the map means "no number".
+ *
+ * Home counts its chosen car with this too, narrowed to the category and
+ * subcategory the member picked (`narrow`), so the two pages never count a
+ * car two ways.
  */
 export async function countPartsForCars(
   supabase: SupabaseClient<Database>,
   viewerId: string,
-  cars: CatalogCar[]
+  cars: CatalogCar[],
+  narrow?: { cat: string | null; sub: string | null }
 ): Promise<Map<string, number>> {
   const byVehicle = new Map<string, { vehicle: string; vyear?: string; cars: string[] }>();
   for (const car of cars) {
@@ -42,6 +47,7 @@ export async function countPartsForCars(
       const { data, error } = await supabase.rpc("marketplace_count", {
         p_vehicle: vehicle.vehicle,
         p_vyear: Number(vehicle.vyear ?? 0),
+        ...(narrow ? { p_category: narrow.cat ?? "", p_subcategory: narrow.sub ?? "" } : {}),
         p_not_seller: viewerId,
         p_cap: CAR_COUNT_CAP + 1,
       });

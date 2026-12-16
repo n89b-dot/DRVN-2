@@ -72,4 +72,11 @@ describe("partsForItLine", () => {
     expect(partsForItLine(null)).toBeNull();
     expect(partsForItLine(undefined)).toBeNull();
   });
+
+  it("narrows to a category and subcategory when Home asks it to", async () => {
+    const { supabase, calls } = client(() => ({ data: 3, error: null }));
+    const counts = await countPartsForCars(supabase, "me", [car("a", 8, 531, 2018)], { cat: "brakes", sub: null });
+    expect(counts.get("a")).toBe(3);
+    expect(calls).toEqual([{ p_vehicle: "8-531", p_vyear: 2018, p_category: "brakes", p_subcategory: "", p_not_seller: "me", p_cap: 100 }]);
+  });
 });
