@@ -61,4 +61,14 @@ describe("Settings → Delete your account (7.2)", () => {
     expect(sent.get("current_password")).toBe("the-password");
     expect(container.textContent).toContain("You have an order in progress.");
   });
+
+  it("says it couldn't check for an earlier request, and still offers the delete", async () => {
+    await act(async () => {
+      root = createRoot(container);
+      root.render(<DeleteAccount proof={{ usesPassword: true, google: false, confirmedRecently: false }} statusUnknown />);
+    });
+    expect(container.textContent).toContain("We couldn't check for an earlier request");
+    const press = [...container.querySelectorAll("button")].find((b) => b.textContent?.trim() === "Delete my account");
+    expect(press?.disabled).toBe(false);
+  });
 });
