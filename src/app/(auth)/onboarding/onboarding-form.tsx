@@ -83,7 +83,7 @@ export function OnboardingForm({
   return (
     <div>
       <SectionLabel>One last thing</SectionLabel>
-      <h1 className="mt-2 text-[clamp(26px,4vw,36px)] font-[600] leading-[1.05] tracking-[-0.02em]">
+      <h1 className="mt-2 text-statement-s-26-36 font-[600] leading-[1.05] tracking-[-0.02em]">
         What should we <span className="text-live">call you?</span>
       </h1>
       <FactText as="p" className="mt-3 text-dim">Signed up as {email}</FactText>

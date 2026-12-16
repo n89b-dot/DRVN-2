@@ -230,7 +230,7 @@ export function AddCarForm({ quiet = false }: { quiet?: boolean } = {}) {
                 )}
                 {mode !== "manual" ? manualLink : null}
               </span>
-              <span className="text-micro text-dim">
+              <span className="text-label text-dim">
                 Vehicle data:{" "}
                 <TextLink tone="inline" href="https://vehiclesdb.com" external>
                   VehiclesDB

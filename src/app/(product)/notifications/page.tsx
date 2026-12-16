@@ -81,7 +81,7 @@ function Section({
                   )}
                 </span>
                 {/* A sentence, so the sans voice — mono is for labels and figures. */}
-                {row.body && <span className="mt-1 block text-micro text-dim">{row.body}</span>}
+                {row.body && <span className="mt-1 block text-label text-dim">{row.body}</span>}
               </span>
             );
 
@@ -112,7 +112,7 @@ function Section({
           })}
         </ul>
       ) : (
-        <p className="py-2 text-micro text-dim">{empty}</p>
+        <p className="py-2 text-label text-dim">{empty}</p>
       )}
     </Block>
   );

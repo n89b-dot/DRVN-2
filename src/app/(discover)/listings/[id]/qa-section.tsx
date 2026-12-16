@@ -80,7 +80,7 @@ function Thread({
         meta={item.optimistic ? "Posting…" : formatTimestamp(item.created_at)}
       >
         {isLoggedIn && !replying && (
-          <TextLink onClick={startReply} className="!mt-1 justify-self-start text-xs">
+          <TextLink onClick={startReply} className="!mt-1 justify-self-start text-label">
             Reply
           </TextLink>
         )}
@@ -104,7 +104,7 @@ function Thread({
             sendLabel={pending && result.operationId === operationId ? "Posting…" : "Post"}
             pendingLabel={pending && result.operationId === operationId ? "Posting…" : "Post"}
             after={
-              <TextLink onClick={() => setReplying(false)} className="text-xs">
+              <TextLink onClick={() => setReplying(false)} className="text-label">
                 Cancel
               </TextLink>
             }

@@ -57,7 +57,10 @@
      `text-title` sets all four. A size that is not yet one of them carries
      the job it will become plus its own size (`label-10`, `small-13`), and a
      fluid size carries its job plus its range (`statement-l-32-48`), so the
-     pieces of phase 3 can fold each into its job by name. */
+     pieces of phase 3 can fold each into its job by name. Tailwind's own
+     sizes (text-xs to text-9xl) are switched off, so a page can only name
+     these. */
+  --text-*: initial;
   --text-statement-xl: 64px;
   --text-statement-xl--line-height: 1;
   --text-statement-xl--letter-spacing: -0.035em;
@@ -104,6 +107,8 @@
   /* Sizes on their way to a job: the job, then the size. */
   --text-title-26: 26px;
   --text-price-22: 22px;
+  --text-price-20: 20px;
+  --text-title-22: 22px;
   --text-body-17: 17px;
   --text-body-15: 15px;
   --text-small-13: 13px;
@@ -122,6 +127,7 @@
   --text-statement-xl-36-64: clamp(36px, 5.6vw, 64px);
   --text-statement-l-32-48: clamp(32px, 4vw, 48px);
   --text-statement-26-40: clamp(26px, 4vw, 40px);
+  --text-statement-s-26-36: clamp(26px, 4vw, 36px);
   --text-statement-s-26-34: clamp(26px, 2.6vw, 34px);
   --text-statement-s-24-34: clamp(24px, 2.6vw, 34px);
   --text-statement-s-24-32: clamp(24px, 2.6vw, 32px);
@@ -130,56 +136,6 @@
   --text-section-16-20: clamp(16px, 1.6vw, 20px);
 
 
-  /* Old names, still used by page markup until row 1.6b renames them by
-     script; they go then, with no alias left behind. Until then each one is
-     the job it will become, with that job's line height, tracking and weight,
-     so a page that still uses one already has Tuner's type. Tailwind's own
-     scale (`text-xs` … `text-2xl`) is set the same way. */
-  --text-micro: var(--text-label);
-  --text-micro--line-height: var(--text-label--line-height);
-  --text-micro--font-weight: var(--text-label--font-weight);
-  --text-sub: var(--text-title);
-  --text-sub--line-height: var(--text-title--line-height);
-  --text-sub--letter-spacing: var(--text-title--letter-spacing);
-  --text-sub--font-weight: var(--text-title--font-weight);
-  --text-head: var(--text-statement-s);
-  --text-head--line-height: var(--text-statement-s--line-height);
-  --text-head--letter-spacing: var(--text-statement-s--letter-spacing);
-  --text-head--font-weight: var(--text-statement-s--font-weight);
-  --text-display: var(--text-statement);
-  --text-display--line-height: var(--text-statement--line-height);
-  --text-display--letter-spacing: var(--text-statement--letter-spacing);
-  --text-display--font-weight: var(--text-statement--font-weight);
-  --text-display-lg: var(--text-statement-l);
-  --text-display-lg--line-height: var(--text-statement-l--line-height);
-  --text-display-lg--letter-spacing: var(--text-statement-l--letter-spacing);
-  --text-display-lg--font-weight: var(--text-statement-l--font-weight);
-  --text-display-xl: var(--text-statement-xl);
-  --text-display-xl--line-height: var(--text-statement-xl--line-height);
-  --text-display-xl--letter-spacing: var(--text-statement-xl--letter-spacing);
-  --text-display-xl--font-weight: var(--text-statement-xl--font-weight);
-  --text-xs: var(--text-label);
-  --text-xs--line-height: var(--text-label--line-height);
-  --text-xs--font-weight: var(--text-label--font-weight);
-  --text-sm: var(--text-small);
-  --text-sm--line-height: var(--text-small--line-height);
-  --text-sm--font-weight: var(--text-small--font-weight);
-  --text-base: var(--text-body);
-  --text-base--line-height: var(--text-body--line-height);
-  --text-base--letter-spacing: var(--text-body--letter-spacing);
-  --text-base--font-weight: var(--text-body--font-weight);
-  --text-lg: var(--text-price);
-  --text-lg--line-height: var(--text-price--line-height);
-  --text-lg--letter-spacing: var(--text-price--letter-spacing);
-  --text-lg--font-weight: var(--text-price--font-weight);
-  --text-xl: var(--text-section);
-  --text-xl--line-height: var(--text-section--line-height);
-  --text-xl--letter-spacing: var(--text-section--letter-spacing);
-  --text-xl--font-weight: var(--text-section--font-weight);
-  --text-2xl: var(--text-title);
-  --text-2xl--line-height: var(--text-title--line-height);
-  --text-2xl--letter-spacing: var(--text-title--letter-spacing);
-  --text-2xl--font-weight: var(--text-title--font-weight);
 
   /* Corners (DESIGN.md, "Shape"): anything you press is a pill; anything
      that holds things is a block with soft corners; a photo inside a block

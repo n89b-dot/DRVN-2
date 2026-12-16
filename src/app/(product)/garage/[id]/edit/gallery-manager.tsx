@@ -423,7 +423,7 @@ function AltEditor({ image, carId, onSaved }: { image: CarImage; carId: string; 
     });
   }} className="absolute inset-x-0 bottom-0 z-20 grid gap-1 bg-paper-deep p-1">
     <label htmlFor={`alt-${image.id}`} className="sr-only">Photo description</label>
-    <PlainInput id={`alt-${image.id}`} name="alt" aria-invalid={error ? true : undefined} aria-describedby={error ? `alt-${image.id}-err` : undefined} value={alt} onChange={event => setAlt(event.target.value)} maxLength={200} readOnly={pending} placeholder="Describe this photo" className="max-w-none text-xs pointer-coarse:min-h-10 pointer-coarse:text-base" autoFocus />
+    <PlainInput id={`alt-${image.id}`} name="alt" aria-invalid={error ? true : undefined} aria-describedby={error ? `alt-${image.id}-err` : undefined} value={alt} onChange={event => setAlt(event.target.value)} maxLength={200} readOnly={pending} placeholder="Describe this photo" className="max-w-none text-label pointer-coarse:min-h-10 pointer-coarse:text-body" autoFocus />
     <Button type="submit" variant="quiet" loading={pending} pendingLabel="Saving…">Save</Button>
     {error && <FieldError id={`alt-${image.id}-err`}>{error}</FieldError>}
   </form>;

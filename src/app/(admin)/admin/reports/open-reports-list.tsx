@@ -63,7 +63,7 @@ export function OpenReportsList({ rows }: { rows: AdminReportRow[] }) {
   return (
     <>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-        <label className="flex items-center gap-2 text-micro">
+        <label className="flex items-center gap-2 text-label">
           <PlainInput type="checkbox" checked={allSelected} disabled={!ready} onChange={toggleAll} aria-label="Select all reports shown" />
           Select all shown
         </label>

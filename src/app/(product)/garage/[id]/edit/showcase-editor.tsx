@@ -137,7 +137,7 @@ export function ShowcaseEditor({
                     node.focus();
                     setFocusKey(null);
                   }
-                }} aria-label={pinPositionLabel(index, pin)} className="absolute grid h-6 w-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[var(--scrim)] font-mono text-[11px] text-[var(--on-ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--live)]" style={{ left: `${pin.x * 100}%`, top: `${pin.y * 100}%` }} onKeyDown={(event) => {
+                }} aria-label={pinPositionLabel(index, pin)} className="absolute grid h-6 w-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[var(--scrim)] font-mono text-label-11 text-[var(--on-ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--live)]" style={{ left: `${pin.x * 100}%`, top: `${pin.y * 100}%` }} onKeyDown={(event) => {
                   const next = nudgePin(pin, event.key, event.shiftKey);
                   if (!next) return;
                   event.preventDefault();
@@ -196,10 +196,10 @@ export function ShowcaseEditor({
           Save showcase
         </Button>
         {initial.length > 0 && pins.length === 0 && (
-          <span className="text-micro text-dim">Saving with no pins clears the showcase.</span>
+          <span className="text-label text-dim">Saving with no pins clears the showcase.</span>
         )}
         {status && (
-          <span className="text-micro text-dim" role="status">
+          <span className="text-label text-dim" role="status">
             {status}
           </span>
         )}

@@ -57,7 +57,7 @@ export function SignupForm({
   return (
     <div>
       <SectionLabel>Create an account</SectionLabel>
-      <h1 className="mt-2 text-[clamp(26px,4vw,36px)] font-[600] leading-[1.05] tracking-[-0.02em]">
+      <h1 className="mt-2 text-statement-s-26-36 font-[600] leading-[1.05] tracking-[-0.02em]">
         Join <span className="text-live">DRVN.</span>
       </h1>
       <p className="mt-3 text-body text-dim">Show your build. Sell your parts. Find what fits.</p>
