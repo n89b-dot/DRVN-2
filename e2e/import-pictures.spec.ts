@@ -193,6 +193,16 @@ test("import pictures: the forms, reading, several parts, failures and paste, at
       path: `/sell/import?resume=${failed.read}`,
       make: async (page) => {
         await expect(page.getByRole("alert").filter({ hasText: "We hit a wall reading that" })).toBeVisible({ timeout: 30_000 });
+        // Focus moves to the message for screen readers; it isn't a control, so no ring.
+        await expect
+          .poll(() =>
+            page.evaluate(() => {
+              const box = document.activeElement;
+              if (!box?.querySelector('[role="alert"]')) return "not focused";
+              return getComputedStyle(box).outlineStyle;
+            }),
+          )
+          .toBe("none");
         await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
         await expect(page.getByLabel(/paste the post you already wrote/i)).toHaveCount(0);
         await expect(page.getByRole("button", { name: /start a different import/i })).toBeVisible();
