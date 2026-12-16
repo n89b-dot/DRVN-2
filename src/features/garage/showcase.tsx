@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { Button, MEDIA_SIZES, PhotoImage, TextLink } from "@/components/ui";
+import { Button, MEDIA_SIZES, PhotoImage, Pressable, TextLink } from "@/components/ui";
 import { cx } from "@/lib/format";
 
 /**
@@ -54,21 +54,13 @@ export function ShowcaseExplorer({
         />
         {exploring &&
           pins.map((pin, index) => (
-            <button
-              key={pin.id}
-              type="button"
-              className={cx("showcase__pin", pin.id === active && "is-active")}
-              style={{
+            <Pressable key={pin.id} type="button" className={cx("showcase__pin", pin.id === active && "is-active")} style={{
                 left: `${pin.x * 100}%`,
                 top: `${pin.y * 100}%`,
                 transitionDelay: `${index * 45}ms`,
-              }}
-              aria-label={pin.label}
-              aria-expanded={pin.id === active}
-              onClick={() => setActive(pin.id === active ? null : pin.id)}
-            >
+              }} aria-label={pin.label} aria-expanded={pin.id === active} onClick={() => setActive(pin.id === active ? null : pin.id)}>
               <span aria-hidden="true" />
-            </button>
+            </Pressable>
           ))}
         {exploring && activePin && (
           <div

@@ -12,7 +12,9 @@ import {
 import type { CommerceState } from "@/features/commerce/actions";
 import type { SavedCard } from "@/lib/payments/customers";
 import {
+  Button,
   Dialog,
+  HiddenField,
   ObjectRow,
   RowMeta,
   RowTitle,
@@ -82,10 +84,10 @@ export function PaymentMethods({ cards }: { cards: SavedCard[] }) {
               key={card.id}
               actions={
                 <form action={removeAction}>
-                  <input type="hidden" name="payment_method_id" value={card.id} />
-                  <button type="submit" disabled={removing} className="relbtn !static">
+                  <HiddenField name="payment_method_id" value={card.id} />
+                  <Button variant="quiet" type="submit" disabled={removing}>
                     Remove
-                  </button>
+                  </Button>
                 </form>
               }
             >
@@ -222,12 +224,12 @@ function AddCardInner({ onSaved, onClose }: { onSaved: () => void; onClose: () =
         </p>
       )}
       <div className="sheet__actions">
-        <button type="submit" disabled={submitting || !stripe} className="btn btn--live flex-1">
+        <Button variant="live" type="submit" disabled={submitting || !stripe} className="flex-1">
           {submitting ? "Saving…" : "Save card"}
-        </button>
-        <button type="button" onClick={onClose} className="btn btn--ghost">
+        </Button>
+        <Button variant="ghost" type="button" onClick={onClose}>
           Close
-        </button>
+        </Button>
       </div>
     </form>
   );

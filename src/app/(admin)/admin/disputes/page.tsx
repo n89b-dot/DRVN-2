@@ -1,8 +1,9 @@
 import Link from "next/link";
 
-import { Rv } from "@/components/livesheet";
 import {
   Badge,
+  HiddenField,
+  PageHead,
   RowMeta,
   RowTitle,
   SearchField,
@@ -210,19 +211,19 @@ export default async function AdminDisputesPage({
 
   return (
     <>
-      <Rv as="header" className="pagehead">
+      <PageHead reveal>
         <h1>Disputes</h1>
         <p className="pagehead__sub">
           Oldest first. Rows past {DISPUTE_SLA_DAYS} days of silence are flagged — open the order
           to force a refund or resolve for the seller.
         </p>
-      </Rv>
+      </PageHead>
 
       <div className="finder mb-4">
         <form method="get" className="finder__main" role="search">
           <SearchField label="Search disputes" defaultValue={q ?? ""} placeholder="Order id, part, buyer or seller…" />
-          {activeCategory && <input type="hidden" name="category" value={activeCategory} />}
-          {view === "resolved" && <input type="hidden" name="view" value="resolved" />}
+          {activeCategory && <HiddenField name="category" value={activeCategory} />}
+          {view === "resolved" && <HiddenField name="view" value="resolved" />}
         </form>
 
         <div className="filters" role="group" aria-label="Filter by category">

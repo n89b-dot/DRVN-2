@@ -1,30 +1,29 @@
-import Link from "next/link";
 
-import { EmptyState } from "@/components/ui";
+import { ButtonLink, EmptyState, PageFrame } from "@/components/ui";
 
 export const metadata = { title: "Not found - DRVN" };
 
 export default function ProductNotFound() {
   return (
-    <div className="wrap">
+    <PageFrame>
       <EmptyState
         mark="⌕"
         title="Not yours to see"
         className="undrawn--hero"
         action={
           <div className="mt-4 flex flex-wrap justify-center gap-3">
-            <Link href="/home" className="btn btn--live">
+            <ButtonLink variant="live" href="/home">
               Home
-            </Link>
-            <Link href="/orders" className="btn btn--ghost">
+            </ButtonLink>
+            <ButtonLink variant="ghost" href="/orders">
               Your orders
-            </Link>
+            </ButtonLink>
           </div>
         }
       >
         This page doesn&apos;t exist, or it belongs to someone else — orders, listings and
         garage pages are only visible to the people on them.
       </EmptyState>
-    </div>
+    </PageFrame>
   );
 }

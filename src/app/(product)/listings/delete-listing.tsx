@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { unstable_rethrow } from "next/navigation";
 
-import { ConfirmDialog, ResultNote } from "@/components/ui";
+import { buttonClass, ConfirmDialog, ResultNote } from "@/components/ui";
 
 import { deleteListing, withdrawListing } from "../sell/actions";
 
@@ -18,7 +18,7 @@ export function DeleteListing({
   listingId,
   hasOffers = false,
   triggerLabel,
-  triggerClassName = "relbtn !static",
+  triggerClassName = buttonClass("quiet"),
 }: {
   listingId: string;
   /** Known to have offers (live or past): offer Withdraw straight away. */

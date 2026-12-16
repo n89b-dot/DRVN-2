@@ -21,7 +21,9 @@ export function PageHead({
 }: {
   /** Mono microlabel line above the title. */
   eyebrow?: ReactNode;
-  title: ReactNode;
+  /** The page's one h1. Leave it out only when `children` lay the head out
+   *  themselves (a title beside actions, a crumb trail with no title). */
+  title?: ReactNode;
   /** Dim supporting line under the title (`.sub`). */
   sub?: ReactNode;
   reveal?: boolean;
@@ -32,7 +34,7 @@ export function PageHead({
   const body = (
     <>
       {eyebrow && <SectionLabel>{eyebrow}</SectionLabel>}
-      <h1>{title}</h1>
+      {title !== undefined && <h1>{title}</h1>}
       {sub && <p className="sub">{sub}</p>}
       {children}
     </>

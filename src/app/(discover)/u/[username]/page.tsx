@@ -5,6 +5,8 @@ import { Suspense, cache } from "react";
 import {
   Badge,
   ButtonLink,
+  PageFrame,
+  PageHead,
   ProfileHeader,
   ratingLine,
   SectionLabel,
@@ -165,8 +167,8 @@ export default async function PublicProfilePage({
     /* The profile is a hub, not a form: full page width, a banner band, and
        a rail beside the tabs. The narrow column it used to sit in made the
        store two cards wide and the banner a thumbnail. */
-    <div className="wrap pb-6">
-      <div className="pagehead !pb-4">
+    <PageFrame className="pb-6">
+      <PageHead className="!pb-4">
         <SectionLabel>
           {isShop ? "Shop" : "Profile"}
           {verifiedShop && (
@@ -190,7 +192,7 @@ export default async function PublicProfilePage({
             <> · Member since {new Date(profile.created_at).getFullYear()}</>
           )}
         </SectionLabel>
-      </div>
+      </PageHead>
       <ProfileHeader
         initials={initialsFrom(name)}
         name={name}
@@ -270,6 +272,6 @@ export default async function PublicProfilePage({
           {user && <BlockButton memberId={profile.id} memberName={`@${profile.username}`} />}
         </div>
       )}
-    </div>
+    </PageFrame>
   );
 }

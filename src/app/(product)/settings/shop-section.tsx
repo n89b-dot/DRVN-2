@@ -2,7 +2,16 @@
 
 import { useActionState } from "react";
 
-import { ActionFooter, Badge, Block, Button, Select, TextLink, TileHead } from "@/components/ui";
+import {
+  ActionFooter,
+  Badge,
+  Block,
+  Button,
+  PlainInput,
+  Select,
+  TextLink,
+  TileHead,
+} from "@/components/ui";
 import {
   becomeShop,
   updateShopReturnPolicy,
@@ -93,12 +102,7 @@ export function ShopSection({ shop }: { shop: ShopSettings }) {
             these; original shipping isn&apos;t refunded.
           </p>
           <label className="flex items-center gap-2 text-micro">
-            <input
-              type="checkbox"
-              name="returns_accepted"
-              defaultChecked={shop.returnsAccepted}
-              className="sq"
-            />
+            <PlainInput type="checkbox" name="returns_accepted" defaultChecked={shop.returnsAccepted} className="sq" />
             Accept change-of-mind returns
           </label>
           <Select

@@ -1,7 +1,6 @@
 import Link from "next/link";
 
-import { Rv } from "@/components/livesheet";
-import { Foot, SectionLabel, TextLink } from "@/components/ui";
+import { EmptyState, Foot, PageFrame, PageHead, SectionLabel, TextLink } from "@/components/ui";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 import { getPageClient as createClient, getViewer } from "@/lib/supabase/page-context";
 import { requiredRead } from "@/lib/supabase/required-read";
@@ -100,8 +99,8 @@ export default async function GaragePage({
       : null;
 
   return (
-    <div className="wrap">
-      <Rv as="header" className="pagehead pagehead--task garagehead">
+    <PageFrame>
+      <PageHead reveal className="pagehead--task garagehead">
         <div className="pagehead__row">
           <div>
             <SectionLabel>
@@ -140,7 +139,7 @@ export default async function GaragePage({
             live on one build page.
           </p>
         )}
-      </Rv>
+      </PageHead>
 
       <GarageSwitcher sheets={sheets} currentCarId={focused?.id} />
 
@@ -183,17 +182,10 @@ export default async function GaragePage({
         {sheets.length > 0 ? (
           sheets.map((sheet, i) => <GarageSheetCard key={sheet.id} sheet={sheet} stagger={i} />)
         ) : (
-          <Rv className="undrawn undrawn--hero">
-            <span className="undrawn__mark" aria-hidden="true">
-              +
-            </span>
-            <h3>Your car goes here</h3>
-            <p>
-              Add the car you&apos;re building. Photos, the full mod list, and every part you sell
-              off it all live on one build page.
-            </p>
-            <AddCarForm />
-          </Rv>
+          <EmptyState reveal mark="+" title="Your car goes here" className="undrawn--hero" action={<AddCarForm />}>
+            Add the car you&apos;re building. Photos, the full mod list, and every part you sell
+            off it all live on one build page.
+          </EmptyState>
         )}
       </section>
       )}
@@ -202,6 +194,6 @@ export default async function GaragePage({
         left="DRVN — link a car to a part and buyers see where it came off"
         right={<Link href="/home">← Home</Link>}
       />
-    </div>
+    </PageFrame>
   );
 }

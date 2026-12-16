@@ -9,7 +9,7 @@ import { getAdminIdentity, getNavCounts } from "@/lib/admin/queries";
 import { SlashFocus } from "@/components/ui/slash-focus";
 import { AdminNav } from "./admin/_components/admin-nav";
 import { AdminActionToast } from "./admin/_components/admin-action-toast";
-import { Badge, RowMeta, SectionLabel, TextLink } from "@/components/ui";
+import { Badge, Button, PageFrame, RowMeta, SectionLabel, TextLink } from "@/components/ui";
 
 /**
  * Metadata must not leak the console's existence: a static `title` here would
@@ -60,7 +60,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       {/* z-[60]: the nav's index sheet is fixed at z-55 — the bar (and its
           Close button) must ride above it, same as the product bar. */}
       <header className="sticky top-0 z-[60] border-b border-rule-soft bg-paper">
-        <div className="wrap flex flex-wrap items-center justify-between gap-3 py-4">
+        <PageFrame className="flex flex-wrap items-center justify-between gap-3 py-4">
           <div className="flex items-baseline gap-3">
             <span className="font-display text-section font-semibold tracking-tight">DRVN</span>
             <SectionLabel className="!mb-0">Console</SectionLabel>
@@ -80,19 +80,19 @@ export default async function AdminLayout({ children }: { children: ReactNode })
               ← Back to DRVN
             </TextLink>
             <form action={logout}>
-              <button type="submit" className="btn">
+              <Button type="submit">
                 Sign out
-              </button>
+              </Button>
             </form>
             <AdminNav counts={counts} initialNight={night} />
           </div>
-        </div>
+        </PageFrame>
       </header>
-      <main className="wrap console-main py-8">
+      <PageFrame as="main" className="console-main py-8">
         {/* `/` jumps to the page's search — the console is a power-user surface. */}
         <SlashFocus />
         {children}
-      </main>
+      </PageFrame>
       <AdminActionToast />
     </div>
   );

@@ -3,7 +3,15 @@
 import { useRef, useState, useTransition, type ReactNode } from "react";
 import { unstable_rethrow, useRouter } from "next/navigation";
 
-import { Button, Message, MessageThread, RowMeta, Select, TextField } from "@/components/ui";
+import {
+  Button,
+  HiddenField,
+  Message,
+  MessageThread,
+  RowMeta,
+  Select,
+  TextField,
+} from "@/components/ui";
 
 import { openAgentChat, type AgentChatState, type AgentControlState } from "./actions";
 
@@ -61,7 +69,7 @@ export function AgentActionForm({
       }}
     >
       {Object.entries(hidden).map(([name, value]) => (
-        <input key={name} type="hidden" name={name} value={value} />
+        <HiddenField key={name} name={name} value={value} />
       ))}
       {fields}
       <TextField id={`${id}-reason`} name="reason" label="Reason" hint="Goes in the audit log." required maxLength={1000} disabled={pending} />
@@ -117,7 +125,7 @@ export function AgentChatGate({ member }: { member: string }) {
         });
       }}
     >
-      <input type="hidden" name="member" value={member} />
+      <HiddenField name="member" value={member} />
       <Select id="agent-chat-case-kind" name="case_kind" label="For" defaultValue="report" disabled={pending}>
         <option value="report">An abuse report</option>
         <option value="dispute">A dispute (the order&apos;s id)</option>

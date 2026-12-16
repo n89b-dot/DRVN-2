@@ -1,10 +1,11 @@
 import { notFound } from "next/navigation";
 
-import { Rv } from "@/components/livesheet";
 import {
   Badge,
   Block,
+  buttonClass,
   KeyValueTable,
+  PageHead,
   RowMeta,
   RowTitle,
   SectionLabel,
@@ -82,7 +83,7 @@ export default async function AdminUserPage({
         </TextLink>
       </nav>
 
-      <Rv as="header" className="pagehead">
+      <PageHead reveal>
         <div className="flex flex-wrap items-baseline gap-3">
           <h1 className={cx(isPersonStub(user) && "person--stub")}>{personLabel(user)}</h1>
           {user.suspendedAt && isDeletionPending(user.suspendedReason) ? (
@@ -108,7 +109,7 @@ export default async function AdminUserPage({
             </>
           )}
         </p>
-      </Rv>
+      </PageHead>
 
       <div className="deck deck--two mb-8">
         <Block as="section" aria-label="Account">
@@ -150,7 +151,7 @@ export default async function AdminUserPage({
                 action={adminUnsuspendUser}
                 title={`Lift suspension — ${personLabel(user)}`}
                 trigger="Unsuspend"
-                triggerClassName="btn"
+                triggerClassName={buttonClass()}
                 hidden={{ user_id: user.id }}
                 confirmNote="Clears the suspension and reactivates the listings it paused."
                 fields={[{ kind: "reason" }]}
@@ -161,7 +162,7 @@ export default async function AdminUserPage({
                 action={adminSuspendUser}
                 title={`Suspend ${personLabel(user)}`}
                 trigger="Suspend"
-                triggerClassName="btn btn--live"
+                triggerClassName={buttonClass("live")}
                 danger
                 hidden={{ user_id: user.id }}
                 confirmNote="Pauses their live listings, hides their stock from browse, and blocks new listings. Existing orders are unaffected — resolve those individually."
@@ -267,7 +268,7 @@ export default async function AdminUserPage({
             action={adminAddNote}
             title="Internal note"
             trigger="Add note"
-            triggerClassName="relbtn !static"
+            triggerClassName={buttonClass("quiet")}
             hidden={{ subject_type: "user", subject_id: user.id }}
             confirmNote="Internal only — lands in the history below and the audit log, visible to admins alone."
             fields={[{ kind: "reason", label: "Note", placeholder: "What the next admin needs to know" }]}

@@ -4,7 +4,7 @@ import Image from "next/image";
 
 import { motion } from "motion/react";
 
-import { Badge, Button, TextField, UnconfirmedOutcome } from "@/components/ui";
+import { Badge, Button, HiddenField, TextField, UnconfirmedOutcome } from "@/components/ui";
 import { useRecoverableAction } from "@/features/commerce/use-recoverable-action";
 import { springs, transitions } from "@/lib/motion";
 import {
@@ -51,7 +51,7 @@ export function ReadyForPickupButton({ orderId }: { orderId: string }) {
   if (state.error === READY_UNCONFIRMED) return <UnconfirmedOutcome>{READY_UNCONFIRMED}</UnconfirmedOutcome>;
   return (
     <form action={action} className="grid gap-2">
-      <input type="hidden" name="order_id" value={orderId} />
+      <HiddenField name="order_id" value={orderId} />
       <p className="spec-note">
         Boxed and waiting? Marking it ready gives the buyer their Pickup Pass —
         you confirm the handoff by scanning it (or typing its code) when they
@@ -77,10 +77,10 @@ export function RedeemPickupForm({
   if (state.error === HANDOFF_UNCONFIRMED) return <UnconfirmedOutcome>{HANDOFF_UNCONFIRMED}</UnconfirmedOutcome>;
   return (
     <form action={action} className="grid gap-3">
-      <input type="hidden" name="order_id" value={orderId} />
+      <HiddenField name="order_id" value={orderId} />
       {initialToken ? (
         <>
-          <input type="hidden" name="token" value={initialToken} />
+          <HiddenField name="token" value={initialToken} />
           <p className="spec-note">
             Pass scanned — confirm the part changed hands to complete the order.
           </p>
@@ -153,7 +153,7 @@ export function PickupPassPanel({ orderId }: { orderId: string }) {
         </p>
       )}
       <form action={action}>
-        <input type="hidden" name="order_id" value={orderId} />
+        <HiddenField name="order_id" value={orderId} />
         <Button type="submit" loading={pending} pendingLabel="Opening…">
           {state.qrDataUrl ? "Refresh the pass" : "Show pickup pass"}
         </Button>

@@ -1,6 +1,5 @@
 import Link from "next/link";
 
-import { Rv } from "@/components/livesheet";
 import { getOrderStatusCounts, ORDERS_PAGE_SIZE, searchOrders } from "@/lib/admin/queries";
 import { ORDER_STATUS_TONE } from "@/lib/admin/presentation";
 import type { OrderStatus } from "@/lib/database.types";
@@ -9,7 +8,18 @@ import { cx, isPersonStub, personLabel } from "@/lib/format";
 
 import { ConsoleEmpty } from "../_components/console-empty";
 import { Pager } from "../_components/pager";
-import { Badge, RowMeta, RowTitle, SearchField, SectionLabel, TextLink } from "@/components/ui";
+import {
+  Badge,
+  Button,
+  HiddenField,
+  PageHead,
+  PlainInput,
+  RowMeta,
+  RowTitle,
+  SearchField,
+  SectionLabel,
+  TextLink,
+} from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -78,57 +88,37 @@ export default async function AdminOrdersPage({
 
   return (
     <>
-      <Rv as="header" className="pagehead">
+      <PageHead reveal>
         <h1>Orders</h1>
         <p className="pagehead__sub">
           Search by order id, payment reference (pi_…), or either party&apos;s username.
         </p>
-      </Rv>
+      </PageHead>
 
       <div className="finder mb-4">
       {/* Keeps its submit: the date fields block implicit Enter submission. */}
       <form method="get" className="finder__main" role="search">
         <SearchField label="Search orders" defaultValue={q ?? ""} placeholder="Order id, pi_…, or username…" />
-        {activeStatus && <input type="hidden" name="status" value={activeStatus} />}
+        {activeStatus && <HiddenField name="status" value={activeStatus} />}
         <label htmlFor="admin-order-from" className="sr-only">
           From date
         </label>
-        <input id="admin-order-from" type="date" name="from" defaultValue={from ?? ""} className="ctl" />
+        <PlainInput id="admin-order-from" type="date" name="from" defaultValue={from ?? ""} className="ctl" />
         <label htmlFor="admin-order-to" className="sr-only">
           To date
         </label>
-        <input id="admin-order-to" type="date" name="to" defaultValue={to ?? ""} className="ctl" />
+        <PlainInput id="admin-order-to" type="date" name="to" defaultValue={to ?? ""} className="ctl" />
         <label htmlFor="admin-order-min" className="sr-only">
           Minimum total ($)
         </label>
-        <input
-          id="admin-order-min"
-          type="number"
-          inputMode="decimal"
-          min={0}
-          step="0.01"
-          name="min"
-          defaultValue={min ?? ""}
-          placeholder="Min $"
-          className="ctl max-w-[10ch]"
-        />
+        <PlainInput id="admin-order-min" type="number" inputMode="decimal" min={0} step="0.01" name="min" defaultValue={min ?? ""} placeholder="Min $" className="ctl max-w-[10ch]" />
         <label htmlFor="admin-order-max" className="sr-only">
           Maximum total ($)
         </label>
-        <input
-          id="admin-order-max"
-          type="number"
-          inputMode="decimal"
-          min={0}
-          step="0.01"
-          name="max"
-          defaultValue={max ?? ""}
-          placeholder="Max $"
-          className="ctl max-w-[10ch]"
-        />
-        <button type="submit" className="btn">
+        <PlainInput id="admin-order-max" type="number" inputMode="decimal" min={0} step="0.01" name="max" defaultValue={max ?? ""} placeholder="Max $" className="ctl max-w-[10ch]" />
+        <Button type="submit">
           Search
-        </button>
+        </Button>
       </form>
 
       <div className="filters" role="group" aria-label="Filter by status">

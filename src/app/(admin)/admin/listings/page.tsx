@@ -1,6 +1,5 @@
 import Link from "next/link";
 
-import { Rv } from "@/components/livesheet";
 import { adminRemoveListing, adminRestoreListing } from "@/lib/admin/actions";
 import { LISTINGS_PAGE_SIZE, searchListings } from "@/lib/admin/queries";
 import type { Listing } from "@/lib/database.types";
@@ -10,7 +9,17 @@ import { cx, isPersonStub, personLabel } from "@/lib/format";
 import { ActionDialog } from "../_components/action-dialog";
 import { ConsoleEmpty } from "../_components/console-empty";
 import { Pager } from "../_components/pager";
-import { Badge, Disclosure, RowMeta, RowTitle, SearchField, SectionLabel } from "@/components/ui";
+import {
+  Badge,
+  buttonClass,
+  Disclosure,
+  HiddenField,
+  PageHead,
+  RowMeta,
+  RowTitle,
+  SearchField,
+  SectionLabel,
+} from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -50,18 +59,18 @@ export default async function AdminListingsPage({
 
   return (
     <>
-      <Rv as="header" className="pagehead">
+      <PageHead reveal>
         <h1>Listings</h1>
         <p className="pagehead__sub">
           Takedowns are recorded with a reason the seller sees; restores land as paused.
         </p>
-      </Rv>
+      </PageHead>
 
       <div className="finder mb-4">
         <form method="get" className="finder__main" role="search">
           <SearchField label="Search listings" defaultValue={q ?? ""} placeholder="Search titles…" />
-          {activeStatus && <input type="hidden" name="status" value={activeStatus} />}
-          {activeCategory && <input type="hidden" name="category" value={activeCategory} />}
+          {activeStatus && <HiddenField name="status" value={activeStatus} />}
+          {activeCategory && <HiddenField name="category" value={activeCategory} />}
         </form>
 
         <div className="filters" role="group" aria-label="Filter by status">
@@ -187,7 +196,7 @@ export default async function AdminListingsPage({
                       action={adminRestoreListing}
                       title={`Restore “${l.title}”`}
                       trigger="Restore"
-                      triggerClassName="relbtn !static"
+                      triggerClassName={buttonClass("quiet")}
                       hidden={{ listing_id: l.id }}
                       confirmNote="Returns the listing to the seller as paused; they choose to republish."
                       fields={[{ kind: "reason" }]}
@@ -200,7 +209,7 @@ export default async function AdminListingsPage({
                       action={adminRemoveListing}
                       title={`Remove “${l.title}”`}
                       trigger="Take down"
-                      triggerClassName="relbtn !static"
+                      triggerClassName={buttonClass("quiet")}
                       danger
                       hidden={{ listing_id: l.id }}
                       confirmNote="Removes the listing from the marketplace immediately. The reason is shown to the seller."

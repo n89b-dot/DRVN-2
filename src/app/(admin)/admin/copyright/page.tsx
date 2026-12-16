@@ -1,4 +1,13 @@
-import { Badge, DataRow, PageHead, RowMeta, RowTitle, SheetTabs, TextLink } from "@/components/ui";
+import {
+  Badge,
+  buttonClass,
+  DataRow,
+  PageHead,
+  RowMeta,
+  RowTitle,
+  SheetTabs,
+  TextLink,
+} from "@/components/ui";
 import { adminCopyrightTakedown, adminRejectCopyrightNotice } from "@/lib/admin/actions";
 import { getCopyrightNotices, type CopyrightNoticeRow } from "@/lib/admin/copyright";
 import { copyrightHosts } from "@/lib/copyright/hosts";
@@ -56,7 +65,7 @@ function OpenNotice({ notice }: { notice: CopyrightNoticeRow }) {
           action={adminCopyrightTakedown}
           title="Take this content down"
           trigger="Take down"
-          triggerClassName="relbtn !static"
+          triggerClassName={buttonClass("quiet")}
           danger
           hidden={{
             notice_id: notice.id,
@@ -79,7 +88,7 @@ function OpenNotice({ notice }: { notice: CopyrightNoticeRow }) {
           action={adminRejectCopyrightNotice}
           title="Close this notice with no action"
           trigger="Reject"
-          triggerClassName="relbtn !static"
+          triggerClassName={buttonClass("quiet")}
           hidden={{ notice_id: notice.id }}
           confirmNote="For a notice that is incomplete or doesn't concern DRVN. Nothing is removed. Reply to the claimant yourself with the reason."
           fields={[{ kind: "reason", label: "Why (audit log)", placeholder: "No DRVN link, or the statements are missing" }]}

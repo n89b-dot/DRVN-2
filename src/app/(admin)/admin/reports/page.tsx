@@ -1,7 +1,6 @@
 import Link from "next/link";
 
-import { Rv } from "@/components/livesheet";
-import { Badge, RowMeta, RowTitle, SheetTabs } from "@/components/ui";
+import { Badge, buttonClass, PageHead, RowMeta, RowTitle, SheetTabs } from "@/components/ui";
 import { adminUnhideCar } from "@/lib/admin/actions";
 import { getReports, REPORTS_PAGE_SIZE, type AdminReportRow } from "@/lib/admin/queries";
 import type { ReportReason } from "@/lib/database.types";
@@ -116,7 +115,7 @@ function ResolvedReportsPanel({
                   action={adminUnhideCar}
                   title="Lift the hold on this build"
                   trigger="Lift hold"
-                  triggerClassName="relbtn !static"
+                  triggerClassName={buttonClass("quiet")}
                   hidden={{ report_id: r.id, car_id: r.subject_id }}
                   confirmNote="The owner can make the build public again; it stays private until they do. They're told the hold is lifted."
                   fields={[{ kind: "reason" as const, name: "reason", label: "Reason — for the audit log" }]}
@@ -167,13 +166,13 @@ export default async function AdminReportsPage({
 
   return (
     <>
-      <Rv as="header" className="pagehead">
+      <PageHead reveal>
         <h1>Reports</h1>
         <p className="pagehead__sub">
           User-flagged listings, sellers and builds. Oldest first — silence here is a policy breach left
           standing.
         </p>
-      </Rv>
+      </PageHead>
 
       <div className="filters mb-4" role="group" aria-label="Filter by reason">
         <Link href={linkFor()} className={cx("fbtn", !activeReason && "is-on")}>

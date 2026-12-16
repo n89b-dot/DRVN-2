@@ -5,7 +5,16 @@ import { notFound, redirect } from "next/navigation";
 import { CheckoutSteps } from "@/app/(discover)/checkout/checkout-steps";
 import { listSavedCards } from "@/lib/payments/customers";
 import { Rv } from "@/components/livesheet";
-import { Block, Foot, ObjectRow, RowMeta, RowTitle, SectionLabel } from "@/components/ui";
+import {
+  Block,
+  Foot,
+  ObjectRow,
+  PageHead,
+  RowMeta,
+  RowTitle,
+  SectionLabel,
+  TileHead,
+} from "@/components/ui";
 import { completeReservedOrder } from "@/features/commerce/actions";
 import { PRICE_ROUND_COLUMNS, agentPriceLine, type PriceRound } from "@/features/commerce/agent-price";
 import { requiredRead } from "@/lib/supabase/required-read";
@@ -122,7 +131,7 @@ export default async function CompleteOrderPage({
 
   return (
     <div className="mx-auto w-full max-w-[820px] px-5 pb-10">
-      <Rv as="header" className="pagehead">
+      <PageHead reveal>
         <SectionLabel>
           Offer accepted · ref {id.slice(0, 8).toUpperCase()}
         </SectionLabel>
@@ -147,7 +156,7 @@ export default async function CompleteOrderPage({
             </>
           )}
         </p>
-      </Rv>
+      </PageHead>
 
       <section className="deck deck--two !items-start">
         <div className="grid gap-4">
@@ -197,10 +206,7 @@ export default async function CompleteOrderPage({
         </div>
 
         <Block quiet stagger={2}>
-          <div className="tile__head">
-            <SectionLabel variant="heading">The money</SectionLabel>
-            <SectionLabel>{order.currency}</SectionLabel>
-          </div>
+          <TileHead label="The money" end={<SectionLabel>{order.currency}</SectionLabel>} />
           <dl className="kv mt-2">
             <dt>Agreed price</dt>
             <dd>{formatPrice(order.subtotal_cents)}</dd>

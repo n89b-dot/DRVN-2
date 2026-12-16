@@ -2,7 +2,15 @@
 
 import { useActionState, useState } from "react";
 
-import { Alert, Button, PasswordField, SectionLabel, TextField, TextLink } from "@/components/ui";
+import {
+  Alert,
+  Button,
+  HiddenField,
+  PasswordField,
+  SectionLabel,
+  TextField,
+  TextLink,
+} from "@/components/ui";
 import { LOGIN_NOTICES, loginNotice } from "@/lib/auth-errors";
 import { useHydrated } from "@/lib/hooks/useHydrated";
 
@@ -55,7 +63,7 @@ export function LoginForm({
       )}
 
       <form action={action} className="mt-6">
-        <input type="hidden" name="next" value={next ?? "/home"} />
+        <HiddenField name="next" value={next ?? "/home"} />
         <TextField
           id="login-email"
           label="Email"

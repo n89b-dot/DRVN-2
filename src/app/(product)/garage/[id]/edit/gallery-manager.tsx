@@ -12,6 +12,8 @@ import {
   DropZone,
   Media,
   PhotoImage,
+  PlainInput,
+  Pressable,
   SectionLabel,
   SortableGrid,
   SortableItem,
@@ -231,50 +233,27 @@ export function GalleryManager({
                   className="thumb__ctl absolute inset-x-0 top-1 z-10 flex items-start justify-between px-1 opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100"
                 >
                   <div className="thumb__ctl flex">
-                    <button
-                      type="button"
-                      onClick={() => move(index, -1)}
-                      disabled={pending || uploading || index === 0}
-                      aria-label={`Move photo ${index + 1} earlier`}
-                      className="thumb__x !relative !top-0 !right-0 disabled:opacity-30"
-                    >
+                    <Pressable type="button" onClick={() => move(index, -1)} disabled={pending || uploading || index === 0} aria-label={`Move photo ${index + 1} earlier`} className="thumb__x !relative !top-0 !right-0 disabled:opacity-30">
                       ↑
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => move(index, 1)}
-                      disabled={pending || uploading || index === ordered.length - 1}
-                      aria-label={`Move photo ${index + 1} later`}
-                      className="thumb__x !relative !top-0 !right-0 disabled:opacity-30"
-                    >
+                    </Pressable>
+                    <Pressable type="button" onClick={() => move(index, 1)} disabled={pending || uploading || index === ordered.length - 1} aria-label={`Move photo ${index + 1} later`} className="thumb__x !relative !top-0 !right-0 disabled:opacity-30">
                       ↓
-                    </button>
+                    </Pressable>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
+                  <Pressable type="button" onClick={() => {
                       const fd = new FormData();
                       fd.set("car_id", carId);
                       fd.set("url", image.url);
                       startTransition(async () => { await mutate(() => setCoverImage(fd)); });
-                    }}
-                    disabled={pending || uploading || isCover}
-                    aria-label={isCover ? `Photo ${index + 1} is the cover` : `Set photo ${index + 1} as cover`}
-                    className="thumb__x !relative !top-0 !right-0 disabled:opacity-30"
-                  >
+                    }} disabled={pending || uploading || isCover} aria-label={isCover ? `Photo ${index + 1} is the cover` : `Set photo ${index + 1} as cover`} className="thumb__x !relative !top-0 !right-0 disabled:opacity-30">
                     ★
-                  </button>
+                  </Pressable>
                 </div>
 
                 <div className="thumb__ctl thumb__ctl--second absolute right-1 z-10 flex opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100">
-                  <button
-                    type="button"
-                    onClick={() => setEditingAlt(editingAlt === image.id ? null : image.id)}
-                    aria-label={`Edit description for photo ${index + 1}`}
-                    className="thumb__x !relative !top-0 !right-0"
-                  >
+                  <Pressable type="button" onClick={() => setEditingAlt(editingAlt === image.id ? null : image.id)} aria-label={`Edit description for photo ${index + 1}`} className="thumb__x !relative !top-0 !right-0">
                     ✎
-                  </button>
+                  </Pressable>
                   {/* The app's one confirmation idiom — this was a bespoke
                       inline ✕→✓ two-step, the only such flow in the product. */}
                   <ConfirmDialog
@@ -352,18 +331,13 @@ function FramingDialog({
           Click where the car is — heroes, cards and thumbnails all keep that point in frame.
           The photo itself is never cropped.
         </p>
-        <button
-          type="button"
-          className="relative mt-3 block w-full cursor-crosshair overflow-hidden rounded-ctl p-0"
-          aria-label="Pick the focal point"
-          onClick={(event) => {
+        <Pressable type="button" className="relative mt-3 block w-full cursor-crosshair overflow-hidden rounded-ctl p-0" aria-label="Pick the focal point" onClick={(event) => {
             const rect = event.currentTarget.getBoundingClientRect();
             setPoint({
               x: (event.clientX - rect.left) / rect.width,
               y: (event.clientY - rect.top) / rect.height,
             });
-          }}
-        >
+          }}>
           { }
           <PhotoImage plain src={coverUrl} alt="Cover" className="block w-full" draggable={false} />
           <span
@@ -371,7 +345,7 @@ function FramingDialog({
             className="pointer-events-none absolute h-8 w-8 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--on-ink)] shadow-[0_0_0_2px_var(--scrim)]"
             style={{ left: `${point.x * 100}%`, top: `${point.y * 100}%` }}
           />
-        </button>
+        </Pressable>
         <div className="mt-3 grid grid-cols-3 gap-2" role="group" aria-label="Framing previews">
           {[
             ["aspect-[3/1]", "Hero"],
@@ -443,8 +417,7 @@ function AltEditor({ image, carId, onSaved }: { image: CarImage; carId: string; 
     });
   }} className="absolute inset-x-0 bottom-0 z-20 grid gap-1 bg-paper-deep p-1">
     <label htmlFor={`alt-${image.id}`} className="sr-only">Photo description</label>
-    <input id={`alt-${image.id}`} name="alt" value={alt} onChange={event => setAlt(event.target.value)} maxLength={200} readOnly={pending}
-      placeholder="Describe this photo" className="ctl max-w-none text-xs pointer-coarse:min-h-10 pointer-coarse:text-base" autoFocus />
+    <PlainInput id={`alt-${image.id}`} name="alt" value={alt} onChange={event => setAlt(event.target.value)} maxLength={200} readOnly={pending} placeholder="Describe this photo" className="ctl max-w-none text-xs pointer-coarse:min-h-10 pointer-coarse:text-base" autoFocus />
     <Button type="submit" variant="quiet" loading={pending} pendingLabel="Saving…">Save</Button>
     {error && <p role="alert" className="field__err">{error}</p>}
   </form>;
