@@ -70,7 +70,9 @@ export function PartCard({
   // Your own part says nothing about fit: your garage matching the part you
   // are selling tells you nothing (the part page holds the same rule).
   const fit = own ? null : fitLine(part.fit);
-  const why = fit ? null : form === "home" ? part.shown_because ?? null : null;
+  // On Home, a part with nothing to say about fit says what it came off, if anything.
+  const offCar = form === "home" && part.source_car_name ? `Off a ${part.source_car_name}` : null;
+  const why = fit ? null : form === "home" ? (part.shown_because ?? offCar) : null;
   const beside = gone ?? conditionLabel(part.condition);
   // A part that has sold or is held for a buyer has no shipping to offer.
   const delivery = gone ? null : cardDeliveryLabel(part);

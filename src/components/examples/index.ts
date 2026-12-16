@@ -18,6 +18,7 @@ import * as BottomSheet from "./bottom-sheet.examples";
 import * as Breadcrumb from "./breadcrumb.examples";
 import * as ButtonLink from "./button-link.examples";
 import * as Button from "./button.examples";
+import * as CarBand from "./car-band.examples";
 import * as CategoryShape from "./category-shape.examples";
 import * as ChatComposer from "./chat-composer.examples";
 import * as Checkbox from "./checkbox.examples";
@@ -74,6 +75,7 @@ import * as ListingRow from "./listing-row.examples";
 import * as LiveDim from "./live-dim.examples";
 import * as LivesheetBar from "./livesheet-bar.examples";
 import * as Media from "./media.examples";
+import * as Menu from "./menu.examples";
 import * as MessageBubble from "./message-bubble.examples";
 import * as MessageComposer from "./message-composer.examples";
 import * as MessageRun from "./message-run.examples";
@@ -175,6 +177,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   Breadcrumb,
   ButtonLink,
   Button,
+  CarBand,
   CategoryShape,
   ChatComposer,
   Checkbox,
@@ -231,6 +234,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   LiveDim,
   LivesheetBar,
   Media,
+  Menu,
   MessageBubble,
   MessageComposer,
   MessageRun,

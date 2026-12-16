@@ -1999,3 +1999,161 @@ a.cartbtn:hover {
     height: 16px;
   }
 }
+
+/* ---------- Home's wall (PRD H-15 to H-21, Tuner 5.2) ----------
+   The sentence, the band of whose parts, the category bar that stays at the
+   top, then the parts and the end. While a choice loads the parts dim and
+   the wall says it is busy; the next tap wins. */
+@layer components {
+  .wallhead {
+    display: grid;
+    /* One column that may be narrower than the band: the band scrolls in
+       its own row, never the page. */
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    padding-top: var(--space-6);
+  }
+  .wallhead__ask {
+    color: var(--ink-2);
+  }
+  .wallhead__ask a {
+    color: var(--ink);
+    text-decoration: underline;
+  }
+  /* The sentence (Statement's lead size) ends in grey on its own line from
+     1200px; Clear follows it on that line. */
+  @media (min-width: 1200px) {
+    .wallhead__tail {
+      display: block;
+    }
+  }
+  .wallhead__clear {
+    vertical-align: middle;
+  }
+  /* The bar: whose (once the band has gone), then the kinds and a chosen
+     kind's own row, holding under the top bar (64px, 56px on a phone) on
+     the page's background out to its gutter. */
+  .wallbar {
+    position: sticky;
+    top: 64px;
+    z-index: 40;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    margin: 0 calc(var(--gutter, 0px) * -1);
+    padding: var(--space-2) var(--gutter, 0px);
+    background: var(--canvas);
+  }
+  @media (max-width: 900px) {
+    .wallbar {
+      top: 56px;
+    }
+  }
+  /* The rows run on to the screen's edge, so what does not fit scrolls
+     under a fade there (the gutter's width); a row that fits ends before it. */
+  .wallbar__rows {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    gap: var(--space-2);
+    margin-right: calc(var(--gutter, 0px) * -1);
+  }
+  /* Each row is one line at every width and scrolls sideways when it has to.
+     It starts where the page does (a phone's scrolling row would bleed into
+     the gutter: the bar already has it). */
+  .wallbar .filters {
+    flex-wrap: nowrap;
+    margin: 0;
+    padding: 2px var(--gutter, 0px) 2px 0;
+    scroll-padding-inline: 0 var(--gutter, 0px);
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, black calc(100% - var(--gutter, 0px)), transparent);
+    mask-image: linear-gradient(90deg, black calc(100% - var(--gutter, 0px)), transparent);
+  }
+  .wallbar .filters::-webkit-scrollbar {
+    display: none;
+  }
+  .wallbar .filters > * {
+    flex: none;
+  }
+  .wallbar__shape {
+    width: 20px;
+    height: 20px;
+  }
+  .wallbar__full {
+    display: none;
+  }
+  @media (min-width: 1280px) {
+    .wallbar__short {
+      display: none;
+    }
+    .wallbar__full {
+      display: inline;
+    }
+  }
+  /* A chosen kind's ×: pressing it again clears it. */
+  .wallbar__x {
+    width: 16px;
+    height: 16px;
+    opacity: 0.7;
+  }
+  /* The turn at the start of a kind's own row: it follows from the kind. */
+  .wallbar__step {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    min-height: 40px;
+    color: var(--ink-2);
+  }
+  /* Whose, made small (a Menu's opener): a grey pill with the choice's
+     picture and a chevron, at the start of the bar. */
+  .wallwhose {
+    min-height: 48px;
+    padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
+    border-radius: var(--radius-pill);
+    background: var(--canvas-2);
+    color: var(--ink);
+  }
+  .wallwhose .menu__pic {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-pill);
+  }
+  /* Where a whose choice made far down the wall takes the member: the top
+     of the wall, clear of the top bar (64px, 56px on a phone). */
+  .wallbar__top {
+    margin-top: var(--space-2);
+    scroll-margin-top: 64px;
+  }
+  @media (max-width: 900px) {
+    .wallbar__top {
+      scroll-margin-top: 56px;
+    }
+  }
+  .wall {
+    display: grid;
+    gap: var(--space-6);
+    /* With the bar's own 8px, 16px from the bar to the parts. */
+    margin-top: var(--space-2);
+    transition: opacity var(--t-fade) var(--ease-fade);
+  }
+  .wall[data-pending] {
+    opacity: 0.5;
+  }
+  .wall__more {
+    display: flex;
+    justify-content: center;
+  }
+  .wallsellers {
+    display: grid;
+    gap: var(--space-3);
+    margin-top: var(--space-6);
+  }
+  .wallsellers__title {
+    font-size: var(--text-section);
+    line-height: var(--text-section--line-height);
+    letter-spacing: var(--text-section--letter-spacing);
+    font-weight: var(--text-section--font-weight);
+  }
+}

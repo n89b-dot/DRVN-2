@@ -1,0 +1,590 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useOptimistic,
+  useRef,
+  useState,
+  useTransition,
+  type ReactNode,
+  type RefObject,
+} from "react";
+
+import {
+  CarBand,
+  PartCard,
+  PartGrid,
+  type CarBandChoice,
+} from "@/components/commerce";
+import {
+  Alert,
+  Button,
+  CategoryShape,
+  FilterButton,
+  FilterGroup,
+  Icon,
+  Media,
+  Menu,
+  Panel,
+  Statement,
+  type ListingCardData,
+} from "@/components/ui";
+import type { VehicleSummary } from "@/components/ui/vehicle-card";
+import {
+  ALL_PARTS,
+  historyMode,
+  unseen,
+  wallHref,
+  wallSentence,
+  type SaidPiece,
+  type WallState,
+  type Whose,
+  type Wider,
+} from "@/lib/home/rules";
+import { CATEGORIES, getCategory } from "@/lib/marketplace/taxonomy";
+import { carTitle } from "@/lib/vehicles/label";
+
+import { loadMoreWall, wallMarks } from "./actions";
+import { keepWall, recallWall, wallMemoryKey } from "./wall-memory";
+
+/**
+ * Home's wall in the browser (PRD H-15 to H-20). What is chosen lives in the
+ * address: a choice changes it (deeper or wider adds a history entry,
+ * sideways replaces one, H-18) and the server draws the narrowed wall, so a
+ * reload, a shared link and Back all work. What the member wants shows at
+ * once (the band, the kinds, the sentence) while the wall dims and says it
+ * is busy; a second tap builds on the first. The wall then reads on as the
+ * member scrolls.
+ */
+
+type Wall = {
+  /** What the member wants: the server's state, or the taps it has not answered yet. */
+  state: WallState;
+  /** What the server last drew. */
+  drawn: WallState;
+  pending: boolean;
+  /** Choose: `toWall` also puts the member at the top of the wall, under the top bar. */
+  go: (next: WallState, options?: { toWall?: boolean }) => void;
+  band: RefObject<HTMLDivElement | null>;
+  wallTop: RefObject<HTMLDivElement | null>;
+};
+
+const WallContext = createContext<Wall | null>(null);
+
+function useWall(): Wall {
+  const wall = useContext(WallContext);
+  if (!wall)
+    throw new Error("A piece of Home's wall is outside its WallProvider");
+  return wall;
+}
+
+export function WallProvider({
+  state,
+  children,
+}: {
+  state: WallState;
+  children: ReactNode;
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  // Held until the server has drawn it: the navigation keeps the transition open.
+  const [wanted, want] = useOptimistic(state);
+  const band = useRef<HTMLDivElement>(null);
+  const wallTop = useRef<HTMLDivElement>(null);
+  const go = useCallback(
+    (next: WallState, options?: { toWall?: boolean }) => {
+      const href = wallHref(next);
+      const mode = historyMode(wanted, next);
+      startTransition(() => {
+        want(next);
+        if (mode === "push") router.push(href, { scroll: false });
+        else router.replace(href, { scroll: false });
+      });
+      // Chosen from far down the wall: the new wall starts where the member is looking.
+      if (options?.toWall) wallTop.current?.scrollIntoView({ block: "start" });
+    },
+    [router, wanted, want],
+  );
+  return (
+    <WallContext.Provider
+      value={{ state: wanted, drawn: state, pending, go, band, wallTop }}
+    >
+      {children}
+    </WallContext.Provider>
+  );
+}
+
+/**
+ * The sentence: grey, with the words that carry it in black (H-17). The
+ * server's words for what it drew; while a tap is unanswered, the words for
+ * what is wanted, without a count until the server has one.
+ */
+export function WallSentence({ said, cars }: { said: SaidPiece[]; cars: VehicleSummary[] }) {
+  const { state, drawn, go } = useWall();
+  const shown = wallHref(state) === wallHref(drawn) ? said : wantedSentence(state, cars);
+  const last = shown.length - 1;
+  // Clear follows the sentence it clears, on its last line, only when something is chosen.
+  const clear =
+    wallHref(state) !== wallHref(ALL_PARTS) ? (
+      <>
+        {" "}
+        <Button className="wallhead__clear" onClick={() => go(ALL_PARTS)}>
+          Clear
+        </Button>
+      </>
+    ) : null;
+  return (
+    <Statement as="h1" size="lead" className="wallhead__said">
+      {shown.map((piece, index) => {
+        const end = index === last ? clear : null;
+        return piece.strong ? (
+          <strong key={index}>
+            {piece.text}
+            {end}
+          </strong>
+        ) : (
+          // A grey ending after the black words takes its own line on a wide screen.
+          <span key={index} className={index === last && index > 0 ? "wallhead__tail" : undefined}>
+            {piece.text}
+            {end}
+          </span>
+        );
+      })}
+    </Statement>
+  );
+}
+
+function wantedSentence(state: WallState, cars: VehicleSummary[]): SaidPiece[] {
+  const car = cars.find((c) => `car:${c.slug}` === state.whose);
+  const category = state.cat ? getCategory(state.cat) : null;
+  const sub =
+    category && state.sub
+      ? category.subcategories.find((s) => s.slug === state.sub)
+      : null;
+  return wallSentence({
+    state,
+    car: car ? carTitle(car) : null,
+    categoryLabel: category?.label ?? null,
+    subLabel: sub?.label ?? null,
+    count: null,
+    empty: false,
+    hasCars: cars.length > 0,
+  });
+}
+
+/** H-15's first step: whose parts. */
+export function WallBand({ cars }: { cars: VehicleSummary[] }) {
+  const { state, go, band } = useWall();
+  return (
+    <div ref={band}>
+      <CarBand
+        cars={cars}
+        chosen={state.whose as CarBandChoice}
+        onChoose={(whose) => go({ ...state, whose: whose as Whose })}
+      />
+    </div>
+  );
+}
+
+/** What a whose choice is called. */
+function whoseName(whose: Whose, cars: VehicleSummary[]): string {
+  if (whose === "following") return "Following";
+  const car = cars.find((c) => `car:${c.slug}` === whose);
+  return car ? carTitle(car) : "All parts";
+}
+
+/** A whose choice's picture: the car's own photo, or a mark. */
+function whosePicture(whose: Whose, cars: VehicleSummary[]): ReactNode {
+  if (whose === "all") return <Icon name="grid" className="h-5 w-5" />;
+  if (whose === "following") return <Icon name="people" className="h-5 w-5" />;
+  const photo = cars.find((c) => `car:${c.slug}` === whose)?.cover_image_url;
+  return <Media src={photo ?? undefined} alt="" sizes="48px" fallback="car" className="h-full w-full" />;
+}
+
+/**
+ * Whose, made small: once the band has scrolled away it stands at the start
+ * of the category bar, so the first step is still one tap away (ruling 5).
+ * While the band is in view it is not drawn, so it is never a hidden stop
+ * for the keyboard. Choosing from it is choosing in the band, through the
+ * same address, and puts the member at the top of the new wall.
+ */
+function WhoseButton({ cars }: { cars: VehicleSummary[] }) {
+  const { state, go, band } = useWall();
+  const [away, setAway] = useState(false);
+  useEffect(() => {
+    const el = band.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    // The top bar covers the first 64px: the band is gone once it is under it.
+    const watch = new IntersectionObserver(
+      ([entry]) =>
+        setAway(!entry.isIntersecting && entry.boundingClientRect.top < 64),
+      { rootMargin: "-64px 0px 0px 0px" },
+    );
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [band]);
+  if (!away) return null;
+  const choices: Whose[] = [
+    "all",
+    ...cars.map((car) => `car:${car.slug}` as Whose),
+    "following",
+  ];
+  return (
+    <Menu
+      label={`Showing ${whoseName(state.whose, cars)}. Change whose parts`}
+      picture={whosePicture(state.whose, cars)}
+      chevron
+      openerClassName="wallwhose"
+      form="choice"
+      chosen={state.whose}
+      items={choices.map((whose) => ({
+        key: whose,
+        label: whoseName(whose, cars),
+        picture: whosePicture(whose, cars),
+        onSelect: () => go({ ...state, whose }, { toWall: true }),
+      }))}
+    />
+  );
+}
+
+/** A category's name where the row is short of room: one word. */
+const SHORT: Record<string, string> = {
+  performance: "Performance",
+  engine: "Engine",
+  "exterior-body": "Exterior",
+  "interior-lighting": "Interior",
+  "brakes-suspension": "Brakes",
+  "wheels-tires": "Wheels",
+};
+
+/**
+ * H-15's second and third steps: what kind, then which exactly. One bar that
+ * holds at the top as the wall scrolls: whose (once the band has gone), the
+ * six kinds in one row, and a chosen kind's own row under it. A chosen kind
+ * is black with a ×; pressing it again clears it. Each row scrolls sideways
+ * when it has to, never wraps.
+ */
+export function WallBar({ cars }: { cars: VehicleSummary[] }) {
+  const { state, go, wallTop } = useWall();
+  const category = state.cat ? getCategory(state.cat) : null;
+  return (
+    <>
+      <div ref={wallTop} className="wallbar__top" />
+      <div className="wallbar">
+        <WhoseButton cars={cars} />
+        <div className="wallbar__rows">
+          <FilterGroup ariaLabel="What kind of part" scroll>
+            {CATEGORIES.map((c) => {
+              const chosen = state.cat === c.slug;
+              return (
+                <FilterButton
+                  key={c.slug}
+                  pressed={chosen}
+                  onClick={() => go({ ...state, cat: chosen ? null : c.slug, sub: null })}
+                >
+                  <CategoryShape category={c.slug} className="wallbar__shape" />
+                  <span className="wallbar__short">{SHORT[c.slug] ?? c.label}</span>
+                  <span className="wallbar__full">{c.label}</span>
+                  {chosen && <Icon name="close" className="wallbar__x" />}
+                </FilterButton>
+              );
+            })}
+          </FilterGroup>
+          {category && (
+            <FilterGroup ariaLabel={`Which ${category.label} part`} sub scroll>
+              <span className="wallbar__step" aria-hidden="true">
+                <Icon name="turn" className="h-5 w-5" />
+              </span>
+              <FilterButton pressed={!state.sub} onClick={() => go({ ...state, sub: null })}>
+                All {SHORT[category.slug] ?? category.label}
+              </FilterButton>
+              {category.subcategories.map((s) => (
+                <FilterButton key={s.slug} pressed={state.sub === s.slug} onClick={() => go({ ...state, sub: s.slug })}>
+                  {s.label}
+                </FilterButton>
+              ))}
+            </FilterGroup>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
+
+/** A page can come back with nothing new on it (every part already shown).
+ *  The wall then reads on, this many times, before it waits to be asked. */
+const EMPTY_PAGE_TRIES = 3;
+
+/**
+ * The parts: the server's first page, then a page more each time the end
+ * comes into view (or "Show more" is pressed, the same read). Never a part
+ * twice. At the end it says that is everything and offers to widen (H-20);
+ * where a tier could not be read it says so instead, with Try again.
+ *
+ * Back to the wall puts the member where they were (see `wall-memory`): the
+ * parts loaded, the position and the scroll. The server's fresh first page
+ * wins over what was kept, and Save and Like are read again for the rest.
+ */
+export function WallParts({
+  viewer,
+  initialCards,
+  initialCursor,
+  initialIncomplete,
+  end,
+}: {
+  /** The signed-in member: the wall's memory is theirs alone. */
+  viewer: string;
+  initialCards: ListingCardData[];
+  initialCursor: string | null;
+  initialIncomplete: boolean;
+  end: { said: SaidPiece[]; wider: Wider[] };
+}) {
+  const router = useRouter();
+  const { drawn, pending, go } = useWall();
+  // Back or Forward to this wall: what was loaded, as it was kept. Read as
+  // the wall is first drawn: after a Back the history entry is already the
+  // wall's own. The server's fresh first page wins over what was kept.
+  const [start] = useState(() => {
+    const kept = recallWall(wallMemoryKey(viewer, wallHref(drawn)));
+    if (!kept) return null;
+    const fresh = new Map(initialCards.map((card) => [card.id, card]));
+    return {
+      ...kept,
+      cards: kept.cards.map((card) => fresh.get(card.id) ?? card),
+      stale: kept.cards
+        .filter((card) => !fresh.has(card.id))
+        .map((card) => card.id),
+    };
+  });
+  const [cards, setCards] = useState(start?.cards ?? initialCards);
+  const [cursor, setCursor] = useState(start ? start.cursor : initialCursor);
+  const [incomplete, setIncomplete] = useState(
+    start ? start.incomplete : initialIncomplete,
+  );
+  const [failed, setFailed] = useState(false);
+  const [loading, startLoading] = useTransition();
+  const shown = useRef(
+    new Set((start?.cards ?? initialCards).map((card) => card.id)),
+  );
+  const inFlight = useRef(false);
+  const sentinel = useRef<HTMLDivElement>(null);
+  const memory = useRef<string | null>(null);
+  const scrollY = useRef(start?.scrollY ?? 0);
+  const retrying = useRef(false);
+
+  // The key this wall is kept under, read once the page has drawn and the
+  // history entry is this one; and, after a Back, the member's place.
+  useLayoutEffect(() => {
+    memory.current = wallMemoryKey(viewer, wallHref(drawn));
+    if (start) window.scrollTo(0, start.scrollY);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the wall appears
+  }, []);
+
+  // The parts kept from before are as they were: read their Save and Like again.
+  useEffect(() => {
+    if (!start?.stale.length) return;
+    const stale = new Set(start.stale);
+    void wallMarks(start.stale).then((marks) => {
+      if (!marks.ok) return;
+      const saved = new Set(marks.saved);
+      const liked = new Set(marks.liked);
+      setCards((current) =>
+        current.map((card) =>
+          stale.has(card.id)
+            ? {
+                ...card,
+                viewer_saved: saved.has(card.id),
+                viewer_liked: liked.has(card.id),
+              }
+            : card,
+        ),
+      );
+    });
+  }, [start]);
+
+  // Keep what is loaded, and the scroll, for a later Back.
+  useEffect(() => {
+    keepWall(memory.current, {
+      cards,
+      cursor,
+      incomplete,
+      scrollY: scrollY.current,
+    });
+  }, [cards, cursor, incomplete]);
+  // Taken off as the wall leaves, before the next page scrolls to its top.
+  useLayoutEffect(() => {
+    let frame = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        scrollY.current = window.scrollY;
+        const kept = recallWall(memory.current);
+        if (kept)
+          keepWall(memory.current, { ...kept, scrollY: scrollY.current });
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, []);
+
+  // Try again after a tier failed: the server's new first screen replaces this one.
+  useEffect(() => {
+    if (!retrying.current) return;
+    retrying.current = false;
+    shown.current = new Set(initialCards.map((card) => card.id));
+    setCards(initialCards);
+    setCursor(initialCursor);
+    setIncomplete(initialIncomplete);
+  }, [initialCards, initialCursor, initialIncomplete]);
+
+  const more = useCallback(() => {
+    if (inFlight.current || !cursor) return;
+    inFlight.current = true;
+    setFailed(false);
+    startLoading(async () => {
+      try {
+        let from: string | null = cursor;
+        for (let tries = 0; from && tries < EMPTY_PAGE_TRIES; tries += 1) {
+          const page = await loadMoreWall(
+            {
+              whose: drawn.whose,
+              cat: drawn.cat ?? undefined,
+              sub: drawn.sub ?? undefined,
+            },
+            from,
+          );
+          if (!page.ok) {
+            setFailed(true);
+            return;
+          }
+          const fresh = unseen(page.cards, shown.current);
+          for (const card of fresh) shown.current.add(card.id);
+          from = page.cursor;
+          setCursor(from);
+          if (page.incomplete) setIncomplete(true);
+          if (fresh.length) {
+            setCards((current) => [...current, ...fresh]);
+            return;
+          }
+        }
+      } catch {
+        setFailed(true);
+      } finally {
+        inFlight.current = false;
+      }
+    });
+  }, [cursor, drawn]);
+
+  const again = () => {
+    retrying.current = true;
+    startLoading(() => router.refresh());
+  };
+
+  // Read on as the end of the wall comes near.
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el || !cursor || failed || typeof IntersectionObserver === "undefined")
+      return;
+    const watch = new IntersectionObserver(
+      ([entry]) => entry.isIntersecting && more(),
+      { rootMargin: "800px 0px" },
+    );
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [cursor, failed, more]);
+
+  const wider =
+    end.wider.length > 0 ? (
+      <div className="flex flex-wrap gap-2">
+        {end.wider.map((way) => (
+          <Button key={way.label} variant="ghost" onClick={() => go(way.state)}>
+            {way.label}
+          </Button>
+        ))}
+      </div>
+    ) : null;
+
+  return (
+    <div
+      className="wall"
+      aria-busy={pending || loading}
+      data-pending={pending || undefined}
+    >
+      {cards.length > 0 && (
+        <PartGrid label="Parts for sale">
+          {cards.map((part, index) => (
+            // Keyed by the marks too: Save and Like read again after Back draw afresh.
+            <PartCard
+              key={`${part.id}:${part.viewer_saved ? 1 : 0}${part.viewer_liked ? 1 : 0}`}
+              part={part}
+              form="home"
+              isLoggedIn
+              path="/home"
+              eager={index === 0}
+            />
+          ))}
+        </PartGrid>
+      )}
+      {failed && (
+        <Alert role="alert" title="These parts didn't load.">
+          <Button variant="ghost" onClick={more}>
+            Try again
+          </Button>
+        </Alert>
+      )}
+      {cursor && !failed && (
+        <div ref={sentinel} className="wall__more">
+          <Button
+            variant="ghost"
+            onClick={more}
+            loading={loading}
+            pendingLabel="Loading…"
+          >
+            Show more
+          </Button>
+        </div>
+      )}
+      {!cursor && incomplete && (
+        <Alert
+          role="alert"
+          title="Some parts didn't load, so there may be more than this."
+        >
+          <Button
+            variant="ghost"
+            onClick={again}
+            loading={loading}
+            pendingLabel="Loading…"
+          >
+            Try again
+          </Button>
+        </Alert>
+      )}
+      {!cursor && !incomplete && cards.length > 0 && (
+        <Panel>
+          <Statement as="h2">
+            {end.said.map((piece, index) =>
+              piece.strong ? (
+                <strong key={index}>{piece.text}</strong>
+              ) : (
+                <span key={index}>{piece.text}</span>
+              ),
+            )}
+          </Statement>
+          {wider}
+        </Panel>
+      )}
+      {/* Nothing to show: the sentence above already says so; only the ways to widen. */}
+      {!cursor && !incomplete && cards.length === 0 && wider && (
+        <Panel>{wider}</Panel>
+      )}
+    </div>
+  );
+}
