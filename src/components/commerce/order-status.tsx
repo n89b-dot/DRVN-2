@@ -24,16 +24,25 @@ export function statusTone(status: string): StatusTone {
 
 const WORDS: Record<string, string> = { late: "Late" };
 
-/** Order/offer status as a word in ink after a dot in its colour (the
- *  colour is on the dot only, so an amber word never reads brown). Sentence
- *  case ("Requires action"). `late`: the order is paid or on its way and past
- *  the date it should have arrived by, said "Late" in amber. */
-export function StatusChip({ status, late = false }: { status: string; late?: boolean }) {
+/** The words for an order or offer state, in sentence case ("Requires
+ *  action"): what StatusChip says, and what a filter for that state says,
+ *  so a filter and the rows it finds read the same. */
+export function statusWord(status: string, { late = false }: { late?: boolean } = {}): string {
   const key = late ? "late" : status;
   const words = WORDS[key] ?? key.replace(/_/g, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** Order/offer status as a word in ink after a dot in its colour (the
+ *  colour is on the dot only, so an amber word never reads brown). Sentence
+ *  case ("Requires action"), from `statusWord`. `late`: the order is paid or
+ *  on its way and past the date it should have arrived by, said "Late" in
+ *  amber. */
+export function StatusChip({ status, late = false }: { status: string; late?: boolean }) {
+  const key = late ? "late" : status;
   return (
     <span className={`statusword statusword--${statusTone(key)}`}>
-      {words.charAt(0).toUpperCase() + words.slice(1)}
+      {statusWord(status, { late })}
     </span>
   );
 }
@@ -63,7 +72,9 @@ const COLLECTION_STAGES: Stage[] = [PLACED, PAID, { done: "Handed over", todo: "
  * step and those to come are named as work (Payment, Dispatch, Delivery,
  * Handover), so nothing not yet done reads as done. An order that stopped
  * (Cancelled, Payment failed, Refunded, In dispute) shows the stop in place
- * of the step it stopped before.
+ * of the step it stopped before. After Cancelled, Payment failed or Refunded
+ * nothing more is coming, so the steps end at the stop; In dispute keeps the
+ * steps still to come, since the order may go on.
  *
  * `progressStatus` is the furthest ordinary state a refunded or disputed
  * order reached first (`orders.pre_dispute_status`). `collection`: collected
@@ -77,10 +88,11 @@ export function orderSteps(
   const stop = TERMINAL[status];
   const effective = progressStatus ?? status;
   const last = stages.reduce((reached, stage, index) => (stage.reached.includes(effective) ? index : reached), 0);
-  const steps: StepperStep[] = stages.map((stage, index) => {
-    if (index <= last) return { label: stage.done, state: "done" };
-    if (index === last + 1) return stop ? { label: stop, state: "stop" } : { label: stage.todo, state: "now" };
-    return { label: stage.todo, state: "todo" };
+  const final = stop !== undefined && status !== "disputed";
+  const steps: StepperStep[] = stages.flatMap((stage, index): StepperStep[] => {
+    if (index <= last) return [{ label: stage.done, state: "done" }];
+    if (index === last + 1) return [stop ? { label: stop, state: "stop" } : { label: stage.todo, state: "now" }];
+    return final ? [] : [{ label: stage.todo, state: "todo" }];
   });
   if (stop && last === stages.length - 1) steps.push({ label: stop, state: "stop" });
   return steps;

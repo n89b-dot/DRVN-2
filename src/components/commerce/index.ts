@@ -6,7 +6,7 @@
  * Import from here (`@/components/commerce`), never from a route folder.
  */
 export { OrderNext } from "./order-next";
-export { StatusChip, orderSteps, statusTone, type StatusTone } from "./order-status";
+export { StatusChip, orderSteps, statusTone, statusWord, type StatusTone } from "./order-status";
 export { ListingRow, type ListingRowData } from "./listing-row";
 export { AccountRowList, type AccountRowAccount } from "./account-row-list";
 export { ConditionSummary } from "../condition-summary";

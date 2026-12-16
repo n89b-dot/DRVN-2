@@ -372,7 +372,7 @@ Menus, tabs, filters, steps and pages of results.
 
 ### SellingNav
 
-- **Job:** The Selling family's own navigation where the rail isn't, drawn as tabs: a grey segmented pill whose black piece slides on from the section you came from. On phones it scrolls with the page (never pinned under the bar); at desktop widths the rail lists the same five members and it stands down.
+- **Job:** The Selling family's own navigation where the rail isn't, drawn as tabs: a grey segmented pill whose black piece slides on from the section you came from. On a phone the five are chips, the one you are on black, scrolling sideways when they don't fit and with the page (never pinned under the bar); at desktop widths the rail lists the same five members and it stands down. No counts: what waits on the seller is said on its page.
 - **Use it for:** Marketplace-family pages.
 - **Built from:** [ChosenPiece](#chosenpiece), [ScrollActiveIntoView](#scrollactiveintoview)
 - **Used by:** pages `/listings`, `/offers`, `/offers/[id]`, `/orders`, `/orders/[id]`, `/payouts`, `/selling`
@@ -949,8 +949,8 @@ Figures, ratings, labelled values and the small marks that say what state someth
 
 ### StatusChip
 
-- **Job:** Order/offer lifecycle state as a word in ink after a dot in the state's colour (`statusTone`: green done or paid, amber held or due, blue on its way, deep red failed, grey over). `late` says "Late" in amber.
-- **Use it for:** Orders, offers, and anywhere an order-family status appears; OrderNext's label.
+- **Job:** Order/offer lifecycle state as a word in ink after a dot in the state's colour (`statusTone`: green done or paid, amber held or due, blue on its way, deep red failed, grey over). `late` says "Late" in amber. Its words come from `statusWord`, which a filter for a state uses too.
+- **Use it for:** Orders, offers, and anywhere an order-family status appears; OrderNext's label. A filter for one state takes its words from `statusWord`.
 - **Not for:** Any other state — Badge with a tone.
 - **Built from:** no other shared component
 - **Used by:** pages `/offers`, `/offers/[id]`, `/orders`, `/orders/[id]`
