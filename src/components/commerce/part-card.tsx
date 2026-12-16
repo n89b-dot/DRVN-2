@@ -180,10 +180,21 @@ function Seller({ seller }: { seller: NonNullable<ListingCardData["seller"]> }) 
  * Part cards in rows (PRD M-15): two across on a phone; on a wider screen as
  * many as fit, each keeping its width, so one card alone stays a card.
  */
-export function PartGrid({ label, children }: { label: string; children: ReactNode }) {
+export function PartGrid({
+  label,
+  children,
+  shortOnPhone = false,
+}: {
+  label: string;
+  children: ReactNode;
+  /** Only the first four (two rows) where the grid is two across: a page
+   *  with more to say under the parts (the front door) keeps them short on
+   *  a phone, and its "All parts" link has the rest. */
+  shortOnPhone?: boolean;
+}) {
   const items = Array.isArray(children) ? children : [children];
   return (
-    <div className="partgrid">
+    <div className={shortOnPhone ? "partgrid partgrid--short" : "partgrid"}>
       <ul className="partgrid__list" aria-label={label}>
         {items.filter(Boolean).map((child, i) => (
           <li key={(child as { key?: string | null })?.key ?? i} className="partgrid__item">

@@ -553,14 +553,55 @@ export function LivesheetBar({
   );
 }
 
-/** The footer under a page: DRVN, and the links that page needs. */
+/** One column of a site footer: a grey label over its links. */
+export type FootColumn = { label: string; links: { href: string; label: string }[] };
+
+/**
+ * The footer under a page: DRVN, and the links that page needs.
+ *
+ * With `columns` it is the site's footer (the front door, the legal pages):
+ * the columns of links side by side (two across on a phone), `note` beside
+ * them as one short grey paragraph, then `left` and `right` on the ruled
+ * line under them. A link goes only to a page that exists.
+ */
 export function Foot({
   left,
   right,
+  columns,
+  note,
 }: {
   left: string;
   right?: React.ReactNode;
+  columns?: FootColumn[];
+  note?: React.ReactNode;
 }) {
+  if (columns?.length) {
+    return (
+      <footer className="foot foot--columns">
+        <nav className="foot__cols" aria-label="Site">
+          {columns.map((column) => (
+            <div key={column.label} className="foot__col">
+              <SectionLabel as="p">{column.label}</SectionLabel>
+              <ul className="foot__links">
+                {column.links.map((link) => (
+                  <li key={link.href}>
+                    <Link href={link.href} className="foot__link" prefetch={false}>
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+          {note ? <p className="foot__note">{note}</p> : null}
+        </nav>
+        <div className="foot__base">
+          <SectionLabel>{left}</SectionLabel>
+          {right ? <SectionLabel>{right}</SectionLabel> : null}
+        </div>
+      </footer>
+    );
+  }
   return (
     <footer className="foot">
       <SectionLabel>{left}</SectionLabel>

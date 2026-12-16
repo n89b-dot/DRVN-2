@@ -1173,6 +1173,11 @@ a.cartbtn:hover {
     display: flex;
     min-width: 0;
   }
+  @container partgrid (max-width: 639.98px) {
+    .partgrid--short .partgrid__item:nth-child(n + 5) {
+      display: none;
+    }
+  }
   /* ColumnWall: tiles in columns with no gaps under the short ones. The
      count follows the wall's own width. Before its script runs it is this
      grid, each tile its own height (so the first row never moves); after,
@@ -1787,5 +1792,139 @@ a.cartbtn:hover {
     line-height: var(--text-section--line-height);
     letter-spacing: var(--text-section--letter-spacing);
     font-weight: var(--text-section--font-weight);
+  }
+
+  /* ---------- CategoryTiles: the six categories as ways in ----------
+     Each shape over its name, three across. `--large` (the front door)
+     lays a photographed part on each shape; the part answers a hover or a
+     press with one small move, and the tile gives to 96% when pressed. */
+  .shapetiles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    min-width: 0;
+  }
+  .shapetile {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    min-width: 0;
+    color: var(--ink-2);
+    text-decoration: none;
+    border-radius: var(--radius-block);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .shapetile:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 4px;
+  }
+  .shapetile__fig {
+    position: relative;
+    display: block;
+    width: 48px;
+    aspect-ratio: 1 / 1;
+    transition: scale var(--t-press-back) var(--ease-spring);
+  }
+  .shapetile:active .shapetile__fig {
+    scale: 0.96;
+    transition-duration: var(--t-press);
+  }
+  .shapetile__shape {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .shapetile__name {
+    font-size: var(--text-small);
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    text-wrap: balance;
+    transition: color var(--t-fast) var(--ease-fade);
+  }
+  .shapetile:is(:hover, :focus-visible, :active) .shapetile__name {
+    color: var(--ink);
+  }
+  .shapetiles--large .shapetile__fig {
+    width: 100%;
+    max-width: 168px;
+  }
+  .shapetile--a .shapetile__shape {
+    color: var(--shape-a);
+  }
+  .shapetile--b .shapetile__shape {
+    color: var(--shape-b);
+  }
+  .shapetile__part {
+    position: absolute;
+    left: var(--part-left);
+    top: var(--part-top);
+    width: var(--part-width);
+    height: auto;
+    max-width: none;
+    pointer-events: none;
+    transition: transform var(--t-settle) var(--ease-settle);
+  }
+  /* Where each part sits on its shape, from the Tuner drawing. */
+  .shapetile--engine {
+    --part-left: 12%;
+    --part-top: 12%;
+    --part-width: 80%;
+  }
+  .shapetile--wheels-tires {
+    --part-left: 17%;
+    --part-top: 17%;
+    --part-width: 66%;
+  }
+  .shapetile--performance {
+    --part-left: 9%;
+    --part-top: 11%;
+    --part-width: 84%;
+  }
+  .shapetile--interior-lighting {
+    --part-left: 21.5%;
+    --part-top: 13.5%;
+    --part-width: 57%;
+  }
+  .shapetile--brakes-suspension {
+    --part-left: 3%;
+    --part-top: 0%;
+    --part-width: 96%;
+  }
+  .shapetile--exterior-body {
+    --part-left: 12.5%;
+    --part-top: 27.5%;
+    --part-width: 75%;
+  }
+  .shapetile--exterior-body .shapetile__part {
+    rotate: -4deg;
+  }
+  /* One small move each, on a hover, a press or the keyboard's focus. */
+  .shapetile:is(:active, :focus-visible) .shapetile__part {
+    transform: translateY(-4%);
+  }
+  .shapetile--wheels-tires:is(:active, :focus-visible) .shapetile__part {
+    transform: rotate(22deg);
+  }
+  @media (hover: hover) {
+    .shapetile:hover .shapetile__part {
+      transform: translateY(-4%);
+    }
+    .shapetile--wheels-tires:hover .shapetile__part {
+      transform: rotate(22deg);
+    }
+  }
+  @media (max-width: 639px) {
+    .shapetiles {
+      gap: 16px 8px;
+    }
+    .shapetiles--large .shapetile__name {
+      font-size: var(--text-label);
+    }
   }
 }

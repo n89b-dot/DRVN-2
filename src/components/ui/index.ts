@@ -1,7 +1,7 @@
 export { Icon, type IconName } from "./icons";
 export { MotionPolicy } from "./motion-policy";
 export { PageFade } from "./page-fade";
-export { LivesheetBar, Foot } from "./livesheet-bar";
+export { LivesheetBar, Foot, type FootColumn } from "./livesheet-bar";
 export { AppShell } from "./app-shell";
 export {
   BAR_ROUTES,
