@@ -1,6 +1,9 @@
-import type { ComponentPropsWithoutRef, ReactNode } from "react";
+import { useId, type ComponentPropsWithoutRef, type ReactNode } from "react";
 
 import { cx } from "@/lib/format";
+
+import { FieldHint, FieldError, FieldSuccess } from "./field-message";
+import { SectionLabel } from "./section-label";
 
 /**
  * The form family — the `.field` / `.ctl` recipes as components, so a page
@@ -91,25 +94,66 @@ export function FormField({
         labelNode
       )}
       {children}
-      <span id={`${id}-err`} className="field__err" role="alert">
+      <FieldError as="span" id={`${id}-err`}>
         {error}
-      </span>
+      </FieldError>
       {ok && (
-        <span id={`${id}-ok`} className="field__ok">
+        <FieldSuccess as="span" id={`${id}-ok`}>
           {ok}
-        </span>
+        </FieldSuccess>
       )}
       {hint && (
-        <span id={`${id}-hint`} className="field__hint">
+        <FieldHint as="span" id={`${id}-hint`}>
           {hint}
-        </span>
+        </FieldHint>
       )}
       {status !== undefined && (
-        <span id={`${id}-status`} role="status" aria-live="polite" className="field__hint">
+        <FieldHint as="span" id={`${id}-status`} role="status" aria-live="polite">
           {status}
-        </span>
+        </FieldHint>
       )}
     </div>
+  );
+}
+
+/**
+ * A set of choices under one name: radios, a checklist, a row of answers.
+ * The legend names the set; the hint and the error are tied to it, so a
+ * screen reader reads them with the set.
+ */
+export function FieldGroup({
+  legend,
+  hint,
+  error,
+  className,
+  children,
+  ...rest
+}: {
+  legend: ReactNode;
+  /** Said after the choices; read with the set. */
+  hint?: ReactNode;
+  error?: ReactNode;
+  /** Layout only: margins. */
+  className?: string;
+  children: ReactNode;
+} & Omit<ComponentPropsWithoutRef<"fieldset">, "className" | "children">) {
+  const id = useId();
+  const described = [error && `${id}-err`, hint && `${id}-hint`].filter(Boolean).join(" ") || undefined;
+  return (
+    <fieldset aria-describedby={described} {...rest} className={cx("field", error ? "is-invalid" : undefined, className)}>
+      <SectionLabel as="legend">{legend}</SectionLabel>
+      {children}
+      {error && (
+        <FieldError as="span" id={`${id}-err`}>
+          {error}
+        </FieldError>
+      )}
+      {hint && (
+        <FieldHint as="span" id={`${id}-hint`}>
+          {hint}
+        </FieldHint>
+      )}
+    </fieldset>
   );
 }
 
@@ -269,25 +313,49 @@ export function Select({
   );
 }
 
-/** Live-accent square checkbox (`.sq`) with its label as one touch target. */
-export function Checkbox({
-  label,
-  hint,
-  className,
-  ...rest
-}: {
+/**
+ * Fields side by side: two to a row, one to a row on a phone. Holds
+ * TextField, Select and the like; each keeps its own label and hint.
+ */
+export function FieldRow({ className, children }: { className?: string; children: ReactNode }) {
+  return <div className={cx("field--row", className)}>{children}</div>;
+}
+
+/**
+ * Live-accent square checkbox (`.sq`) with its label as one touch target.
+ * Give it `error` (with an `id`) when it must be ticked to go on, such as
+ * agreeing to a statement: it then sits in a field's place, and the error,
+ * when there is one, is tied to it.
+ */
+export function Checkbox(props: {
   label: ReactNode;
   hint?: ReactNode;
+  error?: ReactNode;
   className?: string;
 } & ComponentPropsWithoutRef<"input">) {
-  return (
+  const { label, hint, error, className, ...rest } = props;
+  const errorId = rest.id ? `${rest.id}-err` : undefined;
+  const box = (
     <label className={cx("flex min-h-10 cursor-pointer items-start gap-2 py-1", className)}>
-      <input type="checkbox" className="sq mt-0.5" {...rest} />
+      <input
+        type="checkbox"
+        className="sq mt-0.5"
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error && errorId ? errorId : undefined}
+        {...rest}
+      />
       <span className="min-w-0">
         <span className="block text-body">{label}</span>
-        {hint && <span className="field__hint block">{hint}</span>}
+        {hint && <FieldHint as="span" className="block">{hint}</FieldHint>}
       </span>
     </label>
+  );
+  if (!("error" in props)) return box;
+  return (
+    <div className={cx("field", error ? "is-invalid" : undefined)}>
+      {box}
+      {error && <FieldError id={errorId}>{error}</FieldError>}
+    </div>
   );
 }
 

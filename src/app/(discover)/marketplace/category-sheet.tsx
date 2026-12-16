@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import { BottomSheet, CategoryIcon, Pressable, SectionLabel } from "@/components/ui";
+import { BottomSheet, CategoryIcon, FilterButton, SectionLabel } from "@/components/ui";
 import { categoryHref, type ListingFilters } from "@/lib/marketplace/state";
 import { cx } from "@/lib/format";
 import { CATEGORIES } from "@/lib/marketplace/taxonomy";
@@ -35,9 +35,9 @@ export function CategorySheet({
 
   return (
     <>
-      <Pressable type="button" className={cx("fbtn", current && "is-on")} aria-haspopup="dialog" aria-expanded={open} aria-label={`Browse categories — currently ${label}`} onClick={() => setOpen(true)}>
+      <FilterButton selected={Boolean(current)} aria-haspopup="dialog" aria-expanded={open} aria-label={`Browse categories — currently ${label}`} onClick={() => setOpen(true)}>
         Categories
-      </Pressable>
+      </FilterButton>
       <BottomSheet open={open} onClose={() => setOpen(false)} label="Browse by category">
         <div className="catsheet__head">
           <SectionLabel variant="heading">Browse by category</SectionLabel>

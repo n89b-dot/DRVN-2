@@ -8,7 +8,7 @@ import { Toast } from "@/components/ui/toast";
 import { cx } from "@/lib/format";
 
 import { addToCart, buyNow, type CommerceState } from "./actions";
-import { Button, buttonClass, Pressable } from "@/components/ui";
+import { Button, buttonClass, FieldError, Pressable } from "@/components/ui";
 
 /**
  * Quick commerce — Buy now · Add to cart on a Marketplace card, so a buyer
@@ -104,9 +104,9 @@ export function ListingQuickCommerce({
         )}
       </div>
       {cartState?.error && (
-        <p role="alert" aria-live="polite" className="field__err qcom__err">
+        <FieldError aria-live="polite" className="qcom__err">
           {cartState.error}
-        </p>
+        </FieldError>
       )}
       {cartState?.ok && <Toast message="Added to cart ✓" />}
     </div>

@@ -4,6 +4,8 @@ import {
   Badge,
   Button,
   Disclosure,
+  FieldError,
+  FieldHint,
   HiddenField,
   PlainInput,
   TextArea,
@@ -33,9 +35,9 @@ import { formatPrice } from "@/lib/payments/fee";
 function Result({ state }: { state: ReturnState }) {
   if (!state.error && !state.ok) return null;
   return state.error ? (
-    <p role="alert" aria-live="polite" className="field__err">
+    <FieldError aria-live="polite">
       {state.error}
-    </p>
+    </FieldError>
   ) : (
     <Badge as="p" tone="ok" role="status" aria-live="polite">
       {state.ok}
@@ -59,10 +61,10 @@ export function ProposeReturnForm({
       <HiddenField name="order_id" value={orderId} />
       {items.length > 1 && (
         <fieldset className="grid gap-1 border-0 p-0">
-          <legend className="field__hint mb-1">What&apos;s coming back?</legend>
+          <FieldHint as="legend" className="mb-1">What&apos;s coming back?</FieldHint>
           {items.map((item) => (
             <label key={item.id} className="flex items-center gap-2 text-micro">
-              <PlainInput type="checkbox" name="item_id" value={item.id} defaultChecked className="sq" />
+              <PlainInput type="checkbox" name="item_id" value={item.id} defaultChecked />
               <span className="min-w-0 truncate">
                 {item.title} — {formatPrice(item.priceCents)}
               </span>
@@ -70,10 +72,10 @@ export function ProposeReturnForm({
           ))}
         </fieldset>
       )}
-      <p className="field__hint">
+      <FieldHint>
         The buyer ships it back (label on you); the refund only moves once you
         have the part again — never before.
-      </p>
+      </FieldHint>
       <Button type="submit" loading={pending} pendingLabel="Setting up…">
         Ask for the item back, then refund
       </Button>
@@ -204,11 +206,11 @@ export function RequestShopReturnForm({
   return (
     <form onSubmit={(event) => { event.preventDefault(); void action(new FormData(event.currentTarget)); }} className="grid gap-2">
       <HiddenField name="order_id" value={orderId} />
-      <p className="field__hint">
+      <FieldHint>
         This shop takes change-of-mind returns for {windowDays} days after
         delivery — until {new Date(deadline).toLocaleDateString()}. You pay the
         return postage; the item price comes back once it&apos;s received.
-      </p>
+      </FieldHint>
       <TextField
         id={`shop-return-reason-${orderId}`}
         label="Why it's coming back (optional)"

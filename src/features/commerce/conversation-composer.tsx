@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
 import { unstable_rethrow, useRouter } from "next/navigation";
 
-import { ChatComposer, PlainSelect, Pressable, ResultNote } from "@/components/ui";
+import { ChatComposer, FieldHint, PlainSelect, Pressable, ResultNote } from "@/components/ui";
 import { useHydrated } from "@/lib/hooks/useHydrated";
 import { uploadImages } from "@/lib/media-upload";
 import { deleteStagedIfUnconsumed } from "@/lib/media-staging";
@@ -153,9 +153,9 @@ export function ConversationComposer({
 
   if (!deals.length) {
     return (
-      <p className="field__hint">
+      <FieldHint>
         Messages here are about an order or an offer between you and {otherFirstName}. There isn&apos;t one open to reply to.
-      </p>
+      </FieldHint>
     );
   }
 
@@ -177,7 +177,7 @@ export function ConversationComposer({
           {deals.length > 1 ? (
             <span className="chatbox__topic">
               <label htmlFor={topicId}>About</label>
-              <PlainSelect id={topicId} value={dealKey} onChange={(event) => setChosen(event.target.value)} disabled={pending}>
+              <PlainSelect unstyled id={topicId} value={dealKey} onChange={(event) => setChosen(event.target.value)} disabled={pending}>
                 {deals.map((deal) => (
                   <option key={deal.key} value={deal.key}>
                     {deal.label}

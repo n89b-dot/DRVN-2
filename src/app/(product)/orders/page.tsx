@@ -7,7 +7,10 @@ import {
   AttentionText,
   Block,
   ButtonLink,
+  CurrentFilter,
   EmptyState,
+  FilterGroup,
+  FilterLink,
   Foot,
   ObjectRow,
   PageFrame,
@@ -374,79 +377,48 @@ export default async function OrdersPage({
           badge, and duplicating navigation inside page content only made the
           two disagree. */}
 
-      <div
-        className="filters filters--stack filters--scroll"
-        role="group"
-        aria-label="Order view"
-      >
-        <SectionLabel className="filters__label">Show</SectionLabel>
+      <FilterGroup label="Show" ariaLabel="Order view" stack scroll>
         {(["sales", "purchases"] as const).map((v) => (
-          <Link
-            key={v}
-            href={withParams("/orders", params, { view: v, page: undefined })}
-            className={`fbtn ${view === v ? "is-on" : ""}`}
-            aria-current={view === v ? "true" : undefined}
-          >
+          <FilterLink selected={view === v} key={v} href={withParams("/orders", params, { view: v, page: undefined })}>
             {v === "sales" ? "Sales" : "Purchases"}
-          </Link>
+          </FilterLink>
         ))}
-      </div>
+      </FilterGroup>
 
       {((viewTotal ?? 0) > 0 || state || rawStatus) && (
-      <div
-        className="filters filters--sub filters--scroll"
-        role="group"
-        aria-label="Filter orders by state"
-      >
-        <SectionLabel className="filters__label">State</SectionLabel>
-        <Link
-          href={withParams("/orders", params, {
+      <FilterGroup label="State" ariaLabel="Filter orders by state" sub scroll>
+        <FilterLink selected={!state && !rawStatus} href={withParams("/orders", params, {
             state: undefined,
             status: undefined,
             page: undefined,
-          })}
-          className={`fbtn ${!state && !rawStatus ? "is-on" : ""}`}
-          aria-current={!state && !rawStatus ? "true" : undefined}
-        >
+          })}>
           All
-        </Link>
+        </FilterLink>
         {GROUP_LABELS.map((g) => (
-          <Link
-            key={g.key}
-            href={withParams("/orders", params, {
+          <FilterLink selected={state === g.key && !rawStatus} key={g.key} href={withParams("/orders", params, {
               state: g.key,
               status: undefined,
               page: undefined,
-            })}
-            className={`fbtn ${state === g.key && !rawStatus ? "is-on" : ""}`}
-            aria-current={state === g.key && !rawStatus ? "true" : undefined}
-          >
+            })}>
             {g.label}
-          </Link>
+          </FilterLink>
         ))}
         {/* The operational escape hatch: once you're in a group, its raw
             states are addressable individually rather than only from a URL
             you had to know to type. */}
         {state &&
           STATE_GROUPS[state].map((s) => (
-            <Link
-              key={s}
-              href={withParams("/orders", params, {
+            <FilterLink selected={rawStatus === s} key={s} href={withParams("/orders", params, {
                 status: s,
                 page: undefined,
-              })}
-              className={`fbtn ${rawStatus === s ? "is-on" : ""}`}
-              aria-current={rawStatus === s ? "true" : undefined}
-            >
+              })}>
               {s.replace(/_/g, " ")}
-            </Link>
+            </FilterLink>
           ))}
         {rawStatus && !state && (
-          <span className="fbtn is-on" aria-current="true">
-            {rawStatus.replace(/_/g, " ")}
-          </span>
+          <CurrentFilter>{rawStatus.replace(/_/g, " ")}</CurrentFilter>
         )}
-      </div>
+      </FilterGroup>
       )}
 
       {rows.length > 0 ? (

@@ -7,6 +7,7 @@ import { Rv } from "@/components/livesheet";
 import {
   Alert,
   Block,
+  FieldHint,
   Foot,
   ObjectRow,
   PageFrame,
@@ -134,7 +135,7 @@ export default async function CheckoutPage({
                   </p>
                 )}
                 <PaymentModeNotice live={paymentsAreLive()} />
-                <p className="field__hint mt-3">
+                <FieldHint className="mt-3">
                   By placing this order you agree to DRVN&apos;s{" "}
                   <TextLink href="/terms">
                     Terms
@@ -144,7 +145,7 @@ export default async function CheckoutPage({
                     Fees
                   </TextLink>
                   .
-                </p>
+                </FieldHint>
               </Block>
             </aside>
         }
@@ -222,7 +223,7 @@ export default async function CheckoutPage({
               the journey instead of preceding it. */}
           <div className="mt-4 lg:hidden">
             <PaymentModeNotice live={paymentsAreLive()} />
-            <p className="field__hint mt-3">
+            <FieldHint className="mt-3">
               By placing this order you agree to DRVN&apos;s{" "}
               <TextLink href="/terms">
                 Terms
@@ -232,7 +233,7 @@ export default async function CheckoutPage({
                 Fees
               </TextLink>
               .
-            </p>
+            </FieldHint>
           </div>
         </div>
 

@@ -5,7 +5,16 @@ import { useId, useState } from "react";
 import { submitReview, type CommerceState } from "@/features/commerce/actions";
 import { useRecoverableAction } from "@/features/commerce/use-recoverable-action";
 import { useHydrated } from "@/lib/hooks/useHydrated";
-import { Badge, Button, HiddenField, Pressable, SectionLabel, TextArea } from "@/components/ui";
+import {
+  Badge,
+  Button,
+  FieldError,
+  FieldHint,
+  HiddenField,
+  Pressable,
+  SectionLabel,
+  TextArea,
+} from "@/components/ui";
 
 const MAX_LEN = 1000;
 const MIN_LEN = 5;
@@ -49,14 +58,14 @@ export function ReviewForm({
         <SectionLabel as="legend" id={legendId} className="block">
           Rate {revieweeName} for order {orderId.slice(0, 8).toUpperCase()}
         </SectionLabel>
-        <div role="radiogroup" aria-labelledby={legendId} className="flex gap-1">
+        <div role="radiogroup" aria-labelledby={legendId} aria-describedby={rating === null ? `${legendId}-hint` : undefined} className="flex gap-1">
           {[1, 2, 3, 4, 5].map((n) => (
             <Pressable key={n} type="button" role="radio" aria-checked={rating === n} aria-label={STAR_LABELS[n - 1]} onClick={() => setRating(n)} className="star-pick" data-on={rating !== null && n <= rating ? "true" : undefined}>
               ★
             </Pressable>
           ))}
         </div>
-        {rating === null && <span className="field__hint">Pick a rating to leave a review.</span>}
+        {rating === null && <FieldHint as="span" id={`${legendId}-hint`}>Pick a rating to leave a review.</FieldHint>}
       </fieldset>
 
       <TextArea
@@ -83,9 +92,9 @@ export function ReviewForm({
       </Button>
 
       {state.error && (
-        <p role="alert" aria-live="polite" className="field__err">
+        <FieldError aria-live="polite">
           {alreadyReviewed ? "You've already reviewed this order." : state.error}
-        </p>
+        </FieldError>
       )}
       </fieldset>
     </form>

@@ -4,6 +4,7 @@ import {
   Block,
   Button,
   ButtonLink,
+  FieldRow,
   KeyValueTable,
   ObjectRow,
   PageHead,
@@ -246,11 +247,11 @@ export default async function AdminAgentPage() {
                 id="agent-spend"
                 hidden={{}}
                 fields={
-                  <div className="field--row">
+                  <FieldRow>
                     <TextField id="agent-spend-member" name="member_usd" label="Per member, $ a day" inputMode="decimal" defaultValue={String(limits.data?.per_member_daily_usd ?? "")} required />
                     <TextField id="agent-spend-global" name="global_usd" label="Everyone, $ a day" inputMode="decimal" defaultValue={String(limits.data?.global_daily_usd ?? "")} required />
                     <TextField id="agent-spend-monthly" name="monthly_usd" label="Everyone, $ a month" inputMode="decimal" defaultValue={String(limits.data?.global_monthly_usd ?? "")} required />
-                  </div>
+                  </FieldRow>
                 }
                 submitLabel="Save caps"
                 pendingLabel="Saving…"

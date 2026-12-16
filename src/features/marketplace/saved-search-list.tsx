@@ -8,7 +8,7 @@ import { marketplaceHref } from "@/lib/marketplace/state";
 import type { SavedSearch } from "@/lib/database.types";
 
 import { deleteSavedSearch, setSavedSearchAlert } from "./saved-search-actions";
-import { HiddenField, PlainInput, RowMeta, RowTitle, TextLink } from "@/components/ui";
+import { FieldError, HiddenField, PlainInput, RowMeta, RowTitle, TextLink } from "@/components/ui";
 
 /**
  * Saved searches on /saved (brief §C): each row is the kept marketplace
@@ -40,7 +40,7 @@ export function SavedSearchList({ searches }: { searches: SavedSearch[] }) {
 
   return (
     <div className="rowlist">
-      {error && <p role="alert" className="field__err">{error}</p>}
+      {error && <FieldError>{error}</FieldError>}
       {local.map((search) => (
         <div key={search.id} className="jobrow flex flex-wrap items-center gap-x-4 gap-y-2">
           <span className="min-w-0 flex-1">
@@ -52,7 +52,7 @@ export function SavedSearchList({ searches }: { searches: SavedSearch[] }) {
             </RowMeta>
           </span>
           <label className="flex cursor-pointer items-center gap-2 text-micro">
-            <PlainInput type="checkbox" checked={search.alert} disabled={pending || !ready || !readSavedSearch(search.params)} onChange={(event) => {
+            <PlainInput unstyled type="checkbox" checked={search.alert} disabled={pending || !ready || !readSavedSearch(search.params)} onChange={(event) => {
                 const alert = event.target.checked;
                 setError(null);
                 const fd = new FormData();

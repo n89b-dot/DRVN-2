@@ -5,6 +5,8 @@ import { unstable_rethrow, useRouter } from "next/navigation";
 
 import {
   Button,
+  FieldError,
+  FieldSuccess,
   HiddenField,
   Message,
   MessageThread,
@@ -77,8 +79,8 @@ export function AgentActionForm({
         <Button type="submit" variant={destructive ? "destructive" : "default"} loading={pending} pendingLabel={pendingLabel}>
           {submitLabel}
         </Button>
-        {state?.error && <span className="field__err" role="alert">{state.error}</span>}
-        {state?.ok && <span className="field__ok !block" role="status">{state.ok}</span>}
+        {state?.error && <FieldError as="span">{state.error}</FieldError>}
+        {state?.ok && <FieldSuccess as="span" className="!block" role="status">{state.ok}</FieldSuccess>}
       </div>
     </form>
   );
@@ -136,7 +138,7 @@ export function AgentChatGate({ member }: { member: string }) {
         <Button type="submit" variant="destructive" loading={pending} pendingLabel="Opening…">
           Open the chat
         </Button>
-        {state?.error && <span className="field__err" role="alert">{state.error}</span>}
+        {state?.error && <FieldError as="span">{state.error}</FieldError>}
       </div>
     </form>
   );

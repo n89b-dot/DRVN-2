@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 
-import { Button, Dialog, TextLink } from "@/components/ui";
+import { Button, Dialog, FieldError, FieldSuccess, TextLink } from "@/components/ui";
 
 import { addPurchaseToCar } from "./add-to-car-actions";
 
@@ -41,7 +41,7 @@ export function AddToCar({
   // Once the row does name the car, the way to it sits beside the answer.
   if (done) {
     return (
-      <p role="status" className="field__ok !block">
+      <FieldSuccess role="status" className="!block">
         {done}
         {addedTo && (
           <>
@@ -51,7 +51,7 @@ export function AddToCar({
             </TextLink>
           </>
         )}
-      </p>
+      </FieldSuccess>
     );
   }
   if (addedTo) {
@@ -104,9 +104,9 @@ export function AddToCar({
         </Button>
       )}
       {error && (
-        <p role="alert" className="field__err">
+        <FieldError>
           {error}
-        </p>
+        </FieldError>
       )}
       <Dialog open={open} onClose={() => setOpen(false)} label={`Add ${title} to a car`}>
         <h2 className="text-section">Which car did it go on?</h2>

@@ -6,6 +6,7 @@ import { useOptimistic, useState, useTransition } from "react";
 import {
   Badge,
   EmptyState,
+  FieldError,
   Message,
   MessageComposer,
   MessageThread,
@@ -262,9 +263,9 @@ export function QASection({
         </fieldset>
       )}
       {state.error && (
-        <p role="alert" aria-live="polite" className="field__err mt-2">
+        <FieldError aria-live="polite" className="mt-2">
           {state.error}
-        </p>
+        </FieldError>
       )}
     </div>
   );

@@ -14,9 +14,11 @@ import { DISPUTE_CATEGORIES } from "@/features/commerce/disputes";
 import {
   Badge,
   Button,
+  FieldError,
   HiddenField,
+  PhotoAction,
+  PhotoTile,
   PlainInput,
-  Pressable,
   Select,
   TextArea,
   TextField,
@@ -29,9 +31,9 @@ function Result({ state }: { state: CommerceState }) {
   if (!state.error && !state.ok) return null;
   return (
     state.error ? (
-      <p role="alert" aria-live="polite" className="field__err">
+      <FieldError aria-live="polite">
         {state.error}
-      </p>
+      </FieldError>
     ) : (
       <Badge as="p" tone="ok" role="alert" aria-live="polite">
         {state.ok}
@@ -259,14 +261,14 @@ export function DisputeEvidenceForm({ orderId, userId }: { orderId: string; user
       <PlainInput ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => handleFile(e.target.files)} />
       {path ? (
         <>
-          <span className="thumb self-start">
+          <PhotoTile as="span" className="self-start">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {previewUrl && <img src={previewUrl} alt="Evidence photo, ready to attach" />}
-            <Pressable type="button" onClick={() => clearStaged()} className="thumb__x" aria-label="Remove photo">
+            <PhotoAction onClick={() => clearStaged()} aria-label="Remove photo">
               ✕
-            </Pressable>
-          </span>
-          <PlainInput name="note" maxLength={500} placeholder="What does this photo show? — optional" className="ctl max-w-none" aria-label="Evidence note" />
+            </PhotoAction>
+          </PhotoTile>
+          <PlainInput name="note" maxLength={500} placeholder="What does this photo show? — optional" className="max-w-none" aria-label="Evidence note" />
           <Button variant="live" type="submit" disabled={pending} className="justify-self-start">
             {pending ? "Attaching…" : "Attach to the dispute"}
           </Button>
@@ -277,9 +279,9 @@ export function DisputeEvidenceForm({ orderId, userId }: { orderId: string; user
         </Button>
       )}
       {uploadError && (
-        <p role="alert" aria-live="polite" className="field__err">
+        <FieldError aria-live="polite">
           {uploadError}
-        </p>
+        </FieldError>
       )}
       <Result state={state} />
     </form>

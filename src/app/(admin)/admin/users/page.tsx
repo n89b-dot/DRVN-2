@@ -1,4 +1,3 @@
-import Link from "next/link";
 
 import { adminResumeAccountDeletion, adminSuspendUser, adminUnsuspendUser } from "@/lib/admin/actions";
 import { deletionBlockerLabel, isDeletionPending, SUSPENDED_TONE } from "@/lib/admin/presentation";
@@ -12,12 +11,13 @@ import {
   Badge,
   Block,
   buttonClass,
+  FilterGroup,
+  FilterLink,
   HiddenField,
   PageHead,
   RowMeta,
   RowTitle,
   SearchField,
-  SectionLabel,
   TileHead,
 } from "@/components/ui";
 
@@ -188,21 +188,16 @@ export default async function AdminUsersPage({
           {activeState !== "all" && <HiddenField name="state" value={activeState} />}
         </form>
 
-        <div className="filters" role="group" aria-label="Filter by state">
-          <SectionLabel className="filters__label">State</SectionLabel>
+        <FilterGroup label="State" ariaLabel="Filter by state">
           {USER_STATE_FILTERS.map((f) => (
-          <Link
-            key={f.key}
-            href={`/admin/users?${new URLSearchParams({
+          <FilterLink selected={activeState === f.key} key={f.key} href={`/admin/users?${new URLSearchParams({
               ...(q ? { q } : {}),
               ...(f.key !== "all" ? { state: f.key } : {}),
-            })}`}
-            className={cx("fbtn", activeState === f.key && "is-on")}
-          >
+            })}`}>
             {f.label}
-          </Link>
+          </FilterLink>
         ))}
-        </div>
+        </FilterGroup>
       </div>
 
       {rows.length ? (

@@ -4,7 +4,7 @@ import { Component, type ComponentType, type ReactNode } from "react";
 
 import { COMPONENT_EXAMPLES } from "@/components/examples";
 import { examplesOf } from "@/components/examples/types";
-import { Block, TileHead } from "@/components/ui";
+import { Block, FieldError, TileHead } from "@/components/ui";
 import { cx } from "@/lib/format";
 
 /** What the page knows about a component, from the registry. */
@@ -26,9 +26,9 @@ class ExampleBoundary extends Component<{ label: string; children: ReactNode }, 
   render() {
     if (this.state.error) {
       return (
-        <p role="alert" className="text-micro text-live">
+        <FieldError>
           {this.props.label} could not be drawn: {this.state.error.message}
-        </p>
+        </FieldError>
       );
     }
     return this.props.children;
@@ -74,9 +74,9 @@ export function ComponentTile({ entry }: { entry: ComponentTileEntry }) {
         ) : null}
       </dl>
       {examples.length === 0 ? (
-        <p role="alert" className="mt-4 text-micro text-live">
+        <FieldError className="mt-4">
           No example yet: add src/components/examples for {entry.name}.
-        </p>
+        </FieldError>
       ) : (
         examples.map(([key, example]) => {
           const Render = example.render as ComponentType;

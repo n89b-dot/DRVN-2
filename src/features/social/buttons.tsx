@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 
 
-import { AuthIntentDialog, buttonClass, Pressable } from "@/components/ui";
+import { AuthIntentDialog, buttonClass, FieldError, Pressable } from "@/components/ui";
 import { Icon } from "@/components/ui/icons";
 import { cx } from "@/lib/format";
 
@@ -104,7 +104,7 @@ export function SaveButton({
         } data-tip={variant === "icon" ? (saved ? "Saved" : "Save") : undefined}>
         {variant === "icon" ? <Icon name="bookmark" className="savebtn__ico" /> : saved ? "Saved" : "Save"}
       </Pressable>
-      {error && <span role="alert" aria-live="polite" className="field__err">{error}</span>}
+      {error && <FieldError as="span" aria-live="polite">{error}</FieldError>}
       <AuthIntentDialog
         open={askAuth}
         onClose={() => setAskAuth(false)}
@@ -158,7 +158,7 @@ export function FollowButton({
       <Pressable pressFeedback type="button" onClick={onClick} disabled={pending} className={toggleClass(following)} aria-pressed={following}>
         {following ? labels[1] : labels[0]}
       </Pressable>
-      {error && <span role="alert" aria-live="polite" className="field__err">{error}</span>}
+      {error && <FieldError as="span" aria-live="polite">{error}</FieldError>}
       <AuthIntentDialog
         open={askAuth}
         onClose={() => setAskAuth(false)}

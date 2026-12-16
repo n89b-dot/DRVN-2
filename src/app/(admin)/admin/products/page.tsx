@@ -1,6 +1,5 @@
-import Link from "next/link";
 
-import { MetricCard, PageHead, RowMeta, SheetTabs } from "@/components/ui";
+import { FilterGroup, FilterLink, MetricCard, PageHead, RowMeta, SheetTabs } from "@/components/ui";
 import {
   getIdentityReviews,
   getProductCoverage,
@@ -9,7 +8,6 @@ import {
   type IdentityReviewKind,
   type IdentityReviewsResult,
 } from "@/lib/admin/product-identity";
-import { cx } from "@/lib/format";
 
 import { ConsoleEmpty } from "../_components/console-empty";
 import { Pager } from "../_components/pager";
@@ -120,16 +118,16 @@ export default async function AdminProductsPage({
         </MetricCard>
       </section>
 
-      <div className="filters mb-2" role="group" aria-label="Filter by kind">
-        <Link href={kindHref()} className={cx("fbtn", !activeKind && "is-on")}>
+      <FilterGroup ariaLabel="Filter by kind" className="mb-2">
+        <FilterLink selected={!activeKind} href={kindHref()}>
           All
-        </Link>
+        </FilterLink>
         {IDENTITY_REVIEW_KINDS.map((k) => (
-          <Link key={k.kind} href={kindHref(k.kind)} className={cx("fbtn", activeKind === k.kind && "is-on")}>
+          <FilterLink selected={activeKind === k.kind} key={k.kind} href={kindHref(k.kind)}>
             {k.label}
-          </Link>
+          </FilterLink>
         ))}
-      </div>
+      </FilterGroup>
       {explain && <RowMeta className="mb-4">{explain}</RowMeta>}
 
       <SheetTabs

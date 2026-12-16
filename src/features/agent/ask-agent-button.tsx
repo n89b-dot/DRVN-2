@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 
-import { Badge, Button, ButtonLink, useSidePanel } from "@/components/ui";
+import { Badge, Button, ButtonLink, FieldHint, useSidePanel } from "@/components/ui";
 
 import type { AgentAboutRef } from "./agent-panel";
 
@@ -36,9 +36,9 @@ export function AskAgentButton({
           </Button>
           <Badge>Beta</Badge>
         </span>
-        <span id={reasonId} className="field__hint !mt-0">
+        <FieldHint as="span" id={reasonId} className="!mt-0">
           {disabledReason}
-        </span>
+        </FieldHint>
       </span>
     );
   }

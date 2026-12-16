@@ -64,7 +64,7 @@ export function OpenReportsList({ rows }: { rows: AdminReportRow[] }) {
     <>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
         <label className="flex items-center gap-2 text-micro">
-          <PlainInput type="checkbox" className="sq" checked={allSelected} disabled={!ready} onChange={toggleAll} aria-label="Select all reports shown" />
+          <PlainInput type="checkbox" checked={allSelected} disabled={!ready} onChange={toggleAll} aria-label="Select all reports shown" />
           Select all shown
         </label>
         <RowMeta as="span" className="!mb-0">{selected.size} selected</RowMeta>
@@ -85,7 +85,7 @@ export function OpenReportsList({ rows }: { rows: AdminReportRow[] }) {
           <div key={r.id} className="jobrow" data-testid="report-row">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <label className="flex items-start gap-2">
-                <PlainInput type="checkbox" className="sq mt-1" checked={selected.has(r.id)} disabled={!ready} onChange={() => toggleOne(r.id)} aria-label={`Select report on ${r.subjectLabel}`} />
+                <PlainInput type="checkbox" className="mt-1" checked={selected.has(r.id)} disabled={!ready} onChange={() => toggleOne(r.id)} aria-label={`Select report on ${r.subjectLabel}`} />
                 <span className="flex flex-wrap items-baseline gap-2">
                   <Badge tone="live">{REASON_LABEL[r.reason]}</Badge>
                   <RowTitle href={r.subjectHref}>

@@ -9,6 +9,9 @@ import {
   Block,
   Button,
   DataRow,
+  FieldError,
+  FieldHint,
+  FieldRow,
   PageHead,
   PlainInput,
   Pressable,
@@ -82,15 +85,15 @@ function NotificationPrefsForm({ prefs }: { prefs: unknown }) {
                 </span>
                 <RowMeta as="span" className="block">{pref.hint}</RowMeta>
               </span>
-              <PlainInput type="checkbox" name={`pref_${pref.key}`} defaultChecked={prefEnabled(prefs, pref.key)} className="sq shrink-0" />
+              <PlainInput type="checkbox" name={`pref_${pref.key}`} defaultChecked={prefEnabled(prefs, pref.key)} className="shrink-0" />
             </label>
           ))}
         </div>
       ))}
       {state.error && (
-        <p role="alert" aria-live="polite" className="field__err mt-3">
+        <FieldError aria-live="polite" className="mt-3">
           {state.error}
-        </p>
+        </FieldError>
       )}
       <ActionFooter status={saved ? { kind: "ok", message: "Preferences saved" } : null}>
         <Button type="submit" loading={pending} pendingLabel="Saving…">
@@ -402,7 +405,7 @@ export function SettingsPanel({
               onChange={(event) => setProfileField("link_website", event.target.value)}
               placeholder="https://…"
             />
-            <div className="field--row">
+            <FieldRow>
               <TextField
                 id="profile-link_instagram"
                 name="link_instagram"
@@ -423,11 +426,11 @@ export function SettingsPanel({
                 placeholder="https://youtube.com/…"
                 fieldClassName="!mb-0"
               />
-            </div>
+            </FieldRow>
             {state.error && (
-              <p role="alert" aria-live="polite" className="field__err mt-3">
+              <FieldError aria-live="polite" className="mt-3">
                 {state.error}
-              </p>
+              </FieldError>
             )}
             <ActionFooter
               status={saved && !pending && !state.error ? { kind: "ok", message: "Profile saved" } : null}
@@ -453,18 +456,18 @@ export function SettingsPanel({
           (agentSection ?? (
             <Block as="section" id="agent">
               <TileHead label="Agent" />
-              <p className="field__hint max-w-[62ch]">Your agent isn&apos;t available yet. This is where you&apos;ll choose how far it may go.</p>
+              <FieldHint className="max-w-[62ch]">Your agent isn&apos;t available yet. This is where you&apos;ll choose how far it may go.</FieldHint>
             </Block>
           ))}
 
         {active === "payments" && (
         <Block as="section" quiet id="payments">
           <TileHead label={<>Payments &amp; fees</>} end={<>{!paymentsLive && <Badge tone="muted">Test mode</Badge>}</>} />
-          <p className="field__hint max-w-[62ch]">
+          <FieldHint className="max-w-[62ch]">
             {paymentsLive
               ? "Payments run live through Stripe."
               : "Test mode — no real money moves yet."}
-          </p>
+          </FieldHint>
           <div className="mt-3">
             <div className="sheet__row">
               <span>DRVN fee on a sale</span>
@@ -479,10 +482,10 @@ export function SettingsPanel({
               <b>Free</b>
             </div>
           </div>
-          <p className="field__hint mt-3 max-w-[62ch]">
+          <FieldHint className="mt-3 max-w-[62ch]">
             The buyer pays the asking price plus your shipping. DRVN&apos;s 10% is taken on that
             whole amount and comes out of your payout, so what you list is what they see.
-          </p>
+          </FieldHint>
           <div className="mt-4 flex flex-wrap gap-4">
             <TextLink href="/orders">
               Purchase &amp; sales history →
@@ -503,20 +506,20 @@ export function SettingsPanel({
         {active === "danger" && (
         <Block as="section" id="danger">
           <TileHead label="Your data" />
-          <p className="field__hint max-w-[62ch]">
+          <FieldHint className="max-w-[62ch]">
             Request a private package of your account, content, both sides of your conversations
             and transactions, delivery records, and authorized evidence. Large packages resume
             safely and expire after seven days.
-          </p>
+          </FieldHint>
           <div className="mb-6 mt-3">
             <ExportAccount />
           </div>
           <TileHead label="Delete your account" />
-          <p className="field__hint max-w-[62ch]">
+          <FieldHint className="max-w-[62ch]">
             Deleting removes your profile, cars, photos and listings. If you have an order still
             in progress, deletion waits until it&apos;s settled. Records of past sales are kept
             without your name where the law requires it.
-          </p>
+          </FieldHint>
           <div className="mt-4">
             <DeleteAccount proof={identityProof} status={deletionStatus} />
           </div>
