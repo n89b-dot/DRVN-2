@@ -183,6 +183,23 @@
     align-items: center;
     gap: 4px;
   }
+  /* A grey round icon button: More, beside a conversation's head. */
+  .menu__opener--round {
+    justify-content: center;
+    width: var(--touch);
+    height: var(--touch);
+    border-radius: var(--radius-pill);
+    background: var(--canvas-2);
+    color: var(--ink);
+    transition: transform var(--t-press-back) var(--ease-spring);
+  }
+  .menu__opener--round:hover {
+    background: var(--canvas-3);
+  }
+  .menu__opener--round:active {
+    transform: scale(var(--press-scale));
+    transition-duration: var(--t-press);
+  }
   .menu__chev {
     width: 16px;
     height: 16px;

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-import { EmptyState, PageFrame } from "@/components/ui";
+import { EmptyState, PageFrame, SplitView } from "@/components/ui";
 import { loadUnreadMessages } from "@/lib/shell-counts";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 
@@ -28,18 +28,15 @@ export default async function MessagesPage({
 
   return (
     <PageFrame className="pb-6">
-      <div className="msgsplit msgsplit--inbox">
-        <aside className="msgsplit__list">
-          <InboxPane supabase={supabase} me={user.id} params={params} unreadPeople={unreadPeople} />
-        </aside>
-        <section className="msgsplit__pane" aria-label="Conversation">
-          <div className="msgsplit__empty">
-            <EmptyState icon="comment" title="Pick someone to talk to">
-              Each conversation is one person — every order and offer between you, in one place.
-            </EmptyState>
-          </div>
-        </section>
-      </div>
+      <SplitView
+        show="list"
+        paneLabel="Conversation"
+        inbox={<InboxPane supabase={supabase} me={user.id} params={params} unreadPeople={unreadPeople} />}
+      >
+        <EmptyState icon="comment" title="Pick someone to talk to">
+          Each conversation is one person — every order and offer between you, in one place.
+        </EmptyState>
+      </SplitView>
     </PageFrame>
   );
 }

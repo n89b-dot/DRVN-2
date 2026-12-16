@@ -1,6 +1,7 @@
-import { Block, DataRow, SplitView, TextLink } from "@/components/ui";
+import { ConversationHead, ConversationRow } from "@/components/commerce";
+import { Block, DataRow, EmptyState, SplitView, TextLink } from "@/components/ui";
 
-import { LONG_NOTE } from "./fixtures";
+import { LONG_NOTE, MEMBERS } from "./fixtures";
 import type { Example, ExampleMeta } from "./types";
 
 export default {
@@ -37,6 +38,34 @@ export const Aside: Example = {
         </Block>
       }
     >
+      <Block>{LONG_NOTE}</Block>
+    </SplitView>
+  ),
+};
+
+const PEOPLE = (
+  <div className="grid gap-1">
+    <ConversationRow href="#kaito" active name={MEMBERS.kaito.name} avatar={null} when="2026-12-14T16:56:00Z" whenLabel="1d" preview="Dropped off at the depot." />
+    <ConversationRow href="#marisol" name={MEMBERS.marisol.name} avatar={null} when="2026-12-15T08:20:00Z" whenLabel="2h" preview="I can hold them until Friday." unread={2} />
+  </div>
+);
+
+export const InboxList: Example = {
+  name: "A list beside nothing open yet: on a phone only the list shows",
+  render: () => (
+    <SplitView show="list" paneLabel="Conversation" inbox={PEOPLE}>
+      <EmptyState icon="comment" title="Pick someone to talk to">
+        Each conversation is one person.
+      </EmptyState>
+    </SplitView>
+  ),
+};
+
+export const InboxDetail: Example = {
+  name: "A list beside the one open: on a phone only the pane shows, with the way back",
+  render: () => (
+    <SplitView show="detail" paneLabel={`Conversation with ${MEMBERS.kaito.name}`} back={{ href: "#messages", label: "Messages" }} inbox={PEOPLE}>
+      <ConversationHead name={MEMBERS.kaito.name} sub="@kaito · 1 deal with you" />
       <Block>{LONG_NOTE}</Block>
     </SplitView>
   ),

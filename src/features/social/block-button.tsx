@@ -2,17 +2,69 @@
 
 import { useActionState, useState } from "react";
 
-import { Button, HiddenField, ResultNote } from "@/components/ui";
+import { Button, Dialog, DialogActions, DialogPanel, FieldHint, HiddenField, ResultNote, SectionLabel } from "@/components/ui";
 
 import { blockMember, unblockMember, type BlockState } from "./block-actions";
 
 /**
  * Block / Unblock a member (N54). Quiet, like Report: a jumplink-weight
  * button, then one confirm. The other member is never told.
+ *
+ * Given `open` and `onOpenChange` it draws no button: something else opens
+ * it (a "Block" row in a Menu), and the confirm is a dialog. Focus goes back
+ * to whatever had it when the dialog opened.
  */
-export function BlockButton({ memberId, memberName, blocked = false }: { memberId: string; memberName: string; blocked?: boolean }) {
+export function BlockButton({
+  memberId,
+  memberName,
+  blocked = false,
+  open,
+  onOpenChange,
+}: {
+  memberId: string;
+  memberName: string;
+  blocked?: boolean;
+  /** Opened from elsewhere: the confirm is a dialog, and no button is drawn. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}) {
   const [confirming, setConfirming] = useState(false);
   const [state, action, pending] = useActionState<BlockState, FormData>(blocked ? unblockMember : blockMember, {});
+
+  if (open !== undefined) {
+    const close = () => onOpenChange?.(false);
+    const verb = blocked ? "Unblock" : "Block";
+    return (
+      <Dialog open={open} onClose={close} label={`${verb} ${memberName}`} align="center">
+        <DialogPanel className="text-left">
+          <SectionLabel variant="heading">
+            {verb} {memberName}?
+          </SectionLabel>
+          <FieldHint className="mt-1">
+            {blocked
+              ? "They won't be told."
+              : "They won't be told. Messages about an order you share still go through."}
+          </FieldHint>
+          {state.ok ? (
+            <div className="mt-4">
+              <ResultNote ok={state.ok} />
+            </div>
+          ) : (
+            <form action={action} className="mt-4">
+              <HiddenField name="member_id" value={memberId} />
+              <ResultNote error={state.error ?? null} />
+              <DialogActions>
+                <Button onClick={close}>Cancel</Button>
+                <Button type="submit" variant="live" loading={pending} pendingLabel={blocked ? "Unblocking…" : "Blocking…"}>
+                  {verb} {memberName}
+                </Button>
+              </DialogActions>
+            </form>
+          )}
+        </DialogPanel>
+      </Dialog>
+    );
+  }
 
   if (state.ok) return <ResultNote ok={state.ok} />;
 

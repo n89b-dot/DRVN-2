@@ -2,6 +2,8 @@ import { createElement, type ReactNode } from "react";
 
 import { cx } from "@/lib/format";
 
+import { TextLink } from "./text-link";
+
 /**
  * The column every page sits in. `full` is the standard page width; `wide`,
  * `medium` and `narrow` are the narrower columns for pages with less beside
@@ -57,29 +59,73 @@ export function FormPage({
  * a list of sections leads on the left and the chosen one fills the rest
  * (settings). With `aside` the main content leads and a summary sits on the
  * right in a third of the width (cart, checkout).
+ *
+ * With `inbox` a list sits beside the one thing open (Messages, an offer
+ * beside the offers list). From 981px the list sticks at the top and scrolls
+ * on its own beside the pane. Narrower, only one shows, and the route says
+ * which: `show="list"` (nothing is open: the pane holds what to say instead,
+ * shown only beside the list) or `show="detail"` (the list goes, and `back`
+ * is a link to it, drawn on a phone only).
  */
-export function SplitView({
-  index,
-  aside,
-  as = "div",
-  className,
-  children,
-}: (
-  | { index: ReactNode; aside?: never }
-  | { aside: ReactNode; index?: never }
-) & {
-  as?: "div" | "section";
-  /** Alignment hooks only (`items-start`). */
-  className?: string;
-  children: ReactNode;
-}) {
-  if (index !== undefined) {
+export function SplitView(
+  props:
+    | {
+        index: ReactNode;
+        aside?: never;
+        inbox?: never;
+        as?: "div" | "section";
+        /** Alignment hooks only (`items-start`). */
+        className?: string;
+        children: ReactNode;
+      }
+    | {
+        aside: ReactNode;
+        index?: never;
+        inbox?: never;
+        as?: "div" | "section";
+        className?: string;
+        children: ReactNode;
+      }
+    | {
+        /** The list. */
+        inbox: ReactNode;
+        index?: never;
+        aside?: never;
+        /** Which one a narrow screen shows. */
+        show: "list" | "detail";
+        /** The pane's name ("Conversation with Kaito"). */
+        paneLabel: string;
+        /** `detail` only: the way back to the list on a phone. */
+        back?: { href: string; label: string };
+        /** The pane: the thing open, or with `show="list"` what to say
+         *  while nothing is. */
+        children: ReactNode;
+      },
+) {
+  if ("show" in props) {
+    const { inbox, show, paneLabel, back, children } = props;
+    return (
+      <div className={cx("splitinbox", show === "list" ? "splitinbox--list" : "splitinbox--detail")}>
+        <aside className="splitinbox__list">{inbox}</aside>
+        <section className="splitinbox__pane" aria-label={paneLabel}>
+          {show === "detail" && back ? (
+            <TextLink href={back.href} className="splitinbox__back">
+              ← {back.label}
+            </TextLink>
+          ) : null}
+          {show === "list" ? <div className="splitinbox__empty">{children}</div> : children}
+        </section>
+      </div>
+    );
+  }
+  const { as = "div", className, children } = props;
+  if (props.index !== undefined) {
     return createElement(
       as,
       { className: cx("grid items-start gap-6 md:grid-cols-[200px_1fr]", className) },
-      index,
+      props.index,
       children,
     );
   }
-  return createElement(as, { className: cx("grid gap-6 lg:grid-cols-[2fr_1fr]", className) }, children, aside);
+  return createElement(as, { className: cx("grid gap-6 lg:grid-cols-[2fr_1fr]", className) }, children, props.aside);
 }
