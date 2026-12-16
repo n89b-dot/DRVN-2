@@ -86,7 +86,7 @@ export function AgentSection({ initialMode, running }: { initialMode: AgentMode;
             result.error ? { kind: "error", message: result.error } : result.ok ? { kind: "ok", message: result.ok } : null
           }
         >
-          <Button type="submit" loading={pending} pendingLabel="Saving…" variant={willStop ? "destructive" : "default"}>
+          <Button type="submit" loading={pending} pendingLabel="Saving…" variant={willStop ? "destructive" : "live"}>
             {willStop ? `Save and stop ${running} running` : "Save agent setting"}
           </Button>
         </ActionFooter>

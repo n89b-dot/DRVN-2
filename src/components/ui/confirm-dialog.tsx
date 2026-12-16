@@ -12,7 +12,9 @@ export type ConfirmDialogProps = {
   consequences: string[] | React.ReactNode;
   confirmLabel: string;
   cancelLabel?: string;
-  /** Money/inventory-affecting or irreversible actions get the one --live button. */
+  /** Marks a money/inventory-affecting or irreversible action. The confirm is
+   * the dialog's one black button either way: the open dialog is the view, and
+   * danger is said in the consequences, never in red (DESIGN.md). */
   destructive?: boolean;
   /** Trigger content, rendered inside the opening button. */
   children: React.ReactNode;
@@ -108,7 +110,8 @@ export function ConfirmDialog({
           type={formAction || onSubmit ? "submit" : "button"}
           onClick={formAction || onSubmit ? undefined : () => onConfirm?.()}
           disabled={pending || confirmBlocked}
-          className={destructive ? "btn btn--live" : "btn"}
+          className="btn btn--live"
+          data-destructive={destructive || undefined}
         >
           {pending ? "Working…" : confirmLabel}
         </button>

@@ -87,7 +87,7 @@ export function ReviewForm({
         }
       />
 
-      <Button type="submit" disabled={pending || !canSubmit} className="w-fit">
+      <Button type="submit" variant="live" disabled={pending || !canSubmit} className="w-fit">
         {pending ? "Posting…" : "Leave review"}
       </Button>
 

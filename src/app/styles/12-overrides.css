@@ -450,10 +450,6 @@
   align-self: center;
   margin: 0;
 }
-.peoplerows .order__actions .btn {
-  min-height: 40px;
-  padding: 8px 16px;
-}
 
 /* ---------- skip link (R3): visually hidden until focused ---------- */
 .skip-link {
@@ -952,8 +948,7 @@ a.byline:hover {
 .catside__row[aria-current="page"] { background: var(--ink); color: var(--paper); }
 /* Night: a selected row or chip is a raised plate with an accent edge, not a
    white-inverted block glaring out of the graphite sheet. */
-[data-theme="dark"] .catside__row[aria-current="page"],
-[data-theme="dark"] .fbtn.is-on:not([role="tab"]) {
+[data-theme="dark"] .catside__row[aria-current="page"] {
   background: var(--tile);
   color: var(--ink);
   box-shadow: inset 0 0 0 1px var(--rule-mid), inset 3px 0 0 var(--live);

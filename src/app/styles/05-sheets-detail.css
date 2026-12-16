@@ -356,7 +356,6 @@
     white-space: nowrap;
   }
   .buybar .btn {
-    min-height: var(--touch);
     white-space: nowrap;
   }
   /* The bar retires wherever its page's real controls come back into view.

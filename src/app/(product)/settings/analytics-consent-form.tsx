@@ -55,7 +55,7 @@ export function AnalyticsConsentForm({ initialEnabled }: { initialEnabled: boole
                 : null
           }
         >
-          <Button type="submit" loading={pending} pendingLabel="Saving…">
+          <Button type="submit" variant="live" loading={pending} pendingLabel="Saving…">
             Save privacy preference
           </Button>
         </ActionFooter>

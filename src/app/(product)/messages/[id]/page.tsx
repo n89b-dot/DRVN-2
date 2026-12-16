@@ -158,7 +158,7 @@ export default async function ConversationPage({
                   amount={formatPrice(deal.amountCents)}
                   action={
                     deal.action && deal.kind === "order" ? (
-                      <ButtonLink href={deal.action.href} variant={deal.tone === "move" ? "default" : "ghost"}>
+                      <ButtonLink href={deal.action.href} variant={deal.tone === "move" ? "live" : "ghost"}>
                         {deal.action.label}
                       </ButtonLink>
                     ) : undefined

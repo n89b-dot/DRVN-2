@@ -1,102 +1,102 @@
 /* navigation — part of the Livesheet stylesheet, imported in order by
    src/app/globals.css. Everything here sits in @layer components. */
 @layer components {
-  /* ---------- tab strip — real tabs, .fbtn vocabulary ----------
-     Panel-switching tabs (car sheet, profile). Reuses the segmented control
-     already used by the marketplace rather than inventing a second
-     look, and keeps the radius on the tile scale (--r-ctl) instead of a fully
-     rounded capsule. Selection is ink, not signal red: red stays reserved for
-     things happening now. */
-  /* Page tabs read as navigation: Sans labels on a ruled baseline, the
-     current one inked with an accent underline. The filled mono blocks they
-     replaced looked like a row of buttons, and on a phone five of them ran
-     off-screen — hiding the Parts tab, which is the member's store. */
+  /* ---------- the chosen piece ----------
+     The black under the chosen chip or tab (`ChosenPiece`). It slides to the
+     new choice on the shared spring; with reduced movement it is a cut (the
+     global rule in 10-unlayered-motion.css). Its row is its positioning
+     parent, so it rides along when the row wraps or scrolls. */
+  .chosen-piece {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 0;
+    border-radius: var(--radius-pill);
+    background: var(--ink);
+    pointer-events: none;
+    visibility: hidden;
+  }
+  .has-piece > .chosen-piece {
+    visibility: visible;
+  }
+  .chosen-piece.is-live {
+    transition:
+      transform var(--t-slide) var(--ease-spring),
+      width var(--t-slide) var(--ease-spring),
+      height var(--t-slide) var(--ease-spring);
+  }
+
+  /* ---------- tab strip — real tabs ----------
+     Panel-switching tabs (car sheet, profile, the console). Tuner draws them
+     as one grey segmented pill: the tabs have no fill of their own and the
+     black piece slides under the chosen one, which takes the light words.
+     On a phone the pill stays inside the page's edge and scrolls sideways
+     when its tabs are wider than the screen. */
   .tabstrip {
+    position: relative;
+    isolation: isolate;
     display: flex;
-    gap: 2px 16px;
-    flex-wrap: wrap;
+    gap: 2px;
+    width: fit-content;
+    max-width: 100%;
     margin: 24px 0 24px;
-    border-bottom: 1px solid var(--rule-mid);
+    padding: 4px;
+    border-radius: var(--radius-pill);
+    background: var(--canvas-2);
+    overflow-x: auto;
+    scrollbar-width: none;
     /* SheetTabs scrolls the strip to the top on a phone tab change; this
        keeps it clear of the sticky bar. */
     scroll-margin-top: 88px;
   }
+  .tabstrip::-webkit-scrollbar {
+    display: none;
+  }
+  .tabstrip > .chosen-piece {
+    z-index: 0;
+  }
   .tabstrip [role="tab"] {
-    font-family: var(--sans);
-    font-size: var(--text-body-15);
-    font-weight: 500;
-    letter-spacing: 0;
-    text-transform: none;
-    background: transparent;
-    box-shadow: none;
-    border-radius: 0;
-    padding: 12px 0 12px;
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    flex: none;
+    white-space: nowrap;
     min-height: var(--touch);
-    margin-bottom: -1px;
-    color: var(--dim);
-    border-bottom: 2px solid transparent;
+    padding: 8px 16px;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    font-family: var(--sans);
+    font-size: var(--text-control);
+    line-height: var(--text-control--line-height);
+    font-weight: var(--text-control--font-weight);
+    letter-spacing: var(--text-control--letter-spacing);
+    color: var(--ink-2);
+    transition:
+      transform var(--t-press-back) var(--ease-spring),
+      color var(--t-fade) var(--ease-fade);
   }
   .tabstrip [role="tab"]:hover {
     color: var(--ink);
   }
+  .tabstrip [role="tab"]:active {
+    transform: scale(var(--press-scale));
+    transition-duration: var(--t-press);
+  }
   .tabstrip [role="tab"][aria-selected="true"] {
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+  .tabstrip.has-piece [role="tab"][aria-selected="true"] {
     background: transparent;
-    color: var(--ink);
-    border-bottom-color: var(--live);
   }
+  /* A count is a quiet number in the tab's own colour, never red. */
   .tabstrip .n {
-    margin-left: 4px;
-    opacity: 0.75;
-    font-size: var(--text-small-13);
     font-variant-numeric: tabular-nums;
-  }
-  /* Counts only turn red when the number really is live/new. */
-  .tabstrip .n--live {
-    color: var(--live);
-    opacity: 1;
-  }
-  /* Five tabs with counts fit a 358px phone column at this size, so the
-     whole strip — Parts included — is visible without scrolling. */
-  @media (max-width: 640px) {
-    .tabstrip {
-      column-gap: 16px;
-    }
-    .tabstrip [role="tab"] {
-      font-size: var(--text-small);
-    }
-    .tabstrip .n {
-      font-size: var(--text-label);
-      margin-left: 4px;
-    }
-  }
-  /* A phone gets one navigation axis, not a two-row chip wall. The strip holds
-     its line and scrolls sideways instead — the same recipe `.filters--scroll`
-     already uses for chip rows, so the two read as one vocabulary. Wrapping
-     "The build / For sale / Activity / Gallery" onto a second row pushed the
-     panel itself below the fold, which is the content the tabs exist to reach.
-     Desktop keeps wrapping: at that width there is nothing to wrap. */
-  @media (max-width: 760px) {
-    .tabstrip {
-      flex-wrap: nowrap;
-      overflow-x: auto;
-      scrollbar-width: none;
-      /* Bleed to the page gutter so the row continues off-sheet rather than
-         stopping short, and so the trailing tab can scroll fully clear of the
-         edge. `--gutter` comes from .wrap; outside one it falls back to 0. */
-      margin-left: calc(var(--gutter, 0px) * -1);
-      margin-right: calc(var(--gutter, 0px) * -1);
-      /* 2px vertical keeps focus rings off the scroll container's shear line. */
-      padding: 2px var(--gutter, 0px);
-      scroll-padding-left: var(--gutter, 0px);
-      scroll-padding-right: var(--gutter, 0px);
-    }
-    .tabstrip::-webkit-scrollbar {
-      display: none;
-    }
-    .tabstrip [role="tab"] {
-      flex: none;
-      white-space: nowrap;
-    }
   }
 
   [role="tabpanel"]:focus-visible {
@@ -125,85 +125,74 @@
     margin: clamp(4px, 1vw, 8px) 0 0;
   }
   .familynav__rows {
+    position: relative;
+    isolation: isolate;
     display: flex;
     align-items: stretch;
-    gap: 8px;
+    gap: 2px;
     min-width: 0;
-    padding: 8px;
-    background: var(--paper-deep);
-    border-radius: var(--r-ctl);
+    padding: 4px;
+    background: var(--canvas-2);
+    border-radius: var(--radius-pill);
     overflow-x: auto;
     scrollbar-width: none;
   }
   .familynav__rows::-webkit-scrollbar {
     display: none;
   }
+  .familynav__rows > .chosen-piece {
+    z-index: 0;
+  }
   .familynav__item {
     position: relative;
+    z-index: 1;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
     flex: none;
     white-space: nowrap;
-    min-height: 40px;
-    padding: 0 20px;
-    border-radius: calc(var(--r-ctl) - 4px);
-    font-family: var(--mono);
-    font-size: var(--text-label-11);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--dim);
+    min-height: var(--touch);
+    padding: 8px 16px;
+    border-radius: var(--radius-pill);
+    font-family: var(--sans);
+    font-size: var(--text-control);
+    line-height: var(--text-control--line-height);
+    font-weight: var(--text-control--font-weight);
+    letter-spacing: var(--text-control--letter-spacing);
+    color: var(--ink-2);
     transition:
-      color var(--t-fast) ease,
-      background var(--t-fast) ease;
+      transform var(--t-press-back) var(--ease-spring),
+      color var(--t-fade) var(--ease-fade);
   }
   .familynav__item:hover {
     color: var(--ink);
   }
+  .familynav__item:active {
+    transform: scale(var(--press-scale));
+    transition-duration: var(--t-press);
+  }
   .familynav__item.is-here {
-    background: var(--tile);
-    color: var(--ink);
+    background: var(--ink);
+    color: var(--on-ink);
   }
-  /* The live tick under the current sheet. */
-  .familynav__item.is-here::after {
-    content: "";
-    position: absolute;
-    left: 18px;
-    right: 18px;
-    bottom: 5px;
-    height: 2px;
-    border-radius: 1px;
-    background: var(--live);
+  .familynav__rows.has-piece > .familynav__item.is-here {
+    background: transparent;
   }
+  /* A count is never red (DESIGN.md, "Colour"): it takes the words' colour. */
   .familynav__n {
-    font-size: var(--text-label-10);
-    letter-spacing: 0.06em;
-    color: var(--live);
+    font-variant-numeric: tabular-nums;
   }
   @media (max-width: 640px) {
     .familynav {
       justify-content: flex-start;
       margin-top: 4px;
     }
-    .familynav__rows {
-      flex: 1 1 100%;
-      gap: 2px;
-      padding: 4px;
-    }
     /* Members share spare width when they fit and scroll when they don't —
        the touch floor holds at 40px either way. */
     .familynav__item {
       flex: 1 0 auto;
-      min-height: var(--touch);
-      padding: 0 12px;
-      font-size: var(--text-label-11);
-      letter-spacing: 0.06em;
-    }
-    .familynav__item.is-here::after {
-      left: 10px;
-      right: 10px;
-      bottom: 6px;
+      padding: 8px 12px;
     }
   }
 
@@ -301,6 +290,12 @@
     line-height: 1.55;
     max-width: 64ch;
   }
+  /* A row's quiet button sits in the row's last column; anywhere else it
+     takes its place like any other control. */
+  .bline .relbtn {
+    grid-row: 1;
+    grid-column: 4;
+  }
   .bline .chip {
     justify-self: end;
     align-self: center;
@@ -384,6 +379,8 @@
     min-width: 0;
   }
   .finder__refine {
+    position: relative;
+    isolation: isolate;
     display: flex;
     flex-wrap: wrap;
     gap: 8px 8px;

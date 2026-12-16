@@ -6,22 +6,23 @@ import { cx } from "@/lib/format";
 /**
  * The canonical action component — the `.btn` recipe as a semantic contract.
  *
- * Material's role here is behavioral only: variant = action hierarchy
- * (contained primary / contained default / outlined / text), loading is a
- * defined state rather than a per-page improvisation, and every variant keeps
- * the 40px compact touch floor the stylesheet already enforces. What the
- * button *looks* like — Plex Mono, brackets, ink/live fills, 10px control
- * radius, press scale — is Livesheet's, entirely from `globals.css`.
+ * Tuner (DESIGN.md, "Shape" and "Colour"): anything you press is a pill,
+ * 44px tall, in the control type, in sentence case as authored. One black
+ * button to a view, the next thing to press; every other button is grey. A
+ * press gives to 96% and springs back. Loading is a defined state rather than
+ * a per-page improvisation.
  *
  * Variant semantics (DRVN decides when):
- * - `default` — an ink-contained action; the workhorse.
- * - `live`    — THE action on a surface. One solid red per surface, never two.
- * - `ghost`   — secondary/outlined; sits beside a contained action.
- * - `destructive` — outlined red; the terminal negative. Never `live` styling.
- * - `quiet`   — the bracketed mono text action (`.relbtn`) for row-level
- *   release/remove actions inside ledgers and lists.
- * - `quiet-destructive` — the same text action, in red, for a row-level
- *   action that ends or removes something (delete a draft, withdraw).
+ * - `default` — a grey pill; the workhorse.
+ * - `live`    — THE action in a view, black. One to a view, never two.
+ * - `ghost`   — an outlined pill, beside a filled one or inside the panel.
+ * - `destructive` — a grey pill whose words say what ends. Red is never a
+ *   button (DESIGN.md: deep red is an error, in words), so it looks like
+ *   `default`; the variant keeps the meaning for the code and the docs.
+ * - `quiet`   — a pill with no fill until hovered (`.relbtn`), for row-level
+ *   release and remove actions inside ledgers and lists.
+ * - `quiet-destructive` — the same, for a row-level action that ends or
+ *   removes something (delete a draft, withdraw).
  */
 export type ButtonVariant = "default" | "live" | "ghost" | "destructive" | "quiet" | "quiet-destructive";
 

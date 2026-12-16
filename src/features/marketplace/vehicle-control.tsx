@@ -61,7 +61,7 @@ export function VehicleControl({ filters, selection, garage }: { filters: Listin
           }}><option value="" disabled>Choose one of your cars</option>{garage.map((car, index) => <option key={`${car.vehicle}-${index}`} value={index}>{car.label}</option>)}</PlainSelect></label>}
           <VehicleFilterField initial={selection} />
           <label className="grid gap-2">Vehicle year (optional)<PlainInput className="w-full max-w-none" name="vyear" type="number" min="1900" max={new Date().getFullYear() + 1} defaultValue={filters.vyear ?? ""} placeholder="Year not known" /></label>
-          <Button type="submit">Use vehicle</Button>
+          <Button type="submit" variant="live">Use vehicle</Button>
         </form>
       </BottomSheet>
     </div>

@@ -10,6 +10,7 @@ import {
   ChatComposer,
   DataRow,
   FilterButton,
+  FilterGroup,
   MessageBubble,
   MessageRun,
   MessageThread,
@@ -342,14 +343,13 @@ export function AgentChat({
                 </div>
               )}
               {photos.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2" role="group" aria-label="What are these photos for?">
-                  <span className="text-label text-dim">Photos for:</span>
+                <FilterGroup label="Photos for" ariaLabel="What are these photos for?" className="!m-0 items-center">
                   {(Object.keys(PHOTO_JOB_LABEL) as PhotoJob[]).map((job) => (
                     <FilterButton key={job} pressed={photoJob === job} onClick={() => setPhotoJob(job)}>
                       {PHOTO_JOB_LABEL[job]}
                     </FilterButton>
                   ))}
-                </div>
+                </FilterGroup>
               )}
               {photos.length > 0 && (
                 <span className="chatbox__pending">
