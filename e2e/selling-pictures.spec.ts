@@ -32,7 +32,7 @@ test.beforeAll(async () => {
   }
   const part = (title: string, status: string, category: string) => ({
     seller_id: people.shop,
-    title: `Selling pictures ${stamp} ${title}`,
+    title,
     category,
     price_cents: 32000,
     shipping_cents: 0,
