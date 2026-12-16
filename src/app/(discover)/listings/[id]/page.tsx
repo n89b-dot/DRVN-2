@@ -403,7 +403,10 @@ export default async function ListingPage({
       <div className="grid grid-cols-1 gap-6 min-[901px]:grid-cols-[minmax(0,1fr)_clamp(320px,36vw,400px)] min-[901px]:gap-x-8 min-[1181px]:gap-x-12">
         <div className="min-w-0 min-[901px]:col-start-1 min-[901px]:row-start-1">
           {gallery.length > 0 ? (
-            <Gallery images={gallery.map((image) => ({ url: image.url, alt: image.alt }))} label={listing.title} />
+            <Gallery
+              images={gallery.map((image) => ({ url: image.url, alt: image.alt, width: image.width, height: image.height }))}
+              label={listing.title}
+            />
           ) : (
             <EmptyState icon="image" title="No photos yet" hero>
               The seller hasn&apos;t photographed this part yet. Ask them below.

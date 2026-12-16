@@ -480,6 +480,10 @@
     cursor: zoom-in;
     -webkit-tap-highlight-color: transparent;
   }
+  /* A square or upright cover photo is framed square, as on its card. */
+  .gallery__hero--square {
+    aspect-ratio: 1;
+  }
   /* "1 / 12": which photo this is, on a small ink pill in the corner. */
   .gallery__count {
     position: absolute;

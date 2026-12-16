@@ -1572,7 +1572,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     layer: "primitive",
     category: "media",
     status: "active",
-    description: "A part's photos: one 4:3 photo at the stage radius with a \"1 / 12\" counter in its corner, and under it the thumbnails as a sideways strip on a Ruler (64px squares, the shown one outlined in ink). The photo opens the full-screen lightbox.",
+    description: "A part's photos: one photo at the stage radius, framed 4:3, or square when the cover photo's stored size says it is square or upright (`photoShape`, as on the part card), with a \"1 / 12\" counter in its corner, and under it the thumbnails as a sideways strip on a Ruler (64px squares, the shown one outlined in ink). The photo opens the full-screen lightbox.",
     use: "The part page's photos.",
     avoid: "A car's photos on its build page (VehicleGallery), or words over a photo.",
     cssRecipe: ".gallery",
