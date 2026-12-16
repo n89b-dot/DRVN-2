@@ -2,42 +2,39 @@
    src/app/globals.css. Everything here sits in @layer components. */
 @layer components {
   /* ---------- in-system form controls ---------- */
+  /* A field is a grey block with no outline (DESIGN.md: blocks are told
+     from the page by their colour). It lightens to the raised white and
+     takes a thin black ring while you type in it; an error rings it in the
+     danger colour and says so in words beneath. */
   .ctl {
-    /* What people type is read back as text, so it's set in Sans. Mono at
-       16px made every form read like a terminal. */
     font-family: var(--sans);
-    font-size: var(--text-control);
+    font-size: var(--text-body);
     color: var(--ink);
-    background: var(--paper-deep);
-    border: 1px solid transparent; /* rest border so invalid/ok states paint */
-    border-radius: var(--r-ctl);
-    /* 8px of air from the edge to the text: the hairline border is part of
-       it, so 7px padding + 1px border; 7 + 24 line + 7 + 2 = the 40px floor. */
-    padding: calc(8px - 1px) 12px;
+    background: var(--canvas-2);
+    border: 1px solid transparent; /* holds the box steady; rings are inset shadows */
+    border-radius: var(--radius-field);
+    padding: calc(12px - 1px) 16px;
+    min-height: 48px;
     min-width: 0;
     width: 100%;
     max-width: 320px;
     transition:
-      border-color var(--t-fast) ease,
-      background var(--t-fast) ease;
+      background var(--t-fade-out) var(--ease-fade),
+      box-shadow var(--t-fade-out) var(--ease-fade);
   }
-  .ctl:hover:not(:disabled) {
-    border-color: var(--rule-mid);
+  .ctl:hover:not(:disabled, :focus) {
+    background: var(--canvas-3);
+  }
+  .ctl:focus {
+    background: var(--raised);
+    box-shadow: inset 0 0 0 1.5px var(--ink);
   }
   .ctl:disabled {
     opacity: 0.55;
     cursor: not-allowed;
   }
-  /* A control on a raised surface (a tile, a sheet, the filter panel) is
-     outlined instead of filled: beige-on-beige plates lost their edges and
-     every panel read as a stack of blocks. Zero-specificity :where keeps
-     the state rules (invalid/ok/hover) above in charge. */
-  :where(.tile, .sheet, .bsheet__panel, .finder__refine) .ctl {
-    background: var(--tile-2);
-    border-color: var(--rule-mid);
-  }
   .ctl::placeholder {
-    color: var(--dim);
+    color: var(--ink-3);
   }
   /* Selects drop the browser chrome and draw their own caret: the native
      glyph sat flush against the label with no air, and its position drifted
@@ -157,55 +154,87 @@
   .combo .ctl {
     max-width: none;
   }
+  /* A menu floats, so it is the one block with a shadow (DESIGN.md). */
   .combo__pop {
     position: absolute;
     z-index: 30;
-    top: calc(100% + 4px);
+    top: calc(100% + 8px);
     left: 0;
     right: 0;
-    background: var(--tile);
-    border: 1px solid var(--rule-mid);
-    border-radius: var(--r-ctl);
-    box-shadow: 0 12px 28px var(--scrim);
+    background: var(--raised);
+    border-radius: var(--radius-photo);
+    box-shadow: var(--shadow-float);
     overflow: hidden;
   }
   .combo__list {
     list-style: none;
     margin: 0;
-    padding: 4px;
+    padding: 8px;
     max-height: 264px;
     overflow-y: auto;
   }
   .combo__opt {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
     gap: 8px;
-    font-family: var(--mono);
-    font-size: var(--text-small);
+    min-height: var(--touch);
+    font-family: var(--sans);
+    font-size: var(--text-body);
     padding: 8px 12px;
-    border-radius: calc(var(--r-ctl) - 4px);
+    border-radius: var(--radius-field);
     cursor: pointer;
   }
   .combo__opt.is-active {
-    background: var(--ghost-strong);
+    background: var(--canvas-2);
   }
   .combo__opt.is-selected {
-    color: var(--live);
+    color: var(--ink);
+    font-weight: 600;
   }
   .combo__optnote {
     font-size: var(--text-label-11);
     color: var(--dim);
   }
   .combo__note {
-    font-family: var(--mono);
-    font-size: var(--text-label);
-    color: var(--dim);
+    font-family: var(--sans);
+    font-size: var(--text-small);
+    color: var(--ink-3);
     padding: 12px;
   }
   .combo__foot {
-    border-top: 1px solid var(--rule-soft);
+    border-top: 1px solid var(--hair);
     padding: 8px 12px;
+  }
+  /* FilterPopover: a chip that opens a small floating menu of one filter's
+     fields, with Apply at its foot. */
+  .fpop {
+    position: relative;
+    display: inline-block;
+  }
+  .fpop__caret {
+    display: inline-flex;
+    margin-left: 4px;
+  }
+  .fpop__panel {
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + 8px);
+    left: 0;
+    width: min(320px, calc(100vw - 32px));
+    display: grid;
+    gap: 12px;
+    padding: 16px;
+    background: var(--raised);
+    border-radius: var(--radius-photo);
+    box-shadow: var(--shadow-float);
+  }
+  .fpop--end .fpop__panel {
+    left: auto;
+    right: 0;
+  }
+  .fpop__panel[hidden] {
+    display: none;
   }
   /* Search suggestions — the `.search` plate's popover. Sans like the field
      and the group heads (mono options read as a different system), labels
@@ -268,8 +297,8 @@
 
   textarea.ctl {
     font-family: var(--sans);
-    font-size: var(--text-control);
-    line-height: 1.55;
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
     min-height: 88px;
     resize: vertical;
     max-width: none;
@@ -278,9 +307,9 @@
     grid-column: 2 / -1;
   }
   input.sq {
-    width: 16px;
-    height: 16px;
-    accent-color: var(--live);
+    width: 20px;
+    height: 20px;
+    accent-color: var(--ink);
     border-radius: 0;
     margin: 0;
   }

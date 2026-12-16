@@ -496,6 +496,12 @@
   font-weight: 500;
 }
 
+/* A field draws its own ring while you type in it (`.ctl:focus`), so the
+   global outline stands down: unlayered, as the global rule is. */
+.ctl:focus-visible {
+  outline: none;
+}
+
 /* The prefixed field's input fills its plate and draws no ring of its own —
    `.ctl__prefix:focus-within` rings the whole control. */
 .ctl__prefix .ctl {
