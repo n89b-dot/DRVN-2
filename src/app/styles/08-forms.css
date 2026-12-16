@@ -335,7 +335,7 @@
     justify-content: center;
     gap: 8px;
     min-height: var(--touch-control);
-    padding: 8px 16px;
+    padding: 8px 12px;
     border-radius: var(--radius-pill);
     font-family: var(--sans);
     font-size: var(--text-control);
