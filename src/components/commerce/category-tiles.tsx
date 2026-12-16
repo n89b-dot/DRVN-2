@@ -39,13 +39,10 @@ const ORDER = ["engine", "wheels-tires", "performance", "interior-lighting", "br
 export function CategoryTiles({
   size = "plain",
   label = "Categories",
-  eager = false,
 }: {
   size?: "plain" | "large";
   /** The list's name for screen readers. */
   label?: string;
-  /** The parts' photographs load at once: on the first screen. */
-  eager?: boolean;
 }) {
   const categories = ORDER.flatMap((slug) => CATEGORIES.filter((c) => c.slug === slug));
   return (
@@ -69,7 +66,6 @@ export function CategoryTiles({
                     width={part.width}
                     height={part.height}
                     sizes="(max-width: 640px) 30vw, 180px"
-                    priority={eager}
                   />
                 )}
               </span>

@@ -560,20 +560,18 @@ export type FootColumn = { label: string; links: { href: string; label: string }
  * The footer under a page: DRVN, and the links that page needs.
  *
  * With `columns` it is the site's footer (the front door, the legal pages):
- * the columns of links side by side (two across on a phone), `note` beside
- * them as one short grey paragraph, then `left` and `right` on the ruled
- * line under them. A link goes only to a page that exists.
+ * the columns of links side by side (two across on a phone), then `left`
+ * and `right` on the ruled line under them. On a phone each link is a full
+ * touch target tall. A link goes only to a page that exists.
  */
 export function Foot({
   left,
   right,
   columns,
-  note,
 }: {
   left: string;
   right?: React.ReactNode;
   columns?: FootColumn[];
-  note?: React.ReactNode;
 }) {
   if (columns?.length) {
     return (
@@ -593,7 +591,6 @@ export function Foot({
               </ul>
             </div>
           ))}
-          {note ? <p className="foot__note">{note}</p> : null}
         </nav>
         <div className="foot__base">
           <SectionLabel>{left}</SectionLabel>
