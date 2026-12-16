@@ -9,13 +9,16 @@ import {
   ActionFooter,
   Alert,
   Badge,
+  Block,
   Button,
   Checkbox,
   Disclosure,
   DropZone,
   FormSection,
+  HiddenField,
   Media,
   MobileActionBar,
+  Pressable,
   Radio,
   SectionLabel,
   Select,
@@ -567,15 +570,15 @@ export function SellForm({
       className="deck !pb-0"
     >
       <fieldset disabled={!ready} className="contents">
-        <input type="hidden" name="image_urls" value={JSON.stringify(images)} />
-        {listing && <input type="hidden" name="id" value={listing.id} />}
+        <HiddenField name="image_urls" value={JSON.stringify(images)} />
+        {listing && <HiddenField name="id" value={listing.id} />}
         {listing?.updated_at && (
-          <input type="hidden" name="expected_updated_at" value={latestVersion(listing.updated_at, state.version)} />
+          <HiddenField name="expected_updated_at" value={latestVersion(listing.updated_at, state.version)} />
         )}
         {prefill?.modItemId && (
-          <input type="hidden" name="mod_item_id" value={prefill.modItemId} />
+          <HiddenField name="mod_item_id" value={prefill.modItemId} />
         )}
-        {importReview && <input type="hidden" name="import_id" value={importReview.id} />}
+        {importReview && <HiddenField name="import_id" value={importReview.id} />}
 
         {/* R-audit-sell: the one blocker no field can fix is said first, with
             its fix, before the seller fills anything in — not discovered in
@@ -591,7 +594,7 @@ export function SellForm({
         )}
 
         {importReview && (
-          <div role="status" className="tile !mb-0">
+          <Block role="status" className="!mb-0">
             <SectionLabel as="p" variant="heading">
               Imported from {importReview.sourceLabel} — check the details before publishing.
             </SectionLabel>
@@ -609,7 +612,7 @@ export function SellForm({
                 </p>
               </Disclosure>
             )}
-          </div>
+          </Block>
         )}
 
         <ValidationSummary
@@ -677,56 +680,27 @@ export function SellForm({
                         always on touch. */}
                     <div className="thumb__ctl absolute inset-x-0 top-1 z-10 flex items-start justify-between px-1 opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100">
                       <div className="thumb__ctl flex">
-                        <button
-                          type="button"
-                          onClick={() => moveImage(index, -1)}
-                          disabled={index === 0}
-                          aria-label={`Move photo ${index + 1} earlier`}
-                          className="thumb__x !relative !top-0 !right-0 disabled:opacity-30"
-                        >
+                        <Pressable type="button" onClick={() => moveImage(index, -1)} disabled={index === 0} aria-label={`Move photo ${index + 1} earlier`} className="thumb__x !relative !top-0 !right-0 disabled:opacity-30">
                           ←
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => moveImage(index, 1)}
-                          disabled={index === images.length - 1}
-                          aria-label={`Move photo ${index + 1} later`}
-                          className="thumb__x !relative !top-0 !right-0 disabled:opacity-30"
-                        >
+                        </Pressable>
+                        <Pressable type="button" onClick={() => moveImage(index, 1)} disabled={index === images.length - 1} aria-label={`Move photo ${index + 1} later`} className="thumb__x !relative !top-0 !right-0 disabled:opacity-30">
                           →
-                        </button>
+                        </Pressable>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => makeCover(index)}
-                        disabled={index === 0}
-                        aria-label={index === 0 ? `Photo ${index + 1} is the cover` : `Set photo ${index + 1} as cover`}
-                        className="thumb__x !relative !top-0 !right-0 disabled:opacity-30"
-                      >
+                      <Pressable type="button" onClick={() => makeCover(index)} disabled={index === 0} aria-label={index === 0 ? `Photo ${index + 1} is the cover` : `Set photo ${index + 1} as cover`} className="thumb__x !relative !top-0 !right-0 disabled:opacity-30">
                         ★
-                      </button>
+                      </Pressable>
                     </div>
                     <div className="thumb__ctl thumb__ctl--second absolute right-1 z-10 flex opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100">
-                      <button
-                        type="button"
-                        onClick={() => setEditingAlt(editingAlt === img.url ? null : img.url)}
-                        aria-label={`Describe photo ${index + 1}`}
-                        aria-expanded={editingAlt === img.url}
-                        className="thumb__x !relative !top-0 !right-0"
-                      >
+                      <Pressable type="button" onClick={() => setEditingAlt(editingAlt === img.url ? null : img.url)} aria-label={`Describe photo ${index + 1}`} aria-expanded={editingAlt === img.url} className="thumb__x !relative !top-0 !right-0">
                         ✎
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
+                      </Pressable>
+                      <Pressable type="button" onClick={() => {
                           if (editingAlt === img.url) setEditingAlt(null);
                           removeImage(index);
-                        }}
-                        aria-label={`Remove photo ${index + 1}`}
-                        className="thumb__x !relative !top-0 !right-0"
-                      >
+                        }} aria-label={`Remove photo ${index + 1}`} className="thumb__x !relative !top-0 !right-0">
                         ✕
-                      </button>
+                      </Pressable>
                     </div>
                   </SortableItem>
                 ))}
@@ -1162,7 +1136,7 @@ export function SellForm({
           </div>
           {agentBeta && (
             <div className="agentblock">
-              <input type="hidden" name="agent_present" value="1" />
+              <HiddenField name="agent_present" value="1" />
               <div className="flex flex-wrap items-center gap-3">
                 <Checkbox
                   id="sell-agent_on"
@@ -1379,7 +1353,7 @@ export function SellForm({
                     exit="collapsed"
                     className="overflow-hidden"
                   >
-              <div role="status" aria-live="polite" id="publish-checklist" className="tile !mb-0">
+              <Block role="status" aria-live="polite" id="publish-checklist" className="!mb-0">
                 <SectionLabel as="p" variant="heading">Before you publish</SectionLabel>
                 <ul className="mt-1 list-disc pl-5 text-micro text-dim">
                   {/* Blockers lead: money needs somewhere to go, and a public
@@ -1409,7 +1383,7 @@ export function SellForm({
                     ? "A draft needs a title, category and price — publishing unlocks once the bold items are done."
                     : "These are nudges, not blockers — you can still publish or save a draft as-is."}
                 </p>
-              </div>
+              </Block>
                   </motion.div>
                 )}
               </AnimatePresence>

@@ -11,7 +11,17 @@ import {
 } from "@/features/commerce/payment-methods";
 import type { CommerceState } from "@/features/commerce/actions";
 import type { SavedCard } from "@/lib/payments/customers";
-import { Dialog, ObjectRow, SectionLabel, TextLink, Toast } from "@/components/ui";
+import {
+  Button,
+  Dialog,
+  HiddenField,
+  ObjectRow,
+  RowMeta,
+  RowTitle,
+  SectionLabel,
+  TextLink,
+  Toast,
+} from "@/components/ui";
 
 import { setupAlreadySaved } from "./card-setup";
 
@@ -74,22 +84,22 @@ export function PaymentMethods({ cards }: { cards: SavedCard[] }) {
               key={card.id}
               actions={
                 <form action={removeAction}>
-                  <input type="hidden" name="payment_method_id" value={card.id} />
-                  <button type="submit" disabled={removing} className="relbtn !static">
+                  <HiddenField name="payment_method_id" value={card.id} />
+                  <Button variant="quiet" type="submit" disabled={removing}>
                     Remove
-                  </button>
+                  </Button>
                 </form>
               }
             >
               <span className="min-w-0">
-                <span className="order__name block uppercase">
+                <RowTitle as="span" className="block uppercase">
                   {card.kind === "link" ? "Link" : `${card.brand} •••• ${card.last4}`}
-                </span>
-                <span className="order__meta block truncate">
+                </RowTitle>
+                <RowMeta as="span" className="block truncate">
                   {card.kind === "link"
                     ? (card.email ?? "Stripe Link wallet")
                     : `Expires ${String(card.expMonth).padStart(2, "0")}/${String(card.expYear).slice(-2)}`}
-                </span>
+                </RowMeta>
               </span>
             </ObjectRow>
           ))}
@@ -214,12 +224,12 @@ function AddCardInner({ onSaved, onClose }: { onSaved: () => void; onClose: () =
         </p>
       )}
       <div className="sheet__actions">
-        <button type="submit" disabled={submitting || !stripe} className="btn btn--live flex-1">
+        <Button variant="live" type="submit" disabled={submitting || !stripe} className="flex-1">
           {submitting ? "Saving…" : "Save card"}
-        </button>
-        <button type="button" onClick={onClose} className="btn btn--ghost">
+        </Button>
+        <Button variant="ghost" type="button" onClick={onClose}>
           Close
-        </button>
+        </Button>
       </div>
     </form>
   );

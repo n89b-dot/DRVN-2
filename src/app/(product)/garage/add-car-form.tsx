@@ -7,6 +7,8 @@ import {
   ComboField,
   type ComboOption,
   Dialog,
+  HiddenField,
+  PlainInput,
   SectionLabel,
   Select,
   TextField,
@@ -113,12 +115,12 @@ export function AddCarForm({ quiet = false }: { quiet?: boolean } = {}) {
           </p>
 
           <form action={action} className="mt-4">
-            <input type="hidden" name="mode" value={mode} />
+            <HiddenField name="mode" value={mode} />
 
             {mode === "picker" && (
               <>
-                <input type="hidden" name="catalog_make_id" value={makeId ?? ""} />
-                <input type="hidden" name="catalog_model_id" value={modelId ?? ""} />
+                <HiddenField name="catalog_make_id" value={makeId ?? ""} />
+                <HiddenField name="catalog_model_id" value={modelId ?? ""} />
                 <Select id={`${idBase}-year`} label="Year" name="year" defaultValue="">
                   <option value="">Year — optional</option>
                   {YEARS.map((year) => (
@@ -175,28 +177,15 @@ export function AddCarForm({ quiet = false }: { quiet?: boolean } = {}) {
                 <label htmlFor={`${idBase}-year-m`} className="sr-only">
                   Year
                 </label>
-                <input
-                  id={`${idBase}-year-m`}
-                  name="year"
-                  placeholder="Year"
-                  inputMode="numeric"
-                  className="ctl"
-                />
+                <PlainInput id={`${idBase}-year-m`} name="year" placeholder="Year" inputMode="numeric" className="ctl" />
                 <label htmlFor={`${idBase}-make-m`} className="sr-only">
                   Make
                 </label>
-                <input
-                  id={`${idBase}-make-m`}
-                  name="make"
-                  placeholder="Make"
-                  required
-                  maxLength={120}
-                  className="ctl"
-                />
+                <PlainInput id={`${idBase}-make-m`} name="make" placeholder="Make" required maxLength={120} className="ctl" />
                 <label htmlFor={`${idBase}-model-m`} className="sr-only">
                   Model
                 </label>
-                <input id={`${idBase}-model-m`} name="model" placeholder="Model" className="ctl" />
+                <PlainInput id={`${idBase}-model-m`} name="model" placeholder="Model" className="ctl" />
               </div>
             )}
 

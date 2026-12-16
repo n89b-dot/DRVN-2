@@ -55,8 +55,14 @@ test("admin access requires TOTP and respects membership revocation", async ({ p
     await assertAccessible(page, "admin invitations");
     await page.goto("/docs/components");
     const opener = page.getByRole("button", { name: "Open nested dialog example" });
-    await opener.focus(); await page.keyboard.press("Enter");
-    const outer = page.getByRole("dialog", { name: "Outer example", exact: true }); await expect(outer).toBeVisible();
+    const outer = page.getByRole("dialog", { name: "Outer example", exact: true });
+    // The page draws every component's live example, so the button can be on
+    // screen before it answers a key. Press Enter until the dialog opens, and
+    // never press again once it is open (focus would then be inside it).
+    await expect(async () => {
+      if (!(await outer.isVisible())) { await opener.focus(); await page.keyboard.press("Enter"); }
+      await expect(outer).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
     await page.keyboard.press("Tab");
     const innerOpener = page.getByRole("button", { name: "Open inner example" }); await expect(innerOpener).toBeFocused();
     await page.keyboard.press("Enter");

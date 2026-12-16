@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ButtonLink, EmptyState } from "@/components/ui";
 
 /**
  * Console empty state — the `.undrawn` dashed plate the rest of the product
@@ -23,17 +23,20 @@ export function ConsoleEmpty({
   className?: string;
 }) {
   return (
-    <div className={`undrawn ${className}`}>
-      <span className="undrawn__mark" aria-hidden="true">
-        {mark}
-      </span>
-      <h3>{title}</h3>
-      {body && <p>{body}</p>}
-      {actionHref && actionLabel && (
-        <Link href={actionHref} className="btn btn--ghost">
-          {actionLabel}
-        </Link>
-      )}
-    </div>
+    <EmptyState
+      mark={mark}
+      title={title}
+      className={className || undefined}
+      action={
+        actionHref &&
+        actionLabel && (
+          <ButtonLink variant="ghost" href={actionHref}>
+            {actionLabel}
+          </ButtonLink>
+        )
+      }
+    >
+      {body}
+    </EmptyState>
   );
 }

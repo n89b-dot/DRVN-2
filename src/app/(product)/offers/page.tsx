@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { Rv } from "@/components/livesheet";
 import {
   Alert,
   AttentionText,
+  Block,
   ButtonLink,
   EmptyState,
   Foot,
+  PageFrame,
   PageHead,
   Pagination,
   SectionLabel,
@@ -282,7 +283,7 @@ export default async function OffersPage({
   };
 
   return (
-    <div className="wrap">
+    <PageFrame>
       <SellingNav current="offers" offersCount={attentionCount} />
       {/* A plain task title: "Every offer, in one place." repeated the
           Messages formula word for word. The counts that need the reader
@@ -402,7 +403,7 @@ export default async function OffersPage({
           Try refreshing — if this keeps happening, it&apos;s on us.
         </Alert>
       ) : items.length > 0 ? (
-        <Rv className="tile">
+        <Block reveal>
           <TileHead
             label={
               <>
@@ -425,7 +426,7 @@ export default async function OffersPage({
               />
             ))}
           </div>
-        </Rv>
+        </Block>
       ) : (
         <EmptyState
           mark="⏱"
@@ -478,6 +479,6 @@ export default async function OffersPage({
         left="DRVN — each turn on an offer lasts 72 hours"
         right={<Link href="/messages">Messages →</Link>}
       />
-    </div>
+    </PageFrame>
   );
 }

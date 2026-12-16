@@ -1,7 +1,16 @@
 import Link from "next/link";
 
-import { Rv } from "@/components/livesheet";
-import { SearchField, SectionLabel, SheetTabs, TextLink } from "@/components/ui";
+import {
+  Badge,
+  HiddenField,
+  PageHead,
+  RowMeta,
+  RowTitle,
+  SearchField,
+  SectionLabel,
+  SheetTabs,
+  TextLink,
+} from "@/components/ui";
 import { getDisputeQueue, DISPUTE_SLA_DAYS, DISPUTES_PAGE_SIZE, type DisputeQueueRow } from "@/lib/admin/queries";
 import type { DisputeCategory } from "@/lib/database.types";
 import { gradeLabel } from "@/lib/marketplace/grading";
@@ -52,9 +61,9 @@ function DisputeTable({
   }
   return (
     <>
-      <p className="order__meta mt-3">
+      <RowMeta className="mt-3">
         Showing {page * DISPUTES_PAGE_SIZE + 1}–{page * DISPUTES_PAGE_SIZE + rows.length} of {total}
-      </p>
+      </RowMeta>
       <table className="ledger mt-2">
       <thead>
         <tr>
@@ -76,30 +85,27 @@ function DisputeTable({
         {rows.map((r) => (
           <tr key={r.orderId}>
             <td>
-              <Link
-                href={`/admin/orders/${r.orderId}`}
-                className="order__name block transition-colors hover:text-live"
-              >
+              <RowTitle href={`/admin/orders/${r.orderId}`} className="block transition-colors">
                 {r.title}
-              </Link>
+              </RowTitle>
               {/* Id-fallback titles already carry the prefix — repeating it says nothing. */}
               {r.title !== `Order ${r.orderId.slice(0, 8)}` && (
-                <span className="order__meta">{r.orderId.slice(0, 8)}</span>
+                <RowMeta as="span">{r.orderId.slice(0, 8)}</RowMeta>
               )}
             </td>
             <td>
               <span className="status-plain">{CATEGORY_LABEL[r.category ?? "other"]}</span>
               {r.reason && (
-                <span className="order__meta mt-1 block max-w-[44ch] truncate" title={r.reason}>
+                <RowMeta as="span" title={r.reason} className="mt-1 block max-w-[44ch] truncate">
                   “{r.reason}”
-                </span>
+                </RowMeta>
               )}
             </td>
             <td data-label="Purchased grade">
               {r.purchasedGrade ? (
-                <span className="chip">{gradeLabel(r.purchasedGrade)}</span>
+                <Badge tone="muted">{gradeLabel(r.purchasedGrade)}</Badge>
               ) : (
-                <span className="order__meta">—</span>
+                <RowMeta as="span">—</RowMeta>
               )}
             </td>
             <td data-label="Buyer">
@@ -138,17 +144,17 @@ function DisputeTable({
             </td>
             <td data-label="State">
               {r.overSla ? (
-                <span className="chip chip--live">Over SLA</span>
+                <Badge tone="live">Over SLA</Badge>
               ) : r.escalated ? (
                 // The buyer pressed "ask DRVN to step in" (or the day-4 cron
                 // flagged it) — support owes this row a decision.
-                <span className="chip chip--warn">
+                <Badge tone="warn">
                   {r.buyerEscalated ? "Buyer escalated" : "Escalated"}
-                </span>
+                </Badge>
               ) : r.transferred && !r.refundOfferCents ? (
                 // Money already left for the seller — a refund here means a
                 // clawback, so this is the state worth noticing.
-                <span className="chip chip--warn">Paid out</span>
+                <Badge tone="warn">Paid out</Badge>
               ) : (
                 <span className="status-plain">
                   {r.refundOfferCents ? "offer out" : "funds held"}
@@ -205,19 +211,19 @@ export default async function AdminDisputesPage({
 
   return (
     <>
-      <Rv as="header" className="pagehead">
+      <PageHead reveal>
         <h1>Disputes</h1>
         <p className="pagehead__sub">
           Oldest first. Rows past {DISPUTE_SLA_DAYS} days of silence are flagged — open the order
           to force a refund or resolve for the seller.
         </p>
-      </Rv>
+      </PageHead>
 
       <div className="finder mb-4">
         <form method="get" className="finder__main" role="search">
           <SearchField label="Search disputes" defaultValue={q ?? ""} placeholder="Order id, part, buyer or seller…" />
-          {activeCategory && <input type="hidden" name="category" value={activeCategory} />}
-          {view === "resolved" && <input type="hidden" name="view" value="resolved" />}
+          {activeCategory && <HiddenField name="category" value={activeCategory} />}
+          {view === "resolved" && <HiddenField name="view" value="resolved" />}
         </form>
 
         <div className="filters" role="group" aria-label="Filter by category">

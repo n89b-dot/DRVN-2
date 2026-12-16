@@ -1,4 +1,16 @@
-import { Alert, Badge, Button, ButtonLink, KeyValueTable, ObjectRow, PageHead, TextField, TileHead } from "@/components/ui";
+import {
+  Alert,
+  Badge,
+  Block,
+  Button,
+  ButtonLink,
+  KeyValueTable,
+  ObjectRow,
+  PageHead,
+  RowMeta,
+  TextField,
+  TileHead,
+} from "@/components/ui";
 import { adminReadClient, requireAdminRead } from "@/lib/admin/guard";
 import { pagedRows } from "@/lib/supabase/paged-rows";
 import {
@@ -98,18 +110,18 @@ export default async function AdminAgentPage() {
         title="Kill switches"
         sub="Pause the agent for everyone, one side, one member, mandate, listing or account. Offers and orders already made stay exactly as they are."
       >
-        <span className={`chip chip--${headline.tone}`}>{headline.label}</span>
+        <Badge tone={headline.tone}>{headline.label}</Badge>
       </PageHead>
 
-      <section className="tile mb-8" aria-label="Beta steps">
+      <Block as="section" aria-label="Beta steps" className="mb-8">
         <TileHead
           label="Beta steps"
-          end={<span className="chip">{stepsKnown ? `${AGENTS_BETA_STEPS.filter((item) => stepOpen.get(item.step)?.open).length} open` : "unknown"}</span>}
+          end={<Badge tone="muted">{stepsKnown ? `${AGENTS_BETA_STEPS.filter((item) => stepOpen.get(item.step)?.open).length} open` : "unknown"}</Badge>}
         />
-        <p className="order__meta mb-3">
+        <RowMeta className="mb-3">
           Opening a step shows its controls to every member; AGENTS_BETA must also be on in this environment. Whether the agent acts is still the
           kill switches&apos; call below.
-        </p>
+        </RowMeta>
         <div className="rowlist">
           {AGENTS_BETA_STEPS.map((item) => {
             const open = Boolean(stepOpen.get(item.step)?.open);
@@ -120,7 +132,7 @@ export default async function AdminAgentPage() {
                 meta={item.what}
                 actions={
                   !stepsKnown ? (
-                    <span className="chip chip--warn">unknown</span>
+                    <Badge tone="warn">unknown</Badge>
                   ) : canAct ? (
                     <AgentActionForm
                       action={setAgentBetaStep}
@@ -131,14 +143,14 @@ export default async function AdminAgentPage() {
                       destructive={open}
                     />
                   ) : (
-                    <span className={`chip ${open ? "chip--ok" : ""}`}>{open ? "open" : "closed"}</span>
+                    <Badge tone={open ? "ok" : "muted"}>{open ? "open" : "closed"}</Badge>
                   )
                 }
               />
             );
           })}
         </div>
-      </section>
+      </Block>
 
       {!kill.known ? (
         <Alert tone="live" role="alert" title="Kill switch state unknown" className="mb-8">
@@ -150,15 +162,18 @@ export default async function AdminAgentPage() {
         </Alert>
       ) : null}
       {health.error || steps.error ? (
-        <p className="order__meta mb-8" role="alert">Couldn&apos;t read {health.error ? "the agent's health" : "the beta steps"}. Reload to try again.</p>
+        <RowMeta
+          role="alert"
+          className="mb-8"
+        >Couldn&apos;t read {health.error ? "the agent's health" : "the beta steps"}. Reload to try again.</RowMeta>
       ) : null}
 
-      <section className="tile mb-8" aria-label="Everyone and each side">
+      <Block as="section" aria-label="Everyone and each side" className="mb-8">
         <TileHead label="Everyone and each side" />
         <div className="rowlist">
           {AGENT_SWITCH_SCOPES.filter((item) => ["all", "seller", "buyer"].includes(item.scope)).map((item) => {
             if (!kill.known) {
-              return <ObjectRow key={item.scope} title={item.label} meta={`${item.stops} State unknown.`} actions={<span className="chip chip--warn">unknown</span>} />;
+              return <ObjectRow key={item.scope} title={item.label} meta={`${item.stops} State unknown.`} actions={<Badge tone="warn">unknown</Badge>} />;
             }
             const on = kill.isOn(item.scope);
             return (
@@ -166,18 +181,20 @@ export default async function AdminAgentPage() {
                 key={item.scope}
                 title={item.label}
                 meta={`${item.stops} ${on ? "Paused." : "Running."}`}
-                actions={canAct ? <AgentSwitchForm scope={item.scope} on={!on} /> : <span className={`chip ${on ? "chip--live" : "chip--ok"}`}>{on ? "paused" : "running"}</span>}
+                actions={canAct ? <AgentSwitchForm scope={item.scope} on={!on} /> : <Badge tone={on ? "live" : "ok"}>{on ? "paused" : "running"}</Badge>}
               />
             );
           })}
         </div>
-      </section>
+      </Block>
 
       <div className="deck deck--two mb-8">
-        <section className="tile" aria-label="Targeted switches">
-          <TileHead label="Targeted switches" end={<span className={`chip${kill.known ? "" : " chip--warn"}`}>{kill.known ? kill.targeted.length : "unknown"}</span>} />
+        <Block as="section" aria-label="Targeted switches">
+          <TileHead label="Targeted switches" end={<Badge tone={kill.known ? "muted" : "warn"}>{kill.known ? kill.targeted.length : "unknown"}</Badge>} />
           {!kill.known ? (
-            <p className="order__meta">Couldn&apos;t read which members, mandates, listings or accounts are paused.</p>
+            <RowMeta
+
+            >Couldn&apos;t read which members, mandates, listings or accounts are paused.</RowMeta>
           ) : kill.targeted.length ? (
             <div className="rowlist">
               {kill.targeted.map((row) => (
@@ -190,27 +207,27 @@ export default async function AdminAgentPage() {
               ))}
             </div>
           ) : (
-            <p className="order__meta">No member, mandate, listing or account is paused.</p>
+            <RowMeta>No member, mandate, listing or account is paused.</RowMeta>
           )}
           {canAct && kill.known ? <div className="mt-4"><AgentSwitchForm add on /></div> : null}
-        </section>
+        </Block>
 
-        <section className="tile" aria-label="Health">
-          <TileHead label="Health" end={<span className={`chip ${alerts.length ? "chip--warn" : "chip--ok"}`}>{alerts.length ? `${alerts.length} to look at` : "clear"}</span>} />
+        <Block as="section" aria-label="Health">
+          <TileHead label="Health" end={<Badge tone={alerts.length ? "warn" : "ok"}>{alerts.length ? `${alerts.length} to look at` : "clear"}</Badge>} />
           <div className="rowlist">
             {Object.entries(HEALTH_LABEL).map(([key, label]) => (
               <ObjectRow key={key} title={label} meta={String(counts?.[key as keyof AgentHealth] ?? "—")} />
             ))}
           </div>
-          <p className="order__meta mt-3">
+          <RowMeta className="mt-3">
             Before lifting a pause, see docs/production-runbook.md §13c: run the outbox reconcile once and check these settle to zero.
-          </p>
-        </section>
+          </RowMeta>
+        </Block>
       </div>
 
       <div className="deck deck--two mb-8">
-        <section className="tile" aria-label="Model spend">
-          <TileHead label="Model spend, today" end={<span className="chip">${Number(globalSpend).toFixed(2)}</span>} />
+        <Block as="section" aria-label="Model spend">
+          <TileHead label="Model spend, today" end={<Badge tone="muted">${Number(globalSpend).toFixed(2)}</Badge>} />
           <KeyValueTable
             rows={[
               { label: "Spent this month", value: `$${Number(monthSpend).toFixed(2)} of $${Number(limits.data?.global_monthly_usd ?? 0).toFixed(2)}` },
@@ -219,9 +236,9 @@ export default async function AdminAgentPage() {
               { label: "Per member, per day", value: `$${Number(limits.data?.per_member_daily_usd ?? 0).toFixed(2)}` },
             ]}
           />
-          <p className="order__meta mt-3">
+          <RowMeta className="mt-3">
             A call past any cap is refused before the model is called. That covers listing import, a mod added from a shop link, and the agent. When the month&apos;s cap is reached an alert is sent once, and nothing calls the model until the cap is raised here or the month ends (UTC). Usage is stored per model call (model, tokens, cost), never the conversation.
-          </p>
+          </RowMeta>
           {canAct ? (
             <div className="mt-4">
               <AgentActionForm
@@ -240,19 +257,21 @@ export default async function AdminAgentPage() {
               />
             </div>
           ) : null}
-        </section>
+        </Block>
 
-        <section className="tile" aria-label="One member's agent">
+        <Block as="section" aria-label="One member's agent">
           <TileHead label="One member's agent" />
-          <p className="order__meta mb-3">Their limits, tasks, record and approvals, read-only. Their chat opens only for an abuse report or a dispute, audited.</p>
+          <RowMeta
+            className="mb-3"
+          >Their limits, tasks, record and approvals, read-only. Their chat opens only for an abuse report or a dispute, audited.</RowMeta>
           <form action="/admin/agent/members" method="get" className="grid gap-3">
             <TextField id="agent-member-id" name="id" label="Member id" required autoComplete="off" />
             <Button type="submit" variant="ghost" className="justify-self-start">Open</Button>
           </form>
-        </section>
+        </Block>
       </div>
 
-      <section className="tile mb-8" aria-label="Measures">
+      <Block as="section" aria-label="Measures" className="mb-8">
         <TileHead label="Measures, last 7 days" end={<Badge>aggregates · under {MEASURE_MIN_SAMPLE} cases suppressed</Badge>} />
         {metrics.error ? (
           <Alert tone="live" role="alert" title="Measures couldn't be read" className="mb-4">
@@ -299,11 +318,11 @@ export default async function AdminAgentPage() {
             </table>
           </div>
         )}
-        <p className="order__meta mt-3">
+        <RowMeta className="mt-3">
           A number is shown only when it was measured. {STATUS_TEXT.insufficient_sample}: fewer than {MEASURE_MIN_SAMPLE} cases. {STATUS_TEXT.missing_computation}: the agent job hasn&apos;t computed that day. Hover a cell for why.
-        </p>
+        </RowMeta>
 
-        <h3 className="order__meta mt-6 mb-2">Approximations</h3>
+        <RowMeta as="h3" className="mt-6 mb-2">Approximations</RowMeta>
         <KeyValueTable
           rows={COMPUTED_MEASURES.flatMap((def) => {
             const note = approximationNote(def);
@@ -311,15 +330,17 @@ export default async function AdminAgentPage() {
           })}
         />
 
-        <h3 className="order__meta mt-6 mb-2">Not measured</h3>
+        <RowMeta as="h3" className="mt-6 mb-2">Not measured</RowMeta>
         <KeyValueTable
           rows={UNMEASURED.map((def) => {
             const reading = readMeasure(def, undefined, false);
             return { label: def.label, value: `${formatReading(def, reading)}. ${explainReading(reading)}` };
           })}
         />
-        <p className="order__meta mt-3">Definitions: docs/site/agent-measures.md. Hover a measure for its definition.</p>
-      </section>
+        <RowMeta
+          className="mt-3"
+        >Definitions: docs/site/agent-measures.md. Hover a measure for its definition.</RowMeta>
+      </Block>
     </>
   );
 }

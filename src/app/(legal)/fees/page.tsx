@@ -1,6 +1,5 @@
 
-import { Rv } from "@/components/livesheet";
-import { Alert, PageHead, TextLink, TileHead } from "@/components/ui";
+import { Alert, Block, PageHead, TextLink, TileHead } from "@/components/ui";
 import { PLATFORM_FEE_BPS, platformFeeCents } from "@/lib/payments/fee";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 import { paymentsAreLive } from "@/lib/payments/provider";
@@ -63,7 +62,7 @@ export default function FeesPage() {
             `.spec` put "fee $5.80 → seller gets $52.20" in one right-aligned
             cell, which broke mid-phrase on phones; each number now has its
             own column, so the key figures scan down a line. */}
-        <Rv className="tile">
+        <Block reveal>
           <TileHead label="Worked examples" />
           <table className="feetable">
             <thead>
@@ -100,9 +99,9 @@ export default function FeesPage() {
             side, actual postage costs (like a label bought through DRVN) then come out of the
             shipping the buyer already paid.
           </p>
-        </Rv>
+        </Block>
 
-        <Rv className="tile" stagger={1}>
+        <Block stagger={1}>
           <TileHead label="What the buyer pays" />
           <p className="text-body leading-relaxed">
             The item price plus shipping. When the seller sets the shipping, the listing shows it and
@@ -111,18 +110,18 @@ export default function FeesPage() {
             going, so checkout shows the rates once you&apos;ve entered your address, before you pay.
             DRVN&apos;s fee is never added on top — it comes out of the seller&apos;s side.
           </p>
-        </Rv>
+        </Block>
 
-        <Rv className="tile" stagger={2}>
+        <Block stagger={2}>
           <TileHead label="Why charge from day one" />
           <p className="text-body leading-relaxed">
             Because introducing a fee later, once people have built their listings around free, is a
             bait and switch. The rate has been the same since the first line of checkout code.
           </p>
-        </Rv>
+        </Block>
 
         {paymentsAreLive() && (
-          <Rv className="tile" stagger={3}>
+          <Block stagger={3}>
             <TileHead label="Payments are live" />
             <p className="text-body leading-relaxed">
               Payments run live through Stripe: orders move real money and payouts are made on the
@@ -134,7 +133,7 @@ export default function FeesPage() {
                 Read the terms
               </TextLink>
             </div>
-          </Rv>
+          </Block>
         )}
       </section>
     </>

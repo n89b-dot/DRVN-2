@@ -3,7 +3,16 @@
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition } from "react";
 
-import { Dialog, SectionLabel, TextLink } from "@/components/ui";
+import {
+  Badge,
+  Button,
+  Dialog,
+  HiddenField,
+  PlainSelect,
+  PlainTextArea,
+  SectionLabel,
+  TextLink,
+} from "@/components/ui";
 
 import { fileReport, type ReportState } from "./actions";
 
@@ -102,20 +111,20 @@ export function ReportButton({
             isn&apos;t told who reported.
           </p>
           <form onSubmit={(event) => { event.preventDefault(); void submit(new FormData(event.currentTarget)); }} className="mt-4 flex flex-col gap-3">
-            <input type="hidden" name="subject_type" value={subjectType} />
-            <input type="hidden" name="subject_id" value={subjectId} />
-            {context && <input type="hidden" name="context" value={context} />}
+            <HiddenField name="subject_type" value={subjectType} />
+            <HiddenField name="subject_id" value={subjectId} />
+            {context && <HiddenField name="context" value={context} />}
             <div className="field">
               <SectionLabel as="label" htmlFor={`${idBase}-reason`}>
                 What&apos;s wrong
               </SectionLabel>
-              <select id={`${idBase}-reason`} name="reason" value={reason} onChange={(event) => setReason(event.target.value)} disabled={pending} required className="ctl max-w-none">
+              <PlainSelect id={`${idBase}-reason`} name="reason" value={reason} onChange={(event) => setReason(event.target.value)} disabled={pending} required className="ctl max-w-none">
                 {REASON_OPTIONS.map((o) => (
                   <option key={o.value} value={o.value}>
                     {o.label}
                   </option>
                 ))}
-              </select>
+              </PlainSelect>
             </div>
             {/* R69-dmca: a report flags it for review; a rights holder's
                 formal notice is what a takedown acts on. */}
@@ -132,17 +141,7 @@ export function ReportButton({
               <SectionLabel as="label" htmlFor={`${idBase}-detail`}>
                 Anything that helps — optional
               </SectionLabel>
-              <textarea
-                id={`${idBase}-detail`}
-                name="detail"
-                value={detail}
-                onChange={(event) => setDetail(event.target.value)}
-                readOnly={pending}
-                rows={3}
-                maxLength={1000}
-                placeholder="What you saw, where"
-                className="ctl"
-              />
+              <PlainTextArea id={`${idBase}-detail`} name="detail" value={detail} onChange={(event) => setDetail(event.target.value)} readOnly={pending} rows={3} maxLength={1000} placeholder="What you saw, where" className="ctl" />
             </div>
             {state?.error && (
               <p role="alert" aria-live="polite" className="field__err">
@@ -150,13 +149,13 @@ export function ReportButton({
               </p>
             )}
             {state?.ok ? (
-              <p role="status" aria-live="polite" className="chip chip--ok">
+              <Badge as="p" tone="ok" role="status" aria-live="polite">
                 {state.ok}
-              </p>
+              </Badge>
             ) : (
-              <button type="submit" disabled={pending} className="btn btn--live">
+              <Button variant="live" type="submit" disabled={pending}>
                 {pending ? "Sending…" : "Send report"}
-              </button>
+              </Button>
             )}
           </form>
         </div>

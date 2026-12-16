@@ -4,6 +4,7 @@ import {
   ListingCard,
   Mosaic,
   Pagination,
+  RowMeta,
   SectionLabel,
 } from "@/components/ui";
 import { COUNT_CAP, type ListingPage } from "@/lib/marketplace/query";
@@ -97,8 +98,8 @@ export function MarketplaceResults({
     <>
       {viewEvent}
       {summary}
-      {page.searchTruncated && <p role="status" className="order__meta mb-4">More matches may be available. Add a make, model or part number to narrow your search.</p>}
-      {page.corrections?.length ? <p className="order__meta mb-4">Including results for {page.corrections.map(c => `“${c.correction}”`).join(", ")}.</p> : null}
+      {page.searchTruncated && <RowMeta role="status" className="mb-4">More matches may be available. Add a make, model or part number to narrow your search.</RowMeta>}
+      {page.corrections?.length ? <RowMeta className="mb-4">Including results for {page.corrections.map(c => `“${c.correction}”`).join(", ")}.</RowMeta> : null}
       <div className="marketplace-grid">
       <Mosaic commerce label="Parts for sale">
         {results.map((listing, index) => {

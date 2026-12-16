@@ -4,7 +4,16 @@ import { loadStripe } from "@stripe/stripe-js";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
 
-import { ObjectRow, SectionLabel, TextLink } from "@/components/ui";
+import {
+  Button,
+  HiddenField,
+  ObjectRow,
+  PlainInput,
+  RowMeta,
+  RowTitle,
+  SectionLabel,
+  TextLink,
+} from "@/components/ui";
 import { payWithSavedCard, type SavedCardPayState } from "@/features/commerce/payment-methods";
 import type { SavedCard } from "@/lib/payments/customers";
 
@@ -67,29 +76,23 @@ export function SavedCardPay({
   return (
     <form action={action} className="grid gap-3">
       <SectionLabel variant="heading">Payment</SectionLabel>
-      <input type="hidden" name="reference" value={reference} />
-      <input type="hidden" name="orders" value={orderIds.join(",")} />
-      <input type="hidden" name="payment_method_id" value={selected} />
+      <HiddenField name="reference" value={reference} />
+      <HiddenField name="orders" value={orderIds.join(",")} />
+      <HiddenField name="payment_method_id" value={selected} />
 
       <div className="rowlist">
         {savedCards.map((card) => (
           <ObjectRow key={card.id} as="label" className="cursor-pointer">
-            <input
-              type="radio"
-              name="card_choice"
-              checked={selected === card.id}
-              onChange={() => setSelected(card.id)}
-              className="sq"
-            />
+            <PlainInput type="radio" name="card_choice" checked={selected === card.id} onChange={() => setSelected(card.id)} className="sq" />
             <span className="min-w-0">
-              <span className="order__name block uppercase">
+              <RowTitle as="span" className="block uppercase">
                 {card.kind === "link" ? "Link" : `${card.brand} •••• ${card.last4}`}
-              </span>
-              <span className="order__meta block truncate">
+              </RowTitle>
+              <RowMeta as="span" className="block truncate">
                 {card.kind === "link"
                   ? (card.email ?? "Stripe Link wallet")
                   : `Expires ${String(card.expMonth).padStart(2, "0")}/${String(card.expYear).slice(-2)}`}
-              </span>
+              </RowMeta>
             </span>
           </ObjectRow>
         ))}
@@ -105,9 +108,9 @@ export function SavedCardPay({
         </p>
       )}
 
-      <button type="submit" disabled={pending || !selected} className="btn btn--live w-full">
+      <Button variant="live" type="submit" disabled={pending || !selected} className="w-full">
         {pending ? "Confirming…" : `Pay ${total}`}
-      </button>
+      </Button>
     </form>
   );
 }

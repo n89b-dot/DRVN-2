@@ -2,15 +2,19 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Fragment } from "react";
 
-import { Rv } from "@/components/livesheet";
 import {
   Alert,
   AttentionText,
+  Block,
   ButtonLink,
   EmptyState,
   Foot,
   ObjectRow,
+  PageFrame,
+  PageHead,
   Pagination,
+  RowMeta,
+  RowTitle,
   SectionLabel,
   SellingNav,
   TextLink,
@@ -300,18 +304,18 @@ export default async function OrdersPage({
               {action}
             </span>
           )}
-          <span className="order__name mt-1 block truncate">
+          <RowTitle as="span" className="mt-1 block truncate">
             {leadTitle}
             {lines.length > 1 && (
               <span className="text-dim"> + {lines.length - 1} more</span>
             )}
-          </span>
-          <span className="order__meta block">
+          </RowTitle>
+          <RowMeta as="span" className="block">
             {isSale
               ? `Buyer — ${name(order.buyer_id, order.buyer_label)}`
               : `Seller — ${name(order.seller_id, order.seller_label)}`}
             {latest && ` · ${latest.label} ${latest.date}`}
-          </span>
+          </RowMeta>
           <span className="mt-2 block">
             <OrderPipeline status={order.status} progressStatus={order.pre_dispute_status} />
           </span>
@@ -321,9 +325,9 @@ export default async function OrdersPage({
   };
 
   return (
-    <div className="wrap">
+    <PageFrame>
       <SellingNav current="orders" offersCount={offersCount} />
-      <Rv as="header" className="pagehead pagehead--task">
+      <PageHead reveal className="pagehead--task">
         <SectionLabel>
           Transactions
           {(needsDispatchCount ?? 0) > 0 && (
@@ -350,7 +354,7 @@ export default async function OrdersPage({
         <p className="sub">
           Purchases and sales, with dispatch and delivery dates as they land.
         </p>
-      </Rv>
+      </PageHead>
       {processing && !placed && (
         <Alert tone="ok" ico="✓" title="Payment received" className="mb-6">
           The bank is confirming it. There&apos;s nothing else to do — your orders update once it
@@ -446,7 +450,7 @@ export default async function OrdersPage({
       )}
 
       {rows.length > 0 ? (
-        <Rv className="tile tile--deep" stagger={1}>
+        <Block quiet stagger={1}>
           <TileHead
             label={
               <>
@@ -466,14 +470,14 @@ export default async function OrdersPage({
                 <OrderRow order={o} />
                 {view === "purchases" && o.status === "shipped" && (
                   <div className="flex items-center justify-between gap-3 border-t border-[color:var(--rule-soft)] px-1 py-2">
-                    <span className="order__meta">Has this arrived?</span>
+                    <RowMeta as="span">Has this arrived?</RowMeta>
                     <ReceivedButton orderId={o.id} />
                   </div>
                 )}
               </Fragment>
             ))}
           </div>
-        </Rv>
+        </Block>
       ) : (
         <EmptyState
           mark="⇄"
@@ -532,6 +536,6 @@ export default async function OrdersPage({
         left="DRVN — payouts release once delivery is confirmed"
         right={<Link href="/protection">How buyer protection works →</Link>}
       />
-    </div>
+    </PageFrame>
   );
 }

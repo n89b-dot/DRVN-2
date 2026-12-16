@@ -5,12 +5,18 @@ import { useActionState, useCallback, useEffect, useState, useSyncExternalStore 
 
 import {
   ActionFooter,
+  Badge,
+  Block,
   Button,
   DataRow,
   PageHead,
+  PlainInput,
+  Pressable,
+  RowMeta,
   ScrollActiveIntoView,
   SectionLabel,
   Select,
+  SplitView,
   TextArea,
   TextField,
   TextLink,
@@ -74,14 +80,9 @@ function NotificationPrefsForm({ prefs }: { prefs: unknown }) {
                 <span className="block font-mono text-micro uppercase tracking-[0.08em]">
                   {pref.label}
                 </span>
-                <span className="order__meta block">{pref.hint}</span>
+                <RowMeta as="span" className="block">{pref.hint}</RowMeta>
               </span>
-              <input
-                type="checkbox"
-                name={`pref_${pref.key}`}
-                defaultChecked={prefEnabled(prefs, pref.key)}
-                className="sq shrink-0"
-              />
+              <PlainInput type="checkbox" name={`pref_${pref.key}`} defaultChecked={prefEnabled(prefs, pref.key)} className="sq shrink-0" />
             </label>
           ))}
         </div>
@@ -141,15 +142,15 @@ function PayoutPointer({ connect }: { connect: ConnectSummary }) {
       <div className="flex items-center justify-between gap-4">
         <SectionLabel variant="heading">Payout account</SectionLabel>
         {!connect.stripeConfigured ? (
-          <span className="chip">Test mode</span>
+          <Badge tone="muted">Test mode</Badge>
         ) : connect.unavailable ? (
-          <span className="chip">Unavailable</span>
+          <Badge tone="muted">Unavailable</Badge>
         ) : connect.payoutsEnabled ? (
-          <span className="chip chip--ok">Payouts enabled</span>
+          <Badge tone="ok">Payouts enabled</Badge>
         ) : connect.hasAccount ? (
-          <span className="chip chip--live">Setup incomplete</span>
+          <Badge tone="live">Setup incomplete</Badge>
         ) : (
-          <span className="chip chip--live">Not set up</span>
+          <Badge tone="live">Not set up</Badge>
         )}
       </div>
       <p className="mt-2">
@@ -246,58 +247,55 @@ export function SettingsPanel({
         sub="Change what you need and hit save — nothing sticks until you do."
       />
 
-      <div className="grid items-start gap-6 md:grid-cols-[200px_1fr]">
-        {/* Compact widths pick a section from a native select: eight
-            sideways-scrolling tabs showed two and a half of them, and the
-            rest were undiscoverable. The rail returns at md. */}
-        <Select
-          id="settings-section"
-          label="Section"
-          value={active}
-          onChange={(event) => show(event.target.value as SectionId)}
-          fieldClassName="sectionjump !mb-0"
-          className="max-w-none"
-        >
-          {SETTINGS_SECTIONS.map((x) => (
-            <option key={x.id} value={x.id}>
-              {x.label}
-            </option>
-          ))}
-        </Select>
-        <nav
-          aria-label="Settings sections"
-          className="sectionnav"
-        >
-          {SETTINGS_SECTIONS.map((x, index) => (
-            <button
-              key={x.id}
-              type="button"
-              onClick={() => show(x.id)}
-              aria-current={active === x.id ? "true" : undefined}
-              className={`rounded-ctl px-3 py-2 text-left font-mono text-micro uppercase tracking-[0.08em] whitespace-nowrap ${
-                active === x.id
-                  ? "bg-[color:var(--paper-deep)] font-semibold text-ink"
-                  : "text-dim hover:text-ink"
-              }`}
+      <SplitView
+        index={
+          <>
+            {/* Compact widths pick a section from a native select: eight
+                sideways-scrolling tabs showed two and a half of them, and the
+                rest were undiscoverable. The rail returns at md. */}
+            <Select
+              id="settings-section"
+              label="Section"
+              value={active}
+              onChange={(event) => show(event.target.value as SectionId)}
+              fieldClassName="sectionjump !mb-0"
+              className="max-w-none"
             >
-              <span
-                aria-hidden="true"
-                className={`mr-2 ${active === x.id ? "text-live" : "opacity-50"}`}
-              >
-                {String(index + 1).padStart(2, "0")}
-              </span>
-              {x.label}
-            </button>
-          ))}
-          <ScrollActiveIntoView selector="[aria-current]" />
-        </nav>
+              {SETTINGS_SECTIONS.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.label}
+                </option>
+              ))}
+            </Select>
+            <nav
+              aria-label="Settings sections"
+              className="sectionnav"
+            >
+              {SETTINGS_SECTIONS.map((x, index) => (
+                <Pressable key={x.id} type="button" onClick={() => show(x.id)} aria-current={active === x.id ? "true" : undefined} className={`rounded-ctl px-3 py-2 text-left font-mono text-micro uppercase tracking-[0.08em] whitespace-nowrap ${
+                    active === x.id
+                      ? "bg-[color:var(--paper-deep)] font-semibold text-ink"
+                      : "text-dim hover:text-ink"
+                  }`}>
+                  <span
+                    aria-hidden="true"
+                    className={`mr-2 ${active === x.id ? "text-live" : "opacity-50"}`}
+                  >
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  {x.label}
+                </Pressable>
+              ))}
+              <ScrollActiveIntoView selector="[aria-current]" />
+            </nav>
+          </>
+        }
+      >
 
         <div className="deck !mt-0">
         {active === "account" && (
-        <section id="account" className="tile">
-          <div className="tile__head">
-            <SectionLabel variant="heading">Account — your sign-in identity</SectionLabel>
-          </div>
+        <Block as="section" id="account">
+          <TileHead label="Account — your sign-in identity" />
           <DataRow
             label="Username"
             value={profile.username ? `@${profile.username}` : "Not set"}
@@ -306,19 +304,14 @@ export function SettingsPanel({
           <div className="mt-4 border-t border-[color:var(--rule-soft)] pt-4">
             <PasswordSection currentEmail={profile.email} proof={identityProof} />
           </div>
-        </section>
+        </Block>
         )}
 
         {active === "profile" && (
-        <section id="profile" className="tile">
-          <div className="tile__head">
-            <SectionLabel
-              variant="heading"
-            >Profile — shown publicly on your listings and builds</SectionLabel>
-            <TextLink tone="quiet" href={`/u/${profile.username}`} className="mono">
+        <Block as="section" id="profile">
+          <TileHead label="Profile — shown publicly on your listings and builds" end={<TextLink tone="quiet" href={`/u/${profile.username}`} className="mono">
               View public profile →
-            </TextLink>
-          </div>
+            </TextLink>} />
           <form
             action={(fd) => {
               setSaved(true);
@@ -444,34 +437,29 @@ export function SettingsPanel({
               </Button>
             </ActionFooter>
           </form>
-        </section>
+        </Block>
         )}
 
         {active === "notifications" && (
-        <section id="notifications" className="tile">
-          <div className="tile__head">
-            <SectionLabel variant="heading">Notifications — what reaches you</SectionLabel>
-          </div>
+        <Block as="section" id="notifications">
+          <TileHead label="Notifications — what reaches you" />
           <NotificationPrefsForm prefs={profile.notification_prefs} />
-        </section>
+        </Block>
         )}
 
         {active === "privacy" && privacySection}
 
         {active === "agent" &&
           (agentSection ?? (
-            <section id="agent" className="tile">
+            <Block as="section" id="agent">
               <TileHead label="Agent" />
               <p className="field__hint max-w-[62ch]">Your agent isn&apos;t available yet. This is where you&apos;ll choose how far it may go.</p>
-            </section>
+            </Block>
           ))}
 
         {active === "payments" && (
-        <section id="payments" className="tile tile--deep">
-          <div className="tile__head">
-            <SectionLabel variant="heading">Payments &amp; fees</SectionLabel>
-            {!paymentsLive && <span className="chip">Test mode</span>}
-          </div>
+        <Block as="section" quiet id="payments">
+          <TileHead label={<>Payments &amp; fees</>} end={<>{!paymentsLive && <Badge tone="muted">Test mode</Badge>}</>} />
           <p className="field__hint max-w-[62ch]">
             {paymentsLive
               ? "Payments run live through Stripe."
@@ -505,7 +493,7 @@ export function SettingsPanel({
           </div>
           <PayoutPointer connect={connect} />
           <PaymentMethods cards={savedCards} />
-        </section>
+        </Block>
         )}
 
         {active === "shipping" && shippingSection}
@@ -513,10 +501,8 @@ export function SettingsPanel({
         {active === "shop" && shopSection}
 
         {active === "danger" && (
-        <section id="danger" className="tile">
-          <div className="tile__head">
-            <SectionLabel variant="heading">Your data</SectionLabel>
-          </div>
+        <Block as="section" id="danger">
+          <TileHead label="Your data" />
           <p className="field__hint max-w-[62ch]">
             Request a private package of your account, content, both sides of your conversations
             and transactions, delivery records, and authorized evidence. Large packages resume
@@ -525,9 +511,7 @@ export function SettingsPanel({
           <div className="mb-6 mt-3">
             <ExportAccount />
           </div>
-          <div className="tile__head">
-            <SectionLabel variant="heading">Delete your account</SectionLabel>
-          </div>
+          <TileHead label="Delete your account" />
           <p className="field__hint max-w-[62ch]">
             Deleting removes your profile, cars, photos and listings. If you have an order still
             in progress, deletion waits until it&apos;s settled. Records of past sales are kept
@@ -536,10 +520,10 @@ export function SettingsPanel({
           <div className="mt-4">
             <DeleteAccount proof={identityProof} status={deletionStatus} />
           </div>
-        </section>
+        </Block>
         )}
         </div>
-      </div>
+      </SplitView>
 
       {/* Signing out isn't an account edit — it sat inside the Account form
           as a third identical grey button. It closes the page instead. */}

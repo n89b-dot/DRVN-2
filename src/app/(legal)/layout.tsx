@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 
-import { AppShell, Foot, LivesheetBar } from "@/components/ui";
+import { AppShell, Foot, LivesheetBar, PageFrame } from "@/components/ui";
 import { AgentPanel } from "@/features/agent/agent-panel";
 import { agentStepOpen, agentTabOpen } from "@/lib/agent/beta";
 import { loadShellCounts } from "@/lib/shell-counts";
@@ -23,7 +23,7 @@ export default async function LegalLayout({ children }: { children: ReactNode })
   const counts = loadShellCounts(supabase, user?.id ?? null);
 
   const page = (
-    <div className="wrap wrap--narrow pb-10">
+    <PageFrame width="narrow" className="pb-10">
       {children}
       <Foot
         left="DRVN"
@@ -37,7 +37,7 @@ export default async function LegalLayout({ children }: { children: ReactNode })
           </span>
         }
       />
-    </div>
+    </PageFrame>
   );
 
   if (user) {

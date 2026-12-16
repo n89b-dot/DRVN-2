@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { cx } from "@/lib/format";
+import { Badge } from "./badge";
 
 /**
  * The commit row of an editing surface — the `.saverow` recipe as a
@@ -31,9 +32,9 @@ export function ActionFooter({
       {aux && <span className="saverow__aux flex items-center">{aux}</span>}
       {status &&
         (status.kind === "ok" ? (
-          <span role="status" className="chip chip--ok saverow__status">
+          <Badge tone="ok" role="status" className="saverow__status">
             {status.message}
-          </span>
+          </Badge>
         ) : (
           <span role="alert" className="field__err saverow__status">
             {status.message}

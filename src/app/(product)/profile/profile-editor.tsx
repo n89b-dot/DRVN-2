@@ -7,7 +7,9 @@ import {
   Button,
   Dialog,
   FormField,
+  HiddenField,
   Media,
+  PlainInput,
   ResultNote,
   SectionLabel,
   TextArea,
@@ -98,7 +100,7 @@ export function ProfileEditor({
               onChange={() => setSubmitted(false)}
               className="mt-4"
             >
-              <input type="hidden" name="avatar_url" value={avatarUrl ?? ""} />
+              <HiddenField name="avatar_url" value={avatarUrl ?? ""} />
               <FormField id={fid("avatar")} label="Avatar" error={avatarError}>
                 <div className="flex items-center gap-4">
                   {avatarUrl ? (
@@ -114,14 +116,7 @@ export function ProfileEditor({
                   >
                     Change photo
                   </Button>
-                  <input
-                    id={fid("avatar")}
-                    ref={avatarFileRef}
-                    type="file"
-                    accept="image/*"
-                    hidden
-                    onChange={(e) => handleAvatarFile(e.target.files)}
-                  />
+                  <PlainInput id={fid("avatar")} ref={avatarFileRef} type="file" accept="image/*" hidden onChange={(e) => handleAvatarFile(e.target.files)} />
                 </div>
               </FormField>
               <TextField id={fid("display_name")} label="Display name" name="display_name" defaultValue={profile.display_name} required className="max-w-none" />

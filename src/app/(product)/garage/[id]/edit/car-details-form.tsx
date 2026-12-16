@@ -3,7 +3,16 @@
 import { useRef, useState, useTransition } from "react";
 import { unstable_rethrow } from "next/navigation";
 
-import { Button, SectionLabel, TextArea, TextField } from "@/components/ui";
+import {
+  Block,
+  Button,
+  HiddenField,
+  PlainInput,
+  SectionLabel,
+  TextArea,
+  TextField,
+  TileHead,
+} from "@/components/ui";
 import type { Car } from "@/lib/database.types";
 
 import { updateCar, type ActionState } from "../../actions";
@@ -23,10 +32,8 @@ export function CarDetailsForm({ car, isMain }: { car: Car; isMain: boolean }) {
   const [, startTransition] = useTransition();
 
   return (
-    <section className="tile">
-      <div className="tile__head">
-        <SectionLabel variant="heading">Details — shown on the build page</SectionLabel>
-      </div>
+    <Block as="section">
+      <TileHead label="Details — shown on the build page" />
       <form className="flex flex-col gap-4" onChange={() => { revision.current += 1; setDirty(true); }} onSubmit={(event) => {
         event.preventDefault();
         if (submitting.current) return;
@@ -49,7 +56,7 @@ export function CarDetailsForm({ car, isMain }: { car: Car; isMain: boolean }) {
           }
         });
       }}>
-        <input type="hidden" name="id" value={car.id} />
+        <HiddenField name="id" value={car.id} />
         <div className="grid gap-3 sm:grid-cols-3">
           <TextField
             id="car-year"
@@ -84,15 +91,7 @@ export function CarDetailsForm({ car, isMain }: { car: Car; isMain: boolean }) {
             line. */}
         <label className="field !mb-0">
           <SectionLabel>VIN — optional, verifies the fields above</SectionLabel>
-          <input
-            name="vin"
-            defaultValue={car.vin ?? ""}
-            maxLength={17}
-            placeholder="17 characters, on the windshield or door jamb"
-            autoCapitalize="characters"
-            spellCheck={false}
-            className="ctl max-w-none font-mono uppercase"
-          />
+          <PlainInput name="vin" defaultValue={car.vin ?? ""} maxLength={17} placeholder="17 characters, on the windshield or door jamb" autoCapitalize="characters" spellCheck={false} className="ctl max-w-none font-mono uppercase" />
           <span className="field__hint">
             We decode it once (via the US NHTSA database) to fill and verify year, make, model,
             trim and engine — that&apos;s what &quot;fits your car&quot; checks against. Never shown
@@ -135,7 +134,7 @@ export function CarDetailsForm({ car, isMain }: { car: Car; isMain: boolean }) {
           fieldClassName="!mb-0"
         />
         <label className="flex items-center gap-2 font-mono text-micro uppercase tracking-[0.1em] text-dim">
-          <input type="checkbox" name="is_public" defaultChecked={car.is_public} className="sq" />
+          <PlainInput type="checkbox" name="is_public" defaultChecked={car.is_public} className="sq" />
           Public sheet — anyone can read it
         </label>
         {/* Saves on its own, not with the form: it is a garage-wide answer
@@ -163,6 +162,6 @@ export function CarDetailsForm({ car, isMain }: { car: Car; isMain: boolean }) {
           </Button>
         </div>
       </form>
-    </section>
+    </Block>
   );
 }

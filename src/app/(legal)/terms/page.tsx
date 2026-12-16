@@ -1,6 +1,5 @@
 import Link from "next/link";
 
-import { Rv } from "@/components/livesheet";
 import {
   AUTO_REFUND_AFTER_DAYS,
   DISPUTE_WINDOW_DAYS,
@@ -20,7 +19,7 @@ import { PAYOUT_SETUP_DEADLINE_DAYS } from "@/lib/payments/payout-readiness";
 import { deliveryLabel } from "@/lib/marketplace/delivery";
 import { paymentsAreLive } from "@/lib/payments/provider";
 import { createPublicClient } from "@/lib/supabase/public";
-import { SectionLabel } from "@/components/ui";
+import { PageHead, SectionLabel } from "@/components/ui";
 
 export const metadata = {
   title: "Terms of Service - DRVN",
@@ -71,14 +70,14 @@ export default async function TermsPage() {
 
   return (
     <>
-      <Rv as="header" className="pagehead">
+      <PageHead reveal>
         <SectionLabel>Terms of Service · updated {UPDATED}</SectionLabel>
         <h1>The ground rules.</h1>
         <p className="sub">
           DRVN is a home for modified cars and a marketplace for the parts that come off them.
           These terms cover what you can expect from us, and what we expect from you.
         </p>
-      </Rv>
+      </PageHead>
 
       <div className="prose">
         <h2>1. What DRVN is</h2>

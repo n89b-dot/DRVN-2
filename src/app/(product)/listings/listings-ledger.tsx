@@ -7,7 +7,19 @@ import { motion } from "motion/react";
 
 import { Countdown } from "@/components/livesheet";
 import { expand } from "@/lib/motion";
-import { Icon, Media, SectionLabel, TextLink } from "@/components/ui";
+import {
+  Badge,
+  type BadgeTone,
+  buttonClass,
+  ButtonLink,
+  Icon,
+  Media,
+  Pressable,
+  RowMeta,
+  RowTitle,
+  SectionLabel,
+  TextLink,
+} from "@/components/ui";
 import type { ListingStatus } from "@/lib/database.types";
 import { cx } from "@/lib/format";
 import { formatPrice } from "@/lib/payments/fee";
@@ -48,20 +60,20 @@ export type LedgerSort = { key: string; label: string; href: string; active: boo
 
 function StatusCell({ row }: { row: LedgerRow }) {
   const underOffer = row.topOfferCents !== null;
-  const chip =
+  const tone: BadgeTone =
     row.status === "active"
       ? underOffer
-        ? "chip chip--live"
-        : "chip chip--ok"
+        ? "live"
+        : "ok"
       : row.status === "sold"
-        ? "chip chip--ok"
-        : "chip chip--spent";
+        ? "ok"
+        : "spent";
   const label =
     row.status === "active" ? (underOffer ? "Under offer" : "Live") : row.status;
 
   return (
     <>
-      <span className={chip}>{label}</span>
+      <Badge tone={tone}>{label}</Badge>
       {/* C2 — the offer window is the thing that forces a decision, so it
           rides in the row rather than making the seller open the order. */}
       {row.expiresAt && (
@@ -119,10 +131,10 @@ function OfferSummary({ row }: { row: LedgerRow }) {
           {live.slice(0, PREVIEW_LIMIT).map((offer) => (
             <li key={offer.id}>
               <Link href={`/offers/${offer.id}`} className="ledgeroffers__row">
-                <span className={cx("chip", "chip--live")}>{offer.status}</span>
-                <span className="order__name min-w-0 truncate !text-body">
+                <Badge tone="live">{offer.status}</Badge>
+                <RowTitle as="span" className="min-w-0 truncate !text-body">
                   {offer.buyerName}
-                </span>
+                </RowTitle>
                 <span className="kv shrink-0 font-medium">
                   {formatPrice(offer.amount_cents)}
                   {offer.counter_amount_cents !== null && (
@@ -159,9 +171,9 @@ function ManageRow({ row }: { row: LedgerRow }) {
       <SectionLabel>Manage</SectionLabel>
       <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {row.status !== "draft" && (
-          <Link href={`/listings/${row.id}`} className="relbtn !static">
+          <ButtonLink variant="quiet" href={`/listings/${row.id}`}>
             View listing
-          </Link>
+          </ButtonLink>
         )}
         <ListingStatusActions id={row.id} status={row.status} />
         {deletable && (
@@ -169,7 +181,7 @@ function ManageRow({ row }: { row: LedgerRow }) {
             listingId={row.id}
             hasOffers={row.offers.length > 0}
             triggerLabel="Delete"
-            triggerClassName="relbtn relbtn--danger !static"
+            triggerClassName={buttonClass("quiet", "relbtn--danger")}
           />
         )}
       </span>
@@ -291,20 +303,13 @@ export function ListingsLedger({
                   onClick={(event) => onRowClick(event, row.id)}
                 >
                   <td>
-                    <button
-                      type="button"
-                      onClick={() => setOpenId(open ? null : row.id)}
-                      className={cx("ledger__toggle", open && "is-on")}
-                      aria-expanded={open}
-                      aria-controls={`offers-${row.id}`}
-                      aria-label={`${open ? "Hide" : "Show"} offers on ${row.title}`}
-                    >
+                    <Pressable type="button" onClick={() => setOpenId(open ? null : row.id)} className={cx("ledger__toggle", open && "is-on")} aria-expanded={open} aria-controls={`offers-${row.id}`} aria-label={`${open ? "Hide" : "Show"} offers on ${row.title}`}>
                       {/* The same chevron the rail's section disclosure uses —
                           one disclosure grammar across the app, and an SVG
                           scales to a size you can actually see (the ▸ glyph
                           stayed tiny however much font-size it was given). */}
                       <Icon name="back" className="h-4 w-4" />
-                    </button>
+                    </Pressable>
                   </td>
 
                   <td className="ledger__part">
@@ -318,17 +323,17 @@ export function ListingsLedger({
                         />
                       </span>
                       <span className="min-w-0">
-                        <Link
+                        <RowTitle
                           href={`/listings/${row.id}`}
-                          className="order__name ledger__title transition-colors hover:text-live"
                           title={row.title}
+                          className="ledger__title transition-colors"
                         >
                           {row.title}
-                        </Link>
+                        </RowTitle>
                         {/* Second line only when it says something: an absent
                             part number is not information. */}
                         {row.partNumber && (
-                          <span className="order__meta block">Part no. {row.partNumber}</span>
+                          <RowMeta as="span" className="block">Part no. {row.partNumber}</RowMeta>
                         )}
                         {/* One routine action on the row. Pause, archive and
                             delete used to sit beside it as four identical
@@ -336,14 +341,14 @@ export function ListingsLedger({
                             rest; they now live in the opened row, where the
                             seller has already said "this one". */}
                         <span className="ledger__acts mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-                          <Link href={`/listings/${row.id}/edit`} className="relbtn !static">
+                          <ButtonLink variant="quiet" href={`/listings/${row.id}/edit`}>
                             Edit
-                          </Link>
+                          </ButtonLink>
                           {row.unansweredQuestions > 0 && (
-                            <Link href={`/listings/${row.id}#qa`} className="chip chip--live">
+                            <Badge tone="live" href={`/listings/${row.id}#qa`}>
                               {row.unansweredQuestions} question
                               {row.unansweredQuestions === 1 ? "" : "s"}
-                            </Link>
+                            </Badge>
                           )}
                         </span>
                       </span>
@@ -356,9 +361,9 @@ export function ListingsLedger({
                         {row.sourceCar.title}
                       </TextLink>
                     ) : (
-                      <span className="order__meta" role="img" aria-label="Not linked to a car">
+                      <RowMeta as="span" role="img" aria-label="Not linked to a car">
                         —
-                      </span>
+                      </RowMeta>
                     )}
                   </td>
 

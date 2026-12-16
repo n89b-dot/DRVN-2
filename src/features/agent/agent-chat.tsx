@@ -4,7 +4,18 @@ import { unstable_rethrow } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 
 import { AgentResultCard } from "@/components/commerce";
-import { Button, ButtonLink, ChatComposer, DataRow, FilterButton, MessageBubble, MessageRun, MessageThread, ResultNote } from "@/components/ui";
+import {
+  Button,
+  ButtonLink,
+  ChatComposer,
+  DataRow,
+  FilterButton,
+  MessageBubble,
+  MessageRun,
+  MessageThread,
+  Pressable,
+  ResultNote,
+} from "@/components/ui";
 import { confirmBuildChange } from "./build";
 import { AGENT_CHAT_CLEARED, useAgentEvent } from "./chat-events";
 import { ClearAgentChat } from "./clear-agent-chat";
@@ -347,9 +358,9 @@ export function AgentChat({
                       {/* Local object URL preview — never optimised. */}
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={photo.preview} alt={photo.error ? `Failed: ${photo.error}` : "Photo to send"} style={{ opacity: photo.url ? 1 : 0.5 }} />
-                      <button type="button" onClick={() => removePhoto(photo.id)} aria-label="Remove photo">
+                      <Pressable type="button" onClick={() => removePhoto(photo.id)} aria-label="Remove photo">
                         ×
-                      </button>
+                      </Pressable>
                     </span>
                   ))}
                 </span>

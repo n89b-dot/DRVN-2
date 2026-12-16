@@ -1,7 +1,15 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { Alert, FilterGroup, FilterLink, Foot, PageHead, TextLink } from "@/components/ui";
+import {
+  Alert,
+  FilterGroup,
+  FilterLink,
+  Foot,
+  PageFrame,
+  PageHead,
+  TextLink,
+} from "@/components/ui";
 import { fetchListings } from "@/lib/marketplace/query";
 import { CATEGORY_REDIRECTS, categoryHref, hasMarketplaceSearch, marketplaceHref, marketplacePath, normalizeMarketplaceState, type RawMarketplaceParams } from "@/lib/marketplace/state";
 import { getCategory } from "@/lib/marketplace/taxonomy";
@@ -126,7 +134,7 @@ export async function MarketplacePageContent({ raw, categorySlug, subcategorySlu
   const title = leaf?.label ?? category?.label ?? "Marketplace";
 
   return (
-    <div className="wrap marketplace-page">
+    <PageFrame className="marketplace-page">
       {category && (
         <nav aria-label="Breadcrumb" className="marketplace-breadcrumb">
           <ol>
@@ -218,6 +226,6 @@ export async function MarketplacePageContent({ raw, categorySlug, subcategorySlu
       </section>
       </div>
       <Foot left="DRVN — marketplace" right={<><Link href={categoryHref(filters)}>All parts</Link><span aria-hidden="true"> · </span><Link href="/terms">Shopping policies</Link></>} />
-    </div>
+    </PageFrame>
   );
 }

@@ -16,6 +16,7 @@ const eslintConfig = defineConfig([
       "drvn/no-hardcoded-hex": "error",
       "drvn/no-banned-visual-utilities": "error",
       "drvn/no-server-imports-in-components": "error",
+      "drvn/no-bare-controls": "error",
     },
   },
   // Override default ignores of eslint-config-next.

@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 
 import { ListingRow } from "@/components/commerce";
 import {
+  Block,
   ButtonLink,
   DataRow,
   EmptyState,
@@ -209,7 +210,7 @@ export function ProfileBody({
       {/* Phones have no rail, so below 1024px the parts come straight after
           the featured build. */}
       {forSale.length > 0 && (
-        <section className="deck--aside__inline tile">
+        <Block as="section" className="deck--aside__inline">
           <TileHead
             label={`Parts for sale · ${partsCount ?? forSale.length}`}
             end={
@@ -223,7 +224,7 @@ export function ProfileBody({
               <ListingRow key={listing.id} listing={listing} />
             ))}
           </div>
-        </section>
+        </Block>
       )}
       {overviewBare && (
         <EmptyState mark="◇" title="No cars yet">
@@ -321,7 +322,7 @@ export function ProfileBody({
       {showRail && (
         <aside className="deck--aside__rail" aria-label="Garage and parts for sale">
           {railGarage && (
-            <section className="tile">
+            <Block as="section">
               <TileHead
                 label={`Garage · ${view.vehicles.length}`}
                 end={
@@ -341,10 +342,10 @@ export function ProfileBody({
                   />
                 ))}
               </div>
-            </section>
+            </Block>
           )}
           {railParts && (
-            <section className="tile">
+            <Block as="section">
               <TileHead
                 label="Parts for sale"
                 end={
@@ -358,7 +359,7 @@ export function ProfileBody({
                   <ListingRow key={listing.id} listing={listing} />
                 ))}
               </div>
-            </section>
+            </Block>
           )}
         </aside>
       )}

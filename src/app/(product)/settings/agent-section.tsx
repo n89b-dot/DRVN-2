@@ -5,8 +5,10 @@ import { useState, useTransition } from "react";
 import {
   ActionFooter,
   Badge,
+  Block,
   Button,
   Radio,
+  RowMeta,
   SectionLabel,
   TextLink,
   TileHead,
@@ -30,7 +32,7 @@ export function AgentSection({ initialMode, running }: { initialMode: AgentMode;
   const willStop = mode !== "act" && running > 0;
 
   return (
-    <section id="agent" className="tile">
+    <Block as="section" id="agent">
       <TileHead label="Agent — how far it may go" end={<Badge>Beta</Badge>} />
       <form
         onSubmit={(event) => {
@@ -64,7 +66,7 @@ export function AgentSection({ initialMode, running }: { initialMode: AgentMode;
                 label={
                   <>
                     {AGENT_MODE_LABEL[option]}
-                    <span className="order__meta block">{AGENT_MODE_HINT[option]}</span>
+                    <RowMeta as="span" className="block">{AGENT_MODE_HINT[option]}</RowMeta>
                   </>
                 }
               />
@@ -89,6 +91,6 @@ export function AgentSection({ initialMode, running }: { initialMode: AgentMode;
           </Button>
         </ActionFooter>
       </form>
-    </section>
+    </Block>
   );
 }

@@ -1,15 +1,25 @@
 import Link from "next/link";
 
-import { Rv } from "@/components/livesheet";
 import { adminResumeAccountDeletion, adminSuspendUser, adminUnsuspendUser } from "@/lib/admin/actions";
-import { deletionBlockerLabel, isDeletionPending, SUSPENDED_CHIP } from "@/lib/admin/presentation";
+import { deletionBlockerLabel, isDeletionPending, SUSPENDED_TONE } from "@/lib/admin/presentation";
 import { ACCOUNT_DELETIONS_PAGE_SIZE, getAccountDeletionCases, searchUsers, USER_STATE_FILTERS, USERS_PAGE_SIZE, type UserStateFilter } from "@/lib/admin/queries";
 import { cx, isPersonStub, personLabel } from "@/lib/format";
 
 import { ActionDialog } from "../_components/action-dialog";
 import { ConsoleEmpty } from "../_components/console-empty";
 import { Pager } from "../_components/pager";
-import { SearchField, SectionLabel, TileHead } from "@/components/ui";
+import {
+  Badge,
+  Block,
+  buttonClass,
+  HiddenField,
+  PageHead,
+  RowMeta,
+  RowTitle,
+  SearchField,
+  SectionLabel,
+  TileHead,
+} from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -63,26 +73,31 @@ export default async function AdminUsersPage({
 
   return (
     <>
-      <Rv as="header" className="pagehead">
+      <PageHead reveal>
         <h1>Users</h1>
         <p className="pagehead__sub">
           Suspension pauses a seller&apos;s live stock and blocks new listings; the database
           enforces both. Admin membership is managed in SQL, never from here.
         </p>
-      </Rv>
+      </PageHead>
 
       {/* N35: every account deletion that hasn't finished, oldest first,
           with who acts next. "Operator attention" used to exist only inside
           the deletion worker. */}
       {deletions.total > 0 && (
-        <section id="deletions" className="tile mb-6" aria-label="Account deletions not finished">
+        <Block
+          as="section"
+          id="deletions"
+          aria-label="Account deletions not finished"
+          className="mb-6"
+        >
           <TileHead label="Account deletions not finished" end={<span className="kv">{deletions.total}</span>} />
           {deletions.total > deletions.rows.length && (
-            <p className="order__meta mb-2">
+            <RowMeta className="mb-2">
               {deletions.rows.length
                 ? `Showing ${deletionFrom + 1}–${deletionFrom + deletions.rows.length} of ${deletions.total}`
                 : `None on this page · ${deletions.total} in all`}
-            </p>
+            </RowMeta>
           )}
           <table className="ledger">
             <thead>
@@ -98,33 +113,36 @@ export default async function AdminUsersPage({
                 <tr key={d.id}>
                   <td data-label="Member">
                     {d.userId ? (
-                      <Link href={`/admin/users/${d.userId}`} className="order__name block hover:text-live">
+                      <RowTitle href={`/admin/users/${d.userId}`} className="block">
                         {d.person ? personLabel(d.person) : "Member"}
-                      </Link>
+                      </RowTitle>
                     ) : (
-                      <span className="order__name block">Account removed</span>
+                      <RowTitle as="span" className="block">Account removed</RowTitle>
                     )}
                   </td>
                   <td data-label="State">
-                    <span className={cx("chip", d.outcome === "operator_attention" ? "chip--live" : "chip--warn")}>
+                    <Badge tone={d.outcome === "operator_attention" ? "live" : "warn"}>
                       {DELETION_STATE[d.outcome]}
-                    </span>
+                    </Badge>
                     {deletionBlockerLabel(d.blockerCode) && (
-                      <span className="order__meta block">{deletionBlockerLabel(d.blockerCode)}</span>
+                      <RowMeta
+                        as="span"
+                        className="block"
+                      >{deletionBlockerLabel(d.blockerCode)}</RowMeta>
                     )}
                   </td>
                   <td data-label="Next step">
                     {d.nextAction ?? "—"}
-                    <span className="order__meta block">
+                    <RowMeta as="span" className="block">
                       {d.owner ? `On: ${d.owner}` : ""}
                       {d.pendingDecisions.length ? ` · waiting on ${d.pendingDecisions.join(", ")}` : ""}
                       {d.reviewAt ? ` · review by ${new Date(d.reviewAt).toLocaleDateString()}` : ""}
                       {d.retainUntil ? ` · keys kept until ${new Date(d.retainUntil).toLocaleDateString()}` : ""}
-                    </span>
+                    </RowMeta>
                     {d.job?.status === "failed" && (
-                      <span className="order__meta block">
+                      <RowMeta as="span" className="block">
                         The worker gave up after {d.job.attempts} tries{d.job.lastError ? `: ${d.job.lastError}` : ""}
-                      </span>
+                      </RowMeta>
                     )}
                     {/* #108: the way out of a stuck case without SQL (runbook §5d). */}
                     {d.resumable && d.userId && (
@@ -133,7 +151,7 @@ export default async function AdminUsersPage({
                           action={adminResumeAccountDeletion}
                           title="Resume this deletion"
                           trigger="Resume deletion"
-                          triggerClassName="relbtn !static"
+                          triggerClassName={buttonClass("quiet")}
                           hidden={{ user_id: d.userId }}
                           confirmNote={
                             d.job?.status === "failed"
@@ -148,7 +166,7 @@ export default async function AdminUsersPage({
                   </td>
                   <td data-label="Asked">
                     {new Date(d.requestedAt).toLocaleDateString()}
-                    <span className="order__meta block">{daysSince(d.requestedAt)}</span>
+                    <RowMeta as="span" className="block">{daysSince(d.requestedAt)}</RowMeta>
                   </td>
                 </tr>
               ))}
@@ -161,13 +179,13 @@ export default async function AdminUsersPage({
             prevLabel="← Older cases"
             nextLabel="Newer cases →"
           />
-        </section>
+        </Block>
       )}
 
       <div className="finder mb-4">
         <form method="get" className="finder__main" role="search">
           <SearchField label="Search users" defaultValue={q ?? ""} placeholder="Username or display name…" />
-          {activeState !== "all" && <input type="hidden" name="state" value={activeState} />}
+          {activeState !== "all" && <HiddenField name="state" value={activeState} />}
         </form>
 
         <div className="filters" role="group" aria-label="Filter by state">
@@ -189,11 +207,11 @@ export default async function AdminUsersPage({
 
       {rows.length ? (
         <>
-        <p className="order__meta mb-2">
+        <RowMeta className="mb-2">
           {total} user{total === 1 ? "" : "s"}
           {total > rows.length &&
             ` · showing ${page * USERS_PAGE_SIZE + 1}–${page * USERS_PAGE_SIZE + rows.length}`}
-        </p>
+        </RowMeta>
         <table className="ledger">
           <thead>
             <tr>
@@ -218,21 +236,22 @@ export default async function AdminUsersPage({
             {rows.map((u) => (
               <tr key={u.id}>
                 <td>
-                  <Link
+                  <RowTitle
                     href={`/admin/users/${u.id}`}
-                    className={cx(
-                      "order__name block hover:text-live",
-                      isPersonStub(u) && "person--stub",
-                    )}
+                    className={cx("block", isPersonStub(u) && "person--stub")}
                   >
                     {personLabel(u)}
-                  </Link>
-                  <span className="order__meta">
+                  </RowTitle>
+                  <RowMeta as="span">
                     @{u.username ?? "—"} · joined {new Date(u.createdAt).toLocaleDateString()}
                     {u.isAdmin && " · console admin"}
-                  </span>
+                  </RowMeta>
                   {u.suspendedAt && u.suspendedReason && (
-                    <span className="order__meta mt-0.5 block text-live">“{u.suspendedReason}”</span>
+                    <RowMeta
+                      as="span"
+                      tone="attention"
+                      className="mt-0.5 block"
+                    >“{u.suspendedReason}”</RowMeta>
                   )}
                 </td>
                 <td className="ledger__num" data-label="Listings">
@@ -251,22 +270,22 @@ export default async function AdminUsersPage({
                 </td>
                 <td data-label="State">
                   {u.suspendedAt && isDeletionPending(u.suspendedReason) ? (
-                    <span className="chip chip--warn">Deleting</span>
+                    <Badge tone="warn">Deleting</Badge>
                   ) : u.suspendedAt ? (
-                    <span className={cx("chip", SUSPENDED_CHIP)}>Suspended</span>
+                    <Badge tone={SUSPENDED_TONE}>Suspended</Badge>
                   ) : (
                     <span className="status-plain">active</span>
                   )}
                 </td>
                 <td>
                   {u.isAdmin || (u.suspendedAt && isDeletionPending(u.suspendedReason)) ? (
-                    <span className="order__meta">—</span>
+                    <RowMeta as="span">—</RowMeta>
                   ) : u.suspendedAt ? (
                     <ActionDialog
                       action={adminUnsuspendUser}
                       title={`Lift suspension — ${u.username ?? u.id.slice(0, 8)}`}
                       trigger="Unsuspend"
-                      triggerClassName="relbtn !static"
+                      triggerClassName={buttonClass("quiet")}
                       hidden={{ user_id: u.id }}
                       confirmNote="Clears the suspension and reactivates the listings it paused."
                       fields={[{ kind: "reason" }]}
@@ -277,7 +296,7 @@ export default async function AdminUsersPage({
                       action={adminSuspendUser}
                       title={`Suspend ${u.username ?? u.id.slice(0, 8)}`}
                       trigger="Suspend"
-                      triggerClassName="relbtn !static"
+                      triggerClassName={buttonClass("quiet")}
                       danger
                       hidden={{ user_id: u.id }}
                       confirmNote="Pauses their live listings, hides their stock from browse, and blocks new listings. Existing orders are unaffected — resolve those individually."

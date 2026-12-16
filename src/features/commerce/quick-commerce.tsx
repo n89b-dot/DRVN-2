@@ -8,7 +8,7 @@ import { Toast } from "@/components/ui/toast";
 import { cx } from "@/lib/format";
 
 import { addToCart, buyNow, type CommerceState } from "./actions";
-import { Button } from "@/components/ui";
+import { Button, buttonClass, Pressable } from "@/components/ui";
 
 /**
  * Quick commerce — Buy now · Add to cart on a Marketplace card, so a buyer
@@ -80,21 +80,11 @@ export function ListingQuickCommerce({
   return (
     <div className="qcom">
       <div className="qcom__row">
-        <button
-          type="button"
-          disabled={busy}
-          onClick={runBuyNow}
-          className="btn qcom__buy"
-          aria-label={`Buy now — ${title}`}
-        >
+        <Button type="button" disabled={busy} onClick={runBuyNow} className="qcom__buy" aria-label={`Buy now — ${title}`}>
           {buyPending ? "Processing…" : "Buy now"}
-        </button>
+        </Button>
         {cartState?.ok ? (
-          <a
-            href="/cart"
-            className="btn btn--ghost qcom__cart"
-            aria-label={`In cart — view cart`}
-          >
+          <a href="/cart" className={buttonClass("ghost", "qcom__cart")} aria-label={`In cart — view cart`}>
             <Icon name="cart" className="qcom__ico" />
             <span className="qcom__label">In cart ✓</span>
           </a>
@@ -154,15 +144,8 @@ export function ListingCartButton({ listingId, title }: { listingId: string; tit
     );
   }
   return (
-    <button
-      type="button"
-      disabled={pending}
-      onClick={run}
-      className="cartbtn"
-      aria-label={`Add to cart — ${title}`}
-      data-tip={state?.error ?? "Add to cart"}
-    >
+    <Pressable type="button" disabled={pending} onClick={run} className="cartbtn" aria-label={`Add to cart — ${title}`} data-tip={state?.error ?? "Add to cart"}>
       <Icon name="cart" className="cartbtn__ico" />
-    </button>
+    </Pressable>
   );
 }

@@ -1,8 +1,19 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { Rv } from "@/components/livesheet";
-import { KeyValueTable, SectionLabel, TextLink } from "@/components/ui";
+import {
+  Alert,
+  Badge,
+  Block,
+  buttonClass,
+  KeyValueTable,
+  PageHead,
+  RowMeta,
+  RowTitle,
+  SectionLabel,
+  TextLink,
+  TileHead,
+} from "@/components/ui";
 import { ConditionSummary, conditionMaterialDiff, type ConditionSnapshot } from "@/components/condition-summary";
 import {
   adminAddNote,
@@ -15,7 +26,7 @@ import { PROOF_REASON_LABEL, type ProofReason } from "@/lib/shipping/delivery-pr
 import { OfferRound } from "@/components/commerce";
 import { getOrderDetail } from "@/lib/admin/queries";
 import { adminReadClient } from "@/lib/admin/guard";
-import { ORDER_STATUS_CHIP } from "@/lib/admin/presentation";
+import { ORDER_STATUS_TONE } from "@/lib/admin/presentation";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 import { cx, isPersonStub, personLabel, plural } from "@/lib/format";
 
@@ -130,36 +141,49 @@ export default async function AdminOrderPage({
         </TextLink>
       </nav>
 
-      <Rv as="header" className="pagehead">
+      <PageHead reveal>
         <div className="flex flex-wrap items-baseline gap-3">
           <h1>{items[0]?.title ?? `Order ${order.id.slice(0, 8)}`}</h1>
           {/* Same exception-first rule as the orders table: nominal states are
               plain text, only actionable ones get a chip. */}
-          <span
-            className={
-              ORDER_STATUS_CHIP[order.status]
-                ? cx("chip", ORDER_STATUS_CHIP[order.status])
-                : "status-plain"
-            }
-          >
-            {order.status.replace("_", " ")}
-          </span>
+          {ORDER_STATUS_TONE[order.status] ? (
+            <Badge tone={ORDER_STATUS_TONE[order.status]}>{order.status.replace("_", " ")}</Badge>
+          ) : (
+            <span className="status-plain">{order.status.replace("_", " ")}</span>
+          )}
         </div>
         <p className="pagehead__sub">
           {order.id} · placed {days(order.created_at)} · {formatPrice(order.total_cents)}
         </p>
-      </Rv>
+      </PageHead>
 
       {disputed && (
-        <div className="alert alert--live mb-6" role="status">
-          <span className="alert__ico" aria-hidden="true">
-            ●
-          </span>
-          <h4>
-            Dispute — {(order.dispute_category ?? "other").replaceAll("_", " ")} · opened{" "}
-            {days(order.disputed_at)}
-          </h4>
-          <p>
+        <Alert
+          tone="live"
+          role="status"
+          className="mb-6"
+          title={
+            <>
+              Dispute — {(order.dispute_category ?? "other").replaceAll("_", " ")} · opened{" "}
+              {days(order.disputed_at)}
+            </>
+          }
+          after={
+            evidence.length > 0 && (
+              <div className="col-span-full mt-2">
+                <SectionLabel>Evidence ({evidence.length})</SectionLabel>
+                <div className="thumbs !mt-1">
+                  {evidence.map((e) => (
+                    <a key={e.id} href={e.url} target="_blank" rel="noreferrer" className="thumb" title={e.note ?? undefined}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={e.url} alt={e.note ?? "Dispute evidence"} className="h-full w-full object-cover" />
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )
+          }
+        >
             {order.dispute_reason ?? "No reason text given."}
             {order.refund_offer_cents
               ? ` The seller has offered ${formatPrice(order.refund_offer_cents)} — awaiting the buyer.`
@@ -173,26 +197,12 @@ export default async function AdminOrderPage({
                     : " Reopened by support."
                 : " Escalated by the SLA sweep."
               : ""}
-          </p>
-          {evidence.length > 0 && (
-            <div className="col-span-full mt-2">
-              <SectionLabel>Evidence ({evidence.length})</SectionLabel>
-              <div className="thumbs !mt-1">
-                {evidence.map((e) => (
-                  <a key={e.id} href={e.url} target="_blank" rel="noreferrer" className="thumb" title={e.note ?? undefined}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={e.url} alt={e.note ?? "Dispute evidence"} className="h-full w-full object-cover" />
-                  </a>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
+        </Alert>
       )}
 
       <div className="deck deck--two mb-8">
         {/* ---------- Money ---------- */}
-        <section className="tile" aria-label="Money state">
+        <Block as="section" aria-label="Money state">
           <SectionLabel>Money</SectionLabel>
           <KeyValueTable
             rows={[
@@ -256,7 +266,7 @@ export default async function AdminOrderPage({
                 action={adminForceRefund}
                 title="Force refund"
                 trigger={disputed ? "Force refund" : "Refund order"}
-                triggerClassName="btn btn--live"
+                triggerClassName={buttonClass("live")}
                 danger
                 hidden={{ order_id: order.id }}
                 confirmNote={
@@ -275,16 +285,16 @@ export default async function AdminOrderPage({
                 submitLabel="Refund"
               />
             ) : (
-              <span className="chip chip--spent">
+              <Badge tone="spent">
                 {payment?.provider_reference ? "Fully refunded" : "No captured payment"}
-              </span>
+              </Badge>
             )}
             {disputed && (
               <ActionDialog
                 action={adminResolveForSeller}
                 title="Resolve for seller"
                 trigger="Resolve for seller"
-                triggerClassName="btn"
+                triggerClassName={buttonClass()}
                 hidden={{ order_id: order.id }}
                 confirmNote="Closes the dispute with no refund and restores the order to its pre-dispute status. Both parties are notified."
                 fields={[{ kind: "reason" }]}
@@ -296,7 +306,7 @@ export default async function AdminOrderPage({
                 action={adminReopenDispute}
                 title="Reopen dispute"
                 trigger="Reopen dispute"
-                triggerClassName="btn"
+                triggerClassName={buttonClass()}
                 hidden={{ order_id: order.id }}
                 confirmNote="A resolved dispute is final for the buyer and seller. Reopening starts a follow-up case with support, with the previous reason, on a fresh 3- and 21-business-day clock. The earlier case and its decision stay on record. Both parties are notified."
                 fields={[{ kind: "reason" }]}
@@ -304,10 +314,10 @@ export default async function AdminOrderPage({
               />
             )}
           </div>
-        </section>
+        </Block>
 
         {/* ---------- Fulfilment ---------- */}
-        <section className="tile" aria-label="Fulfilment">
+        <Block as="section" aria-label="Fulfilment">
           <SectionLabel>Fulfilment</SectionLabel>
           <KeyValueTable
             rows={[
@@ -345,53 +355,53 @@ export default async function AdminOrderPage({
               },
             ]}
           />
-        </section>
+        </Block>
 
         {/* ---------- Parties ---------- */}
-        <section className="tile" aria-label="Buyer">
+        <Block as="section" aria-label="Buyer">
           <SectionLabel>Buyer</SectionLabel>
           {buyer ? (
             <>
-              <p className="order__name">
+              <RowTitle>
                 <Link
                   href={`/admin/users/${buyer.id}`}
                   className={cx("hover:text-live", isPersonStub(buyer) && "person--stub")}
                 >
                   {personLabel(buyer)}
                 </Link>
-                {buyer.suspendedAt && <span className="chip chip--danger ml-2">suspended</span>}
-              </p>
-              <p className="order__meta mt-1">
+                {buyer.suspendedAt && <Badge tone="danger" className="ml-2">suspended</Badge>}
+              </RowTitle>
+              <RowMeta className="mt-1">
                 {plural(buyer.orderCount, "order")} · {plural(buyer.disputeCount, "dispute")}
-              </p>
+              </RowMeta>
             </>
           ) : (
-            <p className="order__meta">Account deleted</p>
+            <RowMeta>Account deleted</RowMeta>
           )}
-        </section>
+        </Block>
 
-        <section className="tile" aria-label="Seller">
+        <Block as="section" aria-label="Seller">
           <SectionLabel>Seller</SectionLabel>
           {seller ? (
             <>
-              <p className="order__name">
+              <RowTitle>
                 <Link
                   href={`/admin/users/${seller.id}`}
                   className={cx("hover:text-live", isPersonStub(seller) && "person--stub")}
                 >
                   {personLabel(seller)}
                 </Link>
-                {seller.suspendedAt && <span className="chip chip--danger ml-2">suspended</span>}
-              </p>
-              <p className="order__meta mt-1">
+                {seller.suspendedAt && <Badge tone="danger" className="ml-2">suspended</Badge>}
+              </RowTitle>
+              <RowMeta className="mt-1">
                 {plural(seller.salesCount, "sale")} · {plural(seller.disputeCount, "dispute")} ·{" "}
                 {seller.payoutsEnabled ? "payouts enabled" : "payouts NOT enabled"}
-              </p>
+              </RowMeta>
             </>
           ) : (
-            <p className="order__meta">Account deleted</p>
+            <RowMeta>Account deleted</RowMeta>
           )}
-        </section>
+        </Block>
       </div>
 
       {/* ---------- Condition: purchased vs current ---------- */}
@@ -414,11 +424,12 @@ export default async function AdminOrderPage({
               const category = item.currentListing?.category;
               const subcategory = item.currentListing?.subcategory;
               return (
-                <div key={item.id} className="tile" role="group" aria-label={item.title ?? "Item"}>
-                  <div className="tile__head">
-                    <span className="order__name">{item.title ?? "Part"}</span>
-                    {changed && <span className="chip chip--warn">Changed since sale</span>}
-                  </div>
+                <Block key={item.id} role="group" aria-label={item.title ?? "Item"}>
+                  <TileHead
+                    names="item"
+                    label={item.title ?? "Part"}
+                    end={changed && <Badge tone="warn">Changed since sale</Badge>}
+                  />
                   <div className="mt-3 grid gap-4">
                     <ConditionSummary
                       snapshot={purchased}
@@ -434,12 +445,12 @@ export default async function AdminOrderPage({
                         label={`Current listing${item.currentListing.status !== "active" ? ` (${item.currentListing.status})` : ""}`}
                       />
                     ) : item.listingId ? (
-                      <p className="order__meta">Listing no longer exists.</p>
+                      <RowMeta>Listing no longer exists.</RowMeta>
                     ) : (
-                      <p className="order__meta">Not linked to a listing.</p>
+                      <RowMeta>Not linked to a listing.</RowMeta>
                     )}
                   </div>
-                </div>
+                </Block>
               );
             })}
           </div>
@@ -480,9 +491,9 @@ export default async function AdminOrderPage({
           <div className="rowlist">
             {timeline.map((event, index) => (
               <div key={`${event.at}-${event.label}-${index}`} className="jobrow">
-                <p className="order__meta">
+                <RowMeta>
                   {new Date(event.at).toLocaleString()} · {event.source}
-                </p>
+                </RowMeta>
                 <p className="mt-0.5 text-body">
                   {event.label}
                   {event.detail ? <span className="text-dim"> — {event.detail}</span> : null}
@@ -491,7 +502,7 @@ export default async function AdminOrderPage({
             ))}
           </div>
         ) : (
-          <p className="order__meta mt-2">No recorded events yet.</p>
+          <RowMeta className="mt-2">No recorded events yet.</RowMeta>
         )}
       </section>
 
@@ -502,16 +513,16 @@ export default async function AdminOrderPage({
           <div className="rowlist">
             {messages.map((m) => (
               <div key={m.id} className="jobrow">
-                <p className="order__meta">
+                <RowMeta>
                   {m.senderId === order.buyer_id ? "Buyer" : m.senderId === order.seller_id ? "Seller" : "System"} ·{" "}
                   {new Date(m.createdAt).toLocaleString()}
-                </p>
+                </RowMeta>
                 <p className="mt-0.5 text-body">{m.body}</p>
               </div>
             ))}
           </div>
         ) : (
-          <p className="order__meta mt-2">No messages on this order.</p>
+          <RowMeta className="mt-2">No messages on this order.</RowMeta>
         )}
       </section>
 
@@ -524,7 +535,7 @@ export default async function AdminOrderPage({
               action={adminAddNote}
               title="Internal note"
               trigger="Add note"
-              triggerClassName="relbtn !static"
+              triggerClassName={buttonClass("quiet")}
               hidden={{ subject_type: "order", subject_id: order.id, order_id: order.id }}
               confirmNote="Internal only — lands in the audit trail below and the audit log, visible to admins alone."
               fields={[{ kind: "reason", label: "Note", placeholder: "What the next admin needs to know" }]}
@@ -534,7 +545,7 @@ export default async function AdminOrderPage({
               action={adminMessageParties}
               title="Message both parties"
               trigger="Message parties"
-              triggerClassName="relbtn !static"
+              triggerClassName={buttonClass("quiet")}
               hidden={{ order_id: order.id }}
               confirmNote="Both buyer and seller receive this as a notification from DRVN support. The full text is recorded in the audit log."
               fields={[{ kind: "reason", label: "Message", placeholder: "e.g. We're reviewing this order; please upload photos of the damage." }]}
@@ -546,15 +557,15 @@ export default async function AdminOrderPage({
           <div className="rowlist">
             {audit.map((a) => (
               <div key={a.id} className="jobrow">
-                <p className="order__meta">
+                <RowMeta>
                   {a.action} · {new Date(a.created_at).toLocaleString()}
-                </p>
+                </RowMeta>
                 <p className="mt-0.5 text-body">“{a.reason}”</p>
               </div>
             ))}
           </div>
         ) : (
-          <p className="order__meta mt-2">None. Anything done here is recorded permanently.</p>
+          <RowMeta className="mt-2">None. Anything done here is recorded permanently.</RowMeta>
         )}
       </section>
     </>

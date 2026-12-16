@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { Rv } from "@/components/livesheet";
 import {
   Alert,
+  Block,
+  ButtonLink,
   EmptyState,
   Foot,
+  PageFrame,
+  PageHead,
   Pagination,
   SectionLabel,
   SellingNav,
@@ -276,9 +279,9 @@ export default async function SellerListingsPage({
   };
 
   return (
-    <div className="wrap">
+    <PageFrame>
       <SellingNav current="listings" offersCount={offersCount} />
-      <Rv as="header" className="pagehead pagehead--task">
+      <PageHead reveal className="pagehead--task">
         <SectionLabel>My Listings · your inventory</SectionLabel>
         <h1>
           Every part you&apos;ve <span className="live-word">listed.</span>
@@ -290,7 +293,7 @@ export default async function SellerListingsPage({
         <TextLink href="/payouts" className="mt-2 inline-flex">
           View your payouts →
         </TextLink>
-      </Rv>
+      </PageHead>
       {/* The counts live on the filter chips below — they ARE the filters.
           A separate tally strip above them printed the same numbers a third
           time; the one figure the chips can't carry (questions waiting on
@@ -360,12 +363,9 @@ export default async function SellerListingsPage({
               : `Nothing ${EMPTY_REGISTER_PHRASE[register]}`
           }
           action={
-            <Link
-              href={register === "all" ? "/sell" : "/listings"}
-              className="btn btn--live"
-            >
+            <ButtonLink variant="live" href={register === "all" ? "/sell" : "/listings"}>
               {register === "all" ? "List a part" : "Show all listings"}
-            </Link>
+            </ButtonLink>
           }
         >
           {register === "all" ? (
@@ -386,7 +386,7 @@ export default async function SellerListingsPage({
               filtering re-render this region on every click, and replaying an
               entrance spring each time read as the page dropping and
               re-settling. Working surfaces hold still. */}
-          <div className="tile">
+          <Block>
             <TileHead
               label={
                 <>
@@ -417,7 +417,7 @@ export default async function SellerListingsPage({
               hasMore={hasMore}
               hrefFor={(p) => href({ page: p })}
             />
-          </div>
+          </Block>
         </section>
       )}
 
@@ -425,6 +425,6 @@ export default async function SellerListingsPage({
         left="DRVN — your listings"
         right={<Link href="/sell">List a part →</Link>}
       />
-    </div>
+    </PageFrame>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 
-import { Button, SectionLabel } from "@/components/ui";
+import { Button, HiddenField, PlainInput, Pressable, SectionLabel } from "@/components/ui";
 
 /** One seller-stated fitment claim, mirrored to listing_fitments (0025). */
 export type FitmentRow = {
@@ -76,11 +76,7 @@ export function FitmentPicker({
 
   return (
     <div className="flex flex-col gap-3">
-      <input
-        type="hidden"
-        name="fitments"
-        value={JSON.stringify(rows.filter((r) => r.make.trim() && r.model.trim()))}
-      />
+      <HiddenField name="fitments" value={JSON.stringify(rows.filter((r) => r.make.trim() && r.model.trim()))} />
       <datalist id={`${idBase}-makes`}>
         {makes.map((make) => (
           <option key={make} value={make} />
@@ -93,27 +89,11 @@ export function FitmentPicker({
           <div key={index} className="flex flex-wrap items-end gap-2">
             <label className="field !mb-0 min-w-0 flex-1 basis-[130px]">
               <SectionLabel>Make</SectionLabel>
-              <input
-                value={row.make}
-                onChange={(e) => update(index, { make: e.target.value, model: "" })}
-                list={`${idBase}-makes`}
-                placeholder="Volkswagen"
-                maxLength={60}
-                className="ctl max-w-none"
-                aria-label={`Fitment ${index + 1} make`}
-              />
+              <PlainInput value={row.make} onChange={(e) => update(index, { make: e.target.value, model: "" })} list={`${idBase}-makes`} placeholder="Volkswagen" maxLength={60} className="ctl max-w-none" aria-label={`Fitment ${index + 1} make`} />
             </label>
             <label className="field !mb-0 min-w-0 flex-1 basis-[150px]">
               <SectionLabel>Model</SectionLabel>
-              <input
-                value={row.model}
-                onChange={(e) => update(index, { model: e.target.value })}
-                list={`${idBase}-models-${index}`}
-                placeholder="Golf R"
-                maxLength={80}
-                className="ctl max-w-none"
-                aria-label={`Fitment ${index + 1} model`}
-              />
+              <PlainInput value={row.model} onChange={(e) => update(index, { model: e.target.value })} list={`${idBase}-models-${index}`} placeholder="Golf R" maxLength={80} className="ctl max-w-none" aria-label={`Fitment ${index + 1} model`} />
               <datalist id={`${idBase}-models-${index}`}>
                 {models.map((model) => (
                   <option key={model} value={model} />
@@ -122,36 +102,15 @@ export function FitmentPicker({
             </label>
             <label className="field !mb-0 w-24">
               <SectionLabel>From</SectionLabel>
-              <input
-                value={row.year_start ?? ""}
-                onChange={(e) => update(index, { year_start: toYear(e.target.value) })}
-                inputMode="numeric"
-                placeholder="2022"
-                maxLength={4}
-                className="ctl max-w-none"
-                aria-label={`Fitment ${index + 1} first year`}
-              />
+              <PlainInput value={row.year_start ?? ""} onChange={(e) => update(index, { year_start: toYear(e.target.value) })} inputMode="numeric" placeholder="2022" maxLength={4} className="ctl max-w-none" aria-label={`Fitment ${index + 1} first year`} />
             </label>
             <label className="field !mb-0 w-24">
               <SectionLabel>To</SectionLabel>
-              <input
-                value={row.year_end ?? ""}
-                onChange={(e) => update(index, { year_end: toYear(e.target.value) })}
-                inputMode="numeric"
-                placeholder="2025"
-                maxLength={4}
-                className="ctl max-w-none"
-                aria-label={`Fitment ${index + 1} last year`}
-              />
+              <PlainInput value={row.year_end ?? ""} onChange={(e) => update(index, { year_end: toYear(e.target.value) })} inputMode="numeric" placeholder="2025" maxLength={4} className="ctl max-w-none" aria-label={`Fitment ${index + 1} last year`} />
             </label>
-            <button
-              type="button"
-              onClick={() => setRows((current) => current.filter((_, i) => i !== index))}
-              className="btn btn--ghost"
-              aria-label={`Remove fitment ${index + 1}`}
-            >
+            <Button variant="ghost" type="button" onClick={() => setRows((current) => current.filter((_, i) => i !== index))} aria-label={`Remove fitment ${index + 1}`}>
               ✕
-            </button>
+            </Button>
           </div>
         );
       })}
@@ -166,10 +125,7 @@ export function FitmentPicker({
           // A suggestion, not a control twin of "Add a vehicle": dashed, and
           // it says it's a suggestion — the identical ghost buttons left it
           // unclear whether the car was already on the list.
-          <button
-            type="button"
-            className="suggestchip self-start"
-            onClick={() =>
+          <Pressable type="button" className="suggestchip self-start" onClick={() =>
               setRows((current) => [
                 ...current,
                 {
@@ -179,12 +135,11 @@ export function FitmentPicker({
                   year_end: suggestion.year,
                 },
               ])
-            }
-          >
+            }>
             <span className="suggestchip__k">Suggested</span>
             Fits {suggestion.label}
             <span className="suggestchip__add" aria-hidden="true">+ Add</span>
-          </button>
+          </Pressable>
         )}
 
       {rows.length < MAX_FITMENT_ROWS && (

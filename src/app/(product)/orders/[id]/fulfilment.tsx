@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 
-import { ConfirmDialog } from "@/components/ui";
+import { buttonClass, ConfirmDialog, TextField } from "@/components/ui";
 import {
   markReceived,
   markShipped,
@@ -14,6 +14,7 @@ import { useRecoverableAction } from "@/features/commerce/use-recoverable-action
  *  buyer has no visibility, which is the entire point of the step. */
 export function DispatchForm({ orderId, isCollection }: { orderId: string; isCollection: boolean }) {
   const [state, action, pending] = useRecoverableAction<CommerceState>(markShipped);
+  const uid = useId();
   const [carrier, setCarrier] = useState("");
   const [tracking, setTracking] = useState("");
   const label = isCollection ? "Mark ready for collection" : "Mark dispatched";
@@ -33,18 +34,31 @@ export function DispatchForm({ orderId, isCollection }: { orderId: string; isCol
         hidden={{ order_id: orderId }}
         pending={pending}
         error={state.error}
-        triggerClassName="btn btn--live"
+        triggerClassName={buttonClass("live")}
         fields={
           !isCollection && (
             <div className="field--row mt-3">
-              <label className="field">
-                <span className="field__label">Carrier</span>
-                <input name="carrier" value={carrier} onChange={(event) => setCarrier(event.target.value)} disabled={pending} required className="ctl !max-w-none" placeholder="USPS, UPS, FedEx…" />
-              </label>
-              <label className="field">
-                <span className="field__label">Tracking number</span>
-                <input name="tracking_number" value={tracking} onChange={(event) => setTracking(event.target.value)} disabled={pending} required className="ctl !max-w-none" />
-              </label>
+              <TextField
+                id={`${uid}-carrier`}
+                label="Carrier"
+                name="carrier"
+                value={carrier}
+                onChange={(event) => setCarrier(event.target.value)}
+                disabled={pending}
+                required
+                className="!max-w-none"
+                placeholder="USPS, UPS, FedEx…"
+              />
+              <TextField
+                id={`${uid}-tracking`}
+                label="Tracking number"
+                name="tracking_number"
+                value={tracking}
+                onChange={(event) => setTracking(event.target.value)}
+                disabled={pending}
+                required
+                className="!max-w-none"
+              />
             </div>
           )
         }
@@ -72,7 +86,7 @@ export function ReceivedButton({ orderId }: { orderId: string }) {
         hidden={{ order_id: orderId }}
         pending={pending}
         error={state.error}
-        triggerClassName="btn btn--live"
+        triggerClassName={buttonClass("live")}
       >
         Mark as received
       </ConfirmDialog>

@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 
 import { Rv } from "@/components/livesheet";
 import {
+  Block,
   buttonClass,
   ButtonLink,
   Foot,
@@ -10,6 +11,10 @@ import {
   MessageBubble,
   MessageRun,
   MessageThread,
+  PageFrame,
+  PageHead,
+  RowMeta,
+  RowTitle,
   SectionLabel,
   SellingNav,
   TextLink,
@@ -276,12 +281,12 @@ export default async function OfferThreadPage({
       : null;
 
   return (
-    <div className="wrap">
+    <PageFrame>
       {/* A thread is still inside the Offers surface — the family nav keeps
           saying so, and the breadcrumb underneath names the way back. */}
 
       <SellingNav current="offers" offersCount={offersCount} />
-      <Rv as="header" className="pagehead pagehead--task">
+      <PageHead reveal className="pagehead--task">
         <SectionLabel>
           <TextLink href="/offers">
             Offers
@@ -292,8 +297,8 @@ export default async function OfferThreadPage({
           {incoming ? "Offer on your listing" : "Your offer"}{" "}
           <span className="live-word">{formatPrice(offer.amount_cents)}</span>
         </h1>
-      </Rv>
-      <Rv className="tile mb-4">
+      </PageHead>
+      <Block reveal className="mb-4">
         <Link
           href={`/listings/${listing.id}`}
           className="flex items-center gap-3"
@@ -308,19 +313,19 @@ export default async function OfferThreadPage({
             />
           </span>
           <span className="min-w-0">
-            <span className="order__name block truncate">{listing.title}</span>
-            <span className="order__meta">
+            <RowTitle as="span" className="block truncate">{listing.title}</RowTitle>
+            <RowMeta as="span">
               {formatPrice(listing.price_cents)} asking
-            </span>
+            </RowMeta>
           </span>
         </Link>
 
         <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[color:var(--rule-soft)] pt-3">
           <StatusChip status={offer.status} />
-          <span className="order__meta">
+          <RowMeta as="span">
             {incoming ? `From ${counterpartyName}` : `To ${counterpartyName}`}
             {expiresLabel && <> · {expiresLabel}</>}
-          </span>
+          </RowMeta>
         </div>
 
         {/* Accepted offers name the order they became — by the canonical
@@ -335,7 +340,7 @@ export default async function OfferThreadPage({
             <TextLink href={`/orders/${acceptedOrderId}`}>
               Order {acceptedOrderId.slice(0, 8).toUpperCase()} →
             </TextLink>
-            {priceLine && <span className="order__meta basis-full">{priceLine.text}</span>}
+            {priceLine && <RowMeta as="span" className="basis-full">{priceLine.text}</RowMeta>}
           </div>
         )}
         {/* Mounted for any buyer mandate here, live or not, so "Stop
@@ -379,12 +384,10 @@ export default async function OfferThreadPage({
             .
           </p>
         )}
-      </Rv>
+      </Block>
 
-      <Rv className="tile mb-4" stagger={1}>
-        <div className="tile__head">
-          <SectionLabel variant="heading">History</SectionLabel>
-        </div>
+      <Block stagger={1} className="mb-4">
+        <TileHead label="History" />
         <ol className="rowlist">
           {history.map((entry, i) => (
             <OfferRoundRow
@@ -402,7 +405,7 @@ export default async function OfferThreadPage({
             />
           ))}
         </ol>
-      </Rv>
+      </Block>
 
       {/* Mounted whatever the status, so the move that settles the offer
           keeps its result note when this page comes back settled
@@ -423,7 +426,7 @@ export default async function OfferThreadPage({
         />
       </Rv>
 
-      <Rv className="tile" stagger={3}>
+      <Block stagger={3}>
         <TileHead
           label={`Conversation with ${counterpartyName}`}
           end={
@@ -449,12 +452,12 @@ export default async function OfferThreadPage({
         ) : (
           <p className="field__hint mt-2">No messages yet. Agents never message the other side; only you do.</p>
         )}
-      </Rv>
+      </Block>
 
       <Foot
         left="DRVN — each turn on an offer lasts 72 hours"
         right={<Link href="/offers">All offers →</Link>}
       />
-    </div>
+    </PageFrame>
   );
 }
