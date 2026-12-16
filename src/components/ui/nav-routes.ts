@@ -175,7 +175,7 @@ export const BOTTOM_NAV: BottomNavRoute[] = [
  */
 export const BOTTOM_NAV_PUBLIC: BottomNavRoute[] = [
   { href: "/marketplace", label: "Marketplace", note: "Used parts off modified cars", icon: "market" },
-  { href: SELL_SIGNUP_HREF, label: "Sell", note: "Join, then list a part", icon: "sell", primary: true, match: SELL_HREF },
+  { href: SELL_SIGNUP_HREF, label: "Sell", note: "Join, then list a part", icon: "plus", primary: true, match: SELL_HREF },
   { href: "/signup", label: "Join", note: "Create an account", icon: "user" },
 ];
 

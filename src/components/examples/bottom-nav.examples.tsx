@@ -26,7 +26,7 @@ const SIGNED_IN: BottomNavItem[] = [
 
 const SIGNED_OUT: BottomNavItem[] = [
   { href: "/marketplace", label: "Marketplace", icon: "market", active: true },
-  { href: "/signup?next=%2Fsell", label: "Sell", icon: "sell", primary: true },
+  { href: "/signup?next=%2Fsell", label: "Sell", icon: "plus", primary: true },
   { href: "/signup", label: "Join", icon: "user" },
 ];
 
