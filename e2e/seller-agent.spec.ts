@@ -156,7 +156,7 @@ test.describe("seller agent (A3a)", () => {
 
     // The buyer sees the agent's turn, marked, and nothing that names $230.
     await buyer.goto(`/offers/${offerId}`);
-    await expect(buyer.getByText("Seller's agent countered")).toBeVisible();
+    await expect(buyer.getByText(/'s agent countered at \$/).first()).toBeVisible();
     await expect(buyer.getByText("· via agent").first()).toBeVisible();
     expect(await buyer.content()).not.toContain("$230");
     await shoot(buyer, "04-offer-history-buyer");

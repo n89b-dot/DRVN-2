@@ -1,8 +1,9 @@
 import { OfferList, OfferRow, StatusChip } from "@/components/commerce";
 import { AskAgentButton } from "@/features/agent/ask-agent-button";
-import { Alert, ButtonLink, EmptyState, FilterGroup, FilterLink, Note, Pagination, TextLink, TileHead } from "@/components/ui";
+import { Alert, ButtonLink, EmptyState, FilterGroup, FilterLink, Note, Pagination, RowMeta, TextLink } from "@/components/ui";
 import { timeLeftSaid } from "@/lib/format";
 import { reportError } from "@/lib/monitoring";
+import { liveAmountCents } from "@/lib/offer-amount";
 import { readOffersNeedingAttention } from "@/lib/shell-counts";
 import { offersWithUnread } from "@/lib/seller-page-reads";
 import type { createClient } from "@/lib/supabase/server";
@@ -221,7 +222,7 @@ export function OffersListPane({
   const filtered = Boolean(params.listing || params.status);
 
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-3">
       {/* Arrived from a listing: name the scope and give it a way out, so a
           narrowed list never reads as an empty inbox. */}
       {params.listing && (
@@ -232,7 +233,7 @@ export function OffersListPane({
       )}
 
       {/* No counts on controls: what is open is said in the page's head. */}
-      <FilterGroup ariaLabel="Offer role" fit>
+      <FilterGroup ariaLabel="Offer role" segmented className="!m-0">
         <FilterLink selected={data.role === "received"} href={link({ role: "received" })}>
           Received
         </FilterLink>
@@ -244,7 +245,7 @@ export function OffersListPane({
       {/* Status refines a list; over a side with no offers at all it is chrome
           over nothing. A status already in the URL keeps its row to clear it. */}
       {(data.roleTotal > 0 || params.status) && (
-        <FilterGroup ariaLabel="Offer status" sub scroll>
+        <FilterGroup ariaLabel="Offer status" sub scroll className="!m-0">
           <FilterLink selected={!params.status} href={link({ status: undefined })}>
             All
           </FilterLink>
@@ -261,19 +262,16 @@ export function OffersListPane({
           Refresh the page to try again.
         </Alert>
       ) : data.items.length > 0 ? (
-        <div>
-          <TileHead
-            label={
-              <>
-                {data.total === 1 ? "1 offer" : `${data.total} offers`}
-                {data.total > OFFERS_PAGE_SIZE && <> · showing {from + 1}–{from + data.items.length}</>}
-              </>
-            }
-            end={ask ? <AskAgentButton about={params.listing ? { kind: "listing", id: params.listing } : null} /> : undefined}
-          />
+        <div className="grid gap-2">
+          <div className="flex items-center justify-between gap-3">
+            <RowMeta as="p">
+              {data.total === 1 ? "1 offer" : `${data.total} offers`}
+              {data.total > OFFERS_PAGE_SIZE && <> · showing {from + 1}–{from + data.items.length}</>}
+            </RowMeta>
+            {ask && <AskAgentButton about={params.listing ? { kind: "listing", id: params.listing } : null} />}
+          </div>
           <OfferList label="Offers">
             {data.items.map((offer) => {
-              const counterLive = offer.counterCents != null && offer.status === "countered";
               const live = offer.status === "open" || offer.status === "countered";
               const flag = offer.needsYou ? "Needs you" : offer.unread ? "New message" : null;
               return (
@@ -283,8 +281,8 @@ export function OffersListPane({
                   active={offer.id === activeId}
                   photo={offer.cover}
                   title={offer.title}
-                  leadCents={counterLive ? offer.counterCents! : offer.amountCents}
-                  firstCents={counterLive ? offer.amountCents : null}
+                  leadCents={liveAmountCents({ amount_cents: offer.amountCents, counter_amount_cents: offer.counterCents })}
+                  offeredCents={offer.counterCents != null ? offer.amountCents : null}
                   askingCents={offer.askingCents}
                   flag={flag}
                   meta={

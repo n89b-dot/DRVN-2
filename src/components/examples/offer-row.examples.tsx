@@ -24,7 +24,7 @@ export const Default: Example = {
 };
 
 export const CounterLive: Example = {
-  name: "A counter live: the row leads with it and keeps the first offer smaller",
+  name: "A counter standing: the row leads with it and says the buyer's offer smaller",
   render: () => (
     <div className="max-w-[420px]">
       <OfferRow
@@ -32,7 +32,7 @@ export const CounterLive: Example = {
         photo={LISTINGS.wheels.cover_url}
         title={LISTINGS.wheels.title}
         leadCents={250000}
-        firstCents={230000}
+        offeredCents={230000}
         askingCents={LISTINGS.wheels.price_cents}
         meta={`To ${MEMBERS.marisol.name} · 11 Dec`}
         status={<StatusChip status="countered" />}

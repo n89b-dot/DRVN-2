@@ -28,6 +28,11 @@ import { springs } from "@/lib/motion";
  *
  * The ticks and the needle are drawn for the eye only: the choices carry
  * their own state for a screen reader.
+ *
+ * `sweep`: with no choices, the needle runs along the ticks and back while
+ * something is being read (Import), the ticks by it standing taller. Drawn
+ * for the eye only: say what is happening in words beside it. With reduced
+ * movement it stands still in the middle.
  */
 const CHOSEN = '[aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], [aria-current]:not([aria-current="false"])';
 /** How far from the row's edge the needle must stay, so it is seen. */
@@ -85,10 +90,20 @@ export function rulerScrollToShow({
   return Math.round(Math.min(Math.max(0, to), Math.max(0, scrollWidth - view)));
 }
 
-export function Ruler({ className, children }: { className?: string; children?: ReactNode }) {
+export function Ruler({
+  sweep = false,
+  className,
+  children,
+}: {
+  /** The needle runs along the ticks and back: something is being read. */
+  sweep?: boolean;
+  className?: string;
+  children?: ReactNode;
+}) {
   const inner = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
+    if (sweep) return;
     const box = inner.current;
     const row = box?.parentElement;
     if (!box || !row) return;
@@ -174,8 +189,19 @@ export function Ruler({ className, children }: { className?: string; children?: 
       resize.disconnect();
       row.removeEventListener("focusin", focused);
     };
-  }, []);
+  }, [sweep]);
 
+  if (sweep) {
+    return (
+      <div className={cx("ruler ruler--sweep", className)} aria-hidden="true">
+        <div className="ruler__in" data-at="">
+          <span className="ruler__ticks">
+            <span className="ruler__needle" />
+          </span>
+        </div>
+      </div>
+    );
+  }
   if (children == null || children === false) return null;
   return (
     <div className={cx("ruler", className)}>

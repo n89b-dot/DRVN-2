@@ -1,4 +1,4 @@
-import { Avatar, Badge, Button, ObjectRow } from "@/components/ui";
+import { Avatar, Badge, Block, Button, ObjectRow, RowList } from "@/components/ui";
 
 import { LISTINGS, PHOTO } from "./fixtures";
 import type { Example, ExampleMeta } from "./types";
@@ -78,6 +78,34 @@ export const ActionsUnder: Example = {
         actions={<Badge tone="warn">Waiting on you</Badge>}
         actionsUnder
       />
+    </div>
+  ),
+};
+
+export const Quiet: Example = {
+  name: "One row on a white block, on grey",
+  render: () => (
+    <Block className="grid max-w-[640px]">
+      <ObjectRow
+        quiet
+        href={`/listings/${LISTINGS.exhaust.id}`}
+        media={{ src: PHOTO.exhaust, alt: LISTINGS.exhaust.title }}
+        title={LISTINGS.exhaust.title}
+        meta="Asking $1,895 · $45 shipping · From a 2018 BMW M3"
+      />
+    </Block>
+  ),
+};
+
+export const AsButtons: Example = {
+  name: "Rows as buttons: the whole row chooses one (Import, several parts in one post)",
+  render: () => (
+    <div className="grid max-w-[640px]">
+      <RowList>
+        <ObjectRow title="APR intake, carbon" meta="$250" onClick={() => undefined} />
+        <ObjectRow title="Stock downpipe with cats, off a 2019 Golf R" meta="$120" onClick={() => undefined} />
+        <ObjectRow title="Wheel spacers, 15mm" onClick={() => undefined} />
+      </RowList>
     </div>
   ),
 };

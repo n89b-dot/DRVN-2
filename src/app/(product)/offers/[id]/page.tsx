@@ -3,7 +3,6 @@ import { notFound, redirect } from "next/navigation";
 
 import { Rv } from "@/components/livesheet";
 import {
-  Block,
   buttonClass,
   ButtonLink,
   FieldHint,
@@ -14,10 +13,10 @@ import {
   Note,
   ObjectRow,
   PageFrame,
-  PageHead,
   Readout,
   RowList,
   RowMeta,
+  SectionLabel,
   SellingNav,
   SplitView,
   TextLink,
@@ -38,10 +37,12 @@ import { CancelOrder } from "@/features/commerce/cancel-order";
 import { OfferDecision } from "@/features/commerce/offer-decision";
 import { offerHistoryFromRounds, type HistoryMandate, type OfferRound } from "@/features/commerce/offer-history";
 
+import { OffersHead } from "../offers-head";
 import { loadOffersList, OffersListPane, offersQuery, parseOffersParams } from "../offers-list";
-import { timeLeftSaid } from "@/lib/format";
-
-import { againstAsking, liveAmountCents } from "./live-amount";
+import { dayTimeSaid, timeLeftSaid } from "@/lib/format";
+import { cardDeliveryLabel } from "@/lib/marketplace/delivery";
+import { againstAsking, liveAmountCents } from "@/lib/offer-amount";
+import { carTitle } from "@/lib/vehicles/label";
 
 /** How much of the conversation the offer page previews. */
 const PREVIEW_COUNT = 3;
@@ -89,7 +90,7 @@ export default async function OfferThreadPage({
 
   const { data: listing } = await supabase
     .from("listings")
-    .select("id, title, price_cents, seller_id, status")
+    .select("id, title, price_cents, seller_id, status, shipping_cents, shipping_mode, allows_collection, source_car_id")
     .eq("id", offer.listing_id)
     .maybeSingle();
   if (!listing) notFound();
@@ -110,6 +111,7 @@ export default async function OfferThreadPage({
     { count: buyerOffersUsed },
     { data: ownMandate },
     list,
+    { data: sourceCar },
   ] = await Promise.all([
       supabase
         .from("listing_images")
@@ -163,6 +165,11 @@ export default async function OfferThreadPage({
       // The list beside it, in the same round. Opened from a notice with no
       // list state in the URL, it shows the side this member is on.
       loadOffersList(supabase, user.id, listParams, listParams.role ?? (incoming ? "received" : "made")),
+      // The car the part came off, when the seller linked one: said in the
+      // part's row, as the listing says it.
+      listing.source_car_id
+        ? supabase.from("cars").select("year, make, model, owner_id").eq("id", listing.source_car_id).maybeSingle()
+        : Promise.resolve({ data: null }),
     ]);
 
   // This viewer's read receipt for the thread — scoped to messages
@@ -220,15 +227,17 @@ export default async function OfferThreadPage({
   const derived: HistoryEntry[] = [
     {
       label: incoming
-        ? `${counterpartyName} made an offer`
-        : "You made an offer",
+        ? `${counterpartyName} offered ${formatPrice(offer.amount_cents)}`
+        : `You offered ${formatPrice(offer.amount_cents)}`,
       at: offer.created_at,
       amount: offer.amount_cents,
     },
   ];
   if (offer.countered_at && offer.counter_amount_cents) {
     derived.push({
-      label: incoming ? "You countered" : `${counterpartyName} countered`,
+      label: incoming
+        ? `You countered at ${formatPrice(offer.counter_amount_cents)}`
+        : `${counterpartyName} countered at ${formatPrice(offer.counter_amount_cents)}`,
       at: offer.countered_at,
       amount: offer.counter_amount_cents,
     });
@@ -270,17 +279,19 @@ export default async function OfferThreadPage({
       }
     : null;
   const history: HistoryEntry[] = rounds?.length
-    ? offerHistoryFromRounds(rounds as OfferRound[], { incoming, mandate, endedReason: offer.ended_reason })
+    ? offerHistoryFromRounds(rounds as OfferRound[], {
+        incoming,
+        mandate,
+        endedReason: offer.ended_reason,
+        otherName: counterparty ? counterpartyName : null,
+      })
     : derived;
 
   const live = offer.status === "open" || offer.status === "countered";
   // What the dateline says depends on how the offer stands: a live offer
   // expires; a settled one says what happened and when — never "Expired"
   // with a future date on an offer that was withdrawn or accepted.
-  const stamp = (iso: string | null | undefined) =>
-    iso
-      ? new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
-      : null;
+  const stamp = (iso: string | null | undefined) => (iso ? dayTimeSaid(iso) : null);
   const settledAt: Record<string, [string, string | null | undefined]> = {
     accepted: ["Accepted", offer.responded_at],
     declined: ["Declined", offer.responded_at],
@@ -298,9 +309,18 @@ export default async function OfferThreadPage({
       ? [settledAt[offer.status][0], stamp(settledAt[offer.status][1])].filter(Boolean).join(" ")
       : null;
 
-  const lead = liveAmountCents(offer, rounds as { amount_cents: number | null }[] | null);
+  const lead = liveAmountCents(offer);
   const gap = againstAsking(lead, listing.price_cents);
   const backToList = `/offers${offersQuery({ ...listParams, role: listParams.role ?? list.role })}`;
+  // The part in one line: its asking price, how it gets to the buyer, and
+  // the car it came off when the seller linked one.
+  const delivery = cardDeliveryLabel(listing);
+  const offCar = sourceCar ? carTitle(sourceCar) : "";
+  const partMeta = [
+    listing.price_cents != null ? `Asking ${formatPrice(listing.price_cents)}` : null,
+    delivery,
+    offCar ? `From ${sourceCar?.owner_id === user.id ? "your" : "a"} ${offCar}` : null,
+  ].filter(Boolean).join(" · ");
 
   return (
     <PageFrame>
@@ -309,22 +329,19 @@ export default async function OfferThreadPage({
         show="detail"
         paneLabel={`Offer on ${listing.title}`}
         back={{ href: backToList, label: "All offers" }}
+        head={<OffersHead waiting={list.attention} as="p" />}
         inbox={<OffersListPane data={list} params={listParams} activeId={offer.id} />}
       >
-        {/* One white block: who and where it stands, the figure live now
-            against asking, the part, the decision, then the history and
-            the conversation. The h1 is the offer; "Offers" beside it is not. */}
-        <PageHead
-          task
-          className="!pb-0"
-          eyebrow={
-            <span className="inline-flex flex-wrap items-center gap-2">
-              {incoming ? `From ${counterpartyName}` : `To ${counterpartyName}`}
-              <StatusChip status={offer.status} />
-            </span>
-          }
-          title={incoming ? "Offer on your listing" : "Your offer"}
-        />
+        {/* One white block: who and where it stands, then the figure live
+            now against asking (it leads), the part, the decision, then the
+            history and the conversation. The h1 is the small line naming
+            the offer; "Offers" above both is not. */}
+        <div className="flex flex-wrap items-center gap-2">
+          <SectionLabel as="h1">
+            {incoming ? `Offer from ${counterpartyName}` : `Offer to ${counterpartyName}`}
+          </SectionLabel>
+          <StatusChip status={offer.status} />
+        </div>
         <div className="grid gap-1">
           <Readout cents={lead} size="l" announce />
           {(listing.price_cents != null || gap) && (
@@ -333,14 +350,14 @@ export default async function OfferThreadPage({
             </p>
           )}
         </div>
-        <Block quiet>
-          <ObjectRow
-            href={`/listings/${listing.id}`}
-            media={{ src: image?.url ?? undefined, alt: listing.title }}
-            title={listing.title}
-          />
-          {expiresLabel && <RowMeta as="p" className="mt-2">{expiresLabel}</RowMeta>}
-        </Block>
+        <ObjectRow
+          quiet
+          href={`/listings/${listing.id}`}
+          media={{ src: image?.url ?? undefined, alt: listing.title }}
+          title={listing.title}
+          meta={partMeta || undefined}
+        />
+        {expiresLabel && <RowMeta as="p">{expiresLabel}</RowMeta>}
 
         {/* Mounted whatever the status, so the move that settles the offer
             keeps its result note when this page comes back settled
@@ -417,13 +434,7 @@ export default async function OfferThreadPage({
               <OfferRoundRow
                 key={i}
                 who={entry.label}
-                amount={entry.amount != null ? formatPrice(entry.amount) : undefined}
-                when={new Date(entry.at).toLocaleString(undefined, {
-                  day: "numeric",
-                  month: "short",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
+                when={dayTimeSaid(entry.at)}
                 viaAgent={entry.viaAgent}
                 reason={entry.reason}
               />
@@ -448,7 +459,7 @@ export default async function OfferThreadPage({
                   me={m.sender_id === user.id}
                   who={m.sender_id === user.id ? "You" : counterpartyName}
                   when={m.created_at}
-                  whenLabel={new Date(m.created_at).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                  whenLabel={dayTimeSaid(m.created_at)}
                 >
                   <MessageBubble>{m.body}</MessageBubble>
                 </MessageRun>

@@ -146,7 +146,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     description: "Two columns that stack on a phone: a list of sections beside the section open (`index`), the main content with a summary beside it (`aside`), or a list beside the one thing open (`inbox`: the thing open is one white block, and what is raised inside it turns grey; with 860px of content the list sticks and scrolls on its own beside it; narrower, the route shows one with `show`, and `back` is the way to the list; `head` sits above both and, with `show=\"detail\"`, goes when the list does).",
     use: "Settings (sections beside the open one), cart and checkout (lines beside the total), Messages (people beside the conversation).",
     avoid: "A grid of cards — the card family's own grids.",
-    variants: ["index (200px list, then content)", "aside (content 2 : summary 1)", "inbox (list 280–340px beside the pane from 860px of content)"],
+    variants: ["index (200px list, then content)", "aside (content 2 : summary 1)", "inbox (list 280–340px beside the pane from 860px of content)", "inbox idleTop: the idle pane's words start at its top"],
     responsive: "One column under md (index) or lg (aside); inbox shows only the list or only the pane under 860px of content (a container query).",
   },
   {
@@ -355,8 +355,8 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
       "A row of ticks with the red needle, under a row of choices, marking the chosen one. The needle swings to a new choice on the shared spring; the ticks beside it stand taller.",
     use: "Wrapped around a row of choices whose chosen one carries `aria-pressed`, `aria-selected`, `aria-checked` or `aria-current` (chips, tabs, your cars).",
     avoid: "More than one needle in view, a row with no chosen state, or a progress bar or a count. Red is a mark, never a surface: nothing else on the row is red.",
-    states: ["a choice chosen (needle)", "nothing chosen (ticks only)", "no choices (draws nothing)"],
-    a11y: "The ticks and the needle are hidden from screen readers; the choices say what is chosen. The row keeps room on every side for a choice's whole focus ring. A plain cut with reduce motion on.",
+    states: ["a choice chosen (needle)", "nothing chosen (ticks only)", "no choices (draws nothing)", "sweep: no choices, the needle runs along the ticks and back while something is read (Import); still in the middle with reduced movement"],
+    a11y: "The ticks and the needle are hidden from screen readers; the choices say what is chosen. A `sweep` is hidden too: say what is being read in words beside it. The row keeps room on every side for a choice's whole focus ring. A plain cut with reduce motion on.",
     responsive: "Scrolls sideways with a row wider than the screen, and keeps the chosen choice in view: centred when it fits, its start lined up when it is wider, the needle always in view. Only the row scrolls, never the page.",
   },
   {
@@ -910,7 +910,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
       "The `.order` dense row — leading media plate, then one text column (name over dim meta), trailing actions — inside `.rowlist`. With `meta` set, title and meta stack as a single column at every width; never nest meta spans inside `title` (they inherit its weight).",
     use: "Any object in a dense collection (saved items, cart lines, inbox rows, task rows).",
     avoid: "Marketplace browsing — that's the mosaic card family. Sortable tables — that's `.ledger`.",
-    variants: ["link row (href)", "div/li/label row", "state: done/gone/invalid", "actionsUnder: the trailing slot drops under the text on a phone"],
+    variants: ["link row (href)", "button row (onClick: the whole row chooses something here)", "div/li/label row", "state: done/gone/invalid", "actionsUnder: the trailing slot drops under the text on a phone", "quiet: on grey, for one row on a white block"],
     cssRecipe: ".order / .rowlist",
   },
   {
@@ -1184,7 +1184,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     status: "active",
     description: "Labelled filter cluster: grey pills, the chosen one black, and when one is chosen the black piece slides to the new choice (ChosenPiece). `stack` is the first of two tiers and `sub` the second; `scroll` rows scroll sideways on phones and drop the leading label below 640px; `fit` is for a short, fixed set of segments that must all be visible on a phone — equal columns, icon over word, never a sideways scroll. `tiles` lays FilterLink tiles three across, with a plain chip (\"All parts\") across the whole row above them; `sticky` stays under the top bar while the page scrolls, on its own background to the page gutter, with no line under it; `lead` is room at its start for one control of the page's own (Home's \"whose parts\" button), kept in view when the row scrolls sideways; `question` opens a row that asks (\"Shopping for a vehicle?\") at body size, where `label` names. `as=\"nav\"` when the chips move between sections.",
     use: "Filter bars.",
-    variants: ["stack", "sub", "scroll", "fit", "tiles", "sticky", "lead", "question", "as nav"],
+    variants: ["stack", "sub", "scroll", "fit", "segmented", "tiles", "sticky", "lead", "question", "as nav"],
     cssRecipe: ".filters",
   },
   {
@@ -1897,10 +1897,10 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     category: "commerce",
     status: "active",
     description:
-      "One offer in the offers list: a white card led by the amount, large and in two tones (the mark grey, the figure black), then how it stands against asking (\"on $1,450 · −10%\"), the part, who and when, and its state. With a counter live it leads with the counter and keeps the first offer in its smaller line. The offer open beside the list is black.",
+      "One offer in the offers list: a white card led by the amount, large and in two tones (the mark grey, the figure black), then how it stands against asking (\"on $1,450 · −10%\"), the part, who and when, and its state. When a counter stands, whatever the state, it leads with the counter (the figure the order is priced at) and says \"Offered $…\" for the buyer's offer in its smaller line. The offer open beside the list is black.",
     use: "The /offers list, inside an OfferList.",
     avoid: "The open offer's own figure — Readout leads that page. A conversation — ConversationRow.",
-    states: ["default", "needs you (live tag)", "counter live", "active (open beside the list)", "no photo"],
+    states: ["default", "needs you (live tag)", "counter standing", "active (open beside the list)", "no photo"],
     cssRecipe: ".offerrow",
     a11y: "A single link; aria-current=page when open. The photo is decorative: the title names the part.",
   },

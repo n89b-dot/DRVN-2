@@ -776,8 +776,15 @@
     color: var(--ink);
   }
   .step.is-done .step__t,
-  .step.is-done .step__d {
+  .step.is-done .step__d,
+  .step.is-todo .step__t {
     color: var(--dim);
+  }
+  .step.is-done .step__n {
+    color: var(--ok);
+  }
+  .step.is-done .step__n::before {
+    content: "✓";
   }
 
   /* ---------- message thread — annotations, not chat bubbles ---------- */
@@ -1487,6 +1494,11 @@
     .splitinbox__head--detail {
       display: none;
     }
+    /* With the head gone, the open thing keeps 12px from what is above it
+       (Selling's tabs), never touching them. */
+    .splitinbox--detail {
+      margin-top: var(--space-3);
+    }
   }
   @container (min-width: 860px) {
     .splitinbox {
@@ -1508,6 +1520,10 @@
       display: grid;
       place-items: center;
       min-height: 60vh;
+    }
+    .splitinbox__empty--top {
+      place-items: start stretch;
+      min-height: 0;
     }
     .splitinbox__back {
       display: none;
@@ -2068,6 +2084,16 @@
   .ruler__in:not([data-at]) .ruler__needle,
   .ruler__in:not([data-at]) .ruler__ticks::after {
     display: none;
+  }
+  /* sweep: no choices, the needle runs along the ticks and back while
+     something is read (the movement is in 10-unlayered-motion.css). With
+     reduced movement it stands in the middle. */
+  .ruler--sweep {
+    container-type: inline-size;
+  }
+  .ruler--sweep .ruler__in {
+    --nx: 50cqi;
+    padding-bottom: 24px;
   }
 
   /* CarBand: your cars as a line of large words on a Ruler (DESIGN.md,
