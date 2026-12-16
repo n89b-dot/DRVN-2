@@ -16,11 +16,11 @@ vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath, revalidateT
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("@/lib/monitoring", () => ({ reportError: mocks.reportError }));
 
-import { markAllNotificationsRead, markNotificationRead } from "./actions";
+import { markAllNotificationsRead, markNotificationRead, markUnlinkedNoticesRead } from "./actions";
 
 function chain(result: { data: unknown; error: unknown }, singleResult = result) {
   const builder: Record<string, unknown> = {};
-  for (const method of ["select", "update", "eq", "is"]) builder[method] = vi.fn(() => builder);
+  for (const method of ["select", "update", "eq", "is", "in"]) builder[method] = vi.fn(() => builder);
   builder.maybeSingle = vi.fn(async () => singleResult);
   builder.then = (resolve: (value: typeof result) => unknown) => Promise.resolve(resolve(result));
   return builder;
@@ -65,4 +65,27 @@ describe("notification read actions", () => {
     await expect(markAllNotificationsRead()).resolves.toEqual({ error: "Couldn't mark notifications as read. Try again." });
     expect(mocks.reportError).toHaveBeenCalledOnce();
   });
+
+  // 7.2d: a notice with no link is read once the list is really open.
+  it("marks only the caller's own unread notices with no link, from the ids on the page", async () => {
+    const update = chain({ data: [{ id: "6f1c1f5e-8a7b-4c1d-9e2f-0a1b2c3d4e5f" }], error: null });
+    mocks.from.mockReturnValueOnce(update);
+    const id = "6f1c1f5e-8a7b-4c1d-9e2f-0a1b2c3d4e5f";
+    await expect(markUnlinkedNoticesRead([id, id, "not-an-id"])).resolves.toEqual({ marked: 1 });
+    expect(update.eq).toHaveBeenCalledWith("user_id", "user-1");
+    expect(update.in).toHaveBeenCalledWith("id", [id]);
+    expect(update.is).toHaveBeenCalledWith("href", null);
+    expect(update.is).toHaveBeenCalledWith("read_at", null);
+    // The page isn't revalidated: the dots stay while the member reads.
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("asks nothing for no ids and says a failed write", async () => {
+    await expect(markUnlinkedNoticesRead([])).resolves.toEqual({ marked: 0 });
+    expect(mocks.from).not.toHaveBeenCalled();
+    mocks.from.mockReturnValueOnce(chain({ data: null, error: { message: "boom" } }));
+    await expect(markUnlinkedNoticesRead(["6f1c1f5e-8a7b-4c1d-9e2f-0a1b2c3d4e5f"])).resolves.toEqual({ error: "failed" });
+    expect(mocks.reportError).toHaveBeenCalled();
+  });
 });
+
