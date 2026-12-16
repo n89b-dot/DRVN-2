@@ -6,11 +6,35 @@ CREATE OR REPLACE FUNCTION public.social_target_must_exist()
  SECURITY DEFINER
  SET search_path TO 'public', 'pg_temp'
 AS $function$
+declare
+  -- A member's request: what they could read is what they may like or save.
+  -- Read from the request's claims and role setting, not current_user (this
+  -- function's owner here) and not auth.role() (which some copies default to
+  -- 'anon' with no claims). A server path (no claims, or the service role)
+  -- only needs the row.
+  v_member boolean :=
+    coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role', '') in ('authenticated', 'anon')
+    or coalesce(current_setting('role', true), '') in ('authenticated', 'anon');
+  -- Who is liking, saving or following: likes and saves say user_id,
+  -- follows say follower_id.
+  v_actor uuid := coalesce(to_jsonb(new) ->> 'user_id', to_jsonb(new) ->> 'follower_id')::uuid;
 begin
   if new.target_type = 'listing' then
-    perform 1 from public.listings l where l.id = new.target_id for key share;
+    perform 1 from public.listings l
+    where l.id = new.target_id
+      and (not v_member
+           or l.seller_id = v_actor
+           or (l.status in ('active', 'reserved', 'sold')
+               and not exists (select 1 from public.profiles s where s.id = l.seller_id and s.suspended_at is not null)))
+    for key share of l;
   elsif new.target_type = 'car' then
-    perform 1 from public.cars c where c.id = new.target_id for key share;
+    perform 1 from public.cars c
+    where c.id = new.target_id
+      and (not v_member
+           or c.owner_id = v_actor
+           or (c.is_public
+               and not exists (select 1 from public.profiles o where o.id = c.owner_id and o.suspended_at is not null)))
+    for key share of c;
   elsif new.target_type = 'profile' then
     perform 1 from public.profiles pr where pr.id = new.target_id for key share;
   else
