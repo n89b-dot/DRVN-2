@@ -11,7 +11,7 @@ import { useEffect } from "react";
  */
 export function SwitcherFocus({ carId }: { carId?: string }) {
   useEffect(() => {
-    const chip = document.querySelector<HTMLElement>(".garageswitch .fbtn[aria-current='true']");
+    const chip = document.querySelector<HTMLElement>("[data-garage-switch] [aria-current='true']");
     const strip = chip?.parentElement;
     if (!chip || !strip || strip.scrollWidth <= strip.clientWidth) return;
     const c = chip.getBoundingClientRect();

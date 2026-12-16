@@ -16,3 +16,4 @@ export { AgentResultCard } from "./agent-result-card";
 export { PartCard, PartGrid, type PartCardForm } from "./part-card";
 export { CarBand, type CarBandChoice } from "./car-band";
 export { FitLine } from "./fit-line";
+export { CarHead } from "./car-head";

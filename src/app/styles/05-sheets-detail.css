@@ -250,7 +250,7 @@
   /* ---------- reveals (spring + draw) ----------
      The rise/fade itself is Motion-driven (Rv in src/components/livesheet.tsx,
      recipe in src/lib/motion). CSS keeps only the `.is-in` draw cascade below
-     (dimline-h, live-word underline, gsheet spines). */
+     (dimline-h, live-word underline). */
 
   /* Cart line: the name gets two lines, and Remove sits under the price. */
   .cartline__name {
@@ -415,5 +415,65 @@
   /* The composer pins to the panel's own bottom edge, on the panel's plate. */
   .sidepanel__body .chatbox {
     background: var(--tile);
+  }
+
+  /* ---------- CarHead: a car's name beside its photo (G-8, W-9) ----------
+     The photo on the left with nothing in its box; beside it whose car it
+     is, the name, its colour and tags, the actions, and the facts at the
+     foot. On a phone the photo comes first, full width. */
+  .carintro {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .carintro__photo {
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border-radius: var(--radius-stage);
+    background: var(--canvas-3);
+  }
+  .carintro__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+  .carintro__label {
+    margin: 0;
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    color: var(--ink-3);
+  }
+  .carintro__name {
+    overflow-wrap: anywhere;
+  }
+  .carintro__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    margin: 0;
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    color: var(--ink-2);
+  }
+  .carintro__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+  }
+  @media (min-width: 1024px) {
+    .carintro {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-8);
+      align-items: stretch;
+    }
+    .carintro__body {
+      padding-block: var(--space-4) var(--space-2);
+    }
+    /* The facts sit at the foot of the column, level with the photo's. */
+    .carintro__facts {
+      margin-top: auto;
+      padding-top: var(--space-6);
+    }
   }
 }

@@ -89,4 +89,20 @@
     font-weight: 500;
     color: var(--ink);
   }
+  /* FactLine: facts as a line of text, each figure in ink with its words in
+     the secondary grey, wrapping as a sentence does. Never set large. */
+  .factline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-5);
+    margin: 0;
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .factline__fact b {
+    font-weight: 600;
+    color: var(--ink);
+  }
 }

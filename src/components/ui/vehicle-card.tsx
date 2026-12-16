@@ -22,10 +22,9 @@ export type VehicleSummary = {
  * body shape, stance and colour), never an order-thumbnail: a medium 3:2
  * image leading a whole-row link (the build page unless `href` says where).
  *
- * The Garage's management card is deliberately NOT this component — it's the
- * feature-level `GarageSheetCard` (`.gsheet`), which carries dims, notes,
- * latest-update and order anatomy no other surface needs. (The old unused
- * `card`/`manage` variants that claimed that job were removed.)
+ * The Garage's card for a car is deliberately NOT this component — it's the
+ * feature-level `GarageCarCard` (`.gcard`), which holds three links (Shop
+ * them, List a part, Manage) where this is one whole-row link.
  */
 export function VehicleCard({
   vehicle,

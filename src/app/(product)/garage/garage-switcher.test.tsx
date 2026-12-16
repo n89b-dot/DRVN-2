@@ -27,8 +27,8 @@ const chips = (html: string) =>
     (m) => ({ href: m[1] ?? m[3], text: (m[2] ?? m[4]).replace(/<[^>]+>/g, "").trim() })
   );
 
-// G-1: the switcher strip is every car, main first, plus All cars (the list
-// the garage has always been) and one Add vehicle.
+// G-1: the switcher strip is every car, main first, plus All cars (the
+// Garage's cards, G-7) and one Add vehicle.
 describe("Garage switcher strip (G-1)", () => {
   it("orders the owner's cars main first, then newest first", async () => {
     const cars = await loadGarageCars(
@@ -50,7 +50,7 @@ describe("Garage switcher strip (G-1)", () => {
       <GarageSwitcher sheets={[sheet("main", "Main"), sheet("new", "New"), sheet("old", "Old")]} currentCarId="new" />
     );
     expect(chips(html)).toEqual([
-      { href: "/garage?car=all", text: "All cars" },
+      { href: "/garage", text: "All cars" },
       { href: "/garage?car=main", text: "Main" },
       { href: "/garage?car=new", text: "New" },
       { href: "/garage?car=old", text: "Old" },
@@ -58,7 +58,7 @@ describe("Garage switcher strip (G-1)", () => {
     // The focused car is the selected chip; All cars is selected without one.
     expect(html).toMatch(/aria-current="true"[^>]*href="\/garage\?car=new"|href="\/garage\?car=new"[^>]*aria-current="true"/);
     const all = renderToStaticMarkup(<GarageSwitcher sheets={[sheet("main", "Main")]} />);
-    expect(all).toMatch(/aria-current="true"[^>]*href="\/garage\?car=all"|href="\/garage\?car=all"[^>]*aria-current="true"/);
+    expect(all).toMatch(/aria-current="true"[^>]*href="\/garage"|href="\/garage"[^>]*aria-current="true"/);
   });
 
   it("mounts the one Add vehicle control it is given, once, at the end", () => {

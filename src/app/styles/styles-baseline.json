@@ -1,12 +1,8 @@
 {
-  "total": 9,
+  "total": 5,
   "selectors": {
     "@layer components| .indexrow__ico": 2,
     "@layer components| .ledger td": 2,
-    "@layer components| .gsheet__no": 2,
-    "@layer components| .gsheet__no--ledger": 2,
-    "@layer components| .gsheet__body": 2,
-    "@layer components| .gsheet__orders": 2,
     "@layer components| .search input": 2,
     "@media (max-width: 640px)| .deck--kpi": 2,
     "@container wall (max-width: 600px)| .mcell.mcell--wide .mcell__cap": 2

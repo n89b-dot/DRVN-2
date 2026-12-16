@@ -277,29 +277,23 @@ test.describe.serial("authenticated matrix @ 390x844", () => {
     }
   });
 
-  // The garage rebuild (Aug 2026) replaced dense management rows with build
-  // sheets, folded on phones. SYS-04's intent — every car manageable, tools
-  // reachable without hunting — now means: all three sheets render, and the
-  // first sheet's three-tool rail (Manage, List a part, Parts for this car; 44px targets) sits inside the first
-  // viewport. The sheet anatomy itself is covered in mobile-layout.spec.
-  test("garage: first sheet's management rail inside the first viewport", async ({ page }) => {
+  // SYS-04's intent — every car manageable, its tools reachable without
+  // hunting — on the Garage's cards (G-7): all three cards render, and the
+  // first card's List a part and Manage sit inside the first viewport. The
+  // card's anatomy is covered in mobile-layout.spec.
+  test("garage: the first card's List a part and Manage inside the first viewport", async ({ page }) => {
     await signIn(page, seller);
-    // /garage opens on the main car; the sheet list is ?car=all.
-    await page.goto("/garage?car=all");
-    // Each sheet is an article named by its car's heading.
-    const sheets = page.getByRole("article", { name: new RegExp(carNames.join("|")) });
-    await expect(sheets).toHaveCount(3);
+    await page.goto("/garage");
+    // Each card is an article named by its car's heading.
+    const cards = page.getByRole("article", { name: new RegExp(carNames.join("|")) });
+    await expect(cards).toHaveCount(3);
 
-    const rail = sheets.first().getByTestId("sheet-tools").getByRole("link");
-    await expect(rail).toHaveCount(3);
-    for (const tool of await rail.all()) {
+    const first = cards.first();
+    for (const tool of [first.getByRole("link", { name: "List a part", exact: true }), first.getByRole("link", { name: "Manage →" })]) {
       await expect(tool).toBeVisible();
       const box = await tool.boundingBox();
       expect(box!.height).toBeGreaterThanOrEqual(40);
-      expect(
-        box!.y + box!.height,
-        "first sheet's tools must fit the first viewport"
-      ).toBeLessThan(VIEWPORTS.phone.height);
+      expect(box!.y + box!.height, "the first card's tools must fit the first viewport").toBeLessThan(VIEWPORTS.phone.height);
     }
   });
 

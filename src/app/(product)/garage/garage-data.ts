@@ -19,8 +19,17 @@ export type GarageSheet = {
   make: string;
   model: string | null;
   cover_image_url: string | null;
+  cover_focal: { x: number | null; y: number | null };
   is_public: boolean;
   created_at: string;
+  color: string | null;
+  tags: string[];
+  /** The catalogue knows the car's make and model, so parts can be matched
+   *  to it and counted. A car typed by hand that never matched has no count. */
+  catalogued: boolean;
+  /** The car's catalogue ids and year, for counting the parts listed for it. */
+  catalog_make_id: number | null;
+  catalog_model_id: number | null;
   /** G-3's stat strip reads these. They come from the VIN decode or the
    *  owner's own entry; a car with none of them simply has no strip. */
   trim: string | null;
@@ -64,8 +73,12 @@ export type GarageCar = {
   model: string | null;
   year: number | null;
   cover_image_url: string | null;
+  cover_focal_x: number | null;
+  cover_focal_y: number | null;
   is_public: boolean;
   created_at: string;
+  color: string | null;
+  tags: string[];
   trim: string | null;
   engine: string | null;
   drivetrain: string | null;
@@ -88,7 +101,7 @@ export async function loadGarageCars(
   const [carsResult, profileResult] = await Promise.all([
     supabase
       .from("cars")
-      .select("id, slug, make, model, year, cover_image_url, is_public, created_at, trim, engine, drivetrain, catalog_make_id, catalog_model_id, generation_id")
+      .select("id, slug, make, model, year, cover_image_url, cover_focal_x, cover_focal_y, is_public, created_at, color, tags, trim, engine, drivetrain, catalog_make_id, catalog_model_id, generation_id")
       .eq("owner_id", ownerId),
     supabase.from("profiles").select("main_car_id").eq("id", ownerId).maybeSingle(),
   ]);
@@ -151,8 +164,14 @@ export async function measureGarageSheets(
       make: car.make,
       model: car.model,
       cover_image_url: car.cover_image_url,
+      cover_focal: { x: car.cover_focal_x, y: car.cover_focal_y },
       is_public: car.is_public,
       created_at: car.created_at,
+      color: car.color,
+      tags: car.tags ?? [],
+      catalogued: Boolean(car.catalog_make_id && car.catalog_model_id),
+      catalog_make_id: car.catalog_make_id,
+      catalog_model_id: car.catalog_model_id,
       index: index + 1,
       photos: photos.length,
       photoUrls: (() => {
@@ -175,4 +194,28 @@ export async function measureGarageSheets(
       likes: row?.likes ?? 0,
     };
   });
+}
+
+type WorkOrder = { label: string; href: string; live?: boolean };
+
+/**
+ * What's next for this car: its open work orders, in the order a workshop
+ * would take them. Money waiting beats housekeeping, and the car page's gaps
+ * come before a reminder to list. Stops at three so the list is a plan, not
+ * a backlog. Empty when the car is in good order. An empty mod list isn't
+ * one: Current mods, beside it, already says so with Add a mod. Each goes to
+ * where it is fixed.
+ */
+export function workOrders(s: GarageSheet): WorkOrder[] {
+  const out: WorkOrder[] = [];
+  if (s.openOffers > 0)
+    out.push({
+      label: `${s.openOffers} open offer${s.openOffers === 1 ? "" : "s"} on parts off this car`,
+      href: "/offers",
+      live: true,
+    });
+  if (!s.cover_image_url) out.push({ label: "No cover photo yet", href: `/garage?car=${s.id}&view=media` });
+  if (!s.is_public) out.push({ label: "The car's page is private", href: `/garage/${s.id}/edit` });
+  if (s.partsLive === 0 && s.partsHeld === 0 && s.mods > 0) out.push({ label: "Nothing listed off it yet", href: `/sell?car=${s.id}` });
+  return out.slice(0, 3);
 }
