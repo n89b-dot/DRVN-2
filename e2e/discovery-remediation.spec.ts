@@ -1205,6 +1205,41 @@ test("home wall: taps build on each other, and Back from a part keeps your place
       ).toHaveAttribute("aria-pressed", "true");
     });
 
+    await test.step("a car the catalogue does not know: Fix it in the Garage opens that car", async () => {
+      // Not the main car, so the Garage's fallback to the main car can't pass for it.
+      const unmatched = await admin
+        .from("cars")
+        .insert({
+          owner_id: buyer.id,
+          slug: `${slug}-nomatch`,
+          make: `Nomake ${stamp}`,
+          model: "Nomodel",
+          year: 2001,
+          is_public: false,
+        })
+        .select("id")
+        .single()
+        .throwOnError();
+      try {
+        await page.goto(`/home?whose=car:${slug}-nomatch`);
+        await expect(
+          page.getByText("This car isn't in the catalogue."),
+        ).toBeVisible();
+        await page.getByRole("link", { name: "Fix it in the Garage" }).click();
+        await expect(page).toHaveURL(
+          new RegExp(`/garage\\?car=${unmatched.data!.id}$`),
+        );
+        await expect(
+          page
+            .getByRole("group", { name: "Choose a car" })
+            .getByRole("link", { name: new RegExp(`Nomake ${stamp}`) }),
+          "the Garage opens on that car",
+        ).toHaveAttribute("aria-current", "true");
+      } finally {
+        await admin.from("cars").delete().eq("id", unmatched.data!.id);
+      }
+    });
+
     await test.step("with six cars on a short phone, a press on the whose menu's last row reaches it", async () => {
       for (let n = 1; n <= 5; n += 1) {
         await admin

@@ -204,7 +204,7 @@ describe("Home, as a member sees it (H-15 to H-21)", () => {
     state.wall = wall({ cards: [], plan: { car: m3, unmatched: true } });
     const html = await render();
     expect(text(html)).toContain("No part can be matched to your 2003 BMW M3 yet");
-    expect(html).toContain('href="/garage?car=m3"');
+    expect(html).toContain('href="/garage?car=car-m3"');
     expect(html).not.toContain('aria-label="Parts for sale"');
   });
 });

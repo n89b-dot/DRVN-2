@@ -75,7 +75,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         {wall.plan.unmatched && car ? (
           // A car the catalogue does not know: nothing is claimed for it.
           <Alert title="This car isn't in the catalogue.">
-            <Link href={`/garage?car=${encodeURIComponent(car.slug)}`}>Fix it in the Garage</Link>
+            {/* The Garage opens a car by its id. */}
+            <Link href={`/garage?car=${encodeURIComponent(car.id)}`}>Fix it in the Garage</Link>
           </Alert>
         ) : state.whose === "following" && wall.followCount === 0 ? (
           // H-21: sellers to follow, owners of their own model first.
