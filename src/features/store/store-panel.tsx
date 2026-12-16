@@ -1,8 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { PartCard, PartGrid } from "@/components/commerce";
 import { FilterGroup, FilterLink } from "@/components/ui";
 import { MarketplaceResults } from "@/features/marketplace/results";
 import type { Database } from "@/lib/database.types";
+import { reportError } from "@/lib/monitoring";
+import { FIRST_PARTS } from "@/lib/store/first-parts";
 import { fetchStorePage } from "@/lib/store/query";
 import { parseStoreTab, storeTabsFor, type StoreTab } from "@/lib/store/visible-statuses";
 
@@ -80,15 +83,51 @@ export async function StorePanel({
   );
 }
 
-/** The number for the Parts tab: what is for sale, not the page's total. */
+/** How many of a member's parts are for sale; null when it can't be counted. */
 export async function forSaleCount(
   supabase: SupabaseClient<Database>,
   sellerId: string
 ): Promise<number | null> {
-  const { count } = await supabase
+  const { count, error } = await supabase
     .from("listings")
     .select("id", { count: "exact", head: true })
     .eq("seller_id", sellerId)
     .eq("status", "active");
+  if (error) {
+    reportError("[profile] parts for sale could not be counted", { sellerId, error });
+    return null;
+  }
   return count ?? null;
+}
+
+/**
+ * A profile's Overview (P-4): the first FIRST_PARTS of a member's parts for sale,
+ * newest first, as the Marketplace's cards. The Parts tab has the rest.
+ */
+export async function StoreFirstParts({
+  supabase,
+  sellerId,
+  isOwner,
+  viewerId,
+  path,
+}: {
+  supabase: SupabaseClient<Database>;
+  sellerId: string;
+  isOwner: boolean;
+  viewerId: string | null;
+  /** The profile the cards sit on: what a save or like revalidates. */
+  path: string;
+}) {
+  const page = await fetchStorePage(supabase, { sellerId, isOwner, viewerId, tab: "active", pageSize: FIRST_PARTS });
+  if (page.status !== "success" || page.results.length === 0) {
+    return page.status === "success" ? null : <p className="text-body text-ink-2">These parts could not be loaded. Open the Parts tab to try again.</p>;
+  }
+  return (
+    <PartGrid label="For sale">
+      {/* The seller is whose profile this is: the card doesn't say it again. */}
+      {page.results.map((part, i) => (
+        <PartCard key={part.id} part={{ ...part, seller: null }} isLoggedIn={Boolean(viewerId)} viewerId={viewerId} path={path} eager={i < 4} />
+      ))}
+    </PartGrid>
+  );
 }

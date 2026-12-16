@@ -85,6 +85,7 @@
         "garage-pictures.spec.ts",
         "listing-withdrawal.spec.ts",
         "page-fade.spec.ts",
+        "profile-page.spec.ts",
         "seller-agent.spec.ts",
         "selling-pictures.spec.ts",
         "thread-reading.spec.ts"

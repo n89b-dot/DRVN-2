@@ -100,6 +100,14 @@
   .tabstrip .n {
     font-variant-numeric: tabular-nums;
   }
+  /* On a narrow phone the tabs tighten so four fit inside the page's edge
+     (a profile's Overview · Garage · Parts · Reviews); a fifth scrolls. */
+  @media (max-width: 479px) {
+    .tabstrip [role="tab"] {
+      padding: 8px 12px;
+      font-size: var(--text-body-15);
+    }
+  }
 
   [role="tabpanel"]:focus-visible {
     outline: 2px solid var(--live);
