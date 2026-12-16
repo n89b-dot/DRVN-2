@@ -79,6 +79,9 @@ export type Deal = {
   status: string;
   /** Where it stands, from your side: "Ship it", "Countered $6,200". */
   label: string;
+  /** The same without its amount, where the amount is drawn beside it (the
+   *  deal card): "Countered". Only an offer's label carries an amount. */
+  state?: string;
   tone: DealTone;
   /** Still in progress (open offer, unfinished order). */
   active: boolean;
@@ -213,15 +216,18 @@ export function offerDeal(offer: OfferDealRow, me: string, now = Date.now()): De
   const href = `/offers/${offer.id}`;
   const counter = offer.counter_amount_cents;
   let label: string;
+  let state: string | undefined;
   let tone: DealTone = "quiet";
 
   switch (status) {
     case "open":
-      label = buying ? `You offered ${formatPrice(offer.amount_cents)}` : `Offer ${formatPrice(offer.amount_cents)}`;
+      state = buying ? "You offered" : "Offer";
+      label = `${state} ${formatPrice(offer.amount_cents)}`;
       tone = buying ? "quiet" : "move";
       break;
     case "countered":
-      label = buying ? `Countered ${formatPrice(counter ?? offer.amount_cents)}` : `You countered ${formatPrice(counter ?? offer.amount_cents)}`;
+      state = buying ? "Countered" : "You countered";
+      label = `${state} ${formatPrice(counter ?? offer.amount_cents)}`;
       tone = buying ? "move" : "quiet";
       break;
     case "accepted":
@@ -251,6 +257,7 @@ export function offerDeal(offer: OfferDealRow, me: string, now = Date.now()): De
     amountCents: counter ?? offer.amount_cents,
     status,
     label,
+    ...(state ? { state } : {}),
     tone,
     active: status === "open" || status === "countered",
     href,
@@ -281,6 +288,17 @@ export function enquiryDeal(row: EnquiryDealRow, me: string): Deal {
     action: null,
     at: row.at,
   };
+}
+
+/** The composer's "About" line names the part only: where the deal stands
+ *  and its amount are the deal card's (6.4c, said once). Two deals on the
+ *  same part keep their state, so the choice can tell them apart. */
+export function composerAbout(deals: Deal[]): { key: string; label: string }[] {
+  return deals.map((deal) => {
+    const title = shortTitle(deal.title);
+    const twin = deals.some((other) => other !== deal && shortTitle(other.title) === title);
+    return { key: deal.key, label: twin ? `${title} · ${deal.state ?? deal.label}` : title };
+  });
 }
 
 /** Your move first, then anything still in progress, then newest. */

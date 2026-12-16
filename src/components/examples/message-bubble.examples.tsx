@@ -19,6 +19,31 @@ export const Default: Example = {
   ),
 };
 
+export const Runs: Example = {
+  name: "Runs of one, two and three, theirs and yours",
+  render: () => (
+    <div className="grid gap-4">
+      <MessageRun who="Kaito">
+        <MessageBubble>Still have it?</MessageBubble>
+      </MessageRun>
+      <MessageRun me who="You">
+        <MessageBubble>Yes.</MessageBubble>
+        <MessageBubble>{LONG_NOTE}</MessageBubble>
+      </MessageRun>
+      <MessageRun who="Kaito">
+        <MessageBubble>Great.</MessageBubble>
+        <MessageBubble>{LONG_NOTE}</MessageBubble>
+        <MessageBubble>Could it ship Friday?</MessageBubble>
+      </MessageRun>
+      <MessageRun me who="You">
+        <MessageBubble>{LONG_NOTE}</MessageBubble>
+        <MessageBubble>Friday works.</MessageBubble>
+        <MessageBubble>Paying now.</MessageBubble>
+      </MessageRun>
+    </div>
+  ),
+};
+
 export const Photos: Example = {
   name: "Four photos and a line",
   render: () => (

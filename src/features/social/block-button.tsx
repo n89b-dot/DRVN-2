@@ -46,8 +46,12 @@ export function BlockButton({
               : "They won't be told. Messages about an order you share still go through."}
           </FieldHint>
           {state.ok ? (
+            // Done: the asking is over, and the dialog's one way out says so.
             <div className="mt-4">
               <ResultNote ok={state.ok} />
+              <DialogActions>
+                <Button onClick={close}>Done</Button>
+              </DialogActions>
             </div>
           ) : (
             <form action={action} className="mt-4">
