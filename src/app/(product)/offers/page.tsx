@@ -40,12 +40,10 @@ export default async function OffersPage({
     role = count ? "received" : "made";
   }
   const data = await loadOffersList(supabase, user.id, params, role);
-  // The rail's count takes a failed read as 0; the head says it in words.
-  const attention = data.attention ?? 0;
 
   return (
     <PageFrame>
-      <SellingNav current="offers" offersCount={attention} />
+      <SellingNav current="offers" />
       <SplitView
         show="list"
         idleTop
