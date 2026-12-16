@@ -121,6 +121,7 @@ export function ProfileBody({
       {main && (
         <section className="grid gap-3" aria-label={more ? "Main car" : "Car"}>
           <TileHead
+            as="h2"
             label={more ? "Main car" : "Car"}
             end={more ? <TextLink href={`${basePath}?view=garage`}>All {view.vehicles.length} cars →</TextLink> : undefined}
           />
@@ -130,6 +131,7 @@ export function ProfileBody({
       {overviewParts && (
         <section className="grid gap-3" aria-label="For sale">
           <TileHead
+            as="h2"
             label="For sale"
             end={(partsForSale ?? 0) > 8 ? <TextLink href={`${basePath}?view=parts`}>All parts →</TextLink> : undefined}
           />
