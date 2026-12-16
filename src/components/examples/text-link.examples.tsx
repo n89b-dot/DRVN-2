@@ -1,4 +1,4 @@
-import { TextLink } from "@/components/ui";
+import { ButtonLink, TextLink } from "@/components/ui";
 
 import { LONG_CAR_NAME } from "./fixtures";
 import type { Example, ExampleMeta } from "./types";
@@ -70,6 +70,18 @@ export const LongName: Example = {
   render: () => (
     <div className="max-w-[320px]">
       <TextLink href="/garage">{`Parts for the ${LONG_CAR_NAME}`}</TextLink>
+    </div>
+  ),
+};
+
+export const Press: Example = {
+  name: "A link of its own beside a button, with a 40px press area",
+  render: () => (
+    <div className="flex items-center justify-between gap-2">
+      <ButtonLink href="/sell">List a part</ButtonLink>
+      <TextLink href="/garage" press>
+        Manage →
+      </TextLink>
     </div>
   ),
 };

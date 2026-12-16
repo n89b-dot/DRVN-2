@@ -10,6 +10,7 @@ import {
   PageFrame,
   TextLink,
   TileHead,
+  Breadcrumb,
   type LineFact,
 } from "@/components/ui";
 import { AskAgentButton } from "@/features/agent/ask-agent-button";
@@ -229,7 +230,7 @@ export default async function CarPage({
 
   return (
     <PageFrame>
-      {returnListing && <nav aria-label="Return to part" className="marketplace-breadcrumb"><Link href={returnListing}>← Back to the part</Link></nav>}
+      {returnListing && <Breadcrumb label="Return to part" back crumbs={[{ href: returnListing, label: "Back to the part" }]} />}
       {/* W-9: the car beside its photo. Others can Save and Like it; a car is
           never followed (P-10): its builder is, through the link to them. */}
       <CarHead

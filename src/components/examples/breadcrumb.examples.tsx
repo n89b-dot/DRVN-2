@@ -20,3 +20,17 @@ export const Back: Example = {
   name: "Back to the results it was opened from",
   render: () => <Breadcrumb label="Return to results" back crumbs={[{ href: "/marketplace?q=exhaust", label: "Back to results" }]} />,
 };
+
+export const Quiet: Example = {
+  name: "The way back up, above a title that says where you are",
+  render: () => (
+    <Breadcrumb
+      quiet
+      label="Back up"
+      crumbs={[
+        { href: "/marketplace", label: "Marketplace" },
+        { href: "/marketplace/performance", label: "Performance" },
+      ]}
+    />
+  ),
+};

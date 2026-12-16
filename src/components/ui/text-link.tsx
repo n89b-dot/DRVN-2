@@ -14,6 +14,10 @@ import { cx } from "@/lib/format";
  * - `inline`  — a link inside a sentence. It keeps the sentence's own type.
  * - `fine`    — small and grey, under everything else: "Report this listing".
  *
+ * `press` gives a link of its own the 40px press area of the touch floor
+ * without changing how it looks: the box grows to 40px tall and its line
+ * keeps its height. A link inside a sentence doesn't take it.
+ *
  * What it renders follows from the props:
  * - `href` — a page in DRVN, through Next's `Link` (prefetch, client
  *   navigation, `#section` jumps on the same page).
@@ -30,6 +34,9 @@ type Own = {
   /** The chosen one in a row of links (a filter, a sort): marked for
    *  assistive tech with `aria-current` and drawn as chosen. */
   current?: boolean;
+  /** A 40px press area, drawn the same: for a link that stands on its own
+   *  beside a button ("Manage →" next to List a part). */
+  press?: boolean;
   /** Layout only: margins, alignment, flex behaviour. */
   className?: string;
   children: ReactNode;
@@ -66,8 +73,8 @@ const TONE_CLASS: Record<TextLinkTone, string> = {
 // The chosen one: its line is drawn in the ink, and a little heavier.
 const CURRENT_CLASS = "!text-ink !decoration-ink decoration-2";
 
-function linkClass(tone: TextLinkTone, current: boolean | undefined, className?: string) {
-  return cx(TONE_CLASS[tone], current && CURRENT_CLASS, className);
+function linkClass(tone: TextLinkTone, current: boolean | undefined, press: boolean | undefined, className?: string) {
+  return cx(TONE_CLASS[tone], current && CURRENT_CLASS, press && "jumplink--press", className);
 }
 
 export function TextLink(props: TextLinkProps) {
@@ -78,6 +85,7 @@ export function TextLink(props: TextLinkProps) {
       children,
       tone = "default",
       current,
+      press,
       type = "button",
       ...rest
     } = props as ActionProps;
@@ -85,7 +93,7 @@ export function TextLink(props: TextLinkProps) {
       <button
         type={type}
         aria-current={ariaCurrent}
-        className={linkClass(tone, current, className)}
+        className={linkClass(tone, current, press, className)}
         {...rest}
       >
         {children}
@@ -98,6 +106,7 @@ export function TextLink(props: TextLinkProps) {
       children,
       tone = "default",
       current,
+      press,
       // eslint-disable-next-line @typescript-eslint/no-unused-vars -- our prop, not the anchor's
       external,
       nofollow,
@@ -108,7 +117,7 @@ export function TextLink(props: TextLinkProps) {
         target="_blank"
         rel={nofollow ? "nofollow noreferrer" : "noreferrer"}
         aria-current={ariaCurrent}
-        className={linkClass(tone, current, className)}
+        className={linkClass(tone, current, press, className)}
         {...rest}
       >
         {children}
@@ -120,6 +129,7 @@ export function TextLink(props: TextLinkProps) {
     children,
     tone = "default",
     current,
+    press,
     // eslint-disable-next-line @typescript-eslint/no-unused-vars -- our props, not the Link's
     external,
     // eslint-disable-next-line @typescript-eslint/no-unused-vars -- our props, not the Link's
@@ -127,7 +137,7 @@ export function TextLink(props: TextLinkProps) {
     ...rest
   } = props as InternalProps;
   return (
-    <Link aria-current={ariaCurrent} className={linkClass(tone, current, className)} {...rest}>
+    <Link aria-current={ariaCurrent} className={linkClass(tone, current, press, className)} {...rest}>
       {children}
     </Link>
   );

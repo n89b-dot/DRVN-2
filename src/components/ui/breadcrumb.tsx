@@ -10,11 +10,14 @@ export type Crumb = { href: string; label: ReactNode };
  * Performance". The earlier links are grey and the last is black, because
  * it is the nearest way back. A single crumb with `back` reads as a way back
  * ("← Back to results") for a page opened from somewhere it should return to.
+ * `quiet` keeps every link grey, for a trail set above a title that already
+ * says where you are (the Marketplace's part type on a phone).
  */
 export function Breadcrumb({
   crumbs,
   label = "Breadcrumb",
   back = false,
+  quiet = false,
   className,
 }: {
   crumbs: Crumb[];
@@ -22,12 +25,14 @@ export function Breadcrumb({
   label?: string;
   /** One link, drawn with a back arrow. */
   back?: boolean;
+  /** Every link grey: the title under it is where you are. */
+  quiet?: boolean;
   /** Layout only. */
   className?: string;
 }) {
   if (crumbs.length === 0) return null;
   return (
-    <nav aria-label={label} className={cx("crumbs", className)}>
+    <nav aria-label={label} className={cx("crumbs", quiet && "crumbs--quiet", className)}>
       <ol className="crumbs__list">
         {crumbs.map((crumb, index) => (
           <li key={crumb.href} className="crumbs__item">

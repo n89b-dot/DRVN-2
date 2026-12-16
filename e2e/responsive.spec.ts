@@ -97,7 +97,9 @@ async function assertNoHorizontalOverflow(page: Page, label: string) {
 
 for (const vp of VIEWPORTS) {
   test.describe(`${vp.width}x${vp.height}`, () => {
-    test.use({ viewport: { width: vp.width, height: vp.height }, colorScheme: "dark" });
+    // Light: the theme is the `ls-theme` cookie, and the browser's colour
+    // scheme never reached the page, so these baselines were always light.
+    test.use({ viewport: { width: vp.width, height: vp.height } });
 
     for (const route of ROUTES) {
       test(`${route} fits and matches baseline`, async ({ page }) => {
@@ -111,12 +113,9 @@ for (const vp of VIEWPORTS) {
           // The protection page's cards: the direct children of its one
           // section (each is a card; nothing else on these routes is).
           ...(route === "/protection" ? [page.locator("main section > div")] : []),
-          // The sidebar's category list carries live counts (M-3).
+          // The Marketplace's results change run to run.
           ...(route === "/marketplace"
-            ? [
-                page.getByRole("main").getByRole("region", { name: "Marketplace results", exact: true }),
-                page.getByRole("navigation", { name: "Browse by category", exact: true }).getByText(/^\d+$/),
-              ]
+            ? [page.getByRole("main").getByRole("region", { name: "Marketplace results", exact: true })]
             : []),
           page.getByRole("list", { name: "Parts for sale", exact: true }),
         ];

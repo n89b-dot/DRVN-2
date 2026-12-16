@@ -65,7 +65,8 @@ test.beforeAll(async () => {
     return row.data.id;
   };
   const golf = await identity("Volkswagen", "Golf R");
-  const giulia = await identity("Alfa Romeo", "Giulia Quadrifoglio");
+  // The long name Home's pictures use, on a card and on Manage.
+  const giulia = await identity("Alfa Romeo", "Giulia Quadrifoglio Verde Carbon Ceramic Edition");
 
   // One car the catalogue knows, and a part another seller lists for it.
   await photo(people.one, await car("one", people.one, { ...golf, year: 2019, color: "Lapiz Blue", tags: ["mk7.5"] }, 1), "golf-r-1.jpg", 0);
@@ -128,7 +129,7 @@ test("garage pictures: one car and many, Manage with and without a photo, at 390
   const shots: Shot[] = [
     { name: "garage-one-car", as: "one", path: () => "/garage", title: "Your cars, and the parts for them.", check: "1 part listed for it", photos: 1 },
     { name: "garage-four-cars", as: "many", path: () => "/garage", title: "Your cars, and the parts for them.", check: "Not in the catalogue", photos: 2 },
-    { name: "manage-long-name-no-photo", as: "many", path: () => `/garage?car=${cars.long}`, title: "2019 Alfa Romeo Giulia Quadrifoglio", photos: 0 },
+    { name: "manage-long-name-no-photo", as: "many", path: () => `/garage?car=${cars.long}`, title: "2019 Alfa Romeo Giulia Quadrifoglio Verde Carbon Ceramic Edition", photos: 0 },
     { name: "manage-photos", as: "many", path: () => `/garage?car=${cars.main}`, title: "2019 Volkswagen Golf R", photos: 1 },
   ];
   for (const shot of shots) {
@@ -145,6 +146,14 @@ test("garage pictures: one car and many, Manage with and without a photo, at 390
             if (theme === "dark") await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
             else await expect(page.locator("html")).not.toHaveAttribute("data-theme", "dark");
             if (shot.check) await expect(page.getByText(shot.check).first()).toBeVisible();
+            // Nothing pushes the page sideways.
+            expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+            // The window is made as tall as the page and drawn as it is: a
+            // full-page capture slides the main column under the fixed rail
+            // in the picture only (seen on Manage at 1440). It is made tall
+            // first, so a lazy photo below the fold is asked to load before
+            // anything waits on it.
+            await page.setViewportSize({ width, height: await page.evaluate(() => document.documentElement.scrollHeight) });
             // The photos the state made have loaded: a photo that fails draws
             // the no-photo mark too, so the count of loaded ones is checked.
             if (shot.photos) {
@@ -152,14 +161,18 @@ test("garage pictures: one car and many, Manage with and without a photo, at 390
                 .poll(() => page.locator("main img").evaluateAll((imgs) => imgs.filter((img) => (img as HTMLImageElement).naturalWidth > 0).length), { timeout: 15_000 })
                 .toBeGreaterThanOrEqual(shot.photos);
             }
-            await page.locator("main img").evaluateAll((imgs) => Promise.all(imgs.map((img) => (img as HTMLImageElement).decode().catch(() => null))));
-            // Nothing pushes the page sideways.
-            expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+            // Every photo that loads is decoded before the picture, but no
+            // longer than 10s: decode() on a photo that is never asked to
+            // load waits for ever, and one did, on Manage.
+            await page
+              .locator("main img")
+              .evaluateAll((imgs) =>
+                Promise.race([
+                  Promise.all(imgs.map((img) => (img as HTMLImageElement).decode().catch(() => null))),
+                  new Promise((resolve) => setTimeout(resolve, 10_000)),
+                ]),
+              );
             const file = `test-results/design/garage/${shot.name}-${width}-${theme}.png`;
-            // The window is made as tall as the page and drawn as it is:
-            // a full-page capture slides the main column under the fixed
-            // rail in the picture only (seen on Manage at 1440).
-            await page.setViewportSize({ width, height: await page.evaluate(() => document.documentElement.scrollHeight) });
             await page.screenshot({ path: file, animations: "disabled" });
             await testInfo.attach(`garage, ${shot.name}, ${width}px, ${theme}`, { path: file, contentType: "image/png" });
           } catch (error) {

@@ -25,7 +25,8 @@
     transition:
       transform var(--t-slide) var(--ease-spring),
       width var(--t-slide) var(--ease-spring),
-      height var(--t-slide) var(--ease-spring);
+      height var(--t-slide) var(--ease-spring),
+      border-radius var(--t-slide) var(--ease-spring);
   }
 
   /* ---------- tab strip — real tabs ----------
@@ -266,6 +267,15 @@
   .jumplink--quiet {
     color: var(--ink-2);
   }
+  /* A link of its own at the touch floor (TextLink `press`): the box is
+     40px tall and its words sit in the middle, and the negative margin gives
+     the height back, so the line it sits on is as tall as before. */
+  .jumplink--press {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch);
+    margin-block: calc((1lh - var(--touch)) / 2);
+  }
   /* The smallest: a way to report, under everything else. */
   .jumplink--fine {
     font-size: var(--text-small);
@@ -432,6 +442,15 @@
     flex: none;
     margin-right: 8px;
   }
+  /* FilterGroup `question`: the row asks, in the page's own voice. */
+  .filters__question {
+    align-self: center;
+    margin-right: 8px;
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    font-weight: 500;
+    color: var(--ink);
+  }
 
   /* ---------- search field ---------- */
   .search {
@@ -472,6 +491,25 @@
   .search input::-webkit-search-decoration {
     -webkit-appearance: none;
     appearance: none;
+  }
+  /* The field's own clear (SearchClear): a quiet cross at its end, only
+     while there is text. 40px to touch, pulled into the plate's padding. */
+  .search__clear {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin: -8px -12px -8px 0;
+    border-radius: var(--radius-pill);
+    color: var(--ink-2);
+    cursor: pointer;
+  }
+  .search__clear:hover {
+    color: var(--ink);
+  }
+  .search:has(input:placeholder-shown) .search__clear {
+    display: none;
   }
   /* Under 16px iOS zooms the page into a focused field — the compact input
      stays at the threshold; only the placeholder (never typed into) steps
@@ -546,6 +584,11 @@
   .crumbs__item:last-child {
     color: var(--ink);
     font-weight: 500;
+  }
+  /* A trail above a title that already says where you are: all grey. */
+  .crumbs--quiet .crumbs__item:last-child {
+    color: var(--ink-3);
+    font-weight: 400;
   }
   .crumbs__link {
     display: inline-flex;

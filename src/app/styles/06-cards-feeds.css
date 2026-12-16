@@ -468,10 +468,6 @@ a.cartbtn:hover {
 .savebtn--round.is-on {
   color: var(--ink);
 }
-.marketplace-card__foot .cartbtn {
-  width: var(--touch);
-  height: var(--touch);
-}
 /* Touch screens get the 40px floor (docs/site/rules.md); a pointer keeps the
    compact 32px square that fits the wall's engagement strip. */
 @media (pointer: coarse) {
@@ -640,100 +636,6 @@ a.cartbtn:hover {
     font-size: var(--text-label-11);
     letter-spacing: 0.04em;
     font-variant-numeric: tabular-nums;
-  }
-
-  /* ---------- market grid ---------- */
-  .mkt {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 16px; /* unified card gutter — matches .deck */
-  }
-  /* 4 → 3 → 2 → 2: four 3:2 plates need ~1200px; below that, three. */
-  @media (max-width: 1199px) {
-    .mkt {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-  }
-  .mkt .tile__img {
-    aspect-ratio: 3 / 2;
-  }
-  .mkt__name {
-    font-weight: 600;
-    font-size: var(--text-body);
-    margin-top: 12px;
-  }
-  /* Price is the card's single loudest element — one size step over the
-     title, medium mono, full ink. The title leads the stack; the price wins
-     on weight + value, matching how title-first marketplace cards read
-     (price on its own line, nothing bold between title and price). */
-  .mkt__price {
-    font-family: var(--mono);
-    font-size: var(--text-section);
-    font-weight: 500;
-    letter-spacing: -0.01em;
-    font-variant-numeric: tabular-nums;
-    margin-top: 4px;
-  }
-  .mkt__ship {
-    font-family: var(--mono);
-    font-size: var(--text-label);
-    line-height: 16px;
-    font-weight: 400;
-    letter-spacing: 0;
-    color: var(--dim);
-    margin-top: 2px;
-  }
-  /* Shipping docked to the price as an annotation — same line, quiet. */
-  .mkt__price .mkt__ship {
-    margin-top: 0;
-  }
-  .mkt__meta {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    margin-top: 8px;
-  }
-  /* One quiet meta line replaces the chip row on market cards: condition,
-     location and fitment as dot-separated machine-metadata. Chips carry ~2×
-     the visual mass and no reference marketplace chips condition in-grid. */
-  .mkt__metaline {
-    display: block;
-    font-family: var(--mono);
-    font-size: var(--text-label);
-    line-height: 16px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--dim);
-    margin-top: 8px;
-  }
-  /* Non-active state flag on the image corner — reference-marketplace idiom
-     (SOLD/RESERVED ride the photo, never the text stack). */
-  .mkt__flag {
-    position: absolute;
-    top: 8px;
-    left: 8px;
-    z-index: 1;
-    background: var(--ink);
-    color: var(--on-ink);
-    font-family: var(--mono);
-    font-size: var(--text-label-11);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    padding: 4px 8px;
-    border-radius: var(--r-chip);
-  }
-  /* Seller trust footer — hairline-divided strip at the card base. */
-  .mkt__seller {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-    margin-top: 12px;
-    padding-top: 12px;
-    border-top: 1px solid var(--rule-soft);
-    font-family: var(--mono);
-    font-size: var(--text-label);
-    color: var(--dim);
   }
 
   .filters {
@@ -918,6 +820,33 @@ a.cartbtn:hover {
     flex-wrap: wrap;
     margin: -16px 0 24px;
   }
+  /* On a phone the chips are one row that scrolls sideways, Clear filters
+     at its end, bleeding to the page's gutter as .filters--scroll does. */
+  @media (max-width: 639.98px) {
+    .filterchips {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      margin-inline: calc(var(--gutter, 0px) * -1);
+      padding: 2px var(--gutter, 0px);
+      scroll-padding-inline: var(--gutter, 0px);
+    }
+    .filterchips::-webkit-scrollbar {
+      display: none;
+    }
+    .filterchips::after {
+      content: "";
+      flex: none;
+      width: 1px;
+    }
+    /* Here a chip keeps its words on one line and the row scrolls,
+       where elsewhere it wraps and shrinks (a.chip--x). */
+    .filterchips > *,
+    .filterchips > a.chip--x {
+      flex: none;
+      white-space: nowrap;
+    }
+  }
   /* An applied filter is a chosen thing, so it is black (DESIGN.md: black
      is what you have chosen), and it carries the cross that lets it go. */
   a.chip--x {
@@ -1089,6 +1018,88 @@ a.cartbtn:hover {
     padding: 8px 12px;
     font-size: var(--text-small);
     line-height: var(--text-small--line-height);
+  }
+  /* Category tiles (FilterGroup `tiles`, FilterLink `tile`; PRD M-13): each
+     category's shape over its name in a raised rounded square, three
+     across, black when chosen. A plain chip in the group ("All parts")
+     takes the whole row. In a sheet, which is raised itself, the tiles are
+     grey. */
+  .filters--tiles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0;
+  }
+  .filters--tiles > .fbtn:not(.fbtn--tile) {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    min-height: var(--touch-control);
+    padding: 8px 20px;
+  }
+  /* A tile's name is at label size, so the longest ("Performance") keeps
+     air on both sides of a third of the 304px column. */
+  .fbtn--tile {
+    flex-direction: column;
+    gap: 8px;
+    min-height: 72px;
+    padding: 12px 4px;
+    border-radius: var(--radius-photo);
+    background: var(--raised);
+    font-size: var(--text-label);
+    line-height: var(--text-label--line-height);
+  }
+  .fbtn--tile:not(.is-on):hover {
+    background: var(--canvas-2);
+  }
+  .bsheet__panel .fbtn--tile:not(.is-on) {
+    background: var(--canvas-2);
+  }
+  .bsheet__panel .fbtn--tile:not(.is-on):hover {
+    background: var(--canvas-3);
+  }
+  /* A row that stays under the top bar while the page scrolls (Home's
+     category bar, the Marketplace's phone row). It holds just under the bar
+     (64px, 56px on a phone, 68px signed out, where the bar floats 12px down)
+     and runs to the page gutter on its own background, so what scrolls
+     behind it is hidden; it draws no line. The bar at the bottom of a phone
+     sliding away moves nothing up here. After `--scroll` above, so its
+     padding wins where both apply. */
+  .filters--sticky {
+    position: sticky;
+    top: 64px;
+    z-index: 40;
+    margin-left: calc(var(--gutter, 0px) * -1);
+    margin-right: calc(var(--gutter, 0px) * -1);
+    padding: 8px var(--gutter, 0px);
+    background: var(--canvas);
+  }
+  @media (max-width: 900px) {
+    .filters--sticky {
+      top: 56px;
+    }
+  }
+  body:has(.topbar[data-signed-in="false"]) .filters--sticky {
+    top: 68px;
+  }
+  /* The room at the start of the row for one control of the page's own
+     (Home's "whose parts" button). The row keeps it in line with the chips
+     and never scrolls it away. */
+  .filters__lead {
+    display: flex;
+    flex: none;
+    align-items: center;
+  }
+  /* Where the row scrolls sideways, the control holds at its start, on the
+     row's background out to the screen's edge. */
+  @media (max-width: 760px) {
+    .filters--sticky.filters--scroll .filters__lead {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      margin-left: calc(var(--gutter, 0px) * -1);
+      padding: 0 8px 0 var(--gutter, 0px);
+      background: var(--canvas);
+    }
   }
 }
 
@@ -1397,6 +1408,11 @@ a.cartbtn:hover {
     padding: 0;
     list-style: none;
   }
+  /* The cards in a row end level: each fills its row's height, and List a
+     part and Manage sit at its foot. */
+  .garagecards > li {
+    display: grid;
+  }
   .gcard {
     display: grid;
     grid-template-columns: 120px minmax(0, 1fr);
@@ -1463,6 +1479,7 @@ a.cartbtn:hover {
     }
     .gcard {
       grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
     }
     .gcard__photo {
       aspect-ratio: 4 / 3;

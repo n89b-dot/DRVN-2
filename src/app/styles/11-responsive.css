@@ -106,11 +106,6 @@
   .deck--three {
     grid-template-columns: 1fr;
   }
-  /* The market grid steps 3 → 2 → 1. It used to drop straight to a single
-     column here, which spent a 900px viewport on one card per row. */
-  .mkt {
-    grid-template-columns: repeat(2, 1fr);
-  }
   .callout {
     font-size: var(--text-label);
     padding: 8px 12px;
@@ -141,76 +136,6 @@
    reaches for (bell, saved, lighting) keeps its place; settings folds into
    the index, where it's already a register. */
 @media (max-width: 640px) {
-  /* Phones stay 2-up (Best Buy / PayPal / Vestiaire idiom): a single
-     full-width card per row read as a stack of posters, not a grid. The
-     gutter tightens with the plate so two photos still get real width. */
-  .mkt {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-  /* Compact plate: ~170px of column means the desktop padding and scale
-     would leave the photo a stamp. Everything steps down one notch; the
-     anatomy (eyebrow → media → title → price → meta → engagement) holds. */
-  .mkt .tile {
-    padding: 12px 12px 8px;
-  }
-  .mkt .tile .microlabel {
-    font-size: var(--text-label-10);
-  }
-  .mkt .mkt__name {
-    font-size: var(--text-small-13);
-    line-height: 1.3;
-    margin-top: 8px;
-  }
-  .mkt .mkt__ship,
-  .mkt .mkt__seller {
-    font-size: var(--text-label-11);
-  }
-  .mkt .mkt__price {
-    font-size: var(--text-body);
-    margin-top: 4px;
-  }
-  .mkt .mkt__metaline {
-    font-size: var(--text-label-10);
-    letter-spacing: 0.06em;
-    margin-top: 4px;
-  }
-  /* Watch count and seller rating don't fit beside a price at this width. */
-  .mkt .mkt__price .microlabel {
-    display: none;
-  }
-  /* Square plates on phones: at half-width a 3:2 photo is a letterbox.
-     (Unlayered, so it outranks the card's aspect utility.) */
-  .mkt .tile__img {
-    aspect-ratio: 1;
-  }
-  .mkt .mkt__seller {
-    margin-top: 8px;
-    padding-top: 8px;
-  }
-  .mkt .cardeng {
-    margin-top: 8px;
-    padding-top: 8px;
-    gap: 0;
-  }
-  .mkt .cardeng__act {
-    min-height: 32px;
-    padding: 0 4px;
-    gap: 4px;
-  }
-  .mkt .cardeng__act:first-child {
-    margin-left: -4px;
-  }
-  .mkt .cardeng__act--end {
-    margin-right: -4px;
-  }
-  .mkt .cardeng__ico {
-    width: 14px;
-    height: 14px; /* size */
-  }
-  .mkt .cardeng__count {
-    font-size: var(--text-label-10);
-  }
   /* (fbtn's 44px floor now lives on the base rule — every width.) */
   .bar__inner {
     flex-wrap: nowrap;
