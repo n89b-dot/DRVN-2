@@ -51,7 +51,8 @@ export const Actions: Example = {
   render: () => (
     <Menu
       label="More about Kaito"
-      opener={<Icon name="menu" className="h-5 w-5" />}
+      opener={<Icon name="more" className="h-5 w-5" />}
+      round
       form="actions"
       items={[
         { key: "profile", label: "Profile", picture: <Icon name="user" className="h-5 w-5" />, href: "#profile" },

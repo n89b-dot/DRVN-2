@@ -1146,6 +1146,10 @@
     object-fit: cover;
     display: block;
   }
+  /* Still uploading: faded until it is ready to send. */
+  .chatbox__thumb img.is-waiting {
+    opacity: 0.5;
+  }
   /* Remove: a 40px hit area (the touch floor) at the thumb's corner, drawing
      the same 24px disc it always did — the gradient is the disc, centred
      where the glyph sits. */
@@ -1400,39 +1404,41 @@
     color: var(--dim);
   }
 
-  /* ---------- messages layout: people list beside the conversation ---------- */
-  .msgsplit {
+  /* ---------- SplitView inbox: a list beside the one thing open ----------
+     Messages, and an offer beside the offers list. Narrow, the route shows
+     one: the list (--list) or the thing open (--detail). */
+  .splitinbox {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
     align-items: start;
   }
-  .msgsplit__list {
+  .splitinbox__list {
     min-width: 0;
   }
-  .msgsplit__pane {
+  .splitinbox__pane {
     min-width: 0;
     display: grid;
     gap: 16px;
     align-content: start;
   }
-  .msgsplit__empty {
+  .splitinbox__empty {
     display: none;
   }
   @media (max-width: 980px) {
-    .msgsplit--thread > .msgsplit__list {
+    .splitinbox--detail > .splitinbox__list {
       display: none;
     }
-    .msgsplit--inbox > .msgsplit__pane {
+    .splitinbox--list > .splitinbox__pane {
       display: none;
     }
   }
   @media (min-width: 981px) {
-    .msgsplit {
+    .splitinbox {
       grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
       gap: 32px;
     }
-    .msgsplit__list {
+    .splitinbox__list {
       position: sticky;
       top: 84px;
       max-height: calc(100dvh - 104px);
@@ -1440,12 +1446,12 @@
       overscroll-behavior: contain;
       padding-right: 4px;
     }
-    .msgsplit__empty {
+    .splitinbox__empty {
       display: grid;
       place-items: center;
       min-height: 60vh;
     }
-    .msgsplit__back {
+    .splitinbox__back {
       display: none;
     }
   }

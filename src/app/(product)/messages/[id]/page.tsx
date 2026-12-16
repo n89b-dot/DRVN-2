@@ -1,8 +1,8 @@
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 
-import { DealCard } from "@/components/commerce";
-import { Avatar, ButtonLink, PageFrame, TextLink } from "@/components/ui";
+import { ConversationHead, DealCard } from "@/components/commerce";
+import { ButtonLink, PageFrame, SplitView, TextLink } from "@/components/ui";
 import { loadThread, markConversationRead, resolveThreadTarget } from "@/features/commerce/conversations";
 import { defaultDealKey, shortTitle, type Deal } from "@/features/commerce/deals";
 import { ReportButton } from "@/features/moderation/report-button";
@@ -100,8 +100,11 @@ export default async function ConversationPage({
 
   return (
     <PageFrame className="pb-6">
-      <div className="msgsplit msgsplit--thread">
-        <aside className="msgsplit__list">
+      <SplitView
+        show="detail"
+        paneLabel={`Conversation with ${person.name}`}
+        back={{ href: `/messages${inboxQuery(inboxParams)}`, label: "Messages" }}
+        inbox={
           <InboxPane
             supabase={supabase}
             me={user.id}
@@ -109,27 +112,16 @@ export default async function ConversationPage({
             activeId={target.conversationId ?? id}
             unreadPeople={unreadPeople}
           />
-        </aside>
-
-        <section className="msgsplit__pane" aria-label={`Conversation with ${person.name}`}>
-          <TextLink href={`/messages${inboxQuery(inboxParams)}`} className="msgsplit__back">
-            ← Messages
-          </TextLink>
-
-          <header className="convhead">
-            <span className="convrow__avatar">
-              <Avatar size="sm" src={person.avatar} name={person.name} />
-            </span>
-            <span className="convhead__who">
-              <h1 className="convhead__name">{person.name}</h1>
-              {subline && <span className="convhead__sub">{subline}</span>}
-            </span>
-            <span className="convhead__end">
-              {person.username && (
-                <TextLink href={`/u/${person.username}`}>
-                  Profile
-                </TextLink>
-              )}
+        }
+      >
+        <ConversationHead
+          level="h1"
+          name={person.name}
+          avatar={person.avatar}
+          sub={subline}
+          end={
+            <>
+              {person.username && <TextLink href={`/u/${person.username}`}>Profile</TextLink>}
               <ReportButton
                 subjectType="user"
                 subjectId={person.id}
@@ -140,52 +132,52 @@ export default async function ConversationPage({
               />
               {/* N54: messages about an order you share still go through. */}
               <BlockButton memberId={person.id} memberName={person.name} />
-            </span>
-          </header>
+            </>
+          }
+        />
 
-          {deals.length > 0 && (
-            <div className="dealstrip">
-              {stripDeals(deals).map((deal) => (
-                <DealCard
-                  key={deal.key}
-                  href={deal.href}
-                  title={deal.title}
-                  image={deal.image}
-                  tone={deal.tone}
-                  eyebrow={`${deal.side === "buying" ? "Buying" : "Selling"} · ${deal.label}`}
-                  amount={formatPrice(deal.amountCents)}
-                  action={
-                    deal.action && deal.kind === "order" ? (
-                      <ButtonLink href={deal.action.href} variant={deal.tone === "move" ? "live" : "ghost"}>
-                        {deal.action.label}
-                      </ButtonLink>
-                    ) : undefined
-                  }
-                />
-              ))}
-            </div>
-          )}
+        {deals.length > 0 && (
+          <div className="dealstrip">
+            {stripDeals(deals).map((deal) => (
+              <DealCard
+                key={deal.key}
+                href={deal.href}
+                title={deal.title}
+                image={deal.image}
+                tone={deal.tone}
+                eyebrow={`${deal.side === "buying" ? "Buying" : "Selling"} · ${deal.label}`}
+                amount={formatPrice(deal.amountCents)}
+                action={
+                  deal.action && deal.kind === "order" ? (
+                    <ButtonLink href={deal.action.href} variant={deal.tone === "move" ? "live" : "ghost"}>
+                      {deal.action.label}
+                    </ButtonLink>
+                  ) : undefined
+                }
+              />
+            ))}
+          </div>
+        )}
 
-          <ThreadView
-            key={target.conversationId ?? id}
-            conversationId={target.conversationId}
-            me={user.id}
-            otherId={person.id}
-            otherName={person.firstName}
-            messages={thread.messages}
-            events={thread.events}
-            aboutLabels={aboutLabels}
-            liveOffers={liveOffers}
-            composerDeals={deals.map((d) => ({ key: d.key, label: composerLabel(d) }))}
-            composerDefault={composerDefault}
-            hasEarlier={thread.hasEarlier}
-            earliest={thread.earliest}
-            viewingHistory={Boolean(raw.before)}
-            basePath={`/messages/${target.conversationId ?? id}`}
-            initialTimeZone={validTimeZone((await cookies()).get(VIEWER_TZ_COOKIE)?.value) ?? "UTC"}
-          />
-        </section>
-      </div>
+        <ThreadView
+          key={target.conversationId ?? id}
+          conversationId={target.conversationId}
+          me={user.id}
+          otherId={person.id}
+          otherName={person.firstName}
+          messages={thread.messages}
+          events={thread.events}
+          aboutLabels={aboutLabels}
+          liveOffers={liveOffers}
+          composerDeals={deals.map((d) => ({ key: d.key, label: composerLabel(d) }))}
+          composerDefault={composerDefault}
+          hasEarlier={thread.hasEarlier}
+          earliest={thread.earliest}
+          viewingHistory={Boolean(raw.before)}
+          basePath={`/messages/${target.conversationId ?? id}`}
+          initialTimeZone={validTimeZone((await cookies()).get(VIEWER_TZ_COOKIE)?.value) ?? "UTC"}
+        />
+      </SplitView>
     </PageFrame>
   );
 }

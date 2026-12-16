@@ -28,6 +28,7 @@ import * as ColumnWall from "./column-wall.examples";
 import * as ComboField from "./combo-field.examples";
 import * as ConditionSummary from "./condition-summary.examples";
 import * as ConfirmDialog from "./confirm-dialog.examples";
+import * as ConversationHead from "./conversation-head.examples";
 import * as ConversationRow from "./conversation-row.examples";
 import * as Countdown from "./countdown.examples";
 import * as CountedField from "./counted-field.examples";
@@ -190,6 +191,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   ComboField,
   ConditionSummary,
   ConfirmDialog,
+  ConversationHead,
   ConversationRow,
   Countdown,
   CountedField,
