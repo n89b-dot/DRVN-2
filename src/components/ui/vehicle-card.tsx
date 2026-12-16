@@ -60,7 +60,7 @@ export function VehicleCard({
           src={vehicle.cover_image_url ?? undefined}
           alt={title}
           className="h-full w-full"
-          fallbackClassName="plate-undrawn"
+          fallback="car"
           role="vehicle"
         />
       </span>

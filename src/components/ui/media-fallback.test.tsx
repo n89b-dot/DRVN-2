@@ -40,7 +40,7 @@ describe("a photo the storage layer would refuse shows the no-photo plate (N940,
   });
 
   it("renders the plate, not an image, for an unsigned member photo", () => {
-    act(() => root.render(<Media src={unsigned} alt="Cover" fallbackClassName="plate-undrawn" />));
+    act(() => root.render(<Media src={unsigned} alt="Cover" fallback="part" />));
     expect(host.querySelector("img")).toBeNull();
     expect(host.querySelector('[role="img"][aria-label="Cover"]')).not.toBeNull();
   });
@@ -76,3 +76,33 @@ describe("N1053: an unsigned member photo that reaches a page is reported, not o
     expect(mocks.reportUnsignedPhoto).not.toHaveBeenCalled();
   });
 });
+
+describe("Media's no-photo block says what is missing (Tuner 6.2)", () => {
+  const GARAGE = "M3 21V8l9-5 9 5v13M7 21v-7h10v7M7 14h10";
+
+  it("holds a car's place with the garage mark, and a part's with the picture", () => {
+    act(() => root.render(<Media alt="2019 Alfa Romeo Giulia Quadrifoglio" fallback="car" />));
+    const car = host.querySelector('[role="img"]');
+    expect(car?.className).toContain("plate-undrawn");
+    expect(car?.querySelector('[data-testid="no-photo"] path')?.getAttribute("d")).toBe(GARAGE);
+
+    act(() => root.render(<Media alt="Intake" fallback="part" />));
+    const part = host.querySelector('[role="img"]');
+    expect(part?.className).toContain("plate-undrawn");
+    expect(part?.querySelector('[data-testid="no-photo"] path')?.getAttribute("d")).not.toBe(GARAGE);
+  });
+
+  it("draws no mark without a fallback, for a thumbnail too small to carry one", () => {
+    act(() => root.render(<Media alt="Intake" role="thumb" />));
+    expect(host.querySelector('[data-testid="no-photo"]')).toBeNull();
+    expect(host.querySelector('[role="img"]')?.className).not.toContain("plate-undrawn");
+  });
+
+  it("frames a thumbnail as a row's photo, with or without the photo", () => {
+    act(() => root.render(<Media alt="Intake" frame="thumb" />));
+    expect(host.querySelector('[role="img"]')?.className).toContain("order__img");
+    act(() => root.render(<Media src={signed} alt="Intake" frame="thumb" />));
+    expect(host.querySelector("img")?.parentElement?.className).toContain("order__img");
+  });
+});
+

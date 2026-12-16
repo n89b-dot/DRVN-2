@@ -82,6 +82,8 @@ export function Media({
   alt,
   className = "",
   fallbackClassName = "",
+  fallback,
+  frame,
   role,
   sizes,
   focal,
@@ -95,6 +97,16 @@ export function Media({
    *  hasn't been drawn yet rather than a dead grey block. Thumbnails and
    *  inline media leave it off and keep the plain fallback. */
   fallbackClassName?: string;
+  /** What the no-photo block stands for. `part`: the plain grey block with
+   *  the picture mark (a part's card or page). `car`: the same block with the
+   *  garage mark (DESIGN.md, Shape: "a plain grey block with the garage
+   *  mark"). Left off, a missing photo is the plain fallback with no mark,
+   *  for thumbnails too small to carry one. */
+  fallback?: "part" | "car";
+  /** `thumb`: the 64×48 row thumbnail at the field's corners, as a row's
+   *  photo is drawn, for a photo set in a line outside an ObjectRow (a table
+   *  cell, a page head). */
+  frame?: "thumb";
   /** Semantic delivery hint — which rendered-size family this image belongs
    *  to. Prefer this over a raw `sizes` string so a row thumbnail can't
    *  silently fetch a card-sized asset (or a hero fetch a thumbnail). */
@@ -116,22 +128,23 @@ export function Media({
   // storage layer refused (an expired or unsigned link), shows the no-photo
   // plate instead of a broken image. Keyed by src, so a new photo gets a try.
   const { shown, onError } = usePhotoFallback(src);
+  const framed = cx(frame === "thumb" && "order__img", className);
   if (!shown) {
     // The plate variants carry a drawn mark; the plain fallback stays empty so
     // thumbnails and inline media don't sprout a badge at 40px.
-    const marked = fallbackClassName.includes("plate-undrawn");
+    const marked = fallback !== undefined || fallbackClassName.includes("plate-undrawn");
     return (
       <span
-        className={`block bg-img-fallback ${fallbackClassName} ${className}`}
+        className={cx("block bg-img-fallback", marked && "plate-undrawn", fallbackClassName, framed)}
         aria-label={alt}
         role="img"
       >
-        {/* The picture icon on the plain block (`.undrawn__mark`, drawn
-            without its circle here), so a missing photograph is held the
-            same way everywhere. */}
+        {/* The mark on the plain block (`.undrawn__mark`, drawn without its
+            circle here), so a missing photograph is held the same way
+            everywhere: the picture for a part, the garage for a car. */}
         {marked && (
           <span className="undrawn__mark" aria-hidden="true" data-testid="no-photo">
-            <Icon name="image" />
+            <Icon name={fallback === "car" ? "garage" : "image"} />
           </span>
         )}
       </span>
@@ -139,7 +152,7 @@ export function Media({
   }
 
   return (
-    <span className={`relative block overflow-hidden bg-img-fallback ${className}`}>
+    <span className={cx("relative block overflow-hidden bg-img-fallback", framed)}>
       {/* Optimization is on: next.config.ts allows the Supabase storage host,
           so these resize and serve AVIF/WebP instead of full-size originals. */}
       <Image

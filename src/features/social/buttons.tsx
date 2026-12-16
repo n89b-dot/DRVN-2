@@ -13,8 +13,12 @@ import {
   toggleLike,
   toggleSave,
   type FollowTargetType,
+  type LikeTargetType,
   type SaveTargetType,
 } from "./actions";
+
+/** What a save or a like is about, in the words its messages use. */
+const NOUN: Record<SaveTargetType, string> = { listing: "part", car: "car", profile: "member" };
 
 function toggleClass(active: boolean) {
   // Livesheet: a fired toggle reads as a live state, rest state is a ghost.
@@ -69,8 +73,8 @@ export function SaveButton({
       try {
         const result = await toggleSave(targetType, targetId, path, true);
         if ("saved" in result) setSaved(result.saved);
-        else setError("Couldn't save this part. Try again.");
-      } catch { setError("Couldn't save this part. Try again."); }
+        else setError(`Couldn't save this ${NOUN[targetType]}. Try again.`);
+      } catch { setError(`Couldn't save this ${NOUN[targetType]}. Try again.`); }
     });
   }, [resumeSave, isLoggedIn, initialSaved, targetType, targetId, path]);
 
@@ -109,6 +113,7 @@ export function SaveButton({
         onClose={() => setAskAuth(false)}
         intent="save"
         returnPath={path}
+        subject={targetType === "car" ? "car" : targetType === "listing" ? "part" : undefined}
       />
     </>
   );
@@ -128,6 +133,7 @@ export function SaveButton({
  * browser noted it); a shared link with `?action=like` likes nothing.
  */
 export function LikeButton({
+  targetType = "listing",
   targetId,
   path,
   initialLiked,
@@ -136,12 +142,15 @@ export function LikeButton({
   resumeLike = false,
   variant = "card",
 }: {
+  /** What is liked: a part (the default) or a car (W-9). A member is
+   *  followed, never liked. */
+  targetType?: LikeTargetType;
   targetId: string;
   /** The page the like revalidates, and where signing in returns to. */
   path: string;
   initialLiked: boolean;
   isLoggedIn: boolean;
-  /** The part's title. */
+  /** The part's title, or the car's year make model. */
   itemLabel: string;
   /** The page was opened with `action=like`. Pass it whatever the address
    *  says later: the like's own save refreshes the page without `action`. */
@@ -163,18 +172,18 @@ export function LikeButton({
     if (!takeAuthIntent("like", path) || initialLiked) return;
     startTransition(async () => {
       try {
-        const result = await toggleLike("listing", targetId, path, true);
+        const result = await toggleLike(targetType, targetId, path, true);
         if ("liked" in result) setLiked(result.liked);
         else {
           setLiked(false);
-          setError("Couldn't like this part. Try again.");
+          setError(`Couldn't like this ${NOUN[targetType]}. Try again.`);
         }
       } catch {
         setLiked(false);
-        setError("Couldn't like this part. Try again.");
+        setError(`Couldn't like this ${NOUN[targetType]}. Try again.`);
       }
     });
-  }, [resumeLike, isLoggedIn, initialLiked, targetId, path]);
+  }, [resumeLike, isLoggedIn, initialLiked, targetType, targetId, path]);
 
   function onClick() {
     if (!isLoggedIn) {
@@ -186,7 +195,7 @@ export function LikeButton({
     setLiked(next);
     startTransition(async () => {
       try {
-        const result = await toggleLike("listing", targetId, path, next);
+        const result = await toggleLike(targetType, targetId, path, next);
         if ("liked" in result) setLiked(result.liked);
         else {
           setLiked(!next);
@@ -205,7 +214,7 @@ export function LikeButton({
         <Icon name="heart" className="likebtn__ico" />
       </Pressable>
       {error && <FieldError as="span" aria-live="polite">{error}</FieldError>}
-      <AuthIntentDialog open={askAuth} onClose={() => setAskAuth(false)} intent="like" returnPath={path} />
+      <AuthIntentDialog open={askAuth} onClose={() => setAskAuth(false)} intent="like" returnPath={path} subject={targetType === "car" ? "car" : "part"} />
     </>
   );
 }

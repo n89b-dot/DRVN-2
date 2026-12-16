@@ -292,7 +292,7 @@ export default async function OrdersPage({
         // straight to checkout (which sends a paid order back here).
         href={!isSale && order.status === "pending" ? `/orders/${order.id}/checkout` : `/orders/${order.id}`}
         media={{ src: cover, alt: leadTitle }}
-        className="order--under"
+        actionsUnder
         actions={
           <FactText className="font-medium">
             {isSale ? payoutLabel(order) : formatPrice(order.total_cents)}

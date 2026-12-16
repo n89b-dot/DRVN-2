@@ -105,3 +105,31 @@ describe("Like and Save finish after signing in, and only then", () => {
     expect(new URL(window.location.href).searchParams.get("action")).toBeNull();
   });
 });
+
+describe("Like on a car (W-9, Tuner 6.2)", () => {
+  const CAR_PATH = "/cars/2019-alfa-romeo-giulia";
+
+  it("likes the car, not a part, and says so when it fails", async () => {
+    await act(async () =>
+      root.render(
+        <LikeButton targetType="car" targetId="c1" path={CAR_PATH} initialLiked={false} isLoggedIn itemLabel="2019 Alfa Romeo Giulia Quadrifoglio" />,
+      ),
+    );
+    await act(async () => host.querySelector("button")?.click());
+    expect(toggleLike).toHaveBeenCalledWith("car", "c1", CAR_PATH, true);
+
+    toggleLike.mockImplementationOnce(async () => {
+      throw new Error("network");
+    });
+    rememberAuthIntent("like", CAR_PATH);
+    window.history.replaceState(null, "", `${CAR_PATH}?action=like`);
+    act(() => root.unmount());
+    root = createRoot(host);
+    await act(async () =>
+      root.render(
+        <LikeButton targetType="car" targetId="c1" path={CAR_PATH} resumeLike initialLiked={false} isLoggedIn itemLabel="2019 Alfa Romeo Giulia Quadrifoglio" />,
+      ),
+    );
+    expect(host.textContent).toContain("Couldn't like this car. Try again.");
+  });
+});

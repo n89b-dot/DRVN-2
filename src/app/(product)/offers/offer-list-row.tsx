@@ -52,7 +52,8 @@ export function OfferListRow({ offer, incoming }: { offer: OfferListItem; incomi
     <ObjectRow
       href={`/offers/${offer.id}`}
       media={{ src: offer.listing_cover_url ?? undefined, alt: offer.listing_title }}
-      className={cx("offerrow order--under", offer.needsYou && "offerrow--needs")}
+      actionsUnder
+      className={cx("offerrow", offer.needsYou && "offerrow--needs")}
       actions={<StatusChip status={offer.status} />}
     >
       <span className="min-w-0">

@@ -103,7 +103,7 @@ export function PartCard({
             link a keyboard or screen reader meets. */}
         <IntentLink href={href} prefetch={prefetch} tabIndex={-1} aria-hidden="true" className="partcard__photo" data-testid="partcard-photo">
           {/* No photo, or one that fails to load, shows the no-photo mark. */}
-          <Media src={part.cover_url ?? undefined} alt="" eager={eager} role="card" className="h-full w-full" fallbackClassName="plate-undrawn" />
+          <Media src={part.cover_url ?? undefined} alt="" eager={eager} role="card" className="h-full w-full" fallback="part" />
         </IntentLink>
         {onPhoto ? (
           <div className="partcard__onphoto">
