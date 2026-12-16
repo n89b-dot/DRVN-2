@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { StatusChip, orderSteps, statusTone } from "./order-status";
+import { StatusChip, orderSteps, statusTone, statusWord } from "./order-status";
 
 const said = (steps: ReturnType<typeof orderSteps>) => steps.map((step) => `${step.label}:${step.state}`);
 
@@ -61,5 +61,14 @@ describe("StatusChip: the colour on the dot, the word in ink (7.1a)", () => {
       '<span class="statusword statusword--warn">Requires action</span>',
     );
     expect(renderToStaticMarkup(<StatusChip status="shipped" late />)).toBe('<span class="statusword statusword--warn">Late</span>');
+  });
+});
+
+describe("statusWord: one set of words for a state (7.1b)", () => {
+  it("says a state in sentence case, the words StatusChip draws", () => {
+    expect(statusWord("requires_action")).toBe("Requires action");
+    expect(statusWord("payment_failed")).toBe("Payment failed");
+    expect(statusWord("paid", { late: true })).toBe("Late");
+    expect(renderToStaticMarkup(<StatusChip status="requires_action" />)).toContain(">Requires action<");
   });
 });

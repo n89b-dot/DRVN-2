@@ -949,8 +949,8 @@ Figures, ratings, labelled values and the small marks that say what state someth
 
 ### StatusChip
 
-- **Job:** Order/offer lifecycle state as a word in ink after a dot in the state's colour (`statusTone`: green done or paid, amber held or due, blue on its way, deep red failed, grey over). `late` says "Late" in amber.
-- **Use it for:** Orders, offers, and anywhere an order-family status appears; OrderNext's label.
+- **Job:** Order/offer lifecycle state as a word in ink after a dot in the state's colour (`statusTone`: green done or paid, amber held or due, blue on its way, deep red failed, grey over). `late` says "Late" in amber. Its words come from `statusWord`, which a filter for a state uses too.
+- **Use it for:** Orders, offers, and anywhere an order-family status appears; OrderNext's label. A filter for one state takes its words from `statusWord`.
 - **Not for:** Any other state — Badge with a tone.
 - **Built from:** no other shared component
 - **Used by:** pages `/offers`, `/offers/[id]`, `/orders`, `/orders/[id]`

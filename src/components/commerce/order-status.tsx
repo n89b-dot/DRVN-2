@@ -85,16 +85,25 @@ export function statusTone(status: string): StatusTone {
 
 const WORDS: Record<string, string> = { late: "Late" };
 
-/** Order/offer status as a word in ink after a dot in its colour (the
- *  colour is on the dot only, so an amber word never reads brown). Sentence
- *  case ("Requires action"). `late`: the order is paid or on its way and past
- *  the date it should have arrived by, said "Late" in amber. */
-export function StatusChip({ status, late = false }: { status: string; late?: boolean }) {
+/** The words for an order or offer state, in sentence case ("Requires
+ *  action"): what StatusChip says, and what a filter for that state says,
+ *  so a filter and the rows it finds read the same. */
+export function statusWord(status: string, { late = false }: { late?: boolean } = {}): string {
   const key = late ? "late" : status;
   const words = WORDS[key] ?? key.replace(/_/g, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** Order/offer status as a word in ink after a dot in its colour (the
+ *  colour is on the dot only, so an amber word never reads brown). Sentence
+ *  case ("Requires action"), from `statusWord`. `late`: the order is paid or
+ *  on its way and past the date it should have arrived by, said "Late" in
+ *  amber. */
+export function StatusChip({ status, late = false }: { status: string; late?: boolean }) {
+  const key = late ? "late" : status;
   return (
     <span className={`statusword statusword--${statusTone(key)}`}>
-      {words.charAt(0).toUpperCase() + words.slice(1)}
+      {statusWord(status, { late })}
     </span>
   );
 }
