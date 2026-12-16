@@ -249,9 +249,10 @@ export default async function CarPage({
               {agentChat && <AskAgentButton about={{ kind: "car", id: car.id }} disabledReason={askDisabled} />}
             </>
           ) : (
+            // Like and Save as the part page draws them: two grey circles.
             <>
-              <SaveButton targetType="car" targetId={car.id} path={path} initialSaved={Boolean(save.data)} isLoggedIn={Boolean(user)} />
               <LikeButton targetType="car" targetId={car.id} itemLabel={title} path={path} initialLiked={Boolean(like.data)} isLoggedIn={Boolean(user)} resumeLike={action === "like"} variant="round" />
+              <SaveButton targetType="car" targetId={car.id} itemLabel={title} path={path} initialSaved={Boolean(save.data)} isLoggedIn={Boolean(user)} resumeSave={action === "save"} variant="round" />
             </>
           )
         }
