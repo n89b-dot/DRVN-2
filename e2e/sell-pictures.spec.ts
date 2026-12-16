@@ -209,3 +209,48 @@ test("sell pictures: a new listing and an edit, at 390, 1024 and 1440, light and
   }
   expect(failures, "every state's pictures").toEqual([]);
 });
+
+test("an unfinished listing is kept in this browser, picked up again, and forgotten on sign-out (6.3e)", async ({ browser }, testInfo) => {
+  const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
+  const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 } });
+  try {
+    const page = await context.newPage();
+    await page.goto("/login");
+    await page.getByLabel(/email/i).fill(email);
+    await page.getByLabel(/^password$/i).fill(password);
+    await page.getByRole("button", { name: /log in|sign in/i }).click();
+    await expect(page).not.toHaveURL(/\/login/);
+    const kept = () => page.evaluate((key) => window.localStorage.getItem(key), `drvn:sell:kept:${sellerId}`);
+
+    await page.goto("/sell");
+    await page.getByLabel(/^Title/).fill("Kept: 034 Motorsport downpipe");
+    await page.locator("#sell-price").fill("450.00");
+    await page.locator("#sell-offer_floor").fill("300.00");
+    await expect.poll(kept, { timeout: 10_000 }).toContain("Kept: 034 Motorsport downpipe");
+    expect(await kept()).not.toContain("300.00");
+
+    await page.reload();
+    const notice = page.getByRole("status").filter({ hasText: "Picked up where you left off" });
+    await expect(notice).toBeVisible({ timeout: 15_000 });
+    await expect(notice).toContainText("Your lowest offer is never kept on this device: type it again.");
+    await expect(page.getByLabel(/^Title/)).toHaveValue("Kept: 034 Motorsport downpipe");
+    await expect(page.locator("#sell-price")).toHaveValue("450.00");
+    await expect(page.locator("#sell-offer_floor")).toHaveValue("");
+    const file = "test-results/design/sell/kept-390-light.png";
+    await page.screenshot({ path: file, animations: "disabled" });
+    await testInfo.attach("sell, picked up again, 390px, light", { path: file, contentType: "image/png" });
+
+    // The edit page keeps nothing of its own.
+    await page.goto(`/listings/${listingId}/edit`);
+    await page.getByLabel(/^Title/).fill("KW V3 coilover kit, boxed");
+    await page.waitForTimeout(2_000);
+    expect(await page.evaluate(() => Object.keys(window.localStorage).filter((key) => key.startsWith("drvn:sell:kept:")).length)).toBe(1);
+
+    // Signing out forgets it.
+    await page.evaluate(() => document.querySelector<HTMLFormElement>('form[action="/logout"]')!.requestSubmit());
+    await expect(page).toHaveURL(/\/login/);
+    await expect.poll(kept).toBeNull();
+  } finally {
+    await context.close();
+  }
+});

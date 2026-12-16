@@ -14,5 +14,6 @@ export async function POST(request: NextRequest) {
   if (refused) return refused;
   const supabase = await createClient();
   await supabase.auth.signOut();
-  return NextResponse.redirect(new URL("/login", request.url), 303);
+  // signed_out: the sign-in page forgets what this browser kept for the member (6.3e).
+  return NextResponse.redirect(new URL("/login?signed_out=1", request.url), 303);
 }
