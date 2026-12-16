@@ -290,6 +290,12 @@
     line-height: 1.55;
     max-width: 64ch;
   }
+  /* A row's quiet button sits in the row's last column; anywhere else it
+     takes its place like any other control. */
+  .bline .relbtn {
+    grid-row: 1;
+    grid-column: 4;
+  }
   .bline .chip {
     justify-self: end;
     align-self: center;

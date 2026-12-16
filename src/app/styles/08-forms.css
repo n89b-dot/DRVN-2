@@ -327,8 +327,6 @@
      release and remove actions. Anything you press is a pill (DESIGN.md); it
      keeps the 44px control height and the control type. */
   .relbtn {
-    grid-row: 1;
-    grid-column: 4;
     align-self: center;
     display: inline-flex;
     align-items: center;
