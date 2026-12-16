@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
-import { unstable_rethrow } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 
 import {
   ActionFooter,
@@ -50,7 +50,7 @@ import { SortableGrid, SortableItem } from "@/components/ui";
 import { deleteStagedIfUnconsumed } from "@/lib/media-staging";
 import { isLowConfidence } from "@/lib/mods/parse";
 
-import { checkListingEdit, createListing, updateListing, type SellState } from "./actions";
+import { checkListingEdit, createListing, setListingStatus, updateListing, type SellState } from "./actions";
 import { editFingerprint, requestForEdit, settleEarlierEdits, type EditCheck, type EditRequest } from "./edit-recovery";
 import { FitmentPicker, type FitmentRow } from "./fitment-picker";
 import { savedListingRedirect } from "./kept-copy";
@@ -232,6 +232,10 @@ export function SellForm({
   const issueFor = (field: string): string | undefined =>
     importReview?.issues.find((issue) => issue.field === field)?.message;
   const isEdit = Boolean(listing);
+  /** A draft being edited: Save draft keeps it one, Publish saves what is
+   *  typed and then puts it on the market. */
+  const editingDraft = isEdit && listing?.status === "draft";
+  const router = useRouter();
   const [state, setState] = useState<SellState>({});
   const [pending, setPending] = useState(false);
   // Which button is saving: Save draft says so itself; Publish stays as it is.
@@ -381,7 +385,8 @@ export function SellForm({
   function validate(formData: FormData): Record<string, string> {
     const errors: Record<string, string> = {};
     const asDraft = formData.get("save_draft") !== null;
-    if (publishesNow && !asDraft && images.length === 0) {
+    const publishing = formData.get("publish") !== null;
+    if ((publishesNow || publishing) && !asDraft && images.length === 0) {
       errors.photos = "Add at least one photo — a listing goes public with its picture.";
     }
     const title = String(formData.get("title") ?? "").trim();
@@ -566,10 +571,10 @@ export function SellForm({
 
   const publishBlocked = !isEdit && !canPublish;
   const commitLabel = pending && !draftPending
-    ? isEdit
+    ? isEdit && !editingDraft
       ? "Saving…"
       : "Publishing…"
-    : isEdit
+    : isEdit && !editingDraft
       ? "Save changes"
       : "Publish";
   /** The one submit, in the floating bar at every width. */
@@ -580,6 +585,8 @@ export function SellForm({
     <Button
       type="submit"
       variant="live"
+      name={editingDraft ? "publish" : undefined}
+      value={editingDraft ? "1" : undefined}
       disabled={pending || uploading}
       aria-disabled={publishBlocked ? true : undefined}
       aria-describedby={publishBlocked ? "publish-blocked-note publish-checklist" : undefined}
@@ -667,6 +674,24 @@ export function SellForm({
     return updateListing({}, formData);
   }
 
+  /** The second half of Publish on a draft, once the save went through.
+   *  Returns what to say when it didn't; on success the page is read again
+   *  and shows the listing live. */
+  async function publishDraft(id: string): Promise<string | null> {
+    const fields = new FormData();
+    fields.set("id", id);
+    fields.set("status", "active");
+    try {
+      const published = await setListingStatus(null, fields);
+      if (published?.error) return `Saved as a draft, but not published: ${published.error}`;
+    } catch (error) {
+      unstable_rethrow(error);
+      return "Saved as a draft, but we couldn't confirm it was published. Reload to check before trying again.";
+    }
+    router.refresh();
+    return null;
+  }
+
   return (
     <Deck
       as="form"
@@ -693,6 +718,10 @@ export function SellForm({
           return;
         }
         setFieldErrors({});
+        // Publishing a draft is a save and then a status change: the save
+        // itself is the same request as Save draft's, so the field goes.
+        const publishing = editingDraft && formData.get("publish") !== null;
+        formData.delete("publish");
         if (!isEdit) {
           creationRequestId.current ??= crypto.randomUUID();
           formData.set("request_id", creationRequestId.current);
@@ -704,7 +733,7 @@ export function SellForm({
         }
         submitting.current = true;
         setPending(true);
-        setDraftPending(formData.get("save_draft") !== null);
+        setDraftPending(formData.get("save_draft") !== null || (editingDraft && !publishing));
         // Keep the last saved version: the next save expects it.
         setState((previous) => ({ version: previous.version }));
         startSubmit(async () => {
@@ -716,7 +745,21 @@ export function SellForm({
             }
             // Refused as stale: this request didn't commit and never can.
             if (isEdit && next.outcome === "conflict") editRequest.current = null;
-            setState((previous) => ({ ...next, version: next.version ?? previous.version }));
+            if (publishing && next.outcome === "saved" && listing) {
+              const refused = await publishDraft(listing.id);
+              setState((previous) => ({
+                version: next.version ?? previous.version,
+                outcome: "saved",
+                ...(refused ? { error: refused } : { ok: "Published. It's on the market now." }),
+              }));
+              return;
+            }
+            setState((previous) => ({
+              ...next,
+              version: next.version ?? previous.version,
+              // Said with the save's own reason, so no one wonders whether it went live.
+              error: publishing && next.error && next.outcome !== "unknown" ? `${next.error} Nothing was published.` : next.error,
+            }));
             if (isEdit && next.outcome === "unknown") await reconcileEdit();
           } catch (error) {
             if (!isEdit && keep && savedListingRedirect(error)) {
@@ -1519,15 +1562,13 @@ export function SellForm({
           label={isEdit ? "Save listing" : "Publish listing"}
           aux={
             isEdit
-              ? "Editing a live listing"
+              ? editSaid(listing?.status)
               : publishBlocked
                 ? "Payouts needed to publish"
                 : "Draft, not public yet"
           }
           auxLine={
-            isEdit ? (
-              "Changes go live on the market immediately."
-            ) : publishBlocked ? (
+            isEdit ? undefined : publishBlocked ? (
               // Said beside the greyed-out button itself, not only in the
               // checklist it points at (R-audit-sell).
               <span id="publish-blocked-note">
@@ -1547,11 +1588,13 @@ export function SellForm({
           }
           className={showChecklist ? "min-[901px]:mr-[calc(clamp(300px,31%,380px)+12px)]" : undefined}
         >
-          {!isEdit && (
+          {(!isEdit || editingDraft) && (
             <Button
               type="submit"
-              name="save_draft"
-              value="1"
+              // A draft being edited saves as it is: only a new listing asks
+              // the server to keep it a draft.
+              name={isEdit ? undefined : "save_draft"}
+              value={isEdit ? undefined : "1"}
               disabled={pending || uploading}
             >
               {pending && draftPending ? "Saving…" : "Save draft"}
@@ -1562,6 +1605,23 @@ export function SellForm({
       </fieldset>
     </Deck>
   );
+}
+
+/** What saving does, said once beside the button, true for the listing's
+ *  state: only a live listing changes on the market when it is saved. */
+export function editSaid(status: string | undefined): string {
+  switch (status) {
+    case "active":
+      return "Changes show on the market as soon as you save.";
+    case "draft":
+      return "Saving keeps it a draft. Publishing puts it on the market.";
+    case "paused":
+      return "It's paused: changes show when it's back on the market.";
+    case "archived":
+      return "It's withdrawn: changes show if you relist it.";
+    default:
+      return "Changes are saved to this listing.";
+  }
 }
 
 const UNCONFIRMED_EDIT: SellState = {
