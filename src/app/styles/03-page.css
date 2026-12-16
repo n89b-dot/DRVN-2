@@ -622,18 +622,20 @@
     animation: none;
   }
 
+  /* A status tag: a small pill of words in sentence case, told by its
+     colour (DESIGN.md: nothing is set in capitals). */
   .chip {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    font-family: var(--mono);
+    gap: 4px;
+    font-family: var(--sans);
     font-size: var(--text-label);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    font-weight: 600;
+    line-height: 1.35;
     padding: 4px 12px;
-    border-radius: var(--r-chip);
-    background: var(--paper-deep);
-    color: var(--dim);
+    border-radius: var(--radius-pill);
+    background: var(--canvas-2);
+    color: var(--ink-2);
   }
   .chip--live {
     background: var(--live-tint);
@@ -648,8 +650,8 @@
     color: var(--on-ink);
   }
   .chip--spent {
-    background: var(--ghost-strong);
-    color: var(--dim);
+    background: var(--canvas-2);
+    color: var(--ink-3);
   }
   .chip--warn {
     background: var(--warn-tint);
@@ -673,8 +675,8 @@
      shout in a different voice. */
   .chip--kind {
     background: transparent;
-    box-shadow: inset 0 0 0 1px var(--rule-mid);
-    color: var(--dim);
+    box-shadow: inset 0 0 0 1px var(--hair-strong);
+    color: var(--ink-2);
   }
   /* A plain state — Used, Grade B: a neutral tint, ink text. Tones with
      colour (--ok, --live, --spent) are for states that are news. */

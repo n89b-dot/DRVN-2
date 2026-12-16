@@ -346,12 +346,10 @@
     margin-right: 4px;
   }
   .pipe .lbl {
-    font-family: var(--mono);
-    font-size: var(--text-label);
-    letter-spacing: 0.1em;
-    color: var(--dim);
+    font-family: var(--sans);
+    font-size: var(--text-small);
+    color: var(--ink-3);
     margin-left: 8px;
-    text-transform: uppercase;
   }
 
   /* ---------- FINDER — the search line ----------
