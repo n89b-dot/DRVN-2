@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Avatar, Media, SectionLabel } from "@/components/ui";
-import { cx, initialsOf } from "@/lib/format";
+import { cx } from "@/lib/format";
 
 /**
  * Person-first messaging, the DRVN side (20260928). A conversation is one
@@ -66,7 +66,7 @@ export function ConversationRow({
       aria-current={active ? "page" : undefined}
     >
       <span className="convrow__avatar">
-        <Avatar size="sm" src={avatar} initials={initialsOf(name)} />
+        <Avatar size="sm" src={avatar} name={name} />
       </span>
       <span className="convrow__body">
         <span className="convrow__top">

@@ -2,10 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { cx } from "@/lib/format";
+import { photoShape } from "@/lib/photo-shape";
+
 import { Dialog } from "./dialog";
 import { PhotoImage } from "./photo-image";
+import { Ruler } from "./ruler";
 
-export type GalleryImage = { url: string; alt?: string | null };
+/** A photo, with the size the member's browser stored when it was added
+ *  (`listing_images.width` / `height`), when there is one. */
+export type GalleryImage = { url: string; alt?: string | null; width?: number | null; height?: number | null };
 
 /**
  * Interactive gallery: a selected hero image with clickable thumbnail
@@ -37,12 +43,17 @@ export function Gallery({
 
   const clampedActive = Math.min(active, images.length - 1);
   const hero = images[clampedActive];
+  // The frame takes the cover photo's shape, as the part's card does: 4:3
+  // for a wide photo (or one whose size isn't stored), square for a square
+  // or upright one. Known before anything loads, so the frame holds its
+  // space, and it stays put while the member looks through the others.
+  const shape = photoShape(images[0]?.width, images[0]?.height);
 
   return (
     <div className="gallery">
       <button
         type="button"
-        className="gallery__hero hero-media"
+        className={cx("gallery__hero", shape === "square" && "gallery__hero--square")}
         onClick={() => setOpen(true)}
         aria-label={`View full-screen — image ${clampedActive + 1} of ${images.length}${
           hero.alt ? `, ${hero.alt}` : ""
@@ -60,9 +71,17 @@ export function Gallery({
           fetchPriority={clampedActive === 0 ? "high" : undefined}
           className="object-cover"
         />
+        {images.length > 1 && (
+          <span className="gallery__count" aria-hidden="true">
+            {clampedActive + 1} / {images.length}
+          </span>
+        )}
       </button>
 
+      {/* The thumbnails scroll sideways with the next one showing, and the
+          Ruler's needle stands under the photo that is shown. */}
       {images.length > 1 && (
+        <Ruler className="gallery__ruler">
         <div className="gallery__thumbs" role="tablist" aria-label={`${label} thumbnails`}>
           {images.map((image, index) => (
             <button
@@ -72,12 +91,13 @@ export function Gallery({
               aria-selected={index === clampedActive}
               aria-label={`Show image ${index + 1} of ${images.length}`}
               onClick={() => setActive(index)}
-              className={`gallery__thumb thumb ${index === clampedActive ? "is-active" : ""}`}
+              className={`gallery__thumb ${index === clampedActive ? "is-active" : ""}`}
             >
-              <PhotoImage src={image.url} alt="" fill sizes="88px" className="object-cover" />
+              <PhotoImage src={image.url} alt="" fill sizes="64px" className="object-cover" />
             </button>
           ))}
         </div>
+        </Ruler>
       )}
 
       <GalleryLightbox

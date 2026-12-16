@@ -7,7 +7,6 @@ import { loadThread, markConversationRead, resolveThreadTarget } from "@/feature
 import { defaultDealKey, shortTitle, type Deal } from "@/features/commerce/deals";
 import { ReportButton } from "@/features/moderation/report-button";
 import { BlockButton } from "@/features/social/block-button";
-import { initialsOf } from "@/lib/format";
 import { markNotificationsReadForPage } from "@/lib/notifications-read";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 import { loadUnreadMessages } from "@/lib/shell-counts";
@@ -116,7 +115,7 @@ export default async function ConversationPage({
 
           <header className="convhead">
             <span className="convrow__avatar">
-              <Avatar size="sm" src={person.avatar} initials={initialsOf(person.name)} />
+              <Avatar size="sm" src={person.avatar} name={person.name} />
             </span>
             <span className="convhead__who">
               <h1 className="convhead__name">{person.name}</h1>

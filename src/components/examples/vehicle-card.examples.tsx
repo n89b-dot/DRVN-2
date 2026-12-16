@@ -1,3 +1,4 @@
+import { FitLine } from "@/components/commerce";
 import { VehicleCard } from "@/components/ui";
 
 import { CARS } from "./fixtures";
@@ -21,6 +22,23 @@ export const Phone: Example = {
     <div className="grid max-w-[360px] gap-3">
       <VehicleCard vehicle={CARS.mr2} />
       <VehicleCard vehicle={CARS.giulia} />
+    </div>
+  ),
+};
+
+export const Source: Example = {
+  name: "The car a part came off, with the part's fit line",
+  render: () => (
+    <div className="grid max-w-[400px] gap-3">
+      <VehicleCard
+        form="source"
+        label="Came off this car"
+        vehicle={CARS.golfR}
+        meta="The seller's car"
+        href="/cars/golf-r"
+        after={<FitLine fit={{ text: "Fits your 2022 BMW M4 Competition", stated: true }} />}
+      />
+      <VehicleCard form="source" label="Came off this car" vehicle={CARS.giulia} meta="A member's car with a long name" href="/cars/giulia" />
     </div>
   ),
 };

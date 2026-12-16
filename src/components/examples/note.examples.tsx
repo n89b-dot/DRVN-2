@@ -16,3 +16,16 @@ export const Default: Example = {
     </Block>
   ),
 };
+
+export const Plain: Example = {
+  name: "Inside a block, with no rule",
+  render: () => (
+    <Block className="max-w-[480px]">
+      <TileHead label="Buyer protection" />
+      <p>Covered: the item never arrives, arrives damaged, or is significantly not as described.</p>
+      <Note plain>
+        Report a problem within 3 days of delivery and the seller has 2 business days to respond before DRVN can step in.
+      </Note>
+    </Block>
+  ),
+};

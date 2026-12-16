@@ -31,7 +31,7 @@ export function AskAgentButton({
     return (
       <span className={["inline-grid gap-1", className].filter(Boolean).join(" ")}>
         <span className="inline-flex items-center gap-2">
-          <Button variant="ghost" disabled aria-describedby={reasonId}>
+          <Button disabled aria-describedby={reasonId}>
             Ask your agent
           </Button>
           <Badge>Beta</Badge>
@@ -46,7 +46,6 @@ export function AskAgentButton({
     <span className={["inline-flex items-center gap-2", className].filter(Boolean).join(" ")}>
       <ButtonLink
         href={`/agent?about=${about.kind}:${about.id}`}
-        variant="ghost"
         className={className?.includes("w-full") ? "flex-1" : undefined}
         onClick={(event) => {
           if (event.metaKey || event.ctrlKey || event.shiftKey || !panel.available("agent")) return;

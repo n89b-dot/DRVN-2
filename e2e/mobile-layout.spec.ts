@@ -58,7 +58,7 @@ test.describe.serial("mobile layout @ 375x812", () => {
       if (!r || !c) return false;
       return Boolean(r.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING);
     });
-    expect(railBeforeContent, ".pdp__rail must precede .pdp__content in the DOM").toBe(true);
+    expect(railBeforeContent, "the listing rail must precede the listing content in the DOM").toBe(true);
 
     // Visual order on a phone: the rail sits above the description.
     const railBox = await rail.boundingBox();

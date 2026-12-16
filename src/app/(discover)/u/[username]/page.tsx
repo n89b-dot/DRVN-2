@@ -15,7 +15,7 @@ import {
 } from "@/components/ui";
 import { ProfileBody } from "@/components/profile/profile-body";
 import { canonicalProfilePath } from "@/lib/username";
-import { initialsFrom, splitLinks } from "@/components/profile/helpers";
+import { splitLinks } from "@/components/profile/helpers";
 import { FollowButton } from "@/features/social/buttons";
 import { ReportButton } from "@/features/moderation/report-button";
 import { BlockButton } from "@/features/social/block-button";
@@ -194,7 +194,6 @@ export default async function PublicProfilePage({
         </SectionLabel>
       </PageHead>
       <ProfileHeader
-        initials={initialsFrom(name)}
         name={name}
         handle={`@${profile.username}`}
         /* The location has its own line below; folding it into the

@@ -24,10 +24,8 @@ export const MAP_PATH = join(ROOT, "docs", "component-map.md");
  * the check fails when a name on it is already used (take it off), and when
  * it is longer than WAITING_FOR_PAGE_MOST, which only goes down.
  */
-export const WAITING_FOR_PAGE: Record<string, string> = {
-  Readout: "6.1, the part page's price",
-};
-export const WAITING_FOR_PAGE_MOST = 1;
+export const WAITING_FOR_PAGE: Record<string, string> = {};
+export const WAITING_FOR_PAGE_MOST = 0;
 
 /** A file that uses components. */
 export type Use = { file: string; names: string[] };

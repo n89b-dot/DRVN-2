@@ -22,14 +22,12 @@ export function cx(...classes: (false | null | string | undefined)[]): string {
   return classes.filter(Boolean).join(" ");
 }
 
-/** Monogram initials for the Avatar plate — first letters of up to two words. */
-export function initialsOf(name: string) {
-  return name
-    .split(" ")
-    .map((word) => word[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
+/** A person's initial where they have no photo: the first letter of their
+ *  name (an "@" handle's first letter after the "@"), in capitals. One
+ *  letter everywhere, so a person reads the same on every page. */
+export function initialOf(name: string | null | undefined): string {
+  const letter = Array.from((name ?? "").replace(/^[\s@]+/, ""))[0];
+  return letter ? letter.toLocaleUpperCase() : "?";
 }
 
 /**

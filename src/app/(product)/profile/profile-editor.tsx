@@ -17,7 +17,6 @@ import {
   TextField,
 } from "@/components/ui";
 import { useRecoverableAction } from "@/features/commerce/use-recoverable-action";
-import { initialsFrom } from "@/components/profile/helpers";
 import { uploadImages } from "@/lib/media-upload";
 
 import { updateProfile, type ActionState } from "../garage/actions";
@@ -104,7 +103,7 @@ export function ProfileEditor({
               <HiddenField name="avatar_url" value={avatarUrl ?? ""} />
               <FormField id={fid("avatar")} label="Avatar" error={avatarError}>
                 <div className="flex items-center gap-4">
-                  <Avatar size="lg" src={avatarUrl} alt="Your avatar" initials={initialsFrom(profile.display_name)} />
+                  <Avatar size="lg" src={avatarUrl} alt="Your avatar" name={profile.display_name} />
                   <Button
                     variant="ghost"
                     onClick={() => avatarFileRef.current?.click()}

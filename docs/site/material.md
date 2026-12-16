@@ -57,9 +57,10 @@ fresh number:
 
 **Documented route exceptions** (legitimate, component-owned):
 
-- **PDP split + buybar** — the listing page splits media/rail at **981px**,
-  and the buybar retires at the same width; the split is gated on both
-  columns having workable minimums, not on a shell breakpoint.
+- **Part page split + buybar** — the part page splits photos/rail where the
+  phone's frame ends (**901px**, `PHONE_FRAME_MAX` in `nav-routes.ts`), and
+  its buybar (`.buybar--phone`) retires at the same width. The plain buybar
+  (the sell form) still retires at **981px**.
 - **Cart/checkout wide buybar** — the summary rail returns at Tailwind `lg`
   (**1024px**), so `.buybar--wide` carries the checkout action through
   981–1023px where the one-column layout persists.

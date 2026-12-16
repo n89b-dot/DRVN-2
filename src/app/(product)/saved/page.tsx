@@ -29,7 +29,6 @@ import {
   TileHead,
 } from "@/components/ui";
 import { RelationshipRemove } from "@/features/social/remove-button";
-import { initialsOf } from "@/lib/format";
 import { withParams as buildParams } from "@/lib/url-params";
 import { hydrateListingCards, withViewerMarks } from "@/lib/marketplace/query";
 import { getPageClient as createClient, getViewer } from "@/lib/supabase/page-context";
@@ -431,7 +430,7 @@ export default async function SavedPage({
                   leading={
                     <Avatar
                       size="sm"
-                      initials={initialsOf(p.display_name ?? p.username ?? "?")}
+                      name={p.display_name ?? p.username}
                     />
                   }
                   actions={
