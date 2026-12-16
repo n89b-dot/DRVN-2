@@ -1,0 +1,92 @@
+"use client";
+
+import { Component, type ComponentType, type ReactNode } from "react";
+
+import { COMPONENT_EXAMPLES } from "@/components/examples";
+import { examplesOf } from "@/components/examples/types";
+
+/** What the page knows about a component, from the registry. */
+export type ComponentTileEntry = {
+  name: string;
+  importPath: string;
+  status: string;
+  description: string;
+  use: string;
+  avoid?: string;
+};
+
+/** One example that fails to draw says so in place, and the rest of the board still draws. */
+class ExampleBoundary extends Component<{ label: string; children: ReactNode }, { error: Error | null }> {
+  state = { error: null as Error | null };
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+  render() {
+    if (this.state.error) {
+      return (
+        <p role="alert" className="text-micro text-live">
+          {this.props.label} could not be drawn: {this.state.error.message}
+        </p>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+/**
+ * One shared component on `/docs/components`: its name, what it is, when to
+ * use it and when not to (all from the registry), then every example from its
+ * file in `src/components/examples`, drawn with the real component.
+ */
+export function ComponentTile({ entry }: { entry: ComponentTileEntry }) {
+  const mod = COMPONENT_EXAMPLES[entry.name];
+  const examples = mod ? examplesOf(mod) : [];
+  const wide = mod?.default.parameters?.layout === "fullscreen";
+  return (
+    <section
+      id={`component-${entry.name}`}
+      aria-labelledby={`component-${entry.name}-name`}
+      className={`tile min-w-0 scroll-mt-24 ${wide ? "lg:col-span-2" : ""}`}
+    >
+      <div className="tile__head">
+        <h3 id={`component-${entry.name}-name`} className="microlabel microlabel--ink !mb-0">
+          {entry.name}
+          {entry.status !== "active" ? <span className="text-dim"> · {entry.status}</span> : null}
+        </h3>
+        <span className="kv">{entry.importPath}</span>
+      </div>
+      <p className="text-body">{entry.description}</p>
+      <dl className="mt-2 grid gap-1 text-micro leading-relaxed text-dim">
+        <div>
+          <dt className="inline font-[600] text-ink">Use it for: </dt>
+          <dd className="inline">{entry.use}</dd>
+        </div>
+        {entry.avoid ? (
+          <div>
+            <dt className="inline font-[600] text-ink">Not for: </dt>
+            <dd className="inline">{entry.avoid}</dd>
+          </div>
+        ) : null}
+      </dl>
+      {examples.length === 0 ? (
+        <p role="alert" className="mt-4 text-micro text-live">
+          No example yet: add src/components/examples for {entry.name}.
+        </p>
+      ) : (
+        examples.map(([key, example]) => {
+          const Render = example.render as ComponentType;
+          return (
+            <figure key={key} className="mt-4 min-w-0">
+              <figcaption className="mb-2 text-micro text-dim">{example.name}</figcaption>
+              <div className="min-w-0">
+                <ExampleBoundary label={`${entry.name}: ${example.name}`}>
+                  <Render />
+                </ExampleBoundary>
+              </div>
+            </figure>
+          );
+        })
+      )}
+    </section>
+  );
+}
