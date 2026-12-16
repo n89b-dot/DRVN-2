@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState, type RefObject } from "react";
 
 import { cx } from "@/lib/format";
 import { Icon, type IconName } from "./icons";
+import { PHONE_FRAME_QUERY } from "./nav-routes";
 
 export type BottomNavItem = {
   href: string;
@@ -53,12 +55,100 @@ function useTyping(): boolean {
   return typing;
 }
 
+/** How far the page must travel before the bar reacts, so a small nudge
+ *  does not make it flicker: down to slide it away, up to bring it back. */
+const AWAY_AFTER = 24;
+const BACK_AFTER = 6;
+
+/** Something is laid over the page (a sheet, a dialog, the phone menu):
+ *  the page behind it is not what the reader is scrolling. */
+function overlayOpen(): boolean {
+  if (document.querySelector(".navdrawer.is-open")) return true;
+  return [...document.querySelectorAll<HTMLElement>('dialog[open], [role="dialog"][aria-modal="true"]')].some(
+    (el) =>
+      !el.closest('[aria-hidden="true"], [inert], [hidden]') &&
+      el.getClientRects().length > 0 &&
+      getComputedStyle(el).visibility !== "hidden",
+  );
+}
+
 /**
- * The phone and tablet tab bar: the few top-level places, fixed to the
- * bottom edge below 1081px, where the rail goes away. It stands down on its
+ * True while the bar has slid away (glasshouse.js, "the bottom bar on a
+ * phone"): scrolling down 24px slides it off, scrolling up 6px brings it
+ * back. It is always there at the top of the page, when focus enters it and
+ * after changing page; nothing moves while a sheet or menu is open, and with
+ * less movement asked for it stays put.
+ */
+function useSlideAway(bar: RefObject<HTMLElement | null>): boolean {
+  const pathname = usePathname();
+  const [away, setAway] = useState(false);
+  const [shownFor, setShownFor] = useState(pathname);
+  if (shownFor !== pathname) {
+    setShownFor(pathname);
+    setAway(false);
+  }
+  useEffect(() => {
+    const phone = window.matchMedia(PHONE_FRAME_QUERY);
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let last = window.scrollY;
+    let turn = last;
+    let dir = 0;
+    let queued = false;
+    const read = () => {
+      queued = false;
+      const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      const y = Math.min(max, Math.max(0, window.scrollY));
+      if (!phone.matches || calm.matches || overlayOpen()) {
+        if (!phone.matches || calm.matches) setAway(false);
+        last = turn = y;
+        return;
+      }
+      const d = y > last ? 1 : y < last ? -1 : 0;
+      if (d && d !== dir) {
+        dir = d;
+        turn = last;
+      }
+      if (y < 8) setAway(false);
+      else if (d > 0 && y - turn > AWAY_AFTER) setAway(true);
+      else if (d < 0 && turn - y > BACK_AFTER) setAway(false);
+      last = y;
+    };
+    const onScroll = () => {
+      if (!queued) {
+        queued = true;
+        requestAnimationFrame(read);
+      }
+    };
+    const onFocus = (e: FocusEvent) => {
+      if (e.target instanceof Node && bar.current?.contains(e.target)) setAway(false);
+    };
+    const onShow = () => {
+      last = turn = window.scrollY;
+      setAway(false);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    document.addEventListener("focusin", onFocus);
+    window.addEventListener("pageshow", onShow);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      document.removeEventListener("focusin", onFocus);
+      window.removeEventListener("pageshow", onShow);
+    };
+  }, [bar]);
+  return away;
+}
+
+/**
+ * The phone's bar of icons (PRD 2026-12 N-7; DESIGN.md "Layout"): the few
+ * top-level places, fixed to the bottom edge at 900px and down, where the
+ * side menu goes away. Icons only: each link's name is its label, read by a
+ * screen reader, and the place you are on has a dot under its icon. It
+ * clears the phone's own safe area at the bottom. It stands down on its
  * own while the keyboard is up, and wherever the page already owns the
  * bottom edge (a purchase bar, a save bar, a message composer: see `.bnav`).
- * Callers hide it on focused screens with `hidden`.
+ * Callers hide it on focused screens with `hidden`. Scrolling down slides it
+ * away and scrolling up brings it back (`data-away`); what sits just above
+ * it (the agent's pinned composer, a toast) follows it down.
  *
  * One item may be `primary`: the centre action ("List a part"), drawn with a
  * filled plate behind its icon. Every other item is a place.
@@ -75,8 +165,10 @@ export function BottomNav({
   hidden?: boolean;
 }) {
   const typing = useTyping();
+  const ref = useRef<HTMLElement>(null);
+  const away = useSlideAway(ref);
   return (
-    <nav className="bnav" aria-label={label} hidden={hidden || typing}>
+    <nav ref={ref} className="bnav" aria-label={label} hidden={hidden || typing} data-away={away ? "true" : undefined}>
       <ul className="bnav__rows">
         {items.map((item) => (
           <li key={item.href}>
@@ -87,10 +179,10 @@ export function BottomNav({
               aria-label={(item.badge ?? 0) > 0 ? item.badgeLabel : undefined}
             >
               <span className="bnav__ico" aria-hidden="true">
-                <Icon name={item.icon} className="h-[20px] w-[20px]" />
+                <Icon name={item.icon} className="h-6 w-6" />
                 {(item.badge ?? 0) > 0 && <span className="railrow__dot" />}
               </span>
-              <span className="bnav__label">{item.label}</span>
+              <span className="bnav__label sr-only">{item.label}</span>
             </Link>
           </li>
         ))}

@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useRef, useSyncExternalStore } from "react";
 
 import { cx } from "@/lib/format";
-import { Icon } from "@/components/ui";
+import { Icon, Wordmark } from "@/components/ui";
 
 export const DOCS_SECTIONS = [
   { href: "/docs", label: "Overview" },
@@ -61,7 +61,7 @@ export function DocsBar({ initialNight = false }: { initialNight?: boolean }) {
     <header className="bar">
       <div className="bar__inner">
         <Link className="bar__logo" href="/docs" aria-label="DRVN docs home">
-          DRVN<em>.</em> <span className="microlabel">Design &amp; docs</span>
+          <Wordmark /> <span className="microlabel">Design &amp; docs</span>
         </Link>
 
         <nav className="bar__nav" aria-label="Documentation">

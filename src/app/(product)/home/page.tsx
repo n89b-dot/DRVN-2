@@ -54,7 +54,7 @@ export default async function HomePage() {
       {/* N-2: below 980px the top bar has no search field, so search is the
           first thing on Home there. A plain GET form: Enter opens the
           Marketplace on those words. Hidden from 980px, where the bar has it. */}
-      <form action="/marketplace" role="search" className="homesearch">
+      <form action="/marketplace" role="search" data-parts-search className="homesearch">
         <SuggestingSearchField label="Search parts" placeholder="Search parts" endpoint="/api/search/suggest" />
       </form>
 

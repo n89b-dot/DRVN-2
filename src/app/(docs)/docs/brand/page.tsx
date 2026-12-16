@@ -1,4 +1,5 @@
 import { DocsJumprow, DocsPagehead, Rule, Specimen } from "../../_components/docs-page";
+import { Wordmark } from "@/components/ui";
 
 export const metadata = { title: "Brand" };
 
@@ -64,7 +65,7 @@ export default function BrandPage() {
         liveWord="Brand"
         titleRest="— the mark, the voice, the palette"
         mdSlug="brand"
-        sub="DRVN is typography, not a drawn logo: an uppercase wordmark with one live full stop, speaking in workshop-quiet annotations."
+        sub="DRVN is typography, not a drawn logo: an uppercase wordmark with one small red dot, speaking in workshop-quiet annotations."
       />
 
       <DocsJumprow
@@ -80,13 +81,11 @@ export default function BrandPage() {
       <div id="mark" className="deck deck--two mt-6 scroll-mt-24">
         <Specimen
           name="The wordmark"
-          klass=".bar__logo idiom"
-          note="Always uppercase, IBM Plex Sans 600, tight tracking. The terminal dot is set in the live color — the recording light on the sheet. It stands alone: no line beside it."
+          klass="Wordmark (.wordmark)"
+          note="The name alone, in capitals, 600, tight tracking, then a small round red dot on its baseline: a mark, not a full stop. No line beside it (F-2). Drawn by the Wordmark component wherever the name appears."
         >
           <div className="flex items-end gap-6">
-            <span className="text-statement font-semibold leading-none tracking-tight">
-              DRVN<em className="not-italic" style={{ color: "var(--live)" }}>.</em>
-            </span>
+            <Wordmark className="text-statement leading-none" />
           </div>
         </Specimen>
         <Specimen

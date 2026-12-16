@@ -36,8 +36,8 @@ uses (Material's window-size classes informed the model, not the numbers):
 | Mode | Range | Behavior |
 | --- | --- | --- |
 | Compact | ≤640px | Full-width controls and commits (40px floor); filter rails scroll in the gutter; saverows stack deliberately; buybar exists; modrows recompose into labelled records; dense refinements sheet (BottomSheet). |
-| Medium | 641–1080px | Top bar without the rail; tabstrips/filter rails scroll to 760px; ledgers linearize at 860px; the wide buybar carries cart/checkout to 1023px. |
-| Expanded | ≥1081px | Register rail exists; list-detail and supporting-pane compositions run (checkout summary rail, PDP purchase rail); finders render refinements inline. |
+| Medium | 641–900px | The phone's frame (top bar icons, phone menu, bar of icons at the bottom); tabstrips/filter rails scroll to 760px; ledgers linearize at 860px; the wide buybar carries cart/checkout to 1023px. |
+| Expanded | ≥901px | The side menu exists (folded to 72px up to 1180px, open at 232px from 1181px); list-detail and supporting-pane compositions run (checkout summary rail, PDP purchase rail); finders render refinements inline. |
 
 A component answers "how do I behave in each mode" once, in its own
 contract, instead of every page re-deciding with flex-wrap.
@@ -67,8 +67,8 @@ fresh number:
   (`.ledger`) because that is where the column set stops fitting, not at a
   shell threshold. Stacked, the title wraps to two lines instead of an
   ellipsis, so similar parts can be told apart.
-- **Register rail** — exists only ≥**1081px**; measured ("the last width
-  that fits the full register"), not themed.
+- **Side menu** — exists only ≥**901px**, folded to its icons up to 1180px
+  and open from 1181px unless the member folds it (DESIGN.md "Layout").
 
 Bottom-surface contract: `--bottom-surface-h` (76px) is the one clearance
 number; every fixed bottom bar pads `env(safe-area-inset-bottom)` and only
