@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useId, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Pressable } from "@/components/ui";
 
 const DESKTOP = "(min-width: 641px)";
 
@@ -38,20 +39,13 @@ export function SheetDetails({ digest, children }: { digest: string; children: R
     <>
       <div className={`gsheet__toggle${state}`}>
         <span className="gsheet__digest">{digest}</span>
-        <button
-          type="button"
-          className="gsheet__togglebtn"
-          aria-controls={id}
-          aria-expanded={open ?? false}
-          suppressHydrationWarning
-          onClick={toggle}
-        >
+        <Pressable type="button" className="gsheet__togglebtn" aria-controls={id} aria-expanded={open ?? false} suppressHydrationWarning onClick={toggle}>
           <span className="gsheet__chev-closed">Show details</span>
           <span className="gsheet__chev-open">Hide details</span>
           <svg className="gsheet__chevico" viewBox="0 0 16 16" aria-hidden="true">
             <path d="M3.5 6l4.5 4.5L12.5 6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
-        </button>
+        </Pressable>
       </div>
       <div id={id} className={`gsheet__more${state}`}>
         {/* The pane is the grid's single row — the fold animates the row from

@@ -1,6 +1,14 @@
-import Link from "next/link";
 
-import { TextLink, TileHead } from "@/components/ui";
+import {
+  Badge,
+  type BadgeTone,
+  Block,
+  FieldHint,
+  RowMeta,
+  RowTitle,
+  TextLink,
+  TileHead,
+} from "@/components/ui";
 
 import { formatPrice } from "@/lib/payments/fee";
 import {
@@ -17,11 +25,11 @@ const STATE_LABEL: Record<LedgerState, string> = {
   paid_out: "Paid out",
 };
 
-const STATE_CHIP: Record<LedgerState, string> = {
-  held: "chip chip--spent",
-  clearing: "chip chip--live",
-  available: "chip chip--ok",
-  paid_out: "chip chip--spent",
+const STATE_TONE: Record<LedgerState, BadgeTone> = {
+  held: "spent",
+  clearing: "live",
+  available: "ok",
+  paid_out: "spent",
 };
 
 /** Whole units — the exact figure lives on each order line below. */
@@ -54,16 +62,16 @@ export function PayoutsSection({
 }) {
   if (!ledger) {
     return (
-      <section id="payouts" className="tile tile--deep">
+      <Block as="section" quiet id="payouts">
         <TileHead label="What you've earned" />
-        <p role="status" className="field__hint max-w-[62ch]">
+        <FieldHint role="status" className="max-w-[62ch]">
           We couldn&apos;t load your earnings just now, so there are no totals to show. Your
           sales and payouts are unaffected.
-        </p>
+        </FieldHint>
         <TextLink href="/payouts" className="mt-3 inline-block">
           Try again →
         </TextLink>
-      </section>
+      </Block>
     );
   }
   // Payouts never go below zero; label costs a payout couldn't cover are
@@ -77,16 +85,16 @@ export function PayoutsSection({
   const lines = ledger.lines.slice(0, RECENT_LINES);
 
   return (
-    <section id="payouts" className="tile tile--deep">
+    <Block as="section" quiet id="payouts">
       <TileHead
         label="What you've earned"
-        end={!paymentsLive ? <span className="chip whitespace-nowrap">Test mode</span> : undefined}
+        end={!paymentsLive ? <Badge tone="muted" className="whitespace-nowrap">Test mode</Badge> : undefined}
       />
       {/* The page head already says what this is; the tile states the rule. */}
-      <p className="field__hint max-w-[62ch]">
+      <FieldHint className="max-w-[62ch]">
         Clears {payoutClearsPhrase(ledger.hold)}.
         {!paymentsLive && " Test mode — no real money has moved."}
-      </p>
+      </FieldHint>
 
       <div className="mt-3">
         <div className="sheet__row items-baseline">
@@ -115,17 +123,17 @@ export function PayoutsSection({
         </div>
       </div>
       {ledger.truncated && (
-        <p className="field__hint mt-2 max-w-[62ch]">
+        <FieldHint className="mt-2 max-w-[62ch]">
           Held, clearing and available cover every sale not yet paid. Paid out covers your latest{" "}
           {LEDGER_FETCH_CAP} paid sales; older ones keep their breakdown on each order.
-        </p>
+        </FieldHint>
       )}
 
       {lines.length === 0 ? (
-        <p className="field__hint mt-4 max-w-[62ch]">
+        <FieldHint className="mt-4 max-w-[62ch]">
           Nothing to pay out yet. Once a buyer&apos;s order is paid and delivered, it lands here
           with the fee already worked out.
-        </p>
+        </FieldHint>
       ) : (
         <>
           <table className="ledger mt-4">
@@ -142,45 +150,42 @@ export function PayoutsSection({
               {lines.map((line) => (
                 <tr key={line.orderId}>
                   <td>
-                    <Link
-                      href={`/orders/${line.orderId}`}
-                      className="order__name block hover:text-live"
-                    >
+                    <RowTitle href={`/orders/${line.orderId}`} className="block">
                       {line.title}
-                    </Link>
-                    <span className="order__meta block">
+                    </RowTitle>
+                    <RowMeta as="span" className="block">
                       {line.deliveredAt
                         ? `Delivered ${new Date(line.deliveredAt).toLocaleDateString()}`
                         : "Awaiting delivery confirmation"}
-                    </span>
+                    </RowMeta>
                     {line.refundedCents > 0 && (
-                      <span className="order__meta block">
+                      <RowMeta as="span" className="block">
                         {formatPrice(line.refundedCents)} refunded to the buyer · −
                         {formatPrice(line.refundShareCents)} from your share,{" "}
                         {formatPrice(line.feeRefundShareCents)} from DRVN&apos;s fee
-                      </span>
+                      </RowMeta>
                     )}
                     {line.carriedCents < 0 && (
-                      <span className="order__meta block">
+                      <RowMeta as="span" className="block">
                         {formatPrice(-line.carriedCents)} of label costs{" "}
                         {line.carrySettled ? "taken from a later payout" : "come off your next payout"}
-                      </span>
+                      </RowMeta>
                     )}
                     {line.carriedInCents > 0 && (
-                      <span className="order__meta block">
+                      <RowMeta as="span" className="block">
                         −{formatPrice(line.carriedInCents)} kept back for earlier orders&apos; label costs
-                      </span>
+                      </RowMeta>
                     )}
                   </td>
                   <td className="ledger__num" data-label="Payout">
                     {formatPrice(line.payoutCents)}
                   </td>
                   <td>
-                    <span className={STATE_CHIP[line.state]}>{STATE_LABEL[line.state]}</span>
+                    <Badge tone={STATE_TONE[line.state]}>{STATE_LABEL[line.state]}</Badge>
                     {line.state === "clearing" && line.availableAt && (
-                      <span className="order__meta mt-1 block">
+                      <RowMeta as="span" className="mt-1 block">
                         Clears {new Date(line.availableAt).toLocaleDateString()}
-                      </span>
+                      </RowMeta>
                     )}
                   </td>
                 </tr>
@@ -188,10 +193,10 @@ export function PayoutsSection({
             </tbody>
           </table>
           {ledger.lines.length > RECENT_LINES && (
-            <p className="field__hint mt-3">
+            <FieldHint className="mt-3">
               Showing the latest {RECENT_LINES} of {ledger.lines.length} — every sale keeps its
               full breakdown on the order itself.
-            </p>
+            </FieldHint>
           )}
         </>
       )}
@@ -204,6 +209,6 @@ export function PayoutsSection({
           Fee schedule →
         </TextLink>
       </div>
-    </section>
+    </Block>
   );
 }

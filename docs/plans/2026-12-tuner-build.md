@@ -25,6 +25,8 @@ Each row is one pull request. Pages behave the same before and after unless the 
 | 1.1 Labels and links | Every hand-typed section label and text link uses a component | No page types either; both are in the checks |
 | 1.2 Plates, chips and rows | The same for plates, status chips and row details. Unused components are used or deleted, near-duplicates merged | As above |
 | 1.3 Controls and shells | Bare `button`, `input`, `select` and `textarea` on pages become components. Shells for the arrangements pages share: page frame, list beside detail, form page | The recipe ratchet is at zero, and lint refuses a bare control on a page |
+| 1.3b Field pieces | Fields draw their own look. Hints and errors are shared pieces tied to their control; field groups and rows, filter rows, filter chips and counts, the photo grid and its buttons, and the quiet red button are components | `ctl`, `sq`, `field` and its parts, `filters` and its options, `fbtn`, `n`, `thumbs`, `thumb` and its parts, `relbtn--danger` are counted at zero. The style names the later pages take to zero are counted at their present number |
+| 1.3c Looks across many pages | The small note line, the list of rows, the deck of blocks and its options, label-and-value facts, the summary sheet with its total lines, PageHead options (the underlined word, the task head, the line under the title), the large EmptyState, and big figures as an option of the piece that draws them | `spec-note`, `rowlist`, `deck` and its options, `kv`, `sheet` and its parts, `live-word`, the `pagehead` and `sub` options, `undrawn--hero` and `num-giant` are counted at zero |
 | 1.4 Every component has an example | One example file per shared component, drawn with the real component. `/docs/components` draws all of them from those files | A test fails when a shared component has no example |
 | 1.5 The component map | `docs/component-map.md`, generated from the registry and the imports: what each component is built from, where it is used, what to use instead | A test fails when it is out of date, and when a shared component is used by nothing |
 | 1.6 Text sizes | Every text size is a shared value | A check refuses a size typed as a number |
@@ -62,13 +64,13 @@ Each row is one pull request. Pages behave the same before and after unless the 
 
 ### 6. Pages Tuner has drawn
 
-| PR | Pages | Keep from the app |
-|---|---|---|
-| 6.1 | Marketplace (3), part | Every filter, saved searches, the vehicle picker. Questions, buyer protection, Message seller, offers, agent buttons |
-| 6.2 | Garage, car, profile, public profile | Adding a car, the tabs inside a car. Save, like, share and sharing settings. Followers and following, reviews, the store note |
-| 6.3 | Selling, list a part, import | The payouts warning, every field, photo rules, autosave |
-| 6.4 | Offers (2), messages (2), agent | Accept, counter and pass rules, countdowns, agent offers, order and offer events in a conversation |
-| 6.5 | Front door | Headline, "What do you drive?" and search on the first screen (PRD F-1) |
+| PR | Pages | Keep from the app | Style names it takes to zero |
+|---|---|---|---|
+| 6.1 | Marketplace (3), part | Every filter, saved searches, the vehicle picker. Questions, buyer protection, Message seller, offers, agent buttons | `cattile` and its parts, `marketplace-grid`, `marketplace-breadcrumb`, `finder`, `finder__main` |
+| 6.2 | Garage, car, profile, public profile | Adding a car, the tabs inside a car. Save, like, share and sharing settings. Followers and following, reviews, the store note | `plate-undrawn`, `order--under`, `order__img` |
+| 6.3 | Selling, list a part, import | The payouts warning, every field, photo rules, autosave | — |
+| 6.4 | Offers (2), messages (2), agent | Accept, counter and pass rules, countdowns, agent offers, order and offer events in a conversation | `chatbox__*`, `convhead__name`, `msgsplit` and its parts |
+| 6.5 | Front door | Headline, "What do you drive?" and search on the first screen (PRD F-1) | — |
 
 The mockup is wrong in four places, and the PRD wins: no "Alert me to new parts" button (M-10), no Follow on a car (P-10), no large part counts in the Garage (G-7), and the front door's first screen (F-1).
 
@@ -76,11 +78,11 @@ The mockup is wrong in four places, and the PRD wins: no "Alert me to new parts"
 
 They are drawn first, in the same mockup set, then built.
 
-| PR | Pages |
-|---|---|
-| 7.1 | Cart, checkout, order placed, orders, order detail, pay for an order, pickup |
-| 7.2 | Payouts, my listings, edit a listing, edit a car, saved, notifications, settings, sign-in pages (8), onboarding |
-| 7.3 | Admin (17), legal (5), in-app docs (10), emails, share images, loading, error and not-found pages |
+| PR | Pages | Style names it takes to zero |
+|---|---|---|
+| 7.1 | Cart, checkout, order placed, orders, order detail, pay for an order, pickup | `nextaction`, `nextaction__what` |
+| 7.2 | Payouts, my listings, edit a listing, edit a car, saved, notifications, settings, sign-in pages (8), onboarding | `ledger` and its parts, `ledgeroffers` and its parts |
+| 7.3 | Admin (17), legal (5), in-app docs (10), emails, share images, loading, error and not-found pages | `jobrow`, `person--stub`, `status-plain`, `prose` |
 
 ### 8. Clean up
 

@@ -6,10 +6,12 @@ import { CONDITIONS } from "@/lib/marketplace/taxonomy";
 import {
   Button,
   Checkbox,
+  FilterLabel,
   FinderRefineSheet,
   FormField,
+  HiddenField,
+  PlainInput,
   SearchField,
-  SectionLabel,
   Select,
   TextField,
 } from "@/components/ui";
@@ -80,7 +82,7 @@ export function FilterBar({
       const max = formRef.current?.elements.namedItem("max") as HTMLInputElement | null;
       max?.setCustomValidity("");
     }}>
-      {["vehicle", "vyear", "ymin", "ymax"].map(key => filters[key] ? <input key={key} type="hidden" name={key} value={filters[key]} /> : null)}
+      {["vehicle", "vyear", "ymin", "ymax"].map(key => filters[key] ? <HiddenField key={key} name={key} value={filters[key]} /> : null)}
       <div className="finder__main">
         <SearchField label="Search parts" defaultValue={filters.q ?? ""} placeholder="Search…" />
 
@@ -121,7 +123,7 @@ export function FilterBar({
           }
         >
           {sidebar && <div className="hidden lg:block">{sidebar}</div>}
-          <SectionLabel className="filters__label">Filters</SectionLabel>
+          <FilterLabel>Filters</FilterLabel>
           {/* Labelled fields: a placeholder that is the only label vanishes
               the moment you type, and "Seller location (te…" truncated. */}
           <Select id="mkt-condition" label="Condition" name="condition" defaultValue={filters.condition ?? ""} className="w-full max-w-none" fieldClassName="!mb-0">
@@ -168,29 +170,8 @@ export function FilterBar({
               unrelated fields. */}
           <FormField id="mkt-min" label="Price" className="!mb-0">
             <span className="flex w-full gap-2">
-              <input
-                id="mkt-min"
-                name="min"
-                type="number"
-                min="0"
-                step="0.01"
-                defaultValue={filters.min ?? ""}
-                placeholder="Min $"
-                inputMode="decimal"
-                className="ctl min-w-0 max-w-none flex-1"
-                aria-label="Minimum price"
-              />
-              <input
-                name="max"
-                type="number"
-                min="0"
-                step="0.01"
-                defaultValue={filters.max ?? ""}
-                placeholder="Max $"
-                inputMode="decimal"
-                className="ctl min-w-0 max-w-none flex-1"
-                aria-label="Maximum price"
-              />
+              <PlainInput id="mkt-min" name="min" type="number" min="0" step="0.01" defaultValue={filters.min ?? ""} placeholder="Min $" inputMode="decimal" className="min-w-0 max-w-none flex-1" aria-label="Minimum price" />
+              <PlainInput name="max" type="number" min="0" step="0.01" defaultValue={filters.max ?? ""} placeholder="Max $" inputMode="decimal" className="min-w-0 max-w-none flex-1" aria-label="Maximum price" />
             </span>
           </FormField>
           {showFitToggle && (

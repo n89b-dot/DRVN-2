@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { Media, MEDIA_SIZES } from "@/components/ui";
+import { Badge, Media, MEDIA_SIZES, RowMeta, RowTitle } from "@/components/ui";
 
 /**
  * A seller's listing as a dense ledger row — cover plate, truncated title,
@@ -42,17 +42,17 @@ export function ListingRow({
         />
       </span>
       <span className="min-w-0">
-        <span className="order__name block truncate">{listing.title}</span>
-        <span className="order__meta block">{listing.price}</span>
+        <RowTitle as="span" className="block truncate">{listing.title}</RowTitle>
+        <RowMeta as="span" className="block">{listing.price}</RowMeta>
       </span>
       {/* Only an exception earns a chip. Every row in these lists is for sale,
           so a red "Live" on each one read as an alert and said nothing;
           Sold / Reserved / Paused are the states worth pointing at. */}
       {showStatus && !live && (
         <span className="order__actions">
-          <span className="chip chip--spent">
+          <Badge tone="spent">
             {listing.status === "sold" ? "Sold" : listing.status.charAt(0).toUpperCase() + listing.status.slice(1)}
-          </span>
+          </Badge>
         </span>
       )}
     </Link>

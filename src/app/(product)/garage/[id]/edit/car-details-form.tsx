@@ -3,7 +3,20 @@
 import { useRef, useState, useTransition } from "react";
 import { unstable_rethrow } from "next/navigation";
 
-import { Button, SectionLabel, TextArea, TextField } from "@/components/ui";
+import {
+  Block,
+  Button,
+  FieldError,
+  FieldHint,
+  FieldSuccess,
+  FormField,
+  HiddenField,
+  PlainInput,
+  SectionLabel,
+  TextArea,
+  TextField,
+  TileHead,
+} from "@/components/ui";
 import type { Car } from "@/lib/database.types";
 
 import { updateCar, type ActionState } from "../../actions";
@@ -23,10 +36,8 @@ export function CarDetailsForm({ car, isMain }: { car: Car; isMain: boolean }) {
   const [, startTransition] = useTransition();
 
   return (
-    <section className="tile">
-      <div className="tile__head">
-        <SectionLabel variant="heading">Details — shown on the build page</SectionLabel>
-      </div>
+    <Block as="section">
+      <TileHead label="Details — shown on the build page" />
       <form className="flex flex-col gap-4" onChange={() => { revision.current += 1; setDirty(true); }} onSubmit={(event) => {
         event.preventDefault();
         if (submitting.current) return;
@@ -49,7 +60,7 @@ export function CarDetailsForm({ car, isMain }: { car: Car; isMain: boolean }) {
           }
         });
       }}>
-        <input type="hidden" name="id" value={car.id} />
+        <HiddenField name="id" value={car.id} />
         <div className="grid gap-3 sm:grid-cols-3">
           <TextField
             id="car-year"
@@ -82,30 +93,21 @@ export function CarDetailsForm({ car, isMain }: { car: Car; isMain: boolean }) {
         {/* Left manual: TextField renders a single hint slot, and this field
             carries two — the decode explainer plus the conditional "✓ Decoded"
             line. */}
-        <label className="field !mb-0">
-          <SectionLabel>VIN — optional, verifies the fields above</SectionLabel>
-          <input
-            name="vin"
-            defaultValue={car.vin ?? ""}
-            maxLength={17}
-            placeholder="17 characters, on the windshield or door jamb"
-            autoCapitalize="characters"
-            spellCheck={false}
-            className="ctl max-w-none font-mono uppercase"
-          />
-          <span className="field__hint">
+        <FormField id="car-vin" label="VIN — optional, verifies the fields above" className="!mb-0">
+          <PlainInput id="car-vin" name="vin" aria-describedby={car.vin_decoded_at ? "car-vin-hint car-vin-decoded" : "car-vin-hint"} defaultValue={car.vin ?? ""} maxLength={17} placeholder="17 characters, on the windshield or door jamb" autoCapitalize="characters" spellCheck={false} className="max-w-none font-mono uppercase" />
+          <FieldHint as="span" id="car-vin-hint">
             We decode it once (via the US NHTSA database) to fill and verify year, make, model,
             trim and engine — that&apos;s what &quot;fits your car&quot; checks against. Never shown
             publicly.
-          </span>
+          </FieldHint>
           {car.vin_decoded_at && (
-            <span className="field__hint">
+            <FieldHint as="span" id="car-vin-decoded">
               ✓ Decoded{car.trim ? ` — ${car.trim}` : ""}
               {car.engine ? ` · ${car.engine}` : ""}
               {car.drivetrain ? ` · ${car.drivetrain}` : ""}
-            </span>
+            </FieldHint>
           )}
-        </label>
+        </FormField>
         <div className="grid gap-3 sm:grid-cols-2">
           <TextField
             id="car-color"
@@ -135,7 +137,7 @@ export function CarDetailsForm({ car, isMain }: { car: Car; isMain: boolean }) {
           fieldClassName="!mb-0"
         />
         <label className="flex items-center gap-2 font-mono text-micro uppercase tracking-[0.1em] text-dim">
-          <input type="checkbox" name="is_public" defaultChecked={car.is_public} className="sq" />
+          <PlainInput type="checkbox" name="is_public" defaultChecked={car.is_public} />
           Public sheet — anyone can read it
         </label>
         {/* Saves on its own, not with the form: it is a garage-wide answer
@@ -143,14 +145,14 @@ export function CarDetailsForm({ car, isMain }: { car: Car; isMain: boolean }) {
             into "Save changes" would make unsetting it feel like a rollback. */}
         <MainCarToggle carId={car.id} isMain={isMain} />
         {state.error && (
-          <p role="alert" aria-live="polite" className="field__err">
+          <FieldError aria-live="polite">
             {state.error}
-          </p>
+          </FieldError>
         )}
         {!dirty && !pending && !state.error && state.ok && (
-          <p role="status" aria-live="polite" className="field__ok !block">
+          <FieldSuccess role="status" aria-live="polite" className="!block">
             {state.ok}
-          </p>
+          </FieldSuccess>
         )}
         <div className="flex items-center justify-end gap-4">
           {dirty && !pending && (
@@ -163,6 +165,6 @@ export function CarDetailsForm({ car, isMain }: { car: Car; isMain: boolean }) {
           </Button>
         </div>
       </form>
-    </section>
+    </Block>
   );
 }

@@ -1,15 +1,22 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
-import { LiveDim, Rv } from "@/components/livesheet";
+import { LiveDim } from "@/components/livesheet";
 import {
   Alert,
+  Badge,
+  Block,
   ButtonLink,
   Disclosure,
   Foot,
   Media,
   ObjectRow,
+  PageHead,
+  PhotoGrid,
+  PhotoTile,
   RatingStars,
+  RowMeta,
+  RowTitle,
   SectionLabel,
   SellingNav,
   TextLink,
@@ -449,7 +456,7 @@ export default async function OrderDetailPage({
           the breadcrumb underneath names the way back to the list. */}
 
       <SellingNav current="orders" offersCount={offersCount} />
-      <Rv as="header" className="pagehead pagehead--task">
+      <PageHead reveal className="pagehead--task">
         <SectionLabel>
           <TextLink href="/orders">
             Orders
@@ -472,7 +479,7 @@ export default async function OrderDetailPage({
           />
           <StatusChip status={order.status} />
         </div>
-      </Rv>
+      </PageHead>
       {/* What this order needs next, above the tiles — a reader shouldn't have
           to open every panel to work out whose turn it is. The controls stay
           where they belong; this names the move and points at them. */}
@@ -535,7 +542,7 @@ export default async function OrderDetailPage({
 
       <section className="deck deck--two !items-start">
         <div className="grid gap-4">
-          <Rv className="tile">
+          <Block reveal>
             <SectionLabel variant="heading">
               What&apos;s on this order
             </SectionLabel>
@@ -564,32 +571,32 @@ export default async function OrderDetailPage({
                 >
                   <span className="min-w-0">
                     {item.listing_id ? (
-                      <Link
+                      <RowTitle
                         href={`/listings/${item.listing_id}`}
-                        className="order__name block truncate transition-colors hover:text-live"
+                        className="block truncate transition-colors"
                       >
                         {item.title ?? "Part"}
-                      </Link>
+                      </RowTitle>
                     ) : (
-                      <span className="order__name block truncate">
+                      <RowTitle as="span" className="block truncate">
                         {item.title ?? "Part"}{" "}
                         <span className="text-dim">(listing removed)</span>
-                      </span>
+                      </RowTitle>
                     )}
-                    <span className="order__meta block">
+                    <RowMeta as="span" className="block">
                       {formatPrice(item.price_cents)}
-                    </span>
+                    </RowMeta>
                   </span>
                 </ObjectRow>
               ))}
             </div>
-          </Rv>
+          </Block>
 
           {/* As purchased (0024/0049): the condition, identity, fitment and
               photos frozen onto this order at the moment of sale — the
               contract, not the listing as it reads today. */}
           {(items ?? []).length > 0 && (
-            <Rv className="tile" stagger={1}>
+            <Block stagger={1}>
               <SectionLabel variant="heading">As purchased</SectionLabel>
               <div className="mt-3 grid gap-5">
                 {(items ?? []).map((item) => {
@@ -634,15 +641,9 @@ export default async function OrderDetailPage({
                           <SectionLabel>
                             Photos at purchase
                           </SectionLabel>
-                          <div className="thumbs !mt-1">
+                          <PhotoGrid className="!mt-1">
                             {photos.map((p, idx) => (
-                              <a
-                                key={`${item.id}-${idx}`}
-                                href={p.url}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="thumb"
-                              >
+                              <PhotoTile key={`${item.id}-${idx}`} href={p.url}>
                                 <Media
                                   src={p.url}
                                   alt={
@@ -653,29 +654,29 @@ export default async function OrderDetailPage({
                                   className="h-full w-full"
                                   role="row"
                                 />
-                              </a>
+                              </PhotoTile>
                             ))}
-                          </div>
+                          </PhotoGrid>
                         </div>
                       )}
                     </div>
                   );
                 })}
               </div>
-            </Rv>
+            </Block>
           )}
 
-          <Rv className="tile" stagger={2}>
+          <Block stagger={2}>
             <div className="flex items-baseline justify-between gap-3">
               <span className="min-w-0">
                 <SectionLabel variant="heading" className="block">
                   Conversation
                 </SectionLabel>
-                <span className="order__meta block">
+                <RowMeta as="span" className="block">
                   {threadMessages.length > 0
                     ? `${threadMessages.length} message${threadMessages.length === 1 ? "" : "s"} with ${counterpartyName}`
                     : `Questions about this order go to ${counterpartyName}`}
-                </span>
+                </RowMeta>
               </span>
               <TextLink href={`/messages/${id}`} className="shrink-0">
                 {threadMessages.length > 0
@@ -683,46 +684,41 @@ export default async function OrderDetailPage({
                   : `Message ${isBuyer ? "the seller" : "the buyer"} →`}
               </TextLink>
             </div>
-          </Rv>
+          </Block>
 
           {canReview && (
-            <Rv className="tile" stagger={3}>
+            <Block stagger={3}>
               <SectionLabel variant="heading">
                 Rate this trade
               </SectionLabel>
               <div className="mt-3">
                 <ReviewForm orderId={id} revieweeName={counterpartyName} />
               </div>
-            </Rv>
+            </Block>
           )}
 
           {reviewWindowOpen && buyerUnproven && (
-            <Rv className="tile" stagger={3}>
+            <Block stagger={3}>
               <SectionLabel variant="heading">
                 Rate this trade
               </SectionLabel>
               <p className="mt-2 text-dim">{UNPROVEN_BUYER_REVIEW_MESSAGE}</p>
-            </Rv>
+            </Block>
           )}
 
           {myReview && (
-            <Rv className="tile" stagger={3}>
+            <Block stagger={3}>
               <SectionLabel variant="heading">Your review</SectionLabel>
               <p className="mt-2">
                 <RatingStars rating={myReview.rating} className="!ml-0" />
               </p>
-            </Rv>
+            </Block>
           )}
         </div>
 
         <div className="grid gap-4">
-          <Rv className="tile tile--deep">
-            <div className="tile__head">
-              <SectionLabel variant="heading">
-                {isSeller ? "Payout breakdown" : "Payment summary"}
-              </SectionLabel>
-              <SectionLabel>{order.currency}</SectionLabel>
-            </div>
+          <Block reveal quiet>
+            <TileHead label={<>{isSeller ? "Payout breakdown" : "Payment summary"}</>} end={<SectionLabel>{order.currency}</SectionLabel>} />
             {/* Werkbank C3 — the seller's side is arithmetic they can check
                 line by line, so every step is its own ruled row rather than a
                 total with the working hidden. There is deliberately no
@@ -823,9 +819,9 @@ export default async function OrderDetailPage({
                   : ""}
               </p>
             )}
-          </Rv>
+          </Block>
 
-          <Rv className="tile" stagger={1}>
+          <Block stagger={1}>
             <SectionLabel variant="heading" className="block">
               {isBuyer ? "The seller" : "The buyer"}
             </SectionLabel>
@@ -841,9 +837,9 @@ export default async function OrderDetailPage({
             ) : (
               <p className="mt-2 font-medium">{counterpartyName}</p>
             )}
-          </Rv>
+          </Block>
 
-          <Rv className="tile" stagger={2}>
+          <Block stagger={2}>
             <SectionLabel variant="heading">
               {order.is_collection ? "Collection" : "Delivery"}
             </SectionLabel>
@@ -884,12 +880,12 @@ export default async function OrderDetailPage({
                 {order.carrier} · {order.tracking_number}
               </p>
             )}
-          </Rv>
+          </Block>
 
           {/* Shipment tracking (0052): parcel-level truth for both parties —
               per-parcel detail lives here rather than in more order states. */}
           {liveShipments.length > 0 && (
-            <Rv className="tile" stagger={2}>
+            <Block stagger={2}>
               <SectionLabel variant="heading">Tracking</SectionLabel>
               <div className="mt-2 grid gap-3">
                 {liveShipments.map((shipment) => {
@@ -906,15 +902,9 @@ export default async function OrderDetailPage({
                               : "Shipment")}
                           {shipment.direction === "return" ? " · return" : ""}
                         </span>
-                        <span
-                          className={
-                            shipment.status === "delivered"
-                              ? "chip chip--ok"
-                              : "chip"
-                          }
-                        >
+                        <Badge tone={shipment.status === "delivered" ? "ok" : "muted"}>
                           {shipment.status.replace(/_/g, " ")}
-                        </span>
+                        </Badge>
                       </div>
                       {shipment.tracking_code && (
                         <p className="spec-note !mt-0">{shipment.tracking_code}</p>
@@ -931,12 +921,12 @@ export default async function OrderDetailPage({
                   );
                 })}
               </div>
-            </Rv>
+            </Block>
           )}
 
           {/* Actions, gated by role and stage. */}
           {isSeller && order.status === "paid" && order.is_collection && (
-            <Rv className="tile" stagger={3}>
+            <Block stagger={3}>
               <SectionLabel variant="heading">Pickup</SectionLabel>
               {!order.pickup_ready_at && order.available_by && (
                 <p className="spec-note">
@@ -950,14 +940,14 @@ export default async function OrderDetailPage({
                   <ReadyForPickupButton orderId={id} />
                 )}
               </div>
-            </Rv>
+            </Block>
           )}
 
           {/* A not-received case on a collection never handed over: making
               it available and the handoff itself both stay possible; the
               case stays open (pickup_mint_pass / pickup_redeem). */}
           {isSeller && caseBeforeDispatch && order.is_collection && (
-            <Rv className="tile" stagger={3}>
+            <Block stagger={3}>
               <SectionLabel variant="heading">Pickup</SectionLabel>
               <p className="spec-note">
                 {order.pickup_ready_at
@@ -971,23 +961,23 @@ export default async function OrderDetailPage({
                   <ReadyForPickupButton orderId={id} />
                 )}
               </div>
-            </Rv>
+            </Block>
           )}
 
           {isBuyer &&
             (order.status === "paid" || caseHandoffOpen) &&
             order.is_collection &&
             order.pickup_ready_at && (
-              <Rv className="tile" stagger={3}>
+              <Block stagger={3}>
                 <SectionLabel variant="heading">Pickup Pass</SectionLabel>
                 <div className="mt-3">
                   <PickupPassPanel orderId={id} />
                 </div>
-              </Rv>
+              </Block>
             )}
 
           {canDispatch && (
-            <Rv id="dispatch" className="tile jumptarget" stagger={3}>
+            <Block id="dispatch" stagger={3} className="jumptarget">
               <SectionLabel variant="heading">Dispatch</SectionLabel>
               {order.status === "disputed" ? (
                 <p className="spec-note">
@@ -1026,11 +1016,11 @@ export default async function OrderDetailPage({
                   <DispatchForm orderId={id} isCollection={order.is_collection} />
                 )}
               </div>
-            </Rv>
+            </Block>
           )}
 
           {isSeller && ["pending", "paid"].includes(order.status) && (
-            <Rv className="tile" stagger={4}>
+            <Block stagger={4}>
               <SectionLabel variant="heading">
                 Can&apos;t fulfil this?
               </SectionLabel>
@@ -1041,11 +1031,11 @@ export default async function OrderDetailPage({
               <div className="mt-3">
                 <CancelOrder orderId={id} />
               </div>
-            </Rv>
+            </Block>
           )}
 
           {isBuyer && order.status === "shipped" && (
-            <Rv className="tile" stagger={3}>
+            <Block stagger={3}>
               <SectionLabel variant="heading">
                 Has it arrived?
               </SectionLabel>
@@ -1056,11 +1046,11 @@ export default async function OrderDetailPage({
               <div className="mt-3">
                 <ReceivedButton orderId={id} />
               </div>
-            </Rv>
+            </Block>
           )}
 
           {isBuyer && order.status === "paid" && (
-            <Rv className="tile" stagger={4}>
+            <Block stagger={4}>
               <SectionLabel variant="heading">Hasn&apos;t arrived?</SectionLabel>
               {notReceivedOpen && notReceivedClosesAt ? (
                 <>
@@ -1092,12 +1082,12 @@ export default async function OrderDetailPage({
                   The window to report it never arrived has closed. Message the seller below.
                 </p>
               )}
-            </Rv>
+            </Block>
           )}
 
           {isBuyer &&
             ["shipped", "delivered", "completed"].includes(order.status) && (
-              <Rv className="tile" stagger={4}>
+              <Block stagger={4}>
                 <SectionLabel variant="heading">
                   Something wrong?
                 </SectionLabel>
@@ -1131,25 +1121,16 @@ export default async function OrderDetailPage({
                     </div>
                   </>
                 )}
-              </Rv>
+              </Block>
             )}
 
           {order.status === "disputed" && (
-            <Rv className="tile tile--deep" stagger={4}>
-              <div className="tile__head">
-                <SectionLabel variant="heading">Dispute</SectionLabel>
-                <span
-                  className={
-                    order.dispute_escalated_at
-                      ? "chip chip--live"
-                      : "chip chip--spent"
-                  }
-                >
+            <Block quiet stagger={4}>
+              <TileHead label="Dispute" end={<Badge tone={order.dispute_escalated_at ? "live" : "spent"}>
                   {order.dispute_escalated_at
                     ? "With DRVN support"
                     : "In dispute"}
-                </span>
-              </div>
+                </Badge>} />
               <p className="mt-2 text-body">
                 {DISPUTE_CATEGORIES.find(
                   (c) => c.value === order.dispute_category,
@@ -1210,24 +1191,18 @@ export default async function OrderDetailPage({
               {signedEvidence.length > 0 && (
                 <div className="mt-3">
                   <SectionLabel>Photos on this case</SectionLabel>
-                  <div className="thumbs !mt-1">
+                  <PhotoGrid className="!mt-1">
                     {signedEvidence.map((e) => (
-                      <a
-                        key={e.id}
-                        href={e.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="thumb"
-                      >
+                      <PhotoTile key={e.id} href={e.url}>
                         <Media
                           src={e.url}
                           alt={e.note ?? "Dispute evidence photo"}
                           className="h-full w-full"
                           role="row"
                         />
-                      </a>
+                      </PhotoTile>
                     ))}
-                  </div>
+                  </PhotoGrid>
                 </div>
               )}
               <div className="mt-3">
@@ -1294,27 +1269,27 @@ export default async function OrderDetailPage({
                   <CloseDisputeButton orderId={id} />
                 </div>
               )}
-            </Rv>
+            </Block>
           )}
 
           {/* Return / RMA (0055): its own tile — goods moving back is a
               domain, not another order status. */}
           {activeReturn && (
-            <Rv className="tile tile--deep" stagger={5}>
+            <Block quiet stagger={5}>
               <TileHead
                 label="Return"
                 end={
-                  <span
-                    className={
+                  <Badge
+                    tone={
                       activeReturn.status === "completed"
-                        ? "chip chip--ok"
+                        ? "ok"
                         : activeReturn.status === "escalated"
-                          ? "chip chip--live"
-                          : "chip"
+                          ? "live"
+                          : "muted"
                     }
                   >
                     {activeReturn.status.replace(/_/g, " ")}
-                  </span>
+                  </Badge>
                 }
               />
               {activeReturn.refund_amount_cents != null && (
@@ -1375,11 +1350,11 @@ export default async function OrderDetailPage({
                     <ReturnInspectionPanel returnId={activeReturn.id} />
                   </div>
                 )}
-            </Rv>
+            </Block>
           )}
 
           {canRequestShopReturn && shopReturnDeadline && frozenPolicy && (
-            <Rv className="tile" stagger={5}>
+            <Block stagger={5}>
               <SectionLabel variant="heading">Returns</SectionLabel>
               <div className="mt-3">
                 <RequestShopReturnForm
@@ -1388,7 +1363,7 @@ export default async function OrderDetailPage({
                   deadline={shopReturnDeadline.toISOString()}
                 />
               </div>
-            </Rv>
+            </Block>
           )}
         </div>
       </section>

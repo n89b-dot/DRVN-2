@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState, useTransition } from "react";
 
 import { useHydrated } from "@/lib/hooks/useHydrated";
@@ -9,7 +8,7 @@ import { marketplaceHref } from "@/lib/marketplace/state";
 import type { SavedSearch } from "@/lib/database.types";
 
 import { deleteSavedSearch, setSavedSearchAlert } from "./saved-search-actions";
-import { TextLink } from "@/components/ui";
+import { FieldError, HiddenField, PlainInput, RowMeta, RowTitle, TextLink } from "@/components/ui";
 
 /**
  * Saved searches on /saved (brief §C): each row is the kept marketplace
@@ -41,26 +40,19 @@ export function SavedSearchList({ searches }: { searches: SavedSearch[] }) {
 
   return (
     <div className="rowlist">
-      {error && <p role="alert" className="field__err">{error}</p>}
+      {error && <FieldError>{error}</FieldError>}
       {local.map((search) => (
         <div key={search.id} className="jobrow flex flex-wrap items-center gap-x-4 gap-y-2">
           <span className="min-w-0 flex-1">
-            {readSavedSearch(search.params) ? <Link
-              href={marketplaceHref(readSavedSearch(search.params)!)}
-              className="order__name block truncate transition-colors hover:text-live"
-            >
+            {readSavedSearch(search.params) ? <RowTitle href={marketplaceHref(readSavedSearch(search.params)!)} className="block truncate transition-colors">
               {search.name}
-            </Link> : <span className="order__name">{search.name}</span>}
-            <span className="order__meta block">
+            </RowTitle> : <RowTitle as="span">{search.name}</RowTitle>}
+            <RowMeta as="span" className="block">
               {readSavedSearch(search.params) ? describe(search.params) || "all listings" : "This search uses a newer format. Recreate it before enabling alerts."}
-            </span>
+            </RowMeta>
           </span>
           <label className="flex cursor-pointer items-center gap-2 text-micro">
-            <input
-              type="checkbox"
-              checked={search.alert}
-              disabled={pending || !ready || !readSavedSearch(search.params)}
-              onChange={(event) => {
+            <PlainInput unstyled type="checkbox" checked={search.alert} disabled={pending || !ready || !readSavedSearch(search.params)} onChange={(event) => {
                 const alert = event.target.checked;
                 setError(null);
                 const fd = new FormData();
@@ -73,8 +65,7 @@ export function SavedSearchList({ searches }: { searches: SavedSearch[] }) {
                     else setLocal(rows => rows.map(row => row.id === search.id ? { ...row, alert } : row));
                   } catch { setError("Couldn't update alerts. Try again."); }
                 });
-              }}
-            />
+              }} />
             Alert me
           </label>
           <form
@@ -89,7 +80,7 @@ export function SavedSearchList({ searches }: { searches: SavedSearch[] }) {
               });
             }}
           >
-            <input type="hidden" name="id" value={search.id} />
+            <HiddenField name="id" value={search.id} />
             <TextLink
               type="submit"
               disabled={pending}

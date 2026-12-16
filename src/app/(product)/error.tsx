@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-import { Alert, Button, ButtonLink } from "@/components/ui";
+import { Alert, Button, ButtonLink, PageFrame } from "@/components/ui";
 
 export default function GroupError({
   error,
@@ -29,7 +29,7 @@ export default function GroupError({
   }, [error]);
 
   return (
-    <div className="wrap">
+    <PageFrame>
       <Alert ico="⚠" title="Something went wrong" role="alert">
         This page failed to load. It&apos;s been logged.
         {error.digest && (
@@ -48,6 +48,6 @@ export default function GroupError({
           Back to home
         </ButtonLink>
       </div>
-    </div>
+    </PageFrame>
   );
 }

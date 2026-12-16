@@ -6,13 +6,23 @@ import { useActionState, useId, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 
 import {
+  Badge,
+  Block,
   Button,
   Checkbox,
+  FieldHint,
+  FieldRow,
+  FormStatus,
+  HiddenField,
+  PlainInput,
+  RowMeta,
+  RowTitle,
   SectionLabel,
   Select,
   Stepper,
   TextField,
   TextLink,
+  TileHead,
 } from "@/components/ui";
 import {
   AGE_CONFIRMATION_FIELD,
@@ -253,7 +263,7 @@ export function CheckoutSteps({
           {
             label: "Shipping",
             state: paymentStep ? "done" : "now",
-            end: paymentStep ? <span className="chip chip--ok">Done</span> : undefined,
+            end: paymentStep ? <Badge tone="ok">Done</Badge> : undefined,
           },
           { label: "Payment", state: paymentStep ? "now" : "todo" },
         ]}
@@ -277,18 +287,15 @@ export function CheckoutSteps({
               address form (every field retained); Items → Edit cart. The
               previous anatomy scattered four identical "Change" controls,
               three of which did the same thing. */}
-          <div className="tile grid gap-3">
-            <div className="tile__head">
-              <SectionLabel variant="heading">Delivery &amp; contact</SectionLabel>
-              <TextLink onClick={() => setEditingAddress(true)} className="shrink-0">
+          <Block className="grid gap-3">
+            <TileHead label={<>Delivery &amp; contact</>} end={<TextLink onClick={() => setEditingAddress(true)} className="shrink-0">
                 Edit
-              </TextLink>
-            </div>
+              </TextLink>} />
             <div>
-              <span className="field__label block">
+              <SectionLabel className="block">
                 {collection ? "Collection" : "Delivery address"}
-              </span>
-              <span className="order__meta block">
+              </SectionLabel>
+              <RowMeta as="span" className="block">
                 {collection ? (
                   "Collecting in person — no delivery address needed"
                 ) : saved && addressLines.length ? (
@@ -300,37 +307,34 @@ export function CheckoutSteps({
                 ) : (
                   "Address saved"
                 )}
-              </span>
+              </RowMeta>
             </div>
             {needsEmail && email && (
               <div>
-                <span className="field__label block">Confirmation to</span>
-                <span className="order__meta block truncate">{email}</span>
+                <SectionLabel className="block">Confirmation to</SectionLabel>
+                <RowMeta as="span" className="block truncate">{email}</RowMeta>
               </div>
             )}
-          </div>
+          </Block>
 
           {/* Items + the money, immediately before the payment element, so
               the buyer sees the whole commitment in one place before paying. */}
-          <div className="tile grid gap-3">
-            <div className="tile__head">
-              <SectionLabel variant="heading">Items</SectionLabel>
-              <TextLink href="/cart" className="shrink-0">
+          <Block className="grid gap-3">
+            <TileHead label="Items" end={<TextLink href="/cart" className="shrink-0">
                 Edit cart
-              </TextLink>
-            </div>
+              </TextLink>} />
 
             {breakdown?.skipped && breakdown.skipped.length > 0 && (
-              <p className="field__hint">
+              <FieldHint>
                 No longer available, so not in this payment: {breakdown.skipped.join(", ")}.
-              </p>
+              </FieldHint>
             )}
 
             {reviewItems && reviewItems.length > 0 && (
               <div className="rowlist">
                 {reviewItems.map((item) => (
                   <div key={item.id} className="flex items-baseline justify-between gap-3">
-                    <span className="order__name min-w-0 truncate">{item.title}</span>
+                    <RowTitle as="span" className="min-w-0 truncate">{item.title}</RowTitle>
                     <b className="shrink-0">{item.priceLabel}</b>
                   </div>
                 ))}
@@ -357,10 +361,10 @@ export function CheckoutSteps({
                 </div>
               </div>
             )}
-            {priceNote && <p className="order__meta">{priceNote}</p>}
-          </div>
+            {priceNote && <RowMeta>{priceNote}</RowMeta>}
+          </Block>
 
-          <div className="tile">
+          <Block>
             {savedCards.length > 0 && state.payment ? (
               <SavedCardPay
                 savedCards={savedCards}
@@ -380,56 +384,59 @@ export function CheckoutSteps({
                 />
               )
             )}
-          </div>
+          </Block>
         </motion.div>
       ) : (
-        <motion.form
+        <motion.div
           key="address"
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0, transition: { ...springs.spatial, opacity: transitions.standard } }}
           exit={{ opacity: 0, transition: transitions.fast }}
-          action={(fd) => {
-            // Every field, not just the three the summary line shows — so
-            // pressing Change again re-renders the form fully pre-filled
-            // instead of blank.
-            setAddress({
-              name: String(fd.get("ship_name") ?? ""),
-              line1: String(fd.get("ship_line1") ?? ""),
-              line2: String(fd.get("ship_line2") ?? ""),
-              city: String(fd.get("ship_city") ?? ""),
-              postcode: String(fd.get("ship_postcode") ?? ""),
-              country: String(fd.get("ship_country") ?? DEFAULT_COUNTRY_CODE),
-              state: String(fd.get("ship_state") ?? ""),
-              phone: String(fd.get("ship_phone") ?? ""),
-            });
-            if (needsEmail) setEmail(String(fd.get("email") ?? ""));
-            setSaved(true);
-            // First submit with DRVN-Shipping lines fetches rates for this
-            // address; the follow-up submit (radios now in the form) pays.
-            // A re-opened address form re-fetches — rates are address-bound
-            // (the server checks the destination fingerprint regardless).
-            if (needsRates && (!ratesReady || editingAddress)) {
-              setEditingAddress(false);
-              ratesAction(fd);
-              return;
-            }
-            setEditingAddress(false);
-            formAction(fd);
-          }}
-          className="tile grid gap-4"
         >
+          <Block
+            as="form"
+            action={(fd) => {
+              // Every field, not just the three the summary line shows — so
+              // pressing Change again re-renders the form fully pre-filled
+              // instead of blank.
+              setAddress({
+                name: String(fd.get("ship_name") ?? ""),
+                line1: String(fd.get("ship_line1") ?? ""),
+                line2: String(fd.get("ship_line2") ?? ""),
+                city: String(fd.get("ship_city") ?? ""),
+                postcode: String(fd.get("ship_postcode") ?? ""),
+                country: String(fd.get("ship_country") ?? DEFAULT_COUNTRY_CODE),
+                state: String(fd.get("ship_state") ?? ""),
+                phone: String(fd.get("ship_phone") ?? ""),
+              });
+              if (needsEmail) setEmail(String(fd.get("email") ?? ""));
+              setSaved(true);
+              // First submit with DRVN-Shipping lines fetches rates for this
+              // address; the follow-up submit (radios now in the form) pays.
+              // A re-opened address form re-fetches — rates are address-bound
+              // (the server checks the destination fingerprint regardless).
+              if (needsRates && (!ratesReady || editingAddress)) {
+                setEditingAddress(false);
+                ratesAction(fd);
+                return;
+              }
+              setEditingAddress(false);
+              formAction(fd);
+            }}
+              className="grid gap-4"
+          >
           <fieldset disabled={!ready} className="contents">
-          <input type="hidden" name="idempotency_key" value={idempotencyKey} />
-          {orderId && <input type="hidden" name="order_id" value={orderId} />}
+          <HiddenField name="idempotency_key" value={idempotencyKey} />
+          {orderId && <HiddenField name="order_id" value={orderId} />}
           {resumedQuotes.map(([listingId, quoteId]) => (
-            <input key={listingId} type="hidden" name={`quote_${listingId}`} value={quoteId} />
+            <HiddenField key={listingId} name={`quote_${listingId}`} value={quoteId} />
           ))}
 
           {resume && !state.payment && (
-            <p className="field__hint">
+            <FieldHint>
               You started this checkout earlier, and its parts are held for you. Continue with
               these details to pick up the same payment; change them and it starts again.
-            </p>
+            </FieldHint>
           )}
 
           {/* Guest checkout: one field, and it's the one a receipt needs
@@ -483,22 +490,16 @@ export function CheckoutSteps({
               rendered label size and hit-target. */}
           {allowsCollection && (
             <label className="flex items-center gap-2 text-micro">
-              <input
-                type="checkbox"
-                name="is_collection"
-                checked={collection}
-                onChange={(event) => setCollection(event.target.checked)}
-                className="sq"
-              />
+              <PlainInput type="checkbox" name="is_collection" checked={collection} onChange={(event) => setCollection(event.target.checked)} />
               Collecting in person — no delivery address needed
             </label>
           )}
 
           {!allowsCollection && mixedFulfilment && (
-            <p className="field__hint">
+            <FieldHint>
               Collection isn&apos;t available for baskets that mix collection and shipping-only
               parts — buy the collection items separately if you&apos;d rather pick them up.
-            </p>
+            </FieldHint>
           )}
 
           <fieldset className="grid gap-3 border-0 p-0">
@@ -535,7 +536,7 @@ export function CheckoutSteps({
                   autoComplete="address-line2"
                   defaultValue={address.line2}
                 />
-                <div className="field--row">
+                <FieldRow>
                   <TextField
                     id="checkout-ship-city"
                     label="City"
@@ -554,8 +555,8 @@ export function CheckoutSteps({
                     autoComplete="postal-code"
                     defaultValue={address.postcode}
                   />
-                </div>
-                <div className="field--row">
+                </FieldRow>
+                <FieldRow>
                   {/* The country SUBMITS from this state-bound hidden input,
                       not the select: React's post-action form reset reverts a
                       select to its first option without a re-sync render, so
@@ -563,7 +564,7 @@ export function CheckoutSteps({
                       silently send a different country than was quoted (the
                       destination-fingerprint check then refuses the quote).
                       Browser resets never touch hidden inputs. */}
-                  <input type="hidden" name="ship_country" value={address.country} />
+                  <HiddenField name="ship_country" value={address.country} />
                   <Select
                     id="checkout-ship-country"
                     label="Country"
@@ -598,7 +599,7 @@ export function CheckoutSteps({
                         : "Add it if your address uses one."
                     }
                   />
-                </div>
+                </FieldRow>
               </>
             )}
 
@@ -632,19 +633,12 @@ export function CheckoutSteps({
                         className="flex items-center justify-between gap-3 text-micro"
                       >
                         <span className="flex items-center gap-2">
-                          <input
-                            type="radio"
-                            name={`quote_${group.listingId}`}
-                            value={option.quoteId}
-                            checked={chosen === option.quoteId}
-                            onChange={() =>
+                          <PlainInput type="radio" name={`quote_${group.listingId}`} value={option.quoteId} checked={chosen === option.quoteId} onChange={() =>
                               setPickedQuotes((prev) => ({
                                 ...prev,
                                 [group.listingId]: option.quoteId,
                               }))
-                            }
-                            className="sq"
-                          />
+                            } />
                           {option.serviceLabel}
                           {option.estDeliveryDays != null && (
                             <span className="text-dim">
@@ -659,9 +653,9 @@ export function CheckoutSteps({
                   </div>
                 );
               })}
-              <p className="field__hint">
+              <FieldHint>
                 Live carrier rates for your address. Changing the address re-fetches them.
-              </p>
+              </FieldHint>
             </fieldset>
           )}
 
@@ -678,16 +672,12 @@ export function CheckoutSteps({
                 : `Continue to payment${needsRates && ratesReady ? ` — ${liveTotal}` : ""}`}
           </Button>
 
-          <p
-            id={errorId}
-            role="alert"
-            aria-live="polite"
-            className={state.error || rates.error ? "field__err" : "sr-only"}
-          >
-            {state.error ?? rates.error ?? ""}
-          </p>
+          <FormStatus id={errorId} role="alert">
+            {state.error ?? rates.error}
+          </FormStatus>
           </fieldset>
-        </motion.form>
+          </Block>
+        </motion.div>
       )}
       </AnimatePresence>
     </div>

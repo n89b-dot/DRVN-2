@@ -18,6 +18,7 @@ import {
 } from "./nav-routes";
 import { SuggestingSearchField } from "./search-suggest";
 import { SectionLabel } from "./section-label";
+import { Badge } from "./badge";
 
 type IconRoute = NavRoute & { icon: IconName };
 
@@ -403,15 +404,17 @@ export function LivesheetBar({
                     <span className="indexrow__label">{entry.label}</span>
                     <span className="indexrow__note">{entry.note}</span>
                     {here ? (
-                      <span className="indexrow__end chip chip--live">Here</span>
+                      <Badge tone="live" className="indexrow__end">Here</Badge>
                     ) : (
                       badge > 0 && (
-                        <span
-                          className="indexrow__end chip chip--live"
-                          role="img" aria-label={`${badge} needing your attention`}
+                        <Badge
+                          tone="live"
+                          role="img"
+                          aria-label={`${badge} needing your attention`}
+                          className="indexrow__end"
                         >
                           {badge > 9 ? "9+" : badge}
-                        </span>
+                        </Badge>
                       )
                     )}
                   </Link>

@@ -1,4 +1,4 @@
-import { AppShell, NarrowColumn, PageHead } from "@/components/ui";
+import { AppShell, PageFrame, PageHead } from "@/components/ui";
 
 import { LONG_NOTE } from "./fixtures";
 import type { Example, ExampleMeta } from "./types";
@@ -27,10 +27,10 @@ export default {
 
 function Page({ title, sub }: { title: string; sub: string }) {
   return (
-    <NarrowColumn width="wide">
+    <PageFrame width="wide" className="pb-6">
       <PageHead eyebrow="Home" title={title} sub={sub} />
       <p>{LONG_NOTE}</p>
-    </NarrowColumn>
+    </PageFrame>
   );
 }
 

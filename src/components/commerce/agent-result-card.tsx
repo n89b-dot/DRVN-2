@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { ObjectRow, SectionLabel } from "@/components/ui";
+import { Block, ObjectRow, SectionLabel } from "@/components/ui";
 
 /**
  * A result card in the agent's thread (A3 design 02/05): an eyebrow saying
@@ -33,7 +33,7 @@ export function AgentResultCard({
   details?: ReactNode;
 }) {
   return (
-    <article className="tile !p-4">
+    <Block as="article" className="!p-4">
       <SectionLabel>{eyebrow}</SectionLabel>
       {action ? (
         <ObjectRow
@@ -51,6 +51,6 @@ export function AgentResultCard({
         <ObjectRow href={href} media={image} title={title} meta={meta} />
       )}
       {details}
-    </article>
+    </Block>
   );
 }

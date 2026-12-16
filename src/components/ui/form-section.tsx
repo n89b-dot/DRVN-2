@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 
 import { cx } from "@/lib/format";
 import { TextLink } from "./text-link";
+import { Block } from "./block";
+import { FieldError, FieldHint } from "./field-message";
 
 /**
  * Numbered form section — a `.tile` with a mono step numeral (01, 02…) and a
@@ -23,7 +25,7 @@ export function FormSection({
   children: ReactNode;
 }) {
   return (
-    <section className={cx("tile formsec", className)}>
+    <Block as="section" className={cx("formsec", className)}>
       <div className="flex items-baseline gap-3">
         {/* Step numerals are structure, not live state — signal red is
             reserved for things happening now. */}
@@ -34,14 +36,14 @@ export function FormSection({
         )}
         <div>
           <h2 className="text-body font-semibold tracking-[-0.01em]">{title}</h2>
-          {hint && <p className="field__hint mt-0.5">{hint}</p>}
+          {hint && <FieldHint className="mt-0.5">{hint}</FieldHint>}
         </div>
       </div>
       {/* The body's gap owns the vertical rhythm — fields inside it drop
           their own bottom margin (`.formsec__body` in globals.css), so no
           caller has to pass `!mb-0` field by field. */}
       <div className="formsec__body">{children}</div>
-    </section>
+    </Block>
   );
 }
 
@@ -69,19 +71,21 @@ export function ValidationSummary({
 }) {
   if (entries.length === 0) return null;
   return (
-    <div role="alert" aria-live="assertive" className={cx("tile !mb-0 text-live", className)}>
-      <p className="font-semibold">{title}</p>
-      <ul className="mt-1 list-disc pl-5 text-micro">
-        {entries.map((entry) => (
-          <li key={entry.anchor}>
-            <TextLink href={`#${entry.anchor}`} className="underline">
-              {entry.label}
-            </TextLink>
-            {" — "}
-            {entry.message}
-          </li>
-        ))}
-      </ul>
-    </div>
+    <Block className={cx("!mb-0", className)}>
+      <FieldError as="div" aria-live="assertive" className="!block">
+        <p className="font-semibold">{title}</p>
+        <ul className="mt-1 list-disc pl-5 text-micro">
+          {entries.map((entry) => (
+            <li key={entry.anchor}>
+              <TextLink href={`#${entry.anchor}`} className="underline">
+                {entry.label}
+              </TextLink>
+              {" — "}
+              {entry.message}
+            </li>
+          ))}
+        </ul>
+      </FieldError>
+    </Block>
   );
 }

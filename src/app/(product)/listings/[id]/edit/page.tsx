@@ -1,8 +1,17 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
-import { Rv } from "@/components/livesheet";
-import { Alert, ButtonLink, Foot, Media, PageHead, SectionLabel, TextLink } from "@/components/ui";
+import {
+  Alert,
+  Block,
+  ButtonLink,
+  Foot,
+  FormPage,
+  Media,
+  PageHead,
+  SectionLabel,
+  TextLink,
+} from "@/components/ui";
 import { formatPrice } from "@/lib/payments/fee";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
@@ -125,7 +134,7 @@ export default async function EditListingPage({
   const cover = images?.[0]?.url;
 
   return (
-    <div className="mx-auto w-full max-w-[860px] px-5 pb-10">
+    <FormPage>
       {/* A task head names the thing being edited — photo, title, price,
           where it came off — with a way back to the public page. */}
       <PageHead
@@ -254,7 +263,7 @@ export default async function EditListingPage({
           refused, so it isn't offered (the ledger's rule). */}
       {!locked && (
       <section className="deck mt-10">
-        <Rv className="tile">
+        <Block reveal>
           <SectionLabel variant="heading">Remove it entirely</SectionLabel>
           <p className="spec-note">
             Deleting takes the listing off DRVN for good. Past orders keep their record, so
@@ -263,7 +272,7 @@ export default async function EditListingPage({
           <div className="mt-3">
             <DeleteListing listingId={listing.id} />
           </div>
-        </Rv>
+        </Block>
       </section>
       )}
 
@@ -271,6 +280,6 @@ export default async function EditListingPage({
         left="DRVN — edits publish immediately"
         right={<Link href="/listings">← All your listings</Link>}
       />
-    </div>
+    </FormPage>
   );
 }

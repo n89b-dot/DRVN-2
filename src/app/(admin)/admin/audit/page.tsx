@@ -1,6 +1,4 @@
-import Link from "next/link";
 
-import { Rv } from "@/components/livesheet";
 import { adminReconcileOperation } from "@/lib/admin/actions";
 import { AUDIT_PAGE_SIZE, getAuditLog, getOpenOperations, type OpenOperation } from "@/lib/admin/queries";
 import type { AdminAuditSubjectType } from "@/lib/database.types";
@@ -9,7 +7,19 @@ import { cx, isPersonStub, personLabel } from "@/lib/format";
 import { ActionDialog } from "../_components/action-dialog";
 import { ConsoleEmpty } from "../_components/console-empty";
 import { Pager } from "../_components/pager";
-import { SearchField, SectionLabel, TextLink, TileHead } from "@/components/ui";
+import {
+  Block,
+  Button,
+  FilterGroup,
+  FilterLink,
+  HiddenField,
+  PageHead,
+  PlainInput,
+  RowMeta,
+  SearchField,
+  TextLink,
+  TileHead,
+} from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -110,27 +120,32 @@ export default async function AdminAuditPage({
 
   return (
     <>
-      <Rv as="header" className="pagehead">
+      <PageHead reveal>
         <h1>Audit log</h1>
         <p className="pagehead__sub">
           Every admin action and every CSV export: who, what, which order, why, when. Append-only
           at the database level — nothing here can be edited or removed, by anyone.
         </p>
-      </Rv>
+      </PageHead>
 
       {/* RR-15: provider-facing actions whose outcome was never recorded.
           Each one blocks the same action on the same record until an
           operator checks the provider and says what happened. */}
       {pendingOps.length > 0 && (
-        <section id="pending" className="tile mb-6 scroll-mt-24" aria-label="Operations that need reconciliation">
+        <Block
+          as="section"
+          id="pending"
+          aria-label="Operations that need reconciliation"
+          className="mb-6 scroll-mt-24"
+        >
           <TileHead label={`Needs reconciliation · ${pendingOps.length}`} />
-          <p className="order__meta">
+          <RowMeta>
             Each of these was requested and never recorded an outcome. A request doesn&apos;t prove a
             provider call happened. Check what the records and the provider (Stripe, the carrier)
             show, then record it. Refunds are checked against DRVN&apos;s own refund records, and an
             outcome that contradicts them is refused. Until an outcome is recorded, the same action on
             the same record is refused. &ldquo;Can&apos;t tell yet&rdquo; keeps it blocked.
-          </p>
+          </RowMeta>
           <div className="rowlist mt-2">
             {pendingOps.map((op) => (
               <div key={op.operationId} className="jobrow auditrow" data-testid="audit-row">
@@ -138,17 +153,17 @@ export default async function AdminAuditPage({
                 <div className="min-w-0">
                   <p className="flex flex-wrap items-baseline gap-x-2">
                     <span className="auditrow__action">{op.action}</span>
-                    <span className="order__meta">
+                    <RowMeta as="span">
                       {OPERATION_STATE[op.state]} · op {op.operationId.slice(0, 8)}
-                    </span>
+                    </RowMeta>
                   </p>
                   <p className="mt-1 text-body">“{op.reason}”</p>
                   {op.orderId && (
-                    <p className="order__meta mt-0.5">
+                    <RowMeta className="mt-0.5">
                       <TextLink href={`/admin/orders/${op.orderId}`}>
                         order {op.orderId.slice(0, 8)} →
                       </TextLink>
-                    </p>
+                    </RowMeta>
                   )}
                 </div>
                 <ActionDialog
@@ -176,7 +191,7 @@ export default async function AdminAuditPage({
               </div>
             ))}
           </div>
-        </section>
+        </Block>
       )}
 
       <div className="finder mb-4">
@@ -191,52 +206,40 @@ export default async function AdminAuditPage({
         <label htmlFor="audit-actor" className="sr-only">
           Filter by actor
         </label>
-        <input
-          id="audit-actor"
-          type="search"
-          name="actor"
-          defaultValue={actor ?? ""}
-          placeholder="Actor username"
-          className="ctl"
-        />
-        {subjectType && <input type="hidden" name="subject" value={subjectType} />}
+        <PlainInput id="audit-actor" type="search" name="actor" defaultValue={actor ?? ""} placeholder="Actor username" />
+        {subjectType && <HiddenField name="subject" value={subjectType} />}
         <label htmlFor="audit-from" className="sr-only">
           From date
         </label>
-        <input id="audit-from" type="date" name="from" defaultValue={from ?? ""} className="ctl" />
+        <PlainInput id="audit-from" type="date" name="from" defaultValue={from ?? ""} />
         <label htmlFor="audit-to" className="sr-only">
           To date
         </label>
-        <input id="audit-to" type="date" name="to" defaultValue={to ?? ""} className="ctl" />
-        <button type="submit" className="btn">
+        <PlainInput id="audit-to" type="date" name="to" defaultValue={to ?? ""} />
+        <Button type="submit">
           Filter
-        </button>
+        </Button>
       </form>
 
-      <div className="filters" role="group" aria-label="Filter by subject">
-        <SectionLabel className="filters__label">Subject</SectionLabel>
-        <Link href={link({ subject: undefined, page: undefined })} className={cx("fbtn", !subjectType && "is-on")}>
+      <FilterGroup label="Subject" ariaLabel="Filter by subject">
+        <FilterLink selected={!subjectType} href={link({ subject: undefined, page: undefined })}>
           All
-        </Link>
+        </FilterLink>
         {SUBJECT_TYPES.map((s) => (
-          <Link
-            key={s}
-            href={link({ subject: s, page: undefined })}
-            className={cx("fbtn", subjectType === s && "is-on")}
-          >
+          <FilterLink selected={subjectType === s} key={s} href={link({ subject: s, page: undefined })}>
             {s}
-          </Link>
+          </FilterLink>
         ))}
-      </div>
+      </FilterGroup>
       </div>
 
       {rows.length ? (
         <>
           <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-            <p className="order__meta !mb-0">
+            <RowMeta className="!mb-0">
               Showing {page * AUDIT_PAGE_SIZE + 1}–{page * AUDIT_PAGE_SIZE + rows.length} · newest
               first
-            </p>
+            </RowMeta>
             <TextLink href={`/admin/export?${new URLSearchParams({
                 view: "audit",
                 ...(action ? { action } : {}),
@@ -270,7 +273,7 @@ export default async function AdminAuditPage({
                     <span className="auditrow__action">{r.action}</span>
                   </p>
                   <p className="mt-1 text-body">“{r.reason}”</p>
-                  <p className="order__meta mt-0.5">
+                  <RowMeta className="mt-0.5">
                     {r.subject_type === "export" ? (
                       <>
                         {exportLine(r.metadata)} · export {r.subject_id.slice(0, 8)}
@@ -293,7 +296,7 @@ export default async function AdminAuditPage({
                         )}
                       </>
                     )}
-                  </p>
+                  </RowMeta>
                 </div>
               </div>
             ))}

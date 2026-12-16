@@ -11,7 +11,19 @@ import {
 } from "@/features/commerce/payment-methods";
 import type { CommerceState } from "@/features/commerce/actions";
 import type { SavedCard } from "@/lib/payments/customers";
-import { Dialog, ObjectRow, SectionLabel, TextLink, Toast } from "@/components/ui";
+import {
+  Button,
+  Dialog,
+  FieldError,
+  FieldHint,
+  HiddenField,
+  ObjectRow,
+  RowMeta,
+  RowTitle,
+  SectionLabel,
+  TextLink,
+  Toast,
+} from "@/components/ui";
 
 import { setupAlreadySaved } from "./card-setup";
 
@@ -64,9 +76,9 @@ export function PaymentMethods({ cards }: { cards: SavedCard[] }) {
       <SectionLabel variant="heading">Payment methods</SectionLabel>
 
       {cards.length === 0 ? (
-        <p className="field__hint mt-2">
+        <FieldHint className="mt-2">
           No saved cards. Cards you save at checkout appear here.
-        </p>
+        </FieldHint>
       ) : (
         <div className="rowlist mt-2">
           {cards.map((card) => (
@@ -74,22 +86,22 @@ export function PaymentMethods({ cards }: { cards: SavedCard[] }) {
               key={card.id}
               actions={
                 <form action={removeAction}>
-                  <input type="hidden" name="payment_method_id" value={card.id} />
-                  <button type="submit" disabled={removing} className="relbtn !static">
+                  <HiddenField name="payment_method_id" value={card.id} />
+                  <Button variant="quiet" type="submit" disabled={removing}>
                     Remove
-                  </button>
+                  </Button>
                 </form>
               }
             >
               <span className="min-w-0">
-                <span className="order__name block uppercase">
+                <RowTitle as="span" className="block uppercase">
                   {card.kind === "link" ? "Link" : `${card.brand} •••• ${card.last4}`}
-                </span>
-                <span className="order__meta block truncate">
+                </RowTitle>
+                <RowMeta as="span" className="block truncate">
                   {card.kind === "link"
                     ? (card.email ?? "Stripe Link wallet")
                     : `Expires ${String(card.expMonth).padStart(2, "0")}/${String(card.expYear).slice(-2)}`}
-                </span>
+                </RowMeta>
               </span>
             </ObjectRow>
           ))}
@@ -99,19 +111,19 @@ export function PaymentMethods({ cards }: { cards: SavedCard[] }) {
       <TextLink onClick={startAdd} disabled={starting} className="mt-3 text-left">
         {starting ? "Starting…" : "+ Add a card"}
       </TextLink>
-      <p className="field__hint mt-2">
+      <FieldHint className="mt-2">
         Card details are held by Stripe — DRVN never sees them.
-      </p>
+      </FieldHint>
 
       {setupError && (
-        <p role="alert" aria-live="polite" className="field__err">
+        <FieldError aria-live="polite">
           {setupError}
-        </p>
+        </FieldError>
       )}
       {removeState.error && (
-        <p role="alert" aria-live="polite" className="field__err">
+        <FieldError aria-live="polite">
           {removeState.error}
-        </p>
+        </FieldError>
       )}
       {removeState.ok && <Toast key={cards.length} message="Card removed" />}
       {savedToast && <Toast message="Card saved ✓" onDone={() => setSavedToast(false)} />}
@@ -209,17 +221,17 @@ function AddCardInner({ onSaved, onClose }: { onSaved: () => void; onClose: () =
     <form onSubmit={save} className="mt-4 grid gap-4">
       <PaymentElement />
       {error && (
-        <p role="alert" aria-live="polite" className="field__err">
+        <FieldError aria-live="polite">
           {error}
-        </p>
+        </FieldError>
       )}
       <div className="sheet__actions">
-        <button type="submit" disabled={submitting || !stripe} className="btn btn--live flex-1">
+        <Button variant="live" type="submit" disabled={submitting || !stripe} className="flex-1">
           {submitting ? "Saving…" : "Save card"}
-        </button>
-        <button type="button" onClick={onClose} className="btn btn--ghost">
+        </Button>
+        <Button variant="ghost" type="button" onClick={onClose}>
           Close
-        </button>
+        </Button>
       </div>
     </form>
   );

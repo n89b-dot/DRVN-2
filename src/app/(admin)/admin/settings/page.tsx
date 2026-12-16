@@ -1,6 +1,5 @@
 import { cookies } from "next/headers";
 
-import { Rv } from "@/components/livesheet";
 import {
   AUDIT_PAGE_SIZE,
   DISPUTE_SLA_DAYS,
@@ -13,7 +12,15 @@ import { resolvePaymentsMode, type PaymentsMode } from "@/lib/env";
 import { cx } from "@/lib/format";
 
 import { TestAlertButton, ThemeSetting } from "./settings-controls";
-import { SectionLabel } from "@/components/ui";
+import {
+  Badge,
+  type BadgeTone,
+  Block,
+  PageHead,
+  RowMeta,
+  RowTitle,
+  SectionLabel,
+} from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -69,16 +76,16 @@ function JobRow({ job }: { job: WorkerJobRow }) {
       : job.lastFailure
         ? `Never succeeded · last attempt failed ${ago(job.lastFailure)}.`
         : "Has never run.";
-  const [chip, label] = job.disabled
-    ? ["chip", "off"]
+  const [tone, label]: [BadgeTone, string] = job.disabled
+    ? ["muted", "off"]
     : job.stale
-      ? ["chip chip--live", job.lastSuccess ? "overdue" : "never ran"]
+      ? ["live", job.lastSuccess ? "overdue" : "never ran"]
       : failedLast
-        ? ["chip chip--warn", "retrying"]
-        : ["chip chip--ok", "running"];
+        ? ["warn", "retrying"]
+        : ["ok", "running"];
   return (
     <Setting name={JOB_LABEL[job.family] ?? job.family} desc={desc}>
-      <span className={chip}>{label}</span>
+      <Badge tone={tone}>{label}</Badge>
     </Setting>
   );
 }
@@ -144,23 +151,23 @@ export default async function AdminSettingsPage() {
 
   return (
     <>
-      <Rv as="header" className="pagehead">
+      <PageHead reveal>
         <h1>Settings</h1>
         <p className="pagehead__sub">
           What the console can change from here, and where everything else is really managed.
           Operational dials deliberately live in code, env, and SQL — not behind a form.
         </p>
-      </Rv>
+      </PageHead>
 
       <div className="deck deck--two mb-8">
-        <section className="tile" aria-label="Appearance">
+        <Block as="section" aria-label="Appearance">
           <SectionLabel>Appearance</SectionLabel>
           <Setting name="Theme" desc="This browser only — stored as a cookie, shared with the product app.">
             <ThemeSetting initialNight={night} />
           </Setting>
-        </section>
+        </Block>
 
-        <section className="tile" aria-label="Alerts">
+        <Block as="section" aria-label="Alerts">
           <SectionLabel>Alerts</SectionLabel>
           <Setting
             name="Webhook"
@@ -170,20 +177,20 @@ export default async function AdminSettingsPage() {
                 : "Not configured. Set ADMIN_ALERT_WEBHOOK_URL in the deploy environment; until then alerts are recorded in the outbox but sent nowhere."
             }
           >
-            <span className={cx(webhookHost ? "chip chip--ok" : "chip chip--warn")}>
+            <Badge tone={webhookHost ? "ok" : "warn"}>
               {webhookHost ? "configured" : "off"}
-            </span>
+            </Badge>
           </Setting>
           <Setting name="Triggers" desc={ALERT_TRIGGERS.join(" · ")} />
           <Setting name="Delivery check" desc="Posts a harmless test message down the webhook.">
             <TestAlertButton configured={Boolean(webhookHost)} />
           </Setting>
-        </section>
+        </Block>
       </div>
 
-      <section className="tile mb-8" aria-label="Background jobs">
+      <Block as="section" aria-label="Background jobs" className="mb-8">
         <SectionLabel>Background jobs</SectionLabel>
-        <p className="order__meta mb-2">
+        <RowMeta className="mb-2">
           {!cronSecretConfigured
             ? "CRON_SECRET is unset, so the scheduler can't run any job. Set it in the deploy environment."
             : jobs === null
@@ -191,12 +198,12 @@ export default async function AdminSettingsPage() {
               : overdueJobs
                 ? `${overdueJobs} ${overdueJobs === 1 ? "job is" : "jobs are"} overdue — holds, payouts or alerts may be stuck. On a local dev server, run scripts/dev-jobs.sh (see its header).`
                 : "Every job has run on schedule."}
-        </p>
+        </RowMeta>
         {jobs?.map((job) => <JobRow key={job.family} job={job} />)}
-      </section>
+      </Block>
 
       <div className="deck deck--two mb-8">
-        <section className="tile" aria-label="Operations">
+        <Block as="section" aria-label="Operations">
           <SectionLabel>Operations</SectionLabel>
           <Setting
             name="Payments mode"
@@ -211,11 +218,11 @@ export default async function AdminSettingsPage() {
             }
           >
             {paymentsModeError ? (
-              <span className="chip chip--live">error</span>
+              <Badge tone="live">error</Badge>
             ) : (
-              <span className={cx("chip", paymentsMode === "stripe" && !stripeTestKey ? "chip--ok" : "chip--warn")}>
+              <Badge tone={paymentsMode === "stripe" && !stripeTestKey ? "ok" : "warn"}>
                 {paymentsMode === "stripe" && stripeTestKey ? "stripe test" : paymentsMode}
-              </span>
+              </Badge>
             )}
           </Setting>
           <Setting
@@ -226,9 +233,9 @@ export default async function AdminSettingsPage() {
                 : "Not configured — alerts are recorded in the outbox but sent nowhere."
             }
           >
-            <span className={cx("chip", webhookHost ? "chip--ok" : "chip--warn")}>
+            <Badge tone={webhookHost ? "ok" : "warn"}>
               {webhookHost ? "configured" : "not configured"}
-            </span>
+            </Badge>
           </Setting>
           <Setting
             name="Monitoring (Sentry)"
@@ -238,16 +245,16 @@ export default async function AdminSettingsPage() {
                 : "SENTRY_DSN is unset — errors log to the platform's own logs only. Required for live-money production (validatePaymentsEnv)."
             }
           >
-            <span className={cx("chip", monitoringConfigured ? "chip--ok" : "chip--warn")}>
+            <Badge tone={monitoringConfigured ? "ok" : "warn"}>
               {monitoringConfigured ? "configured" : "not configured"}
-            </span>
+            </Badge>
           </Setting>
-          <p className="order__meta mt-3">
+          <RowMeta className="mt-3">
             Read-only, booleans and resolved mode only — no secret values are ever displayed here.
-          </p>
-        </section>
+          </RowMeta>
+        </Block>
 
-        <section className="tile" aria-label="Queues and limits">
+        <Block as="section" aria-label="Queues and limits">
           <SectionLabel>Queues &amp; limits</SectionLabel>
           <Setting
             name="Dispute SLA"
@@ -267,13 +274,13 @@ export default async function AdminSettingsPage() {
               <b>{AUDIT_PAGE_SIZE}</b>
             </span>
           </Setting>
-          <p className="order__meta mt-3">
+          <RowMeta className="mt-3">
             Compiled into the build (src/lib/admin/queries.ts) — changing them is a code review,
             on purpose.
-          </p>
-        </section>
+          </RowMeta>
+        </Block>
 
-        <section className="tile" aria-label="Access">
+        <Block as="section" aria-label="Access">
           <SectionLabel>Access ({roster.length})</SectionLabel>
           <div className="rowlist">
             {roster.map((m) => {
@@ -281,28 +288,28 @@ export default async function AdminSettingsPage() {
               return (
                 <div key={m.userId} className="jobrow">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <span className={cx("order__name !text-body", stub && "person--stub")}>
+                    <RowTitle as="span" className={cx("!text-body", stub && "person--stub")}>
                       {m.displayName ?? (m.username ? `@${m.username}` : `User ${m.userId.slice(0, 8)}`)}
-                    </span>
+                    </RowTitle>
                     {m.role === "viewer" ? (
-                      <span className="chip chip--warn">read-only</span>
+                      <Badge tone="warn">read-only</Badge>
                     ) : (
                       <span className="status-plain">admin</span>
                     )}
                   </div>
-                  <p className="order__meta mt-0.5">
+                  <RowMeta className="mt-0.5">
                     since {new Date(m.addedAt).toLocaleDateString()}
                     {m.note && ` · “${m.note}”`}
-                  </p>
+                  </RowMeta>
                 </div>
               );
             })}
           </div>
-          <p className="order__meta mt-3">
+          <RowMeta className="mt-3">
             Membership and roles are managed in SQL (admin_users, 0018/0023) — there is no grant
             button here, by design. Every mutation re-checks this table server-side.
-          </p>
-        </section>
+          </RowMeta>
+        </Block>
       </div>
     </>
   );

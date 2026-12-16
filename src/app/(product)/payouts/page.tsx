@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { Alert, Foot, PageHead, SellingNav, TextLink } from "@/components/ui";
+import { Alert, Foot, PageFrame, PageHead, SellingNav, TextLink } from "@/components/ui";
 import { getConnectAccountId, getConnectStatus } from "@/lib/payments/connect";
 import { PAYOUT_SETUP_DEADLINE_DAYS } from "@/lib/payments/payout-readiness";
 import { getSellerLedger } from "@/lib/payments/ledger";
@@ -78,7 +78,7 @@ export default async function PayoutsPage({
     );
 
   return (
-    <div className="wrap">
+    <PageFrame>
       <SellingNav current="payouts" offersCount={offersCount} />
 
       <PageHead
@@ -135,6 +135,6 @@ export default async function PayoutsPage({
       </section>
 
       <Foot left="DRVN — Payouts" right={<Link href="/selling">← Selling</Link>} />
-    </div>
+    </PageFrame>
   );
 }

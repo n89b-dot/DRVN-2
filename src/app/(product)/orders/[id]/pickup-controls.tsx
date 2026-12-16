@@ -4,7 +4,14 @@ import Image from "next/image";
 
 import { motion } from "motion/react";
 
-import { Button, TextField, UnconfirmedOutcome } from "@/components/ui";
+import {
+  Badge,
+  Button,
+  FieldError,
+  HiddenField,
+  TextField,
+  UnconfirmedOutcome,
+} from "@/components/ui";
 import { useRecoverableAction } from "@/features/commerce/use-recoverable-action";
 import { springs, transitions } from "@/lib/motion";
 import {
@@ -28,16 +35,16 @@ const HANDOFF_UNCONFIRMED = "Couldn't confirm the hand-off. Reload to check whet
 function Feedback({ state }: { state: PickupState }) {
   if (state.error) {
     return (
-      <p role="alert" aria-live="polite" className="field__err">
+      <FieldError aria-live="polite">
         {state.error}
-      </p>
+      </FieldError>
     );
   }
   if (state.ok) {
     return (
-      <p role="status" aria-live="polite" className="chip chip--ok">
+      <Badge as="p" tone="ok" role="status" aria-live="polite">
         {state.ok}
-      </p>
+      </Badge>
     );
   }
   return null;
@@ -51,7 +58,7 @@ export function ReadyForPickupButton({ orderId }: { orderId: string }) {
   if (state.error === READY_UNCONFIRMED) return <UnconfirmedOutcome>{READY_UNCONFIRMED}</UnconfirmedOutcome>;
   return (
     <form action={action} className="grid gap-2">
-      <input type="hidden" name="order_id" value={orderId} />
+      <HiddenField name="order_id" value={orderId} />
       <p className="spec-note">
         Boxed and waiting? Marking it ready gives the buyer their Pickup Pass —
         you confirm the handoff by scanning it (or typing its code) when they
@@ -77,10 +84,10 @@ export function RedeemPickupForm({
   if (state.error === HANDOFF_UNCONFIRMED) return <UnconfirmedOutcome>{HANDOFF_UNCONFIRMED}</UnconfirmedOutcome>;
   return (
     <form action={action} className="grid gap-3">
-      <input type="hidden" name="order_id" value={orderId} />
+      <HiddenField name="order_id" value={orderId} />
       {initialToken ? (
         <>
-          <input type="hidden" name="token" value={initialToken} />
+          <HiddenField name="token" value={initialToken} />
           <p className="spec-note">
             Pass scanned — confirm the part changed hands to complete the order.
           </p>
@@ -153,15 +160,15 @@ export function PickupPassPanel({ orderId }: { orderId: string }) {
         </p>
       )}
       <form action={action}>
-        <input type="hidden" name="order_id" value={orderId} />
+        <HiddenField name="order_id" value={orderId} />
         <Button type="submit" loading={pending} pendingLabel="Opening…">
           {state.qrDataUrl ? "Refresh the pass" : "Show pickup pass"}
         </Button>
       </form>
       {state.error && (
-        <p role="alert" aria-live="polite" className="field__err">
+        <FieldError aria-live="polite">
           {state.error}
-        </p>
+        </FieldError>
       )}
     </div>
   );

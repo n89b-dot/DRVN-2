@@ -3,14 +3,22 @@ import Link from "next/link";
 import { Rv } from "@/components/livesheet";
 import {
   Alert,
+  Block,
   ButtonLink,
   EmptyState,
+  FieldHint,
   Foot,
   Icon,
   MobileActionBar,
   ObjectRow,
+  PageFrame,
+  PageHead,
   PaymentModeNotice,
+  RowMeta,
+  RowTitle,
   SectionLabel,
+  SplitView,
+  TileHead,
 } from "@/components/ui";
 import { getCartIds } from "@/lib/cart";
 import { loadOwnCheckoutHolds } from "@/lib/checkout-data";
@@ -163,13 +171,13 @@ export default async function CartPage({
   const mixedFulfilment = collectionCapable > 0 && collectionCapable < active.length;
 
   return (
-    <div className="wrap wrap--wide pb-10">
-      <Rv as="header" className="pagehead pagehead--task">
+    <PageFrame width="wide" className="pb-10">
+      <PageHead reveal className="pagehead--task">
         <SectionLabel>
           Cart · {active.length} part{active.length === 1 ? "" : "s"}
         </SectionLabel>
         <h1>{ids.length === 0 ? "Your cart is empty." : "Check it over before you pay."}</h1>
-      </Rv>
+      </PageHead>
 
       {checkoutError && (
         <Rv className="mb-4">
@@ -195,15 +203,63 @@ export default async function CartPage({
           </EmptyState>
         </Rv>
       ) : (
-        <section className="grid items-start gap-6 lg:grid-cols-[2fr_1fr]">
+        <SplitView
+          as="section"
+          className="items-start"
+          aside={
+              <aside>
+              <Block quiet stagger={sellerIds.length} className="lg:sticky lg:top-20">
+                <TileHead label="Order summary" />
+                <div>
+                  <div className="sheet__row">
+                    <span>Parts</span>
+                    <b>{formatPrice(goods)}</b>
+                  </div>
+                  <div className="sheet__row">
+                    <span>Shipping</span>
+                    <b>{shipping > 0 ? formatPrice(shipping) : "Free"}</b>
+                  </div>
+                  <div className="sheet__row sheet__total">
+                    <span>You pay</span>
+                    <b>{formatPrice(total)}</b>
+                  </div>
+                </div>
+                <p className="spec-note">
+                  DRVN&apos;s fee — 10% of the parts plus shipping ({formatPrice(fee)}) — comes out
+                  of the seller&apos;s payout, not your total.
+                  {sellerIds.length > 1 && (
+                    <>
+                      {" "}
+                      This basket covers {sellerIds.length} sellers, so it becomes{" "}
+                      {sellerIds.length} separate orders.
+                    </>
+                  )}
+                </p>
+    
+                {active.length > 0 && checkoutBlocked ? (
+                  <FieldHint role="status" className="mt-4">
+                    {checkoutBlocked}
+                  </FieldHint>
+                ) : active.length > 0 ? (
+                  <ButtonLink href={checkoutHref} variant="live" className="mt-4 w-full">
+                    {checkoutLabel}
+                  </ButtonLink>
+                ) : finishCartHref ? (
+                  <ButtonLink href={finishCartHref} variant="live" className="mt-4 w-full">
+                    Finish checkout
+                  </ButtonLink>
+                ) : (
+                  <FieldHint className="mt-4">Remove the unavailable lines above to check out.</FieldHint>
+                )}
+                <PaymentModeNotice live={paymentsAreLive()} />
+              </Block>
+              </aside>
+          }
+        >
           <div className="deck">
           {invalid.length > 0 && (
-            <Rv className="tile">
-              <div className="tile__head">
-                <SectionLabel variant="heading">
-                  {invalid.length} part{invalid.length === 1 ? "" : "s"} can&apos;t be bought right now
-                </SectionLabel>
-              </div>
+            <Block reveal>
+              <TileHead label={<>{invalid.length} part{invalid.length === 1 ? "" : "s"} can&apos;t be bought right now</>} />
               <div className="rowlist">
                 {invalid.map((line) => (
                   <ObjectRow
@@ -224,13 +280,13 @@ export default async function CartPage({
                     }
                   >
                     <span className="min-w-0">
-                      <span className="order__name block truncate">{line.title}</span>
-                      <span className="order__meta block">{line.reason}</span>
+                      <RowTitle as="span" className="block truncate">{line.title}</RowTitle>
+                      <RowMeta as="span" className="block">{line.reason}</RowMeta>
                     </span>
                   </ObjectRow>
                 ))}
               </div>
-            </Rv>
+            </Block>
           )}
 
           {mixedFulfilment && (
@@ -243,17 +299,20 @@ export default async function CartPage({
             </Rv>
           )}
 
-          {/* Left hand-rolled: EmptyState always renders the dashed
-              `.undrawn__mark` badge, and this plate deliberately has none —
-              converting would add a visible mark. */}
+          {/* This plate deliberately has no dashed mark. */}
           {active.length === 0 && invalid.length > 0 && !invalid.some((line) => line.finishHref) && (
-            <Rv className="undrawn">
-              <h3>Nothing left to buy</h3>
-              <p>Remove the lines above, or add something else from the marketplace.</p>
-              <ButtonLink href="/marketplace" variant="ghost">
-                Browse the marketplace
-              </ButtonLink>
-            </Rv>
+            <EmptyState
+              reveal
+              mark={null}
+              title="Nothing left to buy"
+              action={
+                <ButtonLink href="/marketplace" variant="ghost">
+                  Browse the marketplace
+                </ButtonLink>
+              }
+            >
+              Remove the lines above, or add something else from the marketplace.
+            </EmptyState>
           )}
 
           {sellerIds.map((sellerId, index) => {
@@ -262,12 +321,8 @@ export default async function CartPage({
             const sellerShipping = lines.reduce((sum, l) => sum + (l.shipping_cents ?? 0), 0);
 
             return (
-              <Rv key={sellerId} className="tile" stagger={index}>
-                <div className="tile__head">
-                  <SectionLabel variant="heading">
-                    From {sellerName(sellerId)} · one order
-                  </SectionLabel>
-                </div>
+              <Block key={sellerId} stagger={index}>
+                <TileHead label={<>From {sellerName(sellerId)} · one order</>} />
                 <div className="rowlist">
                   {lines.map((listing) => (
                     <ObjectRow
@@ -279,18 +334,18 @@ export default async function CartPage({
                           instead of beside the title, where it cost the name
                           half the row on a phone. */}
                       <span className="min-w-0">
-                        <Link
+                        <RowTitle
                           href={`/listings/${listing.id}`}
-                          className="order__name cartline__name transition-colors hover:text-live"
+                          className="cartline__name transition-colors"
                         >
                           {listing.title}
-                        </Link>
-                        <span className="order__meta block">
+                        </RowTitle>
+                        <RowMeta as="span" className="block">
                           {formatPrice(listing.price_cents)}
                           {listing.shipping_cents > 0
                             ? ` + ${formatPrice(listing.shipping_cents)} shipping`
                             : " · free shipping"}
-                        </span>
+                        </RowMeta>
                         <span className="cartline__remove">
                           <CartRemoveButton listingId={listing.id} />
                         </span>
@@ -302,62 +357,13 @@ export default async function CartPage({
                   Subtotal {formatPrice(sellerGoods)}
                   {sellerShipping > 0 ? ` · shipping ${formatPrice(sellerShipping)}` : ""}
                 </p>
-              </Rv>
+              </Block>
             );
           })}
 
           </div>
 
-          <aside>
-          <Rv className="tile tile--deep lg:sticky lg:top-20" stagger={sellerIds.length}>
-            <div className="tile__head">
-              <SectionLabel variant="heading">Order summary</SectionLabel>
-            </div>
-            <div>
-              <div className="sheet__row">
-                <span>Parts</span>
-                <b>{formatPrice(goods)}</b>
-              </div>
-              <div className="sheet__row">
-                <span>Shipping</span>
-                <b>{shipping > 0 ? formatPrice(shipping) : "Free"}</b>
-              </div>
-              <div className="sheet__row sheet__total">
-                <span>You pay</span>
-                <b>{formatPrice(total)}</b>
-              </div>
-            </div>
-            <p className="spec-note">
-              DRVN&apos;s fee — 10% of the parts plus shipping ({formatPrice(fee)}) — comes out
-              of the seller&apos;s payout, not your total.
-              {sellerIds.length > 1 && (
-                <>
-                  {" "}
-                  This basket covers {sellerIds.length} sellers, so it becomes{" "}
-                  {sellerIds.length} separate orders.
-                </>
-              )}
-            </p>
-
-            {active.length > 0 && checkoutBlocked ? (
-              <p role="status" className="field__hint mt-4">
-                {checkoutBlocked}
-              </p>
-            ) : active.length > 0 ? (
-              <ButtonLink href={checkoutHref} variant="live" className="mt-4 w-full">
-                {checkoutLabel}
-              </ButtonLink>
-            ) : finishCartHref ? (
-              <ButtonLink href={finishCartHref} variant="live" className="mt-4 w-full">
-                Finish checkout
-              </ButtonLink>
-            ) : (
-              <p className="field__hint mt-4">Remove the unavailable lines above to check out.</p>
-            )}
-            <PaymentModeNotice live={paymentsAreLive()} />
-          </Rv>
-          </aside>
-        </section>
+        </SplitView>
       )}
 
       {/* Persistent phone/tablet checkout action. The summary above is the
@@ -382,6 +388,6 @@ export default async function CartPage({
         left="DRVN — nothing is charged until you confirm"
         right={<Link href="/orders">Your orders →</Link>}
       />
-    </div>
+    </PageFrame>
   );
 }

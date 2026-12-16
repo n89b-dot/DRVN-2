@@ -1,6 +1,4 @@
-import Link from "next/link";
 
-import { Rv } from "@/components/livesheet";
 import {
   adminCancelCarryPayout,
   adminReplayWebhookEvent,
@@ -11,7 +9,7 @@ import {
   adminRetryTransfer,
   adminRunTransferWorker,
 } from "@/lib/admin/actions";
-import { payoutAlertChip, refundChip, transferChip } from "@/lib/admin/presentation";
+import { payoutAlertTone, refundTone, transferTone } from "@/lib/admin/presentation";
 import { getPaymentsOps } from "@/lib/admin/queries";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 import { cx, isPersonStub, personLabel } from "@/lib/format";
@@ -19,7 +17,18 @@ import { cx, isPersonStub, personLabel } from "@/lib/format";
 import { ActionDialog } from "../_components/action-dialog";
 import { ConsoleEmpty } from "../_components/console-empty";
 import { PayloadViewer } from "../_components/payload-viewer";
-import { Disclosure, ObjectRow, SearchField, SectionLabel, TextLink } from "@/components/ui";
+import {
+  Badge,
+  buttonClass,
+  Disclosure,
+  ObjectRow,
+  PageHead,
+  RowMeta,
+  RowTitle,
+  SearchField,
+  SectionLabel,
+  TextLink,
+} from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -62,13 +71,13 @@ export default async function AdminPaymentsPage({
 
   return (
     <>
-      <Rv as="header" className="pagehead">
+      <PageHead reveal>
         <h1>Payments ops</h1>
         <p className="pagehead__sub">
           Recovery cases need an audited resolution. Late refund failures require verified seller
           recredit and a settled replacement buyer refund before they can close.
         </p>
-      </Rv>
+      </PageHead>
 
       <form method="get" className="finder mb-6" role="search">
         <div className="finder__main">
@@ -87,12 +96,12 @@ export default async function AdminPaymentsPage({
               <div key={r.id} className="jobrow" data-testid="recovery-case">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <span className="flex items-baseline gap-2">
-                    <span className="chip chip--live">{KIND_LABEL[r.kind] ?? r.kind}</span>
+                    <Badge tone="live">{KIND_LABEL[r.kind] ?? r.kind}</Badge>
                     {r.amount_cents != null && (
                       <span className="kv font-medium">{formatPrice(r.amount_cents)}</span>
                     )}
                   </span>
-                  <span className="order__meta">{new Date(r.created_at).toLocaleString()}</span>
+                  <RowMeta as="span">{new Date(r.created_at).toLocaleString()}</RowMeta>
                 </div>
                 <p className="mt-1 text-body">
                   {r.order_id ? (
@@ -103,13 +112,13 @@ export default async function AdminPaymentsPage({
                     "No order attributed"
                   )}
                 </p>
-                {r.detail && <p className="order__meta mt-0.5">{r.detail}</p>}
+                {r.detail && <RowMeta className="mt-0.5">{r.detail}</RowMeta>}
                 <div className="mt-2">
                   {r.kind === "refund_late_failure" && <ActionDialog
                     action={adminReplaceFailedRefund}
                     title="Replace failed buyer refund"
                     trigger="Replace refund"
-                    triggerClassName="relbtn !static"
+                    triggerClassName={buttonClass("quiet")}
                     hidden={{recovery_id: r.id}}
                     confirmNote="This sends the failed refund amount to the buyer again. Verify any seller repayment first. Repeated submissions resume the recorded replacement; the case remains open until settlement is confirmed."
                     fields={[
@@ -125,7 +134,7 @@ export default async function AdminPaymentsPage({
                       action={adminRetryDisputeRecovery}
                       title="Retry this chargeback"
                       trigger="Retry"
-                      triggerClassName="relbtn !static"
+                      triggerClassName={buttonClass("quiet")}
                       hidden={{ recovery_id: r.id }}
                       confirmNote={`Chargeback ${r.recovery_key.slice("stripe:dispute:".length)} on ${r.order_id ? r.orderTitle : "orders not yet attributed"}, ${r.amount_cents != null ? formatPrice(r.amount_cents) : "amount unknown"}. Replays the Stripe event that held it (or the newest since) through the normal handling, which checks it against the payment again. If it still doesn't match, it stays held for review. A chargeback already settled before the hold can't be retried. Nothing is decided by hand.`}
                       fields={[{ kind: "reason", placeholder: "e.g. The payment record was corrected" }]}
@@ -136,7 +145,7 @@ export default async function AdminPaymentsPage({
                     action={adminResolveRecovery}
                     title="Close recovery case"
                     trigger="Close case"
-                    triggerClassName="relbtn !static"
+                    triggerClassName={buttonClass("quiet")}
                     hidden={{ recovery_id: r.id }}
                     confirmNote={r.kind === "refund_late_failure" ? "Seller repayment alone does not settle this case. The replacement buyer refund must also be completed and linked to the failed refund." : "Recovered = the money is back where it belongs. Written off = the platform absorbs it, on record."}
                     fields={[
@@ -178,11 +187,11 @@ export default async function AdminPaymentsPage({
             <div className="rowlist mt-2">
               {closedRecoveries.map((r) => (
                 <div key={r.id} className="jobrow">
-                  <p className="order__meta">
+                  <RowMeta>
                     {KIND_LABEL[r.kind] ?? r.kind} · {r.status} ·{" "}
                     {r.amount_cents != null ? formatPrice(r.amount_cents) : "—"} — “
                     {r.resolution_note}”
-                  </p>
+                  </RowMeta>
                 </div>
               ))}
             </div>
@@ -199,7 +208,7 @@ export default async function AdminPaymentsPage({
             action={adminRunTransferWorker}
             title="Run background money jobs"
             trigger="Run worker now"
-            triggerClassName="relbtn !static"
+            triggerClassName={buttonClass("quiet")}
             hidden={{}}
             confirmNote="Runs the scheduled money pass now: payouts, expired holds, refunds, returns, disputes, alerts and receipts. Safe to repeat: one transfer per order, ever."
             fields={[{ kind: "reason", placeholder: "e.g. seller finished onboarding, paying out stuck funds" }]}
@@ -223,10 +232,10 @@ export default async function AdminPaymentsPage({
               {ops.stuckIntents.map((i) => (
                 <tr key={i.order_id}>
                   <td>
-                    <Link href={`/admin/orders/${i.order_id}`} className="order__name block hover:text-live">
+                    <RowTitle href={`/admin/orders/${i.order_id}`} className="block">
                       {i.orderTitle}
-                    </Link>
-                    <span className="order__meta">{i.order_id.slice(0, 8)}</span>
+                    </RowTitle>
+                    <RowMeta as="span">{i.order_id.slice(0, 8)}</RowMeta>
                   </td>
                   <td data-label="Seller">
                     <span className={cx(isPersonStub(i.seller) && "person--stub")}>
@@ -237,21 +246,21 @@ export default async function AdminPaymentsPage({
                     {formatPrice(i.amount_cents)}
                   </td>
                   <td data-label="State">
-                    {transferChip(i.status) ? (
-                      <span className={cx("chip", transferChip(i.status))}>
+                    {transferTone(i.status) ? (
+                      <Badge tone={transferTone(i.status) ?? undefined}>
                         {INTENT_LABEL[i.status] ?? i.status}
-                      </span>
+                      </Badge>
                     ) : (
                       <span className="status-plain">{INTENT_LABEL[i.status] ?? i.status}</span>
                     )}
-                    {i.last_error && <span className="order__meta mt-0.5 block">{i.last_error}</span>}
+                    {i.last_error && <RowMeta as="span" className="mt-0.5 block">{i.last_error}</RowMeta>}
                     {i.status === "failed" && i.attempts >= 8 && (
                       <div className="mt-2">
                         <ActionDialog
                           action={adminRetryTransfer}
                           title="Retry seller payout"
                           trigger="Retry payout"
-                          triggerClassName="relbtn !static"
+                          triggerClassName={buttonClass("quiet")}
                           hidden={{ order_id: i.order_id }}
                           confirmNote={
                             i.provider_call_may_have_occurred
@@ -264,9 +273,9 @@ export default async function AdminPaymentsPage({
                       </div>
                     )}
                   </td>
-                  <td className="order__meta" data-label="Available">
+                  <RowMeta as="td" data-label="Available">
                     {i.available_at ? new Date(i.available_at).toLocaleDateString() : "on delivery"}
-                  </td>
+                  </RowMeta>
                 </tr>
               ))}
             </tbody>
@@ -308,7 +317,7 @@ export default async function AdminPaymentsPage({
                       action={adminRetryCarryPayout}
                       title="Retry seller credit payout"
                       trigger="Retry"
-                      triggerClassName="relbtn !static"
+                      triggerClassName={buttonClass("quiet")}
                       hidden={{ payout_id: p.id }}
                       confirmNote={
                         p.provider_call_may_have_occurred
@@ -322,7 +331,7 @@ export default async function AdminPaymentsPage({
                       action={adminCancelCarryPayout}
                       title="Cancel seller credit payout"
                       trigger="Cancel"
-                      triggerClassName="relbtn !static"
+                      triggerClassName={buttonClass("quiet")}
                       triggerDisabled={p.provider_call_may_have_occurred}
                       hidden={{ payout_id: p.id }}
                       danger
@@ -362,28 +371,28 @@ export default async function AdminPaymentsPage({
               {ops.refundOps.map((r) => (
                 <tr key={r.id}>
                   <td>
-                    <Link href={`/admin/orders/${r.order_id}`} className="order__name block hover:text-live">
+                    <RowTitle href={`/admin/orders/${r.order_id}`} className="block">
                       {r.orderTitle}
-                    </Link>
-                    <span className="order__meta">{r.id.slice(0, 8)}</span>
+                    </RowTitle>
+                    <RowMeta as="span">{r.id.slice(0, 8)}</RowMeta>
                   </td>
                   <td className="ledger__num" data-label="Amount">
                     {formatPrice(r.amount_cents)}
                   </td>
                   <td data-label="State">
-                    {refundChip(r.status) ? (
-                      <span className={cx("chip", refundChip(r.status))}>
+                    {refundTone(r.status) ? (
+                      <Badge tone={refundTone(r.status) ?? undefined}>
                         {r.status.replaceAll("_", " ")}
-                      </span>
+                      </Badge>
                     ) : (
                       <span className="status-plain">{r.status.replaceAll("_", " ")}</span>
                     )}
                     {r.attempts > 0 && (
-                      <span className="order__meta mt-0.5 block">attempt {r.attempts}</span>
+                      <RowMeta as="span" className="mt-0.5 block">attempt {r.attempts}</RowMeta>
                     )}
                   </td>
-                  <td className="order__meta" data-label="Requested by">{r.requested_by}</td>
-                  <td className="order__meta" data-label="Last error">{r.last_error ?? "—"}</td>
+                  <RowMeta as="td" data-label="Requested by">{r.requested_by}</RowMeta>
+                  <RowMeta as="td" data-label="Last error">{r.last_error ?? "—"}</RowMeta>
                 </tr>
               ))}
             </tbody>
@@ -405,23 +414,23 @@ export default async function AdminPaymentsPage({
             {ops.alertBacklog.map((alertRow) => (
               <div key={alertRow.id} className="jobrow">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <span className="order__name">{alertRow.title}</span>
-                  {payoutAlertChip(alertRow.status) ? (
-                    <span className={cx("chip", payoutAlertChip(alertRow.status))}>
+                  <RowTitle as="span">{alertRow.title}</RowTitle>
+                  {payoutAlertTone(alertRow.status) ? (
+                    <Badge tone={payoutAlertTone(alertRow.status) ?? undefined}>
                       {alertRow.status}
-                    </span>
+                    </Badge>
                   ) : (
                     <span className="status-plain">{alertRow.status}</span>
                   )}
                 </div>
-                <p className="order__meta">
+                <RowMeta>
                   {alertRow.kind} · {new Date(alertRow.created_at).toLocaleString()}
                   {alertRow.attempts > 0 ? ` · ${alertRow.attempts} attempts` : ""}
                   {alertRow.status === "disabled"
                     ? " · ADMIN_ALERT_WEBHOOK_URL was unset when this was raised"
                     : ""}
                   {alertRow.last_error ? ` — ${alertRow.last_error}` : ""}
-                </p>
+                </RowMeta>
               </div>
             ))}
           </div>
@@ -444,19 +453,19 @@ export default async function AdminPaymentsPage({
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <span className="kv">{e.type}</span>
                   <span className="flex items-baseline gap-2">
-                    <span className="order__meta">
+                    <RowMeta as="span">
                       {new Date(e.receivedAt).toLocaleString()} ·{" "}
                       {e.processedAt
                         ? "processed"
                         : e.failedAttempts > 0
                           ? `not applied · ${e.failedAttempts} failed ${e.failedAttempts === 1 ? "delivery" : "deliveries"}`
                           : "received"}
-                    </span>
+                    </RowMeta>
                     <ActionDialog
                       action={adminReplayWebhookEvent}
                       title={`Replay ${e.type}`}
                       trigger="Replay"
-                      triggerClassName="relbtn !static"
+                      triggerClassName={buttonClass("quiet")}
                       hidden={{ event_id: e.id }}
                       confirmNote={
                         e.payload
@@ -468,12 +477,12 @@ export default async function AdminPaymentsPage({
                     />
                   </span>
                 </div>
-                <p className="order__meta mt-0.5">
+                <RowMeta className="mt-0.5">
                   {e.id}
                   {e.lastFailure && e.lastFailedAt
                     ? ` · last failed ${new Date(e.lastFailedAt).toLocaleString()}: ${e.lastFailure}`
                     : ""}
-                </p>
+                </RowMeta>
                 {e.payload && (
                   <Disclosure className="mt-1" summary="payload">
                     <PayloadViewer payload={e.payload} eventType={e.type} />

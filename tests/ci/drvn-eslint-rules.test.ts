@@ -49,6 +49,21 @@ describe("drvn custom ESLint governance rules", () => {
     expect(lintCode('const a = <div className="tile p-4" />;', file, "no-banned-visual-utilities")).toHaveLength(0);
   });
 
+  it("drvn/no-bare-controls refuses bare form controls in page code and allows them in the shared components", () => {
+    const page = "src/app/(product)/garage/page.tsx";
+    expect(lintCode('const a = <button type="button">Go</button>;', page, "no-bare-controls")).toHaveLength(1);
+    expect(lintCode('const a = <input name="q" />;', page, "no-bare-controls")).toHaveLength(1);
+    expect(lintCode('const a = <input type="hidden" name="id" value="1" />;', page, "no-bare-controls")).toHaveLength(1);
+    expect(lintCode("const a = <select><option /></select>;", "src/features/marketplace/x.tsx", "no-bare-controls")).toHaveLength(1);
+    expect(lintCode("const a = <textarea />;", page, "no-bare-controls")).toHaveLength(1);
+    expect(lintCode("const a = <motion.button />;", page, "no-bare-controls")).toHaveLength(1);
+    expect(lintCode('const a = <Button type="submit">Go</Button>;', page, "no-bare-controls")).toHaveLength(0);
+    expect(lintCode('const a = <PlainInput name="q" />;', page, "no-bare-controls")).toHaveLength(0);
+    expect(lintCode('const a = <button type="button">Go</button>;', "src/components/ui/button.tsx", "no-bare-controls")).toHaveLength(0);
+    expect(lintCode('const a = <input name="q" />;', "src/components/commerce/deal.tsx", "no-bare-controls")).toHaveLength(0);
+    expect(lintCode('const a = <button type="button">Go</button>;', "src/app/(docs)/docs/page.tsx", "no-bare-controls")).toHaveLength(0);
+  });
+
   it("drvn/no-server-imports-in-components blocks server actions and DB/Stripe imports in ui/commerce", () => {
     const uiFile = "src/components/ui/widget.tsx";
     const commerceFile = "src/components/commerce/deal.tsx";

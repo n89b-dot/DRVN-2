@@ -1,6 +1,17 @@
 "use client";
 
-import { Button, Disclosure, TextArea, TextField, TextLink } from "@/components/ui";
+import {
+  Badge,
+  Button,
+  Disclosure,
+  FieldError,
+  FieldHint,
+  HiddenField,
+  PlainInput,
+  TextArea,
+  TextField,
+  TextLink,
+} from "@/components/ui";
 import { useRecoverableAction } from "@/features/commerce/use-recoverable-action";
 import {
   cancelReturn,
@@ -23,14 +34,14 @@ import { formatPrice } from "@/lib/payments/fee";
 
 function Result({ state }: { state: ReturnState }) {
   if (!state.error && !state.ok) return null;
-  return (
-    <p
-      role={state.error ? "alert" : "status"}
-      aria-live="polite"
-      className={state.error ? "field__err" : "chip chip--ok"}
-    >
-      {state.error ?? state.ok}
-    </p>
+  return state.error ? (
+    <FieldError aria-live="polite">
+      {state.error}
+    </FieldError>
+  ) : (
+    <Badge as="p" tone="ok" role="status" aria-live="polite">
+      {state.ok}
+    </Badge>
   );
 }
 
@@ -47,13 +58,13 @@ export function ProposeReturnForm({
 
   return (
     <form onSubmit={(event) => { event.preventDefault(); void action(new FormData(event.currentTarget)); }} className="grid gap-2">
-      <input type="hidden" name="order_id" value={orderId} />
+      <HiddenField name="order_id" value={orderId} />
       {items.length > 1 && (
         <fieldset className="grid gap-1 border-0 p-0">
-          <legend className="field__hint mb-1">What&apos;s coming back?</legend>
+          <FieldHint as="legend" className="mb-1">What&apos;s coming back?</FieldHint>
           {items.map((item) => (
             <label key={item.id} className="flex items-center gap-2 text-micro">
-              <input type="checkbox" name="item_id" value={item.id} defaultChecked className="sq" />
+              <PlainInput type="checkbox" name="item_id" value={item.id} defaultChecked />
               <span className="min-w-0 truncate">
                 {item.title} — {formatPrice(item.priceCents)}
               </span>
@@ -61,10 +72,10 @@ export function ProposeReturnForm({
           ))}
         </fieldset>
       )}
-      <p className="field__hint">
+      <FieldHint>
         The buyer ships it back (label on you); the refund only moves once you
         have the part again — never before.
-      </p>
+      </FieldHint>
       <Button type="submit" loading={pending} pendingLabel="Setting up…">
         Ask for the item back, then refund
       </Button>
@@ -89,7 +100,7 @@ export function ReturnShippingPanel({
     <div className="grid gap-4">
       {sellerPaysPostage && (
         <form onSubmit={(event) => { event.preventDefault(); void labelAction(new FormData(event.currentTarget)); }} className="grid gap-2">
-          <input type="hidden" name="return_id" value={returnId} />
+          <HiddenField name="return_id" value={returnId} />
           <Button type="submit" variant="live" loading={labelPending} pendingLabel="Preparing…">
             Get a prepaid return label
           </Button>
@@ -103,7 +114,7 @@ export function ReturnShippingPanel({
       )}
 
       <form onSubmit={(event) => { event.preventDefault(); void shipAction(new FormData(event.currentTarget)); }} className="grid gap-2">
-        <input type="hidden" name="return_id" value={returnId} />
+        <HiddenField name="return_id" value={returnId} />
         {!labelState.labelUrl && (
           <div className="grid gap-2 sm:grid-cols-2">
             <TextField
@@ -130,7 +141,7 @@ export function ReturnShippingPanel({
       </form>
 
       <form onSubmit={(event) => { event.preventDefault(); void cancelAction(new FormData(event.currentTarget)); }}>
-        <input type="hidden" name="return_id" value={returnId} />
+        <HiddenField name="return_id" value={returnId} />
         <TextLink type="submit" disabled={cancelPending}>
           {cancelPending ? "Withdrawing…" : "Changed your mind? Withdraw the return"}
         </TextLink>
@@ -148,7 +159,7 @@ export function ReturnInspectionPanel({ returnId }: { returnId: string }) {
   return (
     <div className="grid gap-4">
       <form onSubmit={(event) => { event.preventDefault(); void confirmAction(new FormData(event.currentTarget)); }} className="grid gap-2">
-        <input type="hidden" name="return_id" value={returnId} />
+        <HiddenField name="return_id" value={returnId} />
         <Button type="submit" variant="live" loading={confirmPending} pendingLabel="Confirming…">
           It&apos;s back and as expected — refund the buyer
         </Button>
@@ -157,7 +168,7 @@ export function ReturnInspectionPanel({ returnId }: { returnId: string }) {
 
       <Disclosure summary="Wrong item, damaged, or not what you sent?">
         <form onSubmit={(event) => { event.preventDefault(); void problemAction(new FormData(event.currentTarget)); }} className="mt-3 grid gap-2">
-          <input type="hidden" name="return_id" value={returnId} />
+          <HiddenField name="return_id" value={returnId} />
           <TextArea
             id={`ret-problem-${returnId}`}
             label="What's wrong with what came back"
@@ -194,12 +205,12 @@ export function RequestShopReturnForm({
 
   return (
     <form onSubmit={(event) => { event.preventDefault(); void action(new FormData(event.currentTarget)); }} className="grid gap-2">
-      <input type="hidden" name="order_id" value={orderId} />
-      <p className="field__hint">
+      <HiddenField name="order_id" value={orderId} />
+      <FieldHint>
         This shop takes change-of-mind returns for {windowDays} days after
         delivery — until {new Date(deadline).toLocaleDateString()}. You pay the
         return postage; the item price comes back once it&apos;s received.
-      </p>
+      </FieldHint>
       <TextField
         id={`shop-return-reason-${orderId}`}
         label="Why it's coming back (optional)"
@@ -223,14 +234,14 @@ export function ShopReturnApprovalPanel({ returnId }: { returnId: string }) {
   return (
     <div className="grid gap-3">
       <form onSubmit={(event) => { event.preventDefault(); void approveAction(new FormData(event.currentTarget)); }} className="grid gap-2">
-        <input type="hidden" name="return_id" value={returnId} />
+        <HiddenField name="return_id" value={returnId} />
         <Button type="submit" variant="live" loading={approvePending} pendingLabel="Approving…">
           Approve the return
         </Button>
         <Result state={approveState} />
       </form>
       <form onSubmit={(event) => { event.preventDefault(); void rejectAction(new FormData(event.currentTarget)); }}>
-        <input type="hidden" name="return_id" value={returnId} />
+        <HiddenField name="return_id" value={returnId} />
         <TextLink type="submit" disabled={rejectPending}>
           {rejectPending ? "Declining…" : "Decline this request"}
         </TextLink>

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { Alert, Button, TextField, UnconfirmedOutcome } from "@/components/ui";
+import { Alert, Button, FieldError, TextField, UnconfirmedOutcome } from "@/components/ui";
 import { deletionStatusNotice, type DeletionStatus } from "@/lib/account-deletion-status";
 import { useRecoverableAction } from "@/features/commerce/use-recoverable-action";
 
@@ -75,9 +75,9 @@ export function DeleteAccount({ proof, status = null }: { proof: IdentityProof; 
         </Button>
       </div>
       {state.error && (
-        <p role="alert" aria-live="polite" className="field__err">
+        <FieldError aria-live="polite">
           {state.error}
-        </p>
+        </FieldError>
       )}
     </form>
   );

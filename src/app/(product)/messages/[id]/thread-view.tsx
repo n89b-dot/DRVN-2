@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 
 import {
   Button,
+  FieldHint,
   MessageBubble,
   MessageRun,
   TextLink,
@@ -178,12 +179,12 @@ export function ThreadView({
   return (
     <>
       {viewingHistory && (
-        <p className="field__hint">
+        <FieldHint>
           Viewing earlier messages —{" "}
           <TextLink href={basePath}>
             back to the latest →
           </TextLink>
-        </p>
+        </FieldHint>
       )}
 
       <div className="convthread" aria-live="polite" data-testid="conversation">
@@ -196,9 +197,9 @@ export function ThreadView({
         )}
 
         {timeline.length === 0 && (
-          <p className="field__hint text-center">
+          <FieldHint className="text-center">
             Nothing said yet. Questions about fitment, condition or delivery go here — {otherName} sees them straight away.
-          </p>
+          </FieldHint>
         )}
 
         {timeline.map((item) => {

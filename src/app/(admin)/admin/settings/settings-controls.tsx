@@ -4,6 +4,7 @@ import { useActionState, useCallback, useRef, useSyncExternalStore } from "react
 
 import { Icon } from "@/components/ui/icons";
 import { adminSendTestAlert } from "@/lib/admin/actions";
+import { Button, FieldError, RowMeta } from "@/components/ui";
 
 /**
  * The two live controls on the Settings page. Everything else there is
@@ -35,10 +36,10 @@ export function ThemeSetting({ initialNight }: { initialNight: boolean }) {
     listeners.current.forEach((cb) => cb());
   };
   return (
-    <button type="button" className="btn" onClick={toggle} aria-pressed={night}>
+    <Button type="button" onClick={toggle} aria-pressed={night}>
       <Icon name={night ? "moon" : "sun"} className="h-4 w-4" />
       {night ? "Dark" : "Light"}
-    </button>
+    </Button>
   );
 }
 
@@ -46,16 +47,11 @@ export function TestAlertButton({ configured }: { configured: boolean }) {
   const [state, formAction, pending] = useActionState(adminSendTestAlert, null);
   return (
     <form action={formAction}>
-      <button
-        type="submit"
-        className="btn"
-        disabled={!configured || pending}
-        title={configured ? undefined : "Set ADMIN_ALERT_WEBHOOK_URL first"}
-      >
+      <Button type="submit" disabled={!configured || pending} title={configured ? undefined : "Set ADMIN_ALERT_WEBHOOK_URL first"}>
         {pending ? "Sending…" : "Send test alert"}
-      </button>
-      {state?.ok && <p className="order__meta mt-1 text-ok">{state.ok}</p>}
-      {state?.error && <p className="order__meta mt-1 text-live">{state.error}</p>}
+      </Button>
+      {state?.ok && <RowMeta tone="ok" className="mt-1">{state.ok}</RowMeta>}
+      {state?.error && <FieldError className="mt-1">{state.error}</FieldError>}
     </form>
   );
 }
