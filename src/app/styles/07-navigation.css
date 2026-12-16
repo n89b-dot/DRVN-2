@@ -518,6 +518,58 @@
     border-top: 1px solid var(--rule-mid);
     margin-top: 24px;
   }
+  /* The site's footer: columns of links, a short note, then the ruled line. */
+  .foot--columns {
+    display: grid;
+    justify-content: stretch;
+    gap: 32px;
+    border-top: 0;
+    padding-top: 40px;
+  }
+  .foot__cols {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 24px 20px;
+  }
+  .foot__links {
+    display: grid;
+    gap: 8px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .foot__link {
+    font-size: var(--text-small);
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .foot__link:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .foot__base {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-top: 24px;
+    border-top: 1px solid var(--rule-mid);
+  }
+  @media (max-width: 639px) {
+    .foot__cols {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    /* A finger, not a pointer: each link a full touch target tall. */
+    .foot__links {
+      gap: 0;
+      margin-top: 4px;
+    }
+    .foot__link {
+      display: flex;
+      align-items: center;
+      min-height: var(--touch);
+    }
+  }
 
   /* ---------- toast — the sheet speaks back ---------- */
   .toast {

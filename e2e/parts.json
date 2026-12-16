@@ -30,6 +30,7 @@
         "mod-sheet-recovery.spec.ts",
         "negotiation-three-rounds.spec.ts",
         "order-buttons.spec.ts",
+        "orders-pictures.spec.ts",
         "private-photos.spec.ts",
         "report-recovery.spec.ts",
         "social-notification-recovery.spec.ts"
@@ -87,6 +88,7 @@
         "garage-pictures.spec.ts",
         "listing-withdrawal.spec.ts",
         "messages-page.spec.ts",
+        "offers-page.spec.ts",
         "page-fade.spec.ts",
         "profile-page.spec.ts",
         "sell-pictures.spec.ts",

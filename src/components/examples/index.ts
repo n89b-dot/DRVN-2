@@ -21,6 +21,7 @@ import * as Button from "./button.examples";
 import * as CarBand from "./car-band.examples";
 import * as CarHead from "./car-head.examples";
 import * as CategoryShape from "./category-shape.examples";
+import * as CategoryTiles from "./category-tiles.examples";
 import * as ChatComposer from "./chat-composer.examples";
 import * as Checkbox from "./checkbox.examples";
 import * as ChoiceGroup from "./choice-group.examples";
@@ -94,7 +95,9 @@ import * as MotionPolicy from "./motion-policy.examples";
 import * as Note from "./note.examples";
 import * as ObjectRow from "./object-row.examples";
 import * as OfferCard from "./offer-card.examples";
+import * as OfferList from "./offer-list.examples";
 import * as OfferRound from "./offer-round.examples";
+import * as OfferRow from "./offer-row.examples";
 import * as OrderNext from "./order-next.examples";
 import * as PageFade from "./page-fade.examples";
 import * as PageFrame from "./page-frame.examples";
@@ -186,6 +189,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   CarBand,
   CarHead,
   CategoryShape,
+  CategoryTiles,
   ChatComposer,
   Checkbox,
   ChoiceGroup,
@@ -259,7 +263,9 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   Note,
   ObjectRow,
   OfferCard,
+  OfferList,
   OfferRound,
+  OfferRow,
   OrderNext,
   PageFade,
   PageFrame,

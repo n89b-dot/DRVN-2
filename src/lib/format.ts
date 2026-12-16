@@ -136,3 +136,17 @@ export function timeLeftSaid(until: string | number | Date, now: number = Date.n
   if (hours <= 48) return unit(hours, "hour");
   return unit(Math.floor(hours / 24), "day");
 }
+
+/**
+ * A clock time as a person reads it: "1:53 PM", never "01:53 PM". Messages
+ * and Offers both say times this way. `timeZone` is the reader's when the
+ * caller knows it; otherwise the runtime's.
+ */
+export function timeSaid(at: string | number | Date, timeZone?: string): string {
+  return new Date(at).toLocaleTimeString(undefined, { timeZone, hour: "numeric", minute: "2-digit" });
+}
+
+/** A day and a clock time: "Sep 24, 1:53 PM". */
+export function dayTimeSaid(at: string | number | Date, timeZone?: string): string {
+  return new Date(at).toLocaleString(undefined, { timeZone, day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+}
