@@ -43,7 +43,6 @@ export default async function DocsLayout({ children }: { children: ReactNode }) 
           <span className="microlabel">
             <span className="flex flex-wrap gap-4">
               <Link href="/docs/llms.txt">llms.txt</Link>
-              <Link href="/docs/md/index">Markdown index</Link>
               <Link href="/admin">Console</Link>
             </span>
           </span>

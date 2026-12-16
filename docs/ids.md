@@ -15,7 +15,7 @@ The DRVN Intelligence OS (a separate local app) watches this repository and clos
 | Slugged packet | `OS-R-` + slug | `OS-R-cron`, `OS-R-pg` | A packet named for an R item | Yes, for batches |
 | Commerce packet | `OS-p1-commerce` | | The p1 commerce branch | Yes, for batches |
 
-**One N scheme, not two.** The blockers plan's `N1`–`N250` (`docs/plans/2026-11-blockers-resolution.md`) are the OS's own ids from before its 7 November re-read. The OS now numbers the same items `N4xx` and up and keeps the old numbers as aliases. Either resolves to the same item, so a PR that says `N19` and one that says `N420` close the same thing. Prefer the current `N4xx` number in new work. The OS holds the alias table; `docs/plans/2026-11-readiness-crosswalk.md` is a human copy of it, and `docs/plans/2026-11-readiness-crosswalk.json` (regenerate with `npm run docs:crosswalk`) is that copy as data.
+**One N scheme, not two.** The blockers plan's `N1`–`N250` (`docs/plans/2026-11-blockers-resolution.md` (in git history)) are the OS's own ids from before its 7 November re-read. The OS now numbers the same items `N4xx` and up and keeps the old numbers as aliases. Either resolves to the same item, so a PR that says `N19` and one that says `N420` close the same thing. Prefer the current `N4xx` number in new work. The OS holds the alias table; `docs/plans/2026-11-readiness-crosswalk.md` is a human copy of it, and `docs/plans/2026-11-readiness-crosswalk.json` (regenerate with `npm run docs:crosswalk`) is that copy as data.
 
 Ids are case-sensitive and whole tokens: `N410` is an id, `n410` and `N410a` are not. The exact patterns are in `tests/ci/os-ids.ts`, whose `TASK_ID` is copied from the OS's `server/capture/types.ts`.
 

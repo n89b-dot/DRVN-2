@@ -1,6 +1,6 @@
 # Launch configuration
 
-The switch settings DRVN launches with. Recorded 2026-11-10 under plan 2 item A5 (`docs/plans/2026-11-architecture-remediation-plan.md`), approved by Neil with decision DA1 (the cart is not limited to one seller). **Changed 2026-11-24 by Neil's ruling:** importing a listing from a link is on at launch, and so is adding a mod from a shop link, which uses the same key. The agent stays off. Nothing is deleted to reach this configuration: every feature below that is off can be switched on later by setting a variable.
+The switch settings DRVN launches with. Recorded 2026-11-10 under plan 2 item A5 (`docs/plans/2026-11-architecture-remediation-plan.md` (in git history)), approved by Neil with decision DA1 (the cart is not limited to one seller). **Changed 2026-11-24 by Neil's ruling:** importing a listing from a link is on at launch, and so is adding a mod from a shop link, which uses the same key. The agent stays off. Nothing is deleted to reach this configuration: every feature below that is off can be switched on later by setting a variable.
 
 The same record as data is `docs/release-evidence/launch-configuration.json`. `tests/ci/launch-configuration.test.ts` holds the two together and hands the variables to the app's own code to prove what each setting resolves to. The launch-configuration browser lane (plan 2 item A4) builds its environment from that file.
 

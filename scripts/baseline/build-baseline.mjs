@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Plan 2 item A6: writes the one file that builds the database the migration
-// files build. See docs/plans/2026-11-a6-baseline-analysis.md, section 6.
+// files build. See docs/plans/2026-11-a6-baseline-analysis.md (in git history), section 6.
 //
 //   DRVN_SCHEMA_DATABASE_URL=postgresql://supabase_admin:postgres@127.0.0.1:55440/postgres \
 //     node scripts/baseline/build-baseline.mjs --out <file.sql>

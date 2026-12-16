@@ -1,7 +1,7 @@
 # Query plans at volume
 
 > **December 2026.** Explore, the feed and build updates were deleted
-> (`docs/plans/2026-12-marketplace-first-plan.md`, steps 4 to 6): the pages, their
+> (`docs/plans/2026-12-marketplace-first-plan.md` (in git history), steps 4 to 6): the pages, their
 > functions and the five post tables no longer exist, and `scripts/perf/` no
 > longer seeds or measures them. The Explore, feed and update figures below are
 > the record of what was measured at the time and cannot be re-run. Everything
@@ -17,7 +17,7 @@ snapshots, 276k build lines with brand and part number, 20k alternates, 42k
 links, and two skewed products: Brembo `MEGA-1` (≈6,000 sales) and 4,000
 `HOT-k` numbers (≈40 sales each, some for sale). `scripts/perf/b1-gate.sh`
 measured before (main at `20261018100200`), applied B1, and measured again;
-raw results in `scripts/perf/results/b1/`.
+the raw results were written to `scripts/perf/results/b1/` (output, not kept in git since December 2026; the October runs are in git history).
 
 **Vehicle fit is unchanged.** `listing_vehicle_fit` before and after all of
 B1: 3,410,501 rows, identical checksum. Re-resolving every catalogued car's

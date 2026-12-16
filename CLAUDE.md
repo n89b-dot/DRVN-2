@@ -2,9 +2,9 @@
 
 ## Product direction — read before planning product or UI work
 
-The current product definition is `docs/DRVN-PRD-2026-12.md` (approved 2026-12-08); the work that delivers it is `docs/plans/2026-12-marketplace-first-plan.md`, and the ruling is recorded in `docs/decisions/marketplace-first.md`. DRVN launches as the marketplace for parts for modified cars; the community is added later. There is no Explore, no feed and no posting: nothing starts, shows or links to a post, a comment or a reaction, and their code and data are being deleted in the plan's order (the app stops using a thing before the database stops offering it). Home is a page of parts for the member's cars and from sellers they follow; a member's store is the Parts tab on their profile; only a member can be followed, not a car. Never claim more fit than a listing's own fitment shows. `docs/DRVN-PRD-2026-09.md` and `docs/DRVN-PRD-v3.1.md` are superseded. The PRD's non-goals and its "Removed and parked" list are rulings — do not re-propose them. Typeface (IBM Plex), accent and light theme do not change.
+The current product definition is `docs/DRVN-PRD-2026-12.md` (approved 2026-12-08), and the ruling is recorded in `docs/decisions/marketplace-first.md`. The eight-step plan that delivered it merged in December 2026 (#278 to #289) and is in git history. DRVN launches as the marketplace for parts for modified cars; the community is added later. There is no Explore, no feed and no posting: nothing starts, shows or links to a post, a comment or a reaction, and their code and data have been deleted (when removing anything else, the app stops using a thing before the database stops offering it). Home is a page of parts for the member's cars and from sellers they follow; a member's store is the Parts tab on their profile; only a member can be followed, not a car. Never claim more fit than a listing's own fitment shows. `docs/DRVN-PRD-2026-09.md` is superseded. The PRD's non-goals and its "Removed and parked" list are rulings — do not re-propose them. Typeface (IBM Plex), accent and light theme do not change.
 
-The agent and the car-and-parts graph (PRD §4.9 Intelligence, added 2026-10-17) are delivered by `docs/plans/2026-10-agent-and-graph-plan.md`, a repo copy of the living Claude Doc where Neil rules. The shapes every phase builds to (who the agent acts for, capabilities, lock order, the floor and snapshot rules) are fixed in `docs/decisions/agent-foundations.md`. One agent per member; rules set prices, never the model; every task works without it. The agent is off at launch and has no tab or rail row; it is opened from Selling. The mobile bottom bar (N-4, December) is Home · Marketplace · List a part · Garage · Messages.
+The agent and the car-and-parts graph (PRD §4.9 Intelligence, added 2026-10-17) were built to a plan kept as a living Claude Doc where Neil rules; the repo copy is in git history. The shapes every phase built to (who the agent acts for, capabilities, lock order, the floor and snapshot rules) are fixed in `docs/decisions/agent-foundations.md`. One agent per member; rules set prices, never the model; every task works without it. The agent is off at launch and has no tab or rail row; it is opened from Selling. The mobile bottom bar (N-4, December) is Home · Marketplace · List a part · Garage · Messages.
 
 ## Component system — non-negotiable workflow for any UI work
 
@@ -27,14 +27,6 @@ The Intelligence OS closes launch items only on evidence it can read from this r
 
 ## Skills
 
-Committed in `.claude/skills/` — available in local and cloud sessions.
-
-**Design & taste:** `taste-skill` (anti-generic frontend design direction) · `soft-skill` (high-end agency visual polish) · `minimalist-skill` (clean editorial monochrome interfaces) · `design-better` (UX craft and accessibility heuristics) · `design-system` (extract design tokens into docs/design.md)
-
-**Build & iterate:** `build-loop-claude-code` (build, review, test, fix loop) · `iteration-pass` (adversarial polish passes on designs) · `redesign-skill` (upgrade existing UI to premium) · `output-skill` (no truncation, complete code output)
-
-**Reference & visuals:** `mobbin-claude-rodeo` (real-app UI references via Mobbin MCP) · `image-to-code-skill` (generate design images, then implement) · `imagegen-frontend-web` (per-section website design references)
-
-**Thinking & specs:** `constraints-analysis` (pre-mortem on plans and designs) · `spechammer` (turn discussion into design brief) · `phial-forge` (author reusable, potent prompts)
+Not in the repo. The design, build and spec skills (`taste-skill`, `design-better`, `mobbin-claude-rodeo`, `build-loop-claude-code` and the rest) are installed on Neil's Mac in `~/.claude/skills`: a local session has them, a cloud session does not.
 
 The `mobbin` MCP server is declared at project scope in `.mcp.json`.

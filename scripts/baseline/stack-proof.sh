@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Plan 2 item A6 (N1075, N786): the stack-build proof of the baseline.
 # Run by .github/workflows/baseline-proof.yml (started by hand), never by a
-# push or a pull request. docs/plans/2026-11-a6-baseline-analysis.md section 5
+# push or a pull request. docs/plans/2026-11-a6-baseline-analysis.md (in git history) section 5
 # says why a stack build is proven apart from the guard build: real Storage and
 # Auth tables, and the files applied by the Supabase CLI as `postgres`, not as
 # `supabase_admin`.

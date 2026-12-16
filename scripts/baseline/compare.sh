@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Plan 2 item A6: is database B (built from the baseline alone) the database A
 # (built from the migration files)? Four comparisons, each of which must come
-# back empty; docs/plans/2026-11-a6-baseline-analysis.md section 5 says why
+# back empty; docs/plans/2026-11-a6-baseline-analysis.md (in git history) section 5 says why
 # these four. It reads databases and changes none.
 #
 #   bash scripts/baseline/compare.sh capture <database url> <dir>

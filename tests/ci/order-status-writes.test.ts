@@ -189,7 +189,7 @@ describe("the application does not write an order's status (plan 2 A2)", () => {
     const writes = files.flatMap((file) =>
       directOrderStatusWrites(fs.readFileSync(file, "utf8")).map((hit) => `${path.relative(root, file)}:${hit.line} ${hit.why}`),
     );
-    expect(writes, "an order's status changes through a database function (docs/site/domain-states.md); add one, do not write the column").toEqual([]);
+    expect(writes, "an order's status changes through a database function (the moves are in src/lib/domain/states.ts); add one, do not write the column").toEqual([]);
   });
 
   it("the four places that did now call the database's functions", () => {

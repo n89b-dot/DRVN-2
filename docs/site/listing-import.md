@@ -3,8 +3,7 @@
 > Source of truth: `src/lib/listing-import/` (policy, fetch, adapters,
 > extraction, engine), `src/app/(product)/sell/import/` (flow UI + actions),
 > `supabase/migrations/0047_listing_imports.sql`, and
-> `src/lib/domain/states.ts` (`IMPORT_TRANSITIONS`, rendered in
-> [domain-states](domain-states.md)). Product spec:
+> `src/lib/domain/states.ts` (`IMPORT_TRANSITIONS`). Product spec:
 > [listing-importer-spec](../listing-importer-spec.md).
 
 The importer turns a seller's existing external post (URL or pasted text) into

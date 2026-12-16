@@ -8,9 +8,9 @@
 >
 > **Direction changed on 2026-12-08.** DRVN launches as the marketplace for parts for modified
 > cars; Explore, the Home feed and posting were removed and the community is added later
-> ([decision](decisions/marketplace-first.md), [build plan](plans/2026-12-marketplace-first-plan.md)).
+> ([decision](decisions/marketplace-first.md), build plan (in git history)).
 > This document was rewritten to that direction on 2026-12-08. The September 2026 framing
-> ("one product with two front doors") and [DRVN-PRD-v3.1.md](DRVN-PRD-v3.1.md) before it are
+> ("one product with two front doors") and DRVN-PRD-v3.1.md (in git history) before it are
 > superseded; [DRVN-PRD-2026-09.md](DRVN-PRD-2026-09.md) is kept as history.
 
 ## What DRVN essentially is
@@ -82,7 +82,7 @@ itself: the car is the context for every part.) Eight principles drive every dec
 
 DRVN stays the car-centred marketplace above. Two things are being added
 underneath and on top of it ([PRD §4.9](DRVN-PRD-2026-12.md),
-[plan](plans/2026-10-agent-and-graph-plan.md)):
+plan (in git history)):
 
 - **A structured map of cars and parts.** Which generation a car is, which listings are the
   same product, and what fits what, with the evidence for each answer. It makes fitment,
@@ -120,7 +120,7 @@ left collapsing sidebar rather than a top nav.
 > today is **Livesheet**: IBM Plex Sans/Mono, light-first paper `#efede6` / ink `#20232a`,
 > a single signal accent (live `#f03a20`), and a descending radius scale (16/10/6/3).
 > Details live in the in-app `/docs` microsite and
-> [docs/livesheet-inventory.md](livesheet-inventory.md).
+> docs/livesheet-inventory.md (in git history).
 
 ### Dark, premium, enthusiast-native — but disciplined
 The palette is dark by design (app background `#1A1D1F`), because automotive photography —
@@ -263,6 +263,6 @@ reports/payments-ops/settings surfaces). The schema stands at **28 applied migra
 and CI runs typecheck/lint/unit tests, the SQL guard suites (`purchase_guard`,
 `admin_guard`) against a real Postgres, and the E2E specs. For history see
 [CHANGELOG.md](../CHANGELOG.md); for the original as-built requirements see
-[DRVN-PRD-v3.1.md](DRVN-PRD-v3.1.md) (retained as design rationale).
+DRVN-PRD-v3.1.md (in git history) (retained as design rationale).
 
 > **Show your build. Sell your parts. Find what fits.**

@@ -1,20 +1,11 @@
-import { readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-
 import { describe, expect, it } from "vitest";
 
-import { renderImplementationMarkdown, spliceImplementationBlock } from "./implementation-docs";
 import { GROUPS, IMPLEMENTATION_REGISTRY } from "./implementation-registry";
 
 /**
- * Governance: the implementation record in docs/site/implementation.md is
- * derived from src/lib/docs/implementation-registry.ts. When the registry
- * changes, run `npm run docs:implementation` to regenerate the block — this
- * test fails until the two agree.
+ * Governance: src/lib/docs/implementation-registry.ts is the typed data source
+ * behind /docs/implementation. Ensure ids, groups, and dependencies stay valid.
  */
-
-const DOC = join(__dirname, "..", "..", "..", "docs", "site", "implementation.md");
-
 describe("implementation registry", () => {
   it("has unique ids and resolvable dependencies", () => {
     const ids = new Set<string>();
@@ -37,18 +28,5 @@ describe("implementation registry", () => {
         ).toBeTruthy();
       }
     }
-  });
-
-  it("matches docs/site/implementation.md (regenerate with `npm run docs:implementation`)", () => {
-    const doc = readFileSync(DOC, "utf8");
-    const expected = renderImplementationMarkdown();
-    if (process.env.UPDATE_DOCS) {
-      writeFileSync(DOC, spliceImplementationBlock(doc, expected));
-      return;
-    }
-    expect(
-      doc.indexOf(expected),
-      "The generated block in docs/site/implementation.md is stale — run `npm run docs:implementation`.",
-    ).toBeGreaterThan(-1);
   });
 });

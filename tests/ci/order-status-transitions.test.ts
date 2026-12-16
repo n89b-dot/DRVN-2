@@ -3,7 +3,7 @@
 // (20261111120000). That table is the one place the moves are written. Its
 // rows are in the checked-in snapshot (supabase/schema/reference-data, kept
 // current by CI's sql-guard job), and src/lib/domain/states.ts
-// ORDER_TRANSITIONS, from which docs/site/domain-states.md is generated, must
+// ORDER_TRANSITIONS must
 // say exactly the same thing, pair by pair, over all 10 x 10.
 import fs from "node:fs";
 import path from "node:path";
