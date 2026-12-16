@@ -448,9 +448,7 @@
   }
   .week__day--hot .tag {
     display: block;
-    font-family: var(--mono);
     font-size: var(--text-label);
-    letter-spacing: 0.14em;
     margin-top: 4px;
   }
 

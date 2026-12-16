@@ -411,18 +411,18 @@
      area (4px top + 24px badge + 20px) rather than merely its badge. */
   @media (pointer: coarse) {
   }
+  /* A photo's tag ("Cover"): a word on a black pill, not set in capitals. */
   .thumb__tag {
     position: absolute;
     left: 4px;
     bottom: 4px;
-    font-family: var(--mono);
+    font-family: var(--sans);
     font-size: var(--text-label);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    font-weight: 600;
     background: var(--ink);
     color: var(--on-ink);
     padding: 2px 8px;
-    border-radius: var(--r-chip);
+    border-radius: var(--radius-pill);
   }
   .thumb--ghost {
     border: 1px dashed var(--dimline);
@@ -1431,6 +1431,11 @@
     padding: 16px 20px;
     border-radius: var(--radius-block);
     background: var(--canvas-2);
+  }
+  /* Figures under an alert stand the same distance off it as from each
+     other, so a white alert never runs into the white tiles. */
+  .alert + .deck--kpi {
+    margin-top: 16px;
   }
   .alert__ico {
     font-size: var(--text-body);
