@@ -58,7 +58,9 @@ test.describe.serial("feature regressions", () => {
     await expect(partsForSale(page).getByText(pnTitle)).toBeVisible();
     // The shopping card and detail both preserve the original identifier.
     await partsForSale(page).getByRole("listitem").getByRole("link").filter({ hasText: pnTitle }).first().click();
-    await expect(page.getByRole("heading", { name: pnTitle, exact: true })).toBeVisible();
+    // The card's own title is a heading too: wait for the part's page first.
+    await expect(page).toHaveURL(/\/listings\/[\w-]+/);
+    await expect(page.getByRole("heading", { level: 1, name: pnTitle, exact: true })).toBeVisible();
     await expect(page.getByText(PART_NUMBER).first()).toBeVisible();
     expect(prefetchedListings).toEqual([]);
   });

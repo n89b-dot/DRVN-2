@@ -78,11 +78,16 @@ test("guest exact identifier, complete card facts, detail and source-build retur
   await expect(card.getByText("$15 shipping", { exact: true })).toBeVisible();
   // The title, by its name: the card's first link is the car it came off.
   await card.getByRole("link", { name: primaryTitle, exact: true }).click();
-  await expect(page.getByRole("heading", { name: primaryTitle, exact: true })).toBeVisible();
+  // The card's own title is a heading too, so wait for the part's address
+  // first, then its page title (the page's h1).
+  await expect(page).toHaveURL(new RegExp(`/listings/${primary}\\?`));
+  await expect(page.getByRole("heading", { level: 1, name: primaryTitle, exact: true })).toBeVisible();
   expect(new URL(page.url()).searchParams.get("from")).toBe(path);
   await page.locator(`a[href^="/cars/${sourceSlug}?"]`).click();
+  await expect(page).toHaveURL(new RegExp(`/cars/${sourceSlug}\\?`));
   await expect(page.getByRole("link", { name: /Back to the part/ })).toBeVisible();
   await page.getByRole("link", { name: /Back to the part/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/listings/${primary}(\\?|$)`));
   await page.getByRole("navigation", { name: "Return to results" }).getByRole("link").click();
   await expect(page).toHaveURL(path);
 });
