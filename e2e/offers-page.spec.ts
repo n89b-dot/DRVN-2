@@ -229,8 +229,8 @@ test.describe("Offers (6.4d)", () => {
       const seller = await signedIn(browser, fixture.sellerEmail, fixture.password);
       await seller.goto("/offers");
       const row = seller.getByRole("list", { name: "Offers", exact: true }).getByRole("link").filter({ hasText: "Coilovers" });
-      await expect(row.locator(".offerrow__amount")).toHaveText("$1,400");
-      await expect(row).toContainText("Offered $1,200 · on $1,450 · −3%");
+      // The row leads with the counter; the buyer's offer only in the smaller line under it.
+      await expect(row).toContainText(/\$1,400\s*Offered \$1,200 · on \$1,450 · −3%/);
       await seller.goto(`/offers/${fixture.counteredId}`);
       const offer = seller.getByRole("region", { name: /^Offer on / });
       await expect(offer.getByText("$1,400", { exact: true })).toHaveCount(1);
