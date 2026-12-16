@@ -171,7 +171,7 @@ describe("Clear chat drops the photos waiting to send (OS-W08 follow-up)", () =>
   /** After a clear: no thumbnail, no photo-job choice, the preview released, and the next message carries neither. */
   async function expectNothingAttached() {
     expect(thumbs()).toHaveLength(0);
-    expect(container.textContent).not.toContain("Photos for:");
+    expect(container.textContent).not.toContain("Photos for");
     expect(revoked).toEqual(["blob:preview-1"]);
     mocks.send.mockResolvedValue({ messages: [message("m-3", "member", "hello"), message("m-4", "agent", "Hi.")] });
     type("hello");

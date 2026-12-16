@@ -2,17 +2,20 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { ChosenPiece } from "./chosen-piece";
+
 export type SheetTab = {
   key: string;
   label: string;
-  /** Rendered as a mono suffix; `live` paints it in the signal colour. */
+  /** Rendered after the label. `live` keeps the meaning only: a count is never red. */
   count?: number | null;
   live?: boolean;
   panel: React.ReactNode;
 };
 
 /**
- * Real tabs — panel switching, not scroll anchoring.
+ * Real tabs — panel switching, not scroll anchoring. Tuner draws them as one
+ * grey segmented pill whose black piece slides to the chosen tab.
  *
  * Why URL-backed (`?view=…`) rather than plain client state: these are public,
  * server-rendered pages whose whole purpose is to be linked to. "Look at the
@@ -114,6 +117,7 @@ export function SheetTabs({
   return (
     <>
       <div className="tabstrip" role="tablist" aria-label={label}>
+        <ChosenPiece />
         {tabs.map((tab) => {
           const isActive = tab.key === active;
           return (
@@ -131,7 +135,6 @@ export function SheetTabs({
               }}
               onClick={() => select(tab.key)}
               onKeyDown={onKeyDown}
-              className="fbtn"
             >
               {tab.label}
               {tab.count != null && tab.count > 0 && (

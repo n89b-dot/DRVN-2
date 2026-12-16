@@ -313,19 +313,11 @@
   gap: 8px;
   min-width: 0;
 }
+/* The card is narrow, so its two pills take the card's width and a little
+   less side room; their look is the button's own. */
 .qcom .btn {
   width: 100%;
-  min-height: var(--touch);
-  padding: 0 12px;
-  font-size: var(--text-label-10);
-  /* 500 is Plex Mono's heaviest loaded cut — 600+ would faux-bold. */
-  font-weight: 500;
-  letter-spacing: 0.09em;
-  border-radius: var(--r-ctl);
-}
-.qcom .btn::before,
-.qcom .btn::after {
-  display: none;
+  padding-inline: 12px;
 }
 .qcom__buy {
   min-width: 0;
@@ -351,16 +343,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-@media (hover: none), (pointer: coarse) {
-  .qcom .btn {
-    min-height: 40px;
-  }
-}
-@media (max-width: 640px) {
-  .qcom .btn {
-    min-height: 40px;
-  }
 }
 .qcom__err {
   display: block;
@@ -514,6 +496,24 @@
   font-weight: 500;
 }
 
+/* A tab or chip inside a strip that scrolls sideways would lose the edges
+   of the global focus ring (2px drawn 3px out) to the strip's clip. Here it
+   is drawn closer, inside the room the strip already has: 1px out within a
+   tab strip's 4px of padding, flush within a phone chip row's 2px. The
+   focused one rises above its neighbours so the ring isn't covered across
+   the 2px gap. Nothing about the strip moves. */
+.tabstrip [role="tab"]:focus-visible,
+.familynav__item:focus-visible {
+  outline-offset: 1px;
+  z-index: 2;
+}
+@media (max-width: 760px) {
+  .filters--scroll > .fbtn:focus-visible {
+    outline-offset: 0;
+    z-index: 4;
+  }
+}
+
 /* The prefixed field's input fills its plate and draws no ring of its own —
    `.ctl__prefix:focus-within` rings the whole control. */
 .ctl__prefix .ctl {
@@ -558,10 +558,6 @@
   grid-column: 3;
   align-self: center;
   margin: 0;
-}
-.peoplerows .order__actions .btn {
-  min-height: 40px;
-  padding: 8px 16px;
 }
 
 /* ---------- skip link (R3): visually hidden until focused ---------- */
@@ -1061,8 +1057,7 @@ a.byline:hover {
 .catside__row[aria-current="page"] { background: var(--ink); color: var(--paper); }
 /* Night: a selected row or chip is a raised plate with an accent edge, not a
    white-inverted block glaring out of the graphite sheet. */
-[data-theme="dark"] .catside__row[aria-current="page"],
-[data-theme="dark"] .fbtn.is-on:not([role="tab"]) {
+[data-theme="dark"] .catside__row[aria-current="page"] {
   background: var(--tile);
   color: var(--ink);
   box-shadow: inset 0 0 0 1px var(--rule-mid), inset 3px 0 0 var(--live);

@@ -69,7 +69,7 @@ export default async function AccountDeletionStatusPage({ params }: { params: Pr
               that holds it is one sign-in away. */}
           {holdOrderId && (
             <div className="mt-5">
-              <ButtonLink href={`/login?next=${encodeURIComponent(`/orders/${holdOrderId}`)}`}>{blockerCode === "open_chargeback" ? "Sign in to see the order" : "Sign in to settle it"}</ButtonLink>
+              <ButtonLink href={`/login?next=${encodeURIComponent(`/orders/${holdOrderId}`)}`} variant="live">{blockerCode === "open_chargeback" ? "Sign in to see the order" : "Sign in to settle it"}</ButtonLink>
             </div>
           )}
           {updatedAt && (

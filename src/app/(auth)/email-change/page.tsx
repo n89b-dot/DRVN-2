@@ -32,9 +32,9 @@ export default async function EmailChangeResultPage({
 
       <div className="mt-5">
         {viewer ? (
-          <ButtonLink href="/settings?changed=email">Go to Settings</ButtonLink>
+          <ButtonLink href="/settings?changed=email" variant="live">Go to Settings</ButtonLink>
         ) : (
-          <ButtonLink href={`/login?next=${encodeURIComponent("/settings?changed=email")}`}>Sign in</ButtonLink>
+          <ButtonLink href={`/login?next=${encodeURIComponent("/settings?changed=email")}`} variant="live">Sign in</ButtonLink>
         )}
       </div>
 

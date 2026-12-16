@@ -63,7 +63,8 @@ export function ActionDialog({
   hidden: Record<string, string>;
   fields: ActionField[];
   submitLabel: string;
-  /** Money-moving / destructive actions get the one --live button. */
+  /** Marks a money-moving or destructive action. The submit is the dialog's
+   * one black button either way; danger is said in words, never in red. */
   danger?: boolean;
   /** A sentence above the form spelling out what will happen. */
   confirmNote?: string;
@@ -235,6 +236,7 @@ export function ActionDialog({
 
             {uncertain ? (
               <Button
+                variant="live"
                 onClick={() => {
                   setUncertain(false);
                   setState(null);
@@ -247,7 +249,8 @@ export function ActionDialog({
             ) : (
               <Button
                 type="submit"
-                variant={danger ? "live" : "default"}
+                variant="live"
+                data-destructive={danger || undefined}
                 disabled={pending}
                 className={pending ? "opacity-60" : undefined}
               >

@@ -190,7 +190,7 @@ export function ShippingSection({
         <ActionFooter
           status={state.ok ? { kind: "ok", message: state.ok } : null}
         >
-          <Button type="submit" loading={pending} pendingLabel="Saving…">
+          <Button type="submit" variant="live" loading={pending} pendingLabel="Saving…">
             Save shipping details
           </Button>
         </ActionFooter>

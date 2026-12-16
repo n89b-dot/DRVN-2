@@ -451,7 +451,7 @@ export default async function ListingPage({
                  Status changes (pause, archive) stay in My Listings, which
                  owns that workflow and its payout checks. */
               <div className="mt-5 grid gap-2">
-                <ButtonLink href={`/listings/${listing.id}/edit`} className="w-full">
+                <ButtonLink href={`/listings/${listing.id}/edit`} variant="live" className="w-full">
                   Edit listing
                 </ButtonLink>
                 <ButtonLink href={`/offers?listing=${listing.id}`} variant="ghost" className="w-full">

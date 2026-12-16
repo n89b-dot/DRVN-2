@@ -1082,7 +1082,6 @@ a.cartbtn:hover {
   }
   /* The one button takes the row; the two quiet links share the next. */
   .gsheet__rail .btn {
-    min-height: var(--touch);
     flex: 1 1 100%;
   }
   /* Quiet in voice, not in reach: the links keep a full 40px tap height. */
@@ -1327,6 +1326,8 @@ a.cartbtn:hover {
   }
 
   .filters {
+    position: relative;
+    isolation: isolate;
     display: flex;
     gap: 8px;
     flex-wrap: wrap;
@@ -1506,61 +1507,94 @@ a.cartbtn:hover {
     flex-wrap: wrap;
     margin: -16px 0 24px;
   }
+  /* An applied filter is a chosen thing, so it is black (DESIGN.md: black
+     is what you have chosen), and it carries the cross that lets it go. */
   a.chip--x {
-    background: var(--ghost);
-    color: var(--ink);
-    min-height: 32px;
-    transition: background var(--t-fast) ease;
+    min-height: var(--touch);
+    padding: 8px 16px;
+    border-radius: var(--radius-pill);
+    background: var(--ink);
+    color: var(--on-ink);
+    font-family: var(--sans);
+    font-size: var(--text-control);
+    line-height: var(--text-control--line-height);
+    font-weight: var(--text-control--font-weight);
+    letter-spacing: var(--text-control--letter-spacing);
+    text-transform: none;
+    transition:
+      transform var(--t-press-back) var(--ease-spring),
+      background var(--t-fade-out) var(--ease-fade);
   }
   a.chip--x:hover {
-    background: var(--ghost-strong);
+    background: var(--ink-hover);
+  }
+  a.chip--x:active {
+    transform: scale(var(--press-scale));
+    transition-duration: var(--t-press);
   }
   a.chip--x span[aria-hidden] {
-    color: var(--dim);
+    color: inherit;
   }
+  /* ---------- chips — Tuner's pills ----------
+     A chip is a grey pill; the chosen one is black (DESIGN.md, "Colour").
+     In a FilterGroup with one chip chosen, the black is a separate piece
+     (`.chosen-piece`) that slides to the new choice, and the chosen chip
+     lets it show through. A long label (a car's full name) wraps inside its
+     pill rather than running off the row. */
   .fbtn {
-    font-family: var(--mono);
-    font-size: var(--text-label);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    padding: 8px 12px;
-    /* The 40px touch floor stays (docs/site/rules.md); what stopped a chip
-       row reading as a wall of buttons is the hairline outline at rest
-       instead of a filled plate — ink only when on. */
-    min-height: var(--touch);
+    position: relative;
+    z-index: 1;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 8px;
-    border-radius: var(--r-ctl);
-    background: transparent;
-    box-shadow: inset 0 0 0 1px var(--rule-mid);
-    color: var(--dim);
+    max-width: 100%;
+    min-height: var(--touch);
+    padding: 8px 16px;
+    border-radius: var(--radius-pill);
+    font-family: var(--sans);
+    font-size: var(--text-control);
+    line-height: var(--text-control--line-height);
+    font-weight: var(--text-control--font-weight);
+    letter-spacing: var(--text-control--letter-spacing);
+    text-transform: none;
+    text-align: center;
+    background: var(--canvas-2);
+    color: var(--ink);
     transition:
-      background var(--t-fast) ease,
-      color var(--t-fast) ease;
+      transform var(--t-press-back) var(--ease-spring),
+      background var(--t-fade-out) var(--ease-fade),
+      color var(--t-fade-out) var(--ease-fade);
   }
   .fbtn:hover {
-    color: var(--ink);
+    background: var(--canvas-3);
+  }
+  .fbtn:active {
+    transform: scale(var(--press-scale));
+    transition-duration: var(--t-press);
+  }
+  .fbtn.is-on,
+  .fbtn[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+  /* The piece draws the black; the chosen chip's words sit on it. */
+  .has-piece > .fbtn.is-on,
+  .has-piece > .fbtn[aria-pressed="true"] {
+    z-index: 3;
+    background: transparent;
   }
   /* Primary chip rows — browse-by-category and anywhere else a chip row IS
-     the navigation, not a refinement. Same design, a full size up. */
+     the navigation, not a refinement: the full control height. */
   .filters--roomy {
     gap: 8px;
   }
   .filters--roomy .fbtn {
-    font-size: var(--text-label);
-    letter-spacing: 0.09em;
-    padding: 12px 20px;
+    min-height: var(--touch-control);
+    padding: 8px 20px;
   }
-  .fbtn.is-on {
-    background: var(--ink);
-    color: var(--on-ink);
-    box-shadow: none;
-  }
-  /* A chip's count is a quiet number after the label. Unstyled outside the
-     tab strip it fused into the word ("M4 COMPETITION2"). */
-  /* No opacity: at 0.6 the --dim count read 2.58:1 on paper (WCAG needs
-     4.5:1); it stays quiet by taking the chip's own --dim colour. */
+  /* A chip's count is a quiet number after the label, in the chip's own
+     colour: a count is never red (DESIGN.md, "Colour"). */
   .fbtn .n {
     font-variant-numeric: tabular-nums;
   }
@@ -1578,10 +1612,17 @@ a.cartbtn:hover {
       margin-left: calc(var(--gutter, 0px) * -1);
       margin-right: calc(var(--gutter, 0px) * -1);
       padding: 2px var(--gutter, 0px);
-      scroll-padding-left: var(--gutter, 0px);
+      scroll-padding-inline: var(--gutter, 0px);
     }
     .filters--scroll::-webkit-scrollbar {
       display: none;
+    }
+    /* The end padding is dropped once scrolled to the end; this keeps a
+       sliver past the last chip, so its focus ring isn't cut at the edge. */
+    .filters--scroll::after {
+      content: "";
+      flex: none;
+      width: 1px;
     }
     .filters--scroll > * {
       flex: none;
@@ -1610,9 +1651,9 @@ a.cartbtn:hover {
       justify-content: center;
       gap: 4px;
       min-height: 56px;
-      padding: 8px 2px;
-      font-size: var(--text-label-10);
-      letter-spacing: 0.04em;
+      padding: 8px 4px;
+      font-size: var(--text-label);
+      line-height: var(--text-label--line-height);
       min-width: 0;
       text-align: center;
     }
@@ -1627,22 +1668,11 @@ a.cartbtn:hover {
     gap: 8px;
     margin-top: 0;
   }
+  /* Secondary refinements: the same pill a step smaller. The 40px touch
+     floor holds; the words give up a size instead. */
   .filters--sub .fbtn {
-    /* Quieter than the primary register, but the 40px touch floor holds —
-       the box keeps its height and gives up weight instead. */
     padding: 8px 12px;
-    font-size: var(--text-label-11);
-    letter-spacing: 0.08em;
-    background: transparent;
-    border: 1px solid var(--rule-soft);
-  }
-  .filters--sub .fbtn.is-on {
-    background: var(--ink);
-    color: var(--on-ink);
-    border-color: var(--ink);
-  }
-  .fbtn[aria-pressed="true"] {
-    background: var(--live);
-    color: var(--on-ink);
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
   }
 }

@@ -77,7 +77,10 @@ test.describe.serial("Marketplace family", () => {
     await page.getByRole("button", { name: /open the index/i }).click();
     const index = page.getByRole("dialog", { name: /navigation index/i });
     // Index rows carry their register number and note in the accessible name,
-    // so the destination itself is the stable thing to assert on.
+    // so the destination itself is the stable thing to assert on. The links
+    // arrive a moment after the dialog opens: wait for Marketplace before
+    // reading the list, or it is read empty.
+    await expect(index.locator('a[href="/marketplace"]').first()).toBeVisible();
     const hrefs = await index.locator("a").evaluateAll((els) =>
       els.map((el) => el.getAttribute("href"))
     );

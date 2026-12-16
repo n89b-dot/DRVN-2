@@ -111,9 +111,16 @@ test.describe.serial("mobile remediation", () => {
       expect(strip_.tabCount, `tab count @ ${width}`).toBeGreaterThan(1);
 
       if (width === 1440) {
-        // Nothing to wrap at desktop width — the strip goes back to being a
-        // plain wrapping chip row rather than a permanently scrollable one.
-        expect(strip_.flexWrap, `.tabstrip must wrap again @ ${width}`).toBe("wrap");
+        // Tuner's tab strip is one pill on one line at every width (DESIGN.md;
+        // the old look wrapped it into a chip row at desktop). What matters
+        // now is that it stays one row and no tab is lost: each one sits
+        // inside the strip, or the strip scrolls sideways to reach it.
+        expect(strip_.rows, `every tab must share one row @ ${width}`).toBe(1);
+        if (strip_.scrollWidth <= strip_.clientWidth) {
+          expect(strip_.clipped, `a tab is clipped by a strip that doesn't scroll @ ${width}`).toBe(0);
+        } else {
+          expect(strip_.overflowX, `a strip wider than its room must scroll sideways @ ${width}`).toMatch(/auto|scroll/);
+        }
         continue;
       }
 
