@@ -325,7 +325,8 @@ test("sold and unavailable saved parts stay understandable and can be removed", 
 //
 // Each state is its own step, and a state that fails does not stop the rest:
 // the failures are reported together at the end, so one bad state never costs
-// the other pictures. The states that need no new data go first.
+// the other pictures. The two photo states go first, so nothing before
+// them can cost those pictures.
 test("part page pictures: every state, at 390 and 1440, light and dark (6.1a)", async ({ browser }, testInfo) => {
   test.setTimeout(900_000);
   const failures: string[] = [];
@@ -333,20 +334,35 @@ test("part page pictures: every state, at 390 and 1440, light and dark (6.1a)", 
   const storage = process.env.NEXT_PUBLIC_SUPABASE_URL!.replace(/\/$/, "");
   const from = encodeURIComponent(`/marketplace?vehicle=${bmw}&vyear=2018`);
   type Shot = { name: string; path: () => string; title: () => string; as?: "seller" | "buyer"; check?: string; photos?: number };
+  // Each person signs in once and every picture reuses the session: the
+  // app limits how often one email may sign in, and a sign-in per picture
+  // ran into it.
+  type Session = Awaited<ReturnType<import("@playwright/test").BrowserContext["storageState"]>>;
+  const sessions: Partial<Record<"seller" | "buyer", Session>> = {};
+  const session = async (who: "seller" | "buyer") => {
+    if (sessions[who]) return sessions[who];
+    const context = await browser.newContext({ baseURL });
+    try {
+      const page = await context.newPage();
+      await page.goto("/login");
+      await page.getByLabel(/email/i).fill(who === "seller" ? `shopping-seller-${stamp}@example.test` : email);
+      await page.getByLabel(/^password$/i).fill(password);
+      await page.getByRole("button", { name: /log in|sign in/i }).click();
+      await expect(page).not.toHaveURL(/\/login/);
+      sessions[who] = await context.storageState();
+      return sessions[who];
+    } finally {
+      await context.close();
+    }
+  };
   const picture = async (shot: Shot) => {
     for (const theme of ["light", "dark"] as const) {
       for (const width of [390, 1440]) {
-        const context = await browser.newContext({ baseURL, viewport: { width, height: 900 } });
+        let context;
         try {
+          context = await browser.newContext({ baseURL, viewport: { width, height: 900 }, storageState: shot.as ? await session(shot.as) : undefined });
           if (theme === "dark") await context.addCookies([{ name: "ls-theme", value: "night", url: baseURL }]);
           const page = await context.newPage();
-          if (shot.as) {
-            await page.goto("/login");
-            await page.getByLabel(/email/i).fill(shot.as === "seller" ? `shopping-seller-${stamp}@example.test` : email);
-            await page.getByLabel(/^password$/i).fill(password);
-            await page.getByRole("button", { name: /log in|sign in/i }).click();
-            await expect(page).not.toHaveURL(/\/login/);
-          }
           await page.goto(shot.path());
           await expect(page.getByRole("heading", { level: 1, name: shot.title() })).toBeVisible();
           if (theme === "dark") await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
@@ -354,8 +370,13 @@ test("part page pictures: every state, at 390 and 1440, light and dark (6.1a)", 
           if (shot.check) await expect(page.getByTestId("listing-rail").getByText(shot.check, { exact: true })).toBeVisible();
           if (shot.as === "seller") await expect(page.getByTestId("listing-rail").getByRole("link", { name: "Edit listing", exact: true })).toBeVisible();
           if (shot.photos) {
-            await expect(page.getByTestId("no-photo")).toHaveCount(0);
-            // Every photo drawn before the picture is taken.
+            // This part's own photos: its gallery, not the other parts on
+            // the page (More from this seller has none). The main photo has
+            // loaded, since a photo that fails draws the no-photo mark too.
+            const gallery = page.getByTestId("listing-gallery");
+            await expect(gallery.getByTestId("no-photo")).toHaveCount(0);
+            await expect.poll(() => gallery.locator("img").first().evaluate((img) => (img as HTMLImageElement).naturalWidth), { timeout: 15_000 }).toBeGreaterThan(0);
+            // Every photo on the page drawn before the picture is taken.
             await page.locator("main img").evaluateAll((imgs) => Promise.all(imgs.map((img) => (img as HTMLImageElement).decode().catch(() => null))));
           }
           const file = `test-results/design/part-page/${shot.name}-${width}-${theme}.png`;
@@ -364,7 +385,7 @@ test("part page pictures: every state, at 390 and 1440, light and dark (6.1a)", 
         } catch (error) {
           failures.push(`${shot.name} at ${width}px, ${theme}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
         } finally {
-          await context.close();
+          await context?.close();
         }
       }
     }
@@ -389,14 +410,6 @@ test("part page pictures: every state, at 390 and 1440, light and dark (6.1a)", 
       }
       await picture(shot);
     });
-
-  await state("for-sale-stated-fit-no-photo", async () => ({ name: "for-sale-stated-fit-no-photo", path: () => `/listings/${primary}?from=${from}`, title: () => primaryTitle, check: "Fits your 2018 BMW 330i" }));
-  await state("for-sale-no-fit-line", async () => ({ name: "for-sale-no-fit-line", path: () => `/listings/${primary}`, title: () => primaryTitle }));
-  await state("your-own-part", async () => ({ name: "your-own-part", path: () => `/listings/${primary}`, title: () => primaryTitle, as: "seller" }));
-  await state("sold-no-fitment-listed", async () => {
-    const sold = await admin.from("listings").select("id").eq("seller_id", seller).eq("status", "sold").single().throwOnError();
-    return { name: "sold-no-fitment-listed", path: () => `/listings/${sold.data.id}`, title: () => `${prefix} sold part` };
-  });
 
   try {
     const { default: sharp } = await import("sharp");
@@ -438,6 +451,13 @@ test("part page pictures: every state, at 390 and 1440, light and dark (6.1a)", 
       const url = await upload("listing-images", `${seller}/exhaust-${stamp}-0.jpg`, await sharp(seed("part-exhaust.jpg")).resize(800, 800, { fit: "cover" }).jpeg().toBuffer());
       await admin.from("listing_images").insert({ listing_id: part.data.id, position: 0, url, alt: "The exhaust", width: 800, height: 800 }).throwOnError();
       return { name: "one-square-photo", path: () => `/listings/${part.data.id}`, title: () => title, as: "buyer", photos: 1 };
+    });
+    await state("for-sale-stated-fit-no-photo", async () => ({ name: "for-sale-stated-fit-no-photo", path: () => `/listings/${primary}?from=${from}`, title: () => primaryTitle, check: "Fits your 2018 BMW 330i" }));
+    await state("for-sale-no-fit-line", async () => ({ name: "for-sale-no-fit-line", path: () => `/listings/${primary}`, title: () => primaryTitle }));
+    await state("your-own-part", async () => ({ name: "your-own-part", path: () => `/listings/${primary}`, title: () => primaryTitle, as: "seller" }));
+    await state("sold-no-fitment-listed", async () => {
+      const sold = await admin.from("listings").select("id").eq("seller_id", seller).eq("status", "sold").single().throwOnError();
+      return { name: "sold-no-fitment-listed", path: () => `/listings/${sold.data.id}`, title: () => `${prefix} sold part` };
     });
     // 140 characters exactly, the longest title a member can give
     // (listings_text_bounds), built from the prefix's own length.

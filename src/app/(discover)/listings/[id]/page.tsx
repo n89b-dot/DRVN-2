@@ -404,7 +404,7 @@ export default async function ListingPage({
           start the page's section gap under it, as each Deck ends with. */}
       <Deck>
       <div className="grid grid-cols-1 gap-6 min-[901px]:grid-cols-[minmax(0,1fr)_clamp(320px,36vw,400px)] min-[901px]:gap-x-8 min-[1181px]:gap-x-12">
-        <div className="min-w-0 min-[901px]:col-start-1 min-[901px]:row-start-1">
+        <div className="min-w-0 min-[901px]:col-start-1 min-[901px]:row-start-1" data-testid="listing-gallery">
           {gallery.length > 0 ? (
             <Gallery
               images={gallery.map((image) => ({ url: image.url, alt: image.alt, width: image.width, height: image.height }))}
