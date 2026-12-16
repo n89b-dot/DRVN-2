@@ -21,6 +21,7 @@ const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SU
 const stamp = Date.now();
 const password = "selling-pictures-fixture-only";
 const people = { fresh: "", shop: "", buyer: "" };
+const files: string[] = [];
 
 test.beforeAll(async () => {
   for (const who of ["fresh", "shop", "buyer"] as const) {
@@ -54,8 +55,23 @@ test.beforeAll(async () => {
     .select("id, status")
     .throwOnError();
   const live = rows.data!.filter((row) => row.status === "active");
+  // Two parts under offer: still for sale, and counted so.
   for (const listing of live.slice(0, 2)) {
     await admin.from("offers").insert({ listing_id: listing.id, buyer_id: people.buyer, amount_cents: 28000 }).throwOnError();
+  }
+  // Two parts with a photo, so Your parts shows rows with one and without.
+  const { default: sharp } = await import("sharp");
+  for (const [listing, seed] of [
+    [live[0], "part-exhaust.jpg"],
+    [live[2], "part-wheels.jpg"],
+  ] as const) {
+    const path = `${people.shop}/selling-${stamp}-${listing.id}.jpg`;
+    const body = await sharp(`public/seed/${seed}`).resize(1200, 900, { fit: "cover" }).jpeg().toBuffer();
+    const done = await admin.storage.from("listing-images").upload(path, body, { contentType: "image/jpeg", upsert: true });
+    if (done.error) throw done.error;
+    files.push(path);
+    const url = `${process.env.NEXT_PUBLIC_SUPABASE_URL!.replace(/\/$/, "")}/storage/v1/object/public/listing-images/${path}`;
+    await admin.from("listing_images").insert({ listing_id: listing.id, position: 0, url, alt: "A part's photo", width: 1200, height: 900 }).throwOnError();
   }
 });
 
@@ -67,6 +83,7 @@ test.afterAll(async () => {
     const deleted = await admin.auth.admin.deleteUser(id);
     if (deleted.error) throw deleted.error;
   }
+  if (files.length) await admin.storage.from("listing-images").remove(files);
 });
 
 test("selling pictures: a new seller and a shop, at 390 and 1440, light and dark (6.3a)", async ({ browser }, testInfo) => {

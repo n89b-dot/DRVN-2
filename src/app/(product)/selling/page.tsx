@@ -103,7 +103,9 @@ export default async function SellingPage() {
   const openQuestions = questionsRes.error ? null : (questionsRes.data ?? 0);
   if (toShipRes.error) reportError("[selling] orders to dispatch failed", toShipRes.error);
   const toShip = toShipRes.error ? null : (toShipRes.count ?? 0);
-  const live = tally?.live_count ?? 0;
+  // For sale: live parts and live parts under offer (the register counts
+  // those apart, as "under offer"; they are still for sale).
+  const live = (tally?.live_count ?? 0) + (tally?.offer_count ?? 0);
   const drafts = tally?.draft_count ?? 0;
   const stock = stockSaid(tallyFailed ? null : { live, sold: tally?.sold_count ?? 0 });
   if (recentRes.error) reportError("[selling] recent listings failed", recentRes.error);
