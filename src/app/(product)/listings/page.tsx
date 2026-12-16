@@ -363,7 +363,7 @@ export default async function SellerListingsPage({
           {register === "all" ? (
             <>
               List your first part and it appears here with its views, watchers and offers.
-              Already posted it somewhere else?{" "}
+              Already listed it somewhere else?{" "}
               <TextLink href="/sell/import">
                 Import an existing listing →
               </TextLink>

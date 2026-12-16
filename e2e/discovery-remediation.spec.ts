@@ -1606,15 +1606,13 @@ test("home wall: taps build on each other, and Back from a part keeps your place
         back.getByRole("link", { name: title }),
         "the part is on screen again",
       ).toBeInViewport();
-      await expect
-        .poll(() => page.evaluate(() => window.scrollY), {
-          message: "Back lands on the saved place",
-        })
-        .toBeGreaterThanOrEqual(left - 2);
-      expect(
-        await page.evaluate(() => window.scrollY),
-        "Back lands on the saved place",
-      ).toBeLessThanOrEqual(left + 2);
+      // Read once, the moment the part is on screen: no polling, so a page
+      // gliding into place (scroll-behavior: smooth) can't pass by arriving.
+      const landed = await page.evaluate(() => window.scrollY);
+      expect(Math.abs(landed - left), `Back lands on the saved place, ${left}, not ${landed}`).toBeLessThanOrEqual(2);
+      // …and stays there: nothing carries it on afterwards.
+      await page.waitForTimeout(500);
+      expect(await page.evaluate(() => window.scrollY), "the page has not moved since it landed").toBe(landed);
       await expect(
         back.getByRole("button", { name: `Unsave ${title}`, exact: true }),
         "its Save shows as made on its page",
