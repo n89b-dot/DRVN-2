@@ -1068,7 +1068,10 @@ a.byline:hover {
   box-shadow: inset 0 0 0 1px var(--rule-mid), inset 3px 0 0 var(--live);
 }
 .catside__row--sub { min-height: 32px; color: var(--dim); }
-.catside__row.is-empty:not([aria-current]) { opacity: 0.55; }
+/* An empty category is grey, not faded: faded ink fell under 4.5 to 1 on the
+   Tuner page colour. */
+.catside__row.is-empty:not([aria-current]) { color: var(--ink-3); }
+.catside__row.is-empty .catside__n { opacity: 1; }
 .catside__ico { display: grid; place-items: center; width: 20px; height: 20px; flex: none; }
 .catside__ico svg { width: 18px; height: 18px; /* size */ }
 .catside__label { flex: 1; min-width: 0; }
@@ -1178,13 +1181,16 @@ a.byline:hover {
 /* On the count's row the vehicle picker is the row's end, not a band of its
    own: it sits right, and on a phone it keeps only its button (the prompt
    "Shopping for a vehicle?" is the button's job there). */
-.marketplace-results-head__end { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 16px; margin-left: auto; }
+.marketplace-results-head__end { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 16px; margin-left: auto; min-width: 0; max-width: 100%; }
 .marketplace-results-head .marketplace-vehicle { margin: 0; justify-content: flex-end; }
 @media (max-width: 639.98px) {
   .marketplace-results-head { align-items: center; }
-  .marketplace-results-head .marketplace-vehicle { flex-wrap: nowrap; }
+  /* A long car name ("Parts for my 2022 Alfa Romeo Giulia Quadrifoglio…")
+     wraps onto lines of its own rather than pushing the page wider than the
+     screen. */
+  .marketplace-results-head .marketplace-vehicle { flex-wrap: wrap; min-width: 0; max-width: 100%; }
   .marketplace-results-head .marketplace-vehicle > span:not([role]) { display: none; }
-  .marketplace-results-head .marketplace-vehicle button { min-height: 40px; padding: 8px 12px; white-space: nowrap; }
+  .marketplace-results-head .marketplace-vehicle button { min-height: 40px; max-width: 100%; padding: 8px 12px; white-space: normal; text-align: start; }
 }
 /* The category's part types, as a wrapping chip row on phones. */
 .marketplace-page .marketplace-subcats { margin: 0 0 16px; }

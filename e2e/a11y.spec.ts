@@ -37,6 +37,8 @@ for (const path of PAGES) {
   });
 }
 
+// Tuner (2.1): red is a mark, never words, so "live" text is ink. It must
+// still read on the recessed surface.
 test("live text uses its accessible token on the recessed surface", async ({ page }) => {
   await page.goto("/login");
   const sample = page.locator("#live-text-surface-regression");
@@ -51,8 +53,8 @@ test("live text uses its accessible token on the recessed surface", async ({ pag
     body.append(element);
   });
 
-  await expect(sample).toHaveCSS("color", "rgb(168, 36, 16)");
-  await expect(sample).toHaveCSS("background-color", "rgb(229, 226, 216)");
+  await expect(sample).toHaveCSS("color", "rgb(11, 11, 11)");
+  await expect(sample).toHaveCSS("background-color", "rgb(224, 224, 221)");
   const contrast = await sample.evaluate((element) => {
     const channel = (value: number) => {
       const normalized = value / 255;
