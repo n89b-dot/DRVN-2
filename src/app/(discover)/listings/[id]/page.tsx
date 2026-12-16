@@ -51,7 +51,8 @@ import { PurchaseActions } from "./purchase-actions";
 import { AskAgentButton } from "@/features/agent/ask-agent-button";
 import { agentStepOpen, agentTabOpen } from "@/lib/agent/beta";
 import { loadAgentMode } from "@/lib/agent/member-mode";
-import { agentModeAllowsChat, agentModeAllowsMandates, agentModeRefusal } from "@/lib/agent/mode";
+import { agentModeAllowsMandates, agentModeRefusal } from "@/lib/agent/mode";
+import { showAskAgent } from "@/lib/agent/show-ask";
 import { QASection, type QAItem } from "./qa-section";
 import { profileHref } from "@/lib/profile-href";
 
@@ -543,13 +544,9 @@ export default async function ListingPage({
               />
             )}
             {/* Ask about this listing (A3c): beside the page on desktop, /agent on a phone. */}
-            {user && (await agentTabOpen()) && (await agentStepOpen("chat")) && (
+            {(await showAskAgent(user?.id)) && (
               <div className="mt-2 grid">
-                <AskAgentButton
-                  about={{ kind: "listing", id: listing.id }}
-                  className="w-full"
-                  disabledReason={agentModeAllowsChat(agentMode) ? null : agentModeRefusal(agentMode)}
-                />
+                <AskAgentButton about={{ kind: "listing", id: listing.id }} className="w-full" />
               </div>
             )}
             {isActive && !isOwn && <Note plain className="mt-3">Any tax and your delivery choice are confirmed at checkout.</Note>}

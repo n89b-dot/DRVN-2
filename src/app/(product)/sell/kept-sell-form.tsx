@@ -8,6 +8,7 @@ import { pickUpPhotos, type PhotoPickUp } from "./kept-actions";
 import {
   agoSaid,
   copyFits,
+  freshKey,
   fromCopy,
   hasWork,
   keepCopy,
@@ -57,7 +58,9 @@ export function KeptSellForm({ seed, ...props }: ComponentProps<typeof SellForm>
   const { userId, initialValues } = props;
   const ownKey = keptKey(userId, seed);
   // The copy this page works on: its own, or the newest one a plain new listing picked up.
-  const key = useRef(ownKey);
+  // null until this form has picked a copy up or written one: it never writes
+  // to or removes a copy the member wasn't shown.
+  const key = useRef<string | null>(null);
   // Where that copy began, kept with it.
   const keySeed = useRef(seed);
   // Kept photos the server couldn't check: they stay in the copy until it can.
@@ -69,6 +72,21 @@ export function KeptSellForm({ seed, ...props }: ComponentProps<typeof SellForm>
   const [holding, setHolding] = useState(true);
   // A new value redraws the form from its starting values (the copy, or the page's own).
   const [drawn, setDrawn] = useState(0);
+  // A picked-up form opens at the top, where its notice is: after a reload the
+  // browser would put the member back mid-form, past "Picked up where you left off".
+  const toTop = useRef(false);
+  useEffect(() => {
+    if (!toTop.current) return;
+    toTop.current = false;
+    const top = () => window.scrollTo({ top: 0, behavior: "instant" });
+    top();
+    // The browser puts a reloaded page back where it was as it finishes
+    // loading: if that is still to come, go to the top again after it.
+    if (document.readyState === "complete") return;
+    const afterLoad = () => requestAnimationFrame(top);
+    window.addEventListener("load", afterLoad, { once: true });
+    return () => window.removeEventListener("load", afterLoad);
+  }, [drawn]);
 
   useEffect(() => {
     let live = true;
@@ -102,6 +120,7 @@ export function KeptSellForm({ seed, ...props }: ComponentProps<typeof SellForm>
         notes: keptNotes(copy, answer.checked ? photos.length : copy.photos.length),
         ago: agoSaid(copy.savedAt, Date.now()),
       });
+      toTop.current = true;
       setDrawn((n) => n + 1);
       setHolding(false);
     })();
@@ -113,8 +132,8 @@ export function KeptSellForm({ seed, ...props }: ComponentProps<typeof SellForm>
   }, []);
 
   function startAgain() {
-    stored()?.removeItem(key.current);
-    key.current = ownKey;
+    if (key.current) stored()?.removeItem(key.current);
+    key.current = null;
     keySeed.current = seed;
     unread.current = [];
     setUnreadCount(0);
@@ -174,13 +193,22 @@ export function KeptSellForm({ seed, ...props }: ComponentProps<typeof SellForm>
           const all = [...photos, ...unread.current.filter((photo) => !photos.some((had) => had.url === photo.url))];
           const copy = makeCopy({ formData, photos: all, hadFloor, seed: keySeed.current, now: Date.now() });
           try {
-            if (hasWork(copy, seedFields(initialValues))) keepCopy(storage, userId, key.current, copy);
-            else storage.removeItem(key.current);
+            if (hasWork(copy, seedFields(initialValues))) {
+              key.current ??= freshKey(storage, ownKey, Date.now(), seedFields(initialValues));
+              keepCopy(storage, userId, key.current, copy);
+            } else if (key.current) {
+              // Only a copy this form picked up or wrote itself.
+              storage.removeItem(key.current);
+              key.current = null;
+            }
           } catch {
             // Full or refused: the form carries on as it would without a copy.
           }
         },
-        onSaved: () => stored()?.removeItem(key.current),
+        onSaved: () => {
+          if (key.current) stored()?.removeItem(key.current);
+          key.current = null;
+        },
       }}
     />
   );

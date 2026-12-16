@@ -1048,6 +1048,23 @@
       position: static;
     }
   }
+  /* A sentence about the save (it failed, it went through) gets a row of its
+     own above the buttons on a phone, never a narrow column beside them; the
+     bar's corners ease to fit two rows. */
+  @media (max-width: 520px) {
+    .saverow--said {
+      flex-wrap: wrap;
+      padding: 16px 8px 8px 20px;
+      border-radius: var(--r-block);
+    }
+    .saverow--said .saverow__main {
+      display: grid;
+      flex: 1 1 100%;
+    }
+    .saverow--said .saverow__acts {
+      margin-left: auto;
+    }
+  }
 
   /* sticky save bar */
   .savebar {

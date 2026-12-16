@@ -1990,10 +1990,10 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     layer: "pattern",
     category: "commerce",
     status: "active",
-    description: "The agent's header: \"Agent\" with a Beta label and one status line (\"Handling offers on 3 listings · 2 need you\"). Composes PageHead and Badge.",
-    use: "/agent, and the desktop side panel when chat arrives (A3c).",
+    description: "The agent's head: the statement \"Your agent.\" with a Beta label, then one status line (\"Handling offers on 3 listings · 2 need you\"). Composes Statement, Badge and PageSub.",
+    use: "/agent: the page's h1.",
     avoid: "Any other page head — use PageHead.",
-    cssRecipe: ".pagehead",
+    cssRecipe: ".statement",
   },
   {
     name: "OrderPipeline",

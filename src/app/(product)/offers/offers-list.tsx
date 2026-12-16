@@ -1,4 +1,5 @@
 import { OfferList, OfferRow, StatusChip } from "@/components/commerce";
+import { AskAgentButton } from "@/features/agent/ask-agent-button";
 import { Alert, ButtonLink, EmptyState, FilterGroup, FilterLink, Note, Pagination, RowMeta, TextLink } from "@/components/ui";
 import { timeLeftSaid } from "@/lib/format";
 import { reportError } from "@/lib/monitoring";
@@ -85,41 +86,74 @@ export type OffersListData = {
 };
 
 /**
- * The list's reads: the page of offers and the counts in one round, then
- * covers, names and unread flags (and the scoped listing's title when no row
- * names it) in a second.
- * What waits on the reader is the shell's own count
- * (`readOffersNeedingAttention`), read in the first round.
+ * The list's reads, in three rounds:
+ *  1. how many offers wait on the reader and how many don't (heads only),
+ *     with the shell's own attention count and the side's total;
+ *  2. the rows of whichever of the two groups this page holds, read
+ *     together (`offersPageRanges` works out which);
+ *  3. covers, names and unread flags (and the scoped listing's title when
+ *     no row names it).
+ * What waits on the reader comes first, on every page: the same states the
+ * rail counts (an open offer received, a counter on one made). Each group is
+ * newest first, so an offer waiting on the reader is never left on a later
+ * page. With a status chosen there is one group.
  */
 export async function loadOffersList(supabase: Supabase, me: string, params: OffersParams, role: OfferRole): Promise<OffersListData> {
-  const from = (params.page - 1) * OFFERS_PAGE_SIZE;
   const columns = "*, listings!inner(id, title, seller_id, price_cents)";
-  let query =
-    role === "received"
-      ? supabase
-          .from("offers")
-          // rows-bounded: one page, by .range() where it is read below
-          .select(columns, { count: "exact" })
-          .eq("listings.seller_id", me)
-      : supabase
-          .from("offers")
-          // rows-bounded: one page, by .range() where it is read below
-          .select(columns, { count: "exact" })
-          .eq("buyer_id", me);
-  if (params.status) query = query.eq("status", params.status);
-  // Narrowing to a listing composes with role and status, and can't widen
-  // access: `received` is still bounded by the seller's own listings.
-  if (params.listing) query = query.eq("listing_id", params.listing);
+  const filtered = (count: "rows" | "head") => {
+    const options = count === "head" ? ({ count: "exact", head: true } as const) : undefined;
+    let query =
+      role === "received"
+        ? supabase
+            .from("offers")
+            // rows-bounded: one page, by .range() where it is read below
+            .select(columns, options)
+            .eq("listings.seller_id", me)
+        : supabase
+            .from("offers")
+            // rows-bounded: one page, by .range() where it is read below
+            .select(columns, options)
+            .eq("buyer_id", me);
+    if (params.status) query = query.eq("status", params.status);
+    // Narrowing to a listing composes with role and status, and can't widen
+    // access: `received` is still bounded by the seller's own listings.
+    if (params.listing) query = query.eq("listing_id", params.listing);
+    return query;
+  };
   const roleTotalQuery =
     role === "received"
       ? supabase.from("offers").select("id, listings!inner(id)", { count: "exact", head: true }).eq("listings.seller_id", me)
       : supabase.from("offers").select("id", { count: "exact", head: true }).eq("buyer_id", me);
 
-  const [page, attention, roleTotal] = await Promise.all([
-    query.order("created_at", { ascending: false }).range(from, from + OFFERS_PAGE_SIZE - 1),
+  const waiting = role === "received" ? "open" : "countered";
+  const unsplit = Boolean(params.status);
+  // A group's rows: the waiting ones (or, with a status chosen, all of them), or the rest.
+  const group = (which: "first" | "rest", count: "rows" | "head") =>
+    unsplit ? filtered(count) : which === "first" ? filtered(count).eq("status", waiting) : filtered(count).neq("status", waiting);
+
+  const [firstCount, restCount, attention, roleTotal] = await Promise.all([
+    group("first", "head"),
+    unsplit ? Promise.resolve({ count: 0, error: null }) : group("rest", "head"),
     readOffersNeedingAttention(supabase, me),
     roleTotalQuery,
   ]);
+  const countError = firstCount.error ?? restCount.error ?? null;
+  const ranges = countError ? null : offersPageRanges(params.page, firstCount.count ?? 0, restCount.count ?? 0);
+  const read = (which: "first" | "rest", range: [number, number] | null) =>
+    range
+      ? group(which, "rows").order("created_at", { ascending: false }).range(range[0], range[1])
+      : Promise.resolve({ data: [], error: null });
+  const [first, rest] = ranges ? await Promise.all([read("first", ranges.first), read("rest", ranges.rest)]) : [null, null];
+  // The rows are read a moment after the counts: an offer that changed in
+  // between can leave a range past the end, which PostgREST answers with
+  // PGRST103. That is a page with fewer rows, not a failed read.
+  const rowsError = [first?.error, rest?.error].find((error) => error && error.code !== "PGRST103") ?? null;
+  const pageError = countError ?? rowsError;
+  const page = {
+    error: pageError,
+    data: pageError ? null : [...(first?.error ? [] : (first?.data ?? [])), ...(rest?.error ? [] : (rest?.data ?? []))],
+    count: (firstCount.count ?? 0) + (restCount.count ?? 0),
+  };
   if (page.error) reportError("[offers] failed to load offers", page.error);
 
   const rows = page.data ?? [];
@@ -186,6 +220,25 @@ export async function loadOffersList(supabase: Supabase, me: string, params: Off
   };
 }
 
+/**
+ * Which rows of each group a page holds, as `.range()` bounds within that
+ * group, or null where the page holds none of it. The waiting group comes
+ * first, then the rest. A page past the end holds nothing of either, so it
+ * reads nothing (PostgREST refuses a range that starts past the last row).
+ */
+export function offersPageRanges(
+  page: number,
+  firstTotal: number,
+  restTotal: number,
+): { first: [number, number] | null; rest: [number, number] | null } {
+  const from = (Math.max(1, page) - 1) * OFFERS_PAGE_SIZE;
+  const to = from + OFFERS_PAGE_SIZE - 1;
+  const first: [number, number] | null = from < firstTotal ? [from, Math.min(to, firstTotal - 1)] : null;
+  const restFrom = Math.max(from, firstTotal) - firstTotal;
+  const restTo = Math.min(to, firstTotal + restTotal - 1) - firstTotal;
+  return { first, rest: restFrom <= restTo ? [restFrom, restTo] : null };
+}
+
 function shortDate(iso: string) {
   return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 }
@@ -201,7 +254,19 @@ function timeLeft(iso: string | null) {
  * the pages. Every link keeps the rest of the list's state; beside an open
  * offer the filters keep that offer open.
  */
-export function OffersListPane({ data, params, activeId }: { data: OffersListData; params: OffersParams; activeId?: string }) {
+export function OffersListPane({
+  data,
+  params,
+  activeId,
+  ask = false,
+}: {
+  data: OffersListData;
+  params: OffersParams;
+  activeId?: string;
+  /** The list's one "Ask your agent" (AG-10), when `showAskAgent` allows it:
+   *  about the listing the list is narrowed to, or about these offers. */
+  ask?: boolean;
+}) {
   const base = activeId ? `/offers/${activeId}` : "/offers";
   const state: OffersParams = { ...params, role: params.role ?? data.role };
   const link = (overrides: Record<string, string | undefined>) => `${base}${offersQuery(state, { page: undefined, ...overrides })}`;
@@ -250,10 +315,13 @@ export function OffersListPane({ data, params, activeId }: { data: OffersListDat
         </Alert>
       ) : data.items.length > 0 ? (
         <div className="grid gap-2">
-          <RowMeta as="p">
-            {data.total === 1 ? "1 offer" : `${data.total} offers`}
-            {data.total > OFFERS_PAGE_SIZE && <> · showing {from + 1}–{from + data.items.length}</>}
-          </RowMeta>
+          <div className="flex items-center justify-between gap-3">
+            <RowMeta as="p">
+              {data.total === 1 ? "1 offer" : `${data.total} offers`}
+              {data.total > OFFERS_PAGE_SIZE && <> · showing {from + 1}–{from + data.items.length}</>}
+            </RowMeta>
+            {ask && <AskAgentButton about={params.listing ? { kind: "listing", id: params.listing } : null} />}
+          </div>
           <OfferList label="Offers">
             {data.items.map((offer) => {
               const live = offer.status === "open" || offer.status === "countered";
