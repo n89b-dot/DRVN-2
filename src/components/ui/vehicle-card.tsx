@@ -40,7 +40,7 @@ export function VehicleCard({
   const title = carTitle(vehicle);
   return (
     <Link href={href ?? `/cars/${vehicle.slug}`} className="vehicle vehicle--row">
-      <span className="vehicle__img">
+      <span className="vehicle__img" data-testid="vehicle-photo">
         <Media
           src={vehicle.cover_image_url ?? undefined}
           alt={title}

@@ -122,8 +122,8 @@ test("authenticated account, settings and garage dialog meet automated WCAG A/AA
   // ground (e.g. --dim at 87% opacity reads 4.37:1) and axe reports the blend.
   await expect.poll(() => page.getByRole("dialog").evaluate((el) => {
     let opacity = 1;
-    // The Dialog fades its inner .dialogbox (dialog.tsx), so start there.
-    for (let node: Element | null = el.querySelector(".dialogbox") ?? el; node; node = node.parentElement) {
+    // The Dialog fades its inner panel (dialog.tsx), so start there.
+    for (let node: Element | null = el.querySelector("[data-testid=dialog-panel]") ?? el; node; node = node.parentElement) {
       opacity *= Number(getComputedStyle(node).opacity);
     }
     return opacity;
@@ -205,8 +205,9 @@ test.describe("agent surfaces meet automated WCAG A/AA", () => {
       // The bar is its own Suspense fallback (app-shell.tsx): while the page
       // streams, the finished bar arrives in a hidden holder before it takes
       // the fallback's place, so for a moment there are two. Wait for the one.
-      await expect(page.locator(".bnav")).toHaveCount(1);
-      await expect(page.locator(".bnav")).toBeVisible();
+      const bar = page.getByRole("navigation", { name: "Main", exact: true, includeHidden: true });
+      await expect(bar).toHaveCount(1);
+      await expect(bar).toBeVisible();
       await assertAccessible(page, "/home with the bottom bar");
 
       // An offer page, as the buyer who made it.

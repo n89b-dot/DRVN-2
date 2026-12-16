@@ -4,6 +4,8 @@ import {
   useEffect,
   useRef,
   useState,
+  type AriaAttributes,
+  type AriaRole,
   type CSSProperties,
   type ReactNode,
 } from "react";
@@ -48,6 +50,7 @@ export function Rv({
   style,
   id,
   immediate: immediateProp = false,
+  ...passThrough
 }: {
   children: ReactNode;
   as?: RvTag;
@@ -62,6 +65,10 @@ export function Rv({
   immediate?: boolean;
   className?: string;
   style?: CSSProperties;
+  role?: AriaRole;
+} & AriaAttributes & {
+  /** `data-testid` and the like reach the element as written. */
+  [data: `data-${string}`]: string | undefined;
 }) {
   // The union of per-tag component types defeats ref inference; every tag
   // here renders an HTMLElement, so the div signature is safe to assume.
@@ -85,6 +92,9 @@ export function Rv({
 
   return (
     <MotionTag
+      // Names and roles (`aria-labelledby` on a sheet that is an `article`)
+      // reach the element: without them a screen reader hears no name.
+      {...passThrough}
       ref={ref}
       id={id}
       data-reveal="true"
@@ -123,7 +133,7 @@ export function LiveDim({
 }) {
   const variant = live ? " livedim--live" : blank ? " livedim--blank" : "";
   return (
-    <div className={`livedim${variant} ${className}`}>
+    <div className={`livedim${variant} ${className}`} data-testid="live-dim">
       <span className="microlabel">{label}</span>
       {value !== undefined && <span className="val">{value}</span>}
       <span className="livedim__tick" aria-hidden="true" />

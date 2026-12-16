@@ -292,7 +292,7 @@ export default async function OrdersPage({
           {/* What this order wants next LEADS the row (SYS — orders triage by
               next action, not by record): the ask, then the item. */}
           {action && (
-            <span className="ordernext !mt-0">
+            <span className="ordernext !mt-0" data-testid="order-next-action">
               <span className="ordernext__mark" aria-hidden="true" />
               {action}
             </span>

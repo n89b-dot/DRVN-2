@@ -84,7 +84,7 @@ export default async function AdminPaymentsPage({
         {openRecoveries.length ? (
           <div className="rowlist">
             {openRecoveries.map((r) => (
-              <div key={r.id} className="jobrow">
+              <div key={r.id} className="jobrow" data-testid="recovery-case">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <span className="flex items-baseline gap-2">
                     <span className="chip chip--live">{KIND_LABEL[r.kind] ?? r.kind}</span>

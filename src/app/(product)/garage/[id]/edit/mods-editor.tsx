@@ -748,7 +748,7 @@ export function ModsEditor({
                in globals.css. The head/foot wrappers are `display: contents`
                on desktop, so this is one set of controls at both widths, not
                two rendered copies of the same state. */
-            <div key={row.key} className={folded ? "modrow modrow--folded" : "modrow"}>
+            <div key={row.key} className={folded ? "modrow modrow--folded" : "modrow"} data-testid="mod-line">
               {folded && (
                 /* Phone-only: the folded line. Hidden on desktop, where the
                    ledger line is already one row. */
@@ -1022,7 +1022,7 @@ export function ModsEditor({
           />
           <div className="mt-2 flex flex-col gap-2 max-sm:gap-0">
             {cameOff.map((row) => (
-              <div key={row.key} className="modrow modrow--off">
+              <div key={row.key} className="modrow modrow--off" data-testid="came-off-line">
                 <span className="modrow__head">
                   <span className="modrow__n" aria-hidden="true">
                     ✕

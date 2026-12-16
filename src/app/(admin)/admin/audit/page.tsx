@@ -133,7 +133,7 @@ export default async function AdminAuditPage({
           </p>
           <div className="rowlist mt-2">
             {pendingOps.map((op) => (
-              <div key={op.operationId} className="jobrow auditrow">
+              <div key={op.operationId} className="jobrow auditrow" data-testid="audit-row">
                 <span className="auditrow__ts">{auditStamp(op.requestedAt)}</span>
                 <div className="min-w-0">
                   <p className="flex flex-wrap items-baseline gap-x-2">
@@ -213,7 +213,7 @@ export default async function AdminAuditPage({
         </button>
       </form>
 
-      <div className="filters" aria-label="Filter by subject">
+      <div className="filters" role="group" aria-label="Filter by subject">
         <span className="microlabel filters__label">Subject</span>
         <Link href={link({ subject: undefined, page: undefined })} className={cx("fbtn", !subjectType && "is-on")}>
           All
@@ -253,7 +253,7 @@ export default async function AdminAuditPage({
           </div>
           <div className="rowlist">
             {rows.map((r) => (
-              <div key={r.id} className="jobrow auditrow">
+              <div key={r.id} className="jobrow auditrow" data-testid="audit-row">
                 <span className="auditrow__ts">{auditStamp(r.created_at)}</span>
                 <div className="min-w-0">
                   <p className="flex flex-wrap items-baseline gap-x-2">

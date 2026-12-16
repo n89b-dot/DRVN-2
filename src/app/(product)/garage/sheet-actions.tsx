@@ -8,7 +8,7 @@ import Link from "next/link";
  */
 export function SheetActions({ carId, partsHref }: { carId: string; partsHref?: string }) {
   return (
-    <div className="gsheet__rail">
+    <div className="gsheet__rail" data-testid="sheet-tools">
       <Link href={`/garage/${carId}/edit`} className="jumplink">
         Manage
       </Link>

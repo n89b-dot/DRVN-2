@@ -144,7 +144,11 @@ test("the agent opens beside the page on desktop and as the full page on a phone
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/garage");
     await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
-    await expect(page.locator(".sidepanel .agentchat")).toHaveCount(0);
+    await expect(
+      page
+        .getByRole("complementary", { name: "Your agent", includeHidden: true })
+        .getByRole("region", { name: "Chat with your agent", includeHidden: true })
+    ).toHaveCount(0);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/garage");
     await page.getByRole("complementary", { name: "Your agent" }).getByRole("button", { name: "Close" }).click();

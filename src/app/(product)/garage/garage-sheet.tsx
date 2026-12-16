@@ -112,7 +112,7 @@ export function GarageSheetCard({
               drawn as blank spines under a digest line that had just said
               the same numbers, so a new car showed four empty measures. */}
           {dims.length > 0 && (
-            <div className="gsheet__dims">
+            <div className="gsheet__dims" data-testid="car-dims">
               {dims.map((d) => (
                 <LiveDim key={d.label} label={d.label} value={d.value} live={d.live} />
               ))}

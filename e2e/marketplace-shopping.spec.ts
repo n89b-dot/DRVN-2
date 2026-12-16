@@ -13,6 +13,9 @@ let seller = "", buyer = "", primary = "", sourceSlug = "";
 let bmw = "", toyota = "";
 const createdMakes: number[] = [], createdModels: number[] = [];
 const primaryTitle = `${prefix} BMW turbo assembly with manifold, bracket and all mounting hardware`;
+/** The Marketplace's part cards: the items of its "Parts for sale" list. */
+const partCards = (page: Page) => page.getByRole("list", { name: "Parts for sale", exact: true }).getByRole("listitem");
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 async function identity(make: string, model: string) {
   const knownMake = await admin.from("catalog_makes").select("id").eq("name", make).maybeSingle().throwOnError();
   const makeId = knownMake.data?.id ?? (await admin.from("catalog_makes").insert({ name: make }).select("id").single().throwOnError()).data.id;
@@ -68,11 +71,11 @@ test("guest exact identifier, complete card facts, detail and source-build retur
   const path = `/marketplace/performance/turbo?q=MKT${stamp}A&min=400&max=500&sort=price_asc`;
   await page.goto(path);
   await expect(page.getByRole("heading", { name: "1 part found" })).toBeVisible();
-  const card = page.locator("article.marketplace-card").first();
+  const card = partCards(page).first();
   await expect(card.getByText(primaryTitle, { exact: true })).toBeVisible();
   await expect(card.getByText("No photo provided", { exact: true })).toBeVisible();
   await expect(card.getByText(/\+ \$15 shipping/)).toBeVisible();
-  await card.locator("a.marketplace-card__link").click();
+  await card.getByRole("link").first().click();
   await expect(page.getByRole("heading", { name: primaryTitle, exact: true })).toBeVisible();
   expect(new URL(page.url()).searchParams.get("from")).toBe(path);
   await page.locator(`a[href^="/cars/${sourceSlug}?"]`).click();
@@ -92,11 +95,11 @@ test("guest chooses a vehicle and unknown years stay uncertain", async ({ page }
   await sheet.getByRole("option", { name: "330i", exact: true }).click();
   await sheet.getByRole("button", { name: /Use vehicle/ }).click();
   await expect(page.getByRole("heading", { name: "1 part found" })).toBeVisible();
-  await expect(page.locator(".marketplace-card").getByText(/year needed/i)).toBeVisible();
+  await expect(partCards(page).getByText(/year needed/i)).toBeVisible();
   await page.getByRole("button", { name: /Change vehicle/ }).click();
   await sheet.getByLabel("Vehicle year (optional)").fill("2018");
   await sheet.getByRole("button", { name: /Use vehicle/ }).click();
-  await expect(page.locator(".marketplace-card").getByText(/Seller-stated vehicle match/i)).toBeVisible();
+  await expect(partCards(page).getByText(/Seller-stated vehicle match/i)).toBeVisible();
   await page.getByRole("button", { name: /Change vehicle/ }).click();
   await sheet.getByLabel("Vehicle year (optional)").fill("2022");
   await sheet.getByRole("button", { name: /Use vehicle/ }).click();
@@ -113,7 +116,8 @@ test("a buyer with two garage cars can select each explicitly", async ({ page })
     await expect(page.getByRole("heading", { name: "1 part found" })).toBeVisible();
     await expect.poll(() => new URL(page.url()).searchParams.get("vehicle")).toBe(vehicle);
     expect(new URL(page.url()).searchParams.get("min")).toBe("100");
-    await expect(page.locator(".marketplace-card__title")).toHaveText(title);
+    // One card, and it is this part.
+    await expect(partCards(page)).toHaveText([new RegExp(escapeRegExp(title))]);
   }
 });
 
@@ -178,7 +182,7 @@ for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
     await page.setViewportSize({ width: 320, height: 900 });
     await page.goto(`/marketplace?q=${prefix}`);
-    await expect(page.locator(".marketplace-card").first()).toBeVisible();
+    await expect(partCards(page).first()).toBeVisible();
     const audit = await new AxeBuilder({ page }).include("main").withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
     expect(audit.violations).toEqual([]);
     await page.screenshot({ path: test.info().outputPath(`shopping-${scheme}-320.png`), fullPage: true });
@@ -199,7 +203,7 @@ for (const scheme of ["light", "dark"] as const) {
       elements: [...document.querySelectorAll<HTMLElement>("main *")].filter(element => {
         const box = element.getBoundingClientRect();
         return box.width > 0 && box.right > window.innerWidth + 1;
-      }).map(element => `${element.tagName}.${element.className}`).slice(0, 12),
+      }).map(element => `${element.tagName.toLowerCase()} "${(element.textContent ?? "").trim().slice(0, 40)}"`).slice(0, 12),
     }));
     expect(overflow, JSON.stringify(overflow.elements)).toMatchObject({ page: false });
     await expect(page.getByText(primaryTitle, { exact: true })).toBeVisible();
@@ -235,7 +239,7 @@ test("sold and unavailable saved parts stay understandable and can be removed", 
   await login(page); await page.goto("/saved");
   await expect(page.getByText(`${prefix} sold part`, { exact: true })).toBeVisible();
   await expect(page.getByText(/^sold$/i).first()).toBeVisible();
-  const row = page.locator(".order").filter({ hasText: "Unavailable saved part" });
+  const row = page.getByTestId("object-row").filter({ hasText: "Unavailable saved part" });
   await expect(page.getByText("This part is no longer publicly available.")).toBeVisible();
   await row.getByRole("button", { name: /Unsave/ }).click();
   await expect(page.getByText("Unavailable saved part", { exact: true })).toHaveCount(0);

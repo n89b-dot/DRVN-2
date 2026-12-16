@@ -56,8 +56,8 @@ export function FocusedCar({
 
   return (
     <>
-      <section className={sheet.cover_image_url ? "carfocus carfocus--photo" : "carfocus"}>
-        <span className="carfocus__cover">
+      <section className={sheet.cover_image_url ? "carfocus carfocus--photo" : "carfocus"} data-testid="focused-car">
+        <span className="carfocus__cover" data-testid="car-cover">
           <Media src={sheet.cover_image_url ?? undefined} alt="" className="h-full w-full" role="hero" />
         </span>
         <div className="carfocus__body">

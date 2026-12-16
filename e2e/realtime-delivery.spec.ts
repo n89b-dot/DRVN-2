@@ -74,11 +74,11 @@ test("a message reaches the recipient live — badge and open thread — and nob
 
     // 2. The buyer opens the thread; the seller's next message arrives live.
     await buyerPage.goto(`/messages/${offer.data.id}`);
-    await expect(buyerPage.locator(".convthread").getByText("Is Saturday good for pickup?")).toBeVisible();
+    await expect(buyerPage.getByTestId("conversation").getByText("Is Saturday good for pickup?")).toBeVisible();
     await composer.fill("Or Sunday morning");
     await sellerPage.getByRole("button", { name: /send/i }).click();
-    await expect(buyerPage.locator(".convthread").getByText("Or Sunday morning")).toBeVisible(LIVE);
-    await expect(buyerPage.locator(".convthread").getByText("Or Sunday morning")).toHaveCount(1);
+    await expect(buyerPage.getByTestId("conversation").getByText("Or Sunday morning")).toBeVisible(LIVE);
+    await expect(buyerPage.getByTestId("conversation").getByText("Or Sunday morning")).toHaveCount(1);
 
     // 3. Reading it clears the buyer's badge live too.
     await expect(badge(buyerPage)).toHaveCount(0, LIVE);

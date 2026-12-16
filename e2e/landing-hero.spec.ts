@@ -43,9 +43,9 @@ async function openLanding(
   if (theme === "dark") await expect(html).toHaveAttribute("data-theme", "dark");
   else await expect(html).not.toHaveAttribute("data-theme", "dark");
 
-  const hero = page.locator(".landing-hero");
+  const hero = page.getByRole("region", { name: "Parts for sale now", exact: true });
   await expect(hero).toBeVisible();
-  const img = hero.locator(".landing-hero__photo img");
+  const img = hero.getByTestId("hero-photo").getByAltText(/^A modified red Mazda RX-7/);
   await expect
     .poll(
       () =>
@@ -70,7 +70,7 @@ async function openLanding(
 }
 
 /** The two front-door actions live in the page head directly above the hero. */
-const heroActions = (page: Page) => page.locator("main header.pagehead").getByRole("link");
+const heroActions = (page: Page) => page.locator("main header").getByRole("link");
 
 async function assertHeroLayoutFits(page: Page, label: string) {
   await expect(page.locator("main h1")).toHaveText(/parts marketplace for modified cars/i);
@@ -81,8 +81,8 @@ async function assertHeroLayoutFits(page: Page, label: string) {
 
   const geometry = await page.evaluate(() => {
     const doc = document.documentElement;
-    const photo = document.querySelector(".landing-hero__photo")!.getBoundingClientRect();
-    const floor = document.querySelector(".landing-floor")?.getBoundingClientRect() ?? null;
+    const photo = document.querySelector("[data-testid=hero-photo]")!.getBoundingClientRect();
+    const floor = document.querySelector("[data-testid=hero-parts-strip]")?.getBoundingClientRect() ?? null;
     return {
       scrollWidth: doc.scrollWidth,
       clientWidth: doc.clientWidth,
@@ -119,7 +119,7 @@ async function assertHeroLayoutFits(page: Page, label: string) {
         width: rect.width,
         height: rect.height,
         hitIsAction: !!hit && element.contains(hit),
-        hit: hit ? `${hit.tagName.toLowerCase()}.${[...hit.classList].join(".")}` : "nothing",
+        hit: hit ? hit.outerHTML.slice(0, 120) : "nothing",
       };
     });
     expect(probe.width * probe.height, `action ${index + 1} has area on ${label}`).toBeGreaterThan(0);
@@ -149,7 +149,7 @@ for (const viewport of WIDTHS) {
         await page.route(heroRequest, (route) => route.abort("failed"));
         await openLanding(page, { theme, image: "fails" });
         // The fallback ground keeps the photo's frame; it doesn't collapse.
-        const frame = await page.locator(".landing-hero__photo").boundingBox();
+        const frame = await page.getByTestId("hero-photo").boundingBox();
         expect(frame?.height ?? 0, "photo frame keeps its height").toBeGreaterThan(100);
         await assertHeroLayoutFits(page, `${size} ${theme} photo failed`);
         // "Shop parts for my car" jumps to the car picker.

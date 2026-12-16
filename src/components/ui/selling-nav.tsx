@@ -48,7 +48,7 @@ export function SellingNav({
             >
               {route.label}
               {badge > 0 && (
-                <span className="familynav__n" aria-label={`${badge} needing your attention`}>
+                <span className="familynav__n" role="img" aria-label={`${badge} needing your attention`}>
                   {badge > 9 ? "9+" : badge}
                 </span>
               )}

@@ -170,7 +170,7 @@ export default async function AdminUsersPage({
           {activeState !== "all" && <input type="hidden" name="state" value={activeState} />}
         </form>
 
-        <div className="filters" aria-label="Filter by state">
+        <div className="filters" role="group" aria-label="Filter by state">
           <span className="microlabel filters__label">State</span>
           {USER_STATE_FILTERS.map((f) => (
           <Link

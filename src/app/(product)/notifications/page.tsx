@@ -73,7 +73,7 @@ function Section({
                 <span className={row.read_at ? "block" : "block font-medium"}>
                   {row.title}
                   {!row.read_at && (
-                    <span className="microlabel--live ml-2" aria-label="unread">
+                    <span className="microlabel--live ml-2" role="img" aria-label="unread">
                       ●
                     </span>
                   )}
