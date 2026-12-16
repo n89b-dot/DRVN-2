@@ -19,12 +19,15 @@ import { Icon, type IconName } from "./icons";
  * context sizes it with a class (`.mcell__kind`) rather
  * than a second recipe.
  */
-export type BadgeTone = "neutral" | "ok" | "live" | "spent";
+export type BadgeTone = "neutral" | "ok" | "live" | "warn" | "info" | "danger" | "spent";
 
 const TONE_CLASS: Record<BadgeTone, string> = {
   neutral: "chip--state",
   ok: "chip--ok",
   live: "chip--live",
+  warn: "chip--warn",
+  info: "chip--info",
+  danger: "chip--danger",
   spent: "chip--spent",
 };
 
