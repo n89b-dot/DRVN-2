@@ -878,25 +878,26 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
   },
   {
     id: "home-parts",
-    name: "Home is a page of parts",
+    name: "Home is one wall of parts",
     group: "discovery",
     status: "implemented",
-    brief: "PRD 2026-12 §4.2, H-7 to H-14 (marketplace-first plan step 4)",
+    brief: "PRD H-15 to H-21 (Tuner build row 5.2)",
     existsToday:
-      "Home was a feed of posts with tabs (Following, For you, Local) and a post box; parts appeared in one tile beside it.",
+      "Home was four sections (For your cars, From sellers you follow, More for your makes, Newly listed) beside a side column of the member's cars and sellers to follow.",
     changing:
-      "Four sections of the Marketplace's own card, in a fixed order: For your cars (a block per car, main car first), From sellers you follow (newest first, at most three in a row from one seller), More for your makes, and Newly listed, which pages on. A section with nothing to show is not drawn, no part appears twice on the first screen, and a member's own parts are left out. Wide screens add Your cars and Sellers to follow beside them; a member with no car is asked what they drive, as an offer.",
+      "One wall of parts, narrowed in three steps: whose (All parts, one of the member's cars, or Following), what kind, then which exactly. All parts is yours first: what sellers state fits your cars, then the same model merged with sellers you follow, then everything else, newest first in each. A sentence above says what is showing, the wall reads on as the member scrolls, and its end says that is everything and offers to widen. A member's own parts are never on it; no part is shown twice.",
     surfaces: ["/home", "src/lib/home/", "src/app/(product)/home/"],
-    benefit: "The first thing a member sees is parts they could buy for the cars they own.",
+    benefit: "The first thing a member sees is parts they could buy for the cars they own, and narrowing it is one tap.",
     approach:
-      "Fixed rules over the member's cars, follows and listing dates (src/lib/home/rules.ts); no model and no learned ranking. Every part is read the way the Marketplace reads parts, so a block, its See all and its count agree with the Marketplace.",
+      "Fixed rules over the member's cars, follows and listing dates (src/lib/home/rules.ts); no model and no learned ranking. Every part is read the way the Marketplace reads parts (marketplace_page), so the wall, its count and the Marketplace agree. What is chosen is in the address, so Back, a reload and a shared link work.",
     uxRules: [
-      "A card in a section for a reason says why in one line: the fit wording, or You follow {name}. Never more fit than the listing's own fitment shows.",
-      "See all only where the Marketplace has the same filter: For your cars and Newly listed. The other two show more in place.",
+      "A card says why it is there in one line: the fit wording, or You follow {name}. Never more fit than the listing's own fitment shows.",
+      "A figure only when narrowed to one of the member's own cars, 99+ past the cap.",
+      "Choosing at the same step replaces the history entry; going deeper or wider adds one.",
       "Nothing on Home scrolls sideways.",
     ],
     validation:
-      "Unit tests over the rules and the reads against a pretend database; seen in a browser at phone width and wide for a member with cars, with none, and following nobody.",
+      "Unit tests over the rules and the reads against a pretend database; timings at two million parts through PostgREST (row 5.2a); seen in a browser at 390 and 1440, light and dark.",
   },
 
   // ── 09 · Admin operations ───────────────────────────────────────────────

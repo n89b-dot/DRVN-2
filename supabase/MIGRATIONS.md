@@ -57,7 +57,7 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 | File | Applied to |
 | --- | --- |
-| `20261216100000_marketplace_fit_via_not_seller.sql` | not applied |
+| `20261216100000_marketplace_fit_via_not_seller.sql` | shared-dev 2026-12-16; staging 2026-12-16 |
 
 ## December 16 — a part photo records its width and height
 

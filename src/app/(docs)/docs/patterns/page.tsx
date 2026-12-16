@@ -4,7 +4,7 @@ export const metadata = { title: "Patterns" };
 
 const ROUTES = [
   ["Public landing", "/", "marketplace-led head, two actions (Shop parts for my car · Sell my parts), a vehicle picker, the selling and buying steps, parts with their car, sellers’ cars, a closing block"],
-  ["Home", "/home", "a page of parts: For your cars · From sellers you follow · More for your makes · Newly listed, shopping cards; side column of your cars and sellers to follow from 1024px"],
+  ["Home", "/home", "one wall of parts: a sentence, the band of whose parts, the kinds bar that stays at the top, then the cards; the end offers to widen"],
   ["Marketplace", "/marketplace", "≥1024px: filter panel beside four-across shopping cards; phone: search, then Filters · Category · Sort"],
   ["Listing", "/listings/[id]", "item-sized title over the gallery, one primary action, came-off-this-car, seller as a person; owner panel for the seller"],
   ["Car sheet", "/cars/[slug]", "capped hero, tabs on the first screen, one row shape per build line, for-sale parts"],

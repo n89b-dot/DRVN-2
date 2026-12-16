@@ -1,78 +1,36 @@
 import { marketplaceHref } from "@/lib/marketplace/state";
 
 /**
- * Home's fixed rules (PRD 2026-12 §4.2, H-7 to H-14). Home is a page of parts
- * for sale in four sections; everything that decides what a section holds, in
- * what order and what a card says is here, as plain functions over rows the
- * reads in `./reads` return. No model and no learned ranking (H-14).
+ * Home's fixed rules (PRD H-14 to H-21). Home is one wall of parts, narrowed
+ * by whose, what kind and which exactly; everything that decides what the
+ * wall holds, in what order, what its sentence and its end say and what a
+ * card says is here, as plain functions over rows the reads in `./reads`
+ * return. No model and no learned ranking (H-14).
  *
- * Nothing here touches the database, so the "Show more" buttons run the same
- * rules in the browser that the server ran for the first screen.
+ * Nothing here touches the database, so the wall runs the same rules in the
+ * browser as it loads on that the server ran for the first screen.
  */
 
-/** How many parts one car's block holds on the first screen. Six fills whole
- *  rows at two and at three columns, the two widths Home's main column has. */
-export const CAR_BLOCK_SIZE = 6;
-/** How many of a member's cars get a block and a side-column row: the main
- *  car, then the newest. Each costs two reads, so the number is bounded. */
+/** How many of a member's cars the band shows: the main car, then the
+ *  newest. The Garage holds the rest. */
 export const HOME_CAR_LIMIT = 6;
-/** One page of a section that shows more in place. */
-export const HOME_PAGE_SIZE = 12;
-/** From sellers you follow reads this many at a time: a page, plus as many
- *  as the run rule may hold back (SELLER_HOLD_LIMIT). */
-export const FOLLOWED_BATCH_SIZE = 24;
 /** A member's follows are read newest first up to this many; the list rides
  *  in a query's address, which has a length limit. */
 export const FOLLOWED_SELLER_LIMIT = 150;
 /** "Sellers to follow" rows. */
 export const SUGGESTED_SELLER_LIMIT = 4;
-/** Past this the side column says "99+". */
+/** Past this one car's sentence says "99+". */
 export const CAR_COUNT_CAP = 99;
-
-// ── Which sections there are ───────────────────────────────────────────────
-
-export type HomePlan = {
-  forYourCars: boolean;
-  fromSellers: boolean;
-  moreForMakes: boolean;
-  /** Always: Home is never empty while anything is for sale (H-8). */
-  newlyListed: true;
-  /** H-11: one line asking what they drive. An offer, never a gate. */
-  askWhatYouDrive: boolean;
-};
-
-/**
- * Which sections Home asks for. A member with no car gets Newly listed and
- * the line that offers add-a-car; a member who follows nobody simply has no
- * "From sellers you follow". Whether a section that is asked for is DRAWN is
- * decided by what it found: a section with nothing to show is not drawn.
- */
-export function homePlan({ carCount, followCount }: { carCount: number; followCount: number }): HomePlan {
-  const hasCar = carCount > 0;
-  return {
-    forYourCars: hasCar,
-    fromSellers: followCount > 0,
-    moreForMakes: hasCar,
-    newlyListed: true,
-    askWhatYouDrive: !hasCar,
-  };
-}
-
-/** H-10: the one line under For your cars. With nothing listed for them the
- *  line is all the section draws. */
-export function forYourCarsLine(partsShown: number): string {
-  return partsShown > 0 ? "That's everything for your cars right now" : "Nothing is listed for your cars yet";
-}
 
 // ── What a card says (H-9, FT-1 to FT-4) ───────────────────────────────────
 
-/** The line on a card under From sellers you follow. */
+/** The line on a followed seller's part (H-19). */
 export function followLine(sellerName: string | null | undefined): string {
   const name = (sellerName ?? "").trim();
   return name ? `You follow ${name}` : "From a seller you follow";
 }
 
-// ── Where "See all" goes (D-10) ────────────────────────────────────────────
+// ── A car in the Marketplace (D-10) ─────────────────────────────────────────
 
 type CatalogCar = { catalog_make_id: number | null; catalog_model_id: number | null; year: number | null };
 
@@ -91,45 +49,6 @@ export function carVehicle(car: CatalogCar): { vehicle: string; vyear?: string }
 export function carMarketplaceHref(car: CatalogCar): string {
   const vehicle = carVehicle(car);
   return vehicle ? marketplaceHref(vehicle) : marketplaceHref({ fit: "1" });
-}
-
-/** Newly listed's "See all": the Marketplace, newest first. */
-export const NEWEST_HREF = marketplaceHref({ sort: "newest" });
-
-/** "12 parts listed", "99+ parts listed", "No parts listed yet". */
-export function carCountLabel(count: number | null | undefined): string | null {
-  if (count === null || count === undefined) return null;
-  if (count <= 0) return "No parts listed yet";
-  if (count > CAR_COUNT_CAP) return `${CAR_COUNT_CAP}+ parts listed`;
-  return `${count} ${count === 1 ? "part" : "parts"} listed`;
-}
-
-// ── No part twice on the first screen ──────────────────────────────────────
-
-/**
- * Fills the sections in page order: each takes its first `size` parts that no
- * earlier section took (and none twice within itself). Order within a section
- * is kept. `more` says parts it could still show were left over. A section
- * may come back empty: it is then not drawn.
- */
-export function fillWithoutRepeats<T extends { id: string }>(
-  sections: readonly { rows: readonly T[]; size: number }[]
-): { rows: T[]; more: boolean }[] {
-  const seen = new Set<string>();
-  return sections.map(({ rows, size }) => {
-    const kept: T[] = [];
-    let more = false;
-    for (const item of rows) {
-      if (seen.has(item.id)) continue;
-      if (kept.length >= size) {
-        more = true;
-        break;
-      }
-      seen.add(item.id);
-      kept.push(item);
-    }
-    return { rows: kept, more };
-  });
 }
 
 /** A later page of one section: never a part already on the page. */
@@ -258,4 +177,151 @@ export function mergeNewest<T extends Dated>(lists: readonly (readonly T[])[], l
   const merged = [...byId.values()].sort(byNewest);
   const rows = merged.slice(0, limit);
   return { rows, hasMore: merged.length > limit, last: rows.length ? rows[rows.length - 1] : null };
+}
+
+// ── The wall: what is chosen (H-15, H-18) ───────────────────────────────────
+
+/** Whose parts: everyone's, one of the member's cars (by its slug), or
+ *  sellers they follow. The band's own words for it. */
+export type Whose = "all" | "following" | `car:${string}`;
+
+/** What the wall is narrowed to, as the address keeps it. */
+export type WallState = { whose: Whose; cat: string | null; sub: string | null };
+
+export const ALL_PARTS: WallState = { whose: "all", cat: null, sub: null };
+
+type Taxonomy = readonly { slug: string; subcategories: readonly { slug: string }[] }[];
+
+/**
+ * The wall's state from the address (`?whose=car:<slug>|following&cat=&sub=`).
+ * Anything it does not know is dropped, not refused: a car that is not the
+ * member's, a category that does not exist, a subcategory of another one.
+ */
+export function parseWallState(
+  params: { whose?: string | string[]; cat?: string | string[]; sub?: string | string[] },
+  { carSlugs, categories }: { carSlugs: readonly string[]; categories: Taxonomy }
+): WallState {
+  const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? "";
+  const rawWhose = one(params.whose);
+  const whose: Whose =
+    rawWhose === "following"
+      ? "following"
+      : rawWhose.startsWith("car:") && carSlugs.includes(rawWhose.slice(4))
+        ? (rawWhose as Whose)
+        : "all";
+  const category = categories.find((c) => c.slug === one(params.cat)) ?? null;
+  const sub = category?.subcategories.find((s) => s.slug === one(params.sub))?.slug ?? null;
+  return { whose, cat: category?.slug ?? null, sub };
+}
+
+/** The address of a state: Home with only what is chosen. */
+export function wallHref(state: WallState): string {
+  const params = new URLSearchParams();
+  if (state.whose !== "all") params.set("whose", state.whose);
+  if (state.cat) params.set("cat", state.cat);
+  if (state.cat && state.sub) params.set("sub", state.sub);
+  const query = params.toString();
+  return query ? `/home?${query}` : "/home";
+}
+
+function depth(state: WallState): number {
+  return (state.whose !== "all" ? 1 : 0) + (state.cat ? 1 : 0) + (state.sub ? 1 : 0);
+}
+
+/**
+ * H-18: how a change goes into the history. Choosing another one at the same
+ * step (another car, another category) replaces the entry; going deeper or
+ * wider adds one, so Back undoes the last step before it leaves the page.
+ */
+export function historyMode(from: WallState, to: WallState): "push" | "replace" {
+  return depth(from) === depth(to) ? "replace" : "push";
+}
+
+/** The car a state names, among the member's cars. */
+export function chosenCar<C extends { slug: string }>(state: WallState, cars: readonly C[]): C | null {
+  return state.whose.startsWith("car:") ? cars.find((car) => `car:${car.slug}` === state.whose) ?? null : null;
+}
+
+// ── The wall's sentence (H-17) and its end (H-20) ───────────────────────────
+
+/** A piece of the sentence: `strong` pieces carry it, the rest is grey. */
+export type SaidPiece = { text: string; strong?: boolean };
+
+/**
+ * The sentence at the top of the wall: what is showing, in words. A figure
+ * only when narrowed to one of the member's cars (the count, "99+" past the
+ * cap); with nothing to show it says so. It never says the parts fit: each
+ * card says what is known (rule 7).
+ */
+export function wallSentence({
+  state,
+  car,
+  categoryLabel,
+  subLabel,
+  count,
+  empty,
+  hasCars,
+}: {
+  state: WallState;
+  /** The chosen car's full name, when one is chosen. */
+  car: string | null;
+  categoryLabel: string | null;
+  subLabel: string | null;
+  /** One car's count, capped above CAR_COUNT_CAP; null when not counted. */
+  count: number | null;
+  /** Nothing to show for what is chosen. */
+  empty: boolean;
+  hasCars: boolean;
+}): SaidPiece[] {
+  const where: SaidPiece[] = subLabel
+    ? [{ text: " in " }, { text: subLabel, strong: true }]
+    : categoryLabel
+      ? [{ text: " in " }, { text: categoryLabel, strong: true }]
+      : [];
+  const whose: SaidPiece[] = car
+    ? [{ text: " for your " }, { text: car, strong: true }]
+    : state.whose === "following"
+      ? [{ text: " from " }, { text: "sellers you follow", strong: true }]
+      : [];
+
+  if (empty) {
+    if (state.whose === "all" && !where.length) return [{ text: "Nothing is for sale right now", strong: true }];
+    if (state.whose === "following") return [{ text: "Nothing", strong: true }, ...where, ...whose, { text: " right now" }];
+    return [{ text: "Nothing", strong: true }, ...where, { text: " listed" }, ...whose, { text: " yet" }];
+  }
+
+  if (car) {
+    const figure = count === null ? null : count > CAR_COUNT_CAP ? `${CAR_COUNT_CAP}+` : String(count);
+    const one = count === 1;
+    const noun = subLabel ? (one ? "part" : "parts") : `${categoryLabel ? `${categoryLabel} ` : ""}${one ? "part" : "parts"}`;
+    const lead = figure ? `${figure} ${noun}` : noun.charAt(0).toUpperCase() + noun.slice(1);
+    return [{ text: lead, strong: true }, ...(subLabel ? where : []), ...whose];
+  }
+  if (!where.length && !whose.length) return hasCars ? [{ text: "Parts for sale, ", strong: true }, { text: "yours first" }] : [{ text: "Parts for sale", strong: true }, { text: ", newest first" }];
+  if (categoryLabel && !subLabel) return [{ text: `${categoryLabel} parts`, strong: true }, ...(whose.length ? whose : [{ text: " for sale" }])];
+  return [{ text: "Parts", strong: true }, ...where, ...(whose.length ? whose : [{ text: " for sale" }])];
+}
+
+/** A way to widen the wall at its end: the state it opens, and its words. */
+export type Wider = { state: WallState; label: string };
+
+/**
+ * H-20: the wall's end says that is everything for what is chosen, and
+ * offers to widen it, one step at a time, never claiming there is more.
+ */
+export function wallEnd(
+  state: WallState,
+  { categoryLabel }: { categoryLabel: string | null }
+): { said: SaidPiece[]; wider: Wider[] } {
+  const wider: Wider[] = [];
+  if (state.sub && categoryLabel) wider.push({ state: { ...state, sub: null }, label: `All of ${categoryLabel}` });
+  if (state.cat) wider.push({ state: { ...state, cat: null, sub: null }, label: "Every category" });
+  if (state.whose !== "all") wider.push({ state: { ...state, whose: "all" }, label: "All parts" });
+  const narrowed = state.whose !== "all" || state.cat !== null;
+  return {
+    said: narrowed
+      ? [{ text: "That is everything ", strong: true }, { text: "for what is chosen." }]
+      : [{ text: "That is everything ", strong: true }, { text: "for sale right now." }],
+    wider,
+  };
 }

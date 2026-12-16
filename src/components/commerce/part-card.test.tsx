@@ -76,4 +76,10 @@ describe("the part card (M-14)", () => {
     expect(html.indexOf("partcard__onphoto")).toBeLessThan(html.indexOf("partcard__price"));
     expect(text(html)).toMatch(/\$129\.99 .*Akrapovič.*You follow Kaito/);
   });
+
+  it("Home's form: with nothing to say about fit, the car the part came off", () => {
+    const off = { ...part, fit: null, shown_because: null, source_car_name: "2007 Audi RS4" };
+    expect(text(renderToStaticMarkup(<PartCard form="home" part={off} isLoggedIn viewerId="me" />))).toMatch(/Off a 2007 Audi RS4/);
+    expect(text(renderToStaticMarkup(<PartCard form="home" part={{ ...off, source_car_name: null }} isLoggedIn viewerId="me" />))).not.toMatch(/Off a/);
+  });
 });
