@@ -795,8 +795,15 @@
     color: var(--ink);
   }
   .step.is-done .step__t,
-  .step.is-done .step__d {
+  .step.is-done .step__d,
+  .step.is-todo .step__t {
     color: var(--dim);
+  }
+  .step.is-done .step__n {
+    color: var(--ok);
+  }
+  .step.is-done .step__n::before {
+    content: "✓";
   }
 
   /* ---------- message thread — annotations, not chat bubbles ---------- */
