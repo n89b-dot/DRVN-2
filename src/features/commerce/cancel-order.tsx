@@ -43,7 +43,9 @@ export function CancelOrder({
         fields={
           <TextField
             id={`${uid}-reason`}
-            label="Reason (optional, recorded on the order)"
+            label="Reason"
+            optional
+            hint="Recorded on the order."
             fieldClassName="mt-3"
             name="reason"
             value={reason}

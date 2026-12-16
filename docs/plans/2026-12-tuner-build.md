@@ -88,7 +88,7 @@ They are drawn first, in the same mockup set, then built.
 
 | PR | What it does |
 |---|---|
-| 8.1 | Unused styles, the old design documents and the old look's tests go. Page snapshots are retaken, and their comparison allowance (2% of pixels today, which let small text changes pass unseen) is tightened now the pages have stopped changing. `DESIGN.md`, the component map and `/docs/components` are the only description of the design. This file is deleted |
+| 8.1 | Unused styles, the old design documents and the old look's tests go. Page snapshots are retaken, and their comparison allowance (2% of pixels today, which let small text changes pass unseen) is tightened now the pages have stopped changing. The macOS page pictures (`e2e/*-snapshots/*-chromium-darwin.png`) are deleted: they date from 1 October, still show the old red look, and nothing on GitHub compares them. `DESIGN.md`, the component map and `/docs/components` are the only description of the design. This file is deleted |
 
 ## Every pull request
 

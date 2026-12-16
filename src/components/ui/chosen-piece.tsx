@@ -93,6 +93,9 @@ export function ChosenPiece({ remember }: { remember?: string }) {
     const reveal = (event: FocusEvent) => {
       const target = event.target as HTMLElement | null;
       if (target?.parentElement !== row || row.scrollWidth <= row.clientWidth) return;
+      // Keyboard focus only: a press that moved the row between down and up
+      // could lose its click at the row's edge.
+      if (!target.matches(":focus-visible")) return;
       target.scrollIntoView({ block: "nearest", inline: "nearest" });
     };
     row.addEventListener("focusin", reveal);

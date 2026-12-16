@@ -44,6 +44,7 @@ export function ComboField({
   error,
   emptyText = "No matches.",
   footer,
+  wide = false,
   className,
 }: {
   id: string;
@@ -65,6 +66,9 @@ export function ComboField({
   emptyText?: string;
   /** Persistent last row of the popover — an escape hatch, not an option. */
   footer?: ReactNode;
+  /** Fills its row, field and menu both, like the full-width fields around
+   *  it; otherwise it keeps a field's usual 320px. */
+  wide?: boolean;
   className?: string;
 }) {
   const listboxId = useId();
@@ -130,7 +134,7 @@ export function ComboField({
 
   return (
     <FormField id={id} label={label} optional={optional} hint={hint} error={error}>
-      <div className="combo" ref={rootRef}>
+      <div className={cx("combo", wide && "combo--wide")} ref={rootRef}>
         <input
           ref={inputRef}
           id={id}

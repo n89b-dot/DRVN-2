@@ -36,7 +36,7 @@ export function PasswordField({
   id: string;
   label: ReactNode;
   labelEnd?: ReactNode;
-  /** Marks the label "— optional" on forms where most fields are required. */
+  /** Adds a quiet "optional" after the label, on forms where most fields are required. */
   optional?: boolean;
   row?: boolean;
   /** Layout-only classes for the control (widths) — applied to the wrapper,

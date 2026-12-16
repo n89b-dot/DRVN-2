@@ -21,9 +21,10 @@
        panel, where a percentage would collapse to content width. The 40px
        subtraction mirrors .sheetwrap's 20px padding on each side. */
     width: min(480px, calc(100vw - 40px));
-    background: var(--tile);
-    border-radius: var(--r);
+    background: var(--raised);
+    border-radius: var(--radius-stage);
     padding: 24px;
+    box-shadow: var(--shadow-float); /* it floats: the one kind of block with a shadow */
     /* Entry/exit rise is Motion-driven on the Dialog panel
        (src/components/ui/dialog.tsx); the sheet itself is static. */
   }
@@ -31,20 +32,22 @@
   .dialogbox {
     position: relative;
   }
+  /* Close — the quiet pill in the panel's top-right corner. */
   .dialogbox__close {
     position: absolute;
-    top: 8px;
-    right: 10px;
+    top: 12px;
+    right: 12px;
     min-height: var(--touch);
-    padding: 0 8px;
-    font-size: var(--text-small-13);
+    padding: 8px 12px;
+    font-size: var(--text-small);
     font-weight: 500;
-    color: var(--dim);
-    border-radius: var(--r-ctl);
+    color: var(--ink-2);
+    border-radius: var(--radius-pill);
+    transition: background var(--t-fade-out) var(--ease-fade);
   }
   .dialogbox__close:hover {
     color: var(--ink);
-    background: var(--tile-2);
+    background: var(--canvas-2);
   }
   .dialogbox > .sheet > :first-child {
     padding-right: 56px;
@@ -115,8 +118,9 @@
     width: min(640px, 100%);
     max-height: 85dvh;
     overflow-y: auto;
-    background: var(--tile);
-    border-radius: var(--r) var(--r) 0 0;
+    background: var(--raised);
+    border-radius: var(--radius-stage) var(--radius-stage) 0 0;
+    box-shadow: var(--shadow-float);
     padding: 24px 24px calc(24px + env(safe-area-inset-bottom, 0px));
     display: grid;
     gap: 12px;
@@ -405,8 +409,8 @@
       width: var(--panel-w);
       display: flex;
       flex-direction: column;
-      background: var(--tile);
-      border-left: 1px solid var(--rule-mid);
+      background: var(--raised);
+      box-shadow: var(--shadow-float);
     }
     .shell:has(.sidepanel:not([hidden])) .shell__body {
       padding-right: var(--panel-w);
@@ -418,7 +422,6 @@
     gap: var(--space-2);
     min-height: 56px;
     padding: var(--space-2) var(--space-3) var(--space-2) var(--space-5);
-    border-bottom: 1px solid var(--rule-soft);
     flex: none;
   }
   .sidepanel__title {
@@ -429,19 +432,16 @@
   }
   .sidepanel__close {
     min-height: var(--touch);
-    padding: 0 var(--space-2);
-    font-size: var(--text-small-13);
+    padding: 8px 12px;
+    font-size: var(--text-small);
     font-weight: 500;
-    color: var(--dim);
-    border-radius: var(--r-ctl);
+    color: var(--ink-2);
+    border-radius: var(--radius-pill);
+    transition: background var(--t-fade-out) var(--ease-fade);
   }
   .sidepanel__close:hover {
     color: var(--ink);
-    background: var(--tile-2);
-  }
-  .sidepanel__close:focus-visible {
-    outline: 2px solid var(--live);
-    outline-offset: 2px;
+    background: var(--canvas-2);
   }
   .sidepanel__body {
     flex: 1 1 auto;

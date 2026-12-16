@@ -551,7 +551,7 @@ Fields, choices, and the save row under a form.
 - **Use it for:** An input inside a layout the labelled fields cannot take: a row of three short inputs, a checkbox drawn inside its own label, a file picker behind a button.
 - **Not for:** A field with a label above it — TextField, Checkbox, Radio. Never pass the field look's class by hand.
 - **Built from:** no other shared component
-- **Used by:** components [CheckoutSteps](#checkoutsteps); pages `/admin-verify`, `/admin/audit`, `/admin/cases`, `/admin/orders`, `/admin/reports`, `/cart`, `/checkout`, `/garage`, `/garage/[id]/edit`, `/marketplace`, `/orders/[id]`, `/profile`, `/settings`; also `src/features/marketplace/saved-search-list.tsx`, `src/features/marketplace/vehicle-control.tsx`
+- **Used by:** components [CheckoutSteps](#checkoutsteps); pages `/admin-verify`, `/admin/audit`, `/admin/cases`, `/admin/orders`, `/admin/reports`, `/cart`, `/checkout`, `/garage`, `/garage/[id]/edit`, `/marketplace`, `/orders/[id]`, `/profile`, `/settings`; also `src/features/marketplace/saved-search-list.tsx`
 - **Import:** `@/components/ui` (Forms)
 
 ### PlainSelect
@@ -560,7 +560,7 @@ Fields, choices, and the save row under a form.
 - **Use it for:** A select inside a row or toolbar the labelled Select cannot sit in.
 - **Not for:** A labelled select — Select.
 - **Built from:** no other shared component
-- **Used by:** components [ConversationComposer](#conversationcomposer); pages `/admin/cases`, `/garage/[id]/edit`, `/marketplace`; also `src/features/marketplace/vehicle-control.tsx`
+- **Used by:** components [ConversationComposer](#conversationcomposer); pages `/admin/cases`, `/garage/[id]/edit`, `/marketplace`
 - **Import:** `@/components/ui` (Forms)
 
 ### PlainTextArea
@@ -593,7 +593,7 @@ Fields, choices, and the save row under a form.
 - **Job:** Native select in the field contract (platform picker on compact).
 - **Use it for:** Enumerated choices.
 - **Built from:** [FormField](#formfield)
-- **Used by:** components [CheckoutSteps](#checkoutsteps), [ReportButton](#reportbutton), [SellForm](#sellform); pages `/admin`, `/admin/agent`, `/garage`, `/marketplace`, `/orders/[id]`, `/settings`
+- **Used by:** components [CheckoutSteps](#checkoutsteps), [ReportButton](#reportbutton), [SellForm](#sellform); pages `/admin`, `/admin/agent`, `/garage`, `/marketplace`, `/orders/[id]`, `/settings`; also `src/features/marketplace/vehicle-control.tsx`
 - **Import:** `@/components/ui` (Forms)
 
 ### SuggestingSearchField
@@ -618,7 +618,7 @@ Fields, choices, and the save row under a form.
 - **Job:** Text input in the field contract; mono prefix support ($, PN).
 - **Use it for:** Every text input.
 - **Built from:** [FormField](#formfield)
-- **Used by:** components [CheckoutSteps](#checkoutsteps), [ImportFlow](#importflow), [OfferDecision](#offerdecision), [SellForm](#sellform); pages `/admin`, `/admin/agent`, `/copyright`, `/garage`, `/garage/[id]/edit`, `/listings/[id]`, `/login`, `/login/forgot`, `/marketplace`, `/onboarding`, `/orders/[id]`, `/profile`, `/sell`, `/settings`, `/signup`; also `src/features/commerce/cancel-order.tsx`
+- **Used by:** components [CheckoutSteps](#checkoutsteps), [ImportFlow](#importflow), [OfferDecision](#offerdecision), [SellForm](#sellform); pages `/admin`, `/admin/agent`, `/copyright`, `/garage`, `/garage/[id]/edit`, `/listings/[id]`, `/login`, `/login/forgot`, `/marketplace`, `/onboarding`, `/orders/[id]`, `/profile`, `/sell`, `/settings`, `/signup`; also `src/features/commerce/cancel-order.tsx`, `src/features/marketplace/vehicle-control.tsx`
 - **Import:** `@/components/ui` (Forms)
 
 ### ValidationSummary

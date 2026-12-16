@@ -308,7 +308,8 @@ export function PurchaseActions({
             />
             <TextArea
               id={`${idBase}-message`}
-              label="Message — optional"
+              label="Message"
+              optional
               name="message"
               rows={2}
               placeholder="Anything the seller should know"

@@ -145,7 +145,8 @@ export function ReportButton({
             </Select>
             <TextArea
               id={`${idBase}-detail`}
-              label="Anything that helps — optional"
+              label="Anything that helps"
+              optional
               name="detail"
               value={detail}
               onChange={(event) => setDetail(event.target.value)}
