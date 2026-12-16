@@ -51,7 +51,7 @@ import { deleteStagedIfUnconsumed } from "@/lib/media-staging";
 import { isLowConfidence } from "@/lib/mods/parse";
 
 import { checkListingEdit, createListing, updateListing, type SellState } from "./actions";
-import { editFingerprint, settleEarlierEdits, type EditCheck } from "./edit-recovery";
+import { editFingerprint, requestForEdit, settleEarlierEdits, type EditCheck, type EditRequest } from "./edit-recovery";
 import { FitmentPicker, type FitmentRow } from "./fitment-picker";
 import { carTitle } from "@/lib/vehicles/label";
 
@@ -233,7 +233,7 @@ export function SellForm({
   // committed save instead of tripping the version check; a changed draft is
   // a new edit and gets a new id. `unconfirmed`: it was sent and its outcome
   // is still unknown.
-  const editRequest = useRef<{ id: string; fingerprint: string; unconfirmed: boolean } | null>(null);
+  const editRequest = useRef<EditRequest | null>(null);
   // Requests that were still unconfirmed when a changed draft replaced them.
   // One of them may have committed and moved the listing's version on, so
   // they are asked about before the next save is called a conflict — the
@@ -565,12 +565,10 @@ export function SellForm({
           creationRequestId.current ??= crypto.randomUUID();
           formData.set("request_id", creationRequestId.current);
         } else {
-          const fingerprint = editFingerprint(formData);
-          if (editRequest.current?.fingerprint !== fingerprint) {
-            if (editRequest.current?.unconfirmed) earlierEdits.current.push(editRequest.current.id);
-            editRequest.current = { id: crypto.randomUUID(), fingerprint, unconfirmed: false };
-          }
-          formData.set("request_id", editRequest.current.id);
+          const { request, earlier } = requestForEdit(editRequest.current, formData, () => crypto.randomUUID());
+          if (earlier) earlierEdits.current.push(earlier);
+          editRequest.current = request;
+          formData.set("request_id", request.id);
         }
         submitting.current = true;
         setPending(true);
