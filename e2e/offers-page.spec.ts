@@ -43,12 +43,18 @@ async function seed() {
   const byTitle = (start: string) => listings.data.find((l) => l.title.startsWith(start))!;
   const [brakes, coilovers, exhaust] = [byTitle("Big brake"), byTitle("Coilovers"), byTitle("Titanium")];
   // Open, waiting on the seller.
-  const open = await admin.from("offers").insert({ listing_id: brakes.id, buyer_id: buyer, amount_cents: 130000 }).select("id").single();
+  // Offers run 72 hours; this one has 20 and a half left, so it says 20 hours.
+  const hours = (n: number) => new Date(Date.now() + n * 3_600_000).toISOString();
+  const open = await admin
+    .from("offers")
+    .insert({ listing_id: brakes.id, buyer_id: buyer, amount_cents: 130000, expires_at: hours(20.5) })
+    .select("id")
+    .single();
   if (open.error) throw open.error;
   // Countered by the seller: the row and the page lead with the counter.
   const countered = await admin
     .from("offers")
-    .insert({ listing_id: coilovers.id, buyer_id: buyer, amount_cents: 120000, counter_amount_cents: 140000, status: "countered", countered_at: new Date().toISOString() })
+    .insert({ listing_id: coilovers.id, buyer_id: buyer, amount_cents: 120000, counter_amount_cents: 140000, status: "countered", countered_at: new Date().toISOString(), expires_at: hours(50.5) })
     .select("id")
     .single();
   if (countered.error) throw countered.error;
@@ -128,6 +134,9 @@ test.describe("Offers (6.4d)", () => {
       const list = page.getByRole("list", { name: "Offers", exact: true });
       const brakes = list.getByRole("link").filter({ hasText: "Big brake kit" });
       const coilovers = list.getByRole("link").filter({ hasText: "Coilovers" });
+      // What waits on the seller leads the list, though it is the oldest.
+      await expect(list.getByRole("link").first()).toContainText("Big brake kit");
+      await expect(list.getByRole("link").first()).toContainText("Needs you");
       await expect(brakes).toContainText("$1,300");
       await expect(brakes).toContainText("on $1,450 · −10%");
       // A standing counter leads its row, and the buyer's offer keeps its smaller line.
@@ -167,6 +176,8 @@ test.describe("Offers (6.4d)", () => {
       const offer = page.getByRole("region", { name: /^Offer on / });
       await expect(offer.getByText("$1,300", { exact: true })).toHaveCount(1);
       await expect(offer.getByRole("button", { name: "Accept $1,300", exact: true })).toBeVisible();
+      // The decision says how long is left to answer, in timeLeftSaid's words.
+      await expect(offer.getByText("Answer in 20 hours.")).toBeVisible();
       expect((await unread()).notices, "opening the offer deals with its notice").toBe(0);
       await assertAccessible(page, "an offer");
 
@@ -202,6 +213,46 @@ test.describe("Offers (6.4d)", () => {
           }
         }
       }
+    } finally {
+      for (const id of fixture.users.reverse()) await cleanupFixtureUser(id);
+    }
+  });
+
+  // #330 review: page two read the waiting group from offset 25 whatever
+  // its size, which PostgREST refuses, so it said the offers didn't load
+  // for anyone with 26 or more. One offer waits here, among 29.
+  test("page two of a long list loads, after the one offer waiting led page one", async ({ browser }) => {
+    const fixture = await seed();
+    try {
+      const spares = await fixture.admin
+        .from("listings")
+        .insert({ seller_id: fixture.seller, title: "Wheel spacers, 15mm", category: "wheels-tires", price_cents: 9000, shipping_cents: 0, currency: "USD", status: "active" })
+        .select("id")
+        .single();
+      if (spares.error) throw spares.error;
+      const buyer = fixture.users[1];
+      const declined = await fixture.admin.from("offers").insert(
+        Array.from({ length: 26 }, (_, i) => ({
+          listing_id: spares.data.id,
+          buyer_id: buyer,
+          amount_cents: 5000 + i * 100,
+          status: "declined",
+          created_at: new Date(Date.now() - (i + 1) * 60_000).toISOString(),
+        })),
+      );
+      if (declined.error) throw declined.error;
+
+      const seller = await signedIn(browser, fixture.sellerEmail, fixture.password);
+      const rows = seller.getByRole("list", { name: "Offers", exact: true }).getByRole("link");
+      await seller.goto("/offers");
+      await expect(rows).toHaveCount(25);
+      await expect(rows.first()).toContainText("Big brake");
+      await seller.goto("/offers?page=2");
+      await expect(seller.getByText("Couldn't load offers")).toHaveCount(0);
+      await expect(rows).toHaveCount(4);
+      // Past the end: nothing to show, and nothing said to have failed.
+      await seller.goto("/offers?page=99");
+      await expect(seller.getByText("Couldn't load offers")).toHaveCount(0);
     } finally {
       for (const id of fixture.users.reverse()) await cleanupFixtureUser(id);
     }

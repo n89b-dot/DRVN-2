@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { OffersAttention, OffersListPane, offersQuery, parseOffersParams, type OffersListData } from "./offers-list";
+import { OffersAttention, OffersListPane, offersQuery, offersPageRanges, parseOffersParams, type OffersListData } from "./offers-list";
 
 const empty: OffersListData = {
   role: "received",
@@ -42,6 +42,33 @@ describe("the list's state", () => {
     expect(parseOffersParams({ role: "sideways", status: "lost" })).toEqual({ role: null, status: null, listing: null, page: 1 });
   });
 
+  it("has at most one Ask your agent, in the list's head, and none unless asked for (6.4e)", () => {
+    const item = {
+      id: "o1",
+      title: "Big brake kit",
+      cover: null,
+      askingCents: 145000,
+      name: "Sam",
+      amountCents: 130000,
+      counterCents: null,
+      status: "open",
+      createdAt: "2026-12-16T10:00:00Z",
+      expiresAt: null,
+      unread: false,
+      needsYou: true,
+    };
+    const data = { ...empty, total: 2, roleTotal: 2, items: [item, { ...item, id: "o2" }] };
+    const asks = (html: string) => html.match(/Ask your agent/g)?.length ?? 0;
+    expect(asks(renderToStaticMarkup(<OffersListPane data={data} params={parseOffersParams({})} />))).toBe(0);
+    const all = renderToStaticMarkup(<OffersListPane data={data} params={parseOffersParams({})} ask />);
+    expect(asks(all)).toBe(1);
+    expect(all).toContain('href="/agent"');
+    const listing = "6f1b3c1e-1111-4222-8333-944455556666";
+    const scoped = renderToStaticMarkup(<OffersListPane data={data} params={parseOffersParams({ listing })} ask />);
+    expect(asks(scoped)).toBe(1);
+    expect(scoped).toContain(`href="/agent?about=listing:${listing}"`);
+  });
+
   it("every row and filter beside an open offer carries the list's state", () => {
     const params = parseOffersParams({ role: "received", status: "open", page: "1" });
     expect(offersQuery(params)).toBe("?role=received&status=open");
@@ -79,5 +106,37 @@ describe("the list's state", () => {
     expect(html).toContain('aria-current="page"');
     // No counts on controls.
     expect(html).not.toMatch(/Received \(/);
+  });
+});
+
+/** What waits on the reader leads every page, so none sits on a later one (6.4e). */
+describe("waiting first, across pages of 25", () => {
+  it("fills the rest of page one after the waiting offers", () => {
+    expect(offersPageRanges(1, 3, 40)).toEqual({ first: [0, 2], rest: [0, 21] });
+    expect(offersPageRanges(1, 0, 40)).toEqual({ first: null, rest: [0, 24] });
+    expect(offersPageRanges(1, 0, 0)).toEqual({ first: null, rest: null });
+  });
+  it("reads no waiting range on page two when nothing, or only a few, wait", () => {
+    // 0 waiting: page two is the rest from 25 on, and the waiting read asks for nothing.
+    expect(offersPageRanges(2, 0, 30)).toEqual({ first: null, rest: [25, 29] });
+    // 3 waiting: page one showed them and 22 of the rest; page two carries on from 22.
+    expect(offersPageRanges(2, 3, 30)).toEqual({ first: null, rest: [22, 29] });
+  });
+  it("leaves no room for the rest while waiting offers fill the page", () => {
+    // Exactly 25 waiting: page one is all of them, page two starts the rest.
+    expect(offersPageRanges(1, 25, 10)).toEqual({ first: [0, 24], rest: null });
+    expect(offersPageRanges(2, 25, 10)).toEqual({ first: null, rest: [0, 9] });
+  });
+  it("carries on from where the rest left off on later pages", () => {
+    // 30 waiting: page two shows the last 5 of them, then the rest from the start.
+    expect(offersPageRanges(2, 30, 60)).toEqual({ first: [25, 29], rest: [0, 19] });
+    // Page three is all rest, picking up after the 20 page two showed.
+    expect(offersPageRanges(3, 30, 60)).toEqual({ first: null, rest: [20, 44] });
+    // The last page runs short.
+    expect(offersPageRanges(4, 30, 60)).toEqual({ first: null, rest: [45, 59] });
+  });
+  it("reads nothing on a page past the end", () => {
+    expect(offersPageRanges(99, 3, 30)).toEqual({ first: null, rest: null });
+    expect(offersPageRanges(2, 3, 22)).toEqual({ first: null, rest: null });
   });
 });

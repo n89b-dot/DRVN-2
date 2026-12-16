@@ -11,8 +11,11 @@ import {
   Foot,
   ObjectRow,
   PageFrame,
+  Panel,
   RowList,
   SheetTabs,
+  SplitView,
+  Statement,
   TextLink,
   ThreadDivider,
   ThreadEvent,
@@ -23,7 +26,7 @@ import { buyerStops } from "@/features/agent/buyer-stops";
 import { StopBuyerAgent } from "@/features/agent/stop-buyer-agent";
 import { StopNotices } from "@/features/agent/stop-notice";
 import { agentStepOpen, agentTabOpen } from "@/lib/agent/beta";
-import { AGENT_ACCEPT_RULE, AGENT_FOOT } from "@/lib/agent/copy";
+import { AGENT_ACCEPT_RULE } from "@/lib/agent/copy";
 import { loadAgentMode } from "@/lib/agent/member-mode";
 import { AGENT_MODE_LABEL, agentModeAllowsChat } from "@/lib/agent/mode";
 import { AgentChat } from "@/features/agent/agent-chat";
@@ -111,10 +114,50 @@ const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 
 const time = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
 
 /**
+ * What your agent does, beside the page at 1024px and under it on a phone
+ * (6.4e): the one black Panel. It is the first-visit introduction too, so
+ * a first-time member isn't told the same thing twice.
+ */
+function WhatItDoes() {
+  return (
+    <Panel aria-labelledby="agent-does">
+      <div className="grid gap-6">
+        <Statement as="h2" size="s" id="agent-does">
+          Your agent works for you, <strong>inside limits you set.</strong>
+        </Statement>
+        <dl className="grid gap-4 text-body">
+          <div>
+            <dt className="font-semibold">Selling</dt>
+            <dd className="text-ink-2">Handles offers on your listings within your minimum and target. Turn it on from a listing.</dd>
+          </div>
+          <div>
+            <dt className="font-semibold">Buying</dt>
+            <dd className="text-ink-2">Negotiates a part for you up to your private max. Start it from a listing&rsquo;s Make an offer.</dd>
+          </div>
+          <div>
+            <dt className="font-semibold">Garage</dt>
+            <dd className="text-ink-2">Finds parts for your car and keeps its build up to date. Ask it here.</dd>
+          </div>
+        </dl>
+      </div>
+      <div className="grid gap-4 text-small text-ink-2">
+        <p>
+          {AGENT_ACCEPT_RULE} It never messages anyone else. Every task here also works without it.
+        </p>
+        <p>
+          How much it does on its own is set in <TextLink tone="inline" href="/settings#agent">Settings</TextLink>.
+        </p>
+      </div>
+    </Panel>
+  );
+}
+
+/**
  * The Agent tab (A3a, docs/design/agent-a3 02): what the member's agent is
  * doing, in three segments so money decisions are never buried — Needs you
  * (each row with its one action), Working, Done — and below them the quiet
- * record of what it did, each with a way to see why. Chat arrives in A3c.
+ * record of what it did, each with a way to see why. Then the chat (A3c),
+ * with what the agent does beside it (6.4e).
  */
 export default async function AgentPage({ searchParams }: { searchParams: Promise<{ view?: string; about?: string }> }) {
   if (!(await agentTabOpen())) notFound();
@@ -257,6 +300,7 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
   };
 
   const needsPanel = (
+    <Block>
     <RowList as="ul">
       {pending.map((approval) => {
         const task = taskById.get(approval.task_id);
@@ -280,9 +324,16 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
         );
       })}
     </RowList>
+    </Block>
   );
   const listPanel = (rows: Task[], empty: string) =>
-    rows.length ? <RowList as="ul">{rows.map(taskRow)}</RowList> : <FieldHint>{empty}</FieldHint>;
+    rows.length ? (
+      <Block>
+        <RowList as="ul">{rows.map(taskRow)}</RowList>
+      </Block>
+    ) : (
+      <FieldHint>{empty}</FieldHint>
+    );
   // Live buyer mandates with nothing in progress: still on, still stoppable.
   const aloneRows = stops.alone.map((mandate) => (
     <ObjectRow
@@ -297,18 +348,21 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
   ));
   const workingPanel =
     working.length || aloneRows.length ? (
-      <RowList as="ul">
-        {working.map(taskRow)}
-        {aloneRows}
-      </RowList>
+      <Block>
+        <RowList as="ul">
+          {working.map(taskRow)}
+          {aloneRows}
+        </RowList>
+      </Block>
     ) : (
       <FieldHint>Nothing in progress.</FieldHint>
     );
 
   const tabs = [
-    ...(pending.length ? [{ key: "needs", label: "Needs you", count: pending.length, live: true, panel: needsPanel }] : []),
-    { key: "working", label: "Working", count: working.length + aloneRows.length, panel: workingPanel },
-    { key: "done", label: "Done", count: done.length, panel: listPanel(done, "Nothing finished yet.") },
+    // No counts on the tabs: the status line above says how many.
+    ...(pending.length ? [{ key: "needs", label: "Needs you", live: true, panel: needsPanel }] : []),
+    { key: "working", label: "Working", panel: workingPanel },
+    { key: "done", label: "Done", panel: listPanel(done, "Nothing finished yet.") },
   ];
   const nothingYet = !allTasks.length && !pending.length && !handling && !buying && !stops.alone.length && !chat.length;
   capture(user.id, { event: "agent_tab_viewed", props: { needs: pending.length === 0 ? "0" : pending.length === 1 ? "1" : pending.length <= 5 ? "2-5" : "6+" } });
@@ -316,6 +370,9 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
   return (
     <PageFrame>
       <AgentHeader status={status} />
+
+      <SplitView aside={<WhatItDoes />} className="items-start">
+      <div className="min-w-0">
 
       {/* Mounted whatever the page shows, so "Stopped." outlives the row
           its control sat on (stop-notice.tsx). */}
@@ -342,18 +399,9 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
           </Alert>
         )}
 
-        {nothingYet && chatOpen ? (
-          // First visit (design 08): what it does, in three groups, then the chat.
-          <Block as="section" aria-label="What your agent does">
-            <TileHead label="Your agent works for you, inside limits you set." />
-            <RowList>
-              <ObjectRow title="Selling" meta="Handles offers on your listings within your minimum and target. Turn it on from a listing." href="/listings" />
-              <ObjectRow title="Buying" meta="Negotiates a part for you up to your private max. Start it from a listing's Make an offer." href="/marketplace" />
-              <ObjectRow title="Garage" meta="Finds parts for your car and keeps its build up to date. Ask below." />
-            </RowList>
-            <FieldHint className="mt-3">Nothing to set up first. {AGENT_ACCEPT_RULE} It never messages anyone else.</FieldHint>
-          </Block>
-        ) : nothingYet ? (
+        {/* First visit with the chat open: the Panel beside says what it
+            does, and the chat below is where to start. */}
+        {nothingYet && chatOpen ? null : nothingYet ? (
           <EmptyState
             title="Your agent works for you, inside limits you set."
             action={
@@ -421,8 +469,10 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
 
         {chatOpen && <AgentChat initial={chat} about={about} jobs={await agentStepOpen("jobs")} userId={user.id} />}
       </StopNotices>
+      </div>
+      </SplitView>
 
-      <Foot left={AGENT_FOOT} right={<Link href="/offers">All offers →</Link>} />
+      <Foot left="DRVN — your agent" right={<Link href="/offers">All offers →</Link>} />
     </PageFrame>
   );
 }
