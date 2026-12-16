@@ -207,7 +207,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     layer: "primitive",
     category: "foundation",
     status: "active",
-    description: "Tile rule line — ink microlabel left, optional chip/jumplink right. `names=\"item\"` when the head names one thing (a part in an order) rather than a section.",
+    description: "Tile rule line — ink microlabel left, optional chip/jumplink right. `names=\"item\"` when the head names one thing (a part in an order) rather than a section. `as=\"h2\"` (or `h3`) draws the label as a heading, looking the same, for sections a screen reader moves between.",
     use: "The head of any `.tile` section.",
     avoid: "Heads with bespoke inner structure — keep those raw.",
     variants: ["section (default)", "item"],
