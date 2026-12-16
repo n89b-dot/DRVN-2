@@ -1,14 +1,15 @@
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 
-import { cleanupFixtureUser, fixtureAdmin } from "./fixtures";
+import { cleanupFixtureUser, confirmAdminAuthenticator, fixtureAdmin } from "./fixtures";
 
 /**
- * Two of the order page's buttons that move money or change an order had no
- * browser test that pressed them (7.1c): a buyer reporting that a late part
- * never arrived, and a seller cancelling a paid order (a full refund). Both
- * are pressed here by the names a member reads, wherever on the page they
- * sit, so the tests hold while 7.1c moves them to the top.
+ * Three buttons that move money or end a dispute had no browser test that
+ * pressed them (7.1c): a buyer reporting that a late part never arrived, a
+ * seller cancelling a paid order (a full refund), and DRVN support closing a
+ * dispute in the seller's favour ("Close dispute", in the console). They are
+ * pressed here by the names a person reads, wherever on the page they sit,
+ * so the tests hold while 7.1c moves the order page's buttons to the top.
  *
  * The others are pressed elsewhere: Mark dispatched and Mark as received in
  * golden-path; Offer a refund, Accept refund, Ask for the item back and the
@@ -42,9 +43,23 @@ test.describe("order page buttons that move money (7.1c)", () => {
     }
   });
 
+  const staff: string[] = [];
   test.afterAll(async () => {
-    for (const id of [people.buyer, people.seller]) if (id) await cleanupFixtureUser(id);
+    for (const id of [people.buyer, people.seller, ...staff]) if (id) await cleanupFixtureUser(id);
   });
+
+  /** The authenticator's current six digits, from the secret /admin-verify shows. */
+  function totp(secret: string) {
+    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+    const bits = [...secret.toUpperCase().replaceAll("=", "")]
+      .map((character) => alphabet.indexOf(character).toString(2).padStart(5, "0"))
+      .join("");
+    const key = Buffer.from(bits.match(/.{8}/g)!.map((byte) => Number.parseInt(byte, 2)));
+    const counter = Buffer.alloc(8);
+    counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
+    const digest = createHmac("sha1", key).update(counter).digest();
+    return ((digest.readUInt32BE(digest[19] & 15) & 0x7fffffff) % 1_000_000).toString().padStart(6, "0");
+  }
 
   /** A paid order for one part, with the stub card payment behind it. */
   async function paidOrder(extra: Record<string, unknown> = {}) {
@@ -111,5 +126,61 @@ test.describe("order page buttons that move money (7.1c)", () => {
     await expect
       .poll(async () => (await admin.from("payments").select("refunded_cents").eq("order_id", orderId).single()).data?.refunded_cents)
       .toBe(10000);
+  });
+
+  test("support closes a dispute in the seller's favour, with a reason on record", async ({ page }) => {
+    const orderId = await paidOrder({
+      status: "disputed",
+      pre_dispute_status: "shipped",
+      shipped_at: new Date(Date.now() - 6 * 86_400_000).toISOString(),
+      dispute_category: "wrong_item",
+      dispute_reason: "The caps are 68 mm, not 70.",
+      disputed_at: new Date().toISOString(),
+    });
+    // A console member, signed in with a confirmed authenticator.
+    const staffEmail = `e2e-order-buttons-staff-${randomUUID()}@drvn.test`;
+    const staffPassword = `Staff-${randomUUID()}!`;
+    const made = await admin.auth.admin.createUser({ email: staffEmail, password: staffPassword, email_confirm: true });
+    if (made.error || !made.data.user) throw made.error ?? new Error("Missing staff user");
+    const staffId = made.data.user.id;
+    staff.push(staffId);
+    await admin.from("profiles").update({ username: `ordstaff${randomUUID().replaceAll("-", "").slice(0, 13)}` }).eq("id", staffId).throwOnError();
+    await admin.from("admin_users").insert({ user_id: staffId, role: "admin" }).throwOnError();
+    await page.goto("/login");
+    await page.getByLabel(/^email$/i).fill(staffEmail);
+    await page.getByLabel(/^password$/i).fill(staffPassword);
+    await page.getByRole("button", { name: /log in|sign in/i }).click();
+    await page.waitForURL(/\/home/);
+    await page.goto(`/admin/orders/${orderId}`);
+    await expect(page).toHaveURL(/\/admin-verify/);
+    await page.getByRole("button", { name: "Set up authenticator" }).click();
+    const secret = page.locator("code");
+    await expect(secret).toBeVisible();
+    await page.getByLabel("Authenticator code").fill(totp((await secret.textContent())!));
+    await page.getByRole("button", { name: /verify/i }).click();
+    await confirmAdminAuthenticator(page, admin, staffId, `/admin/orders/${orderId}`);
+    await expect(page).toHaveURL(new RegExp(`/admin/orders/${orderId}$`));
+
+    const dialog = page.getByRole("dialog", { name: "Resolve for seller" });
+    await expect(async () => {
+      await page.getByRole("button", { name: "Resolve for seller", exact: true }).click({ timeout: 2_000 });
+      await expect(dialog).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
+    // The confirm step keeps its words, and a reason is required.
+    await expect(dialog).toContainText("Closes the dispute with no refund and restores the order to its pre-dispute status. Both parties are notified.");
+    const reason = dialog.getByLabel("Reason (recorded in the audit log)");
+    await expect(reason).toHaveAttribute("required", "");
+    const why = `Photos show 70 mm caps ${randomUUID().slice(0, 8)}`;
+    await reason.fill(why);
+    await dialog.getByRole("button", { name: "Close dispute", exact: true }).click();
+
+    // Back where it was before the dispute, closed by support, with no refund.
+    await expect
+      .poll(async () => (await admin.from("orders").select("status, dispute_outcome").eq("id", orderId).single()).data)
+      .toEqual({ status: "shipped", dispute_outcome: "admin_resolved" });
+    const paid = await admin.from("payments").select("refunded_cents").eq("order_id", orderId).single();
+    expect(paid.data?.refunded_cents ?? 0).toBe(0);
+    const logged = await admin.from("admin_audit_log").select("actor_id, reason").eq("order_id", orderId).eq("action", "dispute.resolve_for_seller");
+    expect(logged.data?.some((row) => row.actor_id === staffId && row.reason === why)).toBe(true);
   });
 });
