@@ -437,7 +437,7 @@ export default async function OrdersPage({
             </ButtonLink>
           }
         >
-          Nothing has changed with them. Try again in a moment.
+          This page couldn&apos;t read them just now. Your orders themselves aren&apos;t affected.
         </Alert>
       ) : rows.length > 0 ? (
         // A white block: the rows are the page's content, not a summary

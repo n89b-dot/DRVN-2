@@ -32,7 +32,6 @@ vi.mock("@/lib/supabase/page-context", () => ({
   },
   getViewer: async () => ({ id: "me" }),
 }));
-vi.mock("@/lib/shell-counts", () => ({ loadOffersNeedingAttention: async () => 0 }));
 vi.mock("@/lib/monitoring", () => ({ reportError: vi.fn() }));
 vi.mock("@/lib/payments/adjustments", () => ({ adjustmentsByOrder: async () => new Map() }));
 vi.mock("@/lib/payments/carry", () => ({
@@ -96,6 +95,8 @@ describe("Your orders (7.1b)", () => {
     state.orders = { data: null, count: null, error: { message: "timeout" } };
     const html = await render({ view: "sales" });
     expect(html).toContain("Your orders didn&#x27;t load");
+    // It says only what the page knows: the read failed, not the orders.
+    expect(html).toContain("This page couldn&#x27;t read them just now. Your orders themselves aren&#x27;t affected.");
     expect(html).toMatch(/<a[^>]*href="\/orders\?view=sales"[^>]*>Try again<\/a>/);
     expect(html).not.toContain("No sales yet");
   });
