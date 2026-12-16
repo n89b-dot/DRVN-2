@@ -1,5 +1,7 @@
 # Patterns
 
+> **Being replaced (15 Dec 2026).** The design system is now [`DESIGN.md`](../../DESIGN.md) (Tuner). This page describes screens that have not moved to it yet. Where the two disagree, `DESIGN.md` wins.
+
 Page-level patterns: how components compose into the product's surfaces.
 
 ## Route map

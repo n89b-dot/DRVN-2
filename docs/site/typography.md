@@ -1,5 +1,7 @@
 # Typography
 
+> **Being replaced (15 Dec 2026).** The design system is now [`DESIGN.md`](../../DESIGN.md) (Tuner). This page describes screens that have not moved to it yet. Where the two disagree, `DESIGN.md` wins.
+
 Two families, loaded via `next/font` in `src/app/layout.tsx`:
 
 | Stack | Family | Weights | Token |

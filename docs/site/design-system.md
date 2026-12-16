@@ -1,5 +1,7 @@
 # Livesheet — how the design system functions
 
+> **Being replaced (15 Dec 2026).** The design system is now [`DESIGN.md`](../../DESIGN.md) (Tuner). This page describes screens that have not moved to it yet. Where the two disagree, `DESIGN.md` wins.
+
 > "A drawing that knows what's happening." Warm drafting-paper surfaces, ruled
 > and precise, whose annotations are alive: dimension lines measure real-time
 > values, offers arrive as work orders, countdowns tick on the sheet.

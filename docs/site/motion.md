@@ -1,5 +1,7 @@
 # Motion — the DRVN motion language
 
+> **Being replaced (15 Dec 2026).** The design system is now [`DESIGN.md`](../../DESIGN.md) (Tuner). This page describes screens that have not moved to it yet. Where the two disagree, `DESIGN.md` wins.
+
 > HTML twin: `/docs/motion`. Source of truth for values:
 > `src/lib/motion/index.ts` (Motion for React) and the `--spring` / `--t-*`
 > tokens in `src/app/styles/00-tokens-base.css` (CSS). The two systems share one timing

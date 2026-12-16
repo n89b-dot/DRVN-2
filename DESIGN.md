@@ -1,0 +1,217 @@
+---
+version: 1.0.0
+name: Tuner
+current_as_of: "2026-12-15"
+description: >
+  DRVN's design system. Black is what you have chosen, grey is everything else,
+  and one red needle shows where you are.
+reference: "design-mockups/tuner/ (kit.html shows every piece; README.md has the reasoning)"
+source_of_truth: "src/app/styles/00-tokens-base.css for values, src/components/registry.ts for components"
+themes: [light, dark]
+
+colors:
+  canvas:    "#ECECEA"  # the page
+  canvas-2:  "#E0E0DD"  # grey buttons, fields, quiet blocks
+  canvas-3:  "#D2D2CF"  # hover on canvas-2, and the space a photo loads into. No small text on it
+  raised:    "#F8F8F7"  # blocks and cards
+  ink:       "#0B0B0B"  # text, and anything chosen
+  ink-2:     "#3E3E3C"  # secondary text
+  ink-3:     "#636361"  # labels and small grey text
+  tone:      "#858582"  # the second tone of a statement. 24px and up only
+  on-ink:    "#F8F8F7"
+  hair:      "rgba(11,11,11,0.10)"
+  signal:    "#EE3124"  # the needle, an unread dot, the wordmark's dot
+  danger:    "#B02318"  # an error, in words
+  ok:        "#1F5F39"  # done, paid, delivered
+  warn:      "#7A4F00"  # held money, work that is due
+  info:      "#1D5C8A"  # on its way, a neutral note
+  panel:     "#0B0B0B"
+  panel-ink: "#F8F8F7"
+  panel-tone: "#8E8E8B"
+
+colors-dark:
+  canvas:    "#0A0A0A"
+  canvas-2:  "#191919"
+  canvas-3:  "#262625"
+  raised:    "#131313"
+  ink:       "#F3F3F1"
+  ink-2:     "#BDBDBA"
+  ink-3:     "#949491"
+  tone:      "#767673"
+  on-ink:    "#0A0A0A"
+  hair:      "rgba(243,243,241,0.12)"
+  signal:    "#FF4A3D"
+  danger:    "#FF7A6E"
+  ok:        "#7CC79A"
+  warn:      "#E0B252"
+  info:      "#7DB8E0"
+  panel:     "#E9E9E6"  # the panel turns over: the one white block on a black page
+  panel-ink: "#0A0A0A"
+  panel-tone: "#666663"
+
+typography:
+  family: "Inter Tight"
+  statement-xl: { fontSize: "64px", fontWeight: 600, lineHeight: 1.0,  letterSpacing: "-0.035em" }
+  statement-l:  { fontSize: "48px", fontWeight: 600, lineHeight: 1.0,  letterSpacing: "-0.035em" }
+  statement:    { fontSize: "40px", fontWeight: 600, lineHeight: 1.0,  letterSpacing: "-0.035em" }
+  statement-s:  { fontSize: "32px", fontWeight: 600, lineHeight: 1.05, letterSpacing: "-0.035em" }  # a page title on a phone
+  title:        { fontSize: "24px", fontWeight: 600, lineHeight: 1.15, letterSpacing: "-0.025em" }
+  section:      { fontSize: "20px", fontWeight: 600, lineHeight: 1.2,  letterSpacing: "-0.025em" }
+  price:        { fontSize: "18px", fontWeight: 600, lineHeight: 1.2,  letterSpacing: "-0.025em" }
+  body:         { fontSize: "16px", fontWeight: 400, lineHeight: 1.45, letterSpacing: "-0.006em" }
+  control:      { fontSize: "16px", fontWeight: 600, lineHeight: 1.2,  letterSpacing: "-0.012em" }
+  small:        { fontSize: "14px", fontWeight: 400, lineHeight: 1.4 }
+  label:        { fontSize: "12px", fontWeight: 500, lineHeight: 1.35 }
+
+spacing: [4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80, 96]
+touch: { minimum: "40px", control: "44px" }
+
+rounded:
+  pill:  "999px"  # anything you press
+  stage: "28px"   # dialogs, sheets, the largest photos
+  block: "24px"   # blocks, cards, the panel
+  photo: "16px"   # a photo inside a block: 24 less the block's 8 of padding, so the corners run parallel
+  field: "12px"   # fields, thumbnails
+
+motion:
+  press:  "80ms down, 180ms back, spring"
+  small:  "spring: goes 4% past and returns"
+  large:  "settle: no overshoot, 520 to 640ms"
+  fade:   "140 to 260ms"
+---
+
+# Tuner, the DRVN design system
+
+> **Status: draft for Neil's approval, 15 December 2026.** The app is being moved onto this system; the order of work is in `docs/plans/`. Until a page has moved, it still shows the older "Livesheet" look. Where `docs/site/` and this file disagree about design, this file wins.
+
+**Black is what you have chosen. Grey is everything else. One red needle shows where you are.**
+
+Someone tunes DRVN to their car. A page starts as everything, in grey, and each choice turns its words and its pill black. You read a page by reading the black.
+
+## What is fixed and what is not
+
+**Fixed, and checked by a machine:**
+
+1. **Spacing is on the 4 and 8 pixel grid.** The steps are in the block above. Nothing between them.
+2. **Screens are built from the shared components.** See [Using components](#using-components).
+3. **Text can be read.** 4.5 to 1 against what it sits on, in both themes. Type of 24px and up may go to 3 to 1 on the page or on a block.
+
+**Everything else in this file is the house style, not a law.** It is how DRVN looks when nobody has a reason to do otherwise. With a good reason, change it here first, then everywhere at once by changing the value or the component. Never as a one-off on one page.
+
+What a page contains, and what it may claim about a part, is in [`docs/PRD.md`](docs/PRD.md), not here.
+
+## Using components
+
+**If a component exists for it, use it.** Do not rebuild it, copy its markup, or type its style names onto a page.
+
+The order to work in:
+
+1. **Look.** Read the component map (`docs/component-map.md`): every component, what it is built from, and which pages use it. Then look at it at `/docs/components`.
+2. **Use it.** If it nearly fits, add an option to it, so every page can have that option.
+3. **Only if nothing fits, make one.** Build it from existing components and the values in this file. Add it to the registry with an example, in the same change. Then use it.
+
+A change to how something looks or is built is made in one place: the value, or the component. If a change needs the same edit on two pages, something is missing from the system. Add the missing piece.
+
+What the checks refuse:
+
+| Refused | Use instead |
+|---|---|
+| A bare `<button>`, `<input>`, `<select>` or `<textarea>` on a page | The button and field components |
+| A component's style name typed onto a page | The component |
+| A colour, text size, corner or shadow typed as a number | A value from this file |
+| A new shared component with no registry entry or no example | Add both in the same change |
+| An example on `/docs/components` that copies markup | Draw it with the real component |
+| A shared component that nothing uses | Use it or delete it |
+
+There are three layers, and each is built only from the one above it: **components** (a button, a card), **shells** (the menus, a page's frame, a list beside a detail), **pages** (data and words placed in a shell).
+
+> The map, the example for every component and the wider checks are built in the plan's "Gaps" phase. Until it lands, the registry (`src/components/registry.ts`) is the list.
+
+## Type
+
+One typeface, **Inter Tight**. Nothing in capitals, no second typeface.
+
+- **A statement is the largest thing on a page and has two tones.** It is grey, with the words that carry it in black: "Nothing listed for your **2019 Alfa Romeo Giulia Quadrifoglio** yet". With no words picked out, it is all black.
+- A car's name is ordinary text that wraps. Try every layout with a long one.
+- A label is a short grey line above what it names, in sentence case.
+- Figures that line up or change use equal-width digits.
+
+## Colour
+
+Greys, one black, and red as a signal.
+
+- **Black means chosen, or the next thing to press.** The current menu row, the chosen tab, a chosen filter. One black button to a view; the rest are grey.
+- **Red is a mark, never a surface.** The needle, an unread dot, the dot in the wordmark. Not a button, a count or a word.
+- **Order states use four quiet colours**, on words and small marks only. Green: done, paid, delivered. Amber: money held, something due. Blue: on its way. Deep red: failed, or an error. The word always says it too, so colour is never the only sign.
+- Blocks are told from the page by their colour, not by outlines or shadows. Only things that float (menus, dialogs) have a shadow.
+
+### Dark
+
+The same names with other values. No component has a dark rule of its own. The black panel turns over and becomes the one white block on the page.
+
+## Layout
+
+- Content is at most 1240px wide, 720px for reading. The side menu is 232px, or 72px folded. The top bar is 64px.
+- Cards sit 20px apart sideways and 24px down on a wide screen, 8px apart on a phone.
+- The phone is judged first, at 390px. Then 1440px, as its own arrangement and not a stretched phone.
+- Rows may scroll sideways on a phone where that suits what is in them. Show part of the next item so it is plain there is more.
+- The phone's bottom bar is icons only, with a dot under the current one.
+- Do not build a layout around how many parts exist. It has to look right with one and with a thousand.
+
+## Shape
+
+Anything you press is a pill. Anything that holds things is a block with soft corners. A photo inside a block has corners that run parallel to the block's.
+
+Parts are photographed at **4:3 or square**, never taller than wide. A car is the member's own photo. When there is none, the space is held by a plain grey block with the garage mark. Nothing is written over a photo of a car.
+
+The six categories each have one solid shape, and they are the only solid icons; every other icon is a line.
+
+| Category | Shape |
+|---|---|
+| Performance | A cross |
+| Engine | An eight-sided nut |
+| Exterior and body | A square |
+| Interior and lighting | A flat-topped round |
+| Brakes and suspension | Five bars |
+| Wheels and tires | A disc |
+
+## Movement
+
+DRVN should feel good to use, so things move when you touch them. Movement answers the person: it shows what changed and where it went.
+
+| When | What happens |
+|---|---|
+| You press something | It gives to about 96% and springs back |
+| You choose something | The black piece slides to it. The needle swings to its place |
+| A list is narrowed | Parts that stay glide to their new places, the rest fade, new ones rise |
+| A figure changes | Its digits roll |
+| You open a part | Its photo grows into the part page's photo, and goes back the same way |
+| You change page | A short cross-fade. The black pill travels down the menu |
+| You change theme | A red line crosses the screen with the other theme behind it |
+
+- Small things spring. Large things settle without bouncing.
+- What leaves goes first and fast. What arrives comes after.
+- The next tap can always interrupt. Nothing makes a person wait to act.
+- When a person has asked their device for less movement, every one of these is a plain cut.
+
+The curves and times live in `src/lib/motion` and the CSS values, and are shared like any other value.
+
+## Signature pieces
+
+| Piece | What it is | Where it belongs |
+|---|---|---|
+| **Statement** | The two-tone sentence | The top of a page |
+| **Panel** | Black, with fine vertical lines. White in dark | At most one to a page: what the page leads with or ends on |
+| **Ruler** | A row of ticks with the red needle | Under a row of choices, marking the chosen one |
+| **Readout** | A very large figure whose digits roll | A price, an offer, "2 days". Never a number of parts |
+| **Band** | Your cars as a line of large words with their photos | Home |
+| **Part card** | Photo first, then price and title | Anywhere a part is for sale |
+
+## Checking a page
+
+- 390 and 1440 wide, light and dark, against its drawing.
+- A long car name ("2019 Alfa Romeo Giulia Quadrifoglio"), a car with no photo.
+- Nothing to show, one thing, and very many.
+- By keyboard: every control can be reached, and the ring that shows where you are follows the control's own corners.
+- With reduced movement switched on.
+- Nothing a thumb has to hit is smaller than 40px.
