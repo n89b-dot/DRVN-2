@@ -73,7 +73,7 @@ export function listingFacts(row: ListingRowData, now: number, timeZone: string)
     case "archived":
       return { offer: null, facts: ["Off the market", ...(row.hasOffers ? ["its offers ended and the buyers were told"] : [])] };
     case "sold":
-      return { offer: null, facts: [row.sale ? `Sold ${dateSaid(row.sale.at, timeZone)} for ${formatPrice(row.sale.cents)}` : "Sold off DRVN"] };
+      return { offer: null, facts: [row.sale ? `Sold ${dateSaid(row.sale.at, timeZone, new Date(now))} for ${formatPrice(row.sale.cents)}` : "Sold off DRVN"] };
     case "removed":
       return { offer: null, facts: ["Taken down under DRVN's rules — the notice says why"] };
     default:

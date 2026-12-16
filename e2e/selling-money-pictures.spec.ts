@@ -1,4 +1,5 @@
-import { randomUUID } from "node:crypto";
+import { spawn, type ChildProcess } from "node:child_process";
+import { randomBytes, randomUUID } from "node:crypto";
 import { expect, test, type BrowserContext } from "@playwright/test";
 
 import { cleanupFixtureUser, fixtureAdmin } from "./fixtures";
@@ -13,12 +14,19 @@ import { cleanupFixtureUser, fixtureAdmin } from "./fixtures";
  * answer), live, draft, paused, withdrawn, reserved, removed and sold. A
  * second seller has nothing, for the two empty pages.
  *
- * Drawn: Payouts with sales and empty; My listings with every state, under
- * Under offer, filtered to nothing, nothing listed, a row's More open (each
- * row saying what it does) and Mark sold's question.
+ * Drawn: Payouts with sales and empty; My listings with every state (one
+ * part with a long name, several with no photo), under Under offer, filtered
+ * to nothing, nothing listed, a row's More open (each row saying what it
+ * does) and Mark sold's question.
  *
- * The test stack runs payments as a stub, so Payouts shows its account as
- * test mode; the Stripe states are covered by the page's unit tests.
+ * The suite's server runs payments as a stub, where Payouts says test mode.
+ * Payouts with Stripe is drawn from a second server on the same build, set
+ * up as launch is (Stripe mode, which refuses to boot without its keys,
+ * webhook secrets and monitoring): payouts not set up, on with something
+ * Stripe asks for, on with nothing due. Its keys only have Stripe's shape:
+ * drawing the page never calls Stripe. A third server, whose database
+ * secret key is refused, draws the account that couldn't be read; the same
+ * key signs photos, so there the sales show the no-photo plate.
  */
 const admin = fixtureAdmin();
 const stamp = Date.now();
@@ -41,7 +49,7 @@ const LISTED = [
   { key: "offer", title: "992 GT3 centre-lock wheels", category: "wheels-tires", photo: "part-wheels-upright.jpg", cents: 740000, status: "active" },
   { key: "live", title: "KW V3 coilover kit", category: "brakes-suspension", photo: "part-wheels.jpg", cents: 129000, status: "active" },
   { key: "draft", title: "Short shifter", category: "interior-lighting", photo: null, cents: 18500, status: "draft" },
-  { key: "paused", title: "Akrapovic slip-on exhaust", category: "performance", photo: "part-exhaust.jpg", cents: 96000, status: "paused" },
+  { key: "paused", title: "Akrapovic Slip-On Line titanium exhaust with carbon tips and link pipe, for the 992 Carrera S and 4S", category: "performance", photo: "part-exhaust.jpg", cents: 96000, status: "paused" },
   { key: "withdrawn", title: "Brembo GT six-piston front kit", category: "brakes-suspension", photo: null, cents: 310000, status: "archived" },
   { key: "reserved", title: "Garrett G25-660 turbo", category: "performance", photo: null, cents: 215000, status: "active" },
   { key: "removed", title: "Replica wheels, set of four", category: "wheels-tires", photo: null, cents: 60000, status: "active" },
@@ -117,7 +125,25 @@ test.afterAll(async () => {
   for (const id of Object.values(users)) if (id) await cleanupFixtureUser(id);
 });
 
-type Shot = { name: string; who: "seller" | "empty"; path: string; h1: RegExp; then?: (page: import("@playwright/test").Page) => Promise<void> };
+type Shot = {
+  name: string;
+  who: "seller" | "empty";
+  path: string;
+  h1: RegExp;
+  /** Which server draws it: the suite's (stub payments), Stripe mode, or Stripe mode with the account unreadable. */
+  server?: "stripe" | "unread";
+  /** The seller's payout account as Stripe left it, written before the picture. */
+  account?: { stripe_account_id: string | null; payouts_enabled: boolean; payout_details_submitted: boolean; payout_requirements_due: boolean | null };
+  then?: (page: import("@playwright/test").Page) => Promise<void>;
+};
+
+const ACCOUNT = `acct_pictures${stamp}`;
+const payoutsShows = (label: string, chip?: string) => async (page: import("@playwright/test").Page) => {
+  const main = page.getByRole("main");
+  await expect(main.getByText(label, { exact: true }).first()).toBeVisible();
+  if (chip) await expect(main.getByText(chip, { exact: true }).first()).toBeVisible();
+  await expect(main.getByText("Test mode", { exact: true })).toHaveCount(0);
+};
 
 const openMore = async (page: import("@playwright/test").Page) => {
   await page.getByRole("button", { name: "More for KW V3 coilover kit" }).click();
@@ -171,12 +197,95 @@ const SHOTS: Shot[] = [
       await expect(dialog.getByRole("button", { name: "Keep it listed" })).toBeVisible();
     },
   },
+  // Stripe mode, last: these change the seller's payout account.
+  {
+    name: "payouts-stripe-not-set-up",
+    who: "seller",
+    path: "/payouts",
+    h1: /Where the money\s*stands\./,
+    server: "stripe",
+    account: { stripe_account_id: null, payouts_enabled: false, payout_details_submitted: false, payout_requirements_due: null },
+    then: async (page) => void (await expect(page.getByRole("main").getByRole("button", { name: "Set up payouts" })).toBeVisible()),
+  },
+  {
+    name: "payouts-stripe-needs-more",
+    who: "seller",
+    path: "/payouts",
+    h1: /Where the money\s*stands\./,
+    server: "stripe",
+    account: { stripe_account_id: ACCOUNT, payouts_enabled: true, payout_details_submitted: true, payout_requirements_due: true },
+    then: payoutsShows("Coming next", "Stripe needs more"),
+  },
+  {
+    name: "payouts-stripe-all-clear",
+    who: "seller",
+    path: "/payouts",
+    h1: /Where the money\s*stands\./,
+    server: "stripe",
+    account: { stripe_account_id: ACCOUNT, payouts_enabled: true, payout_details_submitted: true, payout_requirements_due: false },
+    then: payoutsShows("Coming next", "Payouts on"),
+  },
+  {
+    name: "payouts-stripe-unread",
+    who: "seller",
+    path: "/payouts",
+    h1: /Where the money\s*stands\./,
+    server: "unread",
+    then: payoutsShows("Coming next", "Not checked"),
+  },
 ];
+
+/**
+ * A second `next start` on the suite's build, on its own port, with the
+ * environment changed as given. Stopped by its process id.
+ */
+async function startServer(port: number, change: (env: NodeJS.ProcessEnv) => void): Promise<ChildProcess> {
+  const env: NodeJS.ProcessEnv = { ...process.env, PORT: String(port) };
+  change(env);
+  const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(port)], { env, stdio: ["ignore", "ignore", "pipe"] });
+  let stderr = "";
+  server.stderr?.on("data", (chunk) => void (stderr = (stderr + chunk).slice(-2000)));
+  const deadline = Date.now() + 60_000;
+  while (Date.now() < deadline) {
+    if (server.exitCode !== null) throw new Error(`The second server stopped on start: ${stderr}`);
+    const up = await fetch(`http://127.0.0.1:${port}/login`).then((response) => response.status < 500, () => false);
+    if (up) return server;
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  server.kill();
+  throw new Error(`The second server did not answer in a minute: ${stderr}`);
+}
+
+/** Stripe mode as launch has it, with keys of Stripe's shape that are never sent. */
+function stripeMode(siteUrl: string) {
+  const secret = () => randomBytes(32).toString("hex");
+  return (env: NodeJS.ProcessEnv) => {
+    for (const name of ["PAYMENTS_MODE", "PAYMENTS_ALLOW_STUB_IN_PRODUCTION", "AGENTS_BETA"]) delete env[name];
+    Object.assign(env, {
+      STRIPE_SECRET_KEY: "sk_test_pictures_never_sent",
+      NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: "pk_test_pictures_never_sent",
+      STRIPE_WEBHOOK_SECRET: `whsec_pictures_${secret()}`,
+      STRIPE_CONNECT_WEBHOOK_SECRET: `whsec_pictures_connect_${secret()}`,
+      SENTRY_DSN: "https://pictures@sentry.invalid/1",
+      ADMIN_ALERT_WEBHOOK_URL: "https://alerts.invalid/drvn-pictures",
+      CRON_SECRET: secret(),
+      GUEST_RECEIPT_SECRET: secret(),
+      NEXT_PUBLIC_SITE_URL: siteUrl,
+    });
+  };
+}
 
 test("selling pictures: Payouts and My listings in every state, at 390 and 1440, light and dark (7.2b)", async ({ browser }, testInfo) => {
   test.skip(process.env.E2E_TEST_PROJECT_REF !== "local-drvn-remediation", "Order and payout fixtures are restricted to the isolated local stack");
-  test.setTimeout(900_000);
+  test.setTimeout(1_200_000);
   const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
+  // Cookies don't keep to a port, so the sign-in on the suite's server holds on the others.
+  const origin = (port: number) => {
+    const url = new URL(baseURL);
+    url.port = String(port);
+    return url.origin;
+  };
+  const PORTS = { stripe: 3017, unread: 3018 } as const;
 
   const states: Record<"seller" | "empty", Awaited<ReturnType<BrowserContext["storageState"]>>> = {} as never;
   for (const who of ["seller", "empty"] as const) {
@@ -192,34 +301,67 @@ test("selling pictures: Payouts and My listings in every state, at 390 and 1440,
   }
 
   const failures: string[] = [];
-  for (const shot of SHOTS) {
-    for (const theme of ["light", "dark"] as const) {
-      for (const width of [390, 1440]) {
-        const context = await browser.newContext({ baseURL, viewport: { width, height: 900 }, storageState: states[shot.who] });
-        try {
-          if (theme === "dark") await context.addCookies([{ name: "ls-theme", value: "night", url: baseURL }]);
-          const page = await context.newPage();
-          await page.goto(shot.path);
-          if (theme === "dark") await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-          const main = page.getByRole("main");
-          await expect(main.getByRole("heading", { level: 1 })).toHaveCount(1);
-          await expect(main.getByRole("heading", { level: 1 })).toHaveText(shot.h1);
-          expect(await page.evaluate(() => document.documentElement.scrollWidth), "the page doesn't scroll sideways").toBeLessThanOrEqual(width);
-          // A menu or a dialog is drawn in the window; a page is drawn whole.
-          if (!shot.name.startsWith("listings-m")) {
-            await page.setViewportSize({ width, height: Math.max(900, await page.evaluate(() => document.documentElement.scrollHeight)) });
+  const servers: Partial<Record<"stripe" | "unread", ChildProcess>> = {};
+  const serverFor = async (kind: "stripe" | "unread") => {
+    for (const [other, running] of Object.entries(servers)) {
+      if (other !== kind && running) {
+        running.kill();
+        delete servers[other as "stripe" | "unread"];
+      }
+    }
+    servers[kind] ??= await startServer(
+      PORTS[kind],
+      kind === "stripe"
+        ? stripeMode(origin(PORTS.stripe))
+        : (env) => {
+            stripeMode(origin(PORTS.unread))(env);
+            // The database refuses this key: the payout account can't be read.
+            delete env.SUPABASE_SERVICE_ROLE_KEY;
+            env.SUPABASE_SECRET_KEY = "sb_secret_pictures_refused";
+          },
+    );
+    return origin(PORTS[kind]);
+  };
+  try {
+    for (const shot of SHOTS) {
+      let at = baseURL;
+      try {
+        if (shot.account) await admin.from("profiles").update(shot.account).eq("id", users.seller).throwOnError();
+        if (shot.server) at = await serverFor(shot.server);
+      } catch (error) {
+        failures.push(`${shot.name}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
+        continue;
+      }
+      for (const theme of ["light", "dark"] as const) {
+        for (const width of [390, 1440]) {
+          const context = await browser.newContext({ baseURL: at, viewport: { width, height: 900 }, storageState: states[shot.who] });
+          try {
+            if (theme === "dark") await context.addCookies([{ name: "ls-theme", value: "night", url: at }]);
+            const page = await context.newPage();
+            await page.goto(shot.path);
+            if (theme === "dark") await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+            const main = page.getByRole("main");
+            await expect(main.getByRole("heading", { level: 1 })).toHaveCount(1);
+            await expect(main.getByRole("heading", { level: 1 })).toHaveText(shot.h1);
+            expect(await page.evaluate(() => document.documentElement.scrollWidth), "the page doesn't scroll sideways").toBeLessThanOrEqual(width);
+            // A menu or a dialog is drawn in the window; a page is drawn whole.
+            if (!shot.name.startsWith("listings-m")) {
+              await page.setViewportSize({ width, height: Math.max(900, await page.evaluate(() => document.documentElement.scrollHeight)) });
+            }
+            await shot.then?.(page);
+            const file = `test-results/design/selling-money/${shot.name}-${width}-${theme}.png`;
+            await page.screenshot({ path: file, animations: "disabled" });
+            await testInfo.attach(`${shot.name}, ${width}px, ${theme}`, { path: file, contentType: "image/png" });
+          } catch (error) {
+            failures.push(`${shot.name} at ${width}px, ${theme}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
+          } finally {
+            await context.close();
           }
-          await shot.then?.(page);
-          const file = `test-results/design/selling-money/${shot.name}-${width}-${theme}.png`;
-          await page.screenshot({ path: file, animations: "disabled" });
-          await testInfo.attach(`${shot.name}, ${width}px, ${theme}`, { path: file, contentType: "image/png" });
-        } catch (error) {
-          failures.push(`${shot.name} at ${width}px, ${theme}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
-        } finally {
-          await context.close();
         }
       }
     }
+  } finally {
+    for (const running of Object.values(servers)) running?.kill();
   }
   expect(failures, failures.join("\n")).toEqual([]);
 });
