@@ -5,9 +5,10 @@ import { Suspense, cache } from "react";
 import {
   ButtonLink,
   ProfileHeader,
+  ratingLine,
+  SectionLabel,
   ShareButton,
   SkeletonCardGrid,
-  ratingLine,
 } from "@/components/ui";
 import { ProfileBody } from "@/components/profile/profile-body";
 import { canonicalProfilePath } from "@/lib/username";
@@ -165,7 +166,7 @@ export default async function PublicProfilePage({
        store two cards wide and the banner a thumbnail. */
     <div className="wrap pb-6">
       <div className="pagehead !pb-4">
-        <span className="microlabel">
+        <SectionLabel>
           {isShop ? "Shop" : "Profile"}
           {verifiedShop && (
             <>
@@ -187,7 +188,7 @@ export default async function PublicProfilePage({
           {profile.created_at && (
             <> · Member since {new Date(profile.created_at).getFullYear()}</>
           )}
-        </span>
+        </SectionLabel>
       </div>
       <ProfileHeader
         initials={initialsFrom(name)}

@@ -1,10 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition } from "react";
 
-import { Dialog } from "@/components/ui";
+import { Dialog, SectionLabel, TextLink } from "@/components/ui";
 
 import { fileReport, type ReportState } from "./actions";
 
@@ -80,19 +79,15 @@ export function ReportButton({
 
   return (
     <>
-      <button
-        type="button"
-        className="jumplink"
-        onClick={() => {
+      <TextLink onClick={() => {
           if (!isLoggedIn) {
             router.push(`/login?next=${encodeURIComponent(window.location.pathname)}`);
             return;
           }
           setOpen(true);
-        }}
-      >
+        }}>
         {triggerLabel ?? SUBJECT_WORDS[subjectType].trigger}
-      </button>
+      </TextLink>
 
       <Dialog
         open={open}
@@ -101,7 +96,7 @@ export function ReportButton({
         align="center"
       >
         <div className="sheet text-left">
-          <span className="microlabel microlabel--ink">Report {subjectLabel}</span>
+          <SectionLabel variant="heading">Report {subjectLabel}</SectionLabel>
           <p className="field__hint mt-1">
             Goes straight to DRVN&apos;s review queue. The {SUBJECT_WORDS[subjectType].owner}{" "}
             isn&apos;t told who reported.
@@ -111,9 +106,9 @@ export function ReportButton({
             <input type="hidden" name="subject_id" value={subjectId} />
             {context && <input type="hidden" name="context" value={context} />}
             <div className="field">
-              <label htmlFor={`${idBase}-reason`} className="microlabel">
+              <SectionLabel as="label" htmlFor={`${idBase}-reason`}>
                 What&apos;s wrong
-              </label>
+              </SectionLabel>
               <select id={`${idBase}-reason`} name="reason" value={reason} onChange={(event) => setReason(event.target.value)} disabled={pending} required className="ctl max-w-none">
                 {REASON_OPTIONS.map((o) => (
                   <option key={o.value} value={o.value}>
@@ -127,16 +122,16 @@ export function ReportButton({
             {reason === "copyright" && (
               <p className="field__hint">
                 Own the rights? Send a{" "}
-                <Link href="/copyright" className="jumplink">
+                <TextLink href="/copyright">
                   copyright notice
-                </Link>{" "}
+                </TextLink>{" "}
                 as well, so we can act on it formally.
               </p>
             )}
             <div className="field">
-              <label htmlFor={`${idBase}-detail`} className="microlabel">
+              <SectionLabel as="label" htmlFor={`${idBase}-detail`}>
                 Anything that helps — optional
-              </label>
+              </SectionLabel>
               <textarea
                 id={`${idBase}-detail`}
                 name="detail"

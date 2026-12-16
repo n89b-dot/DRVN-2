@@ -3,7 +3,7 @@
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 
-import { Button } from "@/components/ui";
+import { Button, TextLink } from "@/components/ui";
 
 import { adminCaseClaim, adminCaseUpdate } from "@/lib/admin/actions";
 
@@ -88,14 +88,9 @@ export function CaseControls({
           {claimedByMe ? "Release" : claimed ? "Take over" : "Claim"}
         </Button>
       </form>
-      <button
-        type="button"
-        className="jumplink"
-        aria-expanded={open}
-        onClick={() => setOpen((state) => !state)}
-      >
+      <TextLink aria-expanded={open} onClick={() => setOpen((state) => !state)}>
         {open ? "Close" : "Label"}
-      </button>
+      </TextLink>
       {open && (
         <form onSubmit={(event) => { event.preventDefault(); void submitEdit(new FormData(event.currentTarget)); }} className="flex flex-wrap items-center gap-2">
           <input type="hidden" name="case_id" value={caseId} />

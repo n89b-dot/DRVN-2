@@ -2,7 +2,16 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { Rv } from "@/components/livesheet";
-import { Alert, EmptyState, Foot, SellingNav, Pagination, TileHead } from "@/components/ui";
+import {
+  Alert,
+  EmptyState,
+  Foot,
+  Pagination,
+  SectionLabel,
+  SellingNav,
+  TextLink,
+  TileHead,
+} from "@/components/ui";
 import type {
   SellerListingStat,
   SellerRegisterTally,
@@ -270,7 +279,7 @@ export default async function SellerListingsPage({
     <div className="wrap">
       <SellingNav current="listings" offersCount={offersCount} />
       <Rv as="header" className="pagehead pagehead--task">
-        <span className="microlabel">My Listings · your inventory</span>
+        <SectionLabel>My Listings · your inventory</SectionLabel>
         <h1>
           Every part you&apos;ve <span className="live-word">listed.</span>
         </h1>
@@ -278,9 +287,9 @@ export default async function SellerListingsPage({
           Who&apos;s looking, who&apos;s watching, and the best offer on the
           table — with the clock running on each one.
         </p>
-        <Link href="/payouts" className="jumplink mt-2 inline-flex">
+        <TextLink href="/payouts" className="mt-2 inline-flex">
           View your payouts →
-        </Link>
+        </TextLink>
       </Rv>
       {/* The counts live on the filter chips below — they ARE the filters.
           A separate tally strip above them printed the same numbers a third
@@ -326,7 +335,7 @@ export default async function SellerListingsPage({
         role="group"
         aria-label="Filter listings by other statuses"
       >
-        <span className="microlabel filters__label">Status</span>
+        <SectionLabel className="filters__label">Status</SectionLabel>
         {secondary.map((r) => (
           <Link
             key={r.key}
@@ -363,9 +372,9 @@ export default async function SellerListingsPage({
             <>
               List your first part and it appears here with its views, watchers and offers.
               Already posted it somewhere else?{" "}
-              <Link href="/sell/import" className="jumplink">
+              <TextLink href="/sell/import">
                 Import an existing listing →
-              </Link>
+              </TextLink>
             </>
           ) : (
             "No listings match this filter right now."

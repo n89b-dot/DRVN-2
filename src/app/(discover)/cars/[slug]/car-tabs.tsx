@@ -9,12 +9,14 @@ import { ListingRow } from "@/components/commerce";
 import { ShowcaseExplorer, type ShowcasePin } from "@/features/garage/showcase";
 import {
   EmptyState,
-  ObjectRow,
-  GalleryLightbox,
-  SheetTabs,
-  VehicleGallery,
   type GalleryImage,
+  GalleryLightbox,
+  ObjectRow,
+  SectionLabel,
   type SheetTab,
+  SheetTabs,
+  TextLink,
+  VehicleGallery,
 } from "@/components/ui";
 
 export type ModLine = {
@@ -91,16 +93,16 @@ function ModRow({
       {mod.bought.sourceCar && (
         <>
           {" · off "}
-          <Link href={`/cars/${mod.bought.sourceCar.slug}`} className="jumplink">
+          <TextLink href={`/cars/${mod.bought.sourceCar.slug}`}>
             {mod.bought.sourceCar.title}
-          </Link>
+          </TextLink>
         </>
       )}
     </>
   ) : mod.productUrl ? (
-    <a href={mod.productUrl} target="_blank" rel="nofollow noreferrer" className="jumplink">
+    <TextLink href={mod.productUrl} external nofollow>
       {mod.sourceDomain ?? "View the product"} →
-    </a>
+    </TextLink>
   ) : null;
   const meta =
     group && source ? (
@@ -254,8 +256,8 @@ export function CarTabs({
               <div key={group.label}>
                 <div className="bsec">
                   {/* Group headings are taxonomy, not live state. */}
-                  <span className="microlabel microlabel--ink">{group.label}</span>
-                  <span className="microlabel">{group.items.length}</span>
+                  <SectionLabel variant="heading">{group.label}</SectionLabel>
+                  <SectionLabel>{group.items.length}</SectionLabel>
                 </div>
                 {/* Only states we can actually stand behind — this row once
                     stamped "Fitted" on every entry regardless. */}
@@ -273,8 +275,8 @@ export function CarTabs({
                the build that the part came off, and see that it says so. */
             <div>
               <div className="bsec">
-                <span className="microlabel microlabel--ink">Came off this car</span>
-                <span className="microlabel">{cameOff.length}</span>
+                <SectionLabel variant="heading">Came off this car</SectionLabel>
+                <SectionLabel>{cameOff.length}</SectionLabel>
               </div>
               <div className="rowlist">
                 {cameOff.map((mod) => (
@@ -318,10 +320,10 @@ export function CarTabs({
       {forSale.length > 0 ? (
         <>
           <div className="bsec">
-            <span className="microlabel microlabel--ink">Parts off this car</span>
-            <span className="microlabel">
+            <SectionLabel variant="heading">Parts off this car</SectionLabel>
+            <SectionLabel>
               {forSale.filter((i) => i.status !== "sold").length} for sale · {soldFrom} sold
-            </span>
+            </SectionLabel>
           </div>
           <div className="rowlist mt-2">
             {forSale.map((item) => (
@@ -329,9 +331,9 @@ export function CarTabs({
             ))}
           </div>
           <div className="mt-4">
-            <Link href="/marketplace" className="jumplink inline-flex">
+            <TextLink href="/marketplace" className="inline-flex">
               Browse the whole marketplace
-            </Link>
+            </TextLink>
           </div>
         </>
       ) : (

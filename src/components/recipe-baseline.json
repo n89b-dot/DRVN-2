@@ -15,5 +15,9 @@
   "review__stars": 0,
   "ghostrow": 0,
   "livedim": 0,
-  "toast": 0
+  "toast": 0,
+  "microlabel": 0,
+  "microlabel--ink": 0,
+  "microlabel--live": 0,
+  "jumplink": 0
 }

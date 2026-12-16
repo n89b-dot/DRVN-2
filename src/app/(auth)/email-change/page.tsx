@@ -1,6 +1,5 @@
-import Link from "next/link";
 
-import { ButtonLink } from "@/components/ui";
+import { ButtonLink, SectionLabel, TextLink } from "@/components/ui";
 import { getViewer } from "@/lib/supabase/page-context";
 
 export const metadata = { title: "Email change - DRVN" };
@@ -23,7 +22,7 @@ export default async function EmailChangeResultPage({
 
   return (
     <div className="sheet-card">
-      <span className="microlabel">Access · sign-in email</span>
+      <SectionLabel>Access · sign-in email</SectionLabel>
       <h1 className="mt-1">{done ? "Sign-in email updated." : "One link confirmed."}</h1>
       <p className="mt-2 text-body text-dim">
         {done
@@ -40,7 +39,7 @@ export default async function EmailChangeResultPage({
       </div>
 
       <p className="mt-5 text-body text-dim">
-        Didn&apos;t ask for this? <Link href="/login/forgot" className="jumplink">Reset your password</Link>
+        Didn&apos;t ask for this? <TextLink href="/login/forgot">Reset your password</TextLink>
       </p>
     </div>
   );

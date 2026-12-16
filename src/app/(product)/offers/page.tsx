@@ -4,12 +4,15 @@ import { redirect } from "next/navigation";
 import { Rv } from "@/components/livesheet";
 import {
   Alert,
+  AttentionText,
   ButtonLink,
   EmptyState,
   Foot,
   PageHead,
-  SellingNav,
   Pagination,
+  SectionLabel,
+  SellingNav,
+  TextLink,
   TileHead,
 } from "@/components/ui";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
@@ -292,13 +295,13 @@ export default async function OffersPage({
             {(receivedOpenCount ?? 0) > 0 && (
               <>
                 {" · "}
-                <span className="microlabel--live">{receivedOpenCount} received open</span>
+                <AttentionText>{receivedOpenCount} received open</AttentionText>
               </>
             )}
             {(madeCounteredCount ?? 0) > 0 && (
               <>
                 {" · "}
-                <span className="microlabel--live">{madeCounteredCount} countered on you</span>
+                <AttentionText>{madeCounteredCount} countered on you</AttentionText>
               </>
             )}
           </>
@@ -311,24 +314,21 @@ export default async function OffersPage({
       {listingFilter && (
         <div className="scopebar">
           <span className="scopebar__what">
-            <span className="microlabel">Filtered</span>
+            <SectionLabel>Filtered</SectionLabel>
             <span className="mt-1 block text-body">
               Offers on <b>{scopedListingTitle ?? "this listing"}</b>
             </span>
           </span>
           <span className="flex flex-wrap items-center gap-4">
-            <Link href={`/listings/${listingFilter}`} className="jumplink">
+            <TextLink href={`/listings/${listingFilter}`}>
               Open the listing →
-            </Link>
-            <Link
-              href={withParams("/offers", params, {
+            </TextLink>
+            <TextLink href={withParams("/offers", params, {
                 listing: undefined,
                 page: undefined,
-              })}
-              className="jumplink"
-            >
+              })}>
               Clear filter ×
-            </Link>
+            </TextLink>
           </span>
         </div>
       )}
@@ -340,7 +340,7 @@ export default async function OffersPage({
         role="group"
         aria-label="Offer role"
       >
-        <span className="microlabel filters__label">Show</span>
+        <SectionLabel className="filters__label">Show</SectionLabel>
         <Link
           href={withParams("/offers", params, {
             role: undefined,
@@ -373,7 +373,7 @@ export default async function OffersPage({
         role="group"
         aria-label="Offer status"
       >
-        <span className="microlabel filters__label">Status</span>
+        <SectionLabel className="filters__label">Status</SectionLabel>
         <Link
           href={withParams("/offers", params, {
             status: undefined,

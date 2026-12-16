@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
 import { cx } from "@/lib/format";
+import { SectionLabel } from "./section-label";
 
 /**
  * The selection/filtering family — the `.filters` + `.fbtn` recipes as
@@ -63,7 +64,7 @@ export function FilterGroup({
       role="group"
       aria-label={ariaLabel ?? (typeof label === "string" ? label : undefined)}
     >
-      {label && <span className="microlabel filters__label">{label}</span>}
+      {label && <SectionLabel className="filters__label">{label}</SectionLabel>}
       {children}
     </div>
   );

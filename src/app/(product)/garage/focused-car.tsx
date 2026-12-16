@@ -1,7 +1,13 @@
-import Link from "next/link";
 
 import { LiveDim } from "@/components/livesheet";
-import { ButtonLink, Media, SheetTabs, type SheetTab } from "@/components/ui";
+import {
+  ButtonLink,
+  Media,
+  SectionLabel,
+  type SheetTab,
+  SheetTabs,
+  TextLink,
+} from "@/components/ui";
 import { carTitle } from "@/lib/vehicles/label";
 
 import type { GarageSheet } from "./garage-data";
@@ -61,7 +67,7 @@ export function FocusedCar({
           <Media src={sheet.cover_image_url ?? undefined} alt="" className="h-full w-full" role="hero" />
         </span>
         <div className="carfocus__body">
-          {!sheet.is_public && <span className="microlabel">Private</span>}
+          {!sheet.is_public && <SectionLabel>Private</SectionLabel>}
           <h1 className="carfocus__name">{carTitle(sheet)}</h1>
           <div className="carfocus__actions">
             <ButtonLink href={`/garage/${sheet.id}/edit`} variant="ghost">
@@ -74,9 +80,9 @@ export function FocusedCar({
               </ButtonLink>
             )}
             {sheet.is_public && (
-              <Link href={`/cars/${sheet.slug}`} className="jumplink">
+              <TextLink href={`/cars/${sheet.slug}`}>
                 View the build page →
-              </Link>
+              </TextLink>
             )}
           </div>
         </div>

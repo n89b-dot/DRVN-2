@@ -2,7 +2,17 @@
 
 import { useId, useRef, useState } from "react";
 
-import { Avatar, Button, Dialog, FormField, Media, ResultNote, TextArea, TextField } from "@/components/ui";
+import {
+  Avatar,
+  Button,
+  Dialog,
+  FormField,
+  Media,
+  ResultNote,
+  SectionLabel,
+  TextArea,
+  TextField,
+} from "@/components/ui";
 import { useRecoverableAction } from "@/features/commerce/use-recoverable-action";
 import { initialsFrom } from "@/components/profile/helpers";
 import { uploadImages } from "@/lib/media-upload";
@@ -79,7 +89,7 @@ export function ProfileEditor({
           lock — the hand-rolled sheetwrap had none of the four. */}
       <Dialog open={open} onClose={() => setOpen(false)} label="Profile details">
         <div className="sheet max-h-[85vh] overflow-y-auto text-left">
-            <span className="microlabel microlabel--ink">Profile details</span>
+            <SectionLabel variant="heading">Profile details</SectionLabel>
             <form
               action={(fd) => {
                 setSubmitted(true);

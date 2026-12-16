@@ -1,9 +1,8 @@
 import Link from "next/link";
 
-import { PageHead } from "@/components/ui";
+import { PageHead, SectionLabel, TextLink } from "@/components/ui";
 import { requireAdminRead } from "@/lib/admin/guard";
 import { listOpsCases, type OpsCaseRow } from "@/lib/admin/queries";
-import { cx } from "@/lib/format";
 
 import { ConsoleEmpty } from "../_components/console-empty";
 import { CaseControls } from "./case-controls";
@@ -72,16 +71,11 @@ export default async function AdminCasesPage({
       />
 
       <nav className="jumprow" aria-label="Case filters">
-        <span className="microlabel">Show</span>
+        <SectionLabel>Show</SectionLabel>
         {filters.map((filter) => (
-          <Link
-            key={filter.key}
-            href={filter.href}
-            className={cx("jumplink", filter.active && "text-live")}
-            aria-current={filter.active ? "true" : undefined}
-          >
+          <TextLink key={filter.key} href={filter.href} current={filter.active}>
             {filter.label}
-          </Link>
+          </TextLink>
         ))}
       </nav>
 

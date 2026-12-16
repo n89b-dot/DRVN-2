@@ -3,7 +3,16 @@
 import { useRef, type ReactNode } from "react";
 
 import { CONDITIONS } from "@/lib/marketplace/taxonomy";
-import { Button, Checkbox, FinderRefineSheet, FormField, SearchField, Select, TextField } from "@/components/ui";
+import {
+  Button,
+  Checkbox,
+  FinderRefineSheet,
+  FormField,
+  SearchField,
+  SectionLabel,
+  Select,
+  TextField,
+} from "@/components/ui";
 import { refinementCount } from "@/lib/marketplace/state";
 
 import { SortSelect } from "./sort-select";
@@ -112,7 +121,7 @@ export function FilterBar({
           }
         >
           {sidebar && <div className="hidden lg:block">{sidebar}</div>}
-          <span className="microlabel filters__label">Filters</span>
+          <SectionLabel className="filters__label">Filters</SectionLabel>
           {/* Labelled fields: a placeholder that is the only label vanishes
               the moment you type, and "Seller location (te…" truncated. */}
           <Select id="mkt-condition" label="Condition" name="condition" defaultValue={filters.condition ?? ""} className="w-full max-w-none" fieldClassName="!mb-0">

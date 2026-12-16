@@ -1,8 +1,7 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { Rv } from "@/components/livesheet";
-import { PageHead } from "@/components/ui";
+import { PageHead, TextLink } from "@/components/ui";
 import { pickupHandoffState } from "@/lib/domain/pickup-handoff";
 import { orderHasUnresolvedChargeback } from "@/lib/payments/chargeback-state";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -54,9 +53,9 @@ export default async function PickupRedeemPage({
         className="pagehead--task"
         eyebrow={
           <>
-            <Link href={`/orders/${id}`} className="jumplink">
+            <TextLink href={`/orders/${id}`}>
               Order {id.slice(0, 8).toUpperCase()}
-            </Link>{" "}
+            </TextLink>{" "}
             / pickup
           </>
         }

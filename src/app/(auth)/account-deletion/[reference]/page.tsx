@@ -1,6 +1,5 @@
-import Link from "next/link";
 
-import { ButtonLink } from "@/components/ui";
+import { ButtonLink, SectionLabel, TextLink } from "@/components/ui";
 import { DELETION_REFERENCE, deletionReferenceNotice } from "@/lib/account-deletion-status";
 import { reportError } from "@/lib/monitoring";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -56,7 +55,7 @@ export default async function AccountDeletionStatusPage({ params }: { params: Pr
 
   return (
     <div className="sheet-card">
-      <span className="microlabel">Access · account deletion</span>
+      <SectionLabel>Access · account deletion</SectionLabel>
       {failed ? (
         <>
           <h1 className="mt-1">Couldn&apos;t check right now.</h1>
@@ -86,9 +85,9 @@ export default async function AccountDeletionStatusPage({ params }: { params: Pr
         </>
       )}
       <p className="mt-5 text-body text-dim">
-        <Link href="/" className="jumplink">
+        <TextLink href="/">
           Back to DRVN
-        </Link>
+        </TextLink>
       </p>
     </div>
   );

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { TextLink } from "@/components/ui";
 
 /**
  * The sheet's tool rail: Manage, List a part and Parts for this car (G-6:
@@ -9,16 +9,16 @@ import Link from "next/link";
 export function SheetActions({ carId, partsHref }: { carId: string; partsHref?: string }) {
   return (
     <div className="gsheet__rail">
-      <Link href={`/garage/${carId}/edit`} className="jumplink">
+      <TextLink href={`/garage/${carId}/edit`}>
         Manage
-      </Link>
-      <Link href={`/sell?car=${carId}`} className="jumplink">
+      </TextLink>
+      <TextLink href={`/sell?car=${carId}`}>
         List a part
-      </Link>
+      </TextLink>
       {partsHref && (
-        <Link href={partsHref} className="jumplink">
+        <TextLink href={partsHref}>
           Parts for this car
-        </Link>
+        </TextLink>
       )}
     </div>
   );

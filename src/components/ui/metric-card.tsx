@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { Rv } from "@/components/livesheet";
 import { cx } from "@/lib/format";
+import { SectionLabel } from "./section-label";
 
 /**
  * KPI tile — microlabel, giant numeral, a `LiveDim` (or any measured line)
@@ -42,7 +43,7 @@ export function MetricCard({
 }) {
   return (
     <Rv className={cx("tile", footer ? "flex flex-col" : undefined, className)} stagger={stagger}>
-      <span className={cx("microlabel", live && "microlabel--live")}>{label}</span>
+      <SectionLabel variant={live ? "attention" : "label"}>{label}</SectionLabel>
       <p className={cx("num-giant mt-1", blank && "num-giant--blank", valueLive && !blank && "text-live")}>
         {value}
       </p>

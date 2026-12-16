@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Rv } from "@/components/livesheet";
 import {
   Alert,
+  AttentionText,
   ButtonLink,
   EmptyState,
   FilterGroup,
@@ -11,6 +12,7 @@ import {
   Foot,
   NarrowColumn,
   Pagination,
+  SectionLabel,
 } from "@/components/ui";
 import { mutedKindFilter } from "@/lib/notification-prefs";
 import { loadUnreadNotificationCount } from "@/lib/shell-counts";
@@ -58,7 +60,7 @@ function Section({
   return (
     <Rv className="tile">
       <div className="tile__head">
-        <span className="microlabel microlabel--ink">{label}</span>
+        <SectionLabel variant="heading">{label}</SectionLabel>
         {unread > 0 ? (
           <span className="chip chip--live">{unread} new</span>
         ) : (
@@ -73,9 +75,9 @@ function Section({
                 <span className={row.read_at ? "block" : "block font-medium"}>
                   {row.title}
                   {!row.read_at && (
-                    <span className="microlabel--live ml-2" aria-label="unread">
+                    <AttentionText aria-label="unread" className="ml-2">
                       ●
-                    </span>
+                    </AttentionText>
                   )}
                 </span>
                 {/* A sentence, so the sans voice — mono is for labels and figures. */}
@@ -198,15 +200,15 @@ export default async function NotificationsPage({
     // measure, so moving between the bar's icons doesn't jump the content.
     <NarrowColumn width="wide">
       <Rv as="header" className="pagehead pagehead--task">
-        <span className="microlabel">
+        <SectionLabel>
           Notifications
           {unreadTotal > 0 && (
             <>
               {" · "}
-              <span className="microlabel--live">{unreadTotal} unread</span>
+              <AttentionText>{unreadTotal} unread</AttentionText>
             </>
           )}
-        </span>
+        </SectionLabel>
         <h1>
           While you were away.
         </h1>

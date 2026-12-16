@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 
-import { Button, MEDIA_SIZES, PhotoImage } from "@/components/ui";
+import { Button, MEDIA_SIZES, PhotoImage, TextLink } from "@/components/ui";
 import { cx } from "@/lib/format";
 
 /**
@@ -83,9 +82,9 @@ export function ShowcaseExplorer({
           >
             <span className="showcase__cardlabel">{activePin.label}</span>
             {activePin.href && (
-              <Link href={activePin.href} className="jumplink">
+              <TextLink href={activePin.href}>
                 {activePin.hrefLabel ?? "View build entry →"}
-              </Link>
+              </TextLink>
             )}
           </div>
         )}

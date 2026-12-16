@@ -2,7 +2,7 @@
 
 import { motion } from "motion/react";
 
-import { Button, ButtonLink, ResultNote, UnconfirmedOutcome } from "@/components/ui";
+import { Button, ButtonLink, ResultNote, TextLink, UnconfirmedOutcome } from "@/components/ui";
 import { useRecoverableAction } from "@/features/commerce/use-recoverable-action";
 import { springs, transitions } from "@/lib/motion";
 import {
@@ -47,16 +47,14 @@ export function BuyLabelPanel({
       </Button>
       {state.labelUrl && (
         // The bought label settling in is the payoff of the purchase action.
-        <motion.a
-          href={state.labelUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="jumplink"
+        <motion.span
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0, transition: { ...springs.responsive, opacity: transitions.fast } }}
         >
-          Print the label →
-        </motion.a>
+          <TextLink href={state.labelUrl} external>
+            Print the label →
+          </TextLink>
+        </motion.span>
       )}
       <ResultNote error={state.error} ok={!state.error ? state.ok : null} />
     </form>
@@ -98,9 +96,9 @@ export function LabelReadyPanel({
         <>
           <form action={action}>
             <input type="hidden" name="shipment_id" value={shipmentId} />
-            <button type="submit" disabled={pending} className="jumplink">
+            <TextLink type="submit" disabled={pending}>
               {pending ? "Voiding…" : "Bought by mistake? Void the label"}
-            </button>
+            </TextLink>
           </form>
           <ResultNote error={state.error} ok={!state.error ? state.ok : null} />
         </>

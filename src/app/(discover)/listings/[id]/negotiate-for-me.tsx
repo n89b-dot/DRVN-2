@@ -3,7 +3,15 @@
 import { unstable_rethrow } from "next/navigation";
 import { useId, useState, useTransition, type FormEvent } from "react";
 
-import { Alert, Button, Checkbox, Radio, ResultNote, TextField } from "@/components/ui";
+import {
+  Alert,
+  Button,
+  Checkbox,
+  Radio,
+  ResultNote,
+  SectionLabel,
+  TextField,
+} from "@/components/ui";
 import { startBuyerAgent } from "@/features/agent/actions";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 
@@ -63,7 +71,7 @@ export function NegotiateForMe({
   return (
     <form onSubmit={submit} className="flex flex-col gap-3">
       <fieldset className="field">
-        <legend className="microlabel">Your max covers</legend>
+        <SectionLabel as="legend">Your max covers</SectionLabel>
         <span className="flex flex-wrap gap-x-4" role="radiogroup" aria-label="Your max covers">
           <Radio name={`${id}-basis`} value="item" label="Item" checked={basis === "item"} onChange={() => setBasis("item")} />
           {shippingCents > 0 && (
@@ -92,7 +100,7 @@ export function NegotiateForMe({
         }
       />
       <fieldset className="field">
-        <legend className="microlabel">Style</legend>
+        <SectionLabel as="legend">Style</SectionLabel>
         <span className="flex flex-wrap gap-x-4" role="radiogroup" aria-label="Style">
           {(["firm", "balanced", "flexible"] as const).map((option) => (
             <Radio
