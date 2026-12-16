@@ -22,6 +22,16 @@ import { cleanupFixtureUser, fixtureAdmin } from "./fixtures";
  * button and it is the one drawn, the page never pushed sideways, and axe
  * finds nothing at 1440 in either theme.
  */
+/** A failure in one line, naming what it looked for: Playwright's first
+ *  line only says what kind of check failed. */
+function failure(error: unknown): string {
+  // Playwright colours its messages; the colour codes go.
+  const lines = (error instanceof Error ? error.message : String(error)).replace(/\u001b\[[0-9;]*m/g, "").split("\n");
+  const looked = lines.find((line) => /^\s*Locator:/.test(line))?.trim();
+  const got = lines.find((line) => /^\s*(Received|Error):/.test(line) && line !== lines[0])?.trim();
+  return [lines[0], looked, got].filter(Boolean).join(" · ");
+}
+
 test.describe("order pictures (7.1c)", () => {
   test.skip(process.env.E2E_TEST_PROJECT_REF !== "local-drvn-remediation", "Order fixtures are restricted to the isolated local stack");
 
@@ -181,7 +191,7 @@ test.describe("order pictures (7.1c)", () => {
                 await testInfo.attach(`order, ${state.name}, the dialog, ${width}px`, { path: file, contentType: "image/png" });
               }
             } catch (error) {
-              failures.push(`${state.name} at ${width}px, ${theme}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
+              failures.push(`${state.name} at ${width}px, ${theme}: ${failure(error)}`);
             } finally {
               await context?.close();
             }
