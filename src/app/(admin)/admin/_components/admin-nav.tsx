@@ -10,7 +10,7 @@ const noopSubscribe = () => () => {};
 import { Icon, type IconName } from "@/components/ui/icons";
 import type { NavCounts } from "@/lib/admin/queries";
 import { cx } from "@/lib/format";
-import { Badge, PageFrame, Pressable, SectionLabel } from "@/components/ui";
+import { Badge, FilterLink, PageFrame, Pressable, SectionLabel } from "@/components/ui";
 
 type ConsoleRoute = { href: string; label: string; note: string; icon: IconName };
 
@@ -133,12 +133,7 @@ export function AdminNav({
           const active = isActive(href);
           const badge = href in badgeFor ? badgeFor[href] : 0;
           return (
-            <Link
-              key={href}
-              href={href}
-              className={cx("fbtn", active && "is-on")}
-              aria-current={active ? "page" : undefined}
-            >
+            <FilterLink selected={active} aria-current={active ? "page" : undefined} key={href} href={href}>
               <Icon name={icon} className="h-4 w-4" />
               {label}
               {badge === null ? (
@@ -150,7 +145,7 @@ export function AdminNav({
                   {badge}
                 </span>
               ) : null}
-            </Link>
+            </FilterLink>
           );
         })}
       </nav>

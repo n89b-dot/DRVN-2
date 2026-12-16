@@ -7,9 +7,10 @@ import {
   Badge,
   Block,
   Button,
+  FieldGroup,
+  FieldHint,
   Radio,
   RowMeta,
-  SectionLabel,
   TextLink,
   TileHead,
 } from "@/components/ui";
@@ -50,8 +51,7 @@ export function AgentSection({ initialMode, running }: { initialMode: AgentMode;
           });
         }}
       >
-        <fieldset className="field">
-          <SectionLabel as="legend">Your agent</SectionLabel>
+        <FieldGroup legend="Your agent">
           <div className="grid gap-1" role="radiogroup" aria-label="Your agent">
             {AGENT_MODES.map((option) => (
               <Radio
@@ -72,15 +72,15 @@ export function AgentSection({ initialMode, running }: { initialMode: AgentMode;
               />
             ))}
           </div>
-        </fieldset>
-        <p className="field__hint max-w-[62ch]">
+        </FieldGroup>
+        <FieldHint className="max-w-[62ch]">
           Limits live on each listing: a minimum and target when selling, a private max when buying. Your agent never messages
           anyone else, and you can stop it on any listing from{" "}
           <TextLink href="/agent">
             Agent
           </TextLink>
           .
-        </p>
+        </FieldHint>
         <ActionFooter
           status={
             result.error ? { kind: "error", message: result.error } : result.ok ? { kind: "ok", message: result.ok } : null

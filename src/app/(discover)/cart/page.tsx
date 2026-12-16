@@ -6,6 +6,7 @@ import {
   Block,
   ButtonLink,
   EmptyState,
+  FieldHint,
   Foot,
   Icon,
   MobileActionBar,
@@ -236,9 +237,9 @@ export default async function CartPage({
                 </p>
     
                 {active.length > 0 && checkoutBlocked ? (
-                  <p role="status" className="field__hint mt-4">
+                  <FieldHint role="status" className="mt-4">
                     {checkoutBlocked}
-                  </p>
+                  </FieldHint>
                 ) : active.length > 0 ? (
                   <ButtonLink href={checkoutHref} variant="live" className="mt-4 w-full">
                     {checkoutLabel}
@@ -248,7 +249,7 @@ export default async function CartPage({
                     Finish checkout
                   </ButtonLink>
                 ) : (
-                  <p className="field__hint mt-4">Remove the unavailable lines above to check out.</p>
+                  <FieldHint className="mt-4">Remove the unavailable lines above to check out.</FieldHint>
                 )}
                 <PaymentModeNotice live={paymentsAreLive()} />
               </Block>

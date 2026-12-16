@@ -2,7 +2,7 @@
 
 import { useActionState, useId } from "react";
 
-import { Button, PasswordField } from "@/components/ui";
+import { Button, FormStatus, PasswordField } from "@/components/ui";
 import { updatePassword, type AuthState } from "@/app/(auth)/actions";
 
 export function ResetForm() {
@@ -37,14 +37,9 @@ export function ResetForm() {
         {pending ? "Saving…" : "Save and sign in"}
       </Button>
 
-      <p
-        id={errorId}
-        role="alert"
-        aria-live="polite"
-        className={state.error ? "field__err" : "sr-only"}
-      >
-        {state.error ?? ""}
-      </p>
+      <FormStatus id={errorId} role="alert">
+        {state.error}
+      </FormStatus>
     </form>
   );
 }

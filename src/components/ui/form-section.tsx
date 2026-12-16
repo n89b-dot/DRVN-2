@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { cx } from "@/lib/format";
 import { TextLink } from "./text-link";
 import { Block } from "./block";
+import { FieldHint } from "./field-message";
 
 /**
  * Numbered form section — a `.tile` with a mono step numeral (01, 02…) and a
@@ -35,7 +36,7 @@ export function FormSection({
         )}
         <div>
           <h2 className="text-body font-semibold tracking-[-0.01em]">{title}</h2>
-          {hint && <p className="field__hint mt-0.5">{hint}</p>}
+          {hint && <FieldHint className="mt-0.5">{hint}</FieldHint>}
         </div>
       </div>
       {/* The body's gap owns the vertical rhythm — fields inside it drop

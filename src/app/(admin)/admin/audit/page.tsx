@@ -1,4 +1,3 @@
-import Link from "next/link";
 
 import { adminReconcileOperation } from "@/lib/admin/actions";
 import { AUDIT_PAGE_SIZE, getAuditLog, getOpenOperations, type OpenOperation } from "@/lib/admin/queries";
@@ -11,6 +10,7 @@ import { Pager } from "../_components/pager";
 import {
   Block,
   Button,
+  FilterLink,
   HiddenField,
   PageHead,
   PlainInput,
@@ -206,16 +206,16 @@ export default async function AdminAuditPage({
         <label htmlFor="audit-actor" className="sr-only">
           Filter by actor
         </label>
-        <PlainInput id="audit-actor" type="search" name="actor" defaultValue={actor ?? ""} placeholder="Actor username" className="ctl" />
+        <PlainInput id="audit-actor" type="search" name="actor" defaultValue={actor ?? ""} placeholder="Actor username" />
         {subjectType && <HiddenField name="subject" value={subjectType} />}
         <label htmlFor="audit-from" className="sr-only">
           From date
         </label>
-        <PlainInput id="audit-from" type="date" name="from" defaultValue={from ?? ""} className="ctl" />
+        <PlainInput id="audit-from" type="date" name="from" defaultValue={from ?? ""} />
         <label htmlFor="audit-to" className="sr-only">
           To date
         </label>
-        <PlainInput id="audit-to" type="date" name="to" defaultValue={to ?? ""} className="ctl" />
+        <PlainInput id="audit-to" type="date" name="to" defaultValue={to ?? ""} />
         <Button type="submit">
           Filter
         </Button>
@@ -223,17 +223,13 @@ export default async function AdminAuditPage({
 
       <div className="filters" role="group" aria-label="Filter by subject">
         <SectionLabel className="filters__label">Subject</SectionLabel>
-        <Link href={link({ subject: undefined, page: undefined })} className={cx("fbtn", !subjectType && "is-on")}>
+        <FilterLink selected={!subjectType} href={link({ subject: undefined, page: undefined })}>
           All
-        </Link>
+        </FilterLink>
         {SUBJECT_TYPES.map((s) => (
-          <Link
-            key={s}
-            href={link({ subject: s, page: undefined })}
-            className={cx("fbtn", subjectType === s && "is-on")}
-          >
+          <FilterLink selected={subjectType === s} key={s} href={link({ subject: s, page: undefined })}>
             {s}
-          </Link>
+          </FilterLink>
         ))}
       </div>
       </div>

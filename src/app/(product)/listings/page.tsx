@@ -6,6 +6,7 @@ import {
   Block,
   ButtonLink,
   EmptyState,
+  FilterLink,
   Foot,
   PageFrame,
   PageHead,
@@ -317,15 +318,15 @@ export default async function SellerListingsPage({
         aria-label="Filter listings by status"
       >
         {PRIMARY_REGISTERS.map((r) => (
-          <Link
+          <FilterLink
+            selected={r.key === register}
+            aria-current={r.key === register ? "page" : undefined}
             key={r.key}
             href={href({ register: r.key })}
             scroll={false}
-            className={`fbtn ${r.key === register ? "is-on" : ""}`}
-            aria-current={r.key === register ? "page" : undefined}
           >
             {r.label} {tally(r.key)}
-          </Link>
+          </FilterLink>
         ))}
       </div>
 
@@ -340,15 +341,15 @@ export default async function SellerListingsPage({
       >
         <SectionLabel className="filters__label">Status</SectionLabel>
         {secondary.map((r) => (
-          <Link
+          <FilterLink
+            selected={r.key === register}
+            aria-current={r.key === register ? "page" : undefined}
             key={r.key}
             href={href({ register: r.key })}
             scroll={false}
-            className={`fbtn ${r.key === register ? "is-on" : ""}`}
-            aria-current={r.key === register ? "page" : undefined}
           >
             {r.label} {tally(r.key)}
-          </Link>
+          </FilterLink>
         ))}
       </div>
       )}

@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 
-import { buttonClass, ConfirmDialog, TextField } from "@/components/ui";
+import { buttonClass, ConfirmDialog, FieldRow, TextField } from "@/components/ui";
 import {
   markReceived,
   markShipped,
@@ -37,7 +37,7 @@ export function DispatchForm({ orderId, isCollection }: { orderId: string; isCol
         triggerClassName={buttonClass("live")}
         fields={
           !isCollection && (
-            <div className="field--row mt-3">
+            <FieldRow className="mt-3">
               <TextField
                 id={`${uid}-carrier`}
                 label="Carrier"
@@ -59,7 +59,7 @@ export function DispatchForm({ orderId, isCollection }: { orderId: string; isCol
                 required
                 className="!max-w-none"
               />
-            </div>
+            </FieldRow>
           )
         }
       >

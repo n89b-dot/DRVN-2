@@ -110,9 +110,14 @@ export function FilterLink({
  * Button-mode filter chip — for client-state toggles. `aria-pressed` drives
  * the live-fill selected treatment in the stylesheet, so state and styling
  * cannot drift apart.
+ *
+ * `selected` (instead of `pressed`) is for a chip that opens something, such
+ * as a sheet of categories, and shows whether its filter is set: it is not a
+ * toggle, so it carries no `aria-pressed`.
  */
 export function FilterButton({
   pressed = false,
+  selected,
   count,
   live,
   className,
@@ -121,6 +126,8 @@ export function FilterButton({
   ...rest
 }: {
   pressed?: boolean;
+  /** Shows the filter is set, on a chip that is not a toggle. */
+  selected?: boolean;
   count?: number | null;
   live?: boolean;
   className?: string;
@@ -129,13 +136,25 @@ export function FilterButton({
   return (
     <button
       type={type}
-      className={cx("fbtn", className)}
-      aria-pressed={pressed}
+      className={cx("fbtn", selected && "is-on", className)}
+      aria-pressed={selected === undefined ? pressed : undefined}
       {...rest}
     >
       {children}
       <Count count={count} live={live} />
     </button>
+  );
+}
+
+/**
+ * A filter in force that has no chip of its own in the row (a status reached
+ * from a link elsewhere): drawn as a selected chip, not pressable.
+ */
+export function CurrentFilter({ className, children }: { className?: string; children: ReactNode }) {
+  return (
+    <span className={cx("fbtn is-on", className)} aria-current="true">
+      {children}
+    </span>
   );
 }
 

@@ -1,4 +1,3 @@
-import Link from "next/link";
 
 import { getOrderStatusCounts, ORDERS_PAGE_SIZE, searchOrders } from "@/lib/admin/queries";
 import { ORDER_STATUS_TONE } from "@/lib/admin/presentation";
@@ -11,6 +10,7 @@ import { Pager } from "../_components/pager";
 import {
   Badge,
   Button,
+  FilterLink,
   HiddenField,
   PageHead,
   PlainInput,
@@ -103,19 +103,19 @@ export default async function AdminOrdersPage({
         <label htmlFor="admin-order-from" className="sr-only">
           From date
         </label>
-        <PlainInput id="admin-order-from" type="date" name="from" defaultValue={from ?? ""} className="ctl" />
+        <PlainInput id="admin-order-from" type="date" name="from" defaultValue={from ?? ""} />
         <label htmlFor="admin-order-to" className="sr-only">
           To date
         </label>
-        <PlainInput id="admin-order-to" type="date" name="to" defaultValue={to ?? ""} className="ctl" />
+        <PlainInput id="admin-order-to" type="date" name="to" defaultValue={to ?? ""} />
         <label htmlFor="admin-order-min" className="sr-only">
           Minimum total ($)
         </label>
-        <PlainInput id="admin-order-min" type="number" inputMode="decimal" min={0} step="0.01" name="min" defaultValue={min ?? ""} placeholder="Min $" className="ctl max-w-[10ch]" />
+        <PlainInput id="admin-order-min" type="number" inputMode="decimal" min={0} step="0.01" name="min" defaultValue={min ?? ""} placeholder="Min $" className="max-w-[10ch]" />
         <label htmlFor="admin-order-max" className="sr-only">
           Maximum total ($)
         </label>
-        <PlainInput id="admin-order-max" type="number" inputMode="decimal" min={0} step="0.01" name="max" defaultValue={max ?? ""} placeholder="Max $" className="ctl max-w-[10ch]" />
+        <PlainInput id="admin-order-max" type="number" inputMode="decimal" min={0} step="0.01" name="max" defaultValue={max ?? ""} placeholder="Max $" className="max-w-[10ch]" />
         <Button type="submit">
           Search
         </Button>
@@ -123,21 +123,14 @@ export default async function AdminOrdersPage({
 
       <div className="filters" role="group" aria-label="Filter by status">
         <SectionLabel className="filters__label">Status</SectionLabel>
-        <Link
-          href={`/admin/orders?${new URLSearchParams({ ...(q ? { q } : {}), ...dateParams })}`}
-          className={cx("fbtn", !activeStatus && "is-on")}
-        >
+        <FilterLink selected={!activeStatus} href={`/admin/orders?${new URLSearchParams({ ...(q ? { q } : {}), ...dateParams })}`}>
           All <span className="n ml-1">{allCount}</span>
-        </Link>
+        </FilterLink>
         {STATUSES.map((s) => (
-          <Link
-            key={s}
-            href={`/admin/orders?${new URLSearchParams({ ...(q ? { q } : {}), ...dateParams, status: s })}`}
-            className={cx("fbtn", activeStatus === s && "is-on")}
-          >
+          <FilterLink selected={activeStatus === s} key={s} href={`/admin/orders?${new URLSearchParams({ ...(q ? { q } : {}), ...dateParams, status: s })}`}>
             {s.replace("_", " ")}
             {(counts[s] ?? 0) > 0 && <span className="n ml-1">{counts[s]}</span>}
-          </Link>
+          </FilterLink>
         ))}
       </div>
       </div>

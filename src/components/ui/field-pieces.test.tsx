@@ -1,0 +1,88 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+
+import { buttonClass } from "./button";
+import { FieldError, FieldHint, FieldSuccess, FormStatus } from "./field-message";
+import { FilterButton } from "./filters";
+import { Checkbox, FieldGroup, FieldRow } from "./form";
+import { PhotoAction, photoActionClass } from "./photo-actions";
+import { PlainInput, PlainSelect, PlainTextArea, controlLook } from "./plain-controls";
+
+const html = (node: React.ReactElement) => renderToStaticMarkup(node);
+
+describe("plain controls draw the field look themselves", () => {
+  it("picks the look from the input's type", () => {
+    expect(controlLook(undefined)).toBe("ctl");
+    expect(controlLook("email")).toBe("ctl");
+    expect(controlLook("checkbox")).toBe("sq");
+    expect(controlLook("radio")).toBe("sq");
+    for (const type of ["file", "hidden", "range", "color", "submit"]) expect(controlLook(type)).toBeUndefined();
+    expect(controlLook("text", true)).toBeUndefined();
+  });
+
+  it("keeps the page's layout classes beside the look, and drops it when unstyled", () => {
+    expect(html(<PlainInput className="w-24" />)).toContain('class="ctl w-24"');
+    expect(html(<PlainInput type="checkbox" />)).toContain('class="sq"');
+    expect(html(<PlainInput type="checkbox" unstyled />)).not.toContain("class=");
+    expect(html(<PlainSelect>{null}</PlainSelect>)).toContain('class="ctl"');
+    expect(html(<PlainSelect unstyled className="x">{null}</PlainSelect>)).toContain('class="x"');
+    expect(html(<PlainTextArea />)).toContain('class="ctl"');
+  });
+});
+
+describe("hint and error pieces", () => {
+  it("an error announces itself unless told otherwise", () => {
+    expect(html(<FieldError id="e">Wrong</FieldError>)).toBe('<p role="alert" id="e" class="field__err">Wrong</p>');
+    expect(html(<FieldError role="status">Wrong</FieldError>)).toContain('role="status"');
+    expect(html(<FieldHint as="span">Hint</FieldHint>)).toBe('<span class="field__hint">Hint</span>');
+    expect(html(<FieldSuccess>Saved</FieldSuccess>)).toBe('<p class="field__ok">Saved</p>');
+  });
+
+  it("a form status stays on the page while empty, hidden", () => {
+    expect(html(<FormStatus />)).toBe('<p role="status" aria-live="polite" class="sr-only"></p>');
+    expect(html(<FormStatus>Declined</FormStatus>)).toContain('class="field__err"');
+    expect(html(<FormStatus tone="note">Sent</FormStatus>)).toContain('class="spec-note"');
+  });
+});
+
+describe("field groups, rows and a checkbox that must be ticked", () => {
+  it("a group ties its hint and error to the fieldset", () => {
+    const out = html(<FieldGroup legend="Unit" hint="How it is counted" error="Choose one">x</FieldGroup>);
+    const describedBy = /aria-describedby="([^"]+)"/.exec(out)?.[1].split(" ") ?? [];
+    expect(describedBy).toHaveLength(2);
+    for (const id of describedBy) expect(out).toContain(`id="${id}"`);
+    expect(out).toContain("<legend");
+    expect(out).toContain("is-invalid");
+  });
+
+  it("a row lays fields side by side", () => {
+    expect(html(<FieldRow className="mt-3">x</FieldRow>)).toBe('<div class="field--row mt-3">x</div>');
+  });
+
+  it("a checkbox with an error ties it to the box", () => {
+    const out = html(<Checkbox id="attest" label="I confirm" error="Confirm to publish" />);
+    expect(out).toContain('aria-invalid="true"');
+    expect(out).toContain('aria-describedby="attest-err"');
+    expect(out).toContain('id="attest-err"');
+    expect(html(<Checkbox id="attest" label="I confirm" />)).not.toContain('class="field');
+  });
+});
+
+describe("filter, photo and quiet danger buttons", () => {
+  it("a filter chip that opens something is selected, not pressed", () => {
+    const out = html(<FilterButton selected>Categories</FilterButton>);
+    expect(out).toContain("fbtn is-on");
+    expect(out).not.toContain("aria-pressed");
+    expect(html(<FilterButton pressed>Fits</FilterButton>)).toContain('aria-pressed="true"');
+  });
+
+  it("a photo action is a named button in the corner or in a bar", () => {
+    expect(html(<PhotoAction aria-label="Remove photo">x</PhotoAction>)).toContain('type="button"');
+    expect(photoActionClass(true)).toBe("thumb__x !relative !top-0 !right-0");
+    expect(photoActionClass()).toBe("thumb__x");
+  });
+
+  it("the quiet destructive button is the red text action", () => {
+    expect(buttonClass("quiet-destructive")).toContain("relbtn--danger");
+  });
+});

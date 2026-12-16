@@ -170,8 +170,8 @@ export function FilterBar({
               unrelated fields. */}
           <FormField id="mkt-min" label="Price" className="!mb-0">
             <span className="flex w-full gap-2">
-              <PlainInput id="mkt-min" name="min" type="number" min="0" step="0.01" defaultValue={filters.min ?? ""} placeholder="Min $" inputMode="decimal" className="ctl min-w-0 max-w-none flex-1" aria-label="Minimum price" />
-              <PlainInput name="max" type="number" min="0" step="0.01" defaultValue={filters.max ?? ""} placeholder="Max $" inputMode="decimal" className="ctl min-w-0 max-w-none flex-1" aria-label="Maximum price" />
+              <PlainInput id="mkt-min" name="min" type="number" min="0" step="0.01" defaultValue={filters.min ?? ""} placeholder="Min $" inputMode="decimal" className="min-w-0 max-w-none flex-1" aria-label="Minimum price" />
+              <PlainInput name="max" type="number" min="0" step="0.01" defaultValue={filters.max ?? ""} placeholder="Max $" inputMode="decimal" className="min-w-0 max-w-none flex-1" aria-label="Maximum price" />
             </span>
           </FormField>
           {showFitToggle && (

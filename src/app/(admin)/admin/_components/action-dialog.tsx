@@ -7,12 +7,11 @@ import {
   Button,
   buttonClass,
   Dialog,
+  FieldError,
   HiddenField,
-  PlainInput,
-  PlainSelect,
-  PlainTextArea,
   Pressable,
-  SectionLabel,
+  Select,
+  TextArea,
   TextField,
   TextLink,
 } from "@/components/ui";
@@ -160,12 +159,16 @@ export function ActionDialog({
               const fieldId = `${idBase}-${i}`;
               if (f.kind === "reason") {
                 return (
-                  <div key={fieldId} className="field">
-                    <SectionLabel as="label" htmlFor={fieldId}>
-                      {f.label ?? "Reason (recorded in the audit log)"}
-                    </SectionLabel>
-                    <PlainTextArea id={fieldId} name={f.name ?? "reason"} required rows={3} maxLength={500} className="ctl" placeholder={f.placeholder ?? "Why — visible to other admins forever"} />
-                  </div>
+                  <TextArea
+                    key={fieldId}
+                    id={fieldId}
+                    label={f.label ?? "Reason (recorded in the audit log)"}
+                    name={f.name ?? "reason"}
+                    required
+                    rows={3}
+                    maxLength={500}
+                    placeholder={f.placeholder ?? "Why — visible to other admins forever"}
+                  />
                 );
               }
               if (f.kind === "text") {
@@ -173,21 +176,22 @@ export function ActionDialog({
               }
               if (f.kind === "amount") {
                 return (
-                  <div key={fieldId} className="field">
-                    <SectionLabel as="label" htmlFor={fieldId}>
-                      {f.label}
-                    </SectionLabel>
-                    <PlainInput id={fieldId} name={f.name ?? "amount"} type="number" inputMode="decimal" step="0.01" min="0.01" className="ctl" placeholder="Leave blank for the full amount" />
-                    {f.hint && <p className="mt-1 text-micro text-dim">{f.hint}</p>}
-                  </div>
+                  <TextField
+                    key={fieldId}
+                    id={fieldId}
+                    label={f.label}
+                    hint={f.hint}
+                    name={f.name ?? "amount"}
+                    type="number"
+                    inputMode="decimal"
+                    step="0.01"
+                    min="0.01"
+                    placeholder="Leave blank for the full amount"
+                  />
                 );
               }
               return (
-                <div key={fieldId} className="field">
-                  <SectionLabel as="label" htmlFor={fieldId}>
-                    {f.label}
-                  </SectionLabel>
-                  <PlainSelect id={fieldId} name={f.name} required className="ctl" defaultValue={f.placeholder ? "" : undefined}>
+                <Select key={fieldId} id={fieldId} label={f.label} name={f.name} required defaultValue={f.placeholder ? "" : undefined}>
                     {f.placeholder && (
                       <option value="" disabled>
                         {f.placeholder}
@@ -198,13 +202,12 @@ export function ActionDialog({
                         {o.label}
                       </option>
                     ))}
-                  </PlainSelect>
-                </div>
+                </Select>
               );
             })}
 
             {state?.error && (
-              <p role="alert" aria-live="polite" className="field__err">
+              <FieldError aria-live="polite">
                 {state.error}
                 {/reconcil/i.test(state.error) && (
                   <>
@@ -214,10 +217,10 @@ export function ActionDialog({
                     </TextLink>
                   </>
                 )}
-              </p>
+              </FieldError>
             )}
             {state?.results && state.results.failed.length > 0 && (
-              <div role="alert" aria-live="polite" className="field__err">
+              <FieldError as="div" aria-live="polite">
                 <p>{state.results.failed.length} could not be applied:</p>
                 <ul className="mt-1 list-disc pl-4">
                   {state.results.failed.map((f) => (
@@ -226,7 +229,7 @@ export function ActionDialog({
                     </li>
                   ))}
                 </ul>
-              </div>
+              </FieldError>
             )}
 
             {uncertain ? (

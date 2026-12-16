@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 
 import type { SocialRemovalState } from "./actions";
-import { Button, HiddenField } from "@/components/ui";
+import { Button, FieldError, HiddenField } from "@/components/ui";
 
 export function RelationshipRemove({
   kind,
@@ -41,9 +41,9 @@ export function RelationshipRemove({
         {pending ? "Removing…" : label}
       </Button>
       {state.error && (
-        <span role="alert" aria-live="polite" className="field__err mt-1 block max-w-40">
+        <FieldError as="span" aria-live="polite" className="mt-1 block max-w-40">
           {state.error}
-        </span>
+        </FieldError>
       )}
     </form>
   );

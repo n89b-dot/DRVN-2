@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { Button, ComboField, type ComboOption, HiddenField } from "@/components/ui";
+import { Button, ComboField, type ComboOption, FieldError, HiddenField } from "@/components/ui";
 
 /**
  * The Vehicle refinement (brief §17): two ComboFields over the canonical
@@ -99,7 +99,7 @@ export function VehicleFilterField({
         }}
         className="w-full max-w-none"
       />
-      {catalogError && <span className="sm:col-span-2"><span role="alert" className="field__err">{catalogError}</span><Button variant="ghost" type="button" onClick={() => { setCatalogError(null); setRetry(value => value + 1); }}>Retry vehicle list</Button></span>}
+      {catalogError && <span className="sm:col-span-2"><FieldError as="span">{catalogError}</FieldError><Button variant="ghost" type="button" onClick={() => { setCatalogError(null); setRetry(value => value + 1); }}>Retry vehicle list</Button></span>}
       <ComboField
         id="catalog-vehicle-model"
         label="Model"

@@ -10,6 +10,9 @@ import {
   Block,
   Button,
   Checkbox,
+  FieldHint,
+  FieldRow,
+  FormStatus,
   HiddenField,
   PlainInput,
   RowMeta,
@@ -322,9 +325,9 @@ export function CheckoutSteps({
               </TextLink>} />
 
             {breakdown?.skipped && breakdown.skipped.length > 0 && (
-              <p className="field__hint">
+              <FieldHint>
                 No longer available, so not in this payment: {breakdown.skipped.join(", ")}.
-              </p>
+              </FieldHint>
             )}
 
             {reviewItems && reviewItems.length > 0 && (
@@ -430,10 +433,10 @@ export function CheckoutSteps({
           ))}
 
           {resume && !state.payment && (
-            <p className="field__hint">
+            <FieldHint>
               You started this checkout earlier, and its parts are held for you. Continue with
               these details to pick up the same payment; change them and it starts again.
-            </p>
+            </FieldHint>
           )}
 
           {/* Guest checkout: one field, and it's the one a receipt needs
@@ -487,16 +490,16 @@ export function CheckoutSteps({
               rendered label size and hit-target. */}
           {allowsCollection && (
             <label className="flex items-center gap-2 text-micro">
-              <PlainInput type="checkbox" name="is_collection" checked={collection} onChange={(event) => setCollection(event.target.checked)} className="sq" />
+              <PlainInput type="checkbox" name="is_collection" checked={collection} onChange={(event) => setCollection(event.target.checked)} />
               Collecting in person — no delivery address needed
             </label>
           )}
 
           {!allowsCollection && mixedFulfilment && (
-            <p className="field__hint">
+            <FieldHint>
               Collection isn&apos;t available for baskets that mix collection and shipping-only
               parts — buy the collection items separately if you&apos;d rather pick them up.
-            </p>
+            </FieldHint>
           )}
 
           <fieldset className="grid gap-3 border-0 p-0">
@@ -533,7 +536,7 @@ export function CheckoutSteps({
                   autoComplete="address-line2"
                   defaultValue={address.line2}
                 />
-                <div className="field--row">
+                <FieldRow>
                   <TextField
                     id="checkout-ship-city"
                     label="City"
@@ -552,8 +555,8 @@ export function CheckoutSteps({
                     autoComplete="postal-code"
                     defaultValue={address.postcode}
                   />
-                </div>
-                <div className="field--row">
+                </FieldRow>
+                <FieldRow>
                   {/* The country SUBMITS from this state-bound hidden input,
                       not the select: React's post-action form reset reverts a
                       select to its first option without a re-sync render, so
@@ -596,7 +599,7 @@ export function CheckoutSteps({
                         : "Add it if your address uses one."
                     }
                   />
-                </div>
+                </FieldRow>
               </>
             )}
 
@@ -635,7 +638,7 @@ export function CheckoutSteps({
                                 ...prev,
                                 [group.listingId]: option.quoteId,
                               }))
-                            } className="sq" />
+                            } />
                           {option.serviceLabel}
                           {option.estDeliveryDays != null && (
                             <span className="text-dim">
@@ -650,9 +653,9 @@ export function CheckoutSteps({
                   </div>
                 );
               })}
-              <p className="field__hint">
+              <FieldHint>
                 Live carrier rates for your address. Changing the address re-fetches them.
-              </p>
+              </FieldHint>
             </fieldset>
           )}
 
@@ -669,14 +672,9 @@ export function CheckoutSteps({
                 : `Continue to payment${needsRates && ratesReady ? ` — ${liveTotal}` : ""}`}
           </Button>
 
-          <p
-            id={errorId}
-            role="alert"
-            aria-live="polite"
-            className={state.error || rates.error ? "field__err" : "sr-only"}
-          >
-            {state.error ?? rates.error ?? ""}
-          </p>
+          <FormStatus id={errorId} role="alert">
+            {state.error ?? rates.error}
+          </FormStatus>
           </fieldset>
           </Block>
         </motion.div>

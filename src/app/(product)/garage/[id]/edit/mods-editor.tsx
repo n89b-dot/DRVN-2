@@ -11,6 +11,7 @@ import {
   Block,
   Button,
   Checkbox,
+  FieldHint,
   PhotoImage,
   PlainInput,
   PlainSelect,
@@ -225,8 +226,6 @@ function rowLabel(row: Pick<Row, "brand" | "product" | "raw_text">): string {
 function parsePaste(text: string): Row[] {
   return parsePasteText(text).map((r) => ({ ...blankRow(), ...r }));
 }
-
-const inputClass = "ctl";
 
 /** What a save would send, as one comparable string — the dirty check. */
 function snapshot(rows: Row[]): string {
@@ -643,11 +642,11 @@ export function ModsEditor({
         </Button>} />
 
       {draft && dirty && (
-        <p className="field__hint mt-3" role="status">
+        <FieldHint className="mt-3" role="status">
           {draft.kind === "build_list"
             ? "From your agent: check the new lines (flagged ones especially), then Save."
             : `From your agent: check the new line${draft.replaces ? " and the part it replaces" : ""}, then Save.`}
-        </p>
+        </FieldHint>
       )}
 
       <div className="mt-4 flex flex-wrap items-end gap-2">
@@ -692,17 +691,17 @@ export function ModsEditor({
           Add from link
         </Button>
       </div>
-      <p className="field__hint mt-2">
+      <FieldHint className="mt-2">
         Fills in the title, brand, part number, photo and what the shop was charging. Everything
         stays editable, and typing it in yourself works just as well.
-      </p>
+      </FieldHint>
 
       {showPaste && (
         <div className="mt-4">
           <label htmlFor="mods-paste" className="sr-only">
             Paste your mod list
           </label>
-          <PlainTextArea id="mods-paste" value={paste} onChange={(e) => setPaste(e.target.value)} rows={6} placeholder={"Paste your mod list, e.g.\n\nPerformance:\n034 High-flow downpipe\nCTS turbo inlet\n\nSuspension:\nKW V3 coilovers"} className="ctl" />
+          <PlainTextArea id="mods-paste" value={paste} onChange={(e) => setPaste(e.target.value)} rows={6} placeholder={"Paste your mod list, e.g.\n\nPerformance:\n034 High-flow downpipe\nCTS turbo inlet\n\nSuspension:\nKW V3 coilovers"} />
           <div className="mt-2 flex justify-end">
             <Button
               onClick={() => {
@@ -723,7 +722,7 @@ export function ModsEditor({
            with its own top rule, and 8px on top of that reads as a stray band
            between lines rather than as a ruled sheet. */
         <div className="mt-4 flex flex-col gap-2 max-sm:gap-0">
-          <p className="field__hint">Confirm or edit the parsed lines before saving.</p>
+          <FieldHint>Confirm or edit the parsed lines before saving.</FieldHint>
           {/* Desktop column captions. The trailing controls are mirrored,
               invisibly, so the flexible Product column lines up with the
               rows below it. Phones caption each field instead. */}
@@ -778,7 +777,7 @@ export function ModsEditor({
                 <label htmlFor={`${row.key}-group`} className="modrow__lab">
                   Group
                 </label>
-                <PlainSelect id={`${row.key}-group`} value={row.group_label} onChange={(e) => updateRow(row.key, { group_label: e.target.value })} className="ctl min-w-0 flex-1 sm:w-[160px] sm:flex-none">
+                <PlainSelect id={`${row.key}-group`} value={row.group_label} onChange={(e) => updateRow(row.key, { group_label: e.target.value })} className="min-w-0 flex-1 sm:w-[160px] sm:flex-none">
                   {/* A parsed group outside the list (e.g. "Brakes") must
                       still show as itself — otherwise the select silently
                       displays the first option instead. */}
@@ -793,21 +792,21 @@ export function ModsEditor({
               <label htmlFor={`${row.key}-brand`} className="modrow__lab">
                 Brand
               </label>
-              <PlainInput id={`${row.key}-brand`} value={row.brand} onChange={(e) => updateRow(row.key, { brand: e.target.value })} placeholder="Brand" className={`${inputClass} w-full shrink-0 sm:w-[110px]`} />
+              <PlainInput id={`${row.key}-brand`} value={row.brand} onChange={(e) => updateRow(row.key, { brand: e.target.value })} placeholder="Brand" className="w-full shrink-0 sm:w-[110px]" />
               <label htmlFor={`${row.key}-product`} className="modrow__lab">
                 Product
               </label>
-              <PlainInput id={`${row.key}-product`} value={row.product} onChange={(e) => updateRow(row.key, { product: e.target.value })} placeholder="Product" className="ctl w-full max-w-none flex-1 sm:min-w-[150px]" />
+              <PlainInput id={`${row.key}-product`} value={row.product} onChange={(e) => updateRow(row.key, { product: e.target.value })} placeholder="Product" className="w-full max-w-none flex-1 sm:min-w-[150px]" />
               <label htmlFor={`${row.key}-part`} className="modrow__lab">
                 Part number
               </label>
-              <PlainInput id={`${row.key}-part`} value={row.part_number} onChange={(e) => updateRow(row.key, { part_number: e.target.value })} placeholder="Part no." className={`${inputClass} w-full shrink-0 sm:w-[110px]`} />
+              <PlainInput id={`${row.key}-part`} value={row.part_number} onChange={(e) => updateRow(row.key, { part_number: e.target.value })} placeholder="Part no." className="w-full shrink-0 sm:w-[110px]" />
               <label htmlFor={`${row.key}-category`} className="modrow__lab">
                 Category
               </label>
               <PlainSelect id={`${row.key}-category`} value={row.category ?? ""} onChange={(e) =>
                   updateRow(row.key, { category: (e.target.value || null) as ModCategory | null })
-                } className="ctl w-full shrink-0 sm:w-[130px]">
+                } className="w-full shrink-0 sm:w-[130px]">
                 <option value="">Category</option>
                 {MOD_CATEGORIES.map((c) => (
                   <option key={c} value={c}>

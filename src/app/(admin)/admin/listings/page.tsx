@@ -1,4 +1,3 @@
-import Link from "next/link";
 
 import { adminRemoveListing, adminRestoreListing } from "@/lib/admin/actions";
 import { LISTINGS_PAGE_SIZE, searchListings } from "@/lib/admin/queries";
@@ -13,6 +12,7 @@ import {
   Badge,
   buttonClass,
   Disclosure,
+  FilterLink,
   HiddenField,
   PageHead,
   RowMeta,
@@ -75,39 +75,25 @@ export default async function AdminListingsPage({
 
         <div className="filters" role="group" aria-label="Filter by status">
           <SectionLabel className="filters__label">Status</SectionLabel>
-          <Link
-            href={`/admin/listings?${linkParams({ status: undefined })}`}
-            className={cx("fbtn", !activeStatus && "is-on")}
-          >
+          <FilterLink selected={!activeStatus} href={`/admin/listings?${linkParams({ status: undefined })}`}>
             All
-          </Link>
+          </FilterLink>
           {STATUSES.map((s) => (
-            <Link
-              key={s}
-              href={`/admin/listings?${linkParams({ status: s })}`}
-              className={cx("fbtn", activeStatus === s && "is-on")}
-            >
+            <FilterLink selected={activeStatus === s} key={s} href={`/admin/listings?${linkParams({ status: s })}`}>
               {s}
-            </Link>
+            </FilterLink>
           ))}
         </div>
 
         <div className="filters" role="group" aria-label="Filter by category">
           <SectionLabel className="filters__label">Category</SectionLabel>
-          <Link
-            href={`/admin/listings?${linkParams({ category: undefined })}`}
-            className={cx("fbtn", !activeCategory && "is-on")}
-          >
+          <FilterLink selected={!activeCategory} href={`/admin/listings?${linkParams({ category: undefined })}`}>
             All
-          </Link>
+          </FilterLink>
           {CATEGORIES.map((c) => (
-            <Link
-              key={c.slug}
-              href={`/admin/listings?${linkParams({ category: c.slug })}`}
-              className={cx("fbtn", activeCategory === c.slug && "is-on")}
-            >
+            <FilterLink selected={activeCategory === c.slug} key={c.slug} href={`/admin/listings?${linkParams({ category: c.slug })}`}>
               {c.label}
-            </Link>
+            </FilterLink>
           ))}
         </div>
       </div>

@@ -43,5 +43,17 @@
   "wrap": 0,
   "wrap--wide": 0,
   "wrap--medium": 0,
-  "wrap--narrow": 0
+  "wrap--narrow": 0,
+  "ctl": 0,
+  "sq": 0,
+  "field": 0,
+  "field--row": 0,
+  "field__hint": 0,
+  "field__err": 0,
+  "field__ok": 0,
+  "fbtn": 0,
+  "thumb__x": 0,
+  "thumb__ctl": 0,
+  "thumb__ctl--second": 0,
+  "relbtn--danger": 0
 }

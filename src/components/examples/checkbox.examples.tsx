@@ -37,3 +37,17 @@ export const Disabled: Example = {
     </div>
   ),
 };
+
+export const WithError: Example = {
+  name: "Must be ticked: with its error",
+  render: () => (
+    <div className="max-w-[360px]">
+      <Checkbox
+        id="ex-checkbox-attest"
+        name="ex-checkbox-attest"
+        label="I confirm this condition disclosure is accurate."
+        error="Confirm the disclosure to publish."
+      />
+    </div>
+  ),
+};

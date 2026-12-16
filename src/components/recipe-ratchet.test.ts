@@ -67,6 +67,18 @@ const RECIPE_COMPONENT: Record<string, string> = {
   "wrap--wide": "PageFrame width=\"wide\"",
   "wrap--medium": "PageFrame width=\"medium\"",
   "wrap--narrow": "PageFrame width=\"narrow\"",
+  ctl: "TextField / Select / TextArea, or PlainInput / PlainSelect / PlainTextArea (they draw the field)",
+  sq: "Checkbox / Radio, or PlainInput type=\"checkbox\" / \"radio\" (it draws the box)",
+  field: "FormField / TextField / Select / TextArea / FieldGroup",
+  "field--row": "FieldRow",
+  field__hint: "FieldHint (or a field's hint)",
+  field__err: "FieldError (or a field's error) / FormStatus",
+  field__ok: "FieldSuccess",
+  fbtn: "FilterLink / FilterButton / CurrentFilter",
+  thumb__x: "PhotoAction",
+  thumb__ctl: "PhotoActionBar",
+  "thumb__ctl--second": "PhotoActionBar row=\"second\"",
+  "relbtn--danger": "Button variant=\"quiet-destructive\"",
 };
 
 const ROOT = resolve(__dirname, "..", "..");

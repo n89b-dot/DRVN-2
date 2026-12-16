@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 
 import { markAllNotificationsRead } from "./actions";
-import { Button } from "@/components/ui";
+import { Button, FieldError } from "@/components/ui";
 
 export function MarkAllRead() {
   const [pending, startTransition] = useTransition();
@@ -26,7 +26,7 @@ export function MarkAllRead() {
       <Button variant="quiet" type="button" disabled={pending} onClick={markAll}>
         {pending ? "Clearing…" : "Mark all as read"}
       </Button>
-      {error && <p role="alert" aria-live="polite" className="field__err mt-2">{error}</p>}
+      {error && <FieldError aria-live="polite" className="mt-2">{error}</FieldError>}
     </div>
   );
 }

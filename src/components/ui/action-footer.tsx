@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { cx } from "@/lib/format";
 import { Badge } from "./badge";
+import { FieldError } from "./field-message";
 
 /**
  * The commit row of an editing surface — the `.saverow` recipe as a
@@ -36,9 +37,9 @@ export function ActionFooter({
             {status.message}
           </Badge>
         ) : (
-          <span role="alert" className="field__err saverow__status">
+          <FieldError as="span" className="saverow__status">
             {status.message}
-          </span>
+          </FieldError>
         ))}
       {children}
     </div>

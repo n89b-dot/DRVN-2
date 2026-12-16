@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import {
   Badge,
+  FilterLink,
   HiddenField,
   PageHead,
   RowMeta,
@@ -228,21 +229,17 @@ export default async function AdminDisputesPage({
 
         <div className="filters" role="group" aria-label="Filter by category">
           <SectionLabel className="filters__label">Category</SectionLabel>
-          <Link href={linkFor()} className={cx("fbtn", !activeCategory && "is-on")}>
+          <FilterLink selected={!activeCategory} href={linkFor()}>
             All
-          </Link>
+          </FilterLink>
           {Object.entries(CATEGORY_LABEL).map(([key, label]) => (
-            <Link key={key} href={linkFor(key)} className={cx("fbtn", activeCategory === key && "is-on")}>
+            <FilterLink selected={activeCategory === key} key={key} href={linkFor(key)}>
               {label}
-            </Link>
+            </FilterLink>
           ))}
-          <Link
-            href={linkFor(activeCategory, !overSlaOnly)}
-            className={cx("fbtn", overSlaOnly && "is-on")}
-            title="Only disputes already past the escalation window"
-          >
+          <FilterLink selected={overSlaOnly} href={linkFor(activeCategory, !overSlaOnly)} title="Only disputes already past the escalation window">
             Over SLA
-          </Link>
+          </FilterLink>
           <TextLink href={`/admin/export?${new URLSearchParams({
               view: "disputes",
               scope: view === "resolved" ? "resolved" : "open",

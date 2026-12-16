@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import { useHydrated } from "@/lib/hooks/useHydrated";
 
 import { setMainCar } from "../../actions";
-import { PlainInput } from "@/components/ui";
+import { FieldError, PlainInput } from "@/components/ui";
 
 /**
  * P-5, the one place a member answers "which car do you actually mean?".
@@ -47,13 +47,13 @@ export function MainCarToggle({ carId, isMain }: { carId: string; isMain: boolea
             // sits in, which would otherwise mark "Unsaved changes".
             e.stopPropagation();
             toggle(e.target.checked);
-          }} className="sq" />
+          }} />
         My main car — leads your profile, garage and car lists
       </label>
       {error && (
-        <p role="alert" className="field__err">
+        <FieldError>
           {error}
-        </p>
+        </FieldError>
       )}
     </div>
   );

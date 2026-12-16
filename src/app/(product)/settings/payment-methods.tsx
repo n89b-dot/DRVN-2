@@ -14,6 +14,8 @@ import type { SavedCard } from "@/lib/payments/customers";
 import {
   Button,
   Dialog,
+  FieldError,
+  FieldHint,
   HiddenField,
   ObjectRow,
   RowMeta,
@@ -74,9 +76,9 @@ export function PaymentMethods({ cards }: { cards: SavedCard[] }) {
       <SectionLabel variant="heading">Payment methods</SectionLabel>
 
       {cards.length === 0 ? (
-        <p className="field__hint mt-2">
+        <FieldHint className="mt-2">
           No saved cards. Cards you save at checkout appear here.
-        </p>
+        </FieldHint>
       ) : (
         <div className="rowlist mt-2">
           {cards.map((card) => (
@@ -109,19 +111,19 @@ export function PaymentMethods({ cards }: { cards: SavedCard[] }) {
       <TextLink onClick={startAdd} disabled={starting} className="mt-3 text-left">
         {starting ? "Starting…" : "+ Add a card"}
       </TextLink>
-      <p className="field__hint mt-2">
+      <FieldHint className="mt-2">
         Card details are held by Stripe — DRVN never sees them.
-      </p>
+      </FieldHint>
 
       {setupError && (
-        <p role="alert" aria-live="polite" className="field__err">
+        <FieldError aria-live="polite">
           {setupError}
-        </p>
+        </FieldError>
       )}
       {removeState.error && (
-        <p role="alert" aria-live="polite" className="field__err">
+        <FieldError aria-live="polite">
           {removeState.error}
-        </p>
+        </FieldError>
       )}
       {removeState.ok && <Toast key={cards.length} message="Card removed" />}
       {savedToast && <Toast message="Card saved ✓" onDone={() => setSavedToast(false)} />}
@@ -219,9 +221,9 @@ function AddCardInner({ onSaved, onClose }: { onSaved: () => void; onClose: () =
     <form onSubmit={save} className="mt-4 grid gap-4">
       <PaymentElement />
       {error && (
-        <p role="alert" aria-live="polite" className="field__err">
+        <FieldError aria-live="polite">
           {error}
-        </p>
+        </FieldError>
       )}
       <div className="sheet__actions">
         <Button variant="live" type="submit" disabled={submitting || !stripe} className="flex-1">

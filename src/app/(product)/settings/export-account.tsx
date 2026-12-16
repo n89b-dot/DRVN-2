@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button, buttonClass } from "@/components/ui";
+import { Button, buttonClass, FieldError, FieldHint } from "@/components/ui";
 
 type ExportRequest = { id: string; status: string; expires_at: string; last_error: string | null; download_url: string | null };
 
@@ -39,9 +39,9 @@ export function ExportAccount() {
     <Button type="button" variant="ghost" loading={pending} pendingLabel="Requesting…" onClick={start} disabled={request?.status === "pending" || request?.status === "processing"}>
       {request?.status === "pending" || request?.status === "processing" ? "Preparing export…" : "Request my data"}
     </Button>
-    {(request?.status === "pending" || request?.status === "processing") && <p className="field__hint mt-2">This usually takes a few minutes. You can leave this page — the download appears here when it&apos;s ready.</p>}
-    {request?.status === "failed" && <p role="alert" className="field__err mt-2">The export stopped before completion. Request a new package or contact support.</p>}
-    {request?.status === "expired" && <p className="field__hint mt-2">That private package expired. You can request a fresh one.</p>}
-    {error && <p role="alert" className="field__err mt-2">{error}</p>}
+    {(request?.status === "pending" || request?.status === "processing") && <FieldHint className="mt-2">This usually takes a few minutes. You can leave this page — the download appears here when it&apos;s ready.</FieldHint>}
+    {request?.status === "failed" && <FieldError className="mt-2">The export stopped before completion. Request a new package or contact support.</FieldError>}
+    {request?.status === "expired" && <FieldHint className="mt-2">That private package expired. You can request a fresh one.</FieldHint>}
+    {error && <FieldError className="mt-2">{error}</FieldError>}
   </div>;
 }

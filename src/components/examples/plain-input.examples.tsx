@@ -23,3 +23,13 @@ export const Named: Example = {
     </div>
   ),
 };
+
+export const Unstyled: Example = {
+  name: "Unstyled: the plain browser control",
+  render: () => (
+    <label className="inline-flex items-center gap-2">
+      <PlainInput type="checkbox" unstyled name="ex-unstyled" />
+      Email me when it drops
+    </label>
+  ),
+};
