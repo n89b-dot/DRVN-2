@@ -73,10 +73,12 @@ test.describe("console pictures (7.3a)", () => {
 
     const listings = await admin
       .from("listings")
+      // Every row names every key: in one insert PostgREST writes null, not
+      // the column's default, for a key a row leaves out.
       .insert([
-        { seller_id: ids.seller, title: "KW V3 coilover kit, Golf R Mk7", category: "brakes-suspension", price_cents: 189500, shipping_cents: 4000, currency: "USD", status: "sold" },
-        { seller_id: ids.seller, title: "034 Motorsport downpipe, catted", category: "performance", price_cents: 45000, shipping_cents: 2500, currency: "USD", status: "sold" },
-        { seller_id: ids.seller, title: "Recaro Sportster CS seats, pair", category: "interior-lighting", price_cents: 210000, shipping_cents: 15000, currency: "USD", status: "active" },
+        { seller_id: ids.seller, title: "KW V3 coilover kit, Golf R Mk7", category: "brakes-suspension", price_cents: 189500, shipping_cents: 4000, currency: "USD", status: "sold", removed_at: null, removed_reason: null },
+        { seller_id: ids.seller, title: "034 Motorsport downpipe, catted", category: "performance", price_cents: 45000, shipping_cents: 2500, currency: "USD", status: "sold", removed_at: null, removed_reason: null },
+        { seller_id: ids.seller, title: "Recaro Sportster CS seats, pair", category: "interior-lighting", price_cents: 210000, shipping_cents: 15000, currency: "USD", status: "active", removed_at: null, removed_reason: null },
         { seller_id: ids.banned, title: "Replica steering wheel, airbag delete", category: "interior-lighting", price_cents: 9000, shipping_cents: 1500, currency: "USD", status: "removed", removed_at: at(-2), removed_reason: "Prohibited item: airbag delete (terms §4)" },
       ])
       .select("id, title, price_cents")
