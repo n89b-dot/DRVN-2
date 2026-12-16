@@ -101,7 +101,8 @@ test.describe("negotiation v2 three-round deal", () => {
 
     // The offer page reads the whole negotiation back, in order.
     await seller.goto(`/offers/${offerId}`);
-    for (const line of [/made an offer/, "You countered", /countered/, /accepted the counter/]) {
+    // Each line names who moved and the figure (6.4d).
+    for (const line of [/offered \$700/, /You countered at \$900/, /countered at \$800/, /accepted the counter/]) {
       await expect(seller.getByText(line).first()).toBeVisible();
     }
   });

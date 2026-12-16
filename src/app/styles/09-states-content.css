@@ -1513,6 +1513,11 @@
     .splitinbox__head--detail {
       display: none;
     }
+    /* With the head gone, the open thing keeps 12px from what is above it
+       (Selling's tabs), never touching them. */
+    .splitinbox--detail {
+      margin-top: var(--space-3);
+    }
   }
   @container (min-width: 860px) {
     .splitinbox {
@@ -1534,6 +1539,10 @@
       display: grid;
       place-items: center;
       min-height: 60vh;
+    }
+    .splitinbox__empty--top {
+      place-items: start stretch;
+      min-height: 0;
     }
     .splitinbox__back {
       display: none;
