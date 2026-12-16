@@ -94,7 +94,7 @@ export default function ComponentsPage() {
             </tbody>
           </table>
         </div>
-        <p className="mt-3 text-micro leading-relaxed text-dim">
+        <p className="mt-3 text-label leading-relaxed text-dim">
           A new shared component goes in src/components/ui or src/components/commerce with an entry in
           src/components/registry.ts and an example file in src/components/examples, in the same change.
           src/components/examples/examples.test.tsx fails when one is missing.

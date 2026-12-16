@@ -90,7 +90,7 @@ export function Specimen({
         {klass ? <span className="kv">{klass}</span> : null}
       </div>
       <div className="specimen-body">{children}</div>
-      {note ? <p className="mt-3 text-micro leading-relaxed text-dim">{note}</p> : null}
+      {note ? <p className="mt-3 text-label leading-relaxed text-dim">{note}</p> : null}
     </section>
   );
 }

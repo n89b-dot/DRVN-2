@@ -479,10 +479,10 @@ export function CheckoutSteps({
 
           {/* Kept manual: the shared Checkbox renders its label at text-body
               inside a min-h-10 block target — this one is deliberately a
-              compact text-micro inline row, so converting would change the
+              compact text-label inline row, so converting would change the
               rendered label size and hit-target. */}
           {allowsCollection && (
-            <label className="flex items-center gap-2 text-micro">
+            <label className="flex items-center gap-2 text-label">
               <PlainInput type="checkbox" name="is_collection" checked={collection} onChange={(event) => setCollection(event.target.checked)} />
               Collecting in person — no delivery address needed
             </label>
@@ -618,12 +618,12 @@ export function CheckoutSteps({
                 return (
                   <div key={group.listingId} className="grid gap-2">
                     {rates.groups.length > 1 && (
-                      <span className="block truncate font-medium text-micro">{group.title}</span>
+                      <span className="block truncate font-medium text-label">{group.title}</span>
                     )}
                     {group.options.map((option) => (
                       <label
                         key={option.quoteId}
-                        className="flex items-center justify-between gap-3 text-micro"
+                        className="flex items-center justify-between gap-3 text-label"
                       >
                         <span className="flex items-center gap-2">
                           <PlainInput type="radio" name={`quote_${group.listingId}`} value={option.quoteId} checked={chosen === option.quoteId} onChange={() =>

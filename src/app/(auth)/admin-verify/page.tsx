@@ -31,7 +31,7 @@ export default async function AdminVerifyPage({ searchParams }: { searchParams: 
   const verified = member
     ? data.totp.find((factor) => factor.id === confirmedId && factor.status === "verified")
     : data.totp.find((factor) => factor.status === "verified");
-  return <div className="mx-auto max-w-md p-6"><h1 className="mb-4 text-xl">Verify admin access</h1>
+  return <div className="mx-auto max-w-md p-6"><h1 className="mb-4 text-section">Verify admin access</h1>
     {pending
       ? <p className="mb-4">Set up your authenticator app. The console opens once the operator who added you has confirmed this authenticator with you.</p>
       : <p className="mb-4">Use your authenticator app to unlock the admin console. Verification lasts 15 minutes.</p>}
