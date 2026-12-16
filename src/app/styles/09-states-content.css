@@ -1145,15 +1145,17 @@
     color: var(--ink-2);
   }
   /* A deal waiting on the member ("Ship it"): work that is due, in warn. */
+  /* The tint sits on the page colour, so a chosen row's grey never shows
+     through it and the words keep 4.5 to 1. */
   .dealchip--move {
-    background: var(--warn-tint);
+    background: linear-gradient(var(--warn-tint), var(--warn-tint)), var(--canvas);
     color: var(--warn);
   }
   .dealchip--move .dealchip__title {
     color: inherit;
   }
   .dealchip--ok {
-    background: var(--ok-tint);
+    background: linear-gradient(var(--ok-tint), var(--ok-tint)), var(--canvas);
     color: var(--ok-text);
   }
   .dealchip--ok .dealchip__title {
