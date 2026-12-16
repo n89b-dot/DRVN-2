@@ -1066,32 +1066,6 @@
     margin-bottom: clamp(48px, 7vw, 80px);
   }
 
-  /* ink-inverted stat band */
-  .band {
-    background: var(--ink);
-    color: var(--on-ink);
-    border-radius: var(--r);
-    padding: clamp(24px, 4vw, 40px);
-  }
-  .band .microlabel {
-    color: var(--on-ink);
-    opacity: 0.65;
-  }
-  .band__stats {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 20px;
-    margin-top: 16px;
-  }
-  .band__stats .num-giant {
-    color: var(--on-ink);
-  }
-  .band .bandrule {
-    height: 1px;
-    background: color-mix(in srgb, var(--on-ink) 30%, transparent);
-    margin: 8px 0;
-  }
-
   /* public monogram plate */
   /* A person is round: their photo, or their initials in ink on the quiet
      grey (black would say "chosen", and a wall of sellers without photos

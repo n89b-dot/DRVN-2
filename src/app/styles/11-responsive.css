@@ -87,9 +87,6 @@
     /* …and matching clearance (bar + air + safe area) on the page. */
     padding-bottom: calc(var(--bottom-surface-h, 80px) + 12px + env(safe-area-inset-bottom, 0px));
   }
-  .band__stats {
-    grid-template-columns: 1fr;
-  }
   .ghostrow {
     grid-template-columns: 44px 1fr;
   }
