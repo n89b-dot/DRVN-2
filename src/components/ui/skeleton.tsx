@@ -57,7 +57,7 @@ export function SkeletonCardGrid({ label = "Loading", cards = 6 }: { label?: str
 }
 
 /** The part page's placeholder, in its own columns: the way back, then the
- *  photos; beside them from 981px (below them on a phone) the title, the
+ *  photos; beside them from 901px (below them on a phone) the title, the
  *  car it came off and the price block with its three buttons. */
 export function SkeletonPdp() {
   return (
@@ -67,7 +67,7 @@ export function SkeletonPdp() {
       </p>
       <div className="is-loading" aria-hidden="true">
         <span className="gbar gbar--sm mb-4 !w-[40%] max-w-[240px]" />
-        <div className="grid grid-cols-1 gap-6 min-[981px]:grid-cols-[minmax(0,1fr)_400px] min-[981px]:gap-x-12">
+        <div className="grid grid-cols-1 gap-6 min-[901px]:grid-cols-[minmax(0,1fr)_clamp(320px,36vw,400px)] min-[901px]:gap-x-8 min-[1181px]:gap-x-12">
           <div>
             <span className="gbox block aspect-[4/3] !h-auto !w-full !rounded-[var(--radius-stage)]" />
             <div className="mt-2 flex gap-2">

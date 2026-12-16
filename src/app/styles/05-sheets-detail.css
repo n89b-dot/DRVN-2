@@ -290,11 +290,18 @@
     white-space: nowrap;
   }
   /* The bar retires wherever its page's real controls come back into view.
-     The part page hands its rail a column at 981px, so that is where the
-     plain bar stops. The cart and checkout stack until Tailwind's `lg`
+     The sell form's footer comes back at 981px, so that is where the plain
+     bar stops. The part page's bar (`--phone`) goes with the phone's frame:
+     from 901px the page has its two columns and its own buttons beside the
+     photos. The cart and checkout stack until Tailwind's `lg`
      (1024px), so `--wide` carries the same recipe those extra 43px further —
      without that split, 981–1023px would show a one-column cart with its
      checkout action stranded at the bottom and no bar to reach it. */
+  @media (min-width: 901px) {
+    .buybar--phone {
+      display: none;
+    }
+  }
   @media (min-width: 981px) {
     .buybar:not(.buybar--wide) {
       display: none;

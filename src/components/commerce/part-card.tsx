@@ -159,7 +159,7 @@ export function PartCard({
 function Seller({ seller }: { seller: NonNullable<ListingCardData["seller"]> }) {
   // The seller is a person, so round: the shared Avatar, at its smallest.
   const face = (
-    <Avatar size="xs" src={seller.avatar_url} initials={(seller.name.trim()[0] ?? "?").toUpperCase()} className="partcard__face" />
+    <Avatar size="xs" src={seller.avatar_url} name={seller.name} className="partcard__face" />
   );
   return seller.username ? (
     <Link href={`/u/${seller.username}`} prefetch={false} className="partcard__seller">

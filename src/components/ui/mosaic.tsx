@@ -4,7 +4,7 @@ import { cx } from "@/lib/format";
 
 import { KindBadge } from "./badge";
 import { IntentLink } from "./intent-link";
-import { Media } from "./primitives";
+import { Avatar, Media } from "./primitives";
 
 /**
  * Mosaic — the photo-wall grid (Best Buy customer images). Cells sit on one
@@ -164,14 +164,8 @@ export function MosaicCell({
   const bylineNode = byline ? (
     <span className="mcell__byline">
       {/* The person's photo when they have one — the same face the shop's
-          cards show — and their initials only when they don't. */}
-      <span className="monogram monogram--xs" aria-hidden="true">
-        {byline.avatarUrl ? (
-          <Media src={byline.avatarUrl} alt="" className="h-full w-full" role="avatar" />
-        ) : (
-          initialsOf(byline.name)
-        )}
-      </span>
+          cards show — and their initial only when they don't. */}
+      <Avatar size="xs" src={byline.avatarUrl} name={byline.name} />
       <span className="mcell__byline__name">
         {byline.name}
         {byline.note && ` · ${byline.note}`}
@@ -248,16 +242,5 @@ export function MosaicCell({
       {actions && <div className="mcell__actions">{actions}</div>}
       {engagement}
     </article>
-  );
-}
-
-function initialsOf(name: string): string {
-  return (
-    name
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((w) => w[0]!.toUpperCase())
-      .join("") || "?"
   );
 }

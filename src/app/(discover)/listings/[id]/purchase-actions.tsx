@@ -331,10 +331,12 @@ export function PurchaseActions({
         </DialogPanel>
       </Dialog>
 
-      {/* Phone-only purchase bar (gone from 981px). Tucked away, and out of
+      {/* The phone's purchase bar (gone from 901px, with the phone's frame).
+          Tucked away, and out of
           reach, while the real buttons are on screen. */}
       <MobileActionBar
         label="Purchase"
+        phone
         testId="buy-bar"
         tucked={buybarHidden}
         totalLabel="Asking"

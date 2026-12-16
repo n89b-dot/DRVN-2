@@ -189,18 +189,18 @@ for (const tier of PHONE_TIERS) {
 // ---------------------------------------------------------------------------
 
 test.describe("anatomy transitions land on documented thresholds", () => {
-  test("PDP buybar retires exactly at the 981px split", async ({ page }) => {
+  test("the part page's buy bar retires exactly where the phone's frame ends (900/901)", async ({ page }) => {
     await page.goto(discovery.listingPath);
     await expect(page).toHaveURL(/\/listings\/[\w-]+/);
 
-    for (const width of [979, 980]) {
+    for (const width of [899, 900]) {
       await page.setViewportSize({ width, height: 900 });
       await expect(page.getByTestId("buy-bar")).toBeAttached();
       expect(
         await page.getByTestId("buy-bar").evaluate((el) => getComputedStyle(el).display)
       ).not.toBe("none");
     }
-    await page.setViewportSize({ width: 981, height: 900 });
+    await page.setViewportSize({ width: 901, height: 900 });
     expect(await page.getByTestId("buy-bar").evaluate((el) => getComputedStyle(el).display)).toBe(
       "none"
     );

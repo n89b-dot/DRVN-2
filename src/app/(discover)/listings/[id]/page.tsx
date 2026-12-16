@@ -331,12 +331,6 @@ export default async function ListingPage({
 
   const category = getCategory(listing.category);
   const sellerName = seller?.display_name ?? (seller?.username ? `@${seller.username}` : "Seller on DRVN");
-  const sellerInitials = (seller?.display_name ?? seller?.username ?? "?")
-    .split(" ")
-    .map((w: string) => w[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
   const sold = Number(soldCount ?? 0);
   const sellerRecord = [
     avgRating ? ratingLine(avgRating, sellerRating?.review_count ?? 0) : null,
@@ -403,10 +397,11 @@ export default async function ListingPage({
       )}
 
       {/* DOM order is the phone's reading order: photos, then the title,
-          price and seller, then the long facts. From 981px the photos and
+          price and seller, then the long facts. From 901px, where the
+          phone's frame ends (PHONE_FRAME_MAX in nav-routes.ts), the photos and
           facts take the left column and the rail stays beside them. */}
-      <div className="grid grid-cols-1 gap-6 min-[981px]:grid-cols-[minmax(0,1fr)_400px] min-[981px]:gap-x-12">
-        <div className="min-w-0 min-[981px]:col-start-1 min-[981px]:row-start-1">
+      <div className="grid grid-cols-1 gap-6 min-[901px]:grid-cols-[minmax(0,1fr)_clamp(320px,36vw,400px)] min-[901px]:gap-x-8 min-[1181px]:gap-x-12">
+        <div className="min-w-0 min-[901px]:col-start-1 min-[901px]:row-start-1">
           {gallery.length > 0 ? (
             <Gallery images={gallery.map((image) => ({ url: image.url, alt: image.alt }))} label={listing.title} />
           ) : (
@@ -417,7 +412,7 @@ export default async function ListingPage({
         </div>
 
         <div
-          className="flex min-w-0 flex-col gap-4 self-start min-[981px]:sticky min-[981px]:top-20 min-[981px]:col-start-2 min-[981px]:row-span-2 min-[981px]:row-start-1"
+          className="flex min-w-0 flex-col gap-4 self-start min-[901px]:sticky min-[901px]:top-20 min-[901px]:col-start-2 min-[901px]:row-span-2 min-[901px]:row-start-1"
           data-testid="listing-rail"
         >
           <Statement as="h1" size="s">
@@ -561,7 +556,7 @@ export default async function ListingPage({
                 href={seller.username ? profileHref(seller.username, "parts") : "#"}
                 className="flex min-h-[var(--touch)] items-center gap-3"
               >
-                <Avatar size="sm" src={seller.avatar_url} initials={sellerInitials} />
+                <Avatar size="sm" src={seller.avatar_url} name={sellerName} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-body font-medium text-ink">{sellerName}</span>
                   <span className="block text-small text-ink-2">
@@ -594,7 +589,7 @@ export default async function ListingPage({
         </div>
 
         <div
-          className="flex min-w-0 flex-col gap-8 min-[981px]:col-start-1 min-[981px]:row-start-2"
+          className="flex min-w-0 flex-col gap-8 min-[901px]:col-start-1 min-[901px]:row-start-2"
           data-testid="listing-content"
         >
           {listing.description && (

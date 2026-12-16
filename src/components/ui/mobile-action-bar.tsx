@@ -8,7 +8,7 @@ import { SectionLabel } from "./section-label";
  * component. Fixed to the bottom with safe-area padding; the stylesheet
  * reserves matching body clearance (`body:has(.buybar…)`) so the page's last
  * content stays reachable, and retires the bar exactly where the page's real
- * controls regain a column (981px plain, 1024px `wide`).
+ * controls regain a column (901px `phone`, 981px plain, 1024px `wide`).
  *
  * For the highest-value action on a transaction surface only — cart
  * checkout, PDP buy. Not a general sticky-toolbar primitive.
@@ -19,6 +19,7 @@ export function MobileActionBar({
   total,
   ship,
   wide = false,
+  phone = false,
   tucked = false,
   testId = "action-bar",
   className,
@@ -34,6 +35,9 @@ export function MobileActionBar({
   /** `wide` keeps the bar through tablet widths (to 1024px) for pages whose
    *  side column only returns at `lg` — cart, checkout. */
   wide?: boolean;
+  /** Goes with the phone's frame: shown up to 900px (PHONE_FRAME_MAX), where
+   *  the page has no side column, and gone from 901px. The part page. */
+  phone?: boolean;
   /** Slid away below the screen and out of reach (`inert`) while the page's
    *  own controls are in view: the part page's buy bar shows only once its
    *  buttons have scrolled away, so the same button is never on screen twice. */
@@ -47,7 +51,7 @@ export function MobileActionBar({
   return (
     <div
       role="region"
-      className={cx("buybar", wide && "buybar--wide", className)}
+      className={cx("buybar", wide && "buybar--wide", phone && "buybar--phone", className)}
       aria-label={label}
       data-testid={testId}
       data-hidden={tucked ? "true" : undefined}

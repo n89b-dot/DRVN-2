@@ -8,7 +8,7 @@ export default { title: "Forms/FormField", component: FormField } satisfies Exam
 function PhotoPicker({ id, disabled = false }: { id: string; disabled?: boolean }) {
   return (
     <div className="flex items-center gap-4">
-      <Avatar size="lg" initials="KN" />
+      <Avatar size="lg" name="Kai Nakamura" />
       <Button id={id} variant="ghost" disabled={disabled}>
         Change photo
       </Button>

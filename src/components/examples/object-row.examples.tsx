@@ -53,11 +53,11 @@ export const States: Example = {
 };
 
 export const WithAvatar: Example = {
-  name: "A member's initials leading the row",
+  name: "A member's initial leading the row",
   render: () => (
     <div className="grid max-w-[640px]">
       <ObjectRow
-        leading={<Avatar size="sm" initials="KN" />}
+        leading={<Avatar size="sm" name="Kai Nakamura" />}
         title="Kaito Nakamura"
         meta="Are the clamps and gaskets included?"
         actions={<Badge tone="live">New</Badge>}

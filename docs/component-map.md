@@ -28,7 +28,7 @@ The frame every page sits in, its heading, and how things arrive on screen.
 - **Job:** The one frame every page sits in (PRD N-1 to N-7, DESIGN.md "Layout"): the side menu signed in (232px, or 72 folded to its seven icons with an empty top, Selling a plain link; folded by itself from 901 to 1180px; the black pill travels to the page you are on; Selling folds; the member and List a part at its foot), the top bar, the content column, and the phone's bar of icons at 900px and down. Signed out there is no side menu and the top bar is the public header.
 - **Use it for:** Product route-group layouts.
 - **Not for:** Docs and marketing surfaces, which own their chrome.
-- **Built from:** [BottomNav](#bottomnav), [ButtonLink](#buttonlink), [ChosenPiece](#chosenpiece), [Icon](#icon), [LivesheetBar](#livesheetbar), [SidePanelProvider](#sidepanelprovider), [Wordmark](#wordmark)
+- **Built from:** [Avatar](#avatar), [BottomNav](#bottomnav), [ButtonLink](#buttonlink), [ChosenPiece](#chosenpiece), [Icon](#icon), [LivesheetBar](#livesheetbar), [SidePanelProvider](#sidepanelprovider), [Wordmark](#wordmark)
 - **Used by:** pages `(discover) frame`, `(legal) frame`, `(product) frame`
 - **Import:** `@/components/ui` (Page frame)
 
@@ -79,7 +79,7 @@ The frame every page sits in, its heading, and how things arrive on screen.
 
 - **Job:** The top bar (64px; 56 on a phone). One search to a page, labelled “Search parts”: a field from 901px (on the Marketplace it is that page's search, and the page's own field is not drawn), and on a phone a button that opens the field over the bar, not drawn where the page has its own search. Cart for everyone, bell and saved for members, counts in black, the theme switch. Signed out it is the public header, a rounded bar of its own colour floating over the page's top: wordmark, search, then Marketplace, Sell, the icons, Sign in and a grey Join DRVN on the right. On a phone the round menu button opens the phone menu, a drawer from the left that pushes the page aside and dims it, and closes with a press on the page, Escape, a sideways drag to the left or a new page (a cut with reduced motion): the member (or Join DRVN and Sell my parts), every section in two tones, the theme, Log out (a form POST to /logout) and List a part.
 - **Use it for:** Via AppShell / group layouts only.
-- **Built from:** [ButtonLink](#buttonlink), [Icon](#icon), [Wordmark](#wordmark)
+- **Built from:** [Avatar](#avatar), [ButtonLink](#buttonlink), [Icon](#icon), [Wordmark](#wordmark)
 - **Used by:** components [AppShell](#appshell); pages `/`
 - **Import:** `@/components/ui` (Page frame)
 
@@ -690,7 +690,7 @@ A part, a car or an order shown as a card or a row.
 
 - **Job:** The single card primitive — kind badge (`KindBadge`) + time, a photo plate, then a caption head (title, value, price row) and a foot anchored to the caption's floor (byline with a real avatar when `byline.avatarUrl` is set, then the car line); engagement strip pinned below. On uniform walls every plate is one 4:3 frame and cells size to content (rows stretch to align); `chip` renders a state `Badge`. The price never truncates — the detail wraps under it.
 - **Use it for:** Underlying anatomy for every card; compose, don't fork. Head order: title → `value` (a build's vehicle under its name, mono ink) → `price` (ink, Sans 600, tabular — never green) with `detail` (condition chip + grade) beside it when `detailBesidePrice` is set, else under it. Foot: `byline` (monogram + name, ink) → `sub` (the car: a part's source car) → `meta` (a car's own dim line). Two spacing steps: tight binds a line to the one above, group opens a new one (4/8px on phone cells, 8/16px from a 232px content box; the phone wall's 2×1 wide cell keeps the phone scale).
-- **Built from:** [KindBadge](#kindbadge), [Media](#media)
+- **Built from:** [Avatar](#avatar), [KindBadge](#kindbadge), [Media](#media)
 - **Used by:** components [ProfileBody](#profilebody); pages `(auth) frame`
 - **Import:** `@/components/ui` (Cards and rows)
 
@@ -1067,7 +1067,7 @@ Things that open over the page.
 
 ### MobileActionBar
 
-- **Job:** Pinned bottom action bar (buybar) for compact widths: the total on the left, the page's main buttons on the right, raised with the floating shadow. `tucked` slides it away and out of reach while the page's own buttons are on screen; `testId` names it for tests ("buy-bar" on the part page).
+- **Job:** Pinned bottom action bar (buybar) for compact widths: the total on the left, the page's main buttons on the right, raised with the floating shadow. `phone` takes it away with the phone's frame (from 901px); `tucked` slides it away and out of reach while the page's own buttons are on screen; `testId` names it for tests ("buy-bar" on the part page).
 - **Use it for:** Primary commerce actions on the part page, the cart and checkout. One bottom surface per route.
 - **Built from:** [SectionLabel](#sectionlabel)
 - **Used by:** components [SellForm](#sellform); pages `/cart`, `/listings/[id]`
@@ -1383,10 +1383,10 @@ A member's profile and the people they follow.
 
 ### Avatar
 
-- **Job:** A person: their photo, or their initials when they have none, always in a circle.
+- **Job:** A person: their photo, or the first letter of their name when they have none (one rule everywhere, `initialOf`), always in a circle. Sizes xs 24 · s 32 · sm 40 · md 48 · ml 56 · lg 64 · xl 88. Decorative unless `alt` is given, since a name usually stands beside it.
 - **Use it for:** Every member's face. A part's photo goes through Media as a rounded square.
 - **Built from:** [Media](#media)
-- **Used by:** components [ConversationRow](#conversationrow), [PartCard](#partcard), [ProfileHeader](#profileheader); pages `/cars/[slug]`, `/listings/[id]`, `/messages/[id]`, `/profile`, `/saved`
+- **Used by:** components [AppShell](#appshell), [ConversationRow](#conversationrow), [LivesheetBar](#livesheetbar), [MosaicCell](#mosaiccell), [PartCard](#partcard), [ProfileHeader](#profileheader); pages `/cars/[slug]`, `/listings/[id]`, `/messages/[id]`, `/profile`, `/saved`
 - **Import:** `@/components/ui` (Members)
 
 ### ProfileHeader

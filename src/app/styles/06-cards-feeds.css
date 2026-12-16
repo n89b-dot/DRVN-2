@@ -1148,7 +1148,12 @@ a.cartbtn:hover {
 }
 
 @media (max-width: 980px) {
-    body:has(.buybar) {
+    body:has(.buybar:not(.buybar--phone)) {
+      padding-bottom: calc(var(--bottom-surface-h, 80px) + env(safe-area-inset-bottom, 0px));
+    }
+  }
+  @media (max-width: 900px) {
+    body:has(.buybar--phone) {
       padding-bottom: calc(var(--bottom-surface-h, 80px) + env(safe-area-inset-bottom, 0px));
     }
   }

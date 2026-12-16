@@ -22,8 +22,9 @@ export const PHONE_TIERS = ["compactShort", "phone", "phoneLarge"] as const;
 
 /**
  * Widths either side of every documented anatomy transition (see
- * docs/site/material.md §2): compact 640, handheld/tabstrip 760/768, PDP
- * split + buybar 980/981, wide buybar 1023/1024, and the frame: the phone
- * frame to the folded side menu 900/901, folded to open 1180/1181.
+ * docs/site/material.md §2): compact 640, handheld/tabstrip 760/768, the
+ * plain buybar and the Messages split 980/981, wide buybar 1023/1024, and the
+ * frame: the phone frame to the folded side menu 900/901 (the part page's
+ * columns and its buy bar go with it), folded to open 1180/1181.
  */
 export const TRANSITION_PROBES = [639, 640, 641, 759, 760, 761, 767, 768, 769, 899, 900, 901, 979, 980, 981, 1023, 1024, 1025, 1179, 1180, 1181] as const;

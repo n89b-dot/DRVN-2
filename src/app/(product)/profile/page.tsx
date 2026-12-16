@@ -12,7 +12,7 @@ import {
 } from "@/components/ui";
 import { profileBannerUrl } from "@/lib/cars/banner";
 import { ProfileBody } from "@/components/profile/profile-body";
-import { initialsFrom, splitLinks } from "@/components/profile/helpers";
+import { splitLinks } from "@/components/profile/helpers";
 import { StorePanel, forSaleCount } from "@/features/store/store-panel";
 import { loadProfileView } from "@/lib/profile-data";
 import { parsePageParam } from "@/lib/page-param";
@@ -73,7 +73,6 @@ export default async function ProfilePage({
         </SectionLabel>
       </PageHead>
       <ProfileHeader
-        initials={initialsFrom(name)}
         name={name}
         handle={`@${profile?.username}`}
         tagline={profile?.headline ?? undefined}
