@@ -699,7 +699,7 @@ A part, a car or an order shown as a card or a row.
 - **Job:** The part card (PRD M-14): one card wherever a part is for sale. A white block, the photo first (4:3, or square once the photo says so) with Save and Add to cart on solid round plates on its corner. **Marketplace** form: the car it came off as a link, the title, the price with the condition beside it, shipping or pickup, the fit line, the seller's photo and name with Like. **Home** form, shorter: Save on the photo; the price with Like, the title, and why it is there.
 - **Use it for:** Any part for sale shown as a card: the Marketplace and a shop's Parts, Home, the part page's rails, Saved, the sign-in backdrop (`inert`). The fit line takes its words from `fitLine` and the card's `fit` (the kind of evidence and which car); with no evidence it says nothing. Your own part shows Edit on the photo's corner in place of the actions. Save and Like come marked from `withViewerMarks` (one read a screen).
 - **Not for:** A rating, a small photo of the car, a description, a count of the seller's parts, or Buy now on a card (M-14). Words or badges on the photo (only its round controls go there), or a small photo of the car. A seller's own dense list (ListingRow).
-- **Built from:** [ButtonLink](#buttonlink), [Icon](#icon), [ListingCartButton](#listingcartbutton), [Media](#media), [SaveButton](#savebutton)
+- **Built from:** [Avatar](#avatar), [ButtonLink](#buttonlink), [Icon](#icon), [ListingCartButton](#listingcartbutton), [Media](#media), [SaveButton](#savebutton)
 - **Used by:** pages `(auth) frame`, `/home`, `/listings/[id]`, `/saved`; also `src/features/marketplace/results.tsx`
 - **Import:** `@/components/commerce` (Cards and rows)
 
@@ -1348,7 +1348,7 @@ A member's profile and the people they follow.
 - **Job:** A person: their photo, or their initials when they have none, always in a circle.
 - **Use it for:** Every member's face. A part's photo goes through Media as a rounded square.
 - **Built from:** [Media](#media)
-- **Used by:** components [ConversationRow](#conversationrow), [ProfileHeader](#profileheader); pages `/cars/[slug]`, `/messages/[id]`, `/profile`, `/saved`
+- **Used by:** components [ConversationRow](#conversationrow), [PartCard](#partcard), [ProfileHeader](#profileheader); pages `/cars/[slug]`, `/messages/[id]`, `/profile`, `/saved`
 - **Import:** `@/components/ui` (Members)
 
 ### ProfileHeader
