@@ -136,7 +136,9 @@ test("selling pictures: a new seller and a shop, at 390, 1024 and 1440, light an
         /^4 parts for sale\.$/,
         /^1 part sold\.$/,
         /1 draft/,
-        /^Oldest offer lapses in/,
+        // The countdown draws "—" until the page's script ticks it: the
+        // picture waits for the time itself.
+        /^Oldest offer lapses in \d/,
         LONG,
         "+ $85 shipping · Pickup available",
         "Pickup only",
