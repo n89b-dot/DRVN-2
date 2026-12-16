@@ -6,7 +6,7 @@ Which component to use for what. Find the job you need, open the component, and 
 
 ## I need to …
 
-- **lay out a page, head it, or bring things on screen:** [AppShell](#appshell), [AttentionText](#attentiontext), [Deck](#deck), [Foot](#foot), [FormPage](#formpage), [Icon](#icon), [LivesheetBar](#livesheetbar), [MotionPolicy](#motionpolicy), [PageFade](#pagefade), [PageFrame](#pageframe), [PageHead](#pagehead), [PageSub](#pagesub), [Rv](#rv), [SectionLabel](#sectionlabel), [SplitView](#splitview), [Statement](#statement), [TileHead](#tilehead), [TitleMark](#titlemark)
+- **lay out a page, head it, or bring things on screen:** [AppShell](#appshell), [AttentionText](#attentiontext), [Deck](#deck), [Foot](#foot), [FormPage](#formpage), [Icon](#icon), [LivesheetBar](#livesheetbar), [MotionPolicy](#motionpolicy), [PageFade](#pagefade), [PageFrame](#pageframe), [PageHead](#pagehead), [PageSub](#pagesub), [Rv](#rv), [SectionLabel](#sectionlabel), [SplitView](#splitview), [Statement](#statement), [TileHead](#tilehead), [TitleMark](#titlemark), [Wordmark](#wordmark)
 - **let a person move around: a menu, tabs, filters, steps, pages of results:** [BottomNav](#bottomnav), [ChosenPiece](#chosenpiece), [CurrentFilter](#currentfilter), [CursorPagination](#cursorpagination), [FilterButton](#filterbutton), [FilterCount](#filtercount), [FilterGroup](#filtergroup), [FilterLabel](#filterlabel), [FilterLink](#filterlink), [Finder](#finder), [FinderClear](#finderclear), [FinderLabel](#finderlabel), [Pagination](#pagination), [Ruler](#ruler), [ScrollActiveIntoView](#scrollactiveintoview), [SellingNav](#sellingnav), [SheetTabs](#sheettabs), [Stepper](#stepper)
 - **let a person do something: a button or a link:** [Button](#button), [ButtonLink](#buttonlink), [Disclosure](#disclosure), [LinkCue](#linkcue), [PhotoAction](#photoaction), [PhotoActionBar](#photoactionbar), [Pressable](#pressable), [ShareButton](#sharebutton), [TextLink](#textlink)
 - **ask for input: a field, a choice, a save row:** [ActionFooter](#actionfooter), [Checkbox](#checkbox), [ComboField](#combofield), [CountedField](#countedfield), [FieldError](#fielderror), [FieldGroup](#fieldgroup), [FieldHint](#fieldhint), [FieldRow](#fieldrow), [FieldSuccess](#fieldsuccess), [FormField](#formfield), [FormSection](#formsection), [FormStatus](#formstatus), [HiddenField](#hiddenfield), [PasswordField](#passwordfield), [PlainInput](#plaininput), [PlainSelect](#plainselect), [PlainTextArea](#plaintextarea), [Radio](#radio), [SearchField](#searchfield), [Select](#select), [SuggestingSearchField](#suggestingsearchfield), [TextArea](#textarea), [TextField](#textfield), [ValidationSummary](#validationsummary)
@@ -25,10 +25,10 @@ The frame every page sits in, its heading, and how things arrive on screen.
 
 ### AppShell
 
-- **Job:** The one frame every page sits in (PRD N-1 to N-7, DESIGN.md "Layout"): the side menu signed in (232px, or 72 folded; folded by itself from 901 to 1180px; the black pill travels to the page you are on; Selling folds; the member and List a part at its foot), the top bar, the content column, and the phone's bar of icons at 900px and down. Signed out there is no side menu and the top bar is the public header.
+- **Job:** The one frame every page sits in (PRD N-1 to N-7, DESIGN.md "Layout"): the side menu signed in (232px, or 72 folded to its seven icons with an empty top, Selling a plain link; folded by itself from 901 to 1180px; the black pill travels to the page you are on; Selling folds; the member and List a part at its foot), the top bar, the content column, and the phone's bar of icons at 900px and down. Signed out there is no side menu and the top bar is the public header.
 - **Use it for:** Product route-group layouts.
 - **Not for:** Docs and marketing surfaces, which own their chrome.
-- **Built from:** [BottomNav](#bottomnav), [ButtonLink](#buttonlink), [ChosenPiece](#chosenpiece), [Icon](#icon), [LivesheetBar](#livesheetbar), [SidePanelProvider](#sidepanelprovider)
+- **Built from:** [BottomNav](#bottomnav), [ButtonLink](#buttonlink), [ChosenPiece](#chosenpiece), [Icon](#icon), [LivesheetBar](#livesheetbar), [SidePanelProvider](#sidepanelprovider), [Wordmark](#wordmark)
 - **Used by:** pages `(discover) frame`, `(legal) frame`, `(product) frame`
 - **Import:** `@/components/ui` (Page frame)
 
@@ -77,9 +77,9 @@ The frame every page sits in, its heading, and how things arrive on screen.
 
 ### LivesheetBar
 
-- **Job:** The top bar (64px; 56 on a phone). One search to a page, labelled “Search parts”: a field from 901px (on the Marketplace it is that page's search, and the page's own field is not drawn), and on a phone a button that opens the field over the bar, not drawn where the page has its own search. Cart for everyone, bell and saved for members, counts in black, the theme switch. Signed out it is the public header: wordmark, search, Marketplace, Sell, Sign in, Join DRVN. On a phone the round menu button opens the phone menu, a drawer from the left: the member (or Join DRVN and Sell my parts), every section in two tones, the theme, Log out (a form POST to /logout) and List a part.
+- **Job:** The top bar (64px; 56 on a phone). One search to a page, labelled “Search parts”: a field from 901px (on the Marketplace it is that page's search, and the page's own field is not drawn), and on a phone a button that opens the field over the bar, not drawn where the page has its own search. Cart for everyone, bell and saved for members, counts in black, the theme switch. Signed out it is the public header, a rounded bar of its own colour floating over the page's top: wordmark, search, then Marketplace, Sell, the icons, Sign in and a grey Join DRVN on the right. On a phone the round menu button opens the phone menu, a drawer from the left that pushes the page aside and dims it, and closes with a press on the page, Escape, a sideways drag to the left or a new page (a cut with reduced motion): the member (or Join DRVN and Sell my parts), every section in two tones, the theme, Log out (a form POST to /logout) and List a part.
 - **Use it for:** Via AppShell / group layouts only.
-- **Built from:** [ButtonLink](#buttonlink), [Icon](#icon)
+- **Built from:** [ButtonLink](#buttonlink), [Icon](#icon), [Wordmark](#wordmark)
 - **Used by:** components [AppShell](#appshell); pages `/`
 - **Import:** `@/components/ui` (Page frame)
 
@@ -178,6 +178,15 @@ The frame every page sits in, its heading, and how things arrive on screen.
 - **Not for:** A PageHead title — pass `mark`.
 - **Built from:** no other shared component
 - **Used by:** components [PageHead](#pagehead); pages `/garage`, `/login/forgot`, `/login/reset`
+- **Import:** `@/components/ui` (Page frame)
+
+### Wordmark
+
+- **Job:** The name, DRVN, alone (F-2), with a small round red dot after it: the one way the name is drawn.
+- **Use it for:** Wherever the name appears as a mark: the side menu, the top bar, the phone menu, the sign-in page, the docs bar. Put it inside the link home; the link carries the accessible name.
+- **Not for:** A line beside it (F-2 rules one out), a red full stop typed after the name, or the name in running text.
+- **Built from:** no other shared component
+- **Used by:** components [AppShell](#appshell), [LivesheetBar](#livesheetbar); pages `(auth) frame`, `/`, `/docs/brand`
 - **Import:** `@/components/ui` (Page frame)
 
 ## Moving around

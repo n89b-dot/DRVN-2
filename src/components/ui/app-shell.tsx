@@ -10,6 +10,7 @@ import { BottomNav, type BottomNavItem } from "./bottom-nav";
 import { Icon } from "./icons";
 import { ButtonLink } from "./button";
 import { ChosenPiece } from "./chosen-piece";
+import { Wordmark } from "./wordmark";
 import { LivesheetBar, MemberFace, type ShellMember } from "./livesheet-bar";
 import { SidePanelProvider } from "./side-panel";
 import {
@@ -113,12 +114,7 @@ function AppRail({
     <aside className="rail" aria-label="Sections">
       <div className="rail__head">
         <Link href="/home" className="rail__logo" aria-label="DRVN home">
-          <span className="rail__logo-full">
-            DRVN<em>.</em>
-          </span>
-          <span className="rail__logo-mark" aria-hidden="true">
-            D<em>.</em>
-          </span>
+          <Wordmark />
         </Link>
         <button
           type="button"

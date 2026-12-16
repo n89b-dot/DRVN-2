@@ -20,7 +20,27 @@
     align-items: center;
     gap: clamp(12px, 3vw, 32px);
   }
-  /* The wordmark: DRVN with the red dot (DESIGN.md "Colour"). */
+  /* The wordmark (Wordmark): the name alone, then a small round red dot
+     on its baseline (DESIGN.md "Colour"; F-2). It takes its size from
+     where it sits. */
+  .wordmark {
+    display: inline-flex;
+    align-items: baseline;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+  }
+  .wordmark::after {
+    content: "";
+    align-self: flex-end;
+    flex: none;
+    width: 6px; /* size */
+    height: 6px; /* size */
+    margin: 0 0 5px 3px; /* size */
+    border-radius: 50%;
+    background: var(--signal);
+  }
+  /* The link home that holds it: a full touch target. */
   .bar__logo {
     display: inline-flex;
     align-items: center;
@@ -29,10 +49,6 @@
     letter-spacing: -0.03em;
     font-size: var(--text-section);
     white-space: nowrap;
-  }
-  .bar__logo em {
-    font-style: normal;
-    color: var(--signal);
   }
   .bar__nav {
     display: flex;
@@ -389,16 +405,6 @@
     align-items: center;
     min-height: var(--touch);
     font-size: var(--text-section);
-    font-weight: 600;
-    letter-spacing: -0.03em;
-    white-space: nowrap;
-  }
-  .rail__logo em {
-    font-style: normal;
-    color: var(--signal);
-  }
-  .rail__logo-mark {
-    display: none;
   }
   .railtoggle {
     display: grid;
@@ -519,7 +525,10 @@
   }
   /* Selling and its rows. The chevron is its own 40px control beside the
      row, so unfolding never risks a navigation. */
+  /* A small gap above Selling, as drawn: what you buy and own above, what
+     you sell below. */
   .railrow--family {
+    margin-top: 12px;
     padding-right: 48px;
   }
   .railfold {
@@ -572,7 +581,6 @@
     flex: none;
     margin-top: 8px;
     padding-top: 12px;
-    box-shadow: inset 0 1px 0 var(--hair);
   }
   .rail__me {
     display: flex;
@@ -601,15 +609,19 @@
     min-height: 56px;
     white-space: nowrap;
   }
-  /* Folded (72px): the icons stay, the words go; the title names each row. */
+  /* Folded (72px): the seven icons stay, the words go; the title names
+     each row. No wordmark (F-2: the name, or nothing): the top is empty, or
+     holds the unfold button when the member folded the menu. Selling is a
+     plain link to its page; its rows are on the Selling strip there. */
   @container rail (max-width: 120px) {
     .rail__head {
-      flex-direction: column;
+      justify-content: center;
       padding-left: 0;
     }
-    .rail__logo-full,
+    .rail__logo,
     .railrow__count,
-    .railfold {
+    .railfold,
+    .rail__rows > .railrow--child {
       display: none;
     }
     /* Out of sight, still each link's name. */
@@ -623,13 +635,6 @@
       clip-path: inset(50%);
       white-space: nowrap;
     }
-    .rail__logo {
-      justify-content: center;
-      min-width: var(--touch);
-    }
-    .rail__logo-mark {
-      display: inline;
-    }
     .railrow {
       justify-content: center;
       padding: 0;
@@ -637,20 +642,10 @@
     .railrow__dot {
       display: block;
     }
-    /* Selling's rows always show here, by their icons, so the Selling strip
-       on a page can stand down (07-navigation.css). */
-    .rail__rows:not(.is-unfolded) > .railrow--child {
-      display: flex;
-    }
-    .railrow--child {
-      min-height: var(--touch);
-    }
-    .railrow--child .railrow__ico {
-      display: grid;
-    }
-    .rail__rows:not(.is-unfolded) > .railrow--family.is-holding:not([aria-current]) {
-      background: transparent;
-      color: var(--ink-2);
+    /* On one of Selling's pages, Selling is the black one. */
+    .rail__rows > .railrow--family.is-holding {
+      background: var(--ink);
+      color: var(--on-ink);
     }
     .rail__me {
       justify-content: center;
@@ -678,10 +673,38 @@
     margin: 0 auto;
     padding: 0 clamp(16px, 4vw, 40px);
   }
+  /* Signed out, the top bar is the public header: a rounded bar of its own
+     colour floating over the page's top, the page's width plus a little,
+     on every screen (glasshouse.css, .pubnav). */
+  .topbar[data-signed-in="false"] {
+    padding: 12px clamp(16px, 4vw, 40px) 0;
+    background: transparent;
+  }
+  .topbar[data-signed-in="false"] .topbar__in {
+    height: 56px;
+    max-width: calc(var(--maxw) - 40px);
+    padding: 0 8px 0 20px;
+    border-radius: var(--radius-pill);
+    background: var(--raised);
+  }
   .topbar__search {
     flex: 1 1 auto;
     min-width: 0;
     max-width: 440px;
+  }
+  /* The one search, and the parts fields on Home and the Marketplace: a
+     grey pill that turns white with a black ring while you type, as the
+     fields do. */
+  :is(.topbar__search, form[data-parts-search]) .search {
+    border-radius: var(--radius-pill);
+    background: var(--canvas-2);
+    transition:
+      background var(--t-fast) ease,
+      box-shadow var(--t-fast) ease;
+  }
+  :is(.topbar__search, form[data-parts-search]) .search:focus-within {
+    background: var(--raised);
+    box-shadow: inset 0 0 0 1.5px var(--ink);
   }
   .topbar__links {
     display: flex;
@@ -778,6 +801,7 @@
     position: fixed;
     inset: 0;
     z-index: 120;
+    touch-action: pan-y;
     visibility: hidden;
     pointer-events: none;
     transition: visibility 0s linear var(--t-move);
@@ -787,15 +811,21 @@
     pointer-events: auto;
     transition-delay: 0s;
   }
+  /* The menu and the dimming follow a drag back (--drawer-pull, 0 to minus
+     the menu's width; --drawer-k, 1 to 0), set by LivesheetBar. Only a
+     sideways drag is the menu's: up and down still scroll it. */
   .navdrawer__scrim {
     position: absolute;
     inset: 0;
     background: var(--scrim);
     opacity: 0;
-    transition: opacity var(--t-move) ease;
+    transition:
+      opacity var(--t-move) var(--ease-settle),
+      translate var(--t-move) var(--ease-settle);
   }
   .navdrawer.is-open .navdrawer__scrim {
-    opacity: 1;
+    opacity: var(--drawer-k, 1);
+    translate: calc(var(--drawer-w) + var(--drawer-pull, 0px)) 0;
   }
   .navdrawer__panel {
     position: absolute;
@@ -804,7 +834,7 @@
     left: 0;
     display: flex;
     flex-direction: column;
-    width: min(84vw, 320px);
+    width: var(--drawer-w);
     padding: calc(16px + env(safe-area-inset-top, 0px)) 24px calc(16px + env(safe-area-inset-bottom, 0px));
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -813,7 +843,12 @@
     transition: transform var(--t-move) var(--ease-settle);
   }
   .navdrawer.is-open .navdrawer__panel {
-    transform: none;
+    transform: translateX(var(--drawer-pull, 0px));
+  }
+  /* While a finger holds it, nothing eases: it is where the finger is. */
+  .drawer-drag .navdrawer__scrim,
+  .drawer-drag .navdrawer__panel {
+    transition: none;
   }
   .navdrawer__me {
     display: grid;
@@ -896,7 +931,6 @@
     gap: 4px;
     margin-top: auto;
     padding-top: 16px;
-    box-shadow: inset 0 1px 0 var(--hair);
   }
   .navdrawer__cta {
     margin-top: 8px;
@@ -979,7 +1013,6 @@
       width: var(--rail-w);
       padding: 12px;
       background: var(--canvas);
-      box-shadow: inset -1px 0 0 var(--hair);
       transition: width var(--t-move) var(--ease-settle);
     }
     .shell[data-signed-in="true"] .shell__body {
@@ -989,6 +1022,13 @@
     /* Signed in, the side menu carries the wordmark. */
     .shell[data-signed-in="true"] .topbar__brand {
       display: none;
+    }
+    /* Signed out, Marketplace and Sell sit on the right with the icons. */
+    .topbar__links {
+      margin-left: auto;
+    }
+    .topbar__links + .topbar__acts {
+      margin-left: 0;
     }
     /* The part page's buy bar (shown up to 980px, the cart's to 1023px)
        starts where the menu ends rather than under it. */
@@ -1004,18 +1044,12 @@
       display: none;
     }
   }
-  /* The Selling strip on a page stands down wherever the side menu lists
-     the same rows: always when it is folded (by the member, or by the
-     window from 901 to 1180px), and when it is open with Selling unfolded.
-     A member who folded Selling in the open menu keeps the strip. */
-  @media (min-width: 901px) and (max-width: 1180px) {
-    .shell[data-signed-in="true"] .familynav {
-      display: none;
-    }
-  }
+  /* The Selling strip on a page stands down only beside the open side
+     menu with Selling unfolded, which lists the same rows. Beside the
+     folded menu (the window from 901 to 1180px, or folded by the member)
+     and with Selling folded, the strip is how you reach them. */
   @media (min-width: 1181px) {
-    .shell[data-signed-in="true"][data-rail="closed"] .familynav,
-    .shell[data-signed-in="true"]:has(.rail__rows.is-unfolded) .familynav {
+    .shell[data-signed-in="true"]:not([data-rail="closed"]):has(.rail__rows.is-unfolded) .familynav {
       display: none;
     }
   }
@@ -1023,6 +1057,9 @@
     .topbar__in {
       gap: 8px;
       height: 56px;
+    }
+    .topbar[data-signed-in="false"] .topbar__in {
+      padding: 0 8px 0 16px;
     }
     /* Signed out: cart, search and the menu. Join DRVN is on the bar at
        the bottom and in the menu, so it leaves the header here. */
@@ -1072,7 +1109,9 @@
       padding: 0 8px env(safe-area-inset-bottom, 0px);
       background: var(--canvas);
       box-shadow: inset 0 1px 0 var(--hair);
-      transition: transform var(--t-move) var(--ease-settle);
+      transition:
+        transform var(--t-move) var(--ease-settle),
+        translate var(--t-move) var(--ease-settle);
     }
     /* Scrolled down, the bar slides away (BottomNav sets data-away); what
        sits just above it follows it down rather than being left floating. */
@@ -1102,7 +1141,9 @@
       bottom: calc(56px + 1px + env(safe-area-inset-bottom, 0px));
       margin: 0;
       padding: 12px var(--gutter, 16px);
-      transition: transform var(--t-move) var(--ease-settle);
+      transition:
+        transform var(--t-move) var(--ease-settle),
+        translate var(--t-move) var(--ease-settle);
     }
     /* Keyboard up: the bar stands down (BottomNav), so the composer takes
        the edge itself, clear of the home indicator. */
@@ -1126,6 +1167,31 @@
     body:not(:has(.buybar, .savebar, .chatbox:not(.sidepanel *))):has(.bnav[data-away]:not([hidden])) .toast {
       bottom: calc(24px + env(safe-area-inset-bottom, 0px));
     }
+    /* The phone menu pushes the page aside by its width (glasshouse.js),
+       and a drag back brings it with the finger. The page moves by `left`,
+       not a transform, so what is pinned inside it stays pinned to the
+       screen; the bars pinned to the bottom move themselves. */
+    main {
+      position: relative;
+      left: 0;
+      transition: left var(--t-move) var(--ease-settle);
+    }
+    .topbar,
+    .foot:not(main *),
+    .buybar,
+    .savebar {
+      transition: translate var(--t-move) var(--ease-settle);
+    }
+    body:has(.navdrawer.is-open) main {
+      left: calc(var(--drawer-w) + var(--drawer-pull, 0px));
+    }
+    body:has(.navdrawer.is-open) :is(.topbar, .foot:not(main *), .bnav, .buybar, .savebar, #main .agentchat .chatbox) {
+      translate: calc(var(--drawer-w) + var(--drawer-pull, 0px)) 0;
+    }
+    .drawer-drag main,
+    .drawer-drag :is(.topbar, .foot:not(main *), .bnav, .buybar, .savebar, #main .agentchat .chatbox) {
+      transition: none;
+    }
   }
   /* The narrowest phones (320px): the bar gives its side padding to the
      icons. */
@@ -1144,6 +1210,11 @@
     .navdrawer,
     .navdrawer__scrim,
     .navdrawer__panel,
+    main,
+    .topbar,
+    .foot,
+    .buybar,
+    .savebar,
     .topbar__ico,
     .bnav,
     .bnav__ico {

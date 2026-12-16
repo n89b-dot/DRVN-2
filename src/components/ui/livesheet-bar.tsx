@@ -2,10 +2,19 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 
 import { cx } from "@/lib/format";
 import { ButtonLink } from "./button";
+import { Wordmark } from "./wordmark";
 import { Icon, type IconName } from "./icons";
 import {
   BAR_ROUTES,
@@ -81,6 +90,22 @@ function MarketplaceSearchForm({ className, pathname }: { className: string; pat
   );
 }
 
+/** How far a drag has pulled the phone menu back (`dx`, 0 to minus its
+ *  width), or `null` when no drag is under way. On the root, so the menu,
+ *  the page it pushed and the dimming all read it (02-shell.css). */
+function setDrawerPull(dx: number | null, w = 1) {
+  const root = document.documentElement;
+  if (dx === null) {
+    root.classList.remove("drawer-drag");
+    root.style.removeProperty("--drawer-pull");
+    root.style.removeProperty("--drawer-k");
+    return;
+  }
+  root.classList.add("drawer-drag");
+  root.style.setProperty("--drawer-pull", `${dx}px`);
+  root.style.setProperty("--drawer-k", String(1 + dx / w));
+}
+
 /** The bar's one search field. Reading the address suspends on a prerendered
  *  page, so only the Marketplace's own pages do it, inside a boundary whose
  *  fallback is the plain form. */
@@ -149,6 +174,8 @@ export function LivesheetBar({
   const drawerRef = useRef<HTMLDivElement>(null);
   const menuBtnRef = useRef<HTMLButtonElement>(null);
   const searchBtnRef = useRef<HTMLButtonElement>(null);
+  const drag = useRef<{ x: number; y: number; t: number; on: boolean; dx: number; w: number } | null>(null);
+  const eatClick = useRef(false);
   const FOCUSABLE_SEL =
     'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -253,9 +280,54 @@ export function LivesheetBar({
     return () => {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = prev;
+      drag.current = null;
+      setDrawerPull(null);
       restoreTo?.focus();
     };
   }, [open]);
+
+  // A drag to the left closes the menu (glasshouse.js, "drag to the left to
+  // close"): the menu and the page it pushed follow the finger; past a third
+  // of the way, or with a flick, it closes, otherwise it springs back. Only
+  // a sideways drag counts, so the menu still scrolls up and down (the
+  // drawer is `touch-action: pan-y`, and a scroll cancels the pointer).
+  const onDrawerPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!open || (e.pointerType === "mouse" && e.button !== 0)) return;
+    const w = drawerRef.current?.getBoundingClientRect().width || 1;
+    drag.current = { x: e.clientX, y: e.clientY, t: e.timeStamp, on: false, dx: 0, w };
+  };
+  const onDrawerPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    const dx = e.clientX - d.x;
+    const dy = e.clientY - d.y;
+    if (!d.on) {
+      // Up or down first: a scroll, never a drag.
+      if (Math.abs(dy) >= 8 && Math.abs(dy) > Math.abs(dx)) {
+        drag.current = null;
+        return;
+      }
+      if (Math.abs(dx) < 8) return;
+      d.on = true;
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    }
+    d.dx = Math.max(-d.w, Math.min(0, dx));
+    setDrawerPull(d.dx, d.w);
+  };
+  const onDrawerPointerEnd = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    drag.current = null;
+    if (!d?.on) return;
+    const speed = d.dx / Math.max(1, e.timeStamp - d.t);
+    const flick = e.type === "pointerup" && d.dx < -24 && speed < -0.5;
+    // A drag is not a press on whatever lies under the finger.
+    eatClick.current = true;
+    setTimeout(() => {
+      eatClick.current = false;
+    }, 0);
+    setDrawerPull(null);
+    if (d.dx < -d.w / 3 || flick) setOpen(false);
+  };
 
   const utilities = signedIn ? UTILITY_ROUTES : GUEST_UTILITY_ROUTES;
   const sellHref = signedIn ? SELL_HREF : SELL_SIGNUP_HREF;
@@ -266,7 +338,7 @@ export function LivesheetBar({
       <header className={cx("topbar", searching && "is-searching")} data-signed-in={signedIn ? "true" : "false"}>
         <div className="topbar__in">
           <Link className="bar__logo topbar__brand" href={signedIn ? "/home" : "/"} aria-label="DRVN home">
-            DRVN<em>.</em>
+            <Wordmark />
           </Link>
 
           {/* N-2: one search, and it finds parts. Wide screens show the
@@ -336,7 +408,8 @@ export function LivesheetBar({
                 <Link href="/login" className={cx("topbar__link topbar__signin", isActive("/login") && "is-here")}>
                   Sign in
                 </Link>
-                <ButtonLink href="/signup" variant="live" className="topbar__join">
+                {/* Grey here: the page under it has its own black button. */}
+                <ButtonLink href="/signup" className="topbar__join">
                   Join DRVN
                 </ButtonLink>
               </>
@@ -369,8 +442,24 @@ export function LivesheetBar({
         </div>
       </header>
 
-      {/* The phone menu: a drawer from the left, over a dimmed page. */}
-      <div className={cx("navdrawer", open && "is-open")} aria-hidden={!open} inert={!open}>
+      {/* The phone menu: a drawer from the left that pushes the page aside
+          and dims it. A press on the page, Escape, a drag to the left or a
+          new page closes it. */}
+      <div
+        className={cx("navdrawer", open && "is-open")}
+        aria-hidden={!open}
+        inert={!open}
+        onPointerDown={onDrawerPointerDown}
+        onPointerMove={onDrawerPointerMove}
+        onPointerUp={onDrawerPointerEnd}
+        onPointerCancel={onDrawerPointerEnd}
+        onClickCapture={(e) => {
+          if (!eatClick.current) return;
+          e.preventDefault();
+          e.stopPropagation();
+        }}
+        onDragStart={(e) => e.preventDefault()}
+      >
         <div className="navdrawer__scrim" onClick={() => setOpen(false)} />
         <div
           className="navdrawer__panel"
@@ -387,7 +476,7 @@ export function LivesheetBar({
             </Link>
           ) : (
             <Link href={signedIn ? "/home" : "/"} className="bar__logo navdrawer__brand" tabIndex={closed}>
-              DRVN<em>.</em>
+              <Wordmark />
             </Link>
           )}
 
