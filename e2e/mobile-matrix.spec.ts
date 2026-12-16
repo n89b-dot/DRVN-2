@@ -1,4 +1,4 @@
-import { createDiscoveryFixture } from "./fixtures";
+import { createDiscoveryFixture, fixtureAdmin } from "./fixtures";
 import { expect, test, type Page } from "@playwright/test";
 
 import {
@@ -456,5 +456,43 @@ test.describe.serial("authenticated matrix @ 390x844", () => {
           .count();
       }, { timeout: 30_000 })
       .toBeGreaterThan(0);
+  });
+
+  // Signed in, the marketplace offers "Parts for my <car>": a long car name
+  // must wrap inside the screen, not push the page wider (Tuner 2.1).
+  test("marketplace, signed in with a long car name: nothing wider than the screen", async ({ page }) => {
+    test.setTimeout(120_000);
+    const longCar = makeUser("mx-longcar", stamp);
+    await signUp(page, longCar);
+    await addCar(page, "Alfa Romeo");
+    const carId = new URL(page.url()).pathname.match(/^\/garage\/([\w-]+)\/edit/)![1];
+    // The shortcut is offered only for a car the catalogue knows, and a car
+    // typed in by hand has no catalogue identity: give this one a catalogue
+    // model with a long name.
+    const admin = fixtureAdmin();
+    const model = `Giulia Quadrifoglio Verde Carbon Edition ${stamp}`;
+    const known = await admin.from("catalog_makes").select("id").eq("name", "Alfa Romeo").maybeSingle().throwOnError();
+    const makeId: number =
+      known.data?.id ?? (await admin.from("catalog_makes").insert({ name: "Alfa Romeo" }).select("id").single().throwOnError()).data.id;
+    const modelId: number = (
+      await admin.from("catalog_models").insert({ make_id: makeId, name: model }).select("id").single().throwOnError()
+    ).data.id;
+    try {
+      await admin
+        .from("cars")
+        .update({ make: "Alfa Romeo", model, catalog_make_id: makeId, catalog_model_id: modelId })
+        .eq("id", carId)
+        .throwOnError();
+      for (const tier of PHONE_TIERS) {
+        await page.setViewportSize(VIEWPORTS[tier]);
+        await page.goto("/marketplace");
+        await expect(page.getByRole("button", { name: /^Parts for my Alfa Romeo Giulia Quadrifoglio/ })).toBeVisible();
+        await assertNoHorizontalOverflow(page);
+      }
+    } finally {
+      await admin.from("cars").delete().eq("id", carId).throwOnError();
+      await admin.from("catalog_models").delete().eq("id", modelId).throwOnError();
+      if (!known.data) await admin.from("catalog_makes").delete().eq("id", makeId).throwOnError();
+    }
   });
 });

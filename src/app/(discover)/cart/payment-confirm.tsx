@@ -18,24 +18,24 @@ function appearanceFromTokens(night: boolean) {
     typeof document !== "undefined"
       ? getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback
       : fallback;
-  const live = token("--live", night ? "#ff4530" : "#c02c14");
-  const dim = token("--dim", night ? "#8a909b" : "#565963");
+  const ink = token("--ink", night ? "#f3f3f1" : "#0b0b0b");
+  const dim = token("--ink-3", night ? "#949491" : "#636361");
   return {
     theme: (night ? "night" : "stripe") as "night" | "stripe",
     variables: {
-      colorPrimary: live,
-      colorBackground: token("--paper-deep", night ? "#0c0e11" : "#e5e2d8"),
-      colorText: token("--ink", night ? "#eceef2" : "#20232a"),
+      colorPrimary: ink,
+      colorBackground: token("--canvas-2", night ? "#191919" : "#e0e0dd"),
+      colorText: ink,
       colorTextSecondary: dim,
-      colorDanger: live,
-      borderRadius: "10px",
+      colorDanger: token("--danger", night ? "#ff7a6e" : "#b02318"),
+      borderRadius: "12px",
       fontSizeBase: "16px",
     },
     rules: {
       ".Input": { border: "1px solid transparent", boxShadow: "none" },
       ".Input:focus": {
         border: "1px solid transparent",
-        boxShadow: `0 0 0 2px ${live}`,
+        boxShadow: `0 0 0 2px ${ink}`,
       },
       ".Label": {
         fontSize: "12px",

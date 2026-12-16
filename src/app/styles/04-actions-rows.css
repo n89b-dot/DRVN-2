@@ -88,11 +88,11 @@
      per surface, per the system's "one accent" rule. */
   .btn--destructive {
     background: transparent;
-    color: var(--live);
-    box-shadow: inset 0 0 0 1.5px var(--live);
+    color: var(--danger);
+    box-shadow: inset 0 0 0 1.5px var(--danger);
   }
   .btn--destructive:hover {
-    background: var(--live-tint);
+    background: var(--danger-tint);
   }
 
   /* ---------- offer / work-order rows ---------- */

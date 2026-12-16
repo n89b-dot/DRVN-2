@@ -1,15 +1,15 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import postcss from "postcss";
 import { describe, expect, it } from "vitest";
 
 /**
- * Executable WCAG 2.1 AA contrast contract for Livesheet DAY (:root) and
- * NIGHT ([data-theme="dark"]) palettes in 00-tokens-base.css.
- *
- * Checks the contrast figures docs/site/brand.md and docs/site/rules.md state:
- * if any token moves below 4.5:1 on its paired ground, CI fails.
+ * DESIGN.md, "What is fixed": text can be read. 4.5 to 1 against what it sits
+ * on, in both themes; type of 24px and up may go to 3 to 1 on the page or on
+ * a block. Checked here on the colours in 00-tokens-base.css (light on :root,
+ * dark on [data-theme="dark"]), and on the stylesheet: the colours that only
+ * reach 3 to 1 (`--tone`, `--panel-tone`) may only be used at 24px and up.
  */
 
 type RGB = [number, number, number];
@@ -68,27 +68,35 @@ function contrastRatio(a: RGB, b: RGB): number {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
+const TOKENS = join(process.cwd(), "src/app/styles/00-tokens-base.css");
+
 function readTokens(selector: string): Record<string, string> {
-  const css = readFileSync(join(process.cwd(), "src/app/styles/00-tokens-base.css"), "utf8");
-  const root = postcss.parse(css);
+  const root = postcss.parse(readFileSync(TOKENS, "utf8"));
   const out: Record<string, string> = {};
   root.walkRules((rule) => {
     if (rule.selector.trim() === selector) {
       rule.walkDecls((decl) => {
-        if (decl.prop.startsWith("--")) {
-          out[decl.prop] = decl.value.trim();
-        }
+        if (decl.prop.startsWith("--")) out[decl.prop] = decl.value.trim();
       });
     }
   });
   return out;
 }
 
+/** The dark theme redefines some names and inherits the rest from :root. */
+function themeTokens(theme: "light" | "dark"): Record<string, string> {
+  const light = readTokens(":root");
+  return theme === "light" ? light : { ...light, ...readTokens('[data-theme="dark"]') };
+}
+
 function resolveColor(tokens: Record<string, string>, name: string): RGBA {
   let val = tokens[name];
+  for (let i = 0; val && i < 8; i++) {
+    const ref = /^var\((--[^)]+)\)$/.exec(val);
+    if (!ref) break;
+    val = tokens[ref[1]];
+  }
   if (!val) throw new Error(`Missing CSS token ${name}`);
-  const varMatch = /^var\((--[^)]+)\)$/.exec(val);
-  if (varMatch) val = tokens[varMatch[1]];
   return parseColor(val);
 }
 
@@ -98,44 +106,108 @@ function opaque(tokens: Record<string, string>, name: string): RGB {
   return [r, g, b];
 }
 
-describe("Livesheet token WCAG AA contrast (4.5:1)", () => {
-  for (const [themeName, selector] of [
-    ["DAY (:root)", ":root"],
-    ['NIGHT ([data-theme="dark"])', '[data-theme="dark"]'],
-  ] as const) {
-    it(`${themeName} text/ground and status-chip pairs all clear 4.5:1`, () => {
-      const tokens = readTokens(selector);
-      const grounds = ["--paper", "--tile"] as const;
-      const textTokens = ["--ink", "--dim", "--live", "--ok", "--warn", "--info"] as const;
+const GROUNDS = ["--canvas", "--canvas-2", "--raised"] as const;
+const TEXT = ["--ink", "--ink-2", "--ink-3", "--danger", "--ok", "--warn", "--info"] as const;
 
-      for (const ground of grounds) {
-        const bg = opaque(tokens, ground);
-        for (const text of textTokens) {
-          const fg = opaque(tokens, text);
-          const ratio = contrastRatio(fg, bg);
-          expect(ratio, `${themeName} ${text} on ${ground} = ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
+describe("Tuner colours can be read (DESIGN.md: 4.5 to 1, 3 to 1 at 24px and up)", () => {
+  for (const theme of ["light", "dark"] as const) {
+    it(`${theme}: text on the canvas, canvas-2 and a block clears 4.5 to 1`, () => {
+      const t = themeTokens(theme);
+      for (const ground of GROUNDS) {
+        for (const text of TEXT) {
+          const ratio = contrastRatio(opaque(t, text), opaque(t, ground));
+          expect(ratio, `${theme} ${text} on ${ground} = ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
         }
       }
-
-      // on-ink over --ink and --live CTA fills
-      for (const fill of ["--ink", "--live"] as const) {
-        const ratio = contrastRatio(opaque(tokens, "--on-ink"), opaque(tokens, fill));
-        expect(ratio, `${themeName} --on-ink on ${fill} = ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
+      const pairs = [
+        ["--on-ink", "--ink"],
+        ["--panel-ink", "--panel"],
+      ] as const;
+      for (const [text, ground] of pairs) {
+        const ratio = contrastRatio(opaque(t, text), opaque(t, ground));
+        expect(ratio, `${theme} ${text} on ${ground} = ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
       }
+    });
 
-      // Status chip text on composited status tint over --paper and --tile
-      for (const [text, tint] of [
-        ["--live-text", "--live-tint"],
-        ["--ok-text", "--ok-tint"],
-        ["--warn-text", "--warn-tint"],
-        ["--info-text", "--info-tint"],
-      ] as const) {
-        for (const base of grounds) {
-          const bg = composite(resolveColor(tokens, tint), opaque(tokens, base));
-          const ratio = contrastRatio(opaque(tokens, text), bg);
-          expect(ratio, `${themeName} ${text} on ${tint} over ${base} = ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
+    it(`${theme}: large type and marks clear 3 to 1`, () => {
+      const t = themeTokens(theme);
+      const pairs = [
+        ["--tone", "--canvas"],
+        ["--tone", "--raised"],
+        ["--panel-tone", "--panel"],
+        // The needle and an unread dot are marks, not words: 3 to 1 like any graphic.
+        ["--signal", "--canvas"],
+        ["--signal", "--raised"],
+      ] as const;
+      for (const [text, ground] of pairs) {
+        const ratio = contrastRatio(opaque(t, text), opaque(t, ground));
+        expect(ratio, `${theme} ${text} on ${ground} = ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
+      }
+    });
+
+    it(`${theme}: a state's words clear 4.5 to 1 on its own wash`, () => {
+      const t = themeTokens(theme);
+      for (const state of ["--danger", "--ok", "--warn", "--info"]) {
+        for (const ground of ["--canvas", "--raised"]) {
+          const wash = composite(resolveColor(t, `${state}-tint`), opaque(t, ground));
+          // The state's own words, and an alert's body text (ink-2), on its wash.
+          for (const text of [state, "--ink", "--ink-2"]) {
+            const ratio = contrastRatio(opaque(t, text), wash);
+            expect(ratio, `${theme} ${text} on ${state}-tint over ${ground} = ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(
+              4.5,
+            );
+          }
         }
       }
     });
   }
+});
+
+/** The smallest a text size gets, in px: `24px`, or the floor of `clamp(24px, …)`. */
+export function smallestPx(value: string): number | null {
+  const px = /^(\d+(?:\.\d+)?)px$/.exec(value) ?? /^clamp\(\s*(\d+(?:\.\d+)?)px/.exec(value);
+  return px ? Number(px[1]) : null;
+}
+
+/** The rules that colour text with a 3-to-1 colour at a size under 24px, or with no size of their own. */
+export function smallToneRules(css: string, sizes: Record<string, string>, file = ""): string[] {
+  const out: string[] = [];
+  postcss.parse(css).walkRules((rule) => {
+    const tone = rule.nodes.some(
+      (n) => n.type === "decl" && n.prop === "color" && /var\(--(panel-)?tone\)/.test(n.value),
+    );
+    if (!tone) return;
+    let size: number | null = null;
+    rule.walkDecls(/^font(-size)?$/, (d) => {
+      const name = /var\((--text-[\w-]+)\)/.exec(d.value)?.[1];
+      if (name && sizes[name]) size = smallestPx(sizes[name]);
+    });
+    if (size === null || size < 24) out.push(`${file} ${rule.selector}: ${size ?? "no size"}`);
+  });
+  return out;
+}
+
+describe("the grey second tone is for type of 24px and up", () => {
+  const sizes: Record<string, string> = {};
+  postcss.parse(readFileSync(TOKENS, "utf8")).walkDecls(/^--text-[\w-]+$/, (d) => {
+    // `--text-title` is a size; `--text-title--line-height` is not.
+    if (!d.prop.includes("--", 2)) sizes[d.prop] = d.value;
+  });
+
+  it("no stylesheet rule sets --tone or --panel-tone on text under 24px", () => {
+    const dir = join(process.cwd(), "src/app/styles");
+    const found = readdirSync(dir)
+      .filter((f) => f.endsWith(".css"))
+      .flatMap((f) => smallToneRules(readFileSync(join(dir, f), "utf8"), sizes, f));
+    expect(found, "--tone only reaches 3 to 1: use it at 24px and up, and say the size in the same rule").toEqual([]);
+  });
+
+  it("knows a small tone from a large one", () => {
+    const s = { "--text-title": "24px", "--text-small": "14px", "--text-title-20-28": "clamp(20px, 2.4vw, 28px)" };
+    expect(smallToneRules(".a { color: var(--tone); font-size: var(--text-title); }", s)).toEqual([]);
+    expect(smallToneRules(".a { color: var(--tone); font-size: var(--text-small); }", s)).toHaveLength(1);
+    expect(smallToneRules(".a { color: var(--tone); font-size: var(--text-title-20-28); }", s)).toHaveLength(1);
+    expect(smallToneRules(".a { color: var(--panel-tone); }", s)).toHaveLength(1);
+    expect(smallToneRules(".a { color: var(--ink-3); font-size: var(--text-small); }", s)).toEqual([]);
+  });
 });

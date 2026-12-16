@@ -115,7 +115,7 @@ function ModRow({
     );
   return (
     <ObjectRow
-      className={off ? "opacity-60" : undefined}
+      className={off ? "[&_img]:opacity-60" : undefined}
       media={plate ? { src: mod.imageUrl ?? undefined, alt: "" } : undefined}
       title={name}
       meta={meta ?? undefined}

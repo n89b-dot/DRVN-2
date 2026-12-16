@@ -344,8 +344,8 @@
   }
   /* The one relation action that can't be undone reads as such at rest. */
   .relbtn--danger {
-    color: var(--live);
-    border-color: color-mix(in srgb, var(--live) 45%, transparent);
+    color: var(--danger);
+    border-color: color-mix(in srgb, var(--danger) 45%, transparent);
   }
 
 
