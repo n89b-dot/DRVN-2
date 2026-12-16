@@ -52,16 +52,69 @@
   --font-sans: var(--font-plex-sans), -apple-system, "Helvetica Neue", sans-serif;
   --font-mono: var(--font-plex-mono), "SF Mono", monospace;
 
-  /* Typography scale — a 4px grid with 8px display jumps. Every font size in
-     the product comes from this family (12/16/20/24/32/40/48/56/64); no
-     route-level invention. Utilities: text-micro, text-body, text-section,
-     text-sub, text-head, text-display{,-lg,-xl}. */
-  --text-micro: 12px;
-  --text-micro--line-height: 16px;
-  --text-body: 16px;
-  --text-body--line-height: 24px;
+  /* Text sizes — the only font sizes in the product. Every stylesheet rule
+     and every page draws its size from this list, by name; a size typed as a
+     number is refused (src/app/styles/text-sizes.test.ts). The base names are
+     DESIGN.md's eleven jobs. A size that is not yet one of them carries the
+     job it will become plus its own size (`label-10`, `small-13`), and a
+     fluid size carries its job plus its range (`statement-l-32-48`), so the
+     Tuner type pass can fold each into its job by name. Line heights stay
+     what the pages already use until that pass. */
+  --text-statement-xl: 64px;
+  --text-statement-xl--line-height: 1.1;
+  --text-statement-l: 48px;
+  --text-statement-l--line-height: 56px;
+  --text-statement: 40px;
+  --text-statement--line-height: 48px;
+  --text-statement-s: 32px;
+  --text-statement-s--line-height: 40px;
+  --text-title: 24px;
+  --text-title--line-height: 32px;
   --text-section: 20px;
   --text-section--line-height: 28px;
+  --text-price: 18px;
+  --text-body: 16px;
+  --text-body--line-height: 24px;
+  --text-control: 16px;
+  --text-small: 14px;
+  --text-label: 12px;
+  --text-label--line-height: 16px;
+
+  /* Sizes on their way to a job: the job, then the size. */
+  --text-title-26: 26px;
+  --text-price-22: 22px;
+  --text-body-17: 17px;
+  --text-body-15: 15px;
+  --text-small-13: 13px;
+  --text-label-11: 11px;
+  --text-label-10: 10px;
+  --text-label-9: 9px;
+  /* Relative to the text around them: an id set smaller inside a name, an
+     arrow set smaller after one. */
+  --text-small-relative: 0.88em;
+  --text-label-relative: 0.8em;
+
+  /* Fluid sizes: they grow with the window between two sizes. The job they
+     will become, then smallest and largest size; where two share a range,
+     the growth rate (tenths of a vw) follows. */
+  --text-statement-xl-40-64: clamp(40px, 5.4vw, 64px);
+  --text-statement-xl-36-64: clamp(36px, 5.6vw, 64px);
+  --text-statement-l-32-48: clamp(32px, 4vw, 48px);
+  --text-statement-26-40: clamp(26px, 4vw, 40px);
+  --text-statement-s-26-34: clamp(26px, 2.6vw, 34px);
+  --text-statement-s-24-34: clamp(24px, 2.6vw, 34px);
+  --text-statement-s-24-32-30: clamp(24px, 3vw, 32px);
+  --text-statement-s-24-32-26: clamp(24px, 2.6vw, 32px);
+  --text-statement-s-24-32-22: clamp(24px, 2.2vw, 32px);
+  --text-statement-s-24-32-21: clamp(24px, 2.1vw, 32px);
+  --text-title-22-28: clamp(22px, 2.2vw, 28px);
+  --text-title-20-28: clamp(20px, 2.4vw, 28px);
+  --text-section-16-20: clamp(16px, 1.6vw, 20px);
+
+  /* Old names, still used by page markup until the page half of row 1.6
+     renames them by script; they go then, with no alias left behind. */
+  --text-micro: 12px;
+  --text-micro--line-height: 16px;
   --text-sub: 24px;
   --text-sub--line-height: 32px;
   --text-head: 32px;
@@ -315,7 +368,7 @@ html {
 
 body {
   font-family: var(--sans);
-  font-size: 16px;
+  font-size: var(--text-body);
   line-height: 1.5; /* 24px — on the 4px grid */
   color: var(--ink);
   background-color: var(--paper);
