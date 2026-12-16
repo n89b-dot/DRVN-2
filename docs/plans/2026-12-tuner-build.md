@@ -69,7 +69,7 @@ Each row is one pull request. Pages behave the same before and after unless the 
 | 6.1 | Marketplace (3), part | Every filter, saved searches, the vehicle picker. Questions, buyer protection, Message seller, offers, agent buttons | `cattile` and its parts, `marketplace-grid`, `marketplace-breadcrumb`, `finder`, `finder__main`, `pagehead--item` |
 | 6.2 | Garage, car, profile, public profile | Adding a car, the tabs inside a car. Save, like, share and sharing settings. Followers and following, reviews, the store note | `plate-undrawn`, `order--under`, `order__img`, `deck--aside` and its parts |
 | 6.3 | Selling, list a part, import | The payouts warning, every field, photo rules, autosave | — |
-| 6.4 | Offers (2), messages (2), agent | Accept, counter and pass rules, countdowns, agent offers, order and offer events in a conversation | `chatbox__*`, `convhead__name`, `msgsplit` and its parts |
+| 6.4 | Offers (2), messages (2), agent | Accept, counter and pass rules, countdowns, agent offers, order and offer events in a conversation, a thread's header (Profile, Report and Block as one set: today two small capital links sit beside a large word) | `chatbox__*`, `convhead__name`, `msgsplit` and its parts |
 | 6.5 | Front door | Headline, "What do you drive?" and search on the first screen (PRD F-1) | `pagehead--landing` |
 
 The mockup is wrong in four places, and the PRD wins: no "Alert me to new parts" button (M-10), no Follow on a car (P-10), no large part counts in the Garage (G-7), and the front door's first screen (F-1).
