@@ -19,6 +19,7 @@
         "buyer-agent.spec.ts",
         "car-page.spec.ts",
         "cart-pictures.spec.ts",
+        "console-pictures.spec.ts",
         "copyright-takedown.spec.ts",
         "direction-journeys.spec.ts",
         "feature-regression.spec.ts",
