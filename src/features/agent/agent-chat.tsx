@@ -14,7 +14,6 @@ import {
   MessageBubble,
   MessageRun,
   MessageThread,
-  Pressable,
   ResultNote,
 } from "@/components/ui";
 import { confirmBuildChange } from "./build";
@@ -328,46 +327,32 @@ export function AgentChat({
         pending={pending}
         placeholder="Ask your agent…"
         inputLabel="Message your agent"
-        above={
-          context || photos.length ? (
+        topic={
+          context ? (
             <>
-              {context && (
-                <div className="chatbox__topic">
-                  <span>
-                    About: <b className="text-ink">{context.label}</b>
-                    {context.kind === "listing" && (context.mine ? ", your listing" : "")}
-                  </span>
-                  <Button variant="quiet" onClick={() => setContext(null)} aria-label={`Stop asking about ${context.label}`}>
-                    ✕
-                  </Button>
-                </div>
-              )}
-              {photos.length > 0 && (
-                <FilterGroup label="Photos for" ariaLabel="What are these photos for?" className="!m-0 items-center">
-                  {(Object.keys(PHOTO_JOB_LABEL) as PhotoJob[]).map((job) => (
-                    <FilterButton key={job} pressed={photoJob === job} onClick={() => setPhotoJob(job)}>
-                      {PHOTO_JOB_LABEL[job]}
-                    </FilterButton>
-                  ))}
-                </FilterGroup>
-              )}
-              {photos.length > 0 && (
-                <span className="chatbox__pending">
-                  {photos.map((photo) => (
-                    <span key={photo.id} className="chatbox__thumb" title={photo.error ?? undefined}>
-                      {/* Local object URL preview — never optimised. */}
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={photo.preview} alt={photo.error ? `Failed: ${photo.error}` : "Photo to send"} style={{ opacity: photo.url ? 1 : 0.5 }} />
-                      <Pressable type="button" onClick={() => removePhoto(photo.id)} aria-label="Remove photo">
-                        ×
-                      </Pressable>
-                    </span>
-                  ))}
-                </span>
-              )}
+              <span>
+                About: <b className="text-ink">{context.label}</b>
+                {context.kind === "listing" && (context.mine ? ", your listing" : "")}
+              </span>
+              <Button variant="quiet" onClick={() => setContext(null)} aria-label={`Stop asking about ${context.label}`}>
+                ✕
+              </Button>
             </>
           ) : undefined
         }
+        above={
+          photos.length > 0 ? (
+            <FilterGroup label="Photos for" ariaLabel="What are these photos for?" className="!m-0 items-center">
+              {(Object.keys(PHOTO_JOB_LABEL) as PhotoJob[]).map((job) => (
+                <FilterButton key={job} pressed={photoJob === job} onClick={() => setPhotoJob(job)}>
+                  {PHOTO_JOB_LABEL[job]}
+                </FilterButton>
+              ))}
+            </FilterGroup>
+          ) : undefined
+        }
+        photos={photos.map((photo) => ({ id: photo.id, preview: photo.preview, ready: Boolean(photo.url), error: photo.error }))}
+        onRemovePhoto={removePhoto}
         below={<ResultNote error={error ?? photos.find((photo) => photo.error)?.error ?? null} ok={cleared} />}
       />
     </section>

@@ -46,6 +46,7 @@ export function Menu({
   items,
   form,
   chosen,
+  round = false,
   className,
   openerClassName,
 }: {
@@ -61,6 +62,9 @@ export function Menu({
   form: "choice" | "actions";
   /** In a choice menu, the key of the row that is chosen. */
   chosen?: string;
+  /** The opener is a grey round icon button, as tall as the touch floor
+   *  (a member's More in Messages). Its `opener` is the icon alone. */
+  round?: boolean;
   className?: string;
   openerClassName?: string;
 }) {
@@ -132,7 +136,7 @@ export function Menu({
       <button
         ref={triggerRef}
         type="button"
-        className={cx("menu__opener", openerClassName)}
+        className={cx("menu__opener", round && "menu__opener--round", openerClassName)}
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}

@@ -117,7 +117,7 @@ export {
   MessageBubble,
   ThreadEvent,
 } from "./messaging";
-export { ChatComposer } from "./chat-composer";
+export { ChatComposer, type ChatPhoto } from "./chat-composer";
 export { ResultNote } from "./result-note";
 export { UnconfirmedOutcome } from "./unconfirmed-outcome";
 export { FormSection, ValidationSummary, type ValidationEntry } from "./form-section";

@@ -4,6 +4,18 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 
 import { Button } from "./button";
 import { Icon } from "./icons";
+import { Pressable } from "./pressable";
+
+/** A photo picked to send with the message, shown above the field until it
+ *  goes. Its preview is a local object URL. */
+export type ChatPhoto = {
+  id: string;
+  preview: string;
+  /** Uploaded and ready to send; drawn faded until then. */
+  ready: boolean;
+  /** Why it failed to upload; named in its picture's description. */
+  error?: string | null;
+};
 
 /**
  * The conversation composer (`.chatbox`): an auto-growing field, an optional
@@ -13,7 +25,13 @@ import { Icon } from "./icons";
  * behaves.
  *
  * Visual + keyboard contract only. The owning feature holds the draft,
- * uploads, the send action and its result.
+ * uploads, the send action and its result, and passes content: `topic`
+ * (what the message is about, or the picker for it) and `photos` (those
+ * waiting to send, each with a remove). The feature never types the
+ * composer's own markup.
+ *
+ * `quiet` makes Send grey, for a view that already has its black button
+ * (one to a view): an offer waiting on a decision above the thread.
  */
 export function ChatComposer({
   value,
@@ -27,6 +45,10 @@ export function ChatComposer({
   onFiles,
   attachLabel = "Add photos",
   attachDisabled = false,
+  topic,
+  photos,
+  onRemovePhoto,
+  quiet = false,
   above,
   below,
   floating,
@@ -44,7 +66,16 @@ export function ChatComposer({
   onFiles?: (files: File[]) => void;
   attachLabel?: string;
   attachDisabled?: boolean;
-  /** Above the field — what the message is about, photos waiting to send. */
+  /** First above the field: what the message is about, or a picker for it. */
+  topic?: ReactNode;
+  /** Photos waiting to send, drawn above the field, after `above`. */
+  photos?: ChatPhoto[];
+  /** Each waiting photo's remove button calls this with its id. */
+  onRemovePhoto?: (id: string) => void;
+  /** Send is grey: the view's black button is something else. */
+  quiet?: boolean;
+  /** Above the field, between `topic` and `photos` — anything else the
+   *  feature needs there (what the photos are for). */
   above?: ReactNode;
   /** Under the field — the send result. */
   below?: ReactNode;
@@ -79,7 +110,28 @@ export function ChatComposer({
       }}
     >
       {floating && <div className="chatbox__float">{floating}</div>}
+      {topic ? <div className="chatbox__topic">{topic}</div> : null}
       {above}
+      {photos && photos.length > 0 ? (
+        <div className="chatbox__pending">
+          {photos.map((photo) => (
+            <span key={photo.id} className="chatbox__thumb" title={photo.error ?? undefined}>
+              {/* A local object URL preview: never optimised. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={photo.preview}
+                alt={photo.error ? `Failed: ${photo.error}` : "Photo to send"}
+                className={photo.ready ? undefined : "is-waiting"}
+              />
+              {onRemovePhoto ? (
+                <Pressable type="button" onClick={() => onRemovePhoto(photo.id)} aria-label="Remove photo">
+                  ×
+                </Pressable>
+              ) : null}
+            </span>
+          ))}
+        </div>
+      ) : null}
       <div className="chatbox__row">
         {onFiles && (
           <label className="chatbox__attach" title={attachLabel}>
@@ -119,7 +171,7 @@ export function ChatComposer({
             if (canSend && !pending) onSend();
           }}
         />
-        <Button type="submit" variant="live" disabled={!canSend} loading={pending} pendingLabel="Sending…">
+        <Button type="submit" variant={quiet ? "default" : "live"} disabled={!canSend} loading={pending} pendingLabel="Sending…">
           Send
         </Button>
       </div>

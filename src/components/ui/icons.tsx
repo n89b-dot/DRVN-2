@@ -36,6 +36,7 @@ export type IconName =
   | "agent"
   | "plus"
   | "menu"
+  | "more"
   | "close"
   | "chevron-down"
   | "grid"
@@ -172,6 +173,14 @@ export function Icon({ name, className = "h-5 w-5" }: { name: IconName; classNam
        closing what it opened. */
     plus: <path d="M12 5v14M5 12h14" />,
     menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+    // Three dots: more things to do with this (a member in Messages).
+    more: (
+      <>
+        <circle cx="5.5" cy="12" r="1" />
+        <circle cx="12" cy="12" r="1" />
+        <circle cx="18.5" cy="12" r="1" />
+      </>
+    ),
     close: <path d="m6 6 12 12M18 6 6 18" />,
     "chevron-down": <path d="m6 9 6 6 6-6" />,
     // Down, then along: a row that follows from the one above it.

@@ -43,6 +43,10 @@ const REASON_OPTIONS = [
  * The report button (Rev E item 13). Quiet by design — a jumplink, not a
  * signal-red control — opening the shared Dialog with a labelled reason
  * select. Signed-out users are sent to login by the server action.
+ *
+ * Given `open` and `onOpenChange` it draws no trigger: something else opens
+ * the dialog (a "Report" row in a Menu), and focus goes back to whatever had
+ * it when the dialog opened. Only for a signed-in member.
  */
 export function ReportButton({
   subjectType,
@@ -51,6 +55,8 @@ export function ReportButton({
   isLoggedIn,
   triggerLabel,
   context,
+  open: openAsked,
+  onOpenChange,
 }: {
   subjectType: ReportSubject;
   subjectId: string;
@@ -61,9 +67,15 @@ export function ReportButton({
   /** Where the report was filed from, prefixed to the detail for the review
    *  queue — e.g. "From conversation <id>", so a reviewer can open the thread. */
   context?: string;
+  /** Opened from elsewhere: no trigger is drawn. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [openOwn, setOpenOwn] = useState(false);
+  const controlled = openAsked !== undefined;
+  const open = controlled ? openAsked : openOwn;
+  const setOpen = (next: boolean) => (controlled ? onOpenChange?.(next) : setOpenOwn(next));
   const reportId = useRef<string | null>(null);
   const [detail, setDetail] = useState("");
   const [reason, setReason] = useState(REASON_OPTIONS[0].value);
@@ -91,15 +103,17 @@ export function ReportButton({
 
   return (
     <>
-      <TextLink tone="fine" onClick={() => {
-          if (!isLoggedIn) {
-            router.push(`/login?next=${encodeURIComponent(window.location.pathname)}`);
-            return;
-          }
-          setOpen(true);
-        }}>
-        {triggerLabel ?? SUBJECT_WORDS[subjectType].trigger}
-      </TextLink>
+      {controlled ? null : (
+        <TextLink tone="fine" onClick={() => {
+            if (!isLoggedIn) {
+              router.push(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+              return;
+            }
+            setOpen(true);
+          }}>
+          {triggerLabel ?? SUBJECT_WORDS[subjectType].trigger}
+        </TextLink>
+      )}
 
       <Dialog
         open={open}

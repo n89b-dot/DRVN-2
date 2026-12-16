@@ -44,6 +44,7 @@ const NAMES: Record<IconName, true> = {
   agent: true,
   plus: true,
   menu: true,
+  more: true,
   close: true,
   "chevron-down": true,
   grid: true,

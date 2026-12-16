@@ -13,6 +13,41 @@ import { cx } from "@/lib/format";
 
 export type DealTone = "move" | "ok" | "quiet";
 
+/**
+ * The head of a conversation: the person's avatar and name, a grey line
+ * under it ("@kaito · 3 deals with you · 1 open") and `end` on the right.
+ * The name is an h2 under the page's own statement, or the page's h1 where
+ * the conversation is the page (`level`).
+ */
+export function ConversationHead({
+  name,
+  avatar,
+  sub,
+  end,
+  level = "h2",
+}: {
+  name: string;
+  avatar?: string | null;
+  sub?: string | null;
+  /** On the right: the way to their profile, Report and Block, or one More. */
+  end?: ReactNode;
+  level?: "h1" | "h2";
+}) {
+  const Heading = level;
+  return (
+    <header className="convhead">
+      <span className="convrow__avatar">
+        <Avatar size="sm" src={avatar} name={name} />
+      </span>
+      <span className="convhead__who">
+        <Heading className="convhead__name">{name}</Heading>
+        {sub ? <span className="convhead__sub">{sub}</span> : null}
+      </span>
+      {end ? <span className="convhead__end">{end}</span> : null}
+    </header>
+  );
+}
+
 /** Which side you're on, which part, where it stands. `move` = your turn. */
 export function DealChip({
   side,
@@ -132,7 +167,9 @@ export function OfferCard({
   children,
 }: {
   eyebrow: ReactNode;
-  amount: ReactNode;
+  /** Left out where the page already leads with the amount (the offer
+   *  page's figure). */
+  amount?: ReactNode;
   note?: ReactNode;
   /** It's the reader's decision. */
   move?: boolean;
@@ -146,7 +183,7 @@ export function OfferCard({
     <div className={cx("offercard", move && "offercard--move", block && "offercard--block")}>
       <div className="offercard__top">
         <SectionLabel>{eyebrow}</SectionLabel>
-        <span className="offercard__amount">{amount}</span>
+        {amount != null && <span className="offercard__amount">{amount}</span>}
       </div>
       {note && <p className="offercard__note">{note}</p>}
       {children}

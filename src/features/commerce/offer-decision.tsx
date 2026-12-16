@@ -41,6 +41,7 @@ export function OfferDecision({
   round,
   buyerOffersLeft,
   block = false,
+  amountShown = true,
 }: {
   offerId: string;
   status: string;
@@ -58,6 +59,9 @@ export function OfferDecision({
   buyerOffersLeft?: number;
   /** Full-width plate (the offer page) rather than a card in a conversation. */
   block?: boolean;
+  /** False where the page already leads with the amount (the offer page):
+   *  the card doesn't repeat it. Its buttons keep their amounts. */
+  amountShown?: boolean;
 }) {
   const router = useRouter();
   const failure = "Couldn't confirm the offer update. Retry to check the saved result.";
@@ -133,7 +137,7 @@ export function OfferDecision({
   }
 
   return (
-    <OfferCard eyebrow={eyebrow} amount={formatPrice(live)} note={note} move={move} block={block}>
+    <OfferCard eyebrow={eyebrow} amount={amountShown ? formatPrice(live) : undefined} note={note} move={move} block={block}>
       <div className="flex flex-wrap gap-2">
         {incoming && !countered && (
           <>
