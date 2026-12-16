@@ -611,7 +611,7 @@ export function SellForm({
               Imported from {importReview.sourceLabel} — check the details before publishing.
             </SectionLabel>
             {importReview.issues.length > 0 && (
-              <ul className="mt-1 list-disc pl-5 text-micro text-dim">
+              <ul className="mt-1 list-disc pl-5 text-label text-dim">
                 {importReview.issues.map((issue) => (
                   <li key={`${issue.field}-${issue.message}`}>{issue.message}</li>
                 ))}
@@ -619,7 +619,7 @@ export function SellForm({
             )}
             {importReview.originalText && (
               <Disclosure className="mt-2" summary="Original post — nothing was lost">
-                <p className="mt-1 whitespace-pre-wrap text-micro text-dim">
+                <p className="mt-1 whitespace-pre-wrap text-label text-dim">
                   {importReview.originalText}
                 </p>
               </Disclosure>
@@ -638,7 +638,7 @@ export function SellForm({
         {/* Completeness checklist — a lightweight, live-updating nudge toward a
             strong listing. The hard requirements are enforced in validate()
             and on the server. */}
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-micro uppercase tracking-[0.08em] text-dim">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-label uppercase tracking-[0.08em] text-dim">
           {readiness.map((r, index) => (
             <span key={r.label} className="contents">
               {index > 0 && <span aria-hidden="true">·</span>}
@@ -1350,7 +1350,7 @@ export function SellForm({
                   >
               <Block role="status" aria-live="polite" id="publish-checklist" className="!mb-0">
                 <SectionLabel as="p" variant="heading">Before you publish</SectionLabel>
-                <ul className="mt-1 list-disc pl-5 text-micro text-dim">
+                <ul className="mt-1 list-disc pl-5 text-label text-dim">
                   {/* Blockers lead: money needs somewhere to go, and a public
                       listing needs its picture. */}
                   {!canPublish && (

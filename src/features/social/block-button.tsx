@@ -27,7 +27,7 @@ export function BlockButton({ memberId, memberName, blocked = false }: { memberI
   return (
     <form action={action} className="inline-flex flex-wrap items-center gap-2">
       <HiddenField name="member_id" value={memberId} />
-      {!blocked && <span className="text-micro text-dim">Block {memberName}? They won&apos;t be told.</span>}
+      {!blocked && <span className="text-label text-dim">Block {memberName}? They won&apos;t be told.</span>}
       <Button type="submit" variant="quiet" loading={pending} pendingLabel={blocked ? "Unblocking…" : "Blocking…"}>
         {blocked ? "Unblock" : `Block ${memberName}`}
       </Button>

@@ -136,7 +136,7 @@ export function CarDetailsForm({ car, isMain }: { car: Car; isMain: boolean }) {
           placeholder="What's the story with this car?"
           fieldClassName="!mb-0"
         />
-        <label className="flex items-center gap-2 font-mono text-micro uppercase tracking-[0.1em] text-dim">
+        <label className="flex items-center gap-2 font-mono text-label uppercase tracking-[0.1em] text-dim">
           <PlainInput type="checkbox" name="is_public" defaultChecked={car.is_public} />
           Public sheet — anyone can read it
         </label>

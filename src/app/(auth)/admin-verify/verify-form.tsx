@@ -9,7 +9,7 @@ function AwaitingConfirmation({ factorId, enrolledAt }: { factorId: string; enro
     <p className="mb-2">Your authenticator is set up. Before the console opens, the operator who added you has to confirm it with you, by phone or in person.</p>
     <p className="mb-2">Read them this reference:</p>
     <p className="my-2 break-all"><code>{factorId}</code></p>
-    {enrolledAt && <p className="text-micro text-dim">Set up {new Date(enrolledAt).toLocaleString()}</p>}
+    {enrolledAt && <p className="text-label text-dim">Set up {new Date(enrolledAt).toLocaleString()}</p>}
     <p className="mt-2">If you didn&apos;t set this one up, tell the operator: someone else has your password.</p>
   </div>;
 }

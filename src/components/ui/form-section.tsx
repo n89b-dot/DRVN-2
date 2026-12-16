@@ -30,7 +30,7 @@ export function FormSection({
         {/* Step numerals are structure, not live state — signal red is
             reserved for things happening now. */}
         {step !== undefined && (
-          <span className="font-mono text-xs tracking-[0.1em] text-dim">
+          <span className="font-mono text-label tracking-[0.1em] text-dim">
             {String(step).padStart(2, "0")}
           </span>
         )}
@@ -74,7 +74,7 @@ export function ValidationSummary({
     <Block className={cx("!mb-0", className)}>
       <FieldError as="div" aria-live="assertive" className="!block">
         <p className="font-semibold">{title}</p>
-        <ul className="mt-1 list-disc pl-5 text-micro">
+        <ul className="mt-1 list-disc pl-5 text-label">
           {entries.map((entry) => (
             <li key={entry.anchor}>
               <TextLink href={`#${entry.anchor}`} className="underline">

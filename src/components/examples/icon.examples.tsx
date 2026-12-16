@@ -49,7 +49,7 @@ export const Default: Example = {
       {ALL.map((name) => (
         <li key={name} className="flex flex-col items-center gap-2">
           <Icon name={name} className="h-6 w-6" />
-          <span className="font-mono text-micro">{name}</span>
+          <span className="font-mono text-label">{name}</span>
         </li>
       ))}
     </ul>

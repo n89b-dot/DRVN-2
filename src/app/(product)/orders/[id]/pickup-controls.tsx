@@ -145,7 +145,7 @@ export function PickupPassPanel({ orderId }: { orderId: string }) {
             className="rounded-ctl bg-white p-2"
           />
           {state.code && (
-            <p className="font-mono text-xl tracking-[0.3em]" data-testid="pickup-code">{state.code}</p>
+            <p className="font-mono text-section tracking-[0.3em]" data-testid="pickup-code">{state.code}</p>
           )}
           <Note className="!mt-0">
             Show this at handoff — the seller scans the QR or types the code.

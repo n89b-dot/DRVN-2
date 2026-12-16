@@ -182,7 +182,7 @@ export default async function SellingPage() {
                 ))}
               </span>
             ) : (
-              <span className="text-micro text-dim">Nothing waiting — nice.</span>
+              <span className="text-label text-dim">Nothing waiting — nice.</span>
             )
           }
         >
