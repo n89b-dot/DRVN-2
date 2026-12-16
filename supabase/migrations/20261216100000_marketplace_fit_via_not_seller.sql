@@ -48,9 +48,11 @@
 -- file is applied, not before. No row is changed.
 
 -- The old functions' access, kept to give the new ones the same. A plain
--- temporary table, dropped at the end of this file: the runner applies a
--- file in one transaction, the disposable and CI databases one statement
--- at a time, and "on commit drop" would lose it after this statement there.
+-- temporary table: the runner applies a file in one transaction, the
+-- disposable and CI databases one statement at a time, and "on commit drop"
+-- would lose it after this statement there. It is not dropped at the end:
+-- it goes with the connection, and the migration runner rightly refuses a
+-- file that drops a table on a database that holds data.
 create temporary table marketplace_old_acl as
   select p.proname::text as fn, a.grantee, a.privilege_type
   from pg_proc p
@@ -389,5 +391,3 @@ begin
     raise exception 'expected exactly one of each marketplace function after the change';
   end if;
 end $$;
-
-drop table marketplace_old_acl;
