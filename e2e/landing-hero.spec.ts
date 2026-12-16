@@ -19,11 +19,13 @@ const stamp = Date.now();
 let seller = "";
 const uploaded: string[] = [];
 
-/** Ten parts, newest last-listed first: real photos (the repo's seed
- *  pictures), two long titles that must wrap, and one with no photo. */
+/** Ten parts, in the order the page shows them: real photos (the repo's
+ *  seed pictures), two long titles that must wrap, and one with no photo,
+ *  third, so it is in the first two rows on a phone. */
 const FOR_SALE: { title: string; category: string; subcategory: string; photo: string | null; cents: number }[] = [
   { title: "Titanium cat-back exhaust", category: "performance", subcategory: "exhaust", photo: "part-exhaust.jpg", cents: 184000 },
   { title: "18x9.5 forged wheels, set of four", category: "wheels-tires", subcategory: "wheels", photo: "part-wheels.jpg", cents: 210000 },
+  { title: "Short shifter", category: "interior-lighting", subcategory: "interior-trim", photo: null, cents: 18500 },
   { title: "Forged monoblock wheels with Michelin Pilot Sport 4S tires, barely used, centre caps included", category: "wheels-tires", subcategory: "wheels", photo: "part-wheels-upright.jpg", cents: 345000 },
   { title: "Front lip splitter", category: "exterior-body", subcategory: "aero", photo: "golf-r-1.jpg", cents: 42000 },
   { title: "Rear diffuser", category: "exterior-body", subcategory: "aero", photo: "golf-r-2.jpg", cents: 38000 },
@@ -31,7 +33,6 @@ const FOR_SALE: { title: string; category: string; subcategory: string; photo: s
   { title: "Carbon mirror caps", category: "exterior-body", subcategory: "mirrors-trim", photo: "golf-r-4.jpg", cents: 26000 },
   { title: "Rear wing", category: "exterior-body", subcategory: "spoilers", photo: "mr2-1.jpg", cents: 61000 },
   { title: "Carbon bonnet", category: "exterior-body", subcategory: "hoods", photo: "mr2-2.jpg", cents: 95000 },
-  { title: "Short shifter", category: "interior-lighting", subcategory: "interior-trim", photo: null, cents: 18500 },
 ];
 
 test.beforeAll(async () => {
@@ -151,7 +152,7 @@ for (const viewport of WIDTHS) {
           expect(top, "the first part starts on the first screen").toBeLessThan(viewport.height);
           // On a phone the first row of photos shows whole, above the bar.
           if (viewport.width <= 900) {
-            const photoBottom = await first.getByRole("img").first().evaluate((element) => element.getBoundingClientRect().bottom);
+            const photoBottom = await first.locator("img").first().evaluate((element) => element.getBoundingClientRect().bottom);
             const barTop = await bar.evaluate((element) => element.getBoundingClientRect().top);
             expect(photoBottom, "the first photos clear the bottom bar").toBeLessThanOrEqual(barTop);
           }
