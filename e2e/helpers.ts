@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 /**
  * Shared account/listing plumbing for the regression specs, mirroring the
@@ -231,3 +231,24 @@ export async function cleanupE2eUsers() {
     if (user.email) ownedEmails.delete(user.email);
   }
 }
+
+/**
+ * A press on the middle of `target` reaches it: nothing drawn over it takes
+ * the press. A sheet held inside a parent's stacking order once had part
+ * photos and the top bar drawn over its buttons, which a click by role
+ * would not notice.
+ */
+export async function expectPressReaches(target: Locator, what: string) {
+  await expect
+    .poll(
+      () =>
+        target.evaluate((el) => {
+          const box = el.getBoundingClientRect();
+          const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+          return Boolean(hit && (hit === el || el.contains(hit)));
+        }),
+      { message: `a press on ${what} reaches it` },
+    )
+    .toBe(true);
+}
+

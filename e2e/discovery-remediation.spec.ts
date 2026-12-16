@@ -10,6 +10,7 @@ import {
   addCar,
   cleanupE2eUsers,
   enableSellerPayouts,
+  expectPressReaches,
   makeUser,
   publishListing,
   signIn,
@@ -1194,6 +1195,44 @@ test("home wall: taps build on each other, and Back from a part keeps your place
         back.getByRole("button", { name: `Unsave ${title}`, exact: true }),
         "its Save shows as made on its page",
       ).toHaveAttribute("aria-pressed", "true");
+    });
+
+    await test.step("with six cars on a short phone, a press on the whose menu's last row reaches it", async () => {
+      for (let n = 1; n <= 5; n += 1) {
+        await admin
+          .from("cars")
+          .insert({
+            owner_id: buyer.id,
+            slug: `${slug}-${n}`,
+            make: `Backmake ${stamp}`,
+            model: `Backmodel ${stamp}`,
+            catalog_make_id: make,
+            catalog_model_id: model,
+            year: 2010 + n,
+            is_public: false,
+          })
+          .throwOnError();
+      }
+      await page.setViewportSize({ width: 375, height: 667 });
+      await page.goto("/home");
+      await expect(
+        page
+          .getByRole("group", { name: "Whose parts to show" })
+          .getByRole("button"),
+      ).toHaveCount(8);
+      await page.mouse.wheel(0, 700);
+      const whose = page.getByRole("button", { name: /whose parts/i });
+      await expect(whose).toBeVisible();
+      await whose.click();
+      const menu = page.getByRole("menu", { name: /whose parts/i });
+      await expect(menu).toBeVisible();
+      const last = menu.getByRole("menuitemradio").last();
+      await expect(last).toHaveText("Following");
+      await last.scrollIntoViewIfNeeded();
+      // Nothing on the page, the top bar or the phone's bottom bar, is drawn over it.
+      await expectPressReaches(last, "the whose menu's last row");
+      await last.click();
+      await expect(page).toHaveURL(/\/home\?whose=following$/);
     });
     await context.close();
   } finally {

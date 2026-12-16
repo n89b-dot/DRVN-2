@@ -14,7 +14,8 @@ import { useEffect, useState, type RefObject } from "react";
  *   it; wider, the CSS does. `placement: "fixed"` places it at every width,
  *   under the trigger, inside the screen, and no taller than the screen
  *   leaves below it (the panel then scrolls inside itself): for a panel
- *   whose trigger sits in a row that scrolls sideways at any width.
+ *   whose trigger sits in a row that scrolls sideways at any width. A panel
+ *   marked `popover="manual"` is then shown in the browser's top layer.
  */
 export function usePopover({
   root,
@@ -43,6 +44,12 @@ export function usePopover({
         el.style.setProperty("top", compact?.matches ? `${Math.round(box.bottom + 10)}px` : "");
         return;
       }
+      // In the browser's top layer (a manual popover), above everything on
+      // the page whatever its parents do: a parent with its own stacking
+      // order (a sticky bar's z-index, a row's isolation) otherwise holds the
+      // panel inside it, under the top bar and a phone's bottom bar. Where
+      // there is no top layer it is drawn as before, fixed on its z-index.
+      if (typeof el.showPopover === "function" && el.hasAttribute("popover") && !el.matches(":popover-open")) el.showPopover();
       const edge = 16;
       const top = Math.round(box.bottom + 8);
       const width = el.offsetWidth;

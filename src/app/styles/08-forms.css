@@ -272,9 +272,16 @@
   .menu__opener[aria-expanded="true"] .menu__chev {
     rotate: 180deg;
   }
+  /* Drawn in the browser's top layer where it has one (a manual popover,
+     see usePopover): the browser's own popover box (inset, margin, border,
+     colours) is set back to this one. */
   .menu__list {
     position: fixed;
+    inset: auto;
     z-index: 60;
+    margin: 0;
+    border: 0;
+    color: var(--ink);
     display: grid;
     gap: 4px;
     width: max-content;

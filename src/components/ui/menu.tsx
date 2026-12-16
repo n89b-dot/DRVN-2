@@ -149,7 +149,7 @@ export function Menu({
         {chevron && <Icon name="chevron-down" className="menu__chev" />}
       </button>
       {open && (
-        <div ref={panelRef} id={menuId} className="menu__list" role="menu" aria-label={label} onKeyDown={onListKey}>
+        <div ref={panelRef} id={menuId} popover="manual" className="menu__list" role="menu" aria-label={label} onKeyDown={onListKey}>
           {items.map((item) => {
             const checked = form === "choice" ? item.key === chosen : undefined;
             const inner = (
