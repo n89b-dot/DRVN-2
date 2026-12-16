@@ -56,7 +56,7 @@ test.beforeAll(async () => {
     .from("listings")
     .insert([
       part(LONG, "active", "performance", { shipping_cents: 8500, allows_collection: true, ...fromCar }),
-      part("KW V3 coilover kit", "active", "brakes-suspension", { shipping_mode: "pickup_only", ...fromCar }),
+      part("KW V3 coilover kit", "active", "brakes-suspension", { shipping_mode: "pickup_only", allows_collection: true, ...fromCar }),
       part("BBS CH-R 19in wheels", "active", "wheels-tires", { shipping_cents: 12000 }),
       part("Recaro Sportster CS seats", "active", "interior-lighting"),
       part("Akrapovic slip-on", "draft", "performance"),
