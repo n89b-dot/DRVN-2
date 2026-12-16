@@ -94,6 +94,7 @@ export function ObjectRow({
   meta,
   actions,
   actionsUnder = false,
+  quiet = false,
   className,
   children,
 }: {
@@ -121,6 +122,9 @@ export function ObjectRow({
    *  column from it. For a trailing figure or state (an order's payout, an
    *  offer's status), which had squeezed a part's title to a few words. */
   actionsUnder?: boolean;
+  /** On grey instead of white: a single row on a white block (the part an
+   *  offer is about), where a white row would vanish or sit in a grey card. */
+  quiet?: boolean;
   className?: string;
   /** Extra direct children after the meta line (rare). */
   children?: ReactNode;
@@ -186,7 +190,7 @@ export function ObjectRow({
     </>
   );
 
-  const rowClass = cx("order", state && `is-${state}`, actionsUnder && "order--under", className);
+  const rowClass = cx("order", state && `is-${state}`, actionsUnder && "order--under", quiet && "order--quiet", className);
   if (href) {
     return (
       <Link href={href} className={rowClass} data-testid="object-row">

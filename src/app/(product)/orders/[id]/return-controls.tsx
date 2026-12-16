@@ -1,5 +1,6 @@
 "use client";
 
+import { dateSaid } from "@/lib/format";
 import {
   Badge,
   Button,
@@ -208,7 +209,7 @@ export function RequestShopReturnForm({
       <HiddenField name="order_id" value={orderId} />
       <FieldHint>
         This shop takes change-of-mind returns for {windowDays} days after
-        delivery — until {new Date(deadline).toLocaleDateString()}. You pay the
+        delivery — until {dateSaid(deadline)}. You pay the
         return postage; the item price comes back once it&apos;s received.
       </FieldHint>
       <TextField

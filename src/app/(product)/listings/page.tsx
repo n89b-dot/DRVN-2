@@ -22,7 +22,6 @@ import type {
   SellerRegisterTally,
 } from "@/lib/database.types";
 import { offersForListings } from "@/lib/seller-page-reads";
-import { loadOffersNeedingAttention } from "@/lib/shell-counts";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 
 import {
@@ -152,11 +151,10 @@ export default async function SellerListingsPage({
       p_offset: (forPage - 1) * PAGE_SIZE,
     });
 
-  const [statsRes, tallyRes, questionsRes, offersCount] = await Promise.all([
+  const [statsRes, tallyRes, questionsRes] = await Promise.all([
     fetchStats(page),
     supabase.rpc("seller_register_tally", { p_seller: user.id }),
     supabase.rpc("seller_open_questions", { p_seller: user.id }),
-    loadOffersNeedingAttention(supabase, user.id),
   ]);
 
   // Fail soft when 0030 hasn't been applied yet (or the RPC errors): the
@@ -282,7 +280,7 @@ export default async function SellerListingsPage({
 
   return (
     <PageFrame>
-      <SellingNav current="listings" offersCount={offersCount} />
+      <SellingNav current="listings" />
       <PageHead
         reveal
         task

@@ -2,18 +2,7 @@
 
 import { useState, useTransition } from "react";
 
-import {
-  ActionFooter,
-  Badge,
-  Block,
-  Button,
-  FieldGroup,
-  FieldHint,
-  Radio,
-  RowMeta,
-  TextLink,
-  TileHead,
-} from "@/components/ui";
+import { ActionFooter, Button, FieldGroup, FieldHint, Radio, RowMeta, TextLink } from "@/components/ui";
 import { AGENT_MODE_HINT, AGENT_MODE_LABEL, AGENT_MODES, type AgentMode } from "@/lib/agent/mode";
 
 import { AGENT_MODE_SAVED, announceAgentEvent } from "@/features/agent/chat-events";
@@ -33,8 +22,7 @@ export function AgentSection({ initialMode, running }: { initialMode: AgentMode;
   const willStop = mode !== "act" && running > 0;
 
   return (
-    <Block as="section" id="agent">
-      <TileHead label="Agent — how far it may go" end={<Badge>Beta</Badge>} />
+    <div id="agent" className="grid gap-4">
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -91,6 +79,6 @@ export function AgentSection({ initialMode, running }: { initialMode: AgentMode;
           </Button>
         </ActionFooter>
       </form>
-    </Block>
+    </div>
   );
 }

@@ -32,6 +32,7 @@ export function OrderNext({
   when,
   actions,
   body,
+  bodyFirst = false,
   steps,
   stepsLabel = "Where this order is",
   note,
@@ -52,6 +53,9 @@ export function OrderNext({
   actions?: ReactNode;
   /** What the next thing needs shown in place (a pickup pass). */
   body?: ReactNode;
+  /** The black move is in the body: draw it before the actions, which are
+   *  then the grey ones. */
+  bodyFirst?: boolean;
   /** Where the order is: `orderSteps(...)`. */
   steps?: StepperStep[];
   /** The steps' accessible name. */
@@ -68,7 +72,7 @@ export function OrderNext({
   const headingId = useId();
   const figure = when && when.value != null && Number.isSafeInteger(when.value);
   return (
-    <Block as="section" id={id} aria-labelledby={headingId} className={cx("onext", className)}>
+    <Block as="section" id={id} aria-labelledby={headingId} className={cx("onext", bodyFirst && body != null && "onext--body-first", className)}>
       <div className="onext__say">
         {label ? <div className="onext__label">{label}</div> : null}
         <Statement as={headingLevel} size="m" id={headingId}>

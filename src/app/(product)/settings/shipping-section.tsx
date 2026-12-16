@@ -2,17 +2,7 @@
 
 import { useActionState } from "react";
 
-import {
-  ActionFooter,
-  Badge,
-  Block,
-  Button,
-  FieldError,
-  FieldHint,
-  Select,
-  TextField,
-  TileHead,
-} from "@/components/ui";
+import { ActionFooter, Badge, Button, FieldError, FieldHint, Select, TextField } from "@/components/ui";
 import {
   saveFulfillmentProfile,
   type FulfillmentState,
@@ -54,23 +44,16 @@ export function ShippingSection({
   );
 
   return (
-    <Block as="section" id="shipping">
-      <TileHead
-        label="Shipping — where your parts ship from"
-        end={
-          initial?.verified ? (
-            <Badge tone="ok">Address verified</Badge>
-          ) : initial ? (
-            <Badge tone="muted">Not verified</Badge>
-          ) : undefined
-        }
-      />
-      <FieldHint className="mt-2 max-w-[62ch]">
+    <div className="grid gap-4">
+      {initial ? (
+        <p>{initial.verified ? <Badge tone="ok">Address verified</Badge> : <Badge tone="muted">Not verified</Badge>}</p>
+      ) : null}
+      <FieldHint className="max-w-[62ch]">
         Private to you — buyers never see this address. It&apos;s what shipping
         rates and labels are calculated from
         {integratedShipping ? "" : " once DRVN Shipping is available"}.
       </FieldHint>
-      <form action={action} className="mt-4 grid gap-3">
+      <form action={action} className="grid gap-3">
         <div className="grid gap-3 sm:grid-cols-2">
           <TextField
             id="ship-from-name"
@@ -197,6 +180,6 @@ export function ShippingSection({
           </Button>
         </ActionFooter>
       </form>
-    </Block>
+    </div>
   );
 }

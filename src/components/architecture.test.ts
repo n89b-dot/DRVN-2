@@ -70,6 +70,16 @@ const ALLOWED: { from: string; to: string; why: string }[] = [
     to: "(product)/sell",
     why: "Mods editor lists parts through the sell actions.",
   },
+  {
+    from: "(auth)/onboarding",
+    to: "(product)/garage",
+    why: "Onboarding's car step adds the car with the garage's createCar (7.2; actions, not UI).",
+  },
+  {
+    from: "(auth)/(gate)",
+    to: "(auth)/(door)",
+    why: "The deletion-status test drives the sign-in page's deletion notice (a test, not UI).",
+  },
 ];
 
 function walk(dir: string, out: string[] = []): string[] {

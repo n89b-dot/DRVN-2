@@ -9,20 +9,29 @@ const rounds: OfferRound[] = [
   { round_no: 2, actor_role: "seller", kind: "counter", amount_cents: 52000, created_at: at(2) },
 ];
 
-it("reads the rounds oldest first, from the seller's side, by role", () => {
+it("reads the rounds oldest first, from the seller's side, with each figure in the sentence", () => {
   expect(offerHistoryFromRounds(rounds, { incoming: true })).toEqual([
-    { label: "Buyer made an offer", at: at(1), amount: 40000 },
-    { label: "You countered", at: at(2), amount: 52000 },
+    { label: "Buyer offered $400", at: at(1), amount: 40000 },
+    { label: "You countered at $520", at: at(2), amount: 52000 },
     { label: "Buyer accepted the counter", at: at(3) },
   ]);
 });
 
 it("reads the same rounds from the buyer's side", () => {
   expect(offerHistoryFromRounds(rounds, { incoming: false }).map((e) => e.label)).toEqual([
-    "You made an offer",
-    "Seller countered",
+    "You offered $400",
+    "Seller countered at $520",
     "You accepted the counter",
   ]);
+});
+
+it("names the other member when their name is known", () => {
+  expect(offerHistoryFromRounds(rounds, { incoming: true, otherName: "Lena Park" }).map((e) => e.label)).toEqual([
+    "Lena Park offered $400",
+    "You countered at $520",
+    "Lena Park accepted the counter",
+  ]);
+  expect(offerHistoryFromRounds(agents, { incoming: true, otherName: "Lena Park", mandate })[0].label).toBe("Lena Park's agent offered $232");
 });
 
 it("names who ended it, and never tells the buyer a minimum", () => {
@@ -31,10 +40,10 @@ it("names who ended it, and never tells the buyer a minimum", () => {
     { round_no: 2, actor_role: "system", kind: "expire", amount_cents: null, created_at: at(2) },
   ];
   expect(offerHistoryFromRounds(ended, { incoming: true }).map((e) => e.label)).toEqual([
-    "Declined automatically: below your minimum",
+    "Buyer offered $90, declined automatically: below your minimum",
     "Offer expired unanswered",
   ]);
-  expect(offerHistoryFromRounds(ended, { incoming: false })[0].label).toBe("Declined");
+  expect(offerHistoryFromRounds(ended, { incoming: false })[0].label).toBe("You offered $90, declined");
 });
 
 // The A3 design's negotiation (docs/design/agent-a3 04): agents on both sides.
@@ -51,11 +60,11 @@ const mandate = { minimumCents: 23000, targetCents: 24500, style: "balanced" as 
 it("says who acted, marks agent turns, and explains only the seller's own agent", () => {
   const seller = offerHistoryFromRounds(agents, { incoming: true, mandate });
   expect(seller.map((e) => e.label)).toEqual([
-    "Buyer's agent made an offer",
-    "Your agent countered",
-    "Buyer's agent countered",
-    "Your agent countered",
-    "Buyer countered — offer 3 of 3",
+    "Buyer's agent offered $232",
+    "Your agent countered at $245",
+    "Buyer's agent countered at $236",
+    "Your agent countered at $241",
+    "Buyer countered at $239 — offer 3 of 3",
     "You accepted",
   ]);
   expect(seller.map((e) => Boolean(e.viaAgent))).toEqual([true, true, true, true, false, false]);
@@ -67,7 +76,7 @@ it("says who acted, marks agent turns, and explains only the seller's own agent"
 it("never shows the buyer the seller agent's reasons, or the minimum behind them", () => {
   const buyer = offerHistoryFromRounds(agents, { incoming: false, mandate });
   expect(buyer.some((e) => e.reason)).toBe(false);
-  expect(buyer[1]).toMatchObject({ label: "Seller's agent countered", viaAgent: true });
+  expect(buyer[1]).toMatchObject({ label: "Seller's agent countered at $245", viaAgent: true });
 });
 
 it("calls a counter at the minimum the final one", () => {
@@ -91,8 +100,8 @@ it("reads a listing withdrawal as the seller's, from both sides", () => {
   ];
   const seller = offerHistoryFromRounds(withdrawn, { incoming: true, endedReason: "listing_withdrawn" }).map((e) => e.label);
   const buyer = offerHistoryFromRounds(withdrawn, { incoming: false, endedReason: "listing_withdrawn" }).map((e) => e.label);
-  expect(seller).toEqual(["Buyer made an offer", "You withdrew the listing, so the offer ended"]);
-  expect(buyer).toEqual(["You made an offer", "The seller withdrew this listing, so the offer ended"]);
+  expect(seller).toEqual(["Buyer offered $400", "You withdrew the listing, so the offer ended"]);
+  expect(buyer).toEqual(["You offered $400", "The seller withdrew this listing, so the offer ended"]);
   expect([...seller, ...buyer].some((label) => /withdrew the offer/.test(label))).toBe(false);
   // A buyer's own withdrawal still reads as theirs.
   const own: OfferRound[] = [{ round_no: 1, actor_role: "buyer", kind: "withdraw", amount_cents: null, created_at: at(1) }];

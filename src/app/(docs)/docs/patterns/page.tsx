@@ -3,7 +3,7 @@ import { DocsJumprow, DocsPagehead, Rule, Specimen } from "../../_components/doc
 export const metadata = { title: "Patterns" };
 
 const ROUTES = [
-  ["Public landing", "/", "marketplace-led head, two actions (Shop parts for my car · Sell my parts), a vehicle picker, the selling and buying steps, parts with their car, sellers’ cars, a closing block"],
+  ["Public landing", "/", "the statement, search and “What do you drive?” beside the categories, the newest parts for sale, selling and buying, a closing line, the footer"],
   ["Home", "/home", "one wall of parts: a sentence, the band of whose parts, the kinds bar that stays at the top, then the cards; the end offers to widen"],
   ["Marketplace", "/marketplace", "≥1024px: filter panel beside four-across shopping cards; phone: search, then Filters · Category · Sort"],
   ["Listing", "/listings/[id]", "item-sized title over the gallery, one primary action, came-off-this-car, seller as a person; owner panel for the seller"],

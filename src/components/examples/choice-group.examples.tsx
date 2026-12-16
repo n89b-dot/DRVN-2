@@ -1,4 +1,5 @@
 import { ChoiceGroup } from "@/components/ui";
+import { GRADES } from "@/lib/marketplace/grading";
 import { CATEGORIES, CONDITIONS } from "@/lib/marketplace/taxonomy";
 
 import { LONG_CAR_NAME } from "./fixtures";
@@ -30,6 +31,22 @@ export const Tiles: Example = {
         look="tiles"
         options={CATEGORIES.map((c) => ({ value: c.slug, label: c.label, shape: c.slug }))}
         error="Choose a category."
+      />
+    </div>
+  ),
+};
+
+export const Meanings: Example = {
+  name: "Grades as rows, each with its meaning",
+  render: () => (
+    <div className="max-w-[420px]">
+      <ChoiceGroup
+        id="ex-choice-grade"
+        name="grade"
+        legend="Grade — how honest sellers price"
+        look="rows"
+        options={[...GRADES.map((g) => ({ value: g.value, label: g.label, meaning: g.meaning })), { value: "", label: "Not graded" }]}
+        defaultValue=""
       />
     </div>
   ),

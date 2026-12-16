@@ -114,12 +114,12 @@ test("analytics preference reports an interrupted save, retries, and persists af
   const user = await createUser("analytics");
   try {
     await signIn(page, user);
-    await page.goto("/settings#privacy");
+    await page.goto("/settings/analytics");
     const checkbox = page.getByRole("checkbox", { name: /Allow optional product analytics/ });
     await checkbox.check();
 
     let interrupted = false;
-    await page.route("**/settings*", async (route) => {
+    await page.route("**/settings/analytics*", async (route) => {
       const request = route.request();
       if (!interrupted && request.method() === "POST" && request.headers()["next-action"]) {
         interrupted = true;
@@ -169,7 +169,7 @@ test("settings reject invalid profile and account inputs without losing correcti
   const user = await createUser("settings-invalid");
   try {
     await signIn(page, user);
-    await page.goto("/settings#keeper");
+    await page.goto("/settings/profile");
     const displayName = page.getByRole("textbox", { name: "Display name" });
     const bio = page.getByRole("textbox", { name: "Bio" });
     await displayName.fill("N".repeat(81));
@@ -183,7 +183,7 @@ test("settings reject invalid profile and account inputs without losing correcti
     await expect(page.getByRole("alert").filter({ hasText: "bio under 1000" })).toBeVisible();
     await expect(bio).toHaveValue("B".repeat(1001));
 
-    await page.goto("/settings#account");
+    await page.goto("/settings/account");
     const current = page.getByLabel("Current password");
     const next = page.getByLabel("New password", { exact: true });
     const confirm = page.getByLabel("Confirm new password");

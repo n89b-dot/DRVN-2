@@ -46,6 +46,6 @@ export default async function OnboardingPage({
   // asked twice; a first Google sign-in is asked here.
   const askAge = !(await hasAgeConfirmation(user.id));
   return (
-    <OnboardingForm email={user.email ?? ""} next={safeRedirectPath(next, "") || undefined} askAge={askAge} />
+    <OnboardingForm next={safeRedirectPath(next, "") || undefined} askAge={askAge} />
   );
 }

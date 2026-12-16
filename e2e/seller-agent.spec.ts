@@ -156,7 +156,7 @@ test.describe("seller agent (A3a)", () => {
 
     // The buyer sees the agent's turn, marked, and nothing that names $230.
     await buyer.goto(`/offers/${offerId}`);
-    await expect(buyer.getByText("Seller's agent countered")).toBeVisible();
+    await expect(buyer.getByText(/'s agent countered at \$/).first()).toBeVisible();
     await expect(buyer.getByText("· via agent").first()).toBeVisible();
     expect(await buyer.content()).not.toContain("$230");
     await shoot(buyer, "04-offer-history-buyer");
@@ -200,6 +200,30 @@ test.describe("seller agent (A3a)", () => {
     await seller.goto("/agent");
     await expect(seller.getByRole("tab", { name: /Needs you/ })).toBeVisible();
     await shoot(seller, "02-agent-screen");
+    // 6.4e: the drawing's main state, with a row under Working and Done as
+    // well as the one under Needs you. Both sit on a part of their own, so
+    // no worker pass or assertion here touches them.
+    const other = await fixtureAdmin().from("listings").insert({ seller_id: users[0], title: `Agent wheels ${randomUUID().slice(0, 8)}`, category: "wheels-tires", subcategory: "wheels", condition: "used", price_cents: 120000, shipping_cents: 0, currency: "USD", status: "active" }).select("id").single();
+    if (other.error) throw other.error;
+    await db.query(
+      `insert into public.agent_tasks (owner_id, scope, objective, status, listing_id, outcome, finished_at) values
+         ($1, 'seller', 'Sell the wheels at $1,100 or more', 'waiting_for_event', $2, null, null),
+         ($1, 'seller', 'Sell the wheels at $1,100 or more', 'completed', $2, 'Sold for $1,150', now())`,
+      [users[0], other.data.id],
+    );
+    for (const view of ["", "?view=working", "?view=done"]) {
+      await seller.setViewportSize({ width: 1440, height: 900 });
+      await seller.goto(`/agent${view}`);
+      await seller.screenshot({ path: `test-results/design/agent/agent-tasks${view ? `-${view.slice(6)}` : "-needs-you"}-1440.png`, fullPage: true });
+    }
+    await seller.context().addCookies([{ name: "ls-theme", value: "night", url: seller.url() }]);
+    await seller.setViewportSize({ width: 390, height: 844 });
+    await seller.goto("/agent");
+    await expect(seller.getByRole("tab", { name: /Needs you/ })).toBeVisible();
+    await seller.screenshot({ path: "test-results/design/agent/agent-tasks-needs-you-390-dark.png", fullPage: true });
+    await seller.context().addCookies([{ name: "ls-theme", value: "day", url: seller.url() }]);
+    await seller.setViewportSize({ width: 1280, height: 720 });
+    await seller.goto("/agent");
     await seller.getByRole("button", { name: "Accept $237" }).click();
     // Accepting from Needs you lands on the offer, accepted.
     await seller.waitForURL(new RegExp(`/offers/${offerId}$`));

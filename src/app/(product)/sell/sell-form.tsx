@@ -186,6 +186,7 @@ export function SellForm({
   keep,
   notice,
   holding = false,
+  morePhotos,
 }: {
   cars: { id: string; make?: string | null; model?: string | null; year?: number | null; cover_image_url?: string | null }[];
   /** Canonical make names for the fitment picker's suggestions. */
@@ -221,6 +222,9 @@ export function SellForm({
   notice?: ReactNode;
   /** Held disabled while a kept copy is being picked up. */
   holding?: boolean;
+  /** Photos that arrive after the form is drawn (a kept copy's, loaded on a
+   *  second try): added after the ones already there, twelve at most. */
+  morePhotos?: GalleryImage[];
 }) {
   const prefill = initialValues;
   const importReview = initialValues?.importReview;
@@ -230,6 +234,8 @@ export function SellForm({
   const isEdit = Boolean(listing);
   const [state, setState] = useState<SellState>({});
   const [pending, setPending] = useState(false);
+  // Which button is saving: Save draft says so itself; Publish stays as it is.
+  const [draftPending, setDraftPending] = useState(false);
   const submitting = useRef(false);
   // The save runs inside this transition so a redirect the action throws
   // (createListing redirects on every success) is rethrown into Next's
@@ -251,6 +257,13 @@ export function SellForm({
   // The title stays uncontrolled; this copy only sharpens the shot list.
   const [titleText, setTitleText] = useState(listing?.title ?? prefill?.title ?? "");
   const [images, setImages] = useState<GalleryImage[]>(listing?.images ?? prefill?.images ?? []);
+  // Photos handed in after the first draw join the gallery once each.
+  const [morePhotosSeen, setMorePhotosSeen] = useState(morePhotos);
+  if (morePhotos !== morePhotosSeen) {
+    setMorePhotosSeen(morePhotos);
+    const more = morePhotos ?? [];
+    if (more.length) setImages((current) => [...current, ...more.filter((photo) => !current.some((had) => had.url === photo.url))].slice(0, MAX_PHOTOS));
+  }
   const [shippingMode, setShippingMode] = useState<"flat" | "drvn" | "pickup_only">(
     listing?.shipping_mode ??
       (prefill?.shippingMode === "drvn" || prefill?.shippingMode === "pickup_only" ? prefill.shippingMode : "flat")
@@ -552,7 +565,7 @@ export function SellForm({
   ];
 
   const publishBlocked = !isEdit && !canPublish;
-  const commitLabel = pending
+  const commitLabel = pending && !draftPending
     ? isEdit
       ? "Saving…"
       : "Publishing…"
@@ -691,6 +704,7 @@ export function SellForm({
         }
         submitting.current = true;
         setPending(true);
+        setDraftPending(formData.get("save_draft") !== null);
         // Keep the last saved version: the next save expects it.
         setState((previous) => ({ version: previous.version }));
         startSubmit(async () => {
@@ -1068,16 +1082,18 @@ export function SellForm({
                 id="sell-grade"
                 name="grade"
                 legend="Grade — how honest sellers price"
+                look="rows"
+                // Each grade with what it means, seen before choosing: the
+                // order keeps the grade as the contract.
                 options={[
+                  ...GRADES.map((g) => ({ value: g.value, label: g.label, meaning: g.meaning })),
                   { value: "", label: "Not graded" },
-                  ...GRADES.map((g) => ({ value: g.value, label: g.label })),
                 ]}
                 value={grade}
                 onChange={(next) => {
                   setGrade(next);
                   setAttestAccurate(false);
                 }}
-                hint={GRADES.find((g) => g.value === grade)?.meaning}
               />
               {category && (
                 <FieldGroup
@@ -1268,7 +1284,7 @@ export function SellForm({
                 // AG-7: the member turned their agent down in Settings; the box stays off here.
                 <FieldHint className="!mt-0">
                   {agentRefusal}{" "}
-                  <TextLink href="/settings#agent">
+                  <TextLink href="/settings/agent">
                     Change it →
                   </TextLink>
                 </FieldHint>
@@ -1538,7 +1554,7 @@ export function SellForm({
               value="1"
               disabled={pending || uploading}
             >
-              Save draft
+              {pending && draftPending ? "Saving…" : "Save draft"}
             </Button>
           )}
           {commitButton}
