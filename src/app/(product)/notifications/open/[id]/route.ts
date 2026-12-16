@@ -16,7 +16,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
   const result = await markNotificationRead(id);
   if ("error" in result) {
-    const destination = result.error === "write_failed" ? "/notifications?notice=read_failed" : "/notifications";
+    // A failed write names the notice, so the page can offer to open it again.
+    const destination =
+      result.error === "write_failed" ? `/notifications?notice=read_failed&id=${encodeURIComponent(id)}` : "/notifications";
     return NextResponse.redirect(`${origin}${destination}`);
   }
 

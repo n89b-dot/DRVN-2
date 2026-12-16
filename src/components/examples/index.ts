@@ -92,6 +92,7 @@ import * as MetricCard from "./metric-card.examples";
 import * as MobileActionBar from "./mobile-action-bar.examples";
 import * as MotionPolicy from "./motion-policy.examples";
 import * as Note from "./note.examples";
+import * as NoticeRow from "./notice-row.examples";
 import * as ObjectRow from "./object-row.examples";
 import * as OfferCard from "./offer-card.examples";
 import * as OfferList from "./offer-list.examples";
@@ -262,6 +263,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   MobileActionBar,
   MotionPolicy,
   Note,
+  NoticeRow,
   ObjectRow,
   OfferCard,
   OfferList,

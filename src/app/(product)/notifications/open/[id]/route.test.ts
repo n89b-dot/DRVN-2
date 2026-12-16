@@ -16,7 +16,7 @@ it("redirects to the notification destination only after a successful read recei
 it("returns to notifications with failure feedback when the read receipt was not saved", async () => {
   mocks.markNotificationRead.mockResolvedValue({ error: "write_failed" });
   const response = await GET(new Request("https://drvn.test/notifications/open/notice-1"), { params: Promise.resolve({ id: "notice-1" }) });
-  expect(response.headers.get("location")).toBe("https://drvn.test/notifications?notice=read_failed");
+  expect(response.headers.get("location")).toBe("https://drvn.test/notifications?notice=read_failed&id=notice-1");
 });
 
 it("opens the list, read, when the notice points at a post page that no longer exists", async () => {
