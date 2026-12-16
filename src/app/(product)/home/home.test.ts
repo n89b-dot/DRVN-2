@@ -44,12 +44,12 @@ describe("Home is a page of parts (H-7, H-8)", () => {
   });
 
   it("puts a search form first, for the widths where the top bar has no field (N-2)", () => {
-    const form = page.indexOf('<form action="/marketplace" role="search" className="homesearch">');
+    const form = page.indexOf('<form action="/marketplace" role="search" data-parts-search className="homesearch">');
     expect(form).toBeGreaterThan(0);
     expect(form).toBeLessThan(page.indexOf("<PageHead"));
     expect(page).toContain('<SuggestingSearchField label="Search parts" placeholder="Search parts" endpoint="/api/search/suggest" />');
     const css = readFileSync(join(process.cwd(), "src/app/styles/12-overrides.css"), "utf8");
-    expect(css).toMatch(/@media \(min-width: 980px\) \{\s*\.homesearch \{ display: none; \}/);
+    expect(css).toMatch(/@media \(min-width: 901px\) \{\s*\.homesearch \{ display: none; \}/);
   });
 
   it("keeps Needs you and seller figures off Home (H-6)", () => {

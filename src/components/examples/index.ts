@@ -153,6 +153,7 @@ import * as ValidationSummary from "./validation-summary.examples";
 import * as VehicleCard from "./vehicle-card.examples";
 import * as VehicleGallery from "./vehicle-gallery.examples";
 import * as WebsitePill from "./website-pill.examples";
+import * as Wordmark from "./wordmark.examples";
 
 export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   AccountRowList,
@@ -307,4 +308,5 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   VehicleCard,
   VehicleGallery,
   WebsitePill,
+  Wordmark,
 };

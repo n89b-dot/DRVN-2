@@ -39,6 +39,9 @@ const NAMES: Record<IconName, true> = {
   eye: true,
   "eye-off": true,
   agent: true,
+  plus: true,
+  menu: true,
+  close: true,
 };
 
 const ALL = Object.keys(NAMES) as IconName[];

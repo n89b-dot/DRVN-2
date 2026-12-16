@@ -486,9 +486,10 @@
   padding: 8px 16px;
   background: var(--ink);
   color: var(--on-ink);
-  border-radius: var(--r-ctl);
-  font-family: var(--mono);
-  font-size: var(--text-label);
+  border-radius: var(--radius-pill);
+  font-family: var(--sans);
+  font-size: var(--text-small);
+  font-weight: 600;
   text-decoration: none;
   transform: translateY(-200%);
 }
@@ -789,9 +790,9 @@ a.byline:hover {
   .deck--main--solo { grid-template-columns: minmax(0, 1fr); }
 }
 /* N-2: search is the first thing on Home wherever the top bar has no field
-   (below 980px, the one switch width, see `.bar__search`). */
+   (900px and down, the phone frame: 02-shell.css). */
 .homesearch { margin-top: var(--space-4); }
-@media (min-width: 980px) {
+@media (min-width: 901px) {
   .homesearch { display: none; }
 }
 /* H-13: the category links, one tap from Home. They wrap. A row across both
@@ -836,48 +837,21 @@ a.byline:hover {
 .homesec__note a { color: var(--ink); text-decoration: underline; }
 .homesec__more { display: flex; justify-content: center; }
 
-/* N-2's global search: one field on every page, and it finds parts. It takes
-   the middle of the bar and yields it back at compact widths, where the
-   lockup and the index button need every pixel; there the menu leads with
-   the same field. */
-.bar__search {
-  flex: 1;
-  min-width: 0;
-  /* It used to stop at 420px with half the bar empty beside it. */
-  max-width: 560px;
-  margin: 0 16px;
-}
-/* Signed in on desktop the rail carries the wordmark, so the search is the
-   bar's first thing — its edge sits on the content column's edge below. */
-@media (min-width: 1081px) {
-  .shell[data-signed-in="true"] .bar__search {
-    margin-left: 0;
-  }
-}
-/* The menu's own search — only where the bar's is hidden. */
-.index__search { display: none; margin: 12px 0 0; }
-@media (max-width: 979.98px) {
-  .bar__search { display: none; }
-  /* The menu carries the theme switch at these widths — one is enough. */
-  .bar__theme { display: none; }
-  .index__search { display: block; }
-}
-
 /* On the Marketplace the bar's field is the page's search (N-2, M-1), so at
    the widths where the bar shows it the page's own field is not drawn. It
    stays in the form, so applying a filter still carries the words. */
-@media (min-width: 980px) {
+@media (min-width: 901px) {
   .marketplace-page .finder .search { display: none; }
 }
 /* Below that width the bar has no search, so the page's own field is the
    first thing on the Marketplace (N-2): the search line leads, the title and
-   the category follow it. One switch, 980px, for both halves: where the bar
+   the category follow it. One switch, 900px, for both halves: where the bar
    shows its field the page hides its own, and where the bar hides it the
    page leads with it. The order is the only thing changed: the field stays
    in the form whose filters it submits with, and the form stays where the
    sidebar layout (1024px and up) expects it. The margins that met the search
    line where it used to sit are set for where it sits now. */
-@media (max-width: 979.98px) {
+@media (max-width: 900px) {
   .marketplace-page {
     display: flex;
     flex-direction: column;
