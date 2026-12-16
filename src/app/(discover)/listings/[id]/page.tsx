@@ -605,7 +605,7 @@ export default async function ListingPage({
               what was listed and never more (FT-3, FT-4). */}
           {fitmentWords.length > 0 || listing.compatibility_notes ? (
             <Panel aria-labelledby="part-fit-head">
-              <SectionLabel as="h2" id="part-fit-head">
+              <SectionLabel as="p" id="part-fit-head">
                 Fitment
               </SectionLabel>
               {fitmentWords.length > 0 && (
