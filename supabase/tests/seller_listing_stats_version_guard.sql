@@ -1,5 +1,5 @@
 -- Round 9, finding 8: My listings reads each listing's version in the same
--- read as what the row shows (20261222090000_seller_listing_stats_version.sql),
+-- read as what the row shows (20261223100000_seller_listing_stats_version.sql),
 -- so Publish and Relist make live the version the seller saw or nothing.
 begin;
 

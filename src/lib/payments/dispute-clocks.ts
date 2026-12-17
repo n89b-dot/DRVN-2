@@ -68,8 +68,9 @@ export async function processDisputeClocks(admin: Admin): Promise<DisputeClocksS
     const outcome = await refundNotReceived(admin, row.order_id, row.disputed_at);
     if (outcome.ok) {
       summary.notReceivedRefunded += 1;
-    } else if (outcome.ineligible) {
-      // Resolved or tracked since it was read: nothing to do.
+    } else if (outcome.ineligible || outcome.waiting) {
+      // Resolved or tracked since it was read, or the card provider's
+      // refusals stopped (or are pausing) automatic attempts: nothing to do.
       continue;
     } else if (outcome.pending) {
       // Still being confirmed with the card provider: the refund resume
@@ -78,6 +79,9 @@ export async function processDisputeClocks(admin: Admin): Promise<DisputeClocksS
     } else {
       summary.failed += 1;
       reportError("[dispute-clocks] not-received refund failed", { orderId: row.order_id, error: outcome.error });
+      // A card provider's refusal is on the order's one recovery, which
+      // told staff.
+      if (outcome.recorded) continue;
       await sendAdminAlert({
         kind: "dispute_auto_refund_failed",
         title: "Not-received refund failed",
@@ -107,6 +111,7 @@ export async function processDisputeClocks(admin: Admin): Promise<DisputeClocksS
     } else {
       summary.failed += 1;
       reportError("[dispute-clocks] accepted refund not started", { orderId: row.order_id, error: outcome.error });
+      if (outcome.recorded) continue;
       await sendAdminAlert({
         kind: "accepted_refund_not_started",
         title: "An accepted refund could not be started",

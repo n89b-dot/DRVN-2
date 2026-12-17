@@ -12,6 +12,7 @@ AS $function$
      and o.disputed_at < p_cutoff
      and o.refund_offered_at is null
      and not private.order_under_bank_dispute(o.id)
+     and private.order_refund_attempts_hold(o.id) is null
    order by o.updated_at, o.id
    limit least(greatest(coalesce(p_limit, 5), 1), 50);
 $function$;

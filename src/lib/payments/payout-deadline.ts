@@ -131,8 +131,9 @@ export async function processPayoutDeadlines(
             summary.refunded += 1;
             continue;
           }
-          // refundOrder opened a recovery case for a provider failure
-          // (which alerts); this is the sweep's own trail.
+          // A card provider's refusal is on the order's one recovery (which
+          // tells staff, and stops automatic attempts after a final refusal
+          // or the fourth temporary one); this is the sweep's own trail.
           summary.failed += 1;
           reportError("[payout-deadline] refund failed", { orderId: order.order_id, error: outcome.error });
           continue;

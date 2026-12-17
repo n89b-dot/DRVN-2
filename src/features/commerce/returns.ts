@@ -145,7 +145,8 @@ export async function completeReturn(
  *    by re-approving a fresh return).
  *  - delivered past seller_respond_by → received (silence = acceptance),
  *    then completed via the refund path above.
- *  - received (a confirm whose refund crashed) → retried.
+ *  - received (a confirm whose refund crashed) → retried, unless the card
+ *    provider's refusals stopped the order's automatic refund.
  */
 export async function processReturnTimers(
   admin: Admin
@@ -185,11 +186,15 @@ export async function processReturnTimers(
       .eq("status", "delivered").throwOnError();
   }
 
-  const { data: receivable } = await admin
-    .from("returns")
-    .select("*")
-    .eq("status", "received")
-    .order("updated_at").limit(3).throwOnError();
+  // Received returns due their refund. An order whose automatic refund the
+  // card provider's refusals stopped, or that is waiting out its gap, is
+  // left out (returns_due_completion), so it never takes a place here.
+  const { data: due, error: dueError } = await admin.rpc("returns_due_completion", { p_limit: 3 });
+  if (dueError) throw new Error(`Return completion lookup failed: ${dueError.message}`);
+  const dueIds = (due ?? []).map((row) => row.id);
+  const { data: receivable } = dueIds.length
+    ? await admin.from("returns").select("*").in("id", dueIds).eq("status", "received").order("updated_at").throwOnError()
+    : { data: [] };
   for (const row of receivable ?? []) {
     const result = await completeReturn(admin, row);
     await admin.from("returns").update({ updated_at: new Date().toISOString() }).eq("id", row.id).throwOnError();

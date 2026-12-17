@@ -46,17 +46,24 @@ create table public.refund_operations (
   replaces_adjustment_id uuid,
   replacement_transfer_reference text,
   request_key text,
-  dispute_opened_at timestamp with time zone
+  dispute_opened_at timestamp with time zone,
+  failure_kind text,
+  failed_at timestamp with time zone,
+  failure_cleared_at timestamp with time zone
 );
 
 alter table public.refund_operations enable row level security;
 
 -- Comments
 comment on column public.refund_operations.dispute_opened_at is 'The case (orders.disputed_at) this refund was reserved under; settlement closes only that case (20261221210000).';
+comment on column public.refund_operations.failure_kind is 'Why the card provider refused this refund: final (it can never succeed) or temporary (it may pass later).';
+comment on column public.refund_operations.failed_at is 'When this refund was refused; an automatic one (actor_role system) counts toward stopping automatic attempts until failure_cleared_at is set.';
+comment on column public.refund_operations.failure_cleared_at is 'When staff tried the refund again from the console, or a refund of the same case went through: the refusal no longer holds automatic attempts back.';
 
 -- Constraints
 alter table public.refund_operations add constraint account_deletion_hold_watch TRIGGER DEFERRABLE INITIALLY DEFERRED;
 alter table public.refund_operations add constraint refund_operations_amount_cents_check CHECK (amount_cents > 0);
+alter table public.refund_operations add constraint refund_operations_failure_kind_check CHECK (failure_kind IS NULL OR (failure_kind = ANY (ARRAY['final'::text, 'temporary'::text])));
 alter table public.refund_operations add constraint refund_operations_idempotency_key_key UNIQUE (idempotency_key);
 alter table public.refund_operations add constraint refund_operations_order_id_fkey FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE;
 alter table public.refund_operations add constraint refund_operations_pkey PRIMARY KEY (id);
@@ -73,6 +80,7 @@ CREATE UNIQUE INDEX refund_operations_live_request_key_idx ON public.refund_oper
 CREATE INDEX refund_operations_order_idx ON public.refund_operations USING btree (order_id);
 CREATE INDEX refund_operations_recovery_id_idx ON public.refund_operations USING btree (recovery_id) WHERE (recovery_id IS NOT NULL);
 CREATE UNIQUE INDEX refund_operations_refund_ref_idx ON public.refund_operations USING btree (refund_reference) WHERE (refund_reference IS NOT NULL);
+CREATE INDEX refund_operations_refusals_idx ON public.refund_operations USING btree (order_id) WHERE ((status = 'failed'::text) AND (failed_at IS NOT NULL) AND (failure_cleared_at IS NULL));
 CREATE UNIQUE INDEX refund_operations_reversal_operation_idx ON public.refund_operations USING btree (reversal_operation_key) WHERE (reversal_operation_key IS NOT NULL);
 CREATE INDEX refund_operations_reversal_reclaim_idx ON public.refund_operations USING btree (reversal_lease_expires_at, updated_at) WHERE (status = 'reversal_pending'::text);
 CREATE UNIQUE INDEX refund_operations_reversal_reference_idx ON public.refund_operations USING btree (reversal_reference) WHERE (reversal_reference IS NOT NULL);

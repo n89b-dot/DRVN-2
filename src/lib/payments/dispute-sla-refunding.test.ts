@@ -107,3 +107,19 @@ describe("the day-10 sweep and refunds already on their way", () => {
     expect(mocks.refundOrder).toHaveBeenCalledWith(admin, expect.objectContaining({ orderId: "order-1", resolveDispute: true }));
   });
 });
+
+describe("the day-10 sweep and a refund the card provider refused (refund retries)", () => {
+  it("sends no alert of its own for a recorded refusal: the order's one recovery told staff", async () => {
+    mocks.refundOrder.mockResolvedValue({ ok: false, refused: true, recorded: true, error: "No such payment_intent" });
+    const admin = fakeAdmin([ignored], { data: [], error: null });
+    await expect(processDisputeSla(admin as never)).resolves.toMatchObject({ autoRefunded: 0, failed: 1 });
+    expect(mocks.sendAdminAlert).not.toHaveBeenCalled();
+  });
+
+  it("leaves a refused refund waiting out its gap quietly", async () => {
+    mocks.refundOrder.mockResolvedValue({ ok: false, waiting: true, code: "refund_backoff", error: "later" });
+    const admin = fakeAdmin([ignored], { data: [], error: null });
+    await expect(processDisputeSla(admin as never)).resolves.toMatchObject({ autoRefunded: 0, failed: 0 });
+    expect(mocks.sendAdminAlert).not.toHaveBeenCalled();
+  });
+});

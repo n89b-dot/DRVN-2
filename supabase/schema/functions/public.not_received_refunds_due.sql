@@ -13,6 +13,7 @@ AS $function$
      and o.dispute_escalated_at is not null
      and coalesce(o.dispute_respond_by, o.disputed_at) <= now()
      and private.not_received_refund_due(o.id)
+     and private.order_refund_attempts_hold(o.id) is null
    order by o.dispute_respond_by nulls first, o.id
    limit least(greatest(coalesce(p_limit, 10), 1), 50);
 $function$;
