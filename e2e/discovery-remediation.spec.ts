@@ -923,12 +923,20 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
                 "the kinds row starts at the page's edge",
               ).toBe(16);
             }
-            // The sentence's size: 28px on a narrow phone, its largest (64px)
-            // on a wide screen, 32px between.
-            await expect(
-              page.getByRole("heading", { level: 1 }),
-              "the sentence's size",
-            ).toHaveCSS("font-size", width >= 1200 ? "64px" : width <= 480 ? "28px" : "32px");
+            // The sentence's size (round 9): sized to its column on a phone
+            // (as large as "99+ Performance parts for your" and a long name
+            // allow, about 26.7px at 390), its largest (64px) on a wide
+            // screen, 32px between.
+            const size = await page
+              .getByRole("heading", { level: 1 })
+              .evaluate((h1) => ({
+                font: parseFloat(getComputedStyle(h1).fontSize),
+                column: h1.closest("header")!.getBoundingClientRect().width,
+              }));
+            if (width >= 1280) expect(size.font, "the sentence's size").toBe(64);
+            else if (width <= 900)
+              expect(size.font, "the sentence's size").toBeCloseTo(Math.min(32, size.column / 13.4), 0);
+            else expect(size.font, "the sentence's size").toBe(32);
             if (theme === "dark")
               await expect(page.locator("html")).toHaveAttribute(
                 "data-theme",
@@ -1424,8 +1432,10 @@ test("home wall: taps build on each other, and Back from a part keeps your place
         band.getByRole("button", { name: carName }),
         "the car is chosen at once",
       ).toHaveAttribute("aria-pressed", "true");
-      await expect(page.getByRole("heading", { level: 1 })).toContainText(
-        carName,
+      // The heading keeps its words until the server has answered the last
+      // tap: it changes once, never to the wanted words first (round 9).
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+        "Parts for sale, yours first",
       );
       const kinds = page.getByRole("group", { name: "What kind of part" });
       await kinds.getByRole("button", { name: "Engine" }).click();

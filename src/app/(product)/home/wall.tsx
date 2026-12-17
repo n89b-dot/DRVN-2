@@ -158,13 +158,17 @@ export function WallProvider({
  * change, to the last.
  */
 export function WallSentence({ said }: { said: SaidPiece[] }) {
-  const { state, go } = useWall();
+  const { state, drawn, go } = useWall();
   // The words that were showing, kept for the moment they fade out over the
   // new ones (derived from the change, during render, so both draw at once).
   const words = said.map((part) => part.text).join("");
   const [shown, setShown] = useState({ words, said });
   const [leaving, setLeaving] = useState<{ words: string; said: SaidPiece[] } | null>(null);
-  if (shown.words !== words) {
+  // Only the answer to the last tap changes the words: an earlier tap's
+  // answer that arrives while a later one is still out is passed over, so
+  // quick taps end in one change, to the last.
+  const answered = wallHref(state) === wallHref(drawn);
+  if (answered && shown.words !== words) {
     setLeaving(shown);
     setShown({ words, said });
   }
