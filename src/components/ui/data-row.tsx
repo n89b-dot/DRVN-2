@@ -11,8 +11,7 @@ import { cx } from "@/lib/format";
  * - control row: pass `children` (an input/select with `.ctl`) — renders a
  *   `<label>` with `.bline--ctl` so the label column is the control's label.
  *
- * Previously forked as route-local `CtlLine`/`ReadOnlyLine` in Settings and
- * a bespoke `bline--own` row on the car sheet.
+ * Previously forked as route-local `CtlLine`/`ReadOnlyLine` in Settings.
  *
  * `end` is the third column the car sheet always needed: an action or a state
  * chip that belongs to this row — "For sale £420", "Sell it". It is distinct
