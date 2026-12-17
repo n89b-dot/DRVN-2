@@ -1144,6 +1144,14 @@
     font-variant-numeric: tabular-nums lining-nums;
     white-space: nowrap;
   }
+  /* A figure ends at its column's right edge and the next column's words
+     start at their left: room between them, on a screen wide enough to be
+     a table (a phone stacks the cells). */
+  @media (min-width: 641px) {
+    .dtable__table .dtable__n + :not(.dtable__n) {
+      padding-left: 24px;
+    }
+  }
   .dtable__table .dtable__dim {
     color: var(--ink-3);
   }

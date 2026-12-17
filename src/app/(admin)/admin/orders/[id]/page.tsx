@@ -228,9 +228,11 @@ export default async function AdminOrderPage({
         <div className="grid grid-cols-1 content-start gap-6">
           <Block as="section" aria-label="What support can do">
             <TileHead label="What support can do" />
+            {/* Flush with the heading and with Fulfilment's rows below. */}
             <div className="mt-2 grid">
               {refundable > 0 && payment?.provider_reference ? (
                 <SettingRow
+                  className="px-0"
                   title={disputed ? "Force refund" : "Refund order"}
                   value={
                     order.transfer_reference
@@ -263,12 +265,14 @@ export default async function AdminOrderPage({
                 />
               ) : (
                 <SettingRow
+                  className="px-0"
                   title="Refund"
                   value={payment?.provider_reference ? "Fully refunded: nothing is left to send back." : "No captured payment to refund."}
                 />
               )}
               {disputed && (
                 <SettingRow
+                  className="px-0"
                   title="Resolve for seller"
                   value="Closes the dispute with no refund and restores the order to its pre-dispute status. Both parties are notified."
                   control={
@@ -287,12 +291,14 @@ export default async function AdminOrderPage({
               )}
               {reopenUnknown && (
                 <SettingRow
+                  className="px-0"
                   title="Reopen dispute"
                   value="The dispute history couldn't be read, so whether this order can be reopened isn't known. Reload to try again."
                 />
               )}
               {reopenable && (
                 <SettingRow
+                  className="px-0"
                   title="Reopen dispute"
                   value="Starts a follow-up case with support on a fresh clock. The earlier decision stays on record."
                   control={
@@ -310,6 +316,7 @@ export default async function AdminOrderPage({
                 />
               )}
               <SettingRow
+                className="px-0"
                 title="Message parties"
                 value="Both buyer and seller receive this as a notification from DRVN support."
                 control={
@@ -336,7 +343,7 @@ export default async function AdminOrderPage({
                 {
                   label: "Shipped",
                   value: order.shipped_at
-                    ? `${days(order.shipped_at)} · ${[order.carrier, order.tracking_number].filter(Boolean).join(" ")}`
+                    ? [days(order.shipped_at), [order.carrier, order.tracking_number].filter(Boolean).join(" ")].filter(Boolean).join(" · ")
                     : "not yet",
                 },
                 { label: "Delivered", value: order.delivered_at ? days(order.delivered_at) : "not yet" },
