@@ -113,8 +113,9 @@ export function ProfileHeader({
   );
 }
 
-/** Ruled key/value spec table (Wheels & Tires etc.). */
-export function KeyValueTable({ rows }: { rows: { label: string; value: string }[] }) {
+/** Ruled key/value spec table (Wheels & Tires etc.); a value may carry its
+ *  own emphasis ("<b>Dispatched</b> — UPS 1Z…", a staff record's timeline). */
+export function KeyValueTable({ rows }: { rows: { label: string; value: ReactNode }[] }) {
   return (
     <table className="spec">
       <tbody>
