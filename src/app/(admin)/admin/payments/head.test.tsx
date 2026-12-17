@@ -36,8 +36,8 @@ const { default: AdminPaymentsPage } = await import("./page");
 const zero = { pipeline: 0, stuckTransfers: 0, stuckCarryPayouts: 0, refundOps: 0, failingRefunds: 0, alertBacklog: 0 };
 const empty = { recoveries: [], openRecoveryTotal: 0, totals: zero, stuckIntents: [], stuckCarryPayouts: [], refundOps: [], alertBacklog: [], recentEvents: [] };
 
-const render = async () => {
-  const html = renderToStaticMarkup(await AdminPaymentsPage({ searchParams: Promise.resolve({}) }));
+const render = async (searchParams: { q?: string } = {}) => {
+  const html = renderToStaticMarkup(await AdminPaymentsPage({ searchParams: Promise.resolve(searchParams) }));
   return html.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
 };
 
@@ -67,5 +67,25 @@ describe("Payments' head (7.3b)", () => {
     mocks.ops = { ...empty, totals: { ...zero, pipeline: 612 }, stuckIntents: Array.from({ length: 100 }, (_, i) => intent(i)) };
     const text = await render();
     expect(text).toContain("Transfer pipeline: 612, 100 shown");
+  });
+
+  it("with a search that leaves no rows, says nothing matches rather than all clear, with a way back", async () => {
+    mocks.ops = { ...empty, openRecoveryTotal: 3, totals: { pipeline: 7, stuckTransfers: 2, stuckCarryPayouts: 1, refundOps: 4, failingRefunds: 1, alertBacklog: 5 } };
+    const text = await render({ q: "zzz" });
+    for (const allClear of ["Nothing open", "No held or stuck transfers", "No stuck credit payouts", "No refund operations in flight", "Nothing undelivered"]) {
+      expect(text).not.toContain(allClear);
+    }
+    expect(text.match(/Nothing matches/g)?.length).toBe(5);
+    expect(text).toContain("None of the 3 here matches “zzz”.");
+    expect(text).toContain("Refund operations: 4 not completed, 0 shown");
+    expect(text.match(/Clear the search/g)?.length).toBe(5);
+  });
+
+  it("with a search and empty queues, keeps the all-clear words", async () => {
+    const text = await render({ q: "zzz" });
+    for (const allClear of ["Nothing open", "No held or stuck transfers", "No stuck credit payouts", "No refund operations in flight", "Nothing undelivered"]) {
+      expect(text).toContain(allClear);
+    }
+    expect(text).not.toContain("Nothing matches");
   });
 });

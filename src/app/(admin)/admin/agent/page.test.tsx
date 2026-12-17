@@ -153,4 +153,16 @@ describe("/admin/agent kill switch state (R-audit-killstate)", () => {
     expect(html).not.toMatch(/>Running\.</);
     expect(html).toContain(">Lift<");
   });
+
+  it("says the caps couldn't be read when no row comes back, never $0.00, and offers no Save caps", async () => {
+    mocks.tables.set("agent_controls", { data: [], error: null });
+    mocks.tables.set("agent_spend_limits", { data: null, error: null });
+    const html = await render();
+    const text = words(html);
+    expect(text).not.toContain("$0.00");
+    expect(text).toContain("Everyone, per day Couldn't read");
+    expect(text).toContain("The cap couldn't be read");
+    expect(html).not.toContain("Save caps");
+  });
 });
+

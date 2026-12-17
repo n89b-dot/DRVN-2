@@ -68,6 +68,28 @@ function sentence(word: string): string {
 }
 
 /**
+ * A section's empty list. The all-clear words ("Nothing open") only when the
+ * queue holds none; when it holds some but a search leaves no rows, it says
+ * nothing matches, with a way back to every row.
+ */
+function QueueEmpty({ total, q, title, body }: { total: number; q?: string; title: string; body: string }) {
+  if (total > 0) {
+    return q ? (
+      <ConsoleEmpty
+        className="mt-2"
+        title="Nothing matches"
+        body={`None of the ${total} here matches “${q}”.`}
+        actionHref="/admin/payments"
+        actionLabel="Clear the search"
+      />
+    ) : (
+      <ConsoleEmpty className="mt-2" title="None could be listed" body={`${total} are here, but none came back. Reload to try again.`} />
+    );
+  }
+  return <ConsoleEmpty className="mt-2" title={title} body={body} />;
+}
+
+/**
  * The money nobody would otherwise look for: open recovery cases (failed
  * reversals, unattributed partials), transfers that can't move (sellers who
  * sold before onboarding), and the webhook event stream. Every open row here
@@ -202,8 +224,9 @@ export default async function AdminPaymentsPage({
             ))}
           </RowList>
         ) : (
-          <ConsoleEmpty
-            className="mt-2"
+          <QueueEmpty
+            total={ops.openRecoveryTotal}
+            q={q}
             title="Nothing open"
             body="Failed reversals and refunds land here."
           />
@@ -254,8 +277,9 @@ export default async function AdminPaymentsPage({
           rows={ops.stuckIntents}
           rowKey={(i) => i.order_id}
           empty={
-            <ConsoleEmpty
-              className="mt-2"
+            <QueueEmpty
+              total={ops.totals.pipeline}
+              q={q}
               title="No held or stuck transfers"
               body="Sellers who sold before finishing payout onboarding appear here instead of vanishing into an error log."
             />
@@ -366,8 +390,9 @@ export default async function AdminPaymentsPage({
             ))}
           </RowList>
         ) : (
-          <ConsoleEmpty
-            className="mt-2"
+          <QueueEmpty
+            total={ops.totals.stuckCarryPayouts}
+            q={q}
             title="No stuck credit payouts"
             body="A seller credit the worker gave up paying out lands here with Retry and Cancel, not only an alert."
           />
@@ -381,9 +406,12 @@ export default async function AdminPaymentsPage({
           rowKey={(r) => r.id}
           empty={
             <>
-              <SectionLabel>Refund operations</SectionLabel>
-              <ConsoleEmpty
-                className="mt-2"
+              <SectionLabel>
+                Refund operations: {ops.totals.refundOps} not completed{shown(ops.totals.refundOps, ops.refundOps.length)}
+              </SectionLabel>
+              <QueueEmpty
+                total={ops.totals.refundOps}
+                q={q}
                 title="No refund operations in flight"
                 body="Every refund is recorded step by step, so anything a crash abandons appears here and the next worker pass resumes it."
               />
@@ -442,8 +470,9 @@ export default async function AdminPaymentsPage({
             ))}
           </RowList>
         ) : (
-          <ConsoleEmpty
-            className="mt-2"
+          <QueueEmpty
+            total={ops.totals.alertBacklog}
+            q={q}
             title="Nothing undelivered"
             body="Every alert is kept until it is delivered: a failed delivery is retried, with a growing wait, here."
           />

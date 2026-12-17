@@ -153,7 +153,7 @@ function WhatItDoes() {
 }
 
 /**
- * The Agent tab (A3a, docs/design/agent-a3 02): what the member's agent is
+ * The Agent tab (A3a): what the member's agent is
  * doing, in three segments so money decisions are never buried — Needs you
  * (each row with its one action), Working, Done — and below them the quiet
  * record of what it did, each with a way to see why. Then the chat (A3c),
