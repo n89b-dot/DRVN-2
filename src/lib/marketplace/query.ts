@@ -124,14 +124,9 @@ export async function hydrateListingCards(
   const sellerIds = [...new Set(rows.map((r) => r.seller_id).filter(Boolean))] as string[];
   const sourceCarIds = [...new Set(rows.map((r) => r.source_car_id).filter(Boolean))] as string[];
 
-  const [
-    { data: images },
-    watchCounts,
-    { data: sellerProfiles },
-    { data: sellerReviews },
-    { data: sourceCars },
-    { data: activeCounts },
-  ] = await Promise.all([
+  // Only what the card shows (M-14): no seller rating, no count of the
+  // seller's parts and no watchers, so none of them is read (round 9, 34).
+  const [{ data: images }, { data: sellerProfiles }, { data: sourceCars }] = await Promise.all([
       // The cover only. A card shows one photo, and this used to read every
       // photo of every listing on the page (up to a dozen each) and keep the
       // first. Both save paths number a listing's photos from 0
@@ -146,17 +141,11 @@ export async function hydrateListingCards(
         .eq("position", 0)
         // At most one row a listing.
         .limit(ids.length),
-      fetchWatchCounts(supabase, ids),
       sellerIds.length
         ? supabase
             .from("profiles")
             .select("id, display_name, username, avatar_url")
             .in("id", sellerIds)
-        : Promise.resolve({ data: [] }),
-      // Every review, counted and averaged by the database: fetching the
-      // rows stopped at 1,000 across the page's sellers (N30).
-      sellerIds.length
-        ? supabase.rpc("seller_review_summaries", { p_sellers: sellerIds })
         : Promise.resolve({ data: [] }),
       // The car the part came off, named and linked on the card, but only
       // when that car is public: a private car is never named, to anyone
@@ -165,11 +154,6 @@ export async function hydrateListingCards(
       // never names a private one.
       sourceCarIds.length
         ? supabase.from("cars").select("id, year, make, model, slug, is_public").in("id", sourceCarIds).eq("is_public", true)
-        : Promise.resolve({ data: [] }),
-      // M-5's "N for sale": one RPC for every seller on the page rather than
-      // a count query per card.
-      sellerIds.length
-        ? supabase.rpc("seller_active_counts", { p_sellers: sellerIds })
         : Promise.resolve({ data: [] }),
     ]);
 
@@ -200,34 +184,18 @@ export async function hydrateListingCards(
     }
   }
 
-  const ratingBySeller = new Map(
-    ((sellerReviews ?? []) as { seller_id: string; review_count: number; rating_avg: number }[]).map((row) => [
-      row.seller_id,
-      { avg: Number(row.rating_avg), n: Number(row.review_count) },
-    ])
-  );
-  const activeBySeller = new Map(
-    ((activeCounts ?? []) as { seller_id: string; total: number }[]).map((row) => [
-      row.seller_id,
-      Number(row.total),
-    ])
-  );
-
   const sellerById = new Map(
-    (sellerProfiles ?? []).map((p) => {
-      const agg = ratingBySeller.get(p.id);
-      return [
-        p.id,
-        {
-          name: p.display_name ?? (p.username ? `@${p.username}` : "Seller"),
-          username: p.username,
-          avatar_url: p.avatar_url,
-          active_count: activeBySeller.get(p.id) ?? 0,
-          rating: agg ? agg.avg.toFixed(1) : null,
-          review_count: agg?.n ?? 0,
-        },
-      ] as const;
-    })
+    (sellerProfiles ?? []).map(
+      (p) =>
+        [
+          p.id,
+          {
+            name: p.display_name ?? (p.username ? `@${p.username}` : "Seller"),
+            username: p.username,
+            avatar_url: p.avatar_url,
+          },
+        ] as const
+    )
   );
 
   const sourceById = new Map((sourceCars ?? []).filter((c) => c.is_public).map((c) => [c.id, c]));
@@ -253,7 +221,6 @@ export async function hydrateListingCards(
       // The seller's own first line, not a generated summary — a card that
       // paraphrases is a card that can be wrong.
       summary: firstLine(r.description),
-      watch_count: watchCounts?.get(r.id),
       seller: r.seller_id ? (sellerById.get(r.seller_id) ?? null) : null,
       seller_id: r.seller_id ?? null,
       source_car_name: sourceName || null,
