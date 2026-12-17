@@ -59,16 +59,23 @@ export type NextActionInput = {
 };
 
 /** Where a dispute stands, before any return: DRVN deciding, a refund offer
- *  standing (an expired offer is no offer, N92), or open. */
-export type DisputeTurn = { kind: "escalated" } | { kind: "offer"; cents: number; endsAt: Date | null } | { kind: "open" };
+ *  standing (an expired offer is no offer, N92), an accepted offer's refund
+ *  being made, or open. */
+export type DisputeTurn =
+  | { kind: "escalated" }
+  | { kind: "offer"; cents: number; endsAt: Date | null }
+  | { kind: "refunding"; cents: number }
+  | { kind: "open" };
 
 export function disputeTurn(order: NextActionInput, nowMs: number): DisputeTurn {
   if (order.dispute_escalated_at) return { kind: "escalated" };
   const cents = order.refund_offer_cents ?? null;
   const endsAt = order.refund_offer_expires_at ? new Date(order.refund_offer_expires_at) : null;
-  if (cents && (!order.refund_offered_at || (endsAt && endsAt.getTime() > nowMs))) {
-    return { kind: "offer", cents, endsAt };
-  }
+  // An offer stands only with its own time and before it ends. An amount
+  // with no time is an offer the buyer accepted, claimed while its refund is
+  // made (acceptRefund nulls the time): never offered again.
+  if (cents && !order.refund_offered_at) return { kind: "refunding", cents };
+  if (cents && endsAt && endsAt.getTime() > nowMs) return { kind: "offer", cents, endsAt };
   return { kind: "open" };
 }
 
@@ -110,6 +117,7 @@ export function nextAction(order: NextActionInput, isSale: boolean, nowMs: numbe
           ? `You offered ${formatPrice(turn.cents)} — waiting on the buyer`
           : `The seller offered ${formatPrice(turn.cents)}`;
       }
+      if (turn.kind === "refunding") return `The ${formatPrice(turn.cents)} refund is being made`;
       return isSale ? "Respond to the dispute" : "Dispute open";
     }
     default:
@@ -137,6 +145,7 @@ export function nextActionIsYours(order: NextActionInput, isSale: boolean, nowMs
       const turn = disputeTurn(order, nowMs);
       if (turn.kind === "escalated") return false;
       if (turn.kind === "offer") return !isSale;
+      if (turn.kind === "refunding") return false;
       return isSale;
     }
     default:

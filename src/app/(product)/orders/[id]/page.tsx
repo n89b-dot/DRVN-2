@@ -408,9 +408,11 @@ export default async function OrderDetailPage({
     sellerResponseDueBy && nowMs > sellerResponseDueBy.getTime(),
   );
   // N92: an offer stands for 48 hours; an expired one is no offer at all.
+  // It stands only with its own time: an amount with none is an accepted
+  // offer, claimed while its refund is made (disputeTurn's "refunding").
   const offerExpiresAt = order.refund_offer_expires_at ? new Date(order.refund_offer_expires_at) : null;
   const liveOffer = Boolean(
-    order.refund_offer_cents && (!order.refund_offered_at || (offerExpiresAt && offerExpiresAt.getTime() > nowMs)),
+    order.refund_offer_cents && order.refund_offered_at && offerExpiresAt && offerExpiresAt.getTime() > nowMs,
   );
   // Escalation gate (escalate_order_dispute re-checks all of it): either
   // party, inside the window, not already escalated; the buyer waits out a
@@ -738,6 +740,12 @@ export default async function OrderDetailPage({
                     {offerExpiresAt
                       ? ` The offer ends ${dayTimeIn(offerExpiresAt, zone)} (${REFUND_OFFER_HOURS} hours).`
                       : ""}
+                  </Note>
+                </div>
+              ) : order.refund_offer_cents && !order.refund_offered_at ? (
+                <div className="mt-3 grid gap-2">
+                  <Note>
+                    {`The ${formatPrice(order.refund_offer_cents)} refund was accepted and is being made.`}
                   </Note>
                 </div>
               ) : (
