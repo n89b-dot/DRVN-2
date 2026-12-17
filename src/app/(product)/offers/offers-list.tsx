@@ -1,7 +1,7 @@
 import { OfferList, OfferRow, StatusChip } from "@/components/commerce";
 import { AskAgentButton } from "@/features/agent/ask-agent-button";
 import { Alert, ButtonLink, EmptyState, FilterGroup, FilterLink, Note, Pagination, RowMeta, TextLink } from "@/components/ui";
-import { dateSaid, timeLeftSaid } from "@/lib/format";
+import { dayIn, timeLeftSaid } from "@/lib/format";
 import { reportError } from "@/lib/monitoring";
 import { liveAmountCents } from "@/lib/offer-amount";
 import { readOffersNeedingAttention } from "@/lib/shell-counts";
@@ -255,10 +255,13 @@ export function OffersListPane({
   params,
   activeId,
   ask = false,
+  zone = null,
 }: {
   data: OffersListData;
   params: OffersParams;
   activeId?: string;
+  /** The reader's zone, for the dates (UTC before it is known). */
+  zone?: string | null;
   /** The list's one "Ask your agent" (AG-10), when `showAskAgent` allows it:
    *  about the listing the list is narrowed to, or about these offers. */
   ask?: boolean;
@@ -337,7 +340,7 @@ export function OffersListPane({
                     <>
                       {/* A date or a time left moves down whole, never split. */}
                       {data.role === "received" ? `${offer.name} offered` : `To ${offer.name}`} ·{" "}
-                      <span className="whitespace-nowrap">{dateSaid(offer.createdAt)}</span>
+                      <span className="whitespace-nowrap">{dayIn(offer.createdAt, zone)}</span>
                       {live && timeLeft(offer.expiresAt) && (
                         <>
                           {" · "}

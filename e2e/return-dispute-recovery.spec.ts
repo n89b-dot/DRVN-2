@@ -85,7 +85,7 @@ test("dispute and return controls stay retryable after failed Server Action requ
     await propose.click();
     // Once a return is running the proposal form is replaced by the return's
     // own panel (orders/[id]/page.tsx hides it), so its confirmation goes too.
-    await expect(page.getByText("awaiting shipment", { exact: true })).toBeVisible();
+    await expect(page.getByText("To be sent back", { exact: true })).toBeVisible();
     const returns = await admin.from("returns").select("id,status").eq("order_id", order.data.id);
     if (returns.error) throw returns.error;
     expect(returns.data).toHaveLength(1);

@@ -1,4 +1,5 @@
 import type { OrderStatus } from "@/lib/database.types";
+import { dayIn, dayTimeIn } from "@/lib/format";
 import { formatPrice } from "@/lib/payments/fee";
 
 import { disputeTurn, nextAction } from "../next-action";
@@ -42,6 +43,9 @@ export type OrderTop = {
 };
 
 export type OrderTopInput = {
+  /** The reader's zone (readerTimeZone()), for every date and time said;
+   *  null when it isn't known yet: days are UTC's, and a time says UTC. */
+  zone: string | null;
   order: {
     status: OrderStatus;
     is_collection: boolean;
@@ -80,7 +84,9 @@ export type OrderTopInput = {
 };
 
 const DAY = 86_400_000;
-const day = (date: Date) => date.toLocaleDateString();
+/** A day as the app says it, in the reader's zone: "Dec 18" (the year only
+ *  when not this one). With the zone not known, UTC's day. */
+const day = (date: Date, zone: string | null) => dayIn(date, zone);
 
 /** Whole days from now until `date`, or nothing once it has passed. */
 function daysUntil(date: Date | null, nowMs: number): number | null {
@@ -114,7 +120,7 @@ function split(text: string): Pick<OrderTop, "lead" | "rest"> {
  * is one; an order with nothing left to do says how it ended.
  */
 export function orderTop(input: OrderTopInput): OrderTop {
-  const { order, isSeller, nowMs } = input;
+  const { order, isSeller, nowMs, zone } = input;
   const isBuyer = !isSeller;
 
   if (input.confirmingPayment) return { lead: "Confirming your payment", note: "confirming" };
@@ -131,7 +137,7 @@ export function orderTop(input: OrderTopInput): OrderTop {
           const by = at(order.available_by);
           return {
             lead: "Mark it ready",
-            rest: by ? `for pickup by ${day(by)}` : "for pickup",
+            rest: by ? `for pickup by ${day(by, zone)}` : "for pickup",
             when: when(by, nowMs, "left to make it available"),
             action: "ready_pickup",
           };
@@ -139,7 +145,7 @@ export function orderTop(input: OrderTopInput): OrderTop {
         const by = at(order.dispatch_by);
         return {
           lead: "Dispatch it",
-          rest: by ? `by ${day(by)}` : undefined,
+          rest: by ? `by ${day(by, zone)}` : undefined,
           when: when(by, nowMs, "left to dispatch"),
           action: input.canDispatch ? (input.hasLabel ? "dispatch_jump" : "dispatch") : undefined,
         };
@@ -166,7 +172,7 @@ export function orderTop(input: OrderTopInput): OrderTop {
         const by = at(order.is_collection ? order.available_by : order.deliver_by);
         return {
           lead: "It's late.",
-          rest: by ? `${order.is_collection ? "The seller should have made it available by" : "It should have arrived by"} ${day(by)}` : undefined,
+          rest: by ? `${order.is_collection ? "The seller should have made it available by" : "It should have arrived by"} ${day(by, zone)}` : undefined,
           when: when(input.notReceivedClosesAt, nowMs, "left to report it never arrived"),
           action: "report_not_received",
           note: "not_received_open",
@@ -198,7 +204,7 @@ export function orderTop(input: OrderTopInput): OrderTop {
     case "refunded": {
       const cents = input.paymentRefundedCents || order.refunded_cents || null;
       const on = at(order.refunded_at);
-      const sent = cents ? `${formatPrice(cents)} was sent back${isSeller ? " to the buyer" : ""}${on ? ` on ${day(on)}` : ""}` : undefined;
+      const sent = cents ? `${formatPrice(cents)} was sent back${isSeller ? " to the buyer" : ""}${on ? ` on ${day(on, zone)}` : ""}` : undefined;
       return { lead: "Refunded.", rest: sent, note: isBuyer ? "refunded_bank" : undefined };
     }
     case "cancelled":
@@ -212,10 +218,31 @@ export function orderTop(input: OrderTopInput): OrderTop {
   }
 }
 
+/** A return's state in words, for its tile's badge (0055's states). */
+const RETURN_WORDS: Record<string, string> = {
+  requested: "Requested",
+  approved: "Agreed",
+  awaiting_shipment: "To be sent back",
+  in_transit: "On its way back",
+  delivered: "Back with the seller",
+  received: "Being checked",
+  completed: "Completed",
+  rejected: "Declined",
+  expired: "Lapsed",
+  cancelled: "Withdrawn",
+  escalated: "With DRVN support",
+};
+
+export function returnStateWord(status: string): string {
+  const words = RETURN_WORDS[status] ?? status.replace(/_/g, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 /** A return's next step, whose it is, and by when. */
 function returnStep(
   ret: NonNullable<OrderTopInput["activeReturn"]>,
   isSeller: boolean,
+  zone: string | null,
 ): { lead: string; rest?: string; yours: boolean; by: Date | null } | null {
   const shipBy = at(ret.ship_by);
   const respondBy = at(ret.seller_respond_by);
@@ -227,8 +254,8 @@ function returnStep(
     case "approved":
     case "awaiting_shipment":
       return isSeller
-        ? { lead: "Return agreed.", rest: `Waiting on the buyer to send it back${shipBy ? ` by ${day(shipBy)}` : ""}`, yours: false, by: shipBy }
-        : { lead: "Send the part back", rest: shipBy ? `by ${day(shipBy)}` : undefined, yours: true, by: shipBy };
+        ? { lead: "Return agreed.", rest: `Waiting on the buyer to send it back${shipBy ? ` by ${day(shipBy, zone)}` : ""}`, yours: false, by: shipBy }
+        : { lead: "Send the part back", rest: shipBy ? `by ${day(shipBy, zone)}` : undefined, yours: true, by: shipBy };
     case "in_transit":
       return isSeller
         ? { lead: "The part is on its way back to you.", rest: "Check it when it arrives", yours: true, by: null }
@@ -236,7 +263,7 @@ function returnStep(
     case "delivered":
     case "received":
       return isSeller
-        ? { lead: "Check the returned part", rest: respondBy ? `and confirm it or flag a problem by ${day(respondBy)}` : "and confirm it or flag a problem", yours: true, by: respondBy }
+        ? { lead: "Check the returned part", rest: respondBy ? `and confirm it or flag a problem by ${dayTimeIn(respondBy, zone)}` : "and confirm it or flag a problem", yours: true, by: respondBy }
         : { lead: "The part is back with the seller.", rest: "Waiting on them to check it", yours: false, by: respondBy };
     case "escalated":
       return { lead: "DRVN support is checking the returned part.", yours: false, by: null };
@@ -253,7 +280,7 @@ function returnStep(
  * grey button, while no offer stands.
  */
 function disputeTop(input: OrderTopInput): OrderTop {
-  const { order, isSeller, nowMs } = input;
+  const { order, isSeller, nowMs, zone } = input;
   const turn = disputeTurn(order, nowMs);
   const canOffer = isSeller && !input.liveOffer;
   const canAccept = !isSeller && input.liveOffer;
@@ -266,7 +293,7 @@ function disputeTop(input: OrderTopInput): OrderTop {
     return { lead: "DRVN support is deciding.", quiet: grey(canOffer && "offer_refund", canAccept && "accept_refund") };
   }
 
-  const step = input.activeReturn ? returnStep(input.activeReturn, isSeller) : null;
+  const step = input.activeReturn ? returnStep(input.activeReturn, isSeller, zone) : null;
   if (step) {
     return {
       lead: step.lead,
@@ -282,7 +309,7 @@ function disputeTop(input: OrderTopInput): OrderTop {
       ? { lead: `You offered ${formatPrice(turn.cents)}.`, rest: "Waiting on the buyer", when: when(ends, nowMs, "left for the buyer to accept") }
       : {
           lead: `The seller offered ${formatPrice(turn.cents)}.`,
-          rest: ends ? `The offer ends ${ends.toLocaleString()}` : undefined,
+          rest: ends ? `The offer ends ${dayTimeIn(ends, zone)}` : undefined,
           when: when(ends, nowMs, "left to accept"),
           action: "accept_refund",
         };
@@ -293,7 +320,7 @@ function disputeTop(input: OrderTopInput): OrderTop {
   const open = respond && respond.getTime() >= nowMs ? respond : null;
   return {
     lead: "Respond to the dispute",
-    rest: open ? `by ${day(open)}` : undefined,
+    rest: open ? `by ${day(open, zone)}` : undefined,
     when: when(open, nowMs, "left to respond"),
     action: canOffer ? "offer_refund" : undefined,
   };
