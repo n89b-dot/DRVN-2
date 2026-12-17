@@ -106,7 +106,7 @@ afterEach(() => {
 });
 
 describe("an accepted offer whose hold has ended (7.1e)", () => {
-  it("says the hold ended and when, that nothing was charged and what's next, and offers no form", async () => {
+  it("says the hold ended and when, that a payment is being checked for, what's next if none went through, and offers no form", async () => {
     mocks.rows.set("listings", {
       data: [{ id: "listing-1", allows_collection: false, reserved_until: "2026-11-05T09:00:00.000Z" }],
       error: null,
@@ -114,8 +114,12 @@ describe("an accepted offer whose hold has ended (7.1e)", () => {
     const html = await render();
     expect(html).toContain("has ended");
     expect(html).toContain('dateTime="2026-11-05T09:00:00.000Z"');
-    expect(html).toContain("Nothing was charged.");
-    expect(html).toContain("buy it at its price or make a");
+    // The expiry worker may still find a payment and settle the sale: never
+    // "Nothing was charged" (review of the Tuner build, item 3).
+    expect(html).toContain("checking whether a payment went through.");
+    expect(html).toContain("If none did, this order is cancelled and");
+    expect(html).not.toContain("Nothing was charged");
+    expect(html).not.toContain("nothing was charged");
     expect(html).toContain('href="/listings/listing-1"');
     expect(html).not.toContain("held for you");
     expect(html).not.toContain("The hold releases");
