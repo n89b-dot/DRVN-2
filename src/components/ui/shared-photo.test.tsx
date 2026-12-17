@@ -26,13 +26,13 @@ describe("SharedPhoto (round 9, 27)", () => {
   it("names the photo for the browser to carry from the card to the page, and moves on nothing else", () => {
     const Fake = ({ children }: { children?: ReactNode }) => <>{children}</>;
     holder.vt = Fake;
-    const drawn = SharedPhoto({ name: partPhotoName("p1"), children: <img alt="" /> }) as ReactElement<Record<string, unknown>>;
+    const drawn = SharedPhoto({ name: partPhotoName("p1"), children: <span>photo</span> }) as ReactElement<Record<string, unknown>>;
     expect(drawn.type).toBe(Fake);
     expect(drawn.props).toMatchObject({ name: "part-photo-p1", share: "part-photo", default: "none" });
   });
 
   it("without view transitions, it is just the photo", () => {
-    expect(renderToStaticMarkup(<SharedPhoto name="part-photo-p1"><img alt="" /></SharedPhoto>)).toBe('<img alt=""/>');
+    expect(renderToStaticMarkup(<SharedPhoto name="part-photo-p1"><span>photo</span></SharedPhoto>)).toBe("<span>photo</span>");
   });
 });
 

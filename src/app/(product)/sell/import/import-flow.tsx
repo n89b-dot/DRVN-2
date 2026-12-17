@@ -240,7 +240,7 @@ export function ImportFlow({
                   {urlPending ? "Starting…" : "Import listing"}
                 </Button>
                 <TextLink onClick={() => setPasteOpen(true)}>
-                  Paste your listing's text instead →
+                  Paste your listing&apos;s text instead →
                 </TextLink>
               </div>
             </form>
