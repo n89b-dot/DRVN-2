@@ -7,6 +7,7 @@ import {
   useContext,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useOptimistic,
   useRef,
   useState,
@@ -501,7 +502,10 @@ export function WallParts({
   // the wall is first drawn: after a Back the history entry is already the
   // wall's own. The server's fresh first page leads, parts listed since
   // included, then what was kept, never a part twice (round 9, finding 16);
-  // the member's place is held by the tile they were looking at.
+  // the member's place is held by the tile they were looking at. Reading on
+  // goes from the fresh first page's place, not the old wall's, skipping
+  // what is already shown (round 9, 12): parts listed since, and pages the
+  // old wall had run out of, are still reached.
   const [start] = useState(() => {
     const kept = recallWall(wallMemoryKey(viewer, wallHref(drawn)));
     if (!kept) return null;
@@ -510,7 +514,10 @@ export function WallParts({
     return {
       ...kept,
       cards: [...initialCards, ...rest],
-      incomplete: kept.incomplete || initialIncomplete,
+      cursor: initialCursor,
+      // Every page after the first is read again, and says again if a tier
+      // couldn't be read.
+      incomplete: initialIncomplete,
       stale: rest.map((card) => card.id),
     };
   });
@@ -539,6 +546,9 @@ export function WallParts({
   // Kept parts whose Save, Like and state couldn't be read again: the wall
   // says so, with Try again, rather than showing them as if they were.
   const [unchecked, setUnchecked] = useState<string[]>([]);
+  // Each of them shows no price, Like, Save or cart until it is checked
+  // (round 9, 13).
+  const uncheckedIds = useMemo(() => new Set(unchecked), [unchecked]);
   const retrying = useRef(false);
 
   // The key this wall is kept under, read once the page has drawn and the
@@ -791,6 +801,7 @@ export function WallParts({
                 isLoggedIn
                 path="/home"
                 eager={index === 0}
+                unchecked={uncheckedIds.has(part.id)}
               />
             ),
           }))}

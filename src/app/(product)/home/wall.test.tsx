@@ -28,8 +28,14 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/components/commerce", async (original) => ({
   ...(await original<typeof import("@/components/commerce")>()),
-  PartCard: ({ part }: { part: ListingCardData }) => (
-    <article data-id={part.id} data-saved={part.viewer_saved ? "yes" : "no"} data-flag={part.status_flag ?? ""} data-price={part.price_cents}>
+  PartCard: ({ part, unchecked }: { part: ListingCardData; unchecked?: boolean }) => (
+    <article
+      data-id={part.id}
+      data-saved={part.viewer_saved ? "yes" : "no"}
+      data-flag={part.status_flag ?? ""}
+      data-price={part.price_cents}
+      data-unchecked={unchecked ? "yes" : "no"}
+    >
       {/* As Next's Link does: the page changes without the document leaving. */}
       <a href={`/listings/${part.id}`} onClick={(event) => event.preventDefault()}>
         {part.title}
@@ -532,5 +538,44 @@ describe("Back to the wall after parts were listed (round 9, finding 16)", () =>
     await act(async () => again.click());
     expect(wallMarks).toHaveBeenLastCalledWith(page(24).map((c) => c.id));
     expect(host.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  const showMore = () => Array.from(host.querySelectorAll("button")).find((b) => b.textContent?.includes("Show more"));
+
+  it("reads on from the fresh first page's place, skipping what is shown (round 9, 12)", async () => {
+    await keepTwoPages();
+    await act(async () => draw());
+    // The fresh page's own next page, which holds the kept parts and one listed since.
+    loadMoreWall.mockResolvedValueOnce({ ok: true, cards: [...page(24), card(800)], cursor: "next-3", incomplete: false });
+    await act(async () => showMore()!.click());
+    expect(loadMoreWall).toHaveBeenLastCalledWith(expect.anything(), "next-1");
+    const ids = shownIds();
+    expect(ids).toHaveLength(49);
+    expect(new Set(ids).size).toBe(49);
+    expect(ids.at(-1)).toBe(card(800).id);
+  });
+
+  it("an old wall that had run out still reads on when the fresh first page has more (round 9, 12)", async () => {
+    draw();
+    loadMoreWall.mockResolvedValueOnce({ ok: true, cards: page(24), cursor: null, incomplete: false });
+    await act(async () => showMore()!.click());
+    expect(showMore()).toBeUndefined();
+    act(() => root.render(<p>a part</p>));
+    await act(async () => draw());
+    expect(showMore()).toBeTruthy();
+  });
+
+  it("a part that couldn't be checked is drawn unchecked until it is (round 9, 13)", async () => {
+    await keepTwoPages();
+    wallMarks.mockResolvedValueOnce({ ok: false });
+    await act(async () => draw());
+    const uncheckedOf = (n: number) => host.querySelector<HTMLElement>(`[data-id="${card(n).id}"]`)?.dataset.unchecked;
+    expect(uncheckedOf(30)).toBe("yes");
+    // The fresh first page was read just now.
+    expect(uncheckedOf(3)).toBe("no");
+    wallMarks.mockResolvedValueOnce({ ok: true, saved: [], liked: [], parts: page(24).map((c) => ({ id: c.id, status_flag: null, price_cents: 1 })) });
+    const again = Array.from(host.querySelector('[role="alert"]')!.querySelectorAll("button")).find((b) => b.textContent === "Try again")!;
+    await act(async () => again.click());
+    expect(uncheckedOf(30)).toBe("no");
   });
 });

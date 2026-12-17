@@ -103,4 +103,15 @@ describe("the part card (M-14)", () => {
     expect(text(renderToStaticMarkup(<PartCard form="home" part={off} isLoggedIn viewerId="me" />))).toMatch(/Off a 2007 Audi RS4/);
     expect(text(renderToStaticMarkup(<PartCard form="home" part={{ ...off, source_car_name: null }} isLoggedIn viewerId="me" />))).not.toMatch(/Off a/);
   });
+
+  it("a part that couldn't be checked shows no price, Like, Save or cart until it is (round 9, 13)", () => {
+    for (const form of ["marketplace", "home"] as const) {
+      const html = draw({}, { form, viewerId: "someone-else", unchecked: true });
+      expect(text(html)).not.toContain("$129.99");
+      expect(text(html)).toMatch(/Couldn(&#x27;|')t check/);
+      expect(html).not.toContain("likebtn");
+      expect(html).not.toContain("savebtn");
+      expect(html).not.toContain("Add to cart");
+    }
+  });
 });
