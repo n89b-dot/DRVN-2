@@ -92,8 +92,9 @@ test("mod-sheet retry converges after a lost response and keeps adjacent draft e
     await expect(page.getByTestId("action-footer").getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
     await expect(page.getByTestId("action-footer").getByRole("button", { name: "Save changes" })).toBeEnabled();
 
+    // Saving again with nothing new says so, and changes nothing.
     await page.getByTestId("action-footer").getByRole("button", { name: "Save changes" }).click();
-    await expect(page.getByTestId("action-footer").getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
+    await expect(page.getByTestId("action-footer").getByRole("status").filter({ hasText: "Nothing has changed since the last save." })).toBeVisible();
     await expect(page.getByTestId("action-footer").getByRole("button", { name: "Save changes" })).toBeEnabled();
     const replayed = await admin
       .from("mod_items")
