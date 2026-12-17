@@ -59,6 +59,16 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 | --- | --- |
 | `20261220150000_release_uncreated_payment.sql` | not applied |
 
+## December 20 — an order's ops case opens from the app
+
+`20261220145500_ops_case_order_index_full.sql`. Replaces one index. Changes no row and drops no data. The app opens or reopens an order's ops case with an upsert on `order_id` (the seller's "problem with the return", and a return delivery sent to staff review). PostgREST writes that as `ON CONFLICT ("order_id")` with no predicate, which the partial unique index `ops_cases_order_key` could not answer, so the write failed and no case opened. The index is now a full unique index on `order_id`: still one case per order (report cases have no order, and nulls stay distinct), and the dispute trigger's predicated upsert still finds it. Every other upsert target in the app was checked and has a full unique index. `supabase/tests/ops_case_upsert_guard.sql` runs the app's statement against the real table.
+
+**Order with the app:** migration first. Until it is applied, the two app paths keep failing to open the case, as they do on main.
+
+| File | Applied to |
+| --- | --- |
+| `20261220145500_ops_case_order_index_full.sql` | not applied |
+
 ## December 20 — a seller Stripe says is payable keeps their sale
 
 `20261220145000_payout_deadline_recheck.sql`. Adds one function. Changes no row and drops nothing. The payout deadline cancelled a claimed sale from the stored `payouts_enabled`, which an older Stripe account event could have set false after a newer one set it true. The app now stores the account as Stripe has it now on every `account.updated`, and the deadline pass reads the seller's account from Stripe again before each deadline refund. When Stripe says payouts are on, the pass stores that and calls `public.release_payout_deadline_claim`, which lets the order go (it can be dispatched again) under the claim's own locks (profile, listings, order), only while payouts are on as stored, the claim is unsettled, the order is still paid, and no deadline refund was ever reserved for it. `supabase/tests/payout_deadline_recheck_guard.sql` covers it.
