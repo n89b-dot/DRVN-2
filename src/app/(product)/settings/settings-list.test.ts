@@ -17,6 +17,7 @@ const base: SettingsData = {
     store_note: null,
     links: [],
     profile_type: "member",
+    revision: "2026-12-17T10:00:00+00:00",
   },
   proof: { usesPassword: true, google: false, confirmedRecently: false },
   payouts: { kind: "state", state: "enabled" },

@@ -25,9 +25,12 @@ type ProfileLink = { label: string; url: string };
 
 export function ProfileEditor({
   userId,
+  revision,
   profile,
 }: {
   userId: string;
+  /** The loaded profile's updated_at: a save is refused over any other. */
+  revision: string;
   profile: {
     display_name: string;
     headline: string;
@@ -101,6 +104,7 @@ export function ProfileEditor({
               className="mt-4"
             >
               <HiddenField name="avatar_url" value={avatarUrl ?? ""} />
+              <HiddenField name="profile_revision" value={state.revision ?? revision} />
               <FormField id={fid("avatar")} label="Avatar" error={avatarError}>
                 <div className="flex items-center gap-4">
                   <Avatar size="lg" src={avatarUrl} alt="Your avatar" name={profile.display_name} />
