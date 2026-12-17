@@ -5,6 +5,7 @@ import { renderOrderEmail, type OrderEmailFacts, type OrderEmailKind } from "@/l
 import { sendAdminAlert } from "@/lib/admin/alerts";
 import { reportError } from "@/lib/monitoring";
 import { prefEnabled, type NotificationPrefKey } from "@/lib/notification-prefs";
+import { MAX_CART_ITEMS } from "@/lib/cart";
 import { siteUrl } from "@/lib/site";
 import type { createAdminClient } from "@/lib/supabase/admin";
 
@@ -121,9 +122,9 @@ type Claimed = {
 
 async function facts(admin: Admin, row: Pick<Claimed, "order_id" | "recipient_id" | "kind" | "buyer">): Promise<OrderEmailFacts | null> {
   const orderId = row.order_id;
-  const [{ data: order, error }, { data: items }, reminder] = await Promise.all([
-    admin.from("orders").select("id, total_cents, refunded_cents, currency, dispatch_by, carrier, tracking_number, cancel_reason, dispute_reason").eq("id", orderId).maybeSingle(),
-    admin.from("order_items").select("title").eq("order_id", orderId).order("id").limit(20),
+  const [{ data: order, error }, { data: items, error: itemsError }, reminder, payout] = await Promise.all([
+    admin.from("orders").select("id, seller_id, total_cents, refunded_cents, currency, dispatch_by, available_by, is_collection, shipping_cents, carrier, tracking_number, cancel_reason, dispute_reason").eq("id", orderId).maybeSingle(),
+    admin.from("order_items").select("title, price_cents, quantity").eq("order_id", orderId).order("id").limit(MAX_CART_ITEMS),
     row.kind === "payout_setup_reminder"
       ? admin
           .from("payout_setup_reminders")
@@ -134,8 +135,20 @@ async function facts(admin: Admin, row: Pick<Claimed, "order_id" | "recipient_id
           .limit(1)
           .maybeSingle()
       : Promise.resolve({ data: null }),
+    // When a delivered order's payout clears: the database stamps it from
+    // the payout setting at delivery. Unread, the email points to the order.
+    row.kind === "order_delivered"
+      ? admin.from("transfer_intents").select("available_at").eq("order_id", orderId).not("available_at", "is", null).order("available_at", { ascending: false }).limit(1).maybeSingle()
+      : Promise.resolve({ data: null }),
   ]);
-  if (error || !order) return null;
+  // The receipt lists every part and adds them up, so its read must be whole:
+  // an unread order or unread parts retry rather than send short.
+  if (error || !order || itemsError) return null;
+  // The seller's own handling time, for a sale with no dispatch-by date yet.
+  // No row is the database's default (three days); a failed read says no time.
+  const handling = row.kind === "order_sold" && order.seller_id && !(order.is_collection ? order.available_by : order.dispatch_by)
+    ? await admin.from("seller_fulfillment_profiles").select("default_handling_days").eq("seller_id", order.seller_id).maybeSingle()
+    : { data: null, error: null };
   return {
     currency: order.currency,
     saleCount: reminder.data?.sale_count ?? 1,
@@ -152,6 +165,13 @@ async function facts(admin: Admin, row: Pick<Claimed, "order_id" | "recipient_id
     cardDispute: CARD_DISPUTE_REASON.test(order.dispute_reason ?? ""),
     refundedCents: order.refunded_cents ?? 0,
     cancelledBecause: CHECKOUT_TIMEOUT_REASON.test(order.cancel_reason ?? "") ? "timeout" : CHECKOUT_ABANDONED_REASON.test(order.cancel_reason ?? "") ? "abandoned" : null,
+    isCollection: order.is_collection === true,
+    availableBy: order.available_by ?? null,
+    handlingDays: handling.error ? undefined : handling.data?.default_handling_days ?? null,
+    handlingUnread: Boolean(handling.error),
+    payoutAt: payout.data?.available_at ?? null,
+    items: (items ?? []).map((item) => ({ title: item.title, cents: (item.price_cents ?? 0) * (item.quantity ?? 1) })),
+    shippingCents: order.shipping_cents ?? 0,
   };
 }
 

@@ -1,4 +1,4 @@
-import { FilterLink, Finder, FinderClear, FinderLabel } from "@/components/ui";
+import { FilterLink, Finder } from "@/components/ui";
 
 import type { Example, ExampleMeta } from "./types";
 
@@ -17,21 +17,19 @@ export const Default: Example = {
 };
 
 export const WithRefine: Example = {
-  name: "Searching, with a sort row under it and a way to clear",
+  name: "Searching, with a row of choices under it",
   render: () => (
     <Finder
       action={ACTION}
-      inputLabel="Search saved parts"
+      inputLabel="Search orders"
       defaultValue="te37"
-      hidden={{ tab: "saved", sort: "price" }}
+      hidden={{ status: "open" }}
       refine={
         <>
-          <FinderLabel>Sort</FinderLabel>
-          <FilterLink href="#newest">Newest</FilterLink>
-          <FilterLink href="#price" selected>
-            Price ↑
+          <FilterLink href="#open" selected>
+            Open
           </FilterLink>
-          <FinderClear href="#saved" />
+          <FilterLink href="#done">Done</FilterLink>
         </>
       }
     />

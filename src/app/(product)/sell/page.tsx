@@ -4,7 +4,7 @@ import { agentModeAllowsMandates, agentModeRefusal } from "@/lib/agent/mode";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { Block, Button, Foot, PageFrame, PageHead, TextField, TextLink } from "@/components/ui";
+import { Block, Button, Foot, PageFrame, PageHead, PageSub, Statement, TextField, TextLink } from "@/components/ui";
 import { capture } from "@/lib/analytics";
 import { sourceLabelFor } from "@/lib/listing-import/engine";
 import {
@@ -347,14 +347,16 @@ export default async function SellPage({
                 ? "From your photos — add the price and condition; nothing is public until you publish"
                 : "New listing — draft, not public yet"
         }
-        title={isImportReview ? "Check your" : "List a"}
-        mark={isImportReview ? "listing." : "part."}
-        sub={
-          isImportReview
+      >
+        <Statement>
+          <strong>{isImportReview ? "Check your" : "List a"}</strong> {isImportReview ? "listing." : "part."}
+        </Statement>
+        <PageSub>
+          {isImportReview
             ? "We organized your existing post into a DRVN listing. Look it over — you publish, we never do."
-            : "Link it to a car in your garage and buyers see the build it came off."
-        }
-      />
+            : "Link it to a car in your garage and buyers see the build it came off."}
+        </PageSub>
+      </PageHead>
 
       {/* The two ways in, on a plain new listing only: bring a post from
           somewhere else, or fill the form in. A listing begun from the

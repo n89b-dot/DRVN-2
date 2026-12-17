@@ -117,7 +117,10 @@ In the staging (then production) project:
    | Reauthentication | leave default (not used: the app never calls `reauthenticate()`, and secure password change is off) | |
 
    `supabase/config.toml` wires the same files for the local stack, so local
-   mail (Mailpit on port 54324) matches.
+   mail (Mailpit on port 54324) matches. The files are written from
+   `src/lib/email/auth-templates.ts` (the one email template the order emails
+   and the saved-search digest use too); a merge that changes them changes
+   nothing that is sent until they are pasted here again.
 5. **Authentication → URL Configuration**: Site URL and redirect allowlist as
    in `docs/staging-setup.md` §3. The templates build links from
    `{{ .SiteURL }}`, so the Site URL must be the real origin.
@@ -137,7 +140,7 @@ not use it up.
 | Reset password | `resetPasswordForEmail`, same file | `{{ .SiteURL }}/confirm?token_hash=…&type=recovery` | `/confirm` → `/login/reset` with a recovery session |
 | Change email | `updateUser({ email }, { emailRedirectTo })` in `src/app/(product)/settings/account-actions.ts` | `{{ .SiteURL }}/confirm?token_hash=…&type=email_change&redirect_to={{ .RedirectTo }}`, sent to both old and new address | First link: `/confirm` → `/email-change` (public), "One link confirmed", with Settings for a signed-in visitor or Sign in otherwise. Second link: `/confirm` → signed in → `/settings?changed=email` (only `/settings` or a page under it is accepted), "Sign-in email updated" |
 | Guest order access | `signInWithOtp` in `deliverOrderAccessLink` | `{{ .SiteURL }}/confirm?token_hash=…&type=…&next=%2Forders` | `/confirm` → `/orders` |
-| Guest auto-confirm warning | the transfers job (`src/lib/auto-confirm-email.ts`) | the guest order access email, with a paragraph giving the date | `/confirm` → `/orders` |
+| Guest auto-confirm warning | the transfers job (`src/lib/auto-confirm-email.ts`) | the guest order access email, with a paragraph giving the date and, when the payout setting can be read, the day the seller is paid | `/confirm` → `/orders` |
 
 The templates must be the ones in `supabase/templates/`. With Supabase's
 default templates (`{{ .ConfirmationURL }}`) signup and reset links go back to
