@@ -108,7 +108,8 @@
   --text-label--font-weight: 500;
 
   /* Sizes on their way to a job: the job, then the size. */
-  --text-statement-s-28: 28px; /* Home's sentence on a narrow phone */
+  --text-statement-s-fit: min(32px, 5.8vw); /* Home's sentence to 900px: sized to the screen, so its two lines hold a kind's count and a car's full name */
+  --text-statement-xl-fit: min(64px, 4.3vw); /* the same from 1200px, beside the side menu: 64 from 1489px */
   --text-title-26: 26px;
   --text-price-22: 22px;
   --text-title-22: 22px;

@@ -178,7 +178,7 @@ describe("Home, as a member sees it (H-15 to H-21)", () => {
     state.params = { whose: "following" };
     state.wall = wall({ cards: [], incomplete: true, followCount: 3 });
     const said = text(await render());
-    expect(said).not.toMatch(/Nothing[^.]*right now/);
+    expect(said).not.toMatch(/No parts yet/);
     expect(said).not.toContain("Nothing is for sale right now");
   });
 
@@ -187,7 +187,7 @@ describe("Home, as a member sees it (H-15 to H-21)", () => {
     state.params = { whose: "car:m3", cat: kind.slug };
     state.wall = wall({ cards: [], plan: { car: m3, unmatched: false }, count: 0 });
     const html = await render();
-    expect(text(html).replace(/&amp;/g, "&")).toContain(`Nothing in ${kind.label} listed for your 2003 BMW M3 yet`);
+    expect(text(html).replace(/&amp;/g, "&")).toContain(`No ${kind.label} parts yet for your 2003 BMW M3`);
   });
 
   it("a member with no car is asked what they drive, once, as an offer (H-11)", async () => {
@@ -220,7 +220,7 @@ describe("Home, as a member sees it (H-15 to H-21)", () => {
     state.params = { whose: "car:m3" };
     state.wall = wall({ cards: [], plan: { car: m3, unmatched: true } });
     const html = await render();
-    expect(text(html)).toContain("No part can be matched to your 2003 BMW M3 yet");
+    expect(text(html)).toContain("No part can be matched yet to your 2003 BMW M3");
     expect(html).toContain('href="/garage?car=car-m3"');
     expect(html).not.toContain('aria-label="Parts for sale"');
   });

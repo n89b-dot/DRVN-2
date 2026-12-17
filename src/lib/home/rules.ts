@@ -284,10 +284,16 @@ export function wallSentence({
       ? [{ text: " from " }, { text: "sellers you follow", strong: true }]
       : [];
 
+  // With nothing to show, the time word ends the first line, so whose has
+  // the whole second (round 9): "No Engine parts yet / for your 2022 BMW M4
+  // Competition", "No parts yet / from sellers you follow".
   if (empty) {
     if (state.whose === "all" && !where.length) return [{ text: "Nothing is for sale ", strong: true }, { text: "right now", strong: true }];
-    if (state.whose === "following") return [{ text: "Nothing", strong: true }, ...where, ...whose, { text: " right now" }];
-    return [{ text: "Nothing", strong: true }, ...where, { text: " listed" }, ...whose, { text: " yet" }];
+    const none: SaidPiece[] = subLabel
+      ? [{ text: "No parts", strong: true }, ...where]
+      : [{ text: `No ${categoryLabel ? `${categoryLabel} ` : ""}parts`, strong: true }];
+    if (state.whose === "all") return [...none, { text: " for sale right now" }];
+    return [...none, { text: " yet" }, ...whose];
   }
 
   if (car) {
@@ -304,16 +310,18 @@ export function wallSentence({
 
 /**
  * The sentence on its two lines, at every width (round 9): what is showing on
- * the first, whose or the ending on the second, so choosing whose never
- * changes how many lines it takes. "Parts for sale, / yours first", "9 parts
- * for your / 2022 BMW M4 Competition", "Parts from / sellers you follow",
- * "Engine parts / for sale". The words are the same; only where the line
- * breaks is decided. A sentence of one piece keeps it all on the first line
- * (the second keeps its height on the page).
+ * the first, whose (or "for sale") on the second, so the first line never
+ * holds a car's name and either fits a phone's width on its own: "9 Engine
+ * parts / for your 2022 BMW M4 Competition", "Parts / from sellers you
+ * follow", "Engine parts / for sale", "Parts for sale, / yours first". The
+ * words are the same; only where the line breaks is decided. A sentence of
+ * one piece keeps it all on the first line (the second keeps its height on
+ * the page).
  */
 export function sentenceLines(pieces: SaidPiece[]): [SaidPiece[], SaidPiece[]] {
-  // Whose: a black name after "your " or " from ".
-  const whose = pieces.findIndex((piece, i) => i > 0 && piece.strong && !pieces[i - 1].strong && /(?:\byour | from )$/.test(pieces[i - 1].text));
+  // Whose: the grey words that open it, " for your ", " from ", " to your ",
+  // or the ending " for sale".
+  const whose = pieces.findIndex((piece, i) => i > 0 && !piece.strong && /^ (?:for your|from|to your|for sale)\b/.test(piece.text));
   const at = whose > 0 ? whose : pieces.length > 1 ? pieces.length - 1 : pieces.length;
   const first = pieces.slice(0, at);
   const second = pieces.slice(at);
