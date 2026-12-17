@@ -1244,13 +1244,24 @@ a.cartbtn:hover {
      name has the whole second line. */
   @media (max-width: 900px) {
     .wallhead__line:first-child {
-      padding-right: 96px;
+      padding-right: 88px;
     }
     .wallhead__clear {
       position: absolute;
       top: calc(var(--text-statement-s) * var(--text-statement-s--line-height) / 2);
       right: 0;
       translate: 0 -50%;
+    }
+  }
+  /* On a narrow phone (to 480px) the sentence is a step smaller, so a car's
+     full name, or "4 Engine parts for your" beside Clear, fits its line
+     (round 9). Longer still wraps, and what is below slides. */
+  @media (max-width: 480px) {
+    .wallhead .wallhead__said {
+      font-size: var(--text-statement-s-28);
+    }
+    .wallhead__clear {
+      top: calc(var(--text-statement-s-28) * var(--text-statement-s--line-height) / 2);
     }
   }
   /* From 901px Clear follows the last word, on the second line (a break,

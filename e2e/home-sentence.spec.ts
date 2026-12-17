@@ -9,10 +9,10 @@ import { assertIsolatedTestTarget } from "../tests/support/test-target";
  * Home's sentence is two lines at every width (round 9), so choosing whose
  * parts to show never moves what is below it: the top of the band of cars
  * stays put for All parts, a car and Following, before and after the
- * server's count arrives, at 390, 768 and 1440 wide. A car whose name is too
- * long for a phone's line ("2022 BMW M4 Competition") still wraps in full:
- * then the count arriving does not move the band again. Runs in all three
- * browser engines.
+ * server's count arrives, at 390, 768 and 1440 wide; for a car with a name
+ * as long as "2022 BMW M4 Competition"; and for a car and a kind together
+ * ("4 Engine parts for your"), the most ordinary second tap. Runs in all
+ * three browser engines.
  */
 assertIsolatedTestTarget({ url: process.env.NEXT_PUBLIC_SUPABASE_URL, projectRef: process.env.E2E_TEST_PROJECT_REF });
 const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
@@ -37,9 +37,9 @@ test.beforeAll(async () => {
   await admin.from("profiles").update({ username: `homesentence${stamp}`, display_name: "Home sentence" }).eq("id", made.member).throwOnError();
   const makeRow = await admin.from("catalog_makes").insert({ name: make }).select("id").single().throwOnError();
   made.make = makeRow.data.id;
-  for (const [slug, model, year] of [
-    [`m3-${stamp}`, "M3", 2003],
-    [`m4-${stamp}`, "M4 Competition", 2022],
+  for (const [slug, model, year, parts] of [
+    [`m3-${stamp}`, "M3", 2003, 4],
+    [`m4-${stamp}`, "M4 Competition", 2022, 1],
   ] as const) {
     const modelRow = await admin.from("catalog_models").insert({ make_id: made.make, name: model }).select("id").single().throwOnError();
     made.models.push(modelRow.data.id);
@@ -47,24 +47,27 @@ test.beforeAll(async () => {
       .from("cars")
       .insert({ owner_id: made.member, slug, make, model, catalog_make_id: made.make, catalog_model_id: modelRow.data.id, year, is_public: false })
       .throwOnError();
-    // One part for each car, so its sentence has its count ("1 part for your").
-    const part = await admin
-      .from("listings")
-      .insert({
-        seller_id: made.seller,
-        title: `Home sentence ${stamp} ${model}`,
-        category: "engine",
-        subcategory: "internals",
-        condition: "used",
-        price_cents: 20000,
-        shipping_cents: 1200,
-        status: "active",
-        currency: "USD",
-      })
-      .select("id")
-      .single()
-      .throwOnError();
-    await admin.from("listing_fitments").insert({ listing_id: part.data.id, make, model, year_start: year - 2, year_end: year + 2 }).throwOnError();
+    // Engine parts for each car, so its sentence has its count: four for
+    // the short name ("4 Engine parts for your"), one for the long.
+    for (let n = 0; n < parts; n++) {
+      const part = await admin
+        .from("listings")
+        .insert({
+          seller_id: made.seller,
+          title: `Home sentence ${stamp} ${model} ${n}`,
+          category: "engine",
+          subcategory: "internals",
+          condition: "used",
+          price_cents: 20000,
+          shipping_cents: 1200,
+          status: "active",
+          currency: "USD",
+        })
+        .select("id")
+        .single()
+        .throwOnError();
+      await admin.from("listing_fitments").insert({ listing_id: part.data.id, make, model, year_start: year - 2, year_end: year + 2 }).throwOnError();
+    }
   }
 });
 
@@ -116,11 +119,18 @@ const settled = (page: Page) =>
     )
     .toBe(0);
 
-/** Choose whose parts, and read the band's top at once, before the server's
+const kinds = (page: Page) => page.getByRole("group", { name: "What kind of part" });
+
+/** Press a choice, and read the band's top at once, before the server's
  *  sentence (the count) is in, and again once it is. */
-async function choose(page: Page, name: string, final: RegExp) {
-  await band(page).getByRole("button", { name, exact: true }).click();
-  await expect(band(page).getByRole("button", { name, exact: true })).toHaveAttribute("aria-pressed", "true");
+async function choose(page: Page, where: "whose" | "kind" | "clear", name: string, final: RegExp) {
+  if (where === "clear") {
+    await page.getByRole("button", { name: "Clear", exact: true }).click();
+  } else {
+    const button = (where === "whose" ? band(page) : kinds(page)).getByRole("button", { name, exact: true });
+    await button.click();
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+  }
   const before = await bandTop(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(final);
   await settled(page);
@@ -138,21 +148,20 @@ for (const width of [390, 768, 1440]) {
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Parts for sale, yours first");
       await settled(page);
       const start = await bandTop(page);
-      const steps: [string, RegExp][] = [
-        [short, forCar(short)],
-        ["Following", /^You follow no one yet$/],
-        ["All parts", /^Parts for sale, yours first$/],
+      const steps: [where: "whose" | "kind" | "clear", name: string, final: RegExp][] = [
+        ["whose", short, forCar(short)],
+        ["whose", long, forCar(long)],
+        ["whose", "Following", /^You follow no one yet$/],
+        ["whose", "All parts", /^Parts for sale, yours first$/],
+        ["whose", short, forCar(short)],
+        ["kind", "Engine", new RegExp(`^4 Engine parts for your ${escape(short)}$`)],
+        ["clear", "Clear", /^Parts for sale, yours first$/],
       ];
-      for (const [name, final] of steps) {
-        const { before, after } = await choose(page, name, final);
+      for (const [where, name, final] of steps) {
+        const { before, after } = await choose(page, where, name, final);
         expect(Math.abs(before - start), `${name}: the band moved before the count, from ${start} to ${before}`).toBeLessThanOrEqual(1);
         expect(Math.abs(after - start), `${name}: the band moved once the count was in, from ${start} to ${after}`).toBeLessThanOrEqual(1);
       }
-      // The long name: where it fits, nothing moves; where it wraps, it
-      // moves once, as the name is drawn, and the count moves it no more.
-      const { before, after } = await choose(page, long, forCar(long));
-      expect(Math.abs(after - before), `${long}: the count moved the band, from ${before} to ${after}`).toBeLessThanOrEqual(1);
-      if (width >= 768) expect(Math.abs(after - start), `${long}: the band moved, from ${start} to ${after}`).toBeLessThanOrEqual(1);
     } finally {
       await context.close();
     }

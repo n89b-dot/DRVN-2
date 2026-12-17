@@ -108,6 +108,7 @@
   --text-label--font-weight: 500;
 
   /* Sizes on their way to a job: the job, then the size. */
+  --text-statement-s-28: 28px; /* Home's sentence on a narrow phone */
   --text-title-26: 26px;
   --text-price-22: 22px;
   --text-title-22: 22px;
