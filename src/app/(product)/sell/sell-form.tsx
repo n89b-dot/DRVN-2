@@ -38,6 +38,7 @@ import {
   TextLink,
   ValidationSummary,
 } from "@/components/ui";
+import { carFocal } from "@/lib/cars/focal";
 import { SELLER_AGENT_HINT } from "@/lib/agent/copy";
 import { cx } from "@/lib/format";
 import { checklistFor, GRADES, type ChecklistAnswer } from "@/lib/marketplace/grading";
@@ -188,7 +189,15 @@ export function SellForm({
   holding = false,
   morePhotos,
 }: {
-  cars: { id: string; make?: string | null; model?: string | null; year?: number | null; cover_image_url?: string | null }[];
+  cars: {
+    id: string;
+    make?: string | null;
+    model?: string | null;
+    year?: number | null;
+    cover_image_url?: string | null;
+    cover_focal_x?: number | null;
+    cover_focal_y?: number | null;
+  }[];
   /** Canonical make names for the fitment picker's suggestions. */
   makes: string[];
   userId: string;
@@ -1215,7 +1224,7 @@ export function SellForm({
             foldSummary={(hidden) => `${hidden} more ${hidden === 1 ? "car" : "cars"}`}
             options={[
               { value: "", label: "Bought spare / never fitted — no car behind it" },
-              ...cars.map((car) => ({ value: car.id, label: `From my ${carTitle(car)}`, photo: car.cover_image_url ?? null })),
+              ...cars.map((car) => ({ value: car.id, label: `From my ${carTitle(car)}`, photo: car.cover_image_url ?? null, focal: carFocal(car) })),
             ]}
             value={sourceCarId}
             onChange={setSourceCarId}

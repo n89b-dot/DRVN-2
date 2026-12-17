@@ -269,8 +269,8 @@ function whoseName(whose: Whose, cars: VehicleSummary[]): string {
 function whosePicture(whose: Whose, cars: VehicleSummary[]): ReactNode {
   if (whose === "all") return <Icon name="grid" className="h-5 w-5" />;
   if (whose === "following") return <Icon name="people" className="h-5 w-5" />;
-  const photo = cars.find((c) => `car:${c.slug}` === whose)?.cover_image_url;
-  return <Media src={photo ?? undefined} alt="" sizes="48px" fallback="car" className="h-full w-full" />;
+  const car = cars.find((c) => `car:${c.slug}` === whose);
+  return <Media src={car?.cover_image_url ?? undefined} alt="" sizes="48px" fallback="car" focal={car?.cover_focal} className="h-full w-full" />;
 }
 
 /**
