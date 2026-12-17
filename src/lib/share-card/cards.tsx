@@ -1,6 +1,8 @@
 /* eslint-disable @next/next/no-img-element -- next/og draws a plain <img>. */
 import type { CSSProperties, ReactNode } from "react";
 
+import { OG_FONT_FAMILY } from "@/lib/fonts/og";
+
 /**
  * The four share images (Tuner 7.3e, drawn in .progress/drawings/pictures/
  * share-*.png), as next/og elements: a part, a car, a member, and DRVN for
@@ -36,7 +38,7 @@ const MARK = {
   car: ["M3 21V8l9-5 9 5v13M7 21v-7h10v7M7 14h10"],
 } as const;
 
-const FONT = '"Inter Tight", sans-serif';
+const FONT = OG_FONT_FAMILY;
 
 /** Cut to `lines` lines: next/og keeps to a line count with lineClamp. */
 function clamp(lines: number): CSSProperties {

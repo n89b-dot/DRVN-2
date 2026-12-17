@@ -62,7 +62,9 @@ export function listingShareDescription(listing: ShareListing, sourceCar: ShareS
 
 /**
  * What a listing's share card shows (work review #132, N1048). The card is
- * an image DRVN generates at /listings/<id>/opengraph-image, so the link a
+ * an image DRVN generates beside the listing's page (Next serves it at
+ * /listings/<id>/opengraph-image-<hash>, since the page is in a route
+ * group; the page's og:image names it), so the link a
  * chat or a search engine keeps is ours and does not run out. The listing's
  * own photo is a signed link that stops working within two hours; it used to
  * be the share image itself, and a pasted listing lost its picture when the

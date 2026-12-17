@@ -39,12 +39,6 @@
   .bline--ctl textarea.ctl {
     grid-column: 1 / -1;
   }
-  .ghostrow {
-    grid-template-columns: 44px 1fr;
-  }
-  .ghostrow > :last-child {
-    display: none;
-  }
 }
 
 @media (max-width: 980px) {

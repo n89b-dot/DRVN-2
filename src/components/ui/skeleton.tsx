@@ -10,7 +10,7 @@ export function SkeletonRows({ rows = 4 }: { rows?: number }) {
       {Array.from({ length: rows }, (_, i) => (
         <div key={i} className="ghostrow">
           <span className="gbox" />
-          <span className="stack">
+          <span className="stack" data-testid="ghost-lines">
             <span className="gbar" />
             <span className="gbar gbar--sm" />
           </span>
