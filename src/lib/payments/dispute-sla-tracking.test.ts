@@ -32,11 +32,12 @@ function fakeAdmin(stale: unknown[], tracked: { data: unknown; error: unknown })
     });
     builder.throwOnError = vi.fn(async () => {
       if (writing) return { data: null, error: null };
-      return { data: read++ === 0 ? [] : stale, error: null };
+      read += 1;
+      return { data: [], error: null };
     });
     return builder;
   });
-  return { from, rpc: vi.fn(async () => tracked) };
+  return { from, rpc: vi.fn(async (name: string) => (name === "dispute_sla_due" ? { data: stale, error: null } : tracked)) };
 }
 
 beforeEach(() => {
@@ -69,6 +70,6 @@ it("still refunds silence: no tracking, or any other category", async () => {
     { data: false, error: null }
   );
   await expect(processDisputeSla(admin as never)).resolves.toMatchObject({ autoRefunded: 2 });
-  expect(admin.rpc).toHaveBeenCalledTimes(1);
+  expect(admin.rpc.mock.calls.filter(([name]) => name === "order_has_valid_tracking")).toHaveLength(1);
   expect(mocks.refundOrder).toHaveBeenCalledTimes(2);
 });

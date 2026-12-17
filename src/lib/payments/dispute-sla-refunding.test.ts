@@ -24,7 +24,7 @@ import { processDisputeSla } from "./dispute-sla";
 type Operations = { data: { request_key: string | null }[] | null; error: unknown };
 
 /**
- * orders: the day-4 breach list (empty), then the day-10 stale list.
+ * orders: the day-4 breach list (empty); dispute_sla_due: the day-10 list.
  * refund_operations: the order's unsettled refunds, through the real
  * unsettledRefundKeys.
  */
@@ -51,13 +51,15 @@ function fakeAdmin(stale: unknown[], operations: Operations) {
         operationReads.push(filters);
         return operations;
       }
-      return { data: ordersRead++ === 0 ? [] : stale, error: null };
+      ordersRead += 1;
+      return { data: [], error: null };
     };
     builder.throwOnError = vi.fn(settle);
     builder.then = (resolve: (v: unknown) => unknown, reject: (r: unknown) => unknown) => settle().then(resolve, reject);
     return builder;
   });
-  return { from, rpc: vi.fn(async () => ({ data: false, error: null })), operationReads };
+  const rpc = vi.fn(async (name: string) => (name === "dispute_sla_due" ? { data: stale, error: null } : { data: false, error: null }));
+  return { from, rpc, operationReads };
 }
 
 const ignored = { id: "order-1", dispute_category: "counterfeit", disputed_at: "2026-12-01T00:00:00Z", refund_offer_cents: null };

@@ -7456,6 +7456,15 @@ export type Database = {
         Args: { p_payload_hash: string; p_request: string }
         Returns: boolean
       }
+      dispute_sla_due: {
+        Args: { p_cutoff: string; p_limit?: number }
+        Returns: {
+          dispute_category: string
+          disputed_at: string
+          id: string
+          refund_offer_cents: number
+        }[]
+      }
       edit_car_gallery: {
         Args: { p_car: string; p_operation: string; p_payload: Json }
         Returns: Json

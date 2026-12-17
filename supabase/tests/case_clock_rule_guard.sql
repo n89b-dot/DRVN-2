@@ -128,6 +128,45 @@ begin
   r := public.resume_claimed_refund_offer(o, 'Accepted', 'system', 'system', 'pi_' || replace(o::text, '-', ''));
   if not pg_temp.reserved(r) then raise exception 'FAIL 4c: the claimed offer did not restart once the bank dispute was won: %', r; end if;
 
+  -- 4d. (review five, 7) One rule for "a bank dispute is open": the
+  --     journal's unresolved entry, or the order's Stripe dispute id with no
+  --     journal entry yet. One that is won or closed blocks nothing, though
+  --     the order keeps its id; the day-10 list follows the same rule.
+  o := pg_temp.due_case(buyer, seller);
+  perform set_config('session_replication_role', 'replica', true);
+  update public.orders set dispute_category = 'item_not_as_described', stripe_dispute_id = 'dp_won_' || replace(o::text, '-', '') where id = o;
+  perform set_config('session_replication_role', 'origin', true);
+  insert into public.stripe_dispute_journal(dispute_id, payment_reference, amount_cents, currency, state, last_event_id, last_event_created, order_ids)
+  values ('dp_won_' || replace(o::text, '-', ''), 'pi_' || replace(o::text, '-', ''), 4000, 'usd', 'won', 'evt_won', 1, array[o]);
+  if not exists (select 1 from public.dispute_sla_due(now() - interval '10 days', 50) d where d.id = o) then
+    raise exception 'FAIL 4d: the day-10 list skips a case whose bank dispute was won';
+  end if;
+  if not pg_temp.reserved(pg_temp.sla(o)) then
+    raise exception 'FAIL 4e: a won bank dispute blocked the day-10 refund of a later in-app case';
+  end if;
+  -- The order's own id with no journal entry yet: open, and off the list.
+  o := pg_temp.due_case(buyer, seller);
+  perform set_config('session_replication_role', 'replica', true);
+  update public.orders set dispute_category = 'item_not_as_described', stripe_dispute_id = 'dp_new_' || replace(o::text, '-', '') where id = o;
+  perform set_config('session_replication_role', 'origin', true);
+  if exists (select 1 from public.dispute_sla_due(now() - interval '10 days', 50) d where d.id = o)
+     or pg_temp.reserved(pg_temp.sla(o)) then
+    raise exception 'FAIL 4f: a bank dispute not yet journaled did not block the day-10 clock';
+  end if;
+  -- An open journal entry: off the list.
+  o := pg_temp.due_case(buyer, seller);
+  perform set_config('session_replication_role', 'replica', true);
+  update public.orders set dispute_category = 'item_not_as_described' where id = o;
+  perform set_config('session_replication_role', 'origin', true);
+  insert into public.stripe_dispute_journal(dispute_id, payment_reference, amount_cents, currency, state, last_event_id, last_event_created, order_ids)
+  values ('dp_open_' || replace(o::text, '-', ''), 'pi_' || replace(o::text, '-', ''), 4000, 'usd', 'open', 'evt_open', 1, array[o]);
+  if exists (select 1 from public.dispute_sla_due(now() - interval '10 days', 50) d where d.id = o) then
+    raise exception 'FAIL 4g: the day-10 list holds a case under an open bank dispute';
+  end if;
+  if has_function_privilege('authenticated', 'public.dispute_sla_due(timestamptz,integer)', 'execute') then
+    raise exception 'FAIL 4h: members can read the day-10 list';
+  end if;
+
   raise notice 'PASS 1-4: one rule for both clocks; offers wait for the bank';
 end $$;
 rollback;

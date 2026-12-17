@@ -8,14 +8,17 @@
 -- which the hold and the event paths can leave empty.
 --
 --   * private.order_under_bank_dispute: an unresolved entry in the dispute
---     journal, or a case that is the bank's own (stripe_dispute_id).
+--     journal, or a Stripe dispute id on the order that the journal has no
+--     entry for yet. One won or closed blocks nothing, though the order
+--     keeps its id.
+--   * public.dispute_sla_due: the day-10 clock's list, by the same rule.
 --   * private.case_clock_may_refund: no claimed offer, no refund in flight,
 --     no active return, no bank dispute. Both clocks use it, in their lists
 --     and under the order's lock.
 --   * Accepting a refund offer (claim_refund_offer) and restarting a claimed
 --     one (resume_claimed_refund_offer, and its list claimed_refund_offers_due)
 --     wait while a bank dispute is open.
--- Restates five functions; changes no row.
+-- Adds three functions, restates five; changes no row.
 
 create or replace function private.order_under_bank_dispute(p_order uuid)
 returns boolean
@@ -24,11 +27,37 @@ stable
 set search_path to 'public', 'pg_temp'
 as $$
   select private.order_has_unresolved_chargeback(p_order)
-      or exists (select 1 from public.orders o where o.id = p_order and o.stripe_dispute_id is not null);
+      or exists (select 1 from public.orders o
+                  where o.id = p_order and o.stripe_dispute_id is not null
+                    and not exists (select 1 from public.stripe_dispute_journal j where j.dispute_id = o.stripe_dispute_id));
 $$;
 revoke all on function private.order_under_bank_dispute(uuid) from public, anon, authenticated;
 comment on function private.order_under_bank_dispute(uuid) is
-  'A bank dispute is open on this order: the journal has an unresolved entry for it, or the case is the bank''s own (20261221220000).';
+  'A bank dispute is open on this order: the journal has an unresolved entry for it, or the order carries a Stripe dispute id the journal has no entry for yet. A won or closed one blocks nothing (20261221220000).';
+
+-- The day-10 clock's list: disputed cases opened before the cutoff, with no
+-- live offer and no open bank dispute (the same rule). The locked
+-- reservation, begin_dispute_sla_refund, checks everything again.
+create or replace function public.dispute_sla_due(p_cutoff timestamptz, p_limit integer default 5)
+returns table(id uuid, dispute_category text, disputed_at timestamptz, refund_offer_cents integer)
+language sql
+stable
+security definer
+set search_path to 'public', 'pg_temp'
+as $$
+  select o.id, o.dispute_category, o.disputed_at, o.refund_offer_cents
+    from public.orders o
+   where o.status = 'disputed'
+     and o.disputed_at < p_cutoff
+     and o.refund_offered_at is null
+     and not private.order_under_bank_dispute(o.id)
+   order by o.updated_at, o.id
+   limit least(greatest(coalesce(p_limit, 5), 1), 50);
+$$;
+revoke all on function public.dispute_sla_due(timestamptz, integer) from public, anon, authenticated;
+grant execute on function public.dispute_sla_due(timestamptz, integer) to service_role;
+comment on function public.dispute_sla_due(timestamptz, integer) is
+  'The day-10 clock''s candidates: overdue disputed cases with no live offer and no open bank dispute (20261221220000).';
 
 create or replace function private.case_clock_may_refund(p_order uuid)
 returns boolean

@@ -140,11 +140,11 @@ The address is kept on the return (`destination_*`) when the return is first aut
 `20261221230000_payout_deadline_payable.sql`. Adds one column and one function, and restates two. Changes no row.
 
 - **`profiles.stripe_account_read_at`** records when the stored answer about a seller's Stripe account was asked for.
-- **`store_connect_account_read`** is now the one write of that answer, used by the `account.updated` webhook, the deadline's fresh read and the return from onboarding. An answer to an older read never overwrites one to a newer read. It returns what is stored.
+- **`store_connect_account_read`** is now the one write of that answer, used by the `account.updated` webhook, the deadline's fresh read and the return from onboarding. Only an answer to a strictly newer read replaces the stored one; one asked for at the same moment does not. It returns what is stored.
 - **`release_payout_deadline_claim`** no longer keeps a claim because of a deadline refund the card provider refused. It now says whether a deadline refund is on its way (`refund_in_flight`) or made (`refund_made`).
 - **`begin_payout_deadline_refund`** first adopts a deadline refund already in flight. Then, under the order's lock, it reserves nothing while the stored flag says the seller can be paid.
 
-In the app, a pass that finds the seller payable cancels nothing, whatever the release answers, unless the deadline's refund is already under way.
+In the app, a pass that finds the seller payable cancels nothing, whatever the release answers, unless the deadline's refund is already under way. Stripe's own "payable" counts for that pass whatever was stored since, so nothing is reserved after a yes.
 
 `supabase/tests/payout_deadline_payable_guard.sql` covers it. It includes two sessions: an older answer stored at the same time as a newer one leaves the newer in place.
 
@@ -156,13 +156,13 @@ In the app, a pass that finds the seller payable cancels nothing, whatever the r
 
 ## December 21 — one rule decides whether a dispute clock may refund a case
 
-`20261221220000_case_clock_rule.sql`. Adds two private functions and restates five. Changes no row.
+`20261221220000_case_clock_rule.sql`. Adds two private functions and one service function, and restates five. Changes no row.
 
 `private.case_clock_may_refund` is the one rule both dispute clocks use. A clock may refund a case only when there is no claimed refund offer, no refund in flight, no active return and no bank dispute.
 
-`private.order_under_bank_dispute` checks for a bank dispute in two places: an unresolved journal entry, or a case that is the bank's own. The journal is the source, so a dispute counts even when the order does not carry its id.
+`private.order_under_bank_dispute` is the one rule for "a bank dispute is open": an unresolved journal entry, or a Stripe dispute id on the order that the journal has no entry for yet. The journal is the source, so a dispute counts even when the order does not carry its id, and one that was won or closed blocks nothing although the order keeps its id.
 
-The day-10 clock (`begin_dispute_sla_refund`) and the not-received clock (`not_received_refund_due`, which both its list and its locked reservation use) now share the rule. Accepting a refund offer (`claim_refund_offer`) waits while a bank dispute is open, and so does restarting a claimed one (`resume_claimed_refund_offer` and its list `claimed_refund_offers_due`).
+The day-10 clock (its list `dispute_sla_due` and `begin_dispute_sla_refund`) and the not-received clock (`not_received_refund_due`, which both its list and its locked reservation use) now share the rule. Accepting a refund offer (`claim_refund_offer`) waits while a bank dispute is open, and so does restarting a claimed one (`resume_claimed_refund_offer` and its list `claimed_refund_offers_due`).
 
 `supabase/tests/case_clock_rule_guard.sql` covers it. It includes two sessions: the not-received clock waiting on a buyer's claim reserves nothing once the claim commits.
 

@@ -28,8 +28,8 @@ type Result = { data: unknown; error: unknown };
 const DAY = 86_400_000;
 
 /**
- * orders reads in the order dispute-sla makes them: the day-4 breach list,
- * then the day-10 stale list. Every write is recorded with its filters.
+ * orders reads: the day-4 breach list; the day-10 list comes from
+ * dispute_sla_due. Every write is recorded with its filters.
  */
 function fakeAdmin(reads: { breached?: unknown[]; stale?: unknown[]; readError?: unknown; touchError?: unknown }) {
   const events: string[] = [];
@@ -58,8 +58,8 @@ function fakeAdmin(reads: { breached?: unknown[]; stale?: unknown[]; readError?:
         return { data: null, error };
       }
       reads_.push({ filters });
-      const which = readIndex++ === 0 ? reads.breached : reads.stale;
-      return { data: which ?? [], error: reads.readError ?? null };
+      readIndex += 1;
+      return { data: reads.breached ?? [], error: reads.readError ?? null };
     };
     builder.throwOnError = vi.fn(() => ({
       then: (resolve: (v: Result) => unknown, reject: (e: unknown) => unknown) =>
@@ -71,7 +71,11 @@ function fakeAdmin(reads: { breached?: unknown[]; stale?: unknown[]; readError?:
     builder.then = (resolve: (v: Result) => unknown, reject: (e: unknown) => unknown) => settle().then(resolve, reject);
     return builder;
   });
-  return { admin: { from } as never, events, reads: reads_, writes };
+  const rpc = vi.fn(async (name: string) => {
+    if (name === "dispute_sla_due") return { data: reads.stale ?? [], error: reads.readError ?? null };
+    return { data: null, error: null };
+  });
+  return { admin: { from, rpc } as never, events, reads: reads_, writes, rpc };
 }
 
 beforeEach(() => {
@@ -119,7 +123,7 @@ const OPENED = new Date(Date.now() - 11 * DAY).toISOString();
 
 describe("day 10: the automatic refund", () => {
   it("refunds an ignored in-app dispute through the one refund path", async () => {
-    const { admin, reads } = fakeAdmin({ stale: [{ id: "o1", disputed_at: OPENED }] });
+    const { admin, rpc } = fakeAdmin({ stale: [{ id: "o1", disputed_at: OPENED }] });
     await expect(processDisputeSla(admin)).resolves.toMatchObject({ autoRefunded: 1, failed: 0 });
     expect(mocks.refundOrder).toHaveBeenCalledWith(admin, {
       orderId: "o1",
@@ -130,11 +134,12 @@ describe("day 10: the automatic refund", () => {
       // checked again under the order's lock (begin_dispute_sla_refund).
       disputeSla: { disputedAt: OPENED, afterDays: 10 },
     });
-    // Never a bank chargeback (Stripe refuses refunds on a disputed charge),
-    // never one with a live refund offer.
-    expect(reads[1].filters).toEqual(
-      expect.arrayContaining([["eq", "status", "disputed"], ["is", "refund_offered_at", null], ["is", "stripe_dispute_id", null]])
-    );
+    // The list is the database's (dispute_sla_due): never a case under an
+    // open bank dispute, by the one rule the clocks use (a won one blocks
+    // nothing), never one with a live refund offer (Round 9, review five, 7).
+    expect(rpc).toHaveBeenCalledWith("dispute_sla_due", { p_cutoff: expect.any(String), p_limit: 5 });
+    const cutoff = (rpc.mock.calls.find(([name]) => name === "dispute_sla_due") as unknown as [string, { p_cutoff: string }])[1].p_cutoff;
+    expect(Date.now() - Date.parse(cutoff)).toBeGreaterThanOrEqual(10 * DAY - 1000);
   });
 
   it("waits while a return is open: its own deadlines govern", async () => {

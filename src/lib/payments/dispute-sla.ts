@@ -77,17 +77,12 @@ export async function processDisputeSla(admin: Admin): Promise<DisputeSlaSummary
     slaAlerts: await alertNewSlaBreaches(admin),
   };
 
-  const { data: stale } = await admin
-    .from("orders")
-    .select("id, dispute_category, disputed_at, refund_offer_cents")
-    .eq("status", "disputed")
-    .lt("disputed_at", cutoff)
-    .is("refund_offered_at", null)
-    // A card chargeback is the bank's process, not an unanswered in-app
-    // dispute: Stripe refuses refunds on a disputed charge, so auto-refunding
-    // one only failed, opened a recovery case and alerted, every pass.
-    .is("stripe_dispute_id", null)
-    .order("updated_at").limit(5).throwOnError();
+  // Overdue cases with no live offer and no open bank dispute, by the one
+  // rule the clocks use (dispute_sla_due, Round 9): a chargeback is the
+  // bank's process, and Stripe refuses refunds on a disputed charge; one the
+  // seller won blocks nothing, though the order keeps its dispute id.
+  const { data: stale, error: staleError } = await admin.rpc("dispute_sla_due", { p_cutoff: cutoff, p_limit: 5 });
+  if (staleError) throw staleError;
 
   for (const order of stale ?? []) {
     await admin.from("orders").update({ updated_at: new Date().toISOString() }).eq("id", order.id).throwOnError();
