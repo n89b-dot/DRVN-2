@@ -11,7 +11,7 @@ AS $function$
       exists(select 1 from public.orders where (buyer_id=p_user or seller_id=p_user) and status not in ('completed','cancelled','payment_failed','refunded'))
       or exists(select 1 from public.transfer_intents where seller_id=p_user and status not in ('transferred','cancelled'))
       or exists(select 1 from public.refund_operations r join public.orders o on o.id=r.order_id where (o.buyer_id=p_user or o.seller_id=p_user) and r.status<>'completed')
-      or exists(select 1 from public.payment_requests p where p.request->>'buyerId'=p_user::text and p.provider_reference is null)
+      or exists(select 1 from public.payment_requests p where p.request->>'buyerId'=p_user::text and private.payment_request_unresolved(p))
       or exists(select 1 from public.payment_recoveries r join public.orders o on o.id=r.order_id where r.status='open' and (o.buyer_id=p_user or o.seller_id=p_user))
       or exists(select 1 from public.returns r join public.orders o on o.id=r.order_id where (o.buyer_id=p_user or o.seller_id=p_user) and r.status not in ('completed','rejected','expired','cancelled'))
       -- Same "unresolved" as private.order_has_unresolved_chargeback (20261107130000).

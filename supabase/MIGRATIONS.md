@@ -49,6 +49,16 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 20 — a refused payment no longer holds back an account deletion
+
+`20261220130000_deletion_ignores_refused_payment.sql`. Adds one private helper and restates three functions. Changes no row and drops nothing. `record_payment_request_rejection` marks a request the card provider definitively refused (`provider_rejected_at`, no reference) and releases its orders, but `account_deletion_blockers` and `assert_deletion_ready` counted any request without a reference as unresolved, so that buyer stayed on a temporary hold for good. `private.payment_request_unresolved` (no reference and not refused) now decides it in both, and in `claim_unmapped_payment_requests`, which already meant the same. `supabase/tests/deletion_rejected_payment_guard.sql` covers it.
+
+**Order with the app:** either way round. The app does not change.
+
+| File | Applied to |
+| --- | --- |
+| `20261220130000_deletion_ignores_refused_payment.sql` | not applied |
+
 ## December 20 — no protection return on a part that was never sent
 
 `20261220120000_return_needs_sent_part.sql`. Restates one function. Changes no row and drops nothing. `public.create_protection_return` checked the seller, the items and that a dispute is open, but not that the part ever reached the buyer. It now answers `{ok: false, code: 'not_sent'}` unless the order had been shipped, delivered or completed when the case opened (`pre_dispute_status`), and never for an item-not-received case. A return already under way is answered as before. `supabase/tests/return_needs_sent_part_guard.sql` covers it.
