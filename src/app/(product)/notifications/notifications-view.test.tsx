@@ -21,7 +21,6 @@ const base: NotificationsViewProps = {
   hasMore: false,
   unreadTotal: 2,
   unlinkedUnread: ["c"],
-  timeZone: "UTC",
 };
 const draw = (over: Partial<NotificationsViewProps> = {}) => renderToStaticMarkup(<NotificationsView {...base} {...over} />);
 

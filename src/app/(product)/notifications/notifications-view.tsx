@@ -50,7 +50,6 @@ export type NotificationsViewProps = {
   notice?: string;
   noticeId?: string;
   unlinkedUnread: string[];
-  timeZone: string;
 };
 
 /** The query string for a choice of filter, and the page. */
@@ -71,7 +70,7 @@ export function notificationsHref(show: Show, page = 1) {
  * all as read while anything is unread, one row of filters and one list
  * grouped Today · Yesterday · Earlier. A failed read is said, with Try again.
  */
-export function NotificationsView({ show, page, days, failed, nothingEver, hasMore, unreadTotal, notice, noticeId, unlinkedUnread, timeZone }: NotificationsViewProps) {
+export function NotificationsView({ show, page, days, failed, nothingEver, hasMore, unreadTotal, notice, noticeId, unlinkedUnread }: NotificationsViewProps) {
   return (
     // The three header destinations (cart, notifications, saved) share one
     // measure, so moving between the bar's icons doesn't jump the content.
@@ -173,7 +172,7 @@ export function NotificationsView({ show, page, days, failed, nothingEver, hasMo
         </Block>
       )}
 
-      <NoticesOpened unlinkedUnread={unlinkedUnread} timeZone={timeZone} />
+      <NoticesOpened unlinkedUnread={unlinkedUnread} />
 
       {/* "Choose what notifies you" once: the empty state's button when there
           is nothing, the foot otherwise. */}
