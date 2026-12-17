@@ -51,4 +51,37 @@ describe("the phone menu", () => {
     expect(opener.getAttribute("aria-expanded")).toBe("false");
     expect(document.activeElement).toBe(opener);
   });
+
+  it("puts the theme at the top, beside Close, and says Sign out", () => {
+    act(() => root.render(<LivesheetBar signedIn me={{ name: "Kaito Watanabe-Hollingsworth", avatarUrl: null }} />));
+    act(() => host.querySelector<HTMLButtonElement>('[aria-controls="phone-menu"]')!.click());
+    const menu = host.querySelector('[role="dialog"][aria-label="Menu"]')!;
+    // The first row holds the member, the theme and Close, before any section.
+    const head = menu.firstElementChild!;
+    expect([...head.querySelectorAll("a, button")].map((el) => el.getAttribute("aria-label") ?? el.textContent)).toEqual([
+      "KKaito Watanabe-Hollingsworth",
+      "Switch to dark theme",
+      "Close the menu",
+    ]);
+    expect(menu.querySelector("nav")!.contains(head)).toBe(false);
+    // One theme switch in the menu, and it turns the page over.
+    const themes = [...menu.querySelectorAll("button")].filter((b) => /theme/i.test(b.getAttribute("aria-label") ?? b.textContent ?? ""));
+    expect(themes).toHaveLength(1);
+    act(() => themes[0].click());
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(themes[0].getAttribute("aria-label")).toBe("Switch to light theme");
+    expect(themes[0].getAttribute("aria-pressed")).toBe("true");
+    // The same words as Settings.
+    expect(menu.textContent).toContain("Sign out");
+    expect(menu.textContent).not.toContain("Log out");
+    delete document.documentElement.dataset.theme;
+  });
+
+  it("signed out, the theme sits beside the DRVN mark", () => {
+    act(() => root.render(<LivesheetBar signedIn={false} />));
+    act(() => host.querySelector<HTMLButtonElement>('[aria-controls="phone-menu"]')!.click());
+    const head = host.querySelector('[role="dialog"][aria-label="Menu"]')!.firstElementChild!;
+    expect(head.querySelector('a[href="/"]')).not.toBeNull();
+    expect(head.querySelector('button[aria-label="Switch to dark theme"]')).not.toBeNull();
+  });
 });

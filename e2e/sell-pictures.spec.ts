@@ -433,7 +433,7 @@ test("an unfinished listing is kept in this browser, picked up again, and forgot
 
     // Signing out forgets it.
     await page.getByRole("button", { name: "Open the menu" }).click();
-    await page.getByRole("dialog", { name: "Menu", exact: true }).getByRole("button", { name: "Log out" }).click();
+    await page.getByRole("dialog", { name: "Menu", exact: true }).getByRole("button", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/\/login/);
     await expect.poll(kept).toBeNull();
   } finally {

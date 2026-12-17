@@ -4,16 +4,14 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
   Suspense,
-  useCallback,
   useEffect,
   useRef,
   useState,
-  useSyncExternalStore,
   type PointerEvent as ReactPointerEvent,
 } from "react";
 
 import { cx } from "@/lib/format";
-import { turnTheme } from "@/lib/theme-turn";
+import { turnTheme, useNight } from "@/lib/theme-turn";
 import { ButtonLink } from "./button";
 import { Avatar } from "./primitives";
 import { Wordmark } from "./wordmark";
@@ -172,20 +170,10 @@ export function LivesheetBar({
   // <html> from the cookie before first paint, independently of whatever
   // `initialNight` this layout passed in (some layouts, like (legal), pass
   // none at all so they can stay static). useSyncExternalStore reads the DOM
-  // truth after hydration (server snapshot = initialNight during SSR), and
-  // `bumpTheme` re-notifies subscribers when the toggle rewrites the DOM.
-  const themeListeners = useRef(new Set<() => void>());
-  const subscribeTheme = useCallback((cb: () => void) => {
-    const listeners = themeListeners.current;
-    listeners.add(cb);
-    return () => listeners.delete(cb);
-  }, []);
-  const night = useSyncExternalStore(
-    subscribeTheme,
-    () => document.documentElement.dataset.theme === "dark",
-    () => initialNight
-  );
-  const bumpTheme = () => themeListeners.current.forEach((cb) => cb());
+  // truth after hydration (server snapshot = initialNight during SSR); every
+  // theme switch on the page shares one store (lib/theme-turn), so the bar's,
+  // the menu's and Settings' never disagree.
+  const night = useNight(initialNight);
 
   const isActive = (href: string) => {
     // Family members overlap on prefix (/listings vs /listings/<id>), so they
@@ -196,7 +184,7 @@ export function LivesheetBar({
   };
 
   // The red line crosses with the other theme behind it (lib/theme-turn).
-  const toggleTheme = () => turnTheme(bumpTheme);
+  const toggleTheme = () => turnTheme();
 
   // Close the menu and the phone search on navigation: the page you asked for
   // is now underneath. Adjusted during render (React's reset-on-change
@@ -460,22 +448,37 @@ export function LivesheetBar({
           aria-modal="true"
           aria-label="Menu"
         >
-          {/* Its own way out, for a touch screen reader that can't reach the
-              bar's button behind the menu. Closing gives focus back to that
-              button (the effect above). */}
-          <button type="button" className="topbar__ico navdrawer__close" onClick={() => setOpen(false)} aria-label="Close the menu" tabIndex={closed}>
-            <Icon name="close" className="h-6 w-6" />
-          </button>
-          {signedIn && me ? (
-            <Link href="/profile" className="navdrawer__me" tabIndex={closed} prefetch={open ? null : false}>
-              <Avatar size="ml" src={me.avatarUrl} name={me.name} />
-              <b>{me.name}</b>
-            </Link>
-          ) : (
-            <Link href={signedIn ? "/home" : "/"} className="bar__logo navdrawer__brand" tabIndex={closed}>
-              <Wordmark />
-            </Link>
-          )}
+          {/* One row at the top: who you are (or the DRVN mark), then the
+              theme and the menu's own way out, so neither is ever below the
+              screen's edge. Close is for a touch screen reader that can't
+              reach the bar's button behind the menu; closing gives focus back
+              to that button (the effect above). */}
+          <div className="navdrawer__head">
+            {signedIn && me ? (
+              <Link href="/profile" className="navdrawer__me" tabIndex={closed} prefetch={open ? null : false}>
+                <Avatar size="sm" src={me.avatarUrl} name={me.name} />
+                <b>{me.name}</b>
+              </Link>
+            ) : (
+              <Link href={signedIn ? "/home" : "/"} className="bar__logo navdrawer__brand" tabIndex={closed}>
+                <Wordmark />
+              </Link>
+            )}
+            <button
+              type="button"
+              className="topbar__ico navdrawer__ico"
+              onClick={toggleTheme}
+              aria-pressed={night}
+              aria-label={night ? "Switch to light theme" : "Switch to dark theme"}
+              title={night ? "Dark theme" : "Light theme"}
+              tabIndex={closed}
+            >
+              <Icon name={night ? "sun" : "moon"} className="h-6 w-6" />
+            </button>
+            <button type="button" className="topbar__ico navdrawer__ico" onClick={() => setOpen(false)} aria-label="Close the menu" tabIndex={closed}>
+              <Icon name="close" className="h-6 w-6" />
+            </button>
+          </div>
 
           {!signedIn && (
             <div className="navdrawer__acts">
@@ -530,25 +533,22 @@ export function LivesheetBar({
             })}
           </nav>
 
-          <div className="navdrawer__foot">
-            <button type="button" className="navrow navrow--quiet" onClick={toggleTheme} aria-pressed={night} tabIndex={closed}>
-              <Icon name={night ? "sun" : "moon"} className="navrow__ico" />
-              <span className="navrow__label">{night ? "Light theme" : "Dark theme"}</span>
-            </button>
-            {/* Signing out used to live only at the bottom of Settings. */}
-            {signedIn && (
+          {signedIn && (
+            <div className="navdrawer__foot">
+              {/* Signing out used to live only at the bottom of Settings; it
+                  says the same words here. */}
               <form action="/logout" method="post">
                 <button type="submit" className="navrow navrow--quiet" tabIndex={closed}>
-                  <span className="navrow__label">Log out</span>
+                  <span className="navrow__label">Sign out</span>
                 </button>
               </form>
-            )}
-            {signedIn && (
+              {/* List a part is also in the bar at the bottom, so on a short
+                  screen this is what goes below the edge. */}
               <ButtonLink href={SELL_HREF} variant="live" className="navdrawer__cta" tabIndex={closed}>
                 List a part
               </ButtonLink>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </div>
     </>

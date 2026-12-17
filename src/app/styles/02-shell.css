@@ -584,24 +584,38 @@
   .drawer-drag .navdrawer__panel {
     transition: none;
   }
-  /* The menu's own Close, in its top right corner. */
-  .navdrawer__close {
-    position: absolute;
-    top: calc(16px + env(safe-area-inset-top, 0px));
-    right: 16px;
+  /* The top row: you (or the DRVN mark) on one line, then the theme and
+     Close as 48px buttons that a long name never pushes out. */
+  .navdrawer__head {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-right: -8px;
+  }
+  .navdrawer__ico {
+    width: 48px;
+    height: 48px;
   }
   .navdrawer__me {
-    display: grid;
-    justify-items: start;
-    gap: 8px;
-    /* Clear of the Close button in the corner. */
-    padding: 8px 48px 8px 0;
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    min-height: 48px;
     font-size: var(--text-body);
+  }
+  .navdrawer__me b {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .navdrawer__brand {
     display: inline-flex;
     align-items: center;
-    min-height: var(--touch);
+    min-height: 48px;
+    margin-right: auto;
   }
   .navdrawer__acts {
     display: grid;
