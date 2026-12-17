@@ -102,8 +102,8 @@
   "cattile__label": 0,
   "marketplace-grid": 0,
   "marketplace-breadcrumb": 0,
-  "finder": 1,
-  "finder__main": 1,
+  "finder": 0,
+  "finder__main": 0,
   "plate-undrawn": 0,
   "order--under": 0,
   "order__img": 0,
@@ -137,8 +137,8 @@
   "ledgeroffers": 1,
   "ledgeroffers__line": 1,
   "ledgeroffers__row": 1,
-  "jobrow": 3,
-  "person--stub": 1,
+  "jobrow": 1,
+  "person--stub": 0,
   "status-plain": 0,
   "prose": 4
 }
