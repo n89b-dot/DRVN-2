@@ -188,10 +188,9 @@ const transitions = (page: Page) =>
  *  its place (its first placement), so a miss says what moved. */
 async function watchFirstPlacement(page: Page, name: string) {
   await page.evaluate((title) => {
-    const w = window as unknown as { e2eFirst: string | null; e2eFirstAsked: number | null; e2eSecondFrame: number | null };
+    const w = window as unknown as { e2eFirst: string | null; e2eFirstAsked: number | null };
     w.e2eFirst = null;
     w.e2eFirstAsked = null;
-    w.e2eSecondFrame = null;
     const real = window.scrollTo.bind(window);
     window.scrollTo = ((options?: ScrollToOptions | number, y?: number) => {
       if (w.e2eFirst === null) {
@@ -201,8 +200,6 @@ async function watchFirstPlacement(page: Page, name: string) {
         const tile = tiles[at];
         const asked = typeof options === "number" ? y : options?.top;
         w.e2eFirstAsked = Number(asked);
-        // Where the page is a frame after the first paint: what the member sees.
-        requestAnimationFrame(() => requestAnimationFrame(() => (w.e2eSecondFrame = window.scrollY)));
         w.e2eFirst = tile
           ? `asked ${Math.round(Number(asked))} from ${Math.round(window.scrollY)}; the part's tile ${at + 1} of ${tiles.length} at ${Math.round(tile.getBoundingClientRect().top + window.scrollY)} (--x ${tile.style.getPropertyValue("--x") || "none"}, --y ${tile.style.getPropertyValue("--y") || "none"}); wall ${list?.hasAttribute("data-placed") ? "placed" : "not placed"}, ${list?.clientWidth}px wide, ${list?.style.getPropertyValue("height") || "no"} height`
           : `asked ${Math.round(Number(asked))}; the part's tile not drawn (${tiles.length} tiles)`;
@@ -283,7 +280,7 @@ for (const reduce of [false, true]) {
         // pair only what is on screen), and the member taps what they see.
         await target.evaluate((tile) => window.scrollBy({ top: tile.getBoundingClientRect().top - 250, behavior: "instant" }));
         // (WebKit measures a whole photo at 0.9987 of itself on screen.)
-        await expect(photo, "the part's whole photo is on screen").toBeInViewport({ ratio: 0.95 });
+        await expect(photo, "the part's whole photo is on screen").toBeInViewport({ ratio: 0.99 });
         await page.evaluate(() =>
           document.addEventListener("click", () => sessionStorage.setItem("e2e-left-at", String(window.scrollY)), { capture: true, once: true })
         );
@@ -336,15 +333,13 @@ for (const reduce of [false, true]) {
       }
       const landed = await page.evaluate(() => window.scrollY);
       expect(Math.abs(landed - left), `Back lands on the place left, ${left}, not ${landed}`).toBeLessThanOrEqual(2);
-      // And it is there by the second frame, so the member sees no jump. The
-      // very first place asked can be short: as Back draws the wall, its
-      // tiles are measured at the wall's top, before their places apply
-      // (asked 78 for 762, the part's tile at 392 with --y 684, in Chromium
-      // and Firefox with reduce motion). The hold reads it again each frame.
-      const second = await page.evaluate(() => (window as unknown as { e2eSecondFrame: number | null }).e2eSecondFrame);
+      // And at once: the first place the wall asks for is the place left, so
+      // the member sees no jump. (With reduce motion it was not: a tile's new
+      // place started a 0.01ms transition, and Back measured its start.)
+      const asked = await page.evaluate(() => (window as unknown as { e2eFirstAsked: number | null }).e2eFirstAsked);
       expect(
-        Math.abs(Number(second) - left),
-        `Back is at the place left, ${left}, by the second frame, not ${second} — first placement: ${await firstPlacement(page)}`
+        Math.abs(Number(asked) - left),
+        `Back first asks for the place left, ${left}, with no jump after — first placement: ${await firstPlacement(page)}`
       ).toBeLessThanOrEqual(2);
       await expectSettled(page, wall);
       expect(errors, "no script error").toEqual([]);

@@ -345,9 +345,9 @@ describe("Home's wall: the place a tap leaves from wins (5.2b)", () => {
     backToTheWall();
     // The part is 300px down the screen again.
     expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1264, behavior: "instant" });
-    // During the hold the tiles trade places and it moves 120px down the
-    // page, with no scroll and no change of size: the place follows it the
-    // next frame, so it stays 300px down the screen.
+    // During the hold a photo above it comes in and it moves 120px down the
+    // page, with no scroll: the place follows it the next frame, so it
+    // stays 300px down the screen.
     pageTop = (key) => (key === card(30).id ? 1684 : 0);
     runFrames();
     expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1384, behavior: "instant" });
