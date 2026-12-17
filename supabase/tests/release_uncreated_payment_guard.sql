@@ -99,6 +99,36 @@ begin
   if c = 'ok' or (select status from public.listings where id = fresh_part) <> 'reserved' then
     raise exception 'FAIL 8: a request with a payment reference was released';
   end if;
+
+  -- 4. (Round 9, second pass, section 4) Staff were wrong: the payment
+  --    turns up after the release. The capture webhook maps it by the
+  --    intent's own order ids; the released order takes the late-capture
+  --    path, which records the payment and reserves its refund to the buyer
+  --    (a refund the worker runs), and the refused request keeps no
+  --    reference, so reconciliation never claims it again.
+  r := public.settle_payment_capture('pi_release_guard_late', array[o], 5000, 'usd', 'ch_release_guard_late', buyer);
+  if r->>'outcome' <> 'compensation_queued' then
+    raise exception 'FAIL 9: a late payment after a release was not compensated: %', r;
+  end if;
+  if not exists (select 1 from public.refund_operations where order_id = o and purpose = 'late_capture'
+                  and status = 'requested' and amount_cents = 5000 and payment_reference = 'pi_release_guard_late') then
+    raise exception 'FAIL 10: no refund to the buyer was reserved for the late payment';
+  end if;
+  if (select provider_reference from public.payments where order_id = o) is distinct from 'pi_release_guard_late' then
+    raise exception 'FAIL 11: the late payment was not recorded on the order';
+  end if;
+  if (select status from public.listings where id = part) <> 'active' then
+    raise exception 'FAIL 12: the late payment took the released part back';
+  end if;
+  if exists (select 1 from public.payment_requests p where p.operation_key = 'checkout:release-guard-old'
+              and private.payment_request_unresolved(p)) then
+    raise exception 'FAIL 13: the refused request is open to reconciliation again';
+  end if;
+  -- The same answer again changes nothing.
+  r := public.settle_payment_capture('pi_release_guard_late', array[o], 5000, 'usd', 'ch_release_guard_late', buyer);
+  if (select count(*) from public.refund_operations where order_id = o) <> 1 then
+    raise exception 'FAIL 14: a repeated late payment reserved a second refund';
+  end if;
   raise notice 'all release uncreated payment checks passed';
 end $$;
 
