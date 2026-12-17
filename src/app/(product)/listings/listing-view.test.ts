@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { listingFacts, listingState, questionAlert, type ListingRowData } from "./listing-view";
+import { listingFacts, listingState, questionAlert, topLiveOffer, type ListingRowData } from "./listing-view";
 
 const NOW = Date.parse("2026-12-16T12:00:00Z");
 const row = (over: Partial<ListingRowData>): ListingRowData => ({
@@ -64,5 +64,31 @@ describe("questionAlert", () => {
   it("always gives a way to it, and is singular for one", () => {
     expect(questionAlert(1, [])).toEqual({ words: "A buyer asked about one of your listings.", href: "/notifications", button: "Answer it" });
     expect(questionAlert(0, [])).toBeNull();
+  });
+});
+
+describe("topLiveOffer: one offer's amount, buyer and end", () => {
+  const offer = (buyer: string, cents: number, ends: string, over: Partial<{ status: string; counter_amount_cents: number | null }> = {}) => ({
+    buyer_id: buyer,
+    amount_cents: cents,
+    counter_amount_cents: null,
+    status: "open",
+    expires_at: ends,
+    ...over,
+  });
+
+  it("takes the end from the highest offer, not the earliest of all of them", () => {
+    const top = topLiveOffer([offer("low", 50000, "2026-12-17T09:00:00Z"), offer("high", 80000, "2026-12-19T09:00:00Z")]);
+    expect(top).toMatchObject({ buyer_id: "high", expires_at: "2026-12-19T09:00:00Z" });
+  });
+
+  it("counts a counter's amount, leaves out offers that ended, and of equal ones takes the one ending first", () => {
+    const top = topLiveOffer([
+      offer("gone", 99000, "2026-12-17T09:00:00Z", { status: "declined" }),
+      offer("countered", 60000, "2026-12-20T09:00:00Z", { status: "countered", counter_amount_cents: 75000 }),
+      offer("same-later", 75000, "2026-12-21T09:00:00Z"),
+    ]);
+    expect(top?.buyer_id).toBe("countered");
+    expect(topLiveOffer([offer("ended", 1, "x", { status: "accepted" })])).toBeNull();
   });
 });

@@ -13,7 +13,7 @@ export type ListingRowData = {
   watchers: number;
   /** The best live offer and who made it. */
   topOffer: { cents: number; buyer: string } | null;
-  /** When the soonest live offer ends. */
+  /** When that same offer ends; null when it isn't known. */
   expiresAt: string | null;
   /** Any offer at all, live or past: Delete is refused, Withdraw ends them.
    *  null when the offers couldn't be read: treated as having offers. */
@@ -23,6 +23,36 @@ export type ListingRowData = {
    *  none did, "unread" when the orders couldn't be read. */
   sale: { orderId: string; at: string; cents: number } | null | "unread";
 };
+
+type LiveOffer = {
+  buyer_id: string;
+  amount_cents: number;
+  counter_amount_cents: number | null;
+  status: string;
+  expires_at: string | null;
+};
+
+/**
+ * The best live offer on a listing: the highest amount on the table (a
+ * counter's, once countered), and of equal ones the one ending first. Its
+ * amount, its buyer and its end all come from this one offer, so the row
+ * never pairs one buyer's amount with another's deadline.
+ */
+export function topLiveOffer<T extends LiveOffer>(offers: readonly T[]): T | null {
+  let best: T | null = null;
+  const amount = (o: LiveOffer) => o.counter_amount_cents ?? o.amount_cents;
+  for (const offer of offers) {
+    if (offer.status !== "open" && offer.status !== "countered") continue;
+    if (
+      !best ||
+      amount(offer) > amount(best) ||
+      (amount(offer) === amount(best) && (offer.expires_at ?? "\uffff") < (best.expires_at ?? "\uffff"))
+    ) {
+      best = offer;
+    }
+  }
+  return best;
+}
 
 /** The listing's state in a word and its colour. "Withdrawn", never
  *  "Archived" (ruling 16): Withdraw is the one name. */

@@ -30,7 +30,7 @@ import { VIEWER_TZ_COOKIE, validTimeZone } from "@/lib/viewer-timezone";
 import { reportError } from "@/lib/monitoring";
 
 import { ListingMore } from "./listing-more";
-import { listingFacts, listingState, questionAlert, type Asked, type ListingRowData } from "./listing-view";
+import { listingFacts, listingState, questionAlert, topLiveOffer, type Asked, type ListingRowData } from "./listing-view";
 
 export const metadata = { title: "My listings - DRVN" };
 
@@ -182,8 +182,10 @@ export default async function SellerListingsPage({
 
   const rows: ListingRowData[] = stats.map((s) => {
     const mine = offers.filter((o) => o.listing_id === s.id);
-    const live = mine.filter((o) => o.status === "open" || o.status === "countered");
-    const top = s.top_offer_cents !== null ? live.find((o) => (o.counter_amount_cents ?? o.amount_cents) === s.top_offer_cents || o.amount_cents === s.top_offer_cents) : undefined;
+    // The amount, the buyer and the end all from one offer. When the offers
+    // couldn't be read, the database's top amount is said without a buyer
+    // or a deadline it can't vouch for.
+    const top = offersRes.error ? null : topLiveOffer(mine);
     return {
       id: s.id,
       title: s.title,
@@ -192,8 +194,12 @@ export default async function SellerListingsPage({
       priceCents: s.price_cents,
       views: s.view_count ?? 0,
       watchers: s.watch_count ?? 0,
-      topOffer: s.top_offer_cents !== null ? { cents: s.top_offer_cents, buyer: top ? buyerName(top.buyer_id) : "a buyer" } : null,
-      expiresAt: s.soonest_offer_expiry,
+      topOffer: top
+        ? { cents: top.counter_amount_cents ?? top.amount_cents, buyer: buyerName(top.buyer_id) }
+        : offersRes.error && s.top_offer_cents !== null
+          ? { cents: s.top_offer_cents, buyer: "a buyer" }
+          : null,
+      expiresAt: top?.expires_at ?? null,
       hasOffers: offersRes.error ? null : mine.length > 0,
       unansweredQuestions: s.unanswered_questions ?? 0,
       sale: salesRes.error ? "unread" : (saleByListing.get(s.id) ?? null),
