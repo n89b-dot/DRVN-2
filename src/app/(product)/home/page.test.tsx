@@ -115,13 +115,19 @@ describe("Home, as a member sees it (H-15 to H-21)", () => {
     expect(html).toContain("You follow Kaito");
   });
 
-  it("offers the six kinds, none pressed while none is chosen, and no Clear (H-15)", async () => {
+  it("offers the six kinds, none pressed while none is chosen, and Clear only keeps its room (H-15)", async () => {
     const html = await render();
     for (const category of CATEGORIES) expect(html, category.slug).toContain(category.label.replace(/&/g, "&amp;"));
     expect(html).not.toContain("All kinds");
     const kinds = html.slice(html.indexOf('aria-label="What kind of part"'));
     expect(kinds.slice(0, kinds.indexOf("</div>"))).not.toContain('aria-pressed="true"');
-    expect(html).not.toMatch(/>\s*Clear\s*</);
+    // Clear keeps its room, so the sentence never changes height, but it is
+    // not there to use: hidden, out of the tab order and inert (round 9).
+    const clear = /<button([^>]*)>\s*Clear\s*<\/button>/.exec(html)?.[1] ?? "";
+    expect(clear).toMatch(/aria-hidden="true"/);
+    expect(clear).toMatch(/tabindex="-1"/i);
+    expect(clear).toMatch(/\binert\b/);
+    expect(clear).toMatch(/is-off/);
   });
 
   it("a kind chosen is pressed, and Clear follows the sentence", async () => {

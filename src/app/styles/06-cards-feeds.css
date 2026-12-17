@@ -1219,25 +1219,54 @@ a.cartbtn:hover {
     color: var(--ink);
     text-decoration: underline;
   }
-  /* The heading runs inline in the sentence's block, so Clear follows its
-     last word on the same line. */
+  /* The sentence is two lines at every width (round 9): what on the first,
+     whose or the ending on the second (sentenceLines), so choosing never
+     changes its height. Each line keeps its height, filled or not, and Clear
+     keeps its room whether it shows or not. */
+  .wallhead__said {
+    position: relative;
+  }
   .wallhead__h1 {
-    display: inline;
+    display: block;
     margin: 0;
     font: inherit;
     letter-spacing: inherit;
     color: inherit;
   }
-  /* From 1200px the grey ending starts its own line (a break, not a block,
-     so Clear still follows it). */
-  @media (min-width: 1200px) {
-    .wallhead__tail::before {
+  .wallhead__line {
+    display: block;
+    min-height: 1lh;
+  }
+  .wallhead__clear.is-off {
+    visibility: hidden;
+  }
+  /* On a phone (to 900px) Clear stands at the right end of the first line, so a car's
+     name has the whole second line. */
+  @media (max-width: 900px) {
+    .wallhead__line:first-child {
+      padding-right: 96px;
+    }
+    .wallhead__clear {
+      position: absolute;
+      top: calc(var(--text-statement-s) * var(--text-statement-s--line-height) / 2);
+      right: 0;
+      translate: 0 -50%;
+    }
+  }
+  /* From 901px Clear follows the last word, on the second line (a break,
+     not a block, so it can). */
+  @media (min-width: 901px) {
+    .wallhead__h1,
+    .wallhead__line {
+      display: inline;
+    }
+    .wallhead__line:first-child::after {
       content: "\A";
       white-space: pre;
     }
-  }
-  .wallhead__clear {
-    vertical-align: middle;
+    .wallhead__clear {
+      vertical-align: middle;
+    }
   }
   /* The bar: whose (once the band has gone), then the kinds and a chosen
      kind's own row, holding under the top bar (64px, 56px on a phone) on

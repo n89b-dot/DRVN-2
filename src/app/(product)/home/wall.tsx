@@ -39,6 +39,7 @@ import type { VehicleSummary } from "@/components/ui/vehicle-card";
 import {
   ALL_PARTS,
   historyMode,
+  sentenceLines,
   unseen,
   wallHref,
   wallSentence,
@@ -47,6 +48,7 @@ import {
   type Whose,
   type Wider,
 } from "@/lib/home/rules";
+import { cx } from "@/lib/format";
 import { CATEGORIES, getCategory } from "@/lib/marketplace/taxonomy";
 import { carTitle } from "@/lib/vehicles/label";
 
@@ -154,36 +156,74 @@ export function WallProvider({
 export function WallSentence({ said, cars }: { said: SaidPiece[]; cars: VehicleSummary[] }) {
   const { state, drawn, go } = useWall();
   const shown = wallHref(state) === wallHref(drawn) ? said : wantedSentence(state, cars);
-  const last = shown.length - 1;
-  // Clear follows the sentence it clears, on its last line, only when
-  // something is chosen: beside the heading, not in it, so the page's title
-  // is only its words.
+  // Two lines at every width (round 9): what on the first, whose or the
+  // ending on the second, so choosing never changes how many lines it takes.
+  const [first, second] = sentenceLines(shown);
+  const piece = (part: SaidPiece, index: number) =>
+    part.strong ? <strong key={index}>{part.text}</strong> : <span key={index}>{part.text}</span>;
+  // The words as one sentence for a screen reader: a space where the line
+  // breaks, if the words do not already have one.
+  const firstText = first.map((part) => part.text).join("");
+  const spaced = /\s$/.test(firstText) || /^\s/.test(second[0]?.text ?? "") || !second.length;
+  // Clear beside the heading, not in it, so the page's title is only its
+  // words. It always keeps its room, shown or not, so it never changes the
+  // sentence's height.
   const narrowed = wallHref(state) !== wallHref(ALL_PARTS);
+  const ref = useRef<HTMLHeadingElement>(null);
+  useSlideBelow(ref);
   return (
     <Statement as="div" size="lead" className="wallhead__said">
-      <h1 className="wallhead__h1">
-        {shown.map((piece, index) =>
-          piece.strong ? (
-            <strong key={index}>{piece.text}</strong>
-          ) : (
-            // A grey ending after the black words takes its own line on a wide screen.
-            <span key={index} className={index === last && index > 0 ? "wallhead__tail" : undefined}>
-              {piece.text}
-            </span>
-          )
-        )}
-      </h1>
-      {narrowed && (
-        <>
-          {" "}
-          <Button className="wallhead__clear" onClick={() => go(ALL_PARTS)}>
-            Clear
-          </Button>
-        </>
-      )}
+      <h1 ref={ref} className="wallhead__h1">
+        <span className="wallhead__line">{first.map(piece)}</span>
+        {spaced ? null : " "}
+        <span className="wallhead__line">{second.map(piece)}</span>
+      </h1>{" "}
+      <Button
+        className={cx("wallhead__clear", !narrowed && "is-off")}
+        onClick={() => go(ALL_PARTS)}
+        aria-hidden={narrowed ? undefined : true}
+        tabIndex={narrowed ? undefined : -1}
+        inert={!narrowed}
+      >
+        Clear
+      </Button>
     </Statement>
   );
 }
+
+/**
+ * When the sentence's height changes after all (a name too long for its
+ * line, a first line that wraps once its count is in), what is below it
+ * slides from where it was to its new place, at the wall's own glide, rather
+ * than jumping. Never with reduce motion.
+ */
+function useSlideBelow(heading: RefObject<HTMLElement | null>) {
+  useLayoutEffect(() => {
+    const said = heading.current?.parentElement;
+    if (!said || typeof ResizeObserver === "undefined") return;
+    let height = said.getBoundingClientRect().height;
+    const observer = new ResizeObserver(() => {
+      const now = said.getBoundingClientRect().height;
+      const moved = now - height;
+      height = now;
+      if (Math.abs(moved) < 1 || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+      const easing = getComputedStyle(document.documentElement).getPropertyValue("--ease-settle").trim() || "ease-out";
+      // Everything after the sentence: the rest of the head, then the bar
+      // and the wall after it.
+      const below: Element[] = [];
+      for (let next = said.nextElementSibling; next; next = next.nextElementSibling) below.push(next);
+      for (let next = said.closest("header")?.nextElementSibling ?? null; next; next = next.nextElementSibling) below.push(next);
+      for (const el of below) {
+        (el as HTMLElement).animate?.([{ translate: `0 ${-moved}px` }, { translate: "0 0" }], { duration: GLIDE_MS, easing });
+      }
+    });
+    observer.observe(said);
+    return () => observer.disconnect();
+  }, [heading]);
+}
+
+/** The wall's own glide (ColumnWall). */
+const GLIDE_MS = 580;
 
 function wantedSentence(state: WallState, cars: VehicleSummary[]): SaidPiece[] {
   const car = cars.find((c) => `car:${c.slug}` === state.whose);

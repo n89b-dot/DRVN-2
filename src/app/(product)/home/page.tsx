@@ -57,7 +57,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             cars={wall.cars}
             said={
               state.whose === "following" && wall.followCount === 0
-                ? [{ text: "You follow no one yet", strong: true }]
+                ? [{ text: "You follow ", strong: true }, { text: "no one yet", strong: true }]
                 : wall.plan.unmatched && car
                   ? [{ text: "No part can be matched to your ", strong: false }, { text: carTitle(car), strong: true }, { text: " yet" }]
                   : said

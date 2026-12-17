@@ -285,7 +285,7 @@ export function wallSentence({
       : [];
 
   if (empty) {
-    if (state.whose === "all" && !where.length) return [{ text: "Nothing is for sale right now", strong: true }];
+    if (state.whose === "all" && !where.length) return [{ text: "Nothing is for sale ", strong: true }, { text: "right now", strong: true }];
     if (state.whose === "following") return [{ text: "Nothing", strong: true }, ...where, ...whose, { text: " right now" }];
     return [{ text: "Nothing", strong: true }, ...where, { text: " listed" }, ...whose, { text: " yet" }];
   }
@@ -300,6 +300,30 @@ export function wallSentence({
   if (!where.length && !whose.length) return hasCars ? [{ text: "Parts for sale, ", strong: true }, { text: "yours first" }] : [{ text: "Parts for sale", strong: true }, { text: ", newest first" }];
   if (categoryLabel && !subLabel) return [{ text: `${categoryLabel} parts`, strong: true }, ...(whose.length ? whose : [{ text: " for sale" }])];
   return [{ text: "Parts", strong: true }, ...where, ...(whose.length ? whose : [{ text: " for sale" }])];
+}
+
+/**
+ * The sentence on its two lines, at every width (round 9): what is showing on
+ * the first, whose or the ending on the second, so choosing whose never
+ * changes how many lines it takes. "Parts for sale, / yours first", "9 parts
+ * for your / 2022 BMW M4 Competition", "Parts from / sellers you follow",
+ * "Engine parts / for sale". The words are the same; only where the line
+ * breaks is decided. A sentence of one piece keeps it all on the first line
+ * (the second keeps its height on the page).
+ */
+export function sentenceLines(pieces: SaidPiece[]): [SaidPiece[], SaidPiece[]] {
+  // Whose: a black name after "your " or " from ".
+  const whose = pieces.findIndex((piece, i) => i > 0 && piece.strong && !pieces[i - 1].strong && /(?:\byour | from )$/.test(pieces[i - 1].text));
+  const at = whose > 0 ? whose : pieces.length > 1 ? pieces.length - 1 : pieces.length;
+  const first = pieces.slice(0, at);
+  const second = pieces.slice(at);
+  // A comma never opens a line: it ends the first.
+  const comma = /^,\s*/.exec(second[0]?.text ?? "");
+  if (comma) {
+    first.push({ text: ",", strong: second[0].strong });
+    second[0] = { ...second[0], text: second[0].text.slice(comma[0].length) };
+  }
+  return [first, second];
 }
 
 /** A way to widen the wall at its end: the state it opens, and its words. */
