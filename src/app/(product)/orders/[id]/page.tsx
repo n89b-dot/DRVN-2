@@ -71,6 +71,7 @@ import {
   EscalateDisputeButton,
   ReportProblemForm,
 } from "./disputes";
+import { deliveryState } from "./delivery-state";
 import { partsTitle, sellerReturnState, shopReturnState } from "./order-parts";
 import { orderTop, returnStateWord } from "./order-top";
 import { RefundOfferDialog } from "./refund-offer-dialog";
@@ -92,6 +93,7 @@ import {
   ShopReturnApprovalPanel,
 } from "./return-controls";
 import { reportError } from "@/lib/monitoring";
+import { ORDER_PARTY_SELECT } from "@/lib/order-columns";
 import { carTitle } from "@/lib/vehicles/label";
 
 export async function generateMetadata({
@@ -124,9 +126,12 @@ export default async function OrderDetailPage({
   // So is an id that isn't one at all (a mistyped or shortened link): the
   // query would error on it, and that isn't "something went wrong".
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) notFound();
+  // The party columns only: the buyer's delivery details come from
+  // order_delivery_details below, which keeps them from the seller until the
+  // order is paid (20261220170000).
   const { data: order, error } = await supabase
     .from("orders")
-    .select("*")
+    .select(ORDER_PARTY_SELECT)
     .eq("id", id)
     .maybeSingle();
 
@@ -189,6 +194,7 @@ export default async function OrderDetailPage({
     { data: originOffer },
     ,
     { data: buyerReviewable },
+    delivery,
     refundsOnTheirWay,
   ] = await Promise.all([
     supabase.from("order_items").select("*").eq("order_id", id),
@@ -247,10 +253,21 @@ export default async function OrderDetailPage({
     // this order, so the form isn't offered.
     // Answers only a party to the order; the buyer's own review is unaffected.
     isSeller ? supabase.rpc("order_buyer_reviewable", { p_order: id }) : Promise.resolve({ data: null }),
+    order.is_collection
+      ? Promise.resolve({ data: null, error: null })
+      : supabase.rpc("order_delivery_details", { p_order: id }),
     // A seller can't ask for the part back while the case's money is already
     // going back (create_protection_return refuses it too).
     isSeller && order.status === "disputed" ? unsettledRefundKeys(adminForShipping, id) : Promise.resolve([]),
   ]);
+  if (delivery.error) reportError("[orders] failed to read the delivery details", { id, error: delivery.error });
+  const deliverTo = deliveryState({
+    isCollection: order.is_collection,
+    isSeller,
+    paymentStatus: payment?.status ?? null,
+    rows: delivery.data,
+    failed: Boolean(delivery.error),
+  });
 
   // "As purchased" reads snapshot data only (0049): covers come from the
   // gallery frozen onto the order, and category/part identity/fitment from
@@ -1135,34 +1152,41 @@ export default async function OrderDetailPage({
             <SectionLabel variant="heading" className="mt-6 block">
               {order.is_collection ? "Collection" : "Delivery"}
             </SectionLabel>
-            {order.is_collection ? (
+            {deliverTo.kind === "collection" ? (
               <p className="mt-2 text-body">
                 Collection in person — arrange it in the conversation.
               </p>
-            ) : order.ship_line1 ? (
+            ) : deliverTo.kind === "address" ? (
               <address className="mt-2 not-italic text-body leading-relaxed">
-                {order.ship_name}
+                {deliverTo.address.name}
                 <br />
-                {order.ship_line1}
-                {order.ship_line2 && (
+                {deliverTo.address.line1}
+                {deliverTo.address.line2 && (
                   <>
                     <br />
-                    {order.ship_line2}
+                    {deliverTo.address.line2}
                   </>
                 )}
                 <br />
-                {order.ship_city}
-                {order.ship_state ? `, ${order.ship_state}` : ""}{" "}
-                {order.ship_postcode}
+                {deliverTo.address.city}
+                {deliverTo.address.state ? `, ${deliverTo.address.state}` : ""}{" "}
+                {deliverTo.address.postcode}
                 <br />
-                {countryLabel(order.ship_country)}
-                {order.ship_phone && (
+                {countryLabel(deliverTo.address.country)}
+                {deliverTo.address.phone && (
                   <>
                     <br />
-                    {order.ship_phone}
+                    {deliverTo.address.phone}
                   </>
                 )}
               </address>
+            ) : deliverTo.kind === "after_payment" ? (
+              <p className="mt-2 text-body text-ink-3">The buyer&apos;s address shows here once they&apos;ve paid.</p>
+            ) : deliverTo.kind === "unread" ? (
+              <p className="mt-2 text-body text-ink-3">
+                We couldn&apos;t read the delivery address just now.{" "}
+                <TextLink href={`/orders/${id}`}>Try again</TextLink>
+              </p>
             ) : (
               <p className="mt-2 text-body text-ink-3">No address recorded.</p>
             )}

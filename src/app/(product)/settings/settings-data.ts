@@ -36,6 +36,8 @@ export type SettingsProfile = {
   store_note: string | null;
   links: ProfileLink[];
   profile_type: string | null;
+  /** The loaded profile's updated_at: a save is refused over any other. */
+  revision: string;
 };
 
 /** Where payouts stand, from the same stored Stripe state /payouts reads. */
@@ -115,7 +117,7 @@ export async function loadSettings(supabase: Client, user: { id: string; email?:
   ] = await Promise.all([
     supabase
       .from("profiles")
-      .select("username, display_name, headline, bio, location, country, store_note, links, profile_type")
+      .select("username, display_name, headline, bio, location, country, store_note, links, profile_type, updated_at")
       .eq("id", user.id)
       .single(),
     readPayouts(user.id),
@@ -169,6 +171,7 @@ export async function loadSettings(supabase: Client, user: { id: string; email?:
       store_note: profile.store_note ?? null,
       links: (Array.isArray(profile.links) ? profile.links : []) as ProfileLink[],
       profile_type: profile.profile_type ?? null,
+      revision: profile.updated_at,
     },
     proof: {
       usesPassword: signsInWithPassword(claims?.app_metadata),

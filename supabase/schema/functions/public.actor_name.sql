@@ -9,7 +9,4 @@ AS $function$
   select coalesce(display_name, '@' || username, 'Someone') from public.profiles where id = p_id;
 $function$;
 
-grant execute on function public.actor_name(p_id uuid) to anon;
-grant execute on function public.actor_name(p_id uuid) to authenticated;
-grant execute on function public.actor_name(p_id uuid) to public;
 grant execute on function public.actor_name(p_id uuid) to service_role;

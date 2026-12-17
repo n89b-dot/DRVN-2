@@ -47,6 +47,7 @@ import { reportError } from "@/lib/monitoring";
 import { adjustmentsByOrder } from "@/lib/payments/adjustments";
 import { orderCarry, readSellerCarry } from "@/lib/payments/carry";
 import { sellerProceeds } from "@/lib/payments/proceeds";
+import { ORDER_PARTY_SELECT } from "@/lib/order-columns";
 
 export const metadata = { title: "Orders - DRVN" };
 
@@ -163,7 +164,9 @@ export default async function OrdersPage({
     // Counterparty names, listing titles and each item's frozen photo ride
     // along as embeds — they were a second, dependent round.
     .select(
-      "*, buyer:profiles!orders_buyer_id_fkey(id, display_name, username), seller:profiles!orders_seller_id_fkey(id, display_name, username), order_items(*, listings(id, title), order_item_snapshot_images(url, position))",
+      // The parties' columns only: members read a buyer's delivery details
+      // through order_delivery_details, never as columns (round 9, finding 7).
+      `${ORDER_PARTY_SELECT}, buyer:profiles!orders_buyer_id_fkey(id, display_name, username), seller:profiles!orders_seller_id_fkey(id, display_name, username), order_items(*, listings(id, title), order_item_snapshot_images(url, position))` as const,
       { count: "exact" }
     )
     .eq(roleColumn, user.id);

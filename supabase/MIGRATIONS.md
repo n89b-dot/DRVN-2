@@ -49,6 +49,46 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 20 — a save tells the owner nothing across a block
+
+`20261220190000_save_notice_not_across_block.sql`. Re-creates one function. Changes no row and drops nothing. A save on a member's car, part or profile told them, even when either had blocked the other; a like already didn't. `public.notify_on_save()` now checks for a block either way round before telling the owner, as `public.notify_on_like()` does; the save itself still stands, silently. Its execute right is narrowed to the service role, as notify_on_like's is: it runs only as the saves trigger. `supabase/tests/save_notice_block_guard.sql` checks it.
+
+**Order with the app:** either order. The app doesn't call it.
+
+| File | Applied to |
+| --- | --- |
+| `20261220190000_save_notice_not_across_block.sql` | shared-dev 2026-12-17; staging 2026-12-17 |
+
+## December 20 — a notification switch sets its own preference, on its own
+
+`20261220180000_set_my_notification_pref.sql`. Adds one function. Changes no row and drops nothing. Settings wrote a member's whole set of notification preferences each time a switch moved, so with Settings open in two tabs a change in one could be put back by a save from the other. `public.set_my_notification_pref(text, boolean)` sets one key inside the caller's own `notification_prefs`, merged under the row's lock, and leaves the rest; the switches now save through it. Security definer because members may write the column but not read it; it touches only the caller's row and refuses a malformed key. `supabase/tests/notification_pref_merge_guard.sql` checks it.
+
+**Order with the app:** this file first. The new app's switches call the function; the old app's whole-set write still works after it.
+
+| File | Applied to |
+| --- | --- |
+| `20261220180000_set_my_notification_pref.sql` | shared-dev 2026-12-17; staging 2026-12-17 |
+
+## December 20 — a seller reads the buyer's delivery details only once the order is paid
+
+`20261220170000_order_delivery_after_payment.sql`. Changes rights on one table and adds one function. Changes no row and drops nothing. Checkout writes the buyer's name, address and phone onto the order, and for an accepted offer a copy in `accepted_checkout_shipping`, before the payment is taken; both parties could read the whole row. Members (`anon`, `authenticated`) now read every `orders` column except those nine, through column rights; row rules are unchanged. `public.order_delivery_details(uuid)` returns the nine to the buyer and staff always, and to the seller only once a payment for the order has succeeded (refunded since or not). The service role is unchanged. A column added to `orders` later is not readable by members until a migration grants it; `src/lib/order-columns.ts` names every column and a test checks it against these grants. `supabase/tests/order_delivery_privacy_guard.sql` checks the rights and who the function answers.
+
+**Order with the app:** the app first. Before this file, the new app's call to `order_delivery_details` fails and the order page says it couldn't read the address; after this file without the new app, the order page's whole-row read is refused.
+
+| File | Applied to |
+| --- | --- |
+| `20261220170000_order_delivery_after_payment.sql` | shared-dev 2026-12-17; staging 2026-12-17 |
+
+## December 20 — actor_name is for DRVN's own notice functions only
+
+`20261220160000_actor_name_internal_only.sql`. Changes rights on one function. Changes no row and drops nothing. `public.actor_name(uuid)` reads a profile's name past the profile rules; it is now executable by `service_role` only, so no member, signed in or not, can call it. The notice trigger functions that use it are security definer and keep it. The other security-definer functions a member can call with an id were checked: none returns a member's name, contact or address. `supabase/tests/actor_name_internal_guard.sql` checks both.
+
+**Order with the app:** either way round. The app never calls it.
+
+| File | Applied to |
+| --- | --- |
+| `20261220160000_actor_name_internal_only.sql` | shared-dev 2026-12-17; staging 2026-12-17 |
+
 ## December 20 — staff can release a checkout whose payment was never created
 
 `20261220150000_release_uncreated_payment.sql`. Restates one function. Changes no row and drops nothing. A checkout that stopped after saving its payment request and before Stripe was called kept its parts reserved for good: reconciliation never takes an empty Stripe search as proof, and both release paths protect the unresolved request. `public.execute_admin_command` gains `recovery.release_uncreated`, run on the request's recovery case (`request:<operation key>`): after staff confirm in Stripe, it refuses the request and releases its orders and parts through `record_payment_request_rejection`, closes the case as recovered, and writes the audit row, all in one transaction. It refuses a request with a reference, one already refused, and one less than 24 hours old. `supabase/tests/release_uncreated_payment_guard.sql` covers it.
@@ -173,7 +213,7 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 | File | Applied to |
 | --- | --- |
-| `20261219090000_listing_photo_size_whole_decimal.sql` | not applied |
+| `20261219090000_listing_photo_size_whole_decimal.sql` | shared-dev 2026-12-17; staging 2026-12-17 |
 
 ## December 18 — whether Stripe still needs something from a seller
 

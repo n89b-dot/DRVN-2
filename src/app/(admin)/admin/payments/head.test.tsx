@@ -101,3 +101,15 @@ describe("Payments' head (7.3b)", () => {
     expect(text).not.toContain("Nothing matches");
   });
 });
+
+describe("the stuck seller credit payouts queue's search (round 9, finding 22)", () => {
+  it("says what finds a payout, which has no order", async () => {
+    mocks.ops = {
+      ...empty,
+      searched: { recoveries: 0, intents: 0, carry: 100, refundOps: 0 },
+      totals: { ...zero, stuckCarryPayouts: 120 },
+    };
+    const text = await render({ q: "zzz" });
+    expect(text).toContain("Only 100 of the 120 here were searched, and none matches “zzz”. These have no order: a payout's full id, as its alert gives it, or the seller's id finds any of them.");
+  });
+});

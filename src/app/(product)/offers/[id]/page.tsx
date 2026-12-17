@@ -23,6 +23,7 @@ import {
   TileHead,
 } from "@/components/ui";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 import { reportError } from "@/lib/monitoring";
 import { markThreadMessagesRead } from "@/features/commerce/actions";
@@ -198,14 +199,24 @@ export default async function OfferThreadPage({
   if (offer.status === "accepted") {
     const { data: order } = await supabase
       .from("orders")
-      .select("id, status, accepted_checkout_shipping")
+      .select("id, status")
       .eq("origin_offer_id", offer.id)
       .maybeSingle();
     acceptedOrderId = order?.id ?? null;
     acceptedOrderStatus = order?.status ?? null;
     // Cancel before checkout (A1): settle_seller_cancellation refuses once
     // the buyer's checkout is frozen, so the control only shows before that.
-    checkoutStarted = order?.accepted_checkout_shipping != null;
+    // The frozen copy holds the buyer's address, which members don't read
+    // off the row (20261220170000): only whether there is one is asked,
+    // with the service role, of the order this member's offer made.
+    if (order) {
+      const { data: frozen } = await createAdminClient()
+        .from("orders")
+        .select("accepted_checkout_shipping")
+        .eq("id", order.id)
+        .maybeSingle();
+      checkoutStarted = frozen?.accepted_checkout_shipping != null;
+    }
   }
   const canCancelBeforeCheckout =
     incoming && acceptedOrderId != null && acceptedOrderStatus === "pending" && !checkoutStarted;

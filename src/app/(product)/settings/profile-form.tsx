@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 
-import { ActionFooter, Button, FieldError, FieldRow, Select, TextArea, TextField, TextLink } from "@/components/ui";
+import { ActionFooter, Button, FieldError, FieldRow, HiddenField, Select, TextArea, TextField, TextLink } from "@/components/ui";
 import { COUNTRIES } from "@/lib/geo/regions";
 
 import { updateProfile, type ActionState } from "../garage/actions";
@@ -46,6 +46,7 @@ export function ProfileForm({ profile }: { profile: SettingsProfile }) {
       }}
       className="grid"
     >
+      <HiddenField name="profile_revision" value={state.revision ?? profile.revision} />
       {profile.username ? (
         <p className="mb-4">
           <TextLink tone="quiet" href={`/u/${profile.username}`}>
