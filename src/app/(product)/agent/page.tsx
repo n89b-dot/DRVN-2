@@ -34,6 +34,7 @@ import { loadChat, parseAbout, resolveAbout } from "@/features/agent/chat-load";
 import { loadPriceNudges } from "@/features/agent/nudges";
 
 import { capture } from "@/lib/analytics";
+import { reportError } from "@/lib/monitoring";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 
@@ -166,7 +167,7 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
   const supabase = await getPageClient();
   const { view, about: aboutParam } = await searchParams;
 
-  const [{ data: tasks }, { data: approvals }, { data: mandates }, { data: events }] = await Promise.all([
+  const [tasksRead, approvalsRead, mandatesRead, eventsRead] = await Promise.all([
     supabase
       .from("agent_tasks")
       .select("id, scope, objective, status, mandate_id, listing_id, offer_id, outcome, updated_at, finished_at")
@@ -188,6 +189,22 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
       .order("created_at", { ascending: false })
       .limit(40),
   ]);
+  const { data: tasks } = tasksRead;
+  const { data: approvals } = approvalsRead;
+  const { data: mandates } = mandatesRead;
+  const { data: events } = eventsRead;
+  // A read that failed is never shown as nothing to do (round 9, finding
+  // 18): what the agent is doing, and its record, each say so with Try again.
+  const workUnread = Boolean(tasksRead.error || approvalsRead.error || mandatesRead.error);
+  const recordUnread = Boolean(eventsRead.error);
+  if (workUnread || recordUnread) {
+    reportError("[agent] page read failed", {
+      tasks: tasksRead.error,
+      approvals: approvalsRead.error,
+      mandates: mandatesRead.error,
+      events: eventsRead.error,
+    });
+  }
 
   // AG-7: Off hides the chat and the suggestions; Suggest keeps both but no mandate starts.
   const mode = await loadAgentMode(user.id);
@@ -233,7 +250,8 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
   const handling = new Set((mandates ?? []).filter((m) => m.status === "active" && m.scope === "seller").map((m) => m.listing_id)).size;
   const buying = (mandates ?? []).filter((m) => m.status === "active" && m.scope === "buyer").length;
 
-  const status = agentStatusLine({ handling, buying, needsYou: pending.length });
+  // Unread, the alert below says so; a count here would say none.
+  const status = workUnread ? null : agentStatusLine({ handling, buying, needsYou: pending.length });
 
   const taskRow = (task: Task) => {
     const offer = task.offer_id ? offerById.get(task.offer_id) : undefined;
@@ -401,7 +419,19 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
 
         {/* First visit with the chat open: the Panel beside says what it
             does, and the chat below is where to start. */}
-        {nothingYet && chatOpen ? null : nothingYet ? (
+        {workUnread ? (
+          <Alert
+            role="alert"
+            title="What your agent is doing didn't load"
+            after={
+              <ButtonLink variant="live" href="/agent">
+                Try again
+              </ButtonLink>
+            }
+          >
+            This page couldn&apos;t read it just now. Your agent&apos;s work itself isn&apos;t affected.
+          </Alert>
+        ) : nothingYet && chatOpen ? null : nothingYet ? (
           <EmptyState
             title="Your agent works for you, inside limits you set."
             action={
@@ -417,7 +447,11 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
           <>
             <SheetTabs label="What your agent is doing" tabs={tabs} initialTab={view} />
 
-            {byDay.size > 0 && (
+            {recordUnread ? (
+              <FieldHint className="mt-6">
+                What your agent did didn&apos;t load. <TextLink href="/agent">Try again</TextLink>
+              </FieldHint>
+            ) : byDay.size > 0 && (
               <section className="mt-6 grid gap-2" aria-label="What your agent did">
                 {[...byDay.entries()].reverse().map(([label, dayEvents]) => (
                   <div key={label} className="grid gap-2">
