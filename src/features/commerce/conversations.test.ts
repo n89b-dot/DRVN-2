@@ -77,4 +77,18 @@ describe("R-directcontact: listing enquiries are deals in the inbox and the thre
     const thread = await loadThread(supabase, ME, { conversationId: "c1", otherId: SELLER, dealKey: null });
     expect(thread.deals.map((d) => d.key)).toEqual(["listing:part-2", "listing:part-1"]);
   });
+
+  it("carries each offer's asking price, so a seller's counter in Messages has the same bounds as on Offers (round 9, 17)", async () => {
+    const offerRow = {
+      id: "o1", status: "open", buyer_id: SELLER, listing_id: "part-1", amount_cents: 80000, counter_amount_cents: null,
+      created_at: "2026-11-07T12:00:00Z", countered_at: null, responded_at: null, updated_at: "2026-11-07T12:00:00Z",
+      expires_at: "2026-11-09T12:00:00Z", round_count: 0, ended_reason: null,
+      listings: { id: "part-1", title: "Garrett turbo", seller_id: ME, price_cents: 120000 },
+    };
+    const supabase = fakeSupabase({ messages: [], offers: [offerRow] }, {});
+    const thread = await loadThread(supabase, ME, { conversationId: "c1", otherId: SELLER, dealKey: null });
+    // The fake answers both offer reads with the row; each carries the price.
+    expect(thread.offers.length).toBeGreaterThan(0);
+    for (const offer of thread.offers) expect(offer).toMatchObject({ id: "o1", asking_cents: 120000 });
+  });
 });
