@@ -1,4 +1,5 @@
 
+import { waitingAfterFirst } from "../waiting";
 import {
   adminCancelCarryPayout,
   adminReplayWebhookEvent,
@@ -82,18 +83,28 @@ export default async function AdminPaymentsPage({
   const openRecoveries = ops.recoveries.filter((r) => r.status === "open");
   const closedRecoveries = ops.recoveries.filter((r) => r.status !== "open");
 
-  const stuck = ops.stuckIntents.filter((i) => i.status === "blocked_unpayable" || i.status === "failed").length;
+  // What needs a person, from each queue's own count (the lists stop at 100
+  // and a search narrows them), each left out at zero: "Nothing is stuck."
+  // only when every one is.
+  const stuck = [
+    ops.openRecoveryTotal > 0 ? `${ops.openRecoveryTotal} recovery ${ops.openRecoveryTotal === 1 ? "case" : "cases"} open` : null,
+    ops.totals.stuckTransfers > 0 ? `${ops.totals.stuckTransfers} ${ops.totals.stuckTransfers === 1 ? "payout" : "payouts"} stuck` : null,
+    ops.totals.stuckCarryPayouts > 0
+      ? `${ops.totals.stuckCarryPayouts} seller credit ${ops.totals.stuckCarryPayouts === 1 ? "payout" : "payouts"} given up on`
+      : null,
+    ops.totals.failingRefunds > 0 ? `${ops.totals.failingRefunds} ${ops.totals.failingRefunds === 1 ? "refund" : "refunds"} failed` : null,
+  ].filter((phrase): phrase is string => phrase !== null);
+  /** ", 40 shown" when a list shows fewer than its queue holds. */
+  const shown = (total: number, count: number) => (count < total ? `, ${count} shown` : "");
 
   return (
     <>
       <PageHead reveal eyebrow="Payments">
         <Statement size="s">
-          {ops.openRecoveryTotal + stuck > 0 ? (
+          {stuck.length > 0 ? (
             <>
-              <strong>
-                {ops.openRecoveryTotal} recovery {ops.openRecoveryTotal === 1 ? "case" : "cases"} open,
-              </strong>{" "}
-              {stuck === 0 ? "no payout stuck" : stuck === 1 ? "one payout stuck" : `${stuck} payouts stuck`}.
+              <strong>{stuck[0]}</strong>
+              {waitingAfterFirst(stuck)}.
             </>
           ) : (
             <>
@@ -113,7 +124,7 @@ export default async function AdminPaymentsPage({
       <section aria-label="Recovery cases" className="mb-8">
         <SectionLabel>
           Recovery cases: {ops.openRecoveryTotal} open
-          {!q && openRecoveries.length < ops.openRecoveryTotal ? `, newest ${openRecoveries.length} shown` : ""}
+          {shown(ops.openRecoveryTotal, openRecoveries.length)}
         </SectionLabel>
         {openRecoveries.length ? (
           <RowList>
@@ -224,7 +235,9 @@ export default async function AdminPaymentsPage({
 
       <section aria-label="Transfer pipeline" className="mb-8">
         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-          <SectionLabel className="!mb-0">Transfer pipeline: {ops.stuckIntents.length}</SectionLabel>
+          <SectionLabel className="!mb-0">Transfer pipeline: {ops.totals.pipeline}
+            {shown(ops.totals.pipeline, ops.stuckIntents.length)}
+          </SectionLabel>
           <ActionDialog
             action={adminRunTransferWorker}
             title="Run background money jobs"
@@ -298,7 +311,10 @@ export default async function AdminPaymentsPage({
       </section>
 
       <section aria-label="Seller credit payouts" className="mb-8">
-        <SectionLabel>Seller credit payouts stuck: {ops.stuckCarryPayouts.length}</SectionLabel>
+        <SectionLabel>
+          Seller credit payouts stuck: {ops.totals.stuckCarryPayouts}
+          {shown(ops.totals.stuckCarryPayouts, ops.stuckCarryPayouts.length)}
+        </SectionLabel>
         {ops.stuckCarryPayouts.length ? (
           <RowList>
             {ops.stuckCarryPayouts.map((p) => (
@@ -360,7 +376,7 @@ export default async function AdminPaymentsPage({
 
       <section aria-label="Refund operations" className="mb-8">
         <DataTable
-          caption={`Refund operations: ${ops.refundOps.length} not completed`}
+          caption={`Refund operations: ${ops.totals.refundOps} not completed${shown(ops.totals.refundOps, ops.refundOps.length)}`}
           rows={ops.refundOps}
           rowKey={(r) => r.id}
           empty={
@@ -402,7 +418,10 @@ export default async function AdminPaymentsPage({
       </section>
 
       <section aria-label="Alert delivery" className="mb-8">
-        <SectionLabel>Alert delivery backlog: {ops.alertBacklog.length}</SectionLabel>
+        <SectionLabel>
+          Alert delivery backlog: {ops.totals.alertBacklog}
+          {shown(ops.totals.alertBacklog, ops.alertBacklog.length)}
+        </SectionLabel>
         {ops.alertBacklog.length ? (
           <RowList>
             {ops.alertBacklog.map((alertRow) => (

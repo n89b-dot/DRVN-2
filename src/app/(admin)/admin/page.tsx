@@ -72,7 +72,8 @@ type Figure = { name: string; note?: string; now: number; prev: number; money?: 
  */
 export default async function AdminOverviewPage() {
   const o = await getOverview();
-  const money = o.openRecoveries + o.stuckTransfers;
+  // Everything Payments says is stuck, so the two never disagree.
+  const money = o.openRecoveries + o.stuckTransfers + o.stuckCarryPayouts + o.failingRefunds;
   // Disputes, reports and the money needing a human, each left out at zero:
   // "Nothing is waiting." only when all three are.
   const waiting = waitingPhrases({ disputes: o.openDisputes, reports: o.openReports, payments: money });
@@ -132,7 +133,18 @@ export default async function AdminOverviewPage() {
           value={money}
           live={money > 0}
           href="/admin/payments"
-          detail={`${o.openRecoveries} recoveries · ${o.stuckTransfers} stuck transfers`}
+          detail={
+            money === 0
+              ? "recoveries, stuck payouts and failed refunds"
+              : [
+                  o.openRecoveries ? plural(o.openRecoveries, "recovery", "recoveries") : null,
+                  o.stuckTransfers ? `${plural(o.stuckTransfers, "payout", "payouts")} stuck` : null,
+                  o.stuckCarryPayouts ? `${plural(o.stuckCarryPayouts, "credit payout", "credit payouts")} given up on` : null,
+                  o.failingRefunds ? `${plural(o.failingRefunds, "refund", "refunds")} failed` : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")
+          }
         />
       </Deck>
 

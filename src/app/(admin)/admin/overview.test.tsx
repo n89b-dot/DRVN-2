@@ -23,6 +23,8 @@ const quiet = {
   openReports: 0,
   openRecoveries: 0,
   stuckTransfers: 0,
+  stuckCarryPayouts: 0,
+  failingRefunds: 0,
   orders7d: 0,
   orders7dPrev: 0,
   gmv7dCents: 0,
@@ -48,6 +50,11 @@ beforeEach(() => {
 describe("Overview's sentence (7.3a)", () => {
   it("counts money needing a human, even when nothing else waits", async () => {
     mocks.overview = { ...quiet, openRecoveries: 1, stuckTransfers: 1 };
+    expect(await sentence()).toBe("2 payments are waiting.");
+  });
+
+  it("counts a stuck seller credit payout and a failed refund as money waiting, as Payments does", async () => {
+    mocks.overview = { ...quiet, stuckCarryPayouts: 1, failingRefunds: 1 };
     expect(await sentence()).toBe("2 payments are waiting.");
   });
 

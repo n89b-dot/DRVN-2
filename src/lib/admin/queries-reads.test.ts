@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 type Result = { data?: unknown; count?: number | null; error: { message: string } | null };
 /** What a query asked for, for a table answered by a function. */
-type Query = { eq: Record<string, unknown>; neq: Record<string, unknown>; is?: Record<string, unknown>; lt?: unknown; gt?: unknown; limit?: number };
+type Query = { eq: Record<string, unknown>; neq: Record<string, unknown>; is?: Record<string, unknown>; in?: Record<string, unknown[]>; lt?: unknown; gt?: unknown; limit?: number };
 
 const state = vi.hoisted(() => ({
   /** Answer per table; every query on that table gets it. */
@@ -26,7 +26,8 @@ vi.mock("@/lib/supabase/admin", () => ({
       const query: Query = { eq: {}, neq: {} };
       const result = () => (typeof answer === "function" ? answer(query) : answer);
       const builder: Record<string, unknown> = {};
-      for (const m of ["select", "gte", "in", "not", "order"]) builder[m] = () => builder;
+      for (const m of ["select", "gte", "not", "order", "range"]) builder[m] = () => builder;
+      builder.in = (column: string, values: unknown[]) => { query.in = { ...query.in, [column]: values }; return builder; };
       builder.is = (column: string, value: unknown) => { query.is = { ...query.is, [column]: value }; return builder; };
       builder.eq = (column: string, value: unknown) => { query.eq[column] = value; return builder; };
       builder.neq = (column: string, value: unknown) => { query.neq[column] = value; return builder; };
@@ -58,6 +59,14 @@ describe("getOverview", () => {
     expect(state.rpc).toHaveBeenCalledWith("admin_order_money_window", expect.any(Object));
   });
 
+  it("counts stuck credit payouts and failed refunds, as Payments does (7.3b)", async () => {
+    state.tables.seller_carry_payouts = { count: 2, error: null };
+    state.tables.refund_operations = { count: 5, error: null };
+    const overview = await getOverview();
+    expect(overview.stuckCarryPayouts).toBe(2);
+    expect(overview.failingRefunds).toBe(5);
+  });
+
   it("throws when a count fails instead of showing 0", async () => {
     state.tables.reports = { count: null, error: { message: "timeout" } };
     await expect(getOverview()).rejects.toThrow("Couldn't load open reports");
@@ -78,6 +87,14 @@ describe("getNavCounts", () => {
     state.tables.product_identity_reviews = { count: 4, error: null };
     await expect(getNavCounts()).resolves.toEqual({ disputes: 3, reports: null, money: null, products: 4 });
   });
+
+  it("counts the money Payments says is stuck: recoveries, transfers, credit payouts given up on and failed refunds (7.3b)", async () => {
+    state.tables.payment_recoveries = { count: 1, error: null };
+    state.tables.transfer_intents = { count: 2, error: null };
+    state.tables.seller_carry_payouts = { count: 3, error: null };
+    state.tables.refund_operations = { count: 4, error: null };
+    expect((await getNavCounts()).money).toBe(10);
+  });
 });
 
 describe("queues", () => {
@@ -94,12 +111,30 @@ describe("queues", () => {
   it("getPaymentsOps lists stuck seller credit payouts with their seller", async () => {
     state.tables.seller_carry_payouts = {
       data: [{ id: "p1", seller_id: "s1", amount_cents: 2500, currency: "USD", status: "failed", attempts: 8, last_error: "exhausted", provider_call_may_have_occurred: false, created_at: "2026-10-01T00:00:00Z", updated_at: "2026-10-02T00:00:00Z" }],
+      count: 1,
       error: null,
     };
     state.tables.profiles = { data: [{ id: "s1", username: "kaito", display_name: "Kaito" }], error: null };
     const ops = await getPaymentsOps();
     expect(ops.stuckCarryPayouts).toHaveLength(1);
     expect(ops.stuckCarryPayouts[0]).toMatchObject({ id: "p1", attempts: 8, seller: { username: "kaito" } });
+  });
+
+  it("getPaymentsOps counts each queue in the database, past the 100 rows it lists, and what is stuck on its own (7.3b)", async () => {
+    const intent = (i: number) => ({ id: `t${i}`, order_id: `o${i}`, seller_id: null, status: "holding", created_at: "2026-11-01T00:00:00Z" });
+    state.tables.transfer_intents = (q) =>
+      q.in?.status?.length === 2 ? { count: 140, error: null } : { data: Array.from({ length: 100 }, (_, i) => intent(i)), count: 612, error: null };
+    state.tables.refund_operations = (q) => (q.in?.status?.length === 2 ? { count: 3, error: null } : { data: [], count: 7, error: null });
+    state.tables.admin_alert_outbox = { data: [], count: 80, error: null };
+    state.tables.seller_carry_payouts = { data: [], count: 120, error: null };
+    const ops = await getPaymentsOps();
+    expect(ops.totals).toEqual({ pipeline: 612, stuckTransfers: 140, stuckCarryPayouts: 120, refundOps: 7, failingRefunds: 3, alertBacklog: 80 });
+    expect(ops.stuckIntents).toHaveLength(100);
+  });
+
+  it("getPaymentsOps throws when a stuck count is missing, instead of saying nothing is stuck", async () => {
+    state.tables.refund_operations = { data: [], count: null, error: null };
+    await expect(getPaymentsOps()).rejects.toThrow("Couldn't load");
   });
 
   it("getPaymentsOps counts all 1,001 open recovery cases in the database, not the 200 it lists (N718)", async () => {
