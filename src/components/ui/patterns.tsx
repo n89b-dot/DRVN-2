@@ -3,7 +3,8 @@ import type { ReactNode } from "react";
 
 import { Block } from "./block";
 import { FactLine, type LineFact } from "./fact-line";
-import { Avatar, Media, MEDIA_SIZES } from "./primitives";
+import { Avatar, Media } from "./primitives";
+import { MEDIA_SIZES } from "./media-sizes";
 import { Statement } from "./statement";
 import { TextLink } from "./text-link";
 

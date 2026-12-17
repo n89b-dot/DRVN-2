@@ -3,7 +3,8 @@ import { createElement, type ComponentPropsWithoutRef, type ReactNode } from "re
 
 import { cx } from "@/lib/format";
 
-import { Media, MEDIA_SIZES } from "./primitives";
+import { Media } from "./primitives";
+import { MEDIA_SIZES } from "./media-sizes";
 
 type RowTextElement = "p" | "span" | "div" | "h3" | "td" | "li";
 

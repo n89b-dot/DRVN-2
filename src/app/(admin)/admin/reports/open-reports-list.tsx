@@ -10,23 +10,13 @@ import { ActionDialog } from "../_components/action-dialog";
 import { QueueRow } from "@/components/commerce";
 import { buttonClass, PlainInput, RowList, RowMeta } from "@/components/ui";
 import { dateSaid } from "@/lib/format";
+import { REASON_LABEL } from "./reasons";
 
 /** How long a report has waited, in words. */
 export function waited(iso: string): string {
   const d = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000));
   return d === 0 ? "today" : d === 1 ? "1 day" : `${d} days`;
 }
-
-export const REASON_LABEL: Record<string, string> = {
-  prohibited_item: "Prohibited item",
-  counterfeit: "Counterfeit",
-  stolen_goods: "Stolen goods",
-  scam_or_fraud: "Scam or fraud",
-  offensive_content: "Offensive content",
-  wrong_category: "Wrong category",
-  copyright: "Copyright",
-  other: "Other",
-};
 
 const OUTCOME_FIELDS = [
   {

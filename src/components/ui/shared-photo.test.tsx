@@ -15,7 +15,8 @@ vi.mock("react", async (importOriginal) => {
   };
 });
 
-const { partPhotoName, SharedPhoto } = await import("./shared-photo");
+const { SharedPhoto } = await import("./shared-photo");
+const { partPhotoName } = await import("./shared-photo-name");
 
 afterEach(() => {
   holder.vt = undefined;

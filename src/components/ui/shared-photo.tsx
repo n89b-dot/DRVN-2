@@ -32,8 +32,3 @@ export function SharedPhoto({ name, children }: { name: string; children: ReactN
     </ViewTransition>
   );
 }
-
-/** The one name a part's photo travels under, on the card and its page. */
-export function partPhotoName(partId: string): string {
-  return `part-photo-${partId}`;
-}
