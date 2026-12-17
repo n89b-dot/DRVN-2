@@ -333,14 +333,17 @@ for (const reduce of [false, true]) {
       }
       const landed = await page.evaluate(() => window.scrollY);
       expect(Math.abs(landed - left), `Back lands on the place left, ${left}, not ${landed}`).toBeLessThanOrEqual(2);
-      // And at once: the first place the wall asks for is the place left, so
-      // the member sees no jump. (With reduce motion it was not: a tile's new
-      // place started a 0.01ms transition, and Back measured its start.)
+      // And nearly at once: the first place the wall asks for is within a
+      // line of the place left, so the member sees no jump of a row. (With
+      // reduce motion it was a row and more: a tile's new place started a
+      // 0.01ms transition, and Back measured its start, 684px short.) A tile
+      // above can still settle by a line as its text or photo comes in
+      // (18px in Firefox), and the hold puts that right.
       const asked = await page.evaluate(() => (window as unknown as { e2eFirstAsked: number | null }).e2eFirstAsked);
       expect(
         Math.abs(Number(asked) - left),
-        `Back first asks for the place left, ${left}, with no jump after — first placement: ${await firstPlacement(page)}`
-      ).toBeLessThanOrEqual(2);
+        `Back first asks for the place left, ${left}, within a line — first placement: ${await firstPlacement(page)}`
+      ).toBeLessThanOrEqual(32);
       await expectSettled(page, wall);
       expect(errors, "no script error").toEqual([]);
     } finally {
