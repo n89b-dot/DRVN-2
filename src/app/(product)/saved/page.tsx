@@ -19,6 +19,7 @@ import {
   Pagination,
   RowList,
   RowTitle,
+  Statement,
   TextLink,
   TileHead,
 } from "@/components/ui";
@@ -325,7 +326,11 @@ export default async function SavedPage({
   return (
     // One measure with Cart and Notifications (the bar's three icons).
     <PageFrame width="wide">
-      <PageHead reveal task eyebrow="Saved" title="Everything" mark="you're keeping an eye on." />
+      <PageHead reveal task eyebrow="Saved">
+        <Statement>
+          <strong>Everything</strong> you&apos;re keeping an eye on.
+        </Statement>
+      </PageHead>
 
       <FilterGroup ariaLabel="Saved or following" segmented as="nav" className="mb-4">
         <FilterLink href={withParams(tabParams, { tab: undefined, page: undefined })} selected={tab === "saved"}>
