@@ -166,10 +166,10 @@ export async function startPasteImport(
 
   const text = String(formData.get("post_text") ?? "").trim();
   if (text.length < MIN_PASTE_CHARS) {
-    return { error: "Paste the whole post — title, price, description, the lot." };
+    return { error: "Paste the whole listing — title, price, description, the lot." };
   }
   if (text.length > MAX_PASTE_CHARS) {
-    return { error: "That's too much text — trim it to the sale post itself." };
+    return { error: "That's too much text — trim it to the listing itself." };
   }
 
   // Optional provenance from a paste-only or failed URL.
@@ -226,10 +226,10 @@ export async function providePasteFallback(
   const text = String(formData.get("post_text") ?? "").trim();
   if (!importId) return { error: "We lost track of this import — start again." };
   if (text.length < MIN_PASTE_CHARS) {
-    return { error: "Paste the whole post — title, price, description, the lot." };
+    return { error: "Paste the whole listing — title, price, description, the lot." };
   }
   if (text.length > MAX_PASTE_CHARS) {
-    return { error: "That's too much text — trim it to the sale post itself." };
+    return { error: "That's too much text — trim it to the listing itself." };
   }
 
   const admin = createAdminClient();

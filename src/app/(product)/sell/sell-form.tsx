@@ -162,9 +162,9 @@ export type SellFormInitialValues = {
   /** Present when these values came from an imported listing. */
   importReview?: {
     id: string;
-    /** "Facebook Marketplace", "golfmk7.com", "your pasted post". */
+    /** "Facebook Marketplace", "golfmk7.com", "the listing you pasted". */
     sourceLabel: string;
-    /** The imported post, for the collapsed "original post" panel. */
+    /** The imported post, for the collapsed "original listing" panel. */
     originalText?: string;
     /** Specific check-this reasons, rendered beside the fields they name. */
     issues: { field: string; message: string }[];
@@ -814,7 +814,7 @@ export function SellForm({
               </ul>
             )}
             {importReview.originalText && (
-              <Disclosure className="mt-2" summary="Original post — nothing was lost">
+              <Disclosure className="mt-2" summary="Your original listing — nothing was lost">
                 <p className="mt-1 whitespace-pre-wrap text-label text-ink-3">
                   {importReview.originalText}
                 </p>

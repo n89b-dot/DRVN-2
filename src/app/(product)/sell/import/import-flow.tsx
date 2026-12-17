@@ -240,7 +240,7 @@ export function ImportFlow({
                   {urlPending ? "Starting…" : "Import listing"}
                 </Button>
                 <TextLink onClick={() => setPasteOpen(true)}>
-                  Paste your post instead →
+                  Paste your listing's text instead →
                 </TextLink>
               </div>
             </form>
@@ -253,7 +253,7 @@ export function ImportFlow({
                   <Alert
                     title={`${pasteRequired.label} can't be read directly`}
                   >
-                    Paste the post you&apos;ve already written and we&apos;ll do
+                    Paste the listing you&apos;ve already written and we&apos;ll do
                     the rest — the link stays attached to your listing&apos;s
                     history.
                   </Alert>
@@ -263,10 +263,10 @@ export function ImportFlow({
               <TextArea
                 id="import-paste"
                 name="post_text"
-                label="Your existing post"
+                label="Your existing listing"
                 rows={8}
                 maxLength={20000}
-                placeholder="Paste the whole post"
+                placeholder="Paste the whole listing"
                 className="!max-w-none"
                 error={pasteState?.error}
                 hint={
@@ -305,7 +305,7 @@ export function ImportFlow({
     return (
       <Deck className="!pb-0">
         <Alert
-          title={`We found ${progress.items.length} parts in this post`}
+          title={`We found ${progress.items.length} parts in this listing`}
           role="status"
         >
           Which one are you listing? You can import the others afterwards.
@@ -353,10 +353,10 @@ export function ImportFlow({
             <TextArea
               id="import-fallback"
               name="post_text"
-              label="Paste the post you already wrote"
+              label="Paste the listing you already wrote"
               rows={8}
               maxLength={20000}
-              placeholder="Copy your listing text from the original post and drop it here."
+              placeholder="Copy the text of your original listing and drop it here."
               className="!max-w-none"
               error={fallbackState?.error}
               hint="Same import — the link stays attached, nothing starts over."
