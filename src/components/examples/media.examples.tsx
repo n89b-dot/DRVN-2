@@ -9,7 +9,7 @@ export const Default: Example = {
   name: "A card photo",
   render: () => (
     <div className="max-w-[320px]">
-      <Media src={PHOTO.exhaust} alt={LISTINGS.exhaust.title} role="card" className="aspect-[4/3] w-full rounded-ctl" />
+      <Media src={PHOTO.exhaust} alt={LISTINGS.exhaust.title} role="card" className="aspect-[4/3] w-full rounded-field" />
     </div>
   ),
 };
@@ -18,9 +18,9 @@ export const NoPhoto: Example = {
   name: "No photo: a part's block, a car's block, and the plain one for a thumbnail",
   render: () => (
     <div className="flex flex-wrap items-start gap-4">
-      <Media alt={LISTINGS.intake.title} role="card" fallback="part" className="aspect-[4/3] w-60 rounded-ctl" />
-      <Media alt={LONG_CAR_NAME} role="vehicle" fallback="car" className="aspect-[4/3] w-60 rounded-ctl" />
-      <Media alt={LISTINGS.intake.title} role="thumb" className="h-20 w-20 rounded-ctl" />
+      <Media alt={LISTINGS.intake.title} role="card" fallback="part" className="aspect-[4/3] w-60 rounded-field" />
+      <Media alt={LONG_CAR_NAME} role="vehicle" fallback="car" className="aspect-[4/3] w-60 rounded-field" />
+      <Media alt={LISTINGS.intake.title} role="thumb" className="h-20 w-20 rounded-field" />
     </div>
   ),
 };
@@ -39,13 +39,13 @@ export const Focal: Example = {
   name: "A focal point kept in a narrow crop",
   render: () => (
     <div className="flex flex-wrap gap-4">
-      <Media src={PHOTO.golfRSide} alt="2019 Volkswagen Golf R" role="thumb" className="h-40 w-24 rounded-ctl" />
+      <Media src={PHOTO.golfRSide} alt="2019 Volkswagen Golf R" role="thumb" className="h-40 w-24 rounded-field" />
       <Media
         src={PHOTO.golfRSide}
         alt="2019 Volkswagen Golf R, kept to the left"
         role="thumb"
         focal={{ x: 0.2, y: 0.5 }}
-        className="h-40 w-24 rounded-ctl"
+        className="h-40 w-24 rounded-field"
       />
     </div>
   ),

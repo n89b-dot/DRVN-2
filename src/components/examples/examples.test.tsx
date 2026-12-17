@@ -36,7 +36,7 @@ const SHARED = COMPONENT_REGISTRY.filter((entry) => entry.layer !== "feature");
 const exampleFiles = readdirSync(DIR).filter((file) => file.endsWith(".examples.tsx"));
 
 /** Names a stylesheet defines that are also layout utilities, which an example may use. */
-const UTILITIES = new Set(["hidden", "group", "group-hover", "text-body", "text-dim", "text-live"]);
+const UTILITIES = new Set(["hidden", "group", "group-hover", "text-body", "text-ink-3", "text-ink"]);
 
 /** Every class name a stylesheet defines: a component's style names. */
 function stylesheetClasses(): Set<string> {

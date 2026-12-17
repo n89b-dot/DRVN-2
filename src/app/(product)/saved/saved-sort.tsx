@@ -12,7 +12,7 @@ export function SavedSort({ value, hrefFor }: { value: "newest" | "price"; hrefF
   const id = useId();
   return (
     <span className="flex items-center gap-2">
-      <label htmlFor={id} className="text-label text-dim">
+      <label htmlFor={id} className="text-label text-ink-3">
         Sort
       </label>
       <PlainSelect

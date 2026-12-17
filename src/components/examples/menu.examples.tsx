@@ -84,7 +84,7 @@ export const ActionsWithHints: Example = {
 export const Pill: Example = {
   name: "A list's Sort: the opener a grey pill with the chosen words",
   render: () => (
-    <span className="flex items-center gap-2 text-dim">
+    <span className="flex items-center gap-2 text-ink-3">
       Sort
       <Menu
         label="Sorted by Top offer. Change the order"

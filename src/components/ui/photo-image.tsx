@@ -49,7 +49,7 @@ export function PhotoImage({ src, alt, plain = false, fallbackClassName, classNa
   if (!shown) {
     const fill = "fill" in rest && rest.fill;
     const plateStyle: CSSProperties | undefined = fill ? { position: "absolute", inset: 0 } : undefined;
-    return <span role="img" aria-label={alt} className={`block bg-img-fallback ${fallbackClassName ?? className ?? ""}`} style={plateStyle} />;
+    return <span role="img" aria-label={alt} className={`block bg-canvas-3 ${fallbackClassName ?? className ?? ""}`} style={plateStyle} />;
   }
   if (plain) {
     const { draggable } = rest as { draggable?: boolean };

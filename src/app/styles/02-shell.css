@@ -6,7 +6,7 @@
     position: sticky;
     top: 0;
     z-index: 60;
-    background: color-mix(in srgb, var(--paper) 86%, transparent);
+    background: color-mix(in srgb, var(--canvas) 86%, transparent);
     /* Prefixed first: the CSS build keeps only the last of the pair, and
        Chrome ignores the -webkit- form (the bar rendered see-through). */
     -webkit-backdrop-filter: blur(14px);
@@ -60,21 +60,21 @@
     flex-wrap: wrap;
   }
   .bar__link {
-    font-family: var(--mono);
+    font-family: var(--font-sans);
     font-size: var(--text-label);
     letter-spacing: 0.1em;
     text-transform: uppercase;
     padding: 8px 16px;
-    border-radius: var(--r-ctl);
-    color: var(--dim);
+    border-radius: var(--r-field);
+    color: var(--ink-3);
     transition:
-      color var(--t-fast) ease,
-      background var(--t-fast) ease;
+      color var(--t-fade-out) ease,
+      background var(--t-fade-out) ease;
     position: relative;
   }
   .bar__link:hover {
     color: var(--ink);
-    background: var(--paper-deep);
+    background: var(--canvas-2);
   }
   /* Signed-out text links: centred in a 40px box on the same line as the
      Join button, search and logo (display:block left them top-aligned). */
@@ -94,251 +94,6 @@
     width: var(--touch);
     height: var(--touch);
     padding: 0;
-  }
-  .bar__cta {
-    margin-left: 4px;
-  }
-  /* ---------- THE INDEX — mobile/compact navigation ----------
-     A second sheet unrolls over the page: numbered registers on ruled rows.
-     The trigger is a stack of drafting rules that folds into a cross-out. */
-  .indexbtn {
-    display: none; /* promoted at ≤1080px */
-    align-items: center;
-    gap: 8px;
-    font-family: var(--mono);
-    font-size: var(--text-label);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    padding: 8px 16px;
-    border-radius: var(--r-ctl);
-    color: var(--ink);
-    background: var(--paper-deep);
-    transition:
-      color var(--t-fast) ease,
-      background var(--t-fast) ease;
-  }
-  .indexbtn:hover {
-    background: var(--ghost-hover);
-  }
-  .indexbtn.is-open {
-    background: var(--ink);
-    color: var(--on-ink);
-  }
-  .indexbtn__rules {
-    position: relative;
-    width: 16px;
-    height: 12px;
-    flex: none;
-  }
-  .indexbtn__rules i {
-    position: absolute;
-    left: 0;
-    right: 0;
-    height: 1px;
-    background: currentColor;
-    transition:
-      transform var(--t-move) var(--spring),
-      opacity var(--t-fast) ease;
-  }
-  .indexbtn__rules i:nth-child(1) {
-    top: 0;
-  }
-  .indexbtn__rules i:nth-child(2) {
-    top: 5px;
-  }
-  .indexbtn__rules i:nth-child(3) {
-    top: 10px;
-  }
-  /* the rules fold into a cross — a line struck through the drawing */
-  .indexbtn.is-open .indexbtn__rules i:nth-child(1) {
-    transform: translateY(5px) rotate(45deg);
-  }
-  .indexbtn.is-open .indexbtn__rules i:nth-child(2) {
-    opacity: 0;
-    transform: scaleX(0.3);
-  }
-  .indexbtn.is-open .indexbtn__rules i:nth-child(3) {
-    transform: translateY(-5px) rotate(-45deg);
-  }
-
-  .indexwrap {
-    position: fixed;
-    inset: 0;
-    z-index: 55;
-    visibility: hidden;
-    pointer-events: none;
-  }
-  .indexwrap.is-open {
-    visibility: visible;
-    pointer-events: auto;
-  }
-  .indexsheet {
-    position: absolute;
-    inset: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: 80px 0 calc(40px + env(safe-area-inset-bottom, 0px));
-    background-color: var(--paper);
-    /* the sheet unrolls downward */
-    clip-path: inset(0 0 100% 0);
-    transition: clip-path var(--t-move) var(--spring);
-  }
-  .indexwrap.is-open .indexsheet {
-    clip-path: inset(0 0 0 0);
-  }
-
-  .index__head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 12px;
-  }
-  .index__rows {
-    display: block;
-    margin-top: 4px;
-  }
-
-  .indexrow {
-    display: grid;
-    grid-template-columns: 34px minmax(0, 1fr) auto;
-    gap: 2px 16px;
-    align-items: center;
-    /* A menu, not a document: one line per destination at a 48px row.
-       With a mono description under every label the phone index ran to
-       ~2,000px and Settings sat six screens down. */
-    min-height: 48px;
-    padding: 8px 2px;
-    border-top: 1px solid var(--rule-soft);
-    position: relative;
-    /* staggered draw-in, index passed as --i */
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  .indexwrap.is-open .indexrow {
-    opacity: 1;
-    transform: none;
-    transition:
-      opacity var(--t-move) ease calc(var(--i, 0) * 45ms),
-      transform var(--t-move) var(--spring) calc(var(--i, 0) * 45ms);
-  }
-  /* Register number — still used by surfaces that kept the numeric margin
-     (the admin console's nav, the docs specimens). */
-  .indexrow__n {
-    font-family: var(--mono);
-    font-size: var(--text-label);
-    letter-spacing: 0.1em;
-    color: var(--dim);
-    transition: color var(--t-fast) ease;
-  }
-  .indexrow.is-here .indexrow__n {
-    color: var(--live);
-  }
-  /* The margin column: a stroke icon where the register number used to be.
-     Baseline-aligned grids drop icon glyphs, so it self-centers on the first
-     row instead. */
-  .indexrow__ico {
-    display: grid;
-    place-items: center;
-    align-self: center;
-    grid-row: 1;
-    color: var(--dim);
-    transition: color var(--t-fast) ease;
-  }
-  .indexrow__label {
-    font-size: var(--text-body-17);
-    font-weight: 600; /* was 650, not a loaded Plex Sans cut */
-    letter-spacing: -0.01em;
-    line-height: 1.2;
-    transition: color var(--t-fast) ease;
-  }
-  .indexrow__note {
-    display: none;
-  }
-  .indexrow__end {
-    grid-row: 1;
-    grid-column: 3;
-    align-self: center;
-  }
-  .indexrow:hover .indexrow__label,
-  .indexrow:focus-visible .indexrow__label {
-    color: var(--live);
-  }
-  /* the register you're on carries a live tick in the margin */
-  .indexrow.is-here .indexrow__ico {
-    color: var(--live);
-  }
-  /* Family children step down a size from the top-level rows — the same
-     hierarchy the rail draws, spoken at the index's scale. */
-  .indexrow--child .indexrow__label {
-    font-size: var(--text-body-15);
-    font-weight: 500;
-  }
-  .indexrow--child .indexrow__ico > svg {
-    width: 16px;
-    height: 16px;
-  }
-  .indexrow.is-here::before {
-    content: "";
-    position: absolute;
-    left: -10px;
-    top: 50%;
-    width: 6px;
-    height: 1px;
-    background: var(--live);
-  }
-
-  .indexrow--child {
-    padding-left: 16px;
-    min-height: var(--touch);
-  }
-  .indexrow--child::after {
-    content: "";
-    position: absolute;
-    left: 2px;
-    top: 0;
-    bottom: 0;
-    width: 1px;
-    background: var(--rule-soft);
-  }
-
-  /* the lighting switch, spelled out — the bar's version is icon-only */
-  .indexlight {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-family: var(--mono);
-    font-size: var(--text-label);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--dim);
-    transition: color var(--t-fast) ease;
-  }
-  .indexlight:hover {
-    color: var(--ink);
-  }
-  .indexlight b {
-    color: var(--live);
-    font-weight: 500;
-  }
-
-  .index__foot {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-    margin-top: 24px;
-    padding-top: 16px;
-    border-top: 1px solid var(--rule-mid);
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  .indexwrap.is-open .index__foot {
-    opacity: 1;
-    transform: none;
-    transition:
-      opacity var(--t-move) ease 420ms,
-      transform var(--t-move) var(--spring) 420ms;
   }
 
   /* ---------- THE FRAME (DESIGN.md "Layout"; PRD 2026-12 N-1 to N-7) ----------
@@ -392,8 +147,8 @@
     border-radius: var(--radius-pill);
     color: var(--ink-3);
     transition:
-      color var(--t-fast) ease,
-      background var(--t-fast) ease;
+      color var(--t-fade-out) ease,
+      background var(--t-fade-out) ease;
   }
   .railtoggle:hover {
     background: var(--canvas-2);
@@ -431,8 +186,8 @@
        fills the row: start it where a link row's starts. */
     text-align: start;
     transition:
-      background var(--t-fast) ease,
-      color var(--t-fast) ease,
+      background var(--t-fade-out) ease,
+      color var(--t-fade-out) ease,
       transform var(--t-press-back) var(--ease-spring);
   }
   .railrow:hover {
@@ -524,7 +279,7 @@
     margin: calc(-1 * (var(--touch) + 4px)) 0 0 0;
     border-radius: var(--radius-pill);
     color: var(--ink-3);
-    transition: color var(--t-fast) ease;
+    transition: color var(--t-fade-out) ease;
   }
   .railfold:hover {
     color: var(--ink);
@@ -535,7 +290,7 @@
   }
   .railfold > svg {
     transform: rotate(180deg);
-    transition: transform var(--t-move) var(--ease-spring);
+    transition: transform var(--t-settle) var(--ease-spring);
   }
   .railfold.is-open > svg {
     transform: rotate(-90deg);
@@ -569,7 +324,7 @@
     min-height: 48px;
     padding: 4px 8px;
     border-radius: var(--radius-pill);
-    transition: background var(--t-fast) ease;
+    transition: background var(--t-fade-out) ease;
   }
   .rail__me:hover {
     background: var(--canvas-2);
@@ -694,8 +449,8 @@
     font-weight: 500;
     white-space: nowrap;
     transition:
-      background var(--t-fast) ease,
-      color var(--t-fast) ease;
+      background var(--t-fade-out) ease,
+      color var(--t-fade-out) ease;
   }
   .topbar__link:hover {
     background: var(--canvas-2);
@@ -721,8 +476,8 @@
     border-radius: var(--radius-pill);
     color: var(--ink-2);
     transition:
-      background var(--t-fast) ease,
-      color var(--t-fast) ease,
+      background var(--t-fade-out) ease,
+      color var(--t-fade-out) ease,
       transform var(--t-press-back) var(--ease-spring);
   }
   .topbar__ico:hover {
@@ -776,7 +531,7 @@
     touch-action: pan-y;
     visibility: hidden;
     pointer-events: none;
-    transition: visibility 0s linear var(--t-move);
+    transition: visibility 0s linear var(--t-settle);
   }
   .navdrawer.is-open {
     visibility: visible;
@@ -792,8 +547,8 @@
     background: var(--scrim);
     opacity: 0;
     transition:
-      opacity var(--t-move) var(--ease-settle),
-      translate var(--t-move) var(--ease-settle);
+      opacity var(--t-settle) var(--ease-settle),
+      translate var(--t-settle) var(--ease-settle);
   }
   .navdrawer.is-open .navdrawer__scrim {
     opacity: var(--drawer-k, 1);
@@ -815,7 +570,7 @@
     touch-action: pan-y;
     background: var(--canvas);
     transform: translateX(-100%);
-    transition: transform var(--t-move) var(--ease-settle);
+    transition: transform var(--t-settle) var(--ease-settle);
   }
   .navdrawer.is-open .navdrawer__panel {
     transform: translateX(var(--drawer-pull, 0px));
@@ -859,7 +614,7 @@
     font-weight: 600;
     letter-spacing: -0.035em;
     line-height: 1.1;
-    transition: color var(--t-fast) ease;
+    transition: color var(--t-fade-out) ease;
   }
   .navrow:hover,
   .navrow[aria-current="page"] {
@@ -933,7 +688,7 @@
     place-items: center;
     min-height: 56px;
     color: var(--ink-3);
-    transition: color var(--t-fast) ease;
+    transition: color var(--t-fade-out) ease;
   }
   .bnav__item.is-here {
     color: var(--ink);
@@ -988,11 +743,11 @@
       width: var(--rail-w);
       padding: 12px;
       background: var(--canvas);
-      transition: width var(--t-move) var(--ease-settle);
+      transition: width var(--t-settle) var(--ease-settle);
     }
     .shell[data-signed-in="true"] .shell__body {
       padding-left: var(--rail-w);
-      transition: padding-left var(--t-move) var(--ease-settle);
+      transition: padding-left var(--t-settle) var(--ease-settle);
     }
     /* Signed in, the side menu carries the wordmark. */
     .shell[data-signed-in="true"] .topbar__brand {
@@ -1085,8 +840,8 @@
       background: var(--canvas);
       box-shadow: inset 0 1px 0 var(--hair);
       transition:
-        transform var(--t-move) var(--ease-settle),
-        translate var(--t-move) var(--ease-settle);
+        transform var(--t-settle) var(--ease-settle),
+        translate var(--t-settle) var(--ease-settle);
     }
     /* Scrolled down, the bar slides away (BottomNav sets data-away); what
        sits just above it follows it down rather than being left floating. */
@@ -1101,7 +856,7 @@
        chatbox never counts: the panel keeps its thread mounted while closed
        and is not drawn here. */
     .bnav[hidden],
-    body:has(.buybar, .savebar) .bnav,
+    body:has(.buybar) .bnav,
     body:has(.chatbox:not(.sidepanel *)):not(:has(#main .agentchat)) .bnav {
       display: none;
     }
@@ -1117,8 +872,8 @@
       margin: 0;
       padding: 12px var(--gutter, 16px);
       transition:
-        transform var(--t-move) var(--ease-settle),
-        translate var(--t-move) var(--ease-settle);
+        transform var(--t-settle) var(--ease-settle),
+        translate var(--t-settle) var(--ease-settle);
     }
     /* Keyboard up: the bar stands down (BottomNav), so the composer takes
        the edge itself, clear of the home indicator. */
@@ -1126,7 +881,7 @@
       bottom: 0;
       padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
     }
-    body:not(:has(.buybar, .savebar, .chatbox:not(.sidepanel *))) .shell:has(.bnav:not([hidden])) .shell__body {
+    body:not(:has(.buybar, .chatbox:not(.sidepanel *))) .shell:has(.bnav:not([hidden])) .shell__body {
       padding-bottom: calc(var(--bottom-surface-h, 80px) + env(safe-area-inset-bottom, 0px));
     }
     /* A page outside the app shell that still carries the phone's bar (the
@@ -1139,12 +894,12 @@
     body:has(#main .agentchat) .shell:has(.bnav:not([hidden])) .shell__body {
       padding-bottom: calc(56px + 1px + var(--agent-composer-h, var(--bottom-surface-h, 80px)) + 16px + env(safe-area-inset-bottom, 0px));
     }
-    body:not(:has(.buybar, .savebar, .chatbox:not(.sidepanel *))):has(.bnav:not([hidden])) .toast {
+    body:not(:has(.buybar, .chatbox:not(.sidepanel *))):has(.bnav:not([hidden])) .toast {
       bottom: calc(var(--bottom-surface-h, 80px) + 8px + env(safe-area-inset-bottom, 0px));
     }
     /* A toast keeps its place by the edge when the bar has slid away (its
        own movement is the toast's, so it moves by its bottom, not a slide). */
-    body:not(:has(.buybar, .savebar, .chatbox:not(.sidepanel *))):has(.bnav[data-away]:not([hidden])) .toast {
+    body:not(:has(.buybar, .chatbox:not(.sidepanel *))):has(.bnav[data-away]:not([hidden])) .toast {
       bottom: calc(24px + env(safe-area-inset-bottom, 0px));
     }
     /* The phone menu pushes the page aside by its width (glasshouse.js),
@@ -1154,22 +909,21 @@
     main {
       position: relative;
       left: 0;
-      transition: left var(--t-move) var(--ease-settle);
+      transition: left var(--t-settle) var(--ease-settle);
     }
     .topbar,
     .foot:not(main *),
-    .buybar,
-    .savebar {
-      transition: translate var(--t-move) var(--ease-settle);
+    .buybar {
+      transition: translate var(--t-settle) var(--ease-settle);
     }
     body:has(.navdrawer.is-open) main {
       left: calc(var(--drawer-w) + var(--drawer-pull, 0px));
     }
-    body:has(.navdrawer.is-open) :is(.topbar, .foot:not(main *), .bnav, .buybar, .savebar, #main .agentchat .chatbox) {
+    body:has(.navdrawer.is-open) :is(.topbar, .foot:not(main *), .bnav, .buybar, #main .agentchat .chatbox) {
       translate: calc(var(--drawer-w) + var(--drawer-pull, 0px)) 0;
     }
     .drawer-drag main,
-    .drawer-drag :is(.topbar, .foot:not(main *), .bnav, .buybar, .savebar, #main .agentchat .chatbox) {
+    .drawer-drag :is(.topbar, .foot:not(main *), .bnav, .buybar, #main .agentchat .chatbox) {
       transition: none;
     }
   }
@@ -1194,7 +948,6 @@
     .topbar,
     .foot,
     .buybar,
-    .savebar,
     .topbar__ico,
     .bnav,
     .bnav__ico {

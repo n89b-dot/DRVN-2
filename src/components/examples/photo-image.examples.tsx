@@ -9,7 +9,7 @@ export const Default: Example = {
   name: "A photo at its natural shape",
   render: () => (
     <div className="max-w-[360px]">
-      <PhotoImage plain src={PHOTO.wheels} alt="Volk Racing TE37 18x9.5 +38, set of four" className="w-full rounded-ctl" />
+      <PhotoImage plain src={PHOTO.wheels} alt="Volk Racing TE37 18x9.5 +38, set of four" className="w-full rounded-field" />
     </div>
   ),
 };
@@ -18,10 +18,10 @@ export const CannotBeShown: Example = {
   name: "No photo, and a member photo that can't be shown",
   render: () => (
     <div className="flex flex-wrap gap-4">
-      <span className="relative block h-24 w-36 overflow-hidden rounded-ctl">
+      <span className="relative block h-24 w-36 overflow-hidden rounded-field">
         <PhotoImage src={null} alt="No photo" fill sizes="144px" className="object-cover" />
       </span>
-      <span className="relative block h-24 w-36 overflow-hidden rounded-ctl">
+      <span className="relative block h-24 w-36 overflow-hidden rounded-field">
         {/* An unsigned member-photo link: the storage layer would refuse it,
             so the plate draws instead. The docs pages never report it. */}
         <PhotoImage

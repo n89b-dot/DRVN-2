@@ -55,7 +55,7 @@ export function QueueRow({
       title={
         <>
           {controls ? (
-            <Link href={href} className="hover:text-live">
+            <Link href={href} className="hover:text-ink">
               {title}
             </Link>
           ) : (

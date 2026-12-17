@@ -21,8 +21,8 @@ export type ViewportName = keyof typeof VIEWPORTS;
 export const PHONE_TIERS = ["compactShort", "phone", "phoneLarge"] as const;
 
 /**
- * Widths either side of every documented anatomy transition (see
- * docs/site/material.md §2): compact 640, handheld/tabstrip 760/768, the
+ * Widths either side of every anatomy transition the stylesheets draw
+ * (their @media widths): compact 640, handheld/tabstrip 760/768, the
  * plain buybar and the Messages split 980/981, wide buybar 1023/1024, and the
  * frame: the phone frame to the folded side menu 900/901 (the part page's
  * columns and its buy bar go with it), folded to open 1180/1181.

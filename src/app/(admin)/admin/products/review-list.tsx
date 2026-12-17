@@ -64,7 +64,7 @@ export function IdentityReviewList({ rows }: { rows: IdentityReviewRow[] }) {
           title={
             <span className="flex flex-wrap items-baseline gap-2">
               {KIND_LABEL[r.kind]}
-              <span className="font-mono text-label text-dim">{r.number ?? "—"}</span>
+              <span className="text-label text-ink-3">{r.number ?? "—"}</span>
             </span>
           }
           meta={
@@ -77,7 +77,7 @@ export function IdentityReviewList({ rows }: { rows: IdentityReviewRow[] }) {
               {r.record && (
                 <span className="block">
                   {r.record.href ? (
-                    <Link href={r.record.href} className="hover:text-live">
+                    <Link href={r.record.href} className="hover:text-ink">
                       {r.record.label}
                     </Link>
                   ) : (

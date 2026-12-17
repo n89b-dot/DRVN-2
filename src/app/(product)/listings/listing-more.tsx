@@ -77,7 +77,7 @@ export function ListingMore({ id, title, status, hasOffers }: { id: string; titl
         consequences={
           <>
             <p className="mt-2">The {title}.</p>
-            <ul className="mt-3 grid gap-1 list-disc pl-4 text-label leading-relaxed text-dim">
+            <ul className="mt-3 grid gap-1 list-disc pl-4 text-label leading-relaxed text-ink-3">
               <li>It shows as sold on your profile and leaves the market</li>
               <li>A sold listing can&apos;t be relisted — to sell another, list it again</li>
               <li>Use this only for a sale made off DRVN</li>

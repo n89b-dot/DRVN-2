@@ -9,14 +9,7 @@ import { Icon, Wordmark } from "@/components/ui";
 
 export const DOCS_SECTIONS = [
   { href: "/docs", label: "Overview" },
-  { href: "/docs/brand", label: "Brand" },
-  { href: "/docs/design-system", label: "System" },
-  { href: "/docs/typography", label: "Type" },
   { href: "/docs/components", label: "Components" },
-  { href: "/docs/motion", label: "Motion" },
-  { href: "/docs/patterns", label: "Patterns" },
-  { href: "/docs/rules", label: "Rules" },
-  { href: "/docs/material", label: "Material" },
   { href: "/docs/implementation", label: "Progress" },
 ];
 

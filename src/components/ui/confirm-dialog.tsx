@@ -82,7 +82,7 @@ export function ConfirmDialog({
   const confirmBlocked = Boolean(confirmText) && typed.trim() !== confirmText;
 
   const list = Array.isArray(consequences) ? (
-    <ul className="mt-2 grid gap-1 list-disc pl-4 text-label leading-relaxed text-dim">
+    <ul className="mt-2 grid gap-1 list-disc pl-4 text-label leading-relaxed text-ink-3">
       {consequences.map((c, i) => (
         <li key={i}>{c}</li>
       ))}

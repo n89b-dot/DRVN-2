@@ -82,7 +82,7 @@ export { Toast } from "./toast";
 export { PaymentModeNotice } from "./payment-mode-notice";
 export { ScrollActiveIntoView } from "./scroll-active";
 export { ChosenPiece } from "./chosen-piece";
-export { PageHead, PageSub, TitleMark } from "./page-head";
+export { PageHead, PageSub } from "./page-head";
 export { AuthFrame, AuthHead, AuthOr } from "./auth-frame";
 export { TileHead } from "./tile-head";
 export { SectionLabel, AttentionText, type SectionLabelVariant } from "./section-label";

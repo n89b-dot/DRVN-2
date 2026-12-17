@@ -68,7 +68,7 @@
      Sans tabular (one price voice), ink. The total is the biggest line on
      the summary, over a rule, and never accent red (red read as an error). */
   .sheet__row b {
-    font-family: var(--sans);
+    font-family: var(--font-sans);
     font-size: var(--text-body);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
@@ -76,11 +76,11 @@
   .sheet__total {
     margin-top: 4px;
     padding-top: 12px;
-    border-top: 1px solid var(--rule-mid);
+    border-top: 1px solid var(--hair);
     align-items: baseline;
   }
   .sheet__row + .sheet__total {
-    border-top-color: var(--rule-mid);
+    border-top-color: var(--hair);
   }
   .sheet__total b {
     font-size: var(--text-section);
@@ -191,7 +191,7 @@
       padding: 24px;
     }
     .bsheet--center .bsheet__panel {
-      border-radius: var(--r);
+      border-radius: var(--r-block);
       /* A filter dialog is a short stack, not a page: narrower than the
          compact sheet's 640px, and overflow stays visible so a combo's
          option list can drop past the panel edge instead of spawning an
@@ -216,10 +216,10 @@
     gap: 0;
   }
   .authintent__why li {
-    font-family: var(--mono);
+    font-family: var(--font-sans);
     font-size: var(--text-label);
     line-height: 1.6;
-    color: var(--dim);
+    color: var(--ink-3);
     padding: 8px 0 8px 20px;
     border-top: 1px solid var(--rule-soft);
     position: relative;
@@ -231,23 +231,7 @@
     top: 17px;
     width: 8px;
     height: 1px;
-    background: var(--live);
-  }
-  .sheet .stamp {
-    font-family: var(--mono);
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--live);
-    border: 2px solid var(--live);
-    border-radius: var(--r-chip);
-    padding: 8px 16px;
-    display: inline-block;
-    transform: rotate(-3deg);
-    margin: 8px 0 4px;
-  }
-  .stamp--spent {
-    color: var(--dim);
-    border-color: var(--dimline);
+    background: var(--ink);
   }
 
   /* ---------- reveals (spring + draw) ----------
@@ -303,15 +287,14 @@
     /* It floats over the page, so it is the one raised thing with a shadow. */
     background: var(--raised);
     box-shadow: var(--shadow-float);
-    transition: transform var(--t-move) var(--spring), visibility var(--t-move);
+    transition: transform var(--t-settle) var(--ease-settle), visibility var(--t-settle);
   }
   .buybar[data-hidden="true"] {
     transform: translateY(110%);
     visibility: hidden;
   }
   .buybar__price {
-    /* Reading size, so Plex Sans (mono is for ≤12px labels and data). */
-    font-family: var(--sans);
+    font-family: var(--font-sans);
     font-variant-numeric: tabular-nums;
     font-weight: 600;
     font-size: var(--text-section);
@@ -320,11 +303,11 @@
   }
   .buybar__ship {
     display: block;
-    font-family: var(--mono);
+    font-family: var(--font-sans);
     font-weight: 400;
     font-size: var(--text-label);
     line-height: 16px;
-    color: var(--dim);
+    color: var(--ink-3);
     white-space: nowrap;
   }
   .buybar .btn {
@@ -426,15 +409,9 @@
     margin-top: auto;
     padding-top: var(--space-4);
   }
-  /* The docs specimen: the plate drawn in flow, at any width. */
-  .sidepanel__specimen {
-    background: var(--tile);
-    border: 1px solid var(--rule-mid);
-    border-radius: var(--r);
-  }
   /* The composer pins to the panel's own bottom edge, on the panel's plate. */
   .sidepanel__body .chatbox {
-    background: var(--tile);
+    background: var(--raised);
   }
 
   /* ---------- CarHead: a car's name beside its photo (G-8, W-9) ----------

@@ -15,7 +15,6 @@ import { SectionLabel } from "./section-label";
 export function PageHead({
   eyebrow,
   title,
-  mark,
   sub,
   task = false,
   keepSub = false,
@@ -30,9 +29,6 @@ export function PageHead({
   /** The page's one h1. Leave it out only when `children` lay the head out
    *  themselves (a title beside actions, a crumb trail with no title). */
   title?: ReactNode;
-  /** The word or two that end the title, drawn in the accent and underlined
-   *  as the head comes in ("List a *part.*"). */
-  mark?: ReactNode;
   /** Dim supporting line under the title. */
   sub?: ReactNode;
   /** A page where the member is mid-job (orders, selling, settings): a
@@ -61,12 +57,6 @@ export function PageHead({
           titleAs,
           { className: titleAs === "p" ? "pagehead__title" : undefined },
           title,
-          mark !== undefined ? (
-            <>
-              {" "}
-              <TitleMark>{mark}</TitleMark>
-            </>
-          ) : null,
         )}
       {sub && <PageSub keep={keepSub}>{sub}</PageSub>}
       {children}
@@ -119,10 +109,3 @@ export function PageSub({
   return <p className={cx("sub", keep && "sub--keep", className)}>{children}</p>;
 }
 
-/**
- * The marked end of a title, for a heading that is not a PageHead (a
- * sign-in card). In a PageHead pass `mark` instead.
- */
-export function TitleMark({ children }: { children: ReactNode }) {
-  return <span className="live-word">{children}</span>;
-}

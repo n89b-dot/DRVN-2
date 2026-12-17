@@ -137,8 +137,8 @@ describe("every text size comes from the shared list (Tuner 1.6)", () => {
     expect(classSizeProblem("!text-xs")).toMatch(/not on the list/);
     expect(classSizeProblem("text-label")).toBeNull();
     expect(classSizeProblem("text-title-22")).toBeNull();
-    expect(classSizeProblem("text-dim")).toBeNull();
-    expect(classSizeProblem("text-[color:var(--live)]")).toBeNull();
+    expect(classSizeProblem("text-ink-3")).toBeNull();
+    expect(classSizeProblem("text-[color:var(--ink)]")).toBeNull();
     expect(classSizeProblem("text-balance")).toBeNull();
   });
 
@@ -148,11 +148,11 @@ describe("every text size comes from the shared list (Tuner 1.6)", () => {
     expect(fontSizeProblem("font-size", "0.8em", list)).toMatch(/types/);
     expect(fontSizeProblem("font-size", "clamp(24px, 2vw, 32px)", list)).toMatch(/types/);
     expect(fontSizeProblem("font-size", "var(--text-micro)", list)).toMatch(/not on the list/);
-    expect(fontSizeProblem("font", "600 20px/1.1 var(--sans)", list)).toMatch(/types/);
+    expect(fontSizeProblem("font", "600 20px/1.1 var(--font-sans)", list)).toMatch(/types/);
     expect(fontSizeProblem("font-size", "var(--text-label) !important", list)).toBeNull();
     expect(fontSizeProblem("font-size", "inherit", list)).toBeNull();
-    expect(fontSizeProblem("font", "600 var(--text-title-20-28) / 1.1 var(--sans)", list)).toBeNull();
-    expect(fontSizeProblem("font", "400 var(--text-label)/1.3 var(--mono)", list)).toBeNull();
+    expect(fontSizeProblem("font", "600 var(--text-title-20-28) / 1.1 var(--font-sans)", list)).toBeNull();
+    expect(fontSizeProblem("font", "400 var(--text-label)/1.3 var(--font-sans)", list)).toBeNull();
     expect(fontSizeProblem("font", "inherit", list)).toBeNull();
   });
 });

@@ -66,7 +66,7 @@ export function VehicleControl({ filters, selection, garage }: { filters: Listin
           choose(String(data.get("vehicle") ?? ""), String(data.get("vyear") ?? ""));
         }}>
           <h2 className="text-section">Choose a vehicle</h2>
-          <p className="text-body text-dim">See seller-stated matches and parts from similar builds. Always confirm compatibility before buying.</p>
+          <p className="text-body text-ink-3">See seller-stated matches and parts from similar builds. Always confirm compatibility before buying.</p>
           {garage.length > 0 && <Select id="vehicle-garage" label="Your garage" fieldClassName="!mb-0" className="w-full max-w-none" defaultValue="" onChange={event => {
             const car = garage[Number(event.currentTarget.value)];
             if (car) choose(car.vehicle, car.year);

@@ -1,116 +1,12 @@
 # Component catalog
 
-The complete Livesheet component inventory, categorized. Class names are the
-production CSS in `src/app/styles/` (imported in order by `globals.css`); React contracts live in
+Every shared component, categorized. React contracts live in
 `src/components/ui/` (primitives + card patterns) and `src/components/commerce/`
 (domain patterns), indexed by the machine-readable registry
-`src/components/registry.ts`. The live rendered version of this catalog is at
-`/docs/components`; §12 is the "which component do I use?" taxonomy.
-
-Format: **class — shape — key rules.**
-
-## 01 Chrome & navigation
-
-| Component | Shape | Key rules |
-| --- | --- | --- |
-| `.bar` | Sticky top bar; `.bar__inner` aligned to the content column > `.bar__logo` + `nav.bar__nav` of `.bar__link` + `.bar__search` (560px) + icon links with `.barbadge` counts | 86% paper + blur(14px) — declare `-webkit-backdrop-filter` BEFORE `backdrop-filter` (the build keeps only the last of the pair, and Chrome ignores the prefixed one); the bar is identical on every page, search included — the one search, which finds parts, then sellers, then cars |
-| `.indexbtn` + `.indexwrap`/`.indexsheet`/`.indexrow` | "Index" trigger opening a full-page sheet: search, then one row per destination | A menu, not a document: 48px single-line rows (icon + 17px label; `--child` 15px/40px), descriptions hidden; the current row chips "Here"; the whole menu fits in about 1.5 phone screens |
-| `.rail` / `.railrow` | Signed-in desktop side rail with numbered rows | Same numbering language as the index |
-| `.jumprow` / `.jumplink` | "ON THIS SHEET" microlabel + underlined mono ref-links | In-page references, not navigation between panels — panels switch with `SheetTabs` (`.tabstrip`); filter segments are `.fbtn` chips in a `FilterGroup` |
-| `.foot` | 1px rule-mid top; mono microlabels both ends | Every page ends with it |
-| `.skip-link` | Focus-visible skip to content | Accessibility furniture |
-
-## 02 Page structure
-
-| Component | Shape | Key rules |
-| --- | --- | --- |
-| `.wrap` | Max-width 1200 content column with responsive x padding | |
-| `.pagehead` | microlabel line → `h1` (one `.live-word`) → `.sub` | live-word once per page, h1 only |
-| `.deck` | Grid, gap 14; `--kpi` 4-col, `--two` 1.35fr/1fr, `--three` 3-col | Children `min-width: 0`; never nest decks |
-| `.tile` | The plate: tile bg, r16, p18; `.tile__head`, `.tile__img` (r10) | No borders/shadows; never tile-in-tile; `.tile--deep` secondary tone; `.tile--hover`/`a.tile` lift -2px |
-| `.band` | Ink-inverted stat plate, r16, 3-col num-giants | Public home stats |
-| `.hero-media` | r16 media frame, 16/8.5 aspect | 4/3 below 980px |
-| `.callout` + `.callout__leader` | Absolute mono tag + JS-drawn 1px live leader line to an anchor point on the hero | ≤720px: static chip row, leaders hidden |
-
-## 03 Annotation (the signature layer)
-
-| Component | Shape | Key rules |
-| --- | --- | --- |
-| `.microlabel` | Mono 12 uppercase 0.14em dim | 2–6 words; variants `--ink`, `--live` |
-| `.livedim` | pl18 + 1px spine + 7px ticks; microlabel + `.val` (mono 13 tabular) | `--live`: red value + pulsing dot; `--blank`: dashed spine — THE signature component |
-| `.dimline-h` | 1px horizontal rule with end ticks | Draws in (scaleX) over 650ms when `.is-in` |
-| `.num-giant` | Sans 600 clamp(40–64) tabular | KPI numeral above a livedim; `--blank` for `—` |
-| `.kv` | Sans 16 tabular key-value inline | Figures and names at reading size (mono 16px read like code); `b` inks the value |
-
-## 04 Actions
-
-| Component | Shape | Key rules |
-| --- | --- | --- |
-| `.btn` | Mono 12 uppercase, 13×20 pad, r10, ink bg | Press scale(.97). `--live` is THE action — one red fill per surface — and the only variant with the `[` `]` bracket pseudos. `--ghost` (`--ghost-fill`: recessed paper-deep by day, raised at night) and `--destructive` are Plex Sans 14/500 in sentence case, as written. No spinner — async buttons use `Button loading` + `pendingLabel` ("Saving…", aria-busy) |
-| `.chip` | Mono 12 uppercase, 4×10, r6 | `--live`, `--ok`, `--warn`, `--ink`, `--spent`, `--danger`, `--info`, `--x` (removable filter chip); status, never navigation |
-| `.capsule` | Ink band r10, 10×16, mono; `.dot` pulse + `.cd` countdown | `--paper` (+1px baseline shadow-rule), `--quiet` |
-| `.relbtn` | Quiet row action — Sans 13/500, dim, dotted underline, no brackets | Row-level release/remove actions (`Button variant="quiet"`), sheet dismiss words |
-| `.fbtn` / `.filters` | Mono 12 uppercase chips in a hairline outline (transparent ground), r10, 40px min height | `.is-on` ink (night: a tile plate with an accent edge); `.n` is a quiet tabular count after the label; `[aria-pressed=true]` live (fitment switch). Consumed via `FilterGroup` (axis grammar: `stack` primary / `sub` quieter / `scroll` gutter-rides ≤760px / `fit` — a short fixed set that shares one phone row, never scrolls) with `FilterLink` (aria-current) and `FilterButton` (aria-pressed) |
-| `.search` | Tile-framed label + borderless input, Plex Sans 15 (16 on phones) | One focus ring, on the pill (`:focus-within`); no WebKit clear glyph. Consumed via `SearchField` (accessible name required), `SuggestingSearchField` and `Finder` (query row + refinement row, GET form — every search is an address) |
-| `.saverow` | Commit row: aux left, status + commit right | Consumed via `ActionFooter`; ≤520px stacks aux / status / full-width 40px commit |
-| `.buybar` | Fixed bottom action bar, safe-area padded | Consumed via `MobileActionBar`; body clearance reserved by the stylesheet; retires at 901px (`--phone`, the part page) / 981px (plain) / 1024px (`--wide`, cart + checkout) |
-
-## 05 Data display
-
-| Component | Shape | Key rules |
-| --- | --- | --- |
-| `.bline` | Baseline grid 190px/1fr/auto: label / value / note / chip | `--ctl` puts a control in the value col; `--own` adds `.relbtn`; stacks ≤720px |
-| `.spec` | 2-col ruled table, mono label left, mono value right | Spec tables (tracking, payout math) |
-| `.rowlist` | Strips row bg/radius; rows get 1px rule-soft top | The ruled-row principle for every list in a tile |
-| `.order` | Row: `.order__img` 56×44 + one text column (name over meta) + `.order__actions` | Text flex-basis 10rem so a 320px rail keeps the photo beside the title; phones use a 56px thumb column; `.is-done` ok-tint; `.is-gone` slides out 420ms |
-| `.ledger` | Ruled data table for the seller's listings register | The one genuinely tabular surface. Below 860px each `tr.ledger__row` becomes a compact card (4-column grid: title + actions, car + status, then Views · Watch · Asking · Top offer side by side) |
-| `.feed` | `li`: mono time (74px col) + text + `.amt` right | `--live` amounts for money in motion |
-| `.week` | 7-col strip; `.week__day` paper-deep r10 | `--hot` live bg + tag |
-| `.pipe` / `.pip` | 9px pips + 14px dimline connectors + mono labels | `.is-on` live; empty pipeline renders at reduced opacity; `.pip` only exists as a `.pipe .pip` descendant — there is no standalone `.pip` class |
-| `.guide` | 6px track r3 + ok-tint band + 2px live "you" marker + mono scale | Price guidance |
-| `.monogram` | 64px (40 sm) ink plate r10, mono initials | Avatar fallback |
-| `.stamp` | Rotated live frame ("SOLD") | `--spent` desaturated |
-
-## 06 Forms
-
-| Component | Shape | Key rules |
-| --- | --- | --- |
-| `.field` / `.ctl` | Grid gap 8: microlabel + control (Plex Sans 16, paper-deep, r10) + hint/err/ok/status | `.ctl` keeps `border: 1px solid transparent` so invalid/ok borders paint without layout shift; on a raised surface (tile, sheet, filter panel) it is outlined on `--tile-2` instead. `.field--row` is a 2-col grid (18px row / 16px column gap; 1 col ≤640px), its fields aligned to the top. Consumed via `FormField` / `TextField` / `TextArea` / `Select` — label, hint, error, success, live `status` and `aria-describedby`/`aria-invalid` wired automatically |
-| `.ctl__prefix` | Framed prefix ("$") input | |
-| `input.sq` | 16px square checkbox, accent live | |
-| `.drop` / `.thumbs` / `.thumb` | Dashed r16 dropzone (live tint on hover/dragover); 84px thumb grid with `__x`, `__tag`, `--ghost` | |
-| `.field__labelrow` / `.field__count` | Label row with right-aligned live counter ("12 of 160"), mono 12 dim tabular | Only on fields with a real server-enforced limit; counter is aria-hidden |
-| `.steps` / `.step` | Counter rows 01/02/… grid 34/1fr/auto, ruled | `.is-now` live number; `.is-done` dim |
-| `.savebar` | Sticky bottom tile r16 + baseline shadow-rule | Fixed full-width ≤720px; appears on dirty settings |
-| `.authwrap` | 420px centered auth column | |
-
-## 07 Commerce
-
-| Component | Shape | Key rules |
-| --- | --- | --- |
-| `.sheetwrap` / `.sheet` | Fixed scrim + bottom sheet min(480px); 2-step (`data-step1/2`) | Buy sheet, release sheet |
-| `.plate-undrawn` | Card cover fallback: dashed construction rule + cross-hair | A photoless listing is "a plate nobody has drawn yet", not an error |
-
-## 08 Communication & feedback
-
-| Component | Shape | Key rules |
-| --- | --- | --- |
-| `.alert` | r10 tinted ground + icon color, grid auto/1fr | `--live`, `--ok`; never a side-bar stroke |
-| `.msg` / `.thread` / `.composer` | 2px left spine; `--me` live spine, `--sys` dashed; mono who/meta | Public discussion only (listing Q&A): annotations in the margin |
-| `.convthread` / `.msgrun` / `.bubble` / `.tevent` | Runs of one side's messages under one meta line; `.bubble` r16 soft block — theirs tile + rule-soft, yours ink; consecutive blocks tighten the joined corner to r6; `.tevent` dashed r10 centred event | Person-to-person conversations (/messages). No tails, no pills, no gradients; events never look typed |
-| `.chatbox` | Sticky bottom plate: auto-growing `.chatbox__input` (r10), 40px photo button, one Send (live when there is something to send) | Enter sends on fine pointers, Return adds a line on touch |
-| `.convrow` / `.dealchip` / `.dealcard` / `.offercard` / `.msgsplit` | Person row (40px avatar, name, when, last line, deal chips); deal chip r6 (`--move` live tint = your turn, `--ok`); deal card with 48px photo; offer card (`--move` live border; `--block` full-width plate on the offer page); list beside conversation ≥981px | One row per person, never per deal |
-| `.mail` | 1px rule-mid frame: bar/body/foot | The ONLY framed component — it depicts an external artifact |
-| `.toast` | Fixed bottom ink plate, r10, mono uppercase | Renders `<output aria-live="polite">` (implicit status role), 3200ms default dwell |
-
-## 09 States
-
-| Component | Shape | Key rules |
-| --- | --- | --- |
-| `.undrawn` | Dashed r16 ghost plate + `__mark` + h3 + p | Empty = same geometry as real content; `--hero` variant |
-| `.ghostrow` / `.gbar` / `.gbox` | Grid 56/1fr/76 ruled skeleton, bars r3 | `.is-loading` gradient sweep 1.5s; no spinners |
-| `.num-giant--blank` | `—` numeral | Blank KPI |
-| `.clamp2` / `.trunc` | Truncation utilities | Edge-case text |
+`src/components/registry.ts`; the CSS recipes they draw are in `src/app/styles/`
+(imported in order by `globals.css`). How each looks is `DESIGN.md`. The live
+rendered version of this catalog is at `/docs/components`; §12 is the "which
+component do I use?" taxonomy, and `docs/component-map.md` says who uses what.
 
 ## 10 React component registry
 
@@ -127,7 +23,7 @@ image upload loop: validation, storage placement, GC staging).
 
 Source of truth: `src/components/registry.ts` (validated by `src/components/registry.test.ts`).
 
-### Primitives (141)
+### Primitives (140)
 
 | Component | Layer | Import from | What it is | Use it for |
 | --- | --- | --- | --- | --- |
@@ -207,10 +103,10 @@ Source of truth: `src/components/registry.ts` (validated by `src/components/regi
 | `MotionPolicy` | Primitive | `@/components/ui` | App-level Motion for React policy: with reduce motion on, every Motion animation is a cut. The movement values live in `src/lib/motion`. | Mounted once in the root layout. Never nest a second one. *Not for:* Per-feature MotionConfig overrides — the global policy is the contract. |
 | `Note` | Primitive | `@/components/ui` | A short note set under what it explains, over a soft rule that runs the full width: how a fee is worked out, what happens next, a section's small print. `plain` drops the rule inside a block. Words in `<b>` stand out in ink. — `.spec-note` | The closing note of a block or a dialog. *Not for:* A field's hint (FieldHint, or the field's `hint`) and a warning (Alert). |
 | `NoticeRow` | Primitive | `@/components/ui` | One notification: the red signal dot while unread (named "unread"), the title with its time on the right, the detail under it. With `href` the row is a link that never prefetches; without one it is plain text. — `.noticerow` | The list on /notifications, grouped by day under small labels. *Not for:* A person in the inbox (ConversationRow); a part, order or offer (ObjectRow, OfferRow). |
-| `ObjectRow` | Primitive | `@/components/ui` | The `.order` dense row — leading media plate, then one text column (name over dim meta), trailing actions — inside `.rowlist`. With `meta` set, title and meta stack as a single column at every width; never nest meta spans inside `title` (they inherit its weight). — `.order / .rowlist` | Any object in a dense collection (saved items, cart lines, inbox rows, task rows). *Not for:* Marketplace browsing — that's the mosaic card family. Sortable tables — that's `.ledger`. |
+| `ObjectRow` | Primitive | `@/components/ui` | The `.order` dense row — leading media plate, then one text column (name over dim meta), trailing actions — inside `.rowlist`. With `meta` set, title and meta stack as a single column at every width; never nest meta spans inside `title` (they inherit its weight). — `.order / .rowlist` | Any object in a dense collection (saved items, cart lines, inbox rows, task rows). *Not for:* Marketplace browsing — that's PartCard. Sortable tables — that's `.ledger`. |
 | `PageFade` | Primitive | `@/components/ui` | The short fade when the page changes: the page that leaves fades out over the one that has arrived. Drawn by the browser's view transitions; the frame stays still. | Only in `template.tsx` files (the root one and each page group's), around `{children}`. They all have one. *Not for:* Wrapping part of a page, or a layout (a layout stays mounted, so it never fades). Movement inside a page uses `src/lib/motion`. |
 | `PageFrame` | Primitive | `@/components/ui` | The centred column a page's content sits in, with the page's side margins. `width` picks how wide the reading column runs. — `.wrap / .wrap--*` | The outermost box of a page's content, inside the app frame. *Not for:* A form that is the whole page — FormPage. Two columns side by side — SplitView inside a PageFrame. |
-| `PageHead` | Primitive | `@/components/ui` | Page header: mono eyebrow, display h1, dim sub line, revealed on entry. `mark` is the word or two that end the title, drawn in the accent and underlined as the head comes in. `task` is the smaller head of a page where the member is mid-job; its sub line drops on a phone unless `keepSub`. Leave `title` out when the head lays out its own heading. `figure` puts one whole figure, its unit and a small label beside the head (a staff queue's oldest wait); on a phone it drops under it. — `.pagehead` | The head of every page instead of hand-assembling `.pagehead` markup. |
+| `PageHead` | Primitive | `@/components/ui` | Page header: mono eyebrow, display h1, dim sub line, revealed on entry. `task` is the smaller head of a page where the member is mid-job; its sub line drops on a phone unless `keepSub`. Leave `title` out when the head lays out its own heading. `figure` puts one whole figure, its unit and a small label beside the head (a staff queue's oldest wait); on a phone it drops under it. — `.pagehead` | The head of every page instead of hand-assembling `.pagehead` markup. |
 | `PageProblem` | Primitive | `@/components/ui` | A page with nothing to show: its small label, a statement of what happened ("This page **didn't load.**", "**Nothing** at this address."), one line on why, the error's reference ("Ref …") and one way on, the page's one black button. `boxed` puts the line, reference and button in a white block (the console). `alert` reads an error out as it shows. — `.pageproblem` | A route's error.tsx and not-found.tsx. *Not for:* An empty collection inside a page (EmptyState); a failed action inside a page (Alert); global-error, which runs without the stylesheet. |
 | `PageSub` | Primitive | `@/components/ui` | The dim line under a page's title, for a head that lays itself out (a title beside actions, a line that holds a picture). `keep` holds it on a phone under a task head. — `.pagehead .sub` | A sub line inside PageHead's children when the head is not eyebrow, title and sub in order. *Not for:* A plain head — pass PageHead's `sub` (and `keepSub`). |
 | `Pagination` | Primitive | `@/components/ui` | Ghost prev/next with mono page marker; renders nothing on a lone first page. `status` says something else in the middle, such as the range shown ("Showing 1–24"). | Every paginated list. (Admin's jumplink Pager is a deliberate console variant.) |
@@ -242,7 +138,7 @@ Source of truth: `src/components/registry.ts` (validated by `src/components/regi
 | `Select` | Primitive | `@/components/ui` | Native select in the field contract (platform picker on compact). — `.ctl` | Enumerated choices. |
 | `SettingGroup` | Primitive | `@/components/ui` | A short group of SettingRows in one white block under a small label ("Account", "Selling"). — `.settinggroup` | Grouping SettingRows. |
 | `SettingRow` | Primitive | `@/components/ui` | One thing in Settings: its name, what it is set to now in a grey line, and an arrow when a tap opens it. Without `href` it opens nothing (no arrow, not a link). `current` greys the row open beside the list at desktop widths. `control` puts a button, a figure or a state's word at the right in place of the arrow. — `.settingrow` | A list of settings read at a glance, each opening its own pane; the staff console's Settings, each row with its control or its value. *Not for:* Rows about a part, an order or a person — ObjectRow. |
-| `ShareButton` | Primitive | `@/components/ui` | Labelled share control: the system share sheet where one exists, the clipboard elsewhere, with a "Link copied" confirmation. | Sharing a whole page where there is room for a word — a profile header (P-2), a build page. *Not for:* The icon in a card's engagement strip — CardEngagement owns that. |
+| `ShareButton` | Primitive | `@/components/ui` | Labelled share control: the system share sheet where one exists, the clipboard elsewhere, with a "Link copied" confirmation. | Sharing a whole page where there is room for a word — a profile header (P-2), a build page. *Not for:* A place with no room for the word: it is a labelled button, not an icon. |
 | `SheetTabs` | Primitive | `@/components/ui` | URL-backed sheet tabs over the `.tabstrip` recipe: one grey segmented pill whose black piece slides to the chosen tab; on a phone it stays inside the page's edge and scrolls sideways when its tabs are wider. Arrow keys, Home and End move the choice. Optional `onChange(key)` for callers that react to the switch (e.g. hiding a rail). | Profile/car sheet sections. |
 | `SidePanel` | Primitive | `@/components/ui` | A non-modal right-hand panel beside the page on desktop: the sheet plate on its side, no scrim and no focus trap, so the page stays usable. One open at a time by key (SidePanelProvider in AppShell, remembered in the `ls-panel` cookie); Esc closes it from inside and focus returns to the opener. Children mount on first open and stay mounted. — `.sidepanel` | A companion you use alongside the page: the agent (AppShell `aside`, opened by Selling's Your agent button, an object's Ask your agent, or useSidePanel().open). *Not for:* Anything that must be answered before going on (Dialog, ConfirmDialog) and compact screens (BottomSheet, or the full page; check useSidePanel().available). |
 | `SidePanelProvider` | Primitive | `@/components/ui` | Holds which SidePanel is open (by key), what its opener passed, and which panels are on the page. AppShell renders it; useSidePanel() reads it (open, close, toggle, available). | Already in AppShell; render it yourself only around a shell-less surface that has a SidePanel. *Not for:* Page state of any other kind. |
@@ -266,7 +162,6 @@ Source of truth: `src/components/registry.ts` (validated by `src/components/regi
 | `ThreadDivider` | Primitive | `@/components/ui` | Centered mono divider (day buckets). | Grouped threads. |
 | `ThreadEvent` | Primitive | `@/components/ui` | A lifecycle fact inside a conversation — centred, dashed, never styled like something a person typed. — `.tevent` | Offers made/countered/accepted, shipping, dispute and return notes (`messages.kind = 'event'`). *Not for:* Anything a person wrote — that's a MessageBubble. |
 | `TileHead` | Primitive | `@/components/ui` | Tile rule line — ink microlabel left, optional chip/jumplink right. `names="item"` when the head names one thing (a part in an order) rather than a section. `as="h2"` (or `h3`) draws the label as a heading, looking the same, for sections a screen reader moves between. — `.tile__head` | The head of any `.tile` section. *Not for:* Heads with bespoke inner structure — keep those raw. |
-| `TitleMark` | Primitive | `@/components/ui` | The marked end of a title — accent colour with a line drawn under it as the head comes in. — `.live-word` | A heading that is not a PageHead's title but carries the same mark (the sign-in cards, a head whose title sits in a row with an action). *Not for:* A PageHead title — pass `mark`. |
 | `Toast` | Primitive | `@/components/ui` | Bottom-center transient confirmation, portalled to <body>. — `.toast` | Post-action confirmations that need no reply. |
 | `UnconfirmedOutcome` | Primitive | `@/components/ui` | A mutation whose Server Action response was lost — says what couldn't be confirmed and offers a reload to read the real state. | In place of a money or destructive action (label purchase, deletion, hand-off) once useRecoverableAction reports a lost response, so the action isn't offered again blindly. *Not for:* Ordinary validation or refusal errors — that's ResultNote. Safe-to-retry actions can keep their button and show the error. |
 | `ValidationSummary` | Primitive | `@/components/ui` | Assertive submit-blocking error list with per-field jump links. | Above long forms on failed submit; fields keep their inline errors. |
@@ -309,11 +204,10 @@ Source of truth: `src/components/registry.ts` (validated by `src/components/regi
 | `VehicleGallery` | Product pattern | `@/components/ui` | A car's photos as an even grid: one under another on a phone, two across from 640px, three from 1024px, tops level. Each tile takes its photo's shape (4:3 wide, square otherwise), read on load when no size is stored. `onSelect` makes each tile a button that opens the larger view. — `.vgallery` | The Photos tab of a car's page, with GalleryLightbox. |
 | `VehicleList` | Product pattern | `@/components/ui` | VehicleCard rows as a list: one column on a phone, then as many as fit at 420px or more each, so a wide page shows two across and a single car takes about half the width. — `.vehicles` | A profile's cars: Overview's main car and the Garage tab (`label="Cars"`). *Not for:* Anything but VehicleCard rows; the Garage page's own cards (GarageCarCard). |
 
-### Features (13)
+### Features (12)
 
 | Component | Layer | Import from | What it is | Use it for |
 | --- | --- | --- | --- | --- |
-| `CardEngagement` | Feature | `@/features/social/card-actions` | Like · questions · share · save strip on a part or a build card (the questions link is drawn only where the card passes one); optimistic with rollback; guest → AuthIntentDialog. Each tap sets the state asked for (on/off), never a toggle. — `.cardeng` | Via the mosaic card family's engagement slot. |
 | `CheckoutSteps` | Feature | `@/app/(discover)/checkout/checkout-steps` | The checkout workflow (shipping → payment), shared by cart and order checkout. | Feature-owned; the Stepper and field primitives inside it are the reusable parts. |
 | `ConversationComposer` | Feature | `@/features/commerce/conversation-composer` | ChatComposer wired to sendThreadMessage — About (deal) picker, private photo upload, idempotent retries. | Feature-owned; replying in /messages. |
 | `FollowButton` | Feature | `@/features/social/buttons` | Follow toggle with configurable labels. `primary`: the page's one black button, black until followed and grey after (a profile's head); without it, grey until followed (a row). | A member's profile (`primary`) and rows that suggest a member to follow. Only a member can be followed, not a car. |
@@ -329,40 +223,6 @@ Source of truth: `src/components/registry.ts` (validated by `src/components/regi
 
 <!-- END GENERATED: component-registry -->
 
-## 11 Further CSS families (src/app/styles)
-
-Previously undocumented class families, one line each:
-
-| Family | Purpose |
-| --- | --- |
-| `.buybar` | Sticky phone purchase bar fixed to the bottom edge while the real purchase controls are off-screen (desktop keeps the full rail). `.buybar--wide` carries it to 1024px for the cart, whose side column arrives at Tailwind's `lg`; `.buybar--phone` goes at 901px with the phone's frame, where the part page gains its columns |
-| `.modrow` | The mods-editor line: a dense ledger row on desktop, recomposed under `sm` into a labelled record (`__head` / `__n` / `__lab` / `__foot`) via `display: contents`, so one set of controls serves both |
-| `.saverow` | An editing surface's commit row — optional `__aux` action, `__status`, then the button; stacks and goes full-width under 520px |
-| `.ordersum` | Checkout's phone-only compact order summary: a native `<details>` stating the total, standing in for the desktop aside |
-| `.sectionnav` | Settings' section register — sideways-scrolling with gutter bleed on a phone, the sticky vertical rail from `md` up |
-| `.finder` | The one search/filter recipe (tile plate) serving the marketplace, category sheets and console queues |
-| `.gallery` / `.lightbox` | Interactive gallery hero + thumb strip (`.gallery__hero/__thumbs/__thumb`) and full-screen lightbox — backs `Gallery`/`GalleryLightbox` |
-| `.tabstrip` | Real panel-switching tabs (car sheet, profile, garage): Plex Sans 15 (14 on phones) on a ruled baseline, the current tab inked with a 2px accent underline; counts are quiet tabular `.n`. Five tabs with counts fit a phone; the strip goes one line with a sideways scroll at ≤760px only as the overflow fallback |
-| `.star-pick` | Interactive star rating — a radiogroup of buttons, not a select |
-| `.jobrow` | Seller job row inside `.rowlist` (orders register) |
-| `.filterchips` | Active-filter readout between the finder and results (removable `.chip--x` chips) |
-| `.barbadge` | Count badge on cart/notifications — a legitimately live number in the signal colour |
-| `.authswap` | Mono link row swapping between login and signup on auth pages |
-| `.spec-note` | Catalog-page furniture: dim Sans 13 footnote under spec tables (sentences are never mono) |
-| `.toc` | Table-of-contents link column for legal/long-form pages |
-| `.prose` | Legal / long-form prose styling |
-| `.shell` | The register rail layout: signed-in desktop rail + content ("the drawing's left margin") |
-| `.cat-ico` | 40px category icon plate, r10 |
-| `.indexlight` | The lighting (theme) switch spelled out inside the index sheet — the bar's version is icon-only |
-| `.railtoggle` | Collapse/expand control for the register rail |
-| `.console-nav` / `.console-main` | Admin console layer: console nav (a `.filters` compound, hidden ≤640px for the index button) and the console content column with its calmer display/stat scale |
-| `.dialogbox` / `.dialogbox__close` | `Dialog`'s panel wrapper and its quiet Close in the top-right corner (the first child of the sheet keeps 56px clear for it) |
-| `.pagehead--item` | An object page's title (the listing PDP): 24–32px, 40ch measure, so the gallery starts right under it |
-| `.marketplace-card__fit` / `__meta--ship` | Card lines that appear only with fitment evidence / drop out at phone-width cells |
-| `.finder__actions` | `FinderRefineSheet`'s one footer row — quiet Reset left, Apply right |
-| `.filters--fit` | `FilterGroup fit`: a short fixed segment set sharing one phone row, icon over word |
-| `.notfound__actions` / `.notfound__search` | The 404's recovery row — search, then the two doors |
-
 ## 12 Taxonomy — which component do I use?
 
 Layers: **CSS recipes** (`src/app/styles/`, imported in order by `globals.css`) define the visual foundations ·
@@ -373,9 +233,7 @@ compose the rest. Registry: `src/components/registry.ts`.
 
 ### Cards (browsing an object)
 
-One family, built on `MosaicCell` (`.mcell`):
-
-- **`ListingCard`** — a listing anywhere it is browsed. `variant="shopping"` (Marketplace, Home, the store, a listing's rails): photo, title, price, condition · place, seller, 'Off my {car}', icon Save + cart. The default variant delegates to `ListingMosaicCell` (the Saved grid, the sign-in page's strip).
+- **`PartCard`** (`@/components/commerce`) — a part for sale anywhere it is shown as a card: the Marketplace and a shop's Parts, Home, the part page's rails, Saved, the sign-in backdrop.
 - **`VehicleCard`** — a vehicle as a dashboard row (Home). The Garage management card is the feature-level `GarageSheetCard` (`.gsheet`) — deliberately not shared.
 - The old `FeedCard` tile deck is **gone** (no call sites).
 

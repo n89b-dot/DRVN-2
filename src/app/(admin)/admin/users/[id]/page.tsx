@@ -58,7 +58,7 @@ function OrderTable({
           key: "part",
           head: "Part",
           cell: (o) => (
-            <Link href={`/admin/orders/${o.id}`} className="font-semibold hover:text-live">
+            <Link href={`/admin/orders/${o.id}`} className="font-semibold hover:text-ink">
               {o.title}
             </Link>
           ),
@@ -208,7 +208,7 @@ export default async function AdminUserPage({
                 head: "Part",
                 cell: (l) => (
                   <>
-                    <Link href={`/listings/${l.id}`} className="font-semibold hover:text-live">
+                    <Link href={`/listings/${l.id}`} className="font-semibold hover:text-ink">
                       {l.title}
                     </Link>
                     {l.status === "removed" && l.removed_reason ? <RowMeta>“{l.removed_reason}”</RowMeta> : null}

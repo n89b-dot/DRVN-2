@@ -7,7 +7,7 @@ export default { title: "Page frame/Prose", component: Prose } satisfies Example
 export const WithContents: Example = {
   name: "A policy, with its contents list",
   render: () => (
-    <Prose contents foot={<p className="text-dim">The five policies go here.</p>}>
+    <Prose contents foot={<p className="text-ink-3">The five policies go here.</p>}>
       <h2>1. What DRVN is</h2>
       <p>
         DRVN is a platform. Members list parts for other members to buy. <strong>We are not the seller.</strong> Every part is sold by

@@ -7,7 +7,7 @@ export default { title: "Actions/PhotoActionBar", component: PhotoActionBar } sa
 export const Default: Example = {
   name: "Over an editable photo: hover or focus to see",
   render: () => (
-    <div className="group relative aspect-square w-32 rounded-ctl bg-img-fallback">
+    <div className="group relative aspect-square w-32 rounded-field bg-canvas-3">
       <PhotoActionBar>
         <PhotoActionBar row="group">
           <PhotoAction inBar aria-label="Move photo 2 earlier">

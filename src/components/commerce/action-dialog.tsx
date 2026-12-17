@@ -171,7 +171,7 @@ export function ActionDialog({
       <Dialog open={open} onClose={() => { if (!pending) setOpen(false); }} label={title} align="center">
         <DialogPanel>
           <h2 className="mb-1 font-display text-body font-semibold tracking-tight">{title}</h2>
-          {confirmNote && <p className="mb-3 text-label text-dim">{confirmNote}</p>}
+          {confirmNote && <p className="mb-3 text-label text-ink-3">{confirmNote}</p>}
 
           <form
             onSubmit={(event) => {
@@ -259,7 +259,7 @@ export function ActionDialog({
               </FieldError>
             )}
 
-            {cannotUndo && !uncertain && <p className="text-label text-dim">This can&apos;t be undone from here.</p>}
+            {cannotUndo && !uncertain && <p className="text-label text-ink-3">This can&apos;t be undone from here.</p>}
             <DialogActions>
               <Button disabled={pending} onClick={() => setOpen(false)}>
                 Cancel

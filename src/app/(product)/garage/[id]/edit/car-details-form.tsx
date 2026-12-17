@@ -116,7 +116,7 @@ export function CarDetailsForm({
               placeholder="17 characters, on the windshield or door jamb"
               autoCapitalize="characters"
               spellCheck={false}
-              className="max-w-none font-mono uppercase placeholder:normal-case"
+              className="max-w-none uppercase placeholder:normal-case"
             />
             <FieldHint as="span" id="car-vin-hint">
               Optional, never shown. Checked once with the US NHTSA database to fill and check the year, make and model,

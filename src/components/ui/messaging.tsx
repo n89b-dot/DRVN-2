@@ -90,7 +90,7 @@ export function Message({
         {who}
         {whoEnd}
         {when && (
-          <time dateTime={when} className="ml-2 text-dim">
+          <time dateTime={when} className="ml-2 text-ink-3">
             {whenLabel}
           </time>
         )}

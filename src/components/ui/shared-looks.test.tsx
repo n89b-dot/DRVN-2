@@ -7,7 +7,7 @@ import { EmptyState } from "./empty-state";
 import { FactText } from "./fact-text";
 import { MetricCard } from "./metric-card";
 import { Note } from "./note";
-import { PageHead, PageSub, TitleMark } from "./page-head";
+import { PageHead, PageSub } from "./page-head";
 import { RowList } from "./row-list";
 import { SummaryLine } from "./summary-line";
 
@@ -49,14 +49,13 @@ describe("shared looks draw the same markup the pages typed", () => {
     expect(html(<DialogActions>x</DialogActions>)).toBe('<div class="sheet__actions">x</div>');
   });
 
-  it("PageHead draws the mark, the task head and a kept sub line", () => {
-    const head = html(<PageHead task title="List a" mark="part." sub="Link it to a car." keepSub />);
+  it("PageHead draws the task head and a kept sub line", () => {
+    const head = html(<PageHead task title="List a part" sub="Link it to a car." keepSub />);
     expect(head).toBe(
-      '<header class="pagehead pagehead--task"><h1>List a <span class="live-word">part.</span></h1><p class="sub sub--keep">Link it to a car.</p></header>',
+      '<header class="pagehead pagehead--task"><h1>List a part</h1><p class="sub sub--keep">Link it to a car.</p></header>',
     );
     expect(html(<PageHead title="Orders" sub="Search." />)).toBe('<header class="pagehead"><h1>Orders</h1><p class="sub">Search.</p></header>');
     expect(html(<PageSub keep className="flex">x</PageSub>)).toBe('<p class="sub sub--keep flex">x</p>');
-    expect(html(<TitleMark>key.</TitleMark>)).toBe('<span class="live-word">key.</span>');
   });
 
   it("EmptyState hero and MetricCard as a door", () => {

@@ -9,18 +9,10 @@ export const metadata = { title: "Docs - DRVN" };
 
 /**
  * Each sheet with where it stands against DESIGN.md (Tuner), in plain grey
- * words: a sheet's state is not an order's, so it takes no dot. Current
- * first, then partly out of date, then the older look.
+ * words: a sheet's state is not an order's, so it takes no dot.
  */
 const SHEETS = [
   { href: "/docs/components", title: "Components", note: "Every component, drawn by the real code.", state: "Current" },
-  { href: "/docs/patterns", title: "Patterns", note: "How pages are put together from the shells.", state: "Partly out of date" },
-  { href: "/docs/motion", title: "Motion", note: "When things move, and how far.", state: "Partly out of date" },
-  { href: "/docs/brand", title: "Brand", note: "The mark, the voice, the palette.", state: "Describes the older look" },
-  { href: "/docs/design-system", title: "Design system", note: "Tokens and how they are used.", state: "Describes the older look" },
-  { href: "/docs/typography", title: "Typography", note: "The type scale.", state: "Describes the older look" },
-  { href: "/docs/rules", title: "Rules", note: "What the checks refuse.", state: "Describes the older look" },
-  { href: "/docs/material", title: "Material", note: "Surfaces and depth.", state: "Describes the older look" },
   { href: "/docs/implementation", title: "Implementation", note: "How the system was built, in order.", state: "Mentions removed pages" },
 ] as const;
 
@@ -38,8 +30,8 @@ export default function DocsHome() {
         {SHEETS.map((sheet) => (
           <Block key={sheet.href} href={sheet.href}>
             <h2 className="text-title">{sheet.title}</h2>
-            <p className="mt-2 text-dim">{sheet.note}</p>
-            <p className="mt-4 text-small font-semibold text-dim">{sheet.state}</p>
+            <p className="mt-2 text-ink-3">{sheet.note}</p>
+            <p className="mt-4 text-small font-semibold text-ink-3">{sheet.state}</p>
           </Block>
         ))}
       </div>
@@ -55,7 +47,7 @@ export default function DocsHome() {
               <span className="microlabel !mb-0">Markdown twins</span>
               <span className="kv">/docs/md/&lt;slug&gt;</span>
             </div>
-            <p className="text-label leading-relaxed text-dim">
+            <p className="text-label leading-relaxed text-ink-3">
               Every page here has a plain-markdown twin served with{" "}
               <span className="kv">text/markdown</span>. Fetch{" "}
               <Link className="jumplink" href="/docs/llms.txt">

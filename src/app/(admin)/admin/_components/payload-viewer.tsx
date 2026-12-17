@@ -57,7 +57,7 @@ export function PayloadViewer({ payload, eventType }: { payload: string; eventTy
 
   if (!parsed || typeof parsed !== "object") {
     return (
-      <pre className="mt-2 max-h-80 overflow-auto rounded-ctl bg-paper-deep p-3 text-label leading-relaxed">
+      <pre className="mt-2 max-h-80 overflow-auto rounded-field bg-canvas-2 p-3 text-label leading-relaxed">
         {payload}
       </pre>
     );
@@ -85,7 +85,7 @@ export function PayloadViewer({ payload, eventType }: { payload: string; eventTy
         <CopyButton label="payment_intent id" value={paymentIntentId} />
         <CopyButton label="charge id" value={chargeId} />
       </div>
-      <div className="rounded-ctl bg-paper-deep p-3 text-label leading-relaxed">
+      <div className="rounded-field bg-canvas-2 p-3 text-label leading-relaxed">
         {Object.entries(redacted).map(([key, value]) => (
           <details key={key} className="mb-1 last:mb-0">
             <summary className="cursor-pointer font-medium">{key}</summary>

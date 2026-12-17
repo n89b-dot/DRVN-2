@@ -953,7 +953,6 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
       "One token block moves to a cool graphite paper: #121418 paper, #0c0e11 recessed, #1c1f25 / #171a1f plates, #eceef2 ink, #8a909b secondary, #22262d media fallback, #14161a on-ink, #262a31 ghost hover, and alpha-ink cut from 236,238,242. The day theme, the accent and the status hues are unchanged.",
     surfaces: [
       "src/app/globals.css",
-      "src/app/(docs)/docs/brand/page.tsx",
       "src/app/(discover)/cart/payment-confirm.tsx",
     ],
     benefit:

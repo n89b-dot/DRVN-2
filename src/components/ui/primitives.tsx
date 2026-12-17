@@ -128,7 +128,7 @@ export function Media({
     const marked = fallback !== undefined;
     return (
       <span
-        className={cx("block bg-img-fallback", marked && "plate-undrawn", framed)}
+        className={cx("block bg-canvas-3", marked && "plate-undrawn", framed)}
         /* A photo with no words of its own (alt="", its name beside it) is
            decoration either way: the block is hidden from a screen reader,
            not announced as a picture with no name. */
@@ -147,7 +147,7 @@ export function Media({
   }
 
   return (
-    <span className={cx("relative block overflow-hidden bg-img-fallback", framed)}>
+    <span className={cx("relative block overflow-hidden bg-canvas-3", framed)}>
       {/* Optimization is on: next.config.ts allows the Supabase storage host,
           so these resize and serve AVIF/WebP instead of full-size originals. */}
       <Image

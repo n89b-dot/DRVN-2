@@ -901,7 +901,7 @@ export function ModsEditor({
                       <TextLink
                         tone="inline"
                         onClick={() => replaceRow(row.key)}
-                        className="decoration-dotted transition hover:text-live"
+                        className="decoration-dotted transition hover:text-ink"
                       >
                         Replace
                       </TextLink>{" "}
@@ -973,7 +973,7 @@ export function ModsEditor({
                     <TextLink
                       tone="inline"
                       onClick={undoReplace}
-                      className="decoration-dotted transition hover:text-live"
+                      className="decoration-dotted transition hover:text-ink"
                     >
                       Undo
                     </TextLink>

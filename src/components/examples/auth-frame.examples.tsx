@@ -20,7 +20,7 @@ export const Default: Example = {
     <AuthFrame
       bar={bar}
       asideLabel="Beside the form"
-      aside={<p className="text-dim">The sign-in pages put four parts for sale here.</p>}
+      aside={<p className="text-ink-3">The sign-in pages put four parts for sale here.</p>}
     >
       <AuthHead title={<><strong>Welcome</strong> back.</>} lede="Your garage, your listings, your orders — one sign-in." />
       <form className="grid gap-4">

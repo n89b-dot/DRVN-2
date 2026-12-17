@@ -902,7 +902,7 @@ export default async function OrderDetailPage({
                     ) : (
                       <RowTitle as="span" className="block truncate">
                         {item.title ?? "Part"}{" "}
-                        <span className="text-dim">(listing removed)</span>
+                        <span className="text-ink-3">(listing removed)</span>
                       </RowTitle>
                     )}
                     <RowMeta as="span" className="block">
@@ -985,7 +985,7 @@ export default async function OrderDetailPage({
               <SectionLabel variant="heading">
                 Rate this trade
               </SectionLabel>
-              <p className="mt-2 text-dim">{UNPROVEN_BUYER_REVIEW_MESSAGE}</p>
+              <p className="mt-2 text-ink-3">{UNPROVEN_BUYER_REVIEW_MESSAGE}</p>
             </Block>
           )}
 
@@ -1079,7 +1079,7 @@ export default async function OrderDetailPage({
               <p className="mt-2">
                 <Link
                   href={`/u/${counterparty.username}`}
-                  className="font-medium transition-colors hover:text-live"
+                  className="font-medium transition-colors hover:text-ink"
                 >
                   {counterpartyName} →
                 </Link>
@@ -1120,7 +1120,7 @@ export default async function OrderDetailPage({
                 )}
               </address>
             ) : (
-              <p className="mt-2 text-body text-dim">No address recorded.</p>
+              <p className="mt-2 text-body text-ink-3">No address recorded.</p>
             )}
 
             {order.tracking_number && (

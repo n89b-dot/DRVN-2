@@ -7,8 +7,8 @@
  *
  * `file` paths are relative to the repository root. Authored microsite pages
  * live in docs/site/; reference entries point at pre-existing repo documents
- * (the Livesheet design.md contract, the component design doc, the PRD…) so
- * the microsite is one front door to everything.
+ * (DESIGN.md, the PRD, the decisions…) so the microsite is one front door to
+ * everything.
  */
 
 export type DocEntry = {
@@ -23,64 +23,10 @@ export type DocEntry = {
 
 export const SITE_PAGES: DocEntry[] = [
   {
-    slug: "brand",
-    title: "Brand",
-    description: "The DRVN name, wordmark, voice, palette and photography rules.",
-    file: "docs/site/brand.md",
-    kind: "site",
-  },
-  {
-    slug: "design-system",
-    title: "Design system — Livesheet",
-    description:
-      "How Livesheet functions: concept, tokens, day/night theming, geometry, motion.",
-    file: "docs/site/design-system.md",
-    kind: "site",
-  },
-  {
-    slug: "typography",
-    title: "Typography",
-    description: "IBM Plex Sans + Mono, the full type scale, and usage rules.",
-    file: "docs/site/typography.md",
-    kind: "site",
-  },
-  {
     slug: "components",
     title: "Components",
     description: "The complete component catalog, categorized, with markup shapes.",
     file: "docs/site/components.md",
-    kind: "site",
-  },
-  {
-    slug: "motion",
-    title: "Motion",
-    description:
-      "The DRVN motion language: philosophy, Motion for React vs CSS boundary, timing, springs, recipes, reduced motion.",
-    file: "docs/site/motion.md",
-    kind: "site",
-  },
-  {
-    slug: "patterns",
-    title: "Patterns",
-    description:
-      "Page-level patterns: route map, commerce flows, empty states, form states.",
-    file: "docs/site/patterns.md",
-    kind: "site",
-  },
-  {
-    slug: "rules",
-    title: "Rules",
-    description:
-      "The do/don't contract: design rules, content rules, accessibility, engineering conventions.",
-    file: "docs/site/rules.md",
-    kind: "site",
-  },
-  {
-    slug: "material",
-    title: "Material 3 as a behavioral reference",
-    description:
-      "What the component library borrows from Material 3 (behavior, adaptive model) and what it never will (any of Google's styling).",
-    file: "docs/site/material.md",
     kind: "site",
   },
 ];
@@ -116,14 +62,6 @@ export const REFERENCE_DOCS: DocEntry[] = [
     description:
       "Background-job architecture and decisions, transaction diagnostics, admin cases/authorization, the Selling IA, analytics.",
     file: "docs/site/operations.md",
-    kind: "reference",
-  },
-  {
-    slug: "livesheet-design-md",
-    title: "Livesheet design.md (source contract)",
-    description:
-      "The machine-readable Livesheet design contract: every token, component spec and motion rule.",
-    file: "design-mockups/livesheet/design.md",
     kind: "reference",
   },
   {

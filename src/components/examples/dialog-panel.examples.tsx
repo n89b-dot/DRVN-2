@@ -18,7 +18,7 @@ function OpenPanel() {
       <Dialog open={open} onClose={() => setOpen(false)} label="Pause this listing" align="center">
         <DialogPanel>
           <h2 className="text-body font-semibold">Pause this listing?</h2>
-          <p className="mt-2 text-dim">Buyers stop seeing it until you put it back.</p>
+          <p className="mt-2 text-ink-3">Buyers stop seeing it until you put it back.</p>
           <DialogActions>
             <Button variant="live" onClick={() => setOpen(false)}>
               Pause it

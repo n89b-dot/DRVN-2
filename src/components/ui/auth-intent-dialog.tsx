@@ -62,7 +62,7 @@ export function AuthIntentDialog({
         <h2 className="mt-2 text-title-22 font-[600] leading-[1.15] tracking-[-0.02em]">
           {copy.title}
         </h2>
-        <p className="mt-2 text-body text-dim">{copy.lead}</p>
+        <p className="mt-2 text-body text-ink-3">{copy.lead}</p>
 
         <ul className="authintent__why">
           {copy.reasons.map((reason) => (

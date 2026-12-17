@@ -813,7 +813,7 @@ export function SellForm({
               Imported from {importReview.sourceLabel} — check the details before publishing.
             </SectionLabel>
             {importReview.issues.length > 0 && (
-              <ul className="mt-1 list-disc pl-5 text-label text-dim">
+              <ul className="mt-1 list-disc pl-5 text-label text-ink-3">
                 {importReview.issues.map((issue) => (
                   <li key={`${issue.field}-${issue.message}`}>{issue.message}</li>
                 ))}
@@ -821,7 +821,7 @@ export function SellForm({
             )}
             {importReview.originalText && (
               <Disclosure className="mt-2" summary="Original post — nothing was lost">
-                <p className="mt-1 whitespace-pre-wrap text-label text-dim">
+                <p className="mt-1 whitespace-pre-wrap text-label text-ink-3">
                   {importReview.originalText}
                 </p>
               </Disclosure>

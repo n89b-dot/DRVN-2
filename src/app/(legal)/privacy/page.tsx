@@ -219,31 +219,30 @@ export default function PrivacyPage() {
         <p>We use a small number of cookies and no advertising cookies:</p>
         <ul>
           <li>
-            <strong>Sign-in</strong> (<span className="mono">sb-…</span>) — keeps you signed in.
+            <strong>Sign-in</strong> (sb-…) — keeps you signed in.
             Essential.
           </li>
           <li>
-            <strong>Cart</strong> (<span className="mono">drvn_cart</span>, 30 days) — remembers
+            <strong>Cart</strong> (drvn_cart, 30 days) — remembers
             the parts you&apos;ve added.
           </li>
           <li>
-            <strong>Checkout without an account</strong> (
-            <span className="mono">drvn_guest_orders</span>, 6 hours;{" "}
-            <span className="mono">drvn_checkout_identity</span>, 24 hours) — lets this browser
+            <strong>Checkout without an account</strong> (drvn_guest_orders, 6 hours;
+            drvn_checkout_identity, 24 hours) — lets this browser
             open the orders it just placed and finish an interrupted checkout. Signed, so they
             can&apos;t be forged.
           </li>
           <li>
-            <strong>Analytics choice</strong> (<span className="mono">drvn_analytics_consent</span>,
+            <strong>Analytics choice</strong> (drvn_analytics_consent,
             180 days) — records whether you opted in. No cookie means no analytics.
           </li>
           <li>
-            <strong>Display preferences</strong> (<span className="mono">ls-theme</span>,{" "}
-            <span className="mono">ls-rail</span>, <span className="mono">ls-mkt</span>, one
+            <strong>Display preferences</strong> (ls-theme,
+            ls-rail, ls-mkt, one
             year) — day/night and layout choices.
           </li>
           <li>
-            <strong>Time zone</strong> (<span className="mono">drvn-tz</span>, one year) — shows
+            <strong>Time zone</strong> (drvn-tz, one year) — shows
             message times in your own time zone.
           </li>
         </ul>

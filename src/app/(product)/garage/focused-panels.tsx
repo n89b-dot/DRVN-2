@@ -107,7 +107,7 @@ export async function GarageCarOverview({
           />
           {!vehicle ? (
             // A car the catalogue doesn't know: nothing can be matched to it.
-            <p className="text-body text-dim">
+            <p className="text-body text-ink-3">
               It isn&apos;t in the catalogue, so no part is matched to it.{" "}
               <TextLink href={`/garage/${sheet.id}/edit`}>Check its make and model →</TextLink>
             </p>
@@ -118,7 +118,7 @@ export async function GarageCarOverview({
               ))}
             </PartGrid>
           ) : (
-            <p className="text-body text-dim">
+            <p className="text-body text-ink-3">
               {partsForIt ? "Nothing is listed for it yet." : "The parts for it couldn't be shown just now."}{" "}
               <TextLink href={sheet.partsHref}>Shop parts →</TextLink>
             </p>
@@ -132,7 +132,7 @@ export async function GarageCarOverview({
               {sheet.photoUrls.slice(0, PHOTOS_SHOWN).map((url) => (
                 <li key={url} className="w-36">
                   <Link href={tab("media")} tabIndex={-1} aria-hidden="true" className="block">
-                    <Media src={url} alt="" className="aspect-[4/3] w-full rounded-ctl" sizes={MEDIA_SIZES.thumb} />
+                    <Media src={url} alt="" className="aspect-[4/3] w-full rounded-field" sizes={MEDIA_SIZES.thumb} />
                   </Link>
                 </li>
               ))}
@@ -167,7 +167,7 @@ export async function GarageCarOverview({
               )}
             </Block>
           ) : (
-            <p className="text-body text-dim">The mod list is empty.</p>
+            <p className="text-body text-ink-3">The mod list is empty.</p>
           )}
         </section>
 
@@ -206,12 +206,12 @@ export async function GarageCarOverview({
               ))}
             </RowList>
           ) : (
-            <p className="text-body text-dim">
+            <p className="text-body text-ink-3">
               Nothing listed off this car. <TextLink href={`/sell?car=${sheet.id}`}>List a part →</TextLink>
             </p>
           )}
           {sheet.salesCents > 0 && (
-            <p className="mt-3 text-body text-dim">
+            <p className="mt-3 text-body text-ink-3">
               {formatPrice(sheet.salesCents)} in DRVN sales from parts off this car, after refunds and before fees.
             </p>
           )}
@@ -292,7 +292,7 @@ export async function GarageCarParts({ sheet }: { sheet: GarageSheet }) {
               />
             ))
           ) : (
-            <p className="text-body text-dim">Nothing listed off this car right now.</p>
+            <p className="text-body text-ink-3">Nothing listed off this car right now.</p>
           )}
         </RowList>
       </section>

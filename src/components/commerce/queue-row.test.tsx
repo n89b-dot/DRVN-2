@@ -49,7 +49,7 @@ describe("QueueRow (Tuner 7.3)", () => {
       <QueueRow href="/admin/reports" title="Seat" who="Report · unclaimed" testId="case-row" controls={<button type="submit">Claim</button>} />,
     );
     expect(html.startsWith('<div class="order order--under queuerow" data-testid="case-row">')).toBe(true);
-    expect(html).toContain('<a href="/admin/reports" class="hover:text-live">Seat</a>');
+    expect(html).toContain('<a href="/admin/reports" class="hover:text-ink">Seat</a>');
     expect(html).toContain('<div class="queuerow__controls"><button type="submit">Claim</button></div>');
   });
 });

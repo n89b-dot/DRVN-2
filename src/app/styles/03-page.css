@@ -12,8 +12,7 @@
      the register above it, so it doesn't need to open the page from scratch.
      Without this the family surfaces stack nav → head → finder → categories →
      sort before a single part is on screen. */
-  .familynav + .pagehead,
-  .pagehead--under-nav {
+  .familynav + .pagehead {
     padding-top: clamp(8px, 1.5vw, 16px);
     padding-bottom: clamp(20px, 2.5vw, 32px);
   }
@@ -25,17 +24,10 @@
   .familynav + .pagehead--task {
     padding-top: clamp(20px, 2vw, 24px);
   }
-  /* Working surfaces — an inbox, a short ledger — are glanced at, not
-     introduced. The display head spent ~290px of a 900px viewport before the
-     first row, which pushed a list of five conversations under the fold. Same
-     voice, less runway. */
-  .pagehead--tight {
-    padding: clamp(20px, 2.4vw, 24px) 0 clamp(16px, 1.8vw, 20px);
-  }
   /* The title is an h1, or a `.pagehead__title` paragraph where the page's
      h1 is the thing open beside a list (Settings' open pane). */
   .pagehead :is(h1, .pagehead__title) {
-    font-weight: 600; /* was 650, not a loaded Plex Sans cut */
+    font-weight: 600;
     letter-spacing: -0.02em;
     /* 1.05 set two-line headlines almost touching — display heads keep a
        visible channel of air between their lines. */
@@ -45,43 +37,10 @@
     /* No one-word orphan on the second line ("That's / it."). */
     text-wrap: balance;
   }
-  .pagehead h1 .live-word {
-    color: var(--live);
-    position: relative;
-  }
-  .pagehead h1 .live-word::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0.18em;
-    bottom: 0.02em;
-    height: 4px;
-    background: var(--live);
-    border-radius: 2px;
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform var(--t-draw) var(--spring) 400ms;
-  }
-  .is-in .live-word::after,
-  .pagehead.is-in .live-word::after {
-    transform: scaleX(1);
-  }
   .pagehead .sub {
-    color: var(--dim);
+    color: var(--ink-3);
     max-width: 52ch;
     margin-top: 16px;
-  }
-  /* Variant scales live BELOW the base h1/.sub rules on purpose: the variant
-     selectors tie with the base on specificity (one class + element), so
-     source order is what lets them win. */
-  .pagehead--tight h1 {
-    font-size: var(--text-statement-s-26-34);
-    margin-top: 8px;
-  }
-  .pagehead--tight .sub {
-    font-size: var(--text-body-15);
-    max-width: 60ch;
-    margin-top: 8px;
   }
   /* Task heads — the management and transaction surfaces (Home, Marketplace,
      Garage, Listings, Offers, Orders, Messages, Notifications, Saved,
@@ -132,18 +91,6 @@
     .pagehead--task .sub:not(.sub--keep) {
       display: none;
     }
-  }
-  /* Title row with a right-aligned primary action; wraps when the title is
-     long, so the action never crushes the h1. */
-  .pagehead__row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 8px 16px;
-  }
-  .pagehead__row > div {
-    min-width: 0;
   }
   /* A figure beside the head (PageHead `figure`): a queue's oldest wait. On
      a phone it drops under the head, its label beside it. */
@@ -200,13 +147,13 @@
   }
   .console-main .pagehead h1 {
     font-size: var(--text-statement-s-24-32);
-    font-weight: 600; /* was 620 — not a loaded Plex Sans cut, silently snapped to 600 */
+    font-weight: 600;
     letter-spacing: -0.008em;
     line-height: 1.25;
     margin-top: 0;
   }
   .console-main .pagehead .sub {
-    color: var(--dim);
+    color: var(--ink-3);
     font-size: var(--text-body);
     line-height: 1.55;
     max-width: 64ch;
@@ -259,46 +206,17 @@
   /* Identity stubs ("User a1b2c3d4"): an id wearing a name's clothes. Set
      them dim mono so a real name and a placeholder never read as peers. */
   .console-main .person--stub {
-    font-family: var(--mono);
+    font-family: var(--font-sans);
     font-size: var(--text-small-relative);
     font-weight: 400;
-    color: var(--dim);
-  }
-  /* Settings rows: label + explanation left, the control (or the value)
-     right — the settled grammar of every workspace settings page. */
-  .console-main .setrow {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 4px 16px;
-    align-items: center;
-    padding: 16px 0;
-    border-top: 1px solid var(--rule-soft);
-  }
-  .console-main .setrow:first-of-type {
-    border-top: 0;
-    padding-top: 12px;
-  }
-  .console-main .setrow__name {
-    font-size: var(--text-body);
-    font-weight: 600;
-  }
-  .console-main .setrow__desc {
-    font-family: var(--mono);
-    font-size: var(--text-label);
-    color: var(--dim);
-    line-height: 1.5;
-    max-width: 48ch;
-  }
-  .console-main .setrow__ctl {
-    justify-self: end;
-    text-align: right;
+    color: var(--ink-3);
   }
   /* Nominal states in console tables: same slot a chip would occupy, none of
      the ink — a routine row should read as texture, an exception as signal. */
   .console-main .status-plain {
-    font-family: var(--mono);
+    font-family: var(--font-sans);
     font-size: var(--text-label);
-    color: var(--dim);
+    color: var(--ink-3);
     white-space: nowrap;
   }
   /* Corner arrow on linked KPI tiles: the tile is a door, say so. */
@@ -306,15 +224,15 @@
     position: absolute;
     top: 18px;
     right: 20px;
-    font-family: var(--mono);
-    color: var(--dim);
+    font-family: var(--font-sans);
+    color: var(--ink-3);
     transition:
-      color var(--t-fast) ease,
-      transform var(--t-fast) ease;
+      color var(--t-fade-out) ease,
+      transform var(--t-fade-out) ease;
   }
   a.tile:hover .tile__go,
   a.tile:focus-visible .tile__go {
-    color: var(--live);
+    color: var(--ink);
     transform: translateX(3px);
   }
 
@@ -368,16 +286,16 @@
   }
 
   .tile {
-    background: var(--tile);
-    border-radius: var(--r);
+    background: var(--raised);
+    border-radius: var(--r-block);
     padding: 20px;
     position: relative;
     transition:
-      transform var(--t-move) var(--spring),
-      background var(--t-fast) ease;
+      transform var(--t-settle) var(--ease-settle),
+      background var(--t-fade-out) ease;
   }
   .tile--deep {
-    background: var(--tile-2);
+    background: var(--canvas-2);
   }
   .tile--hover:hover {
     transform: translateY(-2px) scale(1.005);
@@ -391,18 +309,6 @@
     justify-content: space-between;
     gap: 8px;
     margin-bottom: 16px;
-  }
-  .tile__img {
-    border-radius: var(--r-ctl);
-    overflow: hidden;
-    background: var(--img-fallback);
-    position: relative;
-  }
-  .tile__img img,
-  .tile__img video {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
   }
 
   /* ---------- LIVE DIMENSION — the signature device ---------- */
@@ -441,14 +347,14 @@
     display: block;
   }
   .livedim .val {
-    font-family: var(--mono);
+    font-family: var(--font-sans);
     font-size: var(--text-label);
     font-weight: 500;
     color: var(--ink);
     font-variant-numeric: tabular-nums;
   }
   .livedim--live .val {
-    color: var(--live);
+    color: var(--ink);
   }
   .livedim--live .microlabel::after {
     content: "";
@@ -456,7 +362,7 @@
     width: 6px;
     height: 6px; /* size */
     border-radius: 50%;
-    background: var(--live);
+    background: var(--ink);
     margin-left: 8px;
     vertical-align: 1px;
     animation: pulse 2.2s ease-in-out infinite;
@@ -465,7 +371,7 @@
     background: repeating-linear-gradient(to bottom, var(--dimline) 0 3px, transparent 3px 7px);
   }
   .livedim--blank .val {
-    color: var(--dim);
+    color: var(--ink-3);
   }
 
   /* horizontal draw-in for dims inside revealed tiles */
@@ -476,7 +382,7 @@
     margin: 8px 0;
     transform-origin: left;
     transform: scaleX(0);
-    transition: transform var(--t-draw) var(--spring) 120ms;
+    transition: transform var(--t-draw) var(--ease-settle) 120ms;
   }
   .dimline-h::before,
   .dimline-h::after {
@@ -497,88 +403,13 @@
     transform: scaleX(1);
   }
 
-  /* ---------- photo callouts ---------- */
-  .callout {
-    position: absolute;
-    z-index: 3;
-    background: var(--tile);
-    border-radius: var(--r-ctl);
-    padding: 8px 12px;
-    font-family: var(--mono);
-    font-size: var(--text-label);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--ink);
-    white-space: nowrap;
-    box-shadow: 0 1px 0 var(--dimline);
-  }
-  .callout .microlabel--live {
-    display: block;
-  }
-  .callout__leader {
-    position: absolute;
-    background: var(--live);
-    height: 1px;
-    transform-origin: left;
-    z-index: 2;
-  }
-  .callout__leader::after {
-    content: "";
-    position: absolute;
-    right: -2px;
-    top: -2.5px;
-    width: 6px;
-    height: 6px; /* size */
-    border-radius: 50%;
-    background: var(--live);
-  }
-
-  /* ---------- live capsule ---------- */
-  .capsule {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    background: var(--ink);
-    color: var(--on-ink);
-    border-radius: var(--r-ctl);
-    padding: 8px 16px;
-    font-family: var(--mono);
-    font-size: var(--text-body);
-    letter-spacing: 0.06em;
-  }
-  .capsule .dot {
-    width: 7px;
-    height: 7px; /* size */
-    border-radius: 50%;
-    background: var(--signal);
-    animation: pulse 2.2s infinite;
-  }
-  .capsule .cd {
-    color: var(--live);
-    font-variant-numeric: tabular-nums;
-    font-weight: 500;
-  }
-  .capsule--paper {
-    background: var(--tile);
-    color: var(--ink);
-    box-shadow: 0 1px 0 var(--dimline);
-  }
-  .capsule--quiet {
-    background: var(--paper-deep);
-    color: var(--dim);
-  }
-  .capsule--quiet .dot {
-    background: var(--dim);
-    animation: none;
-  }
-
   /* A status tag: a small pill of words in sentence case, told by its
      colour (DESIGN.md: nothing is set in capitals). */
   .chip {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    font-family: var(--sans);
+    font-family: var(--font-sans);
     font-size: var(--text-label);
     font-weight: 600;
     line-height: 1.35;
@@ -597,7 +428,7 @@
     color: var(--ink);
   }
   .chip--ok {
-    color: var(--ok-text);
+    color: var(--ok);
   }
   .chip--ink {
     background: var(--ink);
@@ -614,7 +445,7 @@
     color: var(--ink);
   }
   .chip--info {
-    color: var(--info-text);
+    color: var(--info);
   }
   /* A terminal negative — failed, cancelled, disputed against you: the
      error's red on the words, never as the tag's fill. */
@@ -633,7 +464,7 @@
   /* A plain state — Used, Grade B: a neutral tint, ink text. Tones with
      colour (--ok, --live, --spent) are for states that are news. */
   .chip--state {
-    background: var(--tile-2);
+    background: var(--canvas-2);
     color: var(--ink);
   }
   .chip__ico {

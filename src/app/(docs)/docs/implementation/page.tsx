@@ -31,7 +31,7 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
   return (
     <p className="text-label leading-relaxed">
       <span className="microlabel microlabel--ink !mb-0 mr-2">{label}</span>
-      <span className="text-dim">{children}</span>
+      <span className="text-ink-3">{children}</span>
     </p>
   );
 }
@@ -56,7 +56,7 @@ function InitiativeTile({ item }: { item: Initiative }) {
             {item.surfaces.map((surface, index) => (
               <span key={surface}>
                 {index > 0 ? " · " : null}
-                <span className="font-mono">{surface}</span>
+                <span className="">{surface}</span>
               </span>
             ))}
           </Fact>
@@ -104,7 +104,7 @@ export default function ImplementationPage() {
           {STATUS_ORDER.filter((status) => counts[status] > 0).map((status) => (
             <span key={status} className="flex items-center gap-2">
               <span className={STATUS_CHIP[status]}>{STATUS_LABEL[status]}</span>
-              <span className="text-label text-dim">{counts[status]}</span>
+              <span className="text-label text-ink-3">{counts[status]}</span>
             </span>
           ))}
         </div>
@@ -132,7 +132,7 @@ export default function ImplementationPage() {
                 {group.title}
               </h2>
             </div>
-            <p className="mb-3 text-label text-dim">{group.sub}</p>
+            <p className="mb-3 text-label text-ink-3">{group.sub}</p>
             <Rule className="mb-4" />
             <div className="deck deck--two">
               {items.map((item) => (

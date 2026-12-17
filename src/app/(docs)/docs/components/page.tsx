@@ -48,9 +48,9 @@ export default function ComponentsPage() {
           <section key={group.id} id={group.id} aria-labelledby={`${group.id}-title`} className="scroll-mt-24 pb-8">
             <div className="mb-3 mt-8">
               <h2 id={`${group.id}-title`} className="text-section font-[600] leading-[1.3] tracking-[-0.01em]">
-                {group.label} <span className="text-dim">· {entries.length}</span>
+                {group.label} <span className="text-ink-3">· {entries.length}</span>
               </h2>
-              <p className="text-body text-dim">{group.about}</p>
+              <p className="text-body text-ink-3">{group.about}</p>
             </div>
             <Rule className="mb-4" />
             <div className="grid gap-4 lg:grid-cols-2">
@@ -65,9 +65,9 @@ export default function ComponentsPage() {
       <section id="features" aria-labelledby="features-title" className="scroll-mt-24 pb-8">
         <div className="mb-3 mt-8">
           <h2 id="features-title" className="text-section font-[600] leading-[1.3] tracking-[-0.01em]">
-            Features <span className="text-dim">· {FEATURES.length}</span>
+            Features <span className="text-ink-3">· {FEATURES.length}</span>
           </h2>
-          <p className="text-body text-dim">
+          <p className="text-body text-ink-3">
             Whole workflows that live with their page, listed so they can be found. They are built from the
             components above and are not shared.
           </p>
@@ -80,11 +80,11 @@ export default function ComponentsPage() {
                 <tr key={entry.name}>
                   <td>
                     {entry.name}
-                    <span className="block text-dim">{entry.importPath}</span>
+                    <span className="block text-ink-3">{entry.importPath}</span>
                   </td>
                   <td>
                     {entry.description}
-                    <span className="block text-dim">
+                    <span className="block text-ink-3">
                       Use: {entry.use}
                       {entry.avoid ? ` — Not for: ${entry.avoid}` : ""}
                     </span>
@@ -94,7 +94,7 @@ export default function ComponentsPage() {
             </tbody>
           </table>
         </div>
-        <p className="mt-3 text-label leading-relaxed text-dim">
+        <p className="mt-3 text-label leading-relaxed text-ink-3">
           A new shared component goes in src/components/ui or src/components/commerce with an entry in
           src/components/registry.ts and an example file in src/components/examples, in the same change.
           src/components/examples/examples.test.tsx fails when one is missing.

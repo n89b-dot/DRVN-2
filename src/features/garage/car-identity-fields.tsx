@@ -153,7 +153,7 @@ export function CarIdentityFields({
           autoComplete="off"
           spellCheck={false}
           placeholder="17 characters on modern cars"
-          className="max-w-none font-mono uppercase"
+          className="max-w-none uppercase"
           hint="Never shown publicly — decoded via the NHTSA register."
         />
       )}
