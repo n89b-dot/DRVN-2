@@ -37,7 +37,7 @@ function adminWithMoves(moves: QueryResult[], ...results: QueryResult[]) {
   const admin = {
     proof: proofRecorded,
     // Where a return was to go, and whether it travels on DRVN's own label.
-    destination: { data: { postal_code: "89501", city: "Reno", country: "US", drvn_label: false }, error: null } as QueryResult,
+    destination: { data: { postal_code: "89501", city: "Reno", state: "NV", country: "US", drvn_label: false }, error: null } as QueryResult,
     // The order's case for a return staff must look at (open_return_review_case).
     reviewCase: { data: { ok: true, case_id: "case_1", case_status: "open" }, error: null } as QueryResult,
     from: vi.fn(() => {
@@ -136,7 +136,7 @@ beforeEach(() => vi.clearAllMocks());
 const RETURN_OPENED = { order_id: "order_1", status: "in_transit", created_at: "2026-09-03T00:00:00.000Z" };
 const MOVED_THEN_DELIVERED = [
   { providerEventRef: "event_0", state: "in_transit" as const, description: "Accepted", occurredAt: "2026-09-04T10:00:00.000Z", city: "Reno", state_code: "NV", country: "US" },
-  { providerEventRef: "event_1", state: "delivered" as const, description: "Delivered", occurredAt: "2026-09-05T10:00:00.000Z", city: "Reno", state_code: "NV", country: "US" },
+  { providerEventRef: "event_1", state: "delivered" as const, description: "Delivered", occurredAt: "2026-09-05T10:00:00.000Z", city: "Reno", state_code: "NV", country: "US", postalCode: "89501" },
 ];
 
 describe("a return's delivery starts the inspection clock only when it is this return's (Round 9, 1)", () => {
@@ -194,8 +194,24 @@ describe("a return's delivery starts the inspection clock only when it is this r
     expect(alertMocks.sendAdminAlert).toHaveBeenCalledWith(expect.objectContaining({ kind: "return_delivery_unverified" }));
   });
 
+  it("asks staff to check a parcel delivered to a same-named city elsewhere, with no postcode (Round 9, review five, 2)", async () => {
+    const admin = adminWith(
+      { data: null, error: { code: "23505" } },
+      { data: null, error: { code: "23505" } },
+      { data: null, error: null },
+      { data: { status: "in_transit" }, error: null },
+      { data: RETURN_OPENED, error: null },
+      { data: null, error: null }
+    );
+    admin.destination = { data: { postal_code: "62701", city: "Springfield", state: "IL", country: "US", drvn_label: false }, error: null };
+    const elsewhere = MOVED_THEN_DELIVERED.map((event) => ({ ...event, city: "Springfield", state_code: "MO", postalCode: null }));
+    await applyTrackingSummary(admin as never, shipment({ direction: "return", return_id: "return_1" }), summary({ events: elsewhere }));
+    expect(reviewCalls(admin)).toHaveLength(1);
+    expect(alertMocks.sendAdminAlert).toHaveBeenCalledWith(expect.objectContaining({ kind: "return_delivery_unverified" }));
+  });
+
   it("asks staff to check a parcel whose tracker says nowhere, unless it travels on DRVN's label (Round 9, A2 2)", async () => {
-    const noPlace = MOVED_THEN_DELIVERED.map((event) => ({ ...event, city: null }));
+    const noPlace = MOVED_THEN_DELIVERED.map((event) => ({ ...event, city: null, postalCode: null }));
     const reviewed = adminWith(
       { data: null, error: { code: "23505" } },
       { data: null, error: { code: "23505" } },

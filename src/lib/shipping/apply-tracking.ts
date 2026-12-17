@@ -7,7 +7,12 @@ import { reportError } from "@/lib/monitoring";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import type { Shipment, ShipmentStatus } from "@/lib/database.types";
 import type { TrackingState, TrackingSummary } from "./types";
-import { deliveryEvidence, evaluateDeliveryProof, matchDestination } from "./delivery-proof";
+import {
+  deliveryEvidence,
+  evaluateDeliveryProof,
+  matchReturnDestination,
+  type ReturnDestination,
+} from "./delivery-proof";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -366,19 +371,27 @@ async function markReturnInTransit(admin: Admin, returnId: string): Promise<bool
   return false;
 }
 
-/** Where a return was to go, and whether this parcel travels on a label DRVN
- *  issued for it (return_delivery_destination, 20261222010000). */
+/** Where a return was authorized to go (kept on the return), and whether
+ *  this parcel travels on a label DRVN issued for it
+ *  (return_delivery_destination, 20261222010000). */
 async function returnDestination(
   admin: Admin,
   returnId: string,
   shipmentId: string
-): Promise<{ postalCode: string | null; city: string | null; country: string | null; drvnLabel: boolean }> {
+): Promise<ReturnDestination & { drvnLabel: boolean }> {
   const { data, error } = await admin.rpc("return_delivery_destination", { p_return: returnId, p_shipment: shipmentId });
   if (error) persistenceFailure("return destination could not be read", { returnId, error });
-  const row = (data ?? {}) as { postal_code?: string | null; city?: string | null; country?: string | null; drvn_label?: boolean };
+  const row = (data ?? {}) as {
+    postal_code?: string | null;
+    city?: string | null;
+    state?: string | null;
+    country?: string | null;
+    drvn_label?: boolean;
+  };
   return {
     postalCode: row.postal_code ?? null,
     city: row.city ?? null,
+    state: row.state ?? null,
     country: row.country ?? null,
     drvnLabel: row.drvn_label === true,
   };
@@ -408,11 +421,7 @@ async function markReturnDelivered(
       deliveredAt: summary.deliveredAt ?? summary.events.find((event) => event.state === "delivered")?.occurredAt ?? null,
       events: summary.events,
       now: new Date(),
-      destination: matchDestination(deliveryEvidence(summary), {
-        shipPostcode: destination.postalCode,
-        shipCity: destination.city,
-        shipCountry: destination.country,
-      }),
+      destination: matchReturnDestination(summary, destination),
       onDrvnLabel: destination.drvnLabel,
     });
     if (!verdict.verified) {
@@ -461,7 +470,7 @@ async function sendReturnDeliveryToReview(admin: Admin, returnId: string, orderI
   await sendAdminAlert({
     kind: "return_delivery_unverified",
     title: "A return's delivery needs checking before it counts",
-    detail: "The carrier reported the return parcel delivered, but it can't be tied to this return: no destination matching the seller's return address and no DRVN label, or no movement after the return was opened. The return stays in transit until the seller confirms receipt or staff decide.",
+    detail: "The carrier reported the return parcel delivered, but it can't be tied to this return: no destination matching, by postcode, the address the return was authorized for, and no DRVN label, or no movement after the return was opened. The return stays in transit until the seller confirms receipt or staff decide.",
     orderId,
     dedupKey: `return_delivery_unverified:${returnId}`,
   });

@@ -100,18 +100,18 @@ The tracking pass applies the update again if the case can't be written. The sel
 | --- | --- |
 | `20261222020000_payment_request_correlation_index.sql` | not applied |
 
-## December 22 — a return counts as delivered only when the parcel is tied to it
+## December 22 — a return counts as delivered only when the parcel is tied to the address it was authorized for
 
-`20261222010000_return_delivery_destination.sql`. Adds one function. Changes no row.
+`20261222010000_return_delivery_destination.sql`. Adds four columns on `returns`, one trigger and one function. Changes no row.
 
 The tracking pass used to count a carrier's "delivered" for a return when the scans came after the return was opened. Timing alone is not proof. A return now counts as delivered on its own only when the parcel is tied to it, in one of two ways:
 
-- the tracker's own destination matches where the return was to go: the seller's return address, else their ship-from address, matched by postcode, else city;
+- the tracker's postcode matches where the return was authorized to go, and no state or country the carrier reports contradicts that address. A city alone never counts.
 - the parcel travels on a label DRVN issued for that return.
 
-The movement-after-opening check still applies as well. No destination reported, or a different one, goes to staff review, and the seller can still confirm receipt by hand.
+The movement-after-opening check still applies as well. No destination reported, a city only, or anything that contradicts goes to staff review, and the seller can still confirm receipt by hand.
 
-`return_delivery_destination` gives the address to compare against and says whether the label is DRVN's. Only the server can call it. `supabase/tests/return_delivery_destination_guard.sql` covers it.
+The address is kept on the return (`destination_*`) when the return is first authorized: the seller's return address, else their ship-from address. A later change to the seller's address never moves it. `return_delivery_destination` gives that address and says whether the label is DRVN's. Only the server can call it. A seller's outbound delivery proof is unchanged. `supabase/tests/return_delivery_destination_guard.sql` covers it.
 
 **Order with the app:** migration first. The tracking pass calls the function.
 

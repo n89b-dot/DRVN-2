@@ -5296,6 +5296,11 @@ export type Database = {
           completed_at: string | null
           created_at: string
           delivered_at: string | null
+          destination_city: string | null
+          destination_country: string | null
+          destination_postal_code: string | null
+          destination_set_at: string | null
+          destination_state: string | null
           id: string
           label_deduction_cents: number
           order_id: string
@@ -5318,6 +5323,11 @@ export type Database = {
           completed_at?: string | null
           created_at?: string
           delivered_at?: string | null
+          destination_city?: string | null
+          destination_country?: string | null
+          destination_postal_code?: string | null
+          destination_set_at?: string | null
+          destination_state?: string | null
           id?: string
           label_deduction_cents?: number
           order_id: string
@@ -5340,6 +5350,11 @@ export type Database = {
           completed_at?: string | null
           created_at?: string
           delivered_at?: string | null
+          destination_city?: string | null
+          destination_country?: string | null
+          destination_postal_code?: string | null
+          destination_set_at?: string | null
+          destination_state?: string | null
           id?: string
           label_deduction_cents?: number
           order_id?: string
@@ -8723,10 +8738,6 @@ export type Database = {
         }
         Returns: Json
       }
-      return_delivery_destination: {
-        Args: { p_return: string; p_shipment: string }
-        Returns: Json
-      }
       resume_claimed_refund_offer: {
         Args: {
           p_actor_role: string
@@ -8735,6 +8746,10 @@ export type Database = {
           p_reason: string
           p_requested_by: string
         }
+        Returns: Json
+      }
+      return_delivery_destination: {
+        Args: { p_return: string; p_shipment: string }
         Returns: Json
       }
       save_listing_creation: {

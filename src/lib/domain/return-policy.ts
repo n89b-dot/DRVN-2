@@ -44,7 +44,8 @@ export type ReturnDeliveryVerdict =
  * Whether a carrier's "delivered" for a return parcel is this return's part
  * coming back (Round 9). Timing alone is not proof: it counts only when the
  * parcel is tied to this return, by the tracker's own destination matching
- * where the return was to go (postcode, else city) or by travelling on a
+ * where the return was authorized to go (by postcode, with nothing reported
+ * contradicting it; a city alone never counts) or by travelling on a
  * label DRVN issued for it, AND the tracking shows movement after the return
  * was opened with the delivery not dated before that movement. Anything else
  * (no destination, another destination, a final scan alone, a parcel that
@@ -63,7 +64,9 @@ export function returnDeliveryVerdict(input: {
   /** The parcel travels on a label DRVN issued for this return. */
   onDrvnLabel: boolean;
 }): ReturnDeliveryVerdict {
-  const tied = input.onDrvnLabel || input.destination === "postcode" || input.destination === "city";
+  // A city alone never ties a parcel to a return: a same-named city
+  // elsewhere would start the refund (Round 9).
+  const tied = input.onDrvnLabel || input.destination === "postcode";
   if (!tied) return { verified: false };
   const opened = input.openedAt ? Date.parse(input.openedAt) : NaN;
   if (!Number.isFinite(opened)) return { verified: false };

@@ -7,9 +7,10 @@ CREATE OR REPLACE FUNCTION public.return_delivery_destination(p_return uuid, p_s
  SET search_path TO 'public', 'pg_temp'
 AS $function$
   select jsonb_build_object(
-    'postal_code', case when f.return_street1 is not null then f.return_postal_code else f.postal_code end,
-    'city', case when f.return_street1 is not null then f.return_city else f.city end,
-    'country', case when f.return_street1 is not null then f.return_country else f.country end,
+    'postal_code', r.destination_postal_code,
+    'city', r.destination_city,
+    'state', r.destination_state,
+    'country', r.destination_country,
     'drvn_label', exists (
       select 1
         from public.shipments s
@@ -19,11 +20,9 @@ AS $function$
          and s.label_reference is not null
          and l.completed_at is not null))
     from public.returns r
-    join public.orders o on o.id = r.order_id
-    left join public.seller_fulfillment_profiles f on f.seller_id = o.seller_id
    where r.id = p_return;
 $function$;
 
-comment on function public.return_delivery_destination(p_return uuid, p_shipment uuid) is 'Where a return was to go (the seller''s return address, else ship-from) and whether this parcel travels on a label DRVN issued for that return (20261222010000).';
+comment on function public.return_delivery_destination(p_return uuid, p_shipment uuid) is 'Where a return was authorized to go (kept on the return) and whether this parcel travels on a label DRVN issued for that return (20261222010000).';
 
 grant execute on function public.return_delivery_destination(p_return uuid, p_shipment uuid) to service_role;

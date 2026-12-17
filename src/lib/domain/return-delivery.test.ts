@@ -88,8 +88,8 @@ describe("timing alone is not proof (Round 9, A2 2)", () => {
     expect(returnDeliveryVerdict({ ...MOVED, destination: "mismatch", onDrvnLabel: false }).verified).toBe(false);
   });
 
-  it("counts by city when the carrier gives no postcode", () => {
-    expect(returnDeliveryVerdict({ ...MOVED, destination: "city", onDrvnLabel: false }).verified).toBe(true);
+  it("never counts by city alone: a same-named city elsewhere goes to review (Round 9, review five, 2)", () => {
+    expect(returnDeliveryVerdict({ ...MOVED, destination: "city", onDrvnLabel: false }).verified).toBe(false);
   });
 
   it("counts on a label DRVN issued for this return, with no destination reported", () => {
