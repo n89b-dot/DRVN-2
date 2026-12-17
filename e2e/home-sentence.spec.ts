@@ -228,9 +228,27 @@ test("several quick taps end in one change, to the last (round 9)", async ({ bro
   try {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Parts for sale, yours first");
     await settled(page);
+    // The server's answers are held until the last tap is made, so each tap
+    // is made while the ones before it are still out (taps quicker than the
+    // server), then all are let go at once.
+    let release: () => void = () => {};
+    const held = new Promise<void>((done) => (release = done));
+    const answer = (url: URL) => url.pathname === "/home";
+    await page.route(answer, async (route) => {
+      const headers = route.request().headers();
+      if (headers["rsc"] && !headers["next-router-prefetch"]) await held;
+      await route.continue().catch(() => {});
+    });
     await record(page);
-    for (const name of [short, long, "Following"]) await band(page).getByRole("button", { name, exact: true }).click();
+    for (const name of [short, long, "Following"]) {
+      const button = band(page).getByRole("button", { name, exact: true });
+      await button.click();
+      await expect(button, "chosen at once").toHaveAttribute("aria-pressed", "true");
+    }
+    await expect(page.getByRole("heading", { level: 1 }), "the words wait for the server").toHaveText("Parts for sale, yours first");
+    release();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("You follow no one yet");
+    await page.unroute(answer);
     await settled(page);
     await page.waitForTimeout(250);
     const frames = await stopRecording(page);
