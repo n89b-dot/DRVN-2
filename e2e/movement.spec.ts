@@ -22,6 +22,10 @@ const password = "movement-fixture-only";
 const people = { seller: "", member: "" };
 const emails = { seller: `movement-seller-${stamp}@example.test`, member: `movement-member-${stamp}@example.test` };
 const files: string[] = [];
+// The member's car, of a make of this test's own: the twelve parts fit it, so
+// Home shows them first, in an order no other test's new parts can change
+// between leaving the wall and coming Back to it.
+const car = { make: `Mv${stamp}`, model: "Testbed", makeId: 0, modelId: 0 };
 
 test.beforeAll(async () => {
   for (const who of ["seller", "member"] as const) {
@@ -60,6 +64,18 @@ test.beforeAll(async () => {
     )
     .select("id")
     .throwOnError();
+  const makeRow = await admin.from("catalog_makes").insert({ name: car.make }).select("id").single().throwOnError();
+  car.makeId = makeRow.data.id;
+  const modelRow = await admin.from("catalog_models").insert({ make_id: car.makeId, name: car.model }).select("id").single().throwOnError();
+  car.modelId = modelRow.data.id;
+  await admin
+    .from("cars")
+    .insert({ owner_id: people.member, slug: `testbed-${stamp}`, make: car.make, model: car.model, catalog_make_id: car.makeId, catalog_model_id: car.modelId, year: 2020, is_public: false })
+    .throwOnError();
+  await admin
+    .from("listing_fitments")
+    .insert((parts.data ?? []).map(({ id }) => ({ listing_id: id, make: car.make, model: car.model, year_start: 2018, year_end: 2022 })))
+    .throwOnError();
   await admin
     .from("listing_images")
     .insert((parts.data ?? []).map(({ id }) => ({ listing_id: id, position: 0, url, alt: "A part's photo", width: 1200, height: 900 })))
@@ -69,6 +85,9 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   if (people.seller) await admin.from("listings").delete().eq("seller_id", people.seller).throwOnError();
   if (files.length) await admin.storage.from("listing-images").remove(files);
+  if (people.member) await admin.from("cars").delete().eq("owner_id", people.member).throwOnError();
+  if (car.modelId) await admin.from("catalog_models").delete().eq("id", car.modelId).throwOnError();
+  if (car.makeId) await admin.from("catalog_makes").delete().eq("id", car.makeId).throwOnError();
   for (const id of Object.values(people)) {
     if (!id) continue;
     const deleted = await admin.auth.admin.deleteUser(id);
