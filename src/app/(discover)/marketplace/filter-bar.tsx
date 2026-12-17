@@ -7,7 +7,6 @@ import {
   Button,
   Checkbox,
   FilterButton,
-  FilterCount,
   FilterGroup,
   FinderRefineSheet,
   FormField,
@@ -92,11 +91,11 @@ export function FilterBar({
           selected={activeCount > 0}
           aria-haspopup="dialog"
           aria-expanded={refineOpen}
-          aria-label={activeCount > 0 ? `Filters, ${activeCount} active` : "Filters"}
           onClick={() => setRefineOpen(true)}
         >
+          {/* No count on the control (round 9, 23): the chosen filters are
+              listed under the bar, each with its own ×. */}
           Filters
-          {activeCount > 0 && <FilterCount>{activeCount}</FilterCount>}
         </FilterButton>
         {browse}
         <SortSelect value={filters.sort} filters={filters} className="ml-auto" />

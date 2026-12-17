@@ -520,8 +520,12 @@ export default async function ListingPage({
                   Edit listing
                 </ButtonLink>
                 <ButtonLink href={`/offers?listing=${listing.id}`} className="w-full">
-                  {(openOfferCount ?? 0) > 0 ? `Offers (${openOfferCount})` : "Offers"}
+                  Offers
                 </ButtonLink>
+                {/* The count beside the control, never on it (round 9, 23). */}
+                {(openOfferCount ?? 0) > 0 ? (
+                  <Note plain>{openOfferCount === 1 ? "One offer is open on this part." : `${openOfferCount} offers are open on this part.`}</Note>
+                ) : null}
                 <TextLink href="/listings" className="mt-1 justify-self-start">
                   Pause or archive in My listings
                 </TextLink>
