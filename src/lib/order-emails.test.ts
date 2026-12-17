@@ -28,12 +28,16 @@ function fakeAdmin(rows: Row[], order: Record<string, unknown> = {}) {
     }),
     from: (table: string) => {
       const builder: Record<string, unknown> = {};
-      for (const m of ["select", "eq", "order", "limit"]) builder[m] = () => builder;
+      for (const m of ["select", "eq", "not", "order", "limit"]) builder[m] = () => builder;
       builder.maybeSingle = async () =>
         table === "payout_setup_reminders"
           ? { data: { sale_count: 3 }, error: null }
-          : { data: { id: ORDER, total_cents: 1000, refunded_cents: 0, currency: "EUR", dispatch_by: null, carrier: "UPS", tracking_number: "1Z", cancel_reason: null, dispute_reason: null, ...order }, error: null };
-      builder.then = (resolve: (v: unknown) => unknown) => resolve({ data: table === "order_items" ? [{ title: "Turbo" }] : [], error: null });
+          : table === "transfer_intents"
+          ? { data: { available_at: "2026-12-18T12:00:00Z" }, error: null }
+          : table === "seller_fulfillment_profiles"
+          ? { data: { default_handling_days: 5 }, error: null }
+          : { data: { id: ORDER, seller_id: "s1", total_cents: 1000, refunded_cents: 0, currency: "EUR", dispatch_by: null, available_by: null, is_collection: false, shipping_cents: 0, carrier: "UPS", tracking_number: "1Z", cancel_reason: null, dispute_reason: null, ...order }, error: null };
+      builder.then = (resolve: (v: unknown) => unknown) => resolve({ data: table === "order_items" ? [{ title: "Turbo", price_cents: 1000, quantity: 1 }] : [], error: null });
       return builder;
     },
   };
