@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 
 import { OG_FONT_FAMILY, ogFonts, shareImageOptions } from "@/lib/fonts/og";
 
-import { CarShare, DrvnShare, PartShare, ProfileShare, SHARE_SIZE } from "./cards";
+import { CarShare, carNameSize, DrvnShare, PartShare, ProfileShare, SHARE_SIZE } from "./cards";
 
 const LONG_CAR = "2004 Mercedes-Benz E 55 AMG Estate 4MATIC with the Designo Edition package";
 
@@ -140,6 +140,22 @@ describe("the share images (Tuner 7.3e)", () => {
     expect(first?.[1]).toMatch(/line-clamp:\s*2/);
     // Later cars stay whole, with an ellipsis if one is longer than the line.
     expect(html).toMatch(/white-space:nowrap;overflow:hidden;text-overflow:ellipsis[^"]*">· 2004 Honda S2000/);
+  });
+
+  it("sets a car's whole name, smaller when it is long, never cut (round 9, 21)", () => {
+    expect(carNameSize("2019 Alfa Romeo Giulia Quadrifoglio")).toBe(52);
+    const longest = `${LONG_CAR} and the panoramic roof from the 2006 facelift`;
+    expect(carNameSize(LONG_CAR)).toBeLessThan(52);
+    expect(carNameSize(longest)).toBeLessThan(carNameSize(LONG_CAR));
+    const html = renderToStaticMarkup(<CarShare title={longest} photo={null} />);
+    expect(html).toContain(longest);
+    expect(html).toContain(`font-size:${carNameSize(longest)}px`);
+    expect(html).not.toMatch(/line-clamp:3/);
+  });
+
+  it("draws a long car's card at 1200 × 630", async () => {
+    const response = new ImageResponse(<CarShare title={`${LONG_CAR} and the panoramic roof from the 2006 facelift`} photo={null} />, await shareImageOptions(SHARE_SIZE));
+    expect(ink(new Uint8Array(await response.arrayBuffer()))).toBeGreaterThan(0);
   });
 });
 

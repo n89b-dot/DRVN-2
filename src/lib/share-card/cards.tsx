@@ -100,12 +100,43 @@ export function PartShare({ title, label, price, seller, photo }: { title: strin
   );
 }
 
-/** A car: the member's own photo, and its year make model beside it, three lines at most. */
+/** The words' column beside the photo (1200 − 2 × 40 − 640 − 48), and the
+ *  height the car's name may take under the wordmark and its label. */
+const BESIDE_WIDTH = 432;
+const NAME_HEIGHT = 340;
+
+/**
+ * The largest size at which a car's whole name fits beside its photo. A car
+ * is its full name, so the card never cuts it: a long one is set smaller.
+ * Lines are counted by wrapping whole words at an Inter Tight semibold
+ * letter's average width.
+ */
+export function carNameSize(name: string): number {
+  const words = name.trim().split(/\s+/);
+  for (const size of [52, 46, 40, 34, 30, 26]) {
+    const perLine = Math.floor(BESIDE_WIDTH / (size * 0.56));
+    let lines = 1;
+    let used = 0;
+    for (const word of words) {
+      const need = used ? used + 1 + word.length : word.length;
+      if (need <= perLine) used = need;
+      else {
+        lines += Math.ceil(word.length / perLine);
+        used = word.length % perLine || perLine;
+      }
+    }
+    if (lines * size * 1.08 <= NAME_HEIGHT) return size;
+  }
+  return 26;
+}
+
+/** A car: the member's own photo, and its whole year make model beside it, set to fit. */
 export function CarShare({ title, photo }: { title: string; photo: string | null }) {
   return (
     <Beside photo={photo} mark="car">
       <div style={LABEL}>On DRVN</div>
-      <div style={{ ...TITLE, fontSize: 52, ...clamp(3) }}>{title}</div>
+      {/* Sized so the whole name fits; the clamp only guards a name past any real one. */}
+      <div style={{ ...TITLE, fontSize: carNameSize(title), ...clamp(12) }}>{title}</div>
     </Beside>
   );
 }

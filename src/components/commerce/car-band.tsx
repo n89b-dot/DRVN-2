@@ -15,7 +15,8 @@ export type CarBandChoice = "all" | "following" | `car:${string}`;
  * parts, each of your cars (its photo and full name), then Following. The
  * chosen one is black with its photo in colour; the rest are grey, their
  * photos grey too. A car with no photo has the grey block with the garage
- * mark. A long name wraps to two lines, never more.
+ * mark. A long name wraps onto the lines it needs and is never cut: a car
+ * is its full name.
  *
  * Each choice is a toggle button (`aria-pressed`) in a labelled group, so
  * the Ruler's needle stands under the chosen one. The band scrolls sideways
@@ -61,7 +62,7 @@ export function CarBand({
       onClick={() => onChoose(value)}
     >
       {car && <Media src={car.cover_image_url ?? undefined} alt="" sizes="56px" fallback="car" focal={car.cover_focal} className="carband__img" />}
-      <span className="carband__name clamp2">{name}</span>
+      <span className="carband__name">{name}</span>
     </button>
   );
 

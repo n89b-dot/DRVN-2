@@ -49,4 +49,11 @@ describe("CarBand", () => {
     expect(html).toContain('role="group" aria-label="Whose parts to show"');
     expect(html).toContain("ruler__needle");
   });
+
+  it("never cuts a long name: it wraps onto the lines it needs (round 9, 21)", () => {
+    const estate: VehicleSummary = { id: "c3", slug: "e55", year: 2004, make: "Mercedes-Benz", model: "E 55 AMG Estate 4MATIC Designo Edition", cover_image_url: null };
+    const html = draw([estate]);
+    expect(buttons(html).map((b) => b.text)).toContain("2004 Mercedes-Benz E 55 AMG Estate 4MATIC Designo Edition");
+    expect(html).not.toMatch(/carband__name[^"]*clamp/);
+  });
 });

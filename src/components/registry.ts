@@ -2148,7 +2148,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     avoid: "Filters or categories (FilterGroup), tabs between pages, or anywhere but Home. Never a count of parts.",
     states: ["All parts chosen", "a car chosen", "Following chosen", "no cars (All parts and Following)", "a car with no photo"],
     a11y: "A labelled group of toggle buttons (`aria-pressed`); a car's photo is decorative, its name says which car. Left and Right move between choices; Tab reaches each. A plain cut with reduce motion on.",
-    responsive: "Scrolls sideways when wider than the screen, with the next choice showing; the Ruler keeps the chosen one in view. A long name wraps to two lines at most. Larger photos and more room from 768px.",
+    responsive: "Scrolls sideways when wider than the screen, with the next choice showing; the Ruler keeps the chosen one in view. A long name wraps onto the lines it needs and is never cut. Larger photos and more room from 768px.",
     cssRecipe: ".carband",
   },
   {
