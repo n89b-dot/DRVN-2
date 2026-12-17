@@ -11,7 +11,7 @@ export type Fact = { label: string; value: ReactNode };
  * it draws nothing.
  *
  * `figures`: sums of money that stand side by side (Payouts' Clearing,
- * Available, On hold, Paid out): two across at every width, no tiles, each
+ * Cleared, On hold, Paid out): two across at every width, no tiles, each
  * value a larger figure in lining digits.
  */
 export function FactGrid({

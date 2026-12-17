@@ -117,10 +117,10 @@ export function NotificationsView({ show, page, days, failed, nothingEver, hasMo
         </EmptyState>
       ) : (
         // The row sits at the block's own padding, one step (16px) above
-        // the first day: its top and bottom page margins are for a row on
-        // the page, not in a block (the sides keep the phone's bleed).
+        // the first day: in a block a filter row has no page margins
+        // (06-cards-feeds; the sides keep the phone's bleed).
         <Block className="grid gap-4">
-          <FilterGroup ariaLabel="Show" scroll className="!my-0">
+          <FilterGroup ariaLabel="Show" scroll>
             {/* On a phone the chosen filter can be off the edge: bring it into view. */}
             <ScrollActiveIntoView />
             <FilterLink href={notificationsHref("all")} selected={show === "all"}>

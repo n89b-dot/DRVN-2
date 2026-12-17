@@ -196,6 +196,19 @@
   .menu__opener--round:hover {
     background: var(--canvas-3);
   }
+  /* A grey pill with the chosen words and the chevron: a list's Sort. */
+  .menu__opener--pill {
+    min-height: var(--touch);
+    padding: 8px 16px;
+    gap: 8px;
+    border-radius: var(--radius-pill);
+    background: var(--canvas-2);
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .menu__opener--pill:hover {
+    background: var(--canvas-3);
+  }
   .menu__opener--round:active {
     transform: scale(var(--press-scale));
     transition-duration: var(--t-press);
