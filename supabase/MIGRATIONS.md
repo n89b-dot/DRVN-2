@@ -49,6 +49,16 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 20 — staff can release a checkout whose payment was never created
+
+`20261220150000_release_uncreated_payment.sql`. Restates one function. Changes no row and drops nothing. A checkout that stopped after saving its payment request and before Stripe was called kept its parts reserved for good: reconciliation never takes an empty Stripe search as proof, and both release paths protect the unresolved request. `public.execute_admin_command` gains `recovery.release_uncreated`, run on the request's recovery case (`request:<operation key>`): after staff confirm in Stripe, it refuses the request and releases its orders and parts through `record_payment_request_rejection`, closes the case as recovered, and writes the audit row, all in one transaction. It refuses a request with a reference, one already refused, and one less than 24 hours old. `supabase/tests/release_uncreated_payment_guard.sql` covers it.
+
+**Order with the app:** migration first. The old app never sends the command; the new one offers it on the Payments page.
+
+| File | Applied to |
+| --- | --- |
+| `20261220150000_release_uncreated_payment.sql` | not applied |
+
 ## December 20 — changing how a listing ships ends its live offers
 
 `20261220140000_shipping_change_ends_offers.sql`. Changes no row. Widens `offers_ended_reason_check` to allow `shipping_changed`, adds one trigger and its function, restates two functions. Opening an offer was refused on a DRVN Shipping listing, but an existing offer stayed live when the seller switched its listing to DRVN Shipping, and accepting it went to checkout with no carrier charge.

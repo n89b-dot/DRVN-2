@@ -1025,6 +1025,40 @@ export async function adminResolveRecovery(
   }
 }
 
+/**
+ * Releases a checkout whose payment was never created (Round 9). Staff first
+ * confirm in Stripe that no payment exists for the request's correlation id:
+ * reconciliation never takes an empty search as that proof. The database
+ * then refuses the request, releases its orders and parts, closes the case
+ * and audits it in one transaction (recovery.release_uncreated), and refuses
+ * a request with a reference, one already refused, or one under 24 hours
+ * old.
+ */
+export async function adminReleaseUncreatedPayment(
+  _prev: AdminActionState,
+  formData: FormData
+): Promise<AdminActionState> {
+  const ctx = await requireAdmin();
+  if (!ctx) return { error: "Not found." };
+  if (!isCtx(ctx)) return ctx;
+  const recoveryId = field(formData, "recovery_id");
+  const note = field(formData, "note");
+  if (!/^[0-9a-f-]{36}$/i.test(recoveryId)) return { error: "Missing recovery case." };
+  if (!note) return { error: "Say what you checked in Stripe — it goes in the audit log." };
+  try {
+    const result = await auditedAction<{ released?: number }>(
+      ctx.admin,
+      { actorId: ctx.userId, action: "recovery.release_uncreated", subjectType: "payment", subjectId: recoveryId, reason: note },
+      async () => ({})
+    );
+    revalidatePath("/admin", "layout");
+    const released = result?.released ?? 0;
+    return { ok: released > 0 ? "Nothing was charged: the checkout is closed and its parts are back on sale." : "Nothing was charged: the checkout is closed." };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Could not release the checkout." };
+  }
+}
+
 // ---------- Chargebacks held for review (20261110230000, report five #108) ----------
 
 type DisputeRetryCheck = {

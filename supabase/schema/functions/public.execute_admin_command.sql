@@ -6,7 +6,7 @@ CREATE OR REPLACE FUNCTION public.execute_admin_command(p_action text, p_subject
  SECURITY DEFINER
  SET search_path TO 'public', 'pg_temp'
 AS $function$
-declare actor uuid:=auth.uid(); subject_type text; result jsonb:='{}'; l public.listings; ord public.orders; c public.ops_cases; ids uuid[]; n int; prior public.order_dispute_history;
+declare actor uuid:=auth.uid(); subject_type text; result jsonb:='{}'; l public.listings; ord public.orders; c public.ops_cases; ids uuid[]; n int; prior public.order_dispute_history; rec public.payment_recoveries; pr public.payment_requests; req_key text;
 begin
  if not public.is_admin() or public.admin_role()<>'admin' or not exists(
  select 1 from jsonb_array_elements(coalesce(nullif(current_setting('request.jwt.claims',true),'')::jsonb->'amr','[]'::jsonb)) m
@@ -46,6 +46,32 @@ begin
  when 'recovery.recovered','recovery.written_off' then
   subject_type:='payment'; update public.payment_recoveries set status=split_part(p_action,'.',2),resolved_by=actor,resolved_at=now(),resolution_note=p_reason where id=p_subject and status='open';
   if not found then raise exception 'Recovery is already closed or missing'; end if;
+ when 'recovery.release_uncreated' then
+  -- 20261220150000: staff confirmed with Stripe that a checkout's payment was
+  -- never created. Reconciliation never takes an empty search as that proof,
+  -- so this is the one way such a checkout's parts go back on sale: the
+  -- request is refused and its orders released (record_payment_request_
+  -- rejection, under its own listing → orders → request locks, which refuses
+  -- a request with a reference), the case closes, and this row audits it.
+  subject_type:='payment';
+  select * into rec from public.payment_recoveries where id=p_subject;
+  if not found or rec.status<>'open' or rec.recovery_key is null or rec.recovery_key not like 'request:%' then
+   raise exception 'This case is not an open, unmapped payment request';
+  end if;
+  req_key:=substr(rec.recovery_key,length('request:')+1);
+  select * into pr from public.payment_requests where operation_key=req_key;
+  if not found then raise exception 'The payment request for this case is not on record'; end if;
+  if pr.provider_reference is not null then raise exception 'This payment request has a Stripe reference; reconcile it instead'; end if;
+  if pr.provider_rejected_at is not null then raise exception 'This payment request was already refused'; end if;
+  -- Until then the payment could still be created: checkout retries it for
+  -- 23 hours and Stripe keeps its idempotency key for 24.
+  if pr.created_at>now()-interval '24 hours' then
+   raise exception 'Wait until 24 hours after the checkout began (%): until then its payment could still be created', pr.created_at;
+  end if;
+  result:=public.record_payment_request_rejection(req_key,'DRVN staff confirmed with Stripe that no payment was created');
+  update public.payment_recoveries set status='recovered',resolved_by=actor,resolved_at=now(),resolution_note=p_reason where id=p_subject and status='open';
+  if not found then raise exception 'Recovery is already closed or missing'; end if;
+  result:=result||jsonb_build_object('operationKey',req_key,'correlationId',pr.correlation_id);
  when 'note.internal' then
   subject_type:=p_data->>'subjectType';
   if subject_type not in ('user','listing','order','report','payment','dispute') then raise exception 'Invalid note subject'; end if;

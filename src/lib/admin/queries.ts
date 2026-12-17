@@ -1408,8 +1408,12 @@ export type StuckCarryPayout = Pick<
   "id" | "seller_id" | "amount_cents" | "currency" | "status" | "attempts" | "last_error" | "provider_call_may_have_occurred" | "created_at" | "updated_at"
 > & { seller: PartyRef | null };
 
+/** The payment request behind an unmapped-request recovery case: what staff
+ *  search Stripe for before releasing it (Round 9). */
+export type UnmappedPaymentRequest = { correlationId: string; createdAt: string; totalCents: number | null; orderCount: number };
+
 export type PaymentsOps = {
-  recoveries: (PaymentRecovery & { orderTitle: string })[];
+  recoveries: (PaymentRecovery & { orderTitle: string; paymentRequest: UnmappedPaymentRequest | null })[];
   /** Every open recovery case, counted in the database (N718); the list shows the newest 200. */
   openRecoveryTotal: number;
   /** How many rows each list read before a search narrowed them: a text
@@ -1448,6 +1452,30 @@ export type PaymentsOps = {
     lastFailure: string | null;
   }[];
 };
+
+/** The payment requests behind unmapped-request cases, by operation key. A
+ *  failed read leaves them unknown: the page then offers no release. */
+async function unmappedRequestsFor(a: ReturnType<typeof createAdminClient>, keys: (string | null)[]): Promise<Map<string, UnmappedPaymentRequest>> {
+  const wanted = keys.filter((key): key is string => Boolean(key?.startsWith("request:"))).map((key) => key.slice("request:".length));
+  const found = new Map<string, UnmappedPaymentRequest>();
+  if (!wanted.length) return found;
+  // rows-bounded: one request per open or recent recovery case listed
+  const { data, error } = await a.from("payment_requests").select("operation_key, correlation_id, created_at, request").in("operation_key", wanted);
+  if (error) {
+    reportError("[admin] unmapped payment requests could not be read", { error });
+    return found;
+  }
+  for (const row of data ?? []) {
+    const request = (row.request ?? {}) as { totalCents?: unknown; orderIds?: unknown };
+    found.set(row.operation_key, {
+      correlationId: row.correlation_id,
+      createdAt: row.created_at,
+      totalCents: typeof request.totalCents === "number" ? request.totalCents : null,
+      orderCount: Array.isArray(request.orderIds) ? request.orderIds.length : 0,
+    });
+  }
+  return found;
+}
 
 export async function getPaymentsOps(opts: { query?: string } = {}): Promise<PaymentsOps> {
   const a = await admin();
@@ -1564,11 +1592,13 @@ export async function getPaymentsOps(opts: { query?: string } = {}): Promise<Pay
     ...refundOpRows.map((r) => r.order_id),
   ]);
   const parties = await partiesFor(a, [...intentRows.map((i) => i.seller_id), ...carryRows.map((p) => p.seller_id)]);
+  const requests = await unmappedRequestsFor(a, recoveryRows.map((r) => r.recovery_key));
 
   const filteredRecoveries = recoveryRows
     .map((r) => ({
       ...r,
       orderTitle: r.order_id ? (titles.get(r.order_id) ?? "Order") : "—",
+      paymentRequest: r.recovery_key?.startsWith("request:") ? (requests.get(r.recovery_key.slice("request:".length)) ?? null) : null,
     }))
     .filter(
       (r) =>
