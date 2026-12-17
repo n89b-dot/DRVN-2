@@ -1544,6 +1544,25 @@ export async function getPaymentsOps(opts: { query?: string } = {}): Promise<Pay
           .limit(50),
       ])
     : null;
+  // A stuck seller credit payout has no order: its own id (the one its
+  // alert gives) or its seller's id is looked up directly, past the 100 the
+  // list reads (round 9, finding 22).
+  const carryColumns = "id, seller_id, amount_cents, currency, status, attempts, last_error, provider_call_may_have_occurred, created_at, updated_at";
+  const carryById = exactOrder
+    ? await Promise.all(
+        (["id", "seller_id"] as const).map((column) =>
+          a
+            .from("seller_carry_payouts")
+            .select(carryColumns)
+            .eq(column, exactOrder)
+            .eq("status", "failed")
+            .is("next_attempt_at", null)
+            .order("created_at", { ascending: true })
+            .limit(100),
+        ),
+      )
+    : null;
+  for (const read of carryById ?? []) unlessFailed("the seller credit payout searched for", read.error);
   if (byOrder) {
     unlessFailed("the order's payment recoveries", byOrder[0].error);
     unlessFailed("the order's transfer", byOrder[1].error);
@@ -1557,7 +1576,7 @@ export async function getPaymentsOps(opts: { query?: string } = {}): Promise<Pay
   const recoveryRows = merged([...(recoveries.data ?? []), ...(closedRecoveries.data ?? [])], byOrder?.[0].data, (r) => r.id);
   const intentRows = merged(intents.data ?? [], byOrder?.[1].data, (i) => i.order_id);
   const refundOpRows = merged(refundOps.data ?? [], byOrder?.[2].data, (r) => r.id);
-  const carryRows = carryPayouts.data ?? [];
+  const carryRows = merged(merged(carryPayouts.data ?? [], carryById?.[0].data, (p) => p.id), carryById?.[1].data, (p) => p.id);
   const titles = await titlesFor(a, [
     ...recoveryRows.map((r) => r.order_id).filter((id): id is string => Boolean(id)),
     ...intentRows.map((i) => i.order_id),
@@ -1597,6 +1616,7 @@ export async function getPaymentsOps(opts: { query?: string } = {}): Promise<Pay
       (p) =>
         !q ||
         p.id.toLowerCase().startsWith(q) ||
+        (p.seller_id ?? "").toLowerCase() === q ||
         (p.seller?.username ?? "").toLowerCase().includes(q) ||
         (p.seller?.displayName ?? "").toLowerCase().includes(q) ||
         (p.last_error ?? "").toLowerCase().includes(q)
