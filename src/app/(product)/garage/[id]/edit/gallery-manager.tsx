@@ -4,32 +4,7 @@ import { useRef, useState, useTransition } from "react";
 
 import type { CarImage } from "@/lib/database.types";
 import { uploadFailureMessage, uploadImages } from "@/lib/media-upload";
-import {
-  Block,
-  Button,
-  ConfirmDialog,
-  Dialog,
-  DialogActions,
-  DialogPanel,
-  DropZone,
-  FieldError,
-  FieldHint,
-  Media,
-  PhotoAction,
-  PhotoActionBar,
-  photoActionClass,
-  photoGridClass,
-  PhotoImage,
-  PhotoTag,
-  photoTileClass,
-  PlainInput,
-  Pressable,
-  SectionLabel,
-  SortableGrid,
-  SortableItem,
-  TextLink,
-  TileHead,
-} from "@/components/ui";
+import { Block, Button, ConfirmDialog, Dialog, DialogActions, DialogPanel, DialogTitle, DropZone, FieldError, FieldHint, Media, PhotoAction, PhotoActionBar, photoActionClass, photoGridClass, PhotoImage, PhotoTag, photoTileClass, PlainInput, Pressable, SectionLabel, SortableGrid, SortableItem, TextLink, TileHead } from "@/components/ui";
 
 import {
   addCarImage,
@@ -333,7 +308,7 @@ function FramingDialog({
   return (
     <Dialog open={open} onClose={onClose} label="Frame the cover" align="center">
       <DialogPanel className="text-left">
-        <SectionLabel variant="heading">Frame the cover</SectionLabel>
+        <DialogTitle>Frame the cover</DialogTitle>
         <FieldHint className="mt-1">
           Click where the car is — heroes, cards and thumbnails all keep that point in frame.
           The photo itself is never cropped.

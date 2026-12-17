@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { Button, Dialog, DialogActions, DialogPanel, Note } from "@/components/ui";
+import { Button, Dialog, DialogActions, DialogPanel, DialogTitle, Note } from "@/components/ui";
 
 import type { Example, ExampleMeta } from "./types";
 
@@ -17,7 +17,7 @@ function OpenPanel() {
       </Button>
       <Dialog open={open} onClose={() => setOpen(false)} label="Pause this listing" align="center">
         <DialogPanel>
-          <h2 className="text-body font-semibold">Pause this listing?</h2>
+          <DialogTitle>Pause this listing?</DialogTitle>
           <p className="mt-2 text-ink-3">Buyers stop seeing it until you put it back.</p>
           <DialogActions>
             <Button variant="live" onClick={() => setOpen(false)}>

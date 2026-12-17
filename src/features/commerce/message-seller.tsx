@@ -3,15 +3,7 @@
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 
-import {
-  Button,
-  ButtonLink,
-  Dialog,
-  DialogPanel,
-  ResultNote,
-  SectionLabel,
-  TextArea,
-} from "@/components/ui";
+import { Button, ButtonLink, Dialog, DialogPanel, DialogTitle, ResultNote, TextArea } from "@/components/ui";
 
 import type { CommerceState } from "./action-types";
 import { messageSeller } from "./message-actions";
@@ -85,7 +77,7 @@ export function MessageSellerButton({
       </Button>
       <Dialog open={open} onClose={() => setOpen(false)} label={`Message ${sellerName}`} align="center">
         <DialogPanel className="text-left">
-          <SectionLabel variant="heading">Message {sellerName}</SectionLabel>
+          <DialogTitle>Message {sellerName}</DialogTitle>
           <form
             className="mt-3 flex flex-col gap-3"
             onSubmit={(event) => {

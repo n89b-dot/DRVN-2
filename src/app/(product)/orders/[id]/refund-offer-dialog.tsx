@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { Button, Dialog, DialogActions, DialogPanel, SectionLabel } from "@/components/ui";
+import { Button, Dialog, DialogActions, DialogPanel, DialogTitle } from "@/components/ui";
 
 import { RefundOfferForm } from "./disputes";
 
@@ -27,7 +27,7 @@ export function RefundOfferDialog({
       </Button>
       <Dialog open={open} onClose={() => setOpen(false)} label="Offer a refund">
         <DialogPanel>
-          <SectionLabel variant="heading">Offer a refund</SectionLabel>
+          <DialogTitle>Offer a refund</DialogTitle>
           <div className="mt-4">
             <RefundOfferForm orderId={orderId} totalCents={totalCents} />
           </div>

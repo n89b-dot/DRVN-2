@@ -12,23 +12,7 @@ import {
 import type { CommerceState } from "@/features/commerce/actions";
 import { savedCardName } from "@/lib/payments/card-brand";
 import type { SavedCard } from "@/lib/payments/customers";
-import {
-  Button,
-  buttonClass,
-  ConfirmDialog,
-  Dialog,
-  DialogActions,
-  DialogPanel,
-  FieldError,
-  FieldHint,
-  ObjectRow,
-  RowList,
-  RowMeta,
-  RowTitle,
-  SectionLabel,
-  TextLink,
-  Toast,
-} from "@/components/ui";
+import { Button, buttonClass, ConfirmDialog, Dialog, DialogActions, DialogPanel, DialogTitle, FieldError, FieldHint, ObjectRow, RowList, RowMeta, RowTitle, TextLink, Toast } from "@/components/ui";
 
 import { setupAlreadySaved } from "./card-setup";
 
@@ -147,7 +131,7 @@ export function PaymentMethods({ cards }: { cards: SavedCard[] }) {
         label="Add a card"
       >
         <DialogPanel>
-          <SectionLabel variant="heading">Add a card</SectionLabel>
+          <DialogTitle>Add a card</DialogTitle>
           {setupSecret && (
             <AddCardForm
               clientSecret={setupSecret}

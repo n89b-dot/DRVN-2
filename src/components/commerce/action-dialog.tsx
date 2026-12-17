@@ -3,20 +3,7 @@
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 
-import {
-  Button,
-  buttonClass,
-  Dialog,
-  DialogActions,
-  DialogPanel,
-  FieldError,
-  HiddenField,
-  Pressable,
-  Select,
-  TextArea,
-  TextField,
-  TextLink,
-} from "@/components/ui";
+import { Button, buttonClass, Dialog, DialogActions, DialogPanel, DialogTitle, FieldError, HiddenField, Pressable, Select, TextArea, TextField, TextLink } from "@/components/ui";
 
 /** What an action answers: done (with the words to say), refused (with the
  *  reason), or, for a bulk action, which of its ids failed and why. */
@@ -170,7 +157,7 @@ export function ActionDialog({
       </Pressable>
       <Dialog open={open} onClose={() => { if (!pending) setOpen(false); }} label={title} align="center">
         <DialogPanel>
-          <h2 className="mb-1 font-display text-body font-semibold tracking-tight">{title}</h2>
+          <DialogTitle className="mb-1">{title}</DialogTitle>
           {confirmNote && <p className="mb-3 text-label text-ink-3">{confirmNote}</p>}
 
           <form

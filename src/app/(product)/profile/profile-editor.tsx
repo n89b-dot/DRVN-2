@@ -2,20 +2,7 @@
 
 import { useId, useRef, useState } from "react";
 
-import {
-  Avatar,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogPanel,
-  FormField,
-  HiddenField,
-  PlainInput,
-  ResultNote,
-  SectionLabel,
-  TextArea,
-  TextField,
-} from "@/components/ui";
+import { Avatar, Button, Dialog, DialogActions, DialogPanel, DialogTitle, FormField, HiddenField, PlainInput, ResultNote, TextArea, TextField } from "@/components/ui";
 import { useRecoverableAction } from "@/features/commerce/use-recoverable-action";
 import { uploadImages } from "@/lib/media-upload";
 
@@ -91,7 +78,7 @@ export function ProfileEditor({
           lock — the hand-rolled sheetwrap had none of the four. */}
       <Dialog open={open} onClose={() => setOpen(false)} label="Profile details">
         <DialogPanel className="max-h-[85vh] overflow-y-auto text-left">
-            <SectionLabel variant="heading">Profile details</SectionLabel>
+            <DialogTitle>Profile details</DialogTitle>
             <form
               action={(fd) => {
                 setSubmitted(true);

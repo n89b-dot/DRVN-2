@@ -3,19 +3,7 @@
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition } from "react";
 
-import {
-  Badge,
-  Button,
-  Dialog,
-  DialogPanel,
-  FieldError,
-  FieldHint,
-  HiddenField,
-  SectionLabel,
-  Select,
-  TextArea,
-  TextLink,
-} from "@/components/ui";
+import { Badge, Button, Dialog, DialogPanel, DialogTitle, FieldError, FieldHint, HiddenField, Select, TextArea, TextLink } from "@/components/ui";
 
 import { fileReport, type ReportState } from "./actions";
 
@@ -122,7 +110,7 @@ export function ReportButton({
         align="center"
       >
         <DialogPanel className="text-left">
-          <SectionLabel variant="heading">Report {subjectLabel}</SectionLabel>
+          <DialogTitle>Report {subjectLabel}</DialogTitle>
           <FieldHint className="mt-1">
             Goes straight to DRVN&apos;s review queue. The {SUBJECT_WORDS[subjectType].owner}{" "}
             isn&apos;t told who reported.

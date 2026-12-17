@@ -23,7 +23,7 @@ image upload loop: validation, storage placement, GC staging).
 
 Source of truth: `src/components/registry.ts` (validated by `src/components/registry.test.ts`).
 
-### Primitives (140)
+### Primitives (141)
 
 | Component | Layer | Import from | What it is | Use it for |
 | --- | --- | --- | --- | --- |
@@ -61,6 +61,7 @@ Source of truth: `src/components/registry.ts` (validated by `src/components/regi
 | `Dialog` | Primitive | `@/components/ui` | The sheet dialog — focus management, escape/backdrop dismissal, and a quiet Close in the panel's top-right corner (`.dialogbox__close`), never on the scrim below it. | Modal editing/confirmation surfaces. *Not for:* Laying out the panel by hand — put DialogPanel inside it, and DialogActions at its foot. |
 | `DialogActions` | Primitive | `@/components/ui` | The buttons at the foot of a dialog: side by side, stacked full width on a phone. — `.sheet__actions` | The confirm and cancel row of a DialogPanel. *Not for:* A form's save row on a page — that is ActionFooter. |
 | `DialogPanel` | Primitive | `@/components/ui` | The panel inside a Dialog: the one dialog width, the raised plate and its padding. — `.sheet` | Inside every Dialog that holds a heading, a body and buttons. *Not for:* A BottomSheet — it draws its own panel. |
+| `DialogTitle` | Primitive | `@/components/ui` | A dialog's title, first in its DialogPanel, at the section size: the largest words in the dialog, clear of the Close in its corner. — `.sheet__title` | The question or name at the top of every DialogPanel ("Block Sam?", "Add a card"). *Not for:* A SectionLabel or a hand-sized h2 as a dialog's title — it came out smaller than the hint under it. |
 | `Disclosure` | Primitive | `@/components/ui` | Text that opens more below it: a native details element whose summary reads as a text link. | An optional, secondary form or detail ("Shipping it yourself instead?", an admin payload). *Not for:* Primary content, or a choice between views: use tabs. |
 | `DropZone` | Primitive | `@/components/ui` | Click/drag file target with busy state and keyboard support. — `.drop` | Every upload entry point (pair with lib/media-upload's uploadImages). |
 | `EmptyState` | Primitive | `@/components/ui` | The undrawn grey block — the page's icon on a raised circle (no `icon`, no mark), title (left out where the page's heading already says it), body, optional action; `reveal` brings it in with the page. `hero` draws it taller when it is the page's whole content. — `.undrawn` | Every empty collection or missing object. |

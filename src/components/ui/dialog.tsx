@@ -58,6 +58,14 @@ export function DialogPanel({ className, children }: { className?: string; child
   return <div className={className ? `sheet ${className}` : "sheet"}>{children}</div>;
 }
 
+/**
+ * A dialog's title, first in its DialogPanel: the largest words in the
+ * dialog, so the question reads before the line under it explains it.
+ */
+export function DialogTitle({ className, children }: { className?: string; children: React.ReactNode }) {
+  return <h2 className={className ? `sheet__title ${className}` : "sheet__title"}>{children}</h2>;
+}
+
 /** The buttons at the foot of a dialog: side by side, stacked full width on a phone. */
 export function DialogActions({ children }: { children: React.ReactNode }) {
   return <div className="sheet__actions">{children}</div>;

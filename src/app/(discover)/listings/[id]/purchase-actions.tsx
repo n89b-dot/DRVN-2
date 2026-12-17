@@ -9,26 +9,7 @@ import {
   makeOffer,
   type CommerceState,
 } from "@/features/commerce/actions";
-import {
-  AuthIntentDialog,
-  Badge,
-  Button,
-  buttonClass,
-  ButtonLink,
-  Dialog,
-  DialogActions,
-  DialogPanel,
-  FieldError,
-  FieldHint,
-  FilterButton,
-  FilterGroup,
-  MobileActionBar,
-  Note,
-  PaymentModeNotice,
-  SectionLabel,
-  TextArea,
-  TextField,
-} from "@/components/ui";
+import { AuthIntentDialog, Badge, Button, buttonClass, ButtonLink, Dialog, DialogActions, DialogPanel, DialogTitle, FieldError, FieldHint, FilterButton, FilterGroup, MobileActionBar, Note, PaymentModeNotice, TextArea, TextField } from "@/components/ui";
 import type { AuthIntent } from "@/lib/auth-intent";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 
@@ -257,10 +238,10 @@ export function PurchaseActions({
           to announce it as "edit text, blank". */}
       <Dialog open={offerOpen} onClose={() => setOfferOpen(false)} label="Make an offer">
         <DialogPanel>
-          <span className="flex items-center gap-3">
-            <SectionLabel variant="heading">Make an offer</SectionLabel>
+          <div className="flex items-center gap-3">
+            <DialogTitle className="!pr-0">Make an offer</DialogTitle>
             {agentOffers && <Badge>Beta</Badge>}
-          </span>
+          </div>
           {agentOffers && (
             <FilterGroup ariaLabel="How to offer" className="!mb-0 !mt-4">
               <FilterButton pressed={offerMode === "offer"} onClick={() => setOfferMode("offer")}>
