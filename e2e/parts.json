@@ -86,6 +86,7 @@
         "composers-phone.spec.ts",
         "dispute-recovery-matrix.spec.ts",
         "edit-pictures.spec.ts",
+        "email-pictures.spec.ts",
         "gallery-upload-response-loss.spec.ts",
         "garage-pictures.spec.ts",
         "legal-docs-pictures.spec.ts",

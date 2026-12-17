@@ -106,3 +106,57 @@ describe("order emails say what happened, safely (OS-W41, report five #116)", ()
     expect(escapeHtml(`<a href="x">'&'</a>`)).toBe("&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;");
   });
 });
+
+describe("order emails say only what is true, in the one template (7.3d)", () => {
+  it("a sale with no dispatch date gives the seller's own handling time, not always three days", () => {
+    expect(to("order_sold", { dispatchBy: null, handlingDays: 5 }).text).toContain("Dispatch it within five business days, and add the tracking on the order.");
+    expect(to("order_sold", { dispatchBy: null, handlingDays: 1 }).text).toContain("within one business day,");
+    expect(to("order_sold", { dispatchBy: null, handlingDays: null }).text).toContain("within three business days,");
+  });
+
+  it("a collection is never told to post, dispatch or track", () => {
+    const sold = to("order_sold", { isCollection: true, dispatchBy: null, availableBy: DISPATCH_BY, buyer: false });
+    expect(sold.text).toContain(`Have it ready for pickup by ${DISPATCH_DAY}, and mark it ready on the order.`);
+    const paid = to("order_paid", { isCollection: true, dispatchBy: null });
+    expect(paid.text).toContain("The seller makes it available for pickup next");
+    expect(paid.text).toContain("Collection: Free");
+    const collected = to("order_delivered", { isCollection: true, buyer: false });
+    expect(collected.subject).toMatch(/^Collected: /);
+    for (const email of [sold, paid, collected]) expect(email.text).not.toMatch(/dispatch|tracking|shipping/i);
+  });
+
+  it("the receipt promises no email the buyer may have turned off, and has its lines", () => {
+    const paid = to("order_paid", { title: "Intake manifold", items: [{ title: "Intake manifold", cents: 41_000 }], shippingCents: 4_000 });
+    expect(paid.text).not.toMatch(/we'll email/i);
+    expect(paid.text).toContain("The seller dispatches it next, and the order shows when it's on its way.");
+    expect(paid.text).toContain("Intake manifold: $410\nShipping: $40\nTotal: $450");
+    expect(paid.html).toMatch(/Intake manifold<\/td>[\s\S]*\$410<\/td>/);
+    expect(paid.html).toMatch(/Total<\/td>[\s\S]*\$450<\/td>/);
+  });
+
+  it("a delivered sale says when its payout clears, from the date the database stamped from the setting", () => {
+    expect(to("order_delivered", { buyer: false, payoutAt: DISPATCH_BY }).text).toContain(`Your payout for it clears ${DISPATCH_DAY}.`);
+    expect(to("order_delivered", { buyer: false, payoutAt: null }).text).toContain("Your payout follows the payout schedule shown on the order.");
+  });
+
+  it.each(KINDS)("%s: never the word update", (kind) => {
+    const email = to(kind);
+    expect(`${email.subject}\n${email.text}`).not.toMatch(/\bupdat/i);
+  });
+
+  it("support's change says changed, not updated", () => {
+    expect(to("admin_action").subject).toBe("DRVN support changed order A1B2C3D4");
+  });
+
+  it("is the one template: a whole document with the wordmark, the two-tone statement, the black button, dark mode and the footer", () => {
+    const { html } = to("order_shipped", { title: "Akrapovic exhaust" });
+    expect(html).toMatch(/^<!DOCTYPE html>/);
+    expect(html).toContain('<meta name="color-scheme" content="light dark">');
+    expect(html).toContain("@media (prefers-color-scheme: dark)");
+    expect(html).toMatch(/DRVN<span class="x-dot"/);
+    expect(html).toMatch(/<h1[^>]*><span class="x-ink"[^>]*>On its way:<\/span><span class="x-tone"[^>]*> Akrapovic exhaust<\/span><\/h1>/);
+    expect(html).toMatch(/<a class="x-btn" href="https:\/\/d\.example\/orders\/[^"]+"[^>]*>See the order<\/a>/);
+    expect(html).toContain("— DRVN");
+    expect(html).toMatch(/class="x-foot[^>]*>You&#39;re getting this because it&#39;s about an order of yours on DRVN\. <a/);
+  });
+});
