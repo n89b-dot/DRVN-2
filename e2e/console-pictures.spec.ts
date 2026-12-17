@@ -5,7 +5,7 @@ import { assertAccessible } from "./accessibility";
 import { cleanupFixtureUser, confirmAdminAuthenticator, fixtureAdmin } from "./fixtures";
 
 /**
- * Pictures of the console for review (7.3a), the 6.1 way: each page drawn at
+ * Pictures of the console for review (7.3a, 7.3b), the 6.1 way: each page drawn at
  * 390 and 1440, light and dark, kept with the run (test-results/design/ is
  * uploaded with the part's artifact) and attached to the test. Not compared.
  * A page that fails does not stop the rest: the failures are reported
@@ -16,6 +16,9 @@ import { cleanupFixtureUser, confirmAdminAuthenticator, fixtureAdmin } from "./f
  *     each page's rows, from real records
  *   - users-suspend: the confirm step, drawn open (light)
  *   - users-viewonly: a view-only login: no controls, said once
+ *   - (7.3b) the order and user records, cases, reports, copyright,
+ *     payments, products, audit, the agent and one member's agent; the
+ *     order's Force refund, the agent's Pause and the chat's gate drawn open
  *
  * Each also checks the page has no black button of its own, is never pushed
  * sideways, and at 1440 that axe finds nothing.
@@ -88,7 +91,7 @@ test.describe("console pictures (7.3a)", () => {
       { listing: coilovers, order: { status: "disputed", pre_dispute_status: "shipped", shipped_at: at(-9), dispute_category: "item_not_as_described", dispute_reason: "The left strut is bent and the box was open when it came.", disputed_at: at(-6), dispute_respond_by: at(-3), created_at: at(-12) } },
       { listing: downpipe, order: { status: "disputed", pre_dispute_status: "paid", dispute_category: "item_not_received", dispute_reason: "Nothing has arrived and the tracking hasn't moved in a week.", disputed_at: at(-2), dispute_respond_by: at(1), created_at: at(-14) } },
     ];
-    for (const { listing, order } of orders) {
+    for (const [index, { listing, order }] of orders.entries()) {
       const total = listing.price_cents + 4000;
       const made = await admin
         .from("orders")
@@ -96,6 +99,7 @@ test.describe("console pictures (7.3a)", () => {
         .select("id")
         .single()
         .throwOnError();
+      if (index === 0) ids.order = made.data.id;
       await admin.from("order_items").insert({ order_id: made.data.id, listing_id: listing.id, title: listing.title, price_cents: listing.price_cents, shipping_cents: 4000 }).throwOnError();
       await admin.from("payments").insert({ order_id: made.data.id, provider: "stub", provider_reference: `stub_${randomUUID()}`, status: "succeeded", amount_cents: total, currency: "USD" }).throwOnError();
     }
@@ -154,13 +158,13 @@ test.describe("console pictures (7.3a)", () => {
     await testInfo.attach(label, { path: file, contentType: "image/png" });
   }
 
-  test("the console's frame and its first seven pages, at 390 and 1440, light and dark (7.3a)", async ({ browser }, testInfo) => {
-    test.setTimeout(600_000);
+  test("the console's frame and every page, at 390 and 1440, light and dark (7.3a, 7.3b)", async ({ browser }, testInfo) => {
+    test.setTimeout(1_500_000);
     const failures: string[] = [];
     const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
     const sessions = { operator: await session(browser, baseURL, "operator"), viewer: await session(browser, baseURL, "viewer") };
 
-    type View = { name: string; path: string; as: "operator" | "viewer"; shows: string; dialog?: { open: string; named: RegExp } };
+    type View = { name: string; path: string; as: "operator" | "viewer"; shows: string | RegExp; dialog?: { open: string; named: RegExp } };
     const VIEWS: View[] = [
       { name: "overview", path: "/admin", as: "operator", shows: "Last seven days" },
       { name: "disputes", path: "/admin/disputes", as: "operator", shows: "KW V3 coilover kit, Golf R Mk7" },
@@ -169,6 +173,17 @@ test.describe("console pictures (7.3a)", () => {
       { name: "users", path: `/admin/users?q=${stamp}`, as: "operator", shows: "Suspended", dialog: { open: "Suspend", named: /^Suspend / } },
       { name: "settings", path: "/admin/settings", as: "operator", shows: "Background jobs" },
       { name: "users-viewonly", path: `/admin/users?q=${stamp}`, as: "viewer", shows: "This is a view-only account" },
+      // 7.3b
+      { name: "order", path: `/admin/orders/${ids.order}`, as: "operator", shows: "What support can do", dialog: { open: "Force refund", named: /^Force refund/ } },
+      { name: "user", path: `/admin/users/${ids.banned}`, as: "operator", shows: "Listed a counterfeit Recaro after a warning." },
+      { name: "cases", path: "/admin/cases", as: "operator", shows: /open,|is open\./ },
+      { name: "reports", path: "/admin/reports", as: "operator", shows: "Sells replica parts as genuine." },
+      { name: "copyright", path: "/admin/copyright", as: "operator", shows: "Notices from rights holders" },
+      { name: "payments", path: "/admin/payments", as: "operator", shows: "Recovery cases:" },
+      { name: "products", path: "/admin/products", as: "operator", shows: "Listings with a product" },
+      { name: "audit", path: "/admin/audit", as: "operator", shows: "Every admin action and every CSV export" },
+      { name: "agent", path: "/admin/agent", as: "operator", shows: "Everyone and each side", dialog: { open: "Pause", named: /^Pause every agent/ } },
+      { name: "agent-member", path: `/admin/agent/members/${ids.seller}`, as: "operator", shows: "No agent limits set.", dialog: { open: "Open the chat", named: /agent chat/ } },
     ];
 
     for (const view of VIEWS) {
