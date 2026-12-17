@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { takePicture } from "./take-picture";
 
 /**
  * Pictures of the theme turning over, for review (round 9, 28): the red
@@ -57,7 +58,7 @@ test.describe("the theme turning over", () => {
       }
       await holdTurn(page, 0.5);
       await expect(page.locator("html")).toHaveAttribute("data-turning", "");
-      await page.screenshot({ path: `${SHOTS}/turning-${width}.png`, animations: "allow" });
+      await takePicture(page, { path: `${SHOTS}/turning-${width}.png`, animations: "allow" });
 
       await release(page);
       await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");

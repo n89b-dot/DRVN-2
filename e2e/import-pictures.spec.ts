@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 
 import { assertIsolatedTestTarget } from "../tests/support/test-target";
+import { takePicture } from "./take-picture";
 
 /**
  * Pictures of Import for review (6.3b), the 6.1 way: each state is made, then
@@ -248,7 +249,7 @@ test("import pictures: the forms, reading, several parts, failures and paste, at
             expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
             await page.setViewportSize({ width, height: Math.max(900, await page.evaluate(() => document.documentElement.scrollHeight)) });
             const file = `test-results/design/import/${shot.name}-${width}-${theme}.png`;
-            await page.screenshot({ path: file, animations: "disabled" });
+            await takePicture(page, { path: file, animations: "disabled" });
             await testInfo.attach(`import, ${shot.name}, ${width}px, ${theme}`, { path: file, contentType: "image/png" });
           } catch (error) {
             failures.push(`${shot.name} at ${width}px, ${theme}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);

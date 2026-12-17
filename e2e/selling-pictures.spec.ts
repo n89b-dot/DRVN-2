@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 
 import { assertIsolatedTestTarget } from "../tests/support/test-target";
+import { takePicture } from "./take-picture";
 
 /**
  * Pictures of Selling for review (6.3a), the 6.1 way: each state is made,
@@ -196,7 +197,7 @@ test("selling pictures: a new seller and a shop, at 390, 1024 and 1440, light an
             // full-page capture lays the page out again without its scripts).
             await page.setViewportSize({ width, height: Math.max(900, await page.evaluate(() => document.documentElement.scrollHeight)) });
             const file = `test-results/design/selling/${shot.name}-${width}-${theme}.png`;
-            await page.screenshot({ path: file, animations: "disabled" });
+            await takePicture(page, { path: file, animations: "disabled" });
             await testInfo.attach(`selling, ${shot.name}, ${width}px, ${theme}`, { path: file, contentType: "image/png" });
           } catch (error) {
             failures.push(`${shot.name} at ${width}px, ${theme}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
@@ -251,7 +252,7 @@ test("the Selling sections on a phone: one row of chips, no counts; Offers pictu
         await expect(page.getByRole("main").getByText("KW V3 coilover kit").first()).toBeVisible();
         await page.setViewportSize({ width, height: Math.max(900, await page.evaluate(() => document.documentElement.scrollHeight)) });
         const file = `test-results/design/selling/offers-${width}-${theme}.png`;
-        await page.screenshot({ path: file, animations: "disabled" });
+        await takePicture(page, { path: file, animations: "disabled" });
         await testInfo.attach(`selling, offers, ${width}px, ${theme}`, { path: file, contentType: "image/png" });
       } finally {
         await context.close();

@@ -587,7 +587,7 @@ export function WallParts({
       if (!held) return;
       // Read again each time: the part kept is placed by the tiles above it,
       // whose photos may still be coming in, so where it stands on the page
-      // can change during the hold (left at 762, landed at 78).
+      // can change during the hold.
       place = placeOf(wallEl.current, start);
       if (Math.abs(window.scrollY - place) > 1) {
         window.scrollTo({ top: place, behavior: "instant" });
@@ -595,9 +595,9 @@ export function WallParts({
     };
     // The place can be deeper than the page is yet (left at its very end,
     // with the next parts still coming): the scroll stops short, and no
-    // scroll follows when the page grows. And the part can move with no
-    // scroll and no change of size (tiles trading places). So for the hold,
-    // the place is read again every frame: one measure a frame, for 1.5s.
+    // scroll follows when the page grows; and a photo above it can move it
+    // with no scroll at all. So for the hold, the place is read again every
+    // frame: one measure a frame, for 1.5s.
     let frame = 0;
     const everyFrame = () => {
       putBack();

@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { assertAccessible } from "./accessibility";
 import { cleanupFixtureUser, fixtureAdmin } from "./fixtures";
+import { takePicture } from "./take-picture";
 
 /**
  * Pictures of paying for an accepted offer and of the pickup landing, for
@@ -159,7 +160,7 @@ test.describe("offer and pickup pictures (7.1e)", () => {
 
               await page.setViewportSize({ width, height: Math.max(900, await page.evaluate(() => document.documentElement.scrollHeight)) });
               const file = `test-results/design/offer-pickup/${state.name}-${width}-${theme}.png`;
-              await page.screenshot({ path: file, animations: "disabled" });
+              await takePicture(page, { path: file, animations: "disabled" });
               await testInfo.attach(`${state.name}, ${width}px, ${theme}`, { path: file, contentType: "image/png" });
             } catch (error) {
               failures.push(`${state.name} at ${width}px, ${theme}: ${failure(error)}`);

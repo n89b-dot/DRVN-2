@@ -789,6 +789,11 @@ a.cartbtn:hover {
     left: 0;
     width: var(--tw);
     transform: translate3d(var(--x, 0px), var(--y, 0px), 0);
+    /* A tile goes to its place at once. With reduce motion every element
+       gets a 0.01ms transition (10-unlayered-motion.css) on all properties,
+       so a new --y started one, and Back measured the part at its start,
+       at the wall's top (asked 78 for 762). The wall moves tiles itself. */
+    transition: none;
   }
   /* A photo that arrives with a tile added later fades up once loaded. */
   .colwall__item img {
