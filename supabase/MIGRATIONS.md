@@ -49,6 +49,16 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 20 — a save tells the owner nothing across a block
+
+`20261220190000_save_notice_not_across_block.sql`. Re-creates one function. Changes no row and drops nothing. A save on a member's car, part or profile told them, even when either had blocked the other; a like already didn't. `public.notify_on_save()` now checks for a block either way round before telling the owner, as `public.notify_on_like()` does; the save itself still stands, silently. Its execute right is narrowed to the service role, as notify_on_like's is: it runs only as the saves trigger. `supabase/tests/save_notice_block_guard.sql` checks it.
+
+**Order with the app:** either order. The app doesn't call it.
+
+| File | Applied to |
+| --- | --- |
+| `20261220190000_save_notice_not_across_block.sql` | not applied |
+
 ## December 20 — a notification switch sets its own preference, on its own
 
 `20261220180000_set_my_notification_pref.sql`. Adds one function. Changes no row and drops nothing. Settings wrote a member's whole set of notification preferences each time a switch moved, so with Settings open in two tabs a change in one could be put back by a save from the other. `public.set_my_notification_pref(text, boolean)` sets one key inside the caller's own `notification_prefs`, merged under the row's lock, and leaves the rest; the switches now save through it. Security definer because members may write the column but not read it; it touches only the caller's row and refuses a malformed key. `supabase/tests/notification_pref_merge_guard.sql` checks it.
