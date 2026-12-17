@@ -7,7 +7,7 @@ import { DISPUTE_WINDOW_DAYS } from "@/features/commerce/disputes";
 import {
   DEFAULT_PAYOUT_HOLD,
   payoutAvailableAt,
-  payoutClearsPhrase,
+  payoutClearsRule,
   payoutHoldDaysFor,
   payoutHoldPhrase,
   readAutoConfirmDays,
@@ -103,12 +103,15 @@ describe("payout hold", () => {
     );
   });
 
-  it("says when the payouts tile's money clears", () => {
-    expect(payoutClearsPhrase({ mode: "fixed", holdDays: 2 })).toBe(
-      "2 days after delivery, or as soon as the buyer confirms it arrived"
+  it("states the rule on Payouts: sooner, never 'as soon as', when a buyer confirms (7.2b)", () => {
+    expect(payoutClearsRule({ mode: "fixed", holdDays: 2 })).toBe(
+      "Clears 2 days after delivery. When a buyer confirms it arrived, it can clear sooner."
     );
-    expect(payoutClearsPhrase({ mode: "claim_window", holdDays: 7 })).toBe(
-      `${DISPUTE_WINDOW_DAYS} days (or once the shop's return window closes, if later) after delivery`
+    expect(payoutClearsRule({ mode: "fixed", holdDays: 3 })).toBe(
+      "Clears 3 days after delivery. When a buyer confirms it arrived, it can clear sooner."
+    );
+    expect(payoutClearsRule({ mode: "claim_window", holdDays: 7 })).toBe(
+      `Clears ${DISPUTE_WINDOW_DAYS} days (or once the shop's return window closes, if later) after delivery.`
     );
   });
 

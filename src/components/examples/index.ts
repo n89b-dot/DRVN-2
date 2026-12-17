@@ -36,7 +36,6 @@ import * as ConditionSummary from "./condition-summary.examples";
 import * as ConfirmDialog from "./confirm-dialog.examples";
 import * as ConversationHead from "./conversation-head.examples";
 import * as ConversationRow from "./conversation-row.examples";
-import * as Countdown from "./countdown.examples";
 import * as CountedField from "./counted-field.examples";
 import * as CurrentFilter from "./current-filter.examples";
 import * as CursorPagination from "./cursor-pagination.examples";
@@ -211,7 +210,6 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   ConfirmDialog,
   ConversationHead,
   ConversationRow,
-  Countdown,
   CountedField,
   CurrentFilter,
   CursorPagination,

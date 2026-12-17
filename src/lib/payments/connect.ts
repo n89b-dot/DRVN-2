@@ -1,19 +1,27 @@
 import { stripeClient } from "./stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { reportError } from "@/lib/monitoring";
+import { connectAccountFields } from "./connect-requirements";
 import { canTakeSales, payoutSetupState, type PayoutSetupState } from "./payout-readiness";
 
 /**
  * Stripe Connect linkage (Rev D R1). Mirrors customers.ts: the profile holds
- * only the pointer (`stripe_account_id`, migration 0016) plus two synced
- * flags, `payouts_enabled` and `payout_details_submitted` (20261108100000);
- * everything else — KYC state, bank details, payout schedule — lives at
- * Stripe.
+ * only the pointer (`stripe_account_id`, migration 0016) plus three synced
+ * fields, `payouts_enabled` and `payout_details_submitted` (20261108100000)
+ * and `payout_requirements_due` (20261218120000); everything else — KYC
+ * state, bank details, payout schedule — lives at Stripe.
  *
  * Express accounts: Stripe hosts onboarding and the seller dashboard, we
- * hold the transfer destination. Neither flag is ever set by the user: both
- * are written server-side from Stripe's own account object, on return from
- * an account link and on every `account.updated` webhook.
+ * hold the transfer destination. None of the three is ever set by the user:
+ * all are written server-side from Stripe's own account object, on return
+ * from an account link and on every `account.updated` webhook, through the
+ * one reading in ./connect-requirements.ts.
+ *
+ * Nothing replaces or clears `stripe_account_id` once it is set: the only
+ * write is the first one below, and the database refuses a member's change
+ * (guard_profile_columns). That first write also sets
+ * `payout_requirements_due` back to null, so an answer about one account is
+ * never shown for another.
  */
 
 export type ConnectStatus = {
@@ -23,8 +31,10 @@ export type ConnectStatus = {
   detailsSubmitted: boolean;
   /** A sale passed the payout deadline before payouts were enabled. */
   restricted: boolean;
-  /** Stripe still needs something from the seller (KYC, bank account…). */
-  requirementsDue: boolean;
+  /** Stripe lists something currently due or past due (KYC, a bank
+   *  account…), including while payouts are on; null until Stripe has been
+   *  read for this account. */
+  requirementsDue: boolean | null;
 };
 
 /** The seller's connected account, or null when they have none. A failed
@@ -66,7 +76,7 @@ export async function getOrCreateConnectAccount(userId: string, email?: string |
   const admin = createAdminClient();
   const { data: stored, error } = await admin
     .from("profiles")
-    .update({ stripe_account_id: account.id })
+    .update({ stripe_account_id: account.id, payout_requirements_due: null })
     .eq("id", userId)
     .is("stripe_account_id", null)
     .select("stripe_account_id");
@@ -94,22 +104,18 @@ export async function createOnboardingLink(accountId: string, siteUrl: string) {
 }
 
 /**
- * Pulls the account's live state from Stripe and stores `payouts_enabled`
- * and `payout_details_submitted`. Keyed by account id so the
- * `account.updated` webhook can call it too.
+ * Pulls the account's live state from Stripe and stores it, the same three
+ * fields the `account.updated` webhook stores (applyAccountUpdate). Keyed by
+ * account id.
  */
 export async function syncConnectAccount(accountId: string): Promise<ConnectStatus> {
   const account = await stripeClient().accounts.retrieve(accountId);
-  const payoutsEnabled = account.payouts_enabled === true;
-  const detailsSubmitted = account.details_submitted === true;
-  const requirementsDue =
-    (account.requirements?.currently_due?.length ?? 0) > 0 ||
-    (account.requirements?.past_due?.length ?? 0) > 0;
+  const fields = connectAccountFields(account);
 
   const admin = createAdminClient();
   const { data, error } = await admin
     .from("profiles")
-    .update({ payouts_enabled: payoutsEnabled, payout_details_submitted: detailsSubmitted })
+    .update(fields)
     .eq("stripe_account_id", accountId)
     .select("payout_restricted_at");
   if (error) {
@@ -118,10 +124,10 @@ export async function syncConnectAccount(accountId: string): Promise<ConnectStat
 
   return {
     accountId,
-    payoutsEnabled,
-    detailsSubmitted,
+    payoutsEnabled: fields.payouts_enabled,
+    detailsSubmitted: fields.payout_details_submitted,
     restricted: Boolean(data?.[0]?.payout_restricted_at),
-    requirementsDue,
+    requirementsDue: fields.payout_requirements_due,
   };
 }
 
@@ -138,26 +144,35 @@ export async function sellerCanPublish(userId: string): Promise<boolean> {
 }
 
 /** Where the seller's payout setup stands; null with the stub provider,
- *  which has no gate. */
+ *  which has no gate. A failed read is reported and counts as setup not
+ *  started, as it always has: the publish gate refuses rather than lets a
+ *  seller through on an outage. */
 export async function getPayoutSetupState(userId: string): Promise<PayoutSetupState | null> {
   const { getPaymentProvider } = await import("./provider");
   if (getPaymentProvider().name !== "stripe") return null;
-  return payoutSetupState(await getConnectStatus(userId));
+  try {
+    return payoutSetupState(await getConnectStatus(userId));
+  } catch (error) {
+    reportError("[connect] payout setup read failed", { userId, error });
+    return "not_started";
+  }
 }
 
-/** The seller's stored Connect state — no Stripe round-trip. */
+/** The seller's stored Connect state — no Stripe round-trip. A failed read
+ *  throws: a page must say it couldn't check, never show "Not set up". */
 export async function getConnectStatus(userId: string): Promise<ConnectStatus> {
   const admin = createAdminClient();
-  const { data } = await admin
+  const { data, error } = await admin
     .from("profiles")
-    .select("stripe_account_id, payouts_enabled, payout_details_submitted, payout_restricted_at")
+    .select("stripe_account_id, payouts_enabled, payout_details_submitted, payout_restricted_at, payout_requirements_due")
     .eq("id", userId)
     .maybeSingle();
+  if (error) throw new Error(`Payout setup read failed: ${error.message}`);
   return {
     accountId: data?.stripe_account_id ?? null,
     payoutsEnabled: data?.payouts_enabled ?? false,
     detailsSubmitted: data?.payout_details_submitted ?? false,
     restricted: Boolean(data?.payout_restricted_at),
-    requirementsDue: false,
+    requirementsDue: data?.payout_requirements_due ?? null,
   };
 }

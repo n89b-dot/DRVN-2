@@ -27,8 +27,10 @@ begin
 
   -- 20261108100000: whether setup has started, and the day-14 restriction,
   -- come from Stripe and the money worker, never the account holder.
+  -- 20261218120000: so does whether Stripe still needs something.
   if new.payout_details_submitted is distinct from old.payout_details_submitted
-     or new.payout_restricted_at is distinct from old.payout_restricted_at then
+     or new.payout_restricted_at is distinct from old.payout_restricted_at
+     or new.payout_requirements_due is distinct from old.payout_requirements_due then
     raise exception 'payout setup state is set by Stripe onboarding, not by the account holder'
       using errcode = '42501';
   end if;

@@ -435,36 +435,26 @@ test.describe.serial("authenticated matrix @ 390x844", () => {
     }
   });
 
-  // N77 (OS-W33, Neil's ruling): partB has had an offer, so the ledger
+  // N77 (OS-W33, Neil's ruling): partB has had an offer, so My listings
   // withdraws it instead of deleting it — the record and its offer history
-  // stay, archived.
-  test("seller withdraws a listing with offers from the ledger, keeping its record", async ({ page }) => {
+  // stay. Withdraw is the one name (7.2b): the row then reads "Withdrawn".
+  test("seller withdraws a listing with offers from its More, keeping its record", async ({ page }) => {
     await signIn(page, seller);
     await page.goto("/listings");
-    // Lifecycle actions live in the listing's disclosed detail row.
-    const toggle = page
-      .getByRole("row")
-      .filter({ hasText: partB })
-      .first()
-      .getByRole("button", { name: /^(Show|Hide) offers on / });
-    await toggle.click();
-    const detail = page.locator(`#${await toggle.getAttribute("aria-controls")}`);
-    await expect(detail.getByRole("button", { name: /^delete$/i })).toHaveCount(0);
-    await detail.getByRole("button", { name: /^withdraw$/i }).click();
+    await page.getByRole("button", { name: `More for ${partB}` }).click();
+    const menu = page.getByRole("menu", { name: `More for ${partB}` });
+    await expect(menu.getByRole("menuitem", { name: /^delete/i })).toHaveCount(0);
+    await menu.getByRole("menuitem", { name: /^withdraw/i }).click();
 
     const dialog = page.getByRole("dialog");
-    await dialog.getByRole("button", { name: /withdraw listing/i }).click();
+    await dialog.getByRole("button", { name: "Withdraw it" }).click();
     await expect(dialog).toBeHidden();
 
-    // Kept, archived: it is in the Archived register, not gone.
+    // Kept, withdrawn: it is under Withdrawn, not gone.
     await expect
       .poll(async () => {
         await page.goto("/listings?register=archived");
-        return page
-          .getByRole("row")
-          .filter({ hasText: partB })
-          .filter({ has: page.getByRole("button", { name: /^(Show|Hide) offers on / }) })
-          .count();
+        return page.getByRole("listitem").filter({ hasText: partB }).filter({ hasText: "Withdrawn" }).count();
       }, { timeout: 30_000 })
       .toBeGreaterThan(0);
   });

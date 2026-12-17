@@ -39,7 +39,8 @@ import { offerHistoryFromRounds, type HistoryMandate, type OfferRound } from "@/
 
 import { OffersHead } from "../offers-head";
 import { loadOffersList, OffersListPane, offersQuery, parseOffersParams } from "../offers-list";
-import { dayTimeSaid, timeLeftSaid } from "@/lib/format";
+import { dayTimeIn, timeLeftSaid } from "@/lib/format";
+import { readerTimeZone } from "@/lib/viewer-timezone-server";
 import { cardDeliveryLabel } from "@/lib/marketplace/delivery";
 import { againstAsking, liveAmountCents } from "@/lib/offer-amount";
 import { carTitle } from "@/lib/vehicles/label";
@@ -75,6 +76,7 @@ export default async function OfferThreadPage({
   // The list beside the offer keeps its own state from the URL.
   const listParams = parseOffersParams(await searchParams);
   const supabase = await getPageClient();
+  const zone = await readerTimeZone();
   const user = await getViewer();
   if (!user) redirect(`/login?next=${encodeURIComponent(`/offers/${id}`)}`);
 
@@ -291,7 +293,7 @@ export default async function OfferThreadPage({
   // What the dateline says depends on how the offer stands: a live offer
   // expires; a settled one says what happened and when — never "Expired"
   // with a future date on an offer that was withdrawn or accepted.
-  const stamp = (iso: string | null | undefined) => (iso ? dayTimeSaid(iso) : null);
+  const stamp = (iso: string | null | undefined) => (iso ? dayTimeIn(iso, zone) : null);
   const settledAt: Record<string, [string, string | null | undefined]> = {
     accepted: ["Accepted", offer.responded_at],
     declined: ["Declined", offer.responded_at],
@@ -330,7 +332,7 @@ export default async function OfferThreadPage({
         paneLabel={`Offer on ${listing.title}`}
         back={{ href: backToList, label: "All offers" }}
         head={<OffersHead waiting={list.attention} as="p" />}
-        inbox={<OffersListPane data={list} params={listParams} activeId={offer.id} />}
+        inbox={<OffersListPane data={list} params={listParams} activeId={offer.id} zone={zone} />}
       >
         {/* One white block: who and where it stands, then the figure live
             now against asking (it leads), the part, the decision, then the
@@ -434,7 +436,7 @@ export default async function OfferThreadPage({
               <OfferRoundRow
                 key={i}
                 who={entry.label}
-                when={dayTimeSaid(entry.at)}
+                when={dayTimeIn(entry.at, zone)}
                 viaAgent={entry.viaAgent}
                 reason={entry.reason}
               />
@@ -459,7 +461,7 @@ export default async function OfferThreadPage({
                   me={m.sender_id === user.id}
                   who={m.sender_id === user.id ? "You" : counterpartyName}
                   when={m.created_at}
-                  whenLabel={dayTimeSaid(m.created_at)}
+                  whenLabel={dayTimeIn(m.created_at, zone)}
                 >
                   <MessageBubble>{m.body}</MessageBubble>
                 </MessageRun>
