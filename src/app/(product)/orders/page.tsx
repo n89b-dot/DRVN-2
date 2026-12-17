@@ -436,7 +436,7 @@ export default async function OrdersPage({
           role="alert"
           title="Your orders didn't load"
           after={
-            <ButtonLink variant="live" href={withParams("/orders", params, {})} className="mt-3">
+            <ButtonLink variant="live" href={withParams("/orders", params, {})}>
               Try again
             </ButtonLink>
           }

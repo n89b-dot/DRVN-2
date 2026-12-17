@@ -406,7 +406,7 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
       "New route group/section composed almost entirely from existing surfaces and registry components; nav register updated for rail + Index sheet; IA decision recorded here after Mobbin reference review.",
     uxRules: ["Do not duplicate Marketplace browsing.", "Mobile Index sheet must not bloat."],
     decisions: [
-      "IA decision: Marketplace is a plain top-level route (discovery only — the family strip left it entirely); Selling is the collapsible rail group and family — Selling overview / My Listings / Offers / Orders / Payouts. Orders stays one shared surface but homes with Selling, where its operational weight is; buyers keep reaching orders from Home and notifications.",
+      "IA decision: Marketplace is a plain top-level route (discovery only — the family strip left it entirely); Selling is the collapsible rail group and family — Selling overview / My listings / Offers / Orders / Payouts. Orders stays one shared surface but homes with Selling, where its operational weight is; buyers keep reaching orders from Home and notifications.",
       "/selling composes existing capabilities only: needs-you (offers, questions, dispatch), stock tallies, ledger money, payout gating — no new browsing, no duplicated marketplace.",
       "/payouts returned from redirect-stub to a real Selling surface rendering the SAME ledger section Settings embeds (allowlisted share); configuration stays in Settings → Payments.",
       "Mobile: no bottom-nav addition — the Index sheet gained the family as a labeled group, keeping the register one tap deep without bloating it.",
@@ -773,7 +773,7 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
     existsToday: "Car photos are a plain gallery; nothing links an image region to build data.",
     changing:
       "An optional advanced feature on one (or very few) selected showcase images: hotspots linked to existing build entries, revealed through an `Explore this build`-style interaction.",
-    surfaces: ["/cars/[slug]", "/garage/[id]/edit"],
+    surfaces: [],
     benefit: "A build becomes explorable through the car itself — tap the wheel, see the wheel spec.",
     approach:
       "Percentage-positioned hotspots referencing mod_items, accessible keyboard/touch interaction; explicitly not a post block, never on every photo.",
@@ -784,7 +784,7 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
       "Taken out of the app in 6.2c: nothing is drawn inside a car's photo (W-9, DESIGN.md). The pins already stored, their table and replace_car_showcase are kept; nothing reads or writes them.",
     ],
     validation:
-      "0045 applied twice (8-pin trigger cap, visibility-following RLS); live run on a public build: 'Explore this build' toggle → staggered pins → part card with label verified by screenshot; owner editor (photo picker, click-to-pin, mod-linked labels) code-complete under the car edit sheet.",
+      "Taken out of the app in 6.2c: no page draws or edits pins, and the app's own types for them went in 7.2c. Built and checked before then (0045), and kept here as history.",
   },
   {
     id: "share-cards",

@@ -78,7 +78,8 @@ test("a build change from the agent is saved only when the member confirms it", 
     await expect(page.locator("#main").getByText(/From your agent: check the new line/)).toBeVisible();
     await expect(page.locator(`input[value="Clubsport springs"]`).first()).toBeVisible();
     expect((await admin.from("mod_items").select("id").eq("car_id", carId)).data).toHaveLength(2);
-    await page.locator("#mods").getByRole("button", { name: /save the build/i }).click();
+    // One Save changes, in the bar, saves the details and the lines (7.2c).
+    await page.getByTestId("action-footer").getByRole("button", { name: "Save changes" }).click();
     await expect.poll(async () => (await admin.from("mod_items").select("id").eq("id", editId)).data?.length).toBe(1);
   } finally {
     await db.end();

@@ -64,7 +64,7 @@ Guard: `supabase/tests/payout_requirements_due_guard.sql` checks the rights, the
 
 | File | Applied to |
 | --- | --- |
-| `20261218120000_payout_requirements_due.sql` | not applied |
+| `20261218120000_payout_requirements_due.sql` | shared-dev 2026-12-16; staging 2026-12-16 |
 
 ## December 18 — a partial refund's notices show their dollars
 
