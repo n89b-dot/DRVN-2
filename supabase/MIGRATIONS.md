@@ -174,13 +174,13 @@ The day-10 clock (`begin_dispute_sla_refund`) and the not-received clock (`not_r
 
 ## December 21 — a case can't close or reopen while its refund is on its way
 
-`20261221210000_case_refund_bound.sql`. Adds one column, two functions and two triggers, and restates one function. Changes no row and drops nothing. A refund for a case could be reserved (by the day-10 clock, an accepted offer or staff), and before the card provider answered, the buyer could close the case or staff resolve it for the seller. The refund then still went out against a decision for the seller. A reopened case could also be closed by an earlier case's refund.
+`20261221210000_case_refund_bound.sql`. Adds one column, two functions and two triggers, and restates two functions. Changes no row and drops nothing. A refund for a case could be reserved (by the day-10 clock, an accepted offer or staff), and before the card provider answered, the buyer could close the case or staff resolve it for the seller. The refund then still went out against a decision for the seller. A reopened case could also be closed by an earlier case's refund.
 
-- `refund_operations.dispute_opened_at` records the case a refund was reserved under. Trigger `refund_operations_stamp_case` stamps it on insert.
+- `refund_operations.dispute_opened_at` records the case a refund was reserved under. Trigger `refund_operations_stamp_case` stamps it on insert. A replacement for a refund that failed late (`begin_refund_replacement`) carries the original refund's case, none included, and is never stamped.
 - `settle_refund_operation` closes the case only when the order is still in that case.
 - Trigger `orders_case_refund_close_guard` (`private.guard_case_refund_close`) works under the order's row lock. While a refund on the order is on its way, it refuses a close without a refund (`closed_by_buyer`, `admin_resolved`) and an admin reopening. This holds for every path.
 
-`supabase/tests/case_close_refund_guard.sql` covers it, including two sessions: a buyer's close waiting on the day-10 clock's reservation is refused once the reservation commits.
+`supabase/tests/case_close_refund_guard.sql` covers it, including two sessions: a buyer's close waiting on the day-10 clock's reservation is refused once the reservation commits. `supabase/tests/refund_replacement_case_guard.sql` covers replacements.
 
 **Order with the app:** either order. Both closing actions already show the database's message.
 

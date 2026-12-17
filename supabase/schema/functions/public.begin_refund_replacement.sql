@@ -46,11 +46,13 @@ begin
  -- that creates its replacement. Keep all original provider evidence intact.
  update public.refund_operations set status='failed',updated_at=now() where id=f.id;
  insert into public.refund_operations(id,order_id,payment_reference,amount_cents,currency,remaining_before_cents,
- reason,requested_by,actor_role,idempotency_key,status,resolve_dispute,dispute_outcome,replaces_adjustment_id,replacement_transfer_reference,created_at)
+ reason,requested_by,actor_role,idempotency_key,status,resolve_dispute,dispute_outcome,dispute_opened_at,replaces_adjustment_id,replacement_transfer_reference,created_at)
  values(result_id,o.id,f.payment_reference,a.refund_amount_cents,f.currency,o.total_cents-o.refunded_cents,
  'Admin refund: Replacement for failed refund '||a.refund_reference,'admin:'||p_actor,'admin',
- 'refund:replacement:'||result_id,'requested',f.resolve_dispute,f.dispute_outcome,a.id,source,clock_timestamp());
+ 'refund:replacement:'||result_id,'requested',f.resolve_dispute,f.dispute_outcome,f.dispute_opened_at,a.id,source,clock_timestamp());
  return result_id;
 end $function$;
+
+comment on function public.begin_refund_replacement(p_recovery uuid, p_actor uuid) is 'Replaces a refund that failed late at the provider; the replacement carries the original''s case, none included (20261221210000).';
 
 grant execute on function public.begin_refund_replacement(p_recovery uuid, p_actor uuid) to service_role;

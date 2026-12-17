@@ -7,7 +7,9 @@ CREATE OR REPLACE FUNCTION private.stamp_refund_case()
  SET search_path TO 'public', 'pg_temp'
 AS $function$
 begin
-  if new.dispute_opened_at is null then
+  -- A replacement carries its original's case, none included
+  -- (begin_refund_replacement): never the case open when it is replaced.
+  if new.dispute_opened_at is null and new.replaces_adjustment_id is null then
     select o.disputed_at into new.dispute_opened_at
       from public.orders o where o.id = new.order_id and o.status = 'disputed';
   end if;

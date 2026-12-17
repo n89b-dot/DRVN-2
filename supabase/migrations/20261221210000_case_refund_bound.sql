@@ -10,7 +10,9 @@
 --
 --   * refund_operations.dispute_opened_at: the case (orders.disputed_at) a
 --     refund was reserved under, stamped on insert by
---     private.stamp_refund_case.
+--     private.stamp_refund_case. A replacement (begin_refund_replacement,
+--     restated) carries its original's case, none included, and is never
+--     stamped.
 --   * settle_refund_operation closes the case only when it is still that
 --     case. Restated from 20261007100400's lineage with that one condition.
 --   * private.guard_case_refund_close, on orders: under the order's row lock,
@@ -31,7 +33,9 @@ security definer
 set search_path to 'public', 'pg_temp'
 as $$
 begin
-  if new.dispute_opened_at is null then
+  -- A replacement carries its original's case, none included
+  -- (begin_refund_replacement): never the case open when it is replaced.
+  if new.dispute_opened_at is null and new.replaces_adjustment_id is null then
     select o.disputed_at into new.dispute_opened_at
       from public.orders o where o.id = new.order_id and o.status = 'disputed';
   end if;
@@ -336,3 +340,61 @@ begin
     'fee_refunded_delta', v_fee_after - v_order.platform_fee_refunded_cents);
 end;
 $function$;
+
+-- Restated from 20261124180000 with one change: the replacement carries the
+-- original refund's case (dispute_opened_at), none included.
+CREATE OR REPLACE FUNCTION public.begin_refund_replacement(p_recovery uuid, p_actor uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare r public.payment_recoveries; a public.refund_lifecycle_adjustments;
+ f public.refund_operations; proof public.refund_recredit_proofs;
+ o public.orders; previous public.refund_operations; result_id uuid:=gen_random_uuid(); due integer; source text;
+begin
+ if not exists(select 1 from public.admin_users where user_id=p_actor and role='admin') then raise exception 'Administrator required'; end if;
+ select * into strict r from public.payment_recoveries where id=p_recovery;
+ -- Serialize all new reservations on this order, including ordinary refunds.
+ select * into strict o from public.orders where id=r.order_id for update;
+ select * into strict r from public.payment_recoveries where id=p_recovery for update;
+ if r.kind<>'refund_late_failure' or r.status<>'open' then raise exception 'Open late-refund case required'; end if;
+ select * into strict a from public.refund_lifecycle_adjustments where refund_reference=substring(r.recovery_key from length('refund-late-failure:')+1);
+ select * into strict f from public.refund_operations where id=a.refund_operation_id for update;
+ select * into strict proof from public.refund_recredit_proofs where adjustment_id=a.id and recovery_id=r.id;
+ if f.order_id<>o.id or f.provider_status not in ('failed','canceled') then raise exception 'Failed refund identity required'; end if;
+ select * into previous from public.refund_operations where replaces_adjustment_id=a.id order by created_at desc,id desc limit 1;
+ if found then
+  -- Never issue another refund for an uncertain, settled or late-failed attempt.
+  if previous.status<>'failed' or previous.effects_completed_at is not null then return previous.id; end if;
+  if previous.provider_status is null or previous.provider_status not in ('failed','canceled') then raise exception 'Reconcile the previous replacement before retrying'; end if;
+ end if;
+ if exists(select 1 from public.refund_operations where order_id=o.id and id<>f.id and status in
+ ('requested','provider_pending','provider_succeeded','effects_pending','reversal_pending','recovery_required')) then
+  raise exception 'Finish other refund operations before replacing this refund';
+ end if;
+ if exists(select 1 from public.payment_recoveries where order_id=o.id and kind='refund_lifecycle_unresolved' and status='open') then raise exception 'Reconcile other provider refund evidence before replacement'; end if;
+ if o.refunded_cents+a.refund_amount_cents>o.total_cents then raise exception 'Replacement exceeds the remaining buyer obligation'; end if;
+ if proof.amount_cents=0 and (o.transfer_reference is not null or exists(
+  select 1 from public.transfer_intents where order_id=o.id and (status<>'cancelled' or provider_call_may_have_occurred or transfer_reference is not null)
+ )) then raise exception 'A later or uncertain seller payout requires reconciliation before zero-obligation replacement'; end if;
+ source:=case when proof.amount_cents>0 then proof.recredit_transfer_reference else null end;
+ due:=case when source is null then 0 else
+ least(o.total_cents-o.platform_fee_cents,round((o.refunded_cents+a.refund_amount_cents)::numeric*(o.total_cents-o.platform_fee_cents)/greatest(o.total_cents,1)))
+ -least(o.total_cents-o.platform_fee_cents,round(o.refunded_cents::numeric*(o.total_cents-o.platform_fee_cents)/greatest(o.total_cents,1))) end;
+ if proof.amount_cents>0 and due<>proof.amount_cents then
+  raise exception 'Seller allocation changed; reconcile the partial-refund rounding before replacement';
+ end if;
+ -- Release only this definitively failed reservation, in the same transaction
+ -- that creates its replacement. Keep all original provider evidence intact.
+ update public.refund_operations set status='failed',updated_at=now() where id=f.id;
+ insert into public.refund_operations(id,order_id,payment_reference,amount_cents,currency,remaining_before_cents,
+ reason,requested_by,actor_role,idempotency_key,status,resolve_dispute,dispute_outcome,dispute_opened_at,replaces_adjustment_id,replacement_transfer_reference,created_at)
+ values(result_id,o.id,f.payment_reference,a.refund_amount_cents,f.currency,o.total_cents-o.refunded_cents,
+ 'Admin refund: Replacement for failed refund '||a.refund_reference,'admin:'||p_actor,'admin',
+ 'refund:replacement:'||result_id,'requested',f.resolve_dispute,f.dispute_outcome,f.dispute_opened_at,a.id,source,clock_timestamp());
+ return result_id;
+end $function$;
+
+comment on function public.begin_refund_replacement(uuid, uuid) is
+  'Replaces a refund that failed late at the provider; the replacement carries the original''s case, none included (20261221210000).';
