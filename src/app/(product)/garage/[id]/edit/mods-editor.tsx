@@ -25,7 +25,7 @@ import {
   TileHead,
 } from "@/components/ui";
 import type { ModItem, ModOrigin, ModStatus } from "@/lib/database.types";
-import { dateSaid } from "@/lib/format";
+import { dayIn } from "@/lib/format";
 import { useHydrated } from "@/lib/hooks/useHydrated";
 import {
   isLowConfidence,
@@ -265,9 +265,9 @@ export function ModsEditor({
   onDirty,
 }: {
   carId: string;
-  /** The reader's time zone, from the page (VIEWER_TZ_COOKIE), so "Off
-   *  since" draws the same day on the server and in the browser. */
-  timeZone: string;
+  /** The reader's zone, readerTimeZone()'s answer passed from the page, so
+   *  "Off since" draws the same day on the server and in the browser. */
+  timeZone: string | null;
   /** On Manage, the page's one Save changes saves these lines with the
    *  details. Without it (the garage's Mods tab) the editor has its own. */
   handle?: Ref<ModsHandle>;
@@ -1020,7 +1020,7 @@ export function ModsEditor({
                 <SectionLabel className="shrink-0">
                   {row.origin === "stock" && "Stock · "}
                   {row.removed_at
-                    ? `Off since ${dateSaid(row.removed_at, timeZone)}`
+                    ? `Off since ${dayIn(row.removed_at, timeZone)}`
                     : "Coming off when you save"}
                 </SectionLabel>
                 <span className="modrow__foot">

@@ -6,7 +6,6 @@ import { useActionState, useId, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 
 import {
-  Badge,
   Block,
   Button,
   Checkbox,
@@ -254,22 +253,21 @@ export function CheckoutSteps({
     countryLabel(address.country),
   ].filter(Boolean);
 
+  // Where the buyer is, at the top of the step's first block: the two steps
+  // on one line, a tick once Shipping is done and the current one in ink.
+  const steps = (
+    <Stepper
+      flow="row"
+      label="Checkout progress"
+      steps={[
+        { label: "Shipping", state: paymentStep ? "done" : "now" },
+        { label: "Payment", state: paymentStep ? "now" : "todo" },
+      ]}
+    />
+  );
+
   return (
     <div className="grid gap-4">
-      {/* The system's documented step recipe (auto-numbered 01/02, live
-          numeral on the current step) — checkout previously hand-rolled a
-          dot-separated microlabel list while `.steps` had zero call sites. */}
-      <Stepper
-        label="Checkout progress"
-        steps={[
-          {
-            label: "Shipping",
-            state: paymentStep ? "done" : "now",
-            end: paymentStep ? <Badge tone="ok">Done</Badge> : undefined,
-          },
-          { label: "Payment", state: paymentStep ? "now" : "todo" },
-        ]}
-      />
 
       {/* Address form ↔ payment review is the app's largest single content
           swap; the crossfade keeps it reading as one continuous flow rather
@@ -290,6 +288,7 @@ export function CheckoutSteps({
               previous anatomy scattered four identical "Change" controls,
               three of which did the same thing. */}
           <Block className="grid gap-3">
+            {steps}
             <TileHead label={<>Delivery &amp; contact</>} end={<TextLink onClick={() => setEditingAddress(true)} className="shrink-0">
                 Edit
               </TextLink>} />
@@ -382,10 +381,13 @@ export function CheckoutSteps({
       ) : (
         <motion.div
           key="address"
+          className="grid gap-4"
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0, transition: { ...springs.spatial, opacity: transitions.standard } }}
           exit={{ opacity: 0, transition: transitions.fast }}
         >
+          {/* The steps in a block of their own, above the form's, as drawn. */}
+          <Block>{steps}</Block>
           <Block
             as="form"
             action={(fd) => {
@@ -436,11 +438,10 @@ export function CheckoutSteps({
               anyway. No password, no signup step — the emailed link that
               follows is what proves the address and sets the account up. */}
           {needsEmail && (
-            <fieldset className="grid gap-3 border-0 p-0">
+            <fieldset className="fieldset">
               <SectionLabel
                 as="legend"
                 variant="heading"
-                className="mb-1"
               >Where to send it</SectionLabel>
               <TextField
                 id="checkout-email"
@@ -495,8 +496,8 @@ export function CheckoutSteps({
             </FieldHint>
           )}
 
-          <fieldset className="grid gap-3 border-0 p-0">
-            <SectionLabel as="legend" variant="heading" className="mb-1">
+          <fieldset className="fieldset">
+            <SectionLabel as="legend" variant="heading">
               {collection ? "Who's collecting" : "Where it ships"}
             </SectionLabel>
 

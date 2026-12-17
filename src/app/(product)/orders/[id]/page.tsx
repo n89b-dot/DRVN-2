@@ -29,6 +29,7 @@ import {
 } from "@/components/ui";
 import {
   ConditionSummary,
+  conditionSummaryDraws,
   type ConditionSnapshot,
 } from "@/components/condition-summary";
 import {
@@ -43,6 +44,8 @@ import { addBusinessDays } from "@/lib/domain/business-days";
 import { pickupHandoffState } from "@/lib/domain/pickup-handoff";
 import { fitmentLabel, readCommercialSnapshot } from "@/features/commerce/snapshot";
 import { signEvidenceUrls } from "@/lib/evidence-urls";
+import { dayIn, dayTimeIn } from "@/lib/format";
+import { readerTimeZone } from "@/lib/viewer-timezone-server";
 import { formatPrice } from "@/lib/payments/fee";
 import { adjustmentsByOrder } from "@/lib/payments/adjustments";
 import { orderCarry, readSellerCarry } from "@/lib/payments/carry";
@@ -65,7 +68,7 @@ import {
   EscalateDisputeButton,
   ReportProblemForm,
 } from "./disputes";
-import { orderTop } from "./order-top";
+import { orderTop, returnStateWord } from "./order-top";
 import { RefundOfferDialog } from "./refund-offer-dialog";
 import { CancelOrder } from "@/features/commerce/cancel-order";
 import { DispatchForm, ReceivedButton } from "./fulfilment";
@@ -105,6 +108,8 @@ export default async function OrderDetailPage({
 }) {
   const { id } = await params;
   const { placed, skipped, processing } = await searchParams;
+  // Every date and deadline below is in the reader's zone (UTC, said so, before it is known).
+  const zone = await readerTimeZone();
 
   const supabase = await getPageClient();
   const user = await getViewer();
@@ -366,9 +371,11 @@ export default async function OrderDetailPage({
           ? `From a ${carTitle(snap.sourceCar)}`
           : null,
       ].filter(Boolean);
-      return { item, snapshot, snap, photos, partBits };
+      // An empty snapshot draws nothing: count it as none.
+      const condition = conditionSummaryDraws(snapshot, snap?.listing.category, snap?.listing.subcategory) ? snapshot : null;
+      return { item, snapshot: condition, snap, photos, partBits };
     })
-    .filter(({ snapshot, photos, partBits }) => Boolean(snapshot) || photos.length > 0 || partBits.length > 0);
+    .filter(({ snapshot, photos, partBits }) => snapshot !== null || photos.length > 0 || partBits.length > 0);
 
   const addedTo = new Map<string, { title: string; slug: string }>();
   for (const row of addedRows ?? []) {
@@ -432,6 +439,7 @@ export default async function OrderDetailPage({
   // The top of the order (OrderNext): the sentence, the deadline and the one
   // black button, from the order's state and which side is reading.
   const top = orderTop({
+    zone,
     order,
     isSeller,
     nowMs,
@@ -592,7 +600,7 @@ export default async function OrderDetailPage({
                   ? "It still hasn't been handed over."
                   : "The seller hasn't made it available in time."
                 : "It's past the latest delivery date."}{" "}
-              You can report it never arrived until {notReceivedClosesAt.toLocaleDateString()}. The
+              You can report it never arrived until {dayIn(notReceivedClosesAt, zone)}. The
               seller then has {SELLER_RESPONSE_DAYS} business days to add tracking or refund you.{" "}
               <TextLink href="/protection">How protection works</TextLink>
             </>
@@ -603,7 +611,7 @@ export default async function OrderDetailPage({
                   ? "It should be handed over by "
                   : "The seller should make it available by "
                 : "It should arrive by "}
-              {notReceivedOpensAt.toLocaleDateString()}. If it hasn&apos;t, you can report it from then.
+              {dayIn(notReceivedOpensAt, zone)}. If it hasn&apos;t, you can report it from then.
             </>
           ) : top.note === "not_received_closed" ? (
             "The window to report it never arrived has closed. Message the seller if something isn't right."
@@ -652,7 +660,7 @@ export default async function OrderDetailPage({
               <Note>
                 Opened{" "}
                 {order.disputed_at
-                  ? new Date(order.disputed_at).toLocaleDateString()
+                  ? dayIn(order.disputed_at, zone)
                   : ""}
                 {isBuyer ? " by you" : ` by ${counterpartyName}`}
               </Note>
@@ -665,8 +673,8 @@ export default async function OrderDetailPage({
               {sellerResponseDueBy && !order.dispute_escalated_at && (
                 <Note>
                   {sellerResponseOverdue
-                    ? `Seller response was due ${sellerResponseDueBy.toLocaleDateString()} — either side can ask DRVN to step in${escalationClosesAt ? ` until ${escalationClosesAt.toLocaleDateString()}` : ""}.`
-                    : `Seller response due by ${sellerResponseDueBy.toLocaleDateString()} (${SELLER_RESPONSE_DAYS} business days). Escalation to DRVN opens after that.`}
+                    ? `Seller response was due ${dayIn(sellerResponseDueBy, zone)} — either side can ask DRVN to step in${escalationClosesAt ? ` until ${dayIn(escalationClosesAt, zone)}` : ""}.`
+                    : `Seller response due by ${dayIn(sellerResponseDueBy, zone)} (${SELLER_RESPONSE_DAYS} business days). Escalation to DRVN opens after that.`}
                 </Note>
               )}
               {caseBeforeDispatch && order.dispute_category === "item_not_received" && (
@@ -726,7 +734,7 @@ export default async function OrderDetailPage({
                       ? `The seller offered a refund of ${formatPrice(order.refund_offer_cents)}.`
                       : `You offered a refund of ${formatPrice(order.refund_offer_cents)} — waiting on the buyer.`}
                     {offerExpiresAt
-                      ? ` The offer expires ${offerExpiresAt.toLocaleString()} (${REFUND_OFFER_HOURS} hours).`
+                      ? ` The offer ends ${dayTimeIn(offerExpiresAt, zone)} (${REFUND_OFFER_HOURS} hours).`
                       : ""}
                   </Note>
                 </div>
@@ -789,7 +797,7 @@ export default async function OrderDetailPage({
                           : "muted"
                     }
                   >
-                    {activeReturn.status.replace(/_/g, " ")}
+                    {returnStateWord(activeReturn.status)}
                   </Badge>
                 }
               />
@@ -806,7 +814,7 @@ export default async function OrderDetailPage({
                 ["approved", "awaiting_shipment"].includes(activeReturn.status) && (
                   <Note>
                     {isBuyer ? "Ship it back by " : "Buyer ships by "}
-                    {new Date(activeReturn.ship_by).toLocaleDateString()} or the
+                    {dayIn(activeReturn.ship_by, zone)} or the
                     return lapses.
                   </Note>
                 )}
@@ -814,7 +822,7 @@ export default async function OrderDetailPage({
                 activeReturn.status === "delivered" && (
                   <Note>
                     {isSeller ? "Confirm or flag it by " : "The seller has until "}
-                    {new Date(activeReturn.seller_respond_by).toLocaleString()} —
+                    {dayTimeIn(activeReturn.seller_respond_by, zone)} —
                     silence releases the agreed refund automatically.
                   </Note>
                 )}
@@ -1152,7 +1160,7 @@ export default async function OrderDetailPage({
                           {latest.description}
                           {latest.city ? ` — ${latest.city}${latest.state ? `, ${latest.state}` : ""}` : ""}
                           {" · "}
-                          {new Date(latest.occurred_at).toLocaleDateString()}
+                          {dayIn(latest.occurred_at, zone)}
                         </Note>
                       )}
                     </div>
@@ -1206,7 +1214,7 @@ export default async function OrderDetailPage({
               ) : (
                 order.dispatch_by && (
                   <Note>
-                    Dispatch by {new Date(order.dispatch_by).toLocaleDateString()}.
+                    Dispatch by {dayIn(order.dispatch_by, zone)}.
                   </Note>
                 )
               )}
@@ -1272,7 +1280,7 @@ export default async function OrderDetailPage({
                 {reportWindowClosed && reportClosesAt ? (
                   <Note>
                     The {DISPUTE_WINDOW_DAYS}-day window to report a problem
-                    closed on {reportClosesAt.toLocaleDateString()}. Message
+                    closed on {dayIn(reportClosesAt, zone)}. Message
                     the seller below if something isn&apos;t right.
                   </Note>
                 ) : (
@@ -1280,7 +1288,7 @@ export default async function OrderDetailPage({
                     {reportClosesAt && (
                       <Note>
                         You can report a problem until{" "}
-                        {reportClosesAt.toLocaleDateString()} —{" "}
+                        {dayIn(reportClosesAt, zone)} —{" "}
                         {DISPUTE_WINDOW_DAYS} days after delivery.
                       </Note>
                     )}
@@ -1300,6 +1308,7 @@ export default async function OrderDetailPage({
                   orderId={id}
                   windowDays={frozenPolicy.windowDays}
                   deadline={shopReturnDeadline.toISOString()}
+                  zone={zone}
                 />
               </div>
             </Block>

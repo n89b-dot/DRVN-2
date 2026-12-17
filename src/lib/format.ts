@@ -154,7 +154,8 @@ export function timeSaid(at: string | number | Date, timeZone?: string): string 
 export function dateSaid(at: string | number | Date, timeZone?: string, now: Date = new Date()): string {
   const year = (d: Date) => d.toLocaleDateString("en-US", { timeZone, year: "numeric" });
   const date = new Date(at);
-  return date.toLocaleDateString(undefined, {
+  // One locale, so a client component draws the same words on the server and in the browser.
+  return date.toLocaleDateString("en-US", {
     timeZone,
     month: "short",
     day: "numeric",
@@ -164,5 +165,23 @@ export function dateSaid(at: string | number | Date, timeZone?: string, now: Dat
 
 /** A day and a clock time: "Sep 24, 1:53 PM". */
 export function dayTimeSaid(at: string | number | Date, timeZone?: string): string {
-  return new Date(at).toLocaleString(undefined, { timeZone, day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  return new Date(at).toLocaleString("en-US", { timeZone, day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+}
+
+/**
+ * A day in the reader's zone ("Dec 18"), for a deadline or a date on an
+ * order. With the zone not known yet, UTC's day: a day alone needs no label.
+ * `zone` is readerTimeZone()'s answer, passed down from the page.
+ */
+export function dayIn(at: string | number | Date, zone: string | null, now?: Date): string {
+  return dateSaid(at, zone ?? "UTC", now);
+}
+
+/**
+ * A day and a time in the reader's zone ("Dec 18, 5:43 PM"). With the zone
+ * not known yet, UTC, and the time says so ("Dec 18, 10:43 PM UTC"): a
+ * deadline in the server's zone would mislead.
+ */
+export function dayTimeIn(at: string | number | Date, zone: string | null): string {
+  return zone ? dayTimeSaid(at, zone) : `${dayTimeSaid(at, "UTC")} UTC`;
 }
