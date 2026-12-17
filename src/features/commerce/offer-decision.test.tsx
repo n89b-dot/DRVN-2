@@ -194,6 +194,57 @@ describe("the time left to answer", () => {
   });
 });
 
+/** The offer page's plate, as drawn: no second "Offer from", Accept the
+ *  wide black button with Counter and Pass beside it, the rule under them
+ *  (round 9, C1 review). */
+describe("the offer page's decision", () => {
+  it("starts at the choices and says the rule under them", () => {
+    act(() => {
+      root ??= createRoot(host);
+      root.render(
+        <OfferDecision
+          offerId="00000000-0000-4000-8000-000000000001"
+          status="open"
+          amountCents={130000}
+          counterAmountCents={null}
+          expiresAt={new Date(Date.now() + 20.5 * 3_600_000).toISOString()}
+          incoming
+          counterpartyName="Sam Buyer"
+          round={1}
+          block
+          amountShown={false}
+          askingCents={145000}
+        />,
+      );
+    });
+    expect(host.textContent).not.toContain("Offer from");
+    const choices = host.querySelector(".offercard__choices");
+    expect([...(choices?.querySelectorAll("button") ?? [])].map((b) => b.textContent)).toEqual(["Accept $1,300", "Counter", "Pass"]);
+    expect(choices?.querySelector("button")?.className).toContain("btn--live");
+    const rule = host.querySelector(".offercard")?.lastElementChild;
+    expect(choices!.compareDocumentPosition(rule!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(rule?.textContent).toBe("Answer in 20 hours. A counter can never be above your asking price.");
+  });
+
+  it("in a conversation still says who it is from, above the choices", () => {
+    act(() => {
+      root ??= createRoot(host);
+      root.render(
+        <OfferDecision
+          offerId="00000000-0000-4000-8000-000000000001"
+          status="open"
+          amountCents={130000}
+          counterAmountCents={null}
+          incoming
+          counterpartyName="Sam Buyer"
+          round={1}
+        />,
+      );
+    });
+    expect(host.textContent).toContain("Offer from Sam Buyer");
+  });
+});
+
 /** The counter replaces the choices, one black button at a time, and says
  *  its two ends with a needle between them (round 9, findings 15 and 16). */
 describe("writing a counter", () => {

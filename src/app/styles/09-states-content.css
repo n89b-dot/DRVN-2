@@ -1539,6 +1539,25 @@
     font-size: var(--text-small);
     color: var(--ink-3);
   }
+  /* The decision's choices: the black one is the wide one, the grey ones
+     beside it. On a phone the black one takes its own row and the grey
+     ones share the next, so none is ever left on a line alone. */
+  .offercard__choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .offercard__choices > .btn--live {
+    flex: 1 1 auto;
+  }
+  @media (max-width: 767px) {
+    .offercard__choices > .btn {
+      flex: 1 1 0;
+    }
+    .offercard__choices > .btn--live {
+      flex: 1 1 100%;
+    }
+  }
 
   /* ---------- SplitView inbox: a list beside the one thing open ----------
      Messages, and an offer beside the offers list. Two columns only when

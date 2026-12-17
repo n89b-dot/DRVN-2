@@ -1481,8 +1481,8 @@ Offers, orders, deals and the agent.
 
 ### OfferCard
 
-- **Job:** A live offer as a card — eyebrow, amount, note, and a slot for the decision buttons.
-- **Use it for:** Visual shell for OfferDecision, in a conversation and on the offer page.
+- **Job:** A live offer as a card — eyebrow, amount, note, a slot for the decision's choices (`.offercard__choices`: the black one wide, the grey ones beside it; on a phone the black one has its own row), and the rule under them.
+- **Use it for:** Visual shell for OfferDecision, in a conversation and on the offer page. On the offer page leave out the eyebrow (the head says who and where it stands) and say the rule under the choices.
 - **Built from:** [SectionLabel](#sectionlabel)
 - **Used by:** components [OfferDecision](#offerdecision)
 - **Import:** `@/components/commerce` (Buying and selling)

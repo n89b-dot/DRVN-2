@@ -163,15 +163,21 @@ export function OfferCard({
   eyebrow,
   amount,
   note,
+  rule,
   move = false,
   block = false,
   children,
 }: {
-  eyebrow: ReactNode;
+  /** Who and where it stands. Left out where the page already says it
+   *  (the offer page's head). */
+  eyebrow?: ReactNode;
   /** Left out where the page already leads with the amount (the offer
    *  page's figure). */
   amount?: ReactNode;
   note?: ReactNode;
+  /** The rule under the choices, as the offer page draws it: how long is
+   *  left, and what a counter can be. */
+  rule?: ReactNode;
   /** It's the reader's decision. */
   move?: boolean;
   /** Full-width plate on a record page (the offer page) instead of a
@@ -182,12 +188,15 @@ export function OfferCard({
 }) {
   return (
     <div className={cx("offercard", move && "offercard--move", block && "offercard--block")}>
-      <div className="offercard__top">
-        <SectionLabel>{eyebrow}</SectionLabel>
-        {amount != null && <span className="offercard__amount">{amount}</span>}
-      </div>
+      {(eyebrow != null || amount != null) && (
+        <div className="offercard__top">
+          {eyebrow != null && <SectionLabel>{eyebrow}</SectionLabel>}
+          {amount != null && <span className="offercard__amount">{amount}</span>}
+        </div>
+      )}
       {note && <p className="offercard__note">{note}</p>}
       {children}
+      {rule && <p className="offercard__note">{rule}</p>}
     </div>
   );
 }

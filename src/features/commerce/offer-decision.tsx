@@ -136,7 +136,7 @@ export function OfferDecision({
   let note: string;
   if (incoming && !countered) {
     eyebrow = `Offer from ${counterpartyName}${what}`;
-    note = expires ? `Answer ${expires}.` : "Your move.";
+    note = `${expires ? `Answer ${expires}.` : "Your move."} A counter can never be above your asking price.`;
   } else if (incoming) {
     eyebrow = `You countered${what}`;
     note = `Waiting on ${counterpartyName} to take your ${formatPrice(counterAmountCents!)} counter or walk away.`;
@@ -256,12 +256,22 @@ export function OfferDecision({
   const canCounter = sellerCounter || (!incoming && countered && buyerOffersLeft !== 0);
 
   return (
-    <OfferCard eyebrow={eyebrow} amount={amountShown ? formatPrice(live) : undefined} note={note} move={move} block={block}>
+    // On the offer page the head already says who the offer is from and
+    // where it stands, so the plate starts at the choices, and the rule is
+    // said under them, as drawn.
+    <OfferCard
+      eyebrow={block ? undefined : eyebrow}
+      amount={amountShown ? formatPrice(live) : undefined}
+      note={block ? undefined : note}
+      rule={block ? note : undefined}
+      move={move}
+      block={block}
+    >
       <div ref={box} className="contents">
         {canCounter && showCounter ? (
           counterForm
         ) : (
-          <div className="flex flex-wrap gap-2">
+          <div className="offercard__choices">
             {sellerCounter && (
               <>
                 <Button variant="live" loading={responding} pendingLabel="Accepting…" onClick={() => post(respond, { decision: "accepted" })}>
