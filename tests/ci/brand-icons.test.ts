@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { ICON_COLOURS, iconSvg } from "../../scripts/brand-icons.mjs";
 
-import manifest from "./manifest";
+import manifest from "@/app/manifest";
 
 const root = process.cwd();
 const tokens = readFileSync(join(root, "src/app/styles/00-tokens-base.css"), "utf8");

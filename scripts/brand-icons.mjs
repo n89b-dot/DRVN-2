@@ -12,7 +12,7 @@
 //   public/icons/icon-192.png, icon-512.png, maskable-512.png   the manifest's
 //
 // The colours are DESIGN.md's tokens, written out: an icon is drawn without
-// the stylesheet. src/app/brand-icons.test.ts checks them against
+// the stylesheet. tests/ci/brand-icons.test.ts checks them against
 // 00-tokens-base.css.
 import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
