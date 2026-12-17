@@ -188,9 +188,9 @@ const transitions = (page: Page) =>
  *  its place (its first placement), so a miss says what moved. */
 async function watchFirstPlacement(page: Page, name: string) {
   await page.evaluate((title) => {
-    const w = window as unknown as { e2eFirst: string | null; e2eFirstAsked: number | null };
+    const w = window as unknown as { e2eFirst: string | null; e2eFirstOff: number | null };
     w.e2eFirst = null;
-    w.e2eFirstAsked = null;
+    w.e2eFirstOff = null;
     const real = window.scrollTo.bind(window);
     window.scrollTo = ((options?: ScrollToOptions | number, y?: number) => {
       if (w.e2eFirst === null) {
@@ -199,7 +199,9 @@ async function watchFirstPlacement(page: Page, name: string) {
         const at = tiles.findIndex((tile) => tile.querySelector("h2, h3")?.textContent?.trim() === title);
         const tile = tiles[at];
         const asked = typeof options === "number" ? y : options?.top;
-        w.e2eFirstAsked = Number(asked);
+        // How far the part is from where its place on the wall puts it: 0
+        // once its place applies (a transition held it at the wall's top).
+        if (list && tile) w.e2eFirstOff = tile.getBoundingClientRect().top - list.getBoundingClientRect().top - Number.parseFloat(tile.style.getPropertyValue("--y") || "0");
         w.e2eFirst = tile
           ? `asked ${Math.round(Number(asked))} from ${Math.round(window.scrollY)}; the part's tile ${at + 1} of ${tiles.length} at ${Math.round(tile.getBoundingClientRect().top + window.scrollY)} (--x ${tile.style.getPropertyValue("--x") || "none"}, --y ${tile.style.getPropertyValue("--y") || "none"}); wall ${list?.hasAttribute("data-placed") ? "placed" : "not placed"}, ${list?.clientWidth}px wide, ${list?.style.getPropertyValue("height") || "no"} height`
           : `asked ${Math.round(Number(asked))}; the part's tile not drawn (${tiles.length} tiles)`;
@@ -333,17 +335,13 @@ for (const reduce of [false, true]) {
       }
       const landed = await page.evaluate(() => window.scrollY);
       expect(Math.abs(landed - left), `Back lands on the place left, ${left}, not ${landed}`).toBeLessThanOrEqual(2);
-      // And nearly at once: the first place the wall asks for is within a
-      // line of the place left, so the member sees no jump of a row. (With
-      // reduce motion it was a row and more: a tile's new place started a
-      // 0.01ms transition, and Back measured its start, 684px short.) A tile
-      // above can still settle by a line as its text or photo comes in
-      // (18px in Firefox), and the hold puts that right.
-      const asked = await page.evaluate(() => (window as unknown as { e2eFirstAsked: number | null }).e2eFirstAsked);
-      expect(
-        Math.abs(Number(asked) - left),
-        `Back first asks for the place left, ${left}, within a line — first placement: ${await firstPlacement(page)}`
-      ).toBeLessThanOrEqual(32);
+      // As Back first measures the part, it stands at its place on the wall
+      // (with reduce motion it did not: a tile's new place started a 0.01ms
+      // transition, and Back measured it at the wall's top, 684px short).
+      // The first place asked can still be short by what the tiles above
+      // have yet to settle (18 to 58px in Firefox); the hold puts that right.
+      const off = await page.evaluate(() => (window as unknown as { e2eFirstOff: number | null }).e2eFirstOff);
+      expect(Math.abs(Number(off)), `Back first measures the part at its place on the wall — first placement: ${await firstPlacement(page)}`).toBeLessThanOrEqual(2);
       await expectSettled(page, wall);
       expect(errors, "no script error").toEqual([]);
     } finally {
