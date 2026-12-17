@@ -203,7 +203,17 @@ for (const reduce of [false, true]) {
       await page.goBack();
       await expect(page).toHaveURL(/\/home$/);
       const back = wall.getByRole("listitem").filter({ hasText: name });
-      await expect(back.getByRole("link", { name, exact: true }), "the part is on screen again").toBeInViewport();
+      try {
+        await expect(back.getByRole("link", { name, exact: true }), "the part is on screen again").toBeInViewport();
+      } catch (error) {
+        // Say where the page is and where the part is, so a miss can be read.
+        const where = await back.evaluate((tile, at) => {
+          const box = tile.getBoundingClientRect();
+          const entry = (window as unknown as { navigation?: { currentEntry?: { key?: string } } }).navigation?.currentEntry?.key;
+          return `left at ${at}, now at ${Math.round(window.scrollY)}; the part's tile at ${Math.round(box.top + window.scrollY)} (${Math.round(box.top)} on screen, ${Math.round(box.height)} tall); page ${document.documentElement.scrollHeight} tall; history entry ${entry ?? "unknown"}`;
+        }, left);
+        throw new Error(`${error instanceof Error ? error.message.split("\n")[0] : String(error)} — ${where}`);
+      }
       const landed = await page.evaluate(() => window.scrollY);
       expect(Math.abs(landed - left), `Back lands on the place left, ${left}, not ${landed}`).toBeLessThanOrEqual(2);
       await expectSettled(page, wall);
