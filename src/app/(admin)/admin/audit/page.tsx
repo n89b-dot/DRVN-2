@@ -88,6 +88,9 @@ const OPERATION_STATE: Record<OpenOperation["state"], string> = {
   refund_failed: "refund refused by provider",
 };
 
+/** How many operations awaiting reconciliation the page lists, newest first. */
+const OPEN_OPS_SHOWN = 50;
+
 export default async function AdminAuditPage({
   searchParams,
 }: {
@@ -109,7 +112,9 @@ export default async function AdminAuditPage({
     ? (subject as AdminAuditSubjectType)
     : undefined;
   const page = Math.max(0, Number.parseInt(pageParam ?? "0", 10) || 0);
-  const [pendingOps, { rows, hasMore }] = await Promise.all([getOpenOperations(), getAuditLog({
+  // One past the list's length: if it comes back, there are more than the
+  // list shows, and the head says so rather than giving the list's length.
+  const [pendingRead, { rows, hasMore }] = await Promise.all([getOpenOperations(OPEN_OPS_SHOWN + 1), getAuditLog({
     action,
     actorQuery: actor,
     subjectType,
@@ -117,6 +122,9 @@ export default async function AdminAuditPage({
     from: fromIso,
     to: toIso,
   })]);
+
+  const pendingOps = pendingRead.slice(0, OPEN_OPS_SHOWN);
+  const morePending = pendingRead.length > OPEN_OPS_SHOWN;
 
   const link = (overrides: Record<string, string | undefined>) => {
     const params = { action, actor, subject: subjectType, from, to, ...overrides };
@@ -133,7 +141,10 @@ export default async function AdminAuditPage({
           {pendingOps.length > 0 ? (
             <>
               <strong>
-                {pendingOps.length} {pendingOps.length === 1 ? "operation needs" : "operations need"} reconciling,
+                {morePending
+                  ? `More than ${OPEN_OPS_SHOWN} operations need`
+                  : `${pendingOps.length} ${pendingOps.length === 1 ? "operation needs" : "operations need"}`}{" "}
+                reconciling,
               </strong>{" "}
               every action below is on record.
             </>
