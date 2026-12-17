@@ -194,11 +194,16 @@ export default async function PayoutsPage({
         {accountFirst && <AccountBlock account={account} />}
 
         {!ledger ? (
-          <Block quiet as="section" aria-label="Your earnings">
-            <EmptyState title="We couldn't load your earnings just now" action={<ButtonLink href="/payouts">Try again</ButtonLink>}>
-              Your sales and payouts are unaffected. This page reads them again when you try.
-            </EmptyState>
-          </Block>
+          <>
+            <Block quiet as="section" aria-label="Your earnings">
+              <EmptyState title="We couldn't load your earnings just now" action={<ButtonLink href="/payouts">Try again</ButtonLink>}>
+                Your sales and payouts are unaffected. This page reads them again when you try.
+              </EmptyState>
+            </Block>
+            {/* The account is its own read: Update payout details stays
+                when the earnings don't load. */}
+            {flowing && !accountFirst && <AccountBlock account={account} />}
+          </>
         ) : lines.length === 0 ? (
           <>
             <Block quiet as="section" aria-label="Your earnings">

@@ -115,3 +115,13 @@ describe("cleared money says where its transfer stands (item 4)", () => {
     expect(html).toContain("the transfer to Stripe is held up");
   });
 });
+
+describe("the payout account is its own read (item 7)", () => {
+  it("keeps the account block and Update payout details when the earnings can't be read", async () => {
+    state.ledger = null;
+    const html = await render();
+    expect(html).toContain("We couldn&#x27;t load your earnings just now");
+    expect(html).toContain("Payout account");
+    expect(html).toContain("Update payout details");
+  });
+});
