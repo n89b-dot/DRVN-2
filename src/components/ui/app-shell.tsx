@@ -37,7 +37,7 @@ import {
  * one piece (ChosenPiece) that travels to the new row when you change page.
  *
  * Selling is a section: the row is a real link to /selling, with a chevron
- * beside it for the management rows (My Listings, Offers, Orders, Payouts).
+ * beside it for the management rows (My listings, Offers, Orders, Payouts).
  * They unfold on the selling pages and fold elsewhere; a tap overrides that
  * until the reader moves between selling and other pages. Folded (or in the
  * 72px menu) the Selling row stands in for them, black while you are on one,

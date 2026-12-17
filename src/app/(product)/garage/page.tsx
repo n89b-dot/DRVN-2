@@ -15,6 +15,7 @@ import {
 import { countPartsForCars } from "@/lib/cars/part-count";
 import { getPageClient as createClient, getViewer } from "@/lib/supabase/page-context";
 import { requiredRead } from "@/lib/supabase/required-read";
+import { readerTimeZone } from "@/lib/viewer-timezone-server";
 
 import { AddCarForm } from "./add-car-form";
 import { GarageCarCard } from "./garage-car-card";
@@ -43,6 +44,7 @@ export default async function GaragePage({
   const user = await getViewer();
 
   const cars = await loadGarageCars(supabase, user!.id);
+  const timeZone = await readerTimeZone();
   const focusedId = cars.find((c) => c.id === carParam)?.id;
 
   if (!focusedId) {
@@ -126,7 +128,7 @@ export default async function GaragePage({
       label: "Mods",
       panel: (
         <div className="mt-6">
-          <ModsEditor carId={focused.id} carMake={focused.make} initialMods={mods ?? []} initialRevision={revision ?? ""} />
+          <ModsEditor carId={focused.id} carMake={focused.make} initialMods={mods ?? []} initialRevision={revision ?? ""} timeZone={timeZone} />
         </div>
       ),
     },

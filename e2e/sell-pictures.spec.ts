@@ -210,7 +210,7 @@ test("sell pictures: a new listing, an imported draft and an edit, at 390, 1024 
             } else {
               await expect(page.locator("#publish-checklist")).toHaveCount(0);
               await expect(main.getByRole("heading", { name: "Start from scratch", exact: true })).toHaveCount(0);
-              await expect(bar).toContainText("Editing a live listing");
+              await expect(bar).toContainText("Changes show on the market as soon as you save.");
               await expect(bar.getByRole("button", { name: "Save draft", exact: true })).toHaveCount(0);
             }
 

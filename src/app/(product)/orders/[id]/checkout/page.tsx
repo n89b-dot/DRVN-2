@@ -3,7 +3,9 @@ import { randomUUID } from "node:crypto";
 import { notFound, redirect } from "next/navigation";
 
 import { CheckoutSteps } from "@/app/(discover)/checkout/checkout-steps";
+import { dayTimeIn } from "@/lib/format";
 import { listSavedCards } from "@/lib/payments/customers";
+import { readerTimeZone } from "@/lib/viewer-timezone-server";
 import { Rv } from "@/components/livesheet";
 import {
   Block,
@@ -149,11 +151,7 @@ export default async function CompleteOrderPage({
               {" "}
               The hold releases{" "}
               <time dateTime={expiresSoon.toISOString()}>
-                {expiresSoon.toLocaleString(undefined, {
-                  weekday: "short",
-                  hour: "numeric",
-                  minute: "2-digit",
-                })}
+                {dayTimeIn(expiresSoon, await readerTimeZone())}
               </time>
               .
             </>

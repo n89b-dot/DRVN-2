@@ -50,7 +50,6 @@ export type NotificationsViewProps = {
   notice?: string;
   noticeId?: string;
   unlinkedUnread: string[];
-  timeZone: string;
 };
 
 /** The query string for a choice of filter, and the page. */
@@ -71,7 +70,7 @@ export function notificationsHref(show: Show, page = 1) {
  * all as read while anything is unread, one row of filters and one list
  * grouped Today · Yesterday · Earlier. A failed read is said, with Try again.
  */
-export function NotificationsView({ show, page, days, failed, nothingEver, hasMore, unreadTotal, notice, noticeId, unlinkedUnread, timeZone }: NotificationsViewProps) {
+export function NotificationsView({ show, page, days, failed, nothingEver, hasMore, unreadTotal, notice, noticeId, unlinkedUnread }: NotificationsViewProps) {
   return (
     // The three header destinations (cart, notifications, saved) share one
     // measure, so moving between the bar's icons doesn't jump the content.
@@ -93,7 +92,7 @@ export function NotificationsView({ show, page, days, failed, nothingEver, hasMo
           className="mb-4"
           after={
             noticeId && UUID_RE.test(noticeId) ? (
-              <ButtonLink href={`/notifications/open/${noticeId}`} prefetch={false} className="mt-2 justify-self-start">
+              <ButtonLink href={`/notifications/open/${noticeId}`} prefetch={false}>
                 Open it again
               </ButtonLink>
             ) : undefined
@@ -117,10 +116,10 @@ export function NotificationsView({ show, page, days, failed, nothingEver, hasMo
         </EmptyState>
       ) : (
         // The row sits at the block's own padding, one step (16px) above
-        // the first day: its top and bottom page margins are for a row on
-        // the page, not in a block (the sides keep the phone's bleed).
+        // the first day: in a block a filter row has no page margins
+        // (06-cards-feeds; the sides keep the phone's bleed).
         <Block className="grid gap-4">
-          <FilterGroup ariaLabel="Show" scroll className="!my-0">
+          <FilterGroup ariaLabel="Show" scroll>
             {/* On a phone the chosen filter can be off the edge: bring it into view. */}
             <ScrollActiveIntoView />
             <FilterLink href={notificationsHref("all")} selected={show === "all"}>
@@ -173,7 +172,7 @@ export function NotificationsView({ show, page, days, failed, nothingEver, hasMo
         </Block>
       )}
 
-      <NoticesOpened unlinkedUnread={unlinkedUnread} timeZone={timeZone} />
+      <NoticesOpened unlinkedUnread={unlinkedUnread} />
 
       {/* "Choose what notifies you" once: the empty state's button when there
           is nothing, the foot otherwise. */}

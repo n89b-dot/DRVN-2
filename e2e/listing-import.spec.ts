@@ -212,8 +212,7 @@ test.describe("listing importer", () => {
       timeout: 30_000,
     });
 
-    // The live button's CSS brackets are part of its accessible name.
-    await page.getByRole("button", { name: /^\[?\s*publish\s*\]?$/i }).click();
+    await page.getByRole("button", { name: /^publish$/i }).click();
     await page.waitForURL(/\/listings\/[\w-]+$/, { timeout: 30_000 });
   });
 

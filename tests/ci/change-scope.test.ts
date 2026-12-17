@@ -29,7 +29,7 @@ afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
 describe("which paths are documents (plan 2 A0)", () => {
   it.each([
     "docs/plans/2026-11-remediation-record.md",
-    "docs/design/agent-a3/buyer-760.png",
+    "docs/design/screen-760.png",
     "docs/remediation-evidence/2026-09-05/csp-browsers.jsonl",
     "docs/readiness-progress/index.html",
     "README.md",

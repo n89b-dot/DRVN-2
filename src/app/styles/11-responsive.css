@@ -83,10 +83,6 @@
     /* Bottom-surface contract: safe-area on the bar itself… */
     padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
   }
-  .has-savebar {
-    /* …and matching clearance (bar + air + safe area) on the page. */
-    padding-bottom: calc(var(--bottom-surface-h, 80px) + 12px + env(safe-area-inset-bottom, 0px));
-  }
   .ghostrow {
     grid-template-columns: 44px 1fr;
   }
@@ -151,9 +147,6 @@
     width: var(--touch);
     height: var(--touch);
   }
-  .bar__link--roomy {
-    display: none;
-  }
   /* From here down the bar is icon furniture — Settings has already folded
      into the index, so the trigger sheds its label too and the folded rules
      alone say "index". The accessible name still reads "Open/Close the
@@ -186,6 +179,13 @@
   }
   .order__img {
     align-self: center;
+  }
+  .rowlist .order__img {
+    align-self: start;
+  }
+  .order__below {
+    grid-column: 1 / -1;
+    padding-left: 0;
   }
   .order__actions {
     grid-column: 3;

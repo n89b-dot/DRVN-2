@@ -192,7 +192,7 @@ test.describe.serial("mobile remediation", () => {
     // Editable lines only — the column-caption header shares `.modrow`.
     const rows = page.getByTestId("mod-line");
     if ((await rows.count()) === 0) {
-      await page.getByRole("button", { name: /add a line manually/i }).click();
+      await page.getByRole("button", { name: "+ Add a line", exact: true }).click();
     }
     const row = rows.first();
     await expect(row, "the editor must hold at least one mod line").toBeVisible();
@@ -249,33 +249,20 @@ test.describe.serial("mobile remediation", () => {
     }
   });
 
-  test("mods editor: the commit row stacks and goes full width on a phone", async ({ page }) => {
+  test("car edit: one Save changes, floating at the foot of the screen at every width (7.2c)", async ({ page }) => {
     await signIn(page, owner);
     await page.goto(carEditPath);
 
-    const saverow = page.getByTestId("action-footer").first();
-    await expect(saverow).toBeVisible();
-
+    const bar = page.getByTestId("action-footer");
+    await expect(bar).toHaveCount(1);
+    await expect(page.getByRole("button", { name: "Save changes" })).toHaveCount(1);
     for (const width of [375, 1024]) {
       await resizeTo(page, width);
-
-      const shape = await saverow.evaluate((el) => {
-        const btn = [...el.querySelectorAll<HTMLElement>("button")].find((b) => b.textContent?.includes("Save the build"))!;
-        return {
-          flexDirection: getComputedStyle(el).flexDirection,
-          rowWidth: el.getBoundingClientRect().width,
-          btnWidth: btn.getBoundingClientRect().width,
-        };
-      });
-      const share = shape.btnWidth / shape.rowWidth;
-
-      if (width === 375) {
-        expect(shape.flexDirection, `.saverow must stack @ ${width}`).toBe("column");
-        expect(share, `commit button share of the row @ ${width}`).toBeGreaterThanOrEqual(0.9);
-      } else {
-        expect(shape.flexDirection, `.saverow must be one line @ ${width}`).toBe("row");
-        expect(share, `commit button share of the row @ ${width}`).toBeLessThan(0.6);
-      }
+      const save = bar.getByRole("button", { name: "Save changes" });
+      await expect(save, `Save changes in view @ ${width}`).toBeInViewport();
+      const box = (await save.boundingBox())!;
+      expect(box.height, `Save changes tap height @ ${width}`).toBeGreaterThanOrEqual(40);
+      expect(box.x + box.width, `Save changes inside the screen @ ${width}`).toBeLessThanOrEqual(width);
     }
   });
 

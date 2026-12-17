@@ -10,6 +10,7 @@ import {
   removeSavedCard,
 } from "@/features/commerce/payment-methods";
 import type { CommerceState } from "@/features/commerce/actions";
+import { savedCardName } from "@/lib/payments/card-brand";
 import type { SavedCard } from "@/lib/payments/customers";
 import {
   Button,
@@ -30,10 +31,6 @@ import {
 } from "@/components/ui";
 
 import { setupAlreadySaved } from "./card-setup";
-
-function cardName(card: SavedCard) {
-  return card.kind === "link" ? "Link" : `${card.brand.charAt(0).toUpperCase()}${card.brand.slice(1)} •••• ${card.last4}`;
-}
 
 /**
  * P22 — saved cards in Settings. Reference pass: Preply (concise section),
@@ -93,7 +90,7 @@ export function PaymentMethods({ cards }: { cards: SavedCard[] }) {
               actions={
                 // Asks first (7.2): a removed card has to be typed in again.
                 <ConfirmDialog
-                  title={`Remove ${cardName(card)}?`}
+                  title={`Remove ${savedCardName(card)}?`}
                   consequences="It comes off your saved cards. You can add it again at checkout or here."
                   confirmLabel="Remove card"
                   cancelLabel="Keep it"
@@ -108,8 +105,8 @@ export function PaymentMethods({ cards }: { cards: SavedCard[] }) {
               }
             >
               <span className="min-w-0">
-                <RowTitle as="span" className="block uppercase">
-                  {cardName(card)}
+                <RowTitle as="span" className="block">
+                  {savedCardName(card)}
                 </RowTitle>
                 <RowMeta as="span" className="block truncate">
                   {card.kind === "link"

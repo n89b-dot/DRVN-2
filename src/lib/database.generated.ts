@@ -4591,6 +4591,7 @@ export type Database = {
           main_car_id: string | null
           notification_prefs: Json
           payout_details_submitted: boolean
+          payout_requirements_due: boolean | null
           payout_restricted_at: string | null
           payouts_enabled: boolean
           profile_type: string
@@ -4619,6 +4620,7 @@ export type Database = {
           main_car_id?: string | null
           notification_prefs?: Json
           payout_details_submitted?: boolean
+          payout_requirements_due?: boolean | null
           payout_restricted_at?: string | null
           payouts_enabled?: boolean
           profile_type?: string
@@ -4647,6 +4649,7 @@ export type Database = {
           main_car_id?: string | null
           notification_prefs?: Json
           payout_details_submitted?: boolean
+          payout_requirements_due?: boolean | null
           payout_restricted_at?: string | null
           payouts_enabled?: boolean
           profile_type?: string

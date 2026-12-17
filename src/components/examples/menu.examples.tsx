@@ -62,3 +62,44 @@ export const Actions: Example = {
     />
   ),
 };
+
+export const ActionsWithHints: Example = {
+  name: "A listing's More: each row says what it does",
+  render: () => (
+    <Menu
+      label="More for the 992 GT3 centre-lock wheels"
+      opener={<Icon name="more" className="h-5 w-5" />}
+      round
+      form="actions"
+      items={[
+        { key: "pause", label: "Pause", hint: "Hide it from the market, keep everything", onSelect: () => {} },
+        { key: "sold", label: "Mark sold", hint: "Sold off DRVN — this can't be undone", onSelect: () => {} },
+        { key: "withdraw", label: "Withdraw", hint: "Ends its offers and tells the buyers", onSelect: () => {} },
+        { key: "delete", label: "Delete", hint: "Only while nobody has made an offer", onSelect: () => {} },
+      ]}
+    />
+  ),
+};
+
+export const Pill: Example = {
+  name: "A list's Sort: the opener a grey pill with the chosen words",
+  render: () => (
+    <span className="flex items-center gap-2 text-dim">
+      Sort
+      <Menu
+        label="Sorted by Top offer. Change the order"
+        opener="Top offer"
+        chevron
+        pill
+        form="choice"
+        chosen="top_offer"
+        items={[
+          { key: "top_offer", label: "Top offer", href: "#top-offer" },
+          { key: "views", label: "Views", href: "#views" },
+          { key: "watch", label: "Watching", href: "#watching" },
+          { key: "asking", label: "Asking", href: "#asking" },
+        ]}
+      />
+    </span>
+  ),
+};

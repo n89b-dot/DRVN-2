@@ -53,6 +53,29 @@ function answerTone(answer: ChecklistAnswer): BadgeTone {
  * real question text via checklistRows(); without them this falls back to
  * humanized raw keys so a snapshot from a deleted listing still reads.
  */
+function summaryRows(snapshot: NonNullable<ConditionSnapshot>, category?: string | null, subcategory?: string | null) {
+  return category
+    ? checklistRows(category, subcategory ?? null, snapshot.checklist ?? null)
+    : rawChecklistRows(snapshot.checklist);
+}
+
+/** Whether ConditionSummary draws anything for this snapshot: a grade, a
+ *  condition, a checklist answer or notes. A heading over it can ask first,
+ *  so an empty snapshot leaves no heading with nothing under it. */
+export function conditionSummaryDraws(
+  snapshot: ConditionSnapshot | null | undefined,
+  category?: string | null,
+  subcategory?: string | null,
+): boolean {
+  if (!snapshot) return false;
+  return (
+    Boolean(snapshot.grade) ||
+    Boolean(snapshot.condition) ||
+    summaryRows(snapshot, category, subcategory).length > 0 ||
+    Boolean(snapshot.compatibility_notes)
+  );
+}
+
 export function ConditionSummary({
   snapshot,
   category,
@@ -66,18 +89,8 @@ export function ConditionSummary({
   label?: string;
   note?: string;
 }) {
-  if (!snapshot) return null;
-
-  const rows = category
-    ? checklistRows(category, subcategory ?? null, snapshot.checklist ?? null)
-    : rawChecklistRows(snapshot.checklist);
-
-  const hasContent =
-    Boolean(snapshot.grade) ||
-    Boolean(snapshot.condition) ||
-    rows.length > 0 ||
-    Boolean(snapshot.compatibility_notes);
-  if (!hasContent) return null;
+  if (!snapshot || !conditionSummaryDraws(snapshot, category, subcategory)) return null;
+  const rows = summaryRows(snapshot, category, subcategory);
 
   return (
     <div>

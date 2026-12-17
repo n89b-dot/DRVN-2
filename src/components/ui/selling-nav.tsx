@@ -7,7 +7,7 @@ import { FAMILY_HREFS, SELLING_FAMILY, type FamilyKey } from "./nav-routes";
 import { ScrollActiveIntoView } from "./scroll-active";
 
 /**
- * The Selling family's local register — Selling | My Listings | Offers |
+ * The Selling family's local register — Selling | My listings | Offers |
  * Orders | Payouts, one interaction apart from anywhere a seller operates
  * (brief §J). Marketplace surfaces no longer carry this strip: discovery
  * pages are for buying, and their local navigation is categories and filters.

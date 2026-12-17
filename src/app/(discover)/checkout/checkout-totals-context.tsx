@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 
 import { checkoutTotals, type CheckoutTotals } from "@/features/commerce/checkout-totals";
 import { formatPrice } from "@/lib/payments/fee";
-import { SummaryLine } from "@/components/ui";
+import { Readout, RowMeta, SectionLabel, SummaryLine } from "@/components/ui";
 
 /**
  * The checkout page's summaries (the desktop aside and the phone's collapsed
@@ -74,7 +74,22 @@ export function CheckoutHeadlineTotal({ className }: { className?: string }) {
   return <b className={className}>{totals?.total}</b>;
 }
 
-/** Parts / Shipping / You pay — the summary rows every surface shares. */
+/** The total, said once at the top of the summary: "You pay" over the
+ *  figure. Until the address's rates are in it says "So far", with what is
+ *  still to come under the figure. */
+export function CheckoutHeadline() {
+  const totals = useContext(Ctx)?.totals;
+  if (!totals) return null;
+  return (
+    <div>
+      <SectionLabel className="block">{totals.complete ? "You pay" : "So far"}</SectionLabel>
+      <Readout cents={totals.totalCents} size="m" />
+      {!totals.complete && <RowMeta className="block">+ shipping from your address</RowMeta>}
+    </div>
+  );
+}
+
+/** Parts / Shipping: the lines under the total, which every summary shares. */
 export function CheckoutTotalRows({ goodsCents }: { goodsCents: number }) {
   const ctx = useContext(Ctx);
   if (!ctx) return null;
@@ -83,7 +98,12 @@ export function CheckoutTotalRows({ goodsCents }: { goodsCents: number }) {
     <>
       <SummaryLine label="Parts" value={formatPrice(ctx.goodsCents ?? goodsCents)} />
       <SummaryLine label="Shipping" value={totals.shipping} />
-      <SummaryLine total label={totals.complete ? "You pay" : "So far"} value={totals.total} />
     </>
   );
+}
+
+/** "You pay" or "So far", for the phone's collapsed summary. */
+export function CheckoutHeadlineLabel() {
+  const totals = useContext(Ctx)?.totals;
+  return <>{totals?.complete === false ? "So far" : "You pay"}</>;
 }
