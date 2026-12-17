@@ -6,6 +6,7 @@ import {
   adminReleaseUncreatedPayment,
   adminReplaceFailedRefund,
   adminResolveRecovery,
+  adminRetryRefund,
   adminRetryDisputeRecovery,
   adminRetryCarryPayout,
   adminRetryTransfer,
@@ -202,6 +203,20 @@ export default async function AdminPaymentsPage({
                     ]}
                     submitLabel="Issue replacement refund"
                   />}
+                  {r.kind === "refund_failed" && r.status === "open" && (
+                    // 20261223090000: the card provider's refusals stop an
+                    // order's automatic refund; staff fix the cause, then
+                    // ask for it again here.
+                    <ActionDialog
+                      action={adminRetryRefund}
+                      title="Try the refund again"
+                      trigger="Try again"
+                      hidden={{ recovery_id: r.id, order_id: r.order_id ?? "" }}
+                      confirmNote="The buyer is still owed this refund. Fix what the card provider refused first. The order's automatic refund then runs again on the next pass; if it is refused again, this case says so. It stays open until the refund goes through."
+                      fields={[{ kind: "reason", name: "note", label: "What was fixed" }]}
+                      submitLabel="Try again"
+                    />
+                  )}
                   {r.status === "open" && r.paymentRequest && (
                     // Round 9: a checkout whose payment was never created.
                     // Only staff's check in Stripe can say so; an empty

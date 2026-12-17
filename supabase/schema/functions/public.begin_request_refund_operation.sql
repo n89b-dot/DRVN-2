@@ -9,6 +9,8 @@ AS $function$
 declare
   v_existing record;
   v_result jsonb;
+  v_case timestamptz;
+  v_hold text;
 begin
   if p_request_key is null or length(p_request_key) not between 1 and 200 then
     raise exception 'A refund request key is required' using errcode = '22023';
@@ -26,6 +28,22 @@ begin
     end if;
     return jsonb_build_object('ok', true, 'adopted', true,
       'operation_id', v_existing.id, 'status', v_existing.status);
+  end if;
+
+  -- An automatic refund the card provider refused stops, or waits out its
+  -- gap, for this order and case: checked here, under the order's lock.
+  -- Staff, buyers and sellers are never held.
+  if p_actor_role = 'system' then
+    select case when o.status = 'disputed' then o.disputed_at end into v_case
+      from public.orders o where o.id = p_order_id for update;
+    v_hold := private.refund_attempts_hold(p_order_id, v_case);
+    if v_hold = 'stopped' then
+      return jsonb_build_object('ok', false, 'ineligible', true, 'code', 'refund_stopped',
+        'error', 'Automatic attempts at this refund have stopped; staff have been told.');
+    elsif v_hold = 'backoff' then
+      return jsonb_build_object('ok', false, 'waiting', true, 'code', 'refund_backoff',
+        'error', 'The card provider refused this refund a moment ago; it is tried again later.');
+    end if;
   end if;
 
   v_result := public.begin_refund_operation(

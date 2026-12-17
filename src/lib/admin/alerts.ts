@@ -30,6 +30,9 @@ export type AdminAlert = {
     | "dispute_auto_refund_failed"
     | "accepted_refund_not_started"
     | "recovery_case_opened"
+    /** Sent by the database (20261223090000) when the card provider's
+     *  refusals stop an order's automatic refund. */
+    | "refund_attempts_stopped"
     | "transfer_stuck"
     | "return_delivery_unverified"
     | "media_cleanup_stuck"

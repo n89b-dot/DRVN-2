@@ -123,6 +123,10 @@ begin
     where c.settled_at is null
       and o.status in ('paid', 'refunded')
       and c.next_attempt_at <= now()
+      -- A stopped or waiting refund isn't handed out, unless the seller can
+      -- be paid now and the claim may be let go.
+      and (private.order_refund_attempts_hold(c.order_id) is null
+           or exists (select 1 from public.profiles p where p.id = o.seller_id and p.payouts_enabled))
     order by c.next_attempt_at, c.claimed_at, c.order_id
     limit v_limit
     for update of c skip locked

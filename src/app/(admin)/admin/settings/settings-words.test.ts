@@ -9,8 +9,8 @@ describe("console Settings names every job and alert (7.3a)", () => {
     expect(WORKER_FAMILIES.filter((family) => !JOB_LABEL[family])).toEqual([]);
   });
 
-  it("lists all nine alert triggers, not five", () => {
-    expect(ALERT_TRIGGERS).toHaveLength(11);
+  it("lists every alert trigger, the stopped automatic refund included", () => {
+    expect(ALERT_TRIGGERS).toHaveLength(12);
     expect(new Set(ALERT_TRIGGERS).size).toBe(ALERT_TRIGGERS.length);
   });
 });

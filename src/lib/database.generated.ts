@@ -4823,6 +4823,9 @@ export type Database = {
           dispute_outcome: string | null
           effects_completed_at: string | null
           external: boolean
+          failed_at: string | null
+          failure_cleared_at: string | null
+          failure_kind: string | null
           id: string
           idempotency_key: string
           last_error: string | null
@@ -4871,6 +4874,9 @@ export type Database = {
           dispute_outcome?: string | null
           effects_completed_at?: string | null
           external?: boolean
+          failed_at?: string | null
+          failure_cleared_at?: string | null
+          failure_kind?: string | null
           id?: string
           idempotency_key: string
           last_error?: string | null
@@ -4919,6 +4925,9 @@ export type Database = {
           dispute_outcome?: string | null
           effects_completed_at?: string | null
           external?: boolean
+          failed_at?: string | null
+          failure_cleared_at?: string | null
+          failure_kind?: string | null
           id?: string
           idempotency_key?: string
           last_error?: string | null
@@ -8760,6 +8769,12 @@ export type Database = {
       return_delivery_destination: {
         Args: { p_return: string; p_shipment: string }
         Returns: Json
+      }
+      returns_due_completion: {
+        Args: { p_limit?: number }
+        Returns: {
+          id: string
+        }[]
       }
       save_listing_creation: {
         Args: {
