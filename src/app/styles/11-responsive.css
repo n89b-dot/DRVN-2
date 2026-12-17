@@ -1,19 +1,6 @@
 /* Responsive registers — part of the Livesheet stylesheet, imported in order by
    src/app/globals.css. Unlayered breakpoint blocks; order matters. */
 @media (max-width: 720px) {
-  [data-hero] {
-    display: flow-root;
-    aspect-ratio: auto;
-    background: none;
-    overflow: visible;
-  }
-  [data-hero] video,
-  [data-hero] img {
-    position: static;
-    height: auto;
-    aspect-ratio: 16/10;
-    border-radius: var(--r-block);
-  }
   .bline {
     grid-template-columns: minmax(0, 1fr) auto;
   }
