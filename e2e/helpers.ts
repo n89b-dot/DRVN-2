@@ -285,3 +285,40 @@ export async function expectTopBarCovered(page: Page) {
     .toBe(true);
 }
 
+
+/**
+ * After a resize, wait until the layout has settled: fonts loaded, two
+ * frames drawn, and the page's width the same twice running. Then the page
+ * must not be wider than the window, and when it is, the message names
+ * what sticks out (so a picture taken straight after a resize can't hide
+ * one that really is too wide, and can't fail for one that was mid-layout).
+ */
+export async function expectSettledWithin(page: Page, width: number, what: string) {
+  const measure = () =>
+    page.evaluate(async () => {
+      await document.fonts.ready;
+      await new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+      return document.documentElement.scrollWidth;
+    });
+  let last = -1;
+  await expect
+    .poll(async () => {
+      const now = await measure();
+      const steady = now === last;
+      last = now;
+      return steady;
+    }, { message: `${what}: the layout settles after the resize`, timeout: 10_000 })
+    .toBe(true);
+  if (last <= width) return;
+  const wide = await page.evaluate((w) => {
+    const out: string[] = [];
+    for (const el of document.querySelectorAll("body *")) {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.right > w + 1 && !(el.parentElement && el.parentElement.getBoundingClientRect().right > w + 1)) {
+        out.push(`${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}.${String(el.className).trim().split(/\s+/).slice(0, 3).join(".")} (right ${Math.round(r.right)}px, ${Math.round(r.width)}px wide)`);
+      }
+    }
+    return out.slice(0, 8);
+  }, width);
+  expect(last, `${what} is ${last}px wide at ${width}px; what sticks out: ${wide.join("; ") || "nothing measurable"}`).toBeLessThanOrEqual(width);
+}

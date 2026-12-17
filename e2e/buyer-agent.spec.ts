@@ -4,6 +4,7 @@ import { Client } from "pg";
 
 import { runAgentPass, type AgentDb } from "../src/lib/agent/worker";
 import { cleanupFixtureUser, fixtureAdmin } from "./fixtures";
+import { expectSettledWithin } from "./helpers";
 
 /**
  * A3b end to end: the buyer's agent against a person selling.
@@ -105,6 +106,7 @@ test.describe("buyer agent (A3b)", () => {
   async function shoot(page: Page, name: string) {
     for (const width of [390, 1440]) {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+      await expectSettledWithin(page, width, `${name} at ${width}px`);
       await page.screenshot({ path: `test-results/design/a3a-${name}-${width}.png`, fullPage: true });
     }
     await page.setViewportSize({ width: 1280, height: 720 });

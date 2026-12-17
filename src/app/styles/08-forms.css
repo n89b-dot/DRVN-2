@@ -1152,6 +1152,9 @@
      hairline. Tokens only; the plate is the tile's second surface. */
   .agentblock {
     display: grid;
+    /* One column that never grows past the block: nothing in it (a pair
+       of fields, a long hint) can widen the form on a phone. */
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
     padding: 16px;
     background: var(--canvas-2);
