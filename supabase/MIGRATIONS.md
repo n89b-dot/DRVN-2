@@ -49,6 +49,16 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 20 — accepting a refund offer claims it and reserves its refund in one step
+
+`20261220100000_refund_offer_claim.sql`. Adds three functions and restates one trigger function. Changes no row and drops nothing. `public.claim_refund_offer` locks the order and checks that the offer the buyer saw (its time and amount) still stands for them, has not expired, and that no other refund is on its way; it reserves the refund under the offer's request key and only then claims the offer. Accepting again adopts the same refund. `public.guard_order_dispute` now refuses to replace a claimed offer: a new amount, or the offer standing again while its refund is on its way. `public.claimed_refund_offers_due` and `public.resume_claimed_refund_offer` let the worker start a claimed offer's refund again when none is on its way and nothing has moved for ten minutes, under the claim's own request key. `supabase/tests/refund_offer_claim_guard.sql` covers it.
+
+**Order with the app:** migration first. The new app calls the new functions. The old app's separate claim still works; the trigger stops a claimed offer being replaced either way.
+
+| File | Applied to |
+| --- | --- |
+| `20261220100000_refund_offer_claim.sql` | not applied |
+
 ## December 20 — the day-10 refund of an unanswered dispute checks the dispute again as it reserves
 
 `20261220090000_dispute_sla_refund_rechecked.sql`. Adds one function and two private helpers. Changes no row and drops nothing. The day-10 sweep (`src/lib/payments/dispute-sla.ts`) now reserves its refund through `public.begin_dispute_sla_refund`, which locks the order and, in the same step, requires the same case (its `disputed_at`) to be still open, at least ten days old and unanswered: no standing or accepted refund offer, no bank chargeback, no return under way, no refund on its way, something left to refund, and for a not-received case no valid tracking. The refund is keyed to the case, so a second pass adopts it. `private.order_has_active_return` and `private.order_refund_in_flight` say what a return under way and a refund on its way mean, for this function and the ones after it. `supabase/tests/dispute_sla_refund_guard.sql` covers it.

@@ -107,21 +107,10 @@ export async function processDisputeSla(admin: Admin): Promise<DisputeSlaSummary
       continue;
     }
     if (unsettled.length) continue;
-    // An accepted offer claims itself by clearing its time and keeping its
-    // amount. With no refund on its way, the acceptance stopped between the
-    // claim and the refund starting: not silence, so never auto-refunded,
-    // but nothing will finish it on its own. Once, to an admin.
-    if (order.refund_offer_cents != null) {
-      await sendAdminAlert({
-        kind: "accepted_refund_not_started",
-        title: "An accepted refund never started",
-        detail: "The buyer accepted a refund offer, but no refund was started. The order page says it is being made.",
-        orderId: order.id,
-        amountCents: order.refund_offer_cents,
-        dedupKey: `accepted_refund_not_started:${order.id}`,
-      });
-      continue;
-    }
+    // An accepted offer (its amount kept, its time cleared) is not silence.
+    // Its refund is reserved as it is claimed; one the card provider refused
+    // is started again by the dispute clocks (claimed_refund_offers_due).
+    if (order.refund_offer_cents != null) continue;
     // N6 (20261107210300): adding valid tracking is the seller's answer to a
     // not-received case, so it isn't silence. The case is with support.
     // Unknown reads as answered, like the return check above.

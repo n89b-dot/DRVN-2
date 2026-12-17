@@ -7189,6 +7189,20 @@ export type Database = {
         Args: { p_bucket: string; p_path: string }
         Returns: Json
       }
+      claim_refund_offer: {
+        Args: {
+          p_actor_role: string
+          p_buyer: string
+          p_cents: number
+          p_offered_at: string
+          p_order: string
+          p_payment_reference: string
+          p_reason: string
+          p_request_key: string
+          p_requested_by: string
+        }
+        Returns: Json
+      }
       claim_refund_replacement_provider: {
         Args: { p_operation: string }
         Returns: string
@@ -7298,6 +7312,12 @@ export type Database = {
         }
       }
       claim_unmapped_payment_requests: { Args: never; Returns: Json }
+      claimed_refund_offers_due: {
+        Args: { p_limit?: number }
+        Returns: {
+          order_id: string
+        }[]
+      }
       complete_listing_creation: {
         Args: { p_listing: string; p_payload_hash: string; p_request: string }
         Returns: boolean
@@ -8672,6 +8692,16 @@ export type Database = {
           p_return: string
           p_seller: string
           p_ship_days?: number
+        }
+        Returns: Json
+      }
+      resume_claimed_refund_offer: {
+        Args: {
+          p_actor_role: string
+          p_order: string
+          p_payment_reference: string
+          p_reason: string
+          p_requested_by: string
         }
         Returns: Json
       }

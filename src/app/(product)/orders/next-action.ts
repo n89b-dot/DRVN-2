@@ -58,9 +58,9 @@ export type NextActionInput = {
   refund_offer_expires_at?: string | null;
 };
 
-/** Where a dispute stands, before any return: DRVN deciding, a refund offer
- *  standing (an expired offer is no offer, N92), an accepted offer's refund
- *  being made, or open. */
+/** Where a dispute stands, before any return: an accepted offer's refund
+ *  being made, DRVN deciding, a refund offer standing (an expired offer is
+ *  no offer, N92), or open. */
 export type DisputeTurn =
   | { kind: "escalated" }
   | { kind: "offer"; cents: number; endsAt: Date | null }
@@ -68,13 +68,14 @@ export type DisputeTurn =
   | { kind: "open" };
 
 export function disputeTurn(order: NextActionInput, nowMs: number): DisputeTurn {
-  if (order.dispute_escalated_at) return { kind: "escalated" };
   const cents = order.refund_offer_cents ?? null;
   const endsAt = order.refund_offer_expires_at ? new Date(order.refund_offer_expires_at) : null;
-  // An offer stands only with its own time and before it ends. An amount
-  // with no time is an offer the buyer accepted, claimed while its refund is
-  // made (acceptRefund nulls the time): never offered again.
+  // An amount with no time is an offer the buyer accepted, claimed while its
+  // refund is made (claim_refund_offer nulls the time): never offered again,
+  // and it settles the case even when DRVN had been asked to step in.
   if (cents && !order.refund_offered_at) return { kind: "refunding", cents };
+  if (order.dispute_escalated_at) return { kind: "escalated" };
+  // An offer stands only with its own time and before it ends.
   if (cents && endsAt && endsAt.getTime() > nowMs) return { kind: "offer", cents, endsAt };
   return { kind: "open" };
 }

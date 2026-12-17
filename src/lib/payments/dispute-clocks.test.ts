@@ -23,9 +23,14 @@ describe("dispute clocks (N6, N92)", () => {
     await expect(processDisputeClocks(db as never)).resolves.toEqual({
       offersExpired: 2,
       notReceivedRefunded: 1,
+      acceptedRefundsStarted: 0,
       failed: 0,
     });
-    expect(db.rpc.mock.calls.map(([name]) => name)).toEqual(["expire_refund_offers", "not_received_refunds_due"]);
+    expect(db.rpc.mock.calls.map(([name]) => name)).toEqual([
+      "expire_refund_offers",
+      "not_received_refunds_due",
+      "claimed_refund_offers_due",
+    ]);
     expect(mocks.refundOrder).toHaveBeenCalledWith(db, {
       orderId: "order-1",
       reason: expect.stringContaining("no valid tracking"),
@@ -73,5 +78,27 @@ describe("dispute clocks (N6, N92)", () => {
     const db = admin({ expire_refund_offers: { data: null, error: { message: "down" } } });
     await expect(processDisputeClocks(db as never)).rejects.toThrow("Refund offer expiry failed");
     expect(mocks.refundOrder).not.toHaveBeenCalled();
+  });
+
+  it("starts again an accepted offer's refund that never started, under the claim (Round 9, fix 8)", async () => {
+    mocks.refundOrder.mockResolvedValue({ ok: true });
+    const db = admin({
+      expire_refund_offers: { data: 0, error: null },
+      not_received_refunds_due: { data: [], error: null },
+      claimed_refund_offers_due: { data: [{ order_id: "order-9" }], error: null },
+    });
+    await expect(processDisputeClocks(db as never)).resolves.toMatchObject({ acceptedRefundsStarted: 1, failed: 0 });
+    expect(mocks.refundOrder).toHaveBeenCalledWith(db, expect.objectContaining({ orderId: "order-9", resumeClaimedOffer: true, resolveDispute: true }));
+  });
+
+  it("an accepted refund that can't be started is counted and alerted, not left silent", async () => {
+    mocks.refundOrder.mockResolvedValue({ ok: false, error: "The refund could not be started — try again." });
+    const db = admin({
+      expire_refund_offers: { data: 0, error: null },
+      not_received_refunds_due: { data: [], error: null },
+      claimed_refund_offers_due: { data: [{ order_id: "order-9" }], error: null },
+    });
+    await expect(processDisputeClocks(db as never)).resolves.toMatchObject({ acceptedRefundsStarted: 0, failed: 1 });
+    expect(mocks.sendAdminAlert).toHaveBeenCalledWith(expect.objectContaining({ kind: "accepted_refund_not_started", orderId: "order-9" }));
   });
 });

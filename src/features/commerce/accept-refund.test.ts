@@ -93,13 +93,38 @@ describe("accepting a refund offer accepts the one the buyer saw", () => {
     expect(mocks.refundOrder).not.toHaveBeenCalled();
   });
 
-  it("accepts the offer it names, with the refund keyed to that offer", async () => {
+  it("accepts the offer it names: claimed and reserved in one locked step, keyed to that offer", async () => {
     const result = await acceptRefund({}, form({ refund_offered_at: OFFERED_AT, refund_offer_cents: "5000" }));
     expect(result.error).toBeUndefined();
-    expect(mocks.calls).toContainEqual({ table: "orders", op: "update", value: { refund_offered_at: null } });
+    // No separate claim before the refund: claim_refund_offer does both.
+    expect(mocks.calls.filter((c) => c.op === "update")).toEqual([]);
     expect(mocks.refundOrder).toHaveBeenCalledWith(
       expect.anything(),
-      expect.objectContaining({ amountCents: 5000, requestKey: `offer:${ORDER}:${OFFERED_AT}` })
+      expect.objectContaining({
+        amountCents: 5000,
+        requestKey: `offer:${ORDER}:${OFFERED_AT}`,
+        offerClaim: { buyerId: BUYER, offeredAt: OFFERED_AT },
+      })
     );
+  });
+});
+
+describe("Round 9 (4): two offers can't both be accepted on one dispute", () => {
+  it("a refused claim (another offer accepted first, or this one changed) claims nothing and gives nothing back", async () => {
+    mocks.refundOrder.mockResolvedValueOnce({ ok: false, refused: true, ineligible: true, code: "claimed", error: "x" } as never);
+    expect(await acceptRefund({}, form({ refund_offered_at: OFFERED_AT, refund_offer_cents: "5000" }))).toEqual({
+      error: "This refund is already being processed.",
+    });
+    mocks.refundOrder.mockResolvedValueOnce({ ok: false, refused: true, ineligible: true, code: "changed", error: "x" } as never);
+    expect(await acceptRefund({}, form({ refund_offered_at: OFFERED_AT, refund_offer_cents: "5000" }))).toEqual({ error: CHANGED });
+    // Nothing was claimed, so nothing is restored over someone else's claim.
+    expect(mocks.calls.filter((c) => c.op === "update")).toEqual([]);
+  });
+
+  it("a refund the card provider refused gives the same offer back to accept again", async () => {
+    mocks.refundOrder.mockResolvedValueOnce({ ok: false, refused: true, error: "Your card issuer declined the refund." } as never);
+    const result = await acceptRefund({}, form({ refund_offered_at: OFFERED_AT, refund_offer_cents: "5000" }));
+    expect(result).toEqual({ error: "Your card issuer declined the refund." });
+    expect(mocks.calls).toContainEqual({ table: "orders", op: "update", value: { refund_offered_at: OFFERED_AT } });
   });
 });

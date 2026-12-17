@@ -38,6 +38,16 @@ begin
        and old.refund_offer_expires_at <= now() then
       raise exception 'This refund offer has expired' using errcode = '42501';
     end if;
+    -- An accepted (claimed) offer is never replaced: not by a new amount,
+    -- and not offered again while its refund is on its way. Settling it
+    -- clears both columns; a refund the card provider refused (no longer on
+    -- its way) lets the same offer stand again.
+    if old.refund_offered_at is null and old.refund_offer_cents is not null
+       and new.refund_offer_cents is not null
+       and (new.refund_offer_cents is distinct from old.refund_offer_cents
+            or (new.refund_offered_at is not null and private.order_refund_in_flight(new.id))) then
+      raise exception 'The buyer accepted this refund offer; it can''t be replaced' using errcode = '42501';
+    end if;
   end if;
   return new;
 end $function$;

@@ -93,20 +93,12 @@ describe("the day-10 sweep and refunds already on their way", () => {
     expect(mocks.sendAdminAlert).not.toHaveBeenCalled();
   });
 
-  it("a claimed offer with no refund started: one admin alert, and no refund", async () => {
+  it("a claimed offer with no refund started is left to the dispute clocks, which start it again (Round 9, fix 8)", async () => {
     const admin = fakeAdmin([{ ...ignored, refund_offer_cents: 5000 }], { data: [], error: null });
     await expect(processDisputeSla(admin as never)).resolves.toMatchObject({ autoRefunded: 0, failed: 0 });
+    // Never the day-10 refund of "the rest", and no alert that only reports it.
     expect(mocks.refundOrder).not.toHaveBeenCalled();
-    expect(mocks.sendAdminAlert).toHaveBeenCalledTimes(1);
-    expect(mocks.sendAdminAlert).toHaveBeenCalledWith(
-      expect.objectContaining({
-        kind: "accepted_refund_not_started",
-        title: "An accepted refund never started",
-        orderId: "order-1",
-        amountCents: 5000,
-        dedupKey: "accepted_refund_not_started:order-1",
-      })
-    );
+    expect(mocks.sendAdminAlert).not.toHaveBeenCalled();
   });
 
   it("still refunds a plain ignored dispute", async () => {
