@@ -4,7 +4,7 @@ import {
   ButtonLink,
   LivesheetBar,
   PageFrame,
-  PageHead,
+  PageProblem,
   SuggestingSearchField,
 } from "@/components/ui";
 import { cartCount as getCartCount } from "@/lib/cart";
@@ -29,23 +29,28 @@ export default async function NotFound() {
         {counts.then((values) => <LivesheetBar signedIn={Boolean(user)} {...values} />)}
       </Suspense>
       <PageFrame as="main" className="pb-16">
-        {/* A designed moment, not the dashed "not drawn yet" plate — that
-            recipe is for empty collections inside a page. Recovery leads:
-            search for the part you were after, or open the Marketplace. */}
-        <PageHead
+        <PageProblem
           eyebrow="404"
-          title="Nothing at this address."
-          sub="That page doesn't exist, or whoever posted it has taken it down. Search for the part you were after, or start from the Marketplace."
-        >
-          <div className="notfound__actions">
-            <form action="/marketplace" role="search" data-parts-search className="notfound__search">
-              <SuggestingSearchField label="Search parts" placeholder="Search parts" endpoint="/api/search/suggest" />
-            </form>
-            <div className="flex flex-wrap gap-3">
-              <ButtonLink href="/marketplace" variant="live">Shop parts</ButtonLink>
+          statement={
+            <>
+              <strong>Nothing</strong> at this address.
+            </>
+          }
+          action={
+            <div className="notfound__actions">
+              <form action="/marketplace" role="search" data-parts-search className="notfound__search">
+                <SuggestingSearchField label="Search parts" placeholder="Search parts" endpoint="/api/search/suggest" />
+              </form>
+              <div className="flex flex-wrap gap-3">
+                <ButtonLink href="/marketplace" variant="live">
+                  Shop parts
+                </ButtonLink>
+              </div>
             </div>
-          </div>
-        </PageHead>
+          }
+        >
+          That page doesn&apos;t exist, or the part on it was taken down. Search for the part you were after.
+        </PageProblem>
       </PageFrame>
     </div>
   );

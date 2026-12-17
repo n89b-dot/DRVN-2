@@ -105,6 +105,7 @@
         "selling-money-pictures.spec.ts",
         "settings-pictures.spec.ts",
         "sign-in-pictures.spec.ts",
+        "states-pictures.spec.ts",
         "thread-reading.spec.ts"
       ],
       "firefox": [

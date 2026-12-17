@@ -1,5 +1,6 @@
-import { SkeletonPage } from "@/components/ui/skeleton";
+import { SkeletonPage } from "@/components/ui";
 
+/** My listings: rows (Tuner 7.3f). */
 export default function Loading() {
-  return <SkeletonPage />;
+  return <SkeletonPage label="Loading your listings" />;
 }

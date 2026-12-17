@@ -1,19 +1,19 @@
-import { SkeletonLedger } from "@/components/ui";
+import { SkeletonTable } from "@/components/ui";
 
 import type { Example, ExampleMeta } from "./types";
 
 export default {
-  title: "Notes and loading/SkeletonLedger",
-  component: SkeletonLedger,
+  title: "Notes and loading/SkeletonTable",
+  component: SkeletonTable,
   parameters: { layout: "fullscreen" },
 } satisfies ExampleMeta;
 
 export const Default: Example = {
   name: "Six rows",
-  render: () => <SkeletonLedger />,
+  render: () => <SkeletonTable label="Loading the console" />,
 };
 
 export const Short: Example = {
   name: "Two rows",
-  render: () => <SkeletonLedger rows={2} />,
+  render: () => <SkeletonTable rows={2} />,
 };

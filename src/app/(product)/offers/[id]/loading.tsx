@@ -1,5 +1,6 @@
-import { SkeletonPage } from "@/components/ui/skeleton";
+import { SkeletonPage } from "@/components/ui";
 
+/** One offer: the top block, then its blocks in two columns (Tuner 7.3f). */
 export default function Loading() {
-  return <SkeletonPage />;
+  return <SkeletonPage label="Loading the offer" shape="order" />;
 }

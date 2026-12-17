@@ -1,54 +1,41 @@
 "use client";
 
-import { useEffect } from "react";
-
-import { Alert, Button, ButtonLink, PageFrame } from "@/components/ui";
+import { Button, PageFrame, PageProblem } from "@/components/ui";
+import { useReportedError } from "@/lib/report-route-error";
 
 /**
- * Route-level error boundary. Previously any thrown error landed on Next's
- * unstyled default page — off-brand and with no way back into the product.
+ * The error page for the landing page, sign-in, the legal and docs pages, the catalogue, and anything thrown in a group's own layout. It says what happened
+ * and offers one way on (Tuner 7.3f).
  */
 export default function RouteError({
   error,
   reset,
 }: {
   error: Error & { digest?: string };
+  /** Re-renders the segment. */
   reset: () => void;
 }) {
-  useEffect(() => {
-    console.error("[route-error]", error);
-    // Server-relayed Sentry capture — the DSN never ships to the browser.
-    void fetch("/api/monitoring", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        message: error.message,
-        stack: error.stack,
-        digest: error.digest,
-        path: window.location.pathname,
-      }),
-    }).catch(() => {});
-  }, [error]);
+  useReportedError(error);
 
   return (
     <PageFrame>
-      <Alert ico="⚠" title="Something went wrong" role="alert">
-        This page failed to load. It&apos;s been logged — trying again usually sorts it.
-        {error.digest && (
+      <PageProblem
+        alert
+        eyebrow="Something failed"
+        statement={
           <>
-            {" "}
-            <span className="mono text-dim">ref {error.digest}</span>
+            This page <strong>didn&apos;t load.</strong>
           </>
-        )}
-      </Alert>
-      <div className="mt-5 flex flex-wrap gap-3">
-        <Button variant="live" type="button" onClick={reset}>
-          Try again
-        </Button>
-        <ButtonLink variant="ghost" href="/">
-          Back to the start
-        </ButtonLink>
-      </div>
+        }
+        reference={error.digest}
+        action={
+          <Button variant="live" type="button" onClick={() => reset()}>
+            Try again
+          </Button>
+        }
+      >
+        A read failed on our side, so nothing is shown rather than something that might be wrong. It&apos;s been logged, and trying again usually sorts it.
+      </PageProblem>
     </PageFrame>
   );
 }

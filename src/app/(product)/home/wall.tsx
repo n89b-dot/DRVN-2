@@ -364,6 +364,10 @@ export function leavesTheWall(event: {
 /** A page can come back with nothing new on it (every part already shown).
  *  The wall then reads on, this many times, before it waits to be asked. */
 const EMPTY_PAGE_TRIES = 3;
+/** The member's own hand on the page: a scroll after one of these is theirs. */
+const HANDS = ["pointerdown", "wheel", "touchstart", "keydown"] as const;
+/** How long after a Back the wall holds its place against the browser's own restore. */
+const HOLD_MS = 1500;
 
 /**
  * The parts: the server's first page, then a page more each time the end
@@ -432,7 +436,32 @@ export function WallParts({
     // At once, not a glide: the page's `scroll-behavior: smooth` would
     // otherwise slide Home down from the top on every Back, and the slide
     // was cut short (left at 1630, landed at 1592). As in Messages.
-    if (start) window.scrollTo({ top: start.scrollY, behavior: "instant" });
+    if (!start) return;
+    const place = start.scrollY;
+    window.scrollTo({ top: place, behavior: "instant" });
+    // The browser restores the history entry's own scroll too, and can do
+    // it after ours: the part's page was too short to take it, so it waits
+    // until the wall is tall enough. That entry holds where the page was
+    // when the part's page came, which is not the tap's place if the page
+    // was still gliding (left at 1606, landed at 1852). Until the member's
+    // hand moves, or a moment has passed, the wall's place is put back.
+    let held = true;
+    const putBack = () => {
+      if (held && Math.abs(window.scrollY - place) > 1) {
+        window.scrollTo({ top: place, behavior: "instant" });
+      }
+    };
+    const letGo = () => {
+      held = false;
+    };
+    const timer = setTimeout(letGo, HOLD_MS);
+    window.addEventListener("scroll", putBack, { passive: true });
+    for (const hand of HANDS) window.addEventListener(hand, letGo, { capture: true, passive: true });
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("scroll", putBack);
+      for (const hand of HANDS) window.removeEventListener(hand, letGo, { capture: true });
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the wall appears
   }, []);
 
@@ -504,7 +533,6 @@ export function WallParts({
     const stays = () => {
       leaving.current = false;
     };
-    const HANDS = ["pointerdown", "wheel", "touchstart", "keydown"] as const;
     window.addEventListener("scroll", onScroll, { passive: true });
     for (const hand of HANDS) window.addEventListener(hand, stays, { capture: true, passive: true });
     return () => {

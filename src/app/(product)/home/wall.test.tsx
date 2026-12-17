@@ -280,6 +280,51 @@ describe("Home's wall: the place a tap leaves from wins (5.2b)", () => {
     expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1630, behavior: "instant" });
   });
 
+  it("after a Back, the wall's place wins over the browser's restore that comes after it", async () => {
+    draw();
+    await loadSecondPage();
+    await scrollTo(1606);
+    act(() => tile(30).querySelector("a")!.click());
+    // The page was still gliding when the part came: the history entry holds 1852.
+    await scrollTo(1852);
+    backToTheWall();
+    expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1606, behavior: "instant" });
+    const ours = vi.mocked(window.scrollTo).mock.calls.length;
+    // The browser now restores the entry's own scroll, on top of ours.
+    await scrollTo(1852);
+    expect(window.scrollTo).toHaveBeenCalledTimes(ours + 1);
+    expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1606, behavior: "instant" });
+  });
+
+  it("after a Back, the member's own scroll is theirs: the place is not put back", async () => {
+    draw();
+    await loadSecondPage();
+    await scrollTo(1606);
+    act(() => tile(30).querySelector("a")!.click());
+    backToTheWall();
+    const ours = vi.mocked(window.scrollTo).mock.calls.length;
+    window.dispatchEvent(new Event("wheel"));
+    await scrollTo(1900);
+    expect(window.scrollTo).toHaveBeenCalledTimes(ours);
+  });
+
+  it("after a Back, the hold ends after a moment", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      draw();
+      await loadSecondPage();
+      await scrollTo(1606);
+      act(() => tile(30).querySelector("a")!.click());
+      backToTheWall();
+      const ours = vi.mocked(window.scrollTo).mock.calls.length;
+      vi.advanceTimersByTime(1500);
+      await scrollTo(1900);
+      expect(window.scrollTo).toHaveBeenCalledTimes(ours);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("a tap that stays on the wall (Save) lets the next scroll be written down", async () => {
     draw();
     await loadSecondPage();

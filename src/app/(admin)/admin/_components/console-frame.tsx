@@ -39,6 +39,13 @@ const LINKS: ConsoleRoute[] = [
   { href: "/admin/settings", label: "Settings", icon: "settings" },
 ];
 
+/** The console section a path is in ("Disputes" for /admin/disputes/x), for
+ *  a page that has no head of its own to name it (the error page). */
+export function consoleSection(pathname: string): string {
+  const match = LINKS.filter((link) => pathname === link.href || pathname.startsWith(`${link.href}/`)).sort((a, b) => b.href.length - a.href.length)[0];
+  return match?.label ?? "Console";
+}
+
 /**
  * The console's frame: the member app's, with the console's sections. Wide,
  * the side menu (the page you are on the black pill, a count on the four

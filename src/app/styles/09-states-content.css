@@ -43,11 +43,11 @@
     min-height: clamp(200px, 34vw, 320px);
   }
   /* Its grey button is drawn white: the shared rule in 04-actions-rows. */
-  /* 404 — recovery under the page head: search first, then the two doors. */
+  /* 404: under the statement (PageProblem's actions), search first on a
+     phone, then Shop parts. */
   .notfound__actions {
     display: grid;
     gap: 16px;
-    margin-top: 24px;
     max-width: 560px;
   }
   .notfound__search {
@@ -66,10 +66,35 @@
     }
   }
 
+  /* A page with nothing to show (PageProblem): the reference under the
+     line, then the one way on. */
+  .pageproblem__ref {
+    margin-top: 12px;
+    font-size: var(--text-small-13);
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .pageproblem__actions {
+    margin-top: 24px;
+  }
+  .pageproblem__box {
+    max-width: 720px;
+  }
+  .pageproblem__text {
+    color: var(--ink);
+  }
+  .pageproblem__box .pageproblem__ref {
+    margin-top: 8px;
+  }
+  .pageproblem__box .pageproblem__actions {
+    margin-top: 16px;
+  }
+
   /* ghost rows — the shape of rows that don't exist yet */
+  /* Two columns, the photo box (64px) and its lines, at every width. */
   .ghostrow {
     display: grid;
-    grid-template-columns: 56px 1fr 76px;
+    grid-template-columns: 64px minmax(0, 1fr);
     gap: 16px;
     align-items: center;
     padding: 12px 2px;

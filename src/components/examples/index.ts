@@ -102,6 +102,7 @@ import * as OrderNext from "./order-next.examples";
 import * as PageFade from "./page-fade.examples";
 import * as PageFrame from "./page-frame.examples";
 import * as PageHead from "./page-head.examples";
+import * as PageProblem from "./page-problem.examples";
 import * as PageSub from "./page-sub.examples";
 import * as Pagination from "./pagination.examples";
 import * as Panel from "./panel.examples";
@@ -143,10 +144,10 @@ import * as SheetTabs from "./sheet-tabs.examples";
 import * as SidePanelProvider from "./side-panel-provider.examples";
 import * as SidePanel from "./side-panel.examples";
 import * as SkeletonCardGrid from "./skeleton-card-grid.examples";
-import * as SkeletonLedger from "./skeleton-ledger.examples";
 import * as SkeletonPage from "./skeleton-page.examples";
 import * as SkeletonPdp from "./skeleton-pdp.examples";
 import * as SkeletonRows from "./skeleton-rows.examples";
+import * as SkeletonTable from "./skeleton-table.examples";
 import * as SortableGrid from "./sortable-grid.examples";
 import * as SortableItem from "./sortable-item.examples";
 import * as SplitView from "./split-view.examples";
@@ -275,6 +276,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   PageFade,
   PageFrame,
   PageHead,
+  PageProblem,
   PageSub,
   Pagination,
   Panel,
@@ -316,10 +318,10 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   SidePanelProvider,
   SidePanel,
   SkeletonCardGrid,
-  SkeletonLedger,
   SkeletonPage,
   SkeletonPdp,
   SkeletonRows,
+  SkeletonTable,
   SortableGrid,
   SortableItem,
   SplitView,

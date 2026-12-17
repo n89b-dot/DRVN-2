@@ -92,7 +92,7 @@ test.describe.serial("launch configuration (N1078)", () => {
     await expect(page.getByRole("link", { name: /^agent$/i })).toHaveCount(0);
     // Its address answers with the app's "not here" page, not the agent.
     await page.goto("/agent");
-    await expect(page.getByRole("heading", { name: /not yours to see/i })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Not here, or not yours." })).toBeVisible();
 
     cachedListingPath = await publishListing(page, { title: firstTitle, price: "140", shipping: "12" });
     saleListingPath = await publishListing(page, { title: saleTitle, price: "310", shipping: "15" });
