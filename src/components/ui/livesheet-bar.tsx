@@ -13,6 +13,7 @@ import {
 } from "react";
 
 import { cx } from "@/lib/format";
+import { turnTheme } from "@/lib/theme-turn";
 import { ButtonLink } from "./button";
 import { Avatar } from "./primitives";
 import { Wordmark } from "./wordmark";
@@ -194,16 +195,8 @@ export function LivesheetBar({
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
-  const toggleTheme = () => {
-    const next = document.documentElement.dataset.theme === "dark" ? "day" : "night";
-    if (next === "night") {
-      document.documentElement.dataset.theme = "dark";
-    } else {
-      delete document.documentElement.dataset.theme;
-    }
-    document.cookie = `ls-theme=${next}; path=/; max-age=31536000; SameSite=Lax`;
-    bumpTheme();
-  };
+  // The red line crosses with the other theme behind it (lib/theme-turn).
+  const toggleTheme = () => turnTheme(bumpTheme);
 
   // Close the menu and the phone search on navigation: the page you asked for
   // is now underneath. Adjusted during render (React's reset-on-change

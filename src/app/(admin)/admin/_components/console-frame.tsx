@@ -7,6 +7,7 @@ import { createContext, useCallback, useContext, useRef, useSyncExternalStore, t
 import { ChosenPiece, FilterCount, FilterGroup, FilterLink, Pressable, Wordmark } from "@/components/ui";
 import { Icon, type IconName } from "@/components/ui/icons";
 import type { NavCounts } from "@/lib/admin/queries";
+import { turnTheme } from "@/lib/theme-turn";
 
 const CanAct = createContext(true);
 
@@ -82,13 +83,8 @@ export function ConsoleFrame({
     return () => set.delete(cb);
   }, []);
   const night = useSyncExternalStore(subscribe, () => document.documentElement.dataset.theme === "dark", () => initialNight);
-  const toggleTheme = () => {
-    const next = document.documentElement.dataset.theme === "dark" ? "day" : "night";
-    if (next === "night") document.documentElement.dataset.theme = "dark";
-    else delete document.documentElement.dataset.theme;
-    document.cookie = `ls-theme=${next}; path=/; max-age=31536000; SameSite=Lax`;
-    listeners.current.forEach((cb) => cb());
-  };
+  // The same turn as the member's bar (lib/theme-turn).
+  const toggleTheme = () => turnTheme(() => listeners.current.forEach((cb) => cb()));
 
   const waiting = (route: ConsoleRoute) => (route.waits ? counts[route.waits] : 0);
   const roleSaid = role === "viewer" ? "view only" : "admin";
