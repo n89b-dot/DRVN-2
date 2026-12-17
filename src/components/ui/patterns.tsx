@@ -43,6 +43,7 @@ export function ProfileHeader({
   facts,
   carPhotoUrl,
   carPhotoFocal,
+  hasCar = false,
 }: {
   name: string;
   /** "@kaitosgarage". */
@@ -68,18 +69,23 @@ export function ProfileHeader({
   facts?: LineFact[];
   /** Their main car's cover, borrowed (P-1). Never a separate upload; see
    *  lib/cars/banner.ts for which photo, and why a private car's never is.
-   *  Without one there is no photo box and the block takes the full width. */
+   *  Without one, a member with a car (`hasCar`) gets the grey block with the
+   *  garage mark; a member with no car gets no box, the block taking the
+   *  full width. */
   carPhotoUrl?: string | null;
+  /** They have a car anyone can see, photo or not. */
+  hasCar?: boolean;
   /** That cover's saved framing, so the lead crops it as everywhere else. */
   carPhotoFocal?: { x: number | null; y: number | null } | null;
 }) {
   const line = [handle, ...(details ?? [])].filter(Boolean) as string[];
   return (
-    <section className={carPhotoUrl ? "profintro" : "profintro profintro--nophoto"} aria-label={name}>
-      {/* With no car photo there is no empty box: the block takes the width. */}
-      {carPhotoUrl ? (
+    <section className={carPhotoUrl || hasCar ? "profintro" : "profintro profintro--nophoto"} aria-label={name}>
+      {/* A car with no photo is the grey block with the garage mark; with no
+          car there is no box at all, and the block takes the width. */}
+      {carPhotoUrl || hasCar ? (
         <div className="profintro__photo" data-testid="profile-photo">
-          <Media src={carPhotoUrl} alt="" className="h-full w-full" fallback="car" sizes={MEDIA_SIZES.feature} focal={carPhotoFocal} eager />
+          <Media src={carPhotoUrl ?? undefined} alt="" className="h-full w-full" fallback="car" sizes={MEDIA_SIZES.feature} focal={carPhotoFocal} eager />
         </div>
       ) : null}
       <div className="profintro__side">

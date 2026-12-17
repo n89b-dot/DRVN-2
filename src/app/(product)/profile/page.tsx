@@ -71,6 +71,7 @@ export default async function ProfilePage({
         links={headerLinks(profile?.links)}
         carPhotoUrl={banner?.url}
         carPhotoFocal={banner?.focal}
+        hasCar={(bannerCars ?? []).length > 0}
         action={
           <>
             <ProfileEditor

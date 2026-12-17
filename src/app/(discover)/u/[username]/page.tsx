@@ -178,6 +178,7 @@ export default async function PublicProfilePage({
         links={headerLinks(profile.links)}
         carPhotoUrl={banner?.url}
         carPhotoFocal={banner?.focal}
+        hasCar={(bannerCars ?? []).length > 0}
         /* P-2: Follow and Share. The Parts tab is the shop, so there is no
            Store button beside them; and no Message button, a ruling. */
         action={
