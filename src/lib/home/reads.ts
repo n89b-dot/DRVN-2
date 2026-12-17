@@ -253,30 +253,26 @@ async function buildCards(
   const evidence: Evidence = { claims: new Map(), sources: new Map(), complete: true };
   if (!rows.length) return { cards: new Map(), evidence };
   const ids = rows.map((row) => row.id);
-  const sourceCarIds = cars.length ? ([...new Set(rows.map((row) => row.source_car_id).filter(Boolean))] as string[]) : [];
-  const [cards, marks, claims, sources] = await Promise.all([
-    hydrateListingCards(supabase, rows),
+  // The cars the parts came off are read once, with the cards: their make
+  // and model are the evidence for "same model as yours" (round 9, 34).
+  const [cards, marks, claims] = await Promise.all([
+    hydrateListingCards(supabase, rows, evidence.sources),
     viewerMarks(supabase, viewerId, ids, "home"),
     cars.length
       ? // A part can state many vehicles. Past the limit a card loses its
         // line about the member's car; it never gains one it has no evidence for.
         supabase.from("listing_fitments").select("listing_id, make, model, year_start, year_end").in("listing_id", ids).limit(FITMENT_ROW_LIMIT)
       : Promise.resolve({ data: [] as (FitmentClaim & { listing_id: string })[], error: null }),
-    sourceCarIds.length
-      ? supabase.from("cars").select("id, make, model").in("id", sourceCarIds).limit(sourceCarIds.length)
-      : Promise.resolve({ data: [] as { id: string; make: string | null; model: string | null }[], error: null }),
   ]);
   // A card with no fit line is still a true card, so these are reported
   // and the page carries on (as `viewerMarks` does for Save and Like).
   if (claims.error) reportError("[home] fitment read failed", claims.error);
   evidence.complete = !claims.error && (claims.data ?? []).length < FITMENT_ROW_LIMIT;
-  if (sources.error) reportError("[home] source cars read failed", sources.error);
   for (const claim of claims.data ?? []) {
     const bucket = evidence.claims.get(claim.listing_id) ?? [];
     bucket.push(claim);
     evidence.claims.set(claim.listing_id, bucket);
   }
-  for (const car of sources.data ?? []) evidence.sources.set(car.id, car);
   const rowById = new Map(rows.map((row) => [row.id, row]));
   return {
     evidence,
