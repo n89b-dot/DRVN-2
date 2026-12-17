@@ -1,3 +1,4 @@
+import { Agent, setGlobalDispatcher } from "undici";
 import type { NextConfig } from "next";
 
 import { deployEnvProblem, isIndexable } from "./src/lib/deployment";
@@ -24,6 +25,14 @@ if (deployProblem) throw new Error(`Build refused: ${deployProblem}`);
 const host = supabaseHost();
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL) : null;
 const isolatedLocal = process.env.E2E_TEST_PROJECT_REF === "local-drvn-remediation" && ["127.0.0.1", "localhost"].includes(host || "") && supabaseUrl?.port === "54321";
+
+// Development only. Node 26 (newer than the 22 CI runs) speaks HTTP/2 to
+// Supabase over one shared connection and never replaces it once it breaks, so
+// every page then waits out its retries (about 7 s) until the server restarts.
+// Ordinary HTTP/1.1 connections are replaced when they break.
+if (process.env.NODE_ENV === "development") {
+  setGlobalDispatcher(new Agent({ allowH2: false }));
+}
 
 const nextConfig: NextConfig = {
   // Isolated production benchmarks can coexist with the development server.
