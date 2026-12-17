@@ -37,6 +37,7 @@ import { agentStepOpen } from "@/lib/agent/beta";
 import { loadAgentMode } from "@/lib/agent/member-mode";
 import { agentModeAllowsMandates, agentModeRefusal } from "@/lib/agent/mode";
 import { DeleteListing } from "../../delete-listing";
+import { soldFacts } from "./sold-facts";
 import { listingState } from "../../listing-view";
 import { reportError } from "@/lib/monitoring";
 import { carTitle } from "@/lib/vehicles/label";
@@ -111,9 +112,7 @@ export default async function EditListingPage({
     const soldOn = listing.sold_at ?? sale?.at ?? null;
     const facts =
       listing.status === "sold"
-        ? sale
-          ? `Sold ${dateSaid(sale.at, timeZone)} for ${formatPrice(sale.cents)} · order ${sale.orderId.slice(0, 8).toUpperCase()}`
-          : "Sold off DRVN"
+        ? soldFacts({ read: !saleRes.error, sale, soldAt: listing.sold_at }, timeZone)
         : listing.status === "reserved"
           ? "A buyer is paying for it now"
           : listing.removed_at
