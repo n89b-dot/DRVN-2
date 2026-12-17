@@ -88,7 +88,7 @@ function button({ label, href }: MailLink): string {
   return [
     `<table ${TABLE} style="margin:12px 0 8px;"><tr>`,
     `<td class="x-btn" style="border-radius:999px;background-color:${L.ink};">`,
-    `<a class="x-btn" href="${escapeHtml(href)}" style="display:inline-block;padding:14px 24px;border-radius:999px;background-color:${L.ink};color:${L["on-ink"]};font-family:${MAIL_FONT};font-size:16px;font-weight:600;line-height:1.25;text-decoration:none;">${escapeHtml(label)}</a>`,
+    `<a class="x-btn" href="${escapeHtml(href)}" style="display:inline-block;padding:12px 24px;border-radius:999px;background-color:${L.ink};color:${L["on-ink"]};font-family:${MAIL_FONT};font-size:16px;font-weight:600;line-height:1.25;text-decoration:none;">${escapeHtml(label)}</a>`,
     "</td></tr></table>",
   ].join("");
 }
@@ -100,8 +100,8 @@ function rows(list: MailRow[]): string {
     const weight = row.strong ? "font-weight:600;" : "";
     return [
       "<tr>",
-      `<td class="x-ink x-hair" style="padding:10px 0;${rule}font-size:15px;line-height:1.4;color:${L.ink};${weight}">${escapeHtml(row.label)}</td>`,
-      `<td class="x-ink x-hair" align="right" style="padding:10px 0 10px 16px;${rule}font-size:15px;line-height:1.4;color:${L.ink};${weight}white-space:nowrap;font-variant-numeric:tabular-nums;">${escapeHtml(row.value)}</td>`,
+      `<td class="x-ink x-hair" style="padding:12px 0;${rule}font-size:15px;line-height:1.4;color:${L.ink};${weight}">${escapeHtml(row.label)}</td>`,
+      `<td class="x-ink x-hair" align="right" style="padding:12px 0 12px 16px;${rule}font-size:15px;line-height:1.4;color:${L.ink};${weight}white-space:nowrap;font-variant-numeric:tabular-nums;">${escapeHtml(row.value)}</td>`,
       "</tr>",
     ].join("");
   });
@@ -114,7 +114,7 @@ function parts(list: MailPart[]): string {
       const photo = part.photo
         ? `<a href="${escapeHtml(part.href)}" style="text-decoration:none;"><img src="${escapeHtml(part.photo)}" width="96" height="72" alt="${escapeHtml(part.title)}" style="display:block;width:96px;height:72px;border:0;border-radius:12px;object-fit:cover;"></a>`
         : `<div class="x-photo" style="width:96px;height:72px;border-radius:12px;background-color:${L["canvas-3"]};"></div>`;
-      const price = part.price ? `<div class="x-ink2" style="margin-top:2px;font-size:14px;line-height:1.4;color:${L["ink-2"]};font-variant-numeric:tabular-nums;">${escapeHtml(part.price)}</div>` : "";
+      const price = part.price ? `<div class="x-ink2" style="margin-top:4px;font-size:14px;line-height:1.4;color:${L["ink-2"]};font-variant-numeric:tabular-nums;">${escapeHtml(part.price)}</div>` : "";
       return [
         `<table ${TABLE} width="100%" class="x-hair" style="border-bottom:1px solid ${L.hair};"><tr>`,
         `<td width="96" style="width:96px;padding:12px 16px 12px 0;vertical-align:middle;">${photo}</td>`,
