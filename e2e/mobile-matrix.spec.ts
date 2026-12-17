@@ -334,7 +334,7 @@ test.describe.serial("authenticated matrix @ 390x844", () => {
     await expect(accept).toBeVisible();
     // The conversation lives in Messages now (one thread per person,
     // 33dd259); the offer page links to it below the decision.
-    const conversation = page.getByRole("link", { name: /open the conversation|^message .+→/i }).first();
+    const conversation = page.getByRole("link", { name: /^(open the conversation|message) →$/i }).first();
     await expect(conversation).toBeVisible();
     const acceptBox = await accept.boundingBox();
     const conversationBox = await conversation.boundingBox();
