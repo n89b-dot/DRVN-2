@@ -280,16 +280,16 @@ test("A-4 — List it saves the sheet, opens the sell form prefilled, keeps the 
   const set = await admin.from("cars").update({ make: "Mazda", model: "RX-7", year: 1993 }).eq("id", car.data.id);
   if (set.error) throw set.error;
 
-  const editor = page.locator("section").filter({ hasText: "The build — seed the lines" });
-  await editor.getByRole("button", { name: "+ Add a line manually" }).click();
+  const editor = page.getByRole("region", { name: "What's on it" });
+  await editor.getByRole("button", { name: "+ Add a line" }).click();
   const line = editor.getByTestId("mod-line").first();
   await line.getByLabel("Brand").fill("Tein");
   await line.getByLabel("Product").fill("Flex Z coilovers");
   // A line the name can't place may ask about stock parts; that is not this test.
   const stock = line.getByRole("group", { name: /did stock parts come off/i });
   if (await stock.isVisible()) await stock.getByRole("button", { name: "Nothing came off" }).click();
-  await editor.getByRole("button", { name: "Save the build" }).click();
-  await expect(editor.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
+  await page.getByTestId("action-footer").getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByTestId("action-footer").getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
   await page.reload();
 
   // Take it off and choose List it — with nothing else saved first.

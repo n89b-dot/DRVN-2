@@ -87,6 +87,7 @@
         "agent-jobs.spec.ts",
         "composers-phone.spec.ts",
         "dispute-recovery-matrix.spec.ts",
+        "edit-pictures.spec.ts",
         "gallery-upload-response-loss.spec.ts",
         "garage-pictures.spec.ts",
         "listing-withdrawal.spec.ts",

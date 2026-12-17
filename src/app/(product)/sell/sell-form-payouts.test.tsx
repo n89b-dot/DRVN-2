@@ -16,7 +16,7 @@ vi.mock("next/link", () => ({
     </a>
   ),
 }));
-vi.mock("next/navigation", () => ({ unstable_rethrow: () => {} }));
+vi.mock("next/navigation", () => ({ unstable_rethrow: () => {}, useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 vi.mock("./actions", () => ({ checkListingEdit: vi.fn(), createListing: vi.fn(), updateListing: vi.fn() }));
 vi.mock("@/lib/media-staging", () => ({ deleteStagedIfUnconsumed: vi.fn() }));
 vi.mock("@/lib/media-upload", () => ({ uploadImages: vi.fn() }));

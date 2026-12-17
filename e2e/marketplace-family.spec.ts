@@ -10,7 +10,7 @@ import {
 } from "./helpers";
 
 /**
- * The Marketplace family — Marketplace | My Listings | Offers | Orders — as one
+ * The Marketplace family — Marketplace | My listings | Offers | Orders — as one
  * navigational group across four independent routes, plus the auth-intent
  * path a signed-out visitor takes to make an offer.
  *
@@ -113,8 +113,8 @@ test.describe.serial("Marketplace family", () => {
       familyNav(page).getByRole("link", { name: "Orders" })
     ).toHaveAttribute("aria-current", "page");
 
-    // Orders → My Listings, still one click.
-    await familyNav(page).getByRole("link", { name: "My Listings" }).click();
+    // Orders → My listings, still one click.
+    await familyNav(page).getByRole("link", { name: "My listings" }).click();
     await expect(page).toHaveURL(/\/listings$/);
 
     // Listings → Offers → Payouts.
@@ -154,7 +154,7 @@ test.describe.serial("Marketplace family", () => {
     await expect(page).toHaveURL(/\/orders/);
   });
 
-  test("signed in: a public listing sheet reads as Marketplace, the seller's register as My Listings", async ({
+  test("signed in: a public listing sheet reads as Marketplace, the seller's register as My listings", async ({
     page,
   }) => {
     // The Selling plate is the family nav on a phone and beside the folded side menu (selling-nav.tsx).
@@ -162,7 +162,7 @@ test.describe.serial("Marketplace family", () => {
     await signIn(page, seller);
 
     await page.goto("/listings");
-    await expect(familyNav(page).getByRole("link", { name: "My Listings" })).toHaveAttribute(
+    await expect(familyNav(page).getByRole("link", { name: "My listings" })).toHaveAttribute(
       "aria-current",
       "page"
     );
