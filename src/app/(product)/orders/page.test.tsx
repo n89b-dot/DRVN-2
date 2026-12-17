@@ -7,6 +7,8 @@ const state = vi.hoisted(() => ({
   counts: { count: 0 },
 }));
 
+// The reader's zone is a cookie; here it is not known yet.
+vi.mock("@/lib/viewer-timezone-server", () => ({ readerTimeZone: async () => null }));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => {
     throw new Error(`redirect:${to}`);

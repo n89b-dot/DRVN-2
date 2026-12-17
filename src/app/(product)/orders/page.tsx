@@ -16,6 +16,8 @@ import {
   ObjectRow,
   PageFrame,
   PageHead,
+  PageSub,
+  Statement,
   Pagination,
   RowList,
   RowMeta,
@@ -28,7 +30,8 @@ import { formatPrice } from "@/lib/marketplace/taxonomy";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 
 import { StatusChip, statusWord } from "@/components/commerce";
-import { cx, dateSaid } from "@/lib/format";
+import { cx, dayIn } from "@/lib/format";
+import { readerTimeZone } from "@/lib/viewer-timezone-server";
 import {
   GROUP_LABELS,
   isLate,
@@ -72,14 +75,14 @@ function hideUnpaidCheckouts<Q extends { not(column: "status", operator: "in", v
 /** Milestone dates shown per row — every one that's actually set. There is
  *  no separate "paid at" column on orders (only the status transition), so
  *  "Placed" doubles as the paid milestone once the order is past pending. */
-function milestones(order: {
+function milestones(zone: string | null, order: {
   status: string;
   created_at: string;
   shipped_at: string | null;
   delivered_at: string | null;
   completed_at: string | null;
 }) {
-  const fmt = (iso: string) => dateSaid(iso);
+  const fmt = (iso: string) => dayIn(iso, zone);
   const stamps: { label: string; date: string }[] = [
     { label: "Placed", date: fmt(order.created_at) },
   ];
@@ -129,6 +132,7 @@ export default async function OrdersPage({
   const from = (page - 1) * PAGE_SIZE;
 
   const supabase = await getPageClient();
+  const zone = await readerTimeZone();
   const user = await getViewer();
   if (!user) redirect("/login");
 
@@ -270,7 +274,7 @@ export default async function OrdersPage({
     const action = nextAction(order, isSale, nowMs);
     // The one milestone worth a list row: the latest thing that happened.
     // The full stamp history belongs on the order, not on every line here.
-    const stamps = milestones(order);
+    const stamps = milestones(zone, order);
     const latest = stamps[stamps.length - 1];
 
     const lines = (items ?? []).filter((i) => i.order_id === order.id);
@@ -360,10 +364,12 @@ export default async function OrdersPage({
             )}
           </>
         }
-        title={<>Track what&apos;s</>}
-        mark="in flight."
-        sub="Purchases and sales, with dispatch and delivery dates as they land."
-      />
+      >
+        <Statement>
+          <strong>Track what&apos;s</strong> in flight.
+        </Statement>
+        <PageSub>Purchases and sales, with dispatch and delivery dates as they land.</PageSub>
+      </PageHead>
       {processing && !placed && (
         <Alert tone="ok" ico="✓" title="Payment received" className="mb-6">
           The bank is confirming it. There&apos;s nothing else to do — your orders update once it

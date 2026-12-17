@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 
 import {
+  Alert,
   Block,
   Note,
   ObjectRow,
@@ -14,6 +15,7 @@ import {
   TextLink,
   TileHead,
 } from "@/components/ui";
+import { MAX_CART_ITEMS } from "@/lib/cart";
 import { formatPrice } from "@/lib/payments/fee";
 import { pickupHandoffState } from "@/lib/domain/pickup-handoff";
 import { orderHasUnresolvedChargeback } from "@/lib/payments/chargeback-state";
@@ -60,22 +62,28 @@ export default async function PickupRedeemPage({
       order.status === "disputed" && (await orderHasUnresolvedChargeback(createAdminClient(), order.id)),
   });
 
-  // The part changing hands, so the seller hands over the right one.
-  const { data: item } = await supabase
+  // Every part changing hands, so the seller hands over all of them: one
+  // collection can carry several parts from the same seller. A failed read
+  // says so, never a shorter list.
+  const { data: items, error: itemsError } = await supabase
     .from("order_items")
-    .select("title, price_cents, listing_id")
+    .select("id, title, price_cents, listing_id")
     .eq("order_id", id)
-    .limit(1)
-    .maybeSingle();
-  const { data: cover } = item?.listing_id
+    .order("id")
+    .limit(MAX_CART_ITEMS);
+  const listingIds = (items ?? []).map((i) => i.listing_id).filter((l): l is string => Boolean(l));
+  const { data: images } = listingIds.length
     ? await supabase
+        // rows-bounded: the photos of this order's parts, at most MAX_CART_ITEMS listings
         .from("listing_images")
-        .select("url")
-        .eq("listing_id", item.listing_id)
+        .select("listing_id, url, position")
+        .in("listing_id", listingIds)
         .order("position")
-        .limit(1)
-        .maybeSingle()
-    : { data: null };
+    : { data: [] };
+  const cover = new Map<string, string>();
+  for (const img of images ?? []) {
+    if (!cover.has(img.listing_id)) cover.set(img.listing_id, img.url);
+  }
   const redeemable = handoff !== "done" && handoff !== "not_waiting";
 
   return (
@@ -90,17 +98,24 @@ export default async function PickupRedeemPage({
       </PageHead>
 
       <Block reveal>
-        {item && (
-          <RowList className="mb-4">
-            <ObjectRow
-              media={{ src: cover?.url ?? undefined, alt: item.title ?? "Part" }}
-              actions={<b>{formatPrice(item.price_cents)}</b>}
-            >
-              <span className="min-w-0">
-                <RowTitle as="span" className="cartline__name">{item.title ?? "Part"}</RowTitle>
-                <RowMeta as="span" className="block">Collection in person</RowMeta>
-              </span>
-            </ObjectRow>
+        {itemsError || !items?.length ? (
+          <Alert tone="warn" className="mb-4" title="The parts in this order couldn't be loaded.">
+            Check them on <TextLink href={`/orders/${id}`}>the order</TextLink> before you hand anything over.
+          </Alert>
+        ) : (
+          <RowList className="mb-4" aria-label={items.length === 1 ? "The part" : `The ${items.length} parts`}>
+            {items.map((item) => (
+              <ObjectRow
+                key={item.id}
+                media={{ src: (item.listing_id && cover.get(item.listing_id)) || undefined, alt: item.title ?? "Part" }}
+                actions={<b>{formatPrice(item.price_cents)}</b>}
+              >
+                <span className="min-w-0">
+                  <RowTitle as="span" className="cartline__name">{item.title ?? "Part"}</RowTitle>
+                  <RowMeta as="span" className="block">Collection in person</RowMeta>
+                </span>
+              </ObjectRow>
+            ))}
           </RowList>
         )}
         {handoff === "done" ? (

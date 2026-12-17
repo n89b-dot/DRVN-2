@@ -95,6 +95,8 @@ export function ObjectRow({
   actions,
   actionsUnder = false,
   testId = "object-row",
+  below,
+  more,
   quiet = false,
   className,
   children,
@@ -123,6 +125,13 @@ export function ObjectRow({
    *  column from it. For a trailing figure or state (an order's payout, an
    *  offer's status), which had squeezed a part's title to a few words. */
   actionsUnder?: boolean;
+  /** The row's buttons, on a line of their own under its text (My
+   *  listings' See the offer, Edit). On a phone the line starts at the
+   *  row's left edge, under the photo. Not for a row that is a link or a
+   *  button. */
+  below?: ReactNode;
+  /** The row's round More, at the right end of the `below` line. */
+  more?: ReactNode;
   /** On grey instead of white: a single row on a white block (the part an
    *  offer is about), where a white row would vanish or sit in a grey card. */
   quiet?: boolean;
@@ -190,6 +199,12 @@ export function ObjectRow({
       {plate}
       {text}
       {actions && <div className="order__actions">{actions}</div>}
+      {(below || more) && (
+        <div className="order__below">
+          {below}
+          {more && <span className="order__more">{more}</span>}
+        </div>
+      )}
     </>
   );
 

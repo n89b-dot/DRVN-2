@@ -83,6 +83,10 @@ export type AdminOverview = {
   openReports: number;
   openRecoveries: number;
   stuckTransfers: number;
+  /** Seller credit payouts the worker gave up on (Payments counts the same). */
+  stuckCarryPayouts: number;
+  /** Refunds failed or needing recovery (Payments counts the same). */
+  failingRefunds: number;
   orders7d: number;
   gmv7dCents: number;
   refunds7dCents: number;
@@ -167,7 +171,7 @@ export async function getOverview(): Promise<AdminOverview> {
   const since7d = new Date(Date.now() - 7 * 86_400_000).toISOString();
   const since14d = new Date(Date.now() - 14 * 86_400_000).toISOString();
 
-  const [headline, reports, recoveries, stuck, week, prevWeek, suspended, removed] =
+  const [headline, reports, recoveries, stuck, carry, refunds, week, prevWeek, suspended, removed] =
     await Promise.all([
       disputeHeadline(a),
       a.from("reports").select("id", { count: "exact", head: true }).eq("status", "open"),
@@ -176,6 +180,8 @@ export async function getOverview(): Promise<AdminOverview> {
         .from("transfer_intents")
         .select("order_id", { count: "exact", head: true })
         .in("status", ["blocked_unpayable", "failed"]),
+      a.from("seller_carry_payouts").select("id", { count: "exact", head: true }).eq("status", "failed").is("next_attempt_at", null),
+      a.from("refund_operations").select("id", { count: "exact", head: true }).in("status", ["failed", "recovery_required"]),
       // The current window runs to now, so it can't double-count with the
       // previous one at the boundary.
       moneyWindow(a, since7d, now),
@@ -187,6 +193,8 @@ export async function getOverview(): Promise<AdminOverview> {
   unlessFailed("open reports", reports.error);
   unlessFailed("open payment recoveries", recoveries.error);
   unlessFailed("stuck transfers", stuck.error);
+  unlessFailed("stuck seller credit payouts", carry.error);
+  unlessFailed("failing refunds", refunds.error);
   unlessFailed("suspended members", suspended.error);
   unlessFailed("removed listings", removed.error);
 
@@ -195,6 +203,8 @@ export async function getOverview(): Promise<AdminOverview> {
     openReports: counted(reports.count),
     openRecoveries: counted(recoveries.count),
     stuckTransfers: counted(stuck.count),
+    stuckCarryPayouts: counted(carry.count),
+    failingRefunds: counted(refunds.count),
     orders7d: week.orders,
     gmv7dCents: week.gmv_cents,
     refunds7dCents: week.refunded_cents,
@@ -1375,6 +1385,18 @@ export type PaymentsOps = {
   recoveries: (PaymentRecovery & { orderTitle: string })[];
   /** Every open recovery case, counted in the database (N718); the list shows the newest 200. */
   openRecoveryTotal: number;
+  /** Each queue's own count in the database: the lists below stop at 100
+   *  (alerts 50) and a search narrows them, so their lengths can't stand in
+   *  for these. Stuck: transfers blocked or failed; seller credit payouts the
+   *  worker gave up on; refunds failed or needing recovery. */
+  totals: {
+    pipeline: number;
+    stuckTransfers: number;
+    stuckCarryPayouts: number;
+    refundOps: number;
+    failingRefunds: number;
+    alertBacklog: number;
+  };
   stuckIntents: (TransferIntent & { seller: PartyRef | null; orderTitle: string })[];
   /** Seller credit payouts needing an operator's retry or cancel (readiness 21). */
   stuckCarryPayouts: StuckCarryPayout[];
@@ -1402,7 +1424,7 @@ export async function getPaymentsOps(opts: { query?: string } = {}): Promise<Pay
   // N718: open cases are read on their own (with their exact count), and the
   // recently closed ones apart. Reading the 100 newest of any status and
   // filtering here hid every open case older than the 100th recovery.
-  const [recoveries, closedRecoveries, intents, events, refundOps, alerts, carryPayouts] = await Promise.all([
+  const [recoveries, closedRecoveries, intents, events, refundOps, alerts, carryPayouts, stuckTransfers, failingRefunds] = await Promise.all([
     a
       .from("payment_recoveries")
       .select("*", { count: "exact" })
@@ -1417,14 +1439,14 @@ export async function getPaymentsOps(opts: { query?: string } = {}): Promise<Pay
       .limit(25),
     a
       .from("transfer_intents")
-      .select("*")
+      .select("*", { count: "exact" })
       .in("status", ["blocked_unpayable", "failed", "holding", "ready"])
       .order("created_at", { ascending: true })
       .limit(100),
     a.from("webhook_events").select("*").order("received_at", { ascending: false }).limit(25),
     a
       .from("refund_operations")
-      .select("*")
+      .select("*", { count: "exact" })
       .in("status", [
         "requested",
         "provider_pending",
@@ -1438,7 +1460,7 @@ export async function getPaymentsOps(opts: { query?: string } = {}): Promise<Pay
       .limit(100),
     a
       .from("admin_alert_outbox")
-      .select("*")
+      .select("*", { count: "exact" })
       .in("status", ["pending", "failed", "disabled"])
       .order("created_at", { ascending: false })
       .limit(50),
@@ -1447,11 +1469,14 @@ export async function getPaymentsOps(opts: { query?: string } = {}): Promise<Pay
     // not an operator's business yet.
     a
       .from("seller_carry_payouts")
-      .select("id, seller_id, amount_cents, currency, status, attempts, last_error, provider_call_may_have_occurred, created_at, updated_at")
+      .select("id, seller_id, amount_cents, currency, status, attempts, last_error, provider_call_may_have_occurred, created_at, updated_at", { count: "exact" })
       .eq("status", "failed")
       .is("next_attempt_at", null)
       .order("created_at", { ascending: true })
       .limit(100),
+    // What is stuck, counted on its own (as Overview counts stuck transfers).
+    a.from("transfer_intents").select("order_id", { count: "exact", head: true }).in("status", ["blocked_unpayable", "failed"]),
+    a.from("refund_operations").select("id", { count: "exact", head: true }).in("status", ["failed", "recovery_required"]),
   ]);
 
   // Each panel is a queue an operator acts on; an unread one must not look
@@ -1463,6 +1488,8 @@ export async function getPaymentsOps(opts: { query?: string } = {}): Promise<Pay
   unlessFailed("refund operations", refundOps.error);
   unlessFailed("the admin alert backlog", alerts.error);
   unlessFailed("stuck seller credit payouts", carryPayouts.error);
+  unlessFailed("stuck transfers", stuckTransfers.error);
+  unlessFailed("failing refunds", failingRefunds.error);
 
   const recoveryRows = [...(recoveries.data ?? []), ...(closedRecoveries.data ?? [])];
   const intentRows = intents.data ?? [];
@@ -1515,7 +1542,15 @@ export async function getPaymentsOps(opts: { query?: string } = {}): Promise<Pay
 
   return {
     recoveries: filteredRecoveries,
-    openRecoveryTotal: recoveries.count ?? (recoveries.data ?? []).length,
+    openRecoveryTotal: counted(recoveries.count),
+    totals: {
+      pipeline: counted(intents.count),
+      stuckTransfers: counted(stuckTransfers.count),
+      stuckCarryPayouts: counted(carryPayouts.count),
+      refundOps: counted(refundOps.count),
+      failingRefunds: counted(failingRefunds.count),
+      alertBacklog: counted(alerts.count),
+    },
     stuckIntents: filteredIntents,
     stuckCarryPayouts,
     refundOps: refundOpRows
@@ -1721,7 +1756,7 @@ export type NavCounts = { disputes: number | null; reports: number | null; money
  *  instead of throwing the whole console into the error page. */
 export async function getNavCounts(): Promise<NavCounts> {
   const a = await admin();
-  const [disputes, reports, recoveries, stuck, products] = await Promise.all([
+  const [disputes, reports, recoveries, stuck, carry, refunds, products] = await Promise.all([
     a.from("orders").select("id", { count: "exact", head: true }).eq("status", "disputed"),
     a.from("reports").select("id", { count: "exact", head: true }).eq("status", "open"),
     a.from("payment_recoveries").select("id", { count: "exact", head: true }).eq("status", "open"),
@@ -1729,6 +1764,9 @@ export async function getNavCounts(): Promise<NavCounts> {
       .from("transfer_intents")
       .select("order_id", { count: "exact", head: true })
       .in("status", ["blocked_unpayable", "failed"]),
+    // The same stuck money Payments and Overview count.
+    a.from("seller_carry_payouts").select("id", { count: "exact", head: true }).eq("status", "failed").is("next_attempt_at", null),
+    a.from("refund_operations").select("id", { count: "exact", head: true }).in("status", ["failed", "recovery_required"]),
     countOpenIdentityReviews(),
   ]);
   const read = (label: string, result: { count: number | null; error: { message: string } | null }) => {
@@ -1737,11 +1775,11 @@ export async function getNavCounts(): Promise<NavCounts> {
     return null;
   };
   const recoveryCount = read("recoveries", recoveries);
-  const stuckCount = read("stuck transfers", stuck);
+  const money = [recoveryCount, read("stuck transfers", stuck), read("stuck credit payouts", carry), read("failing refunds", refunds)];
   return {
     disputes: read("disputes", disputes),
     reports: read("reports", reports),
-    money: recoveryCount == null || stuckCount == null ? null : recoveryCount + stuckCount,
+    money: money.some((n) => n == null) ? null : money.reduce<number>((sum, n) => sum + (n ?? 0), 0),
     products,
   };
 }
@@ -1859,6 +1897,42 @@ export type OpsCaseRow = {
   href: string;
 };
 
+/** The case queue shows at most this many rows. */
+export const OPS_CASE_ROWS = 100;
+
+export type CaseHeadline = { open: number; unclaimed: number; resolved: number; oldestOpenAt: string | null };
+
+/** The case queue's head, over every case whatever the page's filter: how
+ *  many are open, how many of those nobody has claimed, how many are
+ *  resolved, and when the oldest open one opened. The rows (listOpsCases)
+ *  are filtered and stop at 100, so they can't stand in for these. Each read
+ *  is checked; a failed count must not render as 0. */
+export async function getCaseHeadline(): Promise<CaseHeadline> {
+  const a = await admin();
+  const [open, unclaimed, resolved, oldest] = await Promise.all([
+    a.from("ops_cases").select("id", { count: "exact", head: true }).neq("status", "resolved"),
+    a.from("ops_cases").select("id", { count: "exact", head: true }).neq("status", "resolved").is("assigned_to", null),
+    a.from("ops_cases").select("id", { count: "exact", head: true }).eq("status", "resolved"),
+    a
+      .from("ops_cases")
+      .select("opened_at")
+      .neq("status", "resolved")
+      .order("opened_at", { ascending: true })
+      .limit(1)
+      .maybeSingle(),
+  ]);
+  unlessFailed("open cases", open.error);
+  unlessFailed("unclaimed cases", unclaimed.error);
+  unlessFailed("resolved cases", resolved.error);
+  unlessFailed("the oldest open case", oldest.error);
+  return {
+    open: counted(open.count),
+    unclaimed: counted(unclaimed.count),
+    resolved: counted(resolved.count),
+    oldestOpenAt: oldest.data?.opened_at ?? null,
+  };
+}
+
 /**
  * The case queue (§K1): claimable work over disputes and reports. Filters are
  * plain columns; the row links straight to the surface where the work happens
@@ -1875,7 +1949,7 @@ export async function listOpsCases(opts: {
     .select("*")
     .order("priority", { ascending: false })
     .order("opened_at", { ascending: true })
-    .limit(100);
+    .limit(OPS_CASE_ROWS);
   if (opts.status) query = query.eq("status", opts.status);
   else query = query.neq("status", "resolved");
   if (opts.kind) query = query.eq("kind", opts.kind);

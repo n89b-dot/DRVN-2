@@ -67,11 +67,14 @@ export default async function AdminProductsPage({
   const { view, kind, page: pageParam } = await searchParams;
   const page = Math.max(0, Number.parseInt(pageParam ?? "0", 10) || 0);
   const activeKind = IDENTITY_REVIEW_KINDS.some((k) => k.kind === kind) ? (kind as IdentityReviewKind) : undefined;
-  const [read, open, closed] = await Promise.all([
+  const [read, open, closed, every] = await Promise.all([
     getProductCoverage(),
     getIdentityReviews("open", { kind: activeKind, page: view === "closed" ? 0 : page }),
     getIdentityReviews("closed", { kind: activeKind, page: view === "closed" ? page : 0 }),
+    // The head counts every open review, whatever kind is chosen.
+    activeKind ? getIdentityReviews("open", { page: 0 }) : null,
   ]);
+  const head = every ?? open;
 
   const pagerHref = (tab: "open" | "closed") => (target: number) =>
     `/admin/products?${new URLSearchParams({
@@ -89,13 +92,13 @@ export default async function AdminProductsPage({
     <>
       <PageHead eyebrow="Products">
         <Statement size="s">
-          {open.failed ? (
+          {head.failed ? (
             <>
               <strong>Couldn&apos;t read</strong> the reviews just now.
             </>
-          ) : open.total > 0 ? (
+          ) : head.total > 0 ? (
             <>
-              <strong>{open.total} to decide,</strong> oldest first.
+              <strong>{head.total} to decide,</strong> oldest first.
             </>
           ) : (
             <>
@@ -166,7 +169,11 @@ export default async function AdminProductsPage({
                 result={open}
                 older={false}
                 pagerHref={pagerHref("open")}
-                empty={{ title: "Nothing to decide", body: "Ambiguous part identity lands here after each hourly run." }}
+                empty={
+                  activeKind
+                    ? { title: "Nothing matches", body: "No open review is of this kind." }
+                    : { title: "Nothing to decide", body: "Ambiguous part identity lands here after each hourly run." }
+                }
               />
             ),
           },
@@ -178,7 +185,11 @@ export default async function AdminProductsPage({
                 result={closed}
                 older
                 pagerHref={pagerHref("closed")}
-                empty={{ title: "No decisions yet", body: "Reviews move here once merged, kept separate or dismissed." }}
+                empty={
+                  activeKind
+                    ? { title: "Nothing matches", body: "No decided review is of this kind." }
+                    : { title: "No decisions yet", body: "Reviews move here once merged, kept separate or dismissed." }
+                }
               />
             ),
           },

@@ -464,17 +464,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     variants: ["default", "live", "blank"],
     cssRecipe: ".livedim",
   },
-  {
-    name: "Countdown",
-    importPath: LIVESHEET,
-    file: "src/components/livesheet.tsx",
-    layer: "primitive",
-    category: "data",
-    status: "active",
-    description: "H:MM:SS countdown from an absolute expiry; server-authoritative.",
-    use: "Offer/order expiry windows.",
-    a11y: "Keeps ticking under reduced motion — it is information, not decoration.",
-  },
+
 
   /* ---------------- core ui ---------------- */
   {
@@ -816,11 +806,11 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     layer: "primitive",
     category: "data",
     status: "active",
-    description: "A few facts about one thing as small raised tiles, a grey label over the value: Category, Ships from, Brand, Part number. Two across on a phone, three from 768px. A fact with no value is left out; with none it draws nothing.",
-    use: "The short facts on a detail page (a part's category, where it ships from, its brand and miles).",
-    avoid: "A ruled settings list (DataRow), money lines (SummaryLine), a large figure (MetricCard, Readout), or a count of parts.",
+    description: "A few facts about one thing as small raised tiles, a grey label over the value: Category, Ships from, Brand, Part number. Two across on a phone, three from 768px. A fact with no value is left out; with none it draws nothing. `figures`: sums side by side, two across, no tiles, each a larger figure.",
+    use: "The short facts on a detail page (a part's category, where it ships from, its brand and miles). `figures`: a few sums that stand together (Payouts' Clearing, Cleared, On hold, Paid out).",
+    avoid: "A ruled settings list (DataRow), money lines that add up to a total (SummaryLine), the page's one large figure (Readout), or a count of parts.",
     a11y: "A description list named by `label`: each label is its term, each value its description.",
-    responsive: "Two across below 768px, three above.",
+    responsive: "Two across below 768px, three above; `figures` two across at every width.",
     cssRecipe: ".factgrid",
   },
   {
@@ -962,7 +952,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
       "The `.order` dense row — leading media plate, then one text column (name over dim meta), trailing actions — inside `.rowlist`. With `meta` set, title and meta stack as a single column at every width; never nest meta spans inside `title` (they inherit its weight).",
     use: "Any object in a dense collection (saved items, cart lines, inbox rows, task rows).",
     avoid: "Marketplace browsing — that's the mosaic card family. Sortable tables — that's `.ledger`.",
-    variants: ["link row (href)", "button row (onClick: the whole row chooses something here)", "div/li/label row", "state: done/gone/invalid", "actionsUnder: the trailing slot drops under the text on a phone", "quiet: on grey, for one row on a white block"],
+    variants: ["link row (href)", "button row (onClick: the whole row chooses something here)", "div/li/label row", "state: done/gone/invalid", "actionsUnder: the trailing slot drops under the text on a phone", "below + more: the row's buttons on their own line, More at its right end; on a phone from the row's left edge", "quiet: on grey, for one row on a white block"],
     cssRecipe: ".order / .rowlist",
   },
   {
@@ -1276,7 +1266,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     layer: "primitive",
     category: "overlay",
     status: "active",
-    description: "A button that opens a short list where one tap chooses and closes. The opener is whatever the caller draws (a photo, an icon, a chevron), named by `label`. `form=\"choice\"` rows are menuitemradio, the chosen one black; `form=\"actions\"` rows are menuitem. `round` draws the opener as a grey round icon button (More). Each row is a link or an action, with an optional picture; long words wrap. Arrows, Home and End move; Enter and Space choose; Escape closes and returns to the opener; Tab closes. Placed under its opener inside the screen, and scrolls inside itself when the list is taller than the room below. Opens and closes through the same hook as FilterPopover.",
+    description: "A button that opens a short list where one tap chooses and closes. The opener is whatever the caller draws (a photo, an icon, a chevron), named by `label`. `form=\"choice\"` rows are menuitemradio, the chosen one black; `form=\"actions\"` rows are menuitem. `round` draws the opener as a grey round icon button (More); `pill` as a grey pill with its words and chevron (My listings' Sort). Each row is a link or an action, with an optional picture and an optional grey `hint` under its words (what it does); long words wrap. Arrows, Home and End move; Enter and Space choose; Escape closes and returns to the opener; Tab closes. Placed under its opener inside the screen, and scrolls inside itself when the list is taller than the room below. Opens and closes through the same hook as FilterPopover.",
     use: "Home's whose parts once the band has scrolled away; a member's Profile, Report and Block in Messages.",
     avoid: "A filter with fields and Apply (FilterPopover), or a choice that should stay on screen (FilterGroup).",
     variants: ["choice", "actions"],
@@ -1668,7 +1658,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     layer: "primitive",
     category: "overlay",
     status: "active",
-    description: "Destructive confirmation with optional type-to-confirm gate.",
+    description: "Destructive confirmation with optional type-to-confirm gate. Opens from its own button, or from elsewhere with `open` and `onOpenChange` (a row of a Menu), drawing no button then.",
     use: "Deletes and irreversible actions.",
     states: ["typed confirmText gate", "pending"],
   },

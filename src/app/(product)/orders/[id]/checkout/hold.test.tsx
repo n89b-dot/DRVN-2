@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * N97: the accepted-offer checkout shows when the hold really ends — the
@@ -22,6 +22,8 @@ function query(table: string) {
   return builder;
 }
 
+// The reader's zone is a cookie; here it is not known yet.
+vi.mock("@/lib/viewer-timezone-server", () => ({ readerTimeZone: async () => null }));
 vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("notFound");
@@ -43,7 +45,7 @@ vi.mock("@/features/commerce/actions", () => ({ completeReservedOrder: vi.fn() }
 vi.mock("@/components/livesheet", () => ({
   Rv: ({ children, className }: { children: ReactNode; className?: string }) => <div className={className}>{children}</div>,
 }));
-vi.mock("@/app/(discover)/checkout/checkout-steps", () => ({ CheckoutSteps: () => <div /> }));
+vi.mock("@/app/(discover)/checkout/checkout-steps", () => ({ CheckoutSteps: () => <div data-form="checkout" /> }));
 
 const { default: CompleteOrderPage } = await import("./page");
 const { holdLeft, reservationHoldEndsAt } = await import("./hold");
@@ -69,6 +71,9 @@ async function render() {
 }
 
 beforeEach(() => {
+  // The page reads the clock: it is the morning of Nov 5.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-11-05T10:00:00.000Z"));
   mocks.rows.clear();
   mocks.rows.set("orders", { data: ORDER, error: null });
   mocks.rows.set("order_items", { data: [{ id: "item-1", listing_id: "listing-1", title: "Turbo manifold", price_cents: 50000 }], error: null });
@@ -93,6 +98,52 @@ describe("accepted-offer hold countdown", () => {
     const html = await render();
     expect(html).not.toContain("The hold releases");
     expect(html).not.toContain("<time");
+  });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("an accepted offer whose hold has ended (7.1e)", () => {
+  it("says the hold ended and when, that nothing was charged and what's next, and offers no form", async () => {
+    mocks.rows.set("listings", {
+      data: [{ id: "listing-1", allows_collection: false, reserved_until: "2026-11-05T09:00:00.000Z" }],
+      error: null,
+    });
+    const html = await render();
+    expect(html).toContain("has ended");
+    expect(html).toContain('dateTime="2026-11-05T09:00:00.000Z"');
+    expect(html).toContain("Nothing was charged.");
+    expect(html).toContain("buy it at its price or make a");
+    expect(html).toContain('href="/listings/listing-1"');
+    expect(html).not.toContain("held for you");
+    expect(html).not.toContain("The hold releases");
+    expect(html).not.toContain('data-form="checkout"');
+    expect(html).not.toContain("left on the hold");
+  });
+
+  it("while it runs, says it is held, how long is left, and offers the form", async () => {
+    mocks.rows.set("listings", {
+      data: [{ id: "listing-1", allows_collection: false, reserved_until: "2026-11-05T18:30:00.000Z" }],
+      error: null,
+    });
+    const html = await render();
+    expect(html).toContain("held for you");
+    expect(html).toContain("left on the hold");
+    expect(html).toContain('data-form="checkout"');
+  });
+
+  it("claims no end when the listings can't be read, and says so", async () => {
+    mocks.rows.set("listings", {
+      data: [{ id: "listing-1", allows_collection: false, reserved_until: "2026-11-05T09:00:00.000Z" }],
+      error: { message: "read failed" },
+    });
+    const html = await render();
+    expect(html).toContain("couldn&#x27;t read when the hold ends");
+    expect(html).not.toContain("<time");
+    expect(html).not.toContain("left on the hold");
+    expect(html).not.toContain("has ended");
   });
 });
 
