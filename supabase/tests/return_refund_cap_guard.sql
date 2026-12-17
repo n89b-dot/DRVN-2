@@ -1,5 +1,5 @@
 -- A return and a staff refund never add up to more than the order
--- (20261221240000).
+-- (20261222000000).
 --   1. While a return is under way, staff can't make a partial refund beside
 --      it; a full refund is made, and closes the return once it settles.
 --   2. A new return's amount is never more than what is left to refund:

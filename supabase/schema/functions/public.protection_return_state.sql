@@ -9,6 +9,6 @@ AS $function$
   select coalesce(private.protection_return_refusal(p_order), 'form');
 $function$;
 
-comment on function public.protection_return_state(p_order uuid) is 'What the order page shows the seller: ''form'' when a return can be opened, else the refusal create_protection_return would give (20261221280000).';
+comment on function public.protection_return_state(p_order uuid) is 'What the order page shows the seller: ''form'' when a return can be opened, else the refusal create_protection_return would give (20261222040000).';
 
 grant execute on function public.protection_return_state(p_order uuid) to service_role;

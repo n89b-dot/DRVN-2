@@ -1,4 +1,4 @@
--- 20261221280000: the order page and create_protection_return share one
+-- 20261222040000: the order page and create_protection_return share one
 -- rule for whether a seller can ask for the part back.
 --
 -- The page hid the return form only for a case opened before dispatch, so
@@ -34,7 +34,7 @@ as $$
 $$;
 revoke all on function private.protection_return_refusal(uuid) from public, anon, authenticated;
 comment on function private.protection_return_refusal(uuid) is
-  'Why a seller can''t ask for the part back on this order now, or null when they can: the one rule create_protection_return and the order page share (20261221280000).';
+  'Why a seller can''t ask for the part back on this order now, or null when they can: the one rule create_protection_return and the order page share (20261222040000).';
 
 create or replace function public.protection_return_state(p_order uuid)
 returns text
@@ -48,7 +48,7 @@ $$;
 revoke all on function public.protection_return_state(uuid) from public, anon, authenticated;
 grant execute on function public.protection_return_state(uuid) to service_role;
 comment on function public.protection_return_state(uuid) is
-  'What the order page shows the seller: ''form'' when a return can be opened, else the refusal create_protection_return would give (20261221280000).';
+  'What the order page shows the seller: ''form'' when a return can be opened, else the refusal create_protection_return would give (20261222040000).';
 
 CREATE OR REPLACE FUNCTION public.create_protection_return(p_order uuid, p_seller uuid, p_item_ids uuid[] DEFAULT NULL::uuid[], p_ship_days integer DEFAULT 7)
  RETURNS jsonb
@@ -97,7 +97,7 @@ begin
   if found then
     return jsonb_build_object('ok',true,'return_id',existing_return,'order_id',o.id,'replayed',true);
   end if;
-  -- 20261221280000: the one rule the order page shows too
+  -- 20261222040000: the one rule the order page shows too
   -- (private.protection_return_refusal, public.protection_return_state).
   refusal:=private.protection_return_refusal(o.id);
   if refusal='not_disputed' then raise exception 'Protection return requires an open dispute'; end if;
@@ -108,7 +108,7 @@ begin
       when 'nothing_left' then 'Nothing is left to refund on this order.'
       else 'A return can''t be opened on this order.' end);
   end if;
-  -- Never more than is left to refund (20261221240000).
+  -- Never more than is left to refund (20261222000000).
   entitlement:=least(entitlement,private.order_refundable_cents(o.id));
 
   delete from public.returns r where r.order_id=o.id and r.return_type='protection'

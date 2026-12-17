@@ -46,6 +46,6 @@ begin
   return jsonb_build_object('ok', true, 'case_id', v_case, 'case_status', v_status);
 end $function$;
 
-comment on function public.open_return_review_case(p_return uuid, p_summary text, p_escalate boolean) is 'Opens the order''s case for a return staff must look at, escalating the return in the same step when asked; never resets a case staff have taken (20261221270000).';
+comment on function public.open_return_review_case(p_return uuid, p_summary text, p_escalate boolean) is 'Opens the order''s case for a return staff must look at, escalating the return in the same step when asked; never resets a case staff have taken (20261222030000).';
 
 grant execute on function public.open_return_review_case(p_return uuid, p_summary text, p_escalate boolean) to service_role;

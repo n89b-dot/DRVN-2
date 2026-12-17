@@ -1,5 +1,5 @@
 -- The order page and create_protection_return share one rule for whether a
--- seller can ask for the part back (20261221280000): for each case below,
+-- seller can ask for the part back (20261222040000): for each case below,
 -- protection_return_state (what the page shows) says 'form' exactly when
 -- create_protection_return opens the return, and otherwise names the
 -- action's own refusal.

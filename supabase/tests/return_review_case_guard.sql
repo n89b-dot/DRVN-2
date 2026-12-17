@@ -1,6 +1,6 @@
 -- A return sent to staff review opens the order's case in the same step as
 -- the return's own change, and a repeat never resets a case staff have taken
--- (20261221270000, open_return_review_case).
+-- (20261222030000, open_return_review_case).
 begin;
 
 do $$

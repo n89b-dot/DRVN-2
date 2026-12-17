@@ -1,4 +1,4 @@
--- 20261221240000: a return and a staff refund never add up to more than
+-- 20261222000000: a return and a staff refund never add up to more than
 -- the order.
 --
 --   * begin_refund_operation: while a return is under way, staff can't make
@@ -30,7 +30,7 @@ as $$
 $$;
 revoke all on function private.order_refundable_cents(uuid) from public, anon, authenticated;
 comment on function private.order_refundable_cents(uuid) is
-  'What is left to refund on the order: its total, less what is refunded and what is on its way (20261221240000).';
+  'What is left to refund on the order: its total, less what is refunded and what is on its way (20261222000000).';
 
 CREATE OR REPLACE FUNCTION public.begin_refund_operation(p_order_id uuid, p_amount_cents integer, p_reason text, p_requested_by text, p_actor_role text, p_resolve_dispute boolean, p_dispute_outcome text, p_payment_reference text, p_refund_reference text DEFAULT NULL::text, p_external boolean DEFAULT false)
  RETURNS jsonb
@@ -84,7 +84,7 @@ begin
     v_amount := least(v_amount, v_remaining);
   end if;
 
-  -- 20261221240000: what a return asks for at the end is cut to what is
+  -- 20261222000000: what a return asks for at the end is cut to what is
   -- left to refund.
   if p_requested_by like 'return:%' then
     v_amount := least(v_amount, v_remaining);
@@ -327,7 +327,7 @@ begin
     end if;
   end if;
 
-  -- 20261221240000: a full refund made beside a return under way closes the
+  -- 20261222000000: a full refund made beside a return under way closes the
   -- return (not the one this refund is for, which its own completion closes).
   if v_fully and v_op.purpose is distinct from 'late_capture' then
     perform set_config('drvn.return_close', 'order_refunded', true);
@@ -427,7 +427,7 @@ CREATE OR REPLACE FUNCTION public.guard_return_status()
  SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 begin
-  -- 20261221240000: a full refund of the order closes a return under way.
+  -- 20261222000000: a full refund of the order closes a return under way.
   if new.status = 'cancelled' and old.status in ('requested','approved','awaiting_shipment','in_transit','delivered','received','escalated')
      and coalesce(current_setting('drvn.return_close', true), '') = 'order_refunded' then
     return new;
@@ -513,7 +513,7 @@ begin
     return jsonb_build_object('ok',false,'code','refunding','order_id',o.id,
       'error','A refund on this order is already on its way.');
   end if;
-  -- 20261221240000: never more than is left to refund.
+  -- 20261222000000: never more than is left to refund.
   entitlement:=least(entitlement,private.order_refundable_cents(o.id));
   if entitlement<=0 then
     return jsonb_build_object('ok',false,'code','nothing_left','order_id',o.id,
@@ -586,7 +586,7 @@ begin
     return jsonb_build_object('ok',true,'return_id',existing_return,'order_id',o.id,'replayed',true);
   end if;
   if o.delivered_at+make_interval(days=>window_min)<now() then raise exception 'Shop return window has closed'; end if;
-  -- 20261221240000: not while a refund is on its way, and never more than
+  -- 20261222000000: not while a refund is on its way, and never more than
   -- is left to refund.
   if private.order_refund_in_flight(o.id) then
     return jsonb_build_object('ok',false,'code','refunding','order_id',o.id,

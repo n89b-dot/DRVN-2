@@ -1,5 +1,5 @@
 -- Where a return was to go, and whether its parcel travels on DRVN's own
--- label (20261221250000): the tracking pass ties a carrier's "delivered" to
+-- label (20261222010000): the tracking pass ties a carrier's "delivered" to
 -- a return only by these, never by timing alone.
 begin;
 

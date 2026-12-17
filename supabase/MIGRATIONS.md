@@ -49,9 +49,9 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
-## December 21 — the order page and the return action share one rule
+## December 22 — the order page and the return action share one rule
 
-`20261221280000_protection_return_rule.sql`. Adds two functions and restates one. Changes no row.
+`20261222040000_protection_return_rule.sql`. Adds two functions and restates one. Changes no row.
 
 The order page used to hide the "ask for the part back" form only for a case opened before dispatch. So it offered the form on a not-received case, or while an accepted offer was waiting, and the action then refused it.
 
@@ -69,11 +69,11 @@ The order page used to hide the "ask for the part back" form only for a case ope
 
 | File | Applied to |
 | --- | --- |
-| `20261221280000_protection_return_rule.sql` | not applied |
+| `20261222040000_protection_return_rule.sql` | not applied |
 
-## December 21 — a return's review case opens with the return's own change, and never resets one staff have taken
+## December 22 — a return's review case opens with the return's own change, and never resets one staff have taken
 
-`20261221270000_return_review_case.sql`. Adds one function. Changes no row.
+`20261222030000_return_review_case.sql`. Adds one function. Changes no row.
 
 Two places used to open the order's ops case for a return with an upsert from the app. That upsert set a case back to open even when staff had claimed it, and a failed write was only logged. One place was the tracking pass, when a carrier's "delivered" can't be tied to the return. The other was the seller's report of a problem with what came back, which also escalated the return in separate writes first.
 
@@ -88,21 +88,21 @@ The tracking pass applies the update again if the case can't be written. The sel
 
 | File | Applied to |
 | --- | --- |
-| `20261221270000_return_review_case.sql` | not applied |
+| `20261222030000_return_review_case.sql` | not applied |
 
-## December 21 — an open payment recovery is found by its correlation id
+## December 22 — an open payment recovery is found by its correlation id
 
-`20261221260000_payment_request_correlation_index.sql`. Adds one index. Changes no row. Admin Payments search can now find an open recovery that has no order. It finds one by its own key, or by its checkout's correlation id, however old the recovery is. The correlation id lookup reads `payment_requests` by `correlation_id`, and this index keeps that lookup from reading the whole table. `src/lib/admin/queries-reads.test.ts` covers the search.
+`20261222020000_payment_request_correlation_index.sql`. Adds one index. Changes no row. Admin Payments search can now find an open recovery that has no order. It finds one by its own key, or by its checkout's correlation id, however old the recovery is. The correlation id lookup reads `payment_requests` by `correlation_id`, and this index keeps that lookup from reading the whole table. `src/lib/admin/queries-reads.test.ts` covers the search.
 
 **Order with the app:** either order.
 
 | File | Applied to |
 | --- | --- |
-| `20261221260000_payment_request_correlation_index.sql` | not applied |
+| `20261222020000_payment_request_correlation_index.sql` | not applied |
 
-## December 21 — a return counts as delivered only when the parcel is tied to it
+## December 22 — a return counts as delivered only when the parcel is tied to it
 
-`20261221250000_return_delivery_destination.sql`. Adds one function. Changes no row.
+`20261222010000_return_delivery_destination.sql`. Adds one function. Changes no row.
 
 The tracking pass used to count a carrier's "delivered" for a return when the scans came after the return was opened. Timing alone is not proof. A return now counts as delivered on its own only when the parcel is tied to it, in one of two ways:
 
@@ -117,11 +117,11 @@ The movement-after-opening check still applies as well. No destination reported,
 
 | File | Applied to |
 | --- | --- |
-| `20261221250000_return_delivery_destination.sql` | not applied |
+| `20261222010000_return_delivery_destination.sql` | not applied |
 
-## December 21 — a return and a staff refund never add up to more than the order
+## December 22 — a return and a staff refund never add up to more than the order
 
-`20261221240000_return_refund_cap.sql`. Adds one function and restates five. Changes no row.
+`20261222000000_return_refund_cap.sql`. Adds one function and restates five. Changes no row.
 
 - `begin_refund_operation`: while a return is under way, staff can't make a partial refund beside it. The refusal (code `return`) says why and points to the return. A full refund is still made. What a return asks for at the end is cut to what is left to refund.
 - `settle_refund_operation`: a full refund closes any other return still under way on the order. `guard_return_status` allows that close.
@@ -133,7 +133,7 @@ The movement-after-opening check still applies as well. No destination reported,
 
 | File | Applied to |
 | --- | --- |
-| `20261221240000_return_refund_cap.sql` | not applied |
+| `20261222000000_return_refund_cap.sql` | not applied |
 
 ## December 21 — when Stripe says the seller can be paid, the payout deadline cancels nothing
 

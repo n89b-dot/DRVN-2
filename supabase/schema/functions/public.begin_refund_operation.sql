@@ -52,7 +52,7 @@ begin
     v_amount := least(v_amount, v_remaining);
   end if;
 
-  -- 20261221240000: what a return asks for at the end is cut to what is
+  -- 20261222000000: what a return asks for at the end is cut to what is
   -- left to refund.
   if p_requested_by like 'return:%' then
     v_amount := least(v_amount, v_remaining);

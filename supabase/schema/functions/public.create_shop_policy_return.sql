@@ -47,7 +47,7 @@ begin
     return jsonb_build_object('ok',true,'return_id',existing_return,'order_id',o.id,'replayed',true);
   end if;
   if o.delivered_at+make_interval(days=>window_min)<now() then raise exception 'Shop return window has closed'; end if;
-  -- 20261221240000: not while a refund is on its way, and never more than
+  -- 20261222000000: not while a refund is on its way, and never more than
   -- is left to refund.
   if private.order_refund_in_flight(o.id) then
     return jsonb_build_object('ok',false,'code','refunding','order_id',o.id,

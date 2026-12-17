@@ -15,6 +15,6 @@ AS $function$
     from public.orders o where o.id = p_order;
 $function$;
 
-comment on function private.order_refundable_cents(p_order uuid) is 'What is left to refund on the order: its total, less what is refunded and what is on its way (20261221240000).';
+comment on function private.order_refundable_cents(p_order uuid) is 'What is left to refund on the order: its total, less what is refunded and what is on its way (20261222000000).';
 
 -- No role is granted execute on private.order_refundable_cents(p_order uuid).

@@ -1,4 +1,4 @@
--- 20261221270000: a return sent to staff review opens the order's case in
+-- 20261222030000: a return sent to staff review opens the order's case in
 -- the same step as the return's own change, and a repeat never resets a
 -- case staff have taken.
 --
@@ -65,4 +65,4 @@ end $$;
 revoke all on function public.open_return_review_case(uuid, text, boolean) from public, anon, authenticated;
 grant execute on function public.open_return_review_case(uuid, text, boolean) to service_role;
 comment on function public.open_return_review_case(uuid, text, boolean) is
-  'Opens the order''s case for a return staff must look at, escalating the return in the same step when asked; never resets a case staff have taken (20261221270000).';
+  'Opens the order''s case for a return staff must look at, escalating the return in the same step when asked; never resets a case staff have taken (20261222030000).';

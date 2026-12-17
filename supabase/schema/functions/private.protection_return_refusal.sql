@@ -18,6 +18,6 @@ AS $function$
   left join public.orders o on o.id = x.id;
 $function$;
 
-comment on function private.protection_return_refusal(p_order uuid) is 'Why a seller can''t ask for the part back on this order now, or null when they can: the one rule create_protection_return and the order page share (20261221280000).';
+comment on function private.protection_return_refusal(p_order uuid) is 'Why a seller can''t ask for the part back on this order now, or null when they can: the one rule create_protection_return and the order page share (20261222040000).';
 
 -- No role is granted execute on private.protection_return_refusal(p_order uuid).

@@ -183,7 +183,7 @@ begin
     end if;
   end if;
 
-  -- 20261221240000: a full refund made beside a return under way closes the
+  -- 20261222000000: a full refund made beside a return under way closes the
   -- return (not the one this refund is for, which its own completion closes).
   if v_fully and v_op.purpose is distinct from 'late_capture' then
     perform set_config('drvn.return_close', 'order_refunded', true);

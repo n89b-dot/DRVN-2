@@ -24,6 +24,6 @@ AS $function$
    where r.id = p_return;
 $function$;
 
-comment on function public.return_delivery_destination(p_return uuid, p_shipment uuid) is 'Where a return was to go (the seller''s return address, else ship-from) and whether this parcel travels on a label DRVN issued for that return (20261221250000).';
+comment on function public.return_delivery_destination(p_return uuid, p_shipment uuid) is 'Where a return was to go (the seller''s return address, else ship-from) and whether this parcel travels on a label DRVN issued for that return (20261222010000).';
 
 grant execute on function public.return_delivery_destination(p_return uuid, p_shipment uuid) to service_role;

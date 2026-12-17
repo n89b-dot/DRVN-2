@@ -367,7 +367,7 @@ async function markReturnInTransit(admin: Admin, returnId: string): Promise<bool
 }
 
 /** Where a return was to go, and whether this parcel travels on a label DRVN
- *  issued for it (return_delivery_destination, 20261221250000). */
+ *  issued for it (return_delivery_destination, 20261222010000). */
 async function returnDestination(
   admin: Admin,
   returnId: string,

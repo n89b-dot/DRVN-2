@@ -1,4 +1,4 @@
--- 20261221250000: where a return was to go, and whether its parcel travels
+-- 20261222010000: where a return was to go, and whether its parcel travels
 -- on DRVN's own label.
 --
 -- The tracking pass counted a carrier's "delivered" for a return when the
@@ -37,4 +37,4 @@ $$;
 revoke all on function public.return_delivery_destination(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.return_delivery_destination(uuid, uuid) to service_role;
 comment on function public.return_delivery_destination(uuid, uuid) is
-  'Where a return was to go (the seller''s return address, else ship-from) and whether this parcel travels on a label DRVN issued for that return (20261221250000).';
+  'Where a return was to go (the seller''s return address, else ship-from) and whether this parcel travels on a label DRVN issued for that return (20261222010000).';

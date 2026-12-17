@@ -47,7 +47,7 @@ begin
   if found then
     return jsonb_build_object('ok',true,'return_id',existing_return,'order_id',o.id,'replayed',true);
   end if;
-  -- 20261221280000: the one rule the order page shows too
+  -- 20261222040000: the one rule the order page shows too
   -- (private.protection_return_refusal, public.protection_return_state).
   refusal:=private.protection_return_refusal(o.id);
   if refusal='not_disputed' then raise exception 'Protection return requires an open dispute'; end if;
@@ -58,7 +58,7 @@ begin
       when 'nothing_left' then 'Nothing is left to refund on this order.'
       else 'A return can''t be opened on this order.' end);
   end if;
-  -- Never more than is left to refund (20261221240000).
+  -- Never more than is left to refund (20261222000000).
   entitlement:=least(entitlement,private.order_refundable_cents(o.id));
 
   delete from public.returns r where r.order_id=o.id and r.return_type='protection'
