@@ -156,9 +156,12 @@
     opacity: 0;
     transform: translateX(24px);
   }
-  /* A line that can't be bought: its state word says why, and its name is
-     grey. Not faded: a faded row took its words and its Remove under the
-     contrast floor. */
+  /* A line that can't be bought: its photo is faded, its name is grey ink
+     that still passes 4.5:1, and its state word and buttons stay at full
+     strength. Fading the whole row took them under the contrast floor. */
+  .order.is-invalid .order__img {
+    opacity: 0.55;
+  }
   .order.is-invalid .order__name {
     color: var(--dim);
   }

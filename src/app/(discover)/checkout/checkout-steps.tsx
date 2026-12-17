@@ -381,10 +381,13 @@ export function CheckoutSteps({
       ) : (
         <motion.div
           key="address"
+          className="grid gap-4"
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0, transition: { ...springs.spatial, opacity: transitions.standard } }}
           exit={{ opacity: 0, transition: transitions.fast }}
         >
+          {/* The steps in a block of their own, above the form's, as drawn. */}
+          <Block>{steps}</Block>
           <Block
             as="form"
             action={(fd) => {
@@ -417,7 +420,6 @@ export function CheckoutSteps({
             }}
               className="grid gap-4"
           >
-          {steps}
           <fieldset disabled={!ready} className="contents">
           <HiddenField name="idempotency_key" value={idempotencyKey} />
           {orderId && <HiddenField name="order_id" value={orderId} />}
@@ -436,11 +438,10 @@ export function CheckoutSteps({
               anyway. No password, no signup step — the emailed link that
               follows is what proves the address and sets the account up. */}
           {needsEmail && (
-            <fieldset className="grid gap-3 border-0 p-0">
+            <fieldset className="fieldset">
               <SectionLabel
                 as="legend"
                 variant="heading"
-                className="mb-1"
               >Where to send it</SectionLabel>
               <TextField
                 id="checkout-email"
@@ -495,8 +496,8 @@ export function CheckoutSteps({
             </FieldHint>
           )}
 
-          <fieldset className="grid gap-3 border-0 p-0">
-            <SectionLabel as="legend" variant="heading" className="mb-1">
+          <fieldset className="fieldset">
+            <SectionLabel as="legend" variant="heading">
               {collection ? "Who's collecting" : "Where it ships"}
             </SectionLabel>
 

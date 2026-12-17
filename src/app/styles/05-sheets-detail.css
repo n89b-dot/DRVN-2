@@ -252,7 +252,20 @@
      recipe in src/lib/motion). CSS keeps only the `.is-in` draw cascade below
      (dimline-h, live-word underline). */
 
-  /* Cart line: the name gets two lines, and Remove sits under the price. */
+  /* Cart line: the photo's top is level with the name, which gets two
+     lines; the price stands at the right of its first line; Remove sits
+     under the name at its left edge. Remove's own touch height gives the
+     row its foot, so the row adds only 4px under it. */
+  .cartline {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+  }
+  .cartline .order__img {
+    align-self: start;
+  }
+  .rowlist .order.cartline {
+    padding-bottom: 4px;
+  }
   .cartline__name {
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -261,12 +274,16 @@
     overflow-wrap: anywhere;
   }
   .cartline__remove {
-    display: block;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
     margin-top: 4px;
   }
-  .cartline__remove .btn {
-    padding-left: 0;
-    padding-right: 0;
+  /* A quiet button (.relbtn) keeps its 12px pill for hover; pulled back by
+     it, its word starts at the name's edge. */
+  .cartline__remove > form:first-child .relbtn {
+    margin-left: -12px;
   }
   /* Sticky phone purchase bar — fixed to the bottom edge while the real
      purchase controls are off-screen. Desktop keeps the full rail instead. */
@@ -278,7 +295,8 @@
     bottom: 0;
     display: flex;
     align-items: center;
-    gap: 8px;
+    /* The figure and the button never touch: 16px, as between blocks. */
+    gap: 16px;
     padding: 12px clamp(16px, 4vw, 24px) calc(12px + env(safe-area-inset-bottom, 0px));
     /* It floats over the page, so it is the one raised thing with a shadow. */
     background: var(--raised);

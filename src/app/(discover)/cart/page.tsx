@@ -163,7 +163,9 @@ export default async function CartPage({
   const fee = platformFeeCents(goods + shipping);
   const total = goods + shipping;
 
-  const listingIds = active.map((l) => l.id);
+  // Lines that can't be bought keep their photo too (faded), so a sold
+  // part is still recognisable at a glance.
+  const listingIds = [...active.map((l) => l.id), ...invalid.filter((l) => byId.has(l.id)).map((l) => l.id)];
   const { data: images } = listingIds.length
     ? await supabase
         .from("listing_images")
@@ -221,7 +223,9 @@ export default async function CartPage({
       ) : (
         <SplitView
           as="section"
-          className="items-start"
+          // Stacked on a phone, the summary follows the last seller's block
+          // at the same 16px as the blocks before it.
+          className="items-start max-lg:gap-4"
           aside={
               <aside aria-label="Order summary">
               <Block stagger={sellerIds.length} className="lg:sticky lg:top-20">
@@ -266,7 +270,7 @@ export default async function CartPage({
               </aside>
           }
         >
-          <Deck>
+          <Deck className="max-lg:pb-0">
           {invalid.length > 0 && (
             <Block reveal>
               <TileHead label={<>{invalid.length} part{invalid.length === 1 ? "" : "s"} can&apos;t be bought right now</>} />
@@ -275,8 +279,17 @@ export default async function CartPage({
                   <ObjectRow
                     key={line.id}
                     state="invalid"
-                    actions={
-                      <>
+                    className="cartline"
+                    media={{ src: cover.get(line.id) ?? undefined, alt: line.title }}
+                  >
+                    {/* Laid out as a buyable line: the name on two lines, why
+                        it can't be bought under it, then what to do. */}
+                    <span className="min-w-0">
+                      <RowTitle as="span" className="cartline__name">{line.title}</RowTitle>
+                      <span className="block">
+                        <StatusChip tone={line.tone}>{line.reason}</StatusChip>
+                      </span>
+                      <span className="cartline__remove">
                         {/* OS-W17: a held part keeps Remove. Removing it
                             releases the buyer's own checkout, so the rest of
                             the basket checks out again without it. */}
@@ -284,13 +297,6 @@ export default async function CartPage({
                           <ButtonLink href={line.finishHref}>Finish checkout</ButtonLink>
                         )}
                         <CartRemoveButton listingId={line.id} />
-                      </>
-                    }
-                  >
-                    <span className="min-w-0">
-                      <RowTitle as="span" className="block truncate">{line.title}</RowTitle>
-                      <span className="block">
-                        <StatusChip tone={line.tone}>{line.reason}</StatusChip>
                       </span>
                     </span>
                   </ObjectRow>
@@ -336,6 +342,7 @@ export default async function CartPage({
                   {lines.map((listing) => (
                     <ObjectRow
                       key={listing.id}
+                      className="cartline"
                       media={{ src: cover.get(listing.id) ?? undefined, alt: listing.title }}
                       actions={<b>{formatPrice(listing.price_cents)}</b>}
                     >

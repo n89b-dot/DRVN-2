@@ -891,30 +891,22 @@
     display: block;
     margin-top: 2px;
   }
+  /* "View order details" at the top right, level with "You pay", drawn as
+     the ordinary text link (TextLink's underline) in sentence case. It is
+     the summary's own words, not a link, so the look is written here. */
   .ordersum__meta {
     flex: none;
+    align-self: flex-start;
     text-align: right;
-    font-family: var(--mono);
-    font-size: var(--text-label);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--dim);
   }
-  /* The disclosure's own affordance, in the jumplink voice the sheet already
-     uses for "there is more this way". */
   .ordersum__toggle {
-    display: block;
-    margin-top: 4px;
+    font-family: var(--sans);
+    font-weight: 500;
     color: var(--ink);
-    border-bottom: 1px solid var(--dimline);
-    padding-bottom: 1px;
-  }
-  .ordersum__toggle::after {
-    content: " ▾";
-    opacity: 0.5;
-  }
-  .ordersum[open] .ordersum__toggle::after {
-    content: " ▴";
+    text-decoration: underline;
+    text-decoration-color: var(--hair-strong);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
   }
   /* The label has to be true in both states, so the disclosure carries both
      and shows the one that applies — "View order details" still reading as
