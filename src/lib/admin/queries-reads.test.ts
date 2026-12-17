@@ -41,7 +41,7 @@ vi.mock("@/lib/supabase/admin", () => ({
   }),
 }));
 
-import { getCaseHeadline, getNavCounts, getOpenOperations, getOverview, getPaymentsOps, listOpsCases } from "./queries";
+import { getCaseHeadline, getNavCounts, getOpenOperations, getOverview, getPaymentsOps, getReports, listOpsCases } from "./queries";
 
 const week = { orders: 1500, gmv_cents: 1_500_000, fee_cents: 150_000, refunded_cents: 2_000, fee_refunded_cents: 200 };
 
@@ -180,6 +180,11 @@ describe("queues", () => {
   it("listOpsCases throws when the cases can't be read", async () => {
     state.tables.ops_cases = { data: null, error: { message: "timeout" } };
     await expect(listOpsCases()).rejects.toThrow("case queue");
+  });
+
+  it("getReports throws when the reports can't be read, never saying nothing is waiting (7.3b)", async () => {
+    state.tables.reports = { data: null, count: null, error: { message: "timeout" } };
+    await expect(getReports("open")).rejects.toThrow("Couldn't load reports");
   });
 });
 

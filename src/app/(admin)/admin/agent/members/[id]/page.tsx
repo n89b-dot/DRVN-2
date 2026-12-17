@@ -83,7 +83,11 @@ export default async function AdminAgentMember({ params }: { params: Promise<{ i
               meta={`${said(m.status)} · version ${m.version} · ${limitsLine(m, showLimits)} · since ${when(m.created_at)}${m.ended_at ? ` · ended ${when(m.ended_at)}` : ""}`}
             />
           ))}
-          {!mandates.data?.length && <RowMeta>No agent limits set.</RowMeta>}
+          {mandates.error ? (
+            <RowMeta role="alert">Couldn&apos;t read their limits. Reload to try again.</RowMeta>
+          ) : (
+            !mandates.data?.length && <RowMeta>No agent limits set.</RowMeta>
+          )}
         </RowList>
       </Block>
 
@@ -94,7 +98,11 @@ export default async function AdminAgentMember({ params }: { params: Promise<{ i
             {(tasks.data ?? []).map((t) => (
               <ObjectRow key={t.id} title={t.objective} meta={`${said(t.scope)} · ${said(t.status)}${t.outcome ? ` · ${said(t.outcome)}` : ""} · ${when(t.updated_at)}`} />
             ))}
-            {!tasks.data?.length && <RowMeta>No tasks.</RowMeta>}
+            {tasks.error ? (
+            <RowMeta role="alert">Couldn&apos;t read their tasks. Reload to try again.</RowMeta>
+          ) : (
+            !tasks.data?.length && <RowMeta>No tasks.</RowMeta>
+          )}
           </RowList>
         </Block>
         <Block as="section" aria-label="Approvals">
@@ -103,7 +111,11 @@ export default async function AdminAgentMember({ params }: { params: Promise<{ i
             {(approvals.data ?? []).map((a) => (
               <ObjectRow key={a.id} title={approvalTitle(a, showLimits)} meta={`${said(a.status)} · asked ${when(a.created_at)}${a.decided_at ? ` · answered ${when(a.decided_at)}` : ""}`} />
             ))}
-            {!approvals.data?.length && <RowMeta>None asked.</RowMeta>}
+            {approvals.error ? (
+            <RowMeta role="alert">Couldn&apos;t read their approvals. Reload to try again.</RowMeta>
+          ) : (
+            !approvals.data?.length && <RowMeta>None asked.</RowMeta>
+          )}
           </RowList>
         </Block>
       </Deck>
@@ -114,7 +126,11 @@ export default async function AdminAgentMember({ params }: { params: Promise<{ i
           {(events.data ?? []).map((e) => (
             <ObjectRow key={e.id} title={eventLine(e, showLimits)} meta={`${e.initiated_by ?? ""}${e.mandate_version != null ? ` · mandate v${e.mandate_version}` : ""} · ${when(e.created_at)}`} />
           ))}
-          {!events.data?.length && <RowMeta>Nothing recorded.</RowMeta>}
+          {events.error ? (
+            <RowMeta role="alert">Couldn&apos;t read what the agent did. Reload to try again.</RowMeta>
+          ) : (
+            !events.data?.length && <RowMeta>Nothing recorded.</RowMeta>
+          )}
         </RowList>
       </Block>
 
