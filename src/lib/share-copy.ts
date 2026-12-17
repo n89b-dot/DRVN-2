@@ -94,3 +94,53 @@ export function listingShareCard(
     photo: open ? ogImageSource(firstPhotoUrl) : null,
   };
 }
+
+/** A seller's name on a part's share image: their own name, or their handle. */
+export function sellerShareName(seller: { display_name: string | null; username: string | null } | null): string | null {
+  const name = seller?.display_name?.replace(/\s+/g, " ").trim();
+  if (name) return name.length > 40 ? `${name.slice(0, 39)}…` : name;
+  return seller?.username ? `@${seller.username}` : null;
+}
+
+/**
+ * What a car's share image shows (Tuner 7.3e): its year make model, never a
+ * name (a car has none), and the member's own photo, only for a public car
+ * and only from our own storage (ogImageSource). A car nobody can open is
+ * "A car on DRVN", with no photo.
+ */
+export function carShareCard(
+  car: { year: number | string | null; make: string | null; model: string | null; is_public: boolean | null; cover_image_url: string | null } | null,
+): { title: string; photo: string | null } {
+  if (!car?.is_public) return { title: "A car on DRVN", photo: null };
+  const title = vehicleLabel({ year: car.year, make: car.make, model: car.model });
+  return { title: title || "A car on DRVN", photo: ogImageSource(car.cover_image_url) };
+}
+
+/** Up to two initials from a name or a handle ("Marisol Apex" → "MA"). */
+export function initialsOf(name: string): string {
+  const words = name.replace(/^@/, "").split(/[\s._-]+/).filter(Boolean);
+  const letters = words.length > 1 ? [words[0], words[words.length - 1]] : words.slice(0, 1);
+  return letters.map((word) => [...word][0]?.toUpperCase() ?? "").join("") || "D";
+}
+
+/**
+ * What a member's share image shows (Tuner 7.3e): their name, their handle,
+ * their avatar (a public bucket, a permanent address) or initials, and their
+ * public cars by year make model, the main car first, at most four.
+ */
+export function profileShareCard(
+  profile: { username: string | null; display_name: string | null; avatar_url: string | null; main_car_id?: string | null } | null,
+  cars: { id: string; year: number | string | null; make: string | null; model: string | null }[],
+): { name: string; handle: string; initials: string; avatar: string | null; cars: string[] } {
+  if (!profile) return { name: "A member of DRVN", handle: "", initials: "D", avatar: null, cars: [] };
+  const handle = profile.username ? `@${profile.username}` : "";
+  const name = profile.display_name?.replace(/\s+/g, " ").trim() || handle || "A member of DRVN";
+  const ordered = [...cars].sort((a, b) => Number(b.id === profile.main_car_id) - Number(a.id === profile.main_car_id));
+  return {
+    name,
+    handle,
+    initials: initialsOf(name),
+    avatar: ogImageSource(profile.avatar_url),
+    cars: ordered.map((car) => vehicleLabel({ year: car.year, make: car.make, model: car.model })).filter(Boolean).slice(0, 4),
+  };
+}

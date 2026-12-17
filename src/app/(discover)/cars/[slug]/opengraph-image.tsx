@@ -1,100 +1,32 @@
 import { ImageResponse } from "next/og";
 import { connection } from "next/server";
 
-import { ogImageSource } from "@/lib/media-url";
+import { shareImageOptions } from "@/lib/fonts/og";
+import { CarShare, SHARE_SIZE } from "@/lib/share-card/cards";
+import { carShareCard } from "@/lib/share-copy";
 import { createPublicClient } from "@/lib/supabase/public";
-import { carTitle } from "@/lib/vehicles/label";
 
-export const alt = "Build on DRVN";
-export const size = { width: 1200, height: 630 };
+export const alt = "A car on DRVN";
+export const size = SHARE_SIZE;
 export const contentType = "image/png";
 
 /**
- * The shareable build card (brief §AB) — generated from data the car already
- * has: cover photo, identity line, mod count. No manual card
- * workflow; every share link gets this automatically.
+ * The share image for a car (brief §AB; drawn in Tuner 7.3e): the member's
+ * own photo at the left and its year make model beside it, never over the
+ * photo. A car with no photo, or one nobody can open, shows the grey block
+ * with the garage mark.
  */
-export default async function BuildCard({ params }: { params: Promise<{ slug: string }> }) {
-  // Made for each request and never stored by the framework: a card drawn
+export default async function CarCard({ params }: { params: Promise<{ slug: string }> }) {
+  // Made for each request and never stored by the framework: an image drawn
   // while the photo signer had no answer has no photo, and must not be the
-  // card everyone gets afterwards (src/lib/photo-copies.ts).
+  // one everyone gets afterwards (src/lib/photo-copies.ts).
   await connection();
   const { slug } = await params;
   const supabase = createPublicClient({ maxAge: 300, kinds: ["cars", "profiles"] });
-  const { data: car } = await supabase
-    .from("cars")
-    .select("id, make, model, year, cover_image_url, is_public")
-    .eq("slug", slug)
-    .maybeSingle();
+  const { data: car } = await supabase.from("cars").select("make, model, year, cover_image_url, is_public").eq("slug", slug).maybeSingle();
+  // The renderer fetches the photo from our server, so only our own public
+  // storage is ever a destination (N55): carShareCard asks ogImageSource.
+  const card = carShareCard(car);
 
-  // Installed only: the share card's mod count is what the car has now, not a
-  // tally of everything ever bolted to it.
-  const { count: modCount } = car
-    ? await supabase
-        .from("mod_items")
-        .select("id", { count: "exact", head: true })
-        .eq("car_id", car.id)
-        .eq("status", "installed")
-    : { count: 0 };
-
-  // The card renderer fetches the photo from our server, so only our own
-  // public storage is ever a destination (N55): a cover URL written straight
-  // into the database can't aim that fetch anywhere else.
-  const coverSrc = car?.is_public ? ogImageSource(car.cover_image_url) : null;
-
-  return new ImageResponse(
-    (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          background: "#20232a",
-          color: "#f8f6f0",
-          fontFamily: "sans-serif",
-        }}
-      >
-        {coverSrc && (
-          <img
-            src={coverSrc}
-            alt=""
-            style={{ width: 660, height: 630, objectFit: "cover" }}
-          />
-        )}
-        <div
-          style={{
-            flex: 1,
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "space-between",
-            padding: 48,
-          }}
-        >
-          <div style={{ display: "flex", fontSize: 34, fontWeight: 700, letterSpacing: -1 }}>
-            DRVN<span style={{ color: "#e8593d" }}>.</span>
-          </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-            <div
-              style={{
-                display: "flex",
-                fontSize: 52,
-                fontWeight: 700,
-                lineHeight: 1.1,
-                letterSpacing: -1,
-              }}
-            >
-              {car ? carTitle(car) : "A build on DRVN"}
-            </div>
-            <div style={{ display: "flex", gap: 28, fontSize: 22, color: "#a3a6ae" }}>
-              {(modCount ?? 0) > 0 && <span>{modCount} mod{modCount === 1 ? "" : "s"}</span>}
-            </div>
-          </div>
-          <div style={{ display: "flex", fontSize: 20, color: "#a3a6ae" }}>
-            The build, and the parts off it.
-          </div>
-        </div>
-      </div>
-    ),
-    size,
-  );
+  return new ImageResponse(<CarShare title={card.title} photo={card.photo} />, await shareImageOptions(size));
 }

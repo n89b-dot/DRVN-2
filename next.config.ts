@@ -40,6 +40,8 @@ const nextConfig: NextConfig = {
   // project; these globs ship the actual documents with the route instead.
   outputFileTracingIncludes: {
     "/docs/md/[slug]": ["./docs/**/*.md", "./DESIGN.md", "./design-mockups/livesheet/design.md"],
+    // The share images read Inter Tight by a name they build (src/lib/fonts/og).
+    "/**/opengraph-image*": ["./src/lib/fonts/og/*.woff"],
   },
 
   images: {

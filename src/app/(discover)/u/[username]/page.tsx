@@ -63,9 +63,9 @@ export async function generateMetadata({
       description,
       url: `/u/${profile.username}`,
       type: "profile",
-      images: profile.avatar_url ? [{ url: profile.avatar_url }] : undefined,
+      // The image is this segment's opengraph-image.tsx (Tuner 7.3e).
     },
-    twitter: { card: "summary", title: `${name} on DRVN`, description },
+    twitter: { card: "summary_large_image", title: `${name} on DRVN`, description },
   };
 }
 
