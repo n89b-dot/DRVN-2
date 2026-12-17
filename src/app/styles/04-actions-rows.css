@@ -850,7 +850,10 @@
        the ledger becomes ruled rows carrying the same figures as labels. */
     .ledger,
     .ledger tbody,
-    .ledger tr,
+    .ledger tr {
+      display: block;
+      width: 100%;
+    }
     .ledger td {
       display: block;
       width: 100%;
