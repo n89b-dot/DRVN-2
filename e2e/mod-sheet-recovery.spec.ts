@@ -71,7 +71,7 @@ test("mod-sheet retry converges after a lost response and keeps adjacent draft e
 
     await page.getByTestId("action-footer").getByRole("button", { name: "Save changes" }).click();
     const bar = page.getByTestId("action-footer");
-    await expect(bar.getByRole("alert")).toContainText("Your lines are still here");
+    await expect(bar.getByRole("alert")).toContainText("What you typed is still here");
     await expect(rows.nth(0).getByLabel("Product")).toHaveValue("Intake");
     await expect(rows.nth(1).getByLabel("Product")).toHaveValue("Coilovers");
 
