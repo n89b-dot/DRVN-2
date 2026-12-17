@@ -10,14 +10,34 @@ import { fetchStorePage } from "@/lib/store/query";
 import { parseStoreTab, storeTabsFor, type StoreTab } from "@/lib/store/visible-statuses";
 
 /** Says what the count is a count of — "12 parts available" over a page of
- *  sold parts was simply untrue. */
-function storeHeading(tab: StoreTab, total: number): string {
+ *  sold parts was simply untrue. The owner's All holds what isn't live too,
+ *  so it doesn't call it all for sale or sold. */
+export function storeHeading(tab: StoreTab, total: number, isOwner = false): string {
   const n = total.toLocaleString("en-US");
   const parts = total === 1 ? "part" : "parts";
   if (tab === "sold") return `${n} sold`;
   if (tab === "hidden") return `${n} not live`;
-  if (tab === "all") return `${n} ${parts}, for sale and sold`;
+  if (tab === "all") return isOwner ? `${n} ${parts}: for sale, sold and not live` : `${n} ${parts}, for sale and sold`;
   return `${n} ${parts} for sale`;
+}
+
+/** What an empty tab says: about that tab, never another's (an empty Sold
+ *  tab is not "No parts for sale"). */
+export function storeEmpty(tab: StoreTab, isOwner: boolean): { title: string; body: string } {
+  switch (tab) {
+    case "sold":
+      return { title: "Nothing sold yet", body: isOwner ? "Parts you sell show up here." : "Parts they sell show up here." };
+    case "hidden":
+      return { title: "Nothing waiting on you", body: "Drafts, paused parts and parts a buyer is paying for show up here." };
+    case "all":
+      return isOwner
+        ? { title: "Nothing here yet", body: "Parts you list, or release off a build, show up here." }
+        : { title: "No parts yet", body: "When they list something, it shows up here." };
+    default:
+      return isOwner
+        ? { title: "Nothing for sale", body: "Parts you list, or release off a build, show up here." }
+        : { title: "No parts for sale", body: "When they list something, it shows up here." };
+  }
 }
 
 /**
@@ -48,6 +68,7 @@ export async function StorePanel({
 }) {
   const tab = parseStoreTab(rawTab, isOwner);
   const storePage = await fetchStorePage(supabase, { sellerId, isOwner, viewerId, tab, page });
+  const empty = storeEmpty(tab, isOwner);
 
   return (
     <>
@@ -69,15 +90,11 @@ export async function StorePanel({
         page={storePage}
         basePath={basePath}
         params={{ view: "parts", status: tab === "active" ? undefined : tab }}
-        store={{ pageParam: "listingsPage", heading: (total) => storeHeading(tab, total) }}
+        store={{ pageParam: "listingsPage", heading: (total) => storeHeading(tab, total, isOwner) }}
         isLoggedIn={Boolean(viewerId)}
         viewerId={viewerId}
-        emptyTitle={isOwner ? "Nothing here yet" : "No parts for sale"}
-        emptyBody={
-          isOwner
-            ? "Parts you list — or release off a build — show up here."
-            : "When they list something, it shows up here."
-        }
+        emptyTitle={empty.title}
+        emptyBody={empty.body}
       />
     </>
   );

@@ -2,10 +2,19 @@ import type { CSSProperties } from "react";
 
 import { cx } from "@/lib/format";
 
-export type ReadoutSize = "s" | "m" | "l" | "xl";
+export type ReadoutSize = "s" | "m" | "l" | "xl" | "2xl" | "3xl";
+
+/** The fitted display sizes: the listing price (2xl, up to 78px) and an
+ *  offer's amount (3xl, up to 148px). They take the width they sit in and
+ *  shrink a long amount to fit it. */
+const FITTED: ReadonlySet<ReadoutSize> = new Set(["2xl", "3xl"]);
+/** From this many characters an amount takes the smaller fitted size. */
+const LONG = 8;
 
 type Common = {
-  /** Statement's sizes: s 32 · m 32, then 40 · l 40, then 48 · xl 48, then 64 (one step up from 768px wide). */
+  /** Statement's sizes: s 32 · m 32, then 40 · l 40, then 48 · xl 48, then 64 (one step up from 768px wide).
+   *  2xl and 3xl are the fitted display sizes: a listing's price and an
+   *  offer's amount, as large as the drawings and never wider than their place. */
   size?: ReadoutSize;
   /** Say the new figure when it changes (a live offer, a countdown). */
   announce?: boolean;
@@ -115,8 +124,9 @@ export function Readout(props: ReadoutProps) {
     }
   }
 
-  return (
-    <span className={cx("readout", `readout--${size}`, className)}>
+  const fitted = FITTED.has(size);
+  const figure = (
+    <span className={cx("readout", `readout--${size}`, fitted && text.length >= LONG && "is-long", !fitted && className)}>
       <span className="sr-only" {...(announce ? { "aria-live": "polite" as const, "aria-atomic": true } : {})}>
         {text}
       </span>
@@ -144,4 +154,6 @@ export function Readout(props: ReadoutProps) {
       </span>
     </span>
   );
+  // A fitted size measures itself against its box (cqi), as wide as its place.
+  return fitted ? <span className={cx("readout-box", className)}>{figure}</span> : figure;
 }

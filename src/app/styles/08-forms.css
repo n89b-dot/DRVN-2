@@ -53,6 +53,11 @@
   .ctl::placeholder {
     color: var(--ink-3);
   }
+  /* On a hovered field's darker grey, the labels' grey falls under 4.5 to 1
+     in the light theme: the hint darkens with the field. */
+  .ctl:hover:not(:disabled, :focus)::placeholder {
+    color: var(--ink-2);
+  }
   /* Selects drop the browser chrome and draw their own caret: the native
      glyph sat flush against the label with no air, and its position drifted
      per platform. A drafting tick in the dim ink, held 14px off the right

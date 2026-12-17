@@ -158,11 +158,13 @@ export async function hydrateListingCards(
       sellerIds.length
         ? supabase.rpc("seller_review_summaries", { p_sellers: sellerIds })
         : Promise.resolve({ data: [] }),
-      // The source car is always loaded: every card names the car the part
-      // came off, which is the marketplace's whole premise — and links to
-      // the build when it's public.
+      // The car the part came off, named and linked on the card, but only
+      // when that car is public: a private car is never named, to anyone
+      // (the part page holds the same rule). Read for public cars only, so a
+      // client that can see every car (the sign-in pages' admin read) still
+      // never names a private one.
       sourceCarIds.length
-        ? supabase.from("cars").select("id, year, make, model, slug, is_public").in("id", sourceCarIds)
+        ? supabase.from("cars").select("id, year, make, model, slug, is_public").in("id", sourceCarIds).eq("is_public", true)
         : Promise.resolve({ data: [] }),
       // M-5's "N for sale": one RPC for every seller on the page rather than
       // a count query per card.
@@ -228,7 +230,7 @@ export async function hydrateListingCards(
     })
   );
 
-  const sourceById = new Map((sourceCars ?? []).map((c) => [c.id, c]));
+  const sourceById = new Map((sourceCars ?? []).filter((c) => c.is_public).map((c) => [c.id, c]));
 
   return rows.map((r) => {
     const source = r.source_car_id ? sourceById.get(r.source_car_id) : null;
@@ -255,7 +257,7 @@ export async function hydrateListingCards(
       seller: r.seller_id ? (sellerById.get(r.seller_id) ?? null) : null,
       seller_id: r.seller_id ?? null,
       source_car_name: sourceName || null,
-      source_car_slug: source?.is_public && sourceName ? source.slug : null,
+      source_car_slug: sourceName ? (source?.slug ?? null) : null,
       status_flag: r.status && r.status !== "active" ? r.status : null,
     };
   });
@@ -311,7 +313,10 @@ export const COUNT_CAP = 10_000;
  *  exactly. */
 export const SEARCH_CAP = 1_000;
 
-const CARD_COLUMNS = "id, title, description, created_at, published_at, price_cents, shipping_cents, shipping_mode, allows_collection, condition, location, source_car_id, part_number, brand, part_miles, part_miles_unit, seller_id";
+/** What a part card is read from: Marketplace, Home, the front door and the
+ *  sign-in pages read the same fields, so every card says the same things
+ *  (delivery and pickup among them, M-14). */
+export const CARD_COLUMNS = "id, title, description, created_at, published_at, price_cents, shipping_cents, shipping_mode, allows_collection, condition, location, source_car_id, part_number, brand, part_miles, part_miles_unit, seller_id";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**

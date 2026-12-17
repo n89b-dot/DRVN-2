@@ -69,3 +69,16 @@ export const Sweep: Example = {
     </div>
   ),
 };
+
+export const Gauge: Example = {
+  name: "A gauge: where a counter sits between their offer and your asking price",
+  render: () => (
+    <div className="grid max-w-md gap-2">
+      <Ruler at={0.6} />
+      <p className="flex justify-between text-label text-ink-2">
+        <span>Their offer $1,300</span>
+        <span>Your asking price $1,450</span>
+      </p>
+    </div>
+  ),
+};

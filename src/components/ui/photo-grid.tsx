@@ -62,10 +62,11 @@ export function PhotoTile(
   );
 }
 
-/** The small mono word on a photo's corner: "Cover", "Uploading…". */
-export function PhotoTag({ className, children, ...rest }: { className?: string; children: ReactNode } & Omit<ComponentPropsWithoutRef<"span">, "className" | "children">) {
+/** The small word on a photo's corner: "Cover", "Uploading…". `under` sets
+ *  it in the row beneath the photo instead (PhotoActionBar `under`). */
+export function PhotoTag({ under = false, className, children, ...rest }: { under?: boolean; className?: string; children: ReactNode } & Omit<ComponentPropsWithoutRef<"span">, "className" | "children">) {
   return (
-    <span {...rest} className={cx("thumb__tag", className)}>
+    <span {...rest} className={cx("thumb__tag", under && "thumb__tag--under", className)}>
       {children}
     </span>
   );

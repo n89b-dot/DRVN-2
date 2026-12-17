@@ -430,6 +430,10 @@
   .search input::placeholder {
     color: var(--ink-3);
   }
+  /* As a field's: darker on the hovered grey, to keep 4.5 to 1. */
+  .search:hover:not(:focus-within) input::placeholder {
+    color: var(--ink-2);
+  }
   /* One focus ring, on the pill — not a box drawn inside it — and no
      browser-blue clear glyph. */
   .search:hover:not(:focus-within) {

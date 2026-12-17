@@ -1,6 +1,7 @@
 import type { StatusTone } from "@/components/commerce";
 import { dateSaid, timeLeftSaid } from "@/lib/format";
 import { formatPrice } from "@/lib/payments/fee";
+import { carTitle } from "@/lib/vehicles/label";
 
 /** One of the seller's listings as My listings draws it. */
 export type ListingRowData = {
@@ -13,7 +14,7 @@ export type ListingRowData = {
   watchers: number;
   /** The best live offer and who made it. */
   topOffer: { cents: number; buyer: string } | null;
-  /** When the soonest live offer ends. */
+  /** When that same offer ends; null when it isn't known. */
   expiresAt: string | null;
   /** Any offer at all, live or past: Delete is refused, Withdraw ends them.
    *  null when the offers couldn't be read: treated as having offers. */
@@ -24,7 +25,60 @@ export type ListingRowData = {
   /** The order that bought it, for a sold listing sold on DRVN; null when
    *  none did, "unread" when the orders couldn't be read. */
   sale: { orderId: string; at: string; cents: number } | null | "unread";
+  /** The member's own car the part came off, when they linked one. */
+  sourceCar?: { slug: string; title: string } | null;
 };
+
+/** The member's own car a part came off, as its row names and links it;
+ *  null when none is linked or it couldn't be read. */
+export function sourceCarOf(
+  car: { slug: string; year: number | null; make: string | null; model: string | null } | null | undefined,
+): { slug: string; title: string } | null {
+  const title = carTitle(car ? { year: car.year ?? undefined, make: car.make ?? undefined, model: car.model ?? undefined } : null);
+  return car && title ? { slug: car.slug, title } : null;
+}
+
+/**
+ * The way from a row to its offers. "See the offer" while a live one waits;
+ * once offers have settled (or couldn't be read), the row still leads to
+ * them, filtered to this part, so the history stays one tap away.
+ */
+export function listingOffersLink(row: Pick<ListingRowData, "id" | "status" | "topOffer" | "hasOffers">): { label: string; href: string } | null {
+  const href = `/offers?role=received&listing=${row.id}`;
+  if (row.topOffer && row.status === "active") return { label: "See the offer", href };
+  if (row.hasOffers !== false) return { label: "See its offers", href };
+  return null;
+}
+
+type LiveOffer = {
+  buyer_id: string;
+  amount_cents: number;
+  counter_amount_cents: number | null;
+  status: string;
+  expires_at: string | null;
+};
+
+/**
+ * The best live offer on a listing: the highest amount on the table (a
+ * counter's, once countered), and of equal ones the one ending first. Its
+ * amount, its buyer and its end all come from this one offer, so the row
+ * never pairs one buyer's amount with another's deadline.
+ */
+export function topLiveOffer<T extends LiveOffer>(offers: readonly T[]): T | null {
+  let best: T | null = null;
+  const amount = (o: LiveOffer) => o.counter_amount_cents ?? o.amount_cents;
+  for (const offer of offers) {
+    if (offer.status !== "open" && offer.status !== "countered") continue;
+    if (
+      !best ||
+      amount(offer) > amount(best) ||
+      (amount(offer) === amount(best) && (offer.expires_at ?? "\uffff") < (best.expires_at ?? "\uffff"))
+    ) {
+      best = offer;
+    }
+  }
+  return best;
+}
 
 /** The listing's state in a word and its colour. "Withdrawn", never
  *  "Archived" (ruling 16): Withdraw is the one name. */

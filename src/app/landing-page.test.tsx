@@ -15,11 +15,16 @@ const mocks = vi.hoisted(() => ({
   hydrate: vi.fn(),
   policy: vi.fn(),
   aiMode: vi.fn(),
+  selected: [] as string[],
 }));
 
 function query() {
   const builder: Record<string, unknown> = {};
-  for (const method of ["select", "eq", "order", "limit"]) builder[method] = () => builder;
+  for (const method of ["eq", "order", "limit"]) builder[method] = () => builder;
+  builder.select = (columns: string) => {
+    mocks.selected.push(columns);
+    return builder;
+  };
   builder.then = (resolve: (value: unknown) => unknown, reject: (reason: unknown) => unknown) =>
     Promise.resolve(mocks.listings()).then(resolve, reject);
   return builder;
@@ -35,7 +40,10 @@ vi.mock("next/link", () => ({
 }));
 vi.mock("next/image", () => ({ default: ({ alt }: { alt: string }) => <span role="img" aria-label={alt} /> }));
 vi.mock("@/lib/supabase/public", () => ({ createPublicClient: () => ({ from: () => query() }) }));
-vi.mock("@/lib/marketplace/query", () => ({ hydrateListingCards: mocks.hydrate }));
+vi.mock("@/lib/marketplace/query", () => ({
+  CARD_COLUMNS: "id, title, price_cents, shipping_cents, shipping_mode, allows_collection, seller_id, source_car_id",
+  hydrateListingCards: mocks.hydrate,
+}));
 vi.mock("@/lib/monitoring", () => ({ reportError: vi.fn() }));
 vi.mock("@/lib/listing-import/config", () => ({ resolveImportConfig: () => ({ aiMode: mocks.aiMode() }) }));
 vi.mock("@/lib/payments/payout-hold", async (importOriginal) => ({
@@ -102,6 +110,12 @@ describe("front door (Tuner 6.5)", () => {
     expect(html).toContain("For sale now");
     expect(html).toContain("Part a");
     expect(html).toContain("Part b");
+  });
+
+  it("reads the parts with the Marketplace card's fields, delivery and pickup among them (M-14)", async () => {
+    mocks.selected.length = 0;
+    await render();
+    expect(mocks.selected[0]).toMatch(/^id, title, price_cents, shipping_cents, shipping_mode, allows_collection, seller_id, source_car_id, status$/);
   });
 
   it("says when the parts couldn't be read, and never draws it as empty", async () => {

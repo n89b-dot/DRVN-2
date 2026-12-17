@@ -193,3 +193,154 @@ describe("the time left to answer", () => {
     expect(host.textContent).not.toContain("Your move.");
   });
 });
+
+/** The offer page's plate, as drawn: no second "Offer from", Accept the
+ *  wide black button with Counter and Pass beside it, the rule under them
+ *  (round 9, C1 review). */
+describe("the offer page's decision", () => {
+  it("starts at the choices and says the rule under them", () => {
+    act(() => {
+      root ??= createRoot(host);
+      root.render(
+        <OfferDecision
+          offerId="00000000-0000-4000-8000-000000000001"
+          status="open"
+          amountCents={130000}
+          counterAmountCents={null}
+          expiresAt={new Date(Date.now() + 20.5 * 3_600_000).toISOString()}
+          incoming
+          counterpartyName="Sam Buyer"
+          round={1}
+          block
+          amountShown={false}
+          askingCents={145000}
+        />,
+      );
+    });
+    expect(host.textContent).not.toContain("Offer from");
+    const choices = host.querySelector(".offercard__choices");
+    expect([...(choices?.querySelectorAll("button") ?? [])].map((b) => b.textContent)).toEqual(["Accept $1,300", "Counter", "Pass"]);
+    expect(choices?.querySelector("button")?.className).toContain("btn--live");
+    const rule = host.querySelector(".offercard")?.lastElementChild;
+    expect(choices!.compareDocumentPosition(rule!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(rule?.textContent).toBe("Answer in 20 hours. A counter can never be above your asking price.");
+  });
+
+  it("in a conversation still says who it is from, above the choices", () => {
+    act(() => {
+      root ??= createRoot(host);
+      root.render(
+        <OfferDecision
+          offerId="00000000-0000-4000-8000-000000000001"
+          status="open"
+          amountCents={130000}
+          counterAmountCents={null}
+          incoming
+          counterpartyName="Sam Buyer"
+          round={1}
+        />,
+      );
+    });
+    expect(host.textContent).toContain("Offer from Sam Buyer");
+  });
+});
+
+/** The counter replaces the choices, one black button at a time, and says
+ *  its two ends with a needle between them (round 9, findings 15 and 16). */
+describe("writing a counter", () => {
+  const actions = async () => vi.mocked((await import("./actions")).respondToOffer);
+  const back = async () => vi.mocked((await import("./actions")).counterOffer);
+
+  function draw(over: Partial<Parameters<typeof OfferDecision>[0]> = {}) {
+    act(() => {
+      root ??= createRoot(host);
+      root.render(
+        <OfferDecision
+          offerId="00000000-0000-4000-8000-000000000001"
+          status="open"
+          amountCents={8000}
+          counterAmountCents={null}
+          incoming
+          counterpartyName="@buyer"
+          round={1}
+          askingCents={10000}
+          block
+          {...over}
+        />,
+      );
+    });
+  }
+  const button = (words: RegExp) => [...host.querySelectorAll("button")].find((b) => words.test(b.textContent ?? ""));
+  const black = () => [...host.querySelectorAll("button.btn--live")].map((b) => b.textContent);
+  const type = (value: string) =>
+    act(() => {
+      const input = host.querySelector<HTMLInputElement>('input[name="counter_amount"]')!;
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  const send = () =>
+    act(() => {
+      host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    });
+
+  it("replaces Accept, Counter and Pass with the counter: Send is the one black button, Cancel is grey", async () => {
+    draw();
+    expect(black()).toEqual(["Accept $80"]);
+    act(() => button(/^Counter$/)!.click());
+    expect(button(/^Accept/)).toBeUndefined();
+    expect(button(/^Pass$/)).toBeUndefined();
+    expect(black()).toEqual(["Send counter"]);
+    expect(button(/^Cancel$/)?.className).not.toContain("btn--live");
+    expect(host.textContent).toContain("Their offer $80");
+    expect(host.textContent).toContain("Your asking price $100");
+  });
+
+  it("puts the needle where the typed amount sits between their offer and the asking price", () => {
+    draw();
+    act(() => button(/^Counter$/)!.click());
+    const gauge = () => host.querySelector<HTMLElement>(".ruler--gauge .ruler__in")!;
+    expect(gauge().hasAttribute("data-at")).toBe(false);
+    type("$90");
+    expect(gauge().hasAttribute("data-at")).toBe(true);
+    expect(gauge().style.getPropertyValue("--at")).toBe("0.5");
+  });
+
+  it("says an amount above the asking price in words and sends nothing; a good one is sent as dollars", async () => {
+    const respond = await actions();
+    respond.mockClear();
+    draw();
+    act(() => button(/^Counter$/)!.click());
+    type("120");
+    send();
+    expect(host.textContent).toContain("A counter can never be above your asking price of $100.");
+    expect(respond).not.toHaveBeenCalled();
+    type("$95.50");
+    send();
+    expect(respond).toHaveBeenCalledTimes(1);
+    const data = respond.mock.calls[0][1] as FormData;
+    expect(data.get("counter_amount")).toBe("95.50");
+    expect(data.get("decision")).toBe("countered");
+  });
+
+  it("Cancel brings the choices back", () => {
+    draw();
+    act(() => button(/^Counter$/)!.click());
+    act(() => button(/^Cancel$/)!.click());
+    expect(black()).toEqual(["Accept $80"]);
+    expect(host.querySelector("form")).toBeNull();
+  });
+
+  it("a buyer's counter-back runs between their own offer and the seller's counter", async () => {
+    const counterBack = await back();
+    counterBack.mockClear();
+    draw({ incoming: false, status: "countered", counterAmountCents: 9500, buyerOffersLeft: 2 });
+    act(() => button(/^Counter back$/)!.click());
+    expect(black()).toEqual(["Send counter-offer"]);
+    expect(host.textContent).toContain("Your offer $80");
+    expect(host.textContent).toContain("Their counter $95");
+    type("95");
+    send();
+    expect(host.textContent).toContain("below their counter of $95");
+    expect(counterBack).not.toHaveBeenCalled();
+  });
+});

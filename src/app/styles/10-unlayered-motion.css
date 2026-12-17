@@ -92,6 +92,54 @@
   }
 }
 
+/* ---------- changing theme: the red line crosses once ----------
+   DESIGN.md, "Movement". src/lib/theme-turn.ts starts it. While the theme
+   turns, and only then, the root is captured: the new theme is uncovered
+   left to right behind a 2px red line. With less movement it is a cut. */
+html[data-turning] {
+  view-transition-name: root;
+}
+.turnline {
+  position: fixed;
+  z-index: 999;
+  top: 0;
+  left: 0;
+  width: 2px;
+  height: 100dvh;
+  background: var(--signal);
+  view-transition-name: turnline;
+  pointer-events: none;
+}
+html[data-turning]::view-transition-old(root) {
+  animation: none;
+}
+html[data-turning]::view-transition-new(root) {
+  animation: tuner-turn var(--t-turn) var(--ease-turn) both;
+}
+html[data-turning]::view-transition-group(turnline) {
+  animation: tuner-turnline var(--t-turn) var(--ease-turn) both;
+}
+html[data-turning]::view-transition-old(turnline),
+html[data-turning]::view-transition-new(turnline) {
+  animation: none;
+}
+@keyframes tuner-turn {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes tuner-turnline {
+  from {
+    transform: translateX(-2px);
+  }
+  to {
+    transform: translateX(100vw);
+  }
+}
+
 /* ---------- less movement: every movement is a plain cut ----------
    DESIGN.md: when a person has asked their device for less movement, every
    movement is a cut. 0.01ms rather than 0, so code that waits for a

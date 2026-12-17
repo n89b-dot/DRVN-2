@@ -200,9 +200,6 @@
   .console-main .deck {
     padding-bottom: 20px;
   }
-  /* Row hover now ships with `.ledger` itself — every ledger in the app wants
-     the rail, not just the console's. The column gutter that used to break
-     fused column heads ("TOTAL MONEY") is likewise part of the base recipe. */
   /* Identity stubs ("User a1b2c3d4"): an id wearing a name's clothes. Set
      them dim mono so a real name and a placeholder never read as peers. */
   .console-main .person--stub {

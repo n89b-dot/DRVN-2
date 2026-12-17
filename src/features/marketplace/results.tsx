@@ -8,7 +8,7 @@ import {
 import { COUNT_CAP, type ListingPage } from "@/lib/marketplace/query";
 import { withParams } from "@/lib/url-params";
 import { cx } from "@/lib/format";
-import { clearRefinements, hasMarketplaceSearch, marketplaceHref, refinementCount } from "@/lib/marketplace/state";
+import { clearRefinements, hasMarketplaceSearch, marketplaceHref, refinementCount, type ListingFilters } from "@/lib/marketplace/state";
 import { MarketplaceRetrievalError } from "./retrieval-error";
 import { MarketplaceViewEvent } from "./view-events";
 import type { ReactNode } from "react";
@@ -22,6 +22,18 @@ import type { ReactNode } from "react";
  * (Neil, 13 Dec 2026). With nothing found the empty state says so, and the
  * head keeps only its controls.
  */
+/**
+ * The way out of an empty search for a car. Clearing the car only shows
+ * every part when nothing else narrows the search: with words, a category
+ * or a filter still set, the button says it clears the car and no more.
+ */
+export function vehicleEscape(params: ListingFilters): { label: string; body: string } {
+  const narrowed = Boolean(params.q || params.category || refinementCount(params) > 0);
+  return narrowed
+    ? { label: "Clear vehicle", body: "Clear the vehicle and keep the rest of your search, or choose another vehicle." }
+    : { label: "Show all parts", body: "Show all parts, or choose another vehicle." };
+}
+
 export function MarketplaceResults({
   page,
   basePath,
@@ -114,13 +126,13 @@ export function MarketplaceResults({
         title={total > 0 ? "No parts on this page" : params.vehicle && vehicleLabel && !store ? `Nothing listed for your ${vehicleLabel} yet` : hasFilters ? "No parts match this search" : emptyTitle}
         action={
           total > 0 ? <ButtonLink href={withParams(basePath, params, { [pageParam]: undefined, category: undefined, subcategory: undefined })} >Back to page one</ButtonLink>
-          : params.vehicle && !store ? <ButtonLink href={marketplaceHref(params, { vehicle: undefined, vyear: undefined, page: undefined })} >Show all parts</ButtonLink>
+          : params.vehicle && !store ? <ButtonLink href={marketplaceHref(params, { vehicle: undefined, vyear: undefined, page: undefined })} >{vehicleEscape(params).label}</ButtonLink>
           : refinementCount(params) > 0 ? <ButtonLink href={resetHref} >Clear filters</ButtonLink>
           : params.q ? <ButtonLink href={withParams(basePath, params, { q: undefined, page: undefined, category: undefined, subcategory: undefined })} >Clear search</ButtonLink>
           : undefined
         }
       >
-        {total > 0 ? "Return to the first page to see the available parts." : params.vehicle && vehicleLabel && !store ? "Show all parts, or choose another vehicle." : hasFilters ? `Try another search or remove a filter.${params.category ? " Your category stays selected." : ""}` : emptyBody}
+        {total > 0 ? "Return to the first page to see the available parts." : params.vehicle && vehicleLabel && !store ? vehicleEscape(params).body : hasFilters ? `Try another search or remove a filter.${params.category ? " Your category stays selected." : ""}` : emptyBody}
       </EmptyState>
       </>
     );

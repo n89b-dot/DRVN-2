@@ -29,19 +29,24 @@ export function PhotoAction({
   return <Pressable {...rest} className={photoActionClass(inBar, cx("disabled:opacity-30", className))} />;
 }
 
-const BAR: Record<"top" | "second" | "group", string> = {
+const BAR: Record<"top" | "second" | "group" | "under", string> = {
   top: "thumb__ctl absolute inset-x-0 top-1 z-10 flex items-start justify-between px-1 opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100",
   second:
     "thumb__ctl thumb__ctl--second absolute right-1 z-10 flex opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100",
   group: "thumb__ctl flex",
+  under: "thumb__ctl thumb__under",
 };
 
 /**
- * A row of PhotoActions laid over a photo, shown on hover, on focus, and
- * always on a touch screen. `top` runs across the top edge (its ends pushed
- * apart), `second` sits below it on the right, and `group` keeps a few
- * actions together inside a bar. The photo's tile needs the `group` class.
+ * A row of PhotoActions. `under` is the row beneath a car's photo, always
+ * shown, so nothing sits on the photograph itself (G-8): put the photo's tag
+ * (`PhotoTag under`) first in it and it wraps onto a second line when the
+ * tile is narrow. The others lie over a part's photo, shown on hover, on
+ * focus, and always on a touch screen: `top` runs across the top edge (its
+ * ends pushed apart), `second` sits below it on the right, and `group` keeps
+ * a few actions together inside a bar. That photo's tile needs the `group`
+ * class.
  */
-export function PhotoActionBar({ row = "top", children }: { row?: "top" | "second" | "group"; children: ReactNode }) {
+export function PhotoActionBar({ row = "top", children }: { row?: "top" | "second" | "group" | "under"; children: ReactNode }) {
   return <div className={BAR[row]}>{children}</div>;
 }

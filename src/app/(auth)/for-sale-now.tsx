@@ -1,6 +1,6 @@
 import { PartCard, PartGrid } from "@/components/commerce";
 import { TextLink, TileHead } from "@/components/ui";
-import { hydrateListingCards } from "@/lib/marketplace/query";
+import { CARD_COLUMNS, hydrateListingCards } from "@/lib/marketplace/query";
 import { reportError } from "@/lib/monitoring";
 import { timedCopy } from "@/lib/photo-copies";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -24,7 +24,7 @@ const readForSale = timedCopy(
     const { data, error } = await supabase
       .from("listings")
       // rows-bounded: .limit(SHOWN)
-      .select("id, title, price_cents, shipping_cents, condition, location, part_number, seller_id, source_car_id")
+      .select(CARD_COLUMNS)
       .eq("status", "active")
       .order("created_at", { ascending: false })
       .limit(SHOWN);
