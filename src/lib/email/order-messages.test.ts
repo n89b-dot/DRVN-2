@@ -112,6 +112,9 @@ describe("order emails say only what is true, in the one template (7.3d)", () =>
     expect(to("order_sold", { dispatchBy: null, handlingDays: 5 }).text).toContain("Dispatch it within five business days, and add the tracking on the order.");
     expect(to("order_sold", { dispatchBy: null, handlingDays: 1 }).text).toContain("within one business day,");
     expect(to("order_sold", { dispatchBy: null, handlingDays: null }).text).toContain("within three business days,");
+    // The seller's time couldn't be read: no time is named rather than the default guessed.
+    expect(to("order_sold", { dispatchBy: null, handlingUnread: true }).text).toContain("Dispatch it, and add the tracking on the order.");
+    expect(to("order_sold", { isCollection: true, availableBy: null, dispatchBy: null, handlingUnread: true }).text).toContain("Have it ready for pickup, and mark it ready on the order.");
   });
 
   it("a collection is never told to post, dispatch or track", () => {

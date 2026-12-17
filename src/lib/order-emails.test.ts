@@ -7,6 +7,7 @@ const alerts = vi.hoisted(() => ({ sendAdminAlert: vi.fn(async () => {}) }));
 vi.mock("@/lib/admin/alerts", () => alerts);
 
 const { ORDER_EMAIL_GAP_MS, ORDER_EMAIL_SEND_TIMEOUT_MS, processOrderEmails } = await import("./order-emails");
+const { MAX_CART_ITEMS } = await import("@/lib/cart");
 
 const ORDER = "a1b2c3d4-0000-4000-8000-000000000001";
 type Row = { id: string; attempt: number; recipient_id: string; order_id: string; kind: string; email: string; guest: boolean; buyer: boolean; notification_prefs: unknown };
@@ -14,12 +15,15 @@ const row = (over: Partial<Row> = {}): Row => ({ id: "row-1", attempt: 1, recipi
 /** What complete_order_email answers (20261111090000): the row's new status, or 'held'. `fifth`: the retry was the fifth attempt. */
 const answers = (outcome: unknown, fifth: boolean) => (outcome === "retry" ? (fifth ? "failed" : "pending") : outcome === "rejected" ? "skipped" : outcome === "provider" ? "held" : outcome === "rate_limited" ? "limited" : outcome);
 
-function fakeAdmin(rows: Row[], order: Record<string, unknown> = {}) {
+/** `fail`: tables whose read answers an error. `limits`: the row cap each table was read with. */
+function fakeAdmin(rows: Row[], order: Record<string, unknown> = {}, fail: string[] = []) {
   const completed: Record<string, unknown>[] = [];
+  const limits: Record<string, number> = {};
   const queue = [...rows];
   const admin = {
     completed,
     queue,
+    limits,
     rpc: vi.fn(async (name: string, args: Record<string, unknown>) => {
       if (name === "claim_order_emails") return { data: queue.splice(0, Number(args.p_limit)), error: null };
       if (name === "complete_order_email") { completed.push(args); return { data: answers(args.p_outcome, Number(args.p_attempt) >= 5), error: null }; }
@@ -28,16 +32,20 @@ function fakeAdmin(rows: Row[], order: Record<string, unknown> = {}) {
     }),
     from: (table: string) => {
       const builder: Record<string, unknown> = {};
-      for (const m of ["select", "eq", "not", "order", "limit"]) builder[m] = () => builder;
+      for (const m of ["select", "eq", "not", "order"]) builder[m] = () => builder;
+      builder.limit = (n: number) => { limits[table] = n; return builder; };
+      const failed = { data: null, error: { code: "57014", message: "statement timeout" } };
       builder.maybeSingle = async () =>
-        table === "payout_setup_reminders"
+        fail.includes(table)
+          ? failed
+          : table === "payout_setup_reminders"
           ? { data: { sale_count: 3 }, error: null }
           : table === "transfer_intents"
           ? { data: { available_at: "2026-12-18T12:00:00Z" }, error: null }
           : table === "seller_fulfillment_profiles"
           ? { data: { default_handling_days: 5 }, error: null }
           : { data: { id: ORDER, seller_id: "s1", total_cents: 1000, refunded_cents: 0, currency: "EUR", dispatch_by: null, available_by: null, is_collection: false, shipping_cents: 0, carrier: "UPS", tracking_number: "1Z", cancel_reason: null, dispute_reason: null, ...order }, error: null };
-      builder.then = (resolve: (v: unknown) => unknown) => resolve({ data: table === "order_items" ? [{ title: "Turbo", price_cents: 1000, quantity: 1 }] : [], error: null });
+      builder.then = (resolve: (v: unknown) => unknown) => resolve(fail.includes(table) ? failed : { data: table === "order_items" ? [{ title: "Turbo", price_cents: 1000, quantity: 1 }] : [], error: null });
       return builder;
     },
   };
@@ -172,6 +180,32 @@ describe("the order email drain (OS-W41, report five #116)", () => {
     const late = fakeAdmin([row()]);
     expect((await processOrderEmails(late as never, { transport: { name: "t", send }, origin: "https://d.example", gapMs: 0, deadline: Date.now() - 1 })).claimed).toBe(0);
     expect(late.queue).toHaveLength(1);
+  });
+
+  it("a receipt is read whole: every part an order can hold, and an unread parts list retries rather than sending short (review of #346)", async () => {
+    const send = vi.fn<(message: { subject: string; text: string }) => Promise<{ status: "sent"; providerId: null }>>(async () => ({ status: "sent", providerId: null }));
+    const whole = fakeAdmin([row({ id: "p1", kind: "order_paid" })]);
+    await processOrderEmails(whole as never, { transport: { name: "t", send }, origin: "https://d.example", gapMs: 0 });
+    expect(whole.limits.order_items).toBe(MAX_CART_ITEMS);
+    expect(send).toHaveBeenCalledTimes(1);
+
+    send.mockClear();
+    const unread = fakeAdmin([row({ id: "p2", kind: "order_paid" })], {}, ["order_items"]);
+    const tally = await processOrderEmails(unread as never, { transport: { name: "t", send }, origin: "https://d.example", gapMs: 0 });
+    expect(send).not.toHaveBeenCalled();
+    expect(unread.completed[0]).toMatchObject({ p_id: "p2", p_outcome: "retry", p_error: "order unreadable" });
+    expect(tally.sent).toBe(0);
+  });
+
+  it("a sale names the seller's handling time, the default when they have none, and no time when it couldn't be read (review of #346)", async () => {
+    const send = vi.fn<(message: { subject: string; text: string }) => Promise<{ status: "sent"; providerId: null }>>(async () => ({ status: "sent", providerId: null }));
+    await processOrderEmails(fakeAdmin([row({ id: "h1", kind: "order_sold", buyer: false })]) as never, { transport: { name: "t", send }, origin: "https://d.example", gapMs: 0 });
+    expect(send.mock.calls[0][0].text).toContain("Dispatch it within five business days, and add the tracking on the order.");
+
+    send.mockClear();
+    await processOrderEmails(fakeAdmin([row({ id: "h2", kind: "order_sold", buyer: false })], {}, ["seller_fulfillment_profiles"]) as never, { transport: { name: "t", send }, origin: "https://d.example", gapMs: 0 });
+    expect(send.mock.calls[0][0].text).toContain("Dispatch it, and add the tracking on the order.");
+    expect(send.mock.calls[0][0].text).not.toMatch(/within \w+ business/);
   });
 
   it("N1063: the facts behind the words come from the order: who the email is to, a lost card dispute, DRVN's own cancel reason", async () => {

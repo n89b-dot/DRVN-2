@@ -63,6 +63,8 @@ export type OrderEmailFacts = {
   availableBy?: string | null;
   /** The seller's own handling time in business days (seller_fulfillment_profiles), when known. */
   handlingDays?: number | null;
+  /** The seller's handling time couldn't be read: the email names no time rather than guess one. */
+  handlingUnread?: boolean;
   /** For a delivered order's seller: when its payout clears, as the database stamped it from the payout setting (transfer_intents.available_at). */
   payoutAt?: string | null;
   /** The receipt's lines: each part and its price. */
@@ -105,6 +107,12 @@ function within(days: number | null | undefined): string {
   return `within ${NUMBER_WORDS[n]} business ${n === 1 ? "day" : "days"}`;
 }
 
+/** " by Dec 3", " within three business days", or nothing when the seller's time couldn't be read. */
+function when(by: string | null, facts: OrderEmailFacts): string {
+  if (by) return ` by ${by}`;
+  return facts.handlingUnread ? "" : ` ${within(facts.handlingDays)}`;
+}
+
 /** The receipt's lines: each part, shipping, the total. */
 function receiptRows(facts: OrderEmailFacts): MailRow[] {
   const items = (facts.items ?? []).map((item) => ({ label: oneLine(item.title, 60) || "Your part", value: money(item.cents, facts.currency) }));
@@ -127,13 +135,13 @@ function body(kind: OrderEmailKind, facts: OrderEmailFacts): Body {
         const by = day(facts.availableBy ?? null);
         return {
           subject: `Sold: ${item}`,
-          lines: [sold, `Have it ready for pickup ${by ? `by ${by}` : within(facts.handlingDays)}, and mark it ready on the order.`],
+          lines: [sold, `Have it ready for pickup${when(by, facts)}, and mark it ready on the order.`],
         };
       }
       const by = day(facts.dispatchBy);
       return {
         subject: `Sold: ${item}`,
-        lines: [sold, `Dispatch it ${by ? `by ${by}` : within(facts.handlingDays)}, and add the tracking on the order.`],
+        lines: [sold, `Dispatch it${when(by, facts)}, and add the tracking on the order.`],
       };
     }
     case "order_paid":
