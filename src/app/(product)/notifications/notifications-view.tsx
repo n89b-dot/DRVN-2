@@ -93,7 +93,7 @@ export function NotificationsView({ show, page, days, failed, nothingEver, hasMo
           className="mb-4"
           after={
             noticeId && UUID_RE.test(noticeId) ? (
-              <ButtonLink href={`/notifications/open/${noticeId}`} prefetch={false} className="mt-2 justify-self-start">
+              <ButtonLink href={`/notifications/open/${noticeId}`} prefetch={false}>
                 Open it again
               </ButtonLink>
             ) : undefined

@@ -2076,7 +2076,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     category: "row",
     status: "active",
     description: "A seller's listing as a row. `ledger`: a dense row in a RowList — cover, title, price, and a state chip only when not live (Sold, Reserved, Paused). `stock`: the seller's own part as a white row of its own — the photo or the no-photo mark, the title with how it ships, the car it came off (\"From your 2024 Lotus Emira\"), the price in bold, and its state always said (Live, Draft, Paused, Reserved, Sold).",
-    use: "`ledger`: seller-scoped lists (profile shopfront, car sheet parts). `stock`: the seller's own stock (Selling's Your parts, My Listings).",
+    use: "`ledger`: seller-scoped lists (profile shopfront, car sheet parts). `stock`: the seller's own stock (Selling's Your parts, My listings).",
     avoid: "Marketplace browsing — that's PartCard. The `stock` form for anyone else's parts: it says \"your\" car.",
     variants: ["ledger", "stock"],
     states: ["a photo, or none (the no-photo mark in `stock`)", "with or without a source car", "Live, Draft, Paused, Reserved, Sold"],

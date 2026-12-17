@@ -22,10 +22,10 @@ export type NavRoute = { href: string; label: string; note: string; icon: IconNa
 /** The Selling family, in operating order. Index 0 is the family's home. */
 export const SELLING_FAMILY: NavRoute[] = [
   { href: "/selling", label: "Selling", note: "Your shop at a glance — what needs you first", icon: "sell" },
-  // "My Listings", not "Listings": the register sits beside a public
+  // "My listings", not "Listings": the register sits beside a public
   // Marketplace full of listings, and the possessive is what tells a seller
   // this is *their* stock. The route stays /listings.
-  { href: "/listings", label: "My Listings", note: "Views, watchers and offers on what you're selling", icon: "box" },
+  { href: "/listings", label: "My listings", note: "Views, watchers and offers on what you're selling", icon: "box" },
   { href: "/offers", label: "Offers", note: "Offers you've received and made, and their threads", icon: "scale" },
   { href: "/orders", label: "Orders", note: "Purchases and sales, tracked to delivery", icon: "gauge" },
   { href: "/payouts", label: "Payouts", note: "What you've earned and where it stands", icon: "card" },
