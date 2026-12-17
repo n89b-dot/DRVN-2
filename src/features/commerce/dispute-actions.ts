@@ -181,6 +181,22 @@ export async function acceptRefund(
   if (order.status !== "disputed" || !order.refund_offer_cents || !order.refund_offered_at) {
     return { error: "There's no refund offer to accept." };
   }
+  // The buyer accepts the offer they saw, never whichever is current: a tab
+  // left open on a $200 offer must not accept a later $50 one. The form
+  // carries the offer's time and amount; either differing (or missing) is
+  // refused before anything is claimed, and the page is read again.
+  const seenAt = String(formData.get("refund_offered_at") ?? "");
+  const seenCents = Number(formData.get("refund_offer_cents") ?? NaN);
+  const seenTime = seenAt ? new Date(seenAt).getTime() : NaN;
+  if (
+    !Number.isFinite(seenTime) ||
+    seenTime !== new Date(order.refund_offered_at).getTime() ||
+    !Number.isInteger(seenCents) ||
+    seenCents !== order.refund_offer_cents
+  ) {
+    revalidatePath(`/orders/${orderId}`);
+    return { error: "The seller changed this offer. Have a look at the new one first." };
+  }
   // N92: an offer stands for 48 hours from when it was made, checked here
   // whether or not the cleanup has run (the database refuses the claim
   // below too). The case's own clock carries on regardless.

@@ -176,10 +176,14 @@ export function RefundOfferForm({
 export function AcceptRefundButton({
   orderId,
   offerCents,
+  offeredAt,
   variant,
 }: {
   orderId: string;
   offerCents: number;
+  /** The offer's own time: with the amount, it names the offer the buyer
+   *  saw, so a later offer is never accepted from this button. */
+  offeredAt: string;
   /** Black when accepting is the order's next move; grey while DRVN decides
    *  or a return runs. */
   variant?: "live";
@@ -189,6 +193,8 @@ export function AcceptRefundButton({
   return (
     <form onSubmit={(event) => { event.preventDefault(); void action(new FormData(event.currentTarget)); }} className="grid gap-2">
       <HiddenField name="order_id" value={orderId} />
+      <HiddenField name="refund_offered_at" value={offeredAt} />
+      <HiddenField name="refund_offer_cents" value={String(offerCents)} />
       <Button variant={variant} type="submit" disabled={pending}>
         {pending ? "Confirming…" : `Accept ${formatPrice(offerCents)} refund`}
       </Button>

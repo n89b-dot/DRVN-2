@@ -558,8 +558,8 @@ export default async function OrderDetailPage({
             {top.action === "offer_refund" && (
               <RefundOfferDialog orderId={id} totalCents={order.total_cents} variant="live" />
             )}
-            {top.action === "accept_refund" && order.refund_offer_cents && (
-              <AcceptRefundButton orderId={id} offerCents={order.refund_offer_cents} variant="live" />
+            {top.action === "accept_refund" && order.refund_offer_cents && order.refund_offered_at && (
+              <AcceptRefundButton orderId={id} offerCents={order.refund_offer_cents} offeredAt={order.refund_offered_at} variant="live" />
             )}
             {top.action === "ready_pickup" && <ReadyForPickupButton orderId={id} withNote={false} />}
             {/* Moves still open beside the one to make: grey. */}
@@ -571,8 +571,8 @@ export default async function OrderDetailPage({
                 className="basis-full"
               />
             )}
-            {top.quiet?.includes("accept_refund") && order.refund_offer_cents && (
-              <AcceptRefundButton orderId={id} offerCents={order.refund_offer_cents} />
+            {top.quiet?.includes("accept_refund") && order.refund_offer_cents && order.refund_offered_at && (
+              <AcceptRefundButton orderId={id} offerCents={order.refund_offer_cents} offeredAt={order.refund_offered_at} />
             )}
             {top.quiet?.includes("return_jump") && <ButtonLink href="#return">See the return</ButtonLink>}
             {top.quiet?.includes("offer_refund") && <RefundOfferDialog orderId={id} totalCents={order.total_cents} />}
