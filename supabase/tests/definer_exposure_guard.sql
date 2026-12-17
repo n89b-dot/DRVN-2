@@ -62,6 +62,7 @@ declare
     'offer_move(uuid,text,integer,text,integer)',      -- a move on an offer the caller is party to, under the v2 rules (20261017160000)
     'offer_open(uuid,uuid,integer,text)',              -- the caller's own opening offer, under the v2 rules (20261017160000)
     'order_buyer_reviewable(uuid)',                    -- boolean, only for the order's buyer or seller
+    'order_delivery_details(uuid)',                    -- one order's delivery details: to its buyer and staff, and to its seller only once it is paid (20261220170000)
     'price_comparables(text,text,text,uuid)',          -- aggregates of completed sales and live listings of one product, only from 3 up; no rows or ids (20261020140000)
     'reconcile_admin_external_operation(uuid,bigint,text,text)', -- refuses anyone but an admin with step-up
     'withdraw_listing(uuid)',                          -- the caller's own listing only, listing-first lock; ends its live offers and archives it; refuses a removed listing (N77, 20261107220700, 20261108110100)
@@ -76,7 +77,8 @@ declare
     'request_account_export()',                        -- the caller's own export
     'seller_payout_dates(uuid[])',                     -- payout dates of the caller's own sales only
     'set_analytics_consent(boolean)',                  -- the caller's own consent
-    'set_listing_offer_floor(uuid,integer)'            -- the caller's own listing's minimum; the one writer of it (20261019120000)
+    'set_listing_offer_floor(uuid,integer)',           -- the caller's own listing's minimum; the one writer of it (20261019120000)
+    'set_my_notification_pref(text,boolean)'           -- one key of the caller's own notification settings (20261220180000)
   ];
   exposed text[];
   internal text;
