@@ -221,7 +221,7 @@ test.describe("seller agent (A3a)", () => {
       await seller.goto(`/agent${view}`);
       // The task list is drawn before the picture is taken.
       if (view === "") await expect(seller.getByRole("button", { name: row })).toBeVisible();
-      else await expect(seller.locator("main").getByText(row).first()).toBeVisible();
+      else await expect(seller.locator("main").getByText(row).filter({ visible: true }).first()).toBeVisible();
       await seller.screenshot({ path: `test-results/design/agent/agent-tasks${view ? `-${view.slice(6)}` : "-needs-you"}-1440.png`, fullPage: true });
     }
     await seller.context().addCookies([{ name: "ls-theme", value: "night", url: seller.url() }]);
