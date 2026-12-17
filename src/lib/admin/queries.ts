@@ -1597,6 +1597,25 @@ export async function getPaymentsOps(opts: { query?: string } = {}): Promise<Pay
       )
     : null;
   for (const read of carryById ?? []) unlessFailed("the seller credit payout searched for", read.error);
+  // An open recovery with no order (a payment request DRVN couldn't map) is
+  // found by its own key, or its checkout's correlation id, however old it
+  // is: the list reads only the 200 newest (Round 9).
+  const typed = opts.query?.trim() ?? "";
+  const [byKey, byCorrelation] = typed
+    ? await Promise.all([
+        a.from("payment_recoveries").select("*").eq("recovery_key", typed).limit(5),
+        exactOrder
+          ? a.from("payment_requests").select("operation_key").eq("correlation_id", exactOrder).limit(5)
+          : Promise.resolve(null),
+      ])
+    : [null, null];
+  if (byKey) unlessFailed("the payment recovery searched for", byKey.error);
+  if (byCorrelation) unlessFailed("the payment request searched for", byCorrelation.error);
+  const correlatedKeys = (byCorrelation?.data ?? []).map((row) => `request:${row.operation_key}`);
+  const byRequest = correlatedKeys.length
+    ? await a.from("payment_recoveries").select("*").in("recovery_key", correlatedKeys).limit(5)
+    : null;
+  if (byRequest) unlessFailed("the payment request's recovery", byRequest.error);
   if (byOrder) {
     unlessFailed("the order's payment recoveries", byOrder[0].error);
     unlessFailed("the order's transfer", byOrder[1].error);
@@ -1607,7 +1626,15 @@ export async function getPaymentsOps(opts: { query?: string } = {}): Promise<Pay
     return [...rows, ...(more ?? []).filter((row) => !seen.has(key(row)))];
   };
 
-  const recoveryRows = merged([...(recoveries.data ?? []), ...(closedRecoveries.data ?? [])], byOrder?.[0].data, (r) => r.id);
+  const recoveryRows = merged(
+    merged(
+      merged([...(recoveries.data ?? []), ...(closedRecoveries.data ?? [])], byOrder?.[0].data, (r) => r.id),
+      byKey?.data,
+      (r) => r.id
+    ),
+    byRequest?.data,
+    (r) => r.id
+  );
   const intentRows = merged(intents.data ?? [], byOrder?.[1].data, (i) => i.order_id);
   const refundOpRows = merged(refundOps.data ?? [], byOrder?.[2].data, (r) => r.id);
   const carryRows = merged(merged(carryPayouts.data ?? [], carryById?.[0].data, (p) => p.id), carryById?.[1].data, (p) => p.id);
@@ -1630,7 +1657,9 @@ export async function getPaymentsOps(opts: { query?: string } = {}): Promise<Pay
         !q ||
         (r.order_id ?? "").toLowerCase().startsWith(q) ||
         r.orderTitle.toLowerCase().includes(q) ||
-        (r.detail ?? "").toLowerCase().includes(q)
+        (r.detail ?? "").toLowerCase().includes(q) ||
+        (r.recovery_key ?? "").toLowerCase() === q ||
+        (r.paymentRequest?.correlationId ?? "").toLowerCase() === q
     );
   const filteredIntents = intentRows
     .map((i) => ({

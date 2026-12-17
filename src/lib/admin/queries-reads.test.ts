@@ -199,6 +199,28 @@ describe("queues", () => {
     expect(ops.openRecoveryTotal).toBe(1001);
   });
 
+  it("getPaymentsOps finds an open recovery by its key or its checkout's correlation id, past the 200 it lists (Round 9, A2 10)", async () => {
+    const CORRELATION = "5e1c2a9e-7b3d-4e8a-9c21-6d5e0f7a8b93";
+    const window = Array.from({ length: 200 }, (_, i) => ({ id: `r${i}`, status: "open", order_id: null, recovery_key: `stripe:x:${i}`, detail: "", created_at: "2026-11-01T00:00:00Z" }));
+    const far = { id: "r-far", status: "open", order_id: null, recovery_key: "request:op-far", detail: "Payment request unmapped", created_at: "2026-01-01T00:00:00Z" };
+    state.tables.payment_recoveries = (q) =>
+      q.eq.recovery_key === "request:op-far" || q.in?.recovery_key?.includes("request:op-far")
+        ? { data: [far], error: null }
+        : q.eq.status === "open"
+          ? { data: window, count: 1001, error: null }
+          : { data: [], error: null };
+    state.tables.payment_requests = (q) =>
+      q.eq.correlation_id === CORRELATION
+        ? { data: [{ operation_key: "op-far" }], error: null }
+        : { data: [{ operation_key: "op-far", correlation_id: CORRELATION, created_at: "2026-01-01T00:00:00Z", request: {} }], error: null };
+
+    const byKey = await getPaymentsOps({ query: "request:op-far" });
+    expect(byKey.recoveries.map((r) => r.id)).toEqual(["r-far"]);
+    const byCorrelation = await getPaymentsOps({ query: CORRELATION.toUpperCase() });
+    expect(byCorrelation.recoveries.map((r) => r.id)).toEqual(["r-far"]);
+    expect(byCorrelation.openRecoveryTotal).toBe(1001);
+  });
+
   it("getOpenOperations asks the database once for the open ones, and never walks the audit log (N718)", async () => {
     const row = (id: number, operation: string, phases: string[], seen: number, action = "payout.transfer") => ({
       id, action, subject_type: "order", subject_id: `o-${id}`, order_id: null, reason: "r", created_at: "2020-01-01T00:00:00Z",

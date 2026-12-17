@@ -49,6 +49,16 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 21 — an open payment recovery is found by its correlation id
+
+`20261221260000_payment_request_correlation_index.sql`. Adds one index. Changes no row. Admin Payments search can now find an open recovery that has no order. It finds one by its own key, or by its checkout's correlation id, however old the recovery is. The correlation id lookup reads `payment_requests` by `correlation_id`, and this index keeps that lookup from reading the whole table. `src/lib/admin/queries-reads.test.ts` covers the search.
+
+**Order with the app:** either order.
+
+| File | Applied to |
+| --- | --- |
+| `20261221260000_payment_request_correlation_index.sql` | not applied |
+
 ## December 21 — a return counts as delivered only when the parcel is tied to it
 
 `20261221250000_return_delivery_destination.sql`. Adds one function. Changes no row.
