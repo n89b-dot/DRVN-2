@@ -16,6 +16,7 @@ import {
   ObjectRow,
   PageHead,
   PageSub,
+  RowList,
   TextLink,
 } from "@/components/ui";
 import { dateSaid } from "@/lib/format";
@@ -128,6 +129,7 @@ export default async function EditListingPage({
       <FormPage>
         {head(listing.status === "sold" && soldOn ? <span>{dateSaid(soldOn, timeZone)}</span> : null)}
         <Block as="section" aria-label="The part">
+          <RowList>
           <ObjectRow
             media={{ src: coverRes.data?.url ?? undefined, alt: listing.title }}
             title={
@@ -138,6 +140,7 @@ export default async function EditListingPage({
             }
             meta={facts}
           />
+          </RowList>
           <Note className="mt-4 border-t border-[color:var(--rule-soft)] pt-4">{why}</Note>
           {listing.status === "sold" ? (
             <span className="mt-4 flex flex-wrap gap-2">
@@ -239,7 +242,7 @@ export default async function EditListingPage({
         <>
           <span>{said}</span>
           {listing.status !== "draft" && (
-            <TextLink href={`/listings/${listing.id}`} className="ml-auto">
+            <TextLink href={`/listings/${listing.id}`}>
               View listing →
             </TextLink>
           )}

@@ -313,6 +313,13 @@ export function ModsEditor({
   const ready = useHydrated();
   const [paste, setPaste] = useState("");
   const [showPaste, setShowPaste] = useState(false);
+  /** Lines a pasted list or a link filled in, until they are saved: only
+   *  then is there something parsed to confirm. */
+  const [filledKeys, setFilledKeys] = useState<ReadonlySet<string>>(() => new Set());
+  const fill = (added: Row[]) => {
+    setFilledKeys((keys) => new Set([...keys, ...added.map((row) => row.key)]));
+    setRows((r) => [...r, ...added]);
+  };
   // L-1: "Add mod" opens on a link. Typing stays first-class — the manual
   // row is one click away and a failed fetch falls back to it — but pasting
   // the shop page you just bought from is the fastest true thing to do.
@@ -522,8 +529,7 @@ export function ModsEditor({
         return;
       }
       const p = result.part;
-      setRows((r) => [
-        ...r,
+      fill([
         {
           ...blankRow(),
           brand: p.brand ?? "",
@@ -696,7 +702,6 @@ export function ModsEditor({
             to push the button 40px under the field it acts on), and never a
             dead grey slab: empty, it says what it needs. */}
         <Button
-          variant="ghost"
           onClick={() => {
             if (!link.trim()) {
               setLinkError("Paste a product link first.");
@@ -726,7 +731,7 @@ export function ModsEditor({
           <div className="mt-2 flex justify-end">
             <Button
               onClick={() => {
-                setRows((r) => [...r, ...parsePaste(paste)]);
+                fill(parsePaste(paste));
                 setPaste("");
                 setShowPaste(false);
               }}
@@ -738,12 +743,15 @@ export function ModsEditor({
         </div>
       )}
 
+      {installed.some((row) => !row.id && filledKeys.has(row.key)) && (
+        <FieldHint className="mt-4">Confirm or edit the parsed lines before saving.</FieldHint>
+      )}
+
       {installed.length > 0 && (
         /* Phones close the gap to zero: each record already separates itself
            with its own top rule, and 8px on top of that reads as a stray band
            between lines rather than as a ruled sheet. */
         <div className="mt-4 flex flex-col gap-2 max-sm:gap-0">
-          <FieldHint>Confirm or edit the parsed lines before saving.</FieldHint>
           {/* Desktop column captions. The trailing controls are mirrored,
               invisibly, so the flexible Product column lines up with the
               rows below it. Phones caption each field instead. */}
@@ -782,8 +790,7 @@ export function ModsEditor({
                   <span className="modrow__sumtext">
                     <span className="modrow__sumname">{rowLabel(row)}</span>
                     <span className="modrow__sumgroup">
-                      {row.group_label}
-                      {row.linked_listing_id ? " · For sale" : ""}
+                      {[row.group_label, row.part_number.trim(), row.linked_listing_id ? "For sale" : ""].filter(Boolean).join(" · ")}
                     </span>
                   </span>
                   <span aria-hidden="true" className="modrow__sumgo">
