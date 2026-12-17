@@ -46,6 +46,24 @@ begin
  when 'recovery.recovered','recovery.written_off' then
   subject_type:='payment'; update public.payment_recoveries set status=split_part(p_action,'.',2),resolved_by=actor,resolved_at=now(),resolution_note=p_reason where id=p_subject and status='open';
   if not found then raise exception 'Recovery is already closed or missing'; end if;
+ when 'recovery.retry_refund' then
+  -- 20261223090000: staff fixed what stopped an automatic refund. Its
+  -- refusals no longer hold the order's case back; the case stays open
+  -- until the refund goes through or staff close it.
+  subject_type:='payment';
+  select * into rec from public.payment_recoveries where id=p_subject;
+  if not found or rec.status<>'open' or rec.kind<>'refund_failed' then raise exception 'This is not an open refund case'; end if;
+  select array_agg(distinct op.order_id) into ids from public.refund_operations op where op.recovery_id=p_subject;
+  if ids is null then raise exception 'This case has no refund to try again'; end if;
+  perform 1 from public.orders where id=any(ids) order by id for update;
+  update public.refund_operations op set failure_cleared_at=now()
+   where op.status='failed' and op.failed_at is not null and op.failure_cleared_at is null
+     and exists(select 1 from public.refund_operations linked where linked.recovery_id=p_subject
+                and linked.order_id=op.order_id and linked.dispute_opened_at is not distinct from op.dispute_opened_at);
+  get diagnostics n=row_count;
+  if n=0 then raise exception 'Nothing is held back on this refund: it is already tried again automatically'; end if;
+  update public.payment_recoveries set last_seen_at=now() where id=p_subject;
+  result:=jsonb_build_object('cleared',n,'orderId',ids[1]);
  when 'recovery.release_uncreated' then
   -- 20261221190000: staff confirmed with Stripe that a checkout's payment was
   -- never created. Reconciliation never takes an empty search as that proof,

@@ -1118,6 +1118,46 @@ export async function adminResolveRecovery(
 }
 
 /**
+ * Tries a refund the card provider refused again (20261223090000). Once its
+ * refusals stopped the order's automatic refund, staff fix the cause and
+ * ask for it again: the database lets the order's clock run again, and
+ * audits it, in one transaction (recovery.retry_refund). Only this does:
+ * closing the case means a person dealt with it and starts nothing again.
+ * The case stays open until the refund goes through or staff close it.
+ */
+export async function adminRetryRefund(
+  _prev: AdminActionState,
+  formData: FormData
+): Promise<AdminActionState> {
+  const ctx = await requireAdmin();
+  if (!ctx) return { error: "Not found." };
+  if (!isCtx(ctx)) return ctx;
+  const recoveryId = field(formData, "recovery_id");
+  const orderId = field(formData, "order_id");
+  const note = field(formData, "note");
+  if (!/^[0-9a-f-]{36}$/i.test(recoveryId)) return { error: "Missing recovery case." };
+  if (!note) return { error: "Say what was fixed — it goes in the audit log." };
+  try {
+    await auditedAction(
+      ctx.admin,
+      {
+        actorId: ctx.userId,
+        action: "recovery.retry_refund",
+        subjectType: "payment",
+        subjectId: recoveryId,
+        ...(/^[0-9a-f-]{36}$/i.test(orderId) ? { orderId } : {}),
+        reason: note,
+      },
+      async () => ({})
+    );
+    revalidatePath("/admin", "layout");
+    return { ok: "The refund is tried again on the next pass. The case stays open until it goes through." };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Could not try the refund again." };
+  }
+}
+
+/**
  * Releases a checkout whose payment was never created (Round 9). Staff first
  * confirm in Stripe that no payment exists for the request's correlation id:
  * reconciliation never takes an empty search as that proof. The database

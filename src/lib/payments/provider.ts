@@ -78,7 +78,14 @@ export type RefundResult = {
   failureBalanceTransaction?: string | null;
   pendingReason?: string | null;
   reason?: string;
+  /** A refusal made before any refund existed: `final` can never succeed
+   *  (no such payment, already refunded, a charge that can't be refunded);
+   *  `temporary` may pass later (the balance is short). Unset for an unknown
+   *  outcome, which is never a refusal. */
+  refusal?: RefundRefusal;
 };
+
+export type RefundRefusal = "final" | "temporary";
 
 export type RefundOptions = {
   /**

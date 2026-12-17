@@ -49,6 +49,30 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 23 — an automatic refund the card provider refuses stops
+
+`20261223090000_refund_retry_limit.sql`. Adds three columns, four functions, a trigger and an index; restates six functions. Changes no row.
+
+An automatic refund the card provider refused was reserved again on every pass, each time with a new recovery and a new alert. Now:
+
+- Each refusal is recorded as `final` or `temporary` on `refund_operations.failure_kind`, with `failed_at`. An automatic one (`actor_role = 'system'`) counts against the order and its case (the dispute it was made under, or none).
+- `private.refund_attempts_hold` says when the case's automatic refund is `stopped` (a final refusal, or four temporary ones) or waiting out its gap (`backoff`: 1, 4 and 16 hours). A timeout is never a refusal: it stays in flight and is confirmed as before.
+- `begin_request_refund_operation` checks the hold under the order's lock for every automatic refund (`actor_role = 'system'`) and answers `refund_stopped` or `refund_backoff`. Staff, buyers and sellers are never held.
+- The day-ten clock, not-received, claimed offers, the payout deadline and completed returns (`returns_due_completion`, new) leave a held order out of their lists, so it takes no place in a batch.
+- A trigger keeps one open `refund_failed` recovery per order and case, with every refusal on it (staff's, buyers' and sellers' too), the count and the latest reason. It tells staff once when the recovery opens, and once (`refund_attempts_stopped`) when attempts stop, saying the buyer is still owed the refund. A refund that goes through closes the recovery.
+- `execute_admin_command` takes `recovery.retry_refund`: staff try the refund again from the console, on an open case only. Only that lets the clock run again.
+- Closing the recovery, recovered or written off, means a person has dealt with it. Nothing is tried again by itself, and attempts that were waiting out a gap stop too, so a buyer refunded another way is never refunded twice. The case on the order itself still has to be resolved. A refund staff start from the order page is never held, and a new case on the order starts clean.
+
+`supabase/tests/refund_retry_limit_guard.sql` covers it.
+
+Rows already refused before this migration have no `failed_at` and are not counted; their recoveries stay as they are.
+
+**Order with the app:** migration first. The worker calls `returns_due_completion`, writes `failure_kind`, and the console calls `recovery.retry_refund`.
+
+| File | Applied to |
+| --- | --- |
+| `20261223090000_refund_retry_limit.sql` | not applied |
+
 ## December 22 — the order page and the return action share one rule
 
 `20261222040000_protection_return_rule.sql`. Adds two functions and restates one. Changes no row.

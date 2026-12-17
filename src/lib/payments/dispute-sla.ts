@@ -127,15 +127,18 @@ export async function processDisputeSla(admin: Admin): Promise<DisputeSlaSummary
     });
     if (outcome.ok) {
       summary.autoRefunded += 1;
-    } else if (outcome.ineligible || outcome.pending) {
-      // No longer due (nothing was reserved), or the refund is being
-      // confirmed with the card provider and the resume worker finishes it.
+    } else if (outcome.ineligible || outcome.pending || outcome.waiting) {
+      // No longer due, or the card provider's refusals stopped automatic
+      // attempts (nothing was reserved), or the refund is being confirmed
+      // with the card provider and the resume worker finishes it, or a
+      // refused refund is waiting out its gap.
       continue;
     } else {
       summary.failed += 1;
-      // refundOrder already opened a refund_failed recovery case (which
-      // alerts); this log is the operator trail for the sweep itself.
+      // A refusal the card provider made is on the order's one recovery,
+      // which told staff; this log is the operator trail for the sweep.
       reportError("[dispute-sla] auto-refund failed", { orderId: order.id, error: outcome.error });
+      if (outcome.recorded) continue;
       await sendAdminAlert({
         kind: "dispute_auto_refund_failed",
         title: "SLA auto-refund failed",

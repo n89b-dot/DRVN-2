@@ -102,3 +102,31 @@ describe("dispute clocks (N6, N92)", () => {
     expect(mocks.sendAdminAlert).toHaveBeenCalledWith(expect.objectContaining({ kind: "accepted_refund_not_started", orderId: "order-9" }));
   });
 });
+
+describe("a refund the card provider refused (refund retries)", () => {
+  const due = (db: Record<string, { data: unknown; error: unknown }>) =>
+    admin({ expire_refund_offers: { data: 0, error: null }, ...db });
+
+  it("sends no alert of its own for a recorded refusal: the order's one recovery told staff", async () => {
+    mocks.refundOrder.mockResolvedValue({ ok: false, refused: true, recorded: true, error: "No such payment_intent" });
+    const db = due({
+      not_received_refunds_due: { data: [{ order_id: "order-1", disputed_at: "t" }], error: null },
+      claimed_refund_offers_due: { data: [{ order_id: "order-2" }], error: null },
+    });
+    await expect(processDisputeClocks(db as never)).resolves.toMatchObject({ failed: 2 });
+    expect(mocks.sendAdminAlert).not.toHaveBeenCalled();
+  });
+
+  it("leaves a stopped or waiting refund quietly: no failure, no alert", async () => {
+    mocks.refundOrder
+      .mockResolvedValueOnce({ ok: false, refused: true, ineligible: true, code: "refund_stopped", error: "stopped" })
+      .mockResolvedValueOnce({ ok: false, waiting: true, code: "refund_backoff", error: "later" })
+      .mockResolvedValueOnce({ ok: false, waiting: true, code: "refund_backoff", error: "later" });
+    const db = due({
+      not_received_refunds_due: { data: [{ order_id: "order-1", disputed_at: "t" }, { order_id: "order-3", disputed_at: "t" }], error: null },
+      claimed_refund_offers_due: { data: [{ order_id: "order-2" }], error: null },
+    });
+    await expect(processDisputeClocks(db as never)).resolves.toMatchObject({ failed: 0 });
+    expect(mocks.sendAdminAlert).not.toHaveBeenCalled();
+  });
+});
