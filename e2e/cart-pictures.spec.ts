@@ -205,6 +205,39 @@ test.describe("cart and checkout pictures (7.1d)", () => {
                 expect(faded, "the sold line's words and Remove at full strength").toEqual({ word: 1, remove: 1 });
               }
 
+              // Remove's word starts at the name's left edge, within 1px.
+              const named = { cart: "Akrapovič Slip-On Line titanium exhaust with carbon fibre tips, for 2019–2023 Giulia Quadrifoglio", "cart-sold": "BBS CH-R 19in wheels, set of four, with centre caps and bolts" }[state.name];
+              if (named) {
+                const edges = await main.getByText(named, { exact: true }).first().evaluate((name) => {
+                  const textLeft = (el: Element) => {
+                    const range = document.createRange();
+                    range.selectNodeContents(el);
+                    return range.getBoundingClientRect().left;
+                  };
+                  let row: Element | null = name.parentElement;
+                  let remove: HTMLButtonElement | undefined;
+                  while (row && !remove) {
+                    remove = Array.from(row.querySelectorAll("button")).find((b) => b.innerText.trim() === "Remove");
+                    row = row.parentElement;
+                  }
+                  return { name: textLeft(name), remove: remove ? textLeft(remove) : null };
+                });
+                expect(edges.remove, "a Remove in the line").not.toBeNull();
+                expect(Math.abs(edges.remove! - edges.name), "Remove starts at the name's edge").toBeLessThanOrEqual(1);
+              }
+
+              // Checkout's summary: a row without a Remove keeps its foot, so
+              // its seller's name doesn't sit on the rule under it.
+              if (state.name === "checkout" && width === 1440) {
+                const foot = await page.getByRole("complementary", { name: "Order summary" }).getByText("From Dana Whitfield", { exact: true }).evaluate((seller) => {
+                  let row: Element | null = seller;
+                  while (row && !row.nextElementSibling?.textContent?.includes("From Rui Matsuda")) row = row.parentElement;
+                  const next = row?.nextElementSibling;
+                  return next ? next.getBoundingClientRect().top - seller.getBoundingClientRect().bottom : null;
+                });
+                expect(foot, "the space under a summary row's seller").toBeGreaterThanOrEqual(12);
+              }
+
               // The phone's bar: the figure 16px clear of the black button,
               // and a five-figure total still fits beside it at 390 and 360.
               if (state.name === "cart" && width === 390) {
