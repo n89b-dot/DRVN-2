@@ -1,7 +1,8 @@
 import "server-only";
 
 import { canTransition, SHIPMENT_TRANSITIONS } from "@/lib/domain/states";
-import { SELLER_INSPECT_HOURS } from "@/lib/domain/return-policy";
+import { returnDeliveryVerdict } from "@/lib/domain/return-policy";
+import { sendAdminAlert } from "@/lib/admin/alerts";
 import { reportError } from "@/lib/monitoring";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import type { Shipment, ShipmentStatus } from "@/lib/database.types";
@@ -248,8 +249,9 @@ export async function applyTrackingSummary(
   }
 
   // Return legs never touch order status — they advance the RMA (0055):
-  // first movement = the buyer shipped; delivery starts the seller's
-  // 48-hour inspection clock, stamped once onto the row.
+  // first movement = the buyer shipped; a delivery the tracking leads up to
+  // starts the seller's 48-hour inspection clock, stamped once onto the row
+  // (one it doesn't goes to staff review, Round 9).
   if (currentShipment.direction === "return" && currentShipment.return_id) {
     if (["in_transit", "out_for_delivery"].includes(currentShipment.status)) {
       await markReturnInTransit(admin, currentShipment.return_id);
@@ -369,39 +371,75 @@ async function markReturnDelivered(
   returnId: string,
   summary: TrackingSummary
 ): Promise<boolean> {
-  const deliveredAt = summary.deliveredAt ??
-    summary.events.find((event) => event.state === "delivered")?.occurredAt ??
-    new Date().toISOString();
-  const deliveredTime = new Date(deliveredAt).getTime();
-  const sellerRespondBy = new Date(
-    (Number.isFinite(deliveredTime) ? deliveredTime : Date.now()) +
-      SELLER_INSPECT_HOURS * 3_600_000
-  ).toISOString();
-  const { data, error } = await admin
+  const { data: ret, error: readError } = await admin
     .from("returns")
-    .update({
-      status: "delivered",
-      delivered_at: deliveredAt,
-      seller_respond_by: sellerRespondBy,
-    })
+    .select("order_id, status, created_at")
     .eq("id", returnId)
-    .eq("status", "in_transit")
-    .select("id")
     .maybeSingle();
-  if (error) persistenceFailure("return delivered update failed", { returnId, error });
-  if (data) return true;
-  const status = await readReturnStatus(admin, returnId);
-  if (
-    ![
-      "delivered",
-      "received",
-      "completed",
-      "escalated",
-    ].includes(status)
-  ) {
+  if (readError || !ret) persistenceFailure("return could not be read for delivery", { returnId, error: readError });
+
+  let status: string = ret.status;
+  if (status === "in_transit") {
+    // Round 9: only a delivery this return's tracking leads up to starts the
+    // seller's inspection clock, and from now, when DRVN learned of it.
+    const verdict = returnDeliveryVerdict({
+      openedAt: ret.created_at,
+      deliveredAt: summary.deliveredAt ?? summary.events.find((event) => event.state === "delivered")?.occurredAt ?? null,
+      events: summary.events,
+      now: new Date(),
+    });
+    if (!verdict.verified) {
+      await sendReturnDeliveryToReview(admin, returnId, ret.order_id);
+      return false;
+    }
+    const { data, error } = await admin
+      .from("returns")
+      .update({
+        status: "delivered",
+        delivered_at: verdict.deliveredAt,
+        seller_respond_by: verdict.sellerRespondBy,
+      })
+      .eq("id", returnId)
+      .eq("status", "in_transit")
+      .select("id")
+      .maybeSingle();
+    if (error) persistenceFailure("return delivered update failed", { returnId, error });
+    if (data) return true;
+    status = await readReturnStatus(admin, returnId);
+  }
+  if (!["delivered", "received", "completed", "escalated"].includes(status)) {
     persistenceFailure("return delivered update affected no row", { returnId, status });
   }
   return false;
+}
+
+/**
+ * A carrier "delivered" that can't be tied to this return (Round 9): the
+ * return stays in transit, so no inspection clock runs and nothing refunds
+ * on its own; staff are asked to look, and the seller can still confirm
+ * receipt by hand. The alert is sent once per return; the case lands in the
+ * order's ops case, as a seller's return problem does.
+ */
+async function sendReturnDeliveryToReview(admin: Admin, returnId: string, orderId: string): Promise<void> {
+  const { error: caseError } = await admin.from("ops_cases").upsert(
+    {
+      kind: "dispute",
+      order_id: orderId,
+      status: "open",
+      priority: "high",
+      summary: "Return delivery to check: the carrier says delivered, but its tracking doesn't show this return's parcel moving.",
+      resolved_at: null,
+    },
+    { onConflict: "order_id" }
+  );
+  if (caseError) reportError("[tracking] return review case could not be opened", { returnId, orderId, caseError });
+  await sendAdminAlert({
+    kind: "return_delivery_unverified",
+    title: "A return's delivery needs checking before it counts",
+    detail: "The carrier reported the return parcel delivered, but its tracking shows no movement after the return was opened. The return stays in transit until the seller confirms receipt or staff decide.",
+    orderId,
+    dedupKey: `return_delivery_unverified:${returnId}`,
+  });
 }
 
 /**

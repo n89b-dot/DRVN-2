@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const monitoringMocks = vi.hoisted(() => ({ reportError: vi.fn() }));
 vi.mock("@/lib/monitoring", () => monitoringMocks);
+const alertMocks = vi.hoisted(() => ({ sendAdminAlert: vi.fn() }));
+vi.mock("@/lib/admin/alerts", () => alertMocks);
 
 import { applyTrackingSummary, findShipmentForTracker } from "./apply-tracking";
 import type { Shipment } from "@/lib/database.types";
@@ -11,7 +13,7 @@ type QueryResult = { data: unknown; error: { code?: string } | null };
 
 function query(result: QueryResult) {
   const builder: Record<string, unknown> = {};
-  for (const method of ["select", "insert", "update", "eq", "is", "limit"]) {
+  for (const method of ["select", "insert", "update", "upsert", "eq", "is", "limit"]) {
     builder[method] = vi.fn(() => builder);
   }
   builder.maybeSingle = vi.fn(async () => result);
@@ -122,6 +124,69 @@ function summary(overrides: Partial<TrackingSummary> = {}): TrackingSummary {
 
 beforeEach(() => vi.clearAllMocks());
 
+/** A return opened before its parcel moved, and the scans that follow it. */
+const RETURN_OPENED = { order_id: "order_1", status: "in_transit", created_at: "2026-09-03T00:00:00.000Z" };
+const MOVED_THEN_DELIVERED = [
+  { providerEventRef: "event_0", state: "in_transit" as const, description: "Accepted", occurredAt: "2026-09-04T10:00:00.000Z", city: "Reno", state_code: "NV", country: "US" },
+  { providerEventRef: "event_1", state: "delivered" as const, description: "Delivered", occurredAt: "2026-09-05T10:00:00.000Z", city: "Reno", state_code: "NV", country: "US" },
+];
+
+describe("a return's delivery starts the inspection clock only when it is this return's (Round 9, 1)", () => {
+  it("writes delivered with 48 hours from now when the parcel moved after the return was opened", async () => {
+    const update = { data: { id: "return_1" }, error: null };
+    const admin = adminWith(
+      { data: null, error: { code: "23505" } },
+      { data: null, error: { code: "23505" } },
+      { data: null, error: null },
+      { data: { status: "in_transit" }, error: null },
+      { data: RETURN_OPENED, error: null },
+      update
+    );
+    const before = Date.now();
+    await applyTrackingSummary(admin as never, shipment({ direction: "return", return_id: "return_1" }), summary({ events: MOVED_THEN_DELIVERED }));
+    const written = (admin.from.mock.results[5].value.update as ReturnType<typeof vi.fn>).mock.calls[0][0];
+    expect(written.status).toBe("delivered");
+    expect(written.delivered_at).toBe("2026-09-05T10:00:00.000Z");
+    // The carrier's date is weeks old; the seller still gets 48 hours from now.
+    expect(Date.parse(written.seller_respond_by)).toBeGreaterThanOrEqual(before + 48 * 3_600_000);
+    expect(alertMocks.sendAdminAlert).not.toHaveBeenCalled();
+  });
+
+  it("leaves a final scan with no movement in transit and asks staff to check it", async () => {
+    const admin = adminWith(
+      { data: null, error: { code: "23505" } },
+      { data: null, error: null },
+      { data: { status: "in_transit" }, error: null },
+      { data: RETURN_OPENED, error: null },
+      { data: null, error: null }
+    );
+    await expect(
+      applyTrackingSummary(admin as never, shipment({ direction: "return", return_id: "return_1" }), summary())
+    ).resolves.toMatchObject({ orderEffect: "none" });
+    const caseWrite = admin.from.mock.results[4].value;
+    expect(admin.from.mock.calls[4][0]).toBe("ops_cases");
+    expect((caseWrite.upsert as ReturnType<typeof vi.fn>).mock.calls[0][0]).toMatchObject({ order_id: "order_1", status: "open" });
+    expect(admin.from).toHaveBeenCalledTimes(5);
+    expect(alertMocks.sendAdminAlert).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: "return_delivery_unverified", dedupKey: "return_delivery_unverified:return_1" })
+    );
+  });
+
+  it("asks staff to check a parcel that moved only before the return was opened", async () => {
+    const admin = adminWith(
+      { data: null, error: { code: "23505" } },
+      { data: null, error: { code: "23505" } },
+      { data: null, error: null },
+      { data: { status: "in_transit" }, error: null },
+      { data: { ...RETURN_OPENED, created_at: "2026-09-06T00:00:00.000Z" }, error: null },
+      { data: null, error: null }
+    );
+    await applyTrackingSummary(admin as never, shipment({ direction: "return", return_id: "return_1" }), summary({ events: MOVED_THEN_DELIVERED }));
+    expect(admin.from.mock.calls[5][0]).toBe("ops_cases");
+    expect(alertMocks.sendAdminAlert).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("tracking lookup durability", () => {
   it("does not classify a failed shipment lookup as missing", async () => {
     const admin = adminWith({ data: null, error: { code: "08006" } });
@@ -186,13 +251,15 @@ describe("tracking replay convergence", () => {
   it("finishes a return after shipment and in-transit state committed on the first attempt", async () => {
     const admin = adminWith(
       { data: null, error: { code: "23505" } },
+      { data: null, error: { code: "23505" } },
       { data: null, error: null },
       { data: { status: "in_transit" }, error: null },
+      { data: RETURN_OPENED, error: null },
       { data: { id: "return_1" }, error: null }
     );
     const returnShipment = shipment({ direction: "return", return_id: "return_1" });
 
-    await expect(applyTrackingSummary(admin as never, returnShipment, summary())).resolves.toEqual({
+    await expect(applyTrackingSummary(admin as never, returnShipment, summary({ events: MOVED_THEN_DELIVERED }))).resolves.toEqual({
       shipmentId: "shipment_1",
       eventsInserted: 0,
       statusChanged: false,

@@ -32,3 +32,44 @@ export const ACTIVE_RETURN_STATUSES = [
 export function returnUnderWay(status: string | null | undefined): boolean {
   return Boolean(status && (ACTIVE_RETURN_STATUSES as readonly string[]).includes(status));
 }
+
+/** Scans that show a parcel moving between the drop-off and the door. */
+const MOVEMENT_SCANS = new Set(["in_transit", "out_for_delivery"]);
+
+export type ReturnDeliveryVerdict =
+  | { verified: true; deliveredAt: string; sellerRespondBy: string }
+  | { verified: false };
+
+/**
+ * Whether a carrier's "delivered" for a return parcel is this return's part
+ * coming back (Round 9). It counts only when the tracking shows movement
+ * after the return was opened and the delivery is not dated before that
+ * movement; anything else (a final scan alone, a parcel that moved before
+ * the return existed, no opening time) goes to staff review, and the
+ * seller can still confirm receipt by hand. When it counts, the seller's
+ * inspection clock runs from `now`, when DRVN learned of it, never from the
+ * carrier's older date: a late report can't leave the seller no time.
+ */
+export function returnDeliveryVerdict(input: {
+  openedAt: string | null;
+  deliveredAt: string | null;
+  events: ReadonlyArray<{ state: string; occurredAt: string }>;
+  now: Date;
+}): ReturnDeliveryVerdict {
+  const opened = input.openedAt ? Date.parse(input.openedAt) : NaN;
+  if (!Number.isFinite(opened)) return { verified: false };
+  const movedAt = input.events
+    .filter((event) => MOVEMENT_SCANS.has(event.state))
+    .map((event) => Date.parse(event.occurredAt))
+    .filter((time) => Number.isFinite(time) && time > opened);
+  if (movedAt.length === 0) return { verified: false };
+  const firstMove = Math.min(...movedAt);
+  const carrierDelivered = input.deliveredAt ? Date.parse(input.deliveredAt) : NaN;
+  if (Number.isFinite(carrierDelivered) && carrierDelivered < firstMove) return { verified: false };
+  const nowIso = input.now.toISOString();
+  return {
+    verified: true,
+    deliveredAt: Number.isFinite(carrierDelivered) ? new Date(carrierDelivered).toISOString() : nowIso,
+    sellerRespondBy: new Date(input.now.getTime() + SELLER_INSPECT_HOURS * 3_600_000).toISOString(),
+  };
+}
