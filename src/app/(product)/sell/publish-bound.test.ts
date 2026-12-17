@@ -92,9 +92,19 @@ describe("going live (round 9, finding 10)", () => {
     const result = await setListingStatus(null, form({ id: "listing-1", status: "active", expected_updated_at: "2026-12-17T10:00:00+00:00" }));
     expect(result?.ok).toBeUndefined();
     expect(result?.error).toBe("It changed since this was saved — reload to see the latest, then try again.");
-    // The same without a version: zero rows is not success either.
+  });
+
+  it("makes nothing live without the version the seller was looking at (round 9)", async () => {
     const plain = await setListingStatus(null, form({ id: "listing-1", status: "active" }));
-    expect(plain?.error).toContain("It changed since");
+    expect(plain?.error).toBe("This list is out of date. Reload it, then try again.");
+    expect(state.updates).toEqual([]);
+  });
+
+  it("pauses without one", async () => {
+    state.listing = { id: "listing-1", status: "active", price_cents: 50000 };
+    const paused = await setListingStatus(null, form({ id: "listing-1", status: "paused" }));
+    expect(paused?.ok).toBe("Paused and hidden from the market.");
+    expect(state.updates[0].filters.some((filter) => filter[0] === "eq" && filter[1] === "updated_at")).toBe(false);
   });
 });
 

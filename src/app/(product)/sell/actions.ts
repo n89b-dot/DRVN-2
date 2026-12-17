@@ -686,8 +686,12 @@ export async function setListingStatus(
   if (status === "archived") return withdrawListing(_prev, formData);
 
   const { supabase, user } = await requireUser();
-  const expected = String(formData.get("expected_updated_at") ?? "").trim() || null;
-  const changed = await changeListingStatus(supabase, user.id, id, status, expected && !Number.isNaN(Date.parse(expected)) ? { version: expected } : null);
+  const expectedRaw = String(formData.get("expected_updated_at") ?? "").trim();
+  const expected = expectedRaw && !Number.isNaN(Date.parse(expectedRaw)) ? expectedRaw : null;
+  // Nothing goes live without the version the seller was looking at: a
+  // newer one, saved elsewhere since, never goes live in its place.
+  if (status === "active" && !expected) return { error: "This list is out of date. Reload it, then try again." };
+  const changed = await changeListingStatus(supabase, user.id, id, status, status === "active" ? { version: expected! } : null);
   if (changed.error) return { error: changed.error, needsOnboarding: changed.needsOnboarding };
   return {
     ok:

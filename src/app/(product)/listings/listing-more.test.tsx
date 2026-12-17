@@ -42,9 +42,9 @@ afterEach(async () => {
   document.body.innerHTML = "";
 });
 
-async function draw(props: { status: string; hasOffers: boolean }) {
+async function draw(props: { status: string; hasOffers: boolean; version?: string | null }) {
   root = createRoot(container);
-  await act(async () => root!.render(<ListingMore id="l1" title="992 GT3 wheels" {...props} />));
+  await act(async () => root!.render(<ListingMore id="l1" title="992 GT3 wheels" version="2026-12-17T10:00:00+00:00" {...props} />));
 }
 const openMore = async () => act(async () => container.querySelector<HTMLButtonElement>('[aria-label="More for 992 GT3 wheels"]')!.click());
 const items = () => Array.from(document.querySelectorAll<HTMLElement>("[data-menu-row]")).map((r) => r.querySelector(".menu__label")!.firstChild!.textContent);
@@ -81,5 +81,19 @@ describe("ListingMore (7.2b)", () => {
   it("draws nothing for a reserved, sold or removed listing", async () => {
     await draw({ status: "reserved", hasOffers: false });
     expect(container.innerHTML).toBe("");
+  });
+
+  it.each([
+    ["draft", "Publish"],
+    ["paused", "Relist"],
+    ["archived", "Relist"],
+  ])("%s: %s sends the version the row shows (round 9)", async (status, label) => {
+    mocks.status.mockResolvedValue({ ok: "Live — it's on the market." });
+    await draw({ status, hasOffers: true, version: "2026-12-17T10:00:00+00:00" });
+    await openMore();
+    const row = Array.from(document.querySelectorAll<HTMLElement>("[data-menu-row]")).find((r) => r.textContent?.startsWith(label))!;
+    await act(async () => row.click());
+    const sent = mocks.status.mock.calls[0][1] as FormData;
+    expect([sent.get("status"), sent.get("expected_updated_at")]).toEqual(["active", "2026-12-17T10:00:00+00:00"]);
   });
 });
