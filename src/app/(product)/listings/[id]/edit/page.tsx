@@ -38,7 +38,7 @@ import { agentStepOpen } from "@/lib/agent/beta";
 import { loadAgentMode } from "@/lib/agent/member-mode";
 import { agentModeAllowsMandates, agentModeRefusal } from "@/lib/agent/mode";
 import { DeleteListing } from "../../delete-listing";
-import { soldFacts } from "./sold-facts";
+import { soldFacts, soldHeadDate } from "./sold-facts";
 import { listingState } from "../../listing-view";
 import { reportError } from "@/lib/monitoring";
 import { carTitle } from "@/lib/vehicles/label";
@@ -110,10 +110,11 @@ export default async function EditListingPage({
       if (!order || !BOUGHT.includes(order.status)) continue;
       if (!sale || sale.at < order.created_at) sale = { orderId: order.id, at: order.created_at, cents: item.price_cents };
     }
-    const soldOn = listing.sold_at ?? sale?.at ?? null;
+    const sold = { read: !saleRes.error, sale, soldAt: listing.sold_at };
+    const soldOn = listing.status === "sold" ? soldHeadDate(sold, timeZone) : null;
     const facts =
       listing.status === "sold"
-        ? soldFacts({ read: !saleRes.error, sale, soldAt: listing.sold_at }, timeZone)
+        ? soldFacts(sold, timeZone)
         : listing.status === "reserved"
           ? "A buyer is paying for it now"
           : listing.removed_at
@@ -127,7 +128,7 @@ export default async function EditListingPage({
           : "DRVN removed this listing under its rules, so it can't be edited or relisted. The notice says why.";
     return (
       <FormPage>
-        {head(listing.status === "sold" && soldOn ? <span>{dateSaid(soldOn, timeZone)}</span> : null)}
+        {head(soldOn ? <span>{soldOn}</span> : null)}
         <Block as="section" aria-label="The part">
           <RowList>
           <ObjectRow

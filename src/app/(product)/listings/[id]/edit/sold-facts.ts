@@ -18,3 +18,18 @@ export function soldFacts(
   if (sold.read) return "Sold off DRVN";
   return sold.soldAt ? `Sold ${dateSaid(sold.soldAt, timeZone, now)}` : "Sold";
 }
+
+/**
+ * The date beside "Sold" in the head, said once on the page: none when the
+ * row already gives one (an order's date, or the listing's own when the
+ * orders couldn't be read), the listing's own sold date when it sold off
+ * DRVN.
+ */
+export function soldHeadDate(
+  sold: { read: boolean; sale: { orderId: string; at: string; cents: number } | null; soldAt: string | null },
+  timeZone: string,
+  now?: Date,
+): string | null {
+  if (sold.sale || !sold.read || !sold.soldAt) return null;
+  return dateSaid(sold.soldAt, timeZone, now);
+}
