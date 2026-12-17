@@ -43,6 +43,9 @@ export type SellState = {
    *  and its answer was lost — the form keeps the draft and its request id,
    *  and checks rather than claiming nothing changed. */
   outcome?: ListingEditOutcome;
+  /** Publishing was refused because payouts aren't set up: the form shows
+   *  the way to Payouts beside the words. */
+  needsOnboarding?: boolean;
 };
 
 export type ListingEditOutcome = "saved" | "conflict" | "rejected" | "unknown";

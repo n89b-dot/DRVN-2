@@ -36,7 +36,8 @@ export function ActionFooter({
   aux?: ReactNode;
   /** `floating` only: a smaller line under `aux`, left out on a phone. */
   auxLine?: ReactNode;
-  status?: { kind: "ok" | "error"; message: string } | null;
+  /** `message` may carry a link to the fix (Set up payouts →). */
+  status?: { kind: "ok" | "error"; message: ReactNode } | null;
   /** Float at the foot of the screen while the form is on screen. */
   floating?: boolean;
   /** `floating` only: the bar's name as a region ("Publish listing"). */

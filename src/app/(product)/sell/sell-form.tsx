@@ -677,16 +677,16 @@ export function SellForm({
   /** The second half of Publish on a draft, once the save went through.
    *  Returns what to say when it didn't; on success the page is read again
    *  and shows the listing live. */
-  async function publishDraft(id: string): Promise<string | null> {
+  async function publishDraft(id: string): Promise<{ error: string; needsOnboarding?: boolean } | null> {
     const fields = new FormData();
     fields.set("id", id);
     fields.set("status", "active");
     try {
       const published = await setListingStatus(null, fields);
-      if (published?.error) return `Saved as a draft, but not published: ${published.error}`;
+      if (published?.error) return { error: `Saved as a draft, but not published: ${published.error}`, needsOnboarding: published.needsOnboarding };
     } catch (error) {
       unstable_rethrow(error);
-      return "Saved as a draft, but we couldn't confirm it was published. Reload to check before trying again.";
+      return { error: "Saved as a draft, but we couldn't confirm it was published. Reload to check before trying again." };
     }
     router.refresh();
     return null;
@@ -750,7 +750,7 @@ export function SellForm({
               setState((previous) => ({
                 version: next.version ?? previous.version,
                 outcome: "saved",
-                ...(refused ? { error: refused } : { ok: "Published. It's on the market now." }),
+                ...(refused ?? { ok: "Published. It's on the market now." }),
               }));
               return;
             }
@@ -1581,7 +1581,16 @@ export function SellForm({
           }
           status={
             state.error
-              ? { kind: "error", message: state.error }
+              ? {
+                  kind: "error",
+                  message: state.needsOnboarding ? (
+                    <>
+                      {state.error} <TextLink href="/payouts">Set up payouts →</TextLink>
+                    </>
+                  ) : (
+                    state.error
+                  ),
+                }
               : state.ok
                 ? { kind: "ok", message: state.ok }
                 : null

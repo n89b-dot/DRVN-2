@@ -158,6 +158,8 @@ describe("Publish on a draft being edited (7.2c)", () => {
     await press("Publish");
     expect(refresh).not.toHaveBeenCalled();
     expect(bar().textContent).toContain("Saved as a draft, but not published: Publishing needs payouts set up first");
+    // The way to fix it is beside the words, as on a new listing.
+    expect(bar().querySelector<HTMLAnchorElement>('a[href="/payouts"]')?.textContent).toBe("Set up payouts →");
   });
 
   it("Save draft only saves", async () => {
