@@ -52,7 +52,6 @@ import { formatPrice } from "@/lib/payments/fee";
 import { adjustmentsByOrder } from "@/lib/payments/adjustments";
 import { orderCarry, readSellerCarry } from "@/lib/payments/carry";
 import { sellerProceeds } from "@/lib/payments/proceeds";
-import { unsettledRefundKeys } from "@/lib/payments/unsettled-refunds";
 import { countryLabel } from "@/lib/geo/countries";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
@@ -195,7 +194,7 @@ export default async function OrderDetailPage({
     ,
     { data: buyerReviewable },
     delivery,
-    refundsOnTheirWay,
+    returnRule,
   ] = await Promise.all([
     supabase.from("order_items").select("*").eq("order_id", id),
     counterpartyId
@@ -256,9 +255,14 @@ export default async function OrderDetailPage({
     order.is_collection
       ? Promise.resolve({ data: null, error: null })
       : supabase.rpc("order_delivery_details", { p_order: id }),
-    // A seller can't ask for the part back while the case's money is already
-    // going back (create_protection_return refuses it too).
-    isSeller && order.status === "disputed" ? unsettledRefundKeys(adminForShipping, id) : Promise.resolve([]),
+    // Whether the seller can ask for the part back: the rule
+    // create_protection_return applies, read from the database itself.
+    isSeller && order.status === "disputed"
+      ? adminForShipping.rpc("protection_return_state", { p_order: id }).then(({ data, error }) => {
+          if (error) reportError("[orders] return eligibility could not be read", { id, error });
+          return error ? null : (data as string | null);
+        })
+      : Promise.resolve("none"),
   ]);
   if (delivery.error) reportError("[orders] failed to read the delivery details", { id, error: delivery.error });
   const deliverTo = deliveryState({
@@ -790,19 +794,19 @@ export default async function OrderDetailPage({
                         dialog). §25: the third resolution — item back first, refund
                         after. Hidden once an RMA is already running, and
                         when nothing was ever sent to come back. */}
-                    {!activeReturn && !caseBeforeDispatch && sellerReturnState(refundsOnTheirWay) === "refunding" && (
+                    {!activeReturn && sellerReturnState(returnRule) === "refunding" && (
                       <Note>
                         A refund on this order is already on its way, so the part can&apos;t be asked back
                         as well.
                       </Note>
                     )}
-                    {!activeReturn && !caseBeforeDispatch && sellerReturnState(refundsOnTheirWay) === "unknown" && (
+                    {!activeReturn && sellerReturnState(returnRule) === "unknown" && (
                       <Note>
                         We couldn&apos;t check this order&apos;s refunds, so a return can&apos;t be started
                         right now. Refresh to try again.
                       </Note>
                     )}
-                    {!activeReturn && !caseBeforeDispatch && sellerReturnState(refundsOnTheirWay) === "form" && (
+                    {!activeReturn && sellerReturnState(returnRule) === "form" && (
                       <ProposeReturnForm
                         orderId={id}
                         items={(items ?? []).map((item) => ({

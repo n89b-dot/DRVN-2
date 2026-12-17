@@ -23,10 +23,16 @@ describe("an order whose parts couldn't be read", () => {
   });
 });
 
-describe("asking for the part back while the order's refunds are unknown (Round 9)", () => {
-  it("offers the return only when no refund is on its way, and says so when that couldn't be checked", () => {
-    expect(sellerReturnState([])).toBe("form");
-    expect(sellerReturnState(["admin:1"])).toBe("refunding");
+describe("asking for the part back: the page shows the action's own rule (Round 9, A2 16)", () => {
+  it("offers the return only when the database would open it, and says so when that couldn't be checked", () => {
+    expect(sellerReturnState("form")).toBe("form");
+    expect(sellerReturnState("refunding")).toBe("refunding");
     expect(sellerReturnState(null)).toBe("unknown");
+  });
+
+  it("offers nothing on a case with no part to send back, or nothing left to refund", () => {
+    expect(sellerReturnState("not_sent")).toBe("none");
+    expect(sellerReturnState("nothing_left")).toBe("none");
+    expect(sellerReturnState("not_disputed")).toBe("none");
   });
 });

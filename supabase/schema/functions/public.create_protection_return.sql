@@ -14,6 +14,7 @@ declare
   existing_return uuid;
   new_return uuid;
   stamped_at timestamptz:=now();
+  refusal text;
 begin
   if p_order is null or p_seller is null or p_ship_days is null or p_ship_days<1 or p_ship_days>30 then
     raise exception 'Invalid protection return request';
@@ -46,29 +47,19 @@ begin
   if found then
     return jsonb_build_object('ok',true,'return_id',existing_return,'order_id',o.id,'replayed',true);
   end if;
-  if o.status<>'disputed' then raise exception 'Protection return requires an open dispute'; end if;
-  -- Only a part the buyer received can be sent back: never one that wasn't
-  -- dispatched (the order was paid, not shipped, when the case opened), and
-  -- never in a case that says it never arrived (20261221120000).
-  if o.pre_dispute_status is null or o.pre_dispute_status not in ('shipped','delivered','completed')
-     or o.dispute_category='item_not_received' then
-    return jsonb_build_object('ok',false,'code','not_sent','order_id',o.id,
-      'error','A return needs a part the buyer received.');
+  -- 20261221280000: the one rule the order page shows too
+  -- (private.protection_return_refusal, public.protection_return_state).
+  refusal:=private.protection_return_refusal(o.id);
+  if refusal='not_disputed' then raise exception 'Protection return requires an open dispute'; end if;
+  if refusal is not null then
+    return jsonb_build_object('ok',false,'code',refusal,'order_id',o.id,'error',case refusal
+      when 'not_sent' then 'A return needs a part the buyer received.'
+      when 'refunding' then 'A refund on this order is already on its way.'
+      when 'nothing_left' then 'Nothing is left to refund on this order.'
+      else 'A return can''t be opened on this order.' end);
   end if;
-  -- A refund already on its way (or an accepted offer claimed and not yet
-  -- started) is the case's money going back: a return now would be a
-  -- second refund (20261221170000).
-  if private.order_refund_in_flight(o.id)
-     or (o.refund_offered_at is null and o.refund_offer_cents is not null) then
-    return jsonb_build_object('ok',false,'code','refunding','order_id',o.id,
-      'error','A refund on this order is already on its way.');
-  end if;
-  -- 20261221240000: never more than is left to refund.
+  -- Never more than is left to refund (20261221240000).
   entitlement:=least(entitlement,private.order_refundable_cents(o.id));
-  if entitlement<=0 then
-    return jsonb_build_object('ok',false,'code','nothing_left','order_id',o.id,
-      'error','Nothing is left to refund on this order.');
-  end if;
 
   delete from public.returns r where r.order_id=o.id and r.return_type='protection'
     and r.status in ('requested','approved','awaiting_shipment')

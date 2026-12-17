@@ -8378,6 +8378,7 @@ export type Database = {
       profile_is_visible: { Args: { p_id: string }; Returns: boolean }
       profile_sales_count: { Args: { p_profile: string }; Returns: number }
       profile_shares_deal_with_me: { Args: { p_id: string }; Returns: boolean }
+      protection_return_state: { Args: { p_order: string }; Returns: string }
       prune_listing_edit_requests: { Args: never; Returns: number }
       prune_rate_limits: { Args: never; Returns: undefined }
       public_photo_copies_claim: {

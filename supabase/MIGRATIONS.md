@@ -49,6 +49,28 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 21 — the order page and the return action share one rule
+
+`20261221280000_protection_return_rule.sql`. Adds two functions and restates one. Changes no row.
+
+The order page used to hide the "ask for the part back" form only for a case opened before dispatch. So it offered the form on a not-received case, or while an accepted offer was waiting, and the action then refused it.
+
+- `private.protection_return_refusal` gives the reason a return can't be opened on an order now, or null when it can:
+  - `not_disputed`: the order isn't in a case.
+  - `not_sent`: there's no part the buyer received.
+  - `refunding`: money is already going back.
+  - `nothing_left`: nothing is left to refund.
+- `create_protection_return` now answers with this rule. Its checks are the same ones as before, now in one place.
+- `protection_return_state` is what the page shows: `form`, or the refusal. Only the server calls it.
+
+`supabase/tests/protection_return_rule_guard.sql` checks, case by case, that the page and the action agree.
+
+**Order with the app:** migration first. The page calls `protection_return_state`.
+
+| File | Applied to |
+| --- | --- |
+| `20261221280000_protection_return_rule.sql` | not applied |
+
 ## December 21 — a return's review case opens with the return's own change, and never resets one staff have taken
 
 `20261221270000_return_review_case.sql`. Adds one function. Changes no row.
