@@ -1,6 +1,7 @@
 -- A return sent to staff review opens the order's case in the same step as
 -- the return's own change, and a repeat never resets a case staff have taken
--- (20261222030000, open_return_review_case).
+-- (20261222030000, open_return_review_case). A late tracking review of a
+-- return that is no longer in transit changes nothing.
 begin;
 
 do $$
@@ -59,6 +60,26 @@ begin
   r := public.open_return_review_case(ret, 'Return-condition dispute', true);
   if coalesce((r->>'ok')::boolean, false) or (select status from public.ops_cases where order_id = o) <> 'resolved' then
     raise exception 'FAIL 4: a finished return was escalated or its case reopened: %', r;
+  end if;
+
+  -- 4b. (review five, 10) Tracking's review of a return that has since been
+  --     finished (a full refund cancelled it) is a finished no-op under the
+  --     lock: the resolved case stays resolved.
+  perform set_config('session_replication_role', 'replica', true);
+  update public.returns set status = 'cancelled' where id = ret;
+  perform set_config('session_replication_role', 'origin', true);
+  r := public.open_return_review_case(ret, 'Return delivery to check', false);
+  if not coalesce((r->>'ok')::boolean, false) or not coalesce((r->>'skipped')::boolean, false)
+     or (select status from public.ops_cases where order_id = o) <> 'resolved' then
+    raise exception 'FAIL 4b: a late tracking review reopened the case of a finished return: %', r;
+  end if;
+  -- 4c. Nor one that moved on in the meantime (the seller confirmed it).
+  perform set_config('session_replication_role', 'replica', true);
+  update public.returns set status = 'received' where id = ret;
+  perform set_config('session_replication_role', 'origin', true);
+  r := public.open_return_review_case(ret, 'Return delivery to check', false);
+  if not coalesce((r->>'skipped')::boolean, false) or (select status from public.ops_cases where order_id = o) <> 'resolved' then
+    raise exception 'FAIL 4c: a late tracking review reopened the case of a return that moved on: %', r;
   end if;
 
   -- 5. Only the server calls it.

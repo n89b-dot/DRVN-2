@@ -12,7 +12,10 @@
 -- open_return_review_case(return, summary, escalate) locks the order, then
 -- the return. With escalate, a return at inspection (in transit or
 -- delivered) moves to escalated; one already escalated stays; any other is
--- refused and nothing is written. Then the order's case is opened: a new one
+-- refused and nothing is written. Without escalate (tracking's review of a
+-- return it read in transit), a return no longer in transit is a finished
+-- no-op ('skipped'): a late scan reopens nothing. Then the order's case is
+-- opened: a new one
 -- open and high priority, a resolved one opened again, an open or claimed
 -- one kept as it is (its claim, assignee and summary), raised to high.
 -- Adds one function. Changes no row.
@@ -49,6 +52,11 @@ begin
     if r.status <> 'escalated' then
       update public.returns set status = 'escalated' where id = r.id;
     end if;
+  elsif r.status <> 'in_transit' then
+    -- Tracking asks for a review of a return it read in transit. One that
+    -- has since moved on or finished (confirmed, cancelled by a full
+    -- refund, decided) is done: nothing is opened again.
+    return jsonb_build_object('ok', true, 'skipped', true, 'return_status', r.status);
   end if;
 
   insert into public.ops_cases(kind, order_id, status, priority, summary)

@@ -32,6 +32,11 @@ begin
     if r.status <> 'escalated' then
       update public.returns set status = 'escalated' where id = r.id;
     end if;
+  elsif r.status <> 'in_transit' then
+    -- Tracking asks for a review of a return it read in transit. One that
+    -- has since moved on or finished (confirmed, cancelled by a full
+    -- refund, decided) is done: nothing is opened again.
+    return jsonb_build_object('ok', true, 'skipped', true, 'return_status', r.status);
   end if;
 
   insert into public.ops_cases(kind, order_id, status, priority, summary)

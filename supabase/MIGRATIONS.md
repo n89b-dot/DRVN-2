@@ -80,9 +80,10 @@ Two places used to open the order's ops case for a return with an upsert from th
 `open_return_review_case(return, summary, escalate)` now does this in one step, under the order's and the return's locks:
 
 - **With escalate:** a return at inspection moves to escalated. Any other return is refused, and nothing is written.
+- **Without escalate** (the tracking pass, for a return it read in transit): a return no longer in transit, because it moved on or finished, is a finished no-op. Nothing is opened again and no one is alerted, so a late scan reopens nothing.
 - **The order's case:** a new case opens as high priority, and a resolved one opens again. An open or claimed case keeps its claim, its assignee and its summary.
 
-The tracking pass applies the update again if the case can't be written. The seller's action reports that nothing changed. `supabase/tests/return_review_case_guard.sql` covers it.
+The tracking pass applies the update again if the case can't be written, and takes a scan for a cancelled, rejected or expired return as done. The seller's action reports that nothing changed. `supabase/tests/return_review_case_guard.sql` covers it.
 
 **Order with the app:** migration first. Both paths call the function.
 

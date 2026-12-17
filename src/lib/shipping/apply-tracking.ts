@@ -344,6 +344,11 @@ export async function recordDeliveryProof(
   return recorded.verdict;
 }
 
+/** A return that is over without going through tracking: a full refund
+ *  cancelled it, support decided it for the seller, or it expired. Later scans
+ *  for its parcel change nothing and are done, never retried (Round 9). */
+const FINISHED_RETURN = ["cancelled", "rejected", "expired"];
+
 async function readReturnStatus(admin: Admin, returnId: string): Promise<string> {
   const { data, error } = await admin
     .from("returns")
@@ -365,7 +370,7 @@ async function markReturnInTransit(admin: Admin, returnId: string): Promise<bool
   if (error) persistenceFailure("return in-transit update failed", { returnId, error });
   if (data) return true;
   const status = await readReturnStatus(admin, returnId);
-  if (!["in_transit", "delivered", "received", "completed", "escalated"].includes(status)) {
+  if (![...FINISHED_RETURN, "in_transit", "delivered", "received", "completed", "escalated"].includes(status)) {
     persistenceFailure("return in-transit update affected no row", { returnId, status });
   }
   return false;
@@ -443,7 +448,7 @@ async function markReturnDelivered(
     if (data) return true;
     status = await readReturnStatus(admin, returnId);
   }
-  if (!["delivered", "received", "completed", "escalated"].includes(status)) {
+  if (![...FINISHED_RETURN, "delivered", "received", "completed", "escalated"].includes(status)) {
     persistenceFailure("return delivered update affected no row", { returnId, status });
   }
   return false;
@@ -456,7 +461,9 @@ async function markReturnDelivered(
  * receipt by hand. The case lands in the order's ops case, as a seller's
  * return problem does (open_return_review_case: a case staff have taken
  * stays theirs). A case that can't be written fails the update, so the
- * tracking is applied again; the alert is sent once per return.
+ * tracking is applied again; the alert is sent once per return. A return
+ * that is no longer in transit by the time the case would open is left as
+ * it is (review five).
  */
 async function sendReturnDeliveryToReview(admin: Admin, returnId: string, orderId: string): Promise<void> {
   const { data, error } = await admin.rpc("open_return_review_case", {
@@ -464,9 +471,13 @@ async function sendReturnDeliveryToReview(admin: Admin, returnId: string, orderI
     p_summary: "Return delivery to check: the carrier says delivered, but it can't be tied to this return's parcel.",
     p_escalate: false,
   });
-  if (error || !(data as { ok?: boolean } | null)?.ok) {
+  const answer = data as { ok?: boolean; skipped?: boolean } | null;
+  if (error || !answer?.ok) {
     persistenceFailure("return review case could not be opened", { returnId, orderId, error });
   }
+  // The return moved on or finished since this scan read it in transit
+  // (checked under its lock): nothing to look at, and nothing reopened.
+  if (answer.skipped) return;
   await sendAdminAlert({
     kind: "return_delivery_unverified",
     title: "A return's delivery needs checking before it counts",

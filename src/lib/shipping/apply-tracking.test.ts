@@ -253,6 +253,21 @@ describe("a return's delivery starts the inspection clock only when it is this r
     expect(alertMocks.sendAdminAlert).not.toHaveBeenCalled();
   });
 
+  it("asks no one when the return finished while the scan was read: the late review is a no-op (Round 9, review five, 10)", async () => {
+    const admin = adminWith(
+      { data: null, error: { code: "23505" } },
+      { data: null, error: null },
+      { data: { status: "in_transit" }, error: null },
+      { data: RETURN_OPENED, error: null }
+    );
+    admin.reviewCase = { data: { ok: true, skipped: true, return_status: "cancelled" }, error: null };
+    await expect(
+      applyTrackingSummary(admin as never, shipment({ direction: "return", return_id: "return_1" }), summary())
+    ).resolves.toMatchObject({ orderEffect: "none" });
+    expect(reviewCalls(admin)).toHaveLength(1);
+    expect(alertMocks.sendAdminAlert).not.toHaveBeenCalled();
+  });
+
   it("asks staff to check a parcel that moved only before the return was opened", async () => {
     const admin = adminWith(
       { data: null, error: { code: "23505" } },
@@ -407,18 +422,50 @@ describe("tracking effect failures", () => {
     ).rejects.toThrow("provider state conflicts with persisted shipment state; retry required");
   });
 
-  it("fails closed when delivery conflicts with a terminal return state", async () => {
+  // Round 9, review five (9): a return that is finished (a full refund
+  // cancelled it, support rejected it, it expired) takes later scans as a
+  // finished no-op, never a failure every replay repeats, and asks no one
+  // to look again.
+  it.each(["cancelled", "rejected", "expired"])("takes a delivery scan for a %s return as done, changing nothing", async (status) => {
     const admin = adminWith(
       { data: null, error: { code: "23505" } },
       { data: null, error: null },
-      { data: { status: "cancelled" }, error: null }
+      { data: { status }, error: null },
+      { data: { ...RETURN_OPENED, status }, error: null }
+    );
+    await expect(
+      applyTrackingSummary(admin as never, shipment({ direction: "return", return_id: "return_1" }), summary())
+    ).resolves.toMatchObject({ shipmentId: "shipment_1", orderEffect: "none" });
+    expect(reviewCalls(admin)).toEqual([]);
+  });
+
+  it.each(["cancelled", "rejected", "expired"])("takes an in-transit scan for a %s return as done, changing nothing", async (status) => {
+    const admin = adminWith(
+      { data: null, error: { code: "23505" } },
+      { data: null, error: null },
+      { data: { status }, error: null }
     );
     await expect(
       applyTrackingSummary(
         admin as never,
-        shipment({ direction: "return", return_id: "return_1" }),
-        summary()
+        shipment({ direction: "return", return_id: "return_1", status: "in_transit", delivered_at: null }),
+        summary({
+          state: "in_transit",
+          deliveredAt: null,
+          events: [{ providerEventRef: "event_1", state: "in_transit", description: "Moving", occurredAt: "2026-09-04T10:00:00.000Z", city: null, state_code: null, country: null }],
+        })
       )
+    ).resolves.toMatchObject({ shipmentId: "shipment_1", orderEffect: "none" });
+  });
+
+  it("still fails closed when a return is somewhere tracking can't explain", async () => {
+    const admin = adminWith(
+      { data: null, error: { code: "23505" } },
+      { data: null, error: null },
+      { data: { status: "requested" }, error: null }
+    );
+    await expect(
+      applyTrackingSummary(admin as never, shipment({ direction: "return", return_id: "return_1" }), summary())
     ).rejects.toThrow("return in-transit update affected no row; retry required");
   });
 
