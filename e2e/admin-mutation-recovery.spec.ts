@@ -178,13 +178,12 @@ test("admin user, report and case commands recover, persist and enforce permissi
     await expect(page.getByText(recoveryNote, { exact: false })).toBeVisible();
 
     await admin.from("admin_users").update({ role: "viewer" }).eq("user_id", actorId);
+    // A view-only login is told so once and sees no controls (7.3a); the
+    // server's own refusal is covered in src/lib/admin/guard.test.ts.
     await page.goto(`/admin/users/${targetId}`);
-    await page.getByRole("button", { name: /Unsuspend/ }).click();
-    const unsuspend = page.getByRole("dialog", { name: /Lift suspension/ });
-    await unsuspend.getByLabel(/Reason/).fill(`Viewer attempted ${stamp}`);
-    await unsuspend.locator("button[type=submit]").click();
-    await expect(unsuspend.getByRole("alert")).toContainText("Read-only access");
-    await expect(unsuspend.getByLabel(/Reason/)).toHaveValue(`Viewer attempted ${stamp}`);
+    await expect(page.getByText("This is a view-only account", { exact: false })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Unsuspend/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Add note" })).toHaveCount(0);
     const profile = await admin.from("profiles").select("suspended_at").eq("id", targetId).single();
     expect(profile.data?.suspended_at).not.toBeNull();
   } finally {
