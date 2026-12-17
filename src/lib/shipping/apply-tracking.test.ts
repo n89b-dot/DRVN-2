@@ -164,7 +164,7 @@ describe("a return's delivery starts the inspection clock only when it is this r
       applyTrackingSummary(admin as never, shipment({ direction: "return", return_id: "return_1" }), summary())
     ).resolves.toMatchObject({ orderEffect: "none" });
     const caseWrite = admin.from.mock.results[4].value;
-    expect(admin.from.mock.calls[4][0]).toBe("ops_cases");
+    expect((admin.from.mock.calls[4] as unknown[])[0]).toBe("ops_cases");
     expect((caseWrite.upsert as ReturnType<typeof vi.fn>).mock.calls[0][0]).toMatchObject({ order_id: "order_1", status: "open" });
     expect(admin.from).toHaveBeenCalledTimes(5);
     expect(alertMocks.sendAdminAlert).toHaveBeenCalledWith(
@@ -182,7 +182,7 @@ describe("a return's delivery starts the inspection clock only when it is this r
       { data: null, error: null }
     );
     await applyTrackingSummary(admin as never, shipment({ direction: "return", return_id: "return_1" }), summary({ events: MOVED_THEN_DELIVERED }));
-    expect(admin.from.mock.calls[5][0]).toBe("ops_cases");
+    expect((admin.from.mock.calls[5] as unknown[])[0]).toBe("ops_cases");
     expect(alertMocks.sendAdminAlert).toHaveBeenCalledTimes(1);
   });
 });
