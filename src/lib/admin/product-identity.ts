@@ -63,7 +63,14 @@ export type IdentityReviewRow = {
   resolvedAt: string | null;
 };
 
-export type IdentityReviewsResult = { rows: IdentityReviewRow[]; total: number; page: number; hasMore: boolean };
+export type IdentityReviewsResult = {
+  rows: IdentityReviewRow[];
+  total: number;
+  page: number;
+  hasMore: boolean;
+  /** The read failed: the page says so rather than "nothing to decide". */
+  failed?: true;
+};
 
 /** The latest full grow_products run: the coverage it reached. */
 export type ProductCoverage = {
@@ -78,7 +85,8 @@ type Json = Record<string, unknown>;
 const num = (value: unknown) => (typeof value === "number" ? value : Number(value ?? 0) || 0);
 const obj = (value: unknown): Json => (value && typeof value === "object" ? (value as Json) : {});
 
-export async function getProductCoverage(): Promise<ProductCoverage | null> {
+/** The latest full run's coverage; null before any full run; "failed" when the read failed. */
+export async function getProductCoverage(): Promise<ProductCoverage | null | "failed"> {
   const { data, error } = await (await adminReadClient())
     .from("product_grow_runs")
     .select("ran_at, result")
@@ -89,7 +97,7 @@ export async function getProductCoverage(): Promise<ProductCoverage | null> {
     .maybeSingle();
   if (error) {
     reportError("[admin] product coverage read failed", error);
-    return null;
+    return "failed";
   }
   if (!data) return null;
   const coverage = obj(obj(data.result).coverage);
@@ -130,7 +138,7 @@ export async function getIdentityReviews(
   const { data, count, error } = await builder;
   if (error) {
     reportError("[admin] identity reviews read failed", error);
-    return { rows: [], total: 0, page, hasMore: false };
+    return { rows: [], total: 0, page, hasMore: false, failed: true };
   }
   const reviews = data ?? [];
 
