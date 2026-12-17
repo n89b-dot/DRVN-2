@@ -318,6 +318,18 @@ export function SellForm({
   // Controlled, because the field moves between the price row and the agent
   // block when the agent is toggled; a remount would drop what was typed.
   const [floor, setFloor] = useState(() => money(listing?.offer_floor_cents) || suggestedFloorAt(price));
+  // The default floor follows the asking price until the seller types in the
+  // minimum, or clears it (round 9, finding 17): a new listing starts with
+  // no price, so a floor worked out once was always empty.
+  const floorChosen = useRef(Boolean(listing?.offer_floor_cents));
+  const chooseFloor = (value: string) => {
+    floorChosen.current = true;
+    setFloor(value);
+  };
+  const changePrice = (value: string) => {
+    setPrice(value);
+    if (!floorChosen.current) setFloor(suggestedFloorAt(value));
+  };
   const [showFloor, setShowFloor] = useState(listing?.show_offer_floor ?? false);
   const [agentStyle, setAgentStyle] = useState<ListingAgentLimits["style"]>(listingAgent?.style ?? "balanced");
   const [shipping, setShipping] = useState(
@@ -1254,7 +1266,7 @@ export function SellForm({
             label="Asking price"
             inputMode="decimal"
             value={price}
-            onChange={(e) => setPrice(e.target.value)}
+            onChange={(e) => changePrice(e.target.value)}
             placeholder="0"
             money
             className="max-w-none"
@@ -1270,7 +1282,7 @@ export function SellForm({
                   optional={!agentOn}
                   inputMode="decimal"
                   value={floor}
-                onChange={(e) => setFloor(e.target.value)}
+                onChange={(e) => chooseFloor(e.target.value)}
                   placeholder=""
                   prefix="$"
                   hint={
@@ -1326,7 +1338,7 @@ export function SellForm({
                       optional={!agentOn}
                       inputMode="decimal"
                       value={floor}
-                onChange={(e) => setFloor(e.target.value)}
+                onChange={(e) => chooseFloor(e.target.value)}
                       placeholder=""
                       prefix="$"
                       hint={
