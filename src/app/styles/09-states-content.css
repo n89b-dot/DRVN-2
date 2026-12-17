@@ -42,14 +42,7 @@
   .undrawn--hero {
     min-height: clamp(200px, 34vw, 320px);
   }
-  /* A grey button on the grey block takes the next grey, so its fill still
-     shows; it lifts to the raised white on hover. */
-  .undrawn .btn:not(.btn--live, .btn--ghost) {
-    background: var(--canvas-3);
-  }
-  .undrawn .btn:not(.btn--live, .btn--ghost):hover {
-    background: var(--raised);
-  }
+  /* Its grey button is drawn white: the shared rule in 04-actions-rows. */
   /* 404 — recovery under the page head: search first, then the two doors. */
   .notfound__actions {
     display: grid;
@@ -652,6 +645,22 @@
     .factgrid {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
+  }
+  /* Sums side by side (Payouts): two across at every width, no tiles. */
+  .factgrid.factgrid--figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 24px;
+  }
+  .factgrid--figures > .factgrid__item {
+    padding: 0;
+    background: none;
+  }
+  .factgrid--figures .factgrid__value {
+    font-size: var(--text-section);
+    line-height: 1.2;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    font-variant-numeric: lining-nums tabular-nums;
   }
 
   /* A true full-screen stage: the page behind a photo is gone (a 45% scrim

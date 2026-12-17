@@ -1,0 +1,151 @@
+"use client";
+
+import { startTransition, useActionState, useState } from "react";
+import { unstable_rethrow } from "next/navigation";
+
+import { ConfirmDialog, FieldError, Icon, Menu, ResultNote, TextLink, type MenuItem } from "@/components/ui";
+
+import { deleteListing, setListingStatus, withdrawListing } from "../sell/actions";
+
+const LOST = "Couldn’t confirm the change. Try again to check the same request.";
+
+/** An action that says it failed, rather than throwing past the page. */
+function said<T>(action: (previous: T, data: FormData) => Promise<T>) {
+  return async (previous: T, data: FormData): Promise<T> => {
+    try {
+      return await action(previous, data);
+    } catch (error) {
+      unstable_rethrow(error);
+      return { error: LOST } as T;
+    }
+  };
+}
+
+/**
+ * A listing's round More on My listings (7.2b): what a seller can do to it
+ * besides Edit, each row saying what it does. Pause, Relist and Publish
+ * happen on the tap; Mark sold, Withdraw and Delete ask first.
+ *
+ * - Live: Pause, Mark sold, Withdraw, Delete.
+ * - Paused: Relist, Mark sold, Withdraw, Delete.
+ * - Withdrawn: Relist, Delete. Draft: Publish, Delete.
+ * - Delete only while nobody has made an offer (N77): one with offers is
+ *   withdrawn instead, its record kept.
+ *
+ * Reserved, sold and removed listings have no More: their order, or
+ * moderation, decides them.
+ */
+export function ListingMore({ id, title, status, hasOffers }: { id: string; title: string; status: string; hasOffers: boolean | null }) {
+  const [asking, setAsking] = useState<"sold" | "withdraw" | "delete" | null>(null);
+  const [changed, change, changing] = useActionState(said(setListingStatus), null);
+  const [withdrawn, withdraw, withdrawing] = useActionState(said(withdrawListing), null);
+  const [deleted, remove, deleting] = useActionState(said(deleteListing), null);
+
+  if (status !== "active" && status !== "paused" && status !== "archived" && status !== "draft") return null;
+
+  const setTo = (next: string) => {
+    const data = new FormData();
+    data.set("id", id);
+    data.set("status", next);
+    startTransition(() => change(data));
+  };
+
+  const items: MenuItem[] = [];
+  if (status === "active") items.push({ key: "pause", label: "Pause", hint: "Hide it from the market, keep everything", onSelect: () => setTo("paused") });
+  if (status === "paused" || status === "archived") items.push({ key: "relist", label: "Relist", hint: "Put it back on the market", onSelect: () => setTo("active") });
+  if (status === "draft") items.push({ key: "publish", label: "Publish", hint: "Put it on the market as it is", onSelect: () => setTo("active") });
+  if (status === "active" || status === "paused") {
+    items.push({ key: "sold", label: "Mark sold", hint: "Sold off DRVN — this can't be undone", onSelect: () => setAsking("sold") });
+    items.push({ key: "withdraw", label: "Withdraw", hint: "Ends its offers and tells the buyers", onSelect: () => setAsking("withdraw") });
+  }
+  // Offers unread (null): kept as having offers, so Delete never shows wrongly.
+  if (hasOffers === false) items.push({ key: "delete", label: "Delete", hint: "Only while nobody has made an offer", onSelect: () => setAsking("delete") });
+
+  const close = (open: boolean) => {
+    if (!open) setAsking(null);
+  };
+  const result = withdrawn?.ok ?? changed?.ok;
+  const error = changed?.error;
+
+  return (
+    <>
+      <Menu label={`More for ${title}`} opener={<Icon name="more" className="h-5 w-5" />} round form="actions" items={items} className="ml-auto" />
+      <ConfirmDialog
+        open={asking === "sold"}
+        onOpenChange={close}
+        title="Mark it sold?"
+        consequences={
+          <>
+            <p className="mt-2">The {title}.</p>
+            <ul className="mt-3 grid gap-1 list-disc pl-4 text-label leading-relaxed text-dim">
+              <li>It shows as sold on your profile and leaves the market</li>
+              <li>A sold listing can&apos;t be relisted — to sell another, list it again</li>
+              <li>Use this only for a sale made off DRVN</li>
+            </ul>
+          </>
+        }
+        confirmLabel="Mark sold"
+        cancelLabel="Keep it listed"
+        destructive
+        formAction={(data) => {
+          setAsking(null);
+          change(data);
+        }}
+        hidden={{ id, status: "sold" }}
+        pending={changing}
+      />
+      <ConfirmDialog
+        open={asking === "withdraw"}
+        onOpenChange={close}
+        title="Withdraw this listing?"
+        consequences={[
+          "Takes it off the market — nothing is deleted, and you can relist it",
+          "Every open offer on it ends, and each buyer is told",
+          "Offer and message history stays for you and the buyers",
+        ]}
+        confirmLabel="Withdraw it"
+        cancelLabel="Keep it listed"
+        destructive
+        formAction={(data) => {
+          setAsking(null);
+          withdraw(data);
+        }}
+        hidden={{ id }}
+        pending={withdrawing}
+        error={withdrawn?.error}
+      />
+      <ConfirmDialog
+        open={asking === "delete"}
+        onOpenChange={close}
+        title="Delete this listing?"
+        consequences={[
+          "Removes the listing permanently; its photos are then deleted from DRVN's storage",
+          "This can't be undone — withdrawing keeps the record instead",
+        ]}
+        confirmLabel="Delete permanently"
+        destructive
+        formAction={remove}
+        hidden={{ id }}
+        pending={deleting}
+        error={deleted?.error}
+      />
+      {result && <ResultNote ok={result} className="basis-full" />}
+      {error && (
+        <FieldError as="span" aria-live="polite" className="basis-full">
+          {error}
+          {changed?.needsOnboarding && (
+            <>
+              {" "}
+              <TextLink href="/payouts">Set up payouts →</TextLink>
+            </>
+          )}
+        </FieldError>
+      )}
+      {!asking && withdrawn?.error && (
+        <FieldError as="span" aria-live="polite" className="basis-full">
+          {withdrawn.error}
+        </FieldError>
+      )}
+    </>
+  );
+}

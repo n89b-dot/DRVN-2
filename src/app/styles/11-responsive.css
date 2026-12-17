@@ -187,6 +187,13 @@
   .order__img {
     align-self: center;
   }
+  .rowlist .order__img {
+    align-self: start;
+  }
+  .order__below {
+    grid-column: 1 / -1;
+    padding-left: 0;
+  }
   .order__actions {
     grid-column: 3;
     align-self: start;

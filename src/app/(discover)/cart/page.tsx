@@ -287,7 +287,7 @@ export default async function CartPage({
                     <span className="min-w-0">
                       <RowTitle as="span" className="cartline__name">{line.title}</RowTitle>
                       <span className="block">
-                        <StatusChip tone={line.tone}>{line.reason}</StatusChip>
+                        <StatusChip tone={line.tone ?? "quiet"}>{line.reason}</StatusChip>
                       </span>
                       <span className="cartline__remove">
                         {/* OS-W17: a held part keeps Remove. Removing it
