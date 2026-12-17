@@ -154,7 +154,7 @@ function OrderGhost() {
   return (
     <>
       <HeadGhost />
-      <Block className="mb-4 grid gap-4">
+      <Block className="mb-4 grid grid-cols-[minmax(0,1fr)] gap-4">
         <div className="flex items-start justify-between gap-6">
           <div className="grid flex-1 gap-3">
             <Bar w="72px" quiet />
@@ -166,9 +166,11 @@ function OrderGhost() {
             <Bar w="160px" quiet />
           </div>
         </div>
-        <div className="flex gap-2">
-          <Bar w="200px" h="!h-10" pill />
-          <Bar w="168px" h="!h-10" pill quiet />
+        {/* The two buttons' places: each at most the block's width, and the
+            second goes under the first when they don't fit side by side. */}
+        <div className="flex flex-wrap gap-2">
+          <Bar w="min(200px, 100%)" h="!h-10" pill />
+          <Bar w="min(168px, 100%)" h="!h-10" pill quiet />
         </div>
         <Bar w="100%" h="!h-[2px]" quiet />
       </Block>
