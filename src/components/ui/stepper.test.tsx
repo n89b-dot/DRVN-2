@@ -45,7 +45,7 @@ describe("Stepper side by side, and a stop (7.1a)", () => {
         ]}
       />,
     );
-    expect(html).toContain('class="steps list-none p-0 m-0 steps--row"');
+    expect(html).toContain('class="steps list-none p-0 steps--row"');
     expect(html.match(/<li[^>]*>/g)).toEqual([
       '<li class="step is-done">',
       '<li class="step is-stop" aria-current="step">',

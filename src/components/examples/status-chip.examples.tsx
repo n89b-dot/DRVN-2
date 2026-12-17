@@ -48,12 +48,14 @@ export const Late: Example = {
 };
 
 export const OwnWords: Example = {
-  name: "Own words: why a cart line can't be bought",
+  name: "Another thing's state, in its own words",
   render: () => (
     <div className="flex flex-wrap items-center gap-2">
-      <StatusChip tone="danger">Already sold</StatusChip>
-      <StatusChip tone="warn">Your checkout is holding this — finish paying to keep it</StatusChip>
-      <StatusChip>Paused by the seller</StatusChip>
+      <StatusChip tone="info">Clearing</StatusChip>
+      <StatusChip tone="warn">On hold</StatusChip>
+      <StatusChip tone="ok">Paid out</StatusChip>
+      <StatusChip tone="quiet">Paused</StatusChip>
+      <StatusChip tone="danger">Removed by DRVN</StatusChip>
     </div>
   ),
 };

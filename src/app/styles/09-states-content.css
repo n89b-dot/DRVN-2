@@ -42,14 +42,7 @@
   .undrawn--hero {
     min-height: clamp(200px, 34vw, 320px);
   }
-  /* A grey button on the grey block takes the next grey, so its fill still
-     shows; it lifts to the raised white on hover. */
-  .undrawn .btn:not(.btn--live, .btn--ghost) {
-    background: var(--canvas-3);
-  }
-  .undrawn .btn:not(.btn--live, .btn--ghost):hover {
-    background: var(--raised);
-  }
+  /* Its grey button is drawn white: the shared rule in 04-actions-rows. */
   /* 404: under the statement (PageProblem's actions), search first on a
      phone, then Shop parts. */
   .notfound__actions {
@@ -293,8 +286,25 @@
     gap: 24px;
   }
   .formsec__body > .field,
-  .formsec__body > .field--row > .field {
+  .formsec__body > .field--row > .field,
+  .fieldset > .field,
+  .fieldset > .field--row > .field {
     margin-bottom: 0;
+  }
+  /* A named set of fields outside a FormSection (checkout's "Where it
+     ships"): 16px under its name and 16px between fields, rows included,
+     decided here and not per field. */
+  .fieldset {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .fieldset > legend {
+    margin-bottom: 16px;
+    padding: 0;
   }
   @media (max-width: 900px) {
     .formsec {
@@ -659,6 +669,22 @@
     .factgrid {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
+  }
+  /* Sums side by side (Payouts): two across at every width, no tiles. */
+  .factgrid.factgrid--figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 24px;
+  }
+  .factgrid--figures > .factgrid__item {
+    padding: 0;
+    background: none;
+  }
+  .factgrid--figures .factgrid__value {
+    font-size: var(--text-section);
+    line-height: 1.2;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    font-variant-numeric: lining-nums tabular-nums;
   }
 
   /* A true full-screen stage: the page behind a photo is gone (a 45% scrim

@@ -1,7 +1,7 @@
 import { QueueRow, StatusChip } from "@/components/commerce";
-import { FilterGroup, FilterLink, PageHead, PageSub, RowList, Statement } from "@/components/ui";
+import { FilterGroup, FilterLink, PageHead, PageSub, RowList, RowMeta, Statement } from "@/components/ui";
 import { requireAdminRead } from "@/lib/admin/guard";
-import { listOpsCases, type OpsCaseRow } from "@/lib/admin/queries";
+import { getCaseHeadline, listOpsCases, OPS_CASE_ROWS, type OpsCaseRow } from "@/lib/admin/queries";
 
 import { ConsoleEmpty } from "../_components/console-empty";
 import { CaseControls } from "./case-controls";
@@ -40,49 +40,56 @@ export default async function AdminCasesPage({
   const ctx = await requireAdminRead();
   const activeKind = kind === "dispute" || kind === "report" ? kind : undefined;
 
-  const rows = await listOpsCases({
-    status: view === "resolved" ? "resolved" : undefined,
-    kind: activeKind,
-    assignee: view === "mine" ? ctx.userId : undefined,
-  });
+  const [rows, head] = await Promise.all([
+    listOpsCases({
+      status: view === "resolved" ? "resolved" : undefined,
+      kind: activeKind,
+      assignee: view === "mine" ? ctx.userId : undefined,
+    }),
+    getCaseHeadline(),
+  ]);
+
+  // The head, as the Disputes queue draws it: how many are open, how many
+  // nobody has claimed, and how long the oldest open one has waited. These
+  // are the whole queue's own counts, whatever the filter: the rows are
+  // filtered and stop at OPS_CASE_ROWS, high priority first.
+  const resolved = view === "resolved";
+  const filtered = view === "mine" || resolved || Boolean(activeKind);
+  const oldestDays = head.oldestOpenAt ? waitedDays(head.oldestOpenAt) : null;
 
   const href = (nextView: string | undefined, nextKind: string | undefined) => {
     const params = new URLSearchParams({ ...(nextView ? { view: nextView } : {}), ...(nextKind ? { kind: nextKind } : {}) });
     return `/admin/cases${params.size ? `?${params}` : ""}`;
   };
-  const open = view !== "resolved";
-  const unclaimed = rows.filter((row) => !row.assignedTo).length;
-  const oldest = open && rows.length ? Math.max(...rows.map((row) => waitedDays(row.openedAt))) : null;
-  const some = activeKind === "dispute" ? "dispute" : activeKind === "report" ? "report" : "case";
 
   return (
     <>
       <PageHead
         reveal
         eyebrow="Cases"
-        figure={oldest != null ? { value: oldest, unit: oldest === 1 ? "day" : "days", label: "the oldest has waited" } : undefined}
+        figure={
+          !resolved && oldestDays != null
+            ? { value: oldestDays, unit: oldestDays === 1 ? "day" : "days", label: "the oldest has waited" }
+            : undefined
+        }
       >
         <Statement size="s">
-          {view === "resolved" ? (
+          {resolved ? (
             <>
-              <strong>{rows.length} resolved</strong> {rows.length === 1 ? some : `${some}s`}.
+              <strong>{head.resolved} resolved.</strong>
             </>
-          ) : rows.length === 0 ? (
+          ) : head.open > 0 ? (
             <>
-              <strong>Nothing</strong> {view === "mine" ? "is claimed by you." : "is open."}
-            </>
-          ) : view === "mine" ? (
-            <>
-              <strong>{rows.length} claimed by you,</strong> still open.
+              <strong>{head.open} open,</strong> {head.unclaimed === 0 ? "all claimed" : `${head.unclaimed} unclaimed`}.
             </>
           ) : (
             <>
-              <strong>{rows.length} open,</strong> {unclaimed === 0 ? "every one claimed" : unclaimed === rows.length ? "none claimed yet" : `${unclaimed} unclaimed`}.
+              <strong>Nothing</strong> is open.
             </>
           )}
         </Statement>
         <PageSub keep>
-          Every open dispute and report as a claimable case — claim it so nobody duplicates the investigation, label it so patterns surface, and open the dossier to act.
+          Every open dispute and report as a claimable case. Claim it so nobody duplicates the investigation, label it so patterns surface, and open the dossier to act.
         </PageSub>
       </PageHead>
 
@@ -112,10 +119,20 @@ export default async function AdminCasesPage({
       </div>
 
       {rows.length === 0 ? (
-        <ConsoleEmpty
-          title="No cases here"
-          body="Disputes and reports become cases the moment they open."
-        />
+        filtered ? (
+          // A filter that leaves nothing says so: other cases may be open.
+          <ConsoleEmpty
+            title="Nothing matches"
+            body="No case matches what is shown here."
+            actionHref="/admin/cases"
+            actionLabel="Every open case"
+          />
+        ) : (
+          <ConsoleEmpty
+            title="No cases here"
+            body="Disputes and reports become cases the moment they open."
+          />
+        )
       ) : (
         <RowList>
           {rows.map((row) => (
@@ -145,6 +162,11 @@ export default async function AdminCasesPage({
             />
           ))}
         </RowList>
+      )}
+      {rows.length >= OPS_CASE_ROWS && (
+        <RowMeta as="p" className="mt-4">
+          The first {OPS_CASE_ROWS}, high priority first, then the oldest.
+        </RowMeta>
       )}
     </>
   );

@@ -144,9 +144,15 @@ export default async function AdminCopyrightPage({
 }) {
   const { view, page: pageParam } = await searchParams;
   const page = Math.max(0, Number.parseInt(pageParam ?? "0", 10) || 0);
-  const [open, closed] = await Promise.all([getCopyrightNotices("open", page), getCopyrightNotices("closed", page)]);
+  const [open, closed, first] = await Promise.all([
+    getCopyrightNotices("open", page),
+    getCopyrightNotices("closed", page),
+    // Past the first page, the oldest is still the first page's first row.
+    page > 0 ? getCopyrightNotices("open", 0) : null,
+  ]);
   // Open notices come oldest first, so the first page's first row is the oldest.
-  const oldest = open.total > 0 && page === 0 && open.rows[0] ? daysSince(open.rows[0].created_at) : null;
+  const firstOpen = (first ?? open).rows[0];
+  const oldest = open.total > 0 && firstOpen ? daysSince(firstOpen.created_at) : null;
   const href = (tab: "open" | "closed") => (target: number) =>
     `/admin/copyright?${new URLSearchParams({
       ...(tab === "closed" ? { view: "closed" } : {}),

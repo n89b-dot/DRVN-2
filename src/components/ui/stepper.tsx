@@ -41,7 +41,7 @@ export function Stepper({
   className?: string;
 }) {
   return (
-    <ol className={cx("steps list-none p-0 m-0", flow === "row" && "steps--row", className)} aria-label={label}>
+    <ol className={cx("steps list-none p-0", flow === "row" && "steps--row", className)} aria-label={label}>
       {steps.map((step, index) => (
         <li
           key={index}

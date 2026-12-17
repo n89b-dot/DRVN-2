@@ -24,6 +24,7 @@ function input(order: Partial<OrderTopInput["order"]>, rest: Partial<Omit<OrderT
       refund_offer_expires_at: null,
       ...order,
     },
+    zone: null,
     isSeller: false,
     nowMs: NOW,
     confirmingPayment: false,
@@ -268,5 +269,26 @@ describe("the top says a day as the app does (7.1d)", () => {
       expect(top.rest).not.toMatch(/\d+\/\d+\/\d+/);
       expect(top.rest).toMatch(/[A-Z][a-z]{2} \d{1,2}/);
     }
+  });
+});
+
+describe("dates and deadlines are the reader's (review of #342)", () => {
+  // 2:30 in the morning of Dec 19 in UTC is still the evening of Dec 18 in New York.
+  const late = "2026-12-19T02:30:00Z";
+  const offer = { status: "disputed" as const, refund_offer_cents: 5000, refund_offered_at: iso(-1), refund_offer_expires_at: late };
+
+  it("an offer's end is the reader's own time, on the reader's own day", () => {
+    expect(orderTop(input(offer, { liveOffer: true, zone: "America/New_York" })).rest).toBe("The offer ends Dec 18, 9:30 PM");
+  });
+
+  it("with the zone not known, the time is UTC's and says so", () => {
+    expect(orderTop(input(offer, { liveOffer: true, zone: null })).rest).toBe("The offer ends Dec 19, 2:30 AM UTC");
+  });
+
+  it("a day alone is the reader's day, and needs no label", () => {
+    const dispatch = { dispatch_by: late };
+    const rest = (zone: string | null) => orderTop(input(dispatch, { isSeller: true, canDispatch: true, zone })).rest;
+    expect(rest("America/New_York")).toMatch(/^by Dec 18(, 2026)?$/);
+    expect(rest(null)).toMatch(/^by Dec 19(, 2026)?$/);
   });
 });

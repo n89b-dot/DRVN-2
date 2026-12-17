@@ -1,98 +1,73 @@
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { StatusChip } from "@/components/commerce";
 import {
   Alert,
   Block,
   ButtonLink,
-  Deck,
   EmptyState,
   FilterGroup,
   FilterLink,
   Foot,
+  Menu,
+  ObjectRow,
   PageFrame,
   PageHead,
   Pagination,
+  RowList,
+  ScrollActiveIntoView,
   SellingNav,
-  TextLink,
-  TileHead,
 } from "@/components/ui";
-import type {
-  SellerListingStat,
-  SellerRegisterTally,
-} from "@/lib/database.types";
+import type { SellerListingStat, SellerRegisterTally } from "@/lib/database.types";
+import { formatPrice } from "@/lib/payments/fee";
 import { offersForListings } from "@/lib/seller-page-reads";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
-
-import {
-  ListingsLedger,
-  type LedgerOffer,
-  type LedgerRow,
-} from "./listings-ledger";
+import { VIEWER_TZ_COOKIE, validTimeZone } from "@/lib/viewer-timezone";
 import { reportError } from "@/lib/monitoring";
-import { carTitle } from "@/lib/vehicles/label";
 
-export const metadata = { title: "My Listings - DRVN" };
+import { ListingMore } from "./listing-more";
+import { listingFacts, listingState, questionAlert, type Asked, type ListingRowData } from "./listing-view";
 
-/**
- * Werkbank's registers: everything, live, under offer, and each of the
- * publish states a listing can sit in. Drafts and paused/archived listings
- * used to have nowhere to be filtered into — they were only reachable by
- * scrolling "All" — so each status gets its own chip.
- */
-type Register =
-  | "all"
-  | "live"
-  | "offer"
-  | "draft"
-  | "paused"
-  | "reserved"
-  | "archived"
-  | "sold";
+export const metadata = { title: "My listings - DRVN" };
 
-/**
- * Eight equally-loud chips made the phone layout a wall and gave "Archived"
- * the same weight as "Under offer". The four a seller works from every day
- * lead; the rest are a quieter status row underneath, still URL-addressable
- * and still keyboard-reachable — nothing was hidden behind a disclosure.
- */
-const PRIMARY_REGISTERS: { key: Register; label: string }[] = [
-  { key: "all", label: "All" },
-  { key: "live", label: "Live" },
-  { key: "offer", label: "Under offer" },
-  { key: "draft", label: "Draft" },
+type Register = "all" | "live" | "offer" | "draft" | "paused" | "reserved" | "archived" | "sold";
+
+/** One row of chips, no counts (counts on controls are out). Reserved and
+ *  Withdrawn join it only while a listing is in them (or it is the filter in
+ *  use). A removed listing shows under All with its own state. */
+const REGISTERS: { key: Register; label: string; always: boolean }[] = [
+  { key: "all", label: "All", always: true },
+  { key: "live", label: "Live", always: true },
+  { key: "offer", label: "Under offer", always: true },
+  { key: "draft", label: "Draft", always: true },
+  { key: "paused", label: "Paused", always: true },
+  { key: "reserved", label: "Reserved", always: false },
+  { key: "sold", label: "Sold", always: true },
+  { key: "archived", label: "Withdrawn", always: false },
 ];
 
-const SECONDARY_REGISTERS: { key: Register; label: string }[] = [
-  { key: "paused", label: "Paused" },
-  { key: "reserved", label: "Reserved" },
-  { key: "sold", label: "Sold" },
-  { key: "archived", label: "Archived" },
-];
-
-const REGISTERS = [...PRIMARY_REGISTERS, ...SECONDARY_REGISTERS];
-
-type SortKey = "top_offer" | "views" | "watch" | "asking" | "newest";
+type SortKey = "top_offer" | "views" | "watch" | "asking";
 
 const SORTS: { key: SortKey; label: string }[] = [
   { key: "top_offer", label: "Top offer" },
   { key: "views", label: "Views" },
-  { key: "watch", label: "Watch" },
+  { key: "watch", label: "Watching" },
   { key: "asking", label: "Asking" },
 ];
 
 const PAGE_SIZE = 50;
 
-// Phrasing for the empty state's "Nothing ___" heading — kept distinct from
-// the chip label ("Under offer" reads oddly as "Nothing under offer" → "on offer").
-const EMPTY_REGISTER_PHRASE: Record<Register, string> = {
+/** "Nothing ___" when a filter is empty. */
+const EMPTY_PHRASE: Record<Register, string> = {
   all: "listed yet",
   live: "live",
   offer: "under offer",
   draft: "in draft",
   paused: "paused",
   reserved: "reserved",
-  archived: "archived",
+  archived: "withdrawn",
   sold: "sold",
 };
 
@@ -107,40 +82,31 @@ const TALLY_FIELD: Record<Register, keyof SellerRegisterTally> = {
   sold: "sold_count",
 };
 
+/** An order that bought the part: not one that never paid. */
+const BOUGHT = ["paid", "shipped", "delivered", "completed", "disputed", "refunded"];
+
 /**
- * The seller's ledger (Werkbank C1/C2). Replaces a flat card list with the
- * tabular scan a seller actually needs — views and watchers against asking and
- * the best live offer, with the offer window ticking in the row.
- *
- * Filtering, sorting, aggregation and pagination all happen in the
- * `seller_listing_stats` / `seller_register_tally` RPCs (migration 0030) —
- * the page only ever holds one page of rows plus the offers behind them.
+ * My listings (7.2b): every part the seller has listed, one row each. A row
+ * says its state in a word, one line of facts (the top offer and who made
+ * it, when it ends, views and watchers), then Edit and the round More.
+ * Filtering, sorting and paging happen in the `seller_listing_stats` and
+ * `seller_register_tally` RPCs (0030); the page holds one page of rows and
+ * the offers behind them.
  */
 export default async function SellerListingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{
-    register?: string;
-    sort?: string;
-    deleted?: string;
-    page?: string;
-  }>;
+  searchParams: Promise<{ register?: string; sort?: string; deleted?: string; page?: string }>;
 }) {
-  const {
-    register: registerParam,
-    sort: sortParam,
-    deleted,
-    page: pageParam,
-  } = await searchParams;
-  const register: Register =
-    REGISTERS.find((r) => r.key === registerParam)?.key ?? "all";
-  const sort: SortKey =
-    SORTS.find((s) => s.key === sortParam)?.key ?? "top_offer";
+  const { register: registerParam, sort: sortParam, deleted, page: pageParam } = await searchParams;
+  const register: Register = REGISTERS.find((r) => r.key === registerParam)?.key ?? "all";
+  const sort: SortKey = SORTS.find((s) => s.key === sortParam)?.key ?? "top_offer";
   const page = Math.max(1, Number(pageParam) || 1);
 
   const supabase = await getPageClient();
   const user = await getViewer();
   if (!user) redirect("/login");
+  const timeZone = validTimeZone((await cookies()).get(VIEWER_TZ_COOKIE)?.value) ?? "UTC";
 
   const fetchStats = (forPage: number) =>
     supabase.rpc("seller_listing_stats", {
@@ -156,120 +122,92 @@ export default async function SellerListingsPage({
     supabase.rpc("seller_register_tally", { p_seller: user.id }),
     supabase.rpc("seller_open_questions", { p_seller: user.id }),
   ]);
-
-  // Fail soft when 0030 hasn't been applied yet (or the RPC errors): the
-  // ledger renders empty rather than crashing, and the error is on record.
-  if (statsRes.error)
-    reportError("[listings] seller_listing_stats failed", statsRes.error);
-  if (tallyRes.error)
-    reportError("[listings] seller_register_tally failed", tallyRes.error);
-  // 0035 — a missing function must not take the ledger down with it.
-  if (questionsRes.error)
-    reportError("[listings] seller_open_questions failed", questionsRes.error);
+  if (statsRes.error) reportError("[listings] seller_listing_stats failed", statsRes.error);
+  if (tallyRes.error) reportError("[listings] seller_register_tally failed", tallyRes.error);
+  if (questionsRes.error) reportError("[listings] seller_open_questions failed", questionsRes.error);
   const openQuestions = questionsRes.error ? 0 : (questionsRes.data ?? 0);
 
   const tallyRow: SellerRegisterTally | null = tallyRes.data?.[0] ?? null;
   const tally = (key: Register) => tallyRow?.[TALLY_FIELD[key]] ?? 0;
 
   let stats: SellerListingStat[] = statsRes.data ?? [];
-  // The window count travels on every row; an empty page falls back to the
-  // chip tally (same register semantics) so a stale ?page can be clamped.
+  let failed = Boolean(statsRes.error);
   let total = stats[0]?.total_count ?? tally(register);
   const clampedPage = Math.min(page, Math.max(1, Math.ceil(total / PAGE_SIZE)));
-  if (clampedPage !== page && total > 0 && !statsRes.error) {
-    // A stale page number pointing past the end of the filtered set: refetch
-    // the real last page instead of showing an empty table.
+  if (clampedPage !== page && total > 0 && !failed) {
+    // A stale page number past the end of the filtered set: the real last page.
     const retry = await fetchStats(clampedPage);
-    if (retry.error)
-      reportError("[listings] seller_listing_stats failed", retry.error);
+    if (retry.error) reportError("[listings] seller_listing_stats failed", retry.error);
+    failed = Boolean(retry.error);
     stats = retry.data ?? [];
     total = stats[0]?.total_count ?? total;
   }
 
   const listingIds = stats.map((s) => s.id);
-  const carIds = [
-    ...new Set(stats.map((s) => s.source_car_id).filter(Boolean)),
-  ] as string[];
-
-  // Offer history only for the rows on screen — the expandable detail is the
-  // one thing the RPC doesn't aggregate.
-  const [offersRes, carsRes] = await Promise.all([
+  const soldIds = stats.filter((s) => s.status === "sold").map((s) => s.id);
+  const [offersRes, salesRes] = await Promise.all([
     // Every offer on these listings, not the first 1,000 (N718).
     offersForListings(supabase, listingIds),
-    carIds.length
-      ? supabase.from("cars").select("id, year, make, model, slug").in("id", carIds)
+    soldIds.length
+      ? supabase
+          // rows-bounded: the orders of the sold listings on this page (50 at most), one or two each
+          .from("order_items")
+          .select("listing_id, price_cents, orders!inner(id, created_at, status)").in("listing_id", soldIds)
       : Promise.resolve({ data: [], error: null }),
   ]);
-  if (offersRes.error)
-    reportError("[listings] offers failed to load", offersRes.error);
-  if (carsRes.error)
-    reportError("[listings] cars failed to load", carsRes.error);
+  if (offersRes.error) reportError("[listings] offers failed to load", offersRes.error);
+  if (salesRes.error) reportError("[listings] sales failed to load", salesRes.error);
   const offers = offersRes.rows ?? [];
 
   const buyerIds = [...new Set(offers.map((o) => o.buyer_id))];
   const { data: buyers } = buyerIds.length
-    ? await supabase
-        .from("profiles")
-        .select("id, display_name, username")
-        .in("id", buyerIds)
+    ? await supabase.from("profiles").select("id, display_name, username").in("id", buyerIds)
     : { data: [] };
   const buyerById = new Map((buyers ?? []).map((b) => [b.id, b]));
   const buyerName = (id: string) => {
     const b = buyerById.get(id);
-    return b?.display_name ?? (b?.username ? `@${b.username}` : "A buyer");
+    return b?.display_name ?? (b?.username ? `@${b.username}` : "a buyer");
   };
 
-  const offersByListing = new Map<string, LedgerOffer[]>();
-  for (const o of offers) {
-    const list = offersByListing.get(o.listing_id) ?? [];
-    list.push({
-      id: o.id,
-      amount_cents: o.amount_cents,
-      counter_amount_cents: o.counter_amount_cents,
-      status: o.status,
-      expires_at: o.expires_at,
-      created_at: o.created_at,
-      buyerName: buyerName(o.buyer_id),
-    });
-    offersByListing.set(o.listing_id, list);
+  // The newest order that bought each sold listing.
+  const saleByListing = new Map<string, ListingRowData["sale"]>();
+  for (const item of salesRes.data ?? []) {
+    const order = Array.isArray(item.orders) ? item.orders[0] : item.orders;
+    if (!item.listing_id || !order || !BOUGHT.includes(order.status)) continue;
+    const known = saleByListing.get(item.listing_id);
+    if (!known || known.at < order.created_at) saleByListing.set(item.listing_id, { orderId: order.id, at: order.created_at, cents: item.price_cents });
   }
-  const carById = new Map((carsRes.data ?? []).map((c) => [c.id, c]));
 
-  const rows: LedgerRow[] = stats.map((s) => {
-    const car = s.source_car_id ? carById.get(s.source_car_id) : null;
+  const rows: ListingRowData[] = stats.map((s) => {
+    const mine = offers.filter((o) => o.listing_id === s.id);
+    const live = mine.filter((o) => o.status === "open" || o.status === "countered");
+    const top = s.top_offer_cents !== null ? live.find((o) => (o.counter_amount_cents ?? o.amount_cents) === s.top_offer_cents || o.amount_cents === s.top_offer_cents) : undefined;
     return {
       id: s.id,
       title: s.title,
-      partNumber: s.part_number,
       cover: s.cover_url,
       status: s.status,
       priceCents: s.price_cents,
       views: s.view_count ?? 0,
       watchers: s.watch_count ?? 0,
-      sourceCar: car ? { slug: car.slug, title: carTitle(car) } : null,
-      topOfferCents: s.top_offer_cents,
+      topOffer: s.top_offer_cents !== null ? { cents: s.top_offer_cents, buyer: top ? buyerName(top.buyer_id) : "a buyer" } : null,
       expiresAt: s.soonest_offer_expiry,
-      offers: offersByListing.get(s.id) ?? [],
+      hasOffers: offersRes.error ? null : mine.length > 0,
       unansweredQuestions: s.unanswered_questions ?? 0,
+      sale: salesRes.error ? "unread" : (saleByListing.get(s.id) ?? null),
     };
   });
 
-  const secondary = SECONDARY_REGISTERS.filter(
-    (r) => tally(r.key) > 0 || r.key === register,
-  );
-
+  const chips = REGISTERS.filter((r) => r.always || tally(r.key) > 0 || r.key === register);
   const pageFrom = (clampedPage - 1) * PAGE_SIZE;
   const hasMore = pageFrom + rows.length < total;
+  const nowMs = new Date().getTime();
 
-  const href = (
-    next: Partial<{ register: Register; sort: SortKey; page: number }>,
-  ) => {
+  const href = (next: Partial<{ register: Register; sort: SortKey; page: number }>) => {
     const params = new URLSearchParams();
     const r = next.register ?? register;
     const s = next.sort ?? sort;
-    // Changing the filter or sort always resets to page 1 — a stale page
-    // number pointing past the end of a newly-filtered set is worse than
-    // just starting over.
+    // A new filter or sort starts again at page 1.
     const p = "register" in next || "sort" in next ? undefined : next.page;
     if (r !== "all") params.set("register", r);
     if (s !== "top_offer") params.set("sort", s);
@@ -278,143 +216,193 @@ export default async function SellerListingsPage({
     return q ? `/listings?${q}` : "/listings";
   };
 
+  // The listings with questions waiting: this page's, and when some wait
+  // elsewhere (another filter or page), the newest the seller was asked.
+  let asked: Asked[] = rows.filter((r) => r.unansweredQuestions > 0).map((r) => ({ id: r.id, title: r.title, count: r.unansweredQuestions }));
+  if (openQuestions > asked.reduce((n, a) => n + a.count, 0)) asked = await questionsWaiting(supabase, user.id, asked);
+  const alert = questionAlert(openQuestions, asked);
+  const nothingYet = !failed && register === "all" && rows.length === 0;
+
   return (
     <PageFrame>
       <SellingNav current="listings" />
-      <PageHead
-        reveal
-        task
-        eyebrow="My Listings · your inventory"
-        title={<>Every part you&apos;ve</>}
-        mark="listed."
-        sub={<>Who&apos;s looking, who&apos;s watching, and the best offer on the table — with the clock running on each one.</>}
-      >
-        <TextLink href="/payouts" className="mt-2 inline-flex">
-          View your payouts →
-        </TextLink>
-      </PageHead>
-      {/* The counts live on the filter chips below — they ARE the filters.
-          A separate tally strip above them printed the same numbers a third
-          time; the one figure the chips can't carry (questions waiting on
-          the seller) surfaces only when there is something to answer. */}
-      {openQuestions > 0 && (
-        <Alert tone="live" ico="?" title={`${openQuestions} question${openQuestions === 1 ? "" : "s"} to answer`} className="mb-6">
-          Buyers asked on {openQuestions === 1 ? "a listing" : "your listings"} — the rows below
-          carry a question chip that opens the thread.
+      <PageHead reveal task eyebrow="My listings" title={<>Every part</>} mark="you've listed." />
+
+      {alert && (
+        <Alert ico="?" title={`${openQuestions} question${openQuestions === 1 ? "" : "s"} to answer`} className="mb-4" after={<ButtonLink href={alert.href}>{alert.button}</ButtonLink>}>
+          {alert.words}
         </Alert>
       )}
 
       {deleted && (
-        <Alert tone="ok" ico="✓" title="Listing deleted" className="mb-6">
+        <Alert tone="ok" ico="✓" title="Listing deleted" className="mb-4">
           Any past orders for it keep their record.
         </Alert>
       )}
 
-      <FilterGroup ariaLabel="Filter listings by status" stack scroll>
-        {PRIMARY_REGISTERS.map((r) => (
-          <FilterLink
-            selected={r.key === register}
-            aria-current={r.key === register ? "page" : undefined}
-            key={r.key}
-            href={href({ register: r.key })}
-            scroll={false}
+      {failed ? (
+        <Block quiet as="section" aria-label="Your listings">
+          <EmptyState title="We couldn't load your listings just now" action={<ButtonLink href={href({})}>Try again</ButtonLink>}>
+            Nothing has changed with them. This page reads them again when you try.
+          </EmptyState>
+        </Block>
+      ) : nothingYet ? (
+        <Block quiet as="section" aria-label="Your listings">
+          <EmptyState
+            icon="sell"
+            title="Nothing listed yet"
+            action={
+              <span className="flex flex-wrap justify-center gap-2">
+                <ButtonLink variant="live" href="/sell">
+                  List a part
+                </ButtonLink>
+                <ButtonLink href="/sell/import">Import a listing</ButtonLink>
+              </span>
+            }
           >
-            {r.label} {tally(r.key)}
-          </FilterLink>
-        ))}
-      </FilterGroup>
-
-      {/* The quieter statuses only when they hold something (or are the
-          filter in use) — four "0" chips over two live listings was chrome
-          with nothing behind it. */}
-      {secondary.length > 0 && (
-      <FilterGroup label="Status" ariaLabel="Filter listings by other statuses" sub scroll>
-        {secondary.map((r) => (
-          <FilterLink
-            selected={r.key === register}
-            aria-current={r.key === register ? "page" : undefined}
-            key={r.key}
-            href={href({ register: r.key })}
-            scroll={false}
-          >
-            {r.label} {tally(r.key)}
-          </FilterLink>
-        ))}
-      </FilterGroup>
-      )}
-
-      {rows.length === 0 ? (
-        <EmptyState
-          hero
-          icon="sell"
-          title={
-            register === "all"
-              ? "Nothing listed yet"
-              : `Nothing ${EMPTY_REGISTER_PHRASE[register]}`
-          }
-          action={
-            <ButtonLink variant="live" href={register === "all" ? "/sell" : "/listings"}>
-              {register === "all" ? "List a part" : "Show all listings"}
-            </ButtonLink>
-          }
-        >
-          {register === "all" ? (
-            <>
-              List your first part and it appears here with its views, watchers and offers.
-              Already listed it somewhere else?{" "}
-              <TextLink href="/sell/import">
-                Import an existing listing →
-              </TextLink>
-            </>
-          ) : (
-            "No listings match this filter right now."
-          )}
-        </EmptyState>
+            List your first part and it appears here with its views, watchers and offers. Already selling it somewhere else? Import that listing.
+          </EmptyState>
+        </Block>
       ) : (
-        <Deck as="section">
-          {/* Plain tile, deliberately outside the reveal system: sorting and
-              filtering re-render this region on every click, and replaying an
-              entrance spring each time read as the page dropping and
-              re-settling. Working surfaces hold still. */}
-          <Block>
-            <TileHead
-              label={
-                <>
-                  {total === 1 ? "1 listing" : `${total} listings`}
-                  {total > PAGE_SIZE && (
-                    <>
-                      {" · "}
-                      showing {pageFrom + 1}–{pageFrom + rows.length}
-                    </>
-                  )}
-                </>
-              }
-            />
-            {/* Sort lives in the column headers, like every product table
-                that works — not in a second row repeating the same words. */}
-            <ListingsLedger
-              rows={rows}
-              sorts={SORTS.map((s) => ({
-                key: s.key,
-                label: s.label,
-                href: href({ sort: s.key }),
-                active: s.key === sort,
-              }))}
-            />
+        <Block as="section" aria-label="Your listings">
+          {/* The chips take the row; on a phone Sort drops to its own line under them. */}
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <FilterGroup ariaLabel="Filter listings by state" scroll className="min-w-0 flex-1 max-md:basis-full">
+              {/* On a phone the chosen filter can be off the edge: bring it into view. */}
+              <ScrollActiveIntoView />
+              {chips.map((r) => (
+                <FilterLink selected={r.key === register} aria-current={r.key === register ? "page" : undefined} key={r.key} href={href({ register: r.key })} scroll={false}>
+                  {r.label}
+                </FilterLink>
+              ))}
+            </FilterGroup>
+            <span className="flex items-center gap-2 text-dim">
+              Sort
+              <Menu
+                label={`Sorted by ${SORTS.find((s) => s.key === sort)!.label}. Change the order`}
+                opener={SORTS.find((s) => s.key === sort)!.label}
+                chevron
+                pill
+                form="choice"
+                chosen={sort}
+                items={SORTS.map((s) => ({ key: s.key, label: s.label, href: href({ sort: s.key }) }))}
+              />
+            </span>
+          </div>
 
-            <Pagination
-              page={clampedPage}
-              hasMore={hasMore}
-              hrefFor={(p) => href({ page: p })}
-            />
-          </Block>
-        </Deck>
+          {rows.length === 0 ? (
+            <EmptyState icon="sell" title={`Nothing ${EMPTY_PHRASE[register]}`} action={<ButtonLink variant="quiet" href="/listings">Show all listings</ButtonLink>}>
+              No listings match this filter right now.
+            </EmptyState>
+          ) : (
+            <RowList as="ul">
+              {rows.map((row) => (
+                <ListingRow key={row.id} row={row} now={nowMs} timeZone={timeZone} />
+              ))}
+            </RowList>
+          )}
+
+          <Pagination page={clampedPage} hasMore={hasMore} hrefFor={(p) => href({ page: p })} />
+        </Block>
       )}
 
-      <Foot
-        left="DRVN — your listings"
-        right={<Link href="/sell">List a part →</Link>}
-      />
+      <Foot left="DRVN — your listings" right={<Link href="/sell/import">Import a listing →</Link>} />
     </PageFrame>
+  );
+}
+
+/** The seller's listings with questions waiting, from their newest 50
+ *  questions, added to those already on the page. A failed read keeps what
+ *  the page knows. */
+async function questionsWaiting(supabase: Awaited<ReturnType<typeof getPageClient>>, seller: string, known: Asked[]): Promise<Asked[]> {
+  const { data: roots, error } = await supabase
+    .from("listing_questions")
+    .select("id, listing_id, listings!inner(seller_id, title)")
+    .eq("listings.seller_id", seller)
+    .is("parent_id", null)
+    .order("created_at", { ascending: false })
+    .limit(50);
+  if (error) reportError("[listings] questions failed to load", error);
+  if (error || !roots?.length) return known;
+  const { data: replies, error: repliesError } = await supabase
+    .from("listing_questions")
+    .select("parent_id")
+    .in("parent_id", roots.map((q) => q.id))
+    .limit(500);
+  if (repliesError) {
+    reportError("[listings] answers failed to load", repliesError);
+    return known;
+  }
+  const answered = new Set((replies ?? []).map((r) => r.parent_id));
+  const byListing = new Map(known.map((a) => [a.id, { ...a }]));
+  const seen = new Set(known.map((a) => a.id));
+  for (const q of roots) {
+    if (answered.has(q.id) || seen.has(q.listing_id)) continue;
+    const listing = Array.isArray(q.listings) ? q.listings[0] : q.listings;
+    const entry = byListing.get(q.listing_id) ?? { id: q.listing_id, title: listing?.title ?? "", count: 0 };
+    entry.count += 1;
+    byListing.set(q.listing_id, entry);
+  }
+  return [...byListing.values()];
+}
+
+function ListingRow({ row, now, timeZone }: { row: ListingRowData; now: number; timeZone: string }) {
+  const state = listingState(row);
+  const { offer, facts } = listingFacts(row, now, timeZone);
+  const editable = row.status === "active" || row.status === "draft" || row.status === "paused";
+  const open = row.status === "draft" ? `/listings/${row.id}/edit` : `/listings/${row.id}`;
+  const buttons = [
+    row.topOffer && row.status === "active" ? (
+      <ButtonLink key="offer" href={`/offers?role=received&listing=${row.id}`}>
+        See the offer
+      </ButtonLink>
+    ) : null,
+    editable ? (
+      <ButtonLink key="edit" href={`/listings/${row.id}/edit`}>
+        Edit
+      </ButtonLink>
+    ) : null,
+    row.status === "sold" && row.sale && row.sale !== "unread" ? (
+      <ButtonLink key="order" href={`/orders/${row.sale.orderId}`}>
+        See the order
+      </ButtonLink>
+    ) : null,
+    row.status === "removed" ? (
+      <ButtonLink key="notice" href="/notifications">
+        Read the notice
+      </ButtonLink>
+    ) : null,
+  ].filter(Boolean);
+  const more = row.status === "active" || row.status === "paused" || row.status === "archived" || row.status === "draft";
+  return (
+    <ObjectRow
+      as="li"
+      media={{ src: row.cover ?? undefined, alt: row.title }}
+      mediaHref={row.status === "removed" ? undefined : open}
+      title={
+        <span className="flex items-start justify-between gap-4">
+          {row.status === "removed" ? <span className="line-clamp-2">{row.title}</span> : <Link href={open} className="line-clamp-2">{row.title}</Link>}
+          <span className="shrink-0 tabular-nums">{formatPrice(row.priceCents)}</span>
+        </span>
+      }
+      meta={
+        <>
+          <span className="block">
+            <StatusChip tone={state.tone}>{state.words}</StatusChip>
+          </span>
+          <span className="block">
+            {offer && (
+              <>
+                Top offer <b className="font-semibold text-ink">{offer.cents}</b> from {offer.buyer}
+                {facts.length ? " · " : ""}
+              </>
+            )}
+            {facts.join(" · ")}
+          </span>
+        </>
+      }
+      below={buttons.length > 0 ? buttons : undefined}
+      more={more ? <ListingMore id={row.id} title={row.title} status={row.status} hasOffers={row.hasOffers} /> : undefined}
+    />
   );
 }

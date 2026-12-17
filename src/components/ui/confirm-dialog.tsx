@@ -16,8 +16,13 @@ export type ConfirmDialogProps = {
    * the dialog's one black button either way: the open dialog is the view, and
    * danger is said in the consequences, never in red (DESIGN.md). */
   destructive?: boolean;
-  /** Trigger content, rendered inside the opening button. */
-  children: React.ReactNode;
+  /** Trigger content, rendered inside the opening button. Left off with
+   *  `open`: something else opens it (a row of a Menu). */
+  children?: React.ReactNode;
+  /** Opened from elsewhere: the dialog draws no button of its own and
+   *  `onOpenChange` hears it close. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   triggerClassName?: string;
   triggerDisabled?: boolean;
   /** Form-action mode: rendered as `<form action={formAction}>` inside the dialog. */
@@ -63,8 +68,16 @@ export function ConfirmDialog({
   error,
   fields,
   confirmText,
+  open: openFromOutside,
+  onOpenChange,
 }: ConfirmDialogProps) {
-  const [open, setOpen] = useState(false);
+  const [openHere, setOpenHere] = useState(false);
+  const controlled = openFromOutside !== undefined;
+  const open = controlled ? openFromOutside : openHere;
+  const setOpen = (next: boolean) => {
+    if (!controlled) setOpenHere(next);
+    onOpenChange?.(next);
+  };
   const [typed, setTyped] = useState("");
   const confirmBlocked = Boolean(confirmText) && typed.trim() !== confirmText;
 
@@ -121,14 +134,16 @@ export function ConfirmDialog({
 
   return (
     <>
-      <button
-        type="button"
-        className={triggerClassName}
-        onClick={() => setOpen(true)}
-        disabled={triggerDisabled}
-      >
-        {children}
-      </button>
+      {!controlled && (
+        <button
+          type="button"
+          className={triggerClassName}
+          onClick={() => setOpen(true)}
+          disabled={triggerDisabled}
+        >
+          {children}
+        </button>
+      )}
       <Dialog open={open} onClose={() => setOpen(false)} label={title} align="center">
         {formAction || onSubmit ? (
           <form action={formAction} onSubmit={onSubmit ? (event) => {

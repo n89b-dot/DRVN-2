@@ -2,9 +2,12 @@
 import { getOverview, DISPUTE_SLA_DAYS } from "@/lib/admin/queries";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 import { formatMoneyCompact } from "@/lib/format";
+import { waitingAfterFirst, waitingPhrases } from "./waiting";
 import { DataTable, Deck, MetricCard, PageHead, PageSub, RowMeta, Statement } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 function Kpi({
   label,
@@ -62,8 +65,6 @@ function Delta({
 
 type Figure = { name: string; note?: string; now: number; prev: number; money?: boolean; badWhenUp?: boolean };
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-
 /**
  * The console's front door: what needs a person, said in one sentence, then
  * a tile for each queue (each a jump into it) and the last seven days beside
@@ -71,7 +72,11 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
  */
 export default async function AdminOverviewPage() {
   const o = await getOverview();
-  const money = o.openRecoveries + o.stuckTransfers;
+  // Everything Payments says is stuck, so the two never disagree.
+  const money = o.openRecoveries + o.stuckTransfers + o.stuckCarryPayouts + o.failingRefunds;
+  // Disputes, reports and the money needing a human, each left out at zero:
+  // "Nothing is waiting." only when all three are.
+  const waiting = waitingPhrases({ disputes: o.openDisputes, reports: o.openReports, payments: money });
   const figures: Figure[] = [
     { name: "Orders", now: o.orders7d, prev: o.orders7dPrev },
     { name: "GMV", now: o.gmv7dCents, prev: o.gmv7dPrevCents, money: true },
@@ -84,10 +89,11 @@ export default async function AdminOverviewPage() {
     <>
       <PageHead reveal eyebrow="Operations">
         <Statement size="s">
-          {o.openDisputes + o.openReports > 0 ? (
+          {waiting.length > 0 ? (
             <>
-              <strong>{plural(o.openDisputes, "dispute", "disputes")}</strong> and {plural(o.openReports, "report", "reports")}{" "}
-              {o.openDisputes + o.openReports === 1 ? "is" : "are"} waiting.
+              <strong>{waiting[0]}</strong>
+              {waitingAfterFirst(waiting)}{" "}
+              {o.openDisputes + o.openReports + money === 1 ? "is" : "are"} waiting.
             </>
           ) : (
             <>
@@ -127,7 +133,18 @@ export default async function AdminOverviewPage() {
           value={money}
           live={money > 0}
           href="/admin/payments"
-          detail={`${o.openRecoveries} recoveries · ${o.stuckTransfers} stuck transfers`}
+          detail={
+            money === 0
+              ? "recoveries, stuck payouts and failed refunds"
+              : [
+                  o.openRecoveries ? plural(o.openRecoveries, "recovery", "recoveries") : null,
+                  o.stuckTransfers ? `${plural(o.stuckTransfers, "payout", "payouts")} stuck` : null,
+                  o.stuckCarryPayouts ? `${plural(o.stuckCarryPayouts, "credit payout", "credit payouts")} given up on` : null,
+                  o.failingRefunds ? `${plural(o.failingRefunds, "refund", "refunds")} failed` : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")
+          }
         />
       </Deck>
 
