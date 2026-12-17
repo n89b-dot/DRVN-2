@@ -185,7 +185,7 @@ export function GalleryManager({
         label="Photos"
         end={
           currentCoverUrl ? (
-            <TextLink onClick={() => setFraming(true)}>
+            <TextLink onClick={() => setFraming(true)} press>
               Frame the cover
             </TextLink>
           ) : undefined

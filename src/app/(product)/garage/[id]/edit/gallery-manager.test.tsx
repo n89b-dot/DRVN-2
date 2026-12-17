@@ -81,6 +81,8 @@ describe("a car's photos, being edited (round 9, 18)", () => {
 describe("Frame the cover (round 9, 19)", () => {
   it("previews the cover in each shape it is really drawn in", () => {
     act(() => root.render(<GalleryManager carId="c1" userId="u1" images={[image(1)] as never} coverImageUrl="https://img.test/1.jpg" />));
+    // It stands on its own beside the heading: the 40px press area (round 9, 31).
+    expect([...host.querySelectorAll("button")].find((b) => b.textContent === "Frame the cover")!.className).toContain("jumplink--press");
     act(() => [...host.querySelectorAll("button")].find((b) => b.textContent === "Frame the cover")!.click());
     const previews = document.querySelector('[aria-label="Framing previews"]');
     expect([...(previews?.querySelectorAll("figcaption") ?? [])].map((c) => c.textContent)).toEqual(["Car page", "Profile", "Garage", "Home"]);

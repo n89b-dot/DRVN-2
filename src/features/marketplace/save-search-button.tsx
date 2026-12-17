@@ -44,7 +44,7 @@ export function SaveSearchButton({
     }
   }, [resume, state.ok]);
   if (Object.keys(params).length === 0) return null;
-  if (!signedIn) return <><TextLink onClick={() => setAskAuth(true)}>Save search</TextLink><AuthIntentDialog open={askAuth} onClose={() => setAskAuth(false)} intent="save_search" returnPath={marketplaceHref(params)} /></>;
+  if (!signedIn) return <><TextLink onClick={() => setAskAuth(true)} press>Save search</TextLink><AuthIntentDialog open={askAuth} onClose={() => setAskAuth(false)} intent="save_search" returnPath={marketplaceHref(params)} /></>;
 
   return (
     <form ref={formRef} className="inline-flex items-center gap-2" onSubmit={event => {
@@ -64,7 +64,7 @@ export function SaveSearchButton({
       {Object.entries(params).map(([key, value]) => (
         <HiddenField key={key} name={`p_${key}`} value={value} />
       ))}
-      <TextLink type="submit" disabled={pending}>
+      <TextLink type="submit" disabled={pending} press>
         {pending ? "Saving…" : "Save search"}
       </TextLink>
       {state.ok && <Toast message={state.ok} />}
