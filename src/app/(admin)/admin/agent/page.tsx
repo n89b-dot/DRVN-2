@@ -104,7 +104,9 @@ export default async function AdminAgentPage() {
   };
   const globalSpend = spent("global_usd");
   const monthSpend = spent("month_usd");
-  const capsKnown = !limits.error;
+  // The caps are one seeded row: none back means the read was refused or
+  // went wrong, never that there are no caps.
+  const capsKnown = !limits.error && limits.data != null;
   const computedDays = new Set((metrics.data ?? []).map((row) => row.day));
   const rowOf = (day: string, scope: string, measure: string) =>
     (metrics.data ?? []).find((row) => row.day === day && row.scope === scope && row.measure === measure);
