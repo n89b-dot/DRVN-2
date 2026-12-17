@@ -13,8 +13,10 @@ const mocks = vi.hoisted(() => ({
   orderHasActiveReturn: vi.fn(),
   sendAdminAlert: vi.fn(),
   reportError: vi.fn(),
+  unsettledRefundKeys: vi.fn(),
 }));
 vi.mock("./refunds", () => ({ refundOrder: mocks.refundOrder }));
+vi.mock("./unsettled-refunds", () => ({ unsettledRefundKeys: mocks.unsettledRefundKeys }));
 vi.mock("@/features/commerce/disputes", () => ({ AUTO_REFUND_AFTER_DAYS: 10 }));
 vi.mock("@/features/commerce/returns", () => ({ orderHasActiveReturn: mocks.orderHasActiveReturn }));
 vi.mock("@/lib/admin/alerts", () => ({ sendAdminAlert: mocks.sendAdminAlert }));
@@ -74,6 +76,7 @@ function fakeAdmin(reads: { breached?: unknown[]; stale?: unknown[]; readError?:
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.unsettledRefundKeys.mockResolvedValue([]);
   mocks.refundOrder.mockResolvedValue({ ok: true });
   mocks.orderHasActiveReturn.mockResolvedValue(false);
   mocks.sendAdminAlert.mockImplementation(async () => undefined);

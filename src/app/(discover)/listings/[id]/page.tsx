@@ -535,6 +535,7 @@ export default async function ListingPage({
                 paymentsLive={paymentsAreLive()}
                 priceCents={listing.price_cents}
                 shippingCents={listing.shipping_cents}
+                shippingMode={listing.shipping_mode}
                 offerFloorCents={publicOfferFloor ?? null}
                 myOffer={
                   myOfferRow

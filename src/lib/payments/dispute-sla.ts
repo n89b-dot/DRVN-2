@@ -1,4 +1,5 @@
 import { refundOrder } from "./refunds";
+import { unsettledRefundKeys } from "./unsettled-refunds";
 import { AUTO_REFUND_AFTER_DAYS } from "@/features/commerce/disputes";
 import { orderHasActiveReturn } from "@/features/commerce/returns";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -13,8 +14,11 @@ import { sendAdminAlert } from "@/lib/admin/alerts";
  *
  * Deliberately conservative about what "ignored" means: a live refund offer
  * (refund_offered_at set) is the seller engaging, so those wait for the
- * buyer; an admin who resolves the case moves the order out of `disputed`
- * and it never matches. Runs from the same worker pass as transfers.
+ * buyer; an offer the buyer is accepting right now (its amount set, its
+ * time cleared by the claim), or any refund still on its way, is not
+ * silence either; an admin who resolves the case moves the order out of
+ * `disputed` and it never matches. Runs from the same worker pass as
+ * transfers.
  */
 
 type Admin = ReturnType<typeof createAdminClient>;
@@ -75,7 +79,7 @@ export async function processDisputeSla(admin: Admin): Promise<DisputeSlaSummary
 
   const { data: stale } = await admin
     .from("orders")
-    .select("id, dispute_category")
+    .select("id, dispute_category, refund_offer_cents")
     .eq("status", "disputed")
     .lt("disputed_at", cutoff)
     .is("refund_offered_at", null)
@@ -93,6 +97,20 @@ export async function processDisputeSla(admin: Admin): Promise<DisputeSlaSummary
     if (await orderHasActiveReturn(admin, order.id)) {
       continue;
     }
+    // An accepted offer claims itself by clearing its time and keeping its
+    // amount: that refund is being made right now, by the buyer's own
+    // acceptance. Not silence.
+    if (order.refund_offer_cents != null) continue;
+    // A refund already on its way (an accepted offer the bank hasn't
+    // confirmed, whose 48 hours may since have passed): refunding "the rest"
+    // now would act on a balance that is about to change. Unknown reads as
+    // on its way, like the checks around it.
+    const unsettled = await unsettledRefundKeys(admin, order.id);
+    if (unsettled === null) {
+      reportError("[dispute-sla] unsettled refund check failed", { orderId: order.id });
+      continue;
+    }
+    if (unsettled.length) continue;
     // N6 (20261107210300): adding valid tracking is the seller's answer to a
     // not-received case, so it isn't silence. The case is with support.
     // Unknown reads as answered, like the return check above.

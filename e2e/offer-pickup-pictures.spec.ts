@@ -47,7 +47,7 @@ test.describe("offer and pickup pictures (7.1e)", () => {
   type State = { name: string; as: "buyer" | "seller"; path: () => string; black: string | null; says: string[]; absent?: string[] };
   const STATES: State[] = [
     { name: "offer-pay", as: "buyer", path: () => `/orders/${orders.offer}/checkout`, black: "Continue to payment", says: ["Held for you", "left on the hold"] },
-    { name: "offer-ended", as: "buyer", path: () => `/orders/${orders.ended}/checkout`, black: null, says: ["Hold ended", "Nothing was charged.", "See the part"], absent: ["left on the hold", "Continue to payment"] },
+    { name: "offer-ended", as: "buyer", path: () => `/orders/${orders.ended}/checkout`, black: null, says: ["Hold ended", "We're checking whether a payment went through.", "See the part"], absent: ["left on the hold", "Continue to payment"] },
     { name: "pickup", as: "seller", path: () => `/orders/${orders.pickup}/pickup?token=scanned-pass`, black: "Confirm handoff", says: ["Pass scanned — confirm the part changed hands to complete the order.", "Or type the buyer's code", "Set of four BBS FI-R forged centre caps, gold, 70 mm", "Ferodo DS2500 front pads for Brembo GT six-piston calipers"] },
   ];
 

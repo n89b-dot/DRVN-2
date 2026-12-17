@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * R-audit-buybar: the phone's sticky buy bar used to open a new offer even
@@ -32,7 +32,10 @@ const { PurchaseActions } = await import("./purchase-actions");
 let root: Root | null = null;
 let host: HTMLDivElement;
 
-function render(myOffer: { id: string; amountCents: number; counterCents: number | null } | null) {
+function render(
+  myOffer: { id: string; amountCents: number; counterCents: number | null } | null,
+  shipping: { shippingCents?: number; shippingMode?: string } = {}
+) {
   act(() => {
     root ??= createRoot(host);
     root.render(
@@ -43,7 +46,8 @@ function render(myOffer: { id: string; amountCents: number; counterCents: number
         isActive
         paymentsLive={false}
         priceCents={20000}
-        shippingCents={1500}
+        shippingCents={shipping.shippingCents ?? 1500}
+        shippingMode={shipping.shippingMode}
         myOffer={myOffer}
       />
     );
@@ -103,4 +107,19 @@ it("with no offer yet, the phone bar's Offer opens the offer form as before", ()
   expect(buybar().querySelector('a[href^="/offers/"]')).toBeNull();
   act(() => offer?.click());
   expect(showModal).toHaveBeenCalled();
+});
+
+describe("the buy bar's shipping line (review item 6)", () => {
+  it("DRVN Shipping is worked out at checkout, never included", () => {
+    render(null, { shippingCents: 0, shippingMode: "drvn" });
+    expect(buybar().textContent).toContain("Shipping calculated at checkout");
+    expect(buybar().textContent).not.toContain("Shipping included");
+  });
+
+  it("flat shipping says its figure, and flat at nothing is included", () => {
+    render(null, { shippingCents: 1500, shippingMode: "flat" });
+    expect(buybar().textContent).toContain("+ $15 shipping");
+    render(null, { shippingCents: 0, shippingMode: "flat" });
+    expect(buybar().textContent).toContain("Shipping included");
+  });
 });
