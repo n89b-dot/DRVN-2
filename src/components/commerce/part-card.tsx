@@ -18,9 +18,12 @@ export type PartCardForm = "marketplace" | "home";
 
 /** The word for a part that is not for sale any more, said beside its price
  *  in place of its condition. */
+/** What a part that has gone says in its price row (round 9, 3). */
 function stateWord(flag: string | null | undefined): string | null {
   if (!flag) return null;
-  return flag.charAt(0).toUpperCase() + flag.slice(1);
+  if (flag === "sold") return "Sold";
+  if (flag === "reserved") return "On hold";
+  return "Not for sale";
 }
 
 /**
@@ -32,6 +35,8 @@ function stateWord(flag: string | null | undefined): string | null {
  * name with Like.
  * Home: the photo, with Save on its corner; the price with Like; the title;
  * why it is there (the fit line, or "You follow {name}").
+ * A part that has gone (sold, held for a buyer, or taken off sale) stays where
+ * it is and says so in its price row, with no Like, Save or cart.
  *
  * The photo is 4:3, or square when the part says its photo is (`cover_shape`,
  * 5.1). On it are only the round controls, on solid plates, never words about
@@ -77,7 +82,9 @@ export function PartCard({
   // A part that has sold or is held for a buyer has no shipping to offer.
   const delivery = gone ? null : cardDeliveryLabel(part);
   const square = part.cover_shape === "square";
-  const acts = !own && !inert;
+  // A part that has gone stays in place, says so, and can't be liked or
+  // saved: there is nothing left to want (round 9, 3).
+  const acts = !own && !inert && !gone;
 
   // Signed out, Save and Like ask to sign in and come back to the part's own
   // page, which finishes the save or the like (`?action=`). The wall cannot:
@@ -129,7 +136,7 @@ export function PartCard({
         {form === "home" ? (
           <div className="partcard__priceline">
             <p className="partcard__price">{formatPrice(part.price_cents)}</p>
-            {like}
+            {gone ? <span className="partcard__beside">{gone}</span> : like}
           </div>
         ) : null}
         <h3 className="partcard__title">
