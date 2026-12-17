@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { cookies } from "next/headers";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
@@ -19,8 +18,8 @@ import {
   RowList,
   TextLink,
 } from "@/components/ui";
-import { dateSaid } from "@/lib/format";
-import { VIEWER_TZ_COOKIE, validTimeZone } from "@/lib/viewer-timezone";
+import { dayIn } from "@/lib/format";
+import { readerTimeZone } from "@/lib/viewer-timezone-server";
 import { formatPrice } from "@/lib/payments/fee";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
@@ -75,7 +74,7 @@ export default async function EditListingPage({
   }
   if (!listing || listing.seller_id !== user.id) notFound();
 
-  const timeZone = validTimeZone((await cookies()).get(VIEWER_TZ_COOKIE)?.value) ?? "UTC";
+  const timeZone = await readerTimeZone();
   const state = listingState({ status: listing.status, topOffer: null });
   const head = (said: ReactNode) => (
     <>
@@ -118,7 +117,7 @@ export default async function EditListingPage({
         : listing.status === "reserved"
           ? "A buyer is paying for it now"
           : listing.removed_at
-            ? `Taken down ${dateSaid(listing.removed_at, timeZone)}`
+            ? `Taken down ${dayIn(listing.removed_at, timeZone)}`
             : "Taken down";
     const why =
       listing.status === "sold"

@@ -1,4 +1,4 @@
-import { dateSaid } from "@/lib/format";
+import { dayIn } from "@/lib/format";
 import { formatPrice } from "@/lib/payments/fee";
 
 /**
@@ -9,14 +9,14 @@ import { formatPrice } from "@/lib/payments/fee";
  */
 export function soldFacts(
   sold: { read: boolean; sale: { orderId: string; at: string; cents: number } | null; soldAt: string | null },
-  timeZone: string,
+  timeZone: string | null,
   now?: Date,
 ): string {
   if (sold.sale) {
-    return `Sold ${dateSaid(sold.sale.at, timeZone, now)} for ${formatPrice(sold.sale.cents)} · order ${sold.sale.orderId.slice(0, 8).toUpperCase()}`;
+    return `Sold ${dayIn(sold.sale.at, timeZone, now)} for ${formatPrice(sold.sale.cents)} · order ${sold.sale.orderId.slice(0, 8).toUpperCase()}`;
   }
   if (sold.read) return "Sold off DRVN";
-  return sold.soldAt ? `Sold ${dateSaid(sold.soldAt, timeZone, now)}` : "Sold";
+  return sold.soldAt ? `Sold ${dayIn(sold.soldAt, timeZone, now)}` : "Sold";
 }
 
 /**
@@ -27,9 +27,9 @@ export function soldFacts(
  */
 export function soldHeadDate(
   sold: { read: boolean; sale: { orderId: string; at: string; cents: number } | null; soldAt: string | null },
-  timeZone: string,
+  timeZone: string | null,
   now?: Date,
 ): string | null {
   if (sold.sale || !sold.read || !sold.soldAt) return null;
-  return dateSaid(sold.soldAt, timeZone, now);
+  return dayIn(sold.soldAt, timeZone, now);
 }

@@ -1,4 +1,3 @@
-import { cookies } from "next/headers";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
@@ -6,7 +5,7 @@ import { CarHead, StatusChip } from "@/components/commerce";
 import { Alert, Block, Breadcrumb, Deck, Foot, PageFrame, PageHead, TextLink } from "@/components/ui";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 import { requiredRead } from "@/lib/supabase/required-read";
-import { VIEWER_TZ_COOKIE, validTimeZone } from "@/lib/viewer-timezone";
+import { readerTimeZone } from "@/lib/viewer-timezone-server";
 
 import { CarEditor } from "./car-editor";
 import { GalleryManager } from "./gallery-manager";
@@ -31,7 +30,7 @@ export default async function CarEditPage({
   const supabase = await getPageClient();
   const user = await getViewer();
   if (!user) redirect("/login");
-  const timeZone = validTimeZone((await cookies()).get(VIEWER_TZ_COOKIE)?.value) ?? "UTC";
+  const timeZone = await readerTimeZone();
 
   // RR-11: a failed read is a failed page, not "no such car" and not an
   // empty editor — the mod editor's save replaces the whole list.

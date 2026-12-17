@@ -1,4 +1,3 @@
-import { cookies } from "next/headers";
 import Link from "next/link";
 
 import { CarHead } from "@/components/commerce";
@@ -16,7 +15,7 @@ import {
 import { countPartsForCars } from "@/lib/cars/part-count";
 import { getPageClient as createClient, getViewer } from "@/lib/supabase/page-context";
 import { requiredRead } from "@/lib/supabase/required-read";
-import { VIEWER_TZ_COOKIE, validTimeZone } from "@/lib/viewer-timezone";
+import { readerTimeZone } from "@/lib/viewer-timezone-server";
 
 import { AddCarForm } from "./add-car-form";
 import { GarageCarCard } from "./garage-car-card";
@@ -45,7 +44,7 @@ export default async function GaragePage({
   const user = await getViewer();
 
   const cars = await loadGarageCars(supabase, user!.id);
-  const timeZone = validTimeZone((await cookies()).get(VIEWER_TZ_COOKIE)?.value) ?? "UTC";
+  const timeZone = await readerTimeZone();
   const focusedId = cars.find((c) => c.id === carParam)?.id;
 
   if (!focusedId) {
