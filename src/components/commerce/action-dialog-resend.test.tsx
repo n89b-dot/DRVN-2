@@ -9,6 +9,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 const { ActionDialog } = await import("./action-dialog");
+type Action = (prev: import("./action-dialog").ActionDialogState, formData: FormData) => Promise<import("./action-dialog").ActionDialogState>;
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -34,7 +35,7 @@ afterEach(() => {
 const button = (words: string) =>
   Array.from(host.querySelectorAll("button")).find((b) => b.textContent?.trim() === words) as HTMLButtonElement;
 
-async function refundOnce(action: ReturnType<typeof vi.fn>) {
+async function refundOnce(action: ReturnType<typeof vi.fn<Action>>) {
   act(() =>
     root.render(
       <ActionDialog
@@ -58,7 +59,7 @@ async function refundOnce(action: ReturnType<typeof vi.fn>) {
 
 describe("ActionDialog: a command that ran is not offered again (MONEY)", () => {
   it("keeps Submit off through the beat before it closes, so a second refund can't go out", async () => {
-    const action = vi.fn().mockResolvedValue({ ok: "Refunded $40.00." });
+    const action = vi.fn<Action>().mockResolvedValue({ ok: "Refunded $40.00." });
     const form = await refundOnce(action);
     expect(action).toHaveBeenCalledTimes(1);
     const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
@@ -70,7 +71,7 @@ describe("ActionDialog: a command that ran is not offered again (MONEY)", () => 
   });
 
   it("a bulk action left open with its failures can't be sent again with a new id", async () => {
-    const action = vi.fn().mockResolvedValue({ ok: "2 reports actioned; 1 failed.", results: { done: 2, failed: [{ id: "report-3", error: "Already resolved." }] } });
+    const action = vi.fn<Action>().mockResolvedValue({ ok: "2 reports actioned; 1 failed.", results: { done: 2, failed: [{ id: "report-3", error: "Already resolved." }] } });
     const form = await refundOnce(action);
     expect(host.textContent).toContain("1 could not be applied");
     expect(form.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled).toBe(true);
@@ -81,7 +82,7 @@ describe("ActionDialog: a command that ran is not offered again (MONEY)", () => 
   });
 
   it("a refusal can be pressed again, with the same id", async () => {
-    const action = vi.fn().mockResolvedValue({ error: "The payment is still settling." });
+    const action = vi.fn<Action>().mockResolvedValue({ error: "The payment is still settling." });
     const form = await refundOnce(action);
     expect(form.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled).toBe(false);
     await act(async () => {
@@ -93,7 +94,7 @@ describe("ActionDialog: a command that ran is not offered again (MONEY)", () => 
   });
 
   it("opened again, it is a new command", async () => {
-    const action = vi.fn().mockResolvedValue({ ok: "Refunded $40.00." });
+    const action = vi.fn<Action>().mockResolvedValue({ ok: "Refunded $40.00." });
     await refundOnce(action);
     act(() => button("Refund").click());
     expect(host.querySelector<HTMLButtonElement>('form button[type="submit"]')!.disabled).toBe(false);
