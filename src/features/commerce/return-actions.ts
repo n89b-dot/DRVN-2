@@ -104,7 +104,15 @@ export async function proposeReturn(
     p_item_ids: selected.map((item) => item.id),
     p_ship_days: RETURN_SHIP_DAYS,
   });
-  const result = data as { ok?: boolean; return_id?: string; replayed?: boolean } | null;
+  const result = data as { ok?: boolean; code?: string; return_id?: string; replayed?: boolean } | null;
+  // The database refuses a return on a part the buyer never received: one
+  // never dispatched, or a case saying it never arrived.
+  if (!createError && result?.code === "not_sent") {
+    return {
+      error:
+        "A return is only for a part the buyer received. This one wasn't sent, or the buyer says it never arrived.",
+    };
+  }
   if (createError || !result?.ok || !result.return_id) {
     reportError("[returns] propose failed", { orderId, createError });
     return { error: "Couldn't set up the return. Try again." };

@@ -49,6 +49,16 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 20 — no protection return on a part that was never sent
+
+`20261220120000_return_needs_sent_part.sql`. Restates one function. Changes no row and drops nothing. `public.create_protection_return` checked the seller, the items and that a dispute is open, but not that the part ever reached the buyer. It now answers `{ok: false, code: 'not_sent'}` unless the order had been shipped, delivered or completed when the case opened (`pre_dispute_status`), and never for an item-not-received case. A return already under way is answered as before. `supabase/tests/return_needs_sent_part_guard.sql` covers it.
+
+**Order with the app:** either way round. The old app reads the refusal as a failed request; the new one says why.
+
+| File | Applied to |
+| --- | --- |
+| `20261220120000_return_needs_sent_part.sql` | not applied |
+
 ## December 20 — no refund offer is made or accepted while a return is under way
 
 `20261220110000_no_refund_offer_during_return.sql`. Restates one function and one trigger function. Changes no row and drops nothing. While a return is under way (`private.order_has_active_return`), its own refund settles the case: `public.guard_order_dispute` refuses a new refund offer and the claim of a standing one, and `public.claim_refund_offer` says so (code `return`) before it reserves anything. Before, a seller could offer a partial refund while the part was on its way back; once accepted, the return then asked for its full amount against what was left. `supabase/tests/refund_offer_during_return_guard.sql` covers it.

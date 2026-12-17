@@ -47,6 +47,14 @@ begin
     return jsonb_build_object('ok',true,'return_id',existing_return,'order_id',o.id,'replayed',true);
   end if;
   if o.status<>'disputed' then raise exception 'Protection return requires an open dispute'; end if;
+  -- Only a part the buyer received can be sent back: never one that wasn't
+  -- dispatched (the order was paid, not shipped, when the case opened), and
+  -- never in a case that says it never arrived (20261220120000).
+  if o.pre_dispute_status is null or o.pre_dispute_status not in ('shipped','delivered','completed')
+     or o.dispute_category='item_not_received' then
+    return jsonb_build_object('ok',false,'code','not_sent','order_id',o.id,
+      'error','A return needs a part the buyer received.');
+  end if;
 
   delete from public.returns r where r.order_id=o.id and r.return_type='protection'
     and r.status in ('requested','approved','awaiting_shipment')
