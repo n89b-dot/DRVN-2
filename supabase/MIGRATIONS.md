@@ -57,7 +57,7 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 | File | Applied to |
 | --- | --- |
-| `20261219090000_listing_photo_size_whole_decimal.sql` | not applied |
+| `20261219090000_listing_photo_size_whole_decimal.sql` | shared-dev 2026-12-17; staging 2026-12-17 |
 
 ## December 18 — whether Stripe still needs something from a seller
 
