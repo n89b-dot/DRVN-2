@@ -33,4 +33,12 @@ describe("the Q&A's text actions", () => {
     act(() => button("Reply")!.click());
     expect(button("Cancel")?.className).toContain("jumplink--press");
   });
+
+  it("a reply is sent, not posted (round 9, residue)", () => {
+    const item = { id: "q1", parent_id: null, body: "Does it fit a 2004?", created_at: "2026-12-01T00:00:00Z", authorName: "Lena", isSeller: false };
+    act(() => root.render(<QASection listingId="l1" items={[item]} isLoggedIn isSeller />));
+    act(() => button("Reply")!.click());
+    expect(host.textContent).toContain("Send reply");
+    expect(host.textContent).not.toMatch(/\bPost/);
+  });
 });

@@ -77,7 +77,7 @@ function Thread({
         who={item.authorName}
         whoEnd={item.isSeller && <Badge tone="ok" className="ml-2 normal-case">Seller</Badge>}
         body={item.body}
-        meta={item.optimistic ? "Posting…" : formatTimestamp(item.created_at)}
+        meta={item.optimistic ? "Sending…" : formatTimestamp(item.created_at)}
       >
         {isLoggedIn && !replying && (
           <TextLink onClick={startReply} press className="justify-self-start text-label">
@@ -101,8 +101,8 @@ function Thread({
             inputLabel={`Reply to ${item.authorName}`}
             placeholder="Write a reply…"
             ghost={false}
-            sendLabel={pending && result.operationId === operationId ? "Posting…" : "Post"}
-            pendingLabel={pending && result.operationId === operationId ? "Posting…" : "Post"}
+            sendLabel={pending && result.operationId === operationId ? "Sending…" : "Send reply"}
+            pendingLabel={pending && result.operationId === operationId ? "Sending…" : "Send reply"}
             after={
               <TextLink onClick={() => setReplying(false)} press className="text-label">
                 Cancel
@@ -157,7 +157,7 @@ export function QASection({
   const [operationId, setOperationId] = useState("");
 
   // The record is the receipt: the question appears in the thread the moment
-  // it's posted, marked "Posting…" until the server revalidates. On failure
+  // it's sent, marked "Sending…" until the server revalidates. On failure
   // React reverts the optimistic entry automatically and `state.error`
   // explains what happened — no perceived-loss moment where the composer
   // clears and nothing appears.
@@ -189,7 +189,7 @@ export function QASection({
       } catch (error) {
         unstable_rethrow(error);
         setState({
-          error: "The response was interrupted. Your text is still here — try posting it again.",
+          error: "The response was interrupted. Your text is still here — try sending it again.",
           operationId: submittedOperationId,
         });
       }
