@@ -9,8 +9,11 @@ const CHOSEN =
 /** Where each remembered row's piece last stood, so a row drawn again on the next page slides from there. */
 const lastPlace = new Map<string, { x: number; y: number; w: number; h: number; at: number }>();
 
-/** How long a remembered place counts: long enough for a page change, not for a later visit. */
-const REMEMBER_MS = 1500;
+/** How long a remembered place counts, from when its row was left: long
+ *  enough for a slow page change, not for a later visit. It is timed from
+ *  leaving, not from when the piece was placed, so a long stay on a page
+ *  before choosing the next one still slides (round 9). */
+const REMEMBER_MS = 6000;
 
 /**
  * The black piece under the chosen one in a row of chips or tabs (DESIGN.md,
@@ -110,6 +113,9 @@ export function ChosenPiece({ remember }: { remember?: string }) {
     row.addEventListener("focusin", reveal);
 
     return () => {
+      // The row is left (a new page): the remembered place counts from now.
+      const kept = remember ? lastPlace.get(remember) : undefined;
+      if (kept) kept.at = Date.now();
       if (frame) cancelAnimationFrame(frame);
       row.removeEventListener("focusin", reveal);
       changes.disconnect();
