@@ -565,6 +565,7 @@
     padding: 20px 24px 20px 0;
     border-top: 1px solid var(--rule-soft);
     vertical-align: top;
+    transition: background var(--t-fade-out) ease;
   }
   /* The last column already ends at the table edge; a trailing gutter there
      just strands it away from the plate's own padding. */
@@ -584,9 +585,6 @@
   /* The hover band eases in and keeps the plate's own radius at both ends —
      a square flash cutting across the tile's rounded corners read as a
      rendering glitch, not a hover. */
-  .ledger td {
-    transition: background var(--t-fade-out) ease;
-  }
   .ledger tbody tr:not(.ledger__detail) > td:first-child {
     border-radius: var(--r-field) 0 0 var(--r-field);
   }
@@ -856,6 +854,8 @@
     .ledger td {
       display: block;
       width: 100%;
+      border-top: 0;
+      padding: 2px 0;
     }
     .ledger thead {
       display: none;
@@ -866,10 +866,6 @@
     }
     .ledger tbody tr:first-child {
       border-top: 0;
-    }
-    .ledger td {
-      border-top: 0;
-      padding: 2px 0;
     }
     .ledger__num {
       text-align: left;

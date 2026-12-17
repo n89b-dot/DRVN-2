@@ -425,6 +425,7 @@
     font: inherit;
     color: var(--ink);
     width: 100%;
+    text-overflow: ellipsis;
   }
   .search input::placeholder {
     color: var(--ink-3);
@@ -470,9 +471,6 @@
   /* Under 16px iOS zooms the page into a focused field — the compact input
      stays at the threshold; only the placeholder (never typed into) steps
      down, and truncates with an ellipsis instead of clipping mid-word. */
-  .search input {
-    text-overflow: ellipsis;
-  }
   @media (max-width: 639px) {
     .search {
       font-size: var(--text-control);

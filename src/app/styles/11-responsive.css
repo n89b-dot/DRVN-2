@@ -94,7 +94,8 @@
   }
 
   .deck--kpi {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
   }
   /* The first column is the thumbnail's own width (.order__img is 56px);
      at 44px every row's photo ran 12px into its title. */
@@ -197,10 +198,6 @@
    the grid reads as four facts rather than a dense panel. Action metrics
    keep their live styling. */
 @media (max-width: 640px) {
-  .deck--kpi {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
   .deck--kpi .tile {
     padding: 16px 16px 12px;
     min-width: 0;
