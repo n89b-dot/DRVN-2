@@ -1,13 +1,5 @@
-
-import {
-  Badge,
-  PageHead,
-  RowList,
-  RowMeta,
-  RowTitle,
-  SectionLabel,
-  TextLink,
-} from "@/components/ui";
+import { QueueRow, StatusChip } from "@/components/commerce";
+import { FilterGroup, FilterLink, PageHead, PageSub, RowList, Statement } from "@/components/ui";
 import { requireAdminRead } from "@/lib/admin/guard";
 import { listOpsCases, type OpsCaseRow } from "@/lib/admin/queries";
 
@@ -16,9 +8,20 @@ import { CaseControls } from "./case-controls";
 
 export const dynamic = "force-dynamic";
 
-function days(iso: string): string {
-  const d = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
-  return d === 0 ? "today" : `${d}d`;
+function waitedDays(iso: string): number {
+  return Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000));
+}
+
+function waited(iso: string): string {
+  const d = waitedDays(iso);
+  return d === 0 ? "today" : d === 1 ? "1 day" : `${d} days`;
+}
+
+/** A case's state, the row's one dot: resolved, high priority, then who has it. */
+function caseState(row: OpsCaseRow) {
+  if (row.status === "resolved") return <StatusChip tone="quiet">Resolved</StatusChip>;
+  if (row.priority === "high") return <StatusChip tone="danger">High priority</StatusChip>;
+  return row.assignedTo ? <StatusChip tone="info">Claimed</StatusChip> : <StatusChip tone="warn">Unclaimed</StatusChip>;
 }
 
 /**
@@ -35,89 +38,111 @@ export default async function AdminCasesPage({
 }) {
   const { view, kind } = await searchParams;
   const ctx = await requireAdminRead();
+  const activeKind = kind === "dispute" || kind === "report" ? kind : undefined;
 
   const rows = await listOpsCases({
     status: view === "resolved" ? "resolved" : undefined,
-    kind: kind === "dispute" || kind === "report" ? kind : undefined,
+    kind: activeKind,
     assignee: view === "mine" ? ctx.userId : undefined,
   });
 
-  const filters: { key: string; label: string; href: string; active: boolean }[] = [
-    { key: "open", label: "Open", href: "/admin/cases", active: !view },
-    { key: "mine", label: "Mine", href: "/admin/cases?view=mine", active: view === "mine" },
-    {
-      key: "resolved",
-      label: "Resolved",
-      href: "/admin/cases?view=resolved",
-      active: view === "resolved",
-    },
-    {
-      key: "disputes",
-      label: "Disputes",
-      href: `/admin/cases?kind=dispute${view ? `&view=${view}` : ""}`,
-      active: kind === "dispute",
-    },
-    {
-      key: "reports",
-      label: "Reports",
-      href: `/admin/cases?kind=report${view ? `&view=${view}` : ""}`,
-      active: kind === "report",
-    },
-  ];
+  const href = (nextView: string | undefined, nextKind: string | undefined) => {
+    const params = new URLSearchParams({ ...(nextView ? { view: nextView } : {}), ...(nextKind ? { kind: nextKind } : {}) });
+    return `/admin/cases${params.size ? `?${params}` : ""}`;
+  };
+  const open = view !== "resolved";
+  const unclaimed = rows.filter((row) => !row.assignedTo).length;
+  const oldest = open && rows.length ? Math.max(...rows.map((row) => waitedDays(row.openedAt))) : null;
+  const some = activeKind === "dispute" ? "dispute" : activeKind === "report" ? "report" : "case";
 
   return (
     <>
       <PageHead
-        eyebrow="Operations — cases"
-        title="Work the"
-        mark="queue."
-        sub="Every open dispute and report as a claimable case — claim it so nobody duplicates the investigation, label it so patterns surface, and open the dossier to act."
-      />
+        reveal
+        eyebrow="Cases"
+        figure={oldest != null ? { value: oldest, unit: oldest === 1 ? "day" : "days", label: "the oldest has waited" } : undefined}
+      >
+        <Statement size="s">
+          {view === "resolved" ? (
+            <>
+              <strong>{rows.length} resolved</strong> {rows.length === 1 ? some : `${some}s`}.
+            </>
+          ) : rows.length === 0 ? (
+            <>
+              <strong>Nothing</strong> {view === "mine" ? "is claimed by you." : "is open."}
+            </>
+          ) : view === "mine" ? (
+            <>
+              <strong>{rows.length} claimed by you,</strong> still open.
+            </>
+          ) : (
+            <>
+              <strong>{rows.length} open,</strong> {unclaimed === 0 ? "every one claimed" : unclaimed === rows.length ? "none claimed yet" : `${unclaimed} unclaimed`}.
+            </>
+          )}
+        </Statement>
+        <PageSub keep>
+          Every open dispute and report as a claimable case — claim it so nobody duplicates the investigation, label it so patterns surface, and open the dossier to act.
+        </PageSub>
+      </PageHead>
 
-      <nav className="jumprow" aria-label="Case filters">
-        <SectionLabel>Show</SectionLabel>
-        {filters.map((filter) => (
-          <TextLink key={filter.key} href={filter.href} current={filter.active}>
-            {filter.label}
-          </TextLink>
-        ))}
-      </nav>
+      <div className="mb-4 grid gap-3">
+        <FilterGroup label="Show" ariaLabel="Which cases">
+          <FilterLink selected={!view} href={href(undefined, activeKind)}>
+            Open
+          </FilterLink>
+          <FilterLink selected={view === "mine"} href={href("mine", activeKind)}>
+            Mine
+          </FilterLink>
+          <FilterLink selected={view === "resolved"} href={href("resolved", activeKind)}>
+            Resolved
+          </FilterLink>
+        </FilterGroup>
+        <FilterGroup label="Kind" ariaLabel="Filter by kind">
+          <FilterLink selected={!activeKind} href={href(view, undefined)}>
+            All
+          </FilterLink>
+          <FilterLink selected={activeKind === "dispute"} href={href(view, "dispute")}>
+            Disputes
+          </FilterLink>
+          <FilterLink selected={activeKind === "report"} href={href(view, "report")}>
+            Reports
+          </FilterLink>
+        </FilterGroup>
+      </div>
 
       {rows.length === 0 ? (
         <ConsoleEmpty
-          className="mt-4"
           title="No cases here"
           body="Disputes and reports become cases the moment they open."
         />
       ) : (
-        <RowList className="mt-4">
-          {rows.map((row: OpsCaseRow) => (
-            <div key={row.id} className="jobrow flex flex-wrap items-center gap-x-4 gap-y-2" data-testid="case-row">
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="flex flex-wrap items-center gap-2">
-                  <Badge tone={row.kind === "dispute" ? "live" : "warn"}>
-                    {row.kind}
-                  </Badge>
-                  {row.priority === "high" && <Badge tone="danger">High</Badge>}
-                  <RowTitle href={row.href} className="truncate">
-                    {row.subject}
-                  </RowTitle>
-                </span>
-                <RowMeta as="span">
-                  {row.summary.replaceAll("_", " ")} · opened {days(row.openedAt)}
-                  {row.assignedName ? ` · claimed by ${row.assignedName}` : " · unclaimed"}
-                  {row.labels.length > 0 && ` · ${row.labels.join(", ")}`}
-                </RowMeta>
-              </span>
-              <CaseControls
-                caseId={row.id}
-                claimedByMe={row.assignedTo === ctx.userId}
-                claimed={Boolean(row.assignedTo)}
-                priority={row.priority}
-                labels={row.labels}
-                resolved={row.status === "resolved"}
-              />
-            </div>
+        <RowList>
+          {rows.map((row) => (
+            <QueueRow
+              key={row.id}
+              href={row.href}
+              title={row.subject}
+              who={[
+                row.kind === "dispute" ? "Dispute" : "Report",
+                row.summary.replaceAll("_", " "),
+                row.assignedName ? `claimed by ${row.assignedName}` : row.assignedTo ? "claimed" : "unclaimed",
+                ...(row.labels.length ? [row.labels.join(", ")] : []),
+              ].join(" · ")}
+              age={waited(row.openedAt)}
+              state={caseState(row)}
+              testId="case-row"
+              controls={
+                <CaseControls
+                  caseId={row.id}
+                  claimedByMe={row.assignedTo === ctx.userId}
+                  claimed={Boolean(row.assignedTo)}
+                  priority={row.priority}
+                  labels={row.labels}
+                  resolved={row.status === "resolved"}
+                />
+              }
+            />
           ))}
         </RowList>
       )}

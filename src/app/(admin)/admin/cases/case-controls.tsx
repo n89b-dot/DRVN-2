@@ -92,7 +92,7 @@ export function CaseControls({
     <span className="flex flex-wrap items-center gap-2">
       <form onSubmit={(event) => { event.preventDefault(); void submitClaim(new FormData(event.currentTarget)); }}>
         <HiddenField name="case_id" value={caseId} />
-        <Button type="submit" variant="ghost" loading={claiming} pendingLabel="…">
+        <Button type="submit" loading={claiming} pendingLabel="…">
           {claimedByMe ? "Release" : claimed ? "Take over" : "Claim"}
         </Button>
       </form>
@@ -107,7 +107,7 @@ export function CaseControls({
             <option value="high">high</option>
           </PlainSelect>
           <PlainInput name="labels" defaultValue={labels.join(", ")} placeholder="labels, comma-separated" className="!w-52 !py-1 text-label" aria-label="Labels" />
-          <Button type="submit" variant="ghost" loading={editing} pendingLabel="…">
+          <Button type="submit" loading={editing} pendingLabel="…">
             Save
           </Button>
         </form>

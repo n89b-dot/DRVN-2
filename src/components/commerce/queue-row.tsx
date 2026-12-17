@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { ObjectRow } from "@/components/ui";
@@ -7,6 +8,10 @@ import { ObjectRow } from "@/components/ui";
  * reference, who and why, the person's own words, and at the right the money,
  * how long it has waited and its state. The whole row opens the record; the
  * actions live there, so nothing in the row is a control. Built on ObjectRow.
+ *
+ * `controls` is for a queue's own bookkeeping that moves no money and needs
+ * no reason (claim a case, label it): they sit under the words, the row is
+ * no longer one link, and its title opens the record instead.
  */
 export function QueueRow({
   href,
@@ -17,6 +22,7 @@ export function QueueRow({
   money,
   age,
   state,
+  controls,
   testId,
 }: {
   /** The record this case opens. */
@@ -35,18 +41,26 @@ export function QueueRow({
   age?: ReactNode;
   /** Its state: a StatusChip, the one dot in the row. */
   state?: ReactNode;
+  /** Bookkeeping under the words (Claim, Label); the title then opens the record. */
+  controls?: ReactNode;
   /** A test id for the row ("report-row"). */
   testId?: string;
 }) {
   return (
     <ObjectRow
-      href={href}
+      href={controls ? undefined : href}
       testId={testId}
       className="queuerow"
       actionsUnder
       title={
         <>
-          {title}
+          {controls ? (
+            <Link href={href} className="hover:text-live">
+              {title}
+            </Link>
+          ) : (
+            title
+          )}
           {reference && <span className="queuerow__ref"> {reference}</span>}
         </>
       }
@@ -62,6 +76,7 @@ export function QueueRow({
       }
     >
       {quote && <span className="queuerow__quote">“{quote}”</span>}
+      {controls && <div className="queuerow__controls">{controls}</div>}
     </ObjectRow>
   );
 }

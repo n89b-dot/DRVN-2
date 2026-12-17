@@ -1192,6 +1192,9 @@
     line-height: 1.45;
     color: var(--ink-2);
   }
+  .queuerow__controls {
+    margin-top: 8px;
+  }
   .queuerow__end {
     display: grid;
     justify-items: end;

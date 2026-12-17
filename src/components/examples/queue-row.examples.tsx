@@ -1,5 +1,5 @@
 import { QueueRow, StatusChip } from "@/components/commerce";
-import { RowList } from "@/components/ui";
+import { Button, RowList } from "@/components/ui";
 
 import type { Example, ExampleMeta } from "./types";
 
@@ -37,6 +37,23 @@ export const Bare: Example = {
   render: () => (
     <RowList>
       <QueueRow href="#report-1" title="Recaro Pole Position seat" who="Reported by Kaito · Counterfeit" testId="report-row" />
+    </RowList>
+  ),
+};
+
+export const Controls: Example = {
+  name: "Bookkeeping in the row (a case to claim): the title opens the record",
+  render: () => (
+    <RowList>
+      <QueueRow
+        href="#case-1"
+        title="Recaro Pole Position seat"
+        who="Report · Counterfeit · unclaimed"
+        age="1 day"
+        state={<StatusChip tone="warn">Unclaimed</StatusChip>}
+        controls={<Button type="button">Claim</Button>}
+        testId="case-row"
+      />
     </RowList>
   ),
 };

@@ -43,4 +43,13 @@ describe("QueueRow (Tuner 7.3)", () => {
     expect(html).not.toContain("order__actions");
     expect(html).toContain('data-testid="object-row"');
   });
+
+  it("with controls, the row is not one link: its title opens the record and the controls sit under the words", () => {
+    const html = renderToStaticMarkup(
+      <QueueRow href="/admin/reports" title="Seat" who="Report · unclaimed" testId="case-row" controls={<button type="submit">Claim</button>} />,
+    );
+    expect(html.startsWith('<div class="order order--under queuerow" data-testid="case-row">')).toBe(true);
+    expect(html).toContain('<a href="/admin/reports" class="hover:text-live">Seat</a>');
+    expect(html).toContain('<div class="queuerow__controls"><button type="submit">Claim</button></div>');
+  });
 });
