@@ -69,6 +69,7 @@ import {
   EscalateDisputeButton,
   ReportProblemForm,
 } from "./disputes";
+import { partsTitle, shopReturnState } from "./order-parts";
 import { orderTop, returnStateWord } from "./order-top";
 import { RefundOfferDialog } from "./refund-offer-dialog";
 import { CancelOrder } from "@/features/commerce/cancel-order";
@@ -173,7 +174,7 @@ export default async function OrderDetailPage({
 
   // Round 1: every read that needs only the order and the viewer, at once.
   const [
-    { data: items },
+    { data: items, error: itemsError },
     { data: counterparty },
     { data: reviews },
     { data: payment },
@@ -343,12 +344,17 @@ export default async function OrderDetailPage({
             frozenPolicy.windowDays * 86_400_000,
         )
       : null;
-  const canRequestShopReturn =
-    isBuyer &&
-    !activeReturn &&
-    ["delivered", "completed"].includes(order.status) &&
-    Boolean(shopReturnDeadline) &&
-    new Date().getTime() < (shopReturnDeadline?.getTime() ?? 0);
+  // The parts unread: the policy frozen on them is unread too, which is not
+  // the same as no policy (order-parts.ts).
+  const itemsUnread = Boolean(itemsError) || !items;
+  if (itemsError) reportError("[orders] failed to read an order's parts", { orderId: id, error: itemsError });
+  const shopReturn = shopReturnState({
+    unread: itemsUnread,
+    applies: isBuyer && !activeReturn && ["delivered", "completed"].includes(order.status),
+    deadline: shopReturnDeadline,
+    nowMs: new Date().getTime(),
+  });
+  const canRequestShopReturn = shopReturn === "open";
 
   // "As purchased" (0024/0049): what was frozen onto each part at the sale.
   // A part with nothing frozen says nothing; with none at all, no heading.
@@ -514,7 +520,7 @@ export default async function OrderDetailPage({
         }
       >
         {/* The plain title: what was bought or sold, in ink. */}
-        <Statement>{(items ?? []).length === 1 ? (items![0].title ?? "One part") : `${(items ?? []).length} parts`}</Statement>
+        <Statement>{partsTitle(items, itemsUnread) ?? `Order ${id.slice(0, 8).toUpperCase()}`}</Statement>
       </PageHead>
 
       {placed && (
@@ -876,6 +882,12 @@ export default async function OrderDetailPage({
             <SectionLabel variant="heading">
               What&apos;s on this order
             </SectionLabel>
+            {itemsUnread && (
+              <Note className="mt-2">
+                We couldn&apos;t read this order&apos;s parts just now. The order itself is unaffected.{" "}
+                <TextLink href={`/orders/${id}`}>Try again</TextLink>
+              </Note>
+            )}
             <RowList className="mt-2">
               {(items ?? []).map((item) => (
                 <ObjectRow
@@ -1309,6 +1321,16 @@ export default async function OrderDetailPage({
                 )}
               </Block>
             )}
+
+          {shopReturn === "unknown" && (
+            <Block stagger={5}>
+              <SectionLabel variant="heading">Returns</SectionLabel>
+              <Note className="mt-3">
+                We couldn&apos;t read this order&apos;s return policy just now, so we can&apos;t say whether the shop takes
+                it back. <TextLink href={`/orders/${id}`}>Try again</TextLink>
+              </Note>
+            </Block>
+          )}
 
           {canRequestShopReturn && shopReturnDeadline && frozenPolicy && (
             <Block stagger={5}>
