@@ -8825,6 +8825,7 @@ export type Database = {
           top_offer_cents: number
           total_count: number
           unanswered_questions: number
+          updated_at: string
           view_count: number
           watch_count: number
         }[]

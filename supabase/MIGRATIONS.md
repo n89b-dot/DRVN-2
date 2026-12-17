@@ -49,6 +49,16 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 22 — My listings reads each listing's version with what it shows
+
+`20261222090000_seller_listing_stats_version.sql`. Re-creates one function. Changes no row. `public.seller_listing_stats()` now also returns each listing's `updated_at`, from the same read as the title, price and status the row shows, so Publish and Relist in My listings make live the version the seller saw or nothing. A new result column needs the function dropped first; it is created again as it was otherwise, with the same grants. `supabase/tests/seller_listing_stats_version_guard.sql` checks it.
+
+**Order with the app:** migration first. The app before it ignores the new column; the app after it needs the column to publish from My listings.
+
+| File | Applied to |
+| --- | --- |
+| `20261222090000_seller_listing_stats_version.sql` | not applied |
+
 ## December 20 — a save tells the owner nothing across a block
 
 `20261220190000_save_notice_not_across_block.sql`. Re-creates one function. Changes no row and drops nothing. A save on a member's car, part or profile told them, even when either had blocked the other; a like already didn't. `public.notify_on_save()` now checks for a block either way round before telling the owner, as `public.notify_on_like()` does; the save itself still stands, silently. Its execute right is narrowed to the service role, as notify_on_like's is: it runs only as the saves trigger. `supabase/tests/save_notice_block_guard.sql` checks it.
