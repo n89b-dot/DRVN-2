@@ -23,7 +23,7 @@ describe("OrderNext: where it is, what to do now, by when (7.1a)", () => {
     expect(html).toContain('<span class="onext__unit">days</span>');
     expect(html).toContain("left to dispatch, in business days");
     expect(html).toContain('aria-label="Where this order is"');
-    expect(html).toContain('class="steps list-none p-0 m-0 steps--row onext__steps"');
+    expect(html).toContain('class="steps list-none p-0 steps--row onext__steps"');
   });
 
   it("draws no readout and no actions when there is nothing to do", () => {
