@@ -22,7 +22,7 @@ import {
   photoGridClass,
   PhotoImage,
   PhotoTag,
-  photoTileClass,
+  PhotoTile,
   PlainInput,
   Pressable,
   SectionLabel,
@@ -227,27 +227,23 @@ export function GalleryManager({
                 key={image.id}
                 id={image.id}
                 label={`Photo ${index + 1}`}
-                className={photoTileClass(true)}
+                className="grid content-start gap-2"
               >
-                <Media src={image.url} alt={image.alt ?? "Car photo"} className="h-full w-full" role="thumb" />
+                {/* The photograph stays clear (G-8): its word and its
+                    controls sit in the row beneath it, shown at every
+                    pointer, and the description is written below that. */}
+                <PhotoTile>
+                  <Media src={image.url} alt={image.alt ?? "Car photo"} className="h-full w-full" role="thumb" />
+                </PhotoTile>
 
-                {isCover && (
-                  <PhotoTag aria-hidden="true">Cover</PhotoTag>
-                )}
-
-                {/* Hover-only controls were unreachable by keyboard and invisible on
-                    touch. focus-within keeps them reachable via Tab; the
-                    pointer:coarse fallback keeps them visible on touch devices
-                    that have no hover state at all. */}
-                <PhotoActionBar>
-                  <PhotoActionBar row="group">
-                    <PhotoAction inBar onClick={() => move(index, -1)} disabled={pending || uploading || index === 0} aria-label={`Move photo ${index + 1} earlier`}>
-                      ↑
-                    </PhotoAction>
-                    <PhotoAction inBar onClick={() => move(index, 1)} disabled={pending || uploading || index === ordered.length - 1} aria-label={`Move photo ${index + 1} later`}>
-                      ↓
-                    </PhotoAction>
-                  </PhotoActionBar>
+                <PhotoActionBar row="under">
+                  {isCover && <PhotoTag under aria-hidden="true">Cover</PhotoTag>}
+                  <PhotoAction inBar onClick={() => move(index, -1)} disabled={pending || uploading || index === 0} aria-label={`Move photo ${index + 1} earlier`}>
+                    ↑
+                  </PhotoAction>
+                  <PhotoAction inBar onClick={() => move(index, 1)} disabled={pending || uploading || index === ordered.length - 1} aria-label={`Move photo ${index + 1} later`}>
+                    ↓
+                  </PhotoAction>
                   <PhotoAction inBar onClick={() => {
                       const fd = new FormData();
                       fd.set("car_id", carId);
@@ -256,14 +252,10 @@ export function GalleryManager({
                     }} disabled={pending || uploading || isCover} aria-label={isCover ? `Photo ${index + 1} is the cover` : `Set photo ${index + 1} as cover`}>
                     ★
                   </PhotoAction>
-                </PhotoActionBar>
-
-                <PhotoActionBar row="second">
                   <PhotoAction inBar onClick={() => setEditingAlt(editingAlt === image.id ? null : image.id)} aria-label={`Edit description for photo ${index + 1}`}>
                     ✎
                   </PhotoAction>
-                  {/* The app's one confirmation idiom — this was a bespoke
-                      inline ✕→✓ two-step, the only such flow in the product. */}
+                  {/* The app's one confirmation idiom. */}
                   <ConfirmDialog
                     title={`Delete photo ${index + 1}?`}
                     consequences={[
@@ -423,7 +415,7 @@ function AltEditor({ image, carId, onSaved }: { image: CarImage; carId: string; 
       try { const result = await updateCarImageAlt(data); if (result.error) setError(result.error); else onSaved(); }
       catch { setError("Couldn't save the description. Try again."); }
     });
-  }} className="absolute inset-x-0 bottom-0 z-20 grid gap-1 bg-canvas-2 p-1">
+  }} className="grid gap-1">
     <label htmlFor={`alt-${image.id}`} className="sr-only">Photo description</label>
     <PlainInput id={`alt-${image.id}`} name="alt" aria-invalid={error ? true : undefined} aria-describedby={error ? `alt-${image.id}-err` : undefined} value={alt} onChange={event => setAlt(event.target.value)} maxLength={200} readOnly={pending} placeholder="Describe this photo" className="max-w-none text-label pointer-coarse:min-h-10 pointer-coarse:text-body" autoFocus />
     <Button type="submit" variant="quiet" loading={pending} pendingLabel="Saving…">Save</Button>

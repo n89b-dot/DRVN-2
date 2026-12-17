@@ -461,9 +461,9 @@ Things a person presses.
 
 ### PhotoActionBar
 
-- **Job:** A row of PhotoActions over a photo, shown on hover and focus and always on a touch screen. `top` runs across the top edge, `second` sits below it on the right, `group` keeps a few together inside a bar.
-- **Use it for:** The control rows on an editable photo tile (the tile needs the `group` class).
-- **Not for:** One action alone in the corner — PhotoAction without a bar.
+- **Job:** A row of PhotoActions. `under` is the row beneath a car's photo, always shown, with the photo's tag first, so nothing sits on the photograph. The others lie over a part's photo, shown on hover and focus and always on a touch screen: `top` runs across the top edge, `second` sits below it on the right, `group` keeps a few together inside a bar.
+- **Use it for:** The controls of a car's photo being edited (`under`); the control rows on an editable part photo tile (the tile needs the `group` class).
+- **Not for:** One action alone in the corner — PhotoAction without a bar. Controls laid over a car's photograph — use `under`.
 - **Built from:** no other shared component
 - **Used by:** components [SellForm](#sellform); pages `/garage/[id]/edit`
 - **Import:** `@/components/ui` (Actions)
@@ -1283,7 +1283,7 @@ Member photos, galleries and uploads.
 
 ### PhotoTag
 
-- **Job:** The small mono word on a photo's corner: "Cover", "Uploading…".
+- **Job:** The small word on a photo's corner: "Cover", "Uploading…". `under` sets it in the row beneath the photo (PhotoActionBar `under`).
 - **Use it for:** A state of one photo in a PhotoGrid.
 - **Built from:** no other shared component
 - **Used by:** components [SellForm](#sellform); pages `/garage/[id]/edit`
@@ -1294,7 +1294,7 @@ Member photos, galleries and uploads.
 - **Job:** One photo in a PhotoGrid. With `href` it opens the full photo in a new tab; `as="span"` sits inline; `editing` lets it show its PhotoActionBars. `photoTileClass` gives the class to SortableItem.
 - **Use it for:** Each photo in a PhotoGrid, and a photo about to be attached.
 - **Built from:** no other shared component
-- **Used by:** components [SellForm](#sellform); pages `/admin/orders/[id]`, `/orders/[id]`
+- **Used by:** components [SellForm](#sellform); pages `/admin/orders/[id]`, `/garage/[id]/edit`, `/orders/[id]`
 - **Import:** `@/components/ui` (Photos)
 
 ### SortableGrid

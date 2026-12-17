@@ -507,6 +507,16 @@
   .thumb__ctl--second {
     top: 48px;
   }
+  /* The row beneath a car's photo: its tag, then its actions, wrapping onto
+     a second line on a narrow tile. The 20px gap keeps the 44px targets of
+     neighbouring 24px badges apart, across and down. */
+  .thumb__under {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    min-height: 40px;
+    padding-inline: 4px;
+  }
   /* A photo's tag ("Cover"): a word on a black pill, not set in capitals. */
   .thumb__tag {
     position: absolute;
@@ -519,6 +529,10 @@
     color: var(--on-ink);
     padding: 2px 8px;
     border-radius: var(--radius-pill);
+  }
+  .thumb__tag--under {
+    position: static;
+    margin-right: auto;
   }
 
   /* ---------- a car's photos: VehicleGallery (src/components/ui/gallery.tsx) ----------
