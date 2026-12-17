@@ -52,6 +52,11 @@
     font-size: var(--text-section);
     white-space: nowrap;
   }
+  /* What a bar's wordmark stands for ("Design & docs"), set off from the
+     dot as the console's name is (.console__name). */
+  .bar__name {
+    margin-left: 8px;
+  }
   .bar__nav {
     display: flex;
     align-items: center;

@@ -54,7 +54,8 @@ export function DocsBar({ initialNight = false }: { initialNight?: boolean }) {
     <header className="bar">
       <div className="bar__inner">
         <Link className="bar__logo" href="/docs" aria-label="DRVN docs home">
-          <Wordmark /> <span className="microlabel">Design &amp; docs</span>
+          <Wordmark />
+          <span className="microlabel bar__name">Design &amp; docs</span>
         </Link>
 
         <nav className="bar__nav" aria-label="Documentation">
