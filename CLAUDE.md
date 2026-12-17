@@ -4,7 +4,7 @@
 
 The product definition is `docs/PRD.md`. It is kept current: when a ruling changes something, rewrite the sentence, never append an amendment. Why things were decided is in `docs/decisions/`. DRVN is the marketplace for parts for modified cars; the community is added later, so nothing starts, shows or links to a post, a comment or a feed. Only a member can be followed, not a car. Never claim more fit than a listing's own fitment shows. Its "Not being built" and "Parked" lists are rulings: do not re-propose them. Earlier PRDs are history.
 
-The design system is `DESIGN.md` (Tuner, decided 2026-12-15, `docs/decisions/tuner-design-system.md`). Read it before any UI work. Where `docs/site/` disagrees with it about design, `DESIGN.md` wins. The app is being moved onto it by `docs/plans/2026-12-tuner-build.md`; until a page has moved it shows the older look.
+The design system is `DESIGN.md` (Tuner, decided 2026-12-15, `docs/decisions/tuner-design-system.md`). Read it before any UI work. Where `docs/site/` disagrees with it about design, `DESIGN.md` wins. The app is on this system.
 
 The agent and the car-and-parts graph (PRD, "The agent") were built to a plan that is in git history. The shapes every phase built to (who the agent acts for, capabilities, lock order, the floor and snapshot rules) are fixed in `docs/decisions/agent-foundations.md`. One agent per member; rules set prices, never the model; every task works without it. The agent is off at launch and has no tab or rail row; it is opened from Selling. The phone's bottom bar (N-7) is Home · Marketplace · List a part · Garage · Messages, as icons.
 
