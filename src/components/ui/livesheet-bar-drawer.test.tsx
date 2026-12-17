@@ -36,6 +36,14 @@ afterEach(() => {
 
 /** The phone menu has its own Close, and closing hands focus back (round 9, 30). */
 describe("the phone menu", () => {
+  it("says its button is not ready while the page is drawn on the server, and is once live", async () => {
+    const { renderToString } = await import("react-dom/server");
+    const html = renderToString(<LivesheetBar signedIn me={{ name: "Kaito", avatarUrl: null }} />);
+    expect(/<button[^>]*aria-controls="phone-menu"[^>]*>/.exec(html)?.[0]).toMatch(/aria-disabled="true"/);
+    act(() => root.render(<LivesheetBar signedIn me={{ name: "Kaito", avatarUrl: null }} />));
+    expect(host.querySelector('[aria-controls="phone-menu"]')!.hasAttribute("aria-disabled")).toBe(false);
+  });
+
   it("closes from a labelled button inside it, and focus goes back to the button that opened it", () => {
     act(() => root.render(<LivesheetBar signedIn me={{ name: "Kaito", avatarUrl: null }} />));
     const opener = host.querySelector<HTMLButtonElement>('[aria-controls="phone-menu"]')!;

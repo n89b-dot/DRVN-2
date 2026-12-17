@@ -11,6 +11,7 @@ import {
 } from "react";
 
 import { cx } from "@/lib/format";
+import { useHydrated } from "@/lib/hooks/useHydrated";
 import { turnTheme, useNight } from "@/lib/theme-turn";
 import { ButtonLink } from "./button";
 import { Avatar } from "./primitives";
@@ -155,6 +156,9 @@ export function LivesheetBar({
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  // The menu button does nothing until the page is live: it says so, so a
+  // press is not lost without a word (round 9).
+  const live = useHydrated();
   const [searching, setSearching] = useState(false);
   const drawerRef = useRef<HTMLDivElement>(null);
   const menuBtnRef = useRef<HTMLButtonElement>(null);
@@ -409,6 +413,7 @@ export function LivesheetBar({
               type="button"
               className={cx("topbar__ico topbar__menubtn", open && "is-open")}
               onClick={() => setOpen((o) => !o)}
+              aria-disabled={live ? undefined : true}
               aria-expanded={open}
               aria-controls="phone-menu"
               aria-haspopup="dialog"

@@ -60,13 +60,11 @@ async function visit(
 }
 
 async function openMenu(page: Page) {
+  // The button says it is not ready until the page is live, so the press
+  // waits for that rather than landing on a button that does nothing.
+  await page.getByRole("button", { name: "Open the menu" }).click();
   const menu = page.getByRole("dialog", { name: "Menu", exact: true });
-  // A press before the page has hydrated does nothing (seen once in
-  // Firefox): press again until the menu opens.
-  await expect(async () => {
-    if (!(await menu.isVisible())) await page.getByRole("button", { name: "Open the menu" }).click();
-    await expect(menu).toBeVisible({ timeout: 2_000 });
-  }).toPass({ timeout: 15_000 });
+  await expect(menu).toBeVisible();
   return menu;
 }
 

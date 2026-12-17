@@ -2227,7 +2227,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     layer: "primitive",
     category: "loading",
     status: "active",
-    description: "Two-column PDP placeholder (media + purchase rail).",
+    description: "Two-column PDP placeholder (media + purchase rail). With `share` (the part's `partPhotoName`) its photo frame carries the photo's name, so a card's photo grows into it as the part's page starts loading (SharedPhoto).",
     use: "loading.tsx for listing detail.",
   },
   {

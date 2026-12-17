@@ -195,7 +195,7 @@ The frame every page sits in, its heading, and how things arrive on screen.
 - **Use it for:** The part card's photo on Home and the Marketplace (PartCard `share`) and the first photo on the part's page (Gallery `share`).
 - **Not for:** A photo that can be on the page twice under one name (a rail, a list that repeats a part): the browser drops the whole movement.
 - **Built from:** no other shared component
-- **Used by:** components [Gallery](#gallery), [PartCard](#partcard)
+- **Used by:** components [Gallery](#gallery), [PartCard](#partcard), [SkeletonPdp](#skeletonpdp)
 - **Import:** `@/components/ui` (Page frame)
 
 ### SplitView
@@ -1079,9 +1079,9 @@ What a person is told after an action, when there is nothing to show, and while 
 
 ### SkeletonPdp
 
-- **Job:** Two-column PDP placeholder (media + purchase rail).
+- **Job:** Two-column PDP placeholder (media + purchase rail). With `share` (the part's `partPhotoName`) its photo frame carries the photo's name, so a card's photo grows into it as the part's page starts loading (SharedPhoto).
 - **Use it for:** loading.tsx for listing detail.
-- **Built from:** [Block](#block)
+- **Built from:** [Block](#block), [SharedPhoto](#sharedphoto)
 - **Used by:** pages `/listings/[id]`
 - **Import:** `@/components/ui` (Notes and loading)
 
