@@ -131,7 +131,9 @@ for (const vp of VIEWPORTS) {
           scale: "css",
           mask,
         });
-        await expect(page).toHaveScreenshot(`${name}.png`, { animations: "disabled", mask, maxDiffPixelRatio: 0.02 });
+        // 0.2% of the picture: room for a few anti-aliased edges, not for a
+        // moved line (2% let a whole row of text change unseen).
+        await expect(page).toHaveScreenshot(`${name}.png`, { animations: "disabled", mask, maxDiffPixelRatio: 0.002 });
       });
     }
   });

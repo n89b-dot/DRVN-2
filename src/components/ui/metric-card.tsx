@@ -50,7 +50,7 @@ export function MetricCard({
   return (
     <Block href={href} stagger={stagger} className={cx(footer ? "flex flex-col" : undefined, className)}>
       <SectionLabel variant={live ? "attention" : "label"}>{label}</SectionLabel>
-      <p className={cx("num-giant mt-1", blank && "num-giant--blank", valueLive && !blank && "text-live")} title={valueTitle}>
+      <p className={cx("num-giant mt-1", blank && "num-giant--blank", valueLive && !blank && "text-ink")} title={valueTitle}>
         {value}
       </p>
       {children}

@@ -7,23 +7,12 @@
     background: none;
     overflow: visible;
   }
-  [data-hero] .callout {
-    position: static;
-    display: inline-flex;
-    gap: 8px;
-    margin: 8px 8px 0 0;
-    box-shadow: none;
-    background: var(--tile-2);
-  }
   [data-hero] video,
   [data-hero] img {
     position: static;
     height: auto;
     aspect-ratio: 16/10;
-    border-radius: var(--r);
-  }
-  [data-hero] .callout__leader {
-    display: none;
+    border-radius: var(--r-block);
   }
   .bline {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -50,39 +39,6 @@
   .bline--ctl textarea.ctl {
     grid-column: 1 / -1;
   }
-  .bline__checks {
-    grid-row: auto;
-    grid-column: 1 / -1;
-    justify-content: flex-start;
-  }
-  .bline--own {
-    grid-template-columns: 1fr auto auto;
-  }
-  .bline--own .bline__label {
-    grid-column: 1 / -1;
-  }
-  .bline--own .bline__val,
-  .bline--own .bline__note {
-    grid-column: 1;
-  }
-  .bline--own .chip {
-    grid-row: 2;
-    grid-column: 2;
-  }
-  .bline--own .relbtn {
-    grid-row: 2;
-    grid-column: 3;
-  }
-  .savebar {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    border-radius: 0;
-    margin: 0;
-    /* Bottom-surface contract: safe-area on the bar itself… */
-    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
-  }
 }
 
 @media (max-width: 980px) {
@@ -93,26 +49,15 @@
   .deck--three {
     grid-template-columns: 1fr;
   }
-  .callout {
-    font-size: var(--text-label);
-    padding: 8px 12px;
-  }
 }
 
-/* The admin console's and the docs' bar (the app's own frame is in
-   02-shell.css and switches at 900/901px). Compact bar: below 1080px the full register (6 links + 3 icons + the
-   lighting switch) wraps the bar onto a second row, so it moves into the
-   index instead. Measured, not guessed — 1080px is the last width that fits. */
+/* The docs' bar (the app's own frame is in 02-shell.css and switches at
+   900/901px). Below 1080px the bar keeps only its icons. */
 @media (max-width: 1080px) {
-  /* Text links collapse into the index. The icon furniture and the lighting
-     switch stay to hand in the bar — they're one tap each, not navigation. */
-  .bar__nav .bar__link--text,
-  .bar__nav .bar__cta {
+  /* The text links drop out; the icon furniture and the lighting switch stay
+     to hand in the bar. */
+  .bar__nav .bar__link--text {
     display: none;
-  }
-  .indexbtn {
-    display: inline-flex;
-    margin-left: 4px;
   }
   .bar__nav {
     gap: 2px;
@@ -141,27 +86,10 @@
     width: var(--touch);
     height: var(--touch);
   }
-  /* From here down the bar is icon furniture — Settings has already folded
-     into the index, so the trigger sheds its label too and the folded rules
-     alone say "index". The accessible name still reads "Open/Close the
-     index", so nothing is lost to a screen reader. */
-  .indexbtn {
-    flex: none;
-    width: var(--touch);
-    height: var(--touch);
-    padding: 0;
-    /* the button is inline-flex, so centring needs both axes named —
-       place-items alone leaves justify-content at flex-start */
-    align-items: center;
-    justify-content: center;
-    gap: 0;
-  }
-  .indexbtn__label {
-    display: none;
-  }
 
   .deck--kpi {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
   }
   /* The first column is the thumbnail's own width (.order__img is 56px);
      at 44px every row's photo ran 12px into its title. */
@@ -242,9 +170,6 @@
     grid-template-columns: repeat(7, 1fr);
     gap: 4px;
   }
-  .week__day b {
-    font-size: var(--text-body);
-  }
   .field--row {
     grid-template-columns: 1fr;
   }
@@ -267,10 +192,6 @@
    the grid reads as four facts rather than a dense panel. Action metrics
    keep their live styling. */
 @media (max-width: 640px) {
-  .deck--kpi {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
   .deck--kpi .tile {
     padding: 16px 16px 12px;
     min-width: 0;
@@ -327,39 +248,17 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pagehead h1 .live-word::after {
-    transform: none;
-    transition: none;
-  }
   .dimline-h,
   .is-in .dimline-h {
     transform: none;
     transition: none;
   }
   .bar__link .dot,
-  .capsule .dot,
   .livedim--live .microlabel::after {
     animation: none;
   }
   .is-loading .gbar,
   .is-loading .gbox {
     animation: none;
-  }
-  /* the index arrives drawn, not drawing */
-  .indexsheet,
-  .indexwrap.is-open .indexsheet {
-    clip-path: none;
-    transition: none;
-  }
-  .indexrow,
-  .indexwrap.is-open .indexrow,
-  .index__foot,
-  .indexwrap.is-open .index__foot {
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
-  .indexbtn__rules i {
-    transition: none;
   }
 }

@@ -34,15 +34,10 @@ export const Revealed: Example = {
   render: () => <PageHead reveal eyebrow="Marketplace" title="Used parts off modified cars" />,
 };
 
-export const Marked: Example = {
-  name: "A marked last word",
-  render: () => <PageHead reveal eyebrow="Sell" title="List a" mark="part." sub="Link it to a car in your garage and buyers see the build it came off." />,
-};
-
 export const Task: Example = {
   name: "A task head, its sub line kept on a phone",
   render: () => (
-    <PageHead task eyebrow="Orders" title="Track what's" mark="in flight." sub="Purchases and sales, with dispatch and delivery dates as they land." keepSub />
+    <PageHead task eyebrow="Orders" title="Orders" sub="Purchases and sales, with dispatch and delivery dates as they land." keepSub />
   ),
 };
 

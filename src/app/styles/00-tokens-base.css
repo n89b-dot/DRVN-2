@@ -32,23 +32,9 @@
   --color-panel-ink: var(--panel-ink);
   --color-panel-tone: var(--panel-tone);
 
-  /* Older names, still used by pages until phase 3 gives each piece its
-     Tuner shape. Each is a Tuner value: paper is the canvas, a tile is a
-     raised block, dim is the small grey, live is black (what is chosen or
-     next), and the image fallback is canvas-3. */
-  --color-paper: var(--canvas);
-  --color-paper-deep: var(--canvas-2);
-  --color-tile: var(--raised);
-  --color-tile-2: var(--canvas-2);
-  --color-dim: var(--dim);
-  --color-live: var(--live);
-  --color-img-fallback: var(--img-fallback);
-
   /* One typeface: Inter Tight, from the app's own files (next/font, in
-     src/app/layout.tsx). `font-mono` and `--mono` are the same face until
-     phase 3 takes the last mono labels away. */
+     src/app/layout.tsx). */
   --font-sans: var(--font-inter-tight), -apple-system, "Helvetica Neue", sans-serif;
-  --font-mono: var(--font-inter-tight), -apple-system, "Helvetica Neue", sans-serif;
 
   /* Text sizes — the only font sizes in the product. Every stylesheet rule
      and every page draws its size from this list, by name; a size typed as a
@@ -107,14 +93,12 @@
   /* Sizes on their way to a job: the job, then the size. */
   --text-title-26: 26px;
   --text-price-22: 22px;
-  --text-price-20: 20px;
   --text-title-22: 22px;
   --text-body-17: 17px;
   --text-body-15: 15px;
   --text-small-13: 13px;
   --text-label-11: 11px;
   --text-label-10: 10px;
-  --text-label-9: 9px;
   /* Relative to the text around them: an id set smaller inside a name. */
   --text-small-relative: 0.88em;
 
@@ -136,12 +120,6 @@
   --radius-block: 24px; /* blocks, cards, the panel */
   --radius-photo: 16px; /* a photo inside a block */
   --radius-field: 12px; /* fields, thumbnails */
-  /* Older names, until phase 3: a plate or tile is a block, a control is a
-     field until its piece becomes a pill, a chip and a meter are pills. */
-  --radius-r: var(--radius-block);
-  --radius-ctl: var(--radius-field);
-  --radius-chip: var(--radius-pill);
-  --radius-meter: var(--radius-pill);
 
   /* Movement curves (DESIGN.md, "Movement"), mirrored in src/lib/motion.
      Large things settle: no overshoot. Small things spring: 4% past and
@@ -213,40 +191,16 @@
      dark theme's own photo filter can't put its colour back. */
   --photo-filter-gone: grayscale(1);
 
-  /* Older names, still used by the stylesheet until phase 3 gives each
-     piece its Tuner shape. Each is a Tuner value, so a page that has not
-     moved yet shows Tuner's colours in its old arrangement. `--live` was
-     "chosen, here, next, hover, focus" and is black now; the red marks it
-     drew (unread dots, the wordmark) use --signal, and errors --danger. */
-  --paper: var(--canvas);
-  --paper-deep: var(--canvas-2);
-  --tile: var(--raised);
-  --tile-2: var(--canvas-2);
-  --dim: var(--ink-3);
+  /* Lines and washes with no DESIGN.md name of their own: a dimension or
+     leader line, a soft rule, and the faint grey behind a quiet control. */
   --dimline: rgba(11, 11, 11, 0.28); /* dimension and leader lines only */
-  --live: var(--ink);
-  --live-text: var(--ink);
-  --ok-text: var(--ok);
-  --warn-text: var(--warn);
-  --info-text: var(--info);
-  --img-fallback: var(--canvas-3);
-  --ghost-hover: var(--canvas-3);
   --rule-soft: rgba(11, 11, 11, 0.07);
-  --rule-mid: var(--hair);
   --ghost: rgba(11, 11, 11, 0.055);
   --ghost-strong: rgba(11, 11, 11, 0.1);
-
-  --sans: var(--font-sans);
-  --mono: var(--font-mono);
 
   --r-pill: var(--radius-pill);
   --r-block: var(--radius-block);
   --r-field: var(--radius-field);
-  /* Older names, until phase 3 (see --radius-r above). */
-  --r: var(--r-block);
-  --r-ctl: var(--r-field);
-  --r-chip: var(--r-pill);
-  --r-meter: var(--r-pill);
 
   /* Movement times (DESIGN.md, "Movement"), mirrored in src/lib/motion.
      A press goes down in 80ms to 96% and springs back in 180ms. What leaves
@@ -263,10 +217,7 @@
   /* A rolling figure turns its units first, each column this much after
      the one to its right, as a real counter turns. */
   --t-roll-step: 45ms;
-  /* Older names, until phase 3 gives each piece its Tuner movement. */
-  --spring: var(--ease-settle);
-  --t-fast: var(--t-fade-out);
-  --t-move: var(--t-settle);
+  /* A dimension line drawing itself in. */
   --t-draw: 650ms;
 
   /* Content is at most 1240px wide (DESIGN.md, "Layout"). */
@@ -348,23 +299,6 @@
   --ghost-strong: rgba(243, 243, 241, 0.11);
 }
 
-/* `--live` remains the accent fill/border token. Tailwind's generated
-   `text-live` utility otherwise paints that same fill hue as small text,
-   which misses AA on recessed day surfaces. Text states use the separately
-   audited text token in base, important, hover, and group-hover forms. */
-.text-live {
-  color: var(--live-text);
-}
-.\!text-live {
-  color: var(--live-text) !important;
-}
-@media (hover: hover) {
-  .hover\:text-live:hover,
-  .group:hover .group-hover\:text-live {
-    color: var(--live-text);
-  }
-}
-
 [data-theme="dark"] img,
 [data-theme="dark"] video {
   filter: var(--photo-filter);
@@ -386,7 +320,7 @@ html {
 }
 
 body {
-  font-family: var(--sans);
+  font-family: var(--font-sans);
   font-size: var(--text-body);
   line-height: var(--text-body--line-height);
   letter-spacing: var(--text-body--letter-spacing);
@@ -397,7 +331,7 @@ body {
 }
 
 ::selection {
-  background: var(--live);
+  background: var(--ink);
   color: var(--on-ink);
 }
 

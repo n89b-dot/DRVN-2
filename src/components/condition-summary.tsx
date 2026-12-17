@@ -98,12 +98,12 @@ export function ConditionSummary({
       {(snapshot.grade || snapshot.condition) && (
         <p className="mt-2 text-body">
           {snapshot.grade && <Badge tone="ok">{gradeLabel(snapshot.grade)}</Badge>}{" "}
-          {snapshot.grade && <span className="text-dim">{gradeMeaning(snapshot.grade)}</span>}
+          {snapshot.grade && <span className="text-ink-3">{gradeMeaning(snapshot.grade)}</span>}
           {!snapshot.grade && snapshot.condition && (
             <Badge tone="muted">{conditionLabel(snapshot.condition)}</Badge>
           )}
           {snapshot.grade && snapshot.condition && (
-            <span className="text-dim"> · {conditionLabel(snapshot.condition)}</span>
+            <span className="text-ink-3"> · {conditionLabel(snapshot.condition)}</span>
           )}
         </p>
       )}

@@ -27,7 +27,7 @@ function ReorderCars() {
           const car = byId.get(id)!;
           return (
             <SortableItem key={id} id={id} label={`${car.name}, position ${index + 1}`} className="flex items-center gap-3">
-              <Media src={car.photo} alt={car.name} role="row" className="h-12 w-16 shrink-0 rounded-ctl" />
+              <Media src={car.photo} alt={car.name} role="row" className="h-12 w-16 shrink-0 rounded-field" />
               <span className="min-w-0">{car.name}</span>
             </SortableItem>
           );

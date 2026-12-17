@@ -12,8 +12,8 @@ import { exampleFileName, examplesOf, type ExampleModule } from "./types";
 
 /**
  * Every shared component has an example, and every example draws the real
- * component (row 1.4 of docs/plans/2026-12-tuner-build.md). `/docs/components`
- * draws the whole board from these files, so this is what keeps it complete.
+ * component. `/docs/components` draws the whole board from these files, so
+ * this is what keeps it complete.
  */
 
 vi.mock("next/navigation", () => ({
@@ -36,7 +36,7 @@ const SHARED = COMPONENT_REGISTRY.filter((entry) => entry.layer !== "feature");
 const exampleFiles = readdirSync(DIR).filter((file) => file.endsWith(".examples.tsx"));
 
 /** Names a stylesheet defines that are also layout utilities, which an example may use. */
-const UTILITIES = new Set(["hidden", "group", "group-hover", "text-body", "text-dim", "text-live"]);
+const UTILITIES = new Set(["hidden", "group", "group-hover", "text-body", "text-ink-3", "text-ink"]);
 
 /** Every class name a stylesheet defines: a component's style names. */
 function stylesheetClasses(): Set<string> {

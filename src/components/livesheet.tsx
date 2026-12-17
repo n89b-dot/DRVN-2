@@ -38,9 +38,9 @@ import { SectionLabel } from "@/components/ui/section-label";
 /* Rv — Livesheet spring reveal, staggered per index.                 */
 /* Motion for React drives the rise/fade (shared `reveal` recipe);    */
 /* the `is-in` class is still applied at the same moment because the  */
-/* drafting cascade keys off it in CSS (.is-in .dimline-h draws, the  */
-/* pagehead live-word underline sweeps, gsheet dimension spines pull  */
-/* in). One state, two renderers — never two timelines.               */
+/* drafting cascade keys off it in CSS (.is-in .dimline-h draws,      */
+/* gsheet dimension spines pull in). One state, two renderers — never */
+/* two timelines.                                                     */
 /* ------------------------------------------------------------------ */
 
 export function Rv({

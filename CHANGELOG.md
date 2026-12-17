@@ -5,7 +5,7 @@
 Neil's rulings of 15 December, recorded in [`docs/decisions/tuner-design-system.md`](docs/decisions/tuner-design-system.md). Documents only; no page has changed yet.
 - **`DESIGN.md`** describes Tuner: the values in both themes, the pieces, how things move, and the rule that a page uses a component when one exists. It replaces the rule that the typeface, accent and light theme do not change.
 - **`docs/PRD.md`** is the one product definition. It is rewritten in place from now on, never amended. It replaces the December PRD, which stays as history. Requirement ids keep their meaning; the retired ones are listed at its end.
-- **`docs/plans/2026-12-tuner-build.md`** is the order of the work that moves the app onto it.
+- **[`docs/decisions/tuner-design-system.md`](docs/decisions/tuner-design-system.md)** records the move onto it.
 
 ## 2026-12-08 — The admin log holds no removed post, and the wordmark stands alone
 

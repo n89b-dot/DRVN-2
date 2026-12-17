@@ -104,7 +104,6 @@ const RECIPE_COMPONENT: Record<string, string> = {
   sheet__row: "SummaryLine",
   sheet__total: "SummaryLine total",
   sheet__actions: "DialogActions",
-  "live-word": "PageHead mark (or TitleMark outside a page head)",
   "pagehead--task": "PageHead task",
   pagehead__sub: "PageHead sub (or PageSub)",
   sub: "PageHead sub (or PageSub)",

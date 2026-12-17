@@ -1,11 +1,11 @@
 /**
  * DRVN mechanical governance ESLint plugin.
  *
- * Checks rules that CLAUDE.md and docs/site/rules.md state in prose, so a breach
+ * Checks rules that CLAUDE.md and DESIGN.md state in prose, so a breach
  * fails lint instead of waiting for a reader to notice:
  * - drvn/no-removed-product-routes: bans links/navigations to removed /explore, /posts, /api/explore routes
  * - drvn/no-hardcoded-hex: bans hardcoded hex colors in Tailwind arbitrary classes and inline style props
- * - drvn/no-banned-visual-utilities: bans Tailwind gradients and box-shadow utilities (Livesheet uses tone + --scrim)
+ * - drvn/no-banned-visual-utilities: bans Tailwind gradients and box-shadow utilities (DESIGN.md: blocks are told apart by colour, not shadows)
  * - drvn/no-server-imports-in-components: keeps server actions, Supabase server/admin clients, and Stripe out of src/components/{ui,commerce}
  * - drvn/no-bare-controls: page code draws no bare <button>, <input>, <select> or <textarea> (nor motion.button and kin); it uses the shared components
  */

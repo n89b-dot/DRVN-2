@@ -19,7 +19,7 @@ export function OffersHead({ waiting, as }: { waiting: number | null; as: "h1" |
         Offers
       </Statement>
       {/* On a phone the line goes, so the first offer lands high. */}
-      <p className="hidden text-body text-dim sm:block">Answer what&apos;s come in, track what you&apos;ve sent, open any thread.</p>
+      <p className="hidden text-body text-ink-3 sm:block">Answer what&apos;s come in, track what you&apos;ve sent, open any thread.</p>
     </header>
   );
 }

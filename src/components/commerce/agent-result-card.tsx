@@ -40,7 +40,7 @@ export function AgentResultCard({
           media={image}
           mediaHref={image ? href : undefined}
           title={
-            <Link href={href} className="hover:text-live">
+            <Link href={href} className="hover:text-ink">
               {title}
             </Link>
           }

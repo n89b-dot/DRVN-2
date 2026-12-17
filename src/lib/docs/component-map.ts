@@ -18,8 +18,8 @@ const ROOT = join(__dirname, "..", "..", "..");
 export const MAP_PATH = join(ROOT, "docs", "component-map.md");
 
 /**
- * Components built ahead of the page that first uses them, with the row of
- * docs/plans/2026-12-tuner-build.md that puts each on a page. The "used by
+ * Components built ahead of the page that first uses them, with the piece
+ * of work that puts each on a page. The "used by
  * nothing" check lets these through and nothing else. The list only shrinks:
  * the check fails when a name on it is already used (take it off), and when
  * it is longer than WAITING_FOR_PAGE_MOST, which only goes down.

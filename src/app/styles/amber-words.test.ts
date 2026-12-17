@@ -44,7 +44,7 @@ describe("no word in the warn colour (7.1c, 7.1e)", () => {
   });
 
   it("would catch amber words (the check itself)", () => {
-    const caught = rules(".x { color: var(--warn-text); } .y__ico { color: var(--warn-text); } .z { color: var(--warn); }")
+    const caught = rules(".x { color: var(--warn); } .y__ico { color: var(--warn); } .z { color: var(--warn); }")
       .filter(({ body }) => WARN_WORDS.test(body))
       .filter(({ selector }) => !/__ico\b/.test(selector))
       .map(({ selector }) => selector);

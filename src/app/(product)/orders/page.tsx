@@ -310,7 +310,7 @@ export default async function OrdersPage({
           <RowTitle as="span" className="mt-1 block line-clamp-2">
             {leadTitle}
             {lines.length > 1 && (
-              <span className="text-dim"> + {lines.length - 1} more</span>
+              <span className="text-ink-3"> + {lines.length - 1} more</span>
             )}
           </RowTitle>
           <RowMeta as="span" className="block">

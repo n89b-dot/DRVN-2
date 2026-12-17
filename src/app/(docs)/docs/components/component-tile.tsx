@@ -75,7 +75,7 @@ export function ComponentTile({ entry }: { entry: ComponentTileEntry }) {
         label={
           <span role="heading" aria-level={3} id={`component-${entry.name}-name`}>
             {entry.name}
-            {entry.status !== "active" ? <span className="text-dim"> · {entry.status}</span> : null}
+            {entry.status !== "active" ? <span className="text-ink-3"> · {entry.status}</span> : null}
           </span>
         }
         end={<span className="kv min-w-0 [overflow-wrap:anywhere]">{entry.importPath}</span>}
@@ -83,7 +83,7 @@ export function ComponentTile({ entry }: { entry: ComponentTileEntry }) {
       <p className="text-body">
         <RegistryText text={entry.description} />
       </p>
-      <dl className="mt-2 grid gap-1 text-label leading-relaxed text-dim">
+      <dl className="mt-2 grid gap-1 text-label leading-relaxed text-ink-3">
         <div>
           <dt className="inline font-[600] text-ink">Use it for: </dt>
           <dd className="inline">
@@ -108,7 +108,7 @@ export function ComponentTile({ entry }: { entry: ComponentTileEntry }) {
           const Render = example.render as ComponentType;
           return (
             <figure key={key} className="mt-4 min-w-0">
-              <figcaption className="mb-2 text-label text-dim">{example.name}</figcaption>
+              <figcaption className="mb-2 text-label text-ink-3">{example.name}</figcaption>
               <div className="min-w-0">
                 <ExampleBoundary label={`${entry.name}: ${example.name}`}>
                   <Render />

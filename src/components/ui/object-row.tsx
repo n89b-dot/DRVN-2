@@ -29,7 +29,7 @@ export function RowTitle({
     return (
       <Link
         href={href}
-        className={cx("order__name hover:text-live", className)}
+        className={cx("order__name hover:text-ink", className)}
         {...(rest as Omit<ComponentPropsWithoutRef<"a">, "href">)}
       >
         {children}
@@ -63,7 +63,7 @@ export function RowMeta({
       ...rest,
       className: cx(
         "order__meta",
-        tone === "attention" && "text-live",
+        tone === "attention" && "text-ink",
         tone === "ok" && "text-ok",
         className,
       ),

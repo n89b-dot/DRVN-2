@@ -7,7 +7,7 @@ export default { title: "Actions/PhotoAction", component: PhotoAction } satisfie
 export const Default: Example = {
   name: "Alone, in a photo's corner",
   render: () => (
-    <div className="relative aspect-square w-32 rounded-ctl bg-img-fallback">
+    <div className="relative aspect-square w-32 rounded-field bg-canvas-3">
       <PhotoAction aria-label="Remove photo">✕</PhotoAction>
     </div>
   ),

@@ -9,14 +9,7 @@ import { Icon, Wordmark } from "@/components/ui";
 
 export const DOCS_SECTIONS = [
   { href: "/docs", label: "Overview" },
-  { href: "/docs/brand", label: "Brand" },
-  { href: "/docs/design-system", label: "System" },
-  { href: "/docs/typography", label: "Type" },
   { href: "/docs/components", label: "Components" },
-  { href: "/docs/motion", label: "Motion" },
-  { href: "/docs/patterns", label: "Patterns" },
-  { href: "/docs/rules", label: "Rules" },
-  { href: "/docs/material", label: "Material" },
   { href: "/docs/implementation", label: "Progress" },
 ];
 
@@ -61,7 +54,8 @@ export function DocsBar({ initialNight = false }: { initialNight?: boolean }) {
     <header className="bar">
       <div className="bar__inner">
         <Link className="bar__logo" href="/docs" aria-label="DRVN docs home">
-          <Wordmark /> <span className="microlabel">Design &amp; docs</span>
+          <Wordmark />
+          <span className="microlabel bar__name">Design &amp; docs</span>
         </Link>
 
         <nav className="bar__nav" aria-label="Documentation">

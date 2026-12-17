@@ -24,7 +24,7 @@ function Demo({ disabled = false, loading = false }: { disabled?: boolean; loadi
       loading={loading}
       disabled={disabled}
       onChange={(option) => setValue(option?.id ?? null)}
-      footer={<span className="text-label text-dim">Can&apos;t find it? Manual entry stays available.</span>}
+      footer={<span className="text-label text-ink-3">Can&apos;t find it? Manual entry stays available.</span>}
       hint="Ranked options; aliases match ('toyoda' finds Toyota)."
     />
   );

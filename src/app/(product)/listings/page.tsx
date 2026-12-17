@@ -283,7 +283,7 @@ export default async function SellerListingsPage({
                 </FilterLink>
               ))}
             </FilterGroup>
-            <span className="flex items-center gap-2 text-dim">
+            <span className="flex items-center gap-2 text-ink-3">
               Sort
               <Menu
                 label={`Sorted by ${SORTS.find((s) => s.key === sort)!.label}. Change the order`}

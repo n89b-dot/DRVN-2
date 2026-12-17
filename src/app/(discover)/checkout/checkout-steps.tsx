@@ -642,7 +642,7 @@ export function CheckoutSteps({
                             } />
                           {option.serviceLabel}
                           {option.estDeliveryDays != null && (
-                            <span className="text-dim">
+                            <span className="text-ink-3">
                               · ~{option.estDeliveryDays} day
                               {option.estDeliveryDays === 1 ? "" : "s"}
                             </span>

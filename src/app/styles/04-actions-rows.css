@@ -14,7 +14,7 @@
     flex-wrap: nowrap;
     justify-content: center;
     text-align: center;
-    font-family: var(--sans);
+    font-family: var(--font-sans);
     font-size: var(--text-control);
     line-height: var(--text-control--line-height);
     font-weight: var(--text-control--font-weight);
@@ -86,13 +86,13 @@
     flex-wrap: wrap;
     gap: 8px 16px;
     align-items: center;
-    background: var(--tile);
-    border-radius: var(--r);
+    background: var(--raised);
+    border-radius: var(--r-block);
     padding: 16px 20px;
     transition:
-      transform var(--t-move) var(--spring),
-      opacity var(--t-move) ease,
-      background var(--t-fast) ease;
+      transform var(--t-settle) var(--ease-settle),
+      opacity var(--t-settle) ease,
+      background var(--t-fade-out) ease;
   }
   /* ObjectRow `quiet`: one row on a white block, on grey. */
   .order--quiet {
@@ -129,7 +129,7 @@
     height: 48px; /* size */
     border-radius: var(--radius-field);
     overflow: hidden;
-    background: var(--img-fallback);
+    background: var(--canvas-3);
   }
   .order__img img {
     width: 100%;
@@ -144,17 +144,13 @@
   /* The line under a row's name: small, in the second ink (DESIGN.md,
      ink-2 is secondary text). */
   .order__meta {
-    font-family: var(--sans);
+    font-family: var(--font-sans);
     font-variant-numeric: tabular-nums;
     font-size: var(--text-small);
     color: var(--ink-2);
     margin-top: 4px;
     line-height: 1.45;
     max-width: 62ch;
-  }
-  .order__meta .cd {
-    color: var(--live);
-    font-variant-numeric: tabular-nums;
   }
   .order__actions {
     display: flex;
@@ -179,7 +175,7 @@
     opacity: 0.55;
   }
   .order.is-invalid .order__name {
-    color: var(--dim);
+    color: var(--ink-3);
   }
 
   /* ---------- VehicleCard: a car as one whole-row link ----------
@@ -320,9 +316,9 @@
     gap: 4px 16px;
     align-items: center;
     padding: 12px 16px 12px 12px;
-    border-radius: var(--r);
-    background: var(--tile);
-    transition: background var(--t-fast) ease;
+    border-radius: var(--r-block);
+    background: var(--raised);
+    transition: background var(--t-fade-out) ease;
   }
   .stockrow__img {
     grid-area: img;
@@ -331,7 +327,7 @@
     height: 48px; /* size */
     border-radius: var(--radius-field);
     overflow: hidden;
-    background: var(--img-fallback);
+    background: var(--canvas-3);
   }
   .stockrow__part {
     grid-area: part;
@@ -407,7 +403,7 @@
   }
   .rowlist a.order:hover .order__name,
   .rowlist button.order:hover .order__name {
-    color: var(--live);
+    color: var(--ink);
   }
   /* A row that is a button (ObjectRow onClick): the whole row, drawn as the
      other rows are. */
@@ -439,14 +435,14 @@
     color: var(--ink);
   }
   .oround__meta {
-    color: var(--dim);
+    color: var(--ink-3);
     font-variant-numeric: tabular-nums;
   }
   .viaagent {
-    color: var(--dim);
+    color: var(--ink-3);
   }
   .oround__why {
-    color: var(--dim);
+    color: var(--ink-3);
   }
   /* In a list the moves are one dotted line: a dot at each move, dots down
      to the next, no rules between them. */
@@ -510,9 +506,9 @@
     border-top: 1px solid var(--rule-soft);
   }
   .feed time {
-    font-family: var(--mono);
+    font-family: var(--font-sans);
     font-size: var(--text-label);
-    color: var(--dim);
+    color: var(--ink-3);
     flex: none;
     width: 74px;
   }
@@ -534,52 +530,12 @@
       flex: 1 0 100%;
     }
   }
-  .feed .amt {
-    margin-left: auto;
-    /* Reading size, so Plex Sans (mono is for ≤12px labels and data). */
-    font-family: var(--sans);
-    font-variant-numeric: tabular-nums;
-    font-size: var(--text-body);
-    color: var(--ink);
-    font-weight: 500;
-  }
-  .feed .amt--live {
-    color: var(--live);
-  }
 
   /* ---------- week strip ---------- */
   .week {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
     gap: 8px;
-  }
-  .week__day {
-    text-align: center;
-    padding: 12px 4px 12px;
-    border-radius: var(--r-ctl);
-    background: var(--paper-deep);
-  }
-  .week__day .microlabel {
-    display: block;
-    margin-bottom: 4px;
-  }
-  .week__day b {
-    font-size: var(--text-section);
-    font-weight: 600; /* was 650, not a loaded Plex Sans cut */
-    font-variant-numeric: tabular-nums;
-  }
-  .week__day--hot {
-    background: var(--live);
-    color: var(--on-ink);
-  }
-  .week__day--hot .microlabel {
-    color: var(--on-ink);
-    opacity: 0.8;
-  }
-  .week__day--hot .tag {
-    display: block;
-    font-size: var(--text-label);
-    margin-top: 4px;
   }
 
   /* ---------- THE LEDGER — a ruled data table ----------
@@ -591,18 +547,16 @@
     border-collapse: collapse;
   }
   .ledger th {
-    font-family: var(--mono);
+    font-family: var(--font-sans);
     font-size: var(--text-label);
     font-weight: 500;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--dim);
+    color: var(--ink-3);
     text-align: left;
     /* A wider gutter than the old 10px: adjacent heads used to fuse into one
        phrase ("TOP OFFER STATUS"), and the figures beneath needed the same
        rhythm to read as separate measures. */
     padding: 0 24px 16px 0;
-    border-bottom: 1px solid var(--rule-mid);
+    border-bottom: 1px solid var(--hair);
     white-space: nowrap;
   }
   .ledger td {
@@ -611,6 +565,7 @@
     padding: 20px 24px 20px 0;
     border-top: 1px solid var(--rule-soft);
     vertical-align: top;
+    transition: background var(--t-fade-out) ease;
   }
   /* The last column already ends at the table edge; a trailing gutter there
      just strands it away from the plate's own padding. */
@@ -630,18 +585,15 @@
   /* The hover band eases in and keeps the plate's own radius at both ends —
      a square flash cutting across the tile's rounded corners read as a
      rendering glitch, not a hover. */
-  .ledger td {
-    transition: background var(--t-fast) ease;
-  }
   .ledger tbody tr:not(.ledger__detail) > td:first-child {
-    border-radius: var(--r-ctl) 0 0 var(--r-ctl);
+    border-radius: var(--r-field) 0 0 var(--r-field);
   }
   .ledger tbody tr:not(.ledger__detail) > td:last-child {
-    border-radius: 0 var(--r-ctl) var(--r-ctl) 0;
+    border-radius: 0 var(--r-field) var(--r-field) 0;
   }
   /* the row you're looking at lifts by tone, never by shadow */
   .ledger tbody tr.is-open > td {
-    background: var(--tile-2);
+    background: var(--canvas-2);
   }
 
   /* ---------- expandable ledger (the seller's listings) ----------
@@ -686,16 +638,16 @@
     display: inline-flex;
     align-items: baseline;
     gap: 4px;
-    color: var(--dim);
-    transition: color var(--t-fast) ease;
+    color: var(--ink-3);
+    transition: color var(--t-fade-out) ease;
   }
   .ledger__th:hover {
     color: var(--ink);
   }
   .ledger__th .ledger__tharrow {
     opacity: 0;
-    color: var(--live);
-    transition: opacity var(--t-fast) ease;
+    color: var(--ink);
+    transition: opacity var(--t-fade-out) ease;
   }
   .ledger__th:hover .ledger__tharrow {
     opacity: 0.5;
@@ -736,15 +688,13 @@
   .ledger__sub {
     display: block;
     margin-top: 4px;
-    font-family: var(--mono);
+    font-family: var(--font-sans);
     font-size: var(--text-label-11);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
     line-height: 1.3;
     white-space: nowrap;
   }
   .ledger__offershint {
-    color: var(--live);
+    color: var(--ink);
   }
 
   /* The table head disappears below 861px — this row stands in for the
@@ -760,7 +710,7 @@
       flex-wrap: wrap;
       padding-bottom: 12px;
       margin-bottom: 4px;
-      border-bottom: 1px solid var(--rule-mid);
+      border-bottom: 1px solid var(--hair);
     }
   }
   /* The part column holds free text a seller typed; everything to its right is
@@ -817,45 +767,32 @@
   }
 
   .ledger__num {
-    font-family: var(--mono);
+    font-family: var(--font-sans);
     font-size: var(--text-label);
     font-variant-numeric: tabular-nums;
     text-align: right;
     white-space: nowrap;
-  }
-  .ledger__sort {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    color: inherit;
-    transition: color var(--t-fast) ease;
-  }
-  .ledger__sort:hover {
-    color: var(--ink);
-  }
-  .ledger__sort.is-on {
-    color: var(--ink);
   }
   /* The disclosure caret — a drafting tick that turns, not a chevron icon.
      Sized as a real control (the rail's section disclosure grammar): 32px
      box, centred glyph, its own hover plate. At 12px of dim mono it was a
      signpost nobody saw. */
   .ledger__toggle {
-    color: var(--dim);
+    color: var(--ink-3);
     display: grid;
     place-items: center;
     width: 32px;
     height: 32px;
-    border-radius: var(--r-ctl);
+    border-radius: var(--r-field);
     /* The chevron points left at rest, so it starts rotated to point right —
        closed — and turns to point down when open. */
     transition:
-      color var(--t-fast) ease,
-      background var(--t-fast) ease;
+      color var(--t-fade-out) ease,
+      background var(--t-fade-out) ease;
   }
   .ledger__toggle > svg {
     transform: rotate(180deg);
-    transition: transform var(--t-move) var(--spring);
+    transition: transform var(--t-settle) var(--ease-settle);
   }
   .ledger__toggle.is-on > svg {
     transform: rotate(-90deg);
@@ -870,7 +807,7 @@
     color: var(--ink);
   }
   .ledger__toggle.is-on {
-    color: var(--live);
+    color: var(--ink);
   }
   .ledger__detail > td {
     border-top: 0;
@@ -879,10 +816,10 @@
   /* The offer situation on a listing — a decision line and at most two live
      offers, then a hand-off to /offers. Not the negotiation itself. */
   .ledgeroffers__line {
-    font-family: var(--mono);
+    font-family: var(--font-sans);
     font-size: var(--text-label);
     line-height: 1.6;
-    color: var(--dim);
+    color: var(--ink-3);
     padding: 8px 0 2px;
   }
   .ledgeroffers__line b {
@@ -900,7 +837,7 @@
     padding: 8px 2px;
     border-top: 1px solid var(--rule-soft);
     min-height: var(--touch);
-    transition: background var(--t-fast) ease;
+    transition: background var(--t-fade-out) ease;
   }
   .ledgeroffers__row:hover {
     background: var(--ghost);
@@ -913,10 +850,15 @@
        the ledger becomes ruled rows carrying the same figures as labels. */
     .ledger,
     .ledger tbody,
-    .ledger tr,
+    .ledger tr {
+      display: block;
+      width: 100%;
+    }
     .ledger td {
       display: block;
       width: 100%;
+      border-top: 0;
+      padding: 2px 0;
     }
     .ledger thead {
       display: none;
@@ -927,10 +869,6 @@
     }
     .ledger tbody tr:first-child {
       border-top: 0;
-    }
-    .ledger td {
-      border-top: 0;
-      padding: 2px 0;
     }
     .ledger__num {
       text-align: left;
@@ -946,11 +884,10 @@
     }
     .ledger__num::before {
       content: attr(data-label) " ";
-      font-family: var(--mono);
+      font-family: var(--font-sans);
       font-size: var(--text-label);
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--dim);
+      font-weight: 500;
+      color: var(--ink-3);
     }
     /* Stacked, the caret's cell became a stranded one-glyph line above the
        title. It pins to the row's top corner instead — still the disclosure,
@@ -1006,7 +943,6 @@
     .ledger--expand tr.ledger__row > .ledger__num::before {
       display: block;
       font-size: var(--text-label-10);
-      letter-spacing: 0.1em;
       margin-bottom: 2px;
     }
     .ledger--expand tr.ledger__row .ledger__figure {
@@ -1039,17 +975,15 @@
     vertical-align: baseline;
   }
   .spec td:first-child {
-    font-family: var(--mono);
+    font-family: var(--font-sans);
     font-size: var(--text-label);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--dim);
+    font-weight: 500;
+    color: var(--ink-3);
     width: 40%;
   }
   .spec td:last-child {
     text-align: right;
-    /* Reading size, so Plex Sans (mono is for ≤12px labels and data). */
-    font-family: var(--sans);
+    font-family: var(--font-sans);
     font-variant-numeric: tabular-nums;
     font-size: var(--text-body);
   }
@@ -1080,7 +1014,7 @@
     padding-top: 0;
     font-size: var(--text-small-13);
     font-weight: 500;
-    color: var(--dim);
+    color: var(--ink-3);
   }
   .feetable tbody tr {
     border-top: 1px solid var(--rule-soft);
@@ -1093,7 +1027,7 @@
     margin-top: 2px;
     font-size: var(--text-small-13);
     font-weight: 400;
-    color: var(--dim);
+    color: var(--ink-3);
   }
   .feetable .feetable__net {
     font-weight: 600;
@@ -1280,7 +1214,7 @@
     gap: 2px 12px;
     min-height: 48px;
     padding: 12px 16px;
-    border-radius: var(--r-ctl);
+    border-radius: var(--r-field);
     color: var(--ink);
   }
   .settingrow.is-fixed {

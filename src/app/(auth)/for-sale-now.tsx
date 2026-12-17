@@ -46,7 +46,7 @@ export async function ForSaleNow() {
     return (
       <>
         <TileHead as="h2" label="For sale now" />
-        <p className="text-dim">
+        <p className="text-ink-3">
           Couldn&apos;t load the parts for sale. <TextLink href="/marketplace">Open the Marketplace →</TextLink>
         </p>
       </>

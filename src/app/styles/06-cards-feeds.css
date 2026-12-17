@@ -9,20 +9,20 @@
   width: 32px;
   height: 32px;
   margin-left: 8px;
-  border-radius: var(--r-ctl);
+  border-radius: var(--r-field);
   /* Outlined at rest: a filled red square on every card dotted the grid
      with accent and left the page's real primary nothing to stand out
      from. Ink once the part is in the cart (the link to /cart). */
   background: transparent;
-  box-shadow: inset 0 0 0 1px var(--rule-mid);
+  box-shadow: inset 0 0 0 1px var(--hair);
   color: var(--ink);
   flex: none;
   transition:
-    transform var(--t-fast) var(--spring),
-    filter var(--t-fast) ease;
+    transform var(--t-fade-out) var(--ease-settle),
+    filter var(--t-fade-out) ease;
 }
 .cartbtn:hover {
-  background: var(--tile-2);
+  background: var(--canvas-2);
 }
 a.cartbtn {
   background: var(--ink);
@@ -40,17 +40,17 @@ a.cartbtn:hover {
   width: var(--touch);
   height: var(--touch);
   flex: none;
-  border-radius: var(--r-ctl);
+  border-radius: var(--r-field);
   background: transparent;
-  box-shadow: inset 0 0 0 1px var(--rule-mid);
+  box-shadow: inset 0 0 0 1px var(--hair);
   color: var(--ink);
-  transition: background var(--t-fast) ease;
+  transition: background var(--t-fade-out) ease;
 }
 .savebtn:hover {
-  background: var(--tile-2);
+  background: var(--canvas-2);
 }
 .savebtn.is-on {
-  color: var(--live);
+  color: var(--ink);
 }
 .savebtn.is-on .savebtn__ico {
   fill: currentColor;
@@ -116,76 +116,6 @@ a.cartbtn:hover {
     font-size: var(--text-label-11);
   }
 
-  /* The engagement strip — like · comment · share · save at the foot of a
-     card, above its own hairline. Rest state is dim; a fired toggle reads
-     live and fills, the same grammar as every toggle in the sheet. Counts
-     ride beside their icon in mono, small enough to be a notation. */
-  .cardeng {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    margin-top: 16px;
-    padding-top: 12px;
-    border-top: 1px solid var(--rule-soft);
-  }
-  .cardeng--compact {
-    margin-top: 8px;
-    padding-top: 8px;
-  }
-  .cardeng__act {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    min-height: 32px;
-    padding: 0 8px;
-    border-radius: var(--r-ctl);
-    color: var(--dim);
-    transition:
-      color var(--t-fast) ease,
-      background var(--t-fast) ease;
-  }
-  .cardeng__act:first-child {
-    margin-left: -8px; /* icons align with the card's text edge */
-  }
-  .cardeng__act:hover {
-    color: var(--ink);
-    background: var(--ghost);
-  }
-  /* A finger needs a real target: 40px plates on touch screens, the count
-     tight to its icon. */
-  @media (pointer: coarse) {
-    .cardeng__act {
-      min-height: 40px;
-      gap: 4px;
-    }
-    /* Full-width strips get square 40px plates; a wall card's strip is
-       ~150px wide and keeps its tighter spacing so the cart square fits. */
-    .cardeng:not(.cardeng--compact) .cardeng__act {
-      min-width: 40px;
-      justify-content: center;
-    }
-  }
-  .cardeng__act.is-on {
-    color: var(--live);
-  }
-  .cardeng__act.is-on .cardeng__ico {
-    fill: currentColor;
-  }
-  .cardeng__act--end {
-    margin-left: auto;
-    margin-right: -8px;
-  }
-  .cardeng__ico {
-    width: 16px;
-    height: 16px;
-  }
-  .cardeng__count {
-    font-family: var(--mono);
-    font-size: var(--text-label-11);
-    letter-spacing: 0.04em;
-    font-variant-numeric: tabular-nums;
-  }
-
   .filters {
     position: relative;
     isolation: isolate;
@@ -219,7 +149,7 @@ a.cartbtn:hover {
     background: var(--canvas-2);
   }
   .offerrow:focus-visible {
-    outline: 2px solid var(--live);
+    outline: 2px solid var(--ink);
     outline-offset: 2px;
   }
   .offerrow.is-on,
@@ -232,7 +162,7 @@ a.cartbtn:hover {
     height: 80px;
     border-radius: var(--radius-field);
     overflow: hidden;
-    background: var(--img-fallback);
+    background: var(--canvas-3);
   }
   .offerrow__body {
     display: grid;
@@ -478,7 +408,7 @@ a.cartbtn:hover {
     border-radius: var(--radius-pill);
     background: var(--ink);
     color: var(--on-ink);
-    font-family: var(--sans);
+    font-family: var(--font-sans);
     font-size: var(--text-control);
     line-height: var(--text-control--line-height);
     font-weight: var(--text-control--font-weight);
@@ -519,7 +449,7 @@ a.cartbtn:hover {
     min-height: var(--touch);
     padding: 8px 16px;
     border-radius: var(--radius-pill);
-    font-family: var(--sans);
+    font-family: var(--font-sans);
     font-size: var(--text-control);
     line-height: var(--text-control--line-height);
     font-weight: var(--text-control--font-weight);
@@ -1134,7 +1064,7 @@ a.cartbtn:hover {
     margin: 0;
     background: var(--canvas-2);
     color: var(--ink);
-    transition: background var(--t-fast) ease;
+    transition: background var(--t-fade-out) ease;
   }
   .likebtn--round:hover {
     background: var(--canvas-3);
@@ -1465,7 +1395,7 @@ a.cartbtn:hover {
     line-height: 1.2;
     text-align: center;
     text-wrap: balance;
-    transition: color var(--t-fast) var(--ease-fade);
+    transition: color var(--t-fade-out) var(--ease-fade);
   }
   .shapetile:is(:hover, :focus-visible, :active) .shapetile__name {
     color: var(--ink);

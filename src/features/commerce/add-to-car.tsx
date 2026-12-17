@@ -110,7 +110,7 @@ export function AddToCar({
       )}
       <Dialog open={open} onClose={() => setOpen(false)} label={`Add ${title} to a car`}>
         <h2 className="text-section">Which car did it go on?</h2>
-        <p className="text-body text-dim">
+        <p className="text-body text-ink-3">
           It joins that car&apos;s build sheet, recorded as bought on DRVN.
         </p>
         <div className="mt-4 grid gap-2">

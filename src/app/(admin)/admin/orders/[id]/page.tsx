@@ -153,7 +153,7 @@ export default async function AdminOrderPage({
   const title = items[0]?.title ?? `Order ${order.id.slice(0, 8)}`;
   const person = (p: { id: string | null; suspendedAt: string | null } & Parameters<typeof personLabel>[0], facts: string) => (
     <>
-      <Link href={`/admin/users/${p.id}`} className="font-semibold hover:text-live">
+      <Link href={`/admin/users/${p.id}`} className="font-semibold hover:text-ink">
         {personLabel(p)}
       </Link>
       {p.suspendedAt ? (

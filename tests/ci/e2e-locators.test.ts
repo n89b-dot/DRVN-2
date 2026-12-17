@@ -7,9 +7,8 @@ import { describe, expect, it } from "vitest";
  * Browser tests find things the way a person does: by role and accessible
  * name, by label or text, and by `data-testid` only where none of those can
  * say which element is meant. A style name is not a way to find anything:
- * the Tuner build (docs/plans/2026-12-tuner-build.md, row 1.7) changes or
- * removes most of them, and a test that leans on one breaks with the look,
- * not with the behaviour.
+ * a change of look renames or removes it, and a test that leans on one
+ * breaks with the look, not with the behaviour.
  *
  * Refused in e2e/: a class selector (`.order`, `main section.deck`) handed to
  * `locator`, `querySelector(All)`, `$`/`$$`, `$eval`/`$$eval`,
@@ -25,8 +24,8 @@ const E2E = join(ROOT, "e2e");
 const ALLOWED: { file: string; contains: string; why: string }[] = [
   {
     file: "a11y.spec.ts",
-    contains: 'element.className = "text-live"',
-    why: "The exact colour test for live text: it builds its own sample with the class. Row 3.1 replaces it with the button colour test.",
+    contains: 'element.className = "text-ink"',
+    why: "The exact colour test for ink text on canvas-2: it builds its own sample with the class.",
   },
 ];
 

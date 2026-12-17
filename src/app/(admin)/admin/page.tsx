@@ -160,7 +160,7 @@ export default async function AdminOverviewPage() {
             cell: (f) => (
               <>
                 {f.name}
-                {f.note && <span className="text-dim"> · {f.note}</span>}
+                {f.note && <span className="text-ink-3"> · {f.note}</span>}
               </>
             ),
           },

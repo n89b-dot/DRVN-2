@@ -45,9 +45,9 @@ test("live text uses its accessible token on the recessed surface", async ({ pag
   await page.locator("body").evaluate((body) => {
     const element = document.createElement("p");
     element.id = "live-text-surface-regression";
-    element.className = "text-live";
+    element.className = "text-ink";
     element.textContent = "Live status requires readable contrast";
-    element.style.backgroundColor = "var(--paper-deep)";
+    element.style.backgroundColor = "var(--canvas-2)";
     element.style.fontSize = "12px";
     element.style.fontWeight = "400";
     body.append(element);

@@ -338,7 +338,7 @@ function FramingDialog({
           Click where the car is — heroes, cards and thumbnails all keep that point in frame.
           The photo itself is never cropped.
         </FieldHint>
-        <Pressable type="button" className="relative mt-3 block w-full cursor-crosshair overflow-hidden rounded-ctl p-0" aria-label="Pick the focal point" onClick={(event) => {
+        <Pressable type="button" className="relative mt-3 block w-full cursor-crosshair overflow-hidden rounded-field p-0" aria-label="Pick the focal point" onClick={(event) => {
             const rect = event.currentTarget.getBoundingClientRect();
             setPoint({
               x: (event.clientX - rect.left) / rect.width,
@@ -360,7 +360,7 @@ function FramingDialog({
             ["aspect-square", "Thumb"],
           ].map(([ratio, label]) => (
             <figure key={label} className="m-0">
-              <span className={`block overflow-hidden rounded-ctl ${ratio}`}>
+              <span className={`block overflow-hidden rounded-field ${ratio}`}>
                 <PhotoImage
                   plain
                   src={coverUrl}
@@ -422,7 +422,7 @@ function AltEditor({ image, carId, onSaved }: { image: CarImage; carId: string; 
       try { const result = await updateCarImageAlt(data); if (result.error) setError(result.error); else onSaved(); }
       catch { setError("Couldn't save the description. Try again."); }
     });
-  }} className="absolute inset-x-0 bottom-0 z-20 grid gap-1 bg-paper-deep p-1">
+  }} className="absolute inset-x-0 bottom-0 z-20 grid gap-1 bg-canvas-2 p-1">
     <label htmlFor={`alt-${image.id}`} className="sr-only">Photo description</label>
     <PlainInput id={`alt-${image.id}`} name="alt" aria-invalid={error ? true : undefined} aria-describedby={error ? `alt-${image.id}-err` : undefined} value={alt} onChange={event => setAlt(event.target.value)} maxLength={200} readOnly={pending} placeholder="Describe this photo" className="max-w-none text-label pointer-coarse:min-h-10 pointer-coarse:text-body" autoFocus />
     <Button type="submit" variant="quiet" loading={pending} pendingLabel="Saving…">Save</Button>

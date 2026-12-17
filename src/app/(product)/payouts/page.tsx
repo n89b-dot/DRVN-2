@@ -413,7 +413,7 @@ function AccountBlock({ account }: { account: Account }) {
       <TileHead as="h2" label={<span id="payout-account">Payout account</span>} />
       <div className="grid justify-items-start gap-3">
         {chip}
-        <p className="text-dim">{words}</p>
+        <p className="text-ink-3">{words}</p>
         {action}
       </div>
     </Block>

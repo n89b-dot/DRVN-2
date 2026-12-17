@@ -18,7 +18,7 @@
       box-shadow var(--t-fade-out) var(--ease-fade);
   }
   .ctl {
-    font-family: var(--sans);
+    font-family: var(--font-sans);
     font-size: var(--text-body);
     color: var(--ink);
     border: 1px solid transparent; /* holds the box steady; rings are inset shadows */
@@ -73,7 +73,7 @@
     opacity: 0.85;
     z-index: 20;
     box-shadow: 0 10px 24px var(--scrim);
-    border-radius: var(--r-ctl);
+    border-radius: var(--r-field);
     cursor: grabbing;
   }
 
@@ -118,7 +118,7 @@
     justify-content: space-between;
     gap: 8px;
     min-height: var(--touch);
-    font-family: var(--sans);
+    font-family: var(--font-sans);
     font-size: var(--text-body);
     padding: 8px 12px;
     border-radius: var(--radius-field);
@@ -133,10 +133,10 @@
   }
   .combo__optnote {
     font-size: var(--text-label-11);
-    color: var(--dim);
+    color: var(--ink-3);
   }
   .combo__note {
-    font-family: var(--sans);
+    font-family: var(--font-sans);
     font-size: var(--text-small);
     color: var(--ink-3);
     padding: 12px;
@@ -270,8 +270,8 @@
     text-align: left;
     text-decoration: none;
     transition:
-      background var(--t-fast) var(--ease-fade),
-      color var(--t-fast) var(--ease-fade);
+      background var(--t-fade-out) var(--ease-fade),
+      color var(--t-fade-out) var(--ease-fade);
   }
   .menu__row:hover,
   .menu__row:focus-visible {
@@ -326,11 +326,11 @@
     max-height: min(420px, 60vh);
   }
   .combo--suggest .combo__opt {
-    font-family: var(--sans);
+    font-family: var(--font-sans);
     font-size: var(--text-body-15);
   }
   .combo--suggest .combo__note {
-    font-family: var(--sans);
+    font-family: var(--font-sans);
     font-size: var(--text-small-13);
     font-weight: 500;
   }
@@ -353,10 +353,10 @@
   .combo__all {
     position: sticky;
     bottom: -4px;
-    background: var(--tile);
+    background: var(--raised);
     margin-top: 4px;
     border-top: 1px solid var(--rule-soft);
-    border-radius: 0 0 calc(var(--r-ctl) - 4px) calc(var(--r-ctl) - 4px);
+    border-radius: 0 0 calc(var(--r-field) - 4px) calc(var(--r-field) - 4px);
     font-weight: 500;
   }
   /* Phones: the sub line drops under the label instead of taking its width. */
@@ -376,7 +376,7 @@
   }
 
   textarea.ctl {
-    font-family: var(--sans);
+    font-family: var(--font-sans);
     font-size: var(--text-body);
     line-height: var(--text-body--line-height);
     min-height: 88px;
@@ -448,34 +448,6 @@
   .bline--ctl .ctl {
     justify-self: start;
   }
-  .bline__checks {
-    grid-row: 1;
-    grid-column: 3;
-    display: flex;
-    gap: 24px;
-    align-items: center;
-  }
-  .bline__checks label {
-    display: inline-flex;
-    gap: 8px;
-    align-items: center;
-    cursor: pointer;
-  }
-
-  /* owner build sheet — quiet [ RELEASE ] action per ruled line */
-  .bline--own {
-    grid-template-columns: 190px 1fr auto auto;
-  }
-  /* A part that came off this car (A-2). Still a record, so it keeps the same
-     ruled line and the same columns — dimmed, not struck through: the part
-     isn't wrong, it's just no longer fitted. */
-  .bline--off {
-    grid-template-columns: 190px 1fr auto auto;
-    color: var(--dim);
-  }
-  .bline--off .bline__val {
-    color: var(--dim);
-  }
   /* The quiet button: a pill with no fill until it is hovered, for row-level
      release and remove actions. Anything you press is a pill (DESIGN.md); it
      keeps the 44px control height and the control type. */
@@ -488,7 +460,7 @@
     min-height: var(--touch-control);
     padding: 8px 12px;
     border-radius: var(--radius-pill);
-    font-family: var(--sans);
+    font-family: var(--font-sans);
     font-size: var(--text-control);
     line-height: var(--text-control--line-height);
     font-weight: var(--text-control--font-weight);
@@ -561,11 +533,11 @@
     white-space: nowrap;
   }
   .modrow__rm {
-    color: var(--dim);
-    transition: color var(--t-fast) ease;
+    color: var(--ink-3);
+    transition: color var(--t-fade-out) ease;
   }
   .modrow__rm:hover {
-    color: var(--live);
+    color: var(--ink);
   }
   /* Desktop column captions over the ledger lines — Group and Category are
      both selects, and without a caption nobody could tell them apart. The
@@ -577,7 +549,7 @@
   .modrow__col {
     flex: none;
     font-size: var(--text-small);
-    color: var(--dim);
+    color: var(--ink-3);
   }
   .modrow__col--group { width: 160px; }
   .modrow__col--short { width: 110px; }
@@ -600,8 +572,8 @@
     gap: 8px;
     margin-top: 2px;
     padding: 12px;
-    background: var(--tile-2);
-    border-radius: var(--r-ctl);
+    background: var(--canvas-2);
+    border-radius: var(--r-field);
   }
 
   /* ---------- ProfileHeader: who a member is, beside their main car (P-11) ----------
@@ -716,14 +688,14 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    color: var(--dim);
+    color: var(--ink-3);
   }
   .modrow__thumb {
     width: 28px;
     height: 28px; /* size */
     object-fit: cover;
-    border-radius: var(--r-ctl);
-    background: var(--img-fallback);
+    border-radius: var(--r-field);
+    background: var(--canvas-3);
   }
 
   /* A part that came off. The record stays on the sheet — dimmed, not hidden,
@@ -732,11 +704,11 @@
   .modrow--off {
     padding: 12px 0;
     border-top: 1px solid var(--rule-soft);
-    color: var(--dim);
+    color: var(--ink-3);
   }
   .modrow--off .modrow__n {
     display: inline;
-    color: var(--dim);
+    color: var(--ink-3);
   }
 
   /* Matches Tailwind's `sm` boundary exactly (`sm:` is min-width 640px), so
@@ -748,7 +720,7 @@
       grid-template-columns: minmax(0, 1fr);
       gap: 4px;
       padding: 16px 0;
-      border-top: 1px solid var(--rule-mid);
+      border-top: 1px solid var(--hair);
     }
     .modrow:first-child {
       border-top: 0;
@@ -766,10 +738,10 @@
     .modrow__n {
       display: block;
       flex: none;
-      font-family: var(--mono);
+      font-family: var(--font-sans);
       font-size: var(--text-label);
       letter-spacing: 0.1em;
-      color: var(--dim);
+      color: var(--ink-3);
       font-variant-numeric: tabular-nums;
     }
     .modrow__head .ctl {
@@ -794,10 +766,10 @@
       clip-path: none;
       /* The `.microlabel` voice: it captions a field, not a section, so it
          must not compete with the record heading above it. */
-      font-family: var(--sans);
+      font-family: var(--font-sans);
       font-size: var(--text-label);
       font-weight: 500;
-      color: var(--dim);
+      color: var(--ink-3);
     }
     /* `.ctl` caps itself at 320px for the desktop sheet. In a stacked record
        that cap lands mid-column on a large phone — four fields stopping at
@@ -866,12 +838,12 @@
     }
     .modrow__sumgroup {
       font-size: var(--text-small);
-      color: var(--dim);
+      color: var(--ink-3);
     }
     .modrow__sumgo {
       flex: none;
       font-size: var(--text-section);
-      color: var(--dim);
+      color: var(--ink-3);
     }
   }
 
@@ -895,8 +867,7 @@
     display: none;
   }
   .ordersum__total {
-    /* Reading size, so Plex Sans (mono is for ≤12px labels and data). */
-    font-family: var(--sans);
+    font-family: var(--font-sans);
     font-variant-numeric: tabular-nums;
     font-size: var(--text-section);
     font-weight: 600;
@@ -913,7 +884,7 @@
     text-align: right;
   }
   .ordersum__toggle {
-    font-family: var(--sans);
+    font-family: var(--font-sans);
     font-weight: 500;
     color: var(--ink);
     text-decoration: underline;
@@ -1081,23 +1052,6 @@
     }
   }
 
-  /* sticky save bar */
-  .savebar {
-    position: sticky;
-    bottom: 14px;
-    z-index: 50;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
-    background: var(--tile);
-    border-radius: var(--r);
-    padding: 12px 20px;
-    box-shadow: 0 1px 0 var(--dimline);
-    margin-bottom: clamp(48px, 7vw, 80px);
-  }
-
   /* public monogram plate */
   /* A person is round: their photo, or their initials in ink on the quiet
      grey (black would say "chosen", and a wall of sellers without photos
@@ -1112,7 +1066,7 @@
     place-items: center;
     background: var(--canvas-2);
     color: var(--ink);
-    font-family: var(--sans);
+    font-family: var(--font-sans);
     font-size: var(--text-section);
     font-weight: 600;
     letter-spacing: 0;
@@ -1120,7 +1074,7 @@
   /* Inside a block, white or grey, the quiet grey would vanish (in dark the
      white block is nearly --canvas-2): a step darker there. The menu's own
      row turns --canvas-2 under the pointer, so its face is a step darker too. */
-  :is(.tile, .partcard, .order, .undrawn, .alert, .capsule--quiet, .rail__me, .navdrawer__me) .monogram {
+  :is(.tile, .partcard, .order, .undrawn, .alert, .rail__me, .navdrawer__me) .monogram {
     background: var(--canvas-3);
   }
   .monogram--sm {
@@ -1162,9 +1116,9 @@
 
   /* RatingStars: a member's stars, in the live colour. */
   .review__stars {
-    font-family: var(--mono);
+    font-family: var(--font-sans);
     font-size: var(--text-label);
-    color: var(--live);
+    color: var(--ink);
     margin-left: auto;
   }
 
@@ -1177,17 +1131,17 @@
     border: 0;
     padding: 2px;
     cursor: pointer;
-    transition: color var(--t-fast) ease, transform var(--t-fast) ease;
+    transition: color var(--t-fade-out) ease, transform var(--t-fade-out) ease;
   }
   .star-pick:hover {
-    color: var(--live);
+    color: var(--ink);
     transform: scale(1.08);
   }
   .star-pick[data-on="true"] {
-    color: var(--live);
+    color: var(--ink);
   }
   .star-pick:focus-visible {
-    outline: 2px solid var(--live);
+    outline: 2px solid var(--ink);
     outline-offset: 2px;
   }
 
@@ -1200,9 +1154,9 @@
     display: grid;
     gap: 12px;
     padding: 16px;
-    background: var(--tile-2);
-    border: 1px solid var(--rule-mid);
-    border-radius: var(--r-ctl);
+    background: var(--canvas-2);
+    border: 1px solid var(--hair);
+    border-radius: var(--r-field);
   }
   .agentblock__ack {
     padding-top: 12px;
@@ -1264,7 +1218,7 @@
     border-radius: var(--r-pill);
     background: var(--canvas-3);
     cursor: pointer;
-    transition: background var(--t-fast) var(--ease-fade);
+    transition: background var(--t-fade-out) var(--ease-fade);
   }
   input.switch::after {
     content: "";
@@ -1275,7 +1229,7 @@
     height: 24px;
     border-radius: 50%;
     background: var(--raised);
-    transition: transform var(--t-move) var(--spring);
+    transition: transform var(--t-settle) var(--ease-settle);
   }
   input.switch:checked {
     background: var(--ink);
@@ -1365,7 +1319,7 @@
     height: 44px; /* size */
     border-radius: var(--radius-field);
     overflow: hidden;
-    background: var(--img-fallback);
+    background: var(--canvas-3);
   }
   .choice__label {
     min-width: 0;

@@ -18,21 +18,21 @@
   /* Label text in sentence case, as the words are written (DESIGN.md:
      nothing in capitals). Label, not small: a 14px tip stood as tall as the
      32px button it names. */
-  font-family: var(--sans);
+  font-family: var(--font-sans);
   font-size: var(--text-label);
   font-weight: 500;
   line-height: 1.2;
   white-space: nowrap;
   padding: 8px 8px;
-  border-radius: var(--r-chip);
+  border-radius: var(--r-pill);
   background: var(--ink);
   color: var(--on-ink);
   opacity: 0;
   pointer-events: none;
   z-index: 6;
   transition:
-    opacity var(--t-fast) ease,
-    transform var(--t-fast) var(--spring);
+    opacity var(--t-fade-out) ease,
+    transform var(--t-fade-out) var(--ease-settle);
 }
 @media (hover: hover) and (pointer: fine) {
   [data-tip]:hover::after {
@@ -45,28 +45,19 @@
   opacity: 1;
   transform: translate(-50%, 0);
 }
-/* The card clips its own box, so the strip's end actions pin to their edge
-   instead of centring off it. A part card's photo clips too: the last button
-   on it (the cart, whose tip can be an error) pins to the photo's right. */
-.cardeng__act:first-child[data-tip]::after {
-  left: 0;
-  transform: translate(0, 3px);
-}
-.cardeng__act--end[data-tip]::after,
+/* A part card's photo clips its own box, so the last button on it (the
+   cart, whose tip can be an error) pins its tip to the photo's right edge
+   instead of centring off it. */
 .partcard__onphoto > [data-tip]:last-child::after {
   left: auto;
   right: 0;
   transform: translate(0, 3px);
 }
 @media (hover: hover) and (pointer: fine) {
-  .cardeng__act:first-child[data-tip]:hover::after,
-  .cardeng__act--end[data-tip]:hover::after,
   .partcard__onphoto > [data-tip]:last-child:hover::after {
     transform: translate(0, 0);
   }
 }
-.cardeng__act:first-child[data-tip]:focus-visible::after,
-.cardeng__act--end[data-tip]:focus-visible::after,
 .partcard__onphoto > [data-tip]:last-child:focus-visible::after {
   transform: translate(0, 0);
 }
@@ -123,7 +114,7 @@
   background: var(--ink);
   color: var(--on-ink);
   border-radius: var(--radius-pill);
-  font-family: var(--sans);
+  font-family: var(--font-sans);
   font-size: var(--text-small);
   font-weight: 600;
   text-decoration: none;
@@ -131,7 +122,7 @@
 }
 .skip-link:focus-visible {
   transform: none;
-  outline: 2px solid var(--live);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 

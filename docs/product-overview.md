@@ -205,8 +205,8 @@ cards, plus purchase/sales history now that checkout is live. Payouts moved out 
 September 2026: Stripe Connect onboarding and the payout ledger both live on `/payouts` in
 the Selling family, and Settings → Payments links there. It's also the practical home for some of
 the **read.cv-style editor modals** — the content-management layer the prototype was missing,
-which is a first-class part of the build, not an afterthought. The design reference now
-lives in the in-app docs microsite (`/docs/design-system`).
+which is a first-class part of the build, not an afterthought. The design reference is
+`DESIGN.md`.
 
 ## Why the technical choices support the product
 

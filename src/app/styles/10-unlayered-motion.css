@@ -33,7 +33,6 @@
 }
 @supports (animation-timeline: scroll(self inline)) {
   .familynav__rows,
-  .sectionnav,
   .filters--scroll,
   .tabstrip {
     mask-image: linear-gradient(

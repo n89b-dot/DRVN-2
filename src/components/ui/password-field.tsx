@@ -77,7 +77,7 @@ export function PasswordField({
           onClick={() => setRevealed((v) => !v)}
           aria-label={revealed ? "Hide password" : "Show password"}
           title={revealed ? "Hide password" : "Show password"}
-          className="absolute right-0 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-ctl text-dim transition-colors hover:text-ink"
+          className="absolute right-0 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-field text-ink-3 transition-colors hover:text-ink"
         >
           <Icon name={revealed ? "eye-off" : "eye"} className="h-5 w-5" />
         </button>

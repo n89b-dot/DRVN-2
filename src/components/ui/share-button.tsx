@@ -6,9 +6,8 @@ import { Button, type ButtonVariant } from "./button";
 
 /**
  * Share a page: the system share sheet where there is one, the clipboard
- * where there isn't. Same behaviour as the share control on a feed card
- * (`features/social/card-actions.tsx`), as a labelled button for places
- * that have room for words — a profile header, a build page.
+ * where there isn't. A labelled button, for places that have room for
+ * words — a profile header, a build page.
  */
 export function ShareButton({
   url,

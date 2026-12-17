@@ -289,7 +289,7 @@ export default async function CarPage({
       {!user && (
         <Block as="section" className="mt-10">
           <TileHead label="Your car deserves a page like this" />
-          <p className="max-w-[56ch] text-body text-dim">
+          <p className="max-w-[56ch] text-body text-ink-3">
             Put your car on DRVN: its mods, and every part you sell off it — with the car
             attached.
           </p>

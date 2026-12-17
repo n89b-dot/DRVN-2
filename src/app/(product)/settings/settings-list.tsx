@@ -1,6 +1,7 @@
 import { SettingGroup, SettingRow } from "@/components/ui";
 import { deletionStatusNotice } from "@/lib/account-deletion-status";
 import { prefsSummary } from "@/lib/notification-prefs";
+import { savedCardName } from "@/lib/payments/card-brand";
 
 import type { PayoutsSummary, Read, SettingsData } from "./settings-data";
 import { SETTING_TITLES, type SettingKey } from "./settings-keys";
@@ -44,7 +45,7 @@ export function settingValues(data: SettingsData): Partial<Record<SettingKey | "
     cards: said(data.cards, (cards) => {
       if (!cards.length) return "None saved";
       const [first] = cards;
-      const name = first.kind === "link" ? "Link" : `${first.brand.charAt(0).toUpperCase()}${first.brand.slice(1)} •••• ${first.last4}`;
+      const name = savedCardName(first);
       return cards.length > 1 ? `${name} and ${plural(cards.length - 1, "more", "more")}` : name;
     }),
     notifications: said(data.notificationPrefs, prefsSummary),

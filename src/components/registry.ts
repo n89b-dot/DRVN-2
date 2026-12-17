@@ -158,7 +158,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     layer: "primitive",
     category: "foundation",
     status: "active",
-    description: "Page header: mono eyebrow, display h1, dim sub line, revealed on entry. `mark` is the word or two that end the title, drawn in the accent and underlined as the head comes in. `task` is the smaller head of a page where the member is mid-job; its sub line drops on a phone unless `keepSub`. Leave `title` out when the head lays out its own heading. `figure` puts one whole figure, its unit and a small label beside the head (a staff queue's oldest wait); on a phone it drops under it.",
+    description: "Page header: mono eyebrow, display h1, dim sub line, revealed on entry. `task` is the smaller head of a page where the member is mid-job; its sub line drops on a phone unless `keepSub`. Leave `title` out when the head lays out its own heading. `figure` puts one whole figure, its unit and a small label beside the head (a staff queue's oldest wait); on a phone it drops under it.",
     use: "The head of every page instead of hand-assembling `.pagehead` markup.",
     variants: ["mark", "task", "keepSub", "reveal", "figure", "className for spacing tweaks and a page's own head hook"],
     cssRecipe: ".pagehead",
@@ -212,18 +212,6 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     avoid: "A plain head — pass PageHead's `sub` (and `keepSub`).",
     variants: ["keep"],
     cssRecipe: ".pagehead .sub",
-  },
-  {
-    name: "TitleMark",
-    importPath: UI,
-    file: "src/components/ui/page-head.tsx",
-    layer: "primitive",
-    category: "foundation",
-    status: "active",
-    description: "The marked end of a title — accent colour with a line drawn under it as the head comes in.",
-    use: "A heading that is not a PageHead's title but carries the same mark (the sign-in cards, a head whose title sits in a row with an action).",
-    avoid: "A PageHead title — pass `mark`.",
-    cssRecipe: ".live-word",
   },
   {
     name: "Deck",
@@ -981,7 +969,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     description:
       "The `.order` dense row — leading media plate, then one text column (name over dim meta), trailing actions — inside `.rowlist`. With `meta` set, title and meta stack as a single column at every width; never nest meta spans inside `title` (they inherit its weight).",
     use: "Any object in a dense collection (saved items, cart lines, inbox rows, task rows).",
-    avoid: "Marketplace browsing — that's the mosaic card family. Sortable tables — that's `.ledger`.",
+    avoid: "Marketplace browsing — that's PartCard. Sortable tables — that's `.ledger`.",
     variants: ["link row (href)", "button row (onClick: the whole row chooses something here)", "div/li/label row", "state: done/gone/invalid", "actionsUnder: the trailing slot drops under the text on a phone", "below + more: the row's buttons on their own line, More at its right end; on a phone from the row's left edge", "quiet: on grey, for one row on a white block"],
     cssRecipe: ".order / .rowlist",
   },
@@ -1192,7 +1180,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     status: "active",
     description: "Labelled share control: the system share sheet where one exists, the clipboard elsewhere, with a \"Link copied\" confirmation.",
     use: "Sharing a whole page where there is room for a word — a profile header (P-2), a build page.",
-    avoid: "The icon in a card's engagement strip — CardEngagement owns that.",
+    avoid: "A place with no room for the word: it is a labelled button, not an icon.",
     a11y: "Native button; the label swap is an aria-live region, so the confirmation is announced.",
   },
   {
@@ -2264,17 +2252,6 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
   },
 
   /* ---------------- social (feature layer, documented) ---------------- */
-  {
-    name: "CardEngagement",
-    importPath: "@/features/social/card-actions",
-    file: "src/features/social/card-actions.tsx",
-    layer: "feature",
-    category: "social",
-    status: "active",
-    description: "Like · questions · share · save strip on a part or a build card (the questions link is drawn only where the card passes one); optimistic with rollback; guest → AuthIntentDialog. Each tap sets the state asked for (on/off), never a toggle.",
-    use: "Via the mosaic card family's engagement slot.",
-    cssRecipe: ".cardeng",
-  },
   {
     name: "ReportButton",
     importPath: "@/features/moderation/report-button",

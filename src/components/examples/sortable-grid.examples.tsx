@@ -31,7 +31,7 @@ function ReorderPhotos() {
       >
         {photos.map((photo, index) => (
           <SortableItem key={photo.id} id={photo.id} label={`Photo ${index + 1}`} className="grid gap-2">
-            <Media src={photo.url} alt={photo.alt} role="thumb" className="aspect-square w-full rounded-ctl" />
+            <Media src={photo.url} alt={photo.alt} role="thumb" className="aspect-square w-full rounded-field" />
             {index === 0 && <Badge>Cover</Badge>}
           </SortableItem>
         ))}

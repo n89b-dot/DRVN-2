@@ -115,8 +115,8 @@ describe("stylesheet", () => {
     expect(violations, "Faux font weights are banned — Inter Tight loads 400, 500 and 600 only (src/app/layout.tsx).").toEqual([]);
   });
 
-  it("never adds hardcoded hex colors outside 00-tokens-base.css (ratchet: 6 existing #fff over-photo rules)", () => {
-    const MAX_HEX_OUTSIDE_TOKENS = 6;
+  it("has no hardcoded hex colours outside 00-tokens-base.css", () => {
+    const MAX_HEX_OUTSIDE_TOKENS = 0;
     const found: string[] = [];
     for (const f of styleFiles()) {
       if (f === "00-tokens-base.css") continue;
@@ -129,7 +129,7 @@ describe("stylesheet", () => {
     }
     expect(
       found.length,
-      `Hardcoded hexes outside 00-tokens-base.css grew (${found.join("; ")}). Add or reuse a token in 00-tokens-base.css.`,
+      `Hardcoded hexes outside 00-tokens-base.css (${found.join("; ")}). Add or reuse a token in 00-tokens-base.css.`,
     ).toBeLessThanOrEqual(MAX_HEX_OUTSIDE_TOKENS);
   });
 
