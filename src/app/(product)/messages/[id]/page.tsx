@@ -1,4 +1,3 @@
-import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 
 import { ConversationHead, DealCard } from "@/components/commerce";
@@ -9,7 +8,7 @@ import { markNotificationsReadForPage } from "@/lib/notifications-read";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 import { readUnreadMessages } from "@/lib/shell-counts";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
-import { validTimeZone, VIEWER_TZ_COOKIE } from "@/lib/viewer-timezone";
+import { readerTimeZone } from "@/lib/viewer-timezone-server";
 
 import { MessagesHead } from "../messages-head";
 import { PersonMore } from "./person-more";
@@ -166,7 +165,7 @@ export default async function ConversationPage({
           earliest={thread.earliest}
           viewingHistory={Boolean(raw.before)}
           basePath={`/messages/${target.conversationId ?? id}`}
-          initialTimeZone={validTimeZone((await cookies()).get(VIEWER_TZ_COOKIE)?.value) ?? "UTC"}
+          initialTimeZone={(await readerTimeZone()) ?? "UTC"}
         />
       </SplitView>
     </PageFrame>

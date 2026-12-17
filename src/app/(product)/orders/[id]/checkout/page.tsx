@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { dayTimeSaid } from "@/lib/format";
+import { dayTimeIn } from "@/lib/format";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
@@ -31,6 +31,7 @@ import { formatPrice } from "@/lib/payments/fee";
 import { createClient } from "@/lib/supabase/server";
 import { reportError } from "@/lib/monitoring";
 
+import { readerTimeZone } from "@/lib/viewer-timezone-server";
 import { holdLeft, reservationHoldEndsAt } from "./hold";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -161,9 +162,8 @@ export default async function CompleteOrderPage({
     <PageFrame width="wide" className="pb-10">
       <PageHead reveal task>
         <SectionLabel>Offer accepted · ref {ref}</SectionLabel>
-        <Statement>
-          <strong>Finish up</strong> and it&apos;s yours.
-        </Statement>
+        {/* As on checkout. */}
+        <Statement>Nearly yours.</Statement>
       </PageHead>
 
       {/* What to do now and by when: the hold's time left, and the steps in
@@ -180,7 +180,7 @@ export default async function CompleteOrderPage({
                 {" "}
                 The hold releases{" "}
                 <time dateTime={expiresSoon.toISOString()}>
-                  {dayTimeSaid(expiresSoon)}
+                  {dayTimeIn(expiresSoon, await readerTimeZone())}
                 </time>
                 .
               </>

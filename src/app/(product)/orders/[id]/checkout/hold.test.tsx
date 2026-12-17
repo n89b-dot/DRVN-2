@@ -22,6 +22,8 @@ function query(table: string) {
   return builder;
 }
 
+// The reader's zone is a cookie; here it is not known yet.
+vi.mock("@/lib/viewer-timezone-server", () => ({ readerTimeZone: async () => null }));
 vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("notFound");

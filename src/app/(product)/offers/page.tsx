@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Block, Foot, PageFrame, SellingNav, SplitView } from "@/components/ui";
 import { showAskAgent } from "@/lib/agent/show-ask";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
+import { readerTimeZone } from "@/lib/viewer-timezone-server";
 
 import { HowOffersWork } from "./how-offers-work";
 import { OffersHead } from "./offers-head";
@@ -55,7 +56,7 @@ export default async function OffersPage({
         head={<OffersHead waiting={data.attention} as="h1" />}
         inbox={
           <div className="grid gap-3">
-            <OffersListPane data={data} params={params} ask={askAgent} />
+            <OffersListPane data={data} params={params} ask={askAgent} zone={await readerTimeZone()} />
             {/* On a phone the pane is gone: the rules sit under the list. */}
             <Block className="@min-[860px]:hidden">
               <HowOffersWork />

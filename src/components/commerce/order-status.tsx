@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-
 import type { StepperStep } from "@/components/ui";
 import type { OrderStatus } from "@/lib/database.types";
 
@@ -41,23 +40,20 @@ export function statusWord(status: string, { late = false }: { late?: boolean } 
  *  on its way and past the date it should have arrived by, said "Late" in
  *  amber.
  *
- *  For a state that isn't an order's (a cart line that can't be bought), give
- *  the words as children and the dot's colour as `tone`:
- *  `<StatusChip tone="danger">Already sold</StatusChip>`. */
+ *  Another thing's state (a sale's payout, a listing) gives its own words
+ *  and `tone`: `<StatusChip tone="info">Clearing</StatusChip>`. Which word
+ *  and which colour are the page's to work out. */
 export function StatusChip(
-  props:
-    | { status: string; late?: boolean; tone?: never; children?: never }
-    | { tone?: StatusTone; children: ReactNode; status?: never; late?: never }
+  props: { status: string; late?: boolean; tone?: never; children?: never } | { tone: StatusTone; children: ReactNode; status?: never; late?: never },
 ) {
-  if (props.children != null) {
-    return <span className={`statusword statusword--${props.tone ?? "quiet"}`}>{props.children}</span>;
+  if (props.children !== undefined) {
+    return <span className={`statusword statusword--${props.tone}`}>{props.children}</span>;
   }
-  const status = props.status ?? "";
   const late = props.late ?? false;
-  const key = late ? "late" : status;
+  const key = late ? "late" : props.status!;
   return (
     <span className={`statusword statusword--${statusTone(key)}`}>
-      {statusWord(status, { late })}
+      {statusWord(props.status!, { late })}
     </span>
   );
 }
