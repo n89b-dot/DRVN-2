@@ -1049,6 +1049,12 @@ a.cartbtn:hover {
     background: transparent;
     color: var(--ink-3);
   }
+  /* Alone on a card's foot (no seller beside it), the heart starts the
+     line: its target reaches past the left edge instead, so the drawn
+     heart lines up with the text above. */
+  .partcard__foot > .likebtn:first-child {
+    margin: -8px 0 -8px -12px;
+  }
   .likebtn.is-on {
     color: var(--ink);
   }

@@ -37,6 +37,13 @@ describe("the part card (M-14)", () => {
     expect(plain).toMatch(/aria-pressed="false"[^>]*aria-label="Like Akrapovič/);
   });
 
+  it("with no seller, the heart leads the card's foot, with no empty space before it", () => {
+    const foot = draw({ seller: null }).match(/<div class="partcard__foot">([\s\S]*?)<\/div>\s*<\/div>\s*<\/article>/)?.[1] ?? "";
+    expect(foot).toMatch(/^<button[^>]*class="likebtn/);
+    const withSeller = draw().match(/<div class="partcard__foot">([\s\S]*)/)?.[1] ?? "";
+    expect(withSeller).toMatch(/^<a[^>]*class="partcard__seller"/);
+  });
+
   it("says the price with the condition beside it, then the shipping, then the fit", () => {
     const t = text(draw());
     expect(t).toMatch(/\$129\.99 Used \$45 shipping .*Fits your 2019 Volkswagen Golf R/);
