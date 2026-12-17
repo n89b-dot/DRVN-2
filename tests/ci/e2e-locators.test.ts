@@ -24,8 +24,8 @@ const E2E = join(ROOT, "e2e");
 const ALLOWED: { file: string; contains: string; why: string }[] = [
   {
     file: "a11y.spec.ts",
-    contains: 'element.className = "text-live"',
-    why: "The exact colour test for live text: it builds its own sample with the class. Row 3.1 replaces it with the button colour test.",
+    contains: 'element.className = "text-ink"',
+    why: "The exact colour test for ink text on canvas-2: it builds its own sample with the class.",
   },
 ];
 
