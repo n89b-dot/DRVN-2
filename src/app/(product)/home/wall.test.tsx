@@ -265,6 +265,10 @@ describe("Home's wall: the place a tap leaves from wins (5.2b)", () => {
   let pageTop: (key: string | undefined) => number;
   beforeEach(() => {
     pageTop = () => 0;
+    // A scroll the wall asks for is where the page then is.
+    vi.mocked(window.scrollTo).mockImplementation(((to: ScrollToOptions) => {
+      Object.defineProperty(window, "scrollY", { value: to.top, configurable: true });
+    }) as typeof window.scrollTo);
     const box = vi
       .spyOn(HTMLElement.prototype, "getBoundingClientRect")
       .mockImplementation(function (this: HTMLElement) {
@@ -341,45 +345,33 @@ describe("Home's wall: the place a tap leaves from wins (5.2b)", () => {
     backToTheWall();
     // The part is 300px down the screen again.
     expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1264, behavior: "instant" });
-    // Photos above it come in during the hold and push it 120px down the
-    // page: the place follows it, so it stays 300px down the screen.
+    // During the hold the tiles trade places and it moves 120px down the
+    // page, with no scroll and no change of size: the place follows it the
+    // next frame, so it stays 300px down the screen.
     pageTop = (key) => (key === card(30).id ? 1684 : 0);
-    await act(async () => window.dispatchEvent(new Event("scroll")));
+    runFrames();
+    expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1384, behavior: "instant" });
+    // Once the member's hand moves, the place is theirs: no frame moves it.
+    act(() => window.dispatchEvent(new Event("wheel")));
+    pageTop = (key) => (key === card(30).id ? 1900 : 0);
+    runFrames();
     expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1384, behavior: "instant" });
   });
 
   it("after a Back to a place deeper than the page is yet, the place is put back as the page grows", async () => {
-    const onBody: Array<() => void> = [];
-    const Real = globalThis.ResizeObserver;
-    vi.stubGlobal(
-      "ResizeObserver",
-      class {
-        constructor(private callback: () => void) {}
-        observe(target: Element) {
-          if (target === document.body) onBody.push(this.callback);
-        }
-        unobserve() {}
-        disconnect() {}
-      }
-    );
-    try {
-      draw();
-      await loadSecondPage();
-      await scrollTo(1606);
-      act(() => tile(30).querySelector("a")!.click());
-      backToTheWall();
-      // The scroll stopped short (the page was not that tall yet), and no
-      // scroll comes when the next parts make it taller.
-      Object.defineProperty(window, "scrollY", { value: 900, configurable: true });
-      const ours = vi.mocked(window.scrollTo).mock.calls.length;
-      expect(onBody.length).toBeGreaterThan(0);
-      act(() => onBody.forEach((grown) => grown()));
-      expect(window.scrollTo).toHaveBeenCalledTimes(ours + 1);
-      expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1606, behavior: "instant" });
-    } finally {
-      vi.unstubAllGlobals();
-      if (Real) globalThis.ResizeObserver = Real;
-    }
+    draw();
+    await loadSecondPage();
+    await scrollTo(1606);
+    act(() => tile(30).querySelector("a")!.click());
+    backToTheWall();
+    // The scroll stopped short (the page was not that tall yet), and no
+    // scroll comes when the next parts make it taller: the next frame puts
+    // the place back.
+    Object.defineProperty(window, "scrollY", { value: 900, configurable: true });
+    const ours = vi.mocked(window.scrollTo).mock.calls.length;
+    runFrames();
+    expect(window.scrollTo).toHaveBeenCalledTimes(ours + 1);
+    expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1606, behavior: "instant" });
   });
 
   it("after a Back, the member's own scroll is theirs: the place is not put back", async () => {

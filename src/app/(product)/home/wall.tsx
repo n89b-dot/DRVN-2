@@ -570,20 +570,25 @@ export function WallParts({
     };
     // The place can be deeper than the page is yet (left at its very end,
     // with the next parts still coming): the scroll stops short, and no
-    // scroll follows when the page grows. Put it back as the page grows too.
-    const grows = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(putBack);
-    grows?.observe(document.body);
-    if (wallEl.current) grows?.observe(wallEl.current);
+    // scroll follows when the page grows. And the part can move with no
+    // scroll and no change of size (tiles trading places). So for the hold,
+    // the place is read again every frame: one measure a frame, for 1.5s.
+    let frame = 0;
+    const everyFrame = () => {
+      putBack();
+      if (held) frame = requestAnimationFrame(everyFrame);
+    };
+    if (typeof requestAnimationFrame === "function") frame = requestAnimationFrame(everyFrame);
     const letGo = () => {
       held = false;
-      grows?.disconnect();
+      if (frame) cancelAnimationFrame(frame);
     };
     const timer = setTimeout(letGo, HOLD_MS);
     window.addEventListener("scroll", putBack, { passive: true });
     for (const hand of HANDS) window.addEventListener(hand, letGo, { capture: true, passive: true });
     return () => {
       clearTimeout(timer);
-      grows?.disconnect();
+      letGo();
       window.removeEventListener("scroll", putBack);
       for (const hand of HANDS) window.removeEventListener(hand, letGo, { capture: true });
     };

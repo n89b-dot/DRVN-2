@@ -125,8 +125,36 @@ async function watchDim(page: Page) {
 /** Notes, from now on, every view-transition group of a part's photo that runs. */
 async function watchPhotoGroups(page: Page) {
   await page.evaluate(() => {
-    const w = window as unknown as { e2eGroups: string[] };
+    type Note = { groups: string[]; outcome: string };
+    const w = window as unknown as { e2eGroups: string[]; e2eTransitions: Note[] };
     w.e2eGroups = [];
+    w.e2eTransitions = [];
+    // Each transition, read when its pseudo-elements exist (its `ready`), so
+    // a short one is not missed between two frames; and if it never ran,
+    // why (skipped, aborted).
+    const start = typeof document.startViewTransition === "function" ? document.startViewTransition.bind(document) : null;
+    if (start) {
+      document.startViewTransition = ((arg?: Parameters<typeof document.startViewTransition>[0]) => {
+        const transition = start(arg);
+        const note: Note = { groups: [], outcome: "started" };
+        w.e2eTransitions.push(note);
+        transition.ready.then(
+          () => {
+            note.outcome = "ran";
+            for (const animation of document.getAnimations()) {
+              const pseudo = (animation.effect as KeyframeEffect | null)?.pseudoElement ?? "";
+              if (!pseudo.startsWith("::view-transition-group(")) continue;
+              note.groups.push(pseudo);
+              if (pseudo.startsWith("::view-transition-group(part-photo")) w.e2eGroups.push(pseudo);
+            }
+          },
+          (error: unknown) => {
+            note.outcome = `not run: ${error instanceof Error ? `${error.name} ${error.message}` : String(error)}`;
+          }
+        );
+        return transition;
+      }) as typeof document.startViewTransition;
+    }
     const tick = () => {
       for (const animation of document.getAnimations()) {
         const pseudo = (animation.effect as KeyframeEffect | null)?.pseudoElement ?? "";
@@ -142,6 +170,32 @@ async function watchPhotoGroups(page: Page) {
 const dimmed = (page: Page) => page.evaluate(() => (window as unknown as { e2eDimmed: boolean }).e2eDimmed);
 const photoGroups = (page: Page) => page.evaluate(() => (window as unknown as { e2eGroups: string[] }).e2eGroups);
 const canTransition = (page: Page) => page.evaluate(() => typeof document.startViewTransition === "function");
+const transitions = (page: Page) =>
+  page.evaluate(() => JSON.stringify((window as unknown as { e2eTransitions?: unknown[] }).e2eTransitions ?? []));
+
+/** Before a Back: note where the part stands when the wall first asks for
+ *  its place (its first placement), so a miss says what moved. */
+async function watchFirstPlacement(page: Page, name: string) {
+  await page.evaluate((title) => {
+    const w = window as unknown as { e2eFirst: string | null };
+    w.e2eFirst = null;
+    const real = window.scrollTo.bind(window);
+    window.scrollTo = ((options?: ScrollToOptions | number, y?: number) => {
+      if (w.e2eFirst === null) {
+        const list = document.querySelector<HTMLElement>('[aria-label="Parts for sale"]');
+        const tiles = list ? Array.from(list.children) as HTMLElement[] : [];
+        const at = tiles.findIndex((tile) => tile.querySelector("h2, h3")?.textContent?.trim() === title);
+        const tile = tiles[at];
+        const asked = typeof options === "number" ? y : options?.top;
+        w.e2eFirst = tile
+          ? `asked ${Math.round(Number(asked))} from ${Math.round(window.scrollY)}; the part's tile ${at + 1} of ${tiles.length} at ${Math.round(tile.getBoundingClientRect().top + window.scrollY)} (--x ${tile.style.getPropertyValue("--x") || "none"}, --y ${tile.style.getPropertyValue("--y") || "none"}); wall ${list?.hasAttribute("data-placed") ? "placed" : "not placed"}, ${list?.clientWidth}px wide, ${list?.style.getPropertyValue("height") || "no"} height`
+          : `asked ${Math.round(Number(asked))}; the part's tile not drawn (${tiles.length} tiles)`;
+      }
+      return typeof options === "number" ? real(options, y ?? 0) : real(options);
+    }) as typeof window.scrollTo;
+  }, name);
+}
+const firstPlacement = (page: Page) => page.evaluate(() => (window as unknown as { e2eFirst: string | null }).e2eFirst ?? "no place asked");
 
 /** The list is not dim, nothing in it is hidden or still moving. */
 async function expectSettled(page: Page, list: ReturnType<Page["getByRole"]>) {
@@ -213,12 +267,18 @@ for (const reduce of [false, true]) {
         await page.waitForTimeout(600);
         expect(await photoGroups(page), "with reduce motion the photo does not grow").toEqual([]);
       } else if (await canTransition(page)) {
-        await expect
-          .poll(async () => (await photoGroups(page)).length, { message: "the part's photo grew into its page" })
-          .toBeGreaterThan(0);
+        try {
+          await expect
+            .poll(async () => (await photoGroups(page)).length, { message: "the part's photo grew into its page" })
+            .toBeGreaterThan(0);
+        } catch (error) {
+          // Which: no transition, one that did not run, or one without the photo.
+          throw new Error(`${error instanceof Error ? error.message.split("\n")[0] : String(error)} — transitions ${await transitions(page)}`);
+        }
       }
 
       const left = Number(await page.evaluate(() => sessionStorage.getItem("e2e-left-at")));
+      await watchFirstPlacement(page, name);
       await page.goBack();
       await expect(page).toHaveURL(/\/home$/);
       // By its whole title: "part 1" is in "part 10" too.
@@ -230,10 +290,12 @@ for (const reduce of [false, true]) {
         const where = await back.evaluate((tile, at) => {
           const box = tile.getBoundingClientRect();
           const entry = (window as unknown as { navigation?: { currentEntry?: { key?: string } } }).navigation?.currentEntry?.key;
-          return `left at ${at}, now at ${Math.round(window.scrollY)}; the part's tile at ${Math.round(box.top + window.scrollY)} (${Math.round(box.top)} on screen, ${Math.round(box.height)} tall); page ${document.documentElement.scrollHeight} tall; history entry ${entry ?? "unknown"}`;
+          return `left at ${at}, now at ${Math.round(window.scrollY)}; first placement: ${(window as unknown as { e2eFirst: string | null }).e2eFirst ?? "no place asked"}; the part's tile at ${Math.round(box.top + window.scrollY)} (${Math.round(box.top)} on screen, ${Math.round(box.height)} tall); page ${document.documentElement.scrollHeight} tall; history entry ${entry ?? "unknown"}`;
         }, left);
         throw new Error(`${error instanceof Error ? error.message.split("\n")[0] : String(error)} — ${where}`);
       }
+      // Said every run, pass or fail, so one run shows how Back first lays out.
+      console.log(`[movement ${testInfo.project.name} ${motion}] first placement: ${await firstPlacement(page)}`);
       const landed = await page.evaluate(() => window.scrollY);
       expect(Math.abs(landed - left), `Back lands on the place left, ${left}, not ${landed}`).toBeLessThanOrEqual(2);
       await expectSettled(page, wall);
