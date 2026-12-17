@@ -71,13 +71,13 @@ test("journey 1 — replacing a part keeps the old record, and listing it keeps 
   await addCar(page, "Journey One Car");
   const editUrl = page.url();
 
-  const editor = page.locator("section").filter({ hasText: "The build — seed the lines" });
-  await editor.getByRole("button", { name: "+ Add a line manually" }).click();
+  const editor = page.getByRole("region", { name: "What's on it" });
+  await editor.getByRole("button", { name: "+ Add a line" }).click();
   const rows = editor.getByTestId("mod-line");
   await rows.nth(0).getByLabel("Brand").fill("KW");
   await rows.nth(0).getByLabel("Product").fill("V3 coilovers");
-  await editor.getByRole("button", { name: "Save the build" }).click();
-  await expect(editor.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
+  await page.getByTestId("action-footer").getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByTestId("action-footer").getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
 
   // Replace: the old line is marked off and a new one takes its position.
   await page.reload();
@@ -85,8 +85,8 @@ test("journey 1 — replacing a part keeps the old record, and listing it keeps 
   const fresh = editor.getByTestId("mod-line").first();
   await fresh.getByLabel("Brand").fill("Öhlins");
   await fresh.getByLabel("Product").fill("Road & Track");
-  await editor.getByRole("button", { name: "Save the build" }).click();
-  await expect(editor.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
+  await page.getByTestId("action-footer").getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByTestId("action-footer").getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
 
   await page.reload();
   await expect(page.getByText("Came off this car")).toBeVisible();

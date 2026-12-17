@@ -252,7 +252,17 @@
      recipe in src/lib/motion). CSS keeps only the `.is-in` draw cascade below
      (dimline-h, live-word underline). */
 
-  /* Cart line: the name gets two lines, and Remove sits under the price. */
+  /* Cart line (its photo and price level with the name, as every ruled
+     row's are): the name gets two lines and keeps the price beside it even
+     in checkout's narrow summary; Remove sits under the name at its left
+     edge. Remove's own touch height gives the row its foot, so the row
+     adds only 4px under it. */
+  .cartline {
+    flex-wrap: nowrap;
+  }
+  .rowlist .order.cartline:has(.cartline__remove) {
+    padding-bottom: 4px;
+  }
   .cartline__name {
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -261,12 +271,18 @@
     overflow-wrap: anywhere;
   }
   .cartline__remove {
-    display: block;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
     margin-top: 4px;
   }
-  .cartline__remove .btn {
-    padding-left: 0;
-    padding-right: 0;
+  /* A quiet button (.relbtn) keeps its 12px pill for hover; pulled back by
+     it, its word starts at the name's edge. CartRemoveButton wraps its form
+     in a block, so the first item is matched whatever it wraps. */
+  .cartline__remove > :first-child .relbtn,
+  .cartline__remove > .relbtn:first-child {
+    margin-left: -12px;
   }
   /* Sticky phone purchase bar — fixed to the bottom edge while the real
      purchase controls are off-screen. Desktop keeps the full rail instead. */
@@ -278,7 +294,8 @@
     bottom: 0;
     display: flex;
     align-items: center;
-    gap: 8px;
+    /* The figure and the button never touch: 16px, as between blocks. */
+    gap: 16px;
     padding: 12px clamp(16px, 4vw, 24px) calc(12px + env(safe-area-inset-bottom, 0px));
     /* It floats over the page, so it is the one raised thing with a shadow. */
     background: var(--raised);
@@ -469,6 +486,29 @@
   .carintro__name {
     overflow-wrap: anywhere;
   }
+  /* Compact (Manage): a small photo beside the name at every width, so the
+     head names the car without outweighing the form under it. */
+  /* Doubled so it holds over the large head's columns from 1024px. */
+  .carintro.carintro--compact {
+    grid-template-columns: 96px minmax(0, 1fr);
+    align-items: start;
+  }
+  /* A photo inside a block: its corners run parallel to the block's. */
+  .carintro--compact .carintro__photo {
+    border-radius: var(--radius-field);
+  }
+  .carintro--compact .carintro__body {
+    gap: var(--space-2);
+  }
+  @media (min-width: 768px) {
+    .carintro.carintro--compact {
+      grid-template-columns: 248px minmax(0, 1fr);
+      gap: var(--space-6);
+    }
+    .carintro--compact .carintro__photo {
+      border-radius: var(--radius-photo);
+    }
+  }
   .carintro__meta {
     display: flex;
     flex-wrap: wrap;
@@ -492,6 +532,9 @@
     }
     .carintro__body {
       padding-block: var(--space-4) var(--space-2);
+    }
+    .carintro--compact .carintro__body {
+      padding-block: 0;
     }
     /* The facts sit at the foot of the column, level with the photo's. */
     .carintro__facts {

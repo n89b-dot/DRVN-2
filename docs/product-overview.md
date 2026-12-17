@@ -119,33 +119,9 @@ left collapsing sidebar rather than a top nav.
 
 ## Why the design looks the way it does
 
-> **Note (2026-08-09):** the two subsections below record the **v1-era rationale** (dark
-> `#1A1D1F`, blue `#3B71FE`, DM Sans) and are kept for the reasoning. The shipped system
-> today is **Livesheet**: IBM Plex Sans/Mono, light-first paper `#efede6` / ink `#20232a`,
-> a single signal accent (live `#f03a20`), and a descending radius scale (16/10/6/3).
-> Details live in the in-app `/docs` microsite and
-> docs/livesheet-inventory.md (in git history).
-
-### Dark, premium, enthusiast-native — but disciplined
-The palette is dark by design (app background `#1A1D1F`), because automotive photography —
-paint, chrome, night shots — reads dramatically better on dark surfaces. But the key
-discipline is **"clean by default, rich where it earns it."** Imagery-forward treatment is
-reserved for **Home and marketing/explainer pages**; every other product surface uses a
-clean, structured, **read.cv-style baseline**. This keeps the product fast, scannable, and
-free of the "generic Pinterest" blur — photos are used where they sell the dream, and
-structure is used where people are trying to get something done.
-
-### The visual language
-- **Large radii (24px cards/surfaces, 90px pills)** and a single blue accent (`#3B71FE`,
-  standardized — not `#007AFF`) keep CTAs unmistakable while letting car photos supply the
-  color. One accent avoids fighting the photography.
-- **Focused ~540px column** on product/profile pages (phone-first, low-scroll), with
-  the Marketplace, Home and marketing as deliberately wider, discovery-heavy exceptions.
-- **Typography with defined roles** — DM Sans for display/headings, Inter for dense UI and
-  metadata — to avoid "font soup."
-- **Everything is a token** (CSS variables + Tailwind theme) so a future design system can be
-  swapped in wholesale without touching pages. The existing `/design-system` page (~50
-  components across 7 groups) is treated as the reusable seed of the real component library.
+The design is Tuner, decided on 15 December 2026. [`DESIGN.md`](../DESIGN.md) says what it is,
+and [the decision](decisions/tuner-design-system.md) says why. The earlier looks (v1's dark
+theme with a blue accent, then Livesheet) are in git history.
 
 ## Why the pages are shaped the way they are
 

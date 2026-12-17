@@ -83,10 +83,6 @@
     /* Bottom-surface contract: safe-area on the bar itself… */
     padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
   }
-  .has-savebar {
-    /* …and matching clearance (bar + air + safe area) on the page. */
-    padding-bottom: calc(var(--bottom-surface-h, 80px) + 12px + env(safe-area-inset-bottom, 0px));
-  }
   .ghostrow {
     grid-template-columns: 44px 1fr;
   }
@@ -151,9 +147,6 @@
     width: var(--touch);
     height: var(--touch);
   }
-  .bar__link--roomy {
-    display: none;
-  }
   /* From here down the bar is icon furniture — Settings has already folded
      into the index, so the trigger sheds its label too and the folded rules
      alone say "index". The accessible name still reads "Open/Close the
@@ -186,6 +179,13 @@
   }
   .order__img {
     align-self: center;
+  }
+  .rowlist .order__img {
+    align-self: start;
+  }
+  .order__below {
+    grid-column: 1 / -1;
+    padding-left: 0;
   }
   .order__actions {
     grid-column: 3;
@@ -254,7 +254,8 @@
   .field--row {
     grid-template-columns: 1fr;
   }
-  .step {
+  /* The list Stepper only: the row Stepper keeps its mark over its name. */
+  .steps:not(.steps--row) > .step {
     grid-template-columns: 28px 1fr;
   }
   .step > .chip {
@@ -317,6 +318,17 @@
   }
   .alert + .deck--kpi {
     margin-top: 8px;
+  }
+}
+
+/* Under 360px (a 320 phone), an order's five steps (a dispute after
+   delivery) fit only with the names a size smaller and the gaps halved. */
+@media (max-width: 359.98px) {
+  .steps--row {
+    gap: 4px;
+  }
+  .steps--row .step__t {
+    font-size: var(--text-label);
   }
 }
 

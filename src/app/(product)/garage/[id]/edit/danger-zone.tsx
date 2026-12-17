@@ -39,33 +39,32 @@ export function DangerZone({ carId, carTitle }: { carId: string; carTitle: strin
 
   return (
     <DangerPanel
-      label="Delete this car — irreversible"
+      label="Delete this car"
       action={
-      <ConfirmDialog
-        title={`Delete this ${carTitle}?`}
-        destructive
-        consequences={[
-          "Removes the car, its build page, mods and updates permanently",
-          "Its photos are then deleted from DRVN's storage, except any a buyer's order keeps as its record",
-          "Parts you've already sold keep their listing record",
-          "This cannot be undone",
-        ]}
-        confirmLabel={pending ? "Deleting…" : "Delete this car"}
-        onSubmit={submit}
-        hidden={{ id: carId }}
-        pending={pending}
-        error={state.error}
-        // The purpose-built destructive trigger (red outline, transparent
-        // ground), and a typed gate for the irreversible tier.
-        triggerClassName={buttonClass("destructive")}
-        confirmText={carTitle}
-      >
-        {pending ? "Deleting…" : "Delete this car"}
-      </ConfirmDialog>
+        <ConfirmDialog
+          title={`Delete this ${carTitle}?`}
+          destructive
+          consequences={[
+            "Removes the car, its page and what's on it permanently",
+            "Its photos are then deleted from DRVN's storage, except any a buyer's order keeps as its record",
+            "Parts you've already sold keep their listing record",
+            "This can't be undone",
+          ]}
+          confirmLabel={pending ? "Deleting…" : "Delete this car"}
+          onSubmit={submit}
+          hidden={{ id: carId }}
+          pending={pending}
+          error={state.error}
+          triggerClassName={buttonClass("default")}
+          // A typed gate for the one step that can't be undone.
+          confirmText={carTitle}
+        >
+          {pending ? "Deleting…" : "Delete this car"}
+        </ConfirmDialog>
       }
     >
-      Removes the car, its build page, photos, mods and updates. Parts you&apos;ve already sold
-      keep their record. This cannot be undone.
+      Removes the car, its page, its photos and what&apos;s on it. Parts you&apos;ve already sold keep their record. This
+      can&apos;t be undone.
     </DangerPanel>
   );
 }

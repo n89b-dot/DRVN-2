@@ -10,7 +10,7 @@ import { saveCardOnIntent } from "@/features/commerce/payment-methods";
 import { afterConfirmError, completeUrl } from "./payment-outcome";
 import { Button, FieldError, FieldHint, PlainInput, SectionLabel } from "@/components/ui";
 
-/** Livesheet tokens → Stripe appearance. Reads the computed CSS custom
+/** Our tokens → Stripe appearance. Reads the computed CSS custom
  *  properties so the iframe follows any palette retune; hexes are only the
  *  SSR-safe fallbacks. */
 function appearanceFromTokens(night: boolean) {
@@ -37,11 +37,14 @@ function appearanceFromTokens(night: boolean) {
         border: "1px solid transparent",
         boxShadow: `0 0 0 2px ${ink}`,
       },
+      // As our own field labels (`.field__label`): 14px, semibold, ink, in
+      // sentence case with no extra spacing (DESIGN.md: nothing in capitals).
       ".Label": {
-        fontSize: "12px",
-        textTransform: "uppercase",
-        letterSpacing: "0.14em",
-        color: dim,
+        fontSize: "14px",
+        fontWeight: "600",
+        textTransform: "none",
+        letterSpacing: "normal",
+        color: ink,
       },
     },
   };

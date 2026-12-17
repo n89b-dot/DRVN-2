@@ -42,14 +42,7 @@
   .undrawn--hero {
     min-height: clamp(200px, 34vw, 320px);
   }
-  /* A grey button on the grey block takes the next grey, so its fill still
-     shows; it lifts to the raised white on hover. */
-  .undrawn .btn:not(.btn--live, .btn--ghost) {
-    background: var(--canvas-3);
-  }
-  .undrawn .btn:not(.btn--live, .btn--ghost):hover {
-    background: var(--raised);
-  }
+  /* Its grey button is drawn white: the shared rule in 04-actions-rows. */
   /* 404 — recovery under the page head: search first, then the two doors. */
   .notfound__actions {
     display: grid;
@@ -269,8 +262,25 @@
     gap: 24px;
   }
   .formsec__body > .field,
-  .formsec__body > .field--row > .field {
+  .formsec__body > .field--row > .field,
+  .fieldset > .field,
+  .fieldset > .field--row > .field {
     margin-bottom: 0;
+  }
+  /* A named set of fields outside a FormSection (checkout's "Where it
+     ships"): 16px under its name and 16px between fields, rows included,
+     decided here and not per field. */
+  .fieldset {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .fieldset > legend {
+    margin-bottom: 16px;
+    padding: 0;
   }
   @media (max-width: 900px) {
     .formsec {
@@ -327,6 +337,10 @@
     transition:
       background var(--t-fade-out) var(--ease-fade),
       box-shadow var(--t-fade-out) var(--ease-fade);
+  }
+  /* On a grey (quiet) block, white like a plain field there. */
+  .tile--deep .ctl__prefix {
+    background: var(--raised);
   }
   .ctl__prefix span {
     font-family: var(--sans);
@@ -632,6 +646,22 @@
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
+  /* Sums side by side (Payouts): two across at every width, no tiles. */
+  .factgrid.factgrid--figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 24px;
+  }
+  .factgrid--figures > .factgrid__item {
+    padding: 0;
+    background: none;
+  }
+  .factgrid--figures .factgrid__value {
+    font-size: var(--text-section);
+    line-height: 1.2;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
 
   /* A true full-screen stage: the page behind a photo is gone (a 45% scrim
      left it readable, and the caption landed on the page's own labels). The
@@ -815,10 +845,12 @@
   /* Side by side (Stepper flow="row"): where an order is. Each step sits
      under a short rule, ink once reached and grey still to come, with the
      numeral over the word. */
+  /* Each column is at least its longest word wide, so five steps at 360
+     share the row by what they say rather than overflowing equal quarters. */
   .steps--row {
     display: grid;
     grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-columns: minmax(min-content, 1fr);
     gap: 8px;
   }
   .steps--row .step {
@@ -833,9 +865,12 @@
   .steps--row .step.is-stop {
     border-top-color: var(--ink);
   }
+  /* A step's name never breaks inside a word: it wraps between words
+     ("Payment / failed") and never inside one. */
   .steps--row .step__t {
     font-size: var(--text-small);
-    overflow-wrap: anywhere;
+    overflow-wrap: normal;
+    hyphens: none;
   }
   .steps--row .step__d {
     grid-column: auto;
@@ -1681,6 +1716,12 @@
      (a button or a link under the sentence), never under the mark. */
   .alert > :not(.alert__ico) {
     grid-column: 2;
+  }
+  /* A button in an alert is as wide as its words, under the text, at every
+     width (Answer it, Try again). */
+  .alert > .btn {
+    justify-self: start;
+    margin-top: 8px;
   }
   .alert h4 {
     font-size: var(--text-body);

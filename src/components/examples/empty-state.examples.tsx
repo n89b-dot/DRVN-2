@@ -1,4 +1,4 @@
-import { Button, EmptyState } from "@/components/ui";
+import { Button, ButtonLink, EmptyState } from "@/components/ui";
 
 import { LONG_CAR_NAME } from "./fixtures";
 import type { Example, ExampleMeta } from "./types";
@@ -48,6 +48,22 @@ export const Hero: Example = {
   render: () => (
     <EmptyState hero icon="garage" title="Your car goes here">
       Add the car you&apos;re building. Photos, the mod list and every part you sell off it live on one build page.
+    </EmptyState>
+  ),
+};
+
+export const NoTitle: Example = {
+  name: "No title: the page's heading already says it",
+  render: () => (
+    <EmptyState
+      icon="cart"
+      action={
+        <ButtonLink href="/marketplace" variant="live">
+          Browse the marketplace
+        </ButtonLink>
+      }
+    >
+      Parts you add from the marketplace collect here until you check out.
     </EmptyState>
   ),
 };

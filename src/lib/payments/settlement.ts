@@ -1,4 +1,5 @@
 import { applyJournaledDispute } from "./dispute-journal";
+import { connectAccountFields } from "./connect-requirements";
 import { CaptureMismatch, recordCaptureRecovery } from "./capture-recovery";
 import type Stripe from "stripe";
 
@@ -524,12 +525,16 @@ export async function applyAccountUpdate(
   admin: Admin,
   account: Stripe.Account
 ): Promise<"committed" | "retry" | "irrelevant"> {
-  const payable = account.payouts_enabled === true;
-  // Setup started (details sent to Stripe) is what lets a seller list and
-  // sell (20261108100000); payouts enabled is what releases the money.
+  // The same three fields the return from onboarding stores
+  // (connect-requirements.ts). Setup started (details sent to Stripe) is
+  // what lets a seller list and sell (20261108100000); payouts enabled is
+  // what releases the money; requirements due is what the Payouts page asks
+  // the seller to finish (20261218120000).
+  const fields = connectAccountFields(account);
+  const payable = fields.payouts_enabled;
   const { data: sellers, error } = await admin
     .from("profiles")
-    .update({ payouts_enabled: payable, payout_details_submitted: account.details_submitted === true })
+    .update(fields)
     .eq("stripe_account_id", account.id)
     .select("id");
   if (error) {

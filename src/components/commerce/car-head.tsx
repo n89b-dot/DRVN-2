@@ -24,6 +24,8 @@ export function CarHead({
   tags,
   actions,
   facts,
+  titleAs = "h1",
+  compact = false,
   className,
 }: {
   car: Pick<VehicleParts, "year" | "make" | "model"> & {
@@ -41,6 +43,13 @@ export function CarHead({
   actions?: ReactNode;
   /** "3 mods on it · 2 photos". Zeros are left out. */
   facts?: LineFact[];
+  /** `h2` where the page has its own h1 above (Manage: "Manage", then the car). */
+  titleAs?: "h1" | "h2";
+  /** Says which car a task is about, without outweighing the task (Manage):
+   *  a small photo beside the name at every width, the name smaller and all
+   *  in ink, year included. The garage and the car's own page keep the
+   *  large head. */
+  compact?: boolean;
   /** Spacing from what sits above it. */
   className?: string;
 }) {
@@ -48,14 +57,14 @@ export function CarHead({
   const rest = carTitle({ make: car.make, model: car.model });
   const meta = [color, tags?.length ? tags.join(" · ") : null].filter(Boolean) as string[];
   return (
-    <section className={cx("carintro", className)} aria-label={carTitle(car) || "This car"}>
+    <section className={cx("carintro", compact && "carintro--compact", className)} aria-label={carTitle(car) || "This car"}>
       <div className="carintro__photo" data-testid="car-photo">
         <Media
           src={car.cover_image_url ?? undefined}
           alt=""
           className="h-full w-full"
           fallback="car"
-          sizes={MEDIA_SIZES.feature}
+          sizes={compact ? "(min-width: 768px) 248px, 96px" : MEDIA_SIZES.feature}
           focal={car.cover_focal}
           eager
         />
@@ -71,10 +80,16 @@ export function CarHead({
         ) : label ? (
           <p className="carintro__label">{label}</p>
         ) : null}
-        <Statement as="h1" size="l" className="carintro__name">
-          {year ? `${year} ` : null}
-          {rest ? <strong>{rest}</strong> : null}
-        </Statement>
+        {compact ? (
+          <Statement as={titleAs} size="xs" className="carintro__name">
+            {carTitle(car)}
+          </Statement>
+        ) : (
+          <Statement as={titleAs} size="l" className="carintro__name">
+            {year ? `${year} ` : null}
+            {rest ? <strong>{rest}</strong> : null}
+          </Statement>
+        )}
         {meta.length > 0 && (
           <p className="carintro__meta">
             {meta.map((m) => (

@@ -13,6 +13,7 @@ import {
   Media,
   Note,
   ObjectRow,
+  PageFrame,
   PageHead,
   PhotoGrid,
   PhotoTile,
@@ -28,6 +29,7 @@ import {
 } from "@/components/ui";
 import {
   ConditionSummary,
+  conditionSummaryDraws,
   type ConditionSnapshot,
 } from "@/components/condition-summary";
 import {
@@ -42,6 +44,8 @@ import { addBusinessDays } from "@/lib/domain/business-days";
 import { pickupHandoffState } from "@/lib/domain/pickup-handoff";
 import { fitmentLabel, readCommercialSnapshot } from "@/features/commerce/snapshot";
 import { signEvidenceUrls } from "@/lib/evidence-urls";
+import { dayIn, dayTimeIn } from "@/lib/format";
+import { readerTimeZone } from "@/lib/viewer-timezone-server";
 import { formatPrice } from "@/lib/payments/fee";
 import { adjustmentsByOrder } from "@/lib/payments/adjustments";
 import { orderCarry, readSellerCarry } from "@/lib/payments/carry";
@@ -54,16 +58,18 @@ import { markNotificationsReadForPage } from "@/lib/notifications-read";
 
 import { ReviewForm } from "../review-form";
 import { UNPROVEN_BUYER_REVIEW_MESSAGE } from "@/features/commerce/review-refusal";
-import { finishCheckoutHref, nextAction } from "../next-action";
-import { OrderPipeline, StatusChip } from "@/components/commerce";
+import { finishCheckoutHref, isLate } from "../next-action";
+import { OrderNext, StatusChip, orderSteps } from "@/components/commerce";
+import { buttonClass } from "@/components/ui";
 import {
   AcceptRefundButton,
   CloseDisputeButton,
   DisputeEvidenceForm,
   EscalateDisputeButton,
-  RefundOfferForm,
   ReportProblemForm,
 } from "./disputes";
+import { orderTop, returnStateWord } from "./order-top";
+import { RefundOfferDialog } from "./refund-offer-dialog";
 import { CancelOrder } from "@/features/commerce/cancel-order";
 import { DispatchForm, ReceivedButton } from "./fulfilment";
 import { BuyLabelPanel, LabelReadyPanel } from "./shipping-controls";
@@ -102,6 +108,8 @@ export default async function OrderDetailPage({
 }) {
   const { id } = await params;
   const { placed, skipped, processing } = await searchParams;
+  // Every date and deadline below is in the reader's zone (UTC, said so, before it is known).
+  const zone = await readerTimeZone();
 
   const supabase = await getPageClient();
   const user = await getViewer();
@@ -166,7 +174,6 @@ export default async function OrderDetailPage({
   const [
     { data: items },
     { data: counterparty },
-    { data: messages },
     { data: reviews },
     { data: payment },
     { data: evidence },
@@ -187,11 +194,6 @@ export default async function OrderDetailPage({
           .eq("id", counterpartyId)
           .maybeSingle()
       : Promise.resolve({ data: null }),
-    supabase
-      .from("messages")
-      .select("id, sender_id, body, created_at")
-      .eq("order_id", id)
-      .order("created_at"),
     supabase
       .from("reviews")
       .select("order_id, reviewer_id, rating")
@@ -347,6 +349,34 @@ export default async function OrderDetailPage({
     Boolean(shopReturnDeadline) &&
     new Date().getTime() < (shopReturnDeadline?.getTime() ?? 0);
 
+  // "As purchased" (0024/0049): what was frozen onto each part at the sale.
+  // A part with nothing frozen says nothing; with none at all, no heading.
+  const asPurchased = (items ?? [])
+    .map((item) => {
+      const snapshot = item.condition_snapshot as ConditionSnapshot;
+      const snap = snapshots.get(item.id);
+      const photos = frozenGallery.get(item.id) ?? [];
+      const partBits = [
+        snap?.part.partNumber
+          ? `Part № ${snap.part.partNumber}${
+              snap.part.altPartNumbers.length
+                ? ` (also ${snap.part.altPartNumbers.join(", ")})`
+                : ""
+            }`
+          : null,
+        snap?.fitment.length
+          ? `Fits ${snap.fitment.map(fitmentLabel).join(", ")}`
+          : null,
+        snap?.sourceCar && carTitle(snap.sourceCar)
+          ? `From a ${carTitle(snap.sourceCar)}`
+          : null,
+      ].filter(Boolean);
+      // An empty snapshot draws nothing: count it as none.
+      const condition = conditionSummaryDraws(snapshot, snap?.listing.category, snap?.listing.subcategory) ? snapshot : null;
+      return { item, snapshot: condition, snap, photos, partBits };
+    })
+    .filter(({ snapshot, photos, partBits }) => snapshot !== null || photos.length > 0 || partBits.length > 0);
+
   const addedTo = new Map<string, { title: string; slug: string }>();
   for (const row of addedRows ?? []) {
     if (row.source_order_item_id && row.car) addedTo.set(row.source_order_item_id, { title: carTitle(row.car), slug: row.car.slug });
@@ -403,10 +433,31 @@ export default async function OrderDetailPage({
   // Stripe sent the buyer back before its webhook settled the order: the
   // money is on its way, so don't ask them to pay again.
   const confirmingPayment = Boolean(processing) && isBuyer && order.status === "pending";
-  const action = confirmingPayment ? "Confirming your payment" : nextAction(order, isSeller);
   const canFinishCheckout = isBuyer && order.status === "pending" && !confirmingPayment;
   const canDispatch =
     isSeller && (order.status === "paid" || caseBeforeDispatch) && !order.is_collection;
+  // The top of the order (OrderNext): the sentence, the deadline and the one
+  // black button, from the order's state and which side is reading.
+  const top = orderTop({
+    zone,
+    order,
+    isSeller,
+    nowMs,
+    confirmingPayment,
+    canFinishCheckout,
+    canDispatch,
+    hasLabel: Boolean(pendingLabel || boughtLabel),
+    notReceivedOpen,
+    notReceivedOpensAt,
+    notReceivedClosesAt,
+    sellerResponseDueBy,
+    liveOffer,
+    activeReturn,
+    paymentRefundedCents: payment?.refunded_cents ?? null,
+  });
+  // The Dispatch tile stays for what the top can't hold: a label to buy or
+  // print first, or tracking to add while a never-arrived case is open.
+  const dispatchTile = canDispatch && (Boolean(pendingLabel || boughtLabel) || order.status === "disputed");
   // Money only moved once the order was paid. An unpaid or failed checkout,
   // or one cancelled before payment, charged nobody and pays nobody out.
   const moneyMoved =
@@ -443,16 +494,8 @@ export default async function OrderDetailPage({
     proceeds && carried && carried.settled && carried.carriedCents === proceeds.carriedCents
   );
 
-  const threadMessages = (messages ?? []).map((m) => ({
-    id: m.id,
-    sender_id: m.sender_id,
-    sender_name: m.sender_id === user.id ? "You" : counterpartyName,
-    body: m.body,
-    created_at: m.created_at,
-  }));
-
   return (
-    <div className="mx-auto w-full max-w-[820px] px-5 pb-10">
+    <PageFrame className="pb-10">
       {/* An order sheet is still inside Orders — the family nav says so, and
           the breadcrumb underneath names the way back to the list. */}
 
@@ -468,55 +511,121 @@ export default async function OrderDetailPage({
         }
         title={(items ?? []).length === 1 ? (items![0].title ?? "One part") : `${(items ?? []).length} parts`}
         mark={isBuyer ? "inbound." : "outbound."}
-      >
-        <div className="mt-3 flex flex-wrap items-center gap-3">
-          <OrderPipeline
-            status={order.status}
-            progressStatus={order.pre_dispute_status}
-          />
-          <StatusChip status={order.status} />
-        </div>
-      </PageHead>
-      {/* What this order needs next, above the tiles — a reader shouldn't have
-          to open every panel to work out whose turn it is. The controls stay
-          where they belong; this names the move and points at them. */}
-      {action && (
-        <div className="nextaction">
-          <SectionLabel>Next</SectionLabel>
-          <p className="nextaction__what">{action}</p>
-          {confirmingPayment && (
-            <Note>
-              Payment received — the bank is confirming it. There&apos;s nothing else to do; this
-              page updates once it clears.
-            </Note>
-          )}
-          {canFinishCheckout && (
-            <ButtonLink href={finishCheckoutHref(order)} variant="live" className="mt-2">
-              Finish checkout
-            </ButtonLink>
-          )}
-          {/* The seller's time-limited job, one tap from the top (R-audit-
-              dispatch): it jumps to the Dispatch tile and its form. */}
-          {canDispatch && (
-            <ButtonLink href="#dispatch" variant="live" className="mt-2">
-              {boughtLabel ? "Print the label and dispatch" : pendingLabel ? "Buy a label or dispatch" : "Mark dispatched"}
-            </ButtonLink>
-          )}
-          {originOffer && (
-            <Note>
-              From an accepted offer of{" "}
-              {formatPrice(
-                originOffer.counter_amount_cents ?? originOffer.amount_cents,
-              )}{" "}
-              —{" "}
-              <TextLink href={`/offers/${originOffer.id}`}>
-                open the offer
-              </TextLink>
-            </Note>
-          )}
-        </div>
+      />
+
+      {placed && (
+        <Alert tone="ok" ico="✓" title="Order placed" className="mb-6">
+          {skipped
+            ? `Some lines couldn't be included: ${skipped}. Everything else is confirmed below.`
+            : "Your order went through — everything about it lives on this page."}
+        </Alert>
       )}
-      {!action && originOffer && (
+
+      {/* Where the order is, what to do now and by when — above the tiles,
+          so a reader never opens every panel to work out whose turn it is.
+          The move itself is here: its button, or what it needs shown. */}
+      <OrderNext
+        className="mb-6"
+        label={<StatusChip status={order.status} late={isLate(order, nowMs)} />}
+        when={top.when ? { value: top.when.value, digits: 2, unit: top.when.unit, label: top.when.label } : undefined}
+        actions={
+          <>
+            {top.action === "finish_checkout" && (
+              <ButtonLink href={finishCheckoutHref(order)} variant="live">
+                Finish checkout
+              </ButtonLink>
+            )}
+            {top.action === "dispatch" && <DispatchForm orderId={id} isCollection={false} />}
+            {/* With a DRVN Shipping label in play the label comes first: the
+                top jumps to the Dispatch tile, where it is bought or printed. */}
+            {top.action === "dispatch_jump" && (
+              <ButtonLink href="#dispatch" variant="live">
+                {boughtLabel ? "Print the label and dispatch" : "Buy a label or dispatch"}
+              </ButtonLink>
+            )}
+            {top.action === "received" && <ReceivedButton orderId={id} />}
+            {top.action === "report_not_received" && (
+              <ReportProblemForm
+                orderId={id}
+                categories={disputeCategoriesFor("undispatched")}
+                label="Report it never arrived"
+                variant="live"
+                className="basis-full"
+              />
+            )}
+            {top.action === "offer_refund" && (
+              <RefundOfferDialog orderId={id} totalCents={order.total_cents} variant="live" />
+            )}
+            {top.action === "accept_refund" && order.refund_offer_cents && (
+              <AcceptRefundButton orderId={id} offerCents={order.refund_offer_cents} variant="live" />
+            )}
+            {top.action === "ready_pickup" && <ReadyForPickupButton orderId={id} withNote={false} />}
+            {/* Moves still open beside the one to make: grey. */}
+            {top.quiet?.includes("report_not_received") && (
+              <ReportProblemForm
+                orderId={id}
+                categories={disputeCategoriesFor("undispatched")}
+                label="Report it never arrived"
+                className="basis-full"
+              />
+            )}
+            {top.quiet?.includes("accept_refund") && order.refund_offer_cents && (
+              <AcceptRefundButton orderId={id} offerCents={order.refund_offer_cents} />
+            )}
+            {top.quiet?.includes("return_jump") && <ButtonLink href="#return">See the return</ButtonLink>}
+            {top.quiet?.includes("offer_refund") && <RefundOfferDialog orderId={id} totalCents={order.total_cents} />}
+            <ButtonLink href={`/messages/${id}`}>
+              {isBuyer ? "Message the seller" : "Message the buyer"}
+            </ButtonLink>
+          </>
+        }
+        body={
+          top.body === "redeem_pickup" ? (
+            <RedeemPickupForm orderId={id} />
+          ) : top.body === "pickup_pass" ? (
+            <PickupPassPanel orderId={id} />
+          ) : undefined
+        }
+        bodyFirst={Boolean(top.body) && !top.action}
+        steps={orderSteps(order.status, { progressStatus: order.pre_dispute_status, collection: order.is_collection })}
+        note={
+          top.note === "confirming" ? (
+            "Payment received — the bank is confirming it. There's nothing else to do; this page updates once it clears."
+          ) : top.note === "receipt" ? (
+            "Confirming receipt tells DRVN to pay the seller — check the part against its condition disclosure first."
+          ) : top.note === "not_received_open" && notReceivedClosesAt ? (
+            <>
+              {order.is_collection
+                ? order.pickup_ready_at
+                  ? "It still hasn't been handed over."
+                  : "The seller hasn't made it available in time."
+                : "It's past the latest delivery date."}{" "}
+              You can report it never arrived until {dayIn(notReceivedClosesAt, zone)}. The
+              seller then has {SELLER_RESPONSE_DAYS} business days to add tracking or refund you.{" "}
+              <TextLink href="/protection">How protection works</TextLink>
+            </>
+          ) : top.note === "not_received_before" && notReceivedOpensAt ? (
+            <>
+              {order.is_collection
+                ? order.pickup_ready_at
+                  ? "It should be handed over by "
+                  : "The seller should make it available by "
+                : "It should arrive by "}
+              {dayIn(notReceivedOpensAt, zone)}. If it hasn&apos;t, you can report it from then.
+            </>
+          ) : top.note === "not_received_closed" ? (
+            "The window to report it never arrived has closed. Message the seller if something isn't right."
+          ) : top.note === "refunded_bank" ? (
+            "Banks usually show it within 5 to 10 business days."
+          ) : top.action === "ready_pickup" ? (
+            "Boxed and waiting? Marking it ready gives the buyer their Pickup Pass — you confirm the handoff by scanning it (or typing its code) when they arrive."
+          ) : undefined
+        }
+      >
+        <strong>{top.lead}</strong>
+        {top.rest ? <> {top.rest}</> : null}
+      </OrderNext>
+      {originOffer && (
         <Note className="mb-4">
           From an accepted offer of{" "}
           {formatPrice(
@@ -529,16 +638,230 @@ export default async function OrderDetailPage({
         </Note>
       )}
 
-      {placed && (
-        <Alert tone="ok" ico="✓" title="Order placed" className="mb-6">
-          {skipped
-            ? `Some lines couldn't be included: ${skipped}. Everything else is confirmed below.`
-            : "Your order went through — everything about it lives on this page."}
-        </Alert>
-      )}
-
       <Deck as="section" layout="split" className="!items-start">
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 gap-4">
+          {/* A dispute and a return are what the order is waiting on: first,
+              in the wide column (right under the top on a phone). */}
+          {order.status === "disputed" && (
+            <Block quiet reveal>
+              <TileHead label="Dispute" end={<Badge tone={order.dispute_escalated_at ? "live" : "spent"}>
+                  {order.dispute_escalated_at
+                    ? "With DRVN support"
+                    : "In dispute"}
+                </Badge>} />
+              <p className="mt-2 text-body">
+                {DISPUTE_CATEGORIES.find(
+                  (c) => c.value === order.dispute_category,
+                )?.label ?? "Reported a problem"}
+              </p>
+              {order.dispute_reason && (
+                <Note>&quot;{order.dispute_reason}&quot;</Note>
+              )}
+              <Note>
+                Opened{" "}
+                {order.disputed_at
+                  ? dayIn(order.disputed_at, zone)
+                  : ""}
+                {isBuyer ? " by you" : ` by ${counterpartyName}`}
+              </Note>
+
+              {/* Deadlines the dispute runs against (0024/0021): the seller's
+                  response window, and — once it's passed — when the buyer can
+                  ask DRVN to step in. Both derive from disputed_at; nothing
+                  here is computed server-side beyond what canEscalate above
+                  already checks. */}
+              {sellerResponseDueBy && !order.dispute_escalated_at && (
+                <Note>
+                  {sellerResponseOverdue
+                    ? `Seller response was due ${dayIn(sellerResponseDueBy, zone)} — either side can ask DRVN to step in${escalationClosesAt ? ` until ${dayIn(escalationClosesAt, zone)}` : ""}.`
+                    : `Seller response due by ${dayIn(sellerResponseDueBy, zone)} (${SELLER_RESPONSE_DAYS} business days). Escalation to DRVN opens after that.`}
+                </Note>
+              )}
+              {caseBeforeDispatch && order.dispute_category === "item_not_received" && (
+                <Note>
+                  {isBuyer
+                    ? "If the seller hasn't added valid tracking by then, asking DRVN to step in refunds you in full."
+                    : "Without valid tracking by then, DRVN refunds the buyer in full when the case is escalated."}
+                </Note>
+              )}
+
+              {/* The contract this dispute is judged against: the grade and
+                  checklist the listing declared, frozen at purchase (0024) —
+                  distinct from anything said in the conversation since. */}
+              {(items ?? []).map((item) => {
+                const snapshot = item.condition_snapshot as ConditionSnapshot;
+                if (!snapshot) return null;
+                const snap = snapshots.get(item.id);
+                return (
+                  <div key={item.id} className="mt-3">
+                    <ConditionSummary
+                      snapshot={snapshot}
+                      category={snap?.listing.category ?? undefined}
+                      subcategory={snap?.listing.subcategory ?? undefined}
+                      label="What the listing promised (frozen at purchase)"
+                      note="This is the contract the dispute is judged against — not anything said since in the conversation below."
+                    />
+                  </div>
+                );
+              })}
+
+              {/* Evidence: photos beat adjectives in a condition argument. */}
+              {signedEvidence.length > 0 && (
+                <div className="mt-3">
+                  <SectionLabel>Photos on this case</SectionLabel>
+                  <PhotoGrid className="!mt-1">
+                    {signedEvidence.map((e) => (
+                      <PhotoTile key={e.id} href={e.url}>
+                        <Media
+                          src={e.url}
+                          alt={e.note ?? "Dispute evidence photo"}
+                          className="h-full w-full"
+                          role="row"
+                        />
+                      </PhotoTile>
+                    ))}
+                  </PhotoGrid>
+                </div>
+              )}
+              <div className="mt-3">
+                <DisputeEvidenceForm orderId={id} userId={user.id} />
+              </div>
+
+              {order.refund_offer_cents && liveOffer ? (
+                <div className="mt-3 grid gap-2">
+                  <Note>
+                    {isBuyer
+                      ? `The seller offered a refund of ${formatPrice(order.refund_offer_cents)}.`
+                      : `You offered a refund of ${formatPrice(order.refund_offer_cents)} — waiting on the buyer.`}
+                    {offerExpiresAt
+                      ? ` The offer ends ${dayTimeIn(offerExpiresAt, zone)} (${REFUND_OFFER_HOURS} hours).`
+                      : ""}
+                  </Note>
+                </div>
+              ) : (
+                isSeller && (
+                  <div className="mt-3 grid gap-4">
+                    {/* Offering a refund is the top's black button (a
+                        dialog). §25: the third resolution — item back first, refund
+                        after. Hidden once an RMA is already running, and
+                        when nothing was ever sent to come back. */}
+                    {!activeReturn && !caseBeforeDispatch && (
+                      <ProposeReturnForm
+                        orderId={id}
+                        items={(items ?? []).map((item) => ({
+                          id: item.id,
+                          title: item.title ?? "Part",
+                          priceCents: item.price_cents,
+                        }))}
+                      />
+                    )}
+                  </div>
+                )
+              )}
+
+              {/* Escalation (0024): shown once the seller-response window has
+                  passed with no live offer and no prior escalation — the
+                  server action re-checks all three. */}
+              {canEscalate && (
+                <div className="mt-3">
+                  <Note>
+                    {isBuyer
+                      ? `The seller has had ${SELLER_RESPONSE_DAYS} business days — you can bring DRVN in.`
+                      : "You can bring DRVN in to decide this case."}
+                  </Note>
+                  <EscalateDisputeButton orderId={id} />
+                </div>
+              )}
+
+              {isBuyer && (
+                <div className="mt-3">
+                  <CloseDisputeButton orderId={id} />
+                </div>
+              )}
+            </Block>
+          )}
+
+          {/* Return / RMA (0055): its own tile — goods moving back is a
+              domain, not another order status. */}
+          {activeReturn && (
+            <Block id="return" quiet stagger={1} className="jumptarget">
+              <TileHead
+                label="Return"
+                end={
+                  <Badge
+                    tone={
+                      activeReturn.status === "completed"
+                        ? "ok"
+                        : activeReturn.status === "escalated"
+                          ? "live"
+                          : "muted"
+                    }
+                  >
+                    {returnStateWord(activeReturn.status)}
+                  </Badge>
+                }
+              />
+              {activeReturn.refund_amount_cents != null && (
+                <Note>
+                  Agreed refund {formatPrice(activeReturn.refund_amount_cents)}
+                  {activeReturn.label_deduction_cents > 0
+                    ? ` − ${formatPrice(activeReturn.label_deduction_cents)} return postage`
+                    : ""}{" "}
+                  — moves once the part is back with the seller.
+                </Note>
+              )}
+              {activeReturn.ship_by &&
+                ["approved", "awaiting_shipment"].includes(activeReturn.status) && (
+                  <Note>
+                    {isBuyer ? "Ship it back by " : "Buyer ships by "}
+                    {dayIn(activeReturn.ship_by, zone)} or the
+                    return lapses.
+                  </Note>
+                )}
+              {activeReturn.seller_respond_by &&
+                activeReturn.status === "delivered" && (
+                  <Note>
+                    {isSeller ? "Confirm or flag it by " : "The seller has until "}
+                    {dayTimeIn(activeReturn.seller_respond_by, zone)} —
+                    silence releases the agreed refund automatically.
+                  </Note>
+                )}
+              {activeReturn.status === "escalated" && (
+                <Note>
+                  DRVN is reviewing the returned item&apos;s condition — no refund
+                  moves until that&apos;s settled.
+                </Note>
+              )}
+
+              {activeReturn.status === "requested" && (
+                <div className="mt-3">
+                  {isSeller ? (
+                    <ShopReturnApprovalPanel returnId={activeReturn.id} />
+                  ) : (
+                    <Note>
+                      Waiting on the shop to approve your return request.
+                    </Note>
+                  )}
+                </div>
+              )}
+              {isBuyer &&
+                ["approved", "awaiting_shipment"].includes(activeReturn.status) && (
+                  <div className="mt-3">
+                    <ReturnShippingPanel
+                      returnId={activeReturn.id}
+                      sellerPaysPostage={activeReturn.responsibility === "seller"}
+                    />
+                  </div>
+                )}
+              {isSeller &&
+                ["in_transit", "delivered"].includes(activeReturn.status) && (
+                  <div className="mt-3">
+                    <ReturnInspectionPanel returnId={activeReturn.id} />
+                  </div>
+                )}
+            </Block>
+          )}
+
           <Block reveal>
             <SectionLabel variant="heading">
               What&apos;s on this order
@@ -587,35 +910,16 @@ export default async function OrderDetailPage({
                 </ObjectRow>
               ))}
             </RowList>
-          </Block>
 
           {/* As purchased (0024/0049): the condition, identity, fitment and
               photos frozen onto this order at the moment of sale — the
-              contract, not the listing as it reads today. */}
-          {(items ?? []).length > 0 && (
-            <Block stagger={1}>
-              <SectionLabel variant="heading">As purchased</SectionLabel>
+              contract, not the listing as it reads today. Said in the same
+              block as the parts it describes. */}
+          {asPurchased.length > 0 && (
+            <>
+              <SectionLabel variant="heading" className="mt-6 block">As purchased</SectionLabel>
               <div className="mt-3 grid gap-5">
-                {(items ?? []).map((item) => {
-                  const snapshot = item.condition_snapshot as ConditionSnapshot;
-                  const snap = snapshots.get(item.id);
-                  const photos = frozenGallery.get(item.id) ?? [];
-                  const partBits = [
-                    snap?.part.partNumber
-                      ? `Part № ${snap.part.partNumber}${
-                          snap.part.altPartNumbers.length
-                            ? ` (also ${snap.part.altPartNumbers.join(", ")})`
-                            : ""
-                        }`
-                      : null,
-                    snap?.fitment.length
-                      ? `Fits ${snap.fitment.map(fitmentLabel).join(", ")}`
-                      : null,
-                    snap?.sourceCar && carTitle(snap.sourceCar)
-                      ? `From a ${carTitle(snap.sourceCar)}`
-                      : null,
-                  ].filter(Boolean);
-                  return (
+                {asPurchased.map(({ item, snapshot, snap, photos, partBits }) => (
                     <div key={item.id} className="grid gap-3">
                       {snapshot && (
                         <ConditionSummary
@@ -657,30 +961,10 @@ export default async function OrderDetailPage({
                         </div>
                       )}
                     </div>
-                  );
-                })}
+                ))}
               </div>
-            </Block>
+            </>
           )}
-
-          <Block stagger={2}>
-            <div className="flex items-baseline justify-between gap-3">
-              <span className="min-w-0">
-                <SectionLabel variant="heading" className="block">
-                  Conversation
-                </SectionLabel>
-                <RowMeta as="span" className="block">
-                  {threadMessages.length > 0
-                    ? `${threadMessages.length} message${threadMessages.length === 1 ? "" : "s"} with ${counterpartyName}`
-                    : `Questions about this order go to ${counterpartyName}`}
-                </RowMeta>
-              </span>
-              <TextLink href={`/messages/${id}`} className="shrink-0">
-                {threadMessages.length > 0
-                  ? "Open the conversation →"
-                  : `Message ${isBuyer ? "the seller" : "the buyer"} →`}
-              </TextLink>
-            </div>
           </Block>
 
           {canReview && (
@@ -713,7 +997,7 @@ export default async function OrderDetailPage({
           )}
         </div>
 
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 gap-4">
           <Block reveal quiet>
             <TileHead label={<>{isSeller ? "Payout breakdown" : "Payment summary"}</>} end={<SectionLabel>{order.currency}</SectionLabel>} />
             {/* Werkbank C3 — the seller's side is arithmetic they can check
@@ -801,10 +1085,8 @@ export default async function OrderDetailPage({
             ) : (
               <p className="mt-2 font-medium">{counterpartyName}</p>
             )}
-          </Block>
 
-          <Block stagger={2}>
-            <SectionLabel variant="heading">
+            <SectionLabel variant="heading" className="mt-6 block">
               {order.is_collection ? "Collection" : "Delivery"}
             </SectionLabel>
             {order.is_collection ? (
@@ -878,31 +1160,12 @@ export default async function OrderDetailPage({
                           {latest.description}
                           {latest.city ? ` — ${latest.city}${latest.state ? `, ${latest.state}` : ""}` : ""}
                           {" · "}
-                          {new Date(latest.occurred_at).toLocaleDateString()}
+                          {dayIn(latest.occurred_at, zone)}
                         </Note>
                       )}
                     </div>
                   );
                 })}
-              </div>
-            </Block>
-          )}
-
-          {/* Actions, gated by role and stage. */}
-          {isSeller && order.status === "paid" && order.is_collection && (
-            <Block stagger={3}>
-              <SectionLabel variant="heading">Pickup</SectionLabel>
-              {!order.pickup_ready_at && order.available_by && (
-                <Note>
-                  Make it available by {new Date(order.available_by).toLocaleDateString()}.
-                </Note>
-              )}
-              <div className="mt-3">
-                {order.pickup_ready_at ? (
-                  <RedeemPickupForm orderId={id} />
-                ) : (
-                  <ReadyForPickupButton orderId={id} />
-                )}
               </div>
             </Block>
           )}
@@ -922,14 +1185,14 @@ export default async function OrderDetailPage({
                 {caseHandoffOpen ? (
                   <RedeemPickupForm orderId={id} />
                 ) : (
-                  <ReadyForPickupButton orderId={id} />
+                  <ReadyForPickupButton orderId={id} quiet />
                 )}
               </div>
             </Block>
           )}
 
           {isBuyer &&
-            (order.status === "paid" || caseHandoffOpen) &&
+            caseHandoffOpen &&
             order.is_collection &&
             order.pickup_ready_at && (
               <Block stagger={3}>
@@ -940,7 +1203,7 @@ export default async function OrderDetailPage({
               </Block>
             )}
 
-          {canDispatch && (
+          {dispatchTile && (
             <Block id="dispatch" stagger={3} className="jumptarget">
               <SectionLabel variant="heading">Dispatch</SectionLabel>
               {order.status === "disputed" ? (
@@ -951,7 +1214,7 @@ export default async function OrderDetailPage({
               ) : (
                 order.dispatch_by && (
                   <Note>
-                    Dispatch by {new Date(order.dispatch_by).toLocaleDateString()}.
+                    Dispatch by {dayIn(order.dispatch_by, zone)}.
                   </Note>
                 )
               )}
@@ -973,18 +1236,18 @@ export default async function OrderDetailPage({
                 {pendingLabel || boughtLabel ? (
                   <Disclosure summary="Shipping it yourself instead?">
                     <div className="mt-3">
-                      <DispatchForm orderId={id} isCollection={order.is_collection} />
+                      <DispatchForm orderId={id} isCollection={order.is_collection} quiet />
                     </div>
                   </Disclosure>
                 ) : (
-                  <DispatchForm orderId={id} isCollection={order.is_collection} />
+                  <DispatchForm orderId={id} isCollection={order.is_collection} quiet />
                 )}
               </div>
             </Block>
           )}
 
           {isSeller && ["pending", "paid"].includes(order.status) && (
-            <Block stagger={4}>
+            <Block quiet stagger={4}>
               <SectionLabel variant="heading">
                 Can&apos;t fulfil this?
               </SectionLabel>
@@ -993,65 +1256,14 @@ export default async function OrderDetailPage({
                 sale. If the buyer asked to cancel, this is where you do it.
               </Note>
               <div className="mt-3">
-                <CancelOrder orderId={id} />
+                <CancelOrder orderId={id} triggerClassName={buttonClass("default")} />
               </div>
-            </Block>
-          )}
-
-          {isBuyer && order.status === "shipped" && (
-            <Block stagger={3}>
-              <SectionLabel variant="heading">
-                Has it arrived?
-              </SectionLabel>
-              <Note>
-                Confirming receipt tells DRVN to pay the seller — check the
-                part against its condition disclosure first.
-              </Note>
-              <div className="mt-3">
-                <ReceivedButton orderId={id} />
-              </div>
-            </Block>
-          )}
-
-          {isBuyer && order.status === "paid" && (
-            <Block stagger={4}>
-              <SectionLabel variant="heading">Hasn&apos;t arrived?</SectionLabel>
-              {notReceivedOpen && notReceivedClosesAt ? (
-                <>
-                  <Note>
-                    {order.is_collection
-                      ? order.pickup_ready_at
-                        ? "It still hasn't been handed over."
-                        : "The seller hasn't made it available in time."
-                      : "It's past the latest delivery date."}{" "}
-                    You can report it never arrived until {notReceivedClosesAt.toLocaleDateString()}.
-                    The seller then has {SELLER_RESPONSE_DAYS} business days to add tracking or
-                    refund you.{" "}
-                    <TextLink href="/protection">
-                      How protection works
-                    </TextLink>
-                  </Note>
-                  <div className="mt-3">
-                    <ReportProblemForm orderId={id} categories={disputeCategoriesFor("undispatched")} />
-                  </div>
-                </>
-              ) : notReceivedOpensAt && nowMs < notReceivedOpensAt.getTime() ? (
-                <Note>
-                  {order.is_collection ? "The seller should make it available by " : "It should arrive by "}
-                  {notReceivedOpensAt.toLocaleDateString()}. If it hasn&apos;t, you can report it
-                  from then.
-                </Note>
-              ) : (
-                <Note>
-                  The window to report it never arrived has closed. Message the seller below.
-                </Note>
-              )}
             </Block>
           )}
 
           {isBuyer &&
             ["shipped", "delivered", "completed"].includes(order.status) && (
-              <Block stagger={4}>
+              <Block quiet stagger={4}>
                 <SectionLabel variant="heading">
                   Something wrong?
                 </SectionLabel>
@@ -1068,7 +1280,7 @@ export default async function OrderDetailPage({
                 {reportWindowClosed && reportClosesAt ? (
                   <Note>
                     The {DISPUTE_WINDOW_DAYS}-day window to report a problem
-                    closed on {reportClosesAt.toLocaleDateString()}. Message
+                    closed on {dayIn(reportClosesAt, zone)}. Message
                     the seller below if something isn&apos;t right.
                   </Note>
                 ) : (
@@ -1076,7 +1288,7 @@ export default async function OrderDetailPage({
                     {reportClosesAt && (
                       <Note>
                         You can report a problem until{" "}
-                        {reportClosesAt.toLocaleDateString()} —{" "}
+                        {dayIn(reportClosesAt, zone)} —{" "}
                         {DISPUTE_WINDOW_DAYS} days after delivery.
                       </Note>
                     )}
@@ -1088,235 +1300,6 @@ export default async function OrderDetailPage({
               </Block>
             )}
 
-          {order.status === "disputed" && (
-            <Block quiet stagger={4}>
-              <TileHead label="Dispute" end={<Badge tone={order.dispute_escalated_at ? "live" : "spent"}>
-                  {order.dispute_escalated_at
-                    ? "With DRVN support"
-                    : "In dispute"}
-                </Badge>} />
-              <p className="mt-2 text-body">
-                {DISPUTE_CATEGORIES.find(
-                  (c) => c.value === order.dispute_category,
-                )?.label ?? "Reported a problem"}
-              </p>
-              {order.dispute_reason && (
-                <Note>&quot;{order.dispute_reason}&quot;</Note>
-              )}
-              <Note>
-                Opened{" "}
-                {order.disputed_at
-                  ? new Date(order.disputed_at).toLocaleDateString()
-                  : ""}
-                {isBuyer ? " by you" : ` by ${counterpartyName}`}
-              </Note>
-
-              {/* Deadlines the dispute runs against (0024/0021): the seller's
-                  response window, and — once it's passed — when the buyer can
-                  ask DRVN to step in. Both derive from disputed_at; nothing
-                  here is computed server-side beyond what canEscalate above
-                  already checks. */}
-              {sellerResponseDueBy && !order.dispute_escalated_at && (
-                <Note>
-                  {sellerResponseOverdue
-                    ? `Seller response was due ${sellerResponseDueBy.toLocaleDateString()} — either side can ask DRVN to step in${escalationClosesAt ? ` until ${escalationClosesAt.toLocaleDateString()}` : ""}.`
-                    : `Seller response due by ${sellerResponseDueBy.toLocaleDateString()} (${SELLER_RESPONSE_DAYS} business days). Escalation to DRVN opens after that.`}
-                </Note>
-              )}
-              {caseBeforeDispatch && order.dispute_category === "item_not_received" && (
-                <Note>
-                  {isBuyer
-                    ? "If the seller hasn't added valid tracking by then, asking DRVN to step in refunds you in full."
-                    : "Without valid tracking by then, DRVN refunds the buyer in full when the case is escalated."}
-                </Note>
-              )}
-
-              {/* The contract this dispute is judged against: the grade and
-                  checklist the listing declared, frozen at purchase (0024) —
-                  distinct from anything said in the conversation since. */}
-              {(items ?? []).map((item) => {
-                const snapshot = item.condition_snapshot as ConditionSnapshot;
-                if (!snapshot) return null;
-                const snap = snapshots.get(item.id);
-                return (
-                  <div key={item.id} className="mt-3">
-                    <ConditionSummary
-                      snapshot={snapshot}
-                      category={snap?.listing.category ?? undefined}
-                      subcategory={snap?.listing.subcategory ?? undefined}
-                      label="What the listing promised (frozen at purchase)"
-                      note="This is the contract the dispute is judged against — not anything said since in the conversation below."
-                    />
-                  </div>
-                );
-              })}
-
-              {/* Evidence: photos beat adjectives in a condition argument. */}
-              {signedEvidence.length > 0 && (
-                <div className="mt-3">
-                  <SectionLabel>Photos on this case</SectionLabel>
-                  <PhotoGrid className="!mt-1">
-                    {signedEvidence.map((e) => (
-                      <PhotoTile key={e.id} href={e.url}>
-                        <Media
-                          src={e.url}
-                          alt={e.note ?? "Dispute evidence photo"}
-                          className="h-full w-full"
-                          role="row"
-                        />
-                      </PhotoTile>
-                    ))}
-                  </PhotoGrid>
-                </div>
-              )}
-              <div className="mt-3">
-                <DisputeEvidenceForm orderId={id} userId={user.id} />
-              </div>
-
-              {order.refund_offer_cents && liveOffer ? (
-                <div className="mt-3 grid gap-2">
-                  <Note>
-                    {isBuyer
-                      ? `The seller offered a refund of ${formatPrice(order.refund_offer_cents)}.`
-                      : `You offered a refund of ${formatPrice(order.refund_offer_cents)} — waiting on the buyer.`}
-                    {offerExpiresAt
-                      ? ` The offer expires ${offerExpiresAt.toLocaleString()} (${REFUND_OFFER_HOURS} hours).`
-                      : ""}
-                  </Note>
-                  {isBuyer && (
-                    <AcceptRefundButton
-                      orderId={id}
-                      offerCents={order.refund_offer_cents}
-                    />
-                  )}
-                </div>
-              ) : (
-                isSeller && (
-                  <div className="mt-3 grid gap-4">
-                    <RefundOfferForm
-                      orderId={id}
-                      totalCents={order.total_cents}
-                    />
-                    {/* §25: the third resolution — item back first, refund
-                        after. Hidden once an RMA is already running, and
-                        when nothing was ever sent to come back. */}
-                    {!activeReturn && !caseBeforeDispatch && (
-                      <ProposeReturnForm
-                        orderId={id}
-                        items={(items ?? []).map((item) => ({
-                          id: item.id,
-                          title: item.title ?? "Part",
-                          priceCents: item.price_cents,
-                        }))}
-                      />
-                    )}
-                  </div>
-                )
-              )}
-
-              {/* Escalation (0024): shown once the seller-response window has
-                  passed with no live offer and no prior escalation — the
-                  server action re-checks all three. */}
-              {canEscalate && (
-                <div className="mt-3">
-                  <Note>
-                    {isBuyer
-                      ? `The seller has had ${SELLER_RESPONSE_DAYS} business days — you can bring DRVN in.`
-                      : "You can bring DRVN in to decide this case."}
-                  </Note>
-                  <EscalateDisputeButton orderId={id} />
-                </div>
-              )}
-
-              {isBuyer && (
-                <div className="mt-3">
-                  <CloseDisputeButton orderId={id} />
-                </div>
-              )}
-            </Block>
-          )}
-
-          {/* Return / RMA (0055): its own tile — goods moving back is a
-              domain, not another order status. */}
-          {activeReturn && (
-            <Block quiet stagger={5}>
-              <TileHead
-                label="Return"
-                end={
-                  <Badge
-                    tone={
-                      activeReturn.status === "completed"
-                        ? "ok"
-                        : activeReturn.status === "escalated"
-                          ? "live"
-                          : "muted"
-                    }
-                  >
-                    {activeReturn.status.replace(/_/g, " ")}
-                  </Badge>
-                }
-              />
-              {activeReturn.refund_amount_cents != null && (
-                <Note>
-                  Agreed refund {formatPrice(activeReturn.refund_amount_cents)}
-                  {activeReturn.label_deduction_cents > 0
-                    ? ` − ${formatPrice(activeReturn.label_deduction_cents)} return postage`
-                    : ""}{" "}
-                  — moves once the part is back with the seller.
-                </Note>
-              )}
-              {activeReturn.ship_by &&
-                ["approved", "awaiting_shipment"].includes(activeReturn.status) && (
-                  <Note>
-                    {isBuyer ? "Ship it back by " : "Buyer ships by "}
-                    {new Date(activeReturn.ship_by).toLocaleDateString()} or the
-                    return lapses.
-                  </Note>
-                )}
-              {activeReturn.seller_respond_by &&
-                activeReturn.status === "delivered" && (
-                  <Note>
-                    {isSeller ? "Confirm or flag it by " : "The seller has until "}
-                    {new Date(activeReturn.seller_respond_by).toLocaleString()} —
-                    silence releases the agreed refund automatically.
-                  </Note>
-                )}
-              {activeReturn.status === "escalated" && (
-                <Note>
-                  DRVN is reviewing the returned item&apos;s condition — no refund
-                  moves until that&apos;s settled.
-                </Note>
-              )}
-
-              {activeReturn.status === "requested" && (
-                <div className="mt-3">
-                  {isSeller ? (
-                    <ShopReturnApprovalPanel returnId={activeReturn.id} />
-                  ) : (
-                    <Note>
-                      Waiting on the shop to approve your return request.
-                    </Note>
-                  )}
-                </div>
-              )}
-              {isBuyer &&
-                ["approved", "awaiting_shipment"].includes(activeReturn.status) && (
-                  <div className="mt-3">
-                    <ReturnShippingPanel
-                      returnId={activeReturn.id}
-                      sellerPaysPostage={activeReturn.responsibility === "seller"}
-                    />
-                  </div>
-                )}
-              {isSeller &&
-                ["in_transit", "delivered"].includes(activeReturn.status) && (
-                  <div className="mt-3">
-                    <ReturnInspectionPanel returnId={activeReturn.id} />
-                  </div>
-                )}
-            </Block>
-          )}
-
           {canRequestShopReturn && shopReturnDeadline && frozenPolicy && (
             <Block stagger={5}>
               <SectionLabel variant="heading">Returns</SectionLabel>
@@ -1325,6 +1308,7 @@ export default async function OrderDetailPage({
                   orderId={id}
                   windowDays={frozenPolicy.windowDays}
                   deadline={shopReturnDeadline.toISOString()}
+                  zone={zone}
                 />
               </div>
             </Block>
@@ -1336,6 +1320,6 @@ export default async function OrderDetailPage({
         left={`DRVN — order ${id.slice(0, 8).toUpperCase()}`}
         right={<Link href="/orders">All orders →</Link>}
       />
-    </div>
+    </PageFrame>
   );
 }

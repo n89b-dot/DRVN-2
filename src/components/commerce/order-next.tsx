@@ -32,6 +32,7 @@ export function OrderNext({
   when,
   actions,
   body,
+  bodyFirst = false,
   steps,
   stepsLabel = "Where this order is",
   note,
@@ -45,13 +46,20 @@ export function OrderNext({
   /** The sentence: what to do now and by when, the words that carry it in
    *  `<strong>`. */
   children: ReactNode;
-  /** By when, as one large figure: a whole number with its unit, and the
+  /** By when, as one large figure: a whole number with its unit, or how
+   *  much (`cents`: the money coming next on Payouts), and the
    *  grey words that say what it counts. */
-  when?: { value: number | null | undefined; digits?: number; unit: string; label: ReactNode };
+  when?:
+    | { value: number | null | undefined; digits?: number; unit: string; label: ReactNode; cents?: never }
+    /** Or how much: money in cents, with no unit ("$7,245" from 2 sales). */
+    | { cents: number | null | undefined; label: ReactNode; value?: never; digits?: never; unit?: never };
   /** The action, and any grey ones beside it. */
   actions?: ReactNode;
   /** What the next thing needs shown in place (a pickup pass). */
   body?: ReactNode;
+  /** The black move is in the body: draw it before the actions, which are
+   *  then the grey ones. */
+  bodyFirst?: boolean;
   /** Where the order is: `orderSteps(...)`. */
   steps?: StepperStep[];
   /** The steps' accessible name. */
@@ -66,9 +74,10 @@ export function OrderNext({
   className?: string;
 }) {
   const headingId = useId();
-  const figure = when && when.value != null && Number.isSafeInteger(when.value);
+  const money = when?.cents !== undefined;
+  const figure = when && (money ? when.cents != null && Number.isSafeInteger(when.cents) : when.value != null && Number.isSafeInteger(when.value));
   return (
-    <Block as="section" id={id} aria-labelledby={headingId} className={cx("onext", className)}>
+    <Block as="section" id={id} aria-labelledby={headingId} className={cx("onext", bodyFirst && body != null && "onext--body-first", className)}>
       <div className="onext__say">
         {label ? <div className="onext__label">{label}</div> : null}
         <Statement as={headingLevel} size="m" id={headingId}>
@@ -78,8 +87,14 @@ export function OrderNext({
       {figure ? (
         <p className="onext__when">
           <span className="onext__figure">
-            <Readout value={when.value} digits={when.digits} size="xl" />
-            <span className="onext__unit">{when.unit}</span>
+            {money ? (
+              <Readout cents={when.cents} size="xl" />
+            ) : (
+              <>
+                <Readout value={when.value} digits={when.digits} size="xl" />
+                <span className="onext__unit">{when.unit}</span>
+              </>
+            )}
           </span>
           <span className="onext__whenlabel">{when.label}</span>
         </p>

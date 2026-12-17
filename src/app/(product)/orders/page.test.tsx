@@ -7,6 +7,8 @@ const state = vi.hoisted(() => ({
   counts: { count: 0 },
 }));
 
+// The reader's zone is a cookie; here it is not known yet.
+vi.mock("@/lib/viewer-timezone-server", () => ({ readerTimeZone: async () => null }));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => {
     throw new Error(`redirect:${to}`);
@@ -110,6 +112,13 @@ describe("Your orders (7.1b)", () => {
     const one = await render({ view: "purchases", status: "payment_failed" });
     expect(one).toContain("Payment failed");
     expect(one).not.toContain("payment failed");
+  });
+
+  it("keeps a row's date whole, so it moves down as one", async () => {
+    state.orders = { data: [order("o1")], count: 1, error: null };
+    state.counts = { count: 1 };
+    const html = await render({ view: "sales" });
+    expect(html).toMatch(/ · <span class="whitespace-nowrap">Placed [^<]+<\/span>/);
   });
 
   it("still says an empty list when there is nothing", async () => {

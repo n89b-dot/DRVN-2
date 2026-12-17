@@ -1,5 +1,6 @@
 "use client";
 
+import { dayIn } from "@/lib/format";
 import {
   Badge,
   Button,
@@ -195,10 +196,13 @@ export function RequestShopReturnForm({
   orderId,
   windowDays,
   deadline,
+  zone,
 }: {
   orderId: string;
   windowDays: number;
   deadline: string;
+  /** The reader's zone, from the page: the server and the browser draw the same day. */
+  zone: string | null;
 }) {
   const [state, action, pending] = useRecoverableAction<ReturnState>(requestShopReturn);
   if (state.ok) return <Result state={state} />;
@@ -208,7 +212,7 @@ export function RequestShopReturnForm({
       <HiddenField name="order_id" value={orderId} />
       <FieldHint>
         This shop takes change-of-mind returns for {windowDays} days after
-        delivery — until {new Date(deadline).toLocaleDateString()}. You pay the
+        delivery — until {dayIn(deadline, zone)}. You pay the
         return postage; the item price comes back once it&apos;s received.
       </FieldHint>
       <TextField

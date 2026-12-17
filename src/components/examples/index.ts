@@ -35,7 +35,6 @@ import * as ConditionSummary from "./condition-summary.examples";
 import * as ConfirmDialog from "./confirm-dialog.examples";
 import * as ConversationHead from "./conversation-head.examples";
 import * as ConversationRow from "./conversation-row.examples";
-import * as Countdown from "./countdown.examples";
 import * as CountedField from "./counted-field.examples";
 import * as CurrentFilter from "./current-filter.examples";
 import * as CursorPagination from "./cursor-pagination.examples";
@@ -100,7 +99,6 @@ import * as OfferList from "./offer-list.examples";
 import * as OfferRound from "./offer-round.examples";
 import * as OfferRow from "./offer-row.examples";
 import * as OrderNext from "./order-next.examples";
-import * as OrderPipeline from "./order-pipeline.examples";
 import * as PageFade from "./page-fade.examples";
 import * as PageFrame from "./page-frame.examples";
 import * as PageHead from "./page-head.examples";
@@ -208,7 +206,6 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   ConfirmDialog,
   ConversationHead,
   ConversationRow,
-  Countdown,
   CountedField,
   CurrentFilter,
   CursorPagination,
@@ -273,7 +270,6 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   OfferRound,
   OfferRow,
   OrderNext,
-  OrderPipeline,
   PageFade,
   PageFrame,
   PageHead,
