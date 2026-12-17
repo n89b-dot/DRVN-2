@@ -4598,6 +4598,7 @@ export type Database = {
           region: string | null
           store_note: string | null
           stripe_account_id: string | null
+          stripe_account_read_at: string | null
           stripe_customer_id: string | null
           suspended_at: string | null
           suspended_reason: string | null
@@ -4627,6 +4628,7 @@ export type Database = {
           region?: string | null
           store_note?: string | null
           stripe_account_id?: string | null
+          stripe_account_read_at?: string | null
           stripe_customer_id?: string | null
           suspended_at?: string | null
           suspended_reason?: string | null
@@ -4656,6 +4658,7 @@ export type Database = {
           region?: string | null
           store_note?: string | null
           stripe_account_id?: string | null
+          stripe_account_read_at?: string | null
           stripe_customer_id?: string | null
           suspended_at?: string | null
           suspended_reason?: string | null
@@ -8984,6 +8987,16 @@ export type Database = {
         }[]
       }
       storage_reference_report: { Args: { p_sample?: number }; Returns: Json }
+      store_connect_account_read: {
+        Args: {
+          p_account: string
+          p_details_submitted: boolean
+          p_payouts_enabled: boolean
+          p_read_at: string
+          p_requirements_due: boolean
+        }
+        Returns: Json
+      }
       suggested_sellers: {
         Args: { p_limit?: number; p_viewer: string }
         Returns: {

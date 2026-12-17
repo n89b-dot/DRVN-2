@@ -5,7 +5,6 @@ import type Stripe from "stripe";
 import { reportError } from "@/lib/monitoring";
 import type { createAdminClient } from "@/lib/supabase/admin";
 
-import { connectAccountFields } from "./connect-requirements";
 import { applyAccountUpdate } from "./settlement";
 import { stripeClient } from "./stripe";
 
@@ -31,10 +30,19 @@ export async function sellerPayableNow(
     .maybeSingle();
   if (profileError || !profile?.stripe_account_id) return null;
   try {
+    const readAt = new Date();
     const account = await retrieve(profile.stripe_account_id);
-    // Stored as the webhook would, so every reader agrees with Stripe.
-    await applyAccountUpdate(admin, account);
-    return connectAccountFields(account).payouts_enabled;
+    // Stored as the webhook would, so every reader agrees with Stripe. What
+    // counts is the newest answer stored, which a later read may have
+    // written while this one was on its way.
+    await applyAccountUpdate(admin, account, readAt);
+    const { data: now, error: nowError } = await admin
+      .from("profiles")
+      .select("payouts_enabled")
+      .eq("id", order.seller_id)
+      .maybeSingle();
+    if (nowError || !now) return null;
+    return now.payouts_enabled === true;
   } catch (error) {
     reportError("[connect-refresh] seller account could not be read", { orderId, error });
     return null;

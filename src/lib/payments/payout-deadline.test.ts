@@ -26,11 +26,15 @@ import { payoutDeadlineRequestKey, processPayoutDeadlines } from "./payout-deadl
 
 type Rpc = { data: unknown; error: unknown };
 
-function adminFor(claim: unknown, settle: (order: string) => Rpc = () => ({ data: { complete: true }, error: null })) {
+function adminFor(
+  claim: unknown,
+  settle: (order: string) => Rpc = () => ({ data: { complete: true }, error: null }),
+  release: Record<string, unknown> = { released: true }
+) {
   const rpc = vi.fn(async (name: string, args: Record<string, unknown>) => {
     if (name === "claim_payout_deadline_cancellations") return { data: claim, error: null };
     if (name === "settle_payout_deadline_cancellation") return settle(args.p_order as string);
-    if (name === "release_payout_deadline_claim") return { data: { released: true }, error: null };
+    if (name === "release_payout_deadline_claim") return { data: release, error: null };
     // #116: the pass ends by raising the day 3/7/12 payout-setup reminders.
     if (name === "raise_payout_setup_reminders" || name === "raise_dispatch_reminders") return { data: 0, error: null };
     throw new Error(`unexpected rpc ${name}`);
@@ -59,6 +63,32 @@ describe("the deadline reads the seller's account again before cancelling (Round
     expect(admin.rpc).toHaveBeenCalledWith("release_payout_deadline_claim", { p_order: ORDER });
     expect(summary).toMatchObject({ released: 1, refunded: 0, failed: 0 });
   });
+
+  it.each(["not_payable", "not_paid", "no_open_claim"])(
+    "cancels nothing when Stripe says payable, whatever the release answers (%s) (Round 9, A2 6)",
+    async (reason) => {
+      mocks.payableNow.mockResolvedValue(true);
+      const admin = adminFor({ orders: [{ order_id: ORDER, status: "paid" }] }, undefined, { released: false, reason });
+
+      const summary = await processPayoutDeadlines(admin as never);
+
+      expect(mocks.refundOrder).not.toHaveBeenCalled();
+      expect(summary).toMatchObject({ retrying: 1, refunded: 0, released: 0, failed: 0 });
+    }
+  );
+
+  it.each(["refund_in_flight", "refund_made"])(
+    "goes on with a deadline refund already under way (%s), although Stripe says payable",
+    async (reason) => {
+      mocks.payableNow.mockResolvedValue(true);
+      mocks.refundOrder.mockResolvedValue({ ok: true });
+      const admin = adminFor({ orders: [{ order_id: ORDER, status: "paid" }] }, undefined, { released: false, reason });
+
+      await processPayoutDeadlines(admin as never);
+
+      expect(mocks.refundOrder).toHaveBeenCalledTimes(1);
+    }
+  );
 
   it("cancels nothing when the account can't be read, and tries again later", async () => {
     mocks.payableNow.mockResolvedValue(null);

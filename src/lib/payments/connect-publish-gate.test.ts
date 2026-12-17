@@ -32,6 +32,15 @@ vi.mock("@/lib/supabase/admin", () => ({
       };
       return chain;
     },
+    // The one write of an answer from Stripe (store_connect_account_read).
+    rpc: async (name: string, args: Record<string, unknown>) => {
+      state.update({
+        payouts_enabled: args.p_payouts_enabled,
+        payout_details_submitted: args.p_details_submitted,
+        payout_requirements_due: args.p_requirements_due,
+      });
+      return { data: { ours: true, applied: true, payouts_enabled: args.p_payouts_enabled, restricted: false }, error: null };
+    },
   }),
 }));
 

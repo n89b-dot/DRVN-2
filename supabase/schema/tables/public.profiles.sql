@@ -27,7 +27,8 @@ create table public.profiles (
   agent_mode text default 'act'::text not null,
   payout_details_submitted boolean default false not null,
   payout_restricted_at timestamp with time zone,
-  payout_requirements_due boolean
+  payout_requirements_due boolean,
+  stripe_account_read_at timestamp with time zone
 );
 
 alter table public.profiles enable row level security;
@@ -43,6 +44,7 @@ comment on column public.profiles.agent_mode is 'AG-7: how far the member''s age
 comment on column public.profiles.payout_details_submitted is 'Stripe account.details_submitted for the seller''s connected account, written only by the Connect sync (20261108100000).';
 comment on column public.profiles.payout_restricted_at is 'Set when a sale is 14 days old and the seller''s payouts still aren''t enabled; cleared when they are (20261108100000).';
 comment on column public.profiles.payout_requirements_due is 'Stripe lists something currently due or past due on the seller''s connected account. Null until first read from Stripe. Written only by the Connect sync and the account.updated webhook (20261218120000).';
+comment on column public.profiles.stripe_account_read_at is 'When the stored answer about the seller''s Stripe account was asked for; an older answer never overwrites it (20261221230000).';
 
 -- Constraints
 alter table public.profiles add constraint profiles_agent_mode_check CHECK (agent_mode = ANY (ARRAY['off'::text, 'suggest'::text, 'act'::text]));

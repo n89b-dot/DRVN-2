@@ -33,12 +33,25 @@ begin
   if v_status is distinct from 'paid' then
     return jsonb_build_object('released', false, 'reason', 'not_paid');
   end if;
+  -- A deadline refund on its way, or made: the cancellation is under way and
+  -- goes on. One the card provider refused reserved nothing that stands.
   if exists (
     select 1 from public.refund_operations r
     where r.order_id = p_order
       and (r.request_key = 'payout_deadline:' || p_order or r.request_key like 'payout_deadline:' || p_order || ':%')
+      and r.status in ('requested', 'provider_pending', 'provider_succeeded',
+                       'effects_pending', 'reversal_pending', 'recovery_required')
+      and r.effects_completed_at is null
   ) then
-    return jsonb_build_object('released', false, 'reason', 'refund_reserved');
+    return jsonb_build_object('released', false, 'reason', 'refund_in_flight');
+  end if;
+  if exists (
+    select 1 from public.refund_operations r
+    where r.order_id = p_order
+      and (r.request_key = 'payout_deadline:' || p_order or r.request_key like 'payout_deadline:' || p_order || ':%')
+      and r.status <> 'failed'
+  ) then
+    return jsonb_build_object('released', false, 'reason', 'refund_made');
   end if;
 
   delete from private.payout_deadline_cancellations

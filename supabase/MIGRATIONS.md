@@ -49,6 +49,25 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 21 — when Stripe says the seller can be paid, the payout deadline cancels nothing
+
+`20261221230000_payout_deadline_payable.sql`. Adds one column and one function, and restates two. Changes no row.
+
+- **`profiles.stripe_account_read_at`** records when the stored answer about a seller's Stripe account was asked for.
+- **`store_connect_account_read`** is now the one write of that answer, used by the `account.updated` webhook, the deadline's fresh read and the return from onboarding. An answer to an older read never overwrites one to a newer read. It returns what is stored.
+- **`release_payout_deadline_claim`** no longer keeps a claim because of a deadline refund the card provider refused. It now says whether a deadline refund is on its way (`refund_in_flight`) or made (`refund_made`).
+- **`begin_payout_deadline_refund`** first adopts a deadline refund already in flight. Then, under the order's lock, it reserves nothing while the stored flag says the seller can be paid.
+
+In the app, a pass that finds the seller payable cancels nothing, whatever the release answers, unless the deadline's refund is already under way.
+
+`supabase/tests/payout_deadline_payable_guard.sql` covers it. It includes two sessions: an older answer stored at the same time as a newer one leaves the newer in place.
+
+**Order with the app:** migration first. The app calls `store_connect_account_read`.
+
+| File | Applied to |
+| --- | --- |
+| `20261221230000_payout_deadline_payable.sql` | not applied |
+
 ## December 21 — one rule decides whether a dispute clock may refund a case
 
 `20261221220000_case_clock_rule.sql`. Adds two private functions and restates five. Changes no row.

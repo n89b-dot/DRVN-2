@@ -98,12 +98,18 @@ export async function processPayoutDeadlines(
         if (payable) {
           const { data: release, error: releaseError } = await admin.rpc("release_payout_deadline_claim", { p_order: order.order_id });
           if (releaseError) throw new Error(`Payout deadline release failed: ${releaseError.message}`);
-          if ((release as { released?: boolean } | null)?.released) {
+          const answer = (release ?? {}) as { released?: boolean; reason?: string };
+          if (answer.released) {
             summary.released += 1;
             continue;
           }
-          // Not released (a deadline refund was already reserved, or the
-          // stored flag moved again): the claim goes on as before.
+          // Stripe says payable: nothing is cancelled this pass, whatever the
+          // release answered, unless the deadline's refund is already under
+          // way (on its way, or made and short), which is finished.
+          if (answer.reason !== "refund_in_flight" && answer.reason !== "refund_made") {
+            summary.retrying += 1;
+            continue;
+          }
         }
         const outcome = await refundOrder(admin, {
           orderId: order.order_id,
