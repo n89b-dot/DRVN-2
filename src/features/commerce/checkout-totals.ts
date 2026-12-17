@@ -36,6 +36,9 @@ export type CheckoutTotalsInput = {
 export type CheckoutTotals = {
   shipping: string;
   total: string;
+  /** The total as a figure: what is known so far while `complete` is false
+   *  (the parts and flat shipping, before the address's rates). */
+  totalCents: number;
   /** False while shipping is still to be worked out from the address. */
   complete: boolean;
 };
@@ -48,12 +51,13 @@ export function checkoutTotals(input: CheckoutTotalsInput): CheckoutTotals {
     return {
       shipping: collection ? "Collecting — no shipping" : shippingCents > 0 ? formatPrice(shippingCents) : "Free",
       total: formatPrice(admittedCents),
+      totalCents: admittedCents,
       complete: true,
     };
   }
 
   if (collection) {
-    return { shipping: "Collecting — no shipping", total: formatPrice(goodsCents), complete: true };
+    return { shipping: "Collecting — no shipping", total: formatPrice(goodsCents), totalCents: goodsCents, complete: true };
   }
 
   if (quotedLines > 0 && selectedQuoteCents == null) {
@@ -63,6 +67,7 @@ export function checkoutTotals(input: CheckoutTotalsInput): CheckoutTotals {
           ? `${formatPrice(flatShippingCents)} + rates from your address`
           : "Calculated from your address",
       total: `${formatPrice(goodsCents + flatShippingCents)} + shipping`,
+      totalCents: goodsCents + flatShippingCents,
       complete: false,
     };
   }
@@ -71,6 +76,7 @@ export function checkoutTotals(input: CheckoutTotalsInput): CheckoutTotals {
   return {
     shipping: shippingCents > 0 ? formatPrice(shippingCents) : "Free",
     total: formatPrice(goodsCents + shippingCents),
+    totalCents: goodsCents + shippingCents,
     complete: true,
   };
 }

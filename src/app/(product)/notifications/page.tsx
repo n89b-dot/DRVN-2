@@ -1,11 +1,10 @@
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { reportError } from "@/lib/monitoring";
 import { mutedKindFilter } from "@/lib/notification-prefs";
 import { loadUnreadNotificationCount } from "@/lib/shell-counts";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
-import { validTimeZone, VIEWER_TZ_COOKIE } from "@/lib/viewer-timezone";
+import { readerTimeZone } from "@/lib/viewer-timezone-server";
 
 import { noticeDays } from "./notice-days";
 import { NOTICES_PAGE_SIZE } from "./page-size";
@@ -50,7 +49,7 @@ export default async function NotificationsPage({
     filter === "unread" ? "unread" : section === "marketplace" || section === "engagement" ? section : "all";
   const page = Math.max(1, Number(pageParam) || 1);
   const from = (page - 1) * NOTICES_PAGE_SIZE;
-  const timeZone = validTimeZone((await cookies()).get(VIEWER_TZ_COOKIE)?.value) ?? "UTC";
+  const timeZone = (await readerTimeZone()) ?? "UTC";
 
   // The bell's count starts alongside; the muted kinds shape the page query.
   const unreadCountRead = loadUnreadNotificationCount(supabase, user.id);
@@ -99,7 +98,6 @@ export default async function NotificationsPage({
       notice={notice}
       noticeId={noticeId}
       unlinkedUnread={unlinkedUnread}
-      timeZone={timeZone}
     />
   );
 }
