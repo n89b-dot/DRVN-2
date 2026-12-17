@@ -186,6 +186,21 @@ test.describe("Offers (6.4d)", () => {
         await page.waitForTimeout(300);
         await page.screenshot({ path: `${SHOTS}/offer-${width}.png`, fullPage: width === 390 });
       }
+      // The counter open, an amount typed, its needle between their offer
+      // and the asking price (round 9, 15 and 16): one picture at each end.
+      for (const width of [390, 1440]) {
+        await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+        await offer.getByRole("button", { name: "Counter", exact: true }).click();
+        const amount = offer.getByRole("textbox", { name: "Your counter" });
+        await amount.fill("1,380");
+        await expect(offer.getByText("Their offer $1,300")).toBeVisible();
+        await expect(offer.getByText("Your asking price $1,450")).toBeVisible();
+        await amount.scrollIntoViewIfNeeded();
+        await page.waitForTimeout(300);
+        await page.screenshot({ path: `${SHOTS}/counter-${width}.png`, fullPage: width === 390 });
+        await offer.getByRole("button", { name: "Cancel", exact: true }).click();
+        await expect(offer.getByRole("button", { name: "Counter", exact: true })).toBeVisible();
+      }
       // On a phone the list goes, and the way back lands on the same filtered list.
       await page.setViewportSize({ width: 390, height: 844 });
       await expect(list).toBeHidden();

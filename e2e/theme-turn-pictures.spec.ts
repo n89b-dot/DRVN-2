@@ -1,0 +1,57 @@
+import { expect, test, type Page } from "@playwright/test";
+
+/**
+ * Pictures of the theme turning over, for review (round 9, 28): the red
+ * line part-way across the Marketplace, the night uncovered behind it, at
+ * 390 and 1440, kept with the run (test-results/design/theme-turn/). The
+ * turn is held at its middle so the picture is the same every run.
+ *
+ * Movement is on here (the rest of the suite runs with reduced motion, where
+ * the theme changes at once: theme-turn.test.ts covers that).
+ */
+const SHOTS = "test-results/design/theme-turn";
+
+test.use({ contextOptions: { reducedMotion: "no-preference" } });
+
+/** Hold every running animation of the turn at `fraction` of its length. */
+async function holdTurn(page: Page, fraction: number) {
+  await page.waitForFunction(() =>
+    document.getAnimations().some((a) => (a.effect as KeyframeEffect | null)?.pseudoElement?.startsWith("::view-transition")),
+  );
+  await page.evaluate((at) => {
+    for (const animation of document.getAnimations()) {
+      const timing = animation.effect?.getComputedTiming();
+      animation.pause();
+      animation.currentTime = Number(timing?.delay ?? 0) + Number(timing?.duration ?? 0) * at;
+    }
+  }, fraction);
+}
+
+async function release(page: Page) {
+  await page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
+  await expect(page.locator("html")).not.toHaveAttribute("data-turning");
+}
+
+test.describe("the theme turning over", () => {
+  for (const width of [390, 1440]) {
+    test(`part-way across, ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+      await page.goto("/marketplace");
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(page.locator("html")).not.toHaveAttribute("data-theme", "dark");
+
+      if (width < 768) {
+        await page.getByRole("button", { name: "Open the menu", exact: true }).click();
+        await page.getByRole("button", { name: "Dark theme", exact: true }).click();
+      } else {
+        await page.getByRole("button", { name: "Switch to dark theme", exact: true }).click();
+      }
+      await holdTurn(page, 0.5);
+      await expect(page.locator("html")).toHaveAttribute("data-turning", "");
+      await page.screenshot({ path: `${SHOTS}/turning-${width}.png`, animations: "allow" });
+
+      await release(page);
+      await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    });
+  }
+});
