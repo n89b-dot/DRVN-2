@@ -15,11 +15,12 @@
   left: 50%;
   bottom: calc(100% + 6px);
   transform: translate(-50%, 3px);
-  /* Small text in sentence case, as the words are written (DESIGN.md:
-     nothing in capitals). */
+  /* Label text in sentence case, as the words are written (DESIGN.md:
+     nothing in capitals). Label, not small: a 14px tip stood as tall as the
+     32px button it names. */
   font-family: var(--sans);
-  font-size: var(--text-small);
-  font-weight: 400;
+  font-size: var(--text-label);
+  font-weight: 500;
   line-height: 1.2;
   white-space: nowrap;
   padding: 8px 8px;
@@ -45,24 +46,28 @@
   transform: translate(-50%, 0);
 }
 /* The card clips its own box, so the strip's end actions pin to their edge
-   instead of centring off it. */
+   instead of centring off it. A part card's photo clips too: the last button
+   on it (the cart, whose tip can be an error) pins to the photo's right. */
 .cardeng__act:first-child[data-tip]::after {
   left: 0;
   transform: translate(0, 3px);
 }
-.cardeng__act--end[data-tip]::after {
+.cardeng__act--end[data-tip]::after,
+.partcard__onphoto > [data-tip]:last-child::after {
   left: auto;
   right: 0;
   transform: translate(0, 3px);
 }
 @media (hover: hover) and (pointer: fine) {
   .cardeng__act:first-child[data-tip]:hover::after,
-  .cardeng__act--end[data-tip]:hover::after {
+  .cardeng__act--end[data-tip]:hover::after,
+  .partcard__onphoto > [data-tip]:last-child:hover::after {
     transform: translate(0, 0);
   }
 }
 .cardeng__act:first-child[data-tip]:focus-visible::after,
-.cardeng__act--end[data-tip]:focus-visible::after {
+.cardeng__act--end[data-tip]:focus-visible::after,
+.partcard__onphoto > [data-tip]:last-child:focus-visible::after {
   transform: translate(0, 0);
 }
 @media (prefers-reduced-motion: reduce) {
