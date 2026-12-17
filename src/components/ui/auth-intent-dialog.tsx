@@ -10,7 +10,7 @@ import {
 } from "@/lib/auth-intent";
 
 import { ButtonLink } from "./button";
-import { Dialog, DialogActions, DialogPanel } from "./dialog";
+import { Dialog, DialogActions, DialogPanel, DialogTitle } from "./dialog";
 import { Note } from "./note";
 import { SectionLabel } from "./section-label";
 
@@ -59,9 +59,7 @@ export function AuthIntentDialog({
     <Dialog open={open} onClose={onClose} label={copy.title} align="center">
       <DialogPanel>
         <SectionLabel variant="heading">Account needed</SectionLabel>
-        <h2 className="mt-2 text-title-22 font-[600] leading-[1.15] tracking-[-0.02em]">
-          {copy.title}
-        </h2>
+        <DialogTitle className="mt-2">{copy.title}</DialogTitle>
         <p className="mt-2 text-body text-ink-3">{copy.lead}</p>
 
         <ul className="authintent__why">

@@ -6,6 +6,7 @@ const TRIGGER_WORDS: Record<Exclude<AdminAlert["kind"], "test">, string> = {
   dispute_over_sla: "dispute over SLA",
   dispute_escalated: "dispute escalated",
   dispute_auto_refund_failed: "auto-refund failed",
+  accepted_refund_not_started: "accepted refund never started",
   recovery_case_opened: "recovery case opened",
   transfer_stuck: "transfer stuck",
   media_cleanup_stuck: "upload cleanup stuck",

@@ -6,8 +6,8 @@ CREATE OR REPLACE FUNCTION public.listing_photo_size(p_photo jsonb)
  IMMUTABLE
  SET search_path TO 'pg_catalog'
 AS $function$
-  select case when ok then (p_photo->>'width')::integer end,
-         case when ok then (p_photo->>'height')::integer end
+  select case when ok then (p_photo->>'width')::numeric::integer end,
+         case when ok then (p_photo->>'height')::numeric::integer end
   from (
     -- CASE, so the numbers are read only once both are known to be numbers.
     select case
@@ -21,7 +21,7 @@ AS $function$
   ) as size;
 $function$;
 
-comment on function public.listing_photo_size(p_photo jsonb) is 'A photo''s width and height from the sell form''s {url, alt, width, height}: both when both are whole numbers from 1 to 20,000, otherwise neither (20261216090000).';
+comment on function public.listing_photo_size(p_photo jsonb) is 'A photo''s width and height from the sell form''s {url, alt, width, height}: both when both are whole numbers from 1 to 20,000 (1200.0 included), otherwise neither (20261216090000, 20261219090000).';
 
 grant execute on function public.listing_photo_size(p_photo jsonb) to authenticated;
 grant execute on function public.listing_photo_size(p_photo jsonb) to service_role;

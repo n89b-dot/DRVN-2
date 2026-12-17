@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { ConversationHead, DealCard } from "@/components/commerce";
 import { ButtonLink, PageFrame, SplitView } from "@/components/ui";
 import { loadThread, markConversationRead, resolveThreadTarget } from "@/features/commerce/conversations";
-import { composerAbout, defaultDealKey, shortTitle, type Deal } from "@/features/commerce/deals";
+import { composerAbout, defaultDealKey, shortTitle } from "@/features/commerce/deals";
 import { markNotificationsReadForPage } from "@/lib/notifications-read";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 import { readUnreadMessages } from "@/lib/shell-counts";
@@ -13,17 +13,10 @@ import { readerTimeZone } from "@/lib/viewer-timezone-server";
 import { MessagesHead } from "../messages-head";
 import { PersonMore } from "./person-more";
 import { InboxPane, inboxQuery, parseInboxParams } from "../inbox-pane";
+import { amountShownInThread, stripDeals } from "./deal-strip";
 import { ThreadView } from "./thread-view";
 
 export const metadata = { title: "Conversation - DRVN" };
-
-/** How many deals the header shows before the rest live on their pages. */
-const STRIP_MAX = 3;
-
-function stripDeals(deals: Deal[]): Deal[] {
-  const active = deals.filter((d) => d.active);
-  return (active.length ? active : deals.slice(0, 1)).slice(0, STRIP_MAX);
-}
 
 
 /**
@@ -80,6 +73,7 @@ export default async function ConversationPage({
       title: shortTitle(f.title),
       expiresAt: f.expires_at,
       round: f.round_count ?? 0,
+      amountShown: amountShownInThread(f.id, deals),
     }));
   // A live offer is decided right here, so its bell notification is dealt
   // with too (as it is on /offers/[id]).

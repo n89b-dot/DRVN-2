@@ -13,7 +13,7 @@ Which component to use for what. Find the job you need, open the component, and 
 - **show a part, a car or an order as a card or a row:** [AccountRowList](#accountrowlist), [Block](#block), [CarHead](#carhead), [ListingRow](#listingrow), [NoticeRow](#noticerow), [ObjectRow](#objectrow), [Panel](#panel), [PartCard](#partcard), [PartGrid](#partgrid), [RowList](#rowlist), [RowMeta](#rowmeta), [RowTitle](#rowtitle), [StatementBlock](#statementblock), [VehicleCard](#vehiclecard), [VehicleList](#vehiclelist)
 - **show a figure, a rating, a labelled value or a status:** [ActiveFilterChip](#activefilterchip), [Badge](#badge), [DataRow](#datarow), [DataTable](#datatable), [FactGrid](#factgrid), [FactLine](#factline), [FactText](#facttext), [KeyValueTable](#keyvaluetable), [LiveDim](#livedim), [MetricCard](#metriccard), [QueueRow](#queuerow), [RatingStars](#ratingstars), [Readout](#readout), [StatusChip](#statuschip), [SummaryLine](#summaryline)
 - **tell a person what happened, that there is nothing here, or that it is loading:** [Alert](#alert), [DangerPanel](#dangerpanel), [EmptyState](#emptystate), [Note](#note), [PageProblem](#pageproblem), [ResultNote](#resultnote), [SkeletonCardGrid](#skeletoncardgrid), [SkeletonPage](#skeletonpage), [SkeletonPdp](#skeletonpdp), [SkeletonRows](#skeletonrows), [SkeletonTable](#skeletontable), [Toast](#toast), [UnconfirmedOutcome](#unconfirmedoutcome)
-- **open something over the page: a dialog or a sheet:** [ActionDialog](#actiondialog), [AuthIntentDialog](#authintentdialog), [BottomSheet](#bottomsheet), [ConfirmDialog](#confirmdialog), [Dialog](#dialog), [DialogActions](#dialogactions), [DialogPanel](#dialogpanel), [FinderRefineSheet](#finderrefinesheet), [Menu](#menu), [MobileActionBar](#mobileactionbar), [SidePanel](#sidepanel), [SidePanelProvider](#sidepanelprovider)
+- **open something over the page: a dialog or a sheet:** [ActionDialog](#actiondialog), [AuthIntentDialog](#authintentdialog), [BottomSheet](#bottomsheet), [ConfirmDialog](#confirmdialog), [Dialog](#dialog), [DialogActions](#dialogactions), [DialogPanel](#dialogpanel), [DialogTitle](#dialogtitle), [FinderRefineSheet](#finderrefinesheet), [Menu](#menu), [MobileActionBar](#mobileactionbar), [SidePanel](#sidepanel), [SidePanelProvider](#sidepanelprovider)
 - **show or upload photos:** [DropZone](#dropzone), [Gallery](#gallery), [GalleryLightbox](#gallerylightbox), [Media](#media), [PhotoGrid](#photogrid), [PhotoImage](#photoimage), [PhotoTag](#phototag), [PhotoTile](#phototile), [SortableGrid](#sortablegrid), [SortableItem](#sortableitem), [VehicleGallery](#vehiclegallery)
 - **show a conversation or write a message:** [ChatComposer](#chatcomposer), [ConversationHead](#conversationhead), [ConversationRow](#conversationrow), [Message](#message), [MessageBubble](#messagebubble), [MessageComposer](#messagecomposer), [MessageRun](#messagerun), [MessageThread](#messagethread), [ThreadDivider](#threaddivider), [ThreadEvent](#threadevent)
 - **show an offer, an order, a deal or the agent:** [AgentHeader](#agentheader), [AgentResultCard](#agentresultcard), [CategoryShape](#categoryshape), [ConditionSummary](#conditionsummary), [DealCard](#dealcard), [DealChip](#dealchip), [FitLine](#fitline), [OfferCard](#offercard), [OfferList](#offerlist), [OfferRound](#offerround), [OfferRow](#offerrow), [OrderNext](#ordernext), [PaymentModeNotice](#paymentmodenotice)
@@ -186,7 +186,7 @@ The frame every page sits in, its heading, and how things arrive on screen.
 - **Use it for:** Every label on a page. A fieldset's legend is `as="legend"`; a label tied to a control is `as="label" htmlFor`.
 - **Not for:** Typing `.microlabel` on a page. A whole tile heading row is `TileHead`; a field's own label is `FormField` / `TextField`.
 - **Built from:** no other shared component
-- **Used by:** components [AgentResultCard](#agentresultcard), [AuthIntentDialog](#authintentdialog), [CheckoutSteps](#checkoutsteps), [ConditionSummary](#conditionsummary), [ConfirmDialog](#confirmdialog), [CountedField](#countedfield), [DangerPanel](#dangerpanel), [FieldGroup](#fieldgroup), [FilterLabel](#filterlabel), [Foot](#foot), [LiveDim](#livedim), [MetricCard](#metriccard), [MobileActionBar](#mobileactionbar), [OfferCard](#offercard), [PageHead](#pagehead), [Pagination](#pagination), [ReportButton](#reportbutton), [SellForm](#sellform), [SettingGroup](#settinggroup), [StatementBlock](#statementblock), [ThreadDivider](#threaddivider), [TileHead](#tilehead); pages `/`, `/admin/orders/[id]`, `/admin/payments`, `/cars/[slug]`, `/cart`, `/checkout`, `/garage`, `/garage/[id]/edit`, `/listings`, `/listings/[id]`, `/messages`, `/notifications`, `/offers`, `/offers/[id]`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/orders/[id]/pickup`, `/payouts`, `/profile`, `/protection`, `/selling`, `/settings`; also `src/features/commerce/message-seller.tsx`, `src/features/marketplace/retrieval-error.tsx`, `src/features/social/block-button.tsx`
+- **Used by:** components [AgentResultCard](#agentresultcard), [AuthIntentDialog](#authintentdialog), [CheckoutSteps](#checkoutsteps), [ConditionSummary](#conditionsummary), [ConfirmDialog](#confirmdialog), [CountedField](#countedfield), [DangerPanel](#dangerpanel), [FieldGroup](#fieldgroup), [FilterLabel](#filterlabel), [Foot](#foot), [LiveDim](#livedim), [MetricCard](#metriccard), [MobileActionBar](#mobileactionbar), [OfferCard](#offercard), [PageHead](#pagehead), [Pagination](#pagination), [SellForm](#sellform), [SettingGroup](#settinggroup), [StatementBlock](#statementblock), [ThreadDivider](#threaddivider), [TileHead](#tilehead); pages `/`, `/admin/orders/[id]`, `/admin/payments`, `/cars/[slug]`, `/cart`, `/checkout`, `/garage`, `/garage/[id]/edit`, `/listings`, `/listings/[id]`, `/messages`, `/notifications`, `/offers`, `/offers/[id]`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/orders/[id]/pickup`, `/payouts`, `/protection`, `/selling`, `/settings`; also `src/features/marketplace/retrieval-error.tsx`
 - **Import:** `@/components/ui` (Page frame)
 
 ### SplitView
@@ -953,7 +953,7 @@ Figures, ratings, labelled values and the small marks that say what state someth
 
 ### QueueRow
 
-- **Job:** One case waiting in a staff queue, on ObjectRow: the thing and its grey reference, who and why, the person's own words, and at the right the money, the wait and its state (a StatusChip, the row's one dot). The whole row opens the record; with `controls` (a case's Claim and Label, which move no money) the title opens it instead and the controls sit under the words.
+- **Job:** One case waiting in a staff queue, on ObjectRow: the thing and its grey reference, who and why, the person's own words, and at the right the money, the wait and its state (a StatusChip, the row's one dot). The whole row opens the record; with `controls` (a case's Claim and Label, which move no money) the title opens it instead and the controls sit under the words. `titleOpens` makes the title the link without controls, for a `who` line that holds links of its own (a dispute's two people).
 - **Use it for:** The console's queues (cases, disputes, reports, copyright, recovery, reconciliation). Actions that move money or need a reason live on the record. `testId` keeps a test's row id (report-row, case-row).
 - **Not for:** Rows compared by their figures — DataTable. A member's own orders or listings — ObjectRow.
 - **Built from:** [ObjectRow](#objectrow)
@@ -1118,7 +1118,7 @@ Things that open over the page.
 - **Job:** One staff action, confirmed: a button opening the system Dialog with the action's title, a note on what will happen, its fields with real labels, a required reason, the answer said in place, and Cancel beside the one black submit. One request id per command until it is done; with no answer it isn't offered again until reload. `cannotUndo` says "This can't be undone from here." above the buttons.
 - **Use it for:** Every console action that changes something: refunds, payouts, take downs, suspensions, notes, resolving a case. Mark `cannotUndo` only where it is true: nothing with a way back on the console (restore, lift) and no retry.
 - **Not for:** A member's own confirmations — ConfirmDialog. A choice with no reason to record — a plain Button.
-- **Built from:** [Button](#button), [Dialog](#dialog), [DialogActions](#dialogactions), [DialogPanel](#dialogpanel), [FieldError](#fielderror), [HiddenField](#hiddenfield), [Pressable](#pressable), [Select](#select), [TextArea](#textarea), [TextField](#textfield), [TextLink](#textlink)
+- **Built from:** [Button](#button), [Dialog](#dialog), [DialogActions](#dialogactions), [DialogPanel](#dialogpanel), [DialogTitle](#dialogtitle), [FieldError](#fielderror), [HiddenField](#hiddenfield), [Pressable](#pressable), [Select](#select), [TextArea](#textarea), [TextField](#textfield), [TextLink](#textlink)
 - **Used by:** pages `/admin`
 - **Import:** `@/components/commerce` (Dialogs and sheets)
 
@@ -1126,7 +1126,7 @@ Things that open over the page.
 
 - **Job:** Signed-out interception — explains the action in its own words (save, like, follow, offer, sell; `subject` says whether it is about a part or a build) and routes to sign in or join with the intent carried through.
 - **Use it for:** Any engagement control a guest can press.
-- **Built from:** [ButtonLink](#buttonlink), [Dialog](#dialog), [DialogActions](#dialogactions), [DialogPanel](#dialogpanel), [Note](#note), [SectionLabel](#sectionlabel)
+- **Built from:** [ButtonLink](#buttonlink), [Dialog](#dialog), [DialogActions](#dialogactions), [DialogPanel](#dialogpanel), [DialogTitle](#dialogtitle), [Note](#note), [SectionLabel](#sectionlabel)
 - **Used by:** components [FollowButton](#followbutton), [SaveButton](#savebutton); pages `/listings/[id]`; also `src/features/marketplace/save-search-button.tsx`
 - **Import:** `@/components/ui` (Dialogs and sheets)
 
@@ -1142,7 +1142,7 @@ Things that open over the page.
 
 - **Job:** Destructive confirmation with optional type-to-confirm gate. Opens from its own button, or from elsewhere with `open` and `onOpenChange` (a row of a Menu), drawing no button then.
 - **Use it for:** Deletes and irreversible actions.
-- **Built from:** [Dialog](#dialog), [DialogPanel](#dialogpanel), [FieldError](#fielderror), [SectionLabel](#sectionlabel)
+- **Built from:** [Dialog](#dialog), [DialogPanel](#dialogpanel), [DialogTitle](#dialogtitle), [FieldError](#fielderror), [SectionLabel](#sectionlabel)
 - **Used by:** pages `/garage/[id]/edit`, `/listings`, `/orders/[id]`, `/settings`; also `src/features/agent/clear-agent-chat.tsx`, `src/features/agent/stop-buyer-agent.tsx`, `src/features/commerce/cancel-order.tsx`, `src/features/marketplace/saved-search-list.tsx`
 - **Import:** `@/components/ui` (Dialogs and sheets)
 
@@ -1169,6 +1169,15 @@ Things that open over the page.
 - **Job:** The panel inside a Dialog: the one dialog width, the raised plate and its padding.
 - **Use it for:** Inside every Dialog that holds a heading, a body and buttons.
 - **Not for:** A BottomSheet — it draws its own panel.
+- **Built from:** no other shared component
+- **Used by:** components [ActionDialog](#actiondialog), [AuthIntentDialog](#authintentdialog), [ConfirmDialog](#confirmdialog), [ReportButton](#reportbutton); pages `/garage`, `/garage/[id]/edit`, `/listings/[id]`, `/orders/[id]`, `/profile`, `/settings`; also `src/features/commerce/message-seller.tsx`, `src/features/social/block-button.tsx`
+- **Import:** `@/components/ui` (Dialogs and sheets)
+
+### DialogTitle
+
+- **Job:** A dialog's title, first in its DialogPanel, at the section size: the largest words in the dialog, clear of the Close in its corner.
+- **Use it for:** The question or name at the top of every DialogPanel ("Block Sam?", "Add a card").
+- **Not for:** A SectionLabel or a hand-sized h2 as a dialog's title — it came out smaller than the hint under it.
 - **Built from:** no other shared component
 - **Used by:** components [ActionDialog](#actiondialog), [AuthIntentDialog](#authintentdialog), [ConfirmDialog](#confirmdialog), [ReportButton](#reportbutton); pages `/garage`, `/garage/[id]/edit`, `/listings/[id]`, `/orders/[id]`, `/profile`, `/settings`; also `src/features/commerce/message-seller.tsx`, `src/features/social/block-button.tsx`
 - **Import:** `@/components/ui` (Dialogs and sheets)
@@ -1625,7 +1634,7 @@ Workflows that live with their page and are not shared. Listed so you find them 
 
 - **Job:** A quiet "Report …" link that opens the report dialog (reason + detail) and files to the admin review queue. Subjects: listing, user, car — the wording follows the subject ("Report this listing", "Report this build"). Guests get the sign-in explanation instead.
 - **Use it for:** Listing pages, profiles, build pages and a conversation header. Never on the viewer's own content.
-- **Built from:** [Badge](#badge), [Button](#button), [Dialog](#dialog), [DialogPanel](#dialogpanel), [FieldError](#fielderror), [FieldHint](#fieldhint), [HiddenField](#hiddenfield), [SectionLabel](#sectionlabel), [Select](#select), [TextArea](#textarea), [TextLink](#textlink)
+- **Built from:** [Badge](#badge), [Button](#button), [Dialog](#dialog), [DialogPanel](#dialogpanel), [DialogTitle](#dialogtitle), [FieldError](#fielderror), [FieldHint](#fieldhint), [HiddenField](#hiddenfield), [Select](#select), [TextArea](#textarea), [TextLink](#textlink)
 - **Used by:** pages `/cars/[slug]`, `/listings/[id]`, `/messages/[id]`, `/u/[username]`
 - **Import:** `@/features/moderation/report-button` (Members)
 

@@ -137,10 +137,10 @@ export function SplitView(
   if (props.index !== undefined) {
     return createElement(
       as,
-      { className: cx("grid items-start gap-6 md:grid-cols-[200px_1fr]", className) },
+      { className: cx("grid grid-cols-[minmax(0,1fr)] items-start gap-6 md:grid-cols-[200px_minmax(0,1fr)]", className) },
       props.index,
       children,
     );
   }
-  return createElement(as, { className: cx("grid gap-6 lg:grid-cols-[2fr_1fr]", className) }, children, props.aside);
+  return createElement(as, { className: cx("grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]", className) }, children, props.aside);
 }

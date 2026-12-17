@@ -18,6 +18,7 @@ import {
   Dialog,
   DialogActions,
   DialogPanel,
+  DialogTitle,
   FieldError,
   FieldHint,
   FilterButton,
@@ -25,11 +26,11 @@ import {
   MobileActionBar,
   Note,
   PaymentModeNotice,
-  SectionLabel,
   TextArea,
   TextField,
 } from "@/components/ui";
 import type { AuthIntent } from "@/lib/auth-intent";
+import { deliveryLabel } from "@/lib/marketplace/delivery";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 
 import { NegotiateForMe } from "./negotiate-for-me";
@@ -42,6 +43,7 @@ export function PurchaseActions({
   paymentsLive,
   priceCents,
   shippingCents,
+  shippingMode,
   offerFloorCents = null,
   myOffer = null,
   resumeAction = null,
@@ -60,6 +62,9 @@ export function PurchaseActions({
   paymentsLive: boolean;
   priceCents: number;
   shippingCents: number;
+  /** How it ships ("drvn": DRVN Shipping, a carrier rate worked out at
+   *  checkout). The bar's shipping line says it as the part page does. */
+  shippingMode?: string;
   /** `?action=` on the URL — the intent this visitor authenticated to resume. */
   resumeAction?: AuthIntent | null;
   returnPath?: string;
@@ -257,10 +262,10 @@ export function PurchaseActions({
           to announce it as "edit text, blank". */}
       <Dialog open={offerOpen} onClose={() => setOfferOpen(false)} label="Make an offer">
         <DialogPanel>
-          <span className="flex items-center gap-3">
-            <SectionLabel variant="heading">Make an offer</SectionLabel>
+          <div className="flex items-center gap-3">
+            <DialogTitle className="!pr-0">Make an offer</DialogTitle>
             {agentOffers && <Badge>Beta</Badge>}
-          </span>
+          </div>
           {agentOffers && (
             <FilterGroup ariaLabel="How to offer" className="!mb-0 !mt-4">
               <FilterButton pressed={offerMode === "offer"} onClick={() => setOfferMode("offer")}>
@@ -341,7 +346,7 @@ export function PurchaseActions({
         tucked={buybarHidden}
         totalLabel="Asking"
         total={formatPrice(priceCents)}
-        ship={shippingCents > 0 ? `+ ${formatPrice(shippingCents)} shipping` : "Shipping included"}
+        ship={deliveryLabel({ shipping_mode: shippingMode, shipping_cents: shippingCents })}
       >
         <Button variant="live" disabled={pending} onClick={runBuyNow} className="min-w-0 flex-1">
           {pending ? "Processing…" : "Buy now"}

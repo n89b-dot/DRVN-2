@@ -65,8 +65,27 @@ export async function loadMoreWall(
 const MARKS_MOST = 240;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** A kept part as it is now: its state word for the card ("sold",
+ *  "reserved", "unavailable"; none when for sale) and its price. */
+export type WallPartNow = { id: string; status_flag: string | null; price_cents: number | null };
+
 export type WallMarks =
-  { ok: true; saved: string[]; liked: string[] } | { ok: false };
+  | {
+      ok: true;
+      saved: string[];
+      liked: string[];
+      /** Each part asked about, as it is now; null when that couldn't be read. */
+      parts: WallPartNow[] | null;
+    }
+  | { ok: false };
+
+/** The card's word for a part's state: none while it is for sale; "unavailable"
+ *  for one paused, archived or no longer readable. */
+function flagFor(status: string | null): string | null {
+  if (status === "active") return null;
+  if (status === "reserved" || status === "sold") return status;
+  return "unavailable";
+}
 
 /**
  * Save and Like for parts the wall kept from an earlier visit, read again
@@ -78,7 +97,7 @@ export async function wallMarks(ids: string[]): Promise<WallMarks> {
   const wanted = [
     ...new Set(ids.filter((id) => typeof id === "string" && UUID.test(id))),
   ].slice(0, MARKS_MOST);
-  if (!wanted.length) return { ok: true, saved: [], liked: [] };
+  if (!wanted.length) return { ok: true, saved: [], liked: [], parts: [] };
   const supabase = await createClient();
   const { data: verified } = await supabase.auth.getClaims();
   const viewerId =
@@ -88,16 +107,28 @@ export async function wallMarks(ids: string[]): Promise<WallMarks> {
   if (!viewerId) return { ok: false };
   const saved: string[] = [];
   const liked: string[] = [];
+  const now = new Map<string, { status: string; price_cents: number }>();
+  let partsRead = true;
   // A hundred at a time: each read names its parts in the address.
   for (let at = 0; at < wanted.length; at += 100) {
-    const marks = await viewerMarks(
-      supabase,
-      viewerId,
-      wanted.slice(at, at + 100),
-      "home",
-    );
+    const chunk = wanted.slice(at, at + 100);
+    const [marks, listings] = await Promise.all([
+      viewerMarks(supabase, viewerId, chunk, "home"),
+      // Whether each is still for sale, and at what price: a part sold or
+      // paused since it was kept says so on its card (the member's own
+      // reading rights: one they can no longer see is unavailable).
+      supabase.from("listings").select("id, status, price_cents").in("id", chunk).limit(chunk.length),
+    ]);
     saved.push(...marks.saved);
     liked.push(...marks.liked);
+    if (listings.error) partsRead = false;
+    for (const row of listings.data ?? []) now.set(row.id, { status: row.status, price_cents: row.price_cents });
   }
-  return { ok: true, saved, liked };
+  const parts = partsRead
+    ? wanted.map((id) => {
+        const row = now.get(id);
+        return { id, status_flag: flagFor(row?.status ?? null), price_cents: row?.price_cents ?? null };
+      })
+    : null;
+  return { ok: true, saved, liked, parts };
 }

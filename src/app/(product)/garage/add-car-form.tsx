@@ -7,9 +7,9 @@ import {
   Dialog,
   DialogActions,
   DialogPanel,
+  DialogTitle,
   FieldError,
   FieldHint,
-  SectionLabel,
   TextLink,
 } from "@/components/ui";
 import { CarIdentityFields, type CarIdentityMode } from "@/features/garage/car-identity-fields";
@@ -44,7 +44,7 @@ export function AddCarForm({ quiet = false }: { quiet?: boolean } = {}) {
 
       <Dialog open={open} onClose={() => setOpen(false)} label="Add a car" align="center">
         <DialogPanel className="text-left">
-          <SectionLabel variant="heading">Add a car</SectionLabel>
+          <DialogTitle>Add a car</DialogTitle>
           <FieldHint className="mt-1">
             {mode === "picker" && "Find the actual vehicle — photos and mods come next."}
             {mode === "vin" && "Your VIN stays private. Decoding it identifies the car."}

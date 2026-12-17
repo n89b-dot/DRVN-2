@@ -109,3 +109,22 @@ it("a part reserved by another buyer still says so", async () => {
   expect(html).toContain("Someone else has this reserved");
   expect(html).not.toContain("Finish checkout");
 });
+
+it("review item 6: DRVN Shipping is worked out at checkout, never free, and the figure without it isn't the total", async () => {
+  mocks.listings.mockReturnValue({ data: [{ ...listing("active"), shipping_cents: 0, shipping_mode: "drvn" }], error: null });
+  const html = await render();
+  expect(html).not.toContain("Free shipping");
+  expect(html).not.toMatch(/>Free</);
+  expect(html).toContain("Shipping calculated at checkout");
+  expect(html).toContain("Calculated at checkout");
+  expect(html).toContain("Before shipping");
+  expect(html).not.toContain("You pay");
+});
+
+it("review item 6: flat shipping still says its figure, and the total is what you pay", async () => {
+  mocks.listings.mockReturnValue({ data: [{ ...listing("active"), shipping_mode: "flat" }], error: null });
+  const html = await render();
+  expect(html).toContain("+ $12 shipping");
+  expect(html).toContain("You pay");
+  expect(html).not.toContain("Before shipping");
+});

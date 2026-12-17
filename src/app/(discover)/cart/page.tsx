@@ -28,6 +28,7 @@ import {
 import { StatusChip, type StatusTone } from "@/components/commerce";
 import { getCartIds } from "@/lib/cart";
 import { loadOwnCheckoutHolds } from "@/lib/checkout-data";
+import { deliveryLabel } from "@/lib/marketplace/delivery";
 import { formatPrice, platformFeeCents } from "@/lib/payments/fee";
 import { paymentsAreLive } from "@/lib/payments/provider";
 import { createClient } from "@/lib/supabase/server";
@@ -87,7 +88,7 @@ export default async function CartPage({
     ? await supabase
         .from("listings")
         .select(
-          "id, title, price_cents, shipping_cents, allows_collection, currency, status, seller_id"
+          "id, title, price_cents, shipping_cents, shipping_mode, allows_collection, currency, status, seller_id"
         )
         .in("id", ids)
     : { data: [], error: null };
@@ -162,6 +163,17 @@ export default async function CartPage({
   // what purchase_begin will charge.
   const fee = platformFeeCents(goods + shipping);
   const total = goods + shipping;
+  // DRVN Shipping is a carrier rate worked out at checkout from the address:
+  // until then the figure is the parts and flat shipping, never the total.
+  const quoted = active.some((l) => l.shipping_mode === "drvn");
+  const totalLabel = quoted ? "Before shipping" : "You pay";
+  const shippingSaid = quoted
+    ? shipping > 0
+      ? `${formatPrice(shipping)} + calculated at checkout`
+      : "Calculated at checkout"
+    : shipping > 0
+      ? formatPrice(shipping)
+      : "Free";
 
   // Lines that can't be bought keep their photo too (faded), so a sold
   // part is still recognisable at a glance.
@@ -234,13 +246,13 @@ export default async function CartPage({
                     the page's one black button, so here it stands down. */}
                 {active.length > 0 && (
                   <div className="mb-4 max-lg:hidden">
-                    <SectionLabel className="block">You pay</SectionLabel>
+                    <SectionLabel className="block">{totalLabel}</SectionLabel>
                     <Readout cents={total} size="m" />
                   </div>
                 )}
                 <div>
                   <SummaryLine label="Parts" value={formatPrice(goods)} />
-                  <SummaryLine label="Shipping" value={shipping > 0 ? formatPrice(shipping) : "Free"} />
+                  <SummaryLine label="Shipping" value={shippingSaid} />
                 </div>
                 <Note>
                   DRVN&apos;s fee — 10% of the parts plus shipping ({formatPrice(fee)}) — comes out
@@ -359,9 +371,9 @@ export default async function CartPage({
                           {listing.title}
                         </RowTitle>
                         <RowMeta as="span" className="block">
-                          {listing.shipping_cents > 0
-                            ? `+ ${formatPrice(listing.shipping_cents)} shipping`
-                            : "Free shipping"}
+                          {/* As the part page says it: DRVN Shipping is
+                              worked out at checkout, never "Free". */}
+                          {deliveryLabel({ shipping_mode: listing.shipping_mode, shipping_cents: listing.shipping_cents })}
                         </RowMeta>
                         <span className="cartline__remove">
                           <CartRemoveButton listingId={listing.id} />
@@ -374,7 +386,11 @@ export default async function CartPage({
                 {lines.length > 1 && (
                   <Note>
                     Subtotal {formatPrice(sellerGoods)}
-                    {sellerShipping > 0 ? ` · shipping ${formatPrice(sellerShipping)}` : ""}
+                    {lines.some((l) => l.shipping_mode === "drvn")
+                      ? ` · shipping ${sellerShipping > 0 ? `${formatPrice(sellerShipping)} + ` : ""}calculated at checkout`
+                      : sellerShipping > 0
+                        ? ` · shipping ${formatPrice(sellerShipping)}`
+                        : ""}
                   </Note>
                 )}
               </Block>
@@ -397,7 +413,7 @@ export default async function CartPage({
           is something buyable — an all-unavailable cart has no action to
           offer, and the in-page summary says so instead. */}
       {active.length > 0 && (
-        <MobileActionBar label="Checkout" totalLabel="You pay" total={formatPrice(total)} wide>
+        <MobileActionBar label="Checkout" totalLabel={totalLabel} total={formatPrice(total)} wide>
           <ButtonLink href={checkoutHref} variant="live" className="min-w-0 flex-1">
             {checkoutLabel}
           </ButtonLink>

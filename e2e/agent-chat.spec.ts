@@ -4,6 +4,7 @@ import { expect, test } from "@playwright/test";
 import { Client } from "pg";
 
 import { cleanupFixtureUser, fixtureAdmin } from "./fixtures";
+import { expectSettledWithin } from "./helpers";
 
 /**
  * A3c: the agent chat on /agent. With the chat step open, a member sends a
@@ -55,6 +56,7 @@ test("a member's message and the agent's reply are stored and come back", async 
       // Beside the chat from 1024px; under it on a phone.
       if (width >= 1024) expect(placed!.x, `the Panel is beside the chat at ${width}`).toBeGreaterThan(chatBox!.x + chatBox!.width - 1);
       else expect(placed!.y, "the Panel is under the chat on a phone").toBeGreaterThan(chatBox!.y);
+      await expectSettledWithin(page, width, `the agent's first visit at ${width}px`);
       await page.screenshot({ path: `test-results/design/agent/agent-first-visit-${width}.png`, fullPage: true });
     }
     await page.setViewportSize({ width: 1280, height: 720 });
@@ -66,6 +68,7 @@ test("a member's message and the agent's reply are stored and come back", async 
     await expect(chat.getByText(/Chat isn't switched on here yet|can't reach the model/)).toBeVisible();
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(chat.getByRole("button", { name: "Find parts for my car" })).toBeInViewport();
+    await expectSettledWithin(page, 390, "the agent's chat at 390px");
     await page.screenshot({ path: "test-results/design/a3c-02-agent-chat-390.png" });
     await page.setViewportSize({ width: 1280, height: 720 });
 

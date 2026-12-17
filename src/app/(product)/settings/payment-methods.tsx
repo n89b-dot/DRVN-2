@@ -19,13 +19,13 @@ import {
   Dialog,
   DialogActions,
   DialogPanel,
+  DialogTitle,
   FieldError,
   FieldHint,
   ObjectRow,
   RowList,
   RowMeta,
   RowTitle,
-  SectionLabel,
   TextLink,
   Toast,
 } from "@/components/ui";
@@ -147,7 +147,7 @@ export function PaymentMethods({ cards }: { cards: SavedCard[] }) {
         label="Add a card"
       >
         <DialogPanel>
-          <SectionLabel variant="heading">Add a card</SectionLabel>
+          <DialogTitle>Add a card</DialogTitle>
           {setupSecret && (
             <AddCardForm
               clientSecret={setupSecret}

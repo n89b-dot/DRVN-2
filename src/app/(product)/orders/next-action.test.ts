@@ -157,6 +157,14 @@ describe("a disputed row says whose move it is (7.1c review)", () => {
     expect(nextActionIsYours(disputed(offer), true, NOW)).toBe(false);
   });
 
+  it("an accepted offer being refunded is nobody's move and is never offered again", () => {
+    const claimed = disputed({ ...offer, refund_offered_at: null });
+    expect(nextAction(claimed, false, NOW)).toBe("The $50 refund is being made");
+    expect(nextAction(claimed, true, NOW)).toBe("The $50 refund is being made");
+    expect(nextActionIsYours(claimed, false, NOW)).toBe(false);
+    expect(nextActionIsYours(claimed, true, NOW)).toBe(false);
+  });
+
   it("an expired offer is no offer", () => {
     const expired = disputed({ ...offer, refund_offer_expires_at: "2026-12-16T00:00:00Z" });
     expect(nextAction(expired, true, NOW)).toBe("Respond to the dispute");

@@ -161,6 +161,17 @@ describe("a dispute's top says whose move it is (7.1c review)", () => {
     expect(top.quiet).toBeUndefined();
   });
 
+  it("an accepted offer being refunded (no time, amount set) is never offered again: both sides read that it's being made", () => {
+    const claimed = { ...offer, refund_offered_at: null };
+    const buyer = orderTop(input(claimed));
+    expect(buyer).toMatchObject({ lead: "Your $50 refund is being made.", rest: "It completes on its own" });
+    expect(buyer.action).toBeUndefined();
+    expect(buyer.quiet).toBeUndefined();
+    const seller = orderTop(input(claimed, { isSeller: true }));
+    expect(seller).toMatchObject({ lead: "The buyer accepted your $50 refund.", rest: "It's being made" });
+    expect(seller.action).toBeUndefined();
+  });
+
   it("an expired offer is no offer: the seller is asked to respond again", () => {
     const top = orderTop(input({ ...offer, refund_offer_expires_at: iso(-1) }, { isSeller: true }));
     expect(top).toMatchObject({ lead: "Respond to the dispute", action: "offer_refund" });

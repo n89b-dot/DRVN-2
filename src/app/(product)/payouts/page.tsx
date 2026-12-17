@@ -31,10 +31,11 @@ import { payoutClearsRule, payoutHoldPhrase } from "@/lib/payments/payout-hold";
 import { PAYOUT_SETUP_DEADLINE_DAYS } from "@/lib/payments/payout-readiness";
 import { getPaymentProvider, paymentsAreLive } from "@/lib/payments/provider";
 import { reportError } from "@/lib/monitoring";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 import { VIEWER_TZ_COOKIE, validTimeZone } from "@/lib/viewer-timezone";
 
-import { comingNext, fromSaid } from "./payout-view";
+import { clearedWord, comingNext, fromSaid, transferWord, type TransferWord } from "./payout-view";
 import { SetupButton } from "./setup-button";
 
 export const metadata = { title: "Payouts - DRVN" };
@@ -143,6 +144,13 @@ export default async function PayoutsPage({
       if (first && !covers.has(item.order_id)) covers.set(item.order_id, first);
     }
   }
+  // Cleared money says it's on its way only when its transfer is: a
+  // transfer that failed for good or needs DRVN says it's held up, and a
+  // failed read claims nothing. Sellers can't read transfer intents, so the
+  // server reads the statuses of these orders, all the seller's own (the
+  // ledger read them under the seller's own rules).
+  const clearedIds = lines.filter((line) => line.state === "available").map((line) => line.orderId);
+  const transfers = clearedIds.length ? await readTransferStatuses(clearedIds) : new Map<string, string>();
   const waitingCents = ledger ? ledger.heldCents + ledger.clearingCents + ledger.availableCents : 0;
 
   return (
@@ -181,16 +189,21 @@ export default async function PayoutsPage({
         {!flowing ? (
           <SetupNext account={account} waitingCents={ledger ? waitingCents : null} count={lines.filter((l) => l.state !== "paid_out").length} />
         ) : ledger ? (
-          <MoneyNext ledger={ledger} account={account} timeZone={timeZone} />
+          <MoneyNext ledger={ledger} account={account} timeZone={timeZone} transfers={transfers} />
         ) : null}
         {accountFirst && <AccountBlock account={account} />}
 
         {!ledger ? (
-          <Block quiet as="section" aria-label="Your earnings">
-            <EmptyState title="We couldn't load your earnings just now" action={<ButtonLink href="/payouts">Try again</ButtonLink>}>
-              Your sales and payouts are unaffected. This page reads them again when you try.
-            </EmptyState>
-          </Block>
+          <>
+            <Block quiet as="section" aria-label="Your earnings">
+              <EmptyState title="We couldn't load your earnings just now" action={<ButtonLink href="/payouts">Try again</ButtonLink>}>
+                Your sales and payouts are unaffected. This page reads them again when you try.
+              </EmptyState>
+            </Block>
+            {/* The account is its own read: Update payout details stays
+                when the earnings don't load. */}
+            {flowing && !accountFirst && <AccountBlock account={account} />}
+          </>
         ) : lines.length === 0 ? (
           <>
             <Block quiet as="section" aria-label="Your earnings">
@@ -202,14 +215,14 @@ export default async function PayoutsPage({
           </>
         ) : flowing && (lines.length > 1 || !accountFirst) ? (
           <Deck layout="split">
-            <Lines ledger={ledger} account={account} timeZone={timeZone} covers={covers} />
+            <Lines ledger={ledger} account={account} timeZone={timeZone} covers={covers} transfers={transfers} />
             <Deck as="div">
               {lines.length > 1 && <Totals ledger={ledger} />}
               {!accountFirst && <AccountBlock account={account} />}
             </Deck>
           </Deck>
         ) : (
-          <Lines ledger={ledger} account={account} timeZone={timeZone} covers={covers} />
+          <Lines ledger={ledger} account={account} timeZone={timeZone} covers={covers} transfers={transfers} />
         )}
       </Deck>
 
@@ -218,13 +231,44 @@ export default async function PayoutsPage({
   );
 }
 
+/** The transfer statuses of these orders, or null when they can't be read. */
+async function readTransferStatuses(orderIds: string[]): Promise<Map<string, string> | null> {
+  const { data, error } = await createAdminClient()
+    // rows-bounded: one intent per cleared order shown in the ledger
+    .from("transfer_intents")
+    .select("order_id, status")
+    .in("order_id", orderIds);
+  if (error || !data) {
+    reportError("[payouts] failed to read the cleared sales' transfers", { error });
+    return null;
+  }
+  return new Map(data.map((row) => [row.order_id, row.status]));
+}
+
 /** Money moving: what comes next and when, the rule as the note. */
-function MoneyNext({ ledger, account, timeZone }: { ledger: SellerLedger; account: Account; timeZone: string }) {
+function MoneyNext({
+  ledger,
+  account,
+  timeZone,
+  transfers,
+}: {
+  ledger: SellerLedger;
+  account: Account;
+  timeZone: string;
+  transfers: ReadonlyMap<string, string> | null;
+}) {
   const next = comingNext(ledger.lines, timeZone);
   if (!next) return null;
-  // The account unread: where cleared money goes next isn't known.
+  const word =
+    next.kind === "cleared" ? clearedWord(transfers, ledger.lines.filter((line) => line.state === "available").map((line) => line.orderId)) : null;
+  // The account or the transfer unread: where cleared money goes next isn't
+  // known. A transfer that can't go through is said plainly.
   const sentence: ReactNode =
-    next.kind === "cleared" && account.kind === "unknown" ? (
+    next.kind === "cleared" && word === "stuck" ? (
+      <>
+        <strong>Cleared,</strong> but the transfer to Stripe is held up. DRVN is looking into it.
+      </>
+    ) : next.kind === "cleared" && (account.kind === "unknown" || word !== "moving") ? (
       <strong>Cleared.</strong>
     ) : next.kind === "cleared" ? (
       <>
@@ -292,21 +336,55 @@ function SetupNext({ account, waitingCents, count }: { account: Account; waiting
 }
 
 /** Every sale, the latest first: its state in a word and what decides it next. */
-function Lines({ ledger, account, timeZone, covers }: { ledger: SellerLedger; account: Account; timeZone: string; covers: Map<string, string> }) {
+function Lines({
+  ledger,
+  account,
+  timeZone,
+  covers,
+  transfers,
+}: {
+  ledger: SellerLedger;
+  account: Account;
+  timeZone: string;
+  covers: Map<string, string>;
+  transfers: ReadonlyMap<string, string> | null;
+}) {
   const shown = ledger.lines.slice(0, SHOWN);
   return (
     <Block as="section" aria-labelledby="every-sale">
       <TileHead as="h2" label={<span id="every-sale">Every sale</span>} end={ledger.lines.length > SHOWN ? `latest ${SHOWN}` : undefined} />
       <RowList as="ul">
         {shown.map((line) => (
-          <Line key={line.orderId} line={line} ledger={ledger} account={account} timeZone={timeZone} cover={covers.get(line.orderId)} />
+          <Line
+            key={line.orderId}
+            line={line}
+            ledger={ledger}
+            account={account}
+            timeZone={timeZone}
+            cover={covers.get(line.orderId)}
+            transfer={transferWord(transfers, line.orderId)}
+          />
         ))}
       </RowList>
     </Block>
   );
 }
 
-function Line({ line, ledger, account, timeZone, cover }: { line: LedgerLine; ledger: SellerLedger; account: Account; timeZone: string; cover?: string }) {
+function Line({
+  line,
+  ledger,
+  account,
+  timeZone,
+  cover,
+  transfer,
+}: {
+  line: LedgerLine;
+  ledger: SellerLedger;
+  account: Account;
+  timeZone: string;
+  cover?: string;
+  transfer: TransferWord;
+}) {
   const waitingOn =
     account.kind === "checking"
       ? "paid out once Stripe switches payouts on"
@@ -319,7 +397,19 @@ function Line({ line, ledger, account, timeZone, cover }: { line: LedgerLine; le
       : line.state === "paid_out"
         ? [<StatusChip key="c" tone="ok">Paid out</StatusChip>, "sent to Stripe"]
         : line.state === "available"
-          ? [<StatusChip key="c" tone="ok">Cleared</StatusChip>, waitingOn ?? (account.kind === "unknown" ? null : "on its way to Stripe")]
+          ? [
+              transfer === "stuck" && !waitingOn ? (
+                <StatusChip key="c" tone="warn">Held up</StatusChip>
+              ) : (
+                <StatusChip key="c" tone="ok">Cleared</StatusChip>
+              ),
+              waitingOn ??
+                (transfer === "stuck"
+                  ? "its transfer to Stripe is held up; DRVN is looking into it"
+                  : account.kind === "unknown" || transfer !== "moving"
+                    ? null
+                    : "on its way to Stripe"),
+            ]
           : [
               <StatusChip key="c" tone="info">Clearing</StatusChip>,
               waitingOn ?? (line.availableAt ? `clears ${dateSaid(line.availableAt, timeZone)}` : `clears ${payoutHoldPhrase(ledger.hold)} after it's delivered`),

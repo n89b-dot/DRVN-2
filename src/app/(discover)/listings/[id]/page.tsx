@@ -32,6 +32,7 @@ import {
 import { DISPUTE_WINDOW_DAYS, SELLER_RESPONSE_DAYS } from "@/features/commerce/disputes";
 import { MarketplaceViewEvent } from "@/features/marketplace/view-events";
 import { LikeButton, SaveButton } from "@/features/social/buttons";
+import { listingMarks } from "@/features/social/listing-marks";
 import { parseAuthIntent } from "@/lib/auth-intent";
 import { fetchGarageFitment, explainMatch, fitLine, shownForCar } from "@/lib/marketplace/fitment";
 import { checklistRows, gradeLabel, gradeMeaning } from "@/lib/marketplace/grading";
@@ -300,6 +301,9 @@ export default async function ListingPage({
 
   const isSaved = Boolean(save);
   const isLiked = Boolean(like);
+  // An archived or paused part, opened by someone who had a deal on it: no
+  // new Like or Save, which the database refuses; one already made can go.
+  const marks = listingMarks({ status: listing.status, liked: isLiked, saved: isSaved });
 
   const fitmentClaims = fitments ?? [];
   const selectedEvidence = selectedVehicle ? explainMatch({ make: selectedVehicle.make, model: selectedVehicle.model, year: shoppingState.vyear ? Number(shoppingState.vyear) : null }, fitmentClaims, sourceCar) : null;
@@ -465,9 +469,9 @@ export default async function ListingPage({
             ) : null}
             <div className="flex items-center justify-between gap-2">
               <SectionLabel>Asking</SectionLabel>
-              {!isOwn && (
+              {!isOwn && (marks.like || marks.save) && (
                 <div className="flex gap-2">
-                  <LikeButton
+                  {marks.like && <LikeButton
                     variant="round"
                     targetId={listing.id}
                     path={detailPath}
@@ -475,8 +479,8 @@ export default async function ListingPage({
                     isLoggedIn={Boolean(user)}
                     itemLabel={listing.title}
                     resumeLike={resumeAction === "like"}
-                  />
-                  <SaveButton
+                  />}
+                  {marks.save && <SaveButton
                     variant="round"
                     itemLabel={listing.title}
                     targetType="listing"
@@ -485,7 +489,7 @@ export default async function ListingPage({
                     resumeSave={resumeAction === "save"}
                     initialSaved={isSaved}
                     isLoggedIn={Boolean(user)}
-                  />
+                  />}
                 </div>
               )}
             </div>
@@ -531,6 +535,7 @@ export default async function ListingPage({
                 paymentsLive={paymentsAreLive()}
                 priceCents={listing.price_cents}
                 shippingCents={listing.shipping_cents}
+                shippingMode={listing.shipping_mode}
                 offerFloorCents={publicOfferFloor ?? null}
                 myOffer={
                   myOfferRow

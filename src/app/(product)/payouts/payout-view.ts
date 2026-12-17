@@ -46,3 +46,29 @@ export function comingNext(lines: LedgerLine[], timeZone: string): ComingNext | 
 export function fromSaid(next: Pick<ComingNext, "count" | "title">): string {
   return next.title ? `from the ${next.title}` : `from ${next.count} sales`;
 }
+
+/**
+ * Where a cleared sale's transfer to Stripe stands, from its transfer
+ * intent's status (read for the cleared lines only):
+ * - `moving`: waiting its turn or being sent (holding, ready, processing).
+ * - `stuck`: failed for good or needing DRVN (failed, blocked_unpayable).
+ * - `unknown`: the read failed, there is no intent, or it was cancelled:
+ *   the page claims nothing about it.
+ */
+export type TransferWord = "moving" | "stuck" | "unknown";
+
+const MOVING = new Set(["holding", "ready", "processing"]);
+const STUCK = new Set(["failed", "blocked_unpayable"]);
+
+export function transferWord(statuses: ReadonlyMap<string, string> | null, orderId: string): TransferWord {
+  const status = statuses?.get(orderId);
+  if (!status) return "unknown";
+  return STUCK.has(status) ? "stuck" : MOVING.has(status) ? "moving" : "unknown";
+}
+
+/** For several cleared sales at once: any stuck is stuck; only all moving is moving. */
+export function clearedWord(statuses: ReadonlyMap<string, string> | null, orderIds: string[]): TransferWord {
+  const words = orderIds.map((id) => transferWord(statuses, id));
+  if (words.includes("stuck")) return "stuck";
+  return words.length > 0 && words.every((word) => word === "moving") ? "moving" : "unknown";
+}

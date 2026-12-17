@@ -199,18 +199,19 @@ export default async function CompleteOrderPage({
           actions={firstListing ? <ButtonLink href={`/listings/${firstListing}`}>See the part</ButtonLink> : undefined}
           note={
             <>
-              It ended <time dateTime={expiresSoon.toISOString()}>{dayTimeIn(expiresSoon, zone)}</time>. Within a few
-              minutes this order is cancelled and the part goes back on sale.
+              It ended <time dateTime={expiresSoon.toISOString()}>{dayTimeIn(expiresSoon, zone)}</time>.
             </>
           }
         >
-          <strong>Nothing was charged.</strong> If the part is still listed, you can buy it at its price or make a
-          new offer
+          {/* Only what's known: the expiry worker may still find a payment
+              that succeeded or is processing, and then the sale goes ahead. */}
+          <strong>We&apos;re checking whether a payment went through.</strong> If none did, this order is cancelled and
+          the part goes back on sale, at its price or for a new offer
         </OrderNext>
 
         {partBlock}
 
-        <Foot left="DRVN — nothing was charged" right={<Link href="/orders">Your orders →</Link>} />
+        <Foot left="DRVN — hold ended" right={<Link href="/orders">Your orders →</Link>} />
       </PageFrame>
     );
   }

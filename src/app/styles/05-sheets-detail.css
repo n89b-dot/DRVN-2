@@ -28,6 +28,19 @@
     /* Entry/exit rise is Motion-driven on the Dialog panel
        (src/components/ui/dialog.tsx); the sheet itself is static. */
   }
+  /* DialogTitle: the dialog's question at the section size, larger than
+     the hint or body under it, and clear of the Close in the corner. */
+  .sheet__title {
+    margin: 0;
+    padding-right: 56px;
+    font-family: var(--font-sans);
+    font-size: var(--text-section);
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
   /* Dialog close — a quiet word in the panel's top-right corner. */
   .dialogbox {
     position: relative;

@@ -36,7 +36,9 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const category = state.cat ? getCategory(state.cat) ?? null : null;
   const sub = category && state.sub ? category.subcategories.find((s) => s.slug === state.sub) ?? null : null;
   const car = wall.plan.car;
-  const empty = wall.cards.length === 0 && wall.cursor === null;
+  // Nothing only when everything was read: a tier that failed (`incomplete`)
+  // may hold parts, so the wall never says there are none.
+  const empty = wall.cards.length === 0 && wall.cursor === null && !wall.incomplete;
   const said = wallSentence({
     state,
     car: car ? carTitle(car) : null,

@@ -5,7 +5,7 @@ import { Client } from "pg";
 
 import { runAgentPass, type AgentDb } from "../src/lib/agent/worker";
 import { cleanupFixtureUser, fixtureAdmin } from "./fixtures";
-import { attachSellPhoto } from "./helpers";
+import { attachSellPhoto, expectSettledWithin } from "./helpers";
 
 /**
  * A3a end to end: a person against the seller's agent.
@@ -103,6 +103,7 @@ test.describe("seller agent (A3a)", () => {
   async function shoot(page: Page, name: string) {
     for (const width of [390, 1440]) {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+      await expectSettledWithin(page, width, `${name} at ${width}px`);
       await page.screenshot({ path: `test-results/design/a3a-${name}-${width}.png`, fullPage: true });
     }
     await page.setViewportSize({ width: 1280, height: 720 });
@@ -199,6 +200,10 @@ test.describe("seller agent (A3a)", () => {
     await shoot(seller, "04-offer-history-seller");
     await seller.goto("/agent");
     await expect(seller.getByRole("tab", { name: /Needs you/ })).toBeVisible();
+    // The task list is drawn before the picture is taken.
+    await expect(seller.getByRole("button", { name: "Accept $237" })).toBeVisible();
+    // The history says what the agent did; Needs you already says it waits.
+    await expect(seller.getByRole("note").filter({ hasText: /needs you/i })).toHaveCount(0);
     await shoot(seller, "02-agent-screen");
     // 6.4e: the drawing's main state, with a row under Working and Done as
     // well as the one under Needs you. Both sit on a part of their own, so
@@ -211,15 +216,24 @@ test.describe("seller agent (A3a)", () => {
          ($1, 'seller', 'Sell the wheels at $1,100 or more', 'completed', $2, 'Sold for $1,150', now())`,
       [users[0], other.data.id],
     );
-    for (const view of ["", "?view=working", "?view=done"]) {
+    for (const [view, row] of [["", "Accept $237"], ["?view=working", "Agent wheels"], ["?view=done", "Agent wheels"]] as const) {
       await seller.setViewportSize({ width: 1440, height: 900 });
       await seller.goto(`/agent${view}`);
+      // The task list is drawn before the picture is taken.
+      if (view === "") await expect(seller.getByRole("button", { name: row })).toBeVisible();
+      else await expect(seller.locator("main").getByText(row).filter({ visible: true }).first()).toBeVisible();
       await seller.screenshot({ path: `test-results/design/agent/agent-tasks${view ? `-${view.slice(6)}` : "-needs-you"}-1440.png`, fullPage: true });
     }
     await seller.context().addCookies([{ name: "ls-theme", value: "night", url: seller.url() }]);
     await seller.setViewportSize({ width: 390, height: 844 });
     await seller.goto("/agent");
     await expect(seller.getByRole("tab", { name: /Needs you/ })).toBeVisible();
+    const accept = seller.getByRole("button", { name: "Accept $237" });
+    await expect(accept).toBeVisible();
+    await expectSettledWithin(seller, 390, "the agent's tasks at 390px");
+    // A task's two buttons sit side by side on one line at 390.
+    const [acceptBox, counterBox] = [await accept.boundingBox(), await seller.getByRole("link", { name: "Counter" }).first().boundingBox()];
+    expect(Math.abs(acceptBox!.y - counterBox!.y), "Accept and Counter on one line").toBeLessThanOrEqual(2);
     await seller.screenshot({ path: "test-results/design/agent/agent-tasks-needs-you-390-dark.png", fullPage: true });
     await seller.context().addCookies([{ name: "ls-theme", value: "day", url: seller.url() }]);
     await seller.setViewportSize({ width: 1280, height: 720 });

@@ -71,7 +71,7 @@ export { BottomNav, type BottomNavItem } from "./bottom-nav";
 export { BottomSheet } from "./bottom-sheet";
 export { SidePanel, SidePanelProvider, useSidePanel } from "./side-panel";
 export { FinderRefineSheet } from "./finder-refine-sheet";
-export { Dialog, DialogPanel, DialogActions } from "./dialog";
+export { Dialog, DialogPanel, DialogTitle, DialogActions } from "./dialog";
 export { CountedField } from "./counted-field";
 export { DropZone } from "./drop-zone";
 export { AuthIntentDialog } from "./auth-intent-dialog";

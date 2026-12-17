@@ -4,6 +4,7 @@ import { revalidatePath } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 import { formatPrice } from "@/lib/payments/fee";
 import { refundOrder } from "@/lib/payments/refunds";
+import { unsettledRefundKeys } from "@/lib/payments/unsettled-refunds";
 import { reportError } from "@/lib/monitoring";
 import { RATE_LIMITS, allowAction, rateLimitMessage } from "@/lib/rate-limit";
 import { isOwnedDisputeEvidenceRef } from "@/lib/media-url";
@@ -129,38 +130,6 @@ export async function offerRefund(
   };
 }
 
-/** Refund operations whose money has not yet landed on the order. */
-const UNSETTLED_REFUND_STATUSES = [
-  "requested",
-  "provider_pending",
-  "provider_succeeded",
-  "effects_pending",
-  "recovery_required",
-] as const;
-
-/**
- * The request keys of this order's refunds that are still on their way
- * (null when the read fails). An accepted offer whose refund the card
- * provider has not confirmed leaves the order in dispute with that refund
- * unsettled; a second, different offer accepted meanwhile would start a
- * second refund on top of it, and the buyer would be paid both.
- */
-async function unsettledRefundKeys(
-  admin: ReturnType<typeof createAdminClient>,
-  orderId: string
-): Promise<(string | null)[] | null> {
-  const { data, error } = await admin
-    .from("refund_operations")
-    .select("request_key")
-    .eq("order_id", orderId)
-    .in("status", [...UNSETTLED_REFUND_STATUSES]);
-  if (error || !data) {
-    reportError("[disputes] unsettled refund lookup failed", { orderId, error });
-    return null;
-  }
-  return data.map((row) => row.request_key);
-}
-
 export async function acceptRefund(
   _prev: CommerceState,
   formData: FormData
@@ -180,6 +149,22 @@ export async function acceptRefund(
   if (order.buyer_id !== user.id) return { error: "That isn't your order." };
   if (order.status !== "disputed" || !order.refund_offer_cents || !order.refund_offered_at) {
     return { error: "There's no refund offer to accept." };
+  }
+  // The buyer accepts the offer they saw, never whichever is current: a tab
+  // left open on a $200 offer must not accept a later $50 one. The form
+  // carries the offer's time and amount; either differing (or missing) is
+  // refused before anything is claimed, and the page is read again.
+  const seenAt = String(formData.get("refund_offered_at") ?? "");
+  const seenCents = Number(formData.get("refund_offer_cents") ?? NaN);
+  const seenTime = seenAt ? new Date(seenAt).getTime() : NaN;
+  if (
+    !Number.isFinite(seenTime) ||
+    seenTime !== new Date(order.refund_offered_at).getTime() ||
+    !Number.isInteger(seenCents) ||
+    seenCents !== order.refund_offer_cents
+  ) {
+    revalidatePath(`/orders/${orderId}`);
+    return { error: "The seller changed this offer. Have a look at the new one first." };
   }
   // N92: an offer stands for 48 hours from when it was made, checked here
   // whether or not the cleanup has run (the database refuses the claim

@@ -312,7 +312,7 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
             mediaHref={approval.offer_id ? `/offers/${approval.offer_id}` : undefined}
             title={titleOf(task?.listing_id ?? null)}
             meta={approvalLine(approval.reason, approval.amount_cents)}
-            actions={
+            below={
               <>
                 <ApprovalActions approvalId={approval.id} offerId={approval.offer_id} amountCents={approval.amount_cents} />
                 {stops.onApproval.has(approval.id) && (
@@ -433,7 +433,7 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
                   const task = taskById.get(approval.task_id);
                   return (
                     <ThreadEvent key={approval.id} live>
-                      {approvalLine(approval.reason, approval.amount_cents)} on {titleOf(task?.listing_id ?? null)} · needs you
+                      {approvalLine(approval.reason, approval.amount_cents)} on {titleOf(task?.listing_id ?? null)}
                     </ThreadEvent>
                   );
                 })}

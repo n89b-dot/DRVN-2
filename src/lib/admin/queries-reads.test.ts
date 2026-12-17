@@ -144,6 +144,31 @@ describe("queues", () => {
     expect(ops.stuckIntents).toHaveLength(100);
   });
 
+  it("getPaymentsOps finds an order's transfer by its full id, though it is past the 100 the list reads", async () => {
+    const ORDER = "4f1c2a9e-7b3d-4e8a-9c21-6d5e0f7a8b90";
+    const intent = (order: string) => ({ id: `t-${order}`, order_id: order, seller_id: null, status: "holding", created_at: "2026-11-01T00:00:00Z" });
+    state.tables.transfer_intents = (q) =>
+      q.eq.order_id === ORDER
+        ? { data: [intent(ORDER)], error: null }
+        : q.in?.status?.length === 2
+          ? { count: 0, error: null }
+          : { data: Array.from({ length: 100 }, (_, i) => intent(`older-${i}`)), count: 612, error: null };
+    state.tables.refund_operations = (q) => (q.in?.status?.length === 2 ? { count: 0, error: null } : { data: [], count: 0, error: null });
+    const ops = await getPaymentsOps({ query: ORDER.toUpperCase() });
+    expect(ops.stuckIntents.map((i) => i.order_id)).toEqual([ORDER]);
+    // The list's count is the queue's, not the search's.
+    expect(ops.totals.pipeline).toBe(612);
+    expect(ops.searched.intents).toBe(100);
+  });
+
+  it("getPaymentsOps says how many rows a text search looked within", async () => {
+    state.tables.transfer_intents = (q) =>
+      q.in?.status?.length === 2 ? { count: 0, error: null } : { data: [{ id: "t1", order_id: "o1", seller_id: null, status: "holding", created_at: "2026-11-01T00:00:00Z" }], count: 612, error: null };
+    const ops = await getPaymentsOps({ query: "brembo" });
+    expect(ops.stuckIntents).toHaveLength(0);
+    expect(ops.searched.intents).toBe(1);
+  });
+
   it("getPaymentsOps throws when a stuck count is missing, instead of saying nothing is stuck", async () => {
     state.tables.refund_operations = { data: [], count: null, error: null };
     await expect(getPaymentsOps()).rejects.toThrow("Couldn't load");

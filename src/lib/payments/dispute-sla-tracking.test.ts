@@ -10,8 +10,10 @@ const mocks = vi.hoisted(() => ({
   orderHasActiveReturn: vi.fn(),
   sendAdminAlert: vi.fn(),
   reportError: vi.fn(),
+  unsettledRefundKeys: vi.fn(),
 }));
 vi.mock("./refunds", () => ({ refundOrder: mocks.refundOrder }));
+vi.mock("./unsettled-refunds", () => ({ unsettledRefundKeys: mocks.unsettledRefundKeys }));
 vi.mock("@/features/commerce/returns", () => ({ orderHasActiveReturn: mocks.orderHasActiveReturn }));
 vi.mock("@/lib/admin/alerts", () => ({ sendAdminAlert: mocks.sendAdminAlert }));
 vi.mock("@/lib/monitoring", () => ({ reportError: mocks.reportError }));
@@ -39,6 +41,7 @@ function fakeAdmin(stale: unknown[], tracked: { data: unknown; error: unknown })
 
 beforeEach(() => {
   vi.resetAllMocks();
+  mocks.unsettledRefundKeys.mockResolvedValue([]);
   mocks.orderHasActiveReturn.mockResolvedValue(false);
   mocks.refundOrder.mockResolvedValue({ ok: true });
 });

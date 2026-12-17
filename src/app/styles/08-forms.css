@@ -1152,6 +1152,9 @@
      hairline. Tokens only; the plate is the tile's second surface. */
   .agentblock {
     display: grid;
+    /* One column that never grows past the block: nothing in it (a pair
+       of fields, a long hint) can widen the form on a phone. */
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
     padding: 16px;
     background: var(--canvas-2);
@@ -1264,6 +1267,13 @@
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
+    /* The row clips what it draws, 8px out (room for a focus ring): the
+       chosen piece sliding across a row that just narrowed left the page
+       wider than the screen. The padding and margin cancel, so nothing
+       moves. */
+    overflow: clip;
+    padding: 8px;
+    margin: -8px;
   }
   .choicegroup__row--tiles {
     display: grid;
@@ -1342,15 +1352,19 @@
     color: inherit;
   }
   /* Until the form is ready (its fieldset is disabled while it hydrates),
-     the choices read as waiting, not as chosen and dead. */
+     the choices read as waiting, not as chosen and dead. A chosen one keeps
+     its light words: grey on its black was 3.3:1, and it showed whenever the
+     black arrived before the form was ready (an imported draft's choices). */
   .choice:has(> .choice__input:disabled) {
     cursor: default;
+  }
+  .choice:not(.is-on):has(> .choice__input:disabled) {
     color: var(--ink-3);
   }
   .choicegroup__more {
     margin-top: 8px;
   }
   .choicegroup__more > .choicegroup__row {
-    margin-top: 8px;
+    margin-top: 0; /* 8px from the row above, with the row's own -8px */
   }
 }

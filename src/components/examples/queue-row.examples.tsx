@@ -1,5 +1,5 @@
 import { QueueRow, StatusChip } from "@/components/commerce";
-import { Button, RowList } from "@/components/ui";
+import { Button, RowList, TextLink } from "@/components/ui";
 
 import type { Example, ExampleMeta } from "./types";
 
@@ -53,6 +53,28 @@ export const Controls: Example = {
         state={<StatusChip tone="warn">Unclaimed</StatusChip>}
         controls={<Button type="button">Claim</Button>}
         testId="case-row"
+      />
+    </RowList>
+  ),
+};
+
+export const NamesAsLinks: Example = {
+  name: "Who holds links (a dispute's two people): the title opens the record",
+  render: () => (
+    <RowList>
+      <QueueRow
+        href="#order-a1b2c3d4"
+        title="KW V3 coilover kit"
+        reference="a1b2c3d4"
+        who={
+          <>
+            <TextLink href="#user-marisol">Marisol</TextLink> against <TextLink href="#user-tommy">Tommy</TextLink> · Not as described
+          </>
+        }
+        money="$1,895.00"
+        age="6 days"
+        state={<StatusChip tone="danger">Over SLA</StatusChip>}
+        titleOpens
       />
     </RowList>
   ),

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { Dialog, DialogPanel } from "./dialog";
+import { Dialog, DialogPanel, DialogTitle } from "./dialog";
 import { SectionLabel } from "./section-label";
 import { FieldError } from "./field-message";
 
@@ -93,7 +93,7 @@ export function ConfirmDialog({
 
   const content = (
     <DialogPanel>
-      <h2 className="mb-1 font-display text-body font-semibold tracking-tight">{title}</h2>
+      <DialogTitle className="mb-1">{title}</DialogTitle>
       {list}
       {fields}
       {confirmText && (

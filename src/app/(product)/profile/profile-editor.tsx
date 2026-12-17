@@ -8,11 +8,11 @@ import {
   Dialog,
   DialogActions,
   DialogPanel,
+  DialogTitle,
   FormField,
   HiddenField,
   PlainInput,
   ResultNote,
-  SectionLabel,
   TextArea,
   TextField,
 } from "@/components/ui";
@@ -91,7 +91,7 @@ export function ProfileEditor({
           lock — the hand-rolled sheetwrap had none of the four. */}
       <Dialog open={open} onClose={() => setOpen(false)} label="Profile details">
         <DialogPanel className="max-h-[85vh] overflow-y-auto text-left">
-            <SectionLabel variant="heading">Profile details</SectionLabel>
+            <DialogTitle>Profile details</DialogTitle>
             <form
               action={(fd) => {
                 setSubmitted(true);

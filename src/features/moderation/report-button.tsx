@@ -8,10 +8,10 @@ import {
   Button,
   Dialog,
   DialogPanel,
+  DialogTitle,
   FieldError,
   FieldHint,
   HiddenField,
-  SectionLabel,
   Select,
   TextArea,
   TextLink,
@@ -122,7 +122,7 @@ export function ReportButton({
         align="center"
       >
         <DialogPanel className="text-left">
-          <SectionLabel variant="heading">Report {subjectLabel}</SectionLabel>
+          <DialogTitle>Report {subjectLabel}</DialogTitle>
           <FieldHint className="mt-1">
             Goes straight to DRVN&apos;s review queue. The {SUBJECT_WORDS[subjectType].owner}{" "}
             isn&apos;t told who reported.

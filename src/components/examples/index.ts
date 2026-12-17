@@ -47,6 +47,7 @@ import * as DealChip from "./deal-chip.examples";
 import * as Deck from "./deck.examples";
 import * as DialogActions from "./dialog-actions.examples";
 import * as DialogPanel from "./dialog-panel.examples";
+import * as DialogTitle from "./dialog-title.examples";
 import * as Dialog from "./dialog.examples";
 import * as Disclosure from "./disclosure.examples";
 import * as DropZone from "./drop-zone.examples";
@@ -220,6 +221,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   Deck,
   DialogActions,
   DialogPanel,
+  DialogTitle,
   Dialog,
   Disclosure,
   DropZone,

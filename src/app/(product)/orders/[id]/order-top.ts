@@ -289,6 +289,16 @@ function disputeTop(input: OrderTopInput): OrderTop {
     return list.length ? list : undefined;
   };
 
+  // An accepted offer is being refunded: nothing to accept or offer.
+  if (turn.kind === "refunding") {
+    return {
+      lead: isSeller
+        ? `The buyer accepted your ${formatPrice(turn.cents)} refund.`
+        : `Your ${formatPrice(turn.cents)} refund is being made.`,
+      rest: isSeller ? "It's being made" : "It completes on its own",
+    };
+  }
+
   if (turn.kind === "escalated") {
     return { lead: "DRVN support is deciding.", quiet: grey(canOffer && "offer_refund", canAccept && "accept_refund") };
   }

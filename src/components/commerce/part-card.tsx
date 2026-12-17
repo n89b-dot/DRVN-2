@@ -149,7 +149,9 @@ export function PartCard({
         <FitLine fit={fit ?? (why ? { text: why } : null)} />
         {form === "marketplace" && (part.seller || like) ? (
           <div className="partcard__foot">
-            {part.seller ? <Seller seller={part.seller} /> : <span />}
+            {/* With no seller (a member's own profile), the heart leads the
+                line and its drawn edge sits on the text's edge above. */}
+            {part.seller ? <Seller seller={part.seller} /> : null}
             {like}
           </div>
         ) : null}

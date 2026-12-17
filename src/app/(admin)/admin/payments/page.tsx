@@ -70,15 +70,21 @@ function sentence(word: string): string {
 /**
  * A section's empty list. The all-clear words ("Nothing open") only when the
  * queue holds none; when it holds some but a search leaves no rows, it says
- * nothing matches, with a way back to every row.
+ * nothing matches, with a way back to every row. A search looks only within
+ * the rows the list read (`searched`): when that is fewer than the queue
+ * holds, it says so, and that a full order id finds any.
  */
-function QueueEmpty({ total, q, title, body }: { total: number; q?: string; title: string; body: string }) {
+function QueueEmpty({ total, searched, q, title, body }: { total: number; searched?: number; q?: string; title: string; body: string }) {
   if (total > 0) {
     return q ? (
       <ConsoleEmpty
         className="mt-2"
         title="Nothing matches"
-        body={`None of the ${total} here matches “${q}”.`}
+        body={
+          searched != null && searched < total
+            ? `Only ${searched} of the ${total} here were searched, and none matches “${q}”. A full order id finds any of them.`
+            : `None of the ${total} here matches “${q}”.`
+        }
         actionHref="/admin/payments"
         actionLabel="Clear the search"
       />
@@ -226,6 +232,7 @@ export default async function AdminPaymentsPage({
         ) : (
           <QueueEmpty
             total={ops.openRecoveryTotal}
+            searched={ops.searched.recoveries}
             q={q}
             title="Nothing open"
             body="Failed reversals and refunds land here."
@@ -279,6 +286,7 @@ export default async function AdminPaymentsPage({
           empty={
             <QueueEmpty
               total={ops.totals.pipeline}
+              searched={ops.searched.intents}
               q={q}
               title="No held or stuck transfers"
               body="Sellers who sold before finishing payout onboarding appear here instead of vanishing into an error log."
@@ -392,6 +400,7 @@ export default async function AdminPaymentsPage({
         ) : (
           <QueueEmpty
             total={ops.totals.stuckCarryPayouts}
+            searched={ops.searched.carry}
             q={q}
             title="No stuck credit payouts"
             body="A seller credit the worker gave up paying out lands here with Retry and Cancel, not only an alert."
@@ -411,6 +420,7 @@ export default async function AdminPaymentsPage({
               </SectionLabel>
               <QueueEmpty
                 total={ops.totals.refundOps}
+                searched={ops.searched.refundOps}
                 q={q}
                 title="No refund operations in flight"
                 body="Every refund is recorded step by step, so anything a crash abandons appears here and the next worker pass resumes it."

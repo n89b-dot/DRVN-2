@@ -1,4 +1,5 @@
 import { refundOrder } from "./refunds";
+import { unsettledRefundKeys } from "./unsettled-refunds";
 import { AUTO_REFUND_AFTER_DAYS } from "@/features/commerce/disputes";
 import { orderHasActiveReturn } from "@/features/commerce/returns";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -13,8 +14,11 @@ import { sendAdminAlert } from "@/lib/admin/alerts";
  *
  * Deliberately conservative about what "ignored" means: a live refund offer
  * (refund_offered_at set) is the seller engaging, so those wait for the
- * buyer; an admin who resolves the case moves the order out of `disputed`
- * and it never matches. Runs from the same worker pass as transfers.
+ * buyer; an offer the buyer is accepting right now (its amount set, its
+ * time cleared by the claim), or any refund still on its way, is not
+ * silence either; an admin who resolves the case moves the order out of
+ * `disputed` and it never matches. Runs from the same worker pass as
+ * transfers.
  */
 
 type Admin = ReturnType<typeof createAdminClient>;
@@ -75,7 +79,7 @@ export async function processDisputeSla(admin: Admin): Promise<DisputeSlaSummary
 
   const { data: stale } = await admin
     .from("orders")
-    .select("id, dispute_category")
+    .select("id, dispute_category, refund_offer_cents")
     .eq("status", "disputed")
     .lt("disputed_at", cutoff)
     .is("refund_offered_at", null)
@@ -91,6 +95,31 @@ export async function processDisputeSla(admin: Admin): Promise<DisputeSlaSummary
     // while the returned part is physically in transit would refund-and-keep
     // by accident — the return's own deadlines govern until it resolves.
     if (await orderHasActiveReturn(admin, order.id)) {
+      continue;
+    }
+    // A refund already on its way (an accepted offer the bank hasn't
+    // confirmed, whose 48 hours may since have passed): refunding "the rest"
+    // now would act on a balance that is about to change. Unknown reads as
+    // on its way, like the checks around it.
+    const unsettled = await unsettledRefundKeys(admin, order.id);
+    if (unsettled === null) {
+      reportError("[dispute-sla] unsettled refund check failed", { orderId: order.id });
+      continue;
+    }
+    if (unsettled.length) continue;
+    // An accepted offer claims itself by clearing its time and keeping its
+    // amount. With no refund on its way, the acceptance stopped between the
+    // claim and the refund starting: not silence, so never auto-refunded,
+    // but nothing will finish it on its own. Once, to an admin.
+    if (order.refund_offer_cents != null) {
+      await sendAdminAlert({
+        kind: "accepted_refund_not_started",
+        title: "An accepted refund never started",
+        detail: "The buyer accepted a refund offer, but no refund was started. The order page says it is being made.",
+        orderId: order.id,
+        amountCents: order.refund_offer_cents,
+        dedupKey: `accepted_refund_not_started:${order.id}`,
+      });
       continue;
     }
     // N6 (20261107210300): adding valid tracking is the seller's answer to a

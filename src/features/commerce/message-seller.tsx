@@ -8,8 +8,8 @@ import {
   ButtonLink,
   Dialog,
   DialogPanel,
+  DialogTitle,
   ResultNote,
-  SectionLabel,
   TextArea,
 } from "@/components/ui";
 
@@ -85,7 +85,7 @@ export function MessageSellerButton({
       </Button>
       <Dialog open={open} onClose={() => setOpen(false)} label={`Message ${sellerName}`} align="center">
         <DialogPanel className="text-left">
-          <SectionLabel variant="heading">Message {sellerName}</SectionLabel>
+          <DialogTitle>Message {sellerName}</DialogTitle>
           <form
             className="mt-3 flex flex-col gap-3"
             onSubmit={(event) => {

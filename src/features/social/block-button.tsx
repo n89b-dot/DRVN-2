@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 
-import { Button, Dialog, DialogActions, DialogPanel, FieldHint, HiddenField, ResultNote, SectionLabel } from "@/components/ui";
+import { Button, Dialog, DialogActions, DialogPanel, DialogTitle, FieldHint, HiddenField, ResultNote } from "@/components/ui";
 
 import { blockMember, unblockMember, type BlockState } from "./block-actions";
 
@@ -37,9 +37,9 @@ export function BlockButton({
     return (
       <Dialog open={open} onClose={close} label={`${verb} ${memberName}`} align="center">
         <DialogPanel className="text-left">
-          <SectionLabel variant="heading">
+          <DialogTitle>
             {verb} {memberName}?
-          </SectionLabel>
+          </DialogTitle>
           <FieldHint className="mt-1">
             {blocked
               ? "They won't be told."

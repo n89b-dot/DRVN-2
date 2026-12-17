@@ -245,6 +245,18 @@ test.describe("loading, error and not-found pictures (7.3f)", () => {
               expect(boxes.filter((w) => w < 40), "every loading row's text lines have room").toEqual([]);
             }
               else await expect(tile.getByRole("heading", { level: 1, name: "This page didn't load." })).toBeVisible();
+              // Every ghost stays inside the loading shape it belongs to: the
+              // order shape's two pills once ran 22px past it at 390.
+              const outside = await tile.evaluate((root) =>
+                [...root.querySelectorAll<HTMLElement>('[aria-hidden="true"] *')]
+                  .filter((el) => {
+                    const box = el.closest('[aria-hidden="true"]')!;
+                    return el.getBoundingClientRect().right > box.getBoundingClientRect().right + 1;
+                  })
+                  .map((el) => `${el.tagName.toLowerCase()} (${Math.round(el.getBoundingClientRect().width)}px wide)`)
+              );
+              expect(outside, "no loading shape runs past its block").toEqual([]);
+              expect(await page.evaluate(() => document.documentElement.scrollWidth), "the page doesn't scroll sideways").toBeLessThanOrEqual(width);
               const file = `test-results/design/states/${component}-${width}-${theme}.png`;
               await tile.screenshot({ path: file, animations: "disabled" });
               await testInfo.attach(`${component}, ${width}px, ${theme}`, { path: file, contentType: "image/png" });

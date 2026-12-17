@@ -285,3 +285,51 @@ export async function expectTopBarCovered(page: Page) {
     .toBe(true);
 }
 
+
+/**
+ * After a resize, wait until the layout has settled: fonts loaded, two
+ * frames drawn, and the page's width the same twice running. Then the page
+ * must not be wider than the window, and when it is, the message names
+ * what sticks out (so a picture taken straight after a resize can't hide
+ * one that really is too wide, and can't fail for one that was mid-layout).
+ */
+export async function expectSettledWithin(page: Page, width: number, what: string) {
+  const measure = () =>
+    page.evaluate(async () => {
+      await document.fonts.ready;
+      await new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+      return document.documentElement.scrollWidth;
+    });
+  let last = -1;
+  await expect
+    .poll(async () => {
+      const now = await measure();
+      const steady = now === last;
+      last = now;
+      return steady;
+    }, { message: `${what}: the layout settles after the resize`, timeout: 10_000 })
+    .toBe(true);
+  if (last <= width) return;
+  const wide = await page.evaluate((w) => {
+    const out: string[] = [];
+    // Measured on the page, not the window: a focused field can leave the
+    // page scrolled sideways. Inside a box that scrolls or clips, nothing
+    // widens the page.
+    const right = (el: Element) => el.getBoundingClientRect().right + window.scrollX;
+    const clipped = (el: Element) => {
+      for (let up = el.parentElement; up && up !== document.body; up = up.parentElement) {
+        if (getComputedStyle(up).overflowX !== "visible") return true;
+      }
+      return false;
+    };
+    for (const el of document.querySelectorAll("body *")) {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && right(el) > w + 1 && !(el.parentElement && right(el.parentElement) > w + 1) && !clipped(el)) {
+        const name = el.getAttribute("aria-label") ?? el.getAttribute("data-testid") ?? (el.textContent ?? "").trim().slice(0, 40);
+        out.push(`${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""} "${name}" (right ${Math.round(right(el))}px, ${Math.round(r.width)}px wide)`);
+      }
+    }
+    return out.slice(0, 8);
+  }, width);
+  expect(last, `${what} is ${last}px wide at ${width}px; what sticks out: ${wide.join("; ") || "no element: a moved or animated one left the page wide"}`).toBeLessThanOrEqual(width);
+}
