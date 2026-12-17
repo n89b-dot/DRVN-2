@@ -101,7 +101,7 @@ test.describe("buyer agent (A3b)", () => {
     return page;
   }
 
-  /** The screen at the design's two widths, for comparison with docs/design/agent-a3. */
+  /** The screen at 390 and 1440, for review against DESIGN.md. */
   async function shoot(page: Page, name: string) {
     for (const width of [390, 1440]) {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });

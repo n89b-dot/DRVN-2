@@ -49,8 +49,7 @@
      the buttons in its own section. In heading position it now sets at true
      heading scale: sans, sentence case, clearly the largest text in the
      section. Dim microlabels beside it stay micro — they're metadata. */
-  .tile__head > .microlabel--ink,
-  .bsec > .microlabel--ink {
+  .tile__head > .microlabel--ink {
     font-family: var(--sans);
     font-size: var(--text-section);
     font-weight: 600; /* was 650, not a loaded Plex Sans cut */
