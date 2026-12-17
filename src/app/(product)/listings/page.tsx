@@ -150,7 +150,7 @@ export default async function SellerListingsPage({
   const soldIds = stats.filter((s) => s.status === "sold").map((s) => s.id);
   // The member's own cars these parts came off: named to them, as theirs.
   const carIds = [...new Set(stats.map((s) => s.source_car_id).filter((id): id is string => Boolean(id)))];
-  const [offersRes, salesRes, carsRes] = await Promise.all([
+  const [offersRes, salesRes, carsRes, versionsRes] = await Promise.all([
     // Every offer on these listings, not the first 1,000 (N718).
     offersForListings(supabase, listingIds),
     soldIds.length
@@ -162,7 +162,14 @@ export default async function SellerListingsPage({
     carIds.length
       ? supabase.from("cars").select("id, year, make, model, slug").in("id", carIds).eq("owner_id", user.id).limit(carIds.length)
       : Promise.resolve({ data: [] as { id: string; year: number | null; make: string | null; model: string | null; slug: string }[], error: null }),
+    // The version each row shows: Publish and Relist make live that one or
+    // nothing (round 9). Unread, they are refused with a reload.
+    listingIds.length
+      ? supabase.from("listings").select("id, updated_at").in("id", listingIds).limit(listingIds.length)
+      : Promise.resolve({ data: [] as { id: string; updated_at: string }[], error: null }),
   ]);
+  if (versionsRes.error) reportError("[listings] versions failed to load", versionsRes.error);
+  const versionOf = new Map((versionsRes.data ?? []).map((v) => [v.id, v.updated_at]));
   if (offersRes.error) reportError("[listings] offers failed to load", offersRes.error);
   if (salesRes.error) reportError("[listings] sales failed to load", salesRes.error);
   if (carsRes.error) reportError("[listings] source cars failed to load", carsRes.error);
@@ -209,6 +216,7 @@ export default async function SellerListingsPage({
           : null,
       expiresAt: top?.expires_at ?? null,
       hasOffers: offersRes.error ? null : mine.length > 0,
+      version: versionOf.get(s.id) ?? null,
       unansweredQuestions: s.unanswered_questions ?? 0,
       sale: salesRes.error ? "unread" : (saleByListing.get(s.id) ?? null),
       sourceCar: sourceCarOf(s.source_car_id ? carById.get(s.source_car_id) : null),
@@ -433,7 +441,7 @@ function ListingRow({ row, now, timeZone }: { row: ListingRowData; now: number; 
         </>
       }
       below={buttons.length > 0 ? buttons : undefined}
-      more={more ? <ListingMore id={row.id} title={row.title} status={row.status} hasOffers={row.hasOffers} /> : undefined}
+      more={more ? <ListingMore id={row.id} title={row.title} status={row.status} hasOffers={row.hasOffers} version={row.version} /> : undefined}
     />
   );
 }

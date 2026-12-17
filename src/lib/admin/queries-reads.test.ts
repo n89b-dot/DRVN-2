@@ -144,6 +144,24 @@ describe("queues", () => {
     expect(ops.stuckIntents).toHaveLength(100);
   });
 
+  it("getPaymentsOps finds a stuck seller credit payout by its own full id, or its seller's, past the 100 it lists (round 9, finding 22)", async () => {
+    const PAYOUT = "7a1c2a9e-7b3d-4e8a-9c21-6d5e0f7a8b91";
+    const SELLER = "8b1c2a9e-7b3d-4e8a-9c21-6d5e0f7a8b92";
+    const payout = (id: string, seller: string) => ({ id, seller_id: seller, amount_cents: 2500, currency: "USD", status: "failed", attempts: 8, last_error: "exhausted", provider_call_may_have_occurred: false, created_at: "2026-10-01T00:00:00Z", updated_at: "2026-10-02T00:00:00Z" });
+    const window = Array.from({ length: 100 }, (_, i) => payout(`p${i}`, `s${i}`));
+    state.tables.seller_carry_payouts = (q) =>
+      q.eq.id === PAYOUT
+        ? { data: [payout(PAYOUT, "s-far")], error: null }
+        : q.eq.seller_id === SELLER
+          ? { data: [payout("p-of-seller", SELLER)], error: null }
+          : { data: window, count: 150, error: null };
+    const byPayout = await getPaymentsOps({ query: PAYOUT });
+    expect(byPayout.stuckCarryPayouts.map((p) => p.id)).toEqual([PAYOUT]);
+    const bySeller = await getPaymentsOps({ query: SELLER });
+    expect(bySeller.stuckCarryPayouts.map((p) => p.id)).toEqual(["p-of-seller"]);
+    expect(bySeller.totals.stuckCarryPayouts).toBe(150);
+  });
+
   it("getPaymentsOps finds an order's transfer by its full id, though it is past the 100 the list reads", async () => {
     const ORDER = "4f1c2a9e-7b3d-4e8a-9c21-6d5e0f7a8b90";
     const intent = (order: string) => ({ id: `t-${order}`, order_id: order, seller_id: null, status: "holding", created_at: "2026-11-01T00:00:00Z" });

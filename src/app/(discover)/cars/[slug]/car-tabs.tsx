@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import type { ReactNode } from "react";
 import {
+  Alert,
   Badge,
   Block,
   ButtonLink,
@@ -152,6 +153,24 @@ function ModState({
   );
 }
 
+/** A tab whose rows didn't load: said, with Try again, never as empty
+ *  (round 9, finding 20). */
+function Unread({ what, href }: { what: string; href: string }) {
+  return (
+    <Alert
+      role="alert"
+      title={`${what} didn't load`}
+      after={
+        <ButtonLink variant="live" href={href}>
+          Try again
+        </ButtonLink>
+      }
+    >
+      This page couldn&apos;t read them just now.
+    </Alert>
+  );
+}
+
 /**
  * A car's page below its head (W-9): On the car, Parts off it, Photos.
  *
@@ -171,6 +190,8 @@ export function CarTabs({
   carId,
   isOwner,
   initialTab,
+  path,
+  unread = {},
 }: {
   about: string | null;
   gallery: GalleryImage[];
@@ -184,7 +205,12 @@ export function CarTabs({
   carId: string;
   isOwner: boolean;
   initialTab?: string;
+  /** The car page's address, for Try again. */
+  path: string;
+  /** The reads that failed: their tab says so rather than showing empty. */
+  unread?: { mods?: boolean; parts?: boolean; photos?: boolean };
 }) {
+  const again = (view: string) => `${path}?view=${view}`;
   const [lightbox, setLightbox] = useState<number | null>(null);
 
   const hasMods = modGroups.length > 0;
@@ -212,7 +238,9 @@ export function CarTabs({
 
   const onTheCar = (
     <div className="mt-6">
-      {about || hasMods ? (
+      {unread.mods ? (
+        <Unread what="The mods on this car" href={again("build")} />
+      ) : about || hasMods ? (
         <div className={about && hasMods ? "grid gap-8 min-[1024px]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]" : undefined}>
           {about && <p className="max-w-[62ch] whitespace-pre-line text-body">{about}</p>}
           {mods}
@@ -234,7 +262,11 @@ export function CarTabs({
     </div>
   );
 
-  const partsOff = (
+  const partsOff = unread.parts ? (
+    <div className="mt-6">
+      <Unread what="The parts off this car" href={again("forsale")} />
+    </div>
+  ) : (
     <div className="mt-6 grid gap-10">
       {forSale ? (
         <section>
@@ -283,7 +315,9 @@ export function CarTabs({
 
   const photos = (
     <div className="mt-6">
-      {gallery.length > 0 ? (
+      {unread.photos ? (
+        <Unread what="This car's photos" href={again("gallery")} />
+      ) : gallery.length > 0 ? (
         <VehicleGallery images={gallery} onSelect={(i) => setLightbox(i)} />
       ) : (
         <EmptyState

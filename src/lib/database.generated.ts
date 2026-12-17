@@ -8166,6 +8166,19 @@ export type Database = {
         }
         Returns: string
       }
+      order_delivery_details: {
+        Args: { p_order: string }
+        Returns: {
+          city: string
+          country: string
+          line1: string
+          line2: string
+          name: string
+          phone: string
+          postcode: string
+          state: string
+        }[]
+      }
       order_has_valid_tracking: { Args: { p_order: string }; Returns: boolean }
       order_mark_delivered_from_tracking: {
         Args: { p_delivered_at: string; p_order: string }
@@ -8862,6 +8875,10 @@ export type Database = {
       set_listing_offer_floor: {
         Args: { p_floor: number; p_listing: string }
         Returns: undefined
+      }
+      set_my_notification_pref: {
+        Args: { p_key: string; p_on: boolean }
+        Returns: boolean
       }
       set_social_relationship: {
         Args: {

@@ -13,10 +13,8 @@ import {
   ButtonLink,
   CategoryShape,
   Deck,
-  EmptyState,
   FactGrid,
   Foot,
-  Gallery,
   Note,
   PageFrame,
   Panel,
@@ -31,6 +29,9 @@ import {
 } from "@/components/ui";
 import { DISPUTE_WINDOW_DAYS, SELLER_RESPONSE_DAYS } from "@/features/commerce/disputes";
 import { MarketplaceViewEvent } from "@/features/marketplace/view-events";
+import { reportError } from "@/lib/monitoring";
+
+import { ListingPhotos } from "./listing-photos";
 import { LikeButton, SaveButton } from "@/features/social/buttons";
 import { listingMarks } from "@/features/social/listing-marks";
 import { parseAuthIntent } from "@/lib/auth-intent";
@@ -159,7 +160,7 @@ export default async function ListingPage({
   const agentMode = user && (await agentTabOpen()) ? await loadAgentMode(user.id) : "act";
 
   // Round 1: everything that needs only the listing id or the viewer.
-  const [{ data: listing, error: listingError }, { data: images }, selectedVehicle] =
+  const [{ data: listing, error: listingError }, { data: images, error: imagesError }, selectedVehicle] =
     await Promise.all([
       loadListing(id),
       loadListingImages(id),
@@ -170,6 +171,9 @@ export default async function ListingPage({
   if (listingError) throw new Error("The part couldn't be read.");
   if (!listing) notFound();
   const isOwn = user?.id === listing.seller_id;
+  // Photos that didn't load are said, with Try again, never as a part with
+  // no photographs (round 9, finding 20).
+  if (imagesError) reportError("[listing] photos failed to load", { id, imagesError });
 
   // Round 2: everything that needs listing.seller_id / listing.source_car_id
   // (known the moment the listing row lands) or the viewer. No dependency on
@@ -410,16 +414,12 @@ export default async function ListingPage({
       <Deck>
       <div className="grid grid-cols-1 gap-6 min-[901px]:grid-cols-[minmax(0,1fr)_clamp(320px,36vw,400px)] min-[901px]:gap-x-8 min-[1181px]:gap-x-12">
         <div className="min-w-0 min-[901px]:col-start-1 min-[901px]:row-start-1" data-testid="listing-gallery">
-          {gallery.length > 0 ? (
-            <Gallery
-              images={gallery.map((image) => ({ url: image.url, alt: image.alt, width: image.width, height: image.height }))}
-              label={listing.title}
-            />
-          ) : (
-            <EmptyState icon="image" title="No photos yet" hero>
-              The seller hasn&apos;t photographed this part yet. Ask them below.
-            </EmptyState>
-          )}
+          <ListingPhotos
+            unread={Boolean(imagesError)}
+            images={gallery.map((image) => ({ url: image.url, alt: image.alt, width: image.width, height: image.height }))}
+            title={listing.title}
+            again={detailPath}
+          />
         </div>
 
         <div

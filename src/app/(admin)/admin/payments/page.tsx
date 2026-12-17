@@ -72,9 +72,24 @@ function sentence(word: string): string {
  * queue holds none; when it holds some but a search leaves no rows, it says
  * nothing matches, with a way back to every row. A search looks only within
  * the rows the list read (`searched`): when that is fewer than the queue
- * holds, it says so, and that a full order id finds any.
+ * holds, it says so, and what finds any of them (`findsAny`: a full order
+ * id, unless the queue says otherwise).
  */
-function QueueEmpty({ total, searched, q, title, body }: { total: number; searched?: number; q?: string; title: string; body: string }) {
+function QueueEmpty({
+  total,
+  searched,
+  q,
+  title,
+  body,
+  findsAny = "A full order id finds any of them.",
+}: {
+  total: number;
+  searched?: number;
+  q?: string;
+  title: string;
+  body: string;
+  findsAny?: string;
+}) {
   if (total > 0) {
     return q ? (
       <ConsoleEmpty
@@ -82,7 +97,7 @@ function QueueEmpty({ total, searched, q, title, body }: { total: number; search
         title="Nothing matches"
         body={
           searched != null && searched < total
-            ? `Only ${searched} of the ${total} here were searched, and none matches “${q}”. A full order id finds any of them.`
+            ? `Only ${searched} of the ${total} here were searched, and none matches “${q}”. ${findsAny}`
             : `None of the ${total} here matches “${q}”.`
         }
         actionHref="/admin/payments"
@@ -362,7 +377,7 @@ export default async function AdminPaymentsPage({
                 meta={
                   <>
                     {p.attempts} attempt{p.attempts === 1 ? "" : "s"} · since {dateSaid(p.created_at)} ·{" "}
-                    {p.provider_call_may_have_occurred ? "Stripe may have been called" : "nothing sent"} · {p.id.slice(0, 8)}
+                    {p.provider_call_may_have_occurred ? "Stripe may have been called" : "nothing sent"} · payout {p.id}
                     {p.last_error && <span className="mt-0.5 block">{p.last_error}</span>}
                   </>
                 }
@@ -402,6 +417,7 @@ export default async function AdminPaymentsPage({
             total={ops.totals.stuckCarryPayouts}
             searched={ops.searched.carry}
             q={q}
+            findsAny="These have no order: a payout's full id, as its alert gives it, or the seller's id finds any of them."
             title="No stuck credit payouts"
             body="A seller credit the worker gave up paying out lands here with Retry and Cancel, not only an alert."
           />

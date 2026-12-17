@@ -128,3 +128,24 @@ it("review item 6: flat shipping still says its figure, and the total is what yo
   expect(html).toContain("You pay");
   expect(html).not.toContain("Before shipping");
 });
+
+it("round 9, finding 21: a mixed basket's figure says it includes the known shipping, and the fee is an estimate until the rate", async () => {
+  mocks.listings.mockReturnValue({
+    data: [
+      { ...listing("active"), shipping_mode: "flat" },
+      { ...listing("active"), id: "listing-2", shipping_cents: 0, shipping_mode: "drvn" },
+    ],
+    error: null,
+  });
+  mocks.cartIds.mockResolvedValue(["listing-1", "listing-2"]);
+  const html = await render();
+  expect(html).toContain("Subtotal including known shipping");
+  expect(html).not.toContain("Before shipping");
+  expect(html).toContain("an estimate until the carrier rate is known");
+});
+
+it("round 9, finding 21: with flat shipping alone the fee is said as it is", async () => {
+  mocks.listings.mockReturnValue({ data: [{ ...listing("active"), shipping_mode: "flat" }], error: null });
+  const html = await render();
+  expect(html).not.toContain("an estimate");
+});

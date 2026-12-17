@@ -17,7 +17,15 @@ export type Kept = {
   cursor: string | null;
   incomplete: boolean;
   scrollY: number;
+  /** The tile the member was looking at, and how far from the top of the
+   *  window it was: Back puts that tile there again, however many fresh
+   *  parts now lead the wall. */
+  anchor?: { id: string; top: number } | null;
 };
+
+/** The most kept parts one read of their Save, Like and state takes; the
+ *  wall reads the rest in further reads of this size. */
+export const MARKS_MOST = 240;
 
 /** The walls kept at once: one per entry the member could go back to. */
 const MOST = 8;

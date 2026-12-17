@@ -33,6 +33,8 @@ export type ActionState = {
   href?: string;
   /** Deletion needs fresh proof it's the owner (N41): which kind to offer. */
   reauth?: "password" | "oauth";
+  /** The profile's revision after a save, for the next one from the same form. */
+  revision?: string;
 };
 
 async function requireUser() {
@@ -673,6 +675,14 @@ export async function updateCarImageAlt(formData: FormData): Promise<ActionState
 export async function updateProfile(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase, user } = await requireUser();
 
+  // A form saves only over the profile it loaded (round 9, finding 9): one
+  // drawn over a read that failed would hold empty fields, and Save would
+  // blank the profile; one loaded before another save would undo it.
+  const revision = String(formData.get("profile_revision") ?? "").trim();
+  if (!revision || Number.isNaN(Date.parse(revision))) {
+    return { error: "This form didn't load your profile, so it can't save it. Reload the page and try again." };
+  }
+
   const displayName = String(formData.get("display_name") ?? "").trim();
   if (!displayName) return { error: "Display name is required." };
   if (displayName.length > 80) return { error: "Keep the display name under 80 characters." };
@@ -735,7 +745,7 @@ export async function updateProfile(_prev: ActionState, formData: FormData): Pro
     storeNote = { store_note: note || null };
   }
 
-  const { error } = await supabase
+  const { data: written, error } = await supabase
     .from("profiles")
     .update({
       display_name: displayName,
@@ -747,9 +757,15 @@ export async function updateProfile(_prev: ActionState, formData: FormData): Pro
       ...(storeNote ?? {}),
       ...(avatarUrl ? { avatar_url: avatarUrl } : {}),
     })
-    .eq("id", user.id);
+    .eq("id", user.id)
+    .eq("updated_at", revision)
+    .select("updated_at")
+    .maybeSingle();
 
   if (error) return { error: error.message };
+  if (!written) {
+    return { error: "Your profile changed since this page loaded. Reload it, then save again." };
+  }
 
   if (avatarUrl) {
     await finalizeMediaUrls(supabase, [avatarUrl]);
@@ -770,7 +786,7 @@ export async function updateProfile(_prev: ActionState, formData: FormData): Pro
     .maybeSingle();
   if (profile?.username) revalidatePath(`/u/${profile.username}`);
 
-  return { ok: "Sheet saved." };
+  return { ok: "Sheet saved.", revision: written.updated_at };
 }
 
 /**

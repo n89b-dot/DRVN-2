@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 
 import {
+  Alert,
   ButtonLink,
   PageFrame,
   ProfileHeader,
@@ -38,7 +39,7 @@ export default async function ProfilePage({
 
   // One parallel round: these were four steps in a row (profile → view →
   // banner cars → for-sale count), with the view itself seven deep.
-  const [{ data: profile }, view, { data: bannerCars }, partsForSale] = await Promise.all([
+  const [{ data: profile, error: profileError }, view, { data: bannerCars }, partsForSale] = await Promise.all([
     supabase.from("profiles").select("id, username, display_name, headline, bio, location, links, avatar_url, profile_type, payouts_enabled, main_car_id, store_note, created_at, updated_at").eq("id", user!.id).single(),
     loadProfileView(supabase, user!.id, { publicOnly: false, reviewsPage: parsePageParam(reviewsPageParam) }),
     // Same banner the public page shows (P-1) — public cars only, so what you
@@ -50,6 +51,26 @@ export default async function ProfilePage({
       .eq("is_public", true),
     forSaleCount(supabase, user!.id),
   ]);
+  // Never draw the editor over a profile that didn't load (round 9, finding
+  // 9): its fields would seed empty and Save would blank the profile.
+  if (profileError || !profile) {
+    return (
+      <PageFrame className="pb-6">
+        <Alert
+          role="alert"
+          title="Your profile didn't load"
+          after={
+            <ButtonLink variant="live" href="/profile">
+              Try again
+            </ButtonLink>
+          }
+        >
+          This page couldn&apos;t read it just now, so it isn&apos;t open for editing. Your profile itself isn&apos;t
+          affected.
+        </Alert>
+      </PageFrame>
+    );
+  }
   const banner = profileBanner(bannerCars ?? [], profile?.main_car_id ?? null);
   const name = profile?.display_name ?? "Your profile";
   const links = (Array.isArray(profile?.links) ? profile!.links : []) as ProfileLink[];
@@ -76,6 +97,7 @@ export default async function ProfilePage({
           <>
             <ProfileEditor
               userId={user!.id}
+              revision={profile.updated_at}
               profile={{
                 display_name: profile?.display_name ?? "",
                 headline: profile?.headline ?? "",

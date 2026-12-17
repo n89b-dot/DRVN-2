@@ -59,7 +59,7 @@ export async function GarageCarOverview({
 }) {
   const supabase = await createClient();
   const vehicle = carVehicle(sheet);
-  const [{ data: listings }, partsForIt] = await Promise.all([
+  const [listingsRead, partsForIt] = await Promise.all([
     supabase
       .from("listings")
       .select("id, title, price_cents, status")
@@ -80,6 +80,11 @@ export async function GarageCarOverview({
         })
       : Promise.resolve(null),
   ]);
+  // A failed read says so with Try again, never "Nothing listed off this
+  // car" (round 9, finding 20).
+  const listings = listingsRead.data;
+  const listingsUnread = Boolean(listingsRead.error);
+  if (listingsUnread) reportError("[garage] this car's parts for sale failed to load", listingsRead.error);
   const listingIds = (listings ?? []).map((l) => l.id);
   const { data: listingImages } = listingIds.length
     ? await supabase.from("listing_images").select("listing_id, url, position").in("listing_id", listingIds).order("position")
@@ -190,7 +195,11 @@ export async function GarageCarOverview({
 
         <section>
           <TileHead label="Parts for sale" end={listings?.length ? <TextLink href={tab("parts")}>View all →</TextLink> : undefined} />
-          {listings?.length ? (
+          {listingsUnread ? (
+            <p className="text-body text-ink-3">
+              This car&apos;s parts for sale didn&apos;t load. <TextLink href={tab("overview")}>Try again</TextLink>
+            </p>
+          ) : listings?.length ? (
             <RowList>
               {listings.map((l) => (
                 <ListingRow

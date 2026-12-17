@@ -14,6 +14,7 @@ const row = (over: Partial<ListingRowData>): ListingRowData => ({
   topOffer: null,
   expiresAt: null,
   hasOffers: false,
+  version: "2026-12-17T10:00:00+00:00",
   unansweredQuestions: 0,
   sale: null,
   ...over,

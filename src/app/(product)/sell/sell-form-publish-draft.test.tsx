@@ -4,9 +4,10 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * Publish on a draft being edited (7.2c): it saves what is typed, then puts
- * the listing on the market. Either step can fail, and the form says which
- * and keeps what was typed. Save draft only saves.
+ * Publish on a draft being edited (7.2c): it saves what is typed and puts
+ * that version on the market, in one request (round 9, finding 10). Either
+ * half can fail, and the form says which and keeps what was typed. Save
+ * draft only saves.
  */
 
 vi.mock("next/link", () => ({
@@ -126,19 +127,30 @@ describe("Publish on a draft being edited (7.2c)", () => {
     expect(bar().textContent).toContain(editSaid("active"));
   });
 
-  it("saves, then publishes, then reads the page again", async () => {
+  it("saves and publishes in one request, then reads the page again (round 9, finding 10)", async () => {
     await draw();
-    updateListing.mockResolvedValueOnce({ ok: "Listing updated.", outcome: "saved", version: "2026-12-16T10:01:00.000Z" });
-    setListingStatus.mockResolvedValueOnce({ ok: "Published." });
+    updateListing.mockResolvedValueOnce({ ok: "Published. It's on the market now.", outcome: "saved", version: "2026-12-16T10:01:00.000Z" });
     await press("Publish");
+    expect(updateListing).toHaveBeenCalledTimes(1);
     const saved = updateListing.mock.calls[0][1] as FormData;
-    // The save is the same request Save draft would send.
-    expect(saved.get("publish")).toBeNull();
-    const published = setListingStatus.mock.calls[0][1] as FormData;
-    expect(published.get("id")).toBe("listing-1");
-    expect(published.get("status")).toBe("active");
+    // The save asks for that very version to go live; no second request
+    // could make another version live.
+    expect(saved.get("publish")).toBe("1");
+    expect(saved.get("expected_updated_at")).toBe(DRAFT.updated_at);
+    expect(setListingStatus).not.toHaveBeenCalled();
     expect(refresh).toHaveBeenCalledTimes(1);
     expect(bar().textContent).toContain("Published. It's on the market now.");
+  });
+
+  it("says when the agent's limits weren't set (round 9, finding 15)", async () => {
+    await draw();
+    updateListing.mockResolvedValueOnce({
+      ok: "Published. It's on the market now, but your agent's limits weren't set: Your agent is off for now.",
+      outcome: "saved",
+      version: "2026-12-16T10:01:00.000Z",
+    });
+    await press("Publish");
+    expect(bar().textContent).toContain("your agent's limits weren't set: Your agent is off for now.");
   });
 
   it("a failed save publishes nothing and says so", async () => {
@@ -153,8 +165,12 @@ describe("Publish on a draft being edited (7.2c)", () => {
 
   it("a save that went through and a publish that didn't says it is saved as a draft, and why", async () => {
     await draw();
-    updateListing.mockResolvedValueOnce({ ok: "Listing updated.", outcome: "saved", version: "2026-12-16T10:01:00.000Z" });
-    setListingStatus.mockResolvedValueOnce({ error: "Publishing needs payouts set up first, so a sale has somewhere to send your money.", needsOnboarding: true });
+    updateListing.mockResolvedValueOnce({
+      error: "Saved as a draft, but not published: Publishing needs payouts set up first, so a sale has somewhere to send your money.",
+      needsOnboarding: true,
+      outcome: "saved",
+      version: "2026-12-16T10:01:00.000Z",
+    });
     await press("Publish");
     expect(refresh).not.toHaveBeenCalled();
     expect(bar().textContent).toContain("Saved as a draft, but not published: Publishing needs payouts set up first");
@@ -168,6 +184,7 @@ describe("Publish on a draft being edited (7.2c)", () => {
     await press("Save draft");
     expect(updateListing).toHaveBeenCalledTimes(1);
     expect((updateListing.mock.calls[0][1] as FormData).get("save_draft")).toBeNull();
+    expect((updateListing.mock.calls[0][1] as FormData).get("publish")).toBeNull();
     expect(setListingStatus).not.toHaveBeenCalled();
   });
 });
