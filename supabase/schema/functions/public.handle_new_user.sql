@@ -10,7 +10,12 @@ begin
   insert into public.profiles (id, display_name, avatar_url)
   values (
     new.id,
-    coalesce(new.raw_user_meta_data ->> 'full_name', new.raw_user_meta_data ->> 'name'),
+    case
+      -- A guest checkout's account has no public name until its owner picks
+      -- one; its delivery name is never copied here (20261221200000).
+      when coalesce(new.raw_user_meta_data ->> 'drvn_guest', '') = 'true' then null
+      else coalesce(new.raw_user_meta_data ->> 'full_name', new.raw_user_meta_data ->> 'name')
+    end,
     new.raw_user_meta_data ->> 'avatar_url'
   )
   on conflict (id) do nothing;

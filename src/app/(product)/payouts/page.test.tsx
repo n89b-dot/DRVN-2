@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
   ledger: null as unknown,
-  transfers: { data: [] as { order_id: string; status: string }[] | null, error: null as unknown },
+  transfers: { data: [] as { order_id: string; status: string; attempts?: number }[] | null, error: null as unknown },
 }));
 
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
@@ -92,12 +92,21 @@ describe("cleared money says where its transfer stands (item 4)", () => {
 
   it("a transfer that failed for good or needs DRVN is held up, and DRVN is looking into it", async () => {
     for (const status of ["failed", "blocked_unpayable"]) {
-      state.transfers = { data: [{ order_id: "o1", status }], error: null };
+      state.transfers = { data: [{ order_id: "o1", status, attempts: 8 }], error: null };
       const html = await render();
       expect(html).toContain("the transfer to Stripe is held up. DRVN is looking into it.");
       expect(html).toContain("Held up");
       expect(html).not.toContain("on its way to Stripe");
     }
+  });
+
+  it("a transfer that failed and will be tried again says so, and not that DRVN is looking into it (Round 9)", async () => {
+    state.transfers = { data: [{ order_id: "o1", status: "failed", attempts: 2 }], error: null };
+    const html = await render();
+    expect(html).toContain("the transfer to Stripe didn&#x27;t go through. It will be tried again.");
+    expect(html).toContain("its transfer to Stripe will be tried again");
+    expect(html).not.toContain("looking into it");
+    expect(html).not.toContain("on its way to Stripe");
   });
 
   it("a failed read claims nothing", async () => {
@@ -110,7 +119,7 @@ describe("cleared money says where its transfer stands (item 4)", () => {
 
   it("one stuck among several is said, not hidden by the others", async () => {
     state.ledger = ledger([line("o1"), line("o2")]);
-    state.transfers = { data: [{ order_id: "o1", status: "ready" }, { order_id: "o2", status: "failed" }], error: null };
+    state.transfers = { data: [{ order_id: "o1", status: "ready" }, { order_id: "o2", status: "failed", attempts: 8 }], error: null };
     const html = await render();
     expect(html).toContain("the transfer to Stripe is held up");
   });

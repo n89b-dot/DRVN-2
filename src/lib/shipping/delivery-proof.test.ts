@@ -5,6 +5,7 @@ import {
   deliveryEvidence,
   evaluateDeliveryProof,
   matchDestination,
+  matchReturnDestination,
   postcodeKey,
   type DeliveryEvidence,
   type ProofOrder,
@@ -193,5 +194,44 @@ describe("deliveryEvidence: what the carrier said", () => {
     expect(mapped.destination).toEqual({ postalCode: "89501", city: "RENO", state: "NV", country: "US" });
     expect(mapped.events[1].postalCode).toBe("89501");
     expect(evaluateDeliveryProof(deliveryEvidence(mapped), { ...order, totalCents: 80_000 }).verdict).toBe("verified");
+  });
+});
+
+describe("a return's parcel is tied to it by postcode, and nothing reported contradicts (Round 9, review five, 2)", () => {
+  const authorized = { postalCode: "62701", city: "Springfield", state: "IL", country: "US" };
+  const summary = (destination: TrackingSummary["destination"], scan: Partial<TrackingSummary["events"][number]> = {}): TrackingSummary => ({
+    trackerRef: "trk",
+    trackingCode: "RET1",
+    carrier: "USPS",
+    state: "delivered",
+    estDeliveryAt: null,
+    deliveredAt: "2026-12-14T10:00:00.000Z",
+    events: [
+      { providerEventRef: "d", state: "delivered", description: "Delivered", occurredAt: "2026-12-14T10:00:00.000Z", city: null, state_code: null, country: null, ...scan },
+    ],
+    destination,
+  });
+
+  it("matches on the postcode where the state and country agree or aren't reported", () => {
+    expect(matchReturnDestination(summary({ postalCode: "62701-1234", city: "Springfield", state: "IL", country: "US" }), authorized)).toBe("postcode");
+    expect(matchReturnDestination(summary({ postalCode: "62701", city: null, state: null, country: null }), authorized)).toBe("postcode");
+    expect(matchReturnDestination(summary(null, { postalCode: "62701", city: "Springfield", state_code: "IL", country: "US" }), authorized)).toBe("postcode");
+  });
+
+  it("never counts a city alone, however it is spelled", () => {
+    expect(matchReturnDestination(summary({ postalCode: null, city: "Springfield", state: "MO", country: "US" }), authorized)).not.toBe("postcode");
+    expect(matchReturnDestination(summary({ postalCode: null, city: "Springfield", state: "IL", country: "US" }), authorized)).toBe("city");
+    expect(matchReturnDestination(summary(null, { city: "Springfield" }), authorized)).toBe("city");
+  });
+
+  it("is a mismatch when a reported state or country contradicts, even with the same postcode", () => {
+    expect(matchReturnDestination(summary({ postalCode: "62701", city: "Springfield", state: "MO", country: "US" }), authorized)).toBe("mismatch");
+    expect(matchReturnDestination(summary({ postalCode: "62701", city: null, state: null, country: "CA" }), authorized)).toBe("mismatch");
+    expect(matchReturnDestination(summary({ postalCode: "65801", city: "Springfield", state: "MO", country: "US" }), authorized)).toBe("mismatch");
+  });
+
+  it("is missing when the return has no authorized destination or the tracker reports none", () => {
+    expect(matchReturnDestination(summary({ postalCode: "62701", city: null, state: null, country: null }), { postalCode: null, city: null, state: null, country: null })).toBe("missing");
+    expect(matchReturnDestination(summary(null), authorized)).toBe("missing");
   });
 });

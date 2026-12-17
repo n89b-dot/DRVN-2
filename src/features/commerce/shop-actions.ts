@@ -148,7 +148,15 @@ export async function requestShopReturn(
     p_buyer: user.id,
     p_reason: reason || undefined,
   });
-  const result = data as { ok?: boolean; return_id?: string; replayed?: boolean } | null;
+  const result = data as { ok?: boolean; code?: string; return_id?: string; replayed?: boolean } | null;
+  // The database opens no return while a refund on the order is on its way,
+  // and none for more than is left to refund.
+  if (!createError && result?.code === "refunding") {
+    return { error: "A refund on this order is on its way. A return can be requested once it has gone through." };
+  }
+  if (!createError && result?.code === "nothing_left") {
+    return { error: "This order has been refunded in full, so a return has nothing left to refund." };
+  }
   if (createError || !result?.ok || !result.return_id) {
     reportError("[shop-return] request failed", { orderId, createError });
     return { error: "Couldn't open the return. Try again." };

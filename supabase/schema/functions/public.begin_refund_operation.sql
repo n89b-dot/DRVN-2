@@ -52,6 +52,26 @@ begin
     v_amount := least(v_amount, v_remaining);
   end if;
 
+  -- 20261222000000: what a return asks for at the end is cut to what is
+  -- left to refund.
+  if p_requested_by like 'return:%' then
+    v_amount := least(v_amount, v_remaining);
+  end if;
+  -- Staff make no partial refund beside a return under way: its refund
+  -- comes through the return. A full refund is made, and closes the return
+  -- when it settles (settle_refund_operation).
+  -- While a return is active, a staff refund waits for any refund on its
+  -- way: what is left is only known once that settles, and a refund still
+  -- in flight may yet fail (review five).
+  if p_actor_role = 'admin' and v_inflight > 0 and private.order_has_active_return(p_order_id) then
+    return jsonb_build_object('ok', false, 'code', 'refunding',
+      'error', 'A return is under way on this order and a refund is still being confirmed with the card provider. Wait until it settles, then refund the order in full if needed.');
+  end if;
+  if p_actor_role = 'admin' and v_amount < v_remaining and private.order_has_active_return(p_order_id) then
+    return jsonb_build_object('ok', false, 'code', 'return',
+      'error', 'A return is under way on this order, and its refund comes through the return. Staff can refund the order in full instead, which closes the return.');
+  end if;
+
   if v_amount <= 0 or v_remaining <= 0 then
     return jsonb_build_object('ok', false,
       'error', 'Nothing left to refund on this order (settled or in flight).');

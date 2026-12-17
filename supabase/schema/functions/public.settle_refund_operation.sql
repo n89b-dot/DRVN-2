@@ -116,17 +116,22 @@ begin
       refunded_at = now(),
       status = case when v_op.purpose = 'late_capture' then o.status when v_fully then 'refunded'
                     when v_op.resolve_dispute and o.status = 'disputed'
+                         and o.disputed_at is not distinct from v_op.dispute_opened_at
                       then coalesce(v_order.pre_dispute_status, 'delivered')
                     else o.status end,
       cancelled_at = case when v_fully then now() else o.cancelled_at end,
       cancel_reason = case when v_fully then left(v_op.reason, 500) else o.cancel_reason end,
       dispute_resolved_at = case when v_op.resolve_dispute and o.status = 'disputed'
+                         and o.disputed_at is not distinct from v_op.dispute_opened_at
                                  then now() else o.dispute_resolved_at end,
       refund_offer_cents = case when v_op.resolve_dispute and o.status = 'disputed'
+                         and o.disputed_at is not distinct from v_op.dispute_opened_at
                                 then null else o.refund_offer_cents end,
       refund_offered_at = case when v_op.resolve_dispute and o.status = 'disputed'
+                         and o.disputed_at is not distinct from v_op.dispute_opened_at
                                then null else o.refund_offered_at end,
       dispute_outcome = case when v_op.resolve_dispute and o.status = 'disputed'
+                         and o.disputed_at is not distinct from v_op.dispute_opened_at
                              then v_op.dispute_outcome else o.dispute_outcome end
   where o.id = v_op.order_id;
 
@@ -176,6 +181,18 @@ begin
         'uncollected', least(v_net_after, 0) - least(v_net_before, 0), v_op.order_id, null,
         'uncollected:' || v_op.order_id::text || ':refund:' || p_operation_id::text);
     end if;
+  end if;
+
+  -- 20261222000000: a full refund made beside a return under way closes the
+  -- return (not the one this refund is for, which its own completion closes).
+  if v_fully and v_op.purpose is distinct from 'late_capture' then
+    perform set_config('drvn.return_close', 'order_refunded', true);
+    update public.returns r
+       set status = 'cancelled'
+     where r.order_id = v_op.order_id
+       and r.status in ('requested','approved','awaiting_shipment','in_transit','delivered','received','escalated')
+       and v_op.requested_by is distinct from 'return:' || r.id;
+    perform set_config('drvn.return_close', '', true);
   end if;
 
   if v_fully then

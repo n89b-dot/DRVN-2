@@ -46,12 +46,25 @@ describe("the sign-in emails are the one template (7.3d)", () => {
       const file = authTemplateFile(template);
       expect(file).not.toContain("and the seller will be paid");
       expect(file).toContain("{{ if .Data.drvn_auto_confirm_date }}");
-      expect(file).toContain("{{ if .Data.drvn_payout_date }} The seller is paid on {{ .Data.drvn_payout_date }}.{{ end }}");
+      expect(file).toContain("{{ if .Data.drvn_payout_date }} The seller&#39;s payment can be released from {{ .Data.drvn_payout_date }}.{{ end }}");
     }
-    const warned = authSample("magic-link", { ...SAMPLE, data: { drvn_auto_confirm_date: "21 December 2026", drvn_payout_date: "23 December 2026" } });
-    expect(warned).toContain("report a problem before 21 December 2026. On that date we&#39;ll mark the order delivered. The seller is paid on 23 December 2026.");
-    expect(authSample("magic-link", { ...SAMPLE, data: { drvn_auto_confirm_date: "21 December 2026" } })).toContain("mark the order delivered. You can still report");
     expect(authSample("magic-link", SAMPLE)).not.toContain("Has your order arrived?");
+  });
+
+  it("gives the last day to report a problem as its own date, before the seller's payment (Round 9, 14)", () => {
+    const warned = authSample("magic-link", {
+      ...SAMPLE,
+      data: { drvn_auto_confirm_date: "21 December 2026", drvn_report_by_date: "20 January 2027", drvn_payout_date: "20 February 2027" },
+    });
+    expect(warned).toContain(
+      "report a problem before 21 December 2026. On that date we&#39;ll mark the order delivered. You can still report a problem until 20 January 2027. The seller&#39;s payment can be released from 20 February 2027."
+    );
+    // Never "30 days after" a sentence about the payout.
+    expect(warned).not.toMatch(/paid on|30 days after that/);
+    // Without the date it still counts from delivery, not from the payout.
+    expect(authSample("magic-link", { ...SAMPLE, data: { drvn_auto_confirm_date: "21 December 2026", drvn_payout_date: "20 February 2027" } })).toContain(
+      "mark the order delivered. You can still report a problem for 30 days after it&#39;s marked delivered. The seller&#39;s payment"
+    );
   });
 
   it("draws the wordmark, one black button, dark mode and a footer saying why it was sent", () => {

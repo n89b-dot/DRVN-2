@@ -17,9 +17,12 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * reaches the email template through the account's metadata
  * (`drvn_auto_confirm_date`, read as `.Data` in supabase/templates), set just
  * before the link is sent and cleared straight after. So does the day the
- * seller is paid (`drvn_payout_date`), which the database works out from the
- * payout setting exactly as it will at delivery (payout_available_at); when
- * it can't be read the email leaves that sentence out (7.3d). If an order-receipt
+ * seller's payment can be released (`drvn_payout_date`), which the database
+ * works out from the payout setting exactly as it will at delivery
+ * (payout_available_at); when it can't be read the email leaves that
+ * sentence out (7.3d). And the last day to report a problem
+ * (`drvn_report_by_date`), 30 days from being marked delivered, said as its
+ * own date so it is never read as 30 days after the payout. If an order-receipt
  * email for the same buyer goes out in that moment it carries the paragraph
  * too, which is true and harmless.
  *
@@ -33,6 +36,10 @@ const BATCH = 10;
 const MAX_ATTEMPTS = 5;
 export const AUTO_CONFIRM_DATE_KEY = "drvn_auto_confirm_date";
 export const PAYOUT_DATE_KEY = "drvn_payout_date";
+/** The last day to report a problem: 30 days from the delivery the order is
+ *  marked with (open_order_dispute measures the window from delivered_at). */
+export const REPORT_BY_DATE_KEY = "drvn_report_by_date";
+const REPORT_WINDOW_DAYS = 30;
 
 type DueRow = {
   order_id: string;
@@ -96,7 +103,13 @@ export async function processAutoConfirmEmails(admin: Admin = createAdminClient(
     let failure: string | null = null;
     try {
       const marked = await admin.auth.admin.updateUserById(buyerId, {
-        user_metadata: { [AUTO_CONFIRM_DATE_KEY]: autoConfirmDateLabel(row.confirm_at), [PAYOUT_DATE_KEY]: payout ? autoConfirmDateLabel(payout) : null },
+        user_metadata: {
+          [AUTO_CONFIRM_DATE_KEY]: autoConfirmDateLabel(row.confirm_at),
+          // Counted from the day it is marked delivered, never later: the
+          // order is marked at or after confirm_at.
+          [REPORT_BY_DATE_KEY]: autoConfirmDateLabel(new Date(Date.parse(row.confirm_at) + REPORT_WINDOW_DAYS * 86_400_000).toISOString()),
+          [PAYOUT_DATE_KEY]: payout ? autoConfirmDateLabel(payout) : null,
+        },
       });
       if (marked.error) throw new Error("Could not prepare the warning email");
       await deliverOrderAccessLink(user.email, `/orders/${row.order_id}`);
@@ -104,7 +117,9 @@ export async function processAutoConfirmEmails(admin: Admin = createAdminClient(
       failure = error instanceof Error ? error.message : "Warning email failed";
     }
     // Always cleared, sent or not: a later receipt email must not repeat it.
-    const cleared = await admin.auth.admin.updateUserById(buyerId, { user_metadata: { [AUTO_CONFIRM_DATE_KEY]: null, [PAYOUT_DATE_KEY]: null } });
+    const cleared = await admin.auth.admin.updateUserById(buyerId, {
+      user_metadata: { [AUTO_CONFIRM_DATE_KEY]: null, [REPORT_BY_DATE_KEY]: null, [PAYOUT_DATE_KEY]: null },
+    });
     if (cleared.error) reportError("[auto-confirm-email] could not clear the warning date", { orderId: row.order_id });
 
     if (failure) {

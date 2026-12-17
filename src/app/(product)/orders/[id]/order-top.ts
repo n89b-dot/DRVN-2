@@ -1,6 +1,7 @@
 import type { OrderStatus } from "@/lib/database.types";
 import { dayIn, dayTimeIn } from "@/lib/format";
 import { formatPrice } from "@/lib/payments/fee";
+import { returnUnderWay } from "@/lib/domain/return-policy";
 
 import { disputeTurn, nextAction } from "../next-action";
 
@@ -276,14 +277,18 @@ function returnStep(
  * The top of a disputed order says whose move it really is. In order:
  * DRVN deciding (escalated), then a return under way, then a refund offer
  * standing, then the dispute open. Nothing is black while DRVN decides or a
- * part is on its way back; the seller can still offer a refund then, as a
- * grey button, while no offer stands.
+ * part is on its way back; while DRVN decides the seller can still offer a
+ * refund, as a grey button, while no offer stands. While a return is under
+ * way no refund is offered or accepted: the return's refund settles it.
  */
 function disputeTop(input: OrderTopInput): OrderTop {
   const { order, isSeller, nowMs, zone } = input;
   const turn = disputeTurn(order, nowMs);
-  const canOffer = isSeller && !input.liveOffer;
-  const canAccept = !isSeller && input.liveOffer;
+  // While a return is under way its own refund settles the case: no refund
+  // offer is made or accepted then (the database refuses both too).
+  const returning = returnUnderWay(input.activeReturn?.status);
+  const canOffer = isSeller && !input.liveOffer && !returning;
+  const canAccept = !isSeller && input.liveOffer && !returning;
   const grey = (...actions: (TopAction | false)[]) => {
     const list = actions.filter((a): a is TopAction => Boolean(a));
     return list.length ? list : undefined;

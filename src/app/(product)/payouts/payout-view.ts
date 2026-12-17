@@ -1,4 +1,5 @@
 import type { LedgerLine } from "@/lib/payments/ledger";
+import { TRANSFER_MAX_ATTEMPTS } from "@/lib/payments/transfer-attempts";
 import { dayKeyIn } from "@/lib/viewer-timezone";
 
 /**
@@ -51,24 +52,37 @@ export function fromSaid(next: Pick<ComingNext, "count" | "title">): string {
  * Where a cleared sale's transfer to Stripe stands, from its transfer
  * intent's status (read for the cleared lines only):
  * - `moving`: waiting its turn or being sent (holding, ready, processing).
- * - `stuck`: failed for good or needing DRVN (failed, blocked_unpayable).
+ * - `retrying`: it failed and the worker will try again on its own (failed,
+ *   attempts below the limit): DRVN isn't looking into it yet.
+ * - `stuck`: failed for good or needing DRVN (failed at the limit, which is
+ *   where the worker hands it over, or blocked_unpayable).
  * - `unknown`: the read failed, there is no intent, or it was cancelled:
  *   the page claims nothing about it.
  */
-export type TransferWord = "moving" | "stuck" | "unknown";
+export type TransferWord = "moving" | "retrying" | "stuck" | "unknown";
 
 const MOVING = new Set(["holding", "ready", "processing"]);
 const STUCK = new Set(["failed", "blocked_unpayable"]);
+const RETRY_SCHEDULED = "retry_scheduled";
+
+/** The status the page goes by: a failed transfer the worker will try
+ *  again is told apart from one it has handed to DRVN. */
+export function transferStatus(row: { status: string; attempts: number | null }): string {
+  return row.status === "failed" && (row.attempts ?? 0) < TRANSFER_MAX_ATTEMPTS ? RETRY_SCHEDULED : row.status;
+}
 
 export function transferWord(statuses: ReadonlyMap<string, string> | null, orderId: string): TransferWord {
   const status = statuses?.get(orderId);
   if (!status) return "unknown";
+  if (status === RETRY_SCHEDULED) return "retrying";
   return STUCK.has(status) ? "stuck" : MOVING.has(status) ? "moving" : "unknown";
 }
 
-/** For several cleared sales at once: any stuck is stuck; only all moving is moving. */
+/** For several cleared sales at once: any stuck is stuck, then any retrying;
+ *  only all moving is moving. */
 export function clearedWord(statuses: ReadonlyMap<string, string> | null, orderIds: string[]): TransferWord {
   const words = orderIds.map((id) => transferWord(statuses, id));
   if (words.includes("stuck")) return "stuck";
+  if (words.includes("retrying")) return "retrying";
   return words.length > 0 && words.every((word) => word === "moving") ? "moving" : "unknown";
 }

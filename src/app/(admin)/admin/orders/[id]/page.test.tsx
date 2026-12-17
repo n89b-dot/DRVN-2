@@ -31,7 +31,9 @@ vi.mock("@/lib/admin/actions", () => ({
   adminForceRefund: vi.fn(),
   adminMessageParties: vi.fn(),
   adminReopenDispute: vi.fn(),
+  adminRejectReturn: vi.fn(),
   adminResolveForSeller: vi.fn(),
+  adminSettleReturn: vi.fn(),
 }));
 vi.mock("../../_components/action-dialog", () => ({
   ActionDialog: ({ trigger }: { trigger: ReactNode }) => <button>{trigger}</button>,
@@ -118,6 +120,19 @@ describe("one order's reads (7.3b)", () => {
     expect(text).toContain("Dispute history Couldn't read.");
     expect(text).toContain("whether this order can be reopened isn't known");
     expect(html).not.toContain("<button>Reopen dispute</button>");
+  });
+
+  it("offers to decide an escalated return, for its own amount or for the seller (review five, 8)", async () => {
+    expect(await render()).not.toContain("Settle the return");
+    mocks.tables.set("returns", { data: [{ id: "ret-1", refund_amount_cents: 12000, label_deduction_cents: 0 }], error: null });
+    const text = await render();
+    expect(text).toContain("Settle the return");
+    expect(text).toContain("Decide for the seller");
+  });
+
+  it("says the return couldn't be read, rather than hiding its decision", async () => {
+    mocks.tables.set("returns", failed);
+    expect(await render()).toContain("Whether a return is waiting for support couldn't be read.");
   });
 
   it("says the delivery proof couldn't be read", async () => {

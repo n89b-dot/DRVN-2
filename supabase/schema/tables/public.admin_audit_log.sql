@@ -19,7 +19,7 @@ alter table public.admin_audit_log add constraint admin_audit_log_actor_id_fkey 
 alter table public.admin_audit_log add constraint admin_audit_log_order_id_fkey FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE SET NULL;
 alter table public.admin_audit_log add constraint admin_audit_log_pkey PRIMARY KEY (id);
 alter table public.admin_audit_log add constraint admin_audit_log_reason_check CHECK (length(TRIM(BOTH FROM reason)) > 0);
-alter table public.admin_audit_log add constraint admin_audit_log_subject_type_check CHECK (subject_type = ANY (ARRAY['agent'::text, 'copyright_notice'::text, 'dispute'::text, 'export'::text, 'listing'::text, 'order'::text, 'payment'::text, 'product_review'::text, 'report'::text, 'user'::text]));
+alter table public.admin_audit_log add constraint admin_audit_log_subject_type_check CHECK (subject_type = ANY (ARRAY['agent'::text, 'copyright_notice'::text, 'dispute'::text, 'export'::text, 'listing'::text, 'order'::text, 'payment'::text, 'product_review'::text, 'report'::text, 'return'::text, 'user'::text]));
 
 -- Indexes
 CREATE INDEX admin_audit_log_actor_idx ON public.admin_audit_log USING btree (actor_id, created_at DESC);

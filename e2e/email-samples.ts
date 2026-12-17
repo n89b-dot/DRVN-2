@@ -63,7 +63,7 @@ export const EMAIL_SAMPLES: { name: string; html: () => string }[] = [
       ],
     }, ORIGIN, new Map([["l1", photo("part-exhaust.jpg")], ["l2", photo("part-wheels.jpg")]])).html,
   },
-  { name: "magic-link", html: () => authSample("magic-link", { ...AUTH, data: { drvn_auto_confirm_date: "21 December 2026", drvn_payout_date: "23 December 2026" } }) },
+  { name: "magic-link", html: () => authSample("magic-link", { ...AUTH, data: { drvn_auto_confirm_date: "21 December 2026", drvn_report_by_date: "20 January 2027", drvn_payout_date: "23 December 2026" } }) },
   { name: "confirm-signup", html: () => authSample("confirm-signup", AUTH) },
   { name: "recovery", html: () => authSample("recovery", AUTH) },
   { name: "email-change", html: () => authSample("email-change", AUTH) },

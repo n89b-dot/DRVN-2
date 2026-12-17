@@ -126,6 +126,60 @@ export function matchDestination(
   return carrierCity === orderCity ? "city" : "mismatch";
 }
 
+/** Where a return was authorized to go (returns.destination_*, 20261222050000). */
+export type ReturnDestination = {
+  postalCode: string | null;
+  city: string | null;
+  state: string | null;
+  country: string | null;
+};
+
+function regionKey(value: string | null | undefined): string | null {
+  const key = (value ?? "").replace(/[^\p{L}\p{N}]/gu, "").toUpperCase();
+  return key || null;
+}
+
+function countryKey(value: string | null | undefined): string | null {
+  const key = regionKey(value);
+  return key && ["USA", "UNITEDSTATES", "UNITEDSTATESOFAMERICA"].includes(key) ? "US" : key;
+}
+
+/**
+ * Whether a return's parcel was delivered where the return was authorized
+ * to go (Round 9). Stricter than an order's delivery proof, because a match
+ * can start a refund on its own: only a postcode ties a parcel to a return,
+ * and any state or country the carrier reports (its destination or the
+ * delivered scan) that contradicts the authorized address is a mismatch. A
+ * city alone answers "city", which never counts by itself.
+ */
+export function matchReturnDestination(
+  summary: TrackingSummary,
+  authorized: ReturnDestination
+): DestinationMatch {
+  const delivered = summary.events.filter((event) => event.state === "delivered").at(-1) ?? null;
+  const reported = {
+    postcode: text(summary.destination?.postalCode) ?? text(delivered?.postalCode),
+    city: text(summary.destination?.city) ?? text(delivered?.city),
+    states: [summary.destination?.state, delivered?.state_code].map(regionKey).filter((key): key is string => key !== null),
+    countries: [summary.destination?.country, delivered?.country].map(countryKey).filter((key): key is string => key !== null),
+  };
+  const state = regionKey(authorized.state);
+  const country = countryKey(authorized.country);
+  if ((state && reported.states.some((key) => key !== state)) || (country && reported.countries.some((key) => key !== country))) {
+    return "mismatch";
+  }
+  const carrierPostcode = postcodeKey(reported.postcode, authorized.country);
+  if (carrierPostcode) {
+    const authorizedPostcode = postcodeKey(authorized.postalCode, authorized.country);
+    if (!authorizedPostcode) return "missing";
+    return carrierPostcode === authorizedPostcode ? "postcode" : "mismatch";
+  }
+  const carrierCity = cityKey(reported.city);
+  const authorizedCity = cityKey(authorized.city);
+  if (!carrierCity || !authorizedCity) return "missing";
+  return carrierCity === authorizedCity ? "city" : "mismatch";
+}
+
 /**
  * The facts proof needs from a provider tracking summary. The destination is
  * the carrier's own destination when it reports one, else the location of the

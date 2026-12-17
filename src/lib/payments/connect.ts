@@ -109,24 +109,31 @@ export async function createOnboardingLink(accountId: string, siteUrl: string) {
  * account id.
  */
 export async function syncConnectAccount(accountId: string): Promise<ConnectStatus> {
+  // When the answer was asked for: an answer to an older question never
+  // overwrites a newer one (store_connect_account_read, 20261221230000).
+  const readAt = new Date();
   const account = await stripeClient().accounts.retrieve(accountId);
   const fields = connectAccountFields(account);
 
   const admin = createAdminClient();
-  const { data, error } = await admin
-    .from("profiles")
-    .update(fields)
-    .eq("stripe_account_id", accountId)
-    .select("payout_restricted_at");
+  const { data, error } = await admin.rpc("store_connect_account_read", {
+    p_account: accountId,
+    p_read_at: readAt.toISOString(),
+    p_payouts_enabled: fields.payouts_enabled,
+    p_details_submitted: fields.payout_details_submitted,
+    p_requirements_due: fields.payout_requirements_due,
+  });
   if (error) {
     reportError("[connect] failed to store payout setup state", { accountId, error });
   }
+  const stored = (data ?? null) as { applied?: boolean; payouts_enabled?: boolean; restricted?: boolean } | null;
 
   return {
     accountId,
-    payoutsEnabled: fields.payouts_enabled,
+    // A newer answer stored meanwhile is the one that stands.
+    payoutsEnabled: stored && stored.applied === false ? stored.payouts_enabled === true : fields.payouts_enabled,
     detailsSubmitted: fields.payout_details_submitted,
-    restricted: Boolean(data?.[0]?.payout_restricted_at),
+    restricted: stored?.restricted === true,
     requirementsDue: fields.payout_requirements_due,
   };
 }

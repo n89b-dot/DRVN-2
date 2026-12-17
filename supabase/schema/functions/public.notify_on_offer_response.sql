@@ -76,8 +76,9 @@ begin
     );
   end if;
 
-  -- Seller-facing: the buyer walked away.
-  if new.status = 'withdrawn' then
+  -- Seller-facing: the buyer walked away. An offer DRVN ended for the
+  -- seller's own change (ended_reason) is not the buyer walking away.
+  if new.status = 'withdrawn' and new.ended_reason is null then
     perform public.notify(
       v_seller, 'offer_withdrawn', 'marketplace',
       'An offer was withdrawn', v_listing_title, '/offers/' || new.id, new.buyer_id

@@ -135,6 +135,10 @@ export function offerHistoryFromRounds(
           // A withdrawal DRVN recorded is the seller withdrawing the listing
           // (withdraw_listing), never the buyer withdrawing the offer.
           if (round.actor_role === "system") {
+            // Or the seller changing how the part ships (20261221140000).
+            if (endedReason === "shipping_changed") {
+              return entry(incoming ? "You changed how this part ships, so the offer ended" : "The seller changed how this part ships, so the offer ended");
+            }
             if (endedReason !== "listing_withdrawn") return entry("The offer ended");
             return entry(incoming ? "You withdrew the listing, so the offer ended" : "The seller withdrew this listing, so the offer ended");
           }

@@ -277,7 +277,11 @@ export default async function OfferThreadPage({
         ? isBuyer
           ? "The seller withdrew this listing, so the offer ended"
           : "You withdrew the listing, so the offer ended"
-        : isBuyer
+        : offer.ended_reason === "shipping_changed"
+          ? isBuyer
+            ? "The seller changed how this part ships, so the offer ended"
+            : "You changed how this part ships, so the offer ended"
+          : isBuyer
           ? "You withdrew the offer"
           : `${counterpartyName} withdrew the offer`,
       at: offer.updated_at,

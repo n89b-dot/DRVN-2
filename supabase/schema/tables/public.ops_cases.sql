@@ -27,7 +27,7 @@ alter table public.ops_cases add constraint ops_cases_report_id_fkey FOREIGN KEY
 alter table public.ops_cases add constraint ops_cases_status_check CHECK (status = ANY (ARRAY['open'::text, 'claimed'::text, 'resolved'::text]));
 
 -- Indexes
-CREATE UNIQUE INDEX ops_cases_order_key ON public.ops_cases USING btree (order_id) WHERE (order_id IS NOT NULL);
+CREATE UNIQUE INDEX ops_cases_order_key ON public.ops_cases USING btree (order_id);
 CREATE INDEX ops_cases_queue_idx ON public.ops_cases USING btree (status, priority, opened_at);
 CREATE UNIQUE INDEX ops_cases_report_key ON public.ops_cases USING btree (report_id) WHERE (report_id IS NOT NULL);
 

@@ -1408,8 +1408,13 @@ export type StuckCarryPayout = Pick<
   "id" | "seller_id" | "amount_cents" | "currency" | "status" | "attempts" | "last_error" | "provider_call_may_have_occurred" | "created_at" | "updated_at"
 > & { seller: PartyRef | null };
 
+/** The payment request behind an unmapped-request recovery case: what staff
+ *  search Stripe for before releasing it (Round 9). */
+/** A checkout's payment request still unresolved: no reference, not refused. */
+export type UnmappedPaymentRequest = { correlationId: string; createdAt: string; totalCents: number | null; orderCount: number };
+
 export type PaymentsOps = {
-  recoveries: (PaymentRecovery & { orderTitle: string })[];
+  recoveries: (PaymentRecovery & { orderTitle: string; paymentRequest: UnmappedPaymentRequest | null })[];
   /** Every open recovery case, counted in the database (N718); the list shows the newest 200. */
   openRecoveryTotal: number;
   /** How many rows each list read before a search narrowed them: a text
@@ -1448,6 +1453,35 @@ export type PaymentsOps = {
     lastFailure: string | null;
   }[];
 };
+
+/** The payment requests behind unmapped-request cases, by operation key. A
+ *  failed read leaves them unknown: the page then offers no release. */
+async function unmappedRequestsFor(a: ReturnType<typeof createAdminClient>, keys: (string | null)[]): Promise<Map<string, UnmappedPaymentRequest>> {
+  const wanted = keys.filter((key): key is string => Boolean(key?.startsWith("request:"))).map((key) => key.slice("request:".length));
+  const found = new Map<string, UnmappedPaymentRequest>();
+  if (!wanted.length) return found;
+  // rows-bounded: one request per open or recent recovery case listed
+  const { data, error } = await a
+    .from("payment_requests")
+    .select("operation_key, correlation_id, created_at, request")
+    .in("operation_key", wanted)
+    .is("provider_reference", null)
+    .is("provider_rejected_at", null);
+  if (error) {
+    reportError("[admin] unmapped payment requests could not be read", { error });
+    return found;
+  }
+  for (const row of data ?? []) {
+    const request = (row.request ?? {}) as { totalCents?: unknown; orderIds?: unknown };
+    found.set(row.operation_key, {
+      correlationId: row.correlation_id,
+      createdAt: row.created_at,
+      totalCents: typeof request.totalCents === "number" ? request.totalCents : null,
+      orderCount: Array.isArray(request.orderIds) ? request.orderIds.length : 0,
+    });
+  }
+  return found;
+}
 
 export async function getPaymentsOps(opts: { query?: string } = {}): Promise<PaymentsOps> {
   const a = await admin();
@@ -1563,6 +1597,25 @@ export async function getPaymentsOps(opts: { query?: string } = {}): Promise<Pay
       )
     : null;
   for (const read of carryById ?? []) unlessFailed("the seller credit payout searched for", read.error);
+  // An open recovery with no order (a payment request DRVN couldn't map) is
+  // found by its own key, or its checkout's correlation id, however old it
+  // is: the list reads only the 200 newest (Round 9).
+  const typed = opts.query?.trim() ?? "";
+  const [byKey, byCorrelation] = typed
+    ? await Promise.all([
+        a.from("payment_recoveries").select("*").eq("recovery_key", typed).limit(5),
+        exactOrder
+          ? a.from("payment_requests").select("operation_key").eq("correlation_id", exactOrder).limit(5)
+          : Promise.resolve(null),
+      ])
+    : [null, null];
+  if (byKey) unlessFailed("the payment recovery searched for", byKey.error);
+  if (byCorrelation) unlessFailed("the payment request searched for", byCorrelation.error);
+  const correlatedKeys = (byCorrelation?.data ?? []).map((row) => `request:${row.operation_key}`);
+  const byRequest = correlatedKeys.length
+    ? await a.from("payment_recoveries").select("*").in("recovery_key", correlatedKeys).limit(5)
+    : null;
+  if (byRequest) unlessFailed("the payment request's recovery", byRequest.error);
   if (byOrder) {
     unlessFailed("the order's payment recoveries", byOrder[0].error);
     unlessFailed("the order's transfer", byOrder[1].error);
@@ -1573,7 +1626,15 @@ export async function getPaymentsOps(opts: { query?: string } = {}): Promise<Pay
     return [...rows, ...(more ?? []).filter((row) => !seen.has(key(row)))];
   };
 
-  const recoveryRows = merged([...(recoveries.data ?? []), ...(closedRecoveries.data ?? [])], byOrder?.[0].data, (r) => r.id);
+  const recoveryRows = merged(
+    merged(
+      merged([...(recoveries.data ?? []), ...(closedRecoveries.data ?? [])], byOrder?.[0].data, (r) => r.id),
+      byKey?.data,
+      (r) => r.id
+    ),
+    byRequest?.data,
+    (r) => r.id
+  );
   const intentRows = merged(intents.data ?? [], byOrder?.[1].data, (i) => i.order_id);
   const refundOpRows = merged(refundOps.data ?? [], byOrder?.[2].data, (r) => r.id);
   const carryRows = merged(merged(carryPayouts.data ?? [], carryById?.[0].data, (p) => p.id), carryById?.[1].data, (p) => p.id);
@@ -1583,18 +1644,22 @@ export async function getPaymentsOps(opts: { query?: string } = {}): Promise<Pay
     ...refundOpRows.map((r) => r.order_id),
   ]);
   const parties = await partiesFor(a, [...intentRows.map((i) => i.seller_id), ...carryRows.map((p) => p.seller_id)]);
+  const requests = await unmappedRequestsFor(a, recoveryRows.map((r) => r.recovery_key));
 
   const filteredRecoveries = recoveryRows
     .map((r) => ({
       ...r,
       orderTitle: r.order_id ? (titles.get(r.order_id) ?? "Order") : "—",
+      paymentRequest: r.recovery_key?.startsWith("request:") ? (requests.get(r.recovery_key.slice("request:".length)) ?? null) : null,
     }))
     .filter(
       (r) =>
         !q ||
         (r.order_id ?? "").toLowerCase().startsWith(q) ||
         r.orderTitle.toLowerCase().includes(q) ||
-        (r.detail ?? "").toLowerCase().includes(q)
+        (r.detail ?? "").toLowerCase().includes(q) ||
+        (r.recovery_key ?? "").toLowerCase() === q ||
+        (r.paymentRequest?.correlationId ?? "").toLowerCase() === q
     );
   const filteredIntents = intentRows
     .map((i) => ({

@@ -35,7 +35,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 import { VIEWER_TZ_COOKIE, validTimeZone } from "@/lib/viewer-timezone";
 
-import { clearedWord, comingNext, fromSaid, transferWord, type TransferWord } from "./payout-view";
+import { clearedWord, comingNext, fromSaid, transferStatus, transferWord, type TransferWord } from "./payout-view";
 import { SetupButton } from "./setup-button";
 
 export const metadata = { title: "Payouts - DRVN" };
@@ -236,13 +236,13 @@ async function readTransferStatuses(orderIds: string[]): Promise<Map<string, str
   const { data, error } = await createAdminClient()
     // rows-bounded: one intent per cleared order shown in the ledger
     .from("transfer_intents")
-    .select("order_id, status")
+    .select("order_id, status, attempts")
     .in("order_id", orderIds);
   if (error || !data) {
     reportError("[payouts] failed to read the cleared sales' transfers", { error });
     return null;
   }
-  return new Map(data.map((row) => [row.order_id, row.status]));
+  return new Map(data.map((row) => [row.order_id, transferStatus(row)]));
 }
 
 /** Money moving: what comes next and when, the rule as the note. */
@@ -267,6 +267,10 @@ function MoneyNext({
     next.kind === "cleared" && word === "stuck" ? (
       <>
         <strong>Cleared,</strong> but the transfer to Stripe is held up. DRVN is looking into it.
+      </>
+    ) : next.kind === "cleared" && word === "retrying" ? (
+      <>
+        <strong>Cleared,</strong> but the transfer to Stripe didn&apos;t go through. It will be tried again.
       </>
     ) : next.kind === "cleared" && (account.kind === "unknown" || word !== "moving") ? (
       <strong>Cleared.</strong>
@@ -406,9 +410,11 @@ function Line({
               waitingOn ??
                 (transfer === "stuck"
                   ? "its transfer to Stripe is held up; DRVN is looking into it"
-                  : account.kind === "unknown" || transfer !== "moving"
-                    ? null
-                    : "on its way to Stripe"),
+                  : transfer === "retrying"
+                    ? "its transfer to Stripe will be tried again"
+                    : account.kind === "unknown" || transfer !== "moving"
+                      ? null
+                      : "on its way to Stripe"),
             ]
           : [
               <StatusChip key="c" tone="info">Clearing</StatusChip>,
