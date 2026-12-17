@@ -17,6 +17,7 @@ import {
   TextLink,
 } from "@/components/ui";
 import { payWithSavedCard, type SavedCardPayState } from "@/features/commerce/payment-methods";
+import { savedCardName } from "@/lib/payments/card-brand";
 import type { SavedCard } from "@/lib/payments/customers";
 
 import { PaymentConfirm } from "../cart/payment-confirm";
@@ -87,8 +88,8 @@ export function SavedCardPay({
           <ObjectRow key={card.id} as="label" className="cursor-pointer">
             <PlainInput type="radio" name="card_choice" checked={selected === card.id} onChange={() => setSelected(card.id)} />
             <span className="min-w-0">
-              <RowTitle as="span" className="block uppercase">
-                {card.kind === "link" ? "Link" : `${card.brand} •••• ${card.last4}`}
+              <RowTitle as="span" className="block">
+                {savedCardName(card)}
               </RowTitle>
               <RowMeta as="span" className="block truncate">
                 {card.kind === "link"
