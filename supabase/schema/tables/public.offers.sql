@@ -20,14 +20,14 @@ create table public.offers (
 alter table public.offers enable row level security;
 
 -- Comments
-comment on column public.offers.ended_reason is 'N77: why DRVN ended the offer rather than one of its parties. listing_withdrawn: the seller withdrew the listing.';
+comment on column public.offers.ended_reason is 'Why DRVN ended the offer rather than one of its parties. listing_withdrawn: the seller withdrew the listing (N77). shipping_changed: the seller changed how the part ships (20261220140000).';
 
 -- Constraints
 alter table public.offers add constraint offers_amount_ceiling CHECK (amount_cents <= 100000000);
 alter table public.offers add constraint offers_amount_cents_check CHECK (amount_cents > 0);
 alter table public.offers add constraint offers_buyer_id_fkey FOREIGN KEY (buyer_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
 alter table public.offers add constraint offers_counter_bounds CHECK (counter_amount_cents IS NULL OR counter_amount_cents > 0 AND counter_amount_cents <= 100000000);
-alter table public.offers add constraint offers_ended_reason_check CHECK (ended_reason IS NULL OR ended_reason = 'listing_withdrawn'::text AND status = 'withdrawn'::text);
+alter table public.offers add constraint offers_ended_reason_check CHECK (ended_reason IS NULL OR (ended_reason = ANY (ARRAY['listing_withdrawn'::text, 'shipping_changed'::text])) AND status = 'withdrawn'::text);
 alter table public.offers add constraint offers_last_round_id_fkey FOREIGN KEY (last_round_id) REFERENCES public.offer_rounds(id) ON DELETE SET NULL;
 alter table public.offers add constraint offers_listing_id_fkey FOREIGN KEY (listing_id) REFERENCES public.listings(id) ON DELETE CASCADE;
 alter table public.offers add constraint offers_pkey PRIMARY KEY (id);

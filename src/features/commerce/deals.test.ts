@@ -160,6 +160,11 @@ describe("dealEvents", () => {
     expect(asSeller.at(-1)).toBe("You withdrew the listing, so the offer ended");
     expect(asBuyer.at(-1)).toBe("Kaito withdrew the listing, so the offer ended");
     expect(dealEvents([], [offer({ status: "withdrawn" })], ME, "Tommy", NOW).at(-1)?.text).toBe("withdrew the offer");
+    // Round 9: a change to how the part ships ends it on the seller's move too.
+    const reshipped = offer({ status: "withdrawn", ended_reason: "shipping_changed", updated_at: "2026-09-27T12:00:00Z" });
+    expect(dealEvents([], [reshipped], ME, "Tommy", NOW).map((e) => `${e.actor ?? ""} ${e.text}`.trim()).at(-1)).toBe(
+      "You changed how the part ships, so the offer ended"
+    );
   });
 
   it("marks a counter waiting on the reader as live", () => {

@@ -103,6 +103,13 @@ it("reads a listing withdrawal as the seller's, from both sides", () => {
   expect(seller).toEqual(["Buyer offered $400", "You withdrew the listing, so the offer ended"]);
   expect(buyer).toEqual(["You offered $400", "The seller withdrew this listing, so the offer ended"]);
   expect([...seller, ...buyer].some((label) => /withdrew the offer/.test(label))).toBe(false);
+  // Round 9: a change to how the part ships ends it too, and says so.
+  expect(offerHistoryFromRounds(withdrawn, { incoming: true, endedReason: "shipping_changed" }).at(-1)?.label).toBe(
+    "You changed how this part ships, so the offer ended"
+  );
+  expect(offerHistoryFromRounds(withdrawn, { incoming: false, endedReason: "shipping_changed" }).at(-1)?.label).toBe(
+    "The seller changed how this part ships, so the offer ended"
+  );
   // A buyer's own withdrawal still reads as theirs.
   const own: OfferRound[] = [{ round_no: 1, actor_role: "buyer", kind: "withdraw", amount_cents: null, created_at: at(1) }];
   expect(offerHistoryFromRounds(own, { incoming: true })[0].label).toBe("Buyer withdrew the offer");

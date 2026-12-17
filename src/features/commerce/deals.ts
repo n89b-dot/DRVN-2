@@ -48,7 +48,8 @@ export type OfferDealRow = {
   expires_at: string | null;
   /** Moves so far (negotiation v2); every move names the round it was made at. */
   round_count?: number;
-  /** Why DRVN ended it rather than a party: 'listing_withdrawn' (N77). */
+  /** Why DRVN ended it rather than a party: 'listing_withdrawn' (N77) or
+   *  'shipping_changed' (the seller changed how the part ships). */
   ended_reason?: string | null;
   title: string;
   image?: string | null;
@@ -425,7 +426,9 @@ export function dealEvents(
       events.push(
         f.ended_reason === "listing_withdrawn"
           ? { key: `${dealKey}:withdrawn`, at: f.updated_at, dealKey, actor: seller, text: "withdrew the listing, so the offer ended", live: false }
-          : { key: `${dealKey}:withdrawn`, at: f.updated_at, dealKey, actor: buyer, text: "withdrew the offer", live: false },
+          : f.ended_reason === "shipping_changed"
+            ? { key: `${dealKey}:withdrawn`, at: f.updated_at, dealKey, actor: seller, text: "changed how the part ships, so the offer ended", live: false }
+            : { key: `${dealKey}:withdrawn`, at: f.updated_at, dealKey, actor: buyer, text: "withdrew the offer", live: false },
       );
     }
     if (status === "expired") {

@@ -37,6 +37,14 @@ begin
   select l.shipping_cents into v_shipping
   from public.listings l
   where l.id = v_offer.listing_id and l.seller_id = p_seller_id and l.status = 'active';
+  -- Re-checked under the listing lock the caller holds (20261220140000):
+  -- an offer is never accepted on a part that ships with DRVN Shipping,
+  -- whose carrier charge an offer can't carry.
+  if found and exists (
+    select 1 from public.listings l where l.id = v_offer.listing_id and l.shipping_mode = 'drvn'
+  ) then
+    raise exception 'Offers are unavailable with rated shipping' using errcode = 'OF007';
+  end if;
   if found and not public.charge_cents_in_bounds(v_price::bigint + v_shipping::bigint) then
     raise exception 'An accepted offer must come to between $0.50 and $999,999.99 with shipping'
       using errcode = '22003';
