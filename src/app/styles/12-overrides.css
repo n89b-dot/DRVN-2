@@ -1,66 +1,5 @@
-/* Unlayered refinements — part of the Livesheet stylesheet, imported in order by
-   src/app/globals.css. Registers that must outrank the component layer they refine; order matters. */
-
-/* ============================================================
-   DISCOVERY + MARKETPLACE REMEDIATION (22 Aug 2026) — unlayered so these
-   registers outrank the component layer they refine.
-   ============================================================ */
-
-/* ---------- vehicle reference text ----------
-   The one voice for a vehicle named in running text: year · make · model,
-   mono, dim, and — deliberately — no text-transform and no tracking, because
-   BMW / GTI / 911 GT3 / GR Corolla carry their own casing. Size follows the
-   context; the tone never does. */
-.vref {
-  font-family: var(--mono);
-  font-size: var(--text-label);
-  line-height: 16px;
-  letter-spacing: 0;
-  text-transform: none;
-  font-weight: 400;
-  font-variant-numeric: tabular-nums;
-  color: var(--dim);
-}
-.vref--value {
-  font-size: var(--text-small-13);
-}
-/* A card foot's car line sets at the activity line's size and colour —
-   one reference voice under the byline, whatever the kind. Lives here,
-   unlayered beside `.vref`, because the mosaic recipes sit in the
-   components layer and an unlayered `.vref` would otherwise win. */
-.mcell__foot .mcell__car.vref {
-  font-size: var(--text-label-11);
-  line-height: 1.4;
-  color: var(--ink);
-}
-/* The byline's monogram plate, sized per cell — 24px on wider cells (the
-   Figma avatar), 18px on phone cells so a 12px name doesn't sit on a
-   22px line. Unlayered here for the same reason: `.monogram--xs` is. */
-@container (min-width: 232px) {
-  .mcell__byline .monogram--xs {
-    width: 24px;
-    height: 24px;
-    border-radius: var(--r-ctl);
-  }
-}
-@container (max-width: 231px) {
-  .mcell__byline .monogram--xs {
-    width: 18px;
-    height: 18px; /* size */
-    font-size: var(--text-label-9);
-  }
-}
-/* At reading size a vehicle reference is Sans (mono stays ≤12px). */
-.vref--lg {
-  font-family: var(--sans);
-  font-size: var(--text-small);
-  line-height: 20px;
-}
-.vref--xl {
-  font-family: var(--sans);
-  font-size: var(--text-body);
-  line-height: 1.55;
-}
+/* Unlayered refinements — imported in order by src/app/globals.css.
+   Registers that must outrank the component layer they refine; order matters. */
 
 /* ---------- tooltip — name an icon on hover and on keyboard focus ----------
    `data-tip` is the visible name; the control keeps its aria-label. Drawn as
@@ -76,11 +15,12 @@
   left: 50%;
   bottom: calc(100% + 6px);
   transform: translate(-50%, 3px);
-  font-family: var(--mono);
-  font-size: var(--text-label-10);
-  line-height: 1;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  /* Small text in sentence case, as the words are written (DESIGN.md:
+     nothing in capitals). */
+  font-family: var(--sans);
+  font-size: var(--text-small);
+  font-weight: 400;
+  line-height: 1.2;
   white-space: nowrap;
   padding: 8px 8px;
   border-radius: var(--r-chip);
@@ -129,134 +69,6 @@
   [data-tip]::after {
     transition: none;
   }
-}
-
-/* ---------- listing card — interaction architecture ----------
-   The cell is an <article>; `.mcell__link` is the one large target (eyebrow,
-   photo, caption) and everything after it is its own control. Nothing
-   interactive nests, so the DOM validates and keyboard order is link →
-   provenance → actions → engagement. */
-.mcell__link {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  min-height: 0;
-  min-width: 0;
-  color: inherit;
-  border-radius: var(--r-ctl);
-}
-/* The card clips at its edge, so the ring draws inside it. */
-.mcell__link:focus-visible {
-  outline: 2px solid var(--live);
-  outline-offset: -3px;
-}
-.mcell__link .mcell__img {
-  flex: 1 1 auto;
-  min-height: 0;
-}
-/* From a 232px content box the plate is a fixed 5:3 frame (150px on the
-   Figma card's 248px) and the caption takes the rest. Placed after the
-   link recipe above so it wins the cascade. */
-@container (min-width: 232px) {
-  .mcell .mcell__link .mcell__img {
-    flex: none;
-    aspect-ratio: 5 / 3;
-  }
-}
-/* Rules on the cell ITSELF resolve against the wall (a container query
-   looks at the element's nearest ancestor container, and the cell is its
-   own descendants' container, not its own). So the cell's padding is set
-   per wall width, not per cell width. */
-@container wall (min-width: 601px) {
-  .mcell {
-    padding: 12px 16px;
-  }}
-/* The design proof's finding: on a phone the photo took whatever the caption
-   left, so an update's photo was 102px beside a build's 151px and no two
-   rows of photos lined up. One frame for every card; the caption — whose
-   depth is what varies by kind — takes the rest. 3:2 is what leaves the
-   deepest caption (an update: title, excerpt, owner, vehicle) unclipped.
-   Unlayered, beside the plate recipe it overrides: a layered rule loses to
-   that one whatever its specificity. */
-@container wall (max-width: 600px) {
-  .mosaic--uniform .mcell .mcell__link .mcell__img {
-    flex: none;
-    aspect-ratio: 3 / 2;
-  }
-}
-/* On a uniform wall every photo is one frame, 4:3, so a row of cards
-   reads as a row: the plate used to absorb the caption's spare height, and
-   neighbouring photos came out at different heights. */
-.mosaic--uniform .mcell .mcell__link .mcell__img {
-  flex: none;
-  aspect-ratio: 4 / 3;
-}
-.mosaic--uniform .mcell .mcell__link .mcell__cap {
-  flex: none;
-}
-/* The phone wall's 2×1 wide cell (builds and updates only — a listing is
-   always square, its part photos are often portrait) crosses the 232px
-   line but shares the square's row height, so it keeps the flexible plate: a fixed 12:7 on a
-   311px content box is 181px, which pushed its caption into the strip. */
-@container wall (max-width: 600px) {
-  .mcell.mcell--wide .mcell__link .mcell__img {
-    flex: 1 1 auto;
-    aspect-ratio: auto;
-  }
-  .mcell.mcell--wide .mcell__cap {
-    flex: none;
-  }
-  /* …and the phone wall is one type scale: a wide cell is a square cell
-     given width, not a desktop card, so it keeps the square's padding,
-     steps and sizes (a half step up on the title, which has the room). */
-  .mcell.mcell--wide {
-    padding: 8px 12px 8px;
-  }
-  .mcell--wide .mcell__head + .mcell__img {
-    margin-top: 8px;
-  }
-  .mcell.mcell--wide .mcell__cap {
-    padding-top: 8px;
-    --cap-tight: 4px;
-    --cap-group: 8px;
-  }
-  .mcell--wide .mcell__title {
-    font-size: var(--text-body-15);
-    line-height: 1.3;
-  }
-  .mcell--wide .mcell__meta {
-    font-size: var(--text-label-11);
-  }
-  .mcell--wide .mcell__price {
-    font-size: var(--text-body-17);
-  }
-  .mcell--wide .mcell__byline .monogram--xs {
-    width: 22px;
-    height: 22px; /* size */
-  }
-  .mcell.mcell--wide .cardeng {
-    margin-top: 8px;
-    padding-top: 8px;
-  }
-}
-/* Seller trust — wide cells only, like the meta line. */
-.mcell__trust {
-  display: none;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  margin-top: 4px;
-  font-family: var(--mono);
-  font-size: var(--text-label-11);
-  color: var(--dim);
-}
-@container (min-width: 232px) {
-  .mcell__trust {
-    display: flex;
-  }
-}
-.mcell__actions {
-  margin-top: 8px;
 }
 
 /* A tab or chip inside a strip that scrolls sideways would lose the edges

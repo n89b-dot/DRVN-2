@@ -115,27 +115,18 @@
   --text-label-11: 11px;
   --text-label-10: 10px;
   --text-label-9: 9px;
-  /* Relative to the text around them: an id set smaller inside a name, an
-     arrow set smaller after one. */
+  /* Relative to the text around them: an id set smaller inside a name. */
   --text-small-relative: 0.88em;
-  --text-label-relative: 0.8em;
 
   /* Fluid sizes: they grow with the window between two sizes. The job they
      will become, then smallest and largest size; where two share a range,
      the growth rate (tenths of a vw) follows. */
   --text-statement-xl-40-64: clamp(40px, 5.4vw, 64px);
-  --text-statement-xl-36-64: clamp(36px, 5.6vw, 64px);
   --text-statement-l-32-48: clamp(32px, 4vw, 48px);
-  --text-statement-26-40: clamp(26px, 4vw, 40px);
-  --text-statement-s-26-36: clamp(26px, 4vw, 36px);
   --text-statement-s-26-34: clamp(26px, 2.6vw, 34px);
   --text-statement-s-24-34: clamp(24px, 2.6vw, 34px);
   --text-statement-s-24-32: clamp(24px, 2.6vw, 32px);
-  --text-title-22-28: clamp(22px, 2.2vw, 28px);
   --text-title-20-28: clamp(20px, 2.4vw, 28px);
-  --text-section-16-20: clamp(16px, 1.6vw, 20px);
-
-
 
   /* Corners (DESIGN.md, "Shape"): anything you press is a pill; anything
      that holds things is a block with soft corners; a photo inside a block
@@ -235,13 +226,10 @@
   --dimline: rgba(11, 11, 11, 0.28); /* dimension and leader lines only */
   --live: var(--ink);
   --live-text: var(--ink);
-  --live-tint: rgba(11, 11, 11, 0.07);
-  --live-hover: var(--ink-hover);
   --ok-text: var(--ok);
   --warn-text: var(--warn);
   --info-text: var(--info);
   --img-fallback: var(--canvas-3);
-  --ghost-fill: var(--canvas-2);
   --ghost-hover: var(--canvas-3);
   --rule-soft: rgba(11, 11, 11, 0.07);
   --rule-mid: var(--hair);
@@ -252,9 +240,7 @@
   --mono: var(--font-mono);
 
   --r-pill: var(--radius-pill);
-  --r-stage: var(--radius-stage);
   --r-block: var(--radius-block);
-  --r-photo: var(--radius-photo);
   --r-field: var(--radius-field);
   /* Older names, until phase 3 (see --radius-r above). */
   --r: var(--r-block);
@@ -280,7 +266,6 @@
   /* Older names, until phase 3 gives each piece its Tuner movement. */
   --spring: var(--ease-settle);
   --t-fast: var(--t-fade-out);
-  --t-standard: var(--t-fade);
   --t-move: var(--t-settle);
   --t-draw: 650ms;
 
@@ -358,7 +343,6 @@
   --photo-filter: brightness(0.86) contrast(1.05);
   --photo-filter-gone: grayscale(1) brightness(0.86) contrast(1.05);
   --dimline: rgba(243, 243, 241, 0.3);
-  --live-tint: rgba(243, 243, 241, 0.1);
   --rule-soft: rgba(243, 243, 241, 0.09);
   --ghost: rgba(243, 243, 241, 0.06);
   --ghost-strong: rgba(243, 243, 241, 0.11);
