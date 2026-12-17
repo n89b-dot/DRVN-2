@@ -100,6 +100,16 @@ describe("going live (round 9, finding 10)", () => {
     expect(state.updates).toEqual([]);
   });
 
+  it("a retry of a change that already landed is done, and writes nothing, so no new version replaces the one shown (round 9)", async () => {
+    state.listing = { id: "listing-1", status: "paused", price_cents: 50000 };
+    const paused = await setListingStatus(null, form({ id: "listing-1", status: "paused" }));
+    expect(paused?.ok).toBe("Paused and hidden from the market.");
+    state.listing = { id: "listing-1", status: "active", price_cents: 50000 };
+    const live = await setListingStatus(null, form({ id: "listing-1", status: "active", expected_updated_at: "2026-12-17T10:00:00+00:00" }));
+    expect(live?.ok).toBe("Live — it's on the market.");
+    expect(state.updates).toEqual([]);
+  });
+
   it("pauses without one", async () => {
     state.listing = { id: "listing-1", status: "active", price_cents: 50000 };
     const paused = await setListingStatus(null, form({ id: "listing-1", status: "paused" }));

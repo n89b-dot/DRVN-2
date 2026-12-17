@@ -725,6 +725,9 @@ async function changeListingStatus(
   if (!existing) return { error: "Listing not found." };
   const changedSince = "It changed since this was saved — reload to see the latest, then try again.";
   if (bound?.fromDraft && existing.status !== "draft") return { error: changedSince };
+  // Already so (a retry after a lost answer): done, and nothing written, so
+  // no new version takes the place of the one the seller's page shows.
+  if (existing.status === status) return {};
   // A draft can hold a price no card could be charged; it can't go live with it.
   if (status === "active" && existing.status !== "active" && !chargeWithinBounds(existing.price_cents)) {
     return { error: LISTING_PRICE_OUT_OF_BOUNDS_MESSAGE };
