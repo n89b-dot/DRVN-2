@@ -6,8 +6,8 @@ Which component to use for what. Find the job you need, open the component, and 
 
 ## I need to …
 
-- **lay out a page, head it, or bring things on screen:** [AppShell](#appshell), [AttentionText](#attentiontext), [AuthFrame](#authframe), [AuthHead](#authhead), [AuthOr](#author), [ColumnWall](#columnwall), [Deck](#deck), [Foot](#foot), [FormPage](#formpage), [Icon](#icon), [LivesheetBar](#livesheetbar), [MotionPolicy](#motionpolicy), [PageFade](#pagefade), [PageFrame](#pageframe), [PageHead](#pagehead), [PageSub](#pagesub), [Rv](#rv), [SectionLabel](#sectionlabel), [SplitView](#splitview), [Statement](#statement), [TileHead](#tilehead), [TitleMark](#titlemark), [Wordmark](#wordmark)
-- **let a person move around: a menu, tabs, filters, steps, pages of results:** [BottomNav](#bottomnav), [Breadcrumb](#breadcrumb), [CarBand](#carband), [CategoryTiles](#categorytiles), [ChosenPiece](#chosenpiece), [CurrentFilter](#currentfilter), [CursorPagination](#cursorpagination), [FilterButton](#filterbutton), [FilterCount](#filtercount), [FilterGroup](#filtergroup), [FilterLabel](#filterlabel), [FilterLink](#filterlink), [Finder](#finder), [FinderClear](#finderclear), [FinderLabel](#finderlabel), [FormSectionNav](#formsectionnav), [Pagination](#pagination), [Ruler](#ruler), [ScrollActiveIntoView](#scrollactiveintoview), [SellingNav](#sellingnav), [SettingGroup](#settinggroup), [SettingRow](#settingrow), [SheetTabs](#sheettabs), [Stepper](#stepper)
+- **lay out a page, head it, or bring things on screen:** [AppShell](#appshell), [AttentionText](#attentiontext), [AuthFrame](#authframe), [AuthHead](#authhead), [AuthOr](#author), [ColumnWall](#columnwall), [Deck](#deck), [Foot](#foot), [FormPage](#formpage), [Icon](#icon), [LivesheetBar](#livesheetbar), [MotionPolicy](#motionpolicy), [PageFade](#pagefade), [PageFrame](#pageframe), [PageHead](#pagehead), [PageSub](#pagesub), [Prose](#prose), [Rv](#rv), [SectionLabel](#sectionlabel), [SplitView](#splitview), [Statement](#statement), [TileHead](#tilehead), [TitleMark](#titlemark), [Wordmark](#wordmark)
+- **let a person move around: a menu, tabs, filters, steps, pages of results:** [BottomNav](#bottomnav), [Breadcrumb](#breadcrumb), [CarBand](#carband), [CategoryTiles](#categorytiles), [ChosenPiece](#chosenpiece), [CurrentFilter](#currentfilter), [CursorPagination](#cursorpagination), [FilterButton](#filterbutton), [FilterCount](#filtercount), [FilterGroup](#filtergroup), [FilterLabel](#filterlabel), [FilterLink](#filterlink), [Finder](#finder), [FormSectionNav](#formsectionnav), [Pagination](#pagination), [Ruler](#ruler), [ScrollActiveIntoView](#scrollactiveintoview), [SellingNav](#sellingnav), [SettingGroup](#settinggroup), [SettingRow](#settingrow), [SheetTabs](#sheettabs), [Stepper](#stepper)
 - **let a person do something: a button or a link:** [Button](#button), [ButtonLink](#buttonlink), [Disclosure](#disclosure), [PhotoAction](#photoaction), [PhotoActionBar](#photoactionbar), [Pressable](#pressable), [ShareButton](#sharebutton), [TextLink](#textlink)
 - **ask for input: a field, a choice, a save row:** [ActionFooter](#actionfooter), [Checkbox](#checkbox), [ChoiceGroup](#choicegroup), [ComboField](#combofield), [CountedField](#countedfield), [FieldError](#fielderror), [FieldGroup](#fieldgroup), [FieldHint](#fieldhint), [FieldRow](#fieldrow), [FieldSuccess](#fieldsuccess), [FormField](#formfield), [FormSection](#formsection), [FormStatus](#formstatus), [HiddenField](#hiddenfield), [PasswordField](#passwordfield), [PlainInput](#plaininput), [PlainSelect](#plainselect), [PlainTextArea](#plaintextarea), [Radio](#radio), [SearchField](#searchfield), [Select](#select), [SuggestingSearchField](#suggestingsearchfield), [SwitchRow](#switchrow), [TextArea](#textarea), [TextField](#textfield), [ValidationSummary](#validationsummary)
 - **show a part, a car or an order as a card or a row:** [AccountRowList](#accountrowlist), [Block](#block), [CarHead](#carhead), [ListingRow](#listingrow), [NoticeRow](#noticerow), [ObjectRow](#objectrow), [Panel](#panel), [PartCard](#partcard), [PartGrid](#partgrid), [RowList](#rowlist), [RowMeta](#rowmeta), [RowTitle](#rowtitle), [StatementBlock](#statementblock), [VehicleCard](#vehiclecard), [VehicleList](#vehiclelist)
@@ -91,7 +91,7 @@ The frame every page sits in, its heading, and how things arrive on screen.
 - **Use it for:** Bottom of full pages; `columns` on the front door and the legal pages.
 - **Not for:** A link to a page that does not exist.
 - **Built from:** [SectionLabel](#sectionlabel)
-- **Used by:** pages `(legal) frame`, `/`, `/agent`, `/cars/[slug]`, `/cart`, `/checkout`, `/garage`, `/garage/[id]/edit`, `/listings`, `/listings/[id]`, `/listings/[id]/edit`, `/notifications`, `/offers`, `/offers/[id]`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/payouts`, `/saved`, `/sell`, `/sell/import`, `/selling`, `/settings`, `/u/[username]`; also `src/features/marketplace/page-content.tsx`
+- **Used by:** pages `/`, `/agent`, `/cars/[slug]`, `/cart`, `/checkout`, `/garage`, `/garage/[id]/edit`, `/listings`, `/listings/[id]`, `/listings/[id]/edit`, `/notifications`, `/offers`, `/offers/[id]`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/payouts`, `/saved`, `/sell`, `/sell/import`, `/selling`, `/settings`, `/u/[username]`; also `src/features/marketplace/page-content.tsx`
 - **Import:** `@/components/ui` (Page frame)
 
 ### FormPage
@@ -108,7 +108,7 @@ The frame every page sits in, its heading, and how things arrive on screen.
 - **Job:** The stroke icon set.
 - **Use it for:** Any inline icon; never ad-hoc SVGs.
 - **Built from:** no other shared component
-- **Used by:** components [AppShell](#appshell), [Badge](#badge), [BottomNav](#bottomnav), [CardEngagement](#cardengagement), [ChatComposer](#chatcomposer), [EmptyState](#emptystate), [FinderRefineSheet](#finderrefinesheet), [FitLine](#fitline), [ListingCartButton](#listingcartbutton), [LivesheetBar](#livesheetbar), [Media](#media), [Menu](#menu), [PasswordField](#passwordfield), [SaveButton](#savebutton), [SearchField](#searchfield), [SettingRow](#settingrow), [SuggestingSearchField](#suggestingsearchfield); pages `/`, `/admin`, `/admin/settings`, `/home`, `/listings`, `/marketplace`, `/messages/[id]`; also `src/components/ui/search-clear.tsx`
+- **Used by:** components [AppShell](#appshell), [Badge](#badge), [BottomNav](#bottomnav), [CardEngagement](#cardengagement), [ChatComposer](#chatcomposer), [EmptyState](#emptystate), [FinderRefineSheet](#finderrefinesheet), [FitLine](#fitline), [ListingCartButton](#listingcartbutton), [LivesheetBar](#livesheetbar), [Media](#media), [Menu](#menu), [PasswordField](#passwordfield), [SaveButton](#savebutton), [SearchField](#searchfield), [SettingRow](#settingrow), [SuggestingSearchField](#suggestingsearchfield); pages `/`, `/admin`, `/admin/settings`, `/home`, `/listings`, `/marketplace`, `/messages/[id]`; also `src/components/ui/search-clear.tsx`, `src/features/marketplace/saved-search-list.tsx`
 - **Import:** `@/components/ui` (Page frame)
 
 ### LivesheetBar
@@ -151,7 +151,7 @@ The frame every page sits in, its heading, and how things arrive on screen.
 - **Job:** Page header: mono eyebrow, display h1, dim sub line, revealed on entry. `mark` is the word or two that end the title, drawn in the accent and underlined as the head comes in. `task` is the smaller head of a page where the member is mid-job; its sub line drops on a phone unless `keepSub`. Leave `title` out when the head lays out its own heading.
 - **Use it for:** The head of every page instead of hand-assembling `.pagehead` markup.
 - **Built from:** [PageSub](#pagesub), [Rv](#rv), [SectionLabel](#sectionlabel), [TitleMark](#titlemark)
-- **Used by:** pages `/`, `/admin`, `/admin/agent`, `/admin/agent/members/[id]`, `/admin/audit`, `/admin/cases`, `/admin/copyright`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/orders/[id]`, `/admin/payments`, `/admin/products`, `/admin/reports`, `/admin/settings`, `/admin/users`, `/admin/users/[id]`, `/cart`, `/checkout`, `/copyright`, `/fees`, `/garage/[id]/edit`, `/listings`, `/listings/[id]/edit`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/orders/[id]/pickup`, `/payouts`, `/privacy`, `/protection`, `/saved`, `/sell`, `/settings`, `/terms`
+- **Used by:** pages `/`, `/admin`, `/admin/agent`, `/admin/agent/members/[id]`, `/admin/audit`, `/admin/cases`, `/admin/copyright`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/orders/[id]`, `/admin/payments`, `/admin/products`, `/admin/reports`, `/admin/settings`, `/admin/users`, `/admin/users/[id]`, `/cart`, `/checkout`, `/copyright`, `/docs`, `/fees`, `/garage/[id]/edit`, `/listings`, `/listings/[id]/edit`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/orders/[id]/pickup`, `/payouts`, `/privacy`, `/protection`, `/saved`, `/sell`, `/settings`, `/terms`
 - **Import:** `@/components/ui` (Page frame)
 
 ### PageSub
@@ -160,7 +160,16 @@ The frame every page sits in, its heading, and how things arrive on screen.
 - **Use it for:** A sub line inside PageHead's children when the head is not eyebrow, title and sub in order.
 - **Not for:** A plain head — pass PageHead's `sub` (and `keepSub`).
 - **Built from:** no other shared component
-- **Used by:** components [AgentHeader](#agentheader), [PageHead](#pagehead); pages `/admin/orders/[id]`, `/admin/users/[id]`, `/garage`, `/listings/[id]/edit`, `/order-placed`, `/orders`, `/sell/import`, `/selling`; also `src/features/marketplace/page-content.tsx`
+- **Used by:** components [AgentHeader](#agentheader), [PageHead](#pagehead); pages `/admin/orders/[id]`, `/admin/users/[id]`, `/docs`, `/fees`, `/garage`, `/listings/[id]/edit`, `/order-placed`, `/orders`, `/protection`, `/sell`, `/sell/import`, `/selling`; also `src/features/marketplace/page-content.tsx`
+- **Import:** `@/components/ui` (Page frame)
+
+### Prose
+
+- **Job:** Long text to read: Inter Tight at reading size in a 720px column, real bullets, headings with room above. Only the text's own paragraphs, lists and h2s take its type, so a notice, a row or a form inside keeps its own. `contents` builds a contents list from the text's h2s (giving an id to any without one): beside the text and held in view on a wide screen, the section being read a black pill; folded at the top on a phone with its count of sections. `foot` sits under the text, in its column, over a rule.
+- **Use it for:** The policies (Terms, Privacy, Copyright), and the column the other policy pages sit in.
+- **Not for:** A short explanation in a block (Note, or a plain paragraph). Settings and forms (FormPage).
+- **Built from:** no other shared component
+- **Used by:** pages `/copyright`, `/fees`, `/privacy`, `/protection`, `/terms`
 - **Import:** `@/components/ui` (Page frame)
 
 ### Rv
@@ -168,7 +177,7 @@ The frame every page sits in, its heading, and how things arrive on screen.
 - **Job:** Livesheet spring reveal, staggered per index, reduced-motion safe. Motion for React drives the animation (shared `reveal` recipe from `src/lib/motion`).
 - **Use it for:** Entry reveal on page heads, tiles, cards. Pass `immediate` around a page's leading media (hero, first card) so it renders settled — a hidden hero delays the largest paint.
 - **Built from:** no other shared component
-- **Used by:** components [Block](#block), [EmptyState](#emptystate), [PageHead](#pagehead); pages `/cart`, `/checkout`, `/offers/[id]`, `/orders/[id]/checkout`, `/saved`
+- **Used by:** components [Block](#block), [EmptyState](#emptystate), [PageHead](#pagehead); pages `/cart`, `/checkout`, `/offers/[id]`, `/orders/[id]/checkout`
 - **Import:** `@/components/livesheet` (Page frame)
 
 ### SectionLabel
@@ -177,7 +186,7 @@ The frame every page sits in, its heading, and how things arrive on screen.
 - **Use it for:** Every label on a page. A fieldset's legend is `as="legend"`; a label tied to a control is `as="label" htmlFor`.
 - **Not for:** Typing `.microlabel` on a page. A whole tile heading row is `TileHead`; a field's own label is `FormField` / `TextField`.
 - **Built from:** no other shared component
-- **Used by:** components [AgentResultCard](#agentresultcard), [AuthIntentDialog](#authintentdialog), [CheckoutSteps](#checkoutsteps), [ConditionSummary](#conditionsummary), [ConfirmDialog](#confirmdialog), [CountedField](#countedfield), [DangerPanel](#dangerpanel), [FieldGroup](#fieldgroup), [FilterLabel](#filterlabel), [FinderLabel](#finderlabel), [Foot](#foot), [LiveDim](#livedim), [MetricCard](#metriccard), [MobileActionBar](#mobileactionbar), [OfferCard](#offercard), [PageHead](#pagehead), [Pagination](#pagination), [ReportButton](#reportbutton), [SellForm](#sellform), [SettingGroup](#settinggroup), [SkeletonLedger](#skeletonledger), [SkeletonPage](#skeletonpage), [StatementBlock](#statementblock), [ThreadDivider](#threaddivider), [TileHead](#tilehead); pages `(admin) frame`, `/`, `/admin`, `/admin/cases`, `/admin/orders/[id]`, `/admin/payments`, `/admin/settings`, `/admin/users/[id]`, `/cars/[slug]`, `/cart`, `/checkout`, `/garage`, `/garage/[id]/edit`, `/listings`, `/listings/[id]`, `/messages`, `/notifications`, `/offers`, `/offers/[id]`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/orders/[id]/pickup`, `/payouts`, `/profile`, `/protection`, `/selling`, `/settings`; also `src/features/commerce/message-seller.tsx`, `src/features/marketplace/retrieval-error.tsx`, `src/features/social/block-button.tsx`
+- **Used by:** components [AgentResultCard](#agentresultcard), [AuthIntentDialog](#authintentdialog), [CheckoutSteps](#checkoutsteps), [ConditionSummary](#conditionsummary), [ConfirmDialog](#confirmdialog), [CountedField](#countedfield), [DangerPanel](#dangerpanel), [FieldGroup](#fieldgroup), [FilterLabel](#filterlabel), [Foot](#foot), [LiveDim](#livedim), [MetricCard](#metriccard), [MobileActionBar](#mobileactionbar), [OfferCard](#offercard), [PageHead](#pagehead), [Pagination](#pagination), [ReportButton](#reportbutton), [SellForm](#sellform), [SettingGroup](#settinggroup), [SkeletonLedger](#skeletonledger), [SkeletonPage](#skeletonpage), [StatementBlock](#statementblock), [ThreadDivider](#threaddivider), [TileHead](#tilehead); pages `(admin) frame`, `/`, `/admin`, `/admin/cases`, `/admin/orders/[id]`, `/admin/payments`, `/admin/settings`, `/admin/users/[id]`, `/cars/[slug]`, `/cart`, `/checkout`, `/garage`, `/garage/[id]/edit`, `/listings`, `/listings/[id]`, `/messages`, `/notifications`, `/offers`, `/offers/[id]`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/orders/[id]/pickup`, `/payouts`, `/profile`, `/protection`, `/selling`, `/settings`; also `src/features/commerce/message-seller.tsx`, `src/features/marketplace/retrieval-error.tsx`, `src/features/social/block-button.tsx`
 - **Import:** `@/components/ui` (Page frame)
 
 ### SplitView
@@ -195,7 +204,7 @@ The frame every page sits in, its heading, and how things arrive on screen.
 - **Use it for:** The largest thing on a page, once, at its top: what the page is, said as a sentence ("Parts for your **2022 BMW M4 Competition**"). Also the sentence in a `Panel`.
 - **Not for:** Section headings (use `PageHead`, `TileHead` or `SectionLabel`), more than one at a page's size (a StatementBlock's `xs` is the exception), or a count of parts as its point. Never typed in capitals.
 - **Built from:** no other shared component
-- **Used by:** components [AgentHeader](#agentheader), [AuthHead](#authhead), [CarHead](#carhead), [ImportFlow](#importflow), [OrderNext](#ordernext), [ProfileHeader](#profileheader), [SellForm](#sellform), [StatementBlock](#statementblock); pages `/`, `/agent`, `/cart`, `/checkout`, `/garage`, `/home`, `/listings`, `/listings/[id]`, `/messages`, `/notifications`, `/offers`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/orders/[id]/pickup`, `/payouts`, `/sell/import`, `/selling`, `/settings`; also `src/features/marketplace/page-content.tsx`
+- **Used by:** components [AgentHeader](#agentheader), [AuthHead](#authhead), [CarHead](#carhead), [ImportFlow](#importflow), [OrderNext](#ordernext), [ProfileHeader](#profileheader), [SellForm](#sellform), [StatementBlock](#statementblock); pages `/`, `/agent`, `/cart`, `/checkout`, `/docs`, `/fees`, `/garage`, `/home`, `/listings`, `/listings/[id]`, `/messages`, `/notifications`, `/offers`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/orders/[id]/pickup`, `/payouts`, `/protection`, `/saved`, `/sell`, `/sell/import`, `/selling`, `/settings`; also `src/features/marketplace/page-content.tsx`
 - **Import:** `@/components/ui` (Page frame)
 
 ### TileHead
@@ -313,10 +322,10 @@ Menus, tabs, filters, steps and pages of results.
 
 ### FilterGroup
 
-- **Job:** Labelled filter cluster: grey pills, the chosen one black, and when one is chosen the black piece slides to the new choice (ChosenPiece). `stack` is the first of two tiers and `sub` the second; `scroll` rows scroll sideways on phones and drop the leading label below 640px; `fit` is for a short, fixed set of segments that must all be visible on a phone — equal columns, icon over word, never a sideways scroll. `tiles` lays FilterLink tiles three across, with a plain chip ("All parts") across the whole row above them; `sticky` stays under the top bar while the page scrolls, on its own background to the page gutter, with no line under it; `lead` is room at its start for one control of the page's own (Home's "whose parts" button), kept in view when the row scrolls sideways; `question` opens a row that asks ("Shopping for a vehicle?") at body size, where `label` names. `as="nav"` when the chips move between sections.
+- **Job:** Labelled filter cluster: grey pills, the chosen one black, and when one is chosen the black piece slides to the new choice (ChosenPiece). `stack` is the first of two tiers and `sub` the second; `scroll` rows scroll sideways on phones and drop the leading label below 640px; `fit` is for a short, fixed set of segments that must all be visible on a phone — equal columns, icon over word, never a sideways scroll. `tiles` lays FilterLink tiles three across, with a plain chip ("All parts") across the whole row above them; `sticky` stays under the top bar while the page scrolls, on its own background to the page gutter, with no line under it; `lead` is room at its start for one control of the page's own (Home's "whose parts" button), kept in view when the row scrolls sideways; `question` opens a row that asks ("Shopping for a vehicle?") at body size, where `label` names. `as="nav"` when the chips move between sections. `segmented` is one grey pill split into two or three equal halves, the width of its column; with `hug` it is only as wide as its words, on the left (Saved · Following).
 - **Use it for:** Filter bars.
 - **Built from:** [ChosenPiece](#chosenpiece), [FilterLabel](#filterlabel)
-- **Used by:** pages `/admin`, `/admin/audit`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/products`, `/admin/reports`, `/admin/users`, `/garage`, `/home`, `/listings`, `/listings/[id]`, `/marketplace`, `/notifications`, `/offers`, `/orders`, `/saved`; also `src/features/agent/agent-chat.tsx`, `src/features/marketplace/vehicle-control.tsx`, `src/features/store/store-panel.tsx`
+- **Used by:** pages `/`, `/admin`, `/admin/audit`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/products`, `/admin/reports`, `/admin/users`, `/garage`, `/home`, `/listings`, `/listings/[id]`, `/marketplace`, `/notifications`, `/offers`, `/orders`, `/saved`; also `src/features/agent/agent-chat.tsx`, `src/features/marketplace/vehicle-control.tsx`, `src/features/store/store-panel.tsx`
 - **Import:** `@/components/ui` (Moving around)
 
 ### FilterLabel
@@ -333,7 +342,7 @@ Menus, tabs, filters, steps and pages of results.
 - **Job:** GET filter as a link. `tile` is a category tile: the category's shape (CategoryShape) over its name in a raised rounded square, black when chosen, for a FilterGroup `tiles`.
 - **Use it for:** Stateless filters; the six category tiles (Marketplace, its category sheet).
 - **Built from:** no other shared component
-- **Used by:** pages `/admin`, `/admin/audit`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/products`, `/admin/reports`, `/admin/users`, `/garage`, `/listings`, `/marketplace`, `/messages`, `/notifications`, `/offers`, `/orders`, `/saved`; also `src/features/store/store-panel.tsx`
+- **Used by:** pages `/`, `/admin`, `/admin/audit`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/products`, `/admin/reports`, `/admin/users`, `/garage`, `/listings`, `/marketplace`, `/messages`, `/notifications`, `/offers`, `/orders`, `/saved`; also `src/features/store/store-panel.tsx`
 - **Import:** `@/components/ui` (Moving around)
 
 ### Finder
@@ -342,22 +351,6 @@ Menus, tabs, filters, steps and pages of results.
 - **Use it for:** Any GET search with refinements (Saved, Messages). No Search button — Enter submits.
 - **Built from:** [ChosenPiece](#chosenpiece), [SearchField](#searchfield)
 - **Used by:** pages `/messages`, `/saved`
-- **Import:** `@/components/ui` (Moving around)
-
-### FinderClear
-
-- **Job:** Finder's clear control.
-- **Use it for:** Inside Finder.
-- **Built from:** [TextLink](#textlink)
-- **Used by:** pages `/saved`
-- **Import:** `@/components/ui` (Moving around)
-
-### FinderLabel
-
-- **Job:** Finder's mono label.
-- **Use it for:** Inside Finder.
-- **Built from:** [SectionLabel](#sectionlabel)
-- **Used by:** pages `/saved`
 - **Import:** `@/components/ui` (Moving around)
 
 ### FormSectionNav
@@ -508,7 +501,7 @@ Things a person presses.
 - **Use it for:** View all, Edit, Retry, an outside link, a link in a sentence, a row of sort or filter links.
 - **Not for:** Typing `.jumplink` on a page, or a link styled by hand. A call to action is `Button` / `ButtonLink`.
 - **Built from:** no other shared component
-- **Used by:** components [CheckoutSteps](#checkoutsteps), [FinderClear](#finderclear), [GarageCarCard](#garagecarcard), [ImportFlow](#importflow), [ProfileBody](#profilebody), [ReportButton](#reportbutton), [SellForm](#sellform), [SplitView](#splitview), [StatementBlock](#statementblock), [ThreadView](#threadview), [UnconfirmedOutcome](#unconfirmedoutcome), [ValidationSummary](#validationsummary), [WebsitePill](#websitepill); pages `(admin) frame`, `/`, `/account-deletion/[reference]`, `/admin`, `/admin/agent/members/[id]`, `/admin/audit`, `/admin/cases`, `/admin/copyright`, `/admin/disputes`, `/admin/orders`, `/admin/orders/[id]`, `/admin/payments`, `/admin/users/[id]`, `/agent`, `/cars/[slug]`, `/checkout`, `/email-change`, `/fees`, `/garage`, `/garage/[id]/edit`, `/listings`, `/listings/[id]`, `/listings/[id]/edit`, `/login`, `/login/forgot`, `/login/reset`, `/marketplace`, `/messages`, `/offers`, `/offers/[id]`, `/onboarding/car`, `/orders`, `/orders/[id]`, `/orders/[id]/pickup`, `/payouts`, `/protection`, `/sell`, `/sell/import`, `/selling`, `/settings`, `/signup`; also `src/features/agent/agent-panel.tsx`, `src/features/commerce/add-to-car.tsx`, `src/features/garage/car-identity-fields.tsx`, `src/features/marketplace/page-content.tsx`, `src/features/marketplace/save-search-button.tsx`, `src/features/marketplace/saved-search-list.tsx`
+- **Used by:** components [CheckoutSteps](#checkoutsteps), [GarageCarCard](#garagecarcard), [ImportFlow](#importflow), [ProfileBody](#profilebody), [ReportButton](#reportbutton), [SellForm](#sellform), [SplitView](#splitview), [StatementBlock](#statementblock), [ThreadView](#threadview), [UnconfirmedOutcome](#unconfirmedoutcome), [ValidationSummary](#validationsummary), [WebsitePill](#websitepill); pages `(admin) frame`, `/`, `/account-deletion/[reference]`, `/admin`, `/admin/agent/members/[id]`, `/admin/audit`, `/admin/cases`, `/admin/copyright`, `/admin/disputes`, `/admin/orders`, `/admin/orders/[id]`, `/admin/payments`, `/admin/users/[id]`, `/agent`, `/cars/[slug]`, `/checkout`, `/email-change`, `/fees`, `/garage`, `/garage/[id]/edit`, `/listings`, `/listings/[id]`, `/listings/[id]/edit`, `/login`, `/login/forgot`, `/login/reset`, `/marketplace`, `/messages`, `/offers`, `/offers/[id]`, `/onboarding/car`, `/orders`, `/orders/[id]`, `/orders/[id]/pickup`, `/payouts`, `/protection`, `/saved`, `/sell`, `/sell/import`, `/selling`, `/settings`, `/signup`; also `src/features/agent/agent-panel.tsx`, `src/features/commerce/add-to-car.tsx`, `src/features/garage/car-identity-fields.tsx`, `src/features/marketplace/page-content.tsx`, `src/features/marketplace/save-search-button.tsx`
 - **Import:** `@/components/ui` (Actions)
 
 ## Forms
@@ -634,7 +627,7 @@ Fields, choices, and the save row under a form.
 - **Job:** A value a form sends that nobody sees or edits (an id, a key).
 - **Use it for:** Every hidden input.
 - **Built from:** no other shared component
-- **Used by:** components [CheckoutSteps](#checkoutsteps), [ImportFlow](#importflow), [ReportButton](#reportbutton), [SellForm](#sellform); pages `/admin`, `/admin/agent`, `/admin/audit`, `/admin/cases`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/users`, `/checkout`, `/garage/[id]/edit`, `/login`, `/marketplace`, `/onboarding`, `/onboarding/car`, `/orders`, `/orders/[id]`, `/profile`, `/sell`, `/signup`; also `src/features/commerce/cart-remove-button.tsx`, `src/features/garage/car-identity-fields.tsx`, `src/features/marketplace/save-search-button.tsx`, `src/features/marketplace/saved-search-list.tsx`, `src/features/marketplace/vehicle-filter-field.tsx`, `src/features/social/block-button.tsx`, `src/features/social/remove-button.tsx`
+- **Used by:** components [CheckoutSteps](#checkoutsteps), [ImportFlow](#importflow), [ReportButton](#reportbutton), [SellForm](#sellform); pages `/admin`, `/admin/agent`, `/admin/audit`, `/admin/cases`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/users`, `/checkout`, `/garage/[id]/edit`, `/login`, `/marketplace`, `/onboarding`, `/onboarding/car`, `/orders`, `/orders/[id]`, `/profile`, `/sell`, `/signup`; also `src/features/commerce/cart-remove-button.tsx`, `src/features/garage/car-identity-fields.tsx`, `src/features/marketplace/save-search-button.tsx`, `src/features/marketplace/vehicle-filter-field.tsx`, `src/features/social/block-button.tsx`, `src/features/social/remove-button.tsx`
 - **Import:** `@/components/ui` (Forms)
 
 ### PasswordField
@@ -651,7 +644,7 @@ Fields, choices, and the save row under a form.
 - **Use it for:** An input inside a layout the labelled fields cannot take: a row of three short inputs, a checkbox drawn inside its own label, a file picker behind a button.
 - **Not for:** A field with a label above it — TextField, Checkbox, Radio. Never pass the field look's class by hand.
 - **Built from:** no other shared component
-- **Used by:** components [CheckoutSteps](#checkoutsteps); pages `/admin/audit`, `/admin/cases`, `/admin/orders`, `/admin/reports`, `/cart`, `/checkout`, `/garage/[id]/edit`, `/marketplace`, `/orders/[id]`, `/profile`, `/settings`; also `src/features/garage/car-identity-fields.tsx`, `src/features/marketplace/saved-search-list.tsx`
+- **Used by:** components [CheckoutSteps](#checkoutsteps); pages `/admin/audit`, `/admin/cases`, `/admin/orders`, `/admin/reports`, `/cart`, `/checkout`, `/garage/[id]/edit`, `/marketplace`, `/orders/[id]`, `/profile`, `/settings`; also `src/features/garage/car-identity-fields.tsx`
 - **Import:** `@/components/ui` (Forms)
 
 ### PlainSelect
@@ -660,7 +653,7 @@ Fields, choices, and the save row under a form.
 - **Use it for:** A select inside a row or toolbar the labelled Select cannot sit in.
 - **Not for:** A labelled select — Select.
 - **Built from:** no other shared component
-- **Used by:** components [ConversationComposer](#conversationcomposer); pages `/admin/cases`, `/garage/[id]/edit`, `/marketplace`
+- **Used by:** components [ConversationComposer](#conversationcomposer); pages `/admin/cases`, `/garage/[id]/edit`, `/marketplace`, `/saved`
 - **Import:** `@/components/ui` (Forms)
 
 ### PlainTextArea
@@ -707,11 +700,11 @@ Fields, choices, and the save row under a form.
 
 ### SwitchRow
 
-- **Job:** One setting that is on or off: its name and a grey line on what it does on the left, a switch on the right (grey off, black on, the knob sliding on the shared spring). The whole row is the label, and the switch is a checkbox with `role="switch"`. Saving is the caller's: controlled with `checked`/`onChange` for a switch that saves as it moves (and is put back, with `error`, when the save fails), or `name`/`defaultChecked` inside a form.
-- **Use it for:** A preference that takes effect on its own: notification settings, a saved search's alert.
+- **Job:** One setting that is on or off: its name and a grey line on what it does on the left, a switch on the right (grey off, black on, the knob sliding on the shared spring). The whole row is the label, and the switch is a checkbox with `role="switch"`. Saving is the caller's: controlled with `checked`/`onChange` for a switch that saves as it moves (and is put back, with `error`, when the save fails), or `name`/`defaultChecked` inside a form. `inline` is the small form beside other controls on a row: the switch, then a short name.
+- **Use it for:** A preference that takes effect on its own: notification settings, a saved search's Tell me (inline).
 - **Not for:** Agreeing to something or choosing an option in a form that is sent with a button — Checkbox.
 - **Built from:** [FieldError](#fielderror), [FieldHint](#fieldhint)
-- **Used by:** pages `/garage/[id]/edit`, `/settings`
+- **Used by:** pages `/garage/[id]/edit`, `/settings`; also `src/features/marketplace/saved-search-list.tsx`
 - **Import:** `@/components/ui` (Forms)
 
 ### TextArea
@@ -748,7 +741,7 @@ A part, a car or an order shown as a card or a row.
 - **Use it for:** Anywhere a list of members is shown: Home's Sellers to follow.
 - **Not for:** A single member's header — that's ProfileHeader.
 - **Built from:** [Avatar](#avatar), [ObjectRow](#objectrow)
-- **Used by:** pages `/home`
+- **Used by:** pages `/home`, `/saved`
 - **Import:** `@/components/commerce` (Cards and rows)
 
 ### Block
@@ -757,7 +750,7 @@ A part, a car or an order shown as a card or a row.
 - **Use it for:** Any boxed section: a form section, a summary beside a list, a settings group, a figure on a dashboard.
 - **Not for:** A thing someone browses or buys — use the card family (PartCard, CarCard). A row in a list — ObjectRow.
 - **Built from:** [Rv](#rv)
-- **Used by:** components [AgentResultCard](#agentresultcard), [CheckoutSteps](#checkoutsteps), [DangerPanel](#dangerpanel), [FormSection](#formsection), [ImportFlow](#importflow), [MetricCard](#metriccard), [OrderNext](#ordernext), [ProfileHeader](#profileheader), [SellForm](#sellform), [SkeletonPdp](#skeletonpdp), [StatementBlock](#statementblock), [ValidationSummary](#validationsummary); pages `/`, `/admin/agent`, `/admin/agent/members/[id]`, `/admin/audit`, `/admin/orders/[id]`, `/admin/settings`, `/admin/users`, `/admin/users/[id]`, `/agent`, `/cars/[slug]`, `/cart`, `/checkout`, `/docs/components`, `/fees`, `/garage`, `/garage/[id]/edit`, `/listings`, `/listings/[id]`, `/listings/[id]/edit`, `/notifications`, `/offers`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/orders/[id]/pickup`, `/payouts`, `/protection`, `/saved`, `/sell`
+- **Used by:** components [AgentResultCard](#agentresultcard), [CheckoutSteps](#checkoutsteps), [DangerPanel](#dangerpanel), [FormSection](#formsection), [ImportFlow](#importflow), [MetricCard](#metriccard), [OrderNext](#ordernext), [ProfileHeader](#profileheader), [SellForm](#sellform), [SkeletonPdp](#skeletonpdp), [StatementBlock](#statementblock), [ValidationSummary](#validationsummary); pages `/`, `/admin/agent`, `/admin/agent/members/[id]`, `/admin/audit`, `/admin/orders/[id]`, `/admin/settings`, `/admin/users`, `/admin/users/[id]`, `/agent`, `/cars/[slug]`, `/cart`, `/checkout`, `/docs`, `/docs/components`, `/fees`, `/garage`, `/garage/[id]/edit`, `/listings`, `/listings/[id]`, `/listings/[id]/edit`, `/notifications`, `/offers`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/orders/[id]/pickup`, `/payouts`, `/protection`, `/saved`, `/sell`
 - **Import:** `@/components/ui` (Cards and rows)
 
 ### CarHead
@@ -793,7 +786,7 @@ A part, a car or an order shown as a card or a row.
 - **Use it for:** Any object in a dense collection (saved items, cart lines, inbox rows, task rows).
 - **Not for:** Marketplace browsing — that's the mosaic card family. Sortable tables — that's `.ledger`.
 - **Built from:** [Media](#media), [RowMeta](#rowmeta), [RowTitle](#rowtitle)
-- **Used by:** components [AccountRowList](#accountrowlist), [AgentResultCard](#agentresultcard), [ImportFlow](#importflow), [ProfileBody](#profilebody); pages `/admin/agent`, `/admin/agent/members/[id]`, `/admin/payments`, `/admin/products`, `/agent`, `/cars/[slug]`, `/cart`, `/checkout`, `/garage`, `/listings`, `/listings/[id]/edit`, `/offers/[id]`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/orders/[id]/pickup`, `/payouts`, `/saved`, `/settings`
+- **Used by:** components [AccountRowList](#accountrowlist), [AgentResultCard](#agentresultcard), [ImportFlow](#importflow), [ProfileBody](#profilebody); pages `/admin/agent`, `/admin/agent/members/[id]`, `/admin/payments`, `/admin/products`, `/agent`, `/cars/[slug]`, `/cart`, `/checkout`, `/garage`, `/listings`, `/listings/[id]/edit`, `/offers/[id]`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/orders/[id]/pickup`, `/payouts`, `/saved`, `/settings`; also `src/features/marketplace/saved-search-list.tsx`
 - **Import:** `@/components/ui` (Cards and rows)
 
 ### Panel
@@ -838,7 +831,7 @@ A part, a car or an order shown as a card or a row.
 - **Use it for:** Dates, prices, counts and other facts under a row's title.
 - **Not for:** A state the member should notice at a glance — Badge.
 - **Built from:** no other shared component
-- **Used by:** components [CheckoutSteps](#checkoutsteps), [ListingRow](#listingrow), [ObjectRow](#objectrow); pages `(admin) frame`, `/admin`, `/admin/agent`, `/admin/agent/members/[id]`, `/admin/audit`, `/admin/cases`, `/admin/copyright`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/orders/[id]`, `/admin/payments`, `/admin/products`, `/admin/reports`, `/admin/settings`, `/admin/users`, `/admin/users/[id]`, `/cart`, `/checkout`, `/offers`, `/offers/[id]`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/orders/[id]/pickup`, `/saved`, `/settings`; also `src/features/marketplace/results.tsx`, `src/features/marketplace/saved-search-list.tsx`
+- **Used by:** components [CheckoutSteps](#checkoutsteps), [ListingRow](#listingrow), [ObjectRow](#objectrow); pages `(admin) frame`, `/admin`, `/admin/agent`, `/admin/agent/members/[id]`, `/admin/audit`, `/admin/cases`, `/admin/copyright`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/orders/[id]`, `/admin/payments`, `/admin/products`, `/admin/reports`, `/admin/settings`, `/admin/users`, `/admin/users/[id]`, `/cart`, `/checkout`, `/offers`, `/offers/[id]`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/orders/[id]/pickup`, `/settings`; also `src/features/marketplace/results.tsx`
 - **Import:** `@/components/ui` (Cards and rows)
 
 ### RowTitle
@@ -847,7 +840,7 @@ A part, a car or an order shown as a card or a row.
 - **Use it for:** The title of a row in a list or table that is laid out by hand rather than with ObjectRow.
 - **Not for:** A whole row — ObjectRow sets title and detail together.
 - **Built from:** no other shared component
-- **Used by:** components [CheckoutSteps](#checkoutsteps), [ListingRow](#listingrow), [ObjectRow](#objectrow), [TileHead](#tilehead); pages `/admin/cases`, `/admin/copyright`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/orders/[id]`, `/admin/payments`, `/admin/reports`, `/admin/settings`, `/admin/users`, `/admin/users/[id]`, `/cart`, `/checkout`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/orders/[id]/pickup`, `/saved`, `/settings`; also `src/features/marketplace/saved-search-list.tsx`
+- **Used by:** components [CheckoutSteps](#checkoutsteps), [ListingRow](#listingrow), [ObjectRow](#objectrow), [TileHead](#tilehead); pages `/admin/cases`, `/admin/copyright`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/orders/[id]`, `/admin/payments`, `/admin/reports`, `/admin/settings`, `/admin/users`, `/admin/users/[id]`, `/cart`, `/checkout`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/orders/[id]/pickup`, `/saved`, `/settings`
 - **Import:** `@/components/ui` (Cards and rows)
 
 ### StatementBlock
@@ -895,7 +888,7 @@ Figures, ratings, labelled values and the small marks that say what state someth
 - **Use it for:** A card's condition or grade, a listing's sold/live state, a saved or failed notice, anything that labels what a thing is or what state it is in.
 - **Not for:** Order/offer lifecycle — StatusChip. Filters — FilterLink/ActiveFilterChip.
 - **Built from:** [Icon](#icon)
-- **Used by:** components [ActionFooter](#actionfooter), [AgentHeader](#agentheader), [ConditionSummary](#conditionsummary), [ListingRow](#listingrow), [OfferRow](#offerrow), [ReportButton](#reportbutton), [SellForm](#sellform); pages `(admin) frame`, `/admin`, `/admin/agent`, `/admin/agent/members/[id]`, `/admin/cases`, `/admin/copyright`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/orders/[id]`, `/admin/payments`, `/admin/products`, `/admin/reports`, `/admin/settings`, `/admin/users`, `/admin/users/[id]`, `/cars/[slug]`, `/garage/[id]/edit`, `/listings/[id]`, `/orders`, `/orders/[id]`, `/saved`, `/settings`, `/u/[username]`; also `src/features/agent/agent-panel.tsx`, `src/features/agent/ask-agent-button.tsx`, `src/features/agent/open-agent-button.tsx`
+- **Used by:** components [ActionFooter](#actionfooter), [AgentHeader](#agentheader), [ConditionSummary](#conditionsummary), [ListingRow](#listingrow), [OfferRow](#offerrow), [ReportButton](#reportbutton), [SellForm](#sellform); pages `(admin) frame`, `/admin`, `/admin/agent`, `/admin/agent/members/[id]`, `/admin/cases`, `/admin/copyright`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/orders/[id]`, `/admin/payments`, `/admin/products`, `/admin/reports`, `/admin/settings`, `/admin/users`, `/admin/users/[id]`, `/cars/[slug]`, `/garage/[id]/edit`, `/listings/[id]`, `/orders`, `/orders/[id]`, `/settings`, `/u/[username]`; also `src/features/agent/agent-panel.tsx`, `src/features/agent/ask-agent-button.tsx`, `src/features/agent/open-agent-button.tsx`
 - **Import:** `@/components/ui` (Facts and states)
 
 ### DataRow
@@ -1029,7 +1022,7 @@ What a person is told after an action, when there is nothing to show, and while 
 - **Use it for:** The closing note of a block or a dialog.
 - **Not for:** A field's hint (FieldHint, or the field's `hint`) and a warning (Alert).
 - **Built from:** no other shared component
-- **Used by:** components [AuthIntentDialog](#authintentdialog), [ConditionSummary](#conditionsummary), [DangerPanel](#dangerpanel), [ImportFlow](#importflow), [ProfileBody](#profilebody), [SellForm](#sellform); pages `/cart`, `/checkout`, `/fees`, `/listings/[id]`, `/listings/[id]/edit`, `/offers`, `/offers/[id]`, `/order-placed`, `/orders/[id]`, `/orders/[id]/checkout`, `/orders/[id]/pickup`, `/payouts`, `/protection`
+- **Used by:** components [AuthIntentDialog](#authintentdialog), [ConditionSummary](#conditionsummary), [DangerPanel](#dangerpanel), [ImportFlow](#importflow), [ProfileBody](#profilebody), [SellForm](#sellform); pages `/cart`, `/checkout`, `/fees`, `/listings/[id]`, `/listings/[id]/edit`, `/offers`, `/offers/[id]`, `/order-placed`, `/orders/[id]`, `/orders/[id]/checkout`, `/orders/[id]/pickup`, `/payouts`, `/protection`, `/saved`
 - **Import:** `@/components/ui` (Notes and loading)
 
 ### ResultNote
@@ -1122,7 +1115,7 @@ Things that open over the page.
 - **Job:** Destructive confirmation with optional type-to-confirm gate. Opens from its own button, or from elsewhere with `open` and `onOpenChange` (a row of a Menu), drawing no button then.
 - **Use it for:** Deletes and irreversible actions.
 - **Built from:** [Dialog](#dialog), [DialogPanel](#dialogpanel), [FieldError](#fielderror), [SectionLabel](#sectionlabel)
-- **Used by:** pages `/garage/[id]/edit`, `/listings`, `/orders/[id]`, `/settings`; also `src/features/agent/clear-agent-chat.tsx`, `src/features/agent/stop-buyer-agent.tsx`, `src/features/commerce/cancel-order.tsx`
+- **Used by:** pages `/garage/[id]/edit`, `/listings`, `/orders/[id]`, `/settings`; also `src/features/agent/clear-agent-chat.tsx`, `src/features/agent/stop-buyer-agent.tsx`, `src/features/commerce/cancel-order.tsx`, `src/features/marketplace/saved-search-list.tsx`
 - **Import:** `@/components/ui` (Dialogs and sheets)
 
 ### Dialog
@@ -1166,7 +1159,7 @@ Things that open over the page.
 - **Use it for:** Home's whose parts once the band has scrolled away; a member's Profile, Report and Block in Messages.
 - **Not for:** A filter with fields and Apply (FilterPopover), or a choice that should stay on screen (FilterGroup).
 - **Built from:** [Icon](#icon)
-- **Used by:** pages `/home`, `/listings`, `/messages/[id]`
+- **Used by:** pages `/home`, `/listings`, `/messages/[id]`; also `src/features/marketplace/saved-search-list.tsx`
 - **Import:** `@/components/ui` (Dialogs and sheets)
 
 ### MobileActionBar
@@ -1510,7 +1503,7 @@ A member's profile and the people they follow.
 - **Job:** A person: their photo, or the first letter of their name when they have none (one rule everywhere, `initialOf`), always in a circle. Sizes xs 24 · s 32 · sm 40 · md 48 · ml 56 · lg 64 · xl 88. Decorative unless `alt` is given, since a name usually stands beside it.
 - **Use it for:** Every member's face. A part's photo goes through Media as a rounded square.
 - **Built from:** [Media](#media)
-- **Used by:** components [AccountRowList](#accountrowlist), [AppShell](#appshell), [CarHead](#carhead), [ConversationHead](#conversationhead), [ConversationRow](#conversationrow), [LivesheetBar](#livesheetbar), [PartCard](#partcard), [ProfileHeader](#profileheader); pages `/listings/[id]`, `/profile`, `/saved`
+- **Used by:** components [AccountRowList](#accountrowlist), [AppShell](#appshell), [CarHead](#carhead), [ConversationHead](#conversationhead), [ConversationRow](#conversationrow), [LivesheetBar](#livesheetbar), [PartCard](#partcard), [ProfileHeader](#profileheader); pages `/listings/[id]`, `/profile`
 - **Import:** `@/components/ui` (Members)
 
 ### ProfileHeader

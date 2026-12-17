@@ -61,12 +61,37 @@ fi
 echo "drvn_db  Exited (1)  supabase/postgres"
 `;
 
+// The OS is whatever STUB_UNAME says (Darwin unless a case says Linux), so the
+// Linux-only port steps run, stubbed, on a Mac and never touch the runner's
+// own kernel settings in CI. \`sudo\` logs what it was asked to run:
+// STUB_SYSCTL=fail makes the reservation fail; \`sudo ss\` answers a few
+// sockets, or never answers with STUB_SS=hang.
+const unameStub = `#!/usr/bin/env bash
+echo "\${STUB_UNAME:-Darwin}"
+`;
+const sudoStub = `#!/usr/bin/env bash
+echo "$*" >> "$STUB_DIR/sudo.log"
+case "$*" in
+  *sysctl*) [ "\${STUB_SYSCTL:-}" = fail ] && { echo "sysctl: permission denied" >&2; exit 1; }; exit 0 ;;
+  *" ss "*)
+    if [ "\${STUB_SS:-}" = hang ]; then echo $$ >> "$STUB_DIR/ss.pids"; exec sleep 60; fi
+    echo "State  Recv-Q Send-Q Local Address:Port  Peer Address:Port Process"
+    echo "ESTAB  0      0      10.1.0.4:54322      140.82.112.3:443  users:((\\"node\\",pid=4242,fd=21))"
+    echo "ESTAB  0      0      10.1.0.4:41000      140.82.112.3:443  users:((\\"curl\\",pid=77,fd=3))"
+    echo "LISTEN 0      0      0.0.0.0:543220      0.0.0.0:*         users:((\\"other\\",pid=9,fd=3))"
+    ;;
+esac
+exit 0
+`;
+
 let dir: string;
 
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "ci-supabase-start-"));
   fs.writeFileSync(path.join(dir, "npx"), npxStub, { mode: 0o755 });
   fs.writeFileSync(path.join(dir, "docker"), dockerStub, { mode: 0o755 });
+  fs.writeFileSync(path.join(dir, "uname"), unameStub, { mode: 0o755 });
+  fs.writeFileSync(path.join(dir, "sudo"), sudoStub, { mode: 0o755 });
 });
 
 afterEach(() => {
@@ -100,6 +125,7 @@ function run(plan: string, env: Record<string, string> = {}) {
     stops: calls.filter((c) => c.includes(" stop ")),
     leaked: readLines("leaked.log"),
     summary: fs.existsSync(summary) ? fs.readFileSync(summary, "utf8") : "",
+    sudo: readLines("sudo.log"),
   };
 }
 
@@ -210,5 +236,63 @@ describe("ci-supabase-start.sh", { timeout: 30_000 }, () => {
       "::error::supabase start failed after 2 attempts: attempt 1 exceeded 2s and was killed; attempt 2 exited 1;"
     );
     expect(r.summary).toBe("");
+  });
+
+  describe("the stack's ports on Linux (#345: address already in use)", () => {
+    const linux = { STUB_UNAME: "Linux" };
+
+    it("reserves the config's ports from outgoing connections before the first attempt", () => {
+      const config = path.join(dir, "config.toml");
+      fs.writeFileSync(config, ["[api]", "port = 54321", "[db]", "port = 54322", "shadow_port = 54320", "# port = 54399", "[edge_runtime]", "inspector_port = 8083", ""].join("\n"));
+      const r = run("ok", { ...linux, SUPABASE_START_CONFIG: config });
+      expect(r.code).toBe(0);
+      // Only the ports inside the outgoing range, sorted; a commented line and 8083 are not.
+      expect(r.sudo).toEqual([expect.stringMatching(/^-n sysctl -w net\.ipv4\.ip_local_reserved_ports=(.*,)?54320,54321,54322$/)]);
+      expect(r.out.indexOf("reserved the stack's ports")).toBeLessThan(r.out.indexOf("attempt 1 of 3"));
+      expect(r.out).not.toContain("::warning::");
+    });
+
+    it("reads the real supabase/config.toml by default", () => {
+      const r = run("ok", linux);
+      const reserved = r.sudo[0] ?? "";
+      for (const port of ["54322", "54324"]) expect(reserved).toContain(port);
+      expect(reserved).not.toContain("8083");
+    });
+
+    it("warns and starts anyway when the reservation fails", () => {
+      const r = run("ok", { ...linux, STUB_SYSCTL: "fail" });
+      expect(r.code).toBe(0);
+      expect(r.out).toContain("::warning::could not reserve the stack's ports");
+      expect(r.starts).toHaveLength(1);
+    });
+
+    it("prints who holds the stack's ports after a failed attempt, and only those sockets", () => {
+      const r = run("fail,ok", linux);
+      expect(r.code).toBe(0);
+      expect(r.out).toContain("who holds the stack's ports after failed attempt 1");
+      expect(r.out).toContain('10.1.0.4:54322');
+      expect(r.out).toContain("pid=4242");
+      expect(r.out).not.toContain("pid=77");
+      expect(r.out).not.toContain("543220");
+      expect(r.sudo.filter((c) => c.startsWith("-n ss "))).toHaveLength(1);
+    });
+
+    it("bounds the socket listing and still cleans up and retries", () => {
+      const started = Date.now();
+      const r = run("fail,ok", { ...linux, STUB_SS: "hang", SUPABASE_START_DIAG_TIMEOUT: "1" });
+      expect(Date.now() - started).toBeLessThan(15_000);
+      expect(r.code).toBe(0);
+      expect(r.out).toContain("::warning::ss did not answer within 1s; continuing to cleanup");
+      expect(r.stops).toHaveLength(1);
+      expect(r.starts).toHaveLength(2);
+      for (const pid of readLines("ss.pids").map(Number)) expect(alive(pid)).toBe(false);
+    });
+
+    it("does neither on macOS", () => {
+      const r = run("fail,ok");
+      expect(r.code).toBe(0);
+      expect(r.sudo).toEqual([]);
+      expect(r.out).not.toContain("who holds");
+    });
   });
 });

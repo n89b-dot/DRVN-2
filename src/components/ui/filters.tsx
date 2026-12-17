@@ -46,6 +46,7 @@ export function FilterGroup({
   scroll = false,
   fit = false,
   segmented = false,
+  hug = false,
   sticky = false,
   tiles = false,
   lead,
@@ -70,6 +71,9 @@ export function FilterGroup({
   /** Two or three links that split one list (Received · Made): one grey
    *  pill the width of its column, the black piece under the chosen half. */
   segmented?: boolean;
+  /** With `segmented`: the pill hugs its words, on the left, instead of
+   *  filling its column (Saved · Following). */
+  hug?: boolean;
   /** Stays under the top bar while the page scrolls. */
   sticky?: boolean;
   /** A grid of FilterLink tiles, three across. */
@@ -89,6 +93,7 @@ export function FilterGroup({
         scroll && "filters--scroll",
         fit && "filters--fit",
         segmented && "filters--seg",
+        segmented && hug && "filters--hug",
         sticky && "filters--sticky",
         tiles && "filters--tiles",
         className

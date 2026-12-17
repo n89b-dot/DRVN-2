@@ -121,3 +121,17 @@ export const Segmented: Example = {
     </div>
   ),
 };
+
+export const SegmentedHug: Example = {
+  name: "A segmented pair as wide as its words, on the left (hug)",
+  render: () => (
+    <div className="grid max-w-[720px] gap-3">
+      <FilterGroup ariaLabel="Saved or following" segmented hug as="nav">
+        <FilterLink href="#saved">Saved</FilterLink>
+        <FilterLink href="#following" selected>
+          Following
+        </FilterLink>
+      </FilterGroup>
+    </div>
+  ),
+};

@@ -1,84 +1,46 @@
 import Link from "next/link";
 
+import { Block, PageHead, PageSub, Statement } from "@/components/ui";
 import { REFERENCE_DOCS, SITE_PAGES } from "@/lib/docs/site";
 
-import { DocsPagehead, Rule } from "../_components/docs-page";
+import { Rule } from "../_components/docs-page";
 
 export const metadata = { title: "Docs - DRVN" };
 
-const SECTION_CARDS = [
-  {
-    href: "/docs/brand",
-    n: "01",
-    title: "Brand",
-    note: "The name, the wordmark, the voice, both palettes, photography.",
-  },
-  {
-    href: "/docs/design-system",
-    n: "02",
-    title: "Design system",
-    note: "How Livesheet functions — tokens, day/night theming, geometry, motion.",
-  },
-  {
-    href: "/docs/typography",
-    n: "03",
-    title: "Typography",
-    note: "IBM Plex Sans and Mono, the full scale, and where each tier is used.",
-  },
-  {
-    href: "/docs/components",
-    n: "04",
-    title: "Components",
-    note: "Every component in the system, categorized and rendered live.",
-  },
-  {
-    href: "/docs/patterns",
-    n: "05",
-    title: "Patterns",
-    note: "Route map, commerce flows, empty states, the form-state ladder.",
-  },
-  {
-    href: "/docs/rules",
-    n: "06",
-    title: "Rules",
-    note: "The do/don't contract, accessibility, content and engineering rules.",
-  },
-  {
-    href: "/docs/motion",
-    n: "07",
-    title: "Motion",
-    note: "The motion language — Motion for React vs CSS, timing, springs, recipes, reduced motion.",
-  },
-  {
-    href: "/docs/material",
-    n: "08",
-    title: "Material reference",
-    note: "What the components borrow from Material 3 — behavior only — and the adaptive model.",
-  },
-];
+/**
+ * Each sheet with where it stands against DESIGN.md (Tuner), in plain grey
+ * words: a sheet's state is not an order's, so it takes no dot. Current
+ * first, then partly out of date, then the older look.
+ */
+const SHEETS = [
+  { href: "/docs/components", title: "Components", note: "Every component, drawn by the real code.", state: "Current" },
+  { href: "/docs/patterns", title: "Patterns", note: "How pages are put together from the shells.", state: "Partly out of date" },
+  { href: "/docs/motion", title: "Motion", note: "When things move, and how far.", state: "Partly out of date" },
+  { href: "/docs/brand", title: "Brand", note: "The mark, the voice, the palette.", state: "Describes the older look" },
+  { href: "/docs/design-system", title: "Design system", note: "Tokens and how they are used.", state: "Describes the older look" },
+  { href: "/docs/typography", title: "Typography", note: "The type scale.", state: "Describes the older look" },
+  { href: "/docs/rules", title: "Rules", note: "What the checks refuse.", state: "Describes the older look" },
+  { href: "/docs/material", title: "Material", note: "Surfaces and depth.", state: "Describes the older look" },
+  { href: "/docs/implementation", title: "Implementation", note: "How the system was built, in order.", state: "Mentions removed pages" },
+] as const;
 
 export default function DocsHome() {
   return (
     <>
-      <DocsPagehead
-        index="00"
-        liveWord="Everything"
-        titleRest="about how DRVN is drawn"
-        sub="Brand, design system, type, components, patterns and rules — one front door, in HTML for people and markdown for agents."
-      />
+      <PageHead eyebrow="Docs · staff only">
+        <Statement>
+          <strong>How DRVN</strong> is drawn.
+        </Statement>
+        <PageSub>DESIGN.md is the system. Where a sheet here disagrees with it, DESIGN.md wins.</PageSub>
+      </PageHead>
 
       <div className="deck deck--three">
-        {SECTION_CARDS.map((card) => (
-          <Link key={card.href} href={card.href} className="tile tile--hover">
-            <div className="tile__head">
-              <span className="microlabel microlabel--ink !mb-0">{card.n}</span>
-              <span className="tile__go" aria-hidden="true">
-                ↗
-              </span>
-            </div>
-            <h2 className="text-section font-semibold tracking-tight">{card.title}</h2>
-            <p className="mt-1 text-label leading-relaxed text-dim">{card.note}</p>
-          </Link>
+        {SHEETS.map((sheet) => (
+          <Block key={sheet.href} href={sheet.href}>
+            <h2 className="text-title">{sheet.title}</h2>
+            <p className="mt-2 text-dim">{sheet.note}</p>
+            <p className="mt-4 text-small font-semibold text-dim">{sheet.state}</p>
+          </Block>
         ))}
       </div>
 

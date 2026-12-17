@@ -8,7 +8,9 @@ import {
 } from "@/features/commerce/disputes";
 import { RETURN_SHIP_DAYS, SELLER_INSPECT_HOURS } from "@/lib/domain/return-policy";
 import { GRADES } from "@/lib/marketplace/grading";
-import { Block, Deck, Note, PageHead, SectionLabel, TextLink } from "@/components/ui";
+import { Block, Deck, Note, PageHead, PageSub, Prose, SectionLabel, Statement, TextLink } from "@/components/ui";
+
+import { LegalPages } from "../_components/legal-pages";
 
 export const metadata = {
   title: "Buyer & seller protection - DRVN",
@@ -28,14 +30,18 @@ export const metadata = {
 export default function ProtectionPage() {
   return (
     <>
-      <PageHead
-        reveal
-        eyebrow="Protection · plainly"
-        title="Used parts, honestly sold."
-        mark="Backed up."
-        sub="Most of what sells on DRVN came off a real car, so condition matters more here than on a shop shelf. This page is the whole system: how condition is declared, how fitment works, and exactly what happens if an order goes wrong."
-      />
+      <PageHead reveal eyebrow="Protection · plainly">
+        <Statement>
+          <strong>Used parts, honestly sold.</strong> Backed up.
+        </Statement>
+        <PageSub>
+          Most of what sells on DRVN came off a real car, so condition matters more here than on a shop shelf. This page
+          is the whole system: how condition is declared, how fitment works, and exactly what happens if an order goes
+          wrong.
+        </PageSub>
+      </PageHead>
 
+      <Prose foot={<LegalPages current="protection" />}>
       <Deck as="section">
         {/* ---------- The listing is the contract ---------- */}
         <Block reveal quiet>
@@ -285,6 +291,7 @@ export default function ProtectionPage() {
           </div>
         </Block>
       </Deck>
+      </Prose>
     </>
   );
 }

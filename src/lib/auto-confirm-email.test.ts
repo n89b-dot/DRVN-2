@@ -6,7 +6,7 @@ vi.mock("@/features/commerce/guest-buyer", () => ({ deliverOrderAccessLink: mock
 vi.mock("@/lib/monitoring", () => ({ reportError: mocks.reportError }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
 
-import { AUTO_CONFIRM_DATE_KEY, autoConfirmDateLabel, processAutoConfirmEmails } from "./auto-confirm-email";
+import { AUTO_CONFIRM_DATE_KEY, PAYOUT_DATE_KEY, autoConfirmDateLabel, processAutoConfirmEmails } from "./auto-confirm-email";
 
 type Row = { order_id: string; confirm_at: string; email_attempts: number; orders: { buyer_id: string | null; status: string } | null };
 type Account = { email: string | null; email_confirmed_at: string | null };
@@ -16,14 +16,19 @@ const row = (overrides: Partial<Row> = {}): Row => ({
   order_id: "order-1", confirm_at: CONFIRM_AT, email_attempts: 0, orders: { buyer_id: "buyer-1", status: "shipped" }, ...overrides,
 });
 
-function adminFor(rows: Row[], accounts: Record<string, Account | null>) {
+function adminFor(rows: Row[], accounts: Record<string, Account | null>, payoutAt: string | null = "2026-10-14T09:30:00.000Z") {
   const updates: Array<{ orderId: string; fields: Record<string, unknown> }> = [];
-  const metadata: Array<{ userId: string; value: unknown }> = [];
+  const metadata: Array<{ userId: string; value: unknown; payout?: unknown }> = [];
+  const asked: unknown[] = [];
   const events: string[] = [];
   const query: Record<string, unknown> = {};
   for (const method of ["select", "is", "lt", "gt", "order"]) query[method] = () => query;
   query.limit = async () => ({ data: rows, error: null });
   const admin = {
+    rpc: async (name: string, args: unknown) => {
+      asked.push({ name, args });
+      return payoutAt ? { data: payoutAt, error: null } : { data: null, error: { code: "42501" } };
+    },
     from: () => ({
       ...query,
       update: (fields: Record<string, unknown>) => ({
@@ -35,7 +40,7 @@ function adminFor(rows: Row[], accounts: Record<string, Account | null>) {
         getUserById: async (id: string) => accounts[id] ? { data: { user: { id, ...accounts[id] } }, error: null } : { data: { user: null }, error: { message: "missing" } },
         updateUserById: async (userId: string, body: { user_metadata: Record<string, unknown> }) => {
           const value = body.user_metadata[AUTO_CONFIRM_DATE_KEY];
-          metadata.push({ userId, value });
+          metadata.push({ userId, value, payout: body.user_metadata[PAYOUT_DATE_KEY] });
           events.push(value === null ? "clear" : "set");
           return { error: null };
         },
@@ -43,7 +48,7 @@ function adminFor(rows: Row[], accounts: Record<string, Account | null>) {
     },
   };
   mocks.deliver.mockImplementation(async () => { events.push("send"); });
-  return { admin: admin as unknown as Parameters<typeof processAutoConfirmEmails>[0], updates, metadata, events };
+  return { admin: admin as unknown as Parameters<typeof processAutoConfirmEmails>[0], updates, metadata, events, asked };
 }
 
 beforeEach(() => vi.clearAllMocks());
@@ -61,7 +66,8 @@ describe("processAutoConfirmEmails", () => {
 
     expect(result).toEqual({ sent: 1, skipped: 0, failed: 0 });
     expect(events).toEqual(["set", "send", "clear"]);
-    expect(metadata[0]).toEqual({ userId: "buyer-1", value: "12 October 2026" });
+    expect(metadata[0]).toEqual({ userId: "buyer-1", value: "12 October 2026", payout: "14 October 2026" });
+    expect(metadata[1]).toEqual({ userId: "buyer-1", value: null, payout: null });
     expect(mocks.deliver).toHaveBeenCalledWith("guest@example.test", "/orders/order-1");
     expect(updates).toHaveLength(1);
     expect(updates[0].fields).toMatchObject({ email_last_error: null });
@@ -92,5 +98,15 @@ describe("processAutoConfirmEmails", () => {
     expect(updates[0].fields).toMatchObject({ email_attempts: 3 });
     expect(updates[0].fields.emailed_at).toBeUndefined();
     expect(String(updates[0].fields.email_last_error)).toContain("over_email_send_rate_limit");
+  });
+
+  it("asks the database when the seller would be paid, from the payout setting, and leaves it out when that can't be read (7.3d)", async () => {
+    const guest = { "buyer-1": { email: "guest@example.test", email_confirmed_at: null } };
+    const read = adminFor([row()], guest);
+    await processAutoConfirmEmails(read.admin);
+    expect(read.asked).toEqual([{ name: "payout_available_at", args: { p_order: "order-1", p_delivered_at: CONFIRM_AT } }]);
+    const unread = adminFor([row()], guest, null);
+    expect(await processAutoConfirmEmails(unread.admin)).toEqual({ sent: 1, skipped: 0, failed: 0 });
+    expect(unread.metadata[0]).toEqual({ userId: "buyer-1", value: "12 October 2026", payout: null });
   });
 });
