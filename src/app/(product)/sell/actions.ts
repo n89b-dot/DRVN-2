@@ -556,6 +556,30 @@ export async function updateListing(_prev: SellState, formData: FormData): Promi
   for (const url of result.removed_image_urls ?? []) await deleteMediaIfUnreferenced(url, false, user.id);
 
   revalidateListingEdit(id, parsed.fields.source_car_id);
+
+  // Publish on a draft (round 9, findings 10 and 15): the same request makes
+  // live exactly the version this save wrote, or nothing, and the agent's
+  // limits are set once it is live (the agent acts only on a live listing).
+  if (formData.get("publish") === "1") {
+    const published = await changeListingStatus(supabase, user.id, id, "active", { version: result.updated_at, fromDraft: true });
+    if (published.error) {
+      return {
+        error: `Saved as a draft, but not published: ${published.error}`,
+        needsOnboarding: published.needsOnboarding,
+        version: result.updated_at,
+        outcome: "saved",
+      };
+    }
+    const agentAfter = await applyListingAgent(id, agent, parsed.fields.offer_floor_cents);
+    return {
+      ok: agentAfter
+        ? `Published. It's on the market now, but your agent's limits weren't set: ${agentAfter.error}`
+        : "Published. It's on the market now.",
+      version: published.version ?? result.updated_at,
+      outcome: "saved",
+    };
+  }
+
   const agentError = await applyListingAgent(id, agent, parsed.fields.offer_floor_cents);
   return {
     // A paused agent that couldn't resume still had its limits saved; the
@@ -662,14 +686,41 @@ export async function setListingStatus(
   if (status === "archived") return withdrawListing(_prev, formData);
 
   const { supabase, user } = await requireUser();
+  const expected = String(formData.get("expected_updated_at") ?? "").trim() || null;
+  const changed = await changeListingStatus(supabase, user.id, id, status, expected && !Number.isNaN(Date.parse(expected)) ? { version: expected } : null);
+  if (changed.error) return { error: changed.error, needsOnboarding: changed.needsOnboarding };
+  return {
+    ok:
+      status === "active"
+        ? "Live — it's on the market."
+        : status === "paused"
+          ? "Paused and hidden from the market."
+          : `Moved to ${status}.`,
+  };
+}
 
+/**
+ * A listing's status change, with every rule for going live. `bound` ties
+ * it to the version a save just wrote, and to a draft (round 9, finding
+ * 10): publishing a draft makes live exactly what was saved, or nothing. A
+ * change that matched no row says so; it is never reported as done.
+ */
+async function changeListingStatus(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+  id: string,
+  status: ListingStatus,
+  bound: { version: string; fromDraft?: boolean } | null
+): Promise<{ error?: string; needsOnboarding?: boolean; version?: string }> {
   const { data: existing } = await supabase
     .from("listings")
     .select("id, status, price_cents")
     .eq("id", id)
-    .eq("seller_id", user.id)
+    .eq("seller_id", userId)
     .maybeSingle();
   if (!existing) return { error: "Listing not found." };
+  const changedSince = "It changed since this was saved — reload to see the latest, then try again.";
+  if (bound?.fromDraft && existing.status !== "draft") return { error: changedSince };
   // A draft can hold a price no card could be charged; it can't go live with it.
   if (status === "active" && existing.status !== "active" && !chargeWithinBounds(existing.price_cents)) {
     return { error: LISTING_PRICE_OUT_OF_BOUNDS_MESSAGE };
@@ -706,18 +757,23 @@ export async function setListingStatus(
   }
 
   // Same gate as createListing: going live requires a payable seller.
-  if (status === "active" && !(await sellerCanPublish(user.id))) {
+  if (status === "active" && !(await sellerCanPublish(userId))) {
     return {
       error: "Publishing needs payouts set up first, so a sale has somewhere to send your money.",
       needsOnboarding: true,
     };
   }
 
-  const { error } = await supabase
+  let write = supabase
     .from("listings")
     .update({ status })
     .eq("id", id)
-    .eq("seller_id", user.id);
+    .eq("seller_id", userId)
+    .eq("status", existing.status);
+  // The database compares the version exactly: a save since makes this
+  // match nothing, and nothing goes live.
+  if (bound) write = write.eq("updated_at", bound.version);
+  const { data: written, error } = await write.select("updated_at").maybeSingle();
   if (error) {
     // The database holds the same rules (20261107210000): payouts and a
     // photo to go live, whatever this action checked a moment ago.
@@ -731,7 +787,7 @@ export async function setListingStatus(
     if (!refusal) reportError("[sell] listing status change failed", { id, status, error });
     return { error: refusal ?? "Couldn't change the listing. Try again." };
   }
-
+  if (!written) return { error: changedSince };
 
   revalidatePath("/sell");
   revalidatePath("/listings");
@@ -740,14 +796,7 @@ export async function setListingStatus(
   // header bumps it, so the form must re-render with the new one.
   revalidatePath(`/listings/${id}/edit`);
   revalidatePath("/marketplace");
-  return {
-    ok:
-      status === "active"
-        ? "Live — it's on the market."
-        : status === "paused"
-          ? "Paused and hidden from the market."
-          : `Moved to ${status}.`,
-  };
+  return { version: written.updated_at };
 }
 
 export async function deleteListing(

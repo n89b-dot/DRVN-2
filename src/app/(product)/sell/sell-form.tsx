@@ -50,7 +50,7 @@ import { SortableGrid, SortableItem } from "@/components/ui";
 import { deleteStagedIfUnconsumed } from "@/lib/media-staging";
 import { isLowConfidence } from "@/lib/mods/parse";
 
-import { checkListingEdit, createListing, setListingStatus, updateListing, type SellState } from "./actions";
+import { checkListingEdit, createListing, updateListing, type SellState } from "./actions";
 import { editFingerprint, requestForEdit, settleEarlierEdits, type EditCheck, type EditRequest } from "./edit-recovery";
 import { FitmentPicker, type FitmentRow } from "./fitment-picker";
 import { savedListingRedirect } from "./kept-copy";
@@ -674,24 +674,6 @@ export function SellForm({
     return updateListing({}, formData);
   }
 
-  /** The second half of Publish on a draft, once the save went through.
-   *  Returns what to say when it didn't; on success the page is read again
-   *  and shows the listing live. */
-  async function publishDraft(id: string): Promise<{ error: string; needsOnboarding?: boolean } | null> {
-    const fields = new FormData();
-    fields.set("id", id);
-    fields.set("status", "active");
-    try {
-      const published = await setListingStatus(null, fields);
-      if (published?.error) return { error: `Saved as a draft, but not published: ${published.error}`, needsOnboarding: published.needsOnboarding };
-    } catch (error) {
-      unstable_rethrow(error);
-      return { error: "Saved as a draft, but we couldn't confirm it was published. Reload to check before trying again." };
-    }
-    router.refresh();
-    return null;
-  }
-
   return (
     <Deck
       as="form"
@@ -718,8 +700,10 @@ export function SellForm({
           return;
         }
         setFieldErrors({});
-        // Publishing a draft is a save and then a status change: the save
-        // itself is the same request as Save draft's, so the field goes.
+        // Publishing a draft is the save and then, in the same request, the
+        // listing made live at the version that save wrote (round 9, finding
+        // 10). The edit's identity is Save draft's, so the button's own field
+        // goes before it is worked out and "publish" is set after.
         const publishing = editingDraft && formData.get("publish") !== null;
         formData.delete("publish");
         if (!isEdit) {
@@ -731,6 +715,7 @@ export function SellForm({
           editRequest.current = request;
           formData.set("request_id", request.id);
         }
+        if (publishing) formData.set("publish", "1");
         submitting.current = true;
         setPending(true);
         setDraftPending(formData.get("save_draft") !== null || (editingDraft && !publishing));
@@ -745,13 +730,10 @@ export function SellForm({
             }
             // Refused as stale: this request didn't commit and never can.
             if (isEdit && next.outcome === "conflict") editRequest.current = null;
-            if (publishing && next.outcome === "saved" && listing) {
-              const refused = await publishDraft(listing.id);
-              setState((previous) => ({
-                version: next.version ?? previous.version,
-                outcome: "saved",
-                ...(refused ?? { ok: "Published. It's on the market now." }),
-              }));
+            if (publishing && next.outcome === "saved") {
+              setState((previous) => ({ ...next, version: next.version ?? previous.version }));
+              // Live: the page is read again and shows it on the market.
+              if (!next.error) router.refresh();
               return;
             }
             setState((previous) => ({

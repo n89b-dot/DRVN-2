@@ -1,0 +1,138 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+/**
+ * Round 9, finding 10: a listing goes live only as a write that matched it.
+ * Bound to a version, it makes live exactly that version or nothing; a
+ * change that matched no row is never reported as done.
+ */
+const state = vi.hoisted(() => ({
+  listing: { id: "listing-1", status: "draft", price_cents: 50000 } as Record<string, unknown> | null,
+  written: { updated_at: "2026-12-17T10:01:00.000001+00:00" } as Record<string, unknown> | null,
+  updates: [] as { value: unknown; filters: unknown[][] }[],
+  order: [] as string[],
+  agent: vi.fn(),
+}));
+
+vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
+vi.mock("@/lib/revalidate", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/analytics", () => ({ capture: vi.fn() }));
+vi.mock("@/lib/monitoring", () => ({ reportError: vi.fn() }));
+vi.mock("@/lib/payments/connect", () => ({ sellerCanPublish: async () => true }));
+vi.mock("@/lib/media-lifecycle", () => ({ deleteMediaIfUnreferenced: vi.fn(), finalizeMediaUrls: vi.fn(), scheduleMediaCleanup: vi.fn() }));
+vi.mock("@/lib/listing-import/consume", () => ({ consumeListingImport: vi.fn() }));
+vi.mock("@/features/agent/actions", () => ({
+  saveListingAgent: async (input: unknown) => {
+    state.order.push("agent");
+    return state.agent(input);
+  },
+}));
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => ({
+    auth: { getUser: async () => ({ data: { user: { id: "seller" } } }) },
+    rpc: async (name: string) => {
+      state.order.push(name);
+      return { data: { updated_at: "2026-12-17T10:00:30.000001+00:00", removed_image_urls: [] }, error: null };
+    },
+    from: (table: string) => {
+      const filters: unknown[][] = [];
+      let update: unknown = null;
+      const query: Record<string, unknown> = {};
+      for (const method of ["select", "eq", "in", "limit"]) {
+        query[method] = (...args: unknown[]) => {
+          filters.push([method, ...args]);
+          return query;
+        };
+      }
+      query.update = (value: unknown) => {
+        update = value;
+        return query;
+      };
+      query.maybeSingle = async () => {
+        if (update) {
+          state.order.push("live");
+          state.updates.push({ value: update, filters });
+          return { data: state.written, error: null };
+        }
+        return { data: table === "listings" ? state.listing : null, error: null };
+      };
+      query.then = (resolve: (value: unknown) => unknown) => Promise.resolve({ count: 1, error: null }).then(resolve);
+      return query;
+    },
+  }),
+}));
+
+import { setListingStatus, updateListing } from "./actions";
+
+function form(fields: Record<string, string>) {
+  const data = new FormData();
+  for (const [key, value] of Object.entries(fields)) data.set(key, value);
+  return data;
+}
+
+beforeEach(() => {
+  state.listing = { id: "listing-1", status: "draft", price_cents: 50000 };
+  state.written = { updated_at: "2026-12-17T10:01:00.000001+00:00" };
+  state.updates.length = 0;
+  state.order.length = 0;
+  state.agent.mockReset();
+  state.agent.mockResolvedValue({});
+});
+
+describe("going live (round 9, finding 10)", () => {
+  it("makes live only the version it was given, from the status it read", async () => {
+    const result = await setListingStatus(null, form({ id: "listing-1", status: "active", expected_updated_at: "2026-12-17T10:00:00+00:00" }));
+    expect(result?.ok).toBe("Live — it's on the market.");
+    expect(state.updates[0].value).toEqual({ status: "active" });
+    expect(state.updates[0].filters).toContainEqual(["eq", "updated_at", "2026-12-17T10:00:00+00:00"]);
+    expect(state.updates[0].filters).toContainEqual(["eq", "status", "draft"]);
+  });
+
+  it("says a change that matched nothing, never that it went live", async () => {
+    state.written = null;
+    const result = await setListingStatus(null, form({ id: "listing-1", status: "active", expected_updated_at: "2026-12-17T10:00:00+00:00" }));
+    expect(result?.ok).toBeUndefined();
+    expect(result?.error).toBe("It changed since this was saved — reload to see the latest, then try again.");
+    // The same without a version: zero rows is not success either.
+    const plain = await setListingStatus(null, form({ id: "listing-1", status: "active" }));
+    expect(plain?.error).toContain("It changed since");
+  });
+});
+
+describe("Publish on a draft (round 9, findings 10 and 15)", () => {
+  const publish = () =>
+    form({
+      id: "listing-1",
+      expected_updated_at: "2026-12-17T10:00:00+00:00",
+      request_id: "6f1d1a52-5a3b-4c1e-9d2f-0a1b2c3d4e5f",
+      title: "Garrett GT2871R turbo",
+      category: "performance",
+      price: "500",
+      offer_floor: "400",
+      condition: "used",
+      publish: "1",
+      agent_present: "1",
+      agent_on: "on",
+      agent_ack: "on",
+    });
+
+  it("makes live the version its own save wrote, then sets the agent's limits", async () => {
+    const result = await updateListing({}, publish());
+    expect(state.order).toEqual(["save_listing_edit", "live", "agent"]);
+    expect(state.updates[0].filters).toContainEqual(["eq", "updated_at", "2026-12-17T10:00:30.000001+00:00"]);
+    expect(result).toMatchObject({ ok: "Published. It's on the market now.", outcome: "saved", version: "2026-12-17T10:01:00.000001+00:00" });
+  });
+
+  it("says when the agent's limits weren't set, rather than hiding it under Published", async () => {
+    state.agent.mockResolvedValue({ error: "Your agent is off for now." });
+    const result = await updateListing({}, publish());
+    expect(result.ok).toBe("Published. It's on the market now, but your agent's limits weren't set: Your agent is off for now.");
+  });
+
+  it("publishes nothing, and sets no agent, when the listing moved on after the save", async () => {
+    state.written = null;
+    const result = await updateListing({}, publish());
+    expect(state.order).toEqual(["save_listing_edit", "live"]);
+    expect(result).toMatchObject({ outcome: "saved", version: "2026-12-17T10:00:30.000001+00:00" });
+    expect(result.error).toBe("Saved as a draft, but not published: It changed since this was saved — reload to see the latest, then try again.");
+  });
+});
