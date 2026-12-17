@@ -127,6 +127,7 @@ export function AgentChatGate({ member }: { member: string }) {
         }
         return { error: result?.error ?? "Couldn't open the chat." };
       }}
+      cannotUndo
       title="Open this member's agent chat"
       trigger="Open the chat"
       hidden={{ member }}
