@@ -18,7 +18,9 @@ import {
   Pagination,
   RowList,
   ScrollActiveIntoView,
+  SectionLabel,
   SellingNav,
+  Statement,
 } from "@/components/ui";
 import type { SellerListingStat, SellerRegisterTally } from "@/lib/database.types";
 import { formatPrice } from "@/lib/payments/fee";
@@ -226,7 +228,12 @@ export default async function SellerListingsPage({
   return (
     <PageFrame>
       <SellingNav current="listings" />
-      <PageHead reveal task eyebrow="My listings" title={<>Every part</>} mark="you've listed." />
+      <PageHead reveal task>
+        <SectionLabel>My listings</SectionLabel>
+        <Statement>
+          <strong>Every part</strong> you&apos;ve listed.
+        </Statement>
+      </PageHead>
 
       {alert && (
         <Alert ico="?" title={`${openQuestions} question${openQuestions === 1 ? "" : "s"} to answer`} className="mb-4" after={<ButtonLink href={alert.href}>{alert.button}</ButtonLink>}>

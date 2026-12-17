@@ -100,6 +100,15 @@
     line-height: 1.22;
     margin-top: 8px;
   }
+  /* Under a breadcrumb the head is already introduced: the crumb's own
+     touch height is the gap the drawing has, not that plus the head's
+     runway (it was about 40px). */
+  .crumbs + .pagehead {
+    padding-top: 0;
+  }
+  .crumbs + .pagehead :is(h1, .pagehead__title) {
+    margin-top: 0;
+  }
   .pagehead--task .sub {
     font-size: var(--text-body-15);
     max-width: 60ch;

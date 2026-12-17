@@ -58,3 +58,20 @@ export const BuiltBy: Example = {
     />
   ),
 };
+
+export const Compact: Example = {
+  name: "Compact, on Manage: a small photo beside the name, all in ink",
+  render: () => (
+    <CarHead
+      compact
+      titleAs="h2"
+      car={CARS.golfR}
+      actions={<TextLink href="/cars/golf-r">View its page →</TextLink>}
+    />
+  ),
+};
+
+export const CompactNoPhoto: Example = {
+  name: "Compact with the long name and no photo: the plain plate, the name wrapping",
+  render: () => <CarHead compact titleAs="h2" car={CARS.giulia} />,
+};

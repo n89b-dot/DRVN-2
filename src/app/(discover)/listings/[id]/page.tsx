@@ -509,7 +509,7 @@ export default async function ListingPage({
             {publicOfferFloor != null && <Note plain className="mt-3">Offers accepted from {formatPrice(publicOfferFloor)}.</Note>}
             {isOwn ? (
               /* The owner's panel: what they came to their own listing to do.
-                 Status changes (pause, archive) stay in My Listings, which
+                 Status changes (pause, archive) stay in My listings, which
                  owns that workflow and its payout checks. */
               <div className="mt-5 grid gap-2">
                 <ButtonLink href={`/listings/${listing.id}/edit`} variant="live" className="w-full">
@@ -519,7 +519,7 @@ export default async function ListingPage({
                   {(openOfferCount ?? 0) > 0 ? `Offers (${openOfferCount})` : "Offers"}
                 </ButtonLink>
                 <TextLink href="/listings" className="mt-1 justify-self-start">
-                  Pause or archive in My Listings
+                  Pause or archive in My listings
                 </TextLink>
               </div>
             ) : (
