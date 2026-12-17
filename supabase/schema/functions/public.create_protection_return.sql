@@ -63,6 +63,12 @@ begin
     return jsonb_build_object('ok',false,'code','refunding','order_id',o.id,
       'error','A refund on this order is already on its way.');
   end if;
+  -- 20261221240000: never more than is left to refund.
+  entitlement:=least(entitlement,private.order_refundable_cents(o.id));
+  if entitlement<=0 then
+    return jsonb_build_object('ok',false,'code','nothing_left','order_id',o.id,
+      'error','Nothing is left to refund on this order.');
+  end if;
 
   delete from public.returns r where r.order_id=o.id and r.return_type='protection'
     and r.status in ('requested','approved','awaiting_shipment')

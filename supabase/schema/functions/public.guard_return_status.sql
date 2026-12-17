@@ -6,6 +6,11 @@ CREATE OR REPLACE FUNCTION public.guard_return_status()
  SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 begin
+  -- 20261221240000: a full refund of the order closes a return under way.
+  if new.status = 'cancelled' and old.status in ('requested','approved','awaiting_shipment','in_transit','delivered','received','escalated')
+     and coalesce(current_setting('drvn.return_close', true), '') = 'order_refunded' then
+    return new;
+  end if;
   if new.status is distinct from old.status then
     if not (
       (old.status = 'requested' and new.status in ('approved', 'rejected', 'cancelled', 'escalated'))

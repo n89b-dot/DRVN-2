@@ -121,6 +121,10 @@ export async function proposeReturn(
   if (!createError && result?.code === "refunding") {
     return { error: REFUND_ON_ITS_WAY };
   }
+  // Nor when the order has been refunded in full already.
+  if (!createError && result?.code === "nothing_left") {
+    return { error: "This order has been refunded in full, so a return has nothing left to refund." };
+  }
   if (createError || !result?.ok || !result.return_id) {
     reportError("[returns] propose failed", { orderId, createError });
     return { error: "Couldn't set up the return. Try again." };

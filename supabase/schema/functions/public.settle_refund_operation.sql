@@ -183,6 +183,18 @@ begin
     end if;
   end if;
 
+  -- 20261221240000: a full refund made beside a return under way closes the
+  -- return (not the one this refund is for, which its own completion closes).
+  if v_fully and v_op.purpose is distinct from 'late_capture' then
+    perform set_config('drvn.return_close', 'order_refunded', true);
+    update public.returns r
+       set status = 'cancelled'
+     where r.order_id = v_op.order_id
+       and r.status in ('requested','approved','awaiting_shipment','in_transit','delivered','received','escalated')
+       and v_op.requested_by is distinct from 'return:' || r.id;
+    perform set_config('drvn.return_close', '', true);
+  end if;
+
   if v_fully then
     -- 20261107130000: only a payout Stripe was never called for is cancelled
     -- outright. One whose call may have happened (a crashed or in-flight

@@ -47,6 +47,17 @@ begin
     return jsonb_build_object('ok',true,'return_id',existing_return,'order_id',o.id,'replayed',true);
   end if;
   if o.delivered_at+make_interval(days=>window_min)<now() then raise exception 'Shop return window has closed'; end if;
+  -- 20261221240000: not while a refund is on its way, and never more than
+  -- is left to refund.
+  if private.order_refund_in_flight(o.id) then
+    return jsonb_build_object('ok',false,'code','refunding','order_id',o.id,
+      'error','A refund on this order is already on its way.');
+  end if;
+  entitlement:=least(entitlement,private.order_refundable_cents(o.id));
+  if entitlement<=0 then
+    return jsonb_build_object('ok',false,'code','nothing_left','order_id',o.id,
+      'error','Nothing is left to refund on this order.');
+  end if;
 
   delete from public.returns r where r.order_id=o.id and r.return_type='shop_policy'
     and r.status in ('requested','approved','awaiting_shipment')

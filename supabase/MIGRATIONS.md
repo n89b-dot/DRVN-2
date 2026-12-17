@@ -49,6 +49,22 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 21 — a return and a staff refund never add up to more than the order
+
+`20261221240000_return_refund_cap.sql`. Adds one function and restates five. Changes no row.
+
+- `begin_refund_operation`: while a return is under way, staff can't make a partial refund beside it. The refusal (code `return`) says why and points to the return. A full refund is still made. What a return asks for at the end is cut to what is left to refund.
+- `settle_refund_operation`: a full refund closes any other return still under way on the order. `guard_return_status` allows that close.
+- `create_protection_return` and `create_shop_policy_return`: a new return never asks for more than is left to refund (`private.order_refundable_cents`). A shop-policy return isn't opened while a refund is on its way, which was already the rule for a protection return.
+
+`supabase/tests/return_refund_cap_guard.sql` covers it.
+
+**Order with the app:** either order. The app shows the two new refusals (`refunding` and `nothing_left`) in plain words, and it already shows the staff refusal as the database gives it.
+
+| File | Applied to |
+| --- | --- |
+| `20261221240000_return_refund_cap.sql` | not applied |
+
 ## December 21 — when Stripe says the seller can be paid, the payout deadline cancels nothing
 
 `20261221230000_payout_deadline_payable.sql`. Adds one column and one function, and restates two. Changes no row.
