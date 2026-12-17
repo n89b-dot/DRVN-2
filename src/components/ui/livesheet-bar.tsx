@@ -460,6 +460,12 @@ export function LivesheetBar({
           aria-modal="true"
           aria-label="Menu"
         >
+          {/* Its own way out, for a touch screen reader that can't reach the
+              bar's button behind the menu. Closing gives focus back to that
+              button (the effect above). */}
+          <button type="button" className="topbar__ico navdrawer__close" onClick={() => setOpen(false)} aria-label="Close the menu" tabIndex={closed}>
+            <Icon name="close" className="h-6 w-6" />
+          </button>
           {signedIn && me ? (
             <Link href="/profile" className="navdrawer__me" tabIndex={closed} prefetch={open ? null : false}>
               <Avatar size="ml" src={me.avatarUrl} name={me.name} />
