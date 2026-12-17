@@ -71,7 +71,7 @@ import {
   EscalateDisputeButton,
   ReportProblemForm,
 } from "./disputes";
-import { partsTitle, shopReturnState } from "./order-parts";
+import { partsTitle, sellerReturnState, shopReturnState } from "./order-parts";
 import { orderTop, returnStateWord } from "./order-top";
 import { RefundOfferDialog } from "./refund-offer-dialog";
 import { CancelOrder } from "@/features/commerce/cancel-order";
@@ -773,13 +773,19 @@ export default async function OrderDetailPage({
                         dialog). §25: the third resolution — item back first, refund
                         after. Hidden once an RMA is already running, and
                         when nothing was ever sent to come back. */}
-                    {!activeReturn && !caseBeforeDispatch && Boolean(refundsOnTheirWay?.length) && (
+                    {!activeReturn && !caseBeforeDispatch && sellerReturnState(refundsOnTheirWay) === "refunding" && (
                       <Note>
                         A refund on this order is already on its way, so the part can&apos;t be asked back
                         as well.
                       </Note>
                     )}
-                    {!activeReturn && !caseBeforeDispatch && refundsOnTheirWay?.length === 0 && (
+                    {!activeReturn && !caseBeforeDispatch && sellerReturnState(refundsOnTheirWay) === "unknown" && (
+                      <Note>
+                        We couldn&apos;t check this order&apos;s refunds, so a return can&apos;t be started
+                        right now. Refresh to try again.
+                      </Note>
+                    )}
+                    {!activeReturn && !caseBeforeDispatch && sellerReturnState(refundsOnTheirWay) === "form" && (
                       <ProposeReturnForm
                         orderId={id}
                         items={(items ?? []).map((item) => ({

@@ -31,3 +31,15 @@ export function shopReturnState(input: {
   if (input.unread) return "unknown";
   return input.deadline && input.nowMs < input.deadline.getTime() ? "open" : "none";
 }
+
+/**
+ * Whether the seller can ask for the part back, from the order's refunds on
+ * their way (Round 9): never while one is, and when they couldn't be read
+ * the page says so rather than leaving a gap.
+ */
+export type SellerReturnState = "form" | "refunding" | "unknown";
+
+export function sellerReturnState(refundsOnTheirWay: readonly unknown[] | null): SellerReturnState {
+  if (refundsOnTheirWay === null) return "unknown";
+  return refundsOnTheirWay.length ? "refunding" : "form";
+}
