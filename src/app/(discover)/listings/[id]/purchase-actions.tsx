@@ -30,6 +30,7 @@ import {
   TextField,
 } from "@/components/ui";
 import type { AuthIntent } from "@/lib/auth-intent";
+import { cx } from "@/lib/format";
 import { deliveryLabel } from "@/lib/marketplace/delivery";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 
@@ -81,7 +82,11 @@ export function PurchaseActions({
   // render (initial state from props — no setState-in-effect); guarded on
   // isLoggedIn so a stale link can't put a signed-out visitor into a form
   // they can't submit.
-  const [offerOpen, setOfferOpen] = useState(() => resumeAction === "offer" && isLoggedIn);
+  // DRVN Shipping is priced per address at checkout, and an offer fixes the
+  // total when it is accepted: the server refuses offers on it, so nothing
+  // here invites one (round 9, 6).
+  const offerable = shippingMode !== "drvn";
+  const [offerOpen, setOfferOpen] = useState(() => resumeAction === "offer" && isLoggedIn && offerable);
   // Which gated action a signed-out visitor reached for, if any.
   const [authIntent, setAuthIntent] = useState<AuthIntent | null>(null);
   const [offerState, setOfferState] = useState<CommerceState>({});
@@ -117,10 +122,10 @@ export function PurchaseActions({
   // dialog forever. Ref-guarded — a pure side effect, no state involved.
   const strippedRef = useRef(false);
   useEffect(() => {
-    if (strippedRef.current || resumeAction !== "offer" || !isLoggedIn) return;
+    if (strippedRef.current || resumeAction !== "offer" || !isLoggedIn || !offerable) return;
     strippedRef.current = true;
     window.history.replaceState(null, "", detailPath);
-  }, [resumeAction, isLoggedIn, detailPath, router]);
+  }, [resumeAction, isLoggedIn, offerable, detailPath, router]);
 
   if (isOwn || !isActive) return null;
 
@@ -194,7 +199,7 @@ export function PurchaseActions({
       <Button variant="live" disabled={pending} onClick={runBuyNow} className="w-full">
         {pending ? "Processing…" : "Buy now"}
       </Button>
-      <div className="grid grid-cols-2 gap-2">
+      <div className={cx("grid gap-2", (myOffer || offerable) && "grid-cols-2")}>
         {cartState?.ok ? (
           <a href="/cart" className={buttonClass("default", "w-full")}>
             In cart ✓ — view cart
@@ -226,12 +231,15 @@ export function PurchaseActions({
           <ButtonLink href={`/offers/${myOffer.id}`} className="w-full">
             View offer
           </ButtonLink>
-        ) : (
+        ) : offerable ? (
           <Button onClick={() => guard("offer", () => setOfferOpen(true))} className="w-full">
             Make an offer
           </Button>
-        )}
+        ) : null}
       </div>
+      {!myOffer && !offerable ? (
+        <Note>Offers aren&apos;t taken on DRVN Shipping yet: its rate is worked out at checkout.</Note>
+      ) : null}
       {myOffer ? (
         <Note>
           {myOffer.counterCents
@@ -365,11 +373,11 @@ export function PurchaseActions({
           >
             {myOffer.counterCents ? "Countered" : "Your offer"}
           </ButtonLink>
-        ) : (
+        ) : offerable ? (
           <Button onClick={() => guard("offer", () => setOfferOpen(true))} className="flex-none">
             Offer
           </Button>
-        )}
+        ) : null}
       </MobileActionBar>
     </div>
   );
