@@ -13,7 +13,7 @@ begin
     if exists (
       select 1 from auth.users u
        where u.id = new.buyer_id
-         and u.email_confirmed_at is null
+         and u.confirmed_at is null
          and coalesce(u.raw_user_meta_data ->> 'drvn_guest', '') = 'true'
     ) then
       new.buyer_label := 'Guest buyer';
