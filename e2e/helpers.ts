@@ -315,7 +315,8 @@ export async function expectSettledWithin(page: Page, width: number, what: strin
     for (const el of document.querySelectorAll("body *")) {
       const r = el.getBoundingClientRect();
       if (r.width > 0 && r.right > w + 1 && !(el.parentElement && el.parentElement.getBoundingClientRect().right > w + 1)) {
-        out.push(`${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}.${String(el.className).trim().split(/\s+/).slice(0, 3).join(".")} (right ${Math.round(r.right)}px, ${Math.round(r.width)}px wide)`);
+        const name = el.getAttribute("aria-label") ?? el.getAttribute("data-testid") ?? (el.textContent ?? "").trim().slice(0, 40);
+        out.push(`${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""} "${name}" (right ${Math.round(r.right)}px, ${Math.round(r.width)}px wide)`);
       }
     }
     return out.slice(0, 8);
