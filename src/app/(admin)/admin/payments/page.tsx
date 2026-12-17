@@ -6,6 +6,7 @@ import {
   adminReleaseUncreatedPayment,
   adminReplaceFailedRefund,
   adminResolveRecovery,
+  adminRetryRefund,
   adminRetryDisputeRecovery,
   adminRetryCarryPayout,
   adminRetryTransfer,
@@ -202,6 +203,20 @@ export default async function AdminPaymentsPage({
                     ]}
                     submitLabel="Issue replacement refund"
                   />}
+                  {r.kind === "refund_failed" && r.status === "open" && (
+                    // 20261223090000: the card provider's refusals stop an
+                    // order's automatic refund; staff fix the cause, then
+                    // ask for it again here.
+                    <ActionDialog
+                      action={adminRetryRefund}
+                      title="Try the refund again"
+                      trigger="Try again"
+                      hidden={{ recovery_id: r.id, order_id: r.order_id ?? "" }}
+                      confirmNote="The buyer is still owed this refund. Fix what the card provider refused first. The order's automatic refund then runs again on the next pass; if it is refused again, this case says so. It stays open until the refund goes through. This is the only way to have it tried again: closing the case never does."
+                      fields={[{ kind: "reason", name: "note", label: "What was fixed" }]}
+                      submitLabel="Try again"
+                    />
+                  )}
                   {r.status === "open" && r.paymentRequest && (
                     // Round 9: a checkout whose payment was never created.
                     // Only staff's check in Stripe can say so; an empty
@@ -239,7 +254,7 @@ export default async function AdminPaymentsPage({
                     title="Close recovery case"
                     trigger="Close case"
                     hidden={{ recovery_id: r.id }}
-                    confirmNote={r.kind === "refund_late_failure" ? "Seller repayment alone does not settle this case. The replacement buyer refund must also be completed and linked to the failed refund." : "Recovered = the money is back where it belongs. Written off = the platform absorbs it, on record."}
+                    confirmNote={r.kind === "refund_late_failure" ? "Seller repayment alone does not settle this case. The replacement buyer refund must also be completed and linked to the failed refund." : r.kind === "refund_failed" ? "Close this only once a person has dealt with the refund, for example by refunding the buyer another way. Closing it starts nothing again by itself: automatic attempts stay stopped. To have the refund tried again, use Try again instead. The case on the order itself still has to be resolved there." : "Recovered = the money is back where it belongs. Written off = the platform absorbs it, on record."}
                     fields={[
                       ...(r.kind === "refund_late_failure" ? [{kind: "text" as const, name: "recredit_transfer_reference", label: "Seller recredit transfer ID", hint: "Required when the seller is owed a recredit. DRVN verifies the amount, recipient and refund identity with Stripe."}] : []),
                       {

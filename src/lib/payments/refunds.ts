@@ -1,4 +1,4 @@
-import { getPaymentProvider, type RefundResult } from "./provider";
+import { getPaymentProvider, type RefundRefusal, type RefundResult } from "./provider";
 import { mapStripeRefundResult, stripeClient, stripeSecretKey } from "./stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { reportError } from "@/lib/monitoring";
@@ -126,10 +126,20 @@ export type RefundOrderOutcome =
        *  resolved, or tracking arrived): nothing was reserved. */
       ineligible?: true;
       /** Nothing was reserved because another refund of the order is still
-       *  in flight (payoutDeadline): ask again once it has finished. */
+       *  in flight (payoutDeadline), or the card provider refused this
+       *  order's automatic refund a moment ago (`refund_backoff`): ask again
+       *  later. */
       waiting?: true;
+      /** The card provider refused the refund and the database recorded it
+       *  on the order's one open recovery, which tells staff (once when it
+       *  opens, once when automatic attempts stop): the caller sends no
+       *  alert of its own. */
+      recorded?: true;
       /** Why a guarded reservation refused (offerClaim: `settled`,
-       *  `claimed`, `changed`, `expired`, `not_yours`). */
+       *  `claimed`, `changed`, `expired`, `not_yours`; any automatic refund:
+       *  `refund_stopped`, with `ineligible`, once the card provider's
+       *  refusals stopped automatic attempts, or `refund_backoff`, with
+       *  `waiting`). */
       code?: string;
     };
 
@@ -495,8 +505,14 @@ export async function refundOrder(
     code?: string;
   };
   if (!begin.ok && begin.waiting) {
-    // Reserved nothing, on purpose: another refund is still in flight.
-    return { ok: false, waiting: true, error: begin.error ?? "Another refund on this order is still being made." };
+    // Reserved nothing, on purpose: another refund is still in flight, or a
+    // refused automatic refund is waiting out its gap.
+    return {
+      ok: false,
+      waiting: true,
+      error: begin.error ?? "Another refund on this order is still being made.",
+      ...(begin.code ? { code: begin.code } : {}),
+    };
   }
   if (!begin.ok || !begin.operation_id) {
     // The database answered and reserved nothing ("nothing left to refund",
@@ -631,7 +647,7 @@ export async function runRefundOperation(
 async function ensureProviderRefund(
   admin: Admin,
   op: RefundOpRow
-): Promise<{ ok: true } | { ok: false; error: string; pending?: boolean; providerPending?: boolean; refused?: true }> {
+): Promise<{ ok: true } | { ok: false; error: string; pending?: boolean; providerPending?: boolean; refused?: true; recorded?: true }> {
   let wasPending = op.status === "provider_pending";
   if (op.replaces_adjustment_id) {
     const {data: claim, error} = await admin.rpc("claim_refund_replacement_provider", {p_operation: op.id});
@@ -707,8 +723,8 @@ async function ensureProviderRefund(
   }
 
   if (!op.payment_reference) {
-    await failOperation(admin, op, "No payment reference on the operation.");
-    return { ok: false, refused: true, error: "No payment on file for this order." };
+    await failOperation(admin, op, "No payment reference on the operation.", "final");
+    return { ok: false, refused: true, recorded: true, error: "No payment on file for this order." };
   }
 
   let failureReason = "The refund could not be processed.";
@@ -729,9 +745,9 @@ async function ensureProviderRefund(
     }
     if ((result.status === "failed" || result.status === "canceled") && !result.reference) {
       failureReason = result.reason ?? "The provider refused the refund.";
-      await failOperation(admin, op, failureReason);
+      await failOperation(admin, op, failureReason, result.refusal ?? "final");
       // Stripe declined to create a refund: nothing exists to reconcile.
-      return { ok: false, refused: true, error: failureReason };
+      return { ok: false, refused: true, recorded: true, error: failureReason };
     }
     const recorded = await recordProviderObservation(
       admin,
@@ -761,43 +777,26 @@ async function ensureProviderRefund(
   return { ok: false, error: failureReason };
 }
 
-async function failOperation(admin: Admin, op: RefundOpRow, detail: string): Promise<void> {
-  const recoveryKey = `refund-failed:${op.id}`;
-  const { data: recovery, error: recoveryError } = await admin
-    .from("payment_recoveries")
-    .upsert(
-      {
-        order_id: op.order_id,
-        kind: "refund_failed",
-        recovery_key: recoveryKey,
-        amount_cents: op.amount_cents,
-        detail: `${detail} (initiated by ${op.requested_by}: ${op.reason})`,
-        last_seen_at: new Date().toISOString(),
-      },
-      { onConflict: "recovery_key" }
-    )
-    .select("id")
-    .maybeSingle();
-  if (recoveryError || !recovery?.id) throw new Error("Refund failure recovery was not persisted");
+/**
+ * The provider refused the refund before one existed. The database counts
+ * the refusal against the order and its case (refund_operations_refusal_
+ * recorded): it links the operation to the case's one open recovery, with
+ * the count and the latest reason, tells staff once when it opens and once
+ * when automatic attempts stop, and holds back automatic attempts after a
+ * final refusal or the fourth temporary one.
+ */
+async function failOperation(admin: Admin, op: RefundOpRow, detail: string, kind: RefundRefusal): Promise<void> {
   const moved = await transition(admin, op.id, ["requested", "provider_pending"], {
     status: "failed",
-    recovery_id: recovery.id,
+    failure_kind: kind,
     last_error: detail.slice(0, 500),
   });
   if (!moved) {
     const current = await loadOperation(admin, op.id);
-    if (!current || current.status !== "failed" || current.recovery_id !== recovery.id) {
+    if (!current || current.status !== "failed" || !current.recovery_id) {
       throw new Error("Refund failure recovery was not linked to its operation");
     }
   }
-  await sendAdminAlert({
-    kind: "recovery_case_opened",
-    title: "Refund failed — recovery case opened",
-    detail,
-    orderId: op.order_id,
-    amountCents: op.amount_cents,
-    dedupKey: recoveryKey,
-  });
 }
 
 /**
