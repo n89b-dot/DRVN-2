@@ -22,6 +22,7 @@ export function SwitchRow({
   hint,
   error,
   id,
+  inline = false,
   className,
   ...input
 }: {
@@ -30,6 +31,8 @@ export function SwitchRow({
   hint?: ReactNode;
   /** Why the last change didn't stick (the switch is already back). */
   error?: ReactNode;
+  /** The switch, then a short name, beside other controls on a row. */
+  inline?: boolean;
   /** Layout only: margins. */
   className?: string;
 } & Omit<ComponentPropsWithoutRef<"input">, "type" | "role" | "className" | "children">) {
@@ -38,7 +41,7 @@ export function SwitchRow({
   const hintId = hint ? `${inputId}-hint` : undefined;
   const errorId = error ? `${inputId}-err` : undefined;
   return (
-    <div className={cx("switchrow", error ? "is-invalid" : undefined, className)}>
+    <div className={cx("switchrow", inline && "switchrow--inline", error ? "is-invalid" : undefined, className)}>
       <label className="switchrow__label" htmlFor={inputId}>
         <span className="switchrow__name">{label}</span>
         {hint && (

@@ -62,8 +62,6 @@ import * as FilterCount from "./filter-count.examples";
 import * as FilterGroup from "./filter-group.examples";
 import * as FilterLabel from "./filter-label.examples";
 import * as FilterLink from "./filter-link.examples";
-import * as FinderClear from "./finder-clear.examples";
-import * as FinderLabel from "./finder-label.examples";
 import * as FinderRefineSheet from "./finder-refine-sheet.examples";
 import * as Finder from "./finder.examples";
 import * as FitLine from "./fit-line.examples";
@@ -233,8 +231,6 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   FilterGroup,
   FilterLabel,
   FilterLink,
-  FinderClear,
-  FinderLabel,
   FinderRefineSheet,
   Finder,
   FitLine,

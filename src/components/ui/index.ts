@@ -45,7 +45,7 @@ export { ShareButton } from "./share-button";
 export { CursorPagination, Pagination } from "./pagination";
 export { FilterGroup, FilterLabel, FilterCount, FilterLink, FilterButton, CurrentFilter, ActiveFilterChip } from "./filters";
 export { Menu, type MenuItem } from "./menu";
-export { Finder, FinderLabel, FinderClear, SearchField } from "./finder";
+export { Finder, SearchField } from "./finder";
 export {
   SuggestingSearchField,
   type SearchSuggestGroup,
