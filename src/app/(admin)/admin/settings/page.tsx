@@ -13,10 +13,10 @@ import { IDENTITY_REVIEWS_PAGE_SIZE } from "@/lib/admin/product-identity";
 import { resolvePaymentsMode, type PaymentsMode } from "@/lib/env";
 import { dateSaid } from "@/lib/format";
 
-import { TestAlertButton } from "./settings-controls";
+import { TestAlertButton, ThemeSetting } from "./settings-controls";
 import { ALERT_TRIGGERS, JOB_LABEL } from "./settings-words";
 import { StatusChip, type StatusTone } from "@/components/commerce";
-import { Note, PageHead, PageSub, SettingGroup, SettingRow, Statement, ThemeSetting } from "@/components/ui";
+import { Note, PageHead, PageSub, SettingGroup, SettingRow, Statement } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 

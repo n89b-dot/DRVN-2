@@ -52,37 +52,43 @@ describe("the phone menu", () => {
     expect(document.activeElement).toBe(opener);
   });
 
-  it("puts the theme at the top, beside Close, and says Sign out", () => {
+  it("ends with Sign out and the theme's moon on one line, outside the list that scrolls", () => {
     act(() => root.render(<LivesheetBar signedIn me={{ name: "Kaito Watanabe-Hollingsworth", avatarUrl: null }} />));
     act(() => host.querySelector<HTMLButtonElement>('[aria-controls="phone-menu"]')!.click());
     const menu = host.querySelector('[role="dialog"][aria-label="Menu"]')!;
-    // The first row holds the member, the theme and Close, before any section.
+    // The first row holds the member and Close; no theme there.
     const head = menu.firstElementChild!;
     expect([...head.querySelectorAll("a, button")].map((el) => el.getAttribute("aria-label") ?? el.textContent)).toEqual([
       "KKaito Watanabe-Hollingsworth",
-      "Switch to dark theme",
       "Close the menu",
     ]);
-    expect(menu.querySelector("nav")!.contains(head)).toBe(false);
+    // The last row, after the list: Sign out, then the moon.
+    const foot = menu.lastElementChild!;
+    expect(menu.querySelector("nav")!.contains(foot)).toBe(false);
+    expect([...foot.querySelectorAll("button")].map((el) => el.getAttribute("aria-label") ?? el.textContent)).toEqual([
+      "Sign out",
+      "Switch to dark theme",
+    ]);
+    // List a part is in the bottom bar, not in the menu.
+    expect(menu.textContent).not.toContain("List a part");
     // One theme switch in the menu, and it turns the page over.
-    const themes = [...menu.querySelectorAll("button")].filter((b) => /theme/i.test(b.getAttribute("aria-label") ?? b.textContent ?? ""));
+    const themes = [...menu.querySelectorAll("button")].filter((b) => /theme/i.test(b.getAttribute("aria-label") ?? ""));
     expect(themes).toHaveLength(1);
     act(() => themes[0].click());
     expect(document.documentElement.dataset.theme).toBe("dark");
     expect(themes[0].getAttribute("aria-label")).toBe("Switch to light theme");
     expect(themes[0].getAttribute("aria-pressed")).toBe("true");
     // The same words as Settings.
-    expect(menu.textContent).toContain("Sign out");
     expect(menu.textContent).not.toContain("Log out");
     delete document.documentElement.dataset.theme;
   });
 
-  it("signed out, the theme sits beside the DRVN mark", () => {
+  it("signed out, the moon is at the foot too", () => {
     act(() => root.render(<LivesheetBar signedIn={false} />));
     act(() => host.querySelector<HTMLButtonElement>('[aria-controls="phone-menu"]')!.click());
-    const head = host.querySelector('[role="dialog"][aria-label="Menu"]')!.firstElementChild!;
-    expect(head.querySelector('a[href="/"]')).not.toBeNull();
-    expect(head.querySelector('button[aria-label="Switch to dark theme"]')).not.toBeNull();
+    const menu = host.querySelector('[role="dialog"][aria-label="Menu"]')!;
+    expect(menu.firstElementChild!.querySelector('a[href="/"]')).not.toBeNull();
+    expect([...menu.lastElementChild!.querySelectorAll("button")].map((el) => el.getAttribute("aria-label"))).toEqual(["Switch to dark theme"]);
   });
 });
 

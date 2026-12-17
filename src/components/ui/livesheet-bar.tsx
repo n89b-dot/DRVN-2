@@ -457,10 +457,9 @@ export function LivesheetBar({
           aria-label="Menu"
         >
           {/* One row at the top: who you are (or the DRVN mark), then the
-              theme and the menu's own way out, so neither is ever below the
-              screen's edge. Close is for a touch screen reader that can't
-              reach the bar's button behind the menu; closing gives focus back
-              to that button (the effect above). */}
+              menu's own way out. Close is for a touch screen reader that
+              can't reach the bar's button behind the menu; closing gives
+              focus back to that button (the effect above). */}
           <div className="navdrawer__head">
             {signedIn && me ? (
               <Link href="/profile" className="navdrawer__me" tabIndex={closed} prefetch={open ? null : false}>
@@ -472,17 +471,6 @@ export function LivesheetBar({
                 <Wordmark />
               </Link>
             )}
-            <button
-              type="button"
-              className="topbar__ico navdrawer__ico"
-              onClick={toggleTheme}
-              aria-pressed={night}
-              aria-label={night ? "Switch to light theme" : "Switch to dark theme"}
-              title={night ? "Dark theme" : "Light theme"}
-              tabIndex={closed}
-            >
-              <Icon name={night ? "sun" : "moon"} className="h-6 w-6" />
-            </button>
             <button type="button" className="topbar__ico navdrawer__ico" onClick={() => setOpen(false)} aria-label="Close the menu" tabIndex={closed}>
               <Icon name="close" className="h-6 w-6" />
             </button>
@@ -541,22 +529,32 @@ export function LivesheetBar({
             })}
           </nav>
 
-          {signedIn && (
-            <div className="navdrawer__foot">
-              {/* Signing out used to live only at the bottom of Settings; it
-                  says the same words here. */}
+          {/* The foot never scrolls (the list above it does), so the theme,
+              and Sign out when signed in, are always on screen. The moon is
+              the members' only theme control (DESIGN.md), the same button as
+              the bar's on a desktop. List a part is in the bar at the bottom,
+              so it is not here. */}
+          <div className="navdrawer__foot">
+            {signedIn && (
               <form action="/logout" method="post">
+                {/* Settings says the same words. */}
                 <button type="submit" className="navrow navrow--quiet" tabIndex={closed}>
                   <span className="navrow__label">Sign out</span>
                 </button>
               </form>
-              {/* List a part is also in the bar at the bottom, so on a short
-                  screen this is what goes below the edge. */}
-              <ButtonLink href={SELL_HREF} variant="live" className="navdrawer__cta" tabIndex={closed}>
-                List a part
-              </ButtonLink>
-            </div>
-          )}
+            )}
+            <button
+              type="button"
+              className="topbar__ico navdrawer__ico"
+              onClick={toggleTheme}
+              aria-pressed={night}
+              aria-label={night ? "Switch to light theme" : "Switch to dark theme"}
+              title={night ? "Dark theme" : "Light theme"}
+              tabIndex={closed}
+            >
+              <Icon name={night ? "sun" : "moon"} className="h-6 w-6" />
+            </button>
+          </div>
         </div>
       </div>
     </>

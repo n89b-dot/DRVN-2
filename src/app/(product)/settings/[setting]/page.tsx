@@ -1,4 +1,3 @@
-import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
@@ -26,6 +25,5 @@ export default async function SettingPage({ params }: { params: Promise<{ settin
   // say so.
   const noChat = data.agentChatMessages.ok && data.agentChatMessages.value === 0;
   if ((setting === "agent" && !data.agent) || (setting === "agent-chat" && noChat)) redirect("/settings");
-  const night = (await cookies()).get("ls-theme")?.value === "night";
-  return <SettingsView data={data} open={setting} show="detail" night={night} />;
+  return <SettingsView data={data} open={setting} show="detail" />;
 }

@@ -1,4 +1,4 @@
-import { SettingGroup, SettingRow, ThemeSetting } from "@/components/ui";
+import { SettingGroup, SettingRow } from "@/components/ui";
 import { deletionStatusNotice } from "@/lib/account-deletion-status";
 import { prefsSummary } from "@/lib/notification-prefs";
 import { savedCardName } from "@/lib/payments/card-brand";
@@ -63,7 +63,7 @@ export function settingValues(data: SettingsData): Partial<Record<SettingKey | "
  * people come here rarely, so the list is read at a glance and a tap opens
  * the one thing. `open` marks the row open beside the list.
  */
-export function SettingsList({ data, open, night = false }: { data: SettingsData; open: SettingKey | null; night?: boolean }) {
+export function SettingsList({ data, open }: { data: SettingsData; open: SettingKey | null }) {
   const v = settingValues(data);
   const row = (key: SettingKey) => (
     <SettingRow key={key} title={SETTING_TITLES[key]} value={v[key]} href={`/settings/${key}`} current={open === key} />
@@ -84,11 +84,6 @@ export function SettingsList({ data, open, night = false }: { data: SettingsData
       </SettingGroup>
       <SettingGroup label="Buying">{row("cards")}</SettingGroup>
       <SettingGroup label="Notices">{row("notifications")}</SettingGroup>
-      {/* The same switch as the bar's and the phone menu's, kept only in
-          this browser's cookie. */}
-      <SettingGroup label="Appearance">
-        <SettingRow title="Theme" value="This browser" control={<ThemeSetting initialNight={night} />} />
-      </SettingGroup>
       <SettingGroup label="Privacy">
         {row("analytics")}
         {row("blocked")}

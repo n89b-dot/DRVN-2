@@ -163,7 +163,6 @@ import * as SwitchRow from "./switch-row.examples";
 import * as TextArea from "./text-area.examples";
 import * as TextField from "./text-field.examples";
 import * as TextLink from "./text-link.examples";
-import * as ThemeSetting from "./theme-setting.examples";
 import * as ThreadDivider from "./thread-divider.examples";
 import * as ThreadEvent from "./thread-event.examples";
 import * as TileHead from "./tile-head.examples";
@@ -339,7 +338,6 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   TextArea,
   TextField,
   TextLink,
-  ThemeSetting,
   ThreadDivider,
   ThreadEvent,
   TileHead,

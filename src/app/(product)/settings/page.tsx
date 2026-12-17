@@ -1,4 +1,3 @@
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
@@ -28,8 +27,7 @@ export default async function SettingsPage({
     // done or still waiting on the other link.
     changed === "email" ? emailChangeNotice(supabase) : null,
   ]);
-  const night = (await cookies()).get("ls-theme")?.value === "night";
-  return <SettingsView data={data} open="account" show="list" notice={notice} night={night} />;
+  return <SettingsView data={data} open="account" show="list" notice={notice} />;
 }
 
 async function emailChangeNotice(

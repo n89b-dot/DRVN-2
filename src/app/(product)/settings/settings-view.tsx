@@ -143,15 +143,12 @@ export function SettingsView({
   open,
   show,
   notice,
-  night = false,
 }: {
   data: SettingsData;
   open: SettingKey;
   /** `list`: /settings, the list on a phone. `detail`: /settings/{key}. */
   show: "list" | "detail";
   notice?: { done: boolean; title: string; body: string } | null;
-  /** The theme cookie's answer, for the Appearance row's first draw. */
-  night?: boolean;
 }) {
   const title = SETTING_TITLES[open];
   return (
@@ -168,7 +165,7 @@ export function SettingsView({
         paneLabel={title}
         back={{ href: "/settings", label: "Settings" }}
         head={<PageHead task title="Settings." titleAs={show === "detail" ? "p" : "h1"} />}
-        inbox={<SettingsList data={data} open={open} night={night} />}
+        inbox={<SettingsList data={data} open={open} />}
       >
         <div className="grid gap-4">
           <Statement as={show === "detail" ? "h1" : "h2"} size="s">
