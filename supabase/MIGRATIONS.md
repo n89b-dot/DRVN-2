@@ -49,6 +49,22 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 21 — a case can't close or reopen while its refund is on its way
+
+`20261221210000_case_refund_bound.sql`. Adds one column, two functions and two triggers, and restates one function. Changes no row and drops nothing. A refund for a case could be reserved (by the day-10 clock, an accepted offer or staff), and before the card provider answered, the buyer could close the case or staff resolve it for the seller. The refund then still went out against a decision for the seller. A reopened case could also be closed by an earlier case's refund.
+
+- `refund_operations.dispute_opened_at` records the case a refund was reserved under. Trigger `refund_operations_stamp_case` stamps it on insert.
+- `settle_refund_operation` closes the case only when the order is still in that case.
+- Trigger `orders_case_refund_close_guard` (`private.guard_case_refund_close`) works under the order's row lock. While a refund on the order is on its way, it refuses a close without a refund (`closed_by_buyer`, `admin_resolved`) and an admin reopening. This holds for every path.
+
+`supabase/tests/case_close_refund_guard.sql` covers it, including two sessions: a buyer's close waiting on the day-10 clock's reservation is refused once the reservation commits.
+
+**Order with the app:** either order. Both closing actions already show the database's message.
+
+| File | Applied to |
+| --- | --- |
+| `20261221210000_case_refund_bound.sql` | not applied |
+
 ## December 21 — a guest's delivery name stays in the order's delivery details
 
 `20261221200000_guest_name_private.sql`. Restates two functions. Changes no row and drops nothing. Guest checkout used to make the new account with the delivery name as its full name. `handle_new_user` copied it into the public profile, `snapshot_order_parties` copied that into `orders.buyer_label`, which the seller reads before payment, and checkout also wrote it into the profile directly. The app now gives a guest account no name and no longer writes one. In the database, an account marked `drvn_guest` gets no profile name whatever its metadata says, and an order whose buyer is an unclaimed guest is labelled `Guest buyer`. The seller reads the delivery name through `order_delivery_details` once the order is paid, like any other delivery detail. A member's own name still labels their orders. `supabase/tests/guest_name_private_guard.sql` covers it.

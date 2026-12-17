@@ -116,17 +116,22 @@ begin
       refunded_at = now(),
       status = case when v_op.purpose = 'late_capture' then o.status when v_fully then 'refunded'
                     when v_op.resolve_dispute and o.status = 'disputed'
+                         and o.disputed_at is not distinct from v_op.dispute_opened_at
                       then coalesce(v_order.pre_dispute_status, 'delivered')
                     else o.status end,
       cancelled_at = case when v_fully then now() else o.cancelled_at end,
       cancel_reason = case when v_fully then left(v_op.reason, 500) else o.cancel_reason end,
       dispute_resolved_at = case when v_op.resolve_dispute and o.status = 'disputed'
+                         and o.disputed_at is not distinct from v_op.dispute_opened_at
                                  then now() else o.dispute_resolved_at end,
       refund_offer_cents = case when v_op.resolve_dispute and o.status = 'disputed'
+                         and o.disputed_at is not distinct from v_op.dispute_opened_at
                                 then null else o.refund_offer_cents end,
       refund_offered_at = case when v_op.resolve_dispute and o.status = 'disputed'
+                         and o.disputed_at is not distinct from v_op.dispute_opened_at
                                then null else o.refund_offered_at end,
       dispute_outcome = case when v_op.resolve_dispute and o.status = 'disputed'
+                         and o.disputed_at is not distinct from v_op.dispute_opened_at
                              then v_op.dispute_outcome else o.dispute_outcome end
   where o.id = v_op.order_id;
 

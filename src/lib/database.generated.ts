@@ -4816,6 +4816,7 @@ export type Database = {
           attempts: number
           created_at: string
           currency: string
+          dispute_opened_at: string | null
           dispute_outcome: string | null
           effects_completed_at: string | null
           external: boolean
@@ -4863,6 +4864,7 @@ export type Database = {
           attempts?: number
           created_at?: string
           currency: string
+          dispute_opened_at?: string | null
           dispute_outcome?: string | null
           effects_completed_at?: string | null
           external?: boolean
@@ -4910,6 +4912,7 @@ export type Database = {
           attempts?: number
           created_at?: string
           currency?: string
+          dispute_opened_at?: string | null
           dispute_outcome?: string | null
           effects_completed_at?: string | null
           external?: boolean
