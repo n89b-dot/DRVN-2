@@ -17,6 +17,7 @@ vi.mock("./stripe", () => ({
 
 import {
   applyAccountUpdate,
+  applyAccountUpdatedEvent,
   applyChargeRefund,
   applyDisputeEvent,
   applyRefundLifecycleEvent,
@@ -29,7 +30,7 @@ type QueryResult = { data: unknown; error: unknown };
 
 function query(result: QueryResult) {
   const builder: Record<string, unknown> = {};
-  for (const method of ["select", "insert", "upsert", "update", "eq", "in", "is"]) {
+  for (const method of ["select", "insert", "upsert", "update", "eq", "in", "is", "limit"]) {
     builder[method] = vi.fn(() => builder);
   }
   builder.maybeSingle = vi.fn(async () => result);
@@ -369,6 +370,27 @@ describe("webhook persistence failures", () => {
     await expect(
       markRequiresAction(admin as never, { id: "pi_1" } as Stripe.PaymentIntent)
     ).rejects.toThrow("requires-action transition failed; retry required");
+  });
+
+  it("stores the account as Stripe has it now, not the event's older copy (Round 9, 6)", async () => {
+    const admin = adminWith({ data: [{ id: "seller_1" }], error: null }, { data: [], error: null });
+    const retrieve = vi.fn(async () => ({ id: "acct_1", payouts_enabled: true, details_submitted: true }) as Stripe.Account);
+    await expect(
+      applyAccountUpdatedEvent(admin as never, { id: "acct_1", payouts_enabled: false } as Stripe.Account, retrieve)
+    ).resolves.toBe("committed");
+    expect(retrieve).toHaveBeenCalledWith("acct_1");
+    const sync = admin.from.mock.results[0].value as Record<string, ReturnType<typeof vi.fn>>;
+    expect(sync.update).toHaveBeenCalledWith(expect.objectContaining({ payouts_enabled: true }));
+  });
+
+  it("retries an account of ours Stripe won't show, and ignores one that was never ours", async () => {
+    const unreadable = vi.fn(async () => {
+      throw new Error("timeout");
+    });
+    const ours = adminWith({ data: [{ id: "seller_1" }], error: null });
+    await expect(applyAccountUpdatedEvent(ours as never, { id: "acct_1" } as Stripe.Account, unreadable)).resolves.toBe("retry");
+    const stranger = adminWith({ data: [], error: null });
+    await expect(applyAccountUpdatedEvent(stranger as never, { id: "acct_x" } as Stripe.Account, unreadable)).resolves.toBe("irrelevant");
   });
 
   it("does not acknowledge a failed account capability sync", async () => {

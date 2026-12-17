@@ -520,7 +520,40 @@ export async function markRequiresAction(
   return existing.every((payment) => payment.status !== "pending") ? "committed" : "retry";
 }
 
-/** `account.updated` — Stripe's word on whether the seller is payable. */
+/**
+ * `account.updated`: the event says an account changed; what is stored is
+ * the account as Stripe has it now (Round 9). Events can arrive out of order
+ * or late, so an older one could otherwise turn a payable seller's payouts
+ * back off. An account Stripe won't show is retried while it is ours, and
+ * ignored when it never was.
+ */
+export async function applyAccountUpdatedEvent(
+  admin: Admin,
+  eventAccount: Stripe.Account,
+  retrieve: (accountId: string) => Promise<Stripe.Account> = (id) => stripeClient().accounts.retrieve(id)
+): Promise<"committed" | "retry" | "irrelevant"> {
+  let account: Stripe.Account;
+  try {
+    account = await retrieve(eventAccount.id);
+  } catch (error) {
+    if (eventAccount.metadata?.user_id) return "retry";
+    const { data: ours, error: lookupError } = await admin
+      .from("profiles")
+      .select("id")
+      .eq("stripe_account_id", eventAccount.id)
+      .limit(1);
+    if (lookupError) persistenceFailure("account owner lookup failed", { account: eventAccount.id, lookupError });
+    if (ours?.length) {
+      reportError("[settlement] connected account could not be read", { account: eventAccount.id, error });
+      return "retry";
+    }
+    return "irrelevant";
+  }
+  return applyAccountUpdate(admin, account);
+}
+
+/** Stores Stripe's word on whether the seller is payable, from an account
+ *  read from Stripe (applyAccountUpdatedEvent, connect-refresh.ts). */
 export async function applyAccountUpdate(
   admin: Admin,
   account: Stripe.Account
@@ -648,7 +681,7 @@ export async function dispatchStripeEvent(
     case "charge.dispute.closed":
       return applyJournaledDispute(admin, event, event.data.object as Stripe.Dispute, true, () => applyDisputeEvent(admin, event.data.object as Stripe.Dispute, true));
     case "account.updated":
-      return applyAccountUpdate(admin, event.data.object as Stripe.Account);
+      return applyAccountUpdatedEvent(admin, event.data.object as Stripe.Account);
     default:
       return "irrelevant";
   }

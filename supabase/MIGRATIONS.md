@@ -59,6 +59,16 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 | --- | --- |
 | `20261220150000_release_uncreated_payment.sql` | not applied |
 
+## December 20 — a seller Stripe says is payable keeps their sale
+
+`20261220145000_payout_deadline_recheck.sql`. Adds one function. Changes no row and drops nothing. The payout deadline cancelled a claimed sale from the stored `payouts_enabled`, which an older Stripe account event could have set false after a newer one set it true. The app now stores the account as Stripe has it now on every `account.updated`, and the deadline pass reads the seller's account from Stripe again before each deadline refund. When Stripe says payouts are on, the pass stores that and calls `public.release_payout_deadline_claim`, which lets the order go (it can be dispatched again) under the claim's own locks (profile, listings, order), only while payouts are on as stored, the claim is unsettled, the order is still paid, and no deadline refund was ever reserved for it. `supabase/tests/payout_deadline_recheck_guard.sql` covers it.
+
+**Order with the app:** migration first. The new deadline pass calls the function before any refund.
+
+| File | Applied to |
+| --- | --- |
+| `20261220145000_payout_deadline_recheck.sql` | not applied |
+
 ## December 20 — changing how a listing ships ends its live offers
 
 `20261220140000_shipping_change_ends_offers.sql`. Changes no row. Widens `offers_ended_reason_check` to allow `shipping_changed`, adds one trigger and its function, restates two functions. Opening an offer was refused on a DRVN Shipping listing, but an existing offer stayed live when the seller switched its listing to DRVN Shipping, and accepting it went to checkout with no carrier charge.
