@@ -10,11 +10,15 @@ import { ogFonts, shareImageOptions } from "@/lib/fonts/og";
 
 import { CarShare, DrvnShare, PartShare, ProfileShare, SHARE_SIZE } from "./cards";
 
+const LONG_CAR = "2004 Mercedes-Benz E 55 AMG Estate 4MATIC with the Designo Edition package";
+
 const CARDS = {
   part: <PartShare title="Akrapovič Slip-On Line titanium exhaust" label="For sale" price="$2,150" seller="Marisol Apex" photo={null} />,
   sold: <PartShare title="Set of four BBS centre caps" label="Sold" price="" seller="Rui Matsuda" photo={null} />,
   car: <CarShare title="2019 Alfa Romeo Giulia Quadrifoglio" photo={null} />,
   profile: <ProfileShare name="Marisol Apex" handle="@apexmarisol" initials="MA" avatar={null} cars={["2024 Lotus Emira", "2004 Honda S2000"]} />,
+  // A car longer than a line: it wraps over the two lines, never cut mid-word.
+  profileLong: <ProfileShare name="Marisol Apex" handle="@apexmarisol" initials="MA" avatar={null} cars={[LONG_CAR, "2004 Honda S2000"]} />,
   drvn: <DrvnShare />,
 };
 
@@ -58,4 +62,15 @@ describe("the share images (Tuner 7.3e)", () => {
     expect([...new Set(fonts.map((font) => font.weight))].sort()).toEqual([400, 500, 600]);
     expect(await shareImageOptions(SHARE_SIZE)).toMatchObject({ fonts });
   });
+
+  it("lets a long first car wrap over the two lines it has, never on one line cut at the edge", () => {
+    const html = renderToStaticMarkup(CARDS.profileLong);
+    const first = html.match(/<span style="([^"]*)">2004 Mercedes-Benz[^<]*<\/span>/);
+    expect(first?.[1]).toBeDefined();
+    expect(first?.[1]).not.toMatch(/white-space:\s*nowrap/);
+    expect(first?.[1]).toMatch(/line-clamp:\s*2/);
+    // Later cars stay whole, with an ellipsis if one is longer than the line.
+    expect(html).toMatch(/white-space:nowrap;overflow:hidden;text-overflow:ellipsis[^"]*">· 2004 Honda S2000/);
+  });
 });
+

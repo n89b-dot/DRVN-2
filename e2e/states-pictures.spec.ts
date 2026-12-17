@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { expect, test, type Browser, type Page, type TestInfo } from "@playwright/test";
 
 import { assertAccessible } from "./accessibility";
@@ -16,6 +17,9 @@ import { cleanupFixtureUser, fixtureAdmin } from "./fixtures";
  *     so these are drawn from /docs/components, where every example of
  *     SkeletonPage, SkeletonTable and PageProblem is drawn with the real
  *     component (global-error runs without the stylesheet and has none).
+ *   - share-*: the four share images (7.3e) as the app serves them: a part
+ *     and a car with no photo and a long name, a member with that car, and
+ *     DRVN's own.
  */
 
 function failure(error: unknown): string {
@@ -102,6 +106,63 @@ test.describe("loading, error and not-found pictures (7.3f)", () => {
       await cleanupFixtureUser(member);
     }
     expect(failures, "every view's pictures").toEqual([]);
+  });
+
+  test("the four share images, with no photo and a long name (7.3e)", async ({ request }, testInfo) => {
+    test.skip(process.env.E2E_TEST_PROJECT_REF !== "local-drvn-remediation", "The part, car and member need fixtures on the isolated local stack");
+    test.setTimeout(300_000);
+    const baseURL = String(testInfo.project.use.baseURL);
+    const admin = fixtureAdmin();
+    const token = randomUUID().slice(0, 8);
+    const created = await admin.auth.admin.createUser({ email: `e2e-share-pictures-${randomUUID()}@drvn.test`, password: `Share-pictures-${randomUUID()}!`, email_confirm: true });
+    if (created.error || !created.data.user) throw created.error ?? new Error("Missing share-pictures user");
+    const member = created.data.user.id;
+    const username = `share${token}`;
+    const slug = `share-pictures-${token}`;
+    const failures: string[] = [];
+    try {
+      await admin.from("profiles").update({ username, display_name: "Rui Matsuda" }).eq("id", member).throwOnError();
+      await admin
+        .from("cars")
+        .insert({ owner_id: member, slug, year: 2004, make: "Mercedes-Benz", model: "E 55 AMG Estate 4MATIC with the Designo Edition package", is_public: true })
+        .throwOnError();
+      const listing = await admin
+        .from("listings")
+        .insert({
+          seller_id: member,
+          title: "Akrapovič Evolution Line titanium exhaust with carbon tailpipes for the 2004 Mercedes-Benz E 55 AMG Estate",
+          category: "performance",
+          price_cents: 215000,
+          shipping_cents: 0,
+          currency: "USD",
+          status: "active",
+        })
+        .select("id")
+        .single()
+        .throwOnError();
+      const IMAGES = [
+        { name: "share-part", path: `/listings/${listing.data!.id}/opengraph-image` },
+        { name: "share-car", path: `/cars/${slug}/opengraph-image` },
+        { name: "share-member", path: `/u/${username}/opengraph-image` },
+        { name: "share-drvn", path: "/opengraph-image" },
+      ];
+      mkdirSync("test-results/design/states", { recursive: true });
+      for (const image of IMAGES) {
+        try {
+          const response = await request.get(`${baseURL}${image.path}`);
+          expect(response.status(), image.path).toBe(200);
+          expect(response.headers()["content-type"], image.path).toContain("image/png");
+          const file = `test-results/design/states/${image.name}.png`;
+          writeFileSync(file, await response.body());
+          await testInfo.attach(image.name, { path: file, contentType: "image/png" });
+        } catch (error) {
+          failures.push(`${image.name}: ${failure(error)}`);
+        }
+      }
+    } finally {
+      await cleanupFixtureUser(member);
+    }
+    expect(failures, "every share image").toEqual([]);
   });
 
   test("loading and error states from their examples, at 390 and 1440, light and dark (7.3f)", async ({ browser }, testInfo) => {

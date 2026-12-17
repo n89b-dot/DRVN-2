@@ -126,12 +126,24 @@ export function ProfileShare({ name, handle, initials, avatar, cars }: { name: s
           <div style={{ display: "flex", fontSize: 26, color: C.ink3 }}>{handle}</div>
           {cars.length ? (
             // Two lines at most: the first car in ink, the rest in the second tone.
+            // A long first car wraps over both lines and ends "…", never cut
+            // mid-word. Each later car stays whole: one that doesn't fit on
+            // the second line drops to a third, which is hidden.
             <div style={{ display: "flex", flexWrap: "wrap", fontSize: 30, lineHeight: 1.25, maxHeight: 76, overflow: "hidden", fontWeight: 600, letterSpacing: -0.5, marginTop: 12 }}>
-              {cars.map((car, index) => (
-                <span key={`${car}-${index}`} style={{ color: index === 0 ? C.ink : C.tone, whiteSpace: "nowrap", marginRight: 10 }}>
-                  {index === 0 ? car : `· ${car}`}
-                </span>
-              ))}
+              {cars.map((car, index) =>
+                index === 0 ? (
+                  <span key={`${car}-${index}`} style={{ color: C.ink, maxWidth: "100%", marginRight: 10, ...clamp(2) }}>
+                    {car}
+                  </span>
+                ) : (
+                  <span
+                    key={`${car}-${index}`}
+                    style={{ color: C.tone, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%", marginRight: 10 }}
+                  >
+                    {`· ${car}`}
+                  </span>
+                )
+              )}
             </div>
           ) : null}
         </div>
