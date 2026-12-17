@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { Button, FieldError, TextField } from "@/components/ui";
+import { Button, FieldError, RowMeta, TextField } from "@/components/ui";
+import { dayTimeSaid } from "@/lib/format";
 
 /** What the operator checks with the new member before confirming it (N136). */
 function AwaitingConfirmation({ factorId, enrolledAt }: { factorId: string; enrolledAt?: string }) {
@@ -9,7 +10,7 @@ function AwaitingConfirmation({ factorId, enrolledAt }: { factorId: string; enro
     <p className="mb-2">Your authenticator is set up. Before the console opens, the operator who added you has to confirm it with you, by phone or in person.</p>
     <p className="mb-2">Read them this reference:</p>
     <p className="my-2 break-all"><code>{factorId}</code></p>
-    {enrolledAt && <p className="text-label text-dim">Set up {new Date(enrolledAt).toLocaleString()}</p>}
+    {enrolledAt && <RowMeta>Set up {dayTimeSaid(enrolledAt)}</RowMeta>}
     <p className="mt-2">If you didn&apos;t set this one up, tell the operator: someone else has your password.</p>
   </div>;
 }
@@ -68,7 +69,7 @@ export function AdminVerifyForm({ factorId, next = "/admin", awaitingConfirmatio
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={enrollment.qr_code} width={220} height={220} alt="Scan with your authenticator app" />
       <p className="my-2 break-all">Manual setup key: <code>{enrollment.secret}</code></p>
-      <p>Save this key in your password manager for recovery.</p>
+      <RowMeta>Save this key in your password manager for recovery.</RowMeta>
     </div>}
     {factor && <form action={verify} className="grid gap-4">
       <TextField id="admin-code" label="Authenticator code" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" required placeholder="000000" className="!max-w-none" error={error || undefined} />
