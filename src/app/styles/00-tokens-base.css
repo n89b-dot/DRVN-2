@@ -369,6 +369,16 @@ body {
 .chatbox__input:focus-visible {
   outline: none;
 }
+/* A part card's title is clamped to its lines, and the clamp hides what
+   runs outside it, the link's ring too: the ring goes round the whole card
+   instead, the thing the link opens. */
+.partcard__title a:focus-visible {
+  outline: none;
+}
+.partcard:has(.partcard__title a:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
 /* Text and boxes that only a script can focus (a failure message, a heading
    a panel opens on, a section a form sends you back to) are not controls, so
    they draw no ring: focus goes there for screen readers. Links, buttons,
