@@ -494,7 +494,7 @@ export default async function ListingPage({
               )}
             </div>
             <div data-testid="asking-price" className="mt-1">
-              <Readout cents={listing.price_cents} size="l" />
+              <Readout cents={listing.price_cents} size="2xl" />
             </div>
             {/* Shipping before the buttons, so the total is known before
                 anything is pressed. */}
