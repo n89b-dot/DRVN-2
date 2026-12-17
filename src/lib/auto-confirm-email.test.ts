@@ -18,7 +18,7 @@ const row = (overrides: Partial<Row> = {}): Row => ({
 
 function adminFor(rows: Row[], accounts: Record<string, Account | null>, payoutAt: string | null = "2026-10-14T09:30:00.000Z") {
   const updates: Array<{ orderId: string; fields: Record<string, unknown> }> = [];
-  const metadata: Array<{ userId: string; value: unknown; payout?: unknown }> = [];
+  const metadata: Array<{ userId: string; value: unknown; reportBy?: unknown; payout?: unknown }> = [];
   const asked: unknown[] = [];
   const events: string[] = [];
   const query: Record<string, unknown> = {};
