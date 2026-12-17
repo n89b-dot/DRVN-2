@@ -82,7 +82,7 @@ motion:
 
 # Tuner, the DRVN design system
 
-> **Approved by Neil, 15 December 2026.** The app is being moved onto this system; the order of work is in `docs/plans/2026-12-tuner-build.md`. Until a page has moved, it still shows the older "Livesheet" look. Where `docs/site/` and this file disagree about design, this file wins.
+> **Approved by Neil, 15 December 2026.** The app is on this system. Where `docs/site/` and this file disagree about design, this file wins.
 
 **Black is what you have chosen. Grey is everything else. One red needle shows where you are.**
 

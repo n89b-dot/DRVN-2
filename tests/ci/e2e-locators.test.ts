@@ -7,9 +7,8 @@ import { describe, expect, it } from "vitest";
  * Browser tests find things the way a person does: by role and accessible
  * name, by label or text, and by `data-testid` only where none of those can
  * say which element is meant. A style name is not a way to find anything:
- * the Tuner build (docs/plans/2026-12-tuner-build.md, row 1.7) changes or
- * removes most of them, and a test that leans on one breaks with the look,
- * not with the behaviour.
+ * a change of look renames or removes it, and a test that leans on one
+ * breaks with the look, not with the behaviour.
  *
  * Refused in e2e/: a class selector (`.order`, `main section.deck`) handed to
  * `locator`, `querySelector(All)`, `$`/`$$`, `$eval`/`$$eval`,

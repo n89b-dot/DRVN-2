@@ -26,8 +26,7 @@ inferences* (potential fitment matches — never presented as verified).
   soon after delivery (`settlement_settings`; `docs/decisions/payout-hold.md`),
   refunds via a durable state machine. Separate
   charges and transfers; the platform account is merchant of record.
-- **Design system** — Tuner, described in `DESIGN.md`; the app is being moved onto it
-  from "Livesheet" (`docs/plans/2026-12-tuner-build.md`). Components are listed in
+- **Design system** — Tuner, described in `DESIGN.md`. Components are listed in
   `src/components/registry.ts`; the stylesheet is split by recipe family in `src/app/styles/`, tokens in
   `00-tokens-base.css`, imported in order by `src/app/globals.css`;
   primitives in `src/components/ui/`. Internal design microsite at `/docs`

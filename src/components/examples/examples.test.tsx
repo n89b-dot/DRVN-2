@@ -12,8 +12,8 @@ import { exampleFileName, examplesOf, type ExampleModule } from "./types";
 
 /**
  * Every shared component has an example, and every example draws the real
- * component (row 1.4 of docs/plans/2026-12-tuner-build.md). `/docs/components`
- * draws the whole board from these files, so this is what keeps it complete.
+ * component. `/docs/components` draws the whole board from these files, so
+ * this is what keeps it complete.
  */
 
 vi.mock("next/navigation", () => ({

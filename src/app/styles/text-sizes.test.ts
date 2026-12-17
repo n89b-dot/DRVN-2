@@ -6,8 +6,7 @@ import { describe, expect, it } from "vitest";
 
 /**
  * Every text size comes from one list: the `--text-*` sizes in
- * 00-tokens-base.css, named for DESIGN.md's jobs (row 1.6 of
- * docs/plans/2026-12-tuner-build.md). A stylesheet rule names its size,
+ * 00-tokens-base.css, named for DESIGN.md's jobs. A stylesheet rule names its size,
  * `font-size: var(--text-label)`; it never types one, `font-size: 12px`.
  * So the Tuner type pass changes a job's size in one place. Page markup
  * names its size the same way, `text-label`; Tailwind's own sizes and the
