@@ -213,13 +213,14 @@ test.describe("orders pictures (7.1a, 7.1b)", () => {
       failures.push(`guest checkout: ${failure(error)}`);
     }
 
-    type View = { name: string; path: string; as: Awaited<ReturnType<typeof session>> | null; words: string[] };
+    type View = { name: string; path: string; as: Awaited<ReturnType<typeof session>> | null; words: string[]; absent?: string[] };
     const VIEWS: View[] = [
       { name: "orders-purchases", path: "/orders?view=purchases", as: sessions.buyer, words: ["Pending", "Paid", "Shipped", "Late", "Disputed", "Refunded", "Completed"] },
       { name: "orders-sales", path: "/orders?view=sales", as: sessions.seller, words: ["Paid", "Shipped", "Late", "Disputed", "Refunded", "Completed"] },
       { name: "offers-made", path: "/offers?role=made", as: sessions.buyer, words: ["Open", "Countered", "Declined"] },
       { name: "order-placed", path: "/order-placed?placed=1", as: guest, words: [] },
-      { name: "order-placed-processing", path: "/order-placed?processing=1", as: guest, words: [] },
+      // While the payment settles it says the total, not what was paid.
+      { name: "order-placed-processing", path: "/order-placed?processing=1", as: guest, words: ["Total"], absent: ["You paid"] },
     ];
 
     for (const view of VIEWS) {
@@ -239,6 +240,7 @@ test.describe("orders pictures (7.1a, 7.1b)", () => {
               const main = page.locator("main");
               await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
               for (const word of view.words) await expect(main.getByText(word, { exact: true }).first()).toBeVisible();
+              for (const word of view.absent ?? []) await expect(main.getByText(word, { exact: true })).toHaveCount(0);
               expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
               if (width === 1440) await assertAccessible(page, `${view.path} (${theme})`);
               await shoot(page, `test-results/design/orders/${view.name}-${width}-${theme}.png`, `${view.name}, ${width}px, ${theme}`, testInfo);
