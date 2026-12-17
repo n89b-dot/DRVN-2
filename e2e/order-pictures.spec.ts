@@ -203,6 +203,14 @@ test.describe("order pictures (7.1c)", () => {
                 expect(black.y, `${state.black} comes before Message`).toBeLessThanOrEqual(grey.y);
               }
 
+              // The steps sit at least 16px under the last button above them
+              // (Message the seller or buyer), never touching it.
+              const steps = top.getByRole("list", { name: "Where this order is" });
+              if (await steps.count()) {
+                const [list, last] = [(await steps.boundingBox())!, (await message.boundingBox())!];
+                expect(list.y - (last.y + last.height), "the space between Message and the steps").toBeGreaterThanOrEqual(16);
+              }
+
               // The buyer's return: Carrier and Tracking number are in the
               // picture, drawn white on their grey block, not the block's grey.
               if (state.name === "buyer-return") {
