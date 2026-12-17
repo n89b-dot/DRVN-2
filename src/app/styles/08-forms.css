@@ -1352,9 +1352,13 @@
     color: inherit;
   }
   /* Until the form is ready (its fieldset is disabled while it hydrates),
-     the choices read as waiting, not as chosen and dead. */
+     the choices read as waiting, not as chosen and dead. A chosen one keeps
+     its light words: grey on its black was 3.3:1, and it showed whenever the
+     black arrived before the form was ready (an imported draft's choices). */
   .choice:has(> .choice__input:disabled) {
     cursor: default;
+  }
+  .choice:not(.is-on):has(> .choice__input:disabled) {
     color: var(--ink-3);
   }
   .choicegroup__more {
