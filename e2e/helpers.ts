@@ -312,14 +312,24 @@ export async function expectSettledWithin(page: Page, width: number, what: strin
   if (last <= width) return;
   const wide = await page.evaluate((w) => {
     const out: string[] = [];
+    // Measured on the page, not the window: a focused field can leave the
+    // page scrolled sideways. Inside a box that scrolls or clips, nothing
+    // widens the page.
+    const right = (el: Element) => el.getBoundingClientRect().right + window.scrollX;
+    const clipped = (el: Element) => {
+      for (let up = el.parentElement; up && up !== document.body; up = up.parentElement) {
+        if (getComputedStyle(up).overflowX !== "visible") return true;
+      }
+      return false;
+    };
     for (const el of document.querySelectorAll("body *")) {
       const r = el.getBoundingClientRect();
-      if (r.width > 0 && r.right > w + 1 && !(el.parentElement && el.parentElement.getBoundingClientRect().right > w + 1)) {
+      if (r.width > 0 && right(el) > w + 1 && !(el.parentElement && right(el.parentElement) > w + 1) && !clipped(el)) {
         const name = el.getAttribute("aria-label") ?? el.getAttribute("data-testid") ?? (el.textContent ?? "").trim().slice(0, 40);
-        out.push(`${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""} "${name}" (right ${Math.round(r.right)}px, ${Math.round(r.width)}px wide)`);
+        out.push(`${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""} "${name}" (right ${Math.round(right(el))}px, ${Math.round(r.width)}px wide)`);
       }
     }
     return out.slice(0, 8);
   }, width);
-  expect(last, `${what} is ${last}px wide at ${width}px; what sticks out: ${wide.join("; ") || "nothing measurable"}`).toBeLessThanOrEqual(width);
+  expect(last, `${what} is ${last}px wide at ${width}px; what sticks out: ${wide.join("; ") || "no element: a moved or animated one left the page wide"}`).toBeLessThanOrEqual(width);
 }

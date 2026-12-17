@@ -38,6 +38,12 @@ export function ChosenPiece({ remember }: { remember?: string }) {
 
     let frame = 0;
     let first = true;
+    // The row's own width changed (a window narrowed, a phone turned): the
+    // piece moves to the chosen one's new place at once. Only a new choice
+    // slides; a slide across a shrinking row also left the page wider than
+    // the screen (Chrome kept the slide's path as scrollable width).
+    let resized = false;
+    let rowWidth = row.clientWidth;
 
     const place = () => {
       frame = 0;
@@ -62,10 +68,19 @@ export function ChosenPiece({ remember }: { remember?: string }) {
           void piece.offsetWidth;
           piece.classList.add("is-live");
         }
+      } else if (resized) {
+        piece.classList.remove("is-live");
       } else if (!piece.classList.contains("is-live")) {
         piece.classList.add("is-live");
       }
       setPlace(piece, to);
+      if (resized) {
+        resized = false;
+        // Read once so the new place is taken without a slide, then the
+        // next choice slides again.
+        void piece.offsetWidth;
+        piece.classList.add("is-live");
+      }
       // The piece takes the chosen one's corners: a pill in a row of pills,
       // a rounded tile in a grid of tiles (FilterGroup `tiles`).
       const corners = getComputedStyle(on).borderRadius;
@@ -91,7 +106,16 @@ export function ChosenPiece({ remember }: { remember?: string }) {
       attributeFilter: ["aria-selected", "aria-current", "aria-pressed", "class"],
     });
     // Absent in some test environments; the piece still follows the choice.
-    const sizes = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(soon);
+    const sizes =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(() => {
+            if (row.clientWidth !== rowWidth) {
+              rowWidth = row.clientWidth;
+              resized = true;
+            }
+            soon();
+          });
     sizes?.observe(row);
     for (const child of row.children) if (child !== piece) sizes?.observe(child);
 
