@@ -161,7 +161,8 @@ export default async function OrderPlacedPage({
       {/* What it came to, said once, with its parts under it. Nothing here is
           black: the next thing is in the guest's email, not on this page. */}
       <Block reveal className="mt-4">
-        <SectionLabel className="block">You paid</SectionLabel>
+        {/* "You paid" once the payment is confirmed; until then it isn't true yet. */}
+        <SectionLabel className="block">{stillSettling ? "Total" : "You paid"}</SectionLabel>
         <Readout cents={total} size="m" />
         <div className="mt-4">
           <SummaryLine label="Parts" value={formatPrice(parts)} />
