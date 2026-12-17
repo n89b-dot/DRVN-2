@@ -94,7 +94,10 @@ describe("front door (Tuner 6.5)", () => {
       expect(index, text).toBeGreaterThan(-1);
       return index;
     };
-    const intro = at("Shop parts for what you drive.");
+    const intro = at("Shop parts for what you drive");
+    // The pitch leads with fit and buyer protection (F-1, round 9, 13).
+    expect(html).toMatch(/Shop parts for what you drive, and every order is covered by <a[^>]*href="\/protection"[^>]*>buyer protection<\/a>\./);
+    expect(at("buyer protection</a>.")).toBeLessThan(at("Shop all parts"));
     expect(at("Shop all parts")).toBeGreaterThan(intro);
     expect(at('aria-label="Categories"')).toBeGreaterThan(at("Shop all parts"));
     expect(at('id="door-drive"')).toBeGreaterThan(at('aria-label="Categories"'));
