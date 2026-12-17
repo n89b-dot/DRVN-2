@@ -420,7 +420,7 @@ test("Flow E — return for refund: item travels back before money", async ({ br
   // awaiting the buyer's shipment.
   await seller.goto(orderPath);
   await clickUntil(seller, /ask for the item back/i, () =>
-    seller.getByText(/awaiting shipment/i).first().isVisible()
+    seller.getByText(/to be sent back/i).first().isVisible()
   );
 
   // Buyer: prepaid label (stub, seller-responsible) — the return shipment
@@ -437,7 +437,7 @@ test("Flow E — return for refund: item travels back before money", async ({ br
       .first()
       .isVisible()
       .catch(() => false));
-    return panelGone && (await buyer.getByText(/in transit/i).first().isVisible());
+    return panelGone && (await buyer.getByText(/on its way back/i).first().isVisible());
   });
 
   // Seller: it's back — the agreed refund (item + original shipping = the

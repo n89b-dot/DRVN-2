@@ -262,8 +262,25 @@
     gap: 24px;
   }
   .formsec__body > .field,
-  .formsec__body > .field--row > .field {
+  .formsec__body > .field--row > .field,
+  .fieldset > .field,
+  .fieldset > .field--row > .field {
     margin-bottom: 0;
+  }
+  /* A named set of fields outside a FormSection (checkout's "Where it
+     ships"): 16px under its name and 16px between fields, rows included,
+     decided here and not per field. */
+  .fieldset {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .fieldset > legend {
+    margin-bottom: 16px;
+    padding: 0;
   }
   @media (max-width: 900px) {
     .formsec {
@@ -320,6 +337,10 @@
     transition:
       background var(--t-fade-out) var(--ease-fade),
       box-shadow var(--t-fade-out) var(--ease-fade);
+  }
+  /* On a grey (quiet) block, white like a plain field there. */
+  .tile--deep .ctl__prefix {
+    background: var(--raised);
   }
   .ctl__prefix span {
     font-family: var(--sans);

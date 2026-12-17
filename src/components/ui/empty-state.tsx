@@ -28,7 +28,9 @@ export function EmptyState({
 }: {
   /** What is missing, as an icon. None: no mark. */
   icon?: IconName;
-  title: ReactNode;
+  /** Leave it out where the page's own heading already says it (an empty
+   *  cart's "Your cart is empty."). */
+  title?: ReactNode;
   /** The page's whole content is this empty state: drawn taller, to hold the page. */
   hero?: boolean;
   /** Body copy — rendered inside the `<p>`. */
@@ -44,7 +46,7 @@ export function EmptyState({
           <Icon name={icon} className="h-6 w-6" />
         </span>
       )}
-      <h3>{title}</h3>
+      {title != null && <h3>{title}</h3>}
       {children && <p>{children}</p>}
       {action}
     </>

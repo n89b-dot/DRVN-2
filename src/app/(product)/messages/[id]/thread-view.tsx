@@ -17,7 +17,7 @@ import type { DealEvent } from "@/features/commerce/deals";
 import { LiveConversation } from "@/features/commerce/live-messages";
 import { OfferDecision, offerWaitsOnReader } from "@/features/commerce/offer-decision";
 import { timeSaid } from "@/lib/format";
-import { dayKeyIn, validTimeZone, VIEWER_TZ_COOKIE } from "@/lib/viewer-timezone";
+import { dayKeyIn, validTimeZone } from "@/lib/viewer-timezone";
 
 export type LiveOffer = {
   id: string;
@@ -121,16 +121,13 @@ export function ThreadView({
   // An offer waiting on this member's decision is the view's black button.
   const decisionWaiting = liveOffers.some(offerWaitsOnReader);
   // RR-13: hydrate in the zone the server rendered in, then switch to the
-  // reader's real zone — and remember it, so the next server render uses it.
+  // reader's real zone. The member frame remembers it for the next server
+  // render (../../reader-time-zone.tsx).
   const timeZone = useSyncExternalStore(
     noSubscription,
     () => validTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone) ?? initialTimeZone,
     () => initialTimeZone,
   );
-  useEffect(() => {
-    if (timeZone === initialTimeZone) return;
-    document.cookie = `${VIEWER_TZ_COOKIE}=${encodeURIComponent(timeZone)}; path=/; max-age=31536000; samesite=lax`;
-  }, [timeZone, initialTimeZone]);
   const timeline = useMemo(
     () => buildTimeline({ messages, events, me, otherName, dayOf: (iso) => dayKeyIn(iso, timeZone) }),
     [messages, events, me, otherName, timeZone],

@@ -19,8 +19,8 @@ import {
   RowTitle,
   SectionLabel,
   SplitView,
+  Statement,
   TextLink,
-  TileHead,
 } from "@/components/ui";
 import {
   loadCartSummary,
@@ -35,7 +35,13 @@ import { paymentsAreLive } from "@/lib/payments/provider";
 import { createClient } from "@/lib/supabase/server";
 
 import { CheckoutSteps } from "./checkout-steps";
-import { CheckoutHeadlineTotal, CheckoutTotalRows, CheckoutTotalsProvider } from "./checkout-totals-context";
+import {
+  CheckoutHeadline,
+  CheckoutHeadlineLabel,
+  CheckoutHeadlineTotal,
+  CheckoutTotalRows,
+  CheckoutTotalsProvider,
+} from "./checkout-totals-context";
 
 export const metadata = { title: "Checkout - DRVN" };
 
@@ -88,10 +94,10 @@ export default async function CheckoutPage({
   return (
     <PageFrame width="wide" className="pb-10">
       <PageHead reveal task>
-        <SectionLabel
-
-        >Secure checkout · {cart.lines.length} part{cart.lines.length === 1 ? "" : "s"}</SectionLabel>
-        <h1>Nearly yours.</h1>
+        <SectionLabel>
+          Secure checkout · {cart.lines.length} part{cart.lines.length === 1 ? "" : "s"}
+        </SectionLabel>
+        <Statement>Nearly yours.</Statement>
       </PageHead>
 
       {/* A restarted checkout reserved its parts but stopped before payment
@@ -111,23 +117,10 @@ export default async function CheckoutPage({
       <SplitView
         aside={
             <aside className="max-lg:hidden" aria-label="Order summary">
-              <Block reveal quiet className="lg:sticky lg:top-20">
-                <TileHead label="Order summary" />
-                <RowList>
-                  {cart.lines.map((line) => (
-                    <ObjectRow
-                      key={line.id}
-                      media={{ src: line.coverUrl ?? undefined, alt: line.title }}
-                      actions={<b>{formatPrice(line.priceCents)}</b>}
-                    >
-                      <span className="min-w-0">
-                        <RowTitle as="span" className="block truncate">{line.title}</RowTitle>
-                        <RowMeta as="span" className="block">From {line.sellerName}</RowMeta>
-                      </span>
-                    </ObjectRow>
-                  ))}
-                </RowList>
-                <div className="mt-3">
+              <Block reveal className="lg:sticky lg:top-20">
+                {/* The total once, with its parts under it, then the lines. */}
+                <CheckoutHeadline />
+                <div className="mt-4">
                   <CheckoutTotalRows goodsCents={cart.goodsCents} />
                 </div>
                 {cart.sellerCount > 1 && (
@@ -136,6 +129,21 @@ export default async function CheckoutPage({
                     separate orders — one payment.
                   </Note>
                 )}
+                <RowList className="mt-4">
+                  {cart.lines.map((line) => (
+                    <ObjectRow
+                      key={line.id}
+                      className="cartline"
+                      media={{ src: line.coverUrl ?? undefined, alt: line.title }}
+                      actions={<b>{formatPrice(line.priceCents)}</b>}
+                    >
+                      <span className="min-w-0">
+                        <RowTitle as="span" className="cartline__name">{line.title}</RowTitle>
+                        <RowMeta as="span" className="block">From {line.sellerName}</RowMeta>
+                      </span>
+                    </ObjectRow>
+                  ))}
+                </RowList>
                 <PaymentModeNotice live={paymentsAreLive()} />
                 <FieldHint className="mt-3">
                   By placing this order you agree to DRVN&apos;s{" "}
@@ -161,15 +169,16 @@ export default async function CheckoutPage({
               total stays permanently on screen while shipping is entered, the
               full contents stay one tap away, and the authoritative final
               review remains the one inside CheckoutSteps at the payment step. */}
-          <Block reveal quiet className="mb-4 lg:hidden">
+          <Block reveal className="mb-4 lg:hidden">
             <details className="ordersum">
               <summary className="ordersum__line">
                 <span className="min-w-0">
-                  <SectionLabel className="block">Order total</SectionLabel>
+                  <SectionLabel className="block">
+                    <CheckoutHeadlineLabel />
+                  </SectionLabel>
                   <CheckoutHeadlineTotal className="ordersum__total" />
                 </span>
                 <span className="ordersum__meta">
-                  {cart.lines.length} part{cart.lines.length === 1 ? "" : "s"}
                   <span className="ordersum__toggle">
                     <span className="ordersum__more">View order details</span>
                     <span className="ordersum__less">Hide order details</span>
