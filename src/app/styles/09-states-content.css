@@ -50,11 +50,11 @@
   .undrawn .btn:not(.btn--live, .btn--ghost):hover {
     background: var(--raised);
   }
-  /* 404 — recovery under the page head: search first, then the two doors. */
+  /* 404: under the statement (PageProblem's actions), search first on a
+     phone, then Shop parts. */
   .notfound__actions {
     display: grid;
     gap: 16px;
-    margin-top: 24px;
     max-width: 560px;
   }
   .notfound__search {
@@ -71,6 +71,30 @@
     .notfound__search {
       display: none;
     }
+  }
+
+  /* A page with nothing to show (PageProblem): the reference under the
+     line, then the one way on. */
+  .pageproblem__ref {
+    margin-top: 12px;
+    font-size: var(--text-small-13);
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .pageproblem__actions {
+    margin-top: 24px;
+  }
+  .pageproblem__box {
+    max-width: 720px;
+  }
+  .pageproblem__text {
+    color: var(--ink);
+  }
+  .pageproblem__box .pageproblem__ref {
+    margin-top: 8px;
+  }
+  .pageproblem__box .pageproblem__actions {
+    margin-top: 16px;
   }
 
   /* ghost rows — the shape of rows that don't exist yet */

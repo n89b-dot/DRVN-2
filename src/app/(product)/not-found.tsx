@@ -1,28 +1,28 @@
-
-import { ButtonLink, EmptyState, PageFrame } from "@/components/ui";
+import { ButtonLink, PageFrame, PageProblem } from "@/components/ui";
 
 export const metadata = { title: "Not found - DRVN" };
 
+/** A member's 404: an order, offer or message that isn't there or isn't
+ *  theirs, and the agent while it is off. It says so without accusing, and
+ *  the one way on is their orders (Tuner 7.3f). */
 export default function ProductNotFound() {
   return (
-    <PageFrame>
-      <EmptyState
-        title="Not yours to see"
-        hero
+    <PageFrame className="pb-16">
+      <PageProblem
+        eyebrow="404"
+        statement={
+          <>
+            <strong>Not here,</strong> or not yours.
+          </>
+        }
         action={
-          <div className="mt-4 flex flex-wrap justify-center gap-3">
-            <ButtonLink variant="live" href="/home">
-              Home
-            </ButtonLink>
-            <ButtonLink variant="ghost" href="/orders">
-              Your orders
-            </ButtonLink>
-          </div>
+          <ButtonLink variant="live" href="/orders">
+            Your orders
+          </ButtonLink>
         }
       >
-        This page doesn&apos;t exist, or it belongs to someone else — orders, listings and
-        garage pages are only visible to the people on them.
-      </EmptyState>
+        This page doesn&apos;t exist, or it belongs to someone else. Orders, offers and messages are only seen by the people on them.
+      </PageProblem>
     </PageFrame>
   );
 }

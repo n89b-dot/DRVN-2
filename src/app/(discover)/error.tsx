@@ -1,53 +1,41 @@
 "use client";
 
-import { useEffect } from "react";
+import { Button, PageFrame, PageProblem } from "@/components/ui";
+import { useReportedError } from "@/lib/report-route-error";
 
-import { Alert, Button, ButtonLink, PageFrame } from "@/components/ui";
-
-
+/**
+ * The error page for the public pages: the marketplace, a part, a car, a profile, the cart. It says what happened
+ * and offers one way on (Tuner 7.3f).
+ */
 export default function GroupError({
   error,
   retry,
 }: {
   error: Error & { digest?: string };
-  /** Re-fetches and re-renders the segment (Next 16.3) — `reset` only
-   *  re-rendered, which can't recover from a failed server read. */
+  /** Re-fetches and re-renders the segment (Next 16.3): `reset` only re-rendered, which can't recover from a failed server read. */
   retry: () => void;
 }) {
-  useEffect(() => {
-    console.error("[route-error]", error);
-    // Server-relayed Sentry capture — the DSN never ships to the browser.
-    void fetch("/api/monitoring", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        message: error.message,
-        stack: error.stack,
-        digest: error.digest,
-        path: window.location.pathname,
-      }),
-    }).catch(() => {});
-  }, [error]);
+  useReportedError(error);
 
   return (
     <PageFrame>
-      <Alert ico="⚠" title="Something went wrong" role="alert">
-        This page failed to load. It&apos;s been logged.
-        {error.digest && (
+      <PageProblem
+        alert
+        eyebrow="Something failed"
+        statement={
           <>
-            {" "}
-            <span className="mono text-dim">ref {error.digest}</span>
+            This page <strong>didn&apos;t load.</strong>
           </>
-        )}
-      </Alert>
-      <div className="mt-5 flex flex-wrap gap-3">
-        <Button variant="live" onClick={() => retry()}>
-          Try again
-        </Button>
-        <ButtonLink href="/marketplace" variant="ghost">
-          Back to the marketplace
-        </ButtonLink>
-      </div>
+        }
+        reference={error.digest}
+        action={
+          <Button variant="live" type="button" onClick={() => retry()}>
+            Try again
+          </Button>
+        }
+      >
+        A read failed on our side, so nothing is shown rather than something that might be wrong. It&apos;s been logged, and trying again usually sorts it.
+      </PageProblem>
     </PageFrame>
   );
 }

@@ -1,27 +1,36 @@
-import { ButtonLink, PageFrame, PageHead, SuggestingSearchField } from "@/components/ui";
+import { ButtonLink, PageFrame, PageProblem, SuggestingSearchField } from "@/components/ui";
 
 export const metadata = { title: "Not found - DRVN" };
 
-/** Discovery-scoped 404: keeps the shell, leads with search, then the
- *  Marketplace — the same designed page as the root 404, not the dashed
- *  empty plate (that recipe is for empty collections inside a page). */
+/** The public pages' 404 (a part, a car, a profile): keeps the shell, says
+ *  there is nothing here, and offers the search (on a phone; wider, the bar
+ *  has it) and Shop parts (Tuner 7.3f). */
 export default function DiscoverNotFound() {
   return (
     <PageFrame className="pb-16">
-      <PageHead
+      <PageProblem
         eyebrow="404"
-        title="Nothing at this address."
-        sub="This car, part or profile isn't around — it may have sold, been taken down, or never existed. Search for what you were after."
-      >
-        <div className="notfound__actions">
-          <form action="/marketplace" role="search" data-parts-search className="notfound__search">
-            <SuggestingSearchField label="Search parts" placeholder="Search parts" endpoint="/api/search/suggest" />
-          </form>
-          <div className="flex flex-wrap gap-3">
-            <ButtonLink href="/marketplace" variant="live">Shop parts</ButtonLink>
+        statement={
+          <>
+            <strong>Nothing</strong> at this address.
+          </>
+        }
+        action={
+          <div className="notfound__actions">
+            <form action="/marketplace" role="search" data-parts-search className="notfound__search">
+              <SuggestingSearchField label="Search parts" placeholder="Search parts" endpoint="/api/search/suggest" />
+            </form>
+            <div className="flex flex-wrap gap-3">
+              <ButtonLink href="/marketplace" variant="live">
+                Shop parts
+              </ButtonLink>
+            </div>
           </div>
-        </div>
-      </PageHead>
+        }
+      >
+        That part, car or profile isn&apos;t here: it may have sold or been taken down. Search for the part you were after.
+      </PageProblem>
     </PageFrame>
   );
 }
+

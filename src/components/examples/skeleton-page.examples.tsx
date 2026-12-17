@@ -9,11 +9,26 @@ export default {
 } satisfies ExampleMeta;
 
 export const Default: Example = {
-  name: "Named for the page",
-  render: () => <SkeletonPage label="Loading orders" />,
+  name: "A list",
+  render: () => <SkeletonPage label="Loading your orders" />,
 };
 
-export const Short: Example = {
-  name: "Two rows",
-  render: () => <SkeletonPage label="Loading messages" rows={2} />,
+export const Order: Example = {
+  name: "An order",
+  render: () => <SkeletonPage label="Loading your order" shape="order" />,
+};
+
+export const Cards: Example = {
+  name: "Cars, three across",
+  render: () => <SkeletonPage label="Loading your garage" shape="cards" />,
+};
+
+export const Profile: Example = {
+  name: "A profile",
+  render: () => <SkeletonPage label="Loading the profile" shape="profile" />,
+};
+
+export const Form: Example = {
+  name: "A form",
+  render: () => <SkeletonPage label="Loading the form" shape="form" />,
 };

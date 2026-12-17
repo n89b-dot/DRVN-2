@@ -1,4 +1,3 @@
-import { SectionLabel } from "./section-label";
 import { Block } from "./block";
 /**
  * Loading skeletons using the `.ghostrow` / `.gbar` / `.gbox` language that
@@ -105,42 +104,204 @@ export function SkeletonPdp() {
   );
 }
 
-/** Console placeholder — microlabel plus ledger-shaped ghost rows. */
-export function SkeletonLedger({ rows = 6 }: { rows?: number }) {
+/** A bar: `w` its width, `h` a taller one, `pill` a button's shape. */
+function Bar({ w, h, pill = false, quiet = false, className }: { w: string; h?: string; pill?: boolean; quiet?: boolean; className?: string }) {
+  return <span className={`gbar block ${quiet ? "gbar--sm" : ""} ${h ?? ""} ${pill ? "!rounded-[var(--radius-pill)]" : ""} ${className ?? ""}`} style={{ width: w }} />;
+}
+
+/** The page's head while it loads: its small label, the statement in one or
+ *  two lines, as tall as the page's own. */
+function HeadGhost({ lines = 2 }: { lines?: 1 | 2 }) {
+  return (
+    <div className="mb-6 grid gap-3">
+      <Bar w="min(180px, 40%)" quiet />
+      <Bar w="min(560px, 85%)" h="!h-8" />
+      {lines === 2 ? <Bar w="min(380px, 60%)" h="!h-8" /> : null}
+    </div>
+  );
+}
+
+/** One polite announcement naming what is coming, rather than skeleton noise. */
+function Announce({ label }: { label: string }) {
+  return (
+    <p role="status" aria-live="polite" className="sr-only">
+      {label}…
+    </p>
+  );
+}
+
+/** The console's tables while they load: the head, then ghost rows. No wrap:
+ *  the console frame gives it. */
+export function SkeletonTable({ label = "Loading", rows = 6 }: { label?: string; rows?: number }) {
   return (
     <>
-      <p role="status" aria-live="polite" className="sr-only">
-        Loading…
-      </p>
-      <header className="pagehead is-loading" aria-hidden="true">
-        <SectionLabel>Loading…</SectionLabel>
-        <span className="gbar mt-3 !h-8 !w-[35%]" />
-      </header>
+      <Announce label={label} />
+      <div className="is-loading" aria-hidden="true">
+        <HeadGhost lines={1} />
+      </div>
       <SkeletonRows rows={rows} />
     </>
   );
 }
 
-/** Page-level placeholder: a heading block plus rows. */
+/** What a loading page is shaped like (Tuner 7.3f): rows (a list), an
+ *  order (the top block with its buttons, then two columns of blocks), cards
+ *  (the garage's cars, three across), a profile (a round photo and name, the
+ *  tabs, the cards) and a form (labelled fields in a block, then pills). */
+export type SkeletonShape = "rows" | "order" | "cards" | "profile" | "form";
+
+function OrderGhost() {
+  return (
+    <>
+      <HeadGhost />
+      <Block className="mb-4 grid gap-4">
+        <div className="flex items-start justify-between gap-6">
+          <div className="grid flex-1 gap-3">
+            <Bar w="72px" quiet />
+            <Bar w="min(520px, 90%)" h="!h-10" />
+            <Bar w="min(360px, 70%)" h="!h-10" />
+          </div>
+          <div className="hidden gap-2 min-[768px]:grid">
+            <span className="gbox block !h-16 !w-[120px]" />
+            <Bar w="160px" quiet />
+          </div>
+        </div>
+        <div className="flex gap-2">
+          <Bar w="200px" h="!h-10" pill />
+          <Bar w="168px" h="!h-10" pill quiet />
+        </div>
+        <Bar w="100%" h="!h-[2px]" quiet />
+      </Block>
+      <div className="grid gap-4 min-[901px]:grid-cols-[minmax(0,1fr)_minmax(0,384px)]">
+        <div className="grid content-start gap-4">
+          <Block className="grid gap-4">
+            <Bar w="96px" quiet />
+            <div className="flex items-center gap-4">
+              <span className="gbox block !h-[72px] !w-24" />
+              <div className="grid flex-1 gap-3">
+                <Bar w="80%" />
+                <Bar w="50%" quiet />
+              </div>
+            </div>
+          </Block>
+          <Block className="grid gap-3">
+            <Bar w="120px" quiet />
+            <Bar w="85%" />
+            <Bar w="70%" quiet />
+          </Block>
+        </div>
+        <div className="grid content-start gap-4">
+          <Block className="grid gap-3">
+            <Bar w="80px" quiet />
+            <Bar w="160px" h="!h-10" />
+            <Bar w="100%" />
+            <Bar w="100%" />
+            <Bar w="70%" quiet />
+          </Block>
+          <Block className="grid gap-3">
+            <Bar w="64px" quiet />
+            <Bar w="60%" quiet />
+          </Block>
+        </div>
+      </div>
+    </>
+  );
+}
+
+/** Cards with a 4:3 photo and two lines under it, `across` wide from 768px. */
+function CardsGhost({ count, across }: { count: number; across: 3 | 4 }) {
+  return (
+    <div className={`grid grid-cols-1 gap-5 min-[560px]:grid-cols-2 ${across === 3 ? "min-[1024px]:grid-cols-3" : "min-[1024px]:grid-cols-4"}`}>
+      {Array.from({ length: count }, (_, i) => (
+        <div key={i} className={`grid gap-3 ${i >= 2 ? "max-[559px]:hidden" : ""}`}>
+          <span className="gbox block aspect-[4/3] !h-auto !w-full !rounded-[var(--radius-photo)]" />
+          <Bar w="80%" />
+          <Bar w="50%" quiet />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ProfileGhost() {
+  return (
+    <>
+      <div className="mb-6 flex items-center gap-5">
+        <span className="gbox block !h-20 !w-20 shrink-0 !rounded-full min-[768px]:!h-[88px] min-[768px]:!w-[88px]" />
+        <div className="grid flex-1 gap-3">
+          <Bar w="min(320px, 80%)" h="!h-8" />
+          <Bar w="min(220px, 55%)" quiet />
+        </div>
+      </div>
+      <div className="mb-6 flex gap-2">
+        <Bar w="96px" h="!h-10" pill />
+        <Bar w="120px" h="!h-10" pill quiet />
+      </div>
+      <CardsGhost count={4} across={4} />
+    </>
+  );
+}
+
+function FormGhost() {
+  return (
+    <div className="grid max-w-[720px] gap-4">
+      <div className="mb-2 grid gap-3">
+        <Bar w="min(420px, 80%)" h="!h-8" />
+        <Bar w="min(300px, 60%)" quiet />
+      </div>
+      <Block className="grid gap-3">
+        <Bar w="140px" quiet />
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="grid gap-3">
+            <Bar w="120px" quiet />
+            <span className="gbox block !h-12 !w-full" />
+          </div>
+        ))}
+      </Block>
+      <Block className="grid gap-3">
+        <Bar w="110px" quiet />
+        <div className="flex gap-2">
+          <Bar w="88px" h="!h-10" pill />
+          <Bar w="88px" h="!h-10" pill />
+          <Bar w="88px" h="!h-10" pill />
+        </div>
+      </Block>
+    </div>
+  );
+}
+
+/** A page while it loads, in its own shape, so it resolves without a jolt.
+ *  `label` names what is coming ("Loading your order"); it is read out, not
+ *  shown. */
 export function SkeletonPage({
   label = "Loading",
+  shape = "rows",
   rows = 5,
 }: {
   label?: string;
+  shape?: SkeletonShape;
   rows?: number;
 }) {
   return (
     <div className="wrap">
-      {/* One polite announcement rather than a stream of skeleton noise. */}
-      <p role="status" aria-live="polite" className="sr-only">
-        {label}…
-      </p>
-      <header className="pagehead is-loading" aria-hidden="true">
-        <SectionLabel>{label}…</SectionLabel>
-        <span className="gbar mt-3 !h-8 !w-[60%]" />
-        <span className="gbar gbar--sm mt-3 !w-[40%]" />
-      </header>
-      <SkeletonRows rows={rows} />
+      <Announce label={label} />
+      <div className="is-loading" aria-hidden="true">
+        {shape === "order" ? (
+          <OrderGhost />
+        ) : shape === "cards" ? (
+          <>
+            <HeadGhost lines={1} />
+            <CardsGhost count={3} across={3} />
+          </>
+        ) : shape === "profile" ? (
+          <ProfileGhost />
+        ) : shape === "form" ? (
+          <FormGhost />
+        ) : (
+          <HeadGhost />
+        )}
+      </div>
+      {shape === "rows" ? <SkeletonRows rows={rows} /> : null}
     </div>
   );
 }

@@ -88,6 +88,7 @@ export { TileHead } from "./tile-head";
 export { SectionLabel, AttentionText, type SectionLabelVariant } from "./section-label";
 export { TextLink, Disclosure, type TextLinkProps, type TextLinkTone } from "./text-link";
 export { EmptyState, DangerPanel } from "./empty-state";
+export { PageProblem } from "./page-problem";
 export { Note } from "./note";
 export { FactText } from "./fact-text";
 export { FactLine, type LineFact } from "./fact-line";
@@ -132,6 +133,7 @@ export {
   SkeletonRows,
   SkeletonCardGrid,
   SkeletonPdp,
-  SkeletonLedger,
+  SkeletonTable,
   SkeletonPage,
+  type SkeletonShape,
 } from "./skeleton";
