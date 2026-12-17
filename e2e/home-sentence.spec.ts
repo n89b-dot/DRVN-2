@@ -12,7 +12,7 @@ import { assertIsolatedTestTarget } from "../tests/support/test-target";
  * first and the server's after. It keeps the same two lines for All parts,
  * each car, Following, every kind, and a car with a kind, with a count, with
  * none and when there is nothing, at 360, 390, 430, 768 and 1440 wide, for a
- * name as long as "2022 BMW M4 Competition", so the band of cars below never
+ * name as long as "2013 Hyundai Genesis Coupe", so the band of cars below never
  * moves. Each tap is recorded every frame: the heading's words and where the
  * band is. Every kind and every part type is measured for overflow at the
  * narrowest. Runs in all three browser engines.
@@ -20,15 +20,15 @@ import { assertIsolatedTestTarget } from "../tests/support/test-target";
 assertIsolatedTestTarget({ url: process.env.NEXT_PUBLIC_SUPABASE_URL, projectRef: process.env.E2E_TEST_PROJECT_REF });
 const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
 const stamp = randomUUID().slice(0, 6);
-// A make of this test's own, as short as "BMW", so no other test's
+// A make of this test's own, as long as "Hyundai", so no other test's
 // catalogue rows are touched.
-const make = `X${stamp.slice(0, 2)}`;
+const make = `Hy${stamp.slice(0, 5)}`;
 const password = "home-sentence-fixture-only";
 const email = `home-sentence-${stamp}@example.test`;
 const made = { member: "", seller: "", make: 0, models: [] as number[] };
-// The long one is as long as "2022 BMW M4 Competition".
+// The long one is as long as "2013 Hyundai Genesis Coupe".
 const short = `2003 ${make} M3`;
-const long = `2022 ${make} M4 Competition`;
+const long = `2013 ${make} Genesis Coupe`;
 
 test.beforeAll(async () => {
   const user = await admin.auth.admin.createUser({ email, password, email_confirm: true });
@@ -42,7 +42,7 @@ test.beforeAll(async () => {
   made.make = makeRow.data.id;
   for (const [slug, model, year, parts] of [
     [`m3-${stamp}`, "M3", 2003, 4],
-    [`m4-${stamp}`, "M4 Competition", 2022, 1],
+    [`genesis-${stamp}`, "Genesis Coupe", 2013, 1],
   ] as const) {
     const modelRow = await admin.from("catalog_models").insert({ make_id: made.make, name: model }).select("id").single().throwOnError();
     made.models.push(modelRow.data.id);
@@ -124,14 +124,15 @@ const settled = (page: Page) =>
 
 const kinds = (page: Page) => page.getByRole("group", { name: "What kind of part" });
 
-/** The six kinds, by their full names and the one word a narrow bar uses. */
+/** The six kinds: their full names, the one word a narrow bar uses, and
+ *  how the sentence says it ("Brake parts"). */
 const KINDS = [
-  { slug: "performance", label: "Performance", short: "Performance" },
-  { slug: "engine", label: "Engine", short: "Engine" },
-  { slug: "exterior-body", label: "Exterior & Body", short: "Exterior" },
-  { slug: "interior-lighting", label: "Interior & Lighting", short: "Interior" },
-  { slug: "brakes-suspension", label: "Brakes & Suspension", short: "Brakes" },
-  { slug: "wheels-tires", label: "Wheels & Tires", short: "Wheels" },
+  { slug: "performance", label: "Performance", short: "Performance", word: "Performance" },
+  { slug: "engine", label: "Engine", short: "Engine", word: "Engine" },
+  { slug: "exterior-body", label: "Exterior & Body", short: "Exterior", word: "Exterior" },
+  { slug: "interior-lighting", label: "Interior & Lighting", short: "Interior", word: "Interior" },
+  { slug: "brakes-suspension", label: "Brakes & Suspension", short: "Brakes", word: "Brake" },
+  { slug: "wheels-tires", label: "Wheels & Tires", short: "Wheels", word: "Wheel" },
 ];
 
 /** Every frame from now: the heading's words, where the band is on the
@@ -191,9 +192,9 @@ for (const width of [360, 390, 430, 768, 1440]) {
       const start = await bandTop(page);
       const engine = KINDS[1];
       const forLong = (kind: (typeof KINDS)[number]) =>
-        kind === engine ? new RegExp(`^1 Engine part for your ${escape(long)}$`) : new RegExp(`^No ${escape(kind.label)} parts yet for your ${escape(long)}$`);
+        kind === engine ? new RegExp(`^1 Engine part for your ${escape(long)}$`) : new RegExp(`^No ${escape(kind.word)} parts for your ${escape(long)}$`);
       // Whatever else the shared test database holds for a kind.
-      const forSale = (kind: (typeof KINDS)[number]) => new RegExp(`^(?:${escape(kind.label)} parts for sale|No ${escape(kind.label)} parts for sale right now)$`);
+      const forSale = (kind: (typeof KINDS)[number]) => new RegExp(`^(?:${escape(kind.word)} parts for sale|No ${escape(kind.word)} parts for sale right now)$`);
       const steps: [Tap, RegExp][] = [
         [{ where: "whose", name: short, final: /./ }, new RegExp(`^4 parts for your ${escape(short)}$`)],
         [{ where: "whose", name: long, final: /./ }, new RegExp(`^1 part for your ${escape(long)}$`)],
@@ -247,7 +248,7 @@ test("no kind or part type runs off a 360-wide phone, for the long name (round 9
   try {
     for (const category of CATEGORIES) {
       for (const sub of [null, ...category.subcategories.map((s) => s.slug)]) {
-        const query = new URLSearchParams({ whose: `car:m4-${stamp}`, cat: category.slug, ...(sub ? { sub } : {}) });
+        const query = new URLSearchParams({ whose: `car:genesis-${stamp}`, cat: category.slug, ...(sub ? { sub } : {}) });
         await page.goto(`/home?${query}`);
         const heading = page.getByRole("heading", { level: 1 });
         await expect(heading).toContainText(long);

@@ -1211,6 +1211,8 @@ a.cartbtn:hover {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
     padding-top: var(--space-6);
+    /* The sentence is sized to this column (--text-statement-s-fit). */
+    container-type: inline-size;
   }
   .wallhead__ask {
     color: var(--ink-2);
@@ -1271,11 +1273,11 @@ a.cartbtn:hover {
     }
   }
   /* To 900px Clear stands in the bar (wallbar__clear), so the first line has
-     the whole width, and the sentence is sized to the screen, so a kind's
-     count ("50+ Brakes & Suspension parts") fills no more than its line and
-     "for your 2022 BMW M4 Competition" no more than the second (round 9). A
-     longer name, or a part type, may take another line; what is below then
-     slides, once. */
+     the whole width, and the sentence is sized to its column, so "99+
+     Performance parts for your" fills no more than its line and a name as
+     long as "2013 Hyundai Genesis Coupe" no more than the second (round 9).
+     A longer name, or a part type, may take another line; what is below
+     then slides, once. */
   @media (max-width: 900px) {
     .wallhead .wallhead__said {
       font-size: var(--text-statement-s-fit);
@@ -1306,7 +1308,7 @@ a.cartbtn:hover {
     }
   }
   /* From 1200px the lead is 64; beside the side menu Home's sentence is
-     sized to the screen up to it, so a car's full name and Clear keep to the
+     sized to its column up to it, so a car's full name and Clear keep to the
      second line (round 9). */
   @media (min-width: 1200px) {
     .wallhead .wallhead__said {

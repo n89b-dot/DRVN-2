@@ -39,6 +39,7 @@ import {
 import type { VehicleSummary } from "@/components/ui/vehicle-card";
 import {
   ALL_PARTS,
+  KIND_SHORT,
   historyMode,
   sentenceLines,
   unseen,
@@ -339,16 +340,6 @@ function WhoseButton({ cars }: { cars: VehicleSummary[] }) {
   );
 }
 
-/** A category's name where the row is short of room: one word. */
-const SHORT: Record<string, string> = {
-  performance: "Performance",
-  engine: "Engine",
-  "exterior-body": "Exterior",
-  "interior-lighting": "Interior",
-  "brakes-suspension": "Brakes",
-  "wheels-tires": "Wheels",
-};
-
 /**
  * H-15's second and third steps: what kind, then which exactly. One bar that
  * holds at the top as the wall scrolls: whose (once the band has gone), the
@@ -376,7 +367,7 @@ export function WallBar({ cars }: { cars: VehicleSummary[] }) {
                   onClick={() => go({ ...state, cat: chosen ? null : c.slug, sub: null })}
                 >
                   <CategoryShape category={c.slug} className="wallbar__shape" />
-                  <span className="wallbar__short">{SHORT[c.slug] ?? c.label}</span>
+                  <span className="wallbar__short">{KIND_SHORT[c.slug] ?? c.label}</span>
                   <span className="wallbar__full">{c.label}</span>
                   {chosen && <Icon name="close" className="wallbar__x" />}
                 </FilterButton>
@@ -389,7 +380,7 @@ export function WallBar({ cars }: { cars: VehicleSummary[] }) {
                 <Icon name="turn" className="h-5 w-5" />
               </span>
               <FilterButton pressed={!state.sub} onClick={() => go({ ...state, sub: null })}>
-                All {SHORT[category.slug] ?? category.label}
+                All {KIND_SHORT[category.slug] ?? category.label}
               </FilterButton>
               {category.subcategories.map((s) => (
                 <FilterButton key={s.slug} pressed={state.sub === s.slug} onClick={() => go({ ...state, sub: s.slug })}>
