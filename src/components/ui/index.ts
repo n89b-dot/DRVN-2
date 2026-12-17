@@ -89,6 +89,7 @@ export { SectionLabel, AttentionText, type SectionLabelVariant } from "./section
 export { TextLink, Disclosure, type TextLinkProps, type TextLinkTone } from "./text-link";
 export { EmptyState, DangerPanel } from "./empty-state";
 export { Note } from "./note";
+export { Prose } from "./prose";
 export { FactText } from "./fact-text";
 export { FactLine, type LineFact } from "./fact-line";
 export { RowList } from "./row-list";

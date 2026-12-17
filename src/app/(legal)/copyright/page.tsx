@@ -1,8 +1,9 @@
 import Link from "next/link";
 
-import { Alert, DataRow, PageHead } from "@/components/ui";
+import { Alert, DataRow, PageHead, Prose } from "@/components/ui";
 import { COPYRIGHT_AGENT } from "@/lib/legal/copyright-agent";
 
+import { LegalPages } from "../_components/legal-pages";
 import { CopyrightForm } from "./copyright-form";
 
 export const metadata = {
@@ -34,7 +35,7 @@ export default function CopyrightPage() {
         sub="If a listing or photo on DRVN copies your work without permission, tell us here. You don't need an account."
       />
 
-      <div className="prose">
+      <Prose contents foot={<LegalPages current="copyright" />}>
         <h2>What to include</h2>
         <p>A notice we can act on has:</p>
         <ul>
@@ -70,27 +71,22 @@ export default function CopyrightPage() {
         </p>
 
         <h2>Designated agent</h2>
-      </div>
+        {!COPYRIGHT_AGENT.confirmed && (
+          <Alert className="mb-4" title="Agent details not confirmed yet">
+            DRVN hasn&apos;t registered its designated copyright agent yet, so the details below are
+            placeholders, not addresses to write to. Use the form on this page: it reaches the same
+            review queue.
+          </Alert>
+        )}
+        <div>
+          <DataRow label="Agent" value={COPYRIGHT_AGENT.name} />
+          <DataRow label="Postal address" value={COPYRIGHT_AGENT.postalAddress} />
+          <DataRow label="Email" value={COPYRIGHT_AGENT.email} />
+        </div>
 
-      {!COPYRIGHT_AGENT.confirmed && (
-        <Alert className="my-4" title="Agent details not confirmed yet">
-          DRVN hasn&apos;t registered its designated copyright agent yet, so the details below are
-          placeholders, not addresses to write to. Use the form on this page: it reaches the same
-          review queue.
-        </Alert>
-      )}
-      <div className="mb-8">
-        <DataRow label="Agent" value={COPYRIGHT_AGENT.name} />
-        <DataRow label="Postal address" value={COPYRIGHT_AGENT.postalAddress} />
-        <DataRow label="Email" value={COPYRIGHT_AGENT.email} />
-      </div>
-
-      <div className="prose">
         <h2>Send a notice</h2>
-      </div>
-      <div className="mt-4">
         <CopyrightForm />
-      </div>
+      </Prose>
     </>
   );
 }
