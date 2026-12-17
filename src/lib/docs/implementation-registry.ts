@@ -406,7 +406,7 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
       "New route group/section composed almost entirely from existing surfaces and registry components; nav register updated for rail + Index sheet; IA decision recorded here after Mobbin reference review.",
     uxRules: ["Do not duplicate Marketplace browsing.", "Mobile Index sheet must not bloat."],
     decisions: [
-      "IA decision: Marketplace is a plain top-level route (discovery only — the family strip left it entirely); Selling is the collapsible rail group and family — Selling overview / My Listings / Offers / Orders / Payouts. Orders stays one shared surface but homes with Selling, where its operational weight is; buyers keep reaching orders from Home and notifications.",
+      "IA decision: Marketplace is a plain top-level route (discovery only — the family strip left it entirely); Selling is the collapsible rail group and family — Selling overview / My listings / Offers / Orders / Payouts. Orders stays one shared surface but homes with Selling, where its operational weight is; buyers keep reaching orders from Home and notifications.",
       "/selling composes existing capabilities only: needs-you (offers, questions, dispatch), stock tallies, ledger money, payout gating — no new browsing, no duplicated marketplace.",
       "/payouts returned from redirect-stub to a real Selling surface rendering the SAME ledger section Settings embeds (allowlisted share); configuration stays in Settings → Payments.",
       "Mobile: no bottom-nav addition — the Index sheet gained the family as a labeled group, keeping the register one tap deep without bloating it.",

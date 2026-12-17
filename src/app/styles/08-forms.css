@@ -196,6 +196,19 @@
   .menu__opener--round:hover {
     background: var(--canvas-3);
   }
+  /* A grey pill with the chosen words and the chevron: a list's Sort. */
+  .menu__opener--pill {
+    min-height: var(--touch);
+    padding: 8px 16px;
+    gap: 8px;
+    border-radius: var(--radius-pill);
+    background: var(--canvas-2);
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .menu__opener--pill:hover {
+    background: var(--canvas-3);
+  }
   .menu__opener--round:active {
     transform: scale(var(--press-scale));
     transition-duration: var(--t-press);
@@ -553,10 +566,7 @@
   }
   .modrow__col {
     flex: none;
-    font-family: var(--mono);
-    font-size: var(--text-label-11);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    font-size: var(--text-small);
     color: var(--dim);
   }
   .modrow__col--group { width: 160px; }
@@ -808,10 +818,7 @@
     }
     .modrow__rmtext {
       display: inline;
-      font-family: var(--mono);
-      font-size: var(--text-label);
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
+      font-size: var(--text-small);
     }
     .modrow--cols {
       display: none;
@@ -848,10 +855,7 @@
       color: var(--ink);
     }
     .modrow__sumgroup {
-      font-family: var(--mono);
-      font-size: var(--text-label-11);
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
+      font-size: var(--text-small);
       color: var(--dim);
     }
     .modrow__sumgo {
@@ -1216,6 +1220,10 @@
     min-height: 48px;
     padding: 12px 0;
     box-shadow: inset 0 -1px 0 var(--hair);
+  }
+  /* A rule between rows, none under the last. */
+  .switchrow:last-child {
+    box-shadow: none;
   }
   .switchrow__label {
     display: grid;

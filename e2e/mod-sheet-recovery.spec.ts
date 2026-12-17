@@ -71,7 +71,7 @@ test("mod-sheet retry converges after a lost response and keeps adjacent draft e
 
     await page.getByTestId("action-footer").getByRole("button", { name: "Save changes" }).click();
     const bar = page.getByTestId("action-footer");
-    await expect(bar.getByRole("alert")).toContainText("Your lines are still here");
+    await expect(bar.getByRole("alert")).toContainText("What you typed is still here");
     await expect(rows.nth(0).getByLabel("Product")).toHaveValue("Intake");
     await expect(rows.nth(1).getByLabel("Product")).toHaveValue("Coilovers");
 
@@ -92,8 +92,9 @@ test("mod-sheet retry converges after a lost response and keeps adjacent draft e
     await expect(page.getByTestId("action-footer").getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
     await expect(page.getByTestId("action-footer").getByRole("button", { name: "Save changes" })).toBeEnabled();
 
+    // Saving again with nothing new says so, and changes nothing.
     await page.getByTestId("action-footer").getByRole("button", { name: "Save changes" }).click();
-    await expect(page.getByTestId("action-footer").getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
+    await expect(page.getByTestId("action-footer").getByRole("status").filter({ hasText: "Nothing has changed since the last save." })).toBeVisible();
     await expect(page.getByTestId("action-footer").getByRole("button", { name: "Save changes" })).toBeEnabled();
     const replayed = await admin
       .from("mod_items")

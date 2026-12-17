@@ -17,7 +17,9 @@ import {
   PageFrame,
   PageHead,
   RowList,
+  SectionLabel,
   SellingNav,
+  Statement,
   TextLink,
   TileHead,
 } from "@/components/ui";
@@ -112,6 +114,9 @@ export default async function PayoutsPage({
   // Money moves (or, in test mode, would): the next money leads and the
   // totals and the account sit beside the sales.
   const flowing = account.kind === "on" || account.kind === "test" || account.kind === "unknown";
+  // Payouts on but Stripe needs more: the seller's one thing to do, so the
+  // account comes right under what's coming next, above the sales.
+  const accountFirst = account.kind === "on" && account.requirementsDue === true;
 
   const draftsLink =
     (draftCount ?? 0) > 0 ? (
@@ -144,7 +149,12 @@ export default async function PayoutsPage({
     <PageFrame>
       <SellingNav current="payouts" />
 
-      <PageHead eyebrow="Payouts" task title="Where the money" mark="stands." />
+      <PageHead task>
+        <SectionLabel>Payouts</SectionLabel>
+        <Statement>
+          <strong>Where the money</strong> stands.
+        </Statement>
+      </PageHead>
 
       {onboarding === "expired" ? (
         <Alert tone="live" ico="!" title="Your Stripe setup link expired" role="alert" className="mb-4">
@@ -171,8 +181,9 @@ export default async function PayoutsPage({
         {!flowing ? (
           <SetupNext account={account} waitingCents={ledger ? waitingCents : null} count={lines.filter((l) => l.state !== "paid_out").length} />
         ) : ledger ? (
-          <MoneyNext ledger={ledger} timeZone={timeZone} />
+          <MoneyNext ledger={ledger} account={account} timeZone={timeZone} />
         ) : null}
+        {accountFirst && <AccountBlock account={account} />}
 
         {!ledger ? (
           <Block quiet as="section" aria-label="Your earnings">
@@ -187,14 +198,14 @@ export default async function PayoutsPage({
                 Once a buyer pays for one of your parts, it lands here with the fee already worked out.
               </EmptyState>
             </Block>
-            {flowing && <AccountBlock account={account} />}
+            {flowing && !accountFirst && <AccountBlock account={account} />}
           </>
-        ) : flowing ? (
+        ) : flowing && (lines.length > 1 || !accountFirst) ? (
           <Deck layout="split">
             <Lines ledger={ledger} account={account} timeZone={timeZone} covers={covers} />
             <Deck as="div">
               {lines.length > 1 && <Totals ledger={ledger} />}
-              <AccountBlock account={account} />
+              {!accountFirst && <AccountBlock account={account} />}
             </Deck>
           </Deck>
         ) : (
@@ -208,11 +219,14 @@ export default async function PayoutsPage({
 }
 
 /** Money moving: what comes next and when, the rule as the note. */
-function MoneyNext({ ledger, timeZone }: { ledger: SellerLedger; timeZone: string }) {
+function MoneyNext({ ledger, account, timeZone }: { ledger: SellerLedger; account: Account; timeZone: string }) {
   const next = comingNext(ledger.lines, timeZone);
   if (!next) return null;
+  // The account unread: where cleared money goes next isn't known.
   const sentence: ReactNode =
-    next.kind === "cleared" ? (
+    next.kind === "cleared" && account.kind === "unknown" ? (
+      <strong>Cleared.</strong>
+    ) : next.kind === "cleared" ? (
       <>
         <strong>Cleared,</strong> on its way to Stripe.
       </>
@@ -283,7 +297,7 @@ function Lines({ ledger, account, timeZone, covers }: { ledger: SellerLedger; ac
   return (
     <Block as="section" aria-labelledby="every-sale">
       <TileHead as="h2" label={<span id="every-sale">Every sale</span>} end={ledger.lines.length > SHOWN ? `latest ${SHOWN}` : undefined} />
-      <RowList>
+      <RowList as="ul">
         {shown.map((line) => (
           <Line key={line.orderId} line={line} ledger={ledger} account={account} timeZone={timeZone} cover={covers.get(line.orderId)} />
         ))}
@@ -294,14 +308,18 @@ function Lines({ ledger, account, timeZone, covers }: { ledger: SellerLedger; ac
 
 function Line({ line, ledger, account, timeZone, cover }: { line: LedgerLine; ledger: SellerLedger; account: Account; timeZone: string; cover?: string }) {
   const waitingOn =
-    account.kind === "checking" ? "paid out once Stripe switches payouts on" : account.kind === "setup" || account.kind === "finish" || account.kind === "paused" ? "paid out once this is set up" : null;
-  const [chip, why]: [ReactNode, string] =
+    account.kind === "checking"
+      ? "paid out once Stripe switches payouts on"
+      : account.kind === "setup" || account.kind === "finish" || account.kind === "paused"
+        ? "paid out once payouts are set up"
+        : null;
+  const [chip, why]: [ReactNode, string | null] =
     line.state === "held"
       ? [<StatusChip key="c" tone="warn">On hold</StatusChip>, "the buyer opened a problem"]
       : line.state === "paid_out"
         ? [<StatusChip key="c" tone="ok">Paid out</StatusChip>, "sent to Stripe"]
         : line.state === "available"
-          ? [<StatusChip key="c" tone="ok">Cleared</StatusChip>, waitingOn ?? "on its way to Stripe"]
+          ? [<StatusChip key="c" tone="ok">Cleared</StatusChip>, waitingOn ?? (account.kind === "unknown" ? null : "on its way to Stripe")]
           : [
               <StatusChip key="c" tone="info">Clearing</StatusChip>,
               waitingOn ?? (line.availableAt ? `clears ${dateSaid(line.availableAt, timeZone)}` : `clears ${payoutHoldPhrase(ledger.hold)} after it's delivered`),
@@ -317,7 +335,7 @@ function Line({ line, ledger, account, timeZone, cover }: { line: LedgerLine; le
         <>
           <span className="flex flex-wrap items-center gap-x-3">
             {chip}
-            <span>{why}</span>
+            {why && <span>{why}</span>}
           </span>
           <span className="block">{line.deliveredAt ? `Delivered ${dateSaid(line.deliveredAt, timeZone)}` : "Awaiting delivery"}</span>
           {line.refundedCents > 0 && (
@@ -348,7 +366,7 @@ function Totals({ ledger }: { ledger: SellerLedger }) {
         label="Your totals"
         facts={[
           { label: "Clearing", value: formatPrice(ledger.clearingCents) },
-          { label: "Available", value: formatPrice(ledger.availableCents) },
+          { label: "Cleared", value: formatPrice(ledger.availableCents) },
           { label: "On hold", value: formatPrice(ledger.heldCents) },
           { label: "Paid out", value: formatPrice(ledger.paidOutCents) },
         ]}

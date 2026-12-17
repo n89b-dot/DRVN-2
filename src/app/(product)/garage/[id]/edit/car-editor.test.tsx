@@ -3,7 +3,7 @@ import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { Car } from "@/lib/database.types";
+import type { Car, ModItem } from "@/lib/database.types";
 
 /**
  * Manage's one Save changes (7.2c, ruling 6): the details and what's on the
@@ -70,7 +70,7 @@ async function draw(held = false) {
   await act(async () => {
     root = createRoot(host);
     root.render(
-      <CarEditor details={{ car: CAR, isMain: false, held }} mods={{ carId: "car-1", carMake: "BMW", initialMods: [], initialRevision: "rev-1" }} />,
+      <CarEditor details={{ car: CAR, isMain: false, held }} mods={{ carId: "car-1", carMake: "BMW", initialMods: [], initialRevision: "rev-1", timeZone: "UTC" }} />,
     );
   });
 }
@@ -134,8 +134,8 @@ describe("Manage's one Save changes (7.2c)", () => {
     updateCar.mockResolvedValueOnce({ ok: "Changes saved." });
     saveModItems.mockResolvedValueOnce({ error: "This list changed in another tab. Reload to see it, then make your change again." });
     await save();
-    expect(bar().textContent).toContain("The details saved, but what's on it didn't: This list changed in another tab.");
-    expect(bar().textContent).toContain("Your lines are still here.");
+    expect(bar().textContent).toContain("The details saved. What's on it didn't save: This list changed in another tab.");
+    expect(bar().textContent).toContain("What you typed is still here.");
     const products = [...host.querySelectorAll<HTMLInputElement>('input[placeholder="Product"]')].map((i) => i.value);
     expect(products).toContain("Akrapovič Evolution line");
     expect(bar().textContent).toContain("Unsaved changes");
@@ -161,6 +161,50 @@ describe("Manage's one Save changes (7.2c)", () => {
     setMainCar.mockResolvedValueOnce({ ok: "Main car set." });
     await save();
     expect((setMainCar.mock.calls[0][1] as FormData).get("car_id")).toBe("car-1");
+  });
+
+  it("the details saved but the main car didn't change: says so, never that nothing saved", async () => {
+    await draw();
+    const main = [...host.querySelectorAll<HTMLInputElement>('input[role="switch"]')].find((input) => input.closest(".switchrow")?.textContent?.includes("My main car"))!;
+    await act(async () => {
+      main.click();
+    });
+    updateCar.mockResolvedValueOnce({ ok: "Changes saved." });
+    setMainCar.mockResolvedValueOnce({ error: "That car isn't yours." });
+    await save();
+    expect(bar().textContent).toContain("The details saved, but your main car didn't change: That car isn't yours.");
+    expect(bar().textContent).not.toMatch(/Nothing saved|details didn't/);
+  });
+
+  it("a lost answer about the details says they may have saved", async () => {
+    await draw();
+    type("#car-color", "Laguna Seca Blue");
+    updateCar.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    await save();
+    expect(bar().textContent).toContain("We couldn't confirm the details saved. Save again; it won't be saved twice.");
+  });
+
+  it("Off since is the reader's day, in the zone the page passes, not the machine's (7.2c)", async () => {
+    const off = {
+      id: "mod-1",
+      car_id: "car-1",
+      group_label: "Suspension",
+      brand: "Öhlins",
+      product: "Road & Track coilovers",
+      status: "removed",
+      // 23:30 on Dec 3 in London is already Dec 4 in Auckland.
+      removed_at: "2026-12-03T23:30:00Z",
+    } as unknown as ModItem;
+    for (const [timeZone, day] of [["Europe/London", "Dec 3"], ["Pacific/Auckland", "Dec 4"]] as const) {
+      await act(async () => {
+        root?.unmount();
+        root = createRoot(host);
+        root.render(
+          <CarEditor details={{ car: CAR, isMain: false, held: false }} mods={{ carId: "car-1", carMake: "BMW", initialMods: [off], initialRevision: "rev-1", timeZone }} />,
+        );
+      });
+      expect(host.textContent).toContain(`Off since ${day}`);
+    }
   });
 
   it("while DRVN holds the car, Public is off and can't move, and the stored answer is sent unchanged", async () => {

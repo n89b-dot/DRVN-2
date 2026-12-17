@@ -18,10 +18,10 @@ import type { Car } from "@/lib/database.types";
 import { useHydrated } from "@/lib/hooks/useHydrated";
 
 import { setMainCar, updateCar } from "../../actions";
-import type { Half } from "./car-save";
+import type { DetailsHalf } from "./car-save";
 
 /** What the page's one Save asks of the details. */
-export type DetailsHandle = { save(): Promise<Half> };
+export type DetailsHandle = { save(): Promise<DetailsHalf> };
 
 /**
  * The car's details, the Public switch and My main car (7.2c). There is no
@@ -52,26 +52,35 @@ export function CarDetailsForm({
   const savedMain = useRef(isMain);
 
   useImperativeHandle(handle, () => ({
-    async save(): Promise<Half> {
+    async save(): Promise<DetailsHalf> {
       if (!form.current) return null;
       const data = new FormData(form.current);
       const submitted = revision.current;
+      let result: Awaited<ReturnType<typeof updateCar>>;
       try {
-        const result = await updateCar({}, data);
-        if (result.error) return { error: result.error };
-        if (main !== savedMain.current) {
-          const choice = new FormData();
-          if (main) choice.set("car_id", car.id);
-          const chosen = await setMainCar({}, choice);
-          if (chosen?.error) return { error: `${chosen.error} The rest of the details saved; your main car didn't change.` };
-          savedMain.current = main;
-        }
-        if (revision.current === submitted) onDirty(false);
-        return { ok: result.ok && result.ok !== "Changes saved." ? result.ok : "Saved." };
+        result = await updateCar({}, data);
       } catch (error) {
         unstable_rethrow(error);
-        return { error: "We couldn't confirm the details saved. What you typed is still here; try again." };
+        // The answer was lost: the details may have saved.
+        return { error: "lost", unsure: true };
       }
+      if (result.error) return { error: result.error };
+      const ok = result.ok && result.ok !== "Changes saved." ? result.ok : "Saved.";
+      // The details are saved; My main car is its own answer from here.
+      if (main !== savedMain.current) {
+        const choice = new FormData();
+        if (main) choice.set("car_id", car.id);
+        try {
+          const chosen = await setMainCar({}, choice);
+          if (chosen?.error) return { ok, main: { error: chosen.error } };
+        } catch (error) {
+          unstable_rethrow(error);
+          return { ok, main: { error: "lost", unsure: true } };
+        }
+        savedMain.current = main;
+      }
+      if (revision.current === submitted) onDirty(false);
+      return { ok };
     },
   }));
 
@@ -107,7 +116,7 @@ export function CarDetailsForm({
               placeholder="17 characters, on the windshield or door jamb"
               autoCapitalize="characters"
               spellCheck={false}
-              className="max-w-none font-mono uppercase"
+              className="max-w-none font-mono uppercase placeholder:normal-case"
             />
             <FieldHint as="span" id="car-vin-hint">
               Optional, never shown. Checked once with the US NHTSA database to fill and check the year, make and model,
@@ -121,7 +130,7 @@ export function CarDetailsForm({
               </FieldHint>
             )}
           </FormField>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid items-start gap-3 sm:grid-cols-2">
             <TextField id="car-color" label="Colour" name="color" defaultValue={car.color ?? ""} className="max-w-none" fieldClassName="!mb-0" />
             <TextField
               id="car-tags"

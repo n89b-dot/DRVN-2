@@ -115,7 +115,7 @@
   }
 
   /* ---------- Selling family nav — a contained local plate ----------
-     Selling · My Listings · Offers · Orders · Payouts on one recessed bar;
+     Selling · My listings · Offers · Orders · Payouts on one recessed bar;
      the sheet you're reading is raised onto the tile surface with the live
      tick. One contiguous plate, never ink-filled chips, so it can't be
      mistaken for a filter row — and quieter than the global bar above it.
@@ -348,39 +348,6 @@
     align-self: center;
     grid-row: 1;
     grid-column: 3;
-  }
-
-  /* ---------- order pipeline dots ---------- */
-  .pipe {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .pipe .pip {
-    width: 9px;
-    height: 9px; /* size */
-    border-radius: 50%;
-    background: var(--paper-deep);
-    position: relative;
-  }
-  .pipe .pip.is-on {
-    background: var(--live);
-  }
-  .pipe .pip + .pip::before {
-    content: "";
-    position: absolute;
-    right: 100%;
-    top: 4px;
-    width: 14px;
-    height: 1px;
-    background: var(--dimline);
-    margin-right: 4px;
-  }
-  .pipe .lbl {
-    font-family: var(--sans);
-    font-size: var(--text-small);
-    color: var(--ink-3);
-    margin-left: 8px;
   }
 
   /* ---------- FINDER — the search line ----------

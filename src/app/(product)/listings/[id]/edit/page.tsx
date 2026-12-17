@@ -16,6 +16,7 @@ import {
   ObjectRow,
   PageHead,
   PageSub,
+  RowList,
   TextLink,
 } from "@/components/ui";
 import { dateSaid } from "@/lib/format";
@@ -37,6 +38,7 @@ import { agentStepOpen } from "@/lib/agent/beta";
 import { loadAgentMode } from "@/lib/agent/member-mode";
 import { agentModeAllowsMandates, agentModeRefusal } from "@/lib/agent/mode";
 import { DeleteListing } from "../../delete-listing";
+import { soldFacts, soldHeadDate } from "./sold-facts";
 import { listingState } from "../../listing-view";
 import { reportError } from "@/lib/monitoring";
 import { carTitle } from "@/lib/vehicles/label";
@@ -108,12 +110,11 @@ export default async function EditListingPage({
       if (!order || !BOUGHT.includes(order.status)) continue;
       if (!sale || sale.at < order.created_at) sale = { orderId: order.id, at: order.created_at, cents: item.price_cents };
     }
-    const soldOn = listing.sold_at ?? sale?.at ?? null;
+    const sold = { read: !saleRes.error, sale, soldAt: listing.sold_at };
+    const soldOn = listing.status === "sold" ? soldHeadDate(sold, timeZone) : null;
     const facts =
       listing.status === "sold"
-        ? sale
-          ? `Sold ${dateSaid(sale.at, timeZone)} for ${formatPrice(sale.cents)} · order ${sale.orderId.slice(0, 8).toUpperCase()}`
-          : "Sold off DRVN"
+        ? soldFacts(sold, timeZone)
         : listing.status === "reserved"
           ? "A buyer is paying for it now"
           : listing.removed_at
@@ -127,8 +128,9 @@ export default async function EditListingPage({
           : "DRVN removed this listing under its rules, so it can't be edited or relisted. The notice says why.";
     return (
       <FormPage>
-        {head(listing.status === "sold" && soldOn ? <span>{dateSaid(soldOn, timeZone)}</span> : null)}
+        {head(soldOn ? <span>{soldOn}</span> : null)}
         <Block as="section" aria-label="The part">
+          <RowList>
           <ObjectRow
             media={{ src: coverRes.data?.url ?? undefined, alt: listing.title }}
             title={
@@ -139,6 +141,7 @@ export default async function EditListingPage({
             }
             meta={facts}
           />
+          </RowList>
           <Note className="mt-4 border-t border-[color:var(--rule-soft)] pt-4">{why}</Note>
           {listing.status === "sold" ? (
             <span className="mt-4 flex flex-wrap gap-2">
@@ -240,7 +243,7 @@ export default async function EditListingPage({
         <>
           <span>{said}</span>
           {listing.status !== "draft" && (
-            <TextLink href={`/listings/${listing.id}`} className="ml-auto">
+            <TextLink href={`/listings/${listing.id}`}>
               View listing →
             </TextLink>
           )}

@@ -51,7 +51,19 @@ function Feedback({ state }: { state: PickupState }) {
   return null;
 }
 
-export function ReadyForPickupButton({ orderId }: { orderId: string }) {
+const READY_FOR_PICKUP_NOTE =
+  "Boxed and waiting? Marking it ready gives the buyer their Pickup Pass — you confirm the handoff by scanning it (or typing its code) when they arrive.";
+
+export function ReadyForPickupButton({
+  orderId,
+  withNote = true,
+  quiet = false,
+}: {
+  orderId: string;
+  withNote?: boolean;
+  /** Grey: the order's black button is elsewhere (a refund in a dispute). */
+  quiet?: boolean;
+}) {
   const [state, action, pending] = useRecoverableAction<PickupState>(
     markReadyForPickup,
     READY_UNCONFIRMED
@@ -60,12 +72,8 @@ export function ReadyForPickupButton({ orderId }: { orderId: string }) {
   return (
     <form action={action} className="grid gap-2">
       <HiddenField name="order_id" value={orderId} />
-      <Note>
-        Boxed and waiting? Marking it ready gives the buyer their Pickup Pass —
-        you confirm the handoff by scanning it (or typing its code) when they
-        arrive.
-      </Note>
-      <Button type="submit" variant="live" loading={pending} pendingLabel="Marking…">
+      {withNote && <Note>{READY_FOR_PICKUP_NOTE}</Note>}
+      <Button type="submit" variant={quiet ? "default" : "live"} loading={pending} pendingLabel="Marking…">
         Mark ready for pickup
       </Button>
       <Feedback state={state} />
@@ -162,7 +170,7 @@ export function PickupPassPanel({ orderId }: { orderId: string }) {
       )}
       <form action={action}>
         <HiddenField name="order_id" value={orderId} />
-        <Button type="submit" variant="live" loading={pending} pendingLabel="Opening…">
+        <Button type="submit" variant={state.qrDataUrl ? "default" : "live"} loading={pending} pendingLabel="Opening…">
           {state.qrDataUrl ? "Refresh the pass" : "Show pickup pass"}
         </Button>
       </form>

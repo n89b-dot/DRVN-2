@@ -82,6 +82,31 @@ export const ActionsUnder: Example = {
   ),
 };
 
+export const Below: Example = {
+  name: "A row's buttons on their own line, More at the right (My listings)",
+  render: () => (
+    <div className="grid max-w-[640px]">
+      <RowList>
+        <ObjectRow
+          media={{ src: PHOTO.exhaust, alt: LISTINGS.exhaust.title }}
+          mediaHref={`/listings/${LISTINGS.exhaust.id}`}
+          title={LISTINGS.exhaust.title}
+          meta="Top offer $1,650 from Lena Park · ends in 21 hours · 214 views"
+          below={[
+            <Button key="offer">See the offer</Button>,
+            <Button key="edit">Edit</Button>,
+          ]}
+          more={
+            <Button variant="quiet" aria-label="More for this listing">
+              ···
+            </Button>
+          }
+        />
+      </RowList>
+    </div>
+  ),
+};
+
 export const Quiet: Example = {
   name: "One row on a white block, on grey",
   render: () => (

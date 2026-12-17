@@ -23,6 +23,7 @@ import {
   TextArea,
   TextField,
 } from "@/components/ui";
+import { cx } from "@/lib/format";
 import { formatPrice } from "@/lib/payments/fee";
 import { uploadFailureMessage, uploadImages } from "@/lib/media-upload";
 import { useRecoverableAction } from "@/features/commerce/use-recoverable-action";
@@ -49,9 +50,18 @@ function Result({ state }: { state: CommerceState }) {
 export function ReportProblemForm({
   orderId,
   categories = DISPUTE_CATEGORIES,
+  label = "Report a problem",
+  variant = "default",
+  className,
 }: {
   orderId: string;
   categories?: typeof DISPUTE_CATEGORIES;
+  /** The button's words: "Report it never arrived" at the top of a late order. */
+  label?: string;
+  /** Black when it is the order's next move; otherwise grey. */
+  variant?: "default" | "live";
+  /** Layout only: the open form's width where it sits. */
+  className?: string;
 }) {
   const [state, setState] = useState<CommerceState>({});
   const [pending, setPending] = useState(false);
@@ -61,14 +71,14 @@ export function ReportProblemForm({
 
   if (!open) {
     return (
-      <Button variant="quiet" type="button" onClick={() => setOpen(true)}>
-        Report a problem
+      <Button variant={variant} type="button" onClick={() => setOpen(true)}>
+        {label}
       </Button>
     );
   }
 
   return (
-    <form className="grid gap-3" onSubmit={async event => {
+    <form className={cx("grid gap-3", className)} onSubmit={async event => {
       event.preventDefault();
       if (submitting.current) return;
       submitting.current = true; setPending(true); setState({});
@@ -166,16 +176,20 @@ export function RefundOfferForm({
 export function AcceptRefundButton({
   orderId,
   offerCents,
+  variant,
 }: {
   orderId: string;
   offerCents: number;
+  /** Black when accepting is the order's next move; grey while DRVN decides
+   *  or a return runs. */
+  variant?: "live";
 }) {
   const [state, action, pending] = useRecoverableAction<CommerceState>(acceptRefund);
 
   return (
     <form onSubmit={(event) => { event.preventDefault(); void action(new FormData(event.currentTarget)); }} className="grid gap-2">
       <HiddenField name="order_id" value={orderId} />
-      <Button variant="live" type="submit" disabled={pending}>
+      <Button variant={variant} type="submit" disabled={pending}>
         {pending ? "Confirming…" : `Accept ${formatPrice(offerCents)} refund`}
       </Button>
       <Result state={state} />

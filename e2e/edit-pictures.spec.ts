@@ -193,7 +193,8 @@ const SHOTS: Shot[] = [
     path: () => `/garage/${ids.held}/edit`,
     h1: /^Manage$/,
     then: async (page) => {
-      await expect(page.getByText("DRVN has hidden this car")).toBeVisible();
+      // The alert's own heading: the Public switch's hint says it too.
+      await expect(page.getByTestId("alert").getByRole("heading", { name: "DRVN has hidden this car" })).toBeVisible();
       await expect(page.getByRole("main").getByText("Hidden by DRVN", { exact: true })).toBeVisible();
       const pub = page.getByRole("switch", { name: /^Public/ });
       await expect(pub).not.toBeChecked();
@@ -201,6 +202,16 @@ const SHOTS: Shot[] = [
     },
   },
 ];
+
+/** A picture's failure with what it looked for and what it found, not only
+ *  Playwright's first line. */
+function failure(error: unknown): string {
+  // Playwright colours its messages; the colour codes go.
+  const lines = (error instanceof Error ? error.message : String(error)).replace(/\u001b\[[0-9;]*m/g, "").split("\n");
+  const looked = lines.find((line) => /^\s*Locator:/.test(line))?.trim();
+  const got = lines.find((line) => /^\s*(Received|Error):/.test(line) && line !== lines[0])?.trim();
+  return [lines[0], looked, got].filter(Boolean).join(" · ");
+}
 
 test("edit pictures: Edit a listing in four states and Edit a car with and without a photo, at 390 and 1440, light and dark (7.2c)", async ({ browser }, testInfo) => {
   test.skip(process.env.E2E_TEST_PROJECT_REF !== "local-drvn-remediation", "Order fixtures are restricted to the isolated local stack");
@@ -237,7 +248,7 @@ test("edit pictures: Edit a listing in four states and Edit a car with and witho
           await page.screenshot({ path: file, animations: "disabled" });
           await testInfo.attach(`${shot.name}, ${width}px, ${theme}`, { path: file, contentType: "image/png" });
         } catch (error) {
-          failures.push(`${shot.name} at ${width}px, ${theme}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
+          failures.push(`${shot.name} at ${width}px, ${theme}: ${failure(error)}`);
         } finally {
           await context.close();
         }

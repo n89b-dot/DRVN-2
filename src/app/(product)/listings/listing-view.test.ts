@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { listingFacts, listingState, type ListingRowData } from "./listing-view";
+import { listingFacts, listingState, questionAlert, type ListingRowData } from "./listing-view";
 
 const NOW = Date.parse("2026-12-16T12:00:00Z");
 const row = (over: Partial<ListingRowData>): ListingRowData => ({
@@ -45,5 +45,24 @@ describe("My listings: a row's state and its one line of facts (7.2b)", () => {
     expect(listingFacts(row({ status: "archived", hasOffers: true }), NOW, "UTC").facts).toEqual(["Off the market", "its offers ended and the buyers were told"]);
     expect(listingFacts(row({ status: "archived" }), NOW, "UTC").facts).toEqual(["Off the market"]);
     expect(listingFacts(row({ status: "removed" }), NOW, "UTC").facts[0]).toMatch(/the notice says why/);
+  });
+
+  it("claims nothing it couldn't read: no sale off DRVN, no ended offers", () => {
+    expect(listingFacts(row({ status: "sold", sale: "unread" }), NOW, "UTC").facts).toEqual([]);
+    expect(listingFacts(row({ status: "archived", hasOffers: null }), NOW, "UTC").facts).toEqual(["Off the market"]);
+  });
+});
+
+describe("questionAlert", () => {
+  it("names a part only when its questions are all of them", () => {
+    expect(questionAlert(1, [{ id: "l1", title: "KW V3 kit", count: 1 }])).toEqual({ words: "A buyer asked about the KW V3 kit.", href: "/listings/l1", button: "Answer it" });
+    expect(questionAlert(3, [{ id: "l1", title: "KW V3 kit", count: 3 }])?.words).toBe("Buyers asked about the KW V3 kit.");
+    expect(questionAlert(3, [{ id: "l1", title: "KW V3 kit", count: 1 }])?.words).toBe("Buyers asked about your listings.");
+    expect(questionAlert(3, [{ id: "l1", title: "A", count: 2 }, { id: "l2", title: "B", count: 1 }])).toMatchObject({ href: "/listings/l1", button: "Answer them" });
+  });
+
+  it("always gives a way to it, and is singular for one", () => {
+    expect(questionAlert(1, [])).toEqual({ words: "A buyer asked about one of your listings.", href: "/notifications", button: "Answer it" });
+    expect(questionAlert(0, [])).toBeNull();
   });
 });

@@ -80,3 +80,26 @@ export const ActionsWithHints: Example = {
     />
   ),
 };
+
+export const Pill: Example = {
+  name: "A list's Sort: the opener a grey pill with the chosen words",
+  render: () => (
+    <span className="flex items-center gap-2 text-dim">
+      Sort
+      <Menu
+        label="Sorted by Top offer. Change the order"
+        opener="Top offer"
+        chevron
+        pill
+        form="choice"
+        chosen="top_offer"
+        items={[
+          { key: "top_offer", label: "Top offer", href: "#top-offer" },
+          { key: "views", label: "Views", href: "#views" },
+          { key: "watch", label: "Watching", href: "#watching" },
+          { key: "asking", label: "Asking", href: "#asking" },
+        ]}
+      />
+    </span>
+  ),
+};

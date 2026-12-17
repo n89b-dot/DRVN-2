@@ -81,9 +81,9 @@ describe("family membership", () => {
 });
 
 describe("the register", () => {
-  it("calls the seller's register 'My Listings' so it can't be read as the public Marketplace", () => {
+  it("calls the seller's register 'My listings' so it can't be read as the public Marketplace", () => {
     const listings = SELLING_FAMILY.find((r) => r.href === "/listings");
-    expect(listings?.label).toBe("My Listings");
+    expect(listings?.label).toBe("My listings");
   });
 
   /**
