@@ -12,7 +12,10 @@ import { cleanupFixtureUser, fixtureAdmin } from "./fixtures";
  * rest: the failures are reported together at the end.
  *
  *   - offer-pay: the buyer, an accepted offer held for 21 hours
- *   - pickup: the seller, after scanning the buyer's pass
+ *   - offer-ended: the buyer, an accepted offer whose hold ended an hour
+ *     ago: no form, no black button
+ *   - pickup: the seller, after scanning the buyer's pass, with the two
+ *     parts the order carries
  *
  * Each also checks the page's one black button, the top's words, that the
  * page is never pushed sideways, and axe at 1440 in either theme.
@@ -38,13 +41,14 @@ test.describe("offer and pickup pictures (7.1e)", () => {
     buyer: `e2e-offer-pictures-buyer-${randomUUID()}@drvn.test`,
     seller: `e2e-offer-pictures-seller-${randomUUID()}@drvn.test`,
   };
-  const orders = { offer: "", pickup: "" };
+  const orders = { offer: "", ended: "", pickup: "" };
   const HOUR = 3_600_000;
 
-  type State = { name: string; as: "buyer" | "seller"; path: () => string; black: string; says: string[] };
+  type State = { name: string; as: "buyer" | "seller"; path: () => string; black: string | null; says: string[]; absent?: string[] };
   const STATES: State[] = [
     { name: "offer-pay", as: "buyer", path: () => `/orders/${orders.offer}/checkout`, black: "Continue to payment", says: ["Held for you", "left on the hold"] },
-    { name: "pickup", as: "seller", path: () => `/orders/${orders.pickup}/pickup?token=scanned-pass`, black: "Confirm handoff", says: ["Pass scanned — confirm the part changed hands to complete the order.", "Or type the buyer's code"] },
+    { name: "offer-ended", as: "buyer", path: () => `/orders/${orders.ended}/checkout`, black: null, says: ["Hold ended", "Nothing was charged.", "See the part"], absent: ["left on the hold", "Continue to payment"] },
+    { name: "pickup", as: "seller", path: () => `/orders/${orders.pickup}/pickup?token=scanned-pass`, black: "Confirm handoff", says: ["Pass scanned — confirm the part changed hands to complete the order.", "Or type the buyer's code", "Set of four BBS FI-R forged centre caps, gold, 70 mm", "Ferodo DS2500 front pads for Brembo GT six-piston calipers"] },
   ];
 
   test.beforeAll(async () => {
@@ -61,25 +65,37 @@ test.describe("offer and pickup pictures (7.1e)", () => {
     }
     const fixtures = [
       { key: "offer", title: "Recaro Pole Position carbon fibre seat, FIA dated to 2029", listing: { status: "reserved", reserved_until: new Date(Date.now() + 21.5 * HOUR).toISOString(), allows_collection: false }, order: { status: "pending", subtotal_cents: 115000, shipping_cents: 6000, platform_fee_cents: 12100, total_cents: 121000 } },
-      { key: "pickup", title: "Set of four BBS FI-R forged centre caps, gold, 70 mm", listing: { status: "sold", allows_collection: true }, order: { status: "paid", is_collection: true, available_by: new Date(Date.now() + 72 * HOUR).toISOString(), pickup_ready_at: new Date().toISOString(), subtotal_cents: 14000, shipping_cents: 0, platform_fee_cents: 1400, total_cents: 14000 } },
+      // Ended an hour ago. The release job runs every five minutes and needs
+      // the worker to finish it, which this run doesn't start, so the order
+      // stays pending while it is drawn.
+      { key: "ended", title: "Öhlins Road & Track coilovers, BMW E46 M3", listing: { status: "reserved", reserved_until: new Date(Date.now() - HOUR).toISOString(), allows_collection: false }, order: { status: "pending", subtotal_cents: 180000, shipping_cents: 4000, platform_fee_cents: 18400, total_cents: 184000 } },
+      // One collection, two parts from the same seller: both are handed over.
+      { key: "pickup", title: "Set of four BBS FI-R forged centre caps, gold, 70 mm", listing: { status: "sold", allows_collection: true }, second: { title: "Ferodo DS2500 front pads for Brembo GT six-piston calipers", price_cents: 6000 }, order: { status: "paid", is_collection: true, available_by: new Date(Date.now() + 72 * HOUR).toISOString(), pickup_ready_at: new Date().toISOString(), subtotal_cents: 20000, shipping_cents: 0, platform_fee_cents: 2000, total_cents: 20000 } },
     ] as const;
     for (const fixture of fixtures) {
-      const listing = await admin
-        .from("listings")
-        .insert({ seller_id: people.seller, title: fixture.title, category: "brakes-suspension", price_cents: fixture.order.subtotal_cents, shipping_cents: fixture.order.shipping_cents, currency: "USD", ...fixture.listing })
-        .select("id")
-        .single()
-        .throwOnError();
+      const second = "second" in fixture ? fixture.second : null;
+      const parts = [
+        { title: fixture.title, price_cents: fixture.order.subtotal_cents - (second?.price_cents ?? 0) },
+        ...(second ? [second] : []),
+      ];
       const order = await admin
         .from("orders")
         .insert({ buyer_id: people.buyer, seller_id: people.seller, currency: "USD", ...fixture.order })
         .select("id")
         .single()
         .throwOnError();
-      await admin
-        .from("order_items")
-        .insert({ order_id: order.data.id, listing_id: listing.data.id, title: fixture.title, price_cents: fixture.order.subtotal_cents, shipping_cents: fixture.order.shipping_cents })
-        .throwOnError();
+      for (const part of parts) {
+        const listing = await admin
+          .from("listings")
+          .insert({ seller_id: people.seller, title: part.title, category: "brakes-suspension", price_cents: part.price_cents, shipping_cents: fixture.order.shipping_cents, currency: "USD", ...fixture.listing })
+          .select("id")
+          .single()
+          .throwOnError();
+        await admin
+          .from("order_items")
+          .insert({ order_id: order.data.id, listing_id: listing.data.id, title: part.title, price_cents: part.price_cents, shipping_cents: part === parts[0] ? fixture.order.shipping_cents : 0 })
+          .throwOnError();
+      }
       orders[fixture.key] = order.data.id;
     }
   });
@@ -134,8 +150,9 @@ test.describe("offer and pickup pictures (7.1e)", () => {
               const main = page.locator("main");
               await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
               for (const words of state.says) await expect(main.getByText(words, { exact: true }).first()).toBeVisible();
-              await expect.poll(() => blackButtons(page)).toEqual([state.black]);
-              await expect(main.getByRole("button", { name: state.black, exact: true })).toBeVisible();
+              for (const words of state.absent ?? []) await expect(main.getByText(words, { exact: true })).toHaveCount(0);
+              await expect.poll(() => blackButtons(page)).toEqual(state.black ? [state.black] : []);
+              if (state.black) await expect(main.getByRole("button", { name: state.black, exact: true })).toBeVisible();
 
               expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
               if (width === 1440) await assertAccessible(page, `${state.name} (${theme})`);

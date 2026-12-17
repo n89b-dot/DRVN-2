@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 type Result = { data?: unknown; count?: number | null; error: { message: string } | null };
 /** What a query asked for, for a table answered by a function. */
-type Query = { eq: Record<string, unknown>; neq: Record<string, unknown>; lt?: unknown; gt?: unknown; limit?: number };
+type Query = { eq: Record<string, unknown>; neq: Record<string, unknown>; is?: Record<string, unknown>; lt?: unknown; gt?: unknown; limit?: number };
 
 const state = vi.hoisted(() => ({
   /** Answer per table; every query on that table gets it. */
@@ -26,7 +26,8 @@ vi.mock("@/lib/supabase/admin", () => ({
       const query: Query = { eq: {}, neq: {} };
       const result = () => (typeof answer === "function" ? answer(query) : answer);
       const builder: Record<string, unknown> = {};
-      for (const m of ["select", "gte", "in", "is", "not", "order"]) builder[m] = () => builder;
+      for (const m of ["select", "gte", "in", "not", "order"]) builder[m] = () => builder;
+      builder.is = (column: string, value: unknown) => { query.is = { ...query.is, [column]: value }; return builder; };
       builder.eq = (column: string, value: unknown) => { query.eq[column] = value; return builder; };
       builder.neq = (column: string, value: unknown) => { query.neq[column] = value; return builder; };
       builder.lt = (_column: string, value: unknown) => { query.lt = value; return builder; };
@@ -39,7 +40,7 @@ vi.mock("@/lib/supabase/admin", () => ({
   }),
 }));
 
-import { getNavCounts, getOpenOperations, getOverview, getPaymentsOps, listOpsCases } from "./queries";
+import { getCaseHeadline, getNavCounts, getOpenOperations, getOverview, getPaymentsOps, listOpsCases } from "./queries";
 
 const week = { orders: 1500, gmv_cents: 1_500_000, fee_cents: 150_000, refunded_cents: 2_000, fee_refunded_cents: 200 };
 
@@ -144,5 +145,23 @@ describe("queues", () => {
   it("listOpsCases throws when the cases can't be read", async () => {
     state.tables.ops_cases = { data: null, error: { message: "timeout" } };
     await expect(listOpsCases()).rejects.toThrow("case queue");
+  });
+});
+
+describe("getCaseHeadline (7.3a)", () => {
+  it("counts every open, unclaimed and resolved case and finds the oldest open one, past the 100 rows the queue shows", async () => {
+    state.tables.ops_cases = (q) => {
+      if (q.limit === 1) return { data: { opened_at: "2026-11-01T09:00:00.000Z" }, error: null };
+      if (q.eq.status === "resolved") return { count: 412, error: null };
+      if (q.neq.status === "resolved" && q.is && "assigned_to" in q.is) return { count: 37, error: null };
+      if (q.neq.status === "resolved") return { count: 140, error: null };
+      return { count: null, error: { message: "unexpected query" } };
+    };
+    expect(await getCaseHeadline()).toEqual({ open: 140, unclaimed: 37, resolved: 412, oldestOpenAt: "2026-11-01T09:00:00.000Z" });
+  });
+
+  it("throws when a count fails instead of showing 0", async () => {
+    state.tables.ops_cases = { count: null, error: { message: "timeout" } };
+    await expect(getCaseHeadline()).rejects.toThrow("Couldn't load");
   });
 });

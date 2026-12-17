@@ -13,6 +13,9 @@ export type MenuItem = {
   /** Unique within the menu; in a choice menu, what `chosen` names. */
   key: string;
   label: string;
+  /** One grey line under the words: what the row does ("Hide it from the
+   *  market, keep everything"). Part of the row's name. */
+  hint?: string;
   /** A photo or an icon before the words. Decorative: the label names the row. */
   picture?: ReactNode;
   /** Where the row goes. */
@@ -47,6 +50,7 @@ export function Menu({
   form,
   chosen,
   round = false,
+  pill = false,
   className,
   openerClassName,
 }: {
@@ -65,6 +69,8 @@ export function Menu({
   /** The opener is a grey round icon button, as tall as the touch floor
    *  (a member's More in Messages). Its `opener` is the icon alone. */
   round?: boolean;
+  /** The opener is a grey pill with its words and chevron (a list's Sort). */
+  pill?: boolean;
   className?: string;
   openerClassName?: string;
 }) {
@@ -136,7 +142,7 @@ export function Menu({
       <button
         ref={triggerRef}
         type="button"
-        className={cx("menu__opener", round && "menu__opener--round", openerClassName)}
+        className={cx("menu__opener", round && "menu__opener--round", pill && "menu__opener--pill", openerClassName)}
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -163,7 +169,14 @@ export function Menu({
                     {item.picture}
                   </span>
                 )}
-                <span className="menu__label">{item.label}</span>
+                {item.hint ? (
+                  <span className="menu__label">
+                    {item.label}
+                    <span className="menu__hint">{item.hint}</span>
+                  </span>
+                ) : (
+                  <span className="menu__label">{item.label}</span>
+                )}
               </>
             );
             const shared = {

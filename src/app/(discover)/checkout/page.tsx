@@ -133,6 +133,7 @@ export default async function CheckoutPage({
                   {cart.lines.map((line) => (
                     <ObjectRow
                       key={line.id}
+                      className="cartline"
                       media={{ src: line.coverUrl ?? undefined, alt: line.title }}
                       actions={<b>{formatPrice(line.priceCents)}</b>}
                     >
