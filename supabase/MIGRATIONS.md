@@ -49,6 +49,25 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 21 — a return's review case opens with the return's own change, and never resets one staff have taken
+
+`20261221270000_return_review_case.sql`. Adds one function. Changes no row.
+
+Two places used to open the order's ops case for a return with an upsert from the app. That upsert set a case back to open even when staff had claimed it, and a failed write was only logged. One place was the tracking pass, when a carrier's "delivered" can't be tied to the return. The other was the seller's report of a problem with what came back, which also escalated the return in separate writes first.
+
+`open_return_review_case(return, summary, escalate)` now does this in one step, under the order's and the return's locks:
+
+- **With escalate:** a return at inspection moves to escalated. Any other return is refused, and nothing is written.
+- **The order's case:** a new case opens as high priority, and a resolved one opens again. An open or claimed case keeps its claim, its assignee and its summary.
+
+The tracking pass applies the update again if the case can't be written. The seller's action reports that nothing changed. `supabase/tests/return_review_case_guard.sql` covers it.
+
+**Order with the app:** migration first. Both paths call the function.
+
+| File | Applied to |
+| --- | --- |
+| `20261221270000_return_review_case.sql` | not applied |
+
 ## December 21 — an open payment recovery is found by its correlation id
 
 `20261221260000_payment_request_correlation_index.sql`. Adds one index. Changes no row. Admin Payments search can now find an open recovery that has no order. It finds one by its own key, or by its checkout's correlation id, however old the recovery is. The correlation id lookup reads `payment_requests` by `correlation_id`, and this index keeps that lookup from reading the whole table. `src/lib/admin/queries-reads.test.ts` covers the search.

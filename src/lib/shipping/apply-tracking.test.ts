@@ -28,6 +28,8 @@ const proofRecorded: QueryResult = { data: { ok: true, verdict: "review" }, erro
 // by updates from this file. `moves` are their answers, in call order.
 const ORDER_MOVES = ["order_mark_shipped_from_tracking", "order_mark_delivered_from_tracking"];
 const proofCalls = (admin: { rpc: ReturnType<typeof vi.fn> }) => admin.rpc.mock.calls.filter(([name]) => name === "record_delivery_proof");
+const reviewCalls = (admin: { rpc: ReturnType<typeof vi.fn> }) =>
+  admin.rpc.mock.calls.filter(([name]) => name === "open_return_review_case").map(([, args]) => [args]);
 
 function adminWithMoves(moves: QueryResult[], ...results: QueryResult[]) {
   const builders = results.map(query);
@@ -36,6 +38,8 @@ function adminWithMoves(moves: QueryResult[], ...results: QueryResult[]) {
     proof: proofRecorded,
     // Where a return was to go, and whether it travels on DRVN's own label.
     destination: { data: { postal_code: "89501", city: "Reno", country: "US", drvn_label: false }, error: null } as QueryResult,
+    // The order's case for a return staff must look at (open_return_review_case).
+    reviewCase: { data: { ok: true, case_id: "case_1", case_status: "open" }, error: null } as QueryResult,
     from: vi.fn(() => {
       const next = builders.shift();
       if (!next) throw new Error("Unexpected database query");
@@ -44,6 +48,7 @@ function adminWithMoves(moves: QueryResult[], ...results: QueryResult[]) {
     rpc: vi.fn(async (...call: [name: string, args?: unknown]): Promise<QueryResult> => {
       const [name] = call;
       if (name === "return_delivery_destination") return admin.destination;
+      if (name === "open_return_review_case") return admin.reviewCase;
       if (!ORDER_MOVES.includes(name)) return admin.proof;
       const next = answers.shift();
       if (!next) throw new Error(`Unexpected call of ${name}`);
@@ -166,10 +171,8 @@ describe("a return's delivery starts the inspection clock only when it is this r
     await expect(
       applyTrackingSummary(admin as never, shipment({ direction: "return", return_id: "return_1" }), summary())
     ).resolves.toMatchObject({ orderEffect: "none" });
-    const caseWrite = admin.from.mock.results[4].value;
-    expect((admin.from.mock.calls[4] as unknown[])[0]).toBe("ops_cases");
-    expect((caseWrite.upsert as ReturnType<typeof vi.fn>).mock.calls[0][0]).toMatchObject({ order_id: "order_1", status: "open" });
-    expect(admin.from).toHaveBeenCalledTimes(5);
+    expect(reviewCalls(admin)).toEqual([[{ p_return: "return_1", p_summary: expect.any(String), p_escalate: false }]]);
+    expect(admin.from).toHaveBeenCalledTimes(4);
     expect(alertMocks.sendAdminAlert).toHaveBeenCalledWith(
       expect.objectContaining({ kind: "return_delivery_unverified", dedupKey: "return_delivery_unverified:return_1" })
     );
@@ -186,7 +189,7 @@ describe("a return's delivery starts the inspection clock only when it is this r
     );
     admin.destination = { data: { postal_code: "10001", city: "New York", country: "US", drvn_label: false }, error: null };
     await applyTrackingSummary(admin as never, shipment({ direction: "return", return_id: "return_1" }), summary({ events: MOVED_THEN_DELIVERED }));
-    expect((admin.from.mock.calls[5] as unknown[])[0]).toBe("ops_cases");
+    expect(reviewCalls(admin)).toHaveLength(1);
     expect(admin.rpc).toHaveBeenCalledWith("return_delivery_destination", { p_return: "return_1", p_shipment: "shipment_1" });
     expect(alertMocks.sendAdminAlert).toHaveBeenCalledWith(expect.objectContaining({ kind: "return_delivery_unverified" }));
   });
@@ -202,7 +205,7 @@ describe("a return's delivery starts the inspection clock only when it is this r
       { data: null, error: null }
     );
     await applyTrackingSummary(reviewed as never, shipment({ direction: "return", return_id: "return_1" }), summary({ events: noPlace as never }));
-    expect((reviewed.from.mock.calls[5] as unknown[])[0]).toBe("ops_cases");
+    expect(reviewCalls(reviewed)).toHaveLength(1);
 
     vi.clearAllMocks();
     const labelled = adminWith(
@@ -220,6 +223,20 @@ describe("a return's delivery starts the inspection clock only when it is this r
     expect(alertMocks.sendAdminAlert).not.toHaveBeenCalled();
   });
 
+  it("retries the tracking update when the review case can't be written, alerting nothing yet (Round 9, A2 15)", async () => {
+    const admin = adminWith(
+      { data: null, error: { code: "23505" } },
+      { data: null, error: null },
+      { data: { status: "in_transit" }, error: null },
+      { data: RETURN_OPENED, error: null }
+    );
+    admin.reviewCase = { data: null, error: { code: "08006" } };
+    await expect(
+      applyTrackingSummary(admin as never, shipment({ direction: "return", return_id: "return_1" }), summary())
+    ).rejects.toThrow("retry required");
+    expect(alertMocks.sendAdminAlert).not.toHaveBeenCalled();
+  });
+
   it("asks staff to check a parcel that moved only before the return was opened", async () => {
     const admin = adminWith(
       { data: null, error: { code: "23505" } },
@@ -230,7 +247,7 @@ describe("a return's delivery starts the inspection clock only when it is this r
       { data: null, error: null }
     );
     await applyTrackingSummary(admin as never, shipment({ direction: "return", return_id: "return_1" }), summary({ events: MOVED_THEN_DELIVERED }));
-    expect((admin.from.mock.calls[5] as unknown[])[0]).toBe("ops_cases");
+    expect(reviewCalls(admin)).toHaveLength(1);
     expect(alertMocks.sendAdminAlert).toHaveBeenCalledTimes(1);
   });
 });

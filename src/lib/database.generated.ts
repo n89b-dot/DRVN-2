@@ -8190,6 +8190,10 @@ export type Database = {
         }
         Returns: Json
       }
+      open_return_review_case: {
+        Args: { p_escalate?: boolean; p_return: string; p_summary: string }
+        Returns: Json
+      }
       open_seller_carry_payouts: {
         Args: { p_limit?: number; p_quiet_hours?: number }
         Returns: number

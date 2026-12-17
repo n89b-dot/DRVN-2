@@ -444,22 +444,20 @@ async function markReturnDelivered(
  * A carrier "delivered" that can't be tied to this return (Round 9): the
  * return stays in transit, so no inspection clock runs and nothing refunds
  * on its own; staff are asked to look, and the seller can still confirm
- * receipt by hand. The alert is sent once per return; the case lands in the
- * order's ops case, as a seller's return problem does.
+ * receipt by hand. The case lands in the order's ops case, as a seller's
+ * return problem does (open_return_review_case: a case staff have taken
+ * stays theirs). A case that can't be written fails the update, so the
+ * tracking is applied again; the alert is sent once per return.
  */
 async function sendReturnDeliveryToReview(admin: Admin, returnId: string, orderId: string): Promise<void> {
-  const { error: caseError } = await admin.from("ops_cases").upsert(
-    {
-      kind: "dispute",
-      order_id: orderId,
-      status: "open",
-      priority: "high",
-      summary: "Return delivery to check: the carrier says delivered, but it can't be tied to this return's parcel.",
-      resolved_at: null,
-    },
-    { onConflict: "order_id" }
-  );
-  if (caseError) reportError("[tracking] return review case could not be opened", { returnId, orderId, caseError });
+  const { data, error } = await admin.rpc("open_return_review_case", {
+    p_return: returnId,
+    p_summary: "Return delivery to check: the carrier says delivered, but it can't be tied to this return's parcel.",
+    p_escalate: false,
+  });
+  if (error || !(data as { ok?: boolean } | null)?.ok) {
+    persistenceFailure("return review case could not be opened", { returnId, orderId, error });
+  }
   await sendAdminAlert({
     kind: "return_delivery_unverified",
     title: "A return's delivery needs checking before it counts",

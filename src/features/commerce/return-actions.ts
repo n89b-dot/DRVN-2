@@ -374,23 +374,18 @@ export async function reportReturnProblem(
     return { error: "This return isn't at the inspection stage." };
   }
 
-  if (ret.status === "in_transit") {
-    // A failed step shows up below as nothing to escalate; this says why.
-    const { error: deliveredError } = await admin
-      .from("returns")
-      .update({ status: "delivered", delivered_at: new Date().toISOString() })
-      .eq("id", returnId)
-      .eq("status", "in_transit");
-    if (deliveredError) reportError("[returns] mark delivered before escalation failed", { returnId, deliveredError });
-  }
-  const { data: escalated, error: escalateError } = await admin
-    .from("returns")
-    .update({ status: "escalated" })
-    .eq("id", returnId)
-    .eq("status", "delivered")
-    .select("id");
-  if (escalateError) reportError("[returns] escalation failed", { returnId, escalateError });
-  if (!escalated?.length) return { error: "Couldn't escalate — refresh and try again." };
+  // The return escalates and the order's ops case (§29) opens in one step
+  // (open_return_review_case): a case staff have already taken stays theirs,
+  // and nothing is half-done if it fails.
+  const { data: review, error: reviewError } = await admin.rpc("open_return_review_case", {
+    p_return: returnId,
+    p_summary: `Return-condition dispute: ${note.slice(0, 140)}`,
+    p_escalate: true,
+  });
+  const opened = review as { ok?: boolean; code?: string } | null;
+  if (reviewError) reportError("[returns] escalation failed", { returnId, reviewError });
+  if (!reviewError && opened?.code === "not_inspecting") return { error: "This return isn't at the inspection stage." };
+  if (reviewError || !opened?.ok) return { error: "Couldn't escalate — refresh and try again." };
 
   // The escalation already holds the refund; the note is the reviewer's
   // evidence, so a lost one is reported and the seller asked to resend it.
@@ -399,21 +394,6 @@ export async function reportReturnProblem(
     .update({ inspection_status: "mismatch", inspection_note: note })
     .eq("return_id", returnId);
   if (noteError) reportError("[returns] inspection note write failed", { returnId, noteError });
-
-  // Route into the existing ops-case layer (§29) — reopen the order's
-  // dispute case rather than inventing a queue.
-  const { error: caseError } = await admin.from("ops_cases").upsert(
-    {
-      kind: "dispute",
-      order_id: order.id,
-      status: "open",
-      priority: "high",
-      summary: `Return-condition dispute: ${note.slice(0, 140)}`,
-      resolved_at: null,
-    },
-    { onConflict: "order_id" }
-  );
-  if (caseError) reportError("[returns] ops case upsert failed", { returnId, caseError });
 
   await postOrderEvent(
     admin,
