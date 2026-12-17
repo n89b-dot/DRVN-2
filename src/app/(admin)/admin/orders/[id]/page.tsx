@@ -107,19 +107,27 @@ export default async function AdminOrderPage({
   // Agent provenance (plan: admin controls 4): an order made from an offer
   // shows every round, which were the agent's, and the mandate version each
   // was made under, so "the seller didn't mean it" can be checked.
+  // Each of these reads that fails says so in its own block, so the rest of
+  // the sheet still works: never a hidden negotiation, proof or Reopen.
   const admin = await adminReadClient();
-  const { data: originOffer } = await admin.from("orders").select("origin_offer_id").eq("id", id).maybeSingle();
-  const { data: rounds } = originOffer?.origin_offer_id
+  const { data: originOffer, error: originError } = await admin
+    .from("orders")
+    .select("origin_offer_id")
+    .eq("id", id)
+    .maybeSingle();
+  const { data: rounds, error: roundsError } = originOffer?.origin_offer_id
     ? await admin
         .from("offer_rounds")
         .select("round_no, actor_role, kind, amount_cents, created_at, actor_task_id, mandate_version")
         .eq("offer_id", originOffer.origin_offer_id)
         .order("round_no")
-    : { data: null };
+        .limit(100)
+    : { data: null, error: null };
+  const negotiationFailed = Boolean(originError || roundsError);
 
   // N91/N95 (20261107210300): every closed case and reopen, and the
   // verified-proof record of each delivered parcel. Gated console reads.
-  const [{ data: disputeHistory }, { data: proofs }] = await Promise.all([
+  const [{ data: disputeHistory, error: historyError }, { data: proofs, error: proofsError }] = await Promise.all([
     admin
       .from("order_dispute_history")
       .select("id, event, kind, category, outcome, resolved_at, created_at, note")
@@ -137,8 +145,10 @@ export default async function AdminOrderPage({
 
   const refundable = order.total_cents - order.refunded_cents;
   const disputed = order.status === "disputed";
-  const reopenable =
-    !disputed && resolvedInApp && ["paid", "shipped", "delivered", "completed"].includes(order.status);
+  const reopenStatus = !disputed && ["paid", "shipped", "delivered", "completed"].includes(order.status);
+  const reopenable = !historyError && reopenStatus && resolvedInApp;
+  // Whether it could be reopened depends on the history nobody could read.
+  const reopenUnknown = Boolean(historyError) && reopenStatus;
 
   const title = items[0]?.title ?? `Order ${order.id.slice(0, 8)}`;
   const person = (p: { id: string | null; suspendedAt: string | null } & Parameters<typeof personLabel>[0], facts: string) => (
@@ -275,6 +285,12 @@ export default async function AdminOrderPage({
                   }
                 />
               )}
+              {reopenUnknown && (
+                <SettingRow
+                  title="Reopen dispute"
+                  value="The dispute history couldn't be read, so whether this order can be reopened isn't known. Reload to try again."
+                />
+              )}
               {reopenable && (
                 <SettingRow
                   title="Reopen dispute"
@@ -335,6 +351,7 @@ export default async function AdminOrderPage({
                       },
                     ]),
                 // N95: one verified-proof record per delivered parcel.
+                ...(proofsError ? [{ label: "Delivery proof", value: "Couldn't read. Reload to try again." }] : []),
                 ...(proofs ?? []).map((proof) => ({
                   label: proof.verdict === "verified" ? "Delivery proof" : "Delivery proof — review",
                   value:
@@ -399,7 +416,17 @@ export default async function AdminOrderPage({
               );
             })}
 
-          {rounds?.length ? (
+          {negotiationFailed ? (
+            <Block as="section" aria-label="Negotiation">
+              <TileHead label="Negotiation" />
+              <RowMeta role="alert" className="mt-2">
+                {originError
+                  ? "Couldn't read whether this order came from an offer."
+                  : "This order came from an offer, but its rounds couldn't be read."}{" "}
+                Reload to try again before deciding anything that depends on who agreed to what.
+              </RowMeta>
+            </Block>
+          ) : rounds?.length ? (
             <Block as="section" aria-label="Negotiation">
               <TileHead
                 label={`Negotiation: ${rounds.length} round${rounds.length === 1 ? "" : "s"}${rounds.some((r) => r.actor_task_id) ? ", agent involved" : ""}`}
@@ -410,7 +437,7 @@ export default async function AdminOrderPage({
                     key={r.round_no}
                     who={`${r.actor_role === "seller" ? "Seller" : r.actor_role === "buyer" ? "Buyer" : "System"}${r.actor_task_id ? "'s agent" : ""} · ${r.kind}${r.mandate_version != null ? ` · mandate v${r.mandate_version}` : ""}`}
                     amount={r.amount_cents != null ? formatPrice(r.amount_cents) : undefined}
-                    when={dayTimeSaid(r.created_at)}
+                    when={dateTime(r.created_at)}
                     viaAgent={Boolean(r.actor_task_id)}
                   />
                 ))}
@@ -532,6 +559,7 @@ export default async function AdminOrderPage({
                 ...(order.refund_offer_expires_at && order.refund_offer_cents
                   ? [{ label: "Offer expires", value: dateTime(order.refund_offer_expires_at) }]
                   : []),
+                ...(historyError ? [{ label: "Dispute history", value: "Couldn't read. Reload to try again." }] : []),
                 ...((disputeHistory ?? []).length
                   ? [
                       {
