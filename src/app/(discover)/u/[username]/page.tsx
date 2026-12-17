@@ -24,7 +24,7 @@ import { parsePageParam } from "@/lib/page-param";
 import { getPublicPageClient as createClient, getViewer } from "@/lib/supabase/page-context";
 import { reportError } from "@/lib/monitoring";
 import { StoreFirstParts, StorePanel, forSaleCount } from "@/features/store/store-panel";
-import { profileBannerUrl } from "@/lib/cars/banner";
+import { profileBanner } from "@/lib/cars/banner";
 import { defaultProfileView, resolveProfileView } from "@/lib/profile-href";
 
 /** One profile read per request, shared by the metadata and the page (they
@@ -129,7 +129,7 @@ export default async function PublicProfilePage({
     // P-1: the banner is a car's cover, borrowed — never a separate upload.
     supabase
       .from("cars")
-      .select("id, created_at, is_public, cover_image_url")
+      .select("id, created_at, is_public, cover_image_url, cover_focal_x, cover_focal_y")
       .eq("owner_id", profile.id)
       .eq("is_public", true),
     // Shop context (0056): same account, storefront emphasis — a shop opens
@@ -150,10 +150,9 @@ export default async function PublicProfilePage({
   const isOwner = user?.id === profile.id;
   // §36: a shop is storefront-first and opens on its parts. So does a member
   // with parts for sale and no car to lead with. Everyone else: Overview.
-  const openTab =
-    requestedTab ??
-    defaultProfileView({ isShop, carCount: view.vehicles.length, partsForSale: partsForSale ?? 0 });
-  const bannerUrl = profileBannerUrl(bannerCars ?? [], profile.main_car_id);
+  const defaultTab = defaultProfileView({ isShop, carCount: view.vehicles.length, partsForSale: partsForSale ?? 0 });
+  const openTab = requestedTab ?? defaultTab;
+  const banner = profileBanner(bannerCars ?? [], profile.main_car_id);
 
   const name = profile.display_name ?? `@${profile.username}`;
   const first = firstName(profile.display_name, profile.username);
@@ -177,7 +176,9 @@ export default async function PublicProfilePage({
         tagline={profile.headline}
         bio={profile.bio}
         links={headerLinks(profile.links)}
-        carPhotoUrl={bannerUrl}
+        carPhotoUrl={banner?.url}
+        carPhotoFocal={banner?.focal}
+        hasCar={(bannerCars ?? []).length > 0}
         /* P-2: Follow and Share. The Parts tab is the shop, so there is no
            Store button beside them; and no Message button, a ruling. */
         action={
@@ -209,6 +210,7 @@ export default async function PublicProfilePage({
         key={openTab}
         view={view}
         initialTab={openTab}
+        defaultTab={defaultTab}
         basePath={path}
         firstName={first}
         /* P-3: the owner also sees Saved — only theirs, never a visitor's. */

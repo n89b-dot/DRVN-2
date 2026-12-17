@@ -1,11 +1,11 @@
 "use client";
 
-import { Button, PageFrame, PageProblem } from "@/components/ui";
+import { Button, ButtonLink, PageFrame, PageProblem } from "@/components/ui";
 import { useReportedError } from "@/lib/report-route-error";
 
 /**
  * The error page for a member's own pages. It says what happened
- * and offers one way on (Tuner 7.3f).
+ * and offers Try again and a way out (Tuner 7.3f, round 9).
  */
 export default function GroupError({
   error,
@@ -29,9 +29,13 @@ export default function GroupError({
         }
         reference={error.digest}
         action={
-          <Button variant="live" type="button" onClick={() => retry()}>
-            Try again
-          </Button>
+          <>
+            <Button variant="live" type="button" onClick={() => retry()}>
+              Try again
+            </Button>
+            {/* A way out that doesn't run the failing read again. */}
+            <ButtonLink href="/home">Back to Home</ButtonLink>
+          </>
         }
       >
         A read failed on our side, so nothing is shown rather than something that might be wrong. It&apos;s been logged, and trying again usually sorts it.

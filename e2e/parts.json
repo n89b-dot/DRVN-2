@@ -76,7 +76,8 @@
         "prd-p0-behaviour.spec.ts",
         "realtime-delivery.spec.ts",
         "seller-store-link.spec.ts",
-        "what-came-off.spec.ts"
+        "what-came-off.spec.ts",
+        "theme-turn-pictures.spec.ts"
       ]
     },
     "4": {

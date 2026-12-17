@@ -133,9 +133,10 @@ test("guest chooses a vehicle and unknown years stay uncertain", async ({ page }
   await sheet.getByLabel(/^Vehicle year/).fill("2022");
   await sheet.getByRole("button", { name: /Use vehicle/ }).click();
   // Nothing for that year: the empty state says so for the car, and offers
-  // every part back.
+  // to clear the car. The search words stay, so it doesn't promise every part.
   await expect(page.getByRole("heading", { name: /^Nothing listed for your 2022 BMW 330i yet$/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Show all parts", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Clear vehicle", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Show all parts", exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: /Clear vehicle/ }).click();
   // With no vehicle the head is the search in words, and the cards are the count.
   await expect(page.getByRole("heading", { level: 2, name: `“${prefix}”`, exact: true })).toBeVisible();

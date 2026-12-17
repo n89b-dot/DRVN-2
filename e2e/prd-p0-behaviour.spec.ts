@@ -189,11 +189,12 @@ test("P-2, P-3 and P-11 — a visitor gets Follow and Share beside the main car'
     await expect(visitor.getByRole("tab", { name: /builds|activity/i })).toHaveCount(0);
 
     // P-11: who they are, as the page's heading. Their car has no photo,
-    // so there is no empty photo box beside them (profile-page.spec checks
-    // a car photo with nothing in it). The facts are a line, not a list of
-    // figures, and never count parts for sale.
+    // so beside them is the grey block with the garage mark (profile-page.spec
+    // checks a car photo with nothing in it). The facts are a line, not a list
+    // of figures, and never count parts for sale.
     await expect(visitor.getByRole("heading", { level: 1 })).toHaveText(user.displayName);
-    await expect(visitor.getByTestId("profile-photo")).toHaveCount(0);
+    await expect(visitor.getByTestId("profile-photo").getByTestId("no-photo")).toBeVisible();
+    await expect(visitor.getByTestId("profile-photo").locator("img")).toHaveCount(0);
     await expect(visitor.locator("main dl")).toHaveCount(0);
     await expect(visitor.getByRole("region", { name: user.displayName, exact: true })).not.toContainText(/for sale/);
 

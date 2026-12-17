@@ -24,7 +24,7 @@ import { BOTTOM_NAV_PUBLIC } from "@/components/ui/nav-routes";
 import { DISPUTE_WINDOW_DAYS } from "@/features/commerce/disputes";
 import { VehicleFilterField } from "@/features/marketplace/vehicle-filter-field";
 import { resolveImportConfig } from "@/lib/listing-import/config";
-import { hydrateListingCards } from "@/lib/marketplace/query";
+import { CARD_COLUMNS, hydrateListingCards } from "@/lib/marketplace/query";
 import { categoryHref } from "@/lib/marketplace/state";
 import { reportError } from "@/lib/monitoring";
 import { PLATFORM_FEE_BPS } from "@/lib/payments/fee";
@@ -42,8 +42,7 @@ const ADD_CAR_HREF = "/signup?next=%2Fgarage";
  *  (five across); PartGrid `twoRows` draws two rows at every width. */
 const FOR_SALE_SHOWN = 10;
 
-const LISTING_COLUMNS =
-  "id, title, price_cents, shipping_cents, condition, location, part_number, seller_id, source_car_id, status";
+const LISTING_COLUMNS = `${CARD_COLUMNS}, status` as const;
 
 export const metadata = {
   title: "DRVN — The parts marketplace for modified cars",

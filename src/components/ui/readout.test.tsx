@@ -60,4 +60,12 @@ describe("Readout never changes a price (Tuner 3.4)", () => {
     expect(renderToStaticMarkup(<Readout cents={100} size="m" />)).toContain('class="readout readout--m"');
     expect(renderToStaticMarkup(<Readout cents={100} />)).toContain('class="readout readout--xl"');
   });
+
+  it("draws the fitted display sizes in a box they fit to, a long amount at the smaller size (round 9, 17)", () => {
+    const offer = renderToStaticMarkup(<Readout cents={130000} size="3xl" className="mt-2" />);
+    expect(offer).toMatch(/^<span class="readout-box mt-2"><span class="readout readout--3xl">/);
+    const long = renderToStaticMarkup(<Readout cents={1234567} size="3xl" />);
+    expect(long).toContain('class="readout readout--3xl is-long"');
+    expect(renderToStaticMarkup(<Readout cents={145000} size="2xl" />)).toContain('class="readout readout--2xl"');
+  });
 });

@@ -14,12 +14,19 @@ import { addToCart, type CommerceState } from "./actions";
  * inactive part, not your own) lives in one place. Adds in place; once the
  * part is in the cart it links to the cart. `type="button"` and outside the
  * card's title link, so pressing it never opens the part.
+ *
+ * A failure is said where anyone sees it, on a phone too: in a toast, read
+ * out by a screen reader, with the button left to try again and named for
+ * it. The button's tip, which needs a hover or a keyboard, is not enough.
  */
 export function ListingCartButton({ listingId, title }: { listingId: string; title: string }) {
   const [pending, start] = useTransition();
   const [state, setState] = useState<CommerceState | null>(null);
+  // Each try's failure is a new toast, so the same words can be said again.
+  const [attempt, setAttempt] = useState(0);
 
   function run() {
+    setAttempt((n) => n + 1);
     start(async () => {
       const fd = new FormData();
       fd.set("listing_id", listingId);
@@ -39,9 +46,20 @@ export function ListingCartButton({ listingId, title }: { listingId: string; tit
       </a>
     );
   }
+  const failed = !pending && state?.error ? state.error : null;
   return (
-    <Pressable type="button" disabled={pending} onClick={run} className="cartbtn" aria-label={`Add to cart — ${title}`} data-tip={state?.error ?? "Add to cart"}>
-      <Icon name="cart" className="cartbtn__ico" />
-    </Pressable>
+    <>
+      <Pressable
+        type="button"
+        disabled={pending}
+        onClick={run}
+        className="cartbtn"
+        aria-label={failed ? `Couldn't add ${title} — try again` : `Add to cart — ${title}`}
+        data-tip={failed ?? "Add to cart"}
+      >
+        <Icon name="cart" className="cartbtn__ico" />
+      </Pressable>
+      {failed && <Toast key={attempt} message={failed} />}
+    </>
   );
 }

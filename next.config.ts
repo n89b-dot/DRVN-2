@@ -28,6 +28,17 @@ const isolatedLocal = process.env.E2E_TEST_PROJECT_REF === "local-drvn-remediati
 const nextConfig: NextConfig = {
   // Isolated production benchmarks can coexist with the development server.
   distDir: process.env.DRVN_NEXT_DIST_DIR || ".next",
+  // Development only: other addresses this dev server may be opened at, such
+  // as the Mac's own on the Wi-Fi, to see the app on a phone. Without it the
+  // page draws there and no button works.
+  allowedDevOrigins: process.env.DRVN_DEV_ORIGINS?.split(",").filter(Boolean),
+  experimental: {
+    // Development only. Next sends React's debugging data for every page and
+    // form over the hot-reload connection and waits for it, so once that
+    // connection drops (a phone locks, a laptop sleeps) each page change and
+    // sign-in hangs until a reload. Off, the data travels with the page.
+    reactDebugChannel: false,
+  },
   // Listing-importer server deps that must stay native `require`s rather than
   // being bundled into server components: playwright-core is resolved
   // dynamically (optional rendering fallback — src/lib/listing-import/fetch/

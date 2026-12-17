@@ -42,12 +42,17 @@ export type SheetTab = {
 export function SheetTabs({
   tabs,
   initialTab,
+  defaultTab,
   paramName = "view",
   label,
   onChange,
 }: {
   tabs: SheetTab[];
   initialTab?: string;
+  /** The tab the page opens on when its address names none (the first, unless
+   *  given). Choosing it drops the parameter; any other tab is kept in the
+   *  address, so a refresh or a shared link opens the tab that was chosen. */
+  defaultTab?: string;
   paramName?: string;
   label: string;
   /** Told the new key on every switch — for a page whose surroundings
@@ -55,7 +60,7 @@ export function SheetTabs({
   onChange?: (key: string) => void;
 }) {
   const keys = tabs.map((t) => t.key);
-  const fallback = keys[0];
+  const fallback = defaultTab && keys.includes(defaultTab) ? defaultTab : keys[0];
   const [active, setActive] = useState(() =>
     initialTab && keys.includes(initialTab) ? initialTab : fallback
   );

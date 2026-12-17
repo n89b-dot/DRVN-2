@@ -74,9 +74,10 @@ export const Owner: Example = {
 };
 
 export const LongNameNoPhoto: Example = {
-  name: "A long name, no avatar, no car photo, and zeros left out",
+  name: "A long name, no avatar, a car with no photo (the grey block), and zeros left out",
   render: () => (
     <ProfileHeader
+      hasCar
       name="Aleksandra Wiśniewska-Nowakowska"
       handle="@aleksandra_wisniewska_nowakowska"
       details={["Grand Rapids, MI"]}

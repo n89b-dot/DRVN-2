@@ -364,10 +364,10 @@ Menus, tabs, filters, steps and pages of results.
 ### Ruler
 
 - **Job:** A row of ticks with the red needle, under a row of choices, marking the chosen one. The needle swings to a new choice on the shared spring; the ticks beside it stand taller.
-- **Use it for:** Wrapped around a row of choices whose chosen one carries `aria-pressed`, `aria-selected`, `aria-checked` or `aria-current` (chips, tabs, your cars).
+- **Use it for:** Wrapped around a row of choices whose chosen one carries `aria-pressed`, `aria-selected`, `aria-checked` or `aria-current` (chips, tabs, your cars). With `at`, a gauge between two ends (an offer's counter).
 - **Not for:** More than one needle in view, a row with no chosen state, or a progress bar or a count. Red is a mark, never a surface: nothing else on the row is red.
 - **Built from:** no other shared component
-- **Used by:** components [CarBand](#carband), [FormSectionNav](#formsectionnav), [Gallery](#gallery), [ImportFlow](#importflow)
+- **Used by:** components [CarBand](#carband), [FormSectionNav](#formsectionnav), [Gallery](#gallery), [ImportFlow](#importflow), [OfferDecision](#offerdecision)
 - **Import:** `@/components/ui` (Moving around)
 
 ### ScrollActiveIntoView
@@ -398,7 +398,7 @@ Menus, tabs, filters, steps and pages of results.
 
 ### SettingRow
 
-- **Job:** One thing in Settings: its name, what it is set to now in a grey line, and an arrow when a tap opens it. Without `href` it opens nothing (no arrow, not a link). `current` greys the row open beside the list at desktop widths. `control` puts a button, a figure or a state's word at the right in place of the arrow.
+- **Job:** One thing in Settings: its name, what it is set to now in a grey line, and an arrow when a tap opens it. Without `href` it opens nothing (no arrow, not a link). `current` draws the row open beside the list black at desktop widths, as where you are is drawn. `control` puts a button, a figure or a state's word at the right in place of the arrow.
 - **Use it for:** A list of settings read at a glance, each opening its own pane; the staff console's Settings, each row with its control or its value.
 - **Not for:** Rows about a part, an order or a person — ObjectRow.
 - **Built from:** [Icon](#icon)
@@ -408,7 +408,7 @@ Menus, tabs, filters, steps and pages of results.
 ### SheetTabs
 
 - **Job:** URL-backed sheet tabs over the `.tabstrip` recipe: one grey segmented pill whose black piece slides to the chosen tab; on a phone it stays inside the page's edge and scrolls sideways when its tabs are wider. Arrow keys, Home and End move the choice. Optional `onChange(key)` for callers that react to the switch (e.g. hiding a rail).
-- **Use it for:** Profile/car sheet sections.
+- **Use it for:** Profile/car sheet sections. The chosen tab is kept in the address; `defaultTab` names the one a page opens on with none (a shop's profile opens on Parts), which alone leaves it out.
 - **Built from:** [ChosenPiece](#chosenpiece)
 - **Used by:** components [ProfileBody](#profilebody); pages `/admin/copyright`, `/admin/disputes`, `/admin/products`, `/admin/reports`, `/agent`, `/cars/[slug]`, `/garage`
 - **Import:** `@/components/ui` (Moving around)
@@ -461,9 +461,9 @@ Things a person presses.
 
 ### PhotoActionBar
 
-- **Job:** A row of PhotoActions over a photo, shown on hover and focus and always on a touch screen. `top` runs across the top edge, `second` sits below it on the right, `group` keeps a few together inside a bar.
-- **Use it for:** The control rows on an editable photo tile (the tile needs the `group` class).
-- **Not for:** One action alone in the corner — PhotoAction without a bar.
+- **Job:** A row of PhotoActions. `under` is the row beneath a car's photo, always shown, with the photo's tag first, so nothing sits on the photograph. The others lie over a part's photo, shown on hover and focus and always on a touch screen: `top` runs across the top edge, `second` sits below it on the right, `group` keeps a few together inside a bar.
+- **Use it for:** The controls of a car's photo being edited (`under`); the control rows on an editable part photo tile (the tile needs the `group` class).
+- **Not for:** One action alone in the corner — PhotoAction without a bar. Controls laid over a car's photograph — use `under`.
 - **Built from:** no other shared component
 - **Used by:** components [SellForm](#sellform); pages `/garage/[id]/edit`
 - **Import:** `@/components/ui` (Actions)
@@ -1283,7 +1283,7 @@ Member photos, galleries and uploads.
 
 ### PhotoTag
 
-- **Job:** The small mono word on a photo's corner: "Cover", "Uploading…".
+- **Job:** The small word on a photo's corner: "Cover", "Uploading…". `under` sets it in the row beneath the photo (PhotoActionBar `under`).
 - **Use it for:** A state of one photo in a PhotoGrid.
 - **Built from:** no other shared component
 - **Used by:** components [SellForm](#sellform); pages `/garage/[id]/edit`
@@ -1294,7 +1294,7 @@ Member photos, galleries and uploads.
 - **Job:** One photo in a PhotoGrid. With `href` it opens the full photo in a new tab; `as="span"` sits inline; `editing` lets it show its PhotoActionBars. `photoTileClass` gives the class to SortableItem.
 - **Use it for:** Each photo in a PhotoGrid, and a photo about to be attached.
 - **Built from:** no other shared component
-- **Used by:** components [SellForm](#sellform); pages `/admin/orders/[id]`, `/orders/[id]`
+- **Used by:** components [SellForm](#sellform); pages `/admin/orders/[id]`, `/garage/[id]/edit`, `/orders/[id]`
 - **Import:** `@/components/ui` (Photos)
 
 ### SortableGrid
@@ -1481,8 +1481,8 @@ Offers, orders, deals and the agent.
 
 ### OfferCard
 
-- **Job:** A live offer as a card — eyebrow, amount, note, and a slot for the decision buttons.
-- **Use it for:** Visual shell for OfferDecision, in a conversation and on the offer page.
+- **Job:** A live offer as a card — eyebrow, amount, note, a slot for the decision's choices (`.offercard__choices`: the black one wide, the grey ones beside it; on a phone the black one has its own row), and the rule under them.
+- **Use it for:** Visual shell for OfferDecision, in a conversation and on the offer page. On the offer page leave out the eyebrow (the head says who and where it stands) and say the rule under the choices.
 - **Built from:** [SectionLabel](#sectionlabel)
 - **Used by:** components [OfferDecision](#offerdecision)
 - **Import:** `@/components/commerce` (Buying and selling)
@@ -1545,7 +1545,7 @@ A member's profile and the people they follow.
 
 ### ProfileHeader
 
-- **Job:** Who a member is, beside their main car's photo (P-11): a raised block with their photo, their name as the statement, a grey line (handle, place, member since, a shop's returns) with an optional badge, their tagline a little larger than their bio, their links, the buttons and a one-line hint, then their facts as a FactLine under the block. The car's photo stands to the right from 1024px and comes first on a phone; nothing is drawn on it. With no photo there is no box: the block takes the full width.
+- **Job:** Who a member is, beside their main car's photo (P-11): a raised block with their photo, their name as the statement, a grey line (handle, place, member since, a shop's returns) with an optional badge, their tagline a little larger than their bio, their links, the buttons and a one-line hint, then their facts as a FactLine under the block. The car's photo stands to the right from 1024px and comes first on a phone; nothing is drawn on it. A car with no photo (`hasCar`) is the grey block with the garage mark; a member with no car has no box, and the block takes the full width.
 - **Use it for:** The top of a member's profile, public (`/u/[username]`) and their own (`/profile`). A visitor gets Follow (black) and Share (grey) with the hint, which goes once they follow; the member gets Edit profile, Share and View public, all grey. Pass every button through `action` and the facts as `facts` (FactLine's pairs).
 - **Not for:** Words or controls on the car's photo; a Store button (the Parts tab is the shop); parts for sale among the facts. Not for a car: that is CarHead.
 - **Built from:** [Avatar](#avatar), [Block](#block), [FactLine](#factline), [Media](#media), [Statement](#statement), [WebsitePill](#websitepill)
@@ -1618,7 +1618,7 @@ Workflows that live with their page and are not shared. Listed so you find them 
 
 - **Job:** Accept · Counter · Pass / Accept counter · Withdraw for a live offer, by side and status. A seller never sees Accept on their own counter. `amountShown={false}` leaves the card's amount out where the page already leads with it; the buttons keep theirs ("Accept $1,300").
 - **Use it for:** The offer page and the conversation — the same decision wherever the offer is discussed.
-- **Built from:** [Button](#button), [OfferCard](#offercard), [ResultNote](#resultnote), [TextField](#textfield)
+- **Built from:** [Button](#button), [OfferCard](#offercard), [ResultNote](#resultnote), [Ruler](#ruler), [TextField](#textfield)
 - **Used by:** components [ThreadView](#threadview); pages `/offers/[id]`
 - **Import:** `@/features/commerce/offer-decision` (Buying and selling)
 

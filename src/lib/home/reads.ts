@@ -3,6 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { ListingCardData } from "@/components/ui";
+import { carFocal, type CarFocal } from "@/lib/cars/focal";
 import { orderCars, withMainCar } from "@/lib/cars/order";
 import { countPartsForCars } from "@/lib/cars/part-count";
 import type { Database } from "@/lib/database.types";
@@ -61,6 +62,8 @@ export type HomeCar = {
   model: string | null;
   year: number | null;
   cover_image_url: string | null;
+  /** The cover's saved framing, so the band crops it as everywhere else. */
+  cover_focal?: CarFocal | null;
   created_at: string;
   catalog_make_id: number | null;
   catalog_model_id: number | null;
@@ -85,14 +88,14 @@ export async function readHomeCars(supabase: Client, viewerId: string): Promise<
       // The main car rides along, so it leads even when it is older than the
       // newest few read below (RR-12).
       .select(
-        "display_name, username, main_car_id, main_car:cars!profiles_main_car_id_fkey(id, slug, make, model, year, cover_image_url, created_at, catalog_make_id, catalog_model_id, owner_id)"
+        "display_name, username, main_car_id, main_car:cars!profiles_main_car_id_fkey(id, slug, make, model, year, cover_image_url, cover_focal_x, cover_focal_y, created_at, catalog_make_id, catalog_model_id, owner_id)"
       )
       .eq("id", viewerId)
       .single(),
     supabase
       .from("cars")
       // owner_id rides along so the photo signer can check the cover's folder (N940).
-      .select("id, slug, make, model, year, cover_image_url, created_at, catalog_make_id, catalog_model_id, owner_id", { count: "exact" })
+      .select("id, slug, make, model, year, cover_image_url, cover_focal_x, cover_focal_y, created_at, catalog_make_id, catalog_model_id, owner_id", { count: "exact" })
       .eq("owner_id", viewerId)
       .order("created_at", { ascending: false })
       .limit(HOME_CAR_LIMIT),
@@ -111,6 +114,7 @@ export async function readHomeCars(supabase: Client, viewerId: string): Promise<
         model: car.model,
         year: car.year,
         cover_image_url: car.cover_image_url,
+        cover_focal: carFocal(car),
         created_at: car.created_at,
         catalog_make_id: car.catalog_make_id,
         catalog_model_id: car.catalog_model_id,

@@ -43,6 +43,8 @@ export async function indexListingNow(listingId: string, assertLease: () => Prom
           .from("cars")
           .select("make, model, year")
           .eq("id", listing.source_car_id)
+          // A private car is never named, so it is not searchable either.
+          .eq("is_public", true)
           .maybeSingle().throwOnError()
       : Promise.resolve({ data: null }),
   ]);

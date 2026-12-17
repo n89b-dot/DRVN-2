@@ -148,6 +148,27 @@ describe("Tuner colours can be read (DESIGN.md: 4.5 to 1, 3 to 1 at 24px and up)
       }
     });
 
+    it(`${theme}: a field's hint clears 4.5 to 1 on the field, at rest and hovered (round 9, 32)`, () => {
+      const t = themeTokens(theme);
+      const dir = join(process.cwd(), "src/app/styles");
+      // Every rule that colours a placeholder, and the grey its field is then.
+      const hints: { selector: string; color: string; ground: string }[] = [];
+      for (const file of readdirSync(dir).filter((f) => f.endsWith(".css"))) {
+        postcss.parse(readFileSync(join(dir, file), "utf8")).walkRules((rule) => {
+          if (!rule.selector.includes("::placeholder")) return;
+          rule.walkDecls("color", (d) => {
+            const color = /^var\((--[\w-]+)\)$/.exec(d.value.trim())?.[1];
+            if (color) hints.push({ selector: rule.selector, color, ground: rule.selector.includes(":hover") ? "--canvas-3" : "--canvas-2" });
+          });
+        });
+      }
+      expect(hints.filter((h) => h.ground === "--canvas-3").length, "a hovered field's hint has its own colour").toBeGreaterThanOrEqual(2);
+      for (const { selector, color, ground } of hints) {
+        const ratio = contrastRatio(opaque(t, color), opaque(t, ground));
+        expect(ratio, `${theme} ${selector}: ${color} on ${ground} = ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+
     it(`${theme}: a state's words clear 4.5 to 1 on its own wash`, () => {
       const t = themeTokens(theme);
       for (const state of ["--danger", "--ok", "--warn", "--info"]) {

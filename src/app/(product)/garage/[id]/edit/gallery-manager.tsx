@@ -2,6 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 
+import { COVER_FRAMES } from "@/lib/cars/focal";
 import type { CarImage } from "@/lib/database.types";
 import { uploadFailureMessage, uploadImages } from "@/lib/media-upload";
 import {
@@ -22,7 +23,7 @@ import {
   photoGridClass,
   PhotoImage,
   PhotoTag,
-  photoTileClass,
+  PhotoTile,
   PlainInput,
   Pressable,
   SectionLabel,
@@ -184,7 +185,7 @@ export function GalleryManager({
         label="Photos"
         end={
           currentCoverUrl ? (
-            <TextLink onClick={() => setFraming(true)}>
+            <TextLink onClick={() => setFraming(true)} press>
               Frame the cover
             </TextLink>
           ) : undefined
@@ -227,27 +228,23 @@ export function GalleryManager({
                 key={image.id}
                 id={image.id}
                 label={`Photo ${index + 1}`}
-                className={photoTileClass(true)}
+                className="grid content-start gap-2"
               >
-                <Media src={image.url} alt={image.alt ?? "Car photo"} className="h-full w-full" role="thumb" />
+                {/* The photograph stays clear (G-8): its word and its
+                    controls sit in the row beneath it, shown at every
+                    pointer, and the description is written below that. */}
+                <PhotoTile>
+                  <Media src={image.url} alt={image.alt ?? "Car photo"} className="h-full w-full" role="thumb" />
+                </PhotoTile>
 
-                {isCover && (
-                  <PhotoTag aria-hidden="true">Cover</PhotoTag>
-                )}
-
-                {/* Hover-only controls were unreachable by keyboard and invisible on
-                    touch. focus-within keeps them reachable via Tab; the
-                    pointer:coarse fallback keeps them visible on touch devices
-                    that have no hover state at all. */}
-                <PhotoActionBar>
-                  <PhotoActionBar row="group">
-                    <PhotoAction inBar onClick={() => move(index, -1)} disabled={pending || uploading || index === 0} aria-label={`Move photo ${index + 1} earlier`}>
-                      ↑
-                    </PhotoAction>
-                    <PhotoAction inBar onClick={() => move(index, 1)} disabled={pending || uploading || index === ordered.length - 1} aria-label={`Move photo ${index + 1} later`}>
-                      ↓
-                    </PhotoAction>
-                  </PhotoActionBar>
+                <PhotoActionBar row="under">
+                  {isCover && <PhotoTag under aria-hidden="true">Cover</PhotoTag>}
+                  <PhotoAction inBar onClick={() => move(index, -1)} disabled={pending || uploading || index === 0} aria-label={`Move photo ${index + 1} earlier`}>
+                    ↑
+                  </PhotoAction>
+                  <PhotoAction inBar onClick={() => move(index, 1)} disabled={pending || uploading || index === ordered.length - 1} aria-label={`Move photo ${index + 1} later`}>
+                    ↓
+                  </PhotoAction>
                   <PhotoAction inBar onClick={() => {
                       const fd = new FormData();
                       fd.set("car_id", carId);
@@ -256,14 +253,10 @@ export function GalleryManager({
                     }} disabled={pending || uploading || isCover} aria-label={isCover ? `Photo ${index + 1} is the cover` : `Set photo ${index + 1} as cover`}>
                     ★
                   </PhotoAction>
-                </PhotoActionBar>
-
-                <PhotoActionBar row="second">
                   <PhotoAction inBar onClick={() => setEditingAlt(editingAlt === image.id ? null : image.id)} aria-label={`Edit description for photo ${index + 1}`}>
                     ✎
                   </PhotoAction>
-                  {/* The app's one confirmation idiom — this was a bespoke
-                      inline ✕→✓ two-step, the only such flow in the product. */}
+                  {/* The app's one confirmation idiom. */}
                   <ConfirmDialog
                     title={`Delete photo ${index + 1}?`}
                     consequences={[
@@ -335,17 +328,32 @@ function FramingDialog({
     <Dialog open={open} onClose={onClose} label="Frame the cover" align="center">
       <DialogPanel className="text-left">
         <DialogTitle>Frame the cover</DialogTitle>
-        <FieldHint className="mt-1">
-          Click where the car is — heroes, cards and thumbnails all keep that point in frame.
-          The photo itself is never cropped.
+        <FieldHint className="mt-1" id={`${framingCarId}-framing-hint`}>
+          Click where the car is, or move the mark with the arrow keys: the car page, your profile, the Garage and Home
+          all keep that point in frame. The photo itself is never cropped.
         </FieldHint>
-        <Pressable type="button" className="relative mt-3 block w-full cursor-crosshair overflow-hidden rounded-field p-0" aria-label="Pick the focal point" onClick={(event) => {
+        <Pressable
+          type="button"
+          className="relative mt-3 block w-full cursor-crosshair overflow-hidden rounded-field p-0"
+          aria-label="Pick the focal point"
+          aria-describedby={`${framingCarId}-framing-hint ${framingCarId}-framing-at`}
+          onClick={(event) => {
+            // Enter or Space clicks with no pointer: the arrow keys move the mark.
+            if (event.detail === 0) return;
             const rect = event.currentTarget.getBoundingClientRect();
             setPoint({
-              x: (event.clientX - rect.left) / rect.width,
-              y: (event.clientY - rect.top) / rect.height,
+              x: clampFocal((event.clientX - rect.left) / rect.width),
+              y: clampFocal((event.clientY - rect.top) / rect.height),
             });
-          }}>
+          }}
+          onKeyDown={(event) => {
+            const step = nudge(event.key);
+            if (!step) return;
+            event.preventDefault();
+            const by = event.shiftKey ? 0.01 : 0.05;
+            setPoint((at) => ({ x: clampFocal(at.x + step[0] * by), y: clampFocal(at.y + step[1] * by) }));
+          }}
+        >
           { }
           <PhotoImage plain src={coverUrl} alt="Cover" className="block w-full" draggable={false} />
           <span
@@ -354,12 +362,12 @@ function FramingDialog({
             style={{ left: `${point.x * 100}%`, top: `${point.y * 100}%` }}
           />
         </Pressable>
-        <div className="mt-3 grid grid-cols-3 gap-2" role="group" aria-label="Framing previews">
-          {[
-            ["aspect-[3/1]", "Hero"],
-            ["aspect-[3/2]", "Card"],
-            ["aspect-square", "Thumb"],
-          ].map(([ratio, label]) => (
+        {/* Each shape the cover is really drawn in, framed as it will be. */}
+        <p id={`${framingCarId}-framing-at`} className="sr-only" aria-live="polite">
+          {framingWords(point)}
+        </p>
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Framing previews">
+          {COVER_FRAMES.map(({ ratio, label }) => (
             <figure key={label} className="m-0">
               <span className={`block overflow-hidden rounded-field ${ratio}`}>
                 <PhotoImage
@@ -409,6 +417,25 @@ function FramingDialog({
   );
 }
 
+/** An arrow key's step for the framing mark, across and down; null for any other key. */
+function nudge(key: string): [number, number] | null {
+  if (key === "ArrowLeft") return [-1, 0];
+  if (key === "ArrowRight") return [1, 0];
+  if (key === "ArrowUp") return [0, -1];
+  if (key === "ArrowDown") return [0, 1];
+  return null;
+}
+
+/** Kept on the photo, at whole hundredths. */
+function clampFocal(n: number): number {
+  return Math.round(Math.min(1, Math.max(0, n)) * 100) / 100;
+}
+
+/** Where the mark is, as a screen reader hears it after each move. */
+function framingWords(point: { x: number; y: number }): string {
+  return `Framed at ${Math.round(point.x * 100)}% across, ${Math.round(point.y * 100)}% down.`;
+}
+
 function AltEditor({ image, carId, onSaved }: { image: CarImage; carId: string; onSaved: () => void }) {
   const [alt, setAlt] = useState(image.alt ?? "");
   const [error, setError] = useState<string | null>(null);
@@ -423,7 +450,7 @@ function AltEditor({ image, carId, onSaved }: { image: CarImage; carId: string; 
       try { const result = await updateCarImageAlt(data); if (result.error) setError(result.error); else onSaved(); }
       catch { setError("Couldn't save the description. Try again."); }
     });
-  }} className="absolute inset-x-0 bottom-0 z-20 grid gap-1 bg-canvas-2 p-1">
+  }} className="grid gap-1">
     <label htmlFor={`alt-${image.id}`} className="sr-only">Photo description</label>
     <PlainInput id={`alt-${image.id}`} name="alt" aria-invalid={error ? true : undefined} aria-describedby={error ? `alt-${image.id}-err` : undefined} value={alt} onChange={event => setAlt(event.target.value)} maxLength={200} readOnly={pending} placeholder="Describe this photo" className="max-w-none text-label pointer-coarse:min-h-10 pointer-coarse:text-body" autoFocus />
     <Button type="submit" variant="quiet" loading={pending} pendingLabel="Saving…">Save</Button>

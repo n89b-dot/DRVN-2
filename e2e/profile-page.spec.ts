@@ -281,7 +281,8 @@ test("profile pictures: a visitor, the member, no cars, a long car name with no 
       check: async (page) => {
         await expect(page.getByRole("region", { name: "Car", exact: true }).getByRole("link", { name: new RegExp(GIULIA) })).toBeVisible();
         await expect(page.getByRole("region", { name: "For sale", exact: true })).toHaveCount(0);
-        await expect(page.getByTestId("profile-photo")).toHaveCount(0);
+        // A car with no photo: the grey block with the garage mark leads.
+        await expect(page.getByTestId("profile-photo").getByTestId("no-photo")).toBeVisible();
         await expect(page.getByRole("button", { name: "Report this member" })).toBeVisible();
       },
     },

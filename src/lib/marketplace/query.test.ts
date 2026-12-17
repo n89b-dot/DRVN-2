@@ -357,3 +357,42 @@ it("gives each card its cover's shape from the same read: 4:3 when wide, square 
   expect(reads).toHaveLength(1);
   expect(reads[0]).toEqual(expect.arrayContaining([["select", "*"]]));
 });
+
+it("never names a private car a part came off, even to a client that can read every car", async () => {
+  const carReads: [string, ...unknown[]][][] = [];
+  const supabase = {
+    from: vi.fn((table: string) => {
+      const filters: [string, ...unknown[]][] = [];
+      if (table === "cars") carReads.push(filters);
+      const query: Record<string, unknown> = {};
+      for (const method of ["select", "eq", "in", "order", "limit"]) {
+        query[method] = (...args: unknown[]) => {
+          filters.push([method, ...args]);
+          return query;
+        };
+      }
+      // An admin client: every car comes back, whatever the filters ask.
+      query.then = (resolve: (value: { data: unknown[] }) => unknown) =>
+        resolve({
+          data:
+            table === "cars"
+              ? [
+                  { id: "private", year: 1999, make: "Nissan", model: "Skyline GT-R", slug: "hidden", is_public: false },
+                  { id: "public", year: 2003, make: "BMW", model: "M3", slug: "e46", is_public: true },
+                ]
+              : [],
+        });
+      return query;
+    }),
+    rpc: vi.fn(async () => ({ data: [] })),
+  };
+  const cards = await hydrateListingCards(supabase as never, [
+    { id: "a", title: "A", price_cents: 100, condition: "used", location: null, source_car_id: "private" },
+    { id: "b", title: "B", price_cents: 200, condition: "used", location: null, source_car_id: "public" },
+  ] as never);
+  expect(cards[0]).toMatchObject({ source_car_name: null, source_car_slug: null });
+  expect(cards[1]).toMatchObject({ source_car_name: "2003 BMW M3", source_car_slug: "e46" });
+  // And it asks only for public cars.
+  expect(carReads[0]).toEqual(expect.arrayContaining([["eq", "is_public", true]]));
+});
+

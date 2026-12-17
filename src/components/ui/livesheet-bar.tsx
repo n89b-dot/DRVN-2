@@ -13,6 +13,7 @@ import {
 } from "react";
 
 import { cx } from "@/lib/format";
+import { turnTheme } from "@/lib/theme-turn";
 import { ButtonLink } from "./button";
 import { Avatar } from "./primitives";
 import { Wordmark } from "./wordmark";
@@ -194,16 +195,8 @@ export function LivesheetBar({
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
-  const toggleTheme = () => {
-    const next = document.documentElement.dataset.theme === "dark" ? "day" : "night";
-    if (next === "night") {
-      document.documentElement.dataset.theme = "dark";
-    } else {
-      delete document.documentElement.dataset.theme;
-    }
-    document.cookie = `ls-theme=${next}; path=/; max-age=31536000; SameSite=Lax`;
-    bumpTheme();
-  };
+  // The red line crosses with the other theme behind it (lib/theme-turn).
+  const toggleTheme = () => turnTheme(bumpTheme);
 
   // Close the menu and the phone search on navigation: the page you asked for
   // is now underneath. Adjusted during render (React's reset-on-change
@@ -467,6 +460,12 @@ export function LivesheetBar({
           aria-modal="true"
           aria-label="Menu"
         >
+          {/* Its own way out, for a touch screen reader that can't reach the
+              bar's button behind the menu. Closing gives focus back to that
+              button (the effect above). */}
+          <button type="button" className="topbar__ico navdrawer__close" onClick={() => setOpen(false)} aria-label="Close the menu" tabIndex={closed}>
+            <Icon name="close" className="h-6 w-6" />
+          </button>
           {signedIn && me ? (
             <Link href="/profile" className="navdrawer__me" tabIndex={closed} prefetch={open ? null : false}>
               <Avatar size="ml" src={me.avatarUrl} name={me.name} />

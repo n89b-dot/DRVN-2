@@ -356,7 +356,7 @@ export default async function OfferThreadPage({
           <StatusChip status={offer.status} />
         </div>
         <div className="grid gap-1">
-          <Readout cents={lead} size="l" announce />
+          <Readout cents={lead} size="3xl" announce />
           {(listing.price_cents != null || gap) && (
             <p className="text-body text-ink-3">
               on <b className="text-ink">{formatPrice(listing.price_cents)}</b> asking{gap && <> · {gap}</>}
@@ -389,6 +389,7 @@ export default async function OfferThreadPage({
             round={offer.round_count}
             buyerOffersLeft={buyerOffersUsed == null ? undefined : Math.max(0, 3 - buyerOffersUsed)}
             amountShown={false}
+            askingCents={listing.price_cents}
             block
           />
         </Rv>

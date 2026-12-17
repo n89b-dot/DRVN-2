@@ -584,11 +584,18 @@
   .drawer-drag .navdrawer__panel {
     transition: none;
   }
+  /* The menu's own Close, in its top right corner. */
+  .navdrawer__close {
+    position: absolute;
+    top: calc(16px + env(safe-area-inset-top, 0px));
+    right: 16px;
+  }
   .navdrawer__me {
     display: grid;
     justify-items: start;
     gap: 8px;
-    padding: 8px 0;
+    /* Clear of the Close button in the corner. */
+    padding: 8px 48px 8px 0;
     font-size: var(--text-body);
   }
   .navdrawer__brand {

@@ -507,6 +507,16 @@
   .thumb__ctl--second {
     top: 48px;
   }
+  /* The row beneath a car's photo: its tag, then its actions, wrapping onto
+     a second line on a narrow tile. The 20px gap keeps the 44px targets of
+     neighbouring 24px badges apart, across and down. */
+  .thumb__under {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    min-height: 40px;
+    padding-inline: 4px;
+  }
   /* A photo's tag ("Cover"): a word on a black pill, not set in capitals. */
   .thumb__tag {
     position: absolute;
@@ -519,6 +529,10 @@
     color: var(--on-ink);
     padding: 2px 8px;
     border-radius: var(--radius-pill);
+  }
+  .thumb__tag--under {
+    position: static;
+    margin-right: auto;
   }
 
   /* ---------- a car's photos: VehicleGallery (src/components/ui/gallery.tsx) ----------
@@ -1491,6 +1505,25 @@
     margin-top: 0;
     padding: 16px 20px;
   }
+  /* The counter being written, in place of the decision's choices: the
+     amount, the needle between its two ends, then Send and Cancel. */
+  .offercounter {
+    display: grid;
+    gap: 16px;
+  }
+  .offercounter__range {
+    display: grid;
+    gap: 8px;
+  }
+  .offercounter__ends {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: var(--text-label);
+    font-weight: 600;
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums lining-nums;
+  }
   .offercard__top {
     display: flex;
     align-items: baseline;
@@ -1505,6 +1538,25 @@
   .offercard__note {
     font-size: var(--text-small);
     color: var(--ink-3);
+  }
+  /* The decision's choices: the black one is the wide one, the grey ones
+     beside it. On a phone the black one takes its own row and the grey
+     ones share the next, so none is ever left on a line alone. */
+  .offercard__choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .offercard__choices > .btn--live {
+    flex: 1 1 auto;
+  }
+  @media (max-width: 767px) {
+    .offercard__choices > .btn {
+      flex: 1 1 0;
+    }
+    .offercard__choices > .btn--live {
+      flex: 1 1 100%;
+    }
   }
 
   /* ---------- SplitView inbox: a list beside the one thing open ----------
@@ -2252,6 +2304,15 @@
     --nx: 50cqi;
     padding-bottom: 24px;
   }
+  /* gauge: no choices, the needle at a fraction (--at, 0 to 1) of the way
+     between two ends, which the words beside it name. */
+  .ruler--gauge {
+    container-type: inline-size;
+  }
+  .ruler--gauge .ruler__in {
+    --nx: calc(1px + var(--at, 0) * (100cqi - 2px));
+    padding-bottom: 24px;
+  }
 
   /* CarBand: your cars as a line of large words on a Ruler (DESIGN.md,
      "Band"). Grey until chosen; the chosen one is ink, its photo in colour.
@@ -2362,14 +2423,52 @@
     font-size: var(--text-statement-l);
     color: var(--tone);
   }
+  /* The fitted display figures: a box as wide as where they sit, which
+     their size is measured against, so a long amount shrinks to fit. */
+  .readout-box {
+    display: block;
+    container-type: inline-size;
+  }
+  .readout--2xl,
+  .readout--2xl .readout__mark {
+    font-size: var(--text-readout-2xl);
+    letter-spacing: var(--text-readout-2xl--letter-spacing);
+  }
+  .readout--2xl.is-long,
+  .readout--2xl.is-long .readout__mark {
+    font-size: var(--text-readout-2xl-long);
+  }
+  .readout--3xl,
+  .readout--3xl .readout__mark {
+    font-size: var(--text-readout-3xl);
+    letter-spacing: var(--text-readout-3xl--letter-spacing);
+  }
+  .readout--3xl.is-long,
+  .readout--3xl.is-long .readout__mark {
+    font-size: var(--text-readout-3xl-long);
+  }
+  .readout--2xl .readout__mark {
+    font-size: var(--text-readout-2xl);
+    color: var(--tone);
+  }
+  .readout--3xl .readout__mark {
+    font-size: var(--text-readout-3xl);
+    color: var(--tone);
+  }
   .readout__sep {
     display: block;
     height: 1em; /* size */
   }
+  /* A digit's window shows one figure of its strip. The tight letter
+     spacing makes the box narrower than a figure's ink, so the window
+     reaches 0.1em past it on the right (and gives that back to the next
+     digit), or every 0 loses its right edge. */
   .readout__d {
     display: block;
     height: 1em; /* size */
     overflow: hidden;
+    padding-right: 0.1em;
+    margin-right: -0.1em;
   }
   .readout__strip {
     display: block;
