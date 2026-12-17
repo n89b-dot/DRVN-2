@@ -71,6 +71,10 @@ test("admin runs the agent's controls, each change audited", async ({ page }) =>
     const openStep = page.getByRole("dialog", { name: "Open A3d · More jobs" });
     await openStep.getByLabel(/Reason/).fill(`e2e open ${stamp}`);
     await openStep.getByRole("button", { name: "Open", exact: true }).click();
+    // The dialog sits inside the row, and once the step is open it is titled
+    // "Close" with a "Close" submit: wait until no dialog is open, so "Close"
+    // below is the row's own button.
+    await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 15_000 });
     await expect(jobs.getByRole("button", { name: "Close", exact: true })).toBeVisible({ timeout: 15_000 });
     await expect(jobs).toContainText("Open ·");
     await expect.poll(async () => (await admin.from("agent_beta_steps").select("open").eq("step", "jobs").single()).data?.open).toBe(true);
@@ -78,6 +82,7 @@ test("admin runs the agent's controls, each change audited", async ({ page }) =>
     const closeStep = page.getByRole("dialog", { name: "Close A3d · More jobs" });
     await closeStep.getByLabel(/Reason/).fill(`e2e close ${stamp}`);
     await closeStep.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 15_000 });
     await expect.poll(async () => (await admin.from("agent_beta_steps").select("open").eq("step", "jobs").single()).data?.open).toBe(false);
     const stepAudit = await admin.from("admin_audit_log").select("action").eq("actor_id", actorId).like("action", "agent.beta_%").order("created_at");
     expect(stepAudit.data?.map((row) => row.action)).toEqual(["agent.beta_open", "agent.beta_close"]);
