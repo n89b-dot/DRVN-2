@@ -15,18 +15,22 @@ import { expect, test } from "@playwright/test";
  */
 test.use({ contextOptions: { reducedMotion: "no-preference" } });
 
-type Fade = { started: boolean; done: boolean; tapDuringFade: boolean | null };
+/** `settled`: the transition's `ready` has settled, either way. */
+type Fade = { started: boolean; settled: boolean; done: boolean; tapDuringFade: boolean | null };
 
 test("a tap while the old page fades lands on the new page (Tuner 2.2)", async ({ page }) => {
   await page.goto("/", { waitUntil: "networkidle" });
   await page.evaluate(() => {
     const w = window as unknown as { __fade: Fade };
-    w.__fade = { started: false, done: false, tapDuringFade: null };
+    w.__fade = { started: false, settled: false, done: false, tapDuringFade: null };
     const start = document.startViewTransition?.bind(document);
     if (start) {
       document.startViewTransition = ((arg: Parameters<typeof start>[0]) => {
         const t = start(arg);
-        t.ready.then(() => { w.__fade.started = true; }, () => {});
+        t.ready.then(
+          () => { w.__fade.started = true; w.__fade.settled = true; },
+          () => { w.__fade.settled = true; },
+        );
         t.finished.finally(() => { w.__fade.done = true; });
         return t;
       }) as typeof document.startViewTransition;
@@ -43,6 +47,16 @@ test("a tap while the old page fades lands on the new page (Tuner 2.2)", async (
   // (discover), so this is the widest fade: the whole old screen.
   await page.getByRole("link", { name: "Marketplace", exact: true }).first().click();
   await expect(page).toHaveURL(/\/marketplace$/);
+  // The address changes before the fade starts: until the transition's
+  // \`ready\` settles the browser is still capturing the old page, and a tap
+  // then may not reach the page at all (CI run 49945604152 tapped about
+  // 50ms after the address changed, in a 168ms gap with no frame drawn, and
+  // the tap was lost). So wait for \`ready\`, then measure and tap: the fade
+  // lasts 4s, so the tap still comes during it, which the end checks.
+  // Without view transitions there is nothing to wait for.
+  if (await page.evaluate(() => typeof document.startViewTransition === "function")) {
+    await page.waitForFunction(() => (window as unknown as { __fade: Fade }).__fade.settled);
+  }
   const signIn = page.getByRole("link", { name: "Sign in", exact: true }).first();
   await signIn.waitFor();
   const box = (await signIn.boundingBox())!;
