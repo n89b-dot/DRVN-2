@@ -181,7 +181,7 @@ export function placeColumns(heights: number[], known: Array<number | undefined>
   return { tiles, height };
 }
 
-type Placed = { cols: number; colOf: WeakMap<Element, number>; enter: boolean };
+type Placed = { cols: number; colOf: WeakMap<Element, number>; enter: boolean; last?: string };
 
 function placeWall(list: HTMLUListElement, state: Placed) {
   const style = getComputedStyle(list);
@@ -194,13 +194,22 @@ function placeWall(list: HTMLUListElement, state: Placed) {
   const kids = Array.from(list.children) as HTMLElement[];
   const first = !list.hasAttribute("data-placed");
   const recount = cols !== state.cols;
-  state.cols = cols;
   const tw = (width - gap * (cols - 1)) / cols;
-  list.style.setProperty("--tw", `${tw}px`);
+  // Written only when it changes: the same width written again would set off
+  // the tiles' resize watcher once more.
+  if (list.style.getPropertyValue("--tw") !== `${tw}px`) list.style.setProperty("--tw", `${tw}px`);
+  const heights = kids.map((kid) => kid.offsetHeight);
+  // A wall of several hundred parts is placed again on every render and on
+  // every resize notice. When the same tiles, at the same heights, in the
+  // same width, are already placed, there is nothing to do (round 9).
+  const same = `${width}|${cols}|${gap}|${down}|${kids.map((kid, i) => `${kid.dataset.key}:${heights[i]}`).join(",")}`;
+  if (!first && same === state.last) return;
+  state.last = same;
+  state.cols = cols;
   list.setAttribute("data-placed", "");
   const arriving = first || recount ? [] : kids.filter((kid) => !state.colOf.has(kid));
   const { tiles, height } = placeColumns(
-    kids.map((kid) => kid.offsetHeight),
+    heights,
     kids.map((kid) => (recount ? undefined : state.colOf.get(kid))),
     cols,
     down

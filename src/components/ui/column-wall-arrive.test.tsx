@@ -51,3 +51,22 @@ describe("ColumnWall, arriving (round 9, 25)", () => {
     act(() => root.unmount());
   });
 });
+
+/** A suspected cost, confirmed (round 9): a wall of hundreds of parts was
+ *  placed afresh on every render and resize notice, rewriting every tile. */
+describe("ColumnWall, placing again (round 9)", () => {
+  it("a render that changes nothing writes no tile again; a new tile is placed", () => {
+    const many = Array.from({ length: 400 }, (_, i) => ({ key: `p${i}`, content: <span>{i}</span> }));
+    const host = document.createElement("div");
+    document.body.append(host);
+    const root = createRoot(host);
+    act(() => root.render(<ColumnWall label="Parts for sale" items={many} />));
+    const writes = vi.spyOn(CSSStyleDeclaration.prototype, "setProperty");
+    act(() => root.render(<ColumnWall label="Parts for sale" items={[...many]} />));
+    expect(writes).not.toHaveBeenCalled();
+    act(() => root.render(<ColumnWall label="Parts for sale" items={[...many, { key: "new", content: <span>new</span> }]} />));
+    expect(writes.mock.calls.some(([name]) => name === "--y")).toBe(true);
+    writes.mockRestore();
+    act(() => root.unmount());
+  });
+});
