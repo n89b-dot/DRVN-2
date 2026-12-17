@@ -72,6 +72,12 @@ export type RefundOrderInput = {
    *  and its eligibility under the order lock in the same transaction, and
    *  keys the refund to the case. Ignores requestKey and amountCents. */
   notReceivedCase?: { disputedAt: string };
+  /** The day-10 refund of an unanswered dispute: reserved by
+   *  begin_dispute_sla_refund, which re-checks under the order lock that
+   *  this same case (its disputed_at) is still open, at least `afterDays`
+   *  old and unanswered, and keys the refund to the case. Ignores
+   *  requestKey and amountCents. */
+  disputeSla?: { disputedAt: string; afterDays: number };
   /** The payout deadline's full refund (20261108110000): reserved by
    *  begin_payout_deadline_refund under the order lock, which adopts the
    *  deadline's own refund in flight, waits while any other refund of the
@@ -391,7 +397,17 @@ export async function refundOrder(
   // oversubscribe and the ledger column is never used as a mutex.
   // With a request key, a retry of the same return or offer adopts its live
   // operation rather than reserving a second refund (20261004110000).
-  const { data: begun, error: beginError } = input.notReceivedCase
+  const { data: begun, error: beginError } = input.disputeSla
+    ? await admin.rpc("begin_dispute_sla_refund", {
+        p_order: orderId,
+        p_disputed_at: input.disputeSla.disputedAt,
+        p_after_days: input.disputeSla.afterDays,
+        p_reason: reason,
+        p_requested_by: initiatorLabel(initiator),
+        p_actor_role: actorRole(initiator),
+        p_payment_reference: payment.provider_reference,
+      })
+    : input.notReceivedCase
     ? await admin.rpc("begin_not_received_refund", {
         p_order: orderId,
         p_disputed_at: input.notReceivedCase.disputedAt,

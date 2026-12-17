@@ -49,6 +49,16 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 20 — the day-10 refund of an unanswered dispute checks the dispute again as it reserves
+
+`20261220090000_dispute_sla_refund_rechecked.sql`. Adds one function and two private helpers. Changes no row and drops nothing. The day-10 sweep (`src/lib/payments/dispute-sla.ts`) now reserves its refund through `public.begin_dispute_sla_refund`, which locks the order and, in the same step, requires the same case (its `disputed_at`) to be still open, at least ten days old and unanswered: no standing or accepted refund offer, no bank chargeback, no return under way, no refund on its way, something left to refund, and for a not-received case no valid tracking. The refund is keyed to the case, so a second pass adopts it. `private.order_has_active_return` and `private.order_refund_in_flight` say what a return under way and a refund on its way mean, for this function and the ones after it. `supabase/tests/dispute_sla_refund_guard.sql` covers it.
+
+**Order with the app:** migration first. The app calls the new function; the old app does not, and keeps working.
+
+| File | Applied to |
+| --- | --- |
+| `20261220090000_dispute_sla_refund_rechecked.sql` | not applied |
+
 ## December 19 — a photo's size written as 1200.0 no longer refuses the listing
 
 `20261219090000_listing_photo_size_whole_decimal.sql`. Restates one function. Changes no row and drops nothing. `public.listing_photo_size(jsonb)` (December 16) accepted a width or height that is a whole number written with a decimal point, such as `1200.0`, and then read it with `::integer`, which refuses that text, so `save_listing_creation` and `update_listing_atomic` refused the whole listing. It now reads each side through `numeric`. Its arguments, results, comment's meaning, rights and checks are otherwise unchanged. `supabase/tests/listing_photo_size_guard.sql` gains the case.

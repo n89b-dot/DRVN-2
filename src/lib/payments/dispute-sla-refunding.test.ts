@@ -60,7 +60,7 @@ function fakeAdmin(stale: unknown[], operations: Operations) {
   return { from, rpc: vi.fn(async () => ({ data: false, error: null })), operationReads };
 }
 
-const ignored = { id: "order-1", dispute_category: "counterfeit", refund_offer_cents: null };
+const ignored = { id: "order-1", dispute_category: "counterfeit", disputed_at: "2026-12-01T00:00:00Z", refund_offer_cents: null };
 
 beforeEach(() => {
   vi.clearAllMocks();

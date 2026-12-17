@@ -7047,6 +7047,18 @@ export type Database = {
         Args: { p_actor: string; p_reason: string; p_target: string }
         Returns: string
       }
+      begin_dispute_sla_refund: {
+        Args: {
+          p_actor_role: string
+          p_after_days: number
+          p_disputed_at: string
+          p_order: string
+          p_payment_reference: string
+          p_reason: string
+          p_requested_by: string
+        }
+        Returns: Json
+      }
       begin_not_received_refund: {
         Args: {
           p_actor_role: string
