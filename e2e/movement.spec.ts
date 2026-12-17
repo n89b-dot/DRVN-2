@@ -221,7 +221,8 @@ for (const reduce of [false, true]) {
       const left = Number(await page.evaluate(() => sessionStorage.getItem("e2e-left-at")));
       await page.goBack();
       await expect(page).toHaveURL(/\/home$/);
-      const back = wall.getByRole("listitem").filter({ hasText: name });
+      // By its whole title: "part 1" is in "part 10" too.
+      const back = wall.getByRole("listitem").filter({ has: page.getByRole("heading", { name, exact: true }) });
       try {
         await expect(back.getByRole("link", { name, exact: true }), "the part is on screen again").toBeInViewport();
       } catch (error) {

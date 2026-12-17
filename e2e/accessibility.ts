@@ -27,6 +27,21 @@ export async function assertAccessible(page: Page, label: string) {
       { message: "revealed content has settled" }
     )
     .toBe(true);
+  // A piece still on its way (a chosen tab's black piece sliding under its
+  // words) is a moment, not the page: read the colours once nothing that ends
+  // is still moving.
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          () =>
+            document
+              .getAnimations()
+              .filter((run) => run.playState === "running" && run.effect?.getComputedTiming().endTime !== Infinity).length
+        ),
+      { message: `${label} has stopped moving` }
+    )
+    .toBe(0);
 
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])

@@ -563,14 +563,21 @@ export function WallParts({
         window.scrollTo({ top: place, behavior: "instant" });
       }
     };
+    // The place can be deeper than the page is yet (left at its very end,
+    // with the next parts still coming): the scroll stops short, and no
+    // scroll follows when the page grows. Put it back as the page grows too.
+    const grows = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(putBack);
+    grows?.observe(document.body);
     const letGo = () => {
       held = false;
+      grows?.disconnect();
     };
     const timer = setTimeout(letGo, HOLD_MS);
     window.addEventListener("scroll", putBack, { passive: true });
     for (const hand of HANDS) window.addEventListener(hand, letGo, { capture: true, passive: true });
     return () => {
       clearTimeout(timer);
+      grows?.disconnect();
       window.removeEventListener("scroll", putBack);
       for (const hand of HANDS) window.removeEventListener(hand, letGo, { capture: true });
     };
