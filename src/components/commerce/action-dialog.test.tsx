@@ -39,4 +39,12 @@ describe("ActionDialog (7.3a)", () => {
     expect(html).toMatch(/<textarea(?=[^>]*name="reason")(?=[^>]*required)/);
     expect(html).toContain('name="order_id"');
   });
+
+  it("takes 500 characters of reason unless the action takes more", () => {
+    expect(draw(true)).toMatch(/<textarea(?=[^>]*name="reason")(?=[^>]*maxLength="500")/);
+    const longer = renderToStaticMarkup(
+      <ActionDialog action={async () => null} title="Pause" trigger="Pause" hidden={{}} confirmNote="Stops it." fields={[{ kind: "reason", label: "Reason", maxLength: 1000 }]} submitLabel="Pause" />
+    );
+    expect(longer).toMatch(/<textarea(?=[^>]*name="reason")(?=[^>]*maxLength="1000")/);
+  });
 });

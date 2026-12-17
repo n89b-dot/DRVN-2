@@ -1,16 +1,7 @@
 import { notFound } from "next/navigation";
 
-import {
-  Badge,
-  Block,
-  Deck,
-  ObjectRow,
-  PageHead,
-  RowList,
-  RowMeta,
-  TextLink,
-  TileHead,
-} from "@/components/ui";
+import { Block, Deck, ObjectRow, PageHead, PageSub, RowList, RowMeta, Statement, TextLink, TileHead } from "@/components/ui";
+import { dayTimeSaid } from "@/lib/format";
 import { writeAudit } from "@/lib/admin/audit";
 import { adminReadClient, requireAdminRead } from "@/lib/admin/guard";
 
@@ -19,8 +10,13 @@ import { approvalTitle, eventLine, limitsLine } from "./view";
 
 export const dynamic = "force-dynamic";
 
-const when = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "—";
+const when = (iso: string | null) => (iso ? dayTimeSaid(iso) : "—");
+
+/** A stored state as words ("kept_separate" → "Kept separate"). */
+const said = (word: string | null) => {
+  const text = (word ?? "").replaceAll("_", " ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
 
 /**
  * One member's agent, for support and disputes (plan: "admin controls" 3):
@@ -66,21 +62,25 @@ export default async function AdminAgentMember({ params }: { params: Promise<{ i
 
   return (
     <>
-      <PageHead
-        eyebrow={<TextLink href="/admin/agent">Agent</TextLink>}
-        title={profile.display_name ?? `@${profile.username ?? "member"}`}
-        sub={`Their agent, read-only. Pause it from the agent page's targeted switches (one member's agent).${showLimits ? " Viewing their amounts is recorded in the audit log." : ""}`}
-      />
+      <PageHead eyebrow={<TextLink href="/admin/agent">Agent</TextLink>}>
+        <Statement size="s">
+          <strong>{profile.display_name ?? `@${profile.username ?? "member"}`}&apos;s agent,</strong> read-only.
+        </Statement>
+        <PageSub keep>
+          Pause it from the agent page&apos;s targeted switches (one member&apos;s agent).
+          {showLimits ? " Viewing their amounts is recorded in the audit log." : ""}
+        </PageSub>
+      </PageHead>
 
       <Block as="section" aria-label="Limits" className="mb-8">
-        <TileHead label="Limits (mandates)" end={<Badge tone="muted">{mandates.data?.length ?? 0}</Badge>} />
+        <TileHead label="Limits (mandates)" />
         <RowList>
           {(mandates.data ?? []).map((m) => (
             <ObjectRow
               key={m.id}
               href={`/listings/${m.listing_id}`}
               title={`${m.scope === "seller" ? "Selling" : "Buying"} · ${titleOf.get(m.listing_id) ?? m.listing_id}`}
-              meta={`${m.status} · version ${m.version} · ${limitsLine(m, showLimits)} · since ${when(m.created_at)}${m.ended_at ? ` · ended ${when(m.ended_at)}` : ""}`}
+              meta={`${said(m.status)} · version ${m.version} · ${limitsLine(m, showLimits)} · since ${when(m.created_at)}${m.ended_at ? ` · ended ${when(m.ended_at)}` : ""}`}
             />
           ))}
           {!mandates.data?.length && <RowMeta>No agent limits set.</RowMeta>}
@@ -89,19 +89,19 @@ export default async function AdminAgentMember({ params }: { params: Promise<{ i
 
       <Deck layout="split" className="mb-8">
         <Block as="section" aria-label="Tasks">
-          <TileHead label="Tasks" end={<Badge tone="muted">{tasks.data?.length ?? 0}</Badge>} />
+          <TileHead label="Tasks" />
           <RowList>
             {(tasks.data ?? []).map((t) => (
-              <ObjectRow key={t.id} title={t.objective} meta={`${t.scope} · ${t.status}${t.outcome ? ` · ${t.outcome}` : ""} · ${when(t.updated_at)}`} />
+              <ObjectRow key={t.id} title={t.objective} meta={`${said(t.scope)} · ${said(t.status)}${t.outcome ? ` · ${said(t.outcome)}` : ""} · ${when(t.updated_at)}`} />
             ))}
             {!tasks.data?.length && <RowMeta>No tasks.</RowMeta>}
           </RowList>
         </Block>
         <Block as="section" aria-label="Approvals">
-          <TileHead label="Approvals" end={<Badge tone="muted">{approvals.data?.length ?? 0}</Badge>} />
+          <TileHead label="Approvals" />
           <RowList>
             {(approvals.data ?? []).map((a) => (
-              <ObjectRow key={a.id} title={approvalTitle(a, showLimits)} meta={`${a.status} · asked ${when(a.created_at)}${a.decided_at ? ` · answered ${when(a.decided_at)}` : ""}`} />
+              <ObjectRow key={a.id} title={approvalTitle(a, showLimits)} meta={`${said(a.status)} · asked ${when(a.created_at)}${a.decided_at ? ` · answered ${when(a.decided_at)}` : ""}`} />
             ))}
             {!approvals.data?.length && <RowMeta>None asked.</RowMeta>}
           </RowList>
@@ -109,7 +109,7 @@ export default async function AdminAgentMember({ params }: { params: Promise<{ i
       </Deck>
 
       <Block as="section" aria-label="Record" className="mb-8">
-        <TileHead label="What the agent did" end={<Badge tone="muted">last {events.data?.length ?? 0}</Badge>} />
+        <TileHead label="What the agent did" end={<RowMeta as="span">newest first</RowMeta>} />
         <RowList>
           {(events.data ?? []).map((e) => (
             <ObjectRow key={e.id} title={eventLine(e, showLimits)} meta={`${e.initiated_by ?? ""}${e.mandate_version != null ? ` · mandate v${e.mandate_version}` : ""} · ${when(e.created_at)}`} />

@@ -46,7 +46,10 @@ vi.mock("@/lib/supabase/admin", () => ({
 }));
 vi.mock("next/link", () => ({ default: ({ href, children }: { href: string; children: ReactNode }) => <a href={href}>{children}</a> }));
 vi.mock("./actions", () => ({ setAgentBetaStep: vi.fn(), setAgentSpendLimits: vi.fn() }));
-vi.mock("./agent-admin-forms", () => ({ AgentActionForm: ({ submitLabel }: { submitLabel: string }) => <button data-form="action">{submitLabel}</button> }));
+vi.mock("./agent-admin-forms", () => ({
+  AgentActionForm: ({ submitLabel }: { submitLabel: string }) => <button data-form="action">{submitLabel}</button>,
+  AgentStepDialog: ({ open }: { open: boolean }) => <button data-form="step">{open ? "Close" : "Open"}</button>,
+}));
 vi.mock("./agent-switch-form", () => ({
   AgentSwitchForm: ({ on, add }: { on: boolean; add?: boolean }) => <button data-form="switch">{add ? "Pause one" : on ? "Pause" : "Lift"}</button>,
 }));
@@ -68,7 +71,7 @@ describe("/admin/agent kill switch state (R-audit-killstate)", () => {
     const html = await render();
     expect(html).toContain("State unknown");
     expect(html).toContain("Kill switch state unknown");
-    expect(html).not.toMatch(/>Running</);
+    expect(html).not.toMatch(/>Running\.</);
     expect(html).not.toMatch(/Running\.|Paused\./);
     expect(html).not.toContain("No member, mandate, listing or account is paused.");
     expect(switchForms(html)).toBe(0);
@@ -78,7 +81,7 @@ describe("/admin/agent kill switch state (R-audit-killstate)", () => {
   it("reads Running, with a Pause for each global switch, once they load and none is on", async () => {
     mocks.tables.set("agent_controls", { data: [], error: null });
     const html = await render();
-    expect(html).toMatch(/>Running</);
+    expect(html).toMatch(/>Running\.</);
     expect(html).not.toContain("State unknown");
     // Everyone, seller side, buyer side, and the targeted add form.
     expect(switchForms(html)).toBe(4);
@@ -96,15 +99,15 @@ describe("/admin/agent kill switch state (R-audit-killstate)", () => {
     mocks.tables.set("agent_controls", { data: [], error: null });
     mocks.tables.set("agent_beta_steps", { data: null, error: { code: "57014" } });
     const html = await render();
-    expect(html).toContain("A3a · Seller negotiation · unknown");
-    expect(html).not.toMatch(/data-form="action">(Open|Close)</);
+    expect(html).toContain("State unknown · Let DRVN handle offers");
+    expect(html).not.toContain('data-form="step"');
   });
 
   it("still reads Paused when the all switch is the 1,001st live control (N718)", async () => {
     const targeted = Array.from({ length: 1000 }, (_, i) => ({ id: `c-${String(i).padStart(5, "0")}`, scope: "member", subject_id: `m-${i}`, reason: "spam", set_at: "2026-11-07T09:00:00Z" }));
     mocks.tables.set("agent_controls", { data: [...targeted, { id: "c-99999", scope: "all", subject_id: null, reason: "incident", set_at: "2026-11-07T10:00:00Z" }], error: null });
     const html = await render();
-    expect(html).not.toMatch(/>Running</);
+    expect(html).not.toMatch(/>Running\.</);
     expect(html).toContain(">Lift<");
   });
 });

@@ -25,6 +25,7 @@ export function SettingRow({
   href,
   current = false,
   control,
+  testId,
   className,
 }: {
   title: ReactNode;
@@ -36,6 +37,8 @@ export function SettingRow({
   current?: boolean;
   /** At the right, in place of the arrow: a button, a figure or a state. */
   control?: ReactNode;
+  /** A test id for the row ("beta-step-jobs"). */
+  testId?: string;
   /** Layout only: margins. */
   className?: string;
 }) {
@@ -47,14 +50,19 @@ export function SettingRow({
   );
   if (control)
     return (
-      <div className={cx("settingrow", className)}>
+      <div className={cx("settingrow", className)} data-testid={testId}>
         {body}
         <div className="settingrow__ctl">{control}</div>
       </div>
     );
-  if (!href) return <div className={cx("settingrow", "is-fixed", className)}>{body}</div>;
+  if (!href)
+    return (
+      <div className={cx("settingrow", "is-fixed", className)} data-testid={testId}>
+        {body}
+      </div>
+    );
   return (
-    <Link href={href} className={cx("settingrow", current && "is-on", className)} aria-current={current ? "page" : undefined}>
+    <Link href={href} className={cx("settingrow", current && "is-on", className)} aria-current={current ? "page" : undefined} data-testid={testId}>
       {body}
       <Icon name="chevron-right" className="settingrow__arrow" />
     </Link>

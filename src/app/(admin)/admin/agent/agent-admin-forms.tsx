@@ -3,23 +3,15 @@
 import { useRef, useState, useTransition, type ReactNode } from "react";
 import { unstable_rethrow, useRouter } from "next/navigation";
 
-import {
-  Button,
-  FieldError,
-  FieldSuccess,
-  HiddenField,
-  Message,
-  MessageThread,
-  RowMeta,
-  Select,
-  TextField,
-} from "@/components/ui";
+import { Button, FieldError, FieldSuccess, HiddenField, Message, MessageThread, RowMeta, TextField } from "@/components/ui";
 
-import { openAgentChat, type AgentChatState, type AgentControlState } from "./actions";
+import { ActionDialog } from "../_components/action-dialog";
+import { openAgentChat, setAgentBetaStep, type AgentChatState, type AgentControlState } from "./actions";
+import { AGENT_REASON } from "./agent-switch-form";
 
 /**
- * One audited admin change on the agent page: hidden inputs, any fields,
- * a reason, and a submit. Runs in a transition so a step-up redirect lands
+ * One audited admin setting on the agent page (the spend caps): hidden
+ * inputs, its fields, a reason, and a grey submit. Runs in a transition so a step-up redirect lands
  * in Next's boundary, then refreshes the page to show the new state.
  */
 export function AgentActionForm({
@@ -29,7 +21,6 @@ export function AgentActionForm({
   fields,
   submitLabel,
   pendingLabel,
-  destructive = false,
 }: {
   action: (previous: AgentControlState, data: FormData) => Promise<AgentControlState>;
   id: string;
@@ -37,7 +28,6 @@ export function AgentActionForm({
   fields?: ReactNode;
   submitLabel: string;
   pendingLabel: string;
-  destructive?: boolean;
 }) {
   const [state, setState] = useState<AgentControlState>(null);
   const [pending, setPending] = useState(false);
@@ -76,7 +66,7 @@ export function AgentActionForm({
       {fields}
       <TextField id={`${id}-reason`} name="reason" label="Reason" hint="Goes in the audit log." required maxLength={1000} disabled={pending} />
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" variant={destructive ? "destructive" : "default"} loading={pending} pendingLabel={pendingLabel}>
+        <Button type="submit" loading={pending} pendingLabel={pendingLabel}>
           {submitLabel}
         </Button>
         {state?.error && <FieldError as="span">{state.error}</FieldError>}
@@ -86,19 +76,39 @@ export function AgentActionForm({
   );
 }
 
+/** A beta step opened or closed, confirmed with a reason (Tuner 7.3b). */
+export function AgentStepDialog({ step, label, open }: { step: string; label: string; open: boolean }) {
+  return (
+    <ActionDialog
+      action={setAgentBetaStep}
+      title={open ? `Close ${label}` : `Open ${label}`}
+      trigger={open ? "Close" : "Open"}
+      hidden={{ step, open: String(!open) }}
+      confirmNote={
+        open
+          ? "Hides this step's controls from every member. Offers and orders already made stay exactly as they are."
+          : "Shows this step's controls to every member, where AGENTS_BETA is on. Whether the agent acts is still the kill switches' call."
+      }
+      fields={[AGENT_REASON]}
+      submitLabel={open ? "Close" : "Open"}
+    />
+  );
+}
+
+type ChatMessages = NonNullable<NonNullable<AgentChatState>["messages"]>;
+
 /**
  * Opening a member's agent chat: only for an abuse report or a dispute, with
- * the case named and a reason. The database audits the opening first.
+ * the case named and a reason, confirmed in a dialog. The database audits
+ * the opening first; the chat then shows here.
  */
 export function AgentChatGate({ member }: { member: string }) {
-  const [state, setState] = useState<AgentChatState>(null);
-  const [pending, setPending] = useState(false);
-  const [, startTransition] = useTransition();
+  const [messages, setMessages] = useState<ChatMessages | null>(null);
 
-  if (state?.messages) {
-    return state.messages.length ? (
+  if (messages) {
+    return messages.length ? (
       <MessageThread>
-        {state.messages.map((message) => (
+        {messages.map((message) => (
           <Message key={message.id} me={message.role === "member"} who={message.role === "member" ? "Member" : "Agent"} when={message.created_at} body={message.body} />
         ))}
       </MessageThread>
@@ -108,38 +118,33 @@ export function AgentChatGate({ member }: { member: string }) {
   }
 
   return (
-    <form
-      className="grid gap-3"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (pending) return;
-        const data = new FormData(event.currentTarget);
-        setPending(true);
-        startTransition(async () => {
-          try {
-            setState(await openAgentChat(null, data));
-          } catch (error) {
-            unstable_rethrow(error);
-            setState({ error: "Couldn't open the chat." });
-          } finally {
-            setPending(false);
-          }
-        });
+    <ActionDialog
+      action={async (_previous, data) => {
+        const result = await openAgentChat(null, data);
+        if (result?.messages) {
+          setMessages(result.messages);
+          return { ok: "Opened and audited." };
+        }
+        return { error: result?.error ?? "Couldn't open the chat." };
       }}
-    >
-      <HiddenField name="member" value={member} />
-      <Select id="agent-chat-case-kind" name="case_kind" label="For" defaultValue="report" disabled={pending}>
-        <option value="report">An abuse report</option>
-        <option value="dispute">A dispute (the order&apos;s id)</option>
-      </Select>
-      <TextField id="agent-chat-case" name="case_id" label="Case id" hint="The report id, or the disputed order's id." required disabled={pending} autoComplete="off" />
-      <TextField id="agent-chat-reason" name="reason" label="Reason" hint="Goes in the audit log." required maxLength={1000} disabled={pending} />
-      <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" variant="destructive" loading={pending} pendingLabel="Opening…">
-          Open the chat
-        </Button>
-        {state?.error && <FieldError as="span">{state.error}</FieldError>}
-      </div>
-    </form>
+      title="Open this member's agent chat"
+      trigger="Open the chat"
+      hidden={{ member }}
+      confirmNote="Only for an abuse report or a dispute this member is part of. The opening is recorded in the audit log before a line is shown."
+      fields={[
+        {
+          kind: "select",
+          name: "case_kind",
+          label: "For",
+          options: [
+            { value: "report", label: "An abuse report" },
+            { value: "dispute", label: "A dispute (the order's id)" },
+          ],
+        },
+        { kind: "text", name: "case_id", label: "Case id", hint: "The report id, or the disputed order's id." },
+        AGENT_REASON,
+      ]}
+      submitLabel="Open the chat"
+    />
   );
 }

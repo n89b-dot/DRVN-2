@@ -64,14 +64,20 @@ test("admin runs the agent's controls, each change audited", async ({ page }) =>
     await expect(page).toHaveURL(/\/admin\/agent$/);
 
     // A beta step: "jobs" is one no member surface reads yet.
+    // Opening and closing a step is confirmed in a dialog, with its reason.
     const steps = page.getByRole("region", { name: "Beta steps" });
-    const jobs = steps.getByTestId("object-row").filter({ hasText: "A3d · More jobs" });
-    await jobs.getByLabel("Reason").fill(`e2e open ${stamp}`);
-    await jobs.getByRole("button", { name: "Open" }).click();
-    await expect(jobs).toContainText("open", { timeout: 15_000 });
+    const jobs = steps.getByTestId("beta-step-jobs");
+    await jobs.getByRole("button", { name: "Open", exact: true }).click();
+    const openStep = page.getByRole("dialog", { name: "Open A3d · More jobs" });
+    await openStep.getByLabel(/Reason/).fill(`e2e open ${stamp}`);
+    await openStep.getByRole("button", { name: "Open", exact: true }).click();
+    await expect(jobs.getByRole("button", { name: "Close", exact: true })).toBeVisible({ timeout: 15_000 });
+    await expect(jobs).toContainText("Open ·");
     await expect.poll(async () => (await admin.from("agent_beta_steps").select("open").eq("step", "jobs").single()).data?.open).toBe(true);
-    await jobs.getByLabel("Reason").fill(`e2e close ${stamp}`);
-    await jobs.getByRole("button", { name: "Close" }).click();
+    await jobs.getByRole("button", { name: "Close", exact: true }).click();
+    const closeStep = page.getByRole("dialog", { name: "Close A3d · More jobs" });
+    await closeStep.getByLabel(/Reason/).fill(`e2e close ${stamp}`);
+    await closeStep.getByRole("button", { name: "Close", exact: true }).click();
     await expect.poll(async () => (await admin.from("agent_beta_steps").select("open").eq("step", "jobs").single()).data?.open).toBe(false);
     const stepAudit = await admin.from("admin_audit_log").select("action").eq("actor_id", actorId).like("action", "agent.beta_%").order("created_at");
     expect(stepAudit.data?.map((row) => row.action)).toEqual(["agent.beta_open", "agent.beta_close"]);
@@ -90,14 +96,17 @@ test("admin runs the agent's controls, each change audited", async ({ page }) =>
     // One member's agent, and the chat gate.
     await page.goto(`/admin/agent/members/${memberId}`);
     await expect(page.getByText("No agent limits set.")).toBeVisible();
+    // The chat opens through a confirm dialog: a case and a reason.
     const chat = page.getByRole("region", { name: "Chat" });
-    await chat.getByLabel("Case id").fill(randomUUID());
-    await chat.getByLabel("Reason").fill(`e2e wrong case ${stamp}`);
     await chat.getByRole("button", { name: "Open the chat" }).click();
-    await expect(chat.getByText("No such case for this member.")).toBeVisible();
-    await chat.getByLabel("Case id").fill(caseId);
-    await chat.getByLabel("Reason").fill(`e2e report ${stamp}`);
-    await chat.getByRole("button", { name: "Open the chat" }).click();
+    const gate = page.getByRole("dialog", { name: "Open this member's agent chat" });
+    await gate.getByLabel("Case id").fill(randomUUID());
+    await gate.getByLabel(/Reason/).fill(`e2e wrong case ${stamp}`);
+    await gate.getByRole("button", { name: "Open the chat" }).click();
+    await expect(gate.getByText("No such case for this member.")).toBeVisible();
+    await gate.getByLabel("Case id").fill(caseId);
+    await gate.getByLabel(/Reason/).fill(`e2e report ${stamp}`);
+    await gate.getByRole("button", { name: "Open the chat" }).click();
     await expect(chat.getByText(/Opened and audited/)).toBeVisible();
     const opened = await admin.from("admin_audit_log").select("action, subject_id, metadata").eq("actor_id", actorId).eq("action", "agent.chat_opened").single();
     expect(opened.data).toMatchObject({ subject_id: memberId, metadata: { case_kind: "report", case_id: caseId } });

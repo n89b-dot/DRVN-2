@@ -26,7 +26,14 @@ export type ActionDialogState =
 
 export type ActionField =
   | { kind: "text"; name: string; label: string; hint?: string; optional?: boolean }
-  | { kind: "reason"; name?: string; label?: string; placeholder?: string }
+  | {
+      kind: "reason";
+      name?: string;
+      label?: string;
+      placeholder?: string;
+      /** The longest reason the action takes; 500 unless it says otherwise. */
+      maxLength?: number;
+    }
   | { kind: "amount"; name?: string; label: string; hint?: string }
   | {
       kind: "select";
@@ -188,7 +195,7 @@ export function ActionDialog({
                     name={f.name ?? "reason"}
                     required
                     rows={3}
-                    maxLength={500}
+                    maxLength={f.maxLength ?? 500}
                     placeholder={f.placeholder ?? "Why — visible to other admins forever"}
                   />
                 );
