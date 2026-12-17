@@ -46,3 +46,16 @@ export const Late: Example = {
   name: "Late: paid or on its way, past its date",
   render: () => <StatusChip status="shipped" late />,
 };
+
+export const OwnWords: Example = {
+  name: "Another thing's state, in its own words",
+  render: () => (
+    <div className="flex flex-wrap items-center gap-2">
+      <StatusChip tone="info">Clearing</StatusChip>
+      <StatusChip tone="warn">On hold</StatusChip>
+      <StatusChip tone="ok">Paid out</StatusChip>
+      <StatusChip tone="quiet">Paused</StatusChip>
+      <StatusChip tone="danger">Removed by DRVN</StatusChip>
+    </div>
+  ),
+};
