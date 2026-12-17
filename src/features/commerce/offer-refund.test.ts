@@ -10,7 +10,7 @@ const SELLER = "22222222-3333-4444-8555-666666666666";
 const mocks = vi.hoisted(() => ({
   writes: [] as unknown[],
   order: {} as Record<string, unknown>,
-  activeReturn: false,
+  activeReturn: false as boolean | null,
 }));
 
 vi.mock("@/lib/supabase/server", () => ({
@@ -43,7 +43,10 @@ vi.mock("@/lib/payments/refunds", () => ({ refundOrder: vi.fn() }));
 vi.mock("@/lib/payments/unsettled-refunds", () => ({ unsettledRefundKeys: async () => [] }));
 vi.mock("./order-thread", () => ({ postOrderEvent: vi.fn() }));
 vi.mock("./dispute-command", () => ({ openDisputeCommand: vi.fn() }));
-vi.mock("./returns", () => ({ orderHasActiveReturn: async () => mocks.activeReturn }));
+vi.mock("./returns", () => ({
+  orderHasActiveReturn: async () => mocks.activeReturn ?? true,
+  activeReturnState: async () => mocks.activeReturn,
+}));
 
 import { offerRefund } from "./dispute-actions";
 
@@ -79,6 +82,13 @@ describe("a seller's refund offer (Round 9)", () => {
     mocks.activeReturn = true;
     const result = await offerRefund({}, form("20"));
     expect(result.error).toMatch(/A return is under way, so a refund can't be offered now/);
+    expect(mocks.writes).toEqual([]);
+  });
+
+  it("says it couldn't check, and writes nothing, when the returns can't be read", async () => {
+    mocks.activeReturn = null;
+    const result = await offerRefund({}, form("20"));
+    expect(result.error).toBe("Couldn't check this order's returns. Nothing changed — try again.");
     expect(mocks.writes).toEqual([]);
   });
 

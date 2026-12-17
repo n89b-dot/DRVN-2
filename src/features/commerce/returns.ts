@@ -43,16 +43,22 @@ export function returnEntitlementCents(
 
 /** True when this order has an RMA that supersedes the dispute clock (§28). */
 export async function orderHasActiveReturn(admin: Admin, orderId: string): Promise<boolean> {
+  // Unknown must read as "active": auto-refunding while a return might be
+  // in transit is the failure §28 exists to prevent.
+  return (await activeReturnState(admin, orderId)) ?? true;
+}
+
+/** Whether a return is under way on the order, or null when it can't be
+ *  read: a member is then told DRVN couldn't check, never that one is. */
+export async function activeReturnState(admin: Admin, orderId: string): Promise<boolean | null> {
   const { count, error } = await admin
     .from("returns")
     .select("id", { count: "exact", head: true })
     .eq("order_id", orderId)
     .in("status", [...ACTIVE_RETURN_STATUSES]);
   if (error) {
-    // Unknown must read as "active": auto-refunding while a return might be
-    // in transit is the failure §28 exists to prevent.
     reportError("[returns] active check failed", { orderId, error });
-    return true;
+    return null;
   }
   return (count ?? 0) > 0;
 }

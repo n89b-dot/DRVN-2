@@ -15,7 +15,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { postOrderEvent } from "./order-thread";
 import { openDisputeCommand } from "./dispute-command";
-import { orderHasActiveReturn } from "./returns";
+import { activeReturnState } from "./returns";
 import type { CommerceState } from "./action-types";
 
 async function requireUser() {
@@ -62,8 +62,10 @@ export async function offerRefund(
   // refund is being made, and an accepted offer is never replaced.
   if (order.refund_offer_cents != null && !order.refund_offered_at) return { error: ACCEPTED_OFFER };
   // While a return is under way its own refund settles the case (the
-  // database refuses an offer then too). Unknown reads as under way.
-  if (await orderHasActiveReturn(admin, orderId)) return { error: RETURN_UNDER_WAY };
+  // database refuses an offer then too). Unknown refuses too, saying so.
+  const returning = await activeReturnState(admin, orderId);
+  if (returning === null) return { error: "Couldn't check this order's returns. Nothing changed — try again." };
+  if (returning) return { error: RETURN_UNDER_WAY };
   // An offer the buyer already accepted may still be with the card provider.
   // A new offer now would be a second refund, not a replacement.
   const unsettled = await unsettledRefundKeys(admin, orderId);
