@@ -50,6 +50,11 @@ export function ChosenPiece({ remember }: { remember?: string }) {
       const to = { x: on.offsetLeft, y: on.offsetTop, w: on.offsetWidth, h: on.offsetHeight };
       if (first) {
         first = false;
+        // A row that scrolls sideways (a phone) opens at its start, which can
+        // leave the chosen one off screen: bring it into view, at once.
+        if (row.scrollWidth > row.clientWidth && (to.x < row.scrollLeft || to.x + to.w > row.scrollLeft + row.clientWidth)) {
+          row.scrollTo({ left: to.x - (row.clientWidth - to.w) / 2, behavior: "instant" });
+        }
         const from = remember ? lastPlace.get(remember) : undefined;
         if (from && Date.now() - from.at < REMEMBER_MS) {
           setPlace(piece, from);

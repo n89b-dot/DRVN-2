@@ -183,6 +183,7 @@ export default async function AdminAgentPage() {
             return (
               <SettingRow
                 key={item.scope}
+                testId={`agent-switch-${item.scope}`}
                 title={item.label}
                 value={`${item.stops} ${on ? "Paused." : "Running."}`}
                 control={canAct ? <AgentSwitchForm scope={item.scope} on={!on} /> : <StatusChip tone={on ? "danger" : "ok"}>{on ? "Paused" : "Running"}</StatusChip>}

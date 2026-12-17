@@ -41,7 +41,13 @@ function failure(error: unknown): string {
   const lines = (error instanceof Error ? error.message : String(error)).replace(/\u001b\[[0-9;]*m/g, "").split("\n");
   const looked = lines.find((line) => /^\s*Locator:/.test(line))?.trim();
   const got = lines.find((line) => /^\s*(Received|Error):/.test(line) && line !== lines[0])?.trim();
-  return [lines[0], looked, got].filter(Boolean).join(" · ");
+  // A deep-equality failure says what differed only in its diff lines: keep
+  // them (the black button's words, the axe rule and its element).
+  const diff = lines
+    .filter((line) => /^\s*[+-]\s/.test(line) && !/^\s*[+-] (Expected|Received)\b/.test(line))
+    .map((line) => line.trim())
+    .slice(0, 12);
+  return [lines[0], looked, got, ...diff].filter(Boolean).join(" · ");
 }
 
 test.describe("console pictures (7.3a)", () => {
@@ -152,8 +158,11 @@ test.describe("console pictures (7.3a)", () => {
       document.body.append(probe);
       const ink = getComputedStyle(probe).backgroundColor;
       probe.remove();
+      // A chosen filter (aria-current) is the black pill by design, not a
+      // button: until the page hydrates it is filled ink itself, and then a
+      // piece slides behind it. Only buttons and links that act count.
       return Array.from(document.querySelectorAll<HTMLElement>("main button, main a"))
-        .filter((el) => !el.closest("nav") && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden")
+        .filter((el) => !el.closest("nav") && !el.hasAttribute("aria-current") && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden")
         .filter((el) => getComputedStyle(el).backgroundColor === ink)
         .map((el) => el.innerText.trim());
     });
@@ -172,7 +181,7 @@ test.describe("console pictures (7.3a)", () => {
     const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
     const sessions = { operator: await session(browser, baseURL, "operator"), viewer: await session(browser, baseURL, "viewer") };
 
-    type View = { name: string; path: string; as: "operator" | "viewer"; shows: string | RegExp; dialog?: { open: string; named: RegExp } };
+    type View = { name: string; path: string; as: "operator" | "viewer"; shows: string | RegExp; dialog?: { open: string | RegExp; named: RegExp; row?: string } };
     const VIEWS: View[] = [
       { name: "overview", path: "/admin", as: "operator", shows: "Last seven days" },
       { name: "disputes", path: "/admin/disputes", as: "operator", shows: "KW V3 coilover kit, Golf R Mk7" },
@@ -190,7 +199,8 @@ test.describe("console pictures (7.3a)", () => {
       { name: "payments", path: "/admin/payments", as: "operator", shows: "Recovery cases:" },
       { name: "products", path: "/admin/products", as: "operator", shows: "Listings with a product" },
       { name: "audit", path: "/admin/audit", as: "operator", shows: "Every admin action and every CSV export" },
-      { name: "agent", path: "/admin/agent", as: "operator", shows: "Everyone and each side", dialog: { open: "Pause", named: /^Pause every agent/ } },
+      { name: "agent", path: "/admin/agent", as: "operator", shows: "Everyone and each side", // One named row, Pause or Lift: the stack may be paused already.
+        dialog: { row: "agent-switch-all", open: /^(Pause|Lift)$/, named: /^(Pause|Lift the pause on) every agent/ } },
       { name: "agent-member", path: `/admin/agent/members/${ids.seller}`, as: "operator", shows: "No agent limits set.", dialog: { open: "Open the chat", named: /agent chat/ } },
     ];
 
@@ -209,6 +219,11 @@ test.describe("console pictures (7.3a)", () => {
               // The console says where it is at every width.
               // The visible one: on a phone the rail's own label is hidden.
               await expect(page.getByText("Console", { exact: true }).filter({ visible: true }).first()).toBeVisible();
+              // On a phone the row of sections scrolls sideways: the one you are on is in view.
+              if (width === 390) {
+                const pills = page.getByRole("navigation", { name: "Console sections" }).filter({ visible: true });
+                await expect(pills.locator('[aria-current="page"]')).toBeInViewport({ ratio: 1 });
+              }
               expect(await blackButtons(page)).toEqual([]);
               if (view.as === "viewer") {
                 await expect(main.getByRole("button", { name: /suspend|unsuspend|take down|restore/i })).toHaveCount(0);
@@ -221,8 +236,13 @@ test.describe("console pictures (7.3a)", () => {
                 await page.setViewportSize({ width, height: 900 });
                 await page.evaluate(() => window.scrollTo(0, 0));
                 const dialog = page.getByRole("dialog", { name: view.dialog.named });
+                const { open, row } = view.dialog;
+                const within = row ? main.getByTestId(row) : main;
+                const press = within.getByRole("button", { name: open, exact: typeof open === "string" }).first();
                 await expect(async () => {
-                  await main.getByRole("button", { name: view.dialog!.open, exact: true }).first().click({ timeout: 2_000 });
+                  // A dialog left open by an earlier try would block the next.
+                  if (await page.getByRole("dialog").count()) await page.keyboard.press("Escape");
+                  await press.click({ timeout: 2_000 });
                   await expect(dialog).toBeVisible({ timeout: 2_000 });
                 }).toPass({ timeout: 30_000 });
                 await expect(dialog.getByRole("button", { name: "Cancel" })).toBeVisible();
