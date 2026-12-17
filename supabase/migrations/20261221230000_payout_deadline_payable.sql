@@ -5,8 +5,9 @@
 --     seller's Stripe account was asked for.
 --   * store_connect_account_read: the one write of that answer (the
 --     account.updated webhook, the deadline pass's fresh read, the return
---     from onboarding). An answer to an older read never overwrites one to a
---     newer read; it returns what is stored.
+--     from onboarding). Only an answer to a strictly newer read replaces the
+--     stored one (one asked for at the same moment does not); it returns
+--     what is stored.
 --   * release_payout_deadline_claim: a deadline refund the card provider
 --     refused no longer keeps the claim. It says whether a deadline refund is
 --     on its way (refund_in_flight) or made (refund_made).
@@ -47,7 +48,7 @@ begin
          payout_requirements_due = p_requirements_due,
          stripe_account_read_at = p_read_at
    where stripe_account_id = p_account
-     and (stripe_account_read_at is null or stripe_account_read_at <= p_read_at);
+     and (stripe_account_read_at is null or stripe_account_read_at < p_read_at);
   get diagnostics v_applied = row_count;
   select count(*) > 0, coalesce(bool_or(payouts_enabled), false), coalesce(bool_or(payout_restricted_at is not null), false),
          coalesce(array_agg(id order by id), array[]::uuid[])

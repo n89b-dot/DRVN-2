@@ -13,7 +13,8 @@ type Admin = ReturnType<typeof createAdminClient>;
 /**
  * Whether the seller of this order is payable, read from Stripe now and
  * stored (Round 9). The payout deadline asks before it cancels a sale: the
- * stored flag can be an older event's word. Null when it can't be told (no
+ * stored flag can be an older event's word. Stripe's yes counts for the pass
+ * whatever was stored since; a no defers to the stored answer. Null when it can't be told (no
  * account on record, or Stripe didn't answer): the deadline then waits.
  */
 export async function sellerPayableNow(
@@ -32,10 +33,12 @@ export async function sellerPayableNow(
   try {
     const readAt = new Date();
     const account = await retrieve(profile.stripe_account_id);
-    // Stored as the webhook would, so every reader agrees with Stripe. What
-    // counts is the newest answer stored, which a later read may have
-    // written while this one was on its way.
+    // Stored as the webhook would, so every reader agrees with Stripe.
     await applyAccountUpdate(admin, account, readAt);
+    // Stripe's own yes is a yes for this pass, whatever was stored since: a
+    // pass never cancels a sale after Stripe said the seller can be paid.
+    if (account.payouts_enabled === true) return true;
+    // A no defers to what is stored, which a newer read may have made a yes.
     const { data: now, error: nowError } = await admin
       .from("profiles")
       .select("payouts_enabled")

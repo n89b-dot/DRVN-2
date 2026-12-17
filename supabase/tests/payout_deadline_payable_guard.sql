@@ -103,6 +103,12 @@ begin
      or not (select payouts_enabled from public.profiles where id = seller) then
     raise exception 'FAIL 3b: an older answer overwrote a newer one: %', r;
   end if;
+  -- 3b'. An answer asked for at the same moment as the stored one never
+  --      replaces it: only a strictly newer one does (review five, 6).
+  r := public.store_connect_account_read('acct_pp_one', t0 + interval '20 seconds', false, true, true);
+  if coalesce((r->>'applied')::boolean, false) or not (select payouts_enabled from public.profiles where id = seller) then
+    raise exception 'FAIL 3b2: an answer from the same moment overwrote the stored one: %', r;
+  end if;
   r := public.store_connect_account_read('acct_pp_unknown', now(), true, true, false);
   if coalesce((r->>'ours')::boolean, true) then
     raise exception 'FAIL 3c: an account that is not ours was claimed as ours: %', r;
