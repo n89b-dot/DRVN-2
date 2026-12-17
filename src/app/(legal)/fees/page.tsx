@@ -1,5 +1,5 @@
 
-import { Alert, Block, Deck, Note, PageHead, Prose, TextLink, TileHead } from "@/components/ui";
+import { Alert, Block, Deck, Note, PageHead, PageSub, Prose, Statement, TextLink, TileHead } from "@/components/ui";
 import { PLATFORM_FEE_BPS, platformFeeCents } from "@/lib/payments/fee";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 import { paymentsAreLive } from "@/lib/payments/provider";
@@ -30,18 +30,15 @@ export default function FeesPage() {
 
   return (
     <>
-      <PageHead
-        eyebrow="Fees · plainly"
-        title={<>{percent}% of the sale.</>}
-        mark={<>That&apos;s it.</>}
-        sub={
-          <>
-            Listing is free. DRVN takes {percent}% of the sale total — the item price plus any
-            buyer-paid shipping — out of the seller&apos;s payout. There&apos;s no listing fee and
-            no subscription.
-          </>
-        }
-      />
+      <PageHead eyebrow="Fees · plainly">
+        <Statement>
+          <strong>{percent}% of the sale.</strong> That&apos;s it.
+        </Statement>
+        <PageSub>
+          Listing is free. DRVN takes {percent}% of the sale total — the item price plus any buyer-paid shipping — out
+          of the seller&apos;s payout. There&apos;s no listing fee and no subscription.
+        </PageSub>
+      </PageHead>
 
       <Prose foot={<LegalPages current="fees" />}>
       {/* Test mode is something a buyer needs before the maths, not in a
