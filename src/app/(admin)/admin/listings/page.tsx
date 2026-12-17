@@ -3,7 +3,7 @@ import { adminRemoveListing, adminRestoreListing } from "@/lib/admin/actions";
 import { LISTINGS_PAGE_SIZE, searchListings } from "@/lib/admin/queries";
 import type { Listing } from "@/lib/database.types";
 import { CATEGORIES, formatPrice } from "@/lib/marketplace/taxonomy";
-import { personLabel } from "@/lib/format";
+import { dateSaid, personLabel } from "@/lib/format";
 
 import { ActionDialog } from "../_components/action-dialog";
 import { ConsoleEmpty } from "../_components/console-empty";
@@ -141,7 +141,7 @@ export default async function AdminListingsPage({
                     {l.category}
                     {l.condition && ` · ${l.condition.replace("_", " ")}`}
                     {" · listed "}
-                    {new Date(l.created_at).toLocaleDateString()}
+                    {dateSaid(l.created_at)}
                   </RowMeta>
                   {l.status === "removed" && l.removed_reason && (
                     <RowMeta as="span" className="mt-1 block">

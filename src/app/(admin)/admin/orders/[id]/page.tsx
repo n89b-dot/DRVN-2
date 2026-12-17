@@ -33,7 +33,7 @@ import { OfferRound, StatusChip, statusWord } from "@/components/commerce";
 import { getOrderDetail } from "@/lib/admin/queries";
 import { adminReadClient } from "@/lib/admin/guard";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
-import { dayTimeSaid, personLabel, plural } from "@/lib/format";
+import { dateSaid, dayTimeSaid, personLabel, plural } from "@/lib/format";
 
 import { ActionDialog } from "../../_components/action-dialog";
 
@@ -70,12 +70,14 @@ function transferredValue(
   return "Not transferred";
 }
 
+/** A deadline day, read in UTC as the database keeps it: "Dec 18". */
 function dateOnly(iso: string | null): string {
-  return iso ? new Date(iso).toLocaleDateString("en-US", { timeZone: "UTC" }) : "—";
+  return iso ? dateSaid(iso, "UTC") : "—";
 }
 
+/** A deadline moment, in UTC and saying so: "Dec 18, 10:43 PM UTC". */
 function dateTime(iso: string | null): string {
-  return iso ? new Date(iso).toLocaleString("en-US", { timeZone: "UTC", timeZoneName: "short" }) : "—";
+  return iso ? `${dayTimeSaid(iso, "UTC")} UTC` : "—";
 }
 
 function days(iso: string | null): string {

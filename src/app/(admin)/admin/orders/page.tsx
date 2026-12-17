@@ -2,7 +2,7 @@
 import { getOrderStatusCounts, ORDERS_PAGE_SIZE, searchOrders } from "@/lib/admin/queries";
 import type { OrderStatus } from "@/lib/database.types";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
-import { personLabel } from "@/lib/format";
+import { dateSaid, personLabel } from "@/lib/format";
 import { StatusChip } from "@/components/commerce";
 
 import { ConsoleEmpty } from "../_components/console-empty";
@@ -173,8 +173,8 @@ export default async function AdminOrdersPage({
                     {/* When the title is already the id fallback, repeating the
                         id below it says nothing — the date carries the line. */}
                     {r.title === `Order ${r.id.slice(0, 8)}`
-                      ? new Date(r.createdAt).toLocaleDateString()
-                      : `${r.id.slice(0, 8)} · ${new Date(r.createdAt).toLocaleDateString()}`}
+                      ? dateSaid(r.createdAt)
+                      : `${r.id.slice(0, 8)} · ${dateSaid(r.createdAt)}`}
                   </RowMeta>
                 </>
               ),

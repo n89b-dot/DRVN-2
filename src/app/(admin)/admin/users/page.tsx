@@ -2,7 +2,7 @@
 import { adminResumeAccountDeletion, adminSuspendUser, adminUnsuspendUser } from "@/lib/admin/actions";
 import { deletionBlockerLabel, isDeletionPending } from "@/lib/admin/presentation";
 import { ACCOUNT_DELETIONS_PAGE_SIZE, getAccountDeletionCases, searchUsers, USER_STATE_FILTERS, USERS_PAGE_SIZE, type UserStateFilter } from "@/lib/admin/queries";
-import { personLabel } from "@/lib/format";
+import { dateSaid, personLabel } from "@/lib/format";
 
 import { ActionDialog } from "../_components/action-dialog";
 import { ConsoleEmpty } from "../_components/console-empty";
@@ -138,8 +138,8 @@ export default async function AdminUsersPage({
                     <RowMeta as="span" className="block">
                       {d.owner ? `On: ${d.owner}` : ""}
                       {d.pendingDecisions.length ? ` · waiting on ${d.pendingDecisions.join(", ")}` : ""}
-                      {d.reviewAt ? ` · review by ${new Date(d.reviewAt).toLocaleDateString()}` : ""}
-                      {d.retainUntil ? ` · keys kept until ${new Date(d.retainUntil).toLocaleDateString()}` : ""}
+                      {d.reviewAt ? ` · review by ${dateSaid(d.reviewAt)}` : ""}
+                      {d.retainUntil ? ` · keys kept until ${dateSaid(d.retainUntil)}` : ""}
                     </RowMeta>
                     {d.job?.status === "failed" && (
                       <RowMeta as="span" className="block">
@@ -172,7 +172,7 @@ export default async function AdminUsersPage({
                 head: "Asked",
                 cell: (d) => (
                   <>
-                    {new Date(d.requestedAt).toLocaleDateString()}
+                    {dateSaid(d.requestedAt)}
                     <RowMeta as="span" className="block">{daysSince(d.requestedAt)}</RowMeta>
                   </>
                 ),
@@ -229,7 +229,7 @@ export default async function AdminUsersPage({
                     {personLabel(u)}
                   </RowTitle>
                   <RowMeta as="span">
-                    @{u.username ?? "—"} · joined {new Date(u.createdAt).toLocaleDateString()}
+                    @{u.username ?? "—"} · joined {dateSaid(u.createdAt)}
                     {u.isAdmin && " · console admin"}
                   </RowMeta>
                   {u.suspendedAt && u.suspendedReason && (
