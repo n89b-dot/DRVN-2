@@ -93,6 +93,7 @@
         "email-pictures.spec.ts",
         "gallery-upload-response-loss.spec.ts",
         "garage-pictures.spec.ts",
+        "home-sentence.spec.ts",
         "legal-docs-pictures.spec.ts",
         "listing-withdrawal.spec.ts",
         "messages-page.spec.ts",
@@ -113,6 +114,7 @@
       ],
       "firefox": [
         "golden-path.spec.ts",
+        "home-sentence.spec.ts",
         "movement.spec.ts",
         "page-fade.spec.ts",
         "phone-menu.spec.ts",
@@ -120,6 +122,7 @@
       ],
       "webkit": [
         "golden-path.spec.ts",
+        "home-sentence.spec.ts",
         "movement.spec.ts",
         "page-fade.spec.ts",
         "phone-menu.spec.ts",
