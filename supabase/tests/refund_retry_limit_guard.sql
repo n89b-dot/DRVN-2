@@ -72,7 +72,7 @@ begin
 end $$;
 create function pg_temp.as_server() returns void language plpgsql as $$
 begin
-  perform set_config('role', 'postgres', true);
+  perform set_config('role', 'supabase_admin', true);
   perform set_config('request.jwt.claims', '', true);
 end $$;
 
