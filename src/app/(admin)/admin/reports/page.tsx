@@ -23,15 +23,27 @@ function OpenReportsPanel({
   page,
   hasMore,
   pagerHref,
+  filtered,
 }: {
   rows: AdminReportRow[];
   total: number;
   page: number;
   hasMore: boolean;
   pagerHref: (page: number) => string;
+  /** A reason is chosen: an empty list says nothing matches, not that the
+   *  queue is clear. */
+  filtered: boolean;
 }) {
   if (!rows.length) {
-    return (
+    return filtered ? (
+      <ConsoleEmpty
+        className="mt-4"
+        title="Nothing matches"
+        body="No open report has this reason."
+        actionHref="/admin/reports"
+        actionLabel="Every open report"
+      />
+    ) : (
       <ConsoleEmpty
         className="mt-4"
         title="No open reports"
@@ -58,15 +70,19 @@ function ResolvedReportsPanel({
   page,
   hasMore,
   pagerHref,
+  filtered,
 }: {
   rows: AdminReportRow[];
   total: number;
   page: number;
   hasMore: boolean;
   pagerHref: (page: number) => string;
+  filtered: boolean;
 }) {
   if (!rows.length) {
-    return (
+    return filtered ? (
+      <ConsoleEmpty className="mt-4" title="Nothing matches" body="No resolved report has this reason." />
+    ) : (
       <ConsoleEmpty
         className="mt-4"
         title="No resolved reports yet"
@@ -127,13 +143,18 @@ export default async function AdminReportsPage({
   const activeReason = Object.keys(REASON_LABEL).includes(reason ?? "")
     ? (reason as ReportReason)
     : undefined;
-  const [open, closed] = await Promise.all([
+  const [open, closed, every] = await Promise.all([
     getReports("open", { reason: activeReason, page }),
     getReports("closed", { reason: activeReason, page }),
+    // The head counts every open report, whatever the reason chosen, and the
+    // oldest is the first of the first page: read that page unfiltered when
+    // the list shown is filtered or further on.
+    activeReason || page > 0 ? getReports("open", { page: 0 }) : null,
   ]);
 
   // Open reports come oldest first, so the first page's first row is the oldest.
-  const oldest = open.total > 0 && open.page === 0 && open.rows[0] ? daysSince(open.rows[0].created_at) : null;
+  const head = every ?? open;
+  const oldest = head.total > 0 && head.rows[0] ? daysSince(head.rows[0].created_at) : null;
 
   const pagerHref = (tab: "open" | "resolved") => (target: number) =>
     `/admin/reports?${new URLSearchParams({
@@ -156,9 +177,9 @@ export default async function AdminReportsPage({
         figure={oldest != null ? { value: oldest, unit: oldest === 1 ? "day" : "days", label: "the oldest has waited" } : undefined}
       >
         <Statement size="s">
-          {open.total > 0 ? (
+          {head.total > 0 ? (
             <>
-              <strong>{open.total} open,</strong> oldest first.
+              <strong>{head.total} open,</strong> oldest first.
             </>
           ) : (
             <>
@@ -195,6 +216,7 @@ export default async function AdminReportsPage({
                 page={open.page}
                 hasMore={open.hasMore}
                 pagerHref={pagerHref("open")}
+                filtered={Boolean(activeReason)}
               />
             ),
           },
@@ -208,6 +230,7 @@ export default async function AdminReportsPage({
                 page={closed.page}
                 hasMore={closed.hasMore}
                 pagerHref={pagerHref("resolved")}
+                filtered={Boolean(activeReason)}
               />
             ),
           },
