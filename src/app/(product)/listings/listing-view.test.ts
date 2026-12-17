@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { listingFacts, listingState, questionAlert, topLiveOffer, type ListingRowData } from "./listing-view";
+import { listingFacts, listingOffersLink, listingState, questionAlert, sourceCarOf, topLiveOffer, type ListingRowData } from "./listing-view";
 
 const NOW = Date.parse("2026-12-16T12:00:00Z");
 const row = (over: Partial<ListingRowData>): ListingRowData => ({
@@ -90,5 +90,27 @@ describe("topLiveOffer: one offer's amount, buyer and end", () => {
     ]);
     expect(top?.buyer_id).toBe("countered");
     expect(topLiveOffer([offer("ended", 1, "x", { status: "accepted" })])).toBeNull();
+  });
+});
+
+describe("listingOffersLink: a row always leads to its offers (round 9, 8)", () => {
+  it("says See the offer while a live one waits on an active part", () => {
+    expect(listingOffersLink(row({ topOffer: { cents: 1, buyer: "Lena" }, hasOffers: true }))).toEqual({ label: "See the offer", href: "/offers?role=received&listing=l1" });
+  });
+  it("still leads to the settled ones, filtered to this part, once nothing is live", () => {
+    expect(listingOffersLink(row({ status: "sold", hasOffers: true }))).toEqual({ label: "See its offers", href: "/offers?role=received&listing=l1" });
+    expect(listingOffersLink(row({ status: "archived", hasOffers: null }))?.label).toBe("See its offers");
+  });
+  it("offers nothing for a part that never had an offer", () => {
+    expect(listingOffersLink(row({ hasOffers: false }))).toBeNull();
+  });
+});
+
+describe("sourceCarOf: the car a part came off, named on its row (round 9, 7)", () => {
+  it("names the member's car in full, wrapping words and all", () => {
+    expect(sourceCarOf({ slug: "m3", year: 2003, make: "BMW", model: "M3" })).toEqual({ slug: "m3", title: "2003 BMW M3" });
+  });
+  it("names nothing when no car is linked", () => {
+    expect(sourceCarOf(null)).toBeNull();
   });
 });

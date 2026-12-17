@@ -21,6 +21,7 @@ import {
   SectionLabel,
   SellingNav,
   Statement,
+  TextLink,
 } from "@/components/ui";
 import type { SellerListingStat, SellerRegisterTally } from "@/lib/database.types";
 import { formatPrice } from "@/lib/payments/fee";
@@ -30,7 +31,7 @@ import { VIEWER_TZ_COOKIE, validTimeZone } from "@/lib/viewer-timezone";
 import { reportError } from "@/lib/monitoring";
 
 import { ListingMore } from "./listing-more";
-import { listingFacts, listingState, questionAlert, topLiveOffer, type Asked, type ListingRowData } from "./listing-view";
+import { listingFacts, listingOffersLink, listingState, questionAlert, sourceCarOf, topLiveOffer, type Asked, type ListingRowData } from "./listing-view";
 
 export const metadata = { title: "My listings - DRVN" };
 
@@ -147,7 +148,9 @@ export default async function SellerListingsPage({
 
   const listingIds = stats.map((s) => s.id);
   const soldIds = stats.filter((s) => s.status === "sold").map((s) => s.id);
-  const [offersRes, salesRes] = await Promise.all([
+  // The member's own cars these parts came off: named to them, as theirs.
+  const carIds = [...new Set(stats.map((s) => s.source_car_id).filter((id): id is string => Boolean(id)))];
+  const [offersRes, salesRes, carsRes] = await Promise.all([
     // Every offer on these listings, not the first 1,000 (N718).
     offersForListings(supabase, listingIds),
     soldIds.length
@@ -156,9 +159,14 @@ export default async function SellerListingsPage({
           .from("order_items")
           .select("listing_id, price_cents, orders!inner(id, created_at, status)").in("listing_id", soldIds)
       : Promise.resolve({ data: [], error: null }),
+    carIds.length
+      ? supabase.from("cars").select("id, year, make, model, slug").in("id", carIds).eq("owner_id", user.id).limit(carIds.length)
+      : Promise.resolve({ data: [] as { id: string; year: number | null; make: string | null; model: string | null; slug: string }[], error: null }),
   ]);
   if (offersRes.error) reportError("[listings] offers failed to load", offersRes.error);
   if (salesRes.error) reportError("[listings] sales failed to load", salesRes.error);
+  if (carsRes.error) reportError("[listings] source cars failed to load", carsRes.error);
+  const carById = new Map((carsRes.data ?? []).map((car) => [car.id, car]));
   const offers = offersRes.rows ?? [];
 
   const buyerIds = [...new Set(offers.map((o) => o.buyer_id))];
@@ -203,6 +211,7 @@ export default async function SellerListingsPage({
       hasOffers: offersRes.error ? null : mine.length > 0,
       unansweredQuestions: s.unanswered_questions ?? 0,
       sale: salesRes.error ? "unread" : (saleByListing.get(s.id) ?? null),
+      sourceCar: sourceCarOf(s.source_car_id ? carById.get(s.source_car_id) : null),
     };
   });
 
@@ -364,10 +373,11 @@ function ListingRow({ row, now, timeZone }: { row: ListingRowData; now: number; 
   const { offer, facts } = listingFacts(row, now, timeZone);
   const editable = row.status === "active" || row.status === "draft" || row.status === "paused";
   const open = row.status === "draft" ? `/listings/${row.id}/edit` : `/listings/${row.id}`;
+  const offers = listingOffersLink(row);
   const buttons = [
-    row.topOffer && row.status === "active" ? (
-      <ButtonLink key="offer" href={`/offers?role=received&listing=${row.id}`}>
-        See the offer
+    offers ? (
+      <ButtonLink key="offer" href={offers.href}>
+        {offers.label}
       </ButtonLink>
     ) : null,
     editable ? (
@@ -412,6 +422,14 @@ function ListingRow({ row, now, timeZone }: { row: ListingRowData; now: number; 
             )}
             {facts.join(" · ")}
           </span>
+          {row.sourceCar && (
+            <span className="block">
+              From your{" "}
+              <TextLink tone="inline" href={`/cars/${row.sourceCar.slug}`}>
+                {row.sourceCar.title}
+              </TextLink>
+            </span>
+          )}
         </>
       }
       below={buttons.length > 0 ? buttons : undefined}

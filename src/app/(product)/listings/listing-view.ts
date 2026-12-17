@@ -1,6 +1,7 @@
 import type { StatusTone } from "@/components/commerce";
 import { dateSaid, timeLeftSaid } from "@/lib/format";
 import { formatPrice } from "@/lib/payments/fee";
+import { carTitle } from "@/lib/vehicles/label";
 
 /** One of the seller's listings as My listings draws it. */
 export type ListingRowData = {
@@ -22,7 +23,30 @@ export type ListingRowData = {
   /** The order that bought it, for a sold listing sold on DRVN; null when
    *  none did, "unread" when the orders couldn't be read. */
   sale: { orderId: string; at: string; cents: number } | null | "unread";
+  /** The member's own car the part came off, when they linked one. */
+  sourceCar?: { slug: string; title: string } | null;
 };
+
+/** The member's own car a part came off, as its row names and links it;
+ *  null when none is linked or it couldn't be read. */
+export function sourceCarOf(
+  car: { slug: string; year: number | null; make: string | null; model: string | null } | null | undefined,
+): { slug: string; title: string } | null {
+  const title = carTitle(car ? { year: car.year ?? undefined, make: car.make ?? undefined, model: car.model ?? undefined } : null);
+  return car && title ? { slug: car.slug, title } : null;
+}
+
+/**
+ * The way from a row to its offers. "See the offer" while a live one waits;
+ * once offers have settled (or couldn't be read), the row still leads to
+ * them, filtered to this part, so the history stays one tap away.
+ */
+export function listingOffersLink(row: Pick<ListingRowData, "id" | "status" | "topOffer" | "hasOffers">): { label: string; href: string } | null {
+  const href = `/offers?role=received&listing=${row.id}`;
+  if (row.topOffer && row.status === "active") return { label: "See the offer", href };
+  if (row.hasOffers !== false) return { label: "See its offers", href };
+  return null;
+}
 
 type LiveOffer = {
   buyer_id: string;
