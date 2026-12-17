@@ -328,17 +328,32 @@ function FramingDialog({
     <Dialog open={open} onClose={onClose} label="Frame the cover" align="center">
       <DialogPanel className="text-left">
         <DialogTitle>Frame the cover</DialogTitle>
-        <FieldHint className="mt-1">
-          Click where the car is: the car page, your profile, the Garage and Home all keep that point in frame.
-          The photo itself is never cropped.
+        <FieldHint className="mt-1" id={`${framingCarId}-framing-hint`}>
+          Click where the car is, or move the mark with the arrow keys: the car page, your profile, the Garage and Home
+          all keep that point in frame. The photo itself is never cropped.
         </FieldHint>
-        <Pressable type="button" className="relative mt-3 block w-full cursor-crosshair overflow-hidden rounded-field p-0" aria-label="Pick the focal point" onClick={(event) => {
+        <Pressable
+          type="button"
+          className="relative mt-3 block w-full cursor-crosshair overflow-hidden rounded-field p-0"
+          aria-label="Pick the focal point"
+          aria-describedby={`${framingCarId}-framing-hint ${framingCarId}-framing-at`}
+          onClick={(event) => {
+            // Enter or Space clicks with no pointer: the arrow keys move the mark.
+            if (event.detail === 0) return;
             const rect = event.currentTarget.getBoundingClientRect();
             setPoint({
-              x: (event.clientX - rect.left) / rect.width,
-              y: (event.clientY - rect.top) / rect.height,
+              x: clampFocal((event.clientX - rect.left) / rect.width),
+              y: clampFocal((event.clientY - rect.top) / rect.height),
             });
-          }}>
+          }}
+          onKeyDown={(event) => {
+            const step = nudge(event.key);
+            if (!step) return;
+            event.preventDefault();
+            const by = event.shiftKey ? 0.01 : 0.05;
+            setPoint((at) => ({ x: clampFocal(at.x + step[0] * by), y: clampFocal(at.y + step[1] * by) }));
+          }}
+        >
           { }
           <PhotoImage plain src={coverUrl} alt="Cover" className="block w-full" draggable={false} />
           <span
@@ -348,6 +363,9 @@ function FramingDialog({
           />
         </Pressable>
         {/* Each shape the cover is really drawn in, framed as it will be. */}
+        <p id={`${framingCarId}-framing-at`} className="sr-only" aria-live="polite">
+          {framingWords(point)}
+        </p>
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Framing previews">
           {COVER_FRAMES.map(({ ratio, label }) => (
             <figure key={label} className="m-0">
@@ -397,6 +415,25 @@ function FramingDialog({
       </DialogPanel>
     </Dialog>
   );
+}
+
+/** An arrow key's step for the framing mark, across and down; null for any other key. */
+function nudge(key: string): [number, number] | null {
+  if (key === "ArrowLeft") return [-1, 0];
+  if (key === "ArrowRight") return [1, 0];
+  if (key === "ArrowUp") return [0, -1];
+  if (key === "ArrowDown") return [0, 1];
+  return null;
+}
+
+/** Kept on the photo, at whole hundredths. */
+function clampFocal(n: number): number {
+  return Math.round(Math.min(1, Math.max(0, n)) * 100) / 100;
+}
+
+/** Where the mark is, as a screen reader hears it after each move. */
+function framingWords(point: { x: number; y: number }): string {
+  return `Framed at ${Math.round(point.x * 100)}% across, ${Math.round(point.y * 100)}% down.`;
 }
 
 function AltEditor({ image, carId, onSaved }: { image: CarImage; carId: string; onSaved: () => void }) {

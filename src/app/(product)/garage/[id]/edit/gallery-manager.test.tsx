@@ -86,3 +86,29 @@ describe("Frame the cover (round 9, 19)", () => {
     expect([...(previews?.querySelectorAll("figcaption") ?? [])].map((c) => c.textContent)).toEqual(["Car page", "Profile", "Garage", "Home"]);
   });
 });
+
+describe("framing the cover by keyboard (round 9, 29)", () => {
+  it("moves the mark with the arrow keys, says where it is, and saves that point", async () => {
+    const { setCoverFocal } = await import("../../actions");
+    act(() => root.render(<GalleryManager carId="c1" userId="u1" images={[image(1)] as never} coverImageUrl="https://img.test/1.jpg" />));
+    act(() => [...host.querySelectorAll("button")].find((b) => b.textContent === "Frame the cover")!.click());
+    const picker = document.querySelector<HTMLButtonElement>('[aria-label="Pick the focal point"]')!;
+    const at = () => document.getElementById(picker.getAttribute("aria-describedby")!.split(" ")[1])!.textContent;
+    expect(at()).toBe("Framed at 50% across, 50% down.");
+
+    const key = (k: string, shiftKey = false) => act(() => picker.dispatchEvent(new KeyboardEvent("keydown", { key: k, shiftKey, bubbles: true })));
+    key("ArrowRight");
+    key("ArrowRight");
+    key("ArrowUp");
+    key("ArrowDown", true);
+    expect(at()).toBe("Framed at 60% across, 46% down.");
+
+    // Enter or Space presses with no pointer: the mark stays where the keys put it.
+    act(() => picker.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 0 })));
+    expect(at()).toBe("Framed at 60% across, 46% down.");
+
+    await act(async () => [...document.querySelectorAll("button")].find((b) => b.textContent === "Save framing")!.click());
+    const sent = vi.mocked(setCoverFocal).mock.calls.at(-1)![0] as FormData;
+    expect([sent.get("focal_x"), sent.get("focal_y")]).toEqual(["0.6", "0.46"]);
+  });
+});
