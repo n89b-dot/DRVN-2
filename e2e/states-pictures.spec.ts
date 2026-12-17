@@ -4,6 +4,7 @@ import { expect, test, type Browser, type BrowserContext, type Page, type TestIn
 
 import { assertAccessible } from "./accessibility";
 import { cleanupFixtureUser, confirmAdminAuthenticator, fixtureAdmin } from "./fixtures";
+import { takePicture } from "./take-picture";
 
 /**
  * Pictures for review (7.3f), the 6.1 way: each view at 390 and 1440, light
@@ -65,7 +66,7 @@ async function blackButtons(page: Page): Promise<string[]> {
 async function shoot(page: Page, file: string, label: string, testInfo: TestInfo) {
   const width = page.viewportSize()!.width;
   await page.setViewportSize({ width, height: Math.max(900, await page.evaluate(() => document.documentElement.scrollHeight)) });
-  await page.screenshot({ path: file, animations: "disabled" });
+  await takePicture(page, { path: file, animations: "disabled" });
   await testInfo.attach(label, { path: file, contentType: "image/png" });
 }
 
@@ -258,7 +259,7 @@ test.describe("loading, error and not-found pictures (7.3f)", () => {
               expect(outside, "no loading shape runs past its block").toEqual([]);
               expect(await page.evaluate(() => document.documentElement.scrollWidth), "the page doesn't scroll sideways").toBeLessThanOrEqual(width);
               const file = `test-results/design/states/${component}-${width}-${theme}.png`;
-              await tile.screenshot({ path: file, animations: "disabled" });
+              await takePicture(tile, { path: file, animations: "disabled" });
               await testInfo.attach(`${component}, ${width}px, ${theme}`, { path: file, contentType: "image/png" });
             } catch (error) {
               failures.push(`${component} at ${width}px, ${theme}: ${failure(error)}`);

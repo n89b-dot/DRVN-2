@@ -1,6 +1,7 @@
 import { test } from "@playwright/test";
 
 import { EMAIL_SAMPLES } from "./email-samples";
+import { takePicture } from "./take-picture";
 
 /**
  * Pictures of the emails for review (7.3d), at 390 and 1440, light and dark,
@@ -21,7 +22,7 @@ for (const sample of EMAIL_SAMPLES) {
         await page.emulateMedia({ colorScheme: theme });
         await page.setContent(sample.html(), { waitUntil: "load" });
         const file = `test-results/design/emails/${sample.name}-${width}-${theme}.png`;
-        await page.screenshot({ path: file, fullPage: true });
+        await takePicture(page, { path: file, fullPage: true });
         await testInfo.attach(`email, ${sample.name}, ${width}px, ${theme}`, { path: file, contentType: "image/png" });
       }
     }

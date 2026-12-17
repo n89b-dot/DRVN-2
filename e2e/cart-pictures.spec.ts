@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { assertAccessible } from "./accessibility";
 import { cleanupFixtureUser, fixtureAdmin } from "./fixtures";
+import { takePicture } from "./take-picture";
 
 /**
  * Pictures of the cart and checkout for review (7.1d), the 6.1 way: each
@@ -252,7 +253,7 @@ test.describe("cart and checkout pictures (7.1d)", () => {
                   expect(b!.x + b!.width, `the bar's button inside the screen at ${narrow}`).toBeLessThanOrEqual(narrow);
                   expect(await button.evaluate((el) => el.scrollWidth <= el.clientWidth), `the button's words whole at ${narrow}`).toBe(true);
                   const shot = `test-results/design/cart/cart-bar-five-figures-${narrow}-${theme}.png`;
-                  await bar.screenshot({ path: shot, animations: "disabled" });
+                  await takePicture(bar, { path: shot, animations: "disabled" });
                   await testInfo.attach(`the bar with $12,345.50, ${narrow}px, ${theme}`, { path: shot, contentType: "image/png" });
                 }
                 await page.setViewportSize({ width, height: 900 });
@@ -262,7 +263,7 @@ test.describe("cart and checkout pictures (7.1d)", () => {
 
               await page.setViewportSize({ width, height: Math.max(900, await page.evaluate(() => document.documentElement.scrollHeight)) });
               const file = `test-results/design/cart/${state.name}-${width}-${theme}.png`;
-              await page.screenshot({ path: file, animations: "disabled" });
+              await takePicture(page, { path: file, animations: "disabled" });
               await testInfo.attach(`${state.name}, ${width}px, ${theme}`, { path: file, contentType: "image/png" });
             } catch (error) {
               failures.push(`${state.name} at ${width}px, ${theme}: ${failure(error)}`);

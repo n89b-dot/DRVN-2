@@ -3,6 +3,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { expect, test, type BrowserContext } from "@playwright/test";
 
 import { cleanupFixtureUser, fixtureAdmin } from "./fixtures";
+import { takePicture } from "./take-picture";
 
 /**
  * Pictures of Payouts and My listings for review (7.2b), at 390 and 1440,
@@ -351,7 +352,7 @@ test("selling pictures: Payouts and My listings in every state, at 390 and 1440,
             }
             await shot.then?.(page);
             const file = `test-results/design/selling-money/${shot.name}-${width}-${theme}.png`;
-            await page.screenshot({ path: file, animations: "disabled" });
+            await takePicture(page, { path: file, animations: "disabled" });
             await testInfo.attach(`${shot.name}, ${width}px, ${theme}`, { path: file, contentType: "image/png" });
           } catch (error) {
             failures.push(`${shot.name} at ${width}px, ${theme}: ${error instanceof Error ? error.message : String(error)}`);
