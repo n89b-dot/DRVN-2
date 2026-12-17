@@ -49,6 +49,16 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 21 — a guest's delivery name stays in the order's delivery details
+
+`20261221200000_guest_name_private.sql`. Restates two functions. Changes no row and drops nothing. Guest checkout used to make the new account with the delivery name as its full name. `handle_new_user` copied it into the public profile, `snapshot_order_parties` copied that into `orders.buyer_label`, which the seller reads before payment, and checkout also wrote it into the profile directly. The app now gives a guest account no name and no longer writes one. In the database, an account marked `drvn_guest` gets no profile name whatever its metadata says, and an order whose buyer is an unclaimed guest is labelled `Guest buyer`. The seller reads the delivery name through `order_delivery_details` once the order is paid, like any other delivery detail. A member's own name still labels their orders. `supabase/tests/guest_name_private_guard.sql` covers it.
+
+**Order with the app:** either order. Each closes the leak on its own side.
+
+| File | Applied to |
+| --- | --- |
+| `20261221200000_guest_name_private.sql` | not applied |
+
 ## December 21 — staff can release a checkout whose payment was never created
 
 `20261221190000_release_uncreated_payment.sql`. Restates one function. Changes no row and drops nothing. A checkout that stopped after saving its payment request and before Stripe was called kept its parts reserved for good: reconciliation never takes an empty Stripe search as proof, and both release paths protect the unresolved request. `public.execute_admin_command` gains `recovery.release_uncreated`, run on the request's recovery case (`request:<operation key>`): after staff confirm in Stripe, it refuses the request and releases its orders and parts through `record_payment_request_rejection`, closes the case as recovered, and writes the audit row, all in one transaction. It refuses a request with a reference, one already refused, and one less than 24 hours old. `supabase/tests/release_uncreated_payment_guard.sql` covers it.

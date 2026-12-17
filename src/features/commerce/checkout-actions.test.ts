@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { beforeEach, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
+  profileWrite: vi.fn(),
   auth: vi.fn(),
   orderRead: vi.fn(),
   freeze: vi.fn(),
@@ -131,6 +132,14 @@ vi.mock("@/lib/supabase/admin", () => ({
         if (table === "payments") return paymentQuery;
         if (table === "order_items") return { select: () => ({ in: mocks.itemsRead }) };
         if (table === "shipping_rate_quotes") return { select: () => ({ in: mocks.quotesRead }) };
+        if (table === "profiles") {
+          return {
+            update: (values: unknown) => {
+              mocks.profileWrite(values);
+              return { eq: () => ({ is: async () => ({ error: null }) }) };
+            },
+          };
+        }
         return orderQuery;
       },
     };
@@ -768,6 +777,17 @@ it("guest DRVN Shipping: a buyer-less quote freezes through the guest path, neve
     new Map([["listing-1", buyerlessQuote]]),
   );
   expect(result.payment?.clientSecret).toBe("secret");
+});
+
+it("never gives a new guest account the delivery name (Round 9, A2 1)", async () => {
+  asGuest();
+  vi.mocked(resolveGuestBuyer).mockResolvedValue({ buyer: { id: "guest-buyer-1", created: true } } as never);
+  const form = guestForm();
+  form.set("ship_name", "Jane Delivery");
+
+  await checkoutCart({}, form);
+
+  expect(mocks.profileWrite).not.toHaveBeenCalled();
 });
 
 it("admits a guest's holds for this request before reserving anything, keyed by one-way digests of device and network", async () => {

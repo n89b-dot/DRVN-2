@@ -49,8 +49,7 @@ export type GuestBuyer = {
  * checkout. It is deliberately *not* a column on `profiles`, which is public.
  */
 export async function resolveGuestBuyer(
-  email: string,
-  displayName: string | null
+  email: string
 ): Promise<{ buyer?: GuestBuyer; error?: string }> {
   const admin = createAdminClient();
   const normalized = email.trim().toLowerCase();
@@ -89,7 +88,10 @@ export async function resolveGuestBuyer(
     // Not confirmed: the magic link is what proves the address. Until then
     // the account can receive orders but cannot be signed into.
     email_confirm: false,
-    user_metadata: { full_name: displayName ?? undefined, drvn_guest: true },
+    // No name: the delivery name stays in the order's delivery details, which
+    // only the seller of a paid order reads. The person picks a public name
+    // when they claim the account (Round 9).
+    user_metadata: { drvn_guest: true },
   });
 
   if (createError || !created?.user) {

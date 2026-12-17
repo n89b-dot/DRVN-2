@@ -8,8 +8,19 @@ CREATE OR REPLACE FUNCTION public.snapshot_order_parties()
 AS $function$
 begin
   if new.buyer_label is null then
-    select coalesce(display_name, username, 'DRVN member') into new.buyer_label
-    from public.profiles where id = new.buyer_id;
+    -- A guest whose account isn't claimed yet is 'Guest buyer', never a name
+    -- from checkout (20261221200000).
+    if exists (
+      select 1 from auth.users u
+       where u.id = new.buyer_id
+         and u.email_confirmed_at is null
+         and coalesce(u.raw_user_meta_data ->> 'drvn_guest', '') = 'true'
+    ) then
+      new.buyer_label := 'Guest buyer';
+    else
+      select coalesce(display_name, username, 'DRVN member') into new.buyer_label
+      from public.profiles where id = new.buyer_id;
+    end if;
   end if;
   if new.seller_label is null then
     select coalesce(display_name, username, 'DRVN member') into new.seller_label
