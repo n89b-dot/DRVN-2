@@ -549,7 +549,7 @@ export function WallParts({
     // otherwise slide Home down from the top on every Back, and the slide
     // was cut short (left at 1630, landed at 1592). As in Messages.
     if (!start) return;
-    const place = placeOf(wallEl.current, start);
+    let place = placeOf(wallEl.current, start);
     window.scrollTo({ top: place, behavior: "instant" });
     // The browser restores the history entry's own scroll too, and can do
     // it after ours: the part's page was too short to take it, so it waits
@@ -559,7 +559,12 @@ export function WallParts({
     // hand moves, or a moment has passed, the wall's place is put back.
     let held = true;
     const putBack = () => {
-      if (held && Math.abs(window.scrollY - place) > 1) {
+      if (!held) return;
+      // Read again each time: the part kept is placed by the tiles above it,
+      // whose photos may still be coming in, so where it stands on the page
+      // can change during the hold (left at 762, landed at 78).
+      place = placeOf(wallEl.current, start);
+      if (Math.abs(window.scrollY - place) > 1) {
         window.scrollTo({ top: place, behavior: "instant" });
       }
     };

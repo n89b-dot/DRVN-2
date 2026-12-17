@@ -329,7 +329,7 @@ describe("Home's wall: the place a tap leaves from wins (5.2b)", () => {
     expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1606, behavior: "instant" });
   });
 
-  it("after a Back, the part tapped is where it was, though parts above it have gone since", async () => {
+  it("after a Back, the part tapped is where it was, though parts above it have gone since or are still growing", async () => {
     draw();
     await loadSecondPage();
     await scrollTo(1606);
@@ -341,6 +341,11 @@ describe("Home's wall: the place a tap leaves from wins (5.2b)", () => {
     backToTheWall();
     // The part is 300px down the screen again.
     expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1264, behavior: "instant" });
+    // Photos above it come in during the hold and push it 120px down the
+    // page: the place follows it, so it stays 300px down the screen.
+    pageTop = (key) => (key === card(30).id ? 1684 : 0);
+    await act(async () => window.dispatchEvent(new Event("scroll")));
+    expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1384, behavior: "instant" });
   });
 
   it("after a Back to a place deeper than the page is yet, the place is put back as the page grows", async () => {
