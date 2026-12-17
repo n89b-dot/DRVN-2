@@ -148,7 +148,7 @@ export function ProfileBody({
           <TileHead
             as="h2"
             label={more ? "Main car" : "Car"}
-            end={more ? <TextLink href={`${basePath}?view=garage`}>All {view.vehicles.length} cars →</TextLink> : undefined}
+            end={more ? <TextLink href={`${basePath}?view=garage`}>All cars →</TextLink> : undefined}
           />
           <VehicleList>
             <CarRow car={main} />

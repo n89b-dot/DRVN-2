@@ -43,6 +43,7 @@ import {
 } from "@/features/commerce/disputes";
 import { addBusinessDays } from "@/lib/domain/business-days";
 import { pickupHandoffState } from "@/lib/domain/pickup-handoff";
+import { returnUnderWay } from "@/lib/domain/return-policy";
 import { fitmentLabel, readCommercialSnapshot } from "@/features/commerce/snapshot";
 import { signEvidenceUrls } from "@/lib/evidence-urls";
 import { dayIn, dayTimeIn } from "@/lib/format";
@@ -70,7 +71,7 @@ import {
   ReportProblemForm,
 } from "./disputes";
 import { deliveryState } from "./delivery-state";
-import { partsTitle, shopReturnState } from "./order-parts";
+import { partsTitle, sellerReturnState, shopReturnState } from "./order-parts";
 import { orderTop, returnStateWord } from "./order-top";
 import { RefundOfferDialog } from "./refund-offer-dialog";
 import { CancelOrder } from "@/features/commerce/cancel-order";
@@ -193,6 +194,7 @@ export default async function OrderDetailPage({
     ,
     { data: buyerReviewable },
     delivery,
+    returnRule,
   ] = await Promise.all([
     supabase.from("order_items").select("*").eq("order_id", id),
     counterpartyId
@@ -253,6 +255,14 @@ export default async function OrderDetailPage({
     order.is_collection
       ? Promise.resolve({ data: null, error: null })
       : supabase.rpc("order_delivery_details", { p_order: id }),
+    // Whether the seller can ask for the part back: the rule
+    // create_protection_return applies, read from the database itself.
+    isSeller && order.status === "disputed"
+      ? adminForShipping.rpc("protection_return_state", { p_order: id }).then(({ data, error }) => {
+          if (error) reportError("[orders] return eligibility could not be read", { id, error });
+          return error ? null : (data as string | null);
+        })
+      : Promise.resolve("none"),
   ]);
   if (delivery.error) reportError("[orders] failed to read the delivery details", { id, error: delivery.error });
   const deliverTo = deliveryState({
@@ -774,11 +784,29 @@ export default async function OrderDetailPage({
               ) : (
                 isSeller && (
                   <div className="mt-3 grid gap-4">
+                    {returnUnderWay(activeReturn?.status) && (
+                      <Note>
+                        A return is under way, so a refund can&apos;t be offered now. The buyer gets the
+                        return&apos;s refund once you have the part back.
+                      </Note>
+                    )}
                     {/* Offering a refund is the top's black button (a
                         dialog). §25: the third resolution — item back first, refund
                         after. Hidden once an RMA is already running, and
                         when nothing was ever sent to come back. */}
-                    {!activeReturn && !caseBeforeDispatch && (
+                    {!activeReturn && sellerReturnState(returnRule) === "refunding" && (
+                      <Note>
+                        A refund on this order is already on its way, so the part can&apos;t be asked back
+                        as well.
+                      </Note>
+                    )}
+                    {!activeReturn && sellerReturnState(returnRule) === "unknown" && (
+                      <Note>
+                        We couldn&apos;t check this order&apos;s refunds, so a return can&apos;t be started
+                        right now. Refresh to try again.
+                      </Note>
+                    )}
+                    {!activeReturn && sellerReturnState(returnRule) === "form" && (
                       <ProposeReturnForm
                         orderId={id}
                         items={(items ?? []).map((item) => ({

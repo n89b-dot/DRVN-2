@@ -6,7 +6,7 @@ vi.mock("@/features/commerce/guest-buyer", () => ({ deliverOrderAccessLink: mock
 vi.mock("@/lib/monitoring", () => ({ reportError: mocks.reportError }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
 
-import { AUTO_CONFIRM_DATE_KEY, PAYOUT_DATE_KEY, autoConfirmDateLabel, processAutoConfirmEmails } from "./auto-confirm-email";
+import { AUTO_CONFIRM_DATE_KEY, PAYOUT_DATE_KEY, REPORT_BY_DATE_KEY, autoConfirmDateLabel, processAutoConfirmEmails } from "./auto-confirm-email";
 
 type Row = { order_id: string; confirm_at: string; email_attempts: number; orders: { buyer_id: string | null; status: string } | null };
 type Account = { email: string | null; email_confirmed_at: string | null };
@@ -18,7 +18,7 @@ const row = (overrides: Partial<Row> = {}): Row => ({
 
 function adminFor(rows: Row[], accounts: Record<string, Account | null>, payoutAt: string | null = "2026-10-14T09:30:00.000Z") {
   const updates: Array<{ orderId: string; fields: Record<string, unknown> }> = [];
-  const metadata: Array<{ userId: string; value: unknown; payout?: unknown }> = [];
+  const metadata: Array<{ userId: string; value: unknown; reportBy?: unknown; payout?: unknown }> = [];
   const asked: unknown[] = [];
   const events: string[] = [];
   const query: Record<string, unknown> = {};
@@ -40,7 +40,7 @@ function adminFor(rows: Row[], accounts: Record<string, Account | null>, payoutA
         getUserById: async (id: string) => accounts[id] ? { data: { user: { id, ...accounts[id] } }, error: null } : { data: { user: null }, error: { message: "missing" } },
         updateUserById: async (userId: string, body: { user_metadata: Record<string, unknown> }) => {
           const value = body.user_metadata[AUTO_CONFIRM_DATE_KEY];
-          metadata.push({ userId, value, payout: body.user_metadata[PAYOUT_DATE_KEY] });
+          metadata.push({ userId, value, reportBy: body.user_metadata[REPORT_BY_DATE_KEY], payout: body.user_metadata[PAYOUT_DATE_KEY] });
           events.push(value === null ? "clear" : "set");
           return { error: null };
         },
@@ -66,8 +66,10 @@ describe("processAutoConfirmEmails", () => {
 
     expect(result).toEqual({ sent: 1, skipped: 0, failed: 0 });
     expect(events).toEqual(["set", "send", "clear"]);
-    expect(metadata[0]).toEqual({ userId: "buyer-1", value: "12 October 2026", payout: "14 October 2026" });
-    expect(metadata[1]).toEqual({ userId: "buyer-1", value: null, payout: null });
+    // The last day to report a problem is its own date: 30 days from being
+    // marked delivered, never 30 days after the payout (Round 9, 14).
+    expect(metadata[0]).toEqual({ userId: "buyer-1", value: "12 October 2026", reportBy: "11 November 2026", payout: "14 October 2026" });
+    expect(metadata[1]).toEqual({ userId: "buyer-1", value: null, reportBy: null, payout: null });
     expect(mocks.deliver).toHaveBeenCalledWith("guest@example.test", "/orders/order-1");
     expect(updates).toHaveLength(1);
     expect(updates[0].fields).toMatchObject({ email_last_error: null });
@@ -107,6 +109,6 @@ describe("processAutoConfirmEmails", () => {
     expect(read.asked).toEqual([{ name: "payout_available_at", args: { p_order: "order-1", p_delivered_at: CONFIRM_AT } }]);
     const unread = adminFor([row()], guest, null);
     expect(await processAutoConfirmEmails(unread.admin)).toEqual({ sent: 1, skipped: 0, failed: 0 });
-    expect(unread.metadata[0]).toEqual({ userId: "buyer-1", value: "12 October 2026", payout: null });
+    expect(unread.metadata[0]).toEqual({ userId: "buyer-1", value: "12 October 2026", reportBy: "11 November 2026", payout: null });
   });
 });

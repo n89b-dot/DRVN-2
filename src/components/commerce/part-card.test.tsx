@@ -57,6 +57,20 @@ describe("the part card (M-14)", () => {
     expect(html).not.toContain("Add to cart");
   });
 
+  it("a part that has gone says so in the price row and loses Like and Save, in both forms (round 9, 3)", () => {
+    for (const form of ["home", "marketplace"] as const) {
+      for (const [flag, word] of [["sold", "Sold"], ["reserved", "On hold"], ["unavailable", "Not for sale"]] as const) {
+        const html = draw({ status_flag: flag }, { form });
+        const row = html.match(form === "home" ? /class="partcard__priceline">([\s\S]*?)<\/div>/ : /class="partcard__priceline">([\s\S]*?)<\/p>/)?.[1] ?? "";
+        expect(text(row), `${form}, ${flag}`).toBe(`$129.99 ${word}`);
+        expect(html, `${form}, ${flag}`).not.toMatch(/aria-label="(Save|Like|Add to cart)/);
+        // It stays where it was: the card and its link are still there.
+        expect(html).toContain('data-part="p1"');
+      }
+      expect(draw({}, { form })).toMatch(/aria-label="Like Akrapovič/);
+    }
+  });
+
   it("your own part offers Edit, and no Save, cart or Like", () => {
     const html = draw({}, { viewerId: "s1" });
     expect(html).toContain('aria-label="Edit Akrapovič');

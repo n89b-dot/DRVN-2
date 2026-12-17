@@ -1,4 +1,5 @@
 import { Block } from "./block";
+import { SharedPhoto } from "./shared-photo";
 /**
  * Loading skeletons using the `.ghostrow` / `.gbar` / `.gbox` language that
  * shipped in the Livesheet stylesheet and had no call site — every route
@@ -70,7 +71,14 @@ export function SkeletonCardGrid({ label = "Loading", cards = 6, head = false }:
 /** The part page's placeholder, in its own columns: the way back, then the
  *  photos; beside them from 901px (below them on a phone) the title, the
  *  car it came off and the price block with its three buttons. */
-export function SkeletonPdp() {
+/**
+ * `share`: the name the part's photo travels under (`partPhotoName`). The
+ * frame where the photo will be carries it, so the card's photo grows into
+ * the frame as the part's page starts loading, and the photo fills it when it
+ * comes (SharedPhoto).
+ */
+export function SkeletonPdp({ share }: { share?: string } = {}) {
+  const frame = <span className="gbox block aspect-[4/3] !h-auto !w-full !rounded-[var(--radius-stage)]" />;
   return (
     <div className="wrap">
       <p role="status" aria-live="polite" className="sr-only">
@@ -80,7 +88,7 @@ export function SkeletonPdp() {
         <span className="gbar gbar--sm mb-4 !w-[40%] max-w-[240px]" />
         <div className="grid grid-cols-1 gap-6 min-[901px]:grid-cols-[minmax(0,1fr)_clamp(320px,36vw,400px)] min-[901px]:gap-x-8 min-[1181px]:gap-x-12">
           <div>
-            <span className="gbox block aspect-[4/3] !h-auto !w-full !rounded-[var(--radius-stage)]" />
+            {share ? <SharedPhoto name={share}>{frame}</SharedPhoto> : frame}
             <div className="mt-2 flex gap-2">
               <span className="gbox !h-16 !w-16 !rounded-[var(--radius-field)]" />
               <span className="gbox !h-16 !w-16 !rounded-[var(--radius-field)]" />

@@ -15,12 +15,7 @@ AS $function$
        and o.dispute_escalated_at is not null
        and now() >= coalesce(o.dispute_respond_by, private.add_business_days(o.disputed_at, 3))
        and o.refunded_cents < o.total_cents
-       and not private.order_has_unresolved_chargeback(o.id)
-       and not exists (
-         select 1 from public.returns r
-          where r.order_id = o.id
-            and r.status in ('requested', 'approved', 'awaiting_shipment', 'in_transit', 'delivered', 'received', 'escalated')
-       )
+       and private.case_clock_may_refund(o.id)
        and not private.order_has_valid_tracking(o.id)
   );
 $function$;

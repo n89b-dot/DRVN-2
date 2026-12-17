@@ -56,6 +56,8 @@ async function wallGeometry(page: Page) {
     await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
     const style = getComputedStyle(list);
     const gap = Number.parseFloat(style.columnGap) || 0;
+    // Down a column the gap is the row gap (24px beside 20px across, DESIGN.md).
+    const down = Number.parseFloat(style.rowGap) || gap;
     const cols = Number.parseInt(style.getPropertyValue("--cols"), 10) || 1;
     const tw = Number.parseFloat(style.getPropertyValue("--tw")) || 0;
     const box = list.getBoundingClientRect();
@@ -112,9 +114,9 @@ async function wallGeometry(page: Page) {
       column.sort((a, b) => a.top - b.top);
       for (let i = 1; i < column.length; i += 1) {
         const space = column[i].top - column[i - 1].bottom;
-        if (Math.abs(space - gap) > 1)
+        if (Math.abs(space - down) > 1)
           problems.push(
-            `the column at ${at}: ${space.toFixed(1)}px above its tile ${i + 1}, not the ${gap}px gap`,
+            `the column at ${at}: ${space.toFixed(1)}px above its tile ${i + 1}, not the ${down}px gap`,
           );
       }
     }
@@ -921,11 +923,12 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
                 "the kinds row starts at the page's edge",
               ).toBe(16);
             }
-            // The sentence's size: 32px on a phone, its largest (64px) on a wide screen.
+            // The sentence's size: 28px on a narrow phone, its largest (64px)
+            // on a wide screen, 32px between.
             await expect(
               page.getByRole("heading", { level: 1 }),
               "the sentence's size",
-            ).toHaveCSS("font-size", width >= 1200 ? "64px" : "32px");
+            ).toHaveCSS("font-size", width >= 1200 ? "64px" : width <= 480 ? "28px" : "32px");
             if (theme === "dark")
               await expect(page.locator("html")).toHaveAttribute(
                 "data-theme",

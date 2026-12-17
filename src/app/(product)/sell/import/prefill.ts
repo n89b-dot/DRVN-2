@@ -14,7 +14,7 @@ export function prefillUrl(raw: string | string[] | undefined): string | null {
   return parseImportUrl(trimmed) ? trimmed : null;
 }
 
-/** `?paste=1` opens the paste form (the link "Paste the post's text instead" on List a part). */
+/** `?paste=1` opens the paste form (the link "Paste your listing's text instead" on List a part). */
 export function opensPaste(raw: string | string[] | undefined): boolean {
   return raw === "1";
 }

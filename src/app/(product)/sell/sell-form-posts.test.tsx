@@ -106,7 +106,7 @@ describe("what the sell form posts (6.3)", () => {
           location: "Portland, OR",
           compatibilityNotes: "5x120",
           images: [PHOTO],
-          importReview: { id: "import-1", sourceLabel: "your pasted post", issues: [] },
+          importReview: { id: "import-1", sourceLabel: "the listing you pasted", issues: [] },
         },
       }),
     ).toEqual(byName(FROM_AN_IMPORT));

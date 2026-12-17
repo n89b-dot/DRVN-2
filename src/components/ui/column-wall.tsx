@@ -34,12 +34,20 @@ import { cx } from "@/lib/format";
  * the tiles it shares from there to their new places and lets the new ones
  * rise after them. Only when the caller says the change was asked for (a
  * tap), so a Back or a fresh visit draws the wall still.
+ *
+ * Back (`restore`): the tiles take the columns the last wall of that name
+ * gave them. A tile keeps its column as photos load and heights change, so
+ * the columns depend on the order heights came in; placed afresh, with every
+ * height known at once, the same tiles can fall into other columns, and a
+ * part the member left would be rows away from where they left it.
  */
 export function ColumnWall({
   label,
   items,
   keep,
   glide = false,
+  restore = false,
+  enter = false,
   className,
 }: {
   /** The list's name ("Parts for sale"). */
@@ -49,12 +57,17 @@ export function ColumnWall({
   keep?: string;
   /** Glide from the last wall of this name: the member asked for this one. */
   glide?: boolean;
+  /** A Back to the last wall of this name: its tiles keep the columns they had. */
+  restore?: boolean;
+  /** Arriving on the page (not a Back, not a tap): the tiles in view rise
+   *  into place, a step apart, after the page's head has come in. */
+  enter?: boolean;
   /** Layout only: margins. */
   className?: string;
 }) {
   const wallRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
-  const placed = useRef<{ cols: number; colOf: WeakMap<Element, number> }>({ cols: 0, colOf: new WeakMap() });
+  const placed = useRef<Placed>({ cols: 0, colOf: new WeakMap(), enter, keep, restore });
 
   // Before paint, whenever the tiles change: new tiles are placed from the
   // columns' feet. Runs before a parent's own layout effect (Back's scroll).
@@ -110,9 +123,10 @@ export function ColumnWall({
 
 /** Where the last wall of each name left its tiles, on the page. */
 const kept = new Map<string, Map<string, Spot>>();
-type Spot = { x: number; y: number };
+export type Spot = { x: number; y: number };
 
-function where(list: HTMLElement): Map<string, Spot> {
+/** Where each tile (`data-key`) stands on the page. */
+export function where(list: HTMLElement): Map<string, Spot> {
   const spots = new Map<string, Spot>();
   for (const kid of Array.from(list.children) as HTMLElement[]) {
     const key = kid.dataset.key;
@@ -139,7 +153,8 @@ export function planGlide(before: Map<string, Spot>, after: Map<string, Spot>) {
   return { glide, rise };
 }
 
-function glideFrom(list: HTMLElement, before: Map<string, Spot>) {
+/** Tiles that stay glide from where they stood; new ones rise after them. */
+export function glideFrom(list: HTMLElement, before: Map<string, Spot>) {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const { glide, rise } = planGlide(before, where(list));
   const byKey = new Map((Array.from(list.children) as HTMLElement[]).map((kid) => [kid.dataset.key, kid]));
@@ -175,26 +190,48 @@ export function placeColumns(heights: number[], known: Array<number | undefined>
   return { tiles, height };
 }
 
-function placeWall(list: HTMLUListElement, state: { cols: number; colOf: WeakMap<Element, number> }) {
+type Placed = { cols: number; colOf: WeakMap<Element, number>; enter: boolean; last?: string; keep?: string; restore?: boolean };
+
+/** The column each tile of the last wall of each name stood in, by its key. */
+const columnsKept = new Map<string, { cols: number; colOf: Map<string, number> }>();
+
+function placeWall(list: HTMLUListElement, state: Placed) {
   const style = getComputedStyle(list);
   const cols = Math.max(1, Number.parseInt(style.getPropertyValue("--cols"), 10) || 1);
+  // The stylesheet's two gaps: across between columns, down between tiles.
   const gap = Number.parseFloat(style.columnGap) || 0;
+  const down = Number.parseFloat(style.rowGap) || 0;
   const width = list.clientWidth;
   if (!width) return;
   const kids = Array.from(list.children) as HTMLElement[];
   const first = !list.hasAttribute("data-placed");
   const recount = cols !== state.cols;
-  state.cols = cols;
   const tw = (width - gap * (cols - 1)) / cols;
-  list.style.setProperty("--tw", `${tw}px`);
+  // Written only when it changes: the same width written again would set off
+  // the tiles' resize watcher once more.
+  if (list.style.getPropertyValue("--tw") !== `${tw}px`) list.style.setProperty("--tw", `${tw}px`);
+  const heights = kids.map((kid) => kid.offsetHeight);
+  // A wall of several hundred parts is placed again on every render and on
+  // every resize notice. When the same tiles, at the same heights, in the
+  // same width, are already placed, there is nothing to do (round 9).
+  const same = `${width}|${cols}|${gap}|${down}|${kids.map((kid, i) => `${kid.dataset.key}:${heights[i]}`).join(",")}`;
+  if (!first && same === state.last) return;
+  state.last = same;
+  state.cols = cols;
   list.setAttribute("data-placed", "");
   const arriving = first || recount ? [] : kids.filter((kid) => !state.colOf.has(kid));
+  // A Back: the columns the tiles had when the member left.
+  const before = first && state.restore && state.keep ? columnsKept.get(state.keep) : undefined;
+  state.restore = false;
   const { tiles, height } = placeColumns(
-    kids.map((kid) => kid.offsetHeight),
-    kids.map((kid) => (recount ? undefined : state.colOf.get(kid))),
+    heights,
+    kids.map((kid) =>
+      before && before.cols === cols ? before.colOf.get(kid.dataset.key ?? "") : recount ? undefined : state.colOf.get(kid)
+    ),
     cols,
-    gap
+    down
   );
+  if (state.keep) columnsKept.set(state.keep, { cols, colOf: new Map(kids.map((kid, i) => [kid.dataset.key ?? "", tiles[i].col])) });
   kids.forEach((kid, i) => {
     state.colOf.set(kid, tiles[i].col);
     kid.style.setProperty("--x", `${tiles[i].col * (tw + gap)}px`);
@@ -202,6 +239,15 @@ function placeWall(list: HTMLUListElement, state: { cols: number; colOf: WeakMap
   });
   list.style.setProperty("height", `${height}px`);
   if (arriving.length) arrive(arriving);
+  // The first arrival on the page: the tiles in view rise, once.
+  if (first && state.enter) {
+    state.enter = false;
+    const fold = window.innerHeight;
+    arrive(
+      kids.filter((kid) => kid.getBoundingClientRect().top < fold),
+      200
+    );
+  }
 }
 
 /** Tiles added later rise into place, a step apart; their photos fade up

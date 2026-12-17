@@ -183,8 +183,8 @@ export async function MarketplacePageContent({ raw, categorySlug, subcategorySlu
             <Statement size="l">Marketplace</Statement>
           )}
           {/* Below 640px the title goes straight to the search, so the parts
-              start high on a phone; signed out, one short line still says
-              that every order is covered. */}
+              start high on a phone; one short line still says that every
+              order is covered, signed in or out (M-1). */}
           {!category && (
             <PageSub keep className="mt-3 max-w-[640px] max-[639px]:hidden">
               Used parts for modified cars, from the people who ran them. Every order is covered by{" "}
@@ -195,11 +195,9 @@ export async function MarketplacePageContent({ raw, categorySlug, subcategorySlu
               plainly that shopping doesn't need it. Guest checkout is open
               (OS-W31), capped at two live holds per device and network. */}
           {!user && <PageSub keep className="mt-2 max-[639px]:hidden">No account needed to buy · Payment held until it arrives</PageSub>}
-          {!user && (
-            <PageSub keep className="mt-2 min-[640px]:hidden">
-              Every order is covered by <TextLink href="/protection">buyer protection</TextLink>
-            </PageSub>
-          )}
+          <PageSub keep className="mt-2 min-[640px]:hidden">
+            Every order is covered by <TextLink href="/protection">buyer protection</TextLink>
+          </PageSub>
         </header>
         <div className="contents min-[1024px]:col-start-1 min-[1024px]:row-span-2 min-[1024px]:row-start-1 min-[1024px]:block min-[1024px]:pt-4">
           <div className="grid gap-6 max-[1023px]:contents">

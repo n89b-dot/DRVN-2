@@ -203,8 +203,15 @@ a.cartbtn:hover {
     font-size: var(--text-small);
     color: var(--ink-2);
   }
-  .offerrow.is-on .offerrow__meta {
+  .offerrow.is-on .offerrow__meta,
+  .offerrow.is-on .statusword {
     color: inherit;
+  }
+  /* On the black, a state's dot can sit too close to it (green in light, grey
+     in dark): a ring in the row's own colour makes it a mark either way, and
+     the word still says the state. */
+  .offerrow.is-on .statusword::before {
+    outline: 1px solid currentColor;
   }
   .offerrow__state {
     display: flex;
@@ -706,6 +713,11 @@ a.cartbtn:hover {
       gap: 24px 20px;
     }
   }
+  /* NarrowingGrid: dimmed while the list asked for loads. */
+  .partgrid__list[data-waiting] {
+    opacity: 0.4;
+    transition: opacity var(--t-fade) var(--ease-fade);
+  }
   .partgrid__item {
     display: flex;
     min-width: 0;
@@ -740,7 +752,9 @@ a.cartbtn:hover {
     display: grid;
     grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
     align-items: start;
-    gap: 12px;
+    /* DESIGN.md, Layout: 8px apart on a phone, 20 across and 24 down wider.
+       The wall's script reads these two gaps, so they are said once. */
+    gap: 8px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -748,7 +762,7 @@ a.cartbtn:hover {
   @container colwall (min-width: 560px) {
     .colwall__list {
       --cols: 3;
-      gap: 20px;
+      gap: 24px 20px;
     }
   }
   @container colwall (min-width: 900px) {
@@ -956,6 +970,12 @@ a.cartbtn:hover {
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
+  }
+  /* Home's phone cards, two across, allow a third line of title. */
+  @container colwall (max-width: 559px) {
+    .partcard--home .partcard__title {
+      -webkit-line-clamp: 3;
+    }
   }
   .partcard__title a:hover {
     text-decoration: underline;
@@ -1199,25 +1219,65 @@ a.cartbtn:hover {
     color: var(--ink);
     text-decoration: underline;
   }
-  /* The heading runs inline in the sentence's block, so Clear follows its
-     last word on the same line. */
+  /* The sentence is two lines at every width (round 9): what on the first,
+     whose or the ending on the second (sentenceLines), so choosing never
+     changes its height. Each line keeps its height, filled or not, and Clear
+     keeps its room whether it shows or not. */
+  .wallhead__said {
+    position: relative;
+  }
   .wallhead__h1 {
-    display: inline;
+    display: block;
     margin: 0;
     font: inherit;
     letter-spacing: inherit;
     color: inherit;
   }
-  /* From 1200px the grey ending starts its own line (a break, not a block,
-     so Clear still follows it). */
-  @media (min-width: 1200px) {
-    .wallhead__tail::before {
+  .wallhead__line {
+    display: block;
+    min-height: 1lh;
+  }
+  .wallhead__clear.is-off {
+    visibility: hidden;
+  }
+  /* On a phone (to 900px) Clear stands at the right end of the first line, so a car's
+     name has the whole second line. */
+  @media (max-width: 900px) {
+    .wallhead__line:first-child {
+      padding-right: 88px;
+    }
+    .wallhead__clear {
+      position: absolute;
+      top: calc(var(--text-statement-s) * var(--text-statement-s--line-height) / 2);
+      right: 0;
+      translate: 0 -50%;
+    }
+  }
+  /* On a narrow phone (to 480px) the sentence is a step smaller, so a car's
+     full name, or "4 Engine parts for your" beside Clear, fits its line
+     (round 9). Longer still wraps, and what is below slides. */
+  @media (max-width: 480px) {
+    .wallhead .wallhead__said {
+      font-size: var(--text-statement-s-28);
+    }
+    .wallhead__clear {
+      top: calc(var(--text-statement-s-28) * var(--text-statement-s--line-height) / 2);
+    }
+  }
+  /* From 901px Clear follows the last word, on the second line (a break,
+     not a block, so it can). */
+  @media (min-width: 901px) {
+    .wallhead__h1,
+    .wallhead__line {
+      display: inline;
+    }
+    .wallhead__line:first-child::after {
       content: "\A";
       white-space: pre;
     }
-  }
-  .wallhead__clear {
-    vertical-align: middle;
+    .wallhead__clear {
+      vertical-align: middle;
+    }
   }
   /* The bar: whose (once the band has gone), then the kinds and a chosen
      kind's own row, holding under the top bar (64px, 56px on a phone) on

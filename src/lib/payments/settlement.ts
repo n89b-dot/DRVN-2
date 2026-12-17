@@ -520,41 +520,110 @@ export async function markRequiresAction(
   return existing.every((payment) => payment.status !== "pending") ? "committed" : "retry";
 }
 
-/** `account.updated` — Stripe's word on whether the seller is payable. */
-export async function applyAccountUpdate(
+/**
+ * `account.updated`: the event says an account changed; what is stored is
+ * the account as Stripe has it now (Round 9). Events can arrive out of order
+ * or late, so an older one could otherwise turn a payable seller's payouts
+ * back off. An account Stripe won't show is retried while it is ours, and
+ * ignored when it never was.
+ */
+export async function applyAccountUpdatedEvent(
   admin: Admin,
-  account: Stripe.Account
+  eventAccount: Stripe.Account,
+  retrieve: (accountId: string) => Promise<Stripe.Account> = (id) => stripeClient().accounts.retrieve(id)
 ): Promise<"committed" | "retry" | "irrelevant"> {
+  // When the answer was asked for: an answer to an older question never
+  // overwrites a newer one (store_connect_account_read).
+  const readAt = new Date();
+  let account: Stripe.Account;
+  try {
+    account = await retrieve(eventAccount.id);
+  } catch (error) {
+    if (eventAccount.metadata?.user_id) return "retry";
+    const { data: ours, error: lookupError } = await admin
+      .from("profiles")
+      .select("id")
+      .eq("stripe_account_id", eventAccount.id)
+      .limit(1);
+    if (lookupError) persistenceFailure("account owner lookup failed", { account: eventAccount.id, lookupError });
+    if (ours?.length) {
+      reportError("[settlement] connected account could not be read", { account: eventAccount.id, error });
+      return "retry";
+    }
+    return "irrelevant";
+  }
+  return applyAccountUpdate(admin, account, readAt);
+}
+
+/** What is stored about a connected account after an answer from Stripe:
+ *  the newest answer, which may not be this one (20261221230000). */
+export type StoredAccountRead = {
+  ours: boolean;
+  applied: boolean;
+  payouts_enabled: boolean;
+  restricted: boolean;
+  seller_ids: string[];
+};
+
+/** Stores an answer read from Stripe at `readAt` (asked for then), unless a
+ *  newer one is stored, and returns what is stored. The one write of the
+ *  account's state: the webhook, the payout deadline's fresh read and the
+ *  return from onboarding all use it. */
+export async function storeAccountRead(
+  admin: Admin,
+  account: Stripe.Account,
+  readAt: Date
+): Promise<StoredAccountRead> {
   // The same three fields the return from onboarding stores
   // (connect-requirements.ts). Setup started (details sent to Stripe) is
   // what lets a seller list and sell (20261108100000); payouts enabled is
   // what releases the money; requirements due is what the Payouts page asks
   // the seller to finish (20261218120000).
   const fields = connectAccountFields(account);
-  const payable = fields.payouts_enabled;
-  const { data: sellers, error } = await admin
-    .from("profiles")
-    .update(fields)
-    .eq("stripe_account_id", account.id)
-    .select("id");
+  const { data, error } = await admin.rpc("store_connect_account_read", {
+    p_account: account.id,
+    p_read_at: readAt.toISOString(),
+    p_payouts_enabled: fields.payouts_enabled,
+    p_details_submitted: fields.payout_details_submitted,
+    p_requirements_due: fields.payout_requirements_due,
+  });
   if (error) {
     persistenceFailure("failed to sync payouts_enabled", { account: account.id, error });
   }
+  const stored = (data ?? {}) as Partial<StoredAccountRead>;
+  return {
+    ours: stored.ours === true,
+    applied: stored.applied === true,
+    payouts_enabled: stored.payouts_enabled === true,
+    restricted: stored.restricted === true,
+    seller_ids: Array.isArray(stored.seller_ids) ? stored.seller_ids : [],
+  };
+}
+
+/** Stores Stripe's word on whether the seller is payable, from an account
+ *  read from Stripe at `readAt` (applyAccountUpdatedEvent, connect-refresh.ts). */
+export async function applyAccountUpdate(
+  admin: Admin,
+  account: Stripe.Account,
+  readAt: Date
+): Promise<"committed" | "retry" | "irrelevant"> {
+  const stored = await storeAccountRead(admin, account, readAt);
   // An account DRVN created carries its member in metadata; until the
   // pointer write lands (getOrCreateConnectAccount) the update has no row to
   // match, so Stripe should redeliver. Any other account isn't one of ours —
   // retrying it would only fail for three days.
-  if (!sellers?.length) return account.metadata?.user_id ? "retry" : "irrelevant";
+  if (!stored.ours) return account.metadata?.user_id ? "retry" : "irrelevant";
 
-  // A seller who just became payable unblocks their stuck funds eagerly —
-  // the worker's next run pays them out instead of waiting on a retry cycle.
-  // That includes a payout Stripe refused for a restricted account (N8),
-  // which otherwise waits a day before its next try (transfer-worker.ts).
-  if (payable && sellers?.length) {
+  // A seller who is payable, by the newest answer stored, unblocks their
+  // stuck funds eagerly — the worker's next run pays them out instead of
+  // waiting on a retry cycle. That includes a payout Stripe refused for a
+  // restricted account (N8), which otherwise waits a day before its next try
+  // (transfer-worker.ts).
+  if (stored.payouts_enabled && stored.seller_ids.length) {
     const { error: unblockError } = await admin
       .from("transfer_intents")
       .update({ status: "ready", last_error: null, next_attempt_at: null })
-      .in("seller_id", sellers.map((s) => s.id))
+      .in("seller_id", stored.seller_ids)
       .eq("status", "blocked_unpayable");
     if (unblockError) {
       persistenceFailure("payable seller transfer unblock failed", { account: account.id, unblockError });
@@ -648,7 +717,7 @@ export async function dispatchStripeEvent(
     case "charge.dispute.closed":
       return applyJournaledDispute(admin, event, event.data.object as Stripe.Dispute, true, () => applyDisputeEvent(admin, event.data.object as Stripe.Dispute, true));
     case "account.updated":
-      return applyAccountUpdate(admin, event.data.object as Stripe.Account);
+      return applyAccountUpdatedEvent(admin, event.data.object as Stripe.Account);
     default:
       return "irrelevant";
   }

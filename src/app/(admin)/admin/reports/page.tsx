@@ -9,7 +9,8 @@ import type { ReportReason } from "@/lib/database.types";
 import { ActionDialog } from "../_components/action-dialog";
 import { ConsoleEmpty } from "../_components/console-empty";
 import { Pager } from "../_components/pager";
-import { OpenReportsList, REASON_LABEL } from "./open-reports-list";
+import { OpenReportsList } from "./open-reports-list";
+import { REASON_LABEL } from "./reasons";
 
 export const dynamic = "force-dynamic";
 

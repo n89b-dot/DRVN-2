@@ -149,6 +149,8 @@ Greys, one black, and red as a signal.
 
 The same names with other values. No component has a dark rule of its own. The black panel turns over and becomes the one white block on the page.
 
+The moon icon is the only theme control for members: in the top bar on a wide screen, and at the foot of the phone menu, always in view, beside Sign out. Settings has none.
+
 ## Layout
 
 - Content is at most 1240px wide, 720px for reading. The side menu is 232px, or 72px folded. The top bar is 64px.

@@ -51,6 +51,7 @@
         "offer-action-recovery.spec.ts",
         "offer-submission-recovery.spec.ts",
         "order-pictures.spec.ts",
+        "phone-menu.spec.ts",
         "remediation-security.spec.ts",
         "responsive.spec.ts",
         "return-dispute-recovery.spec.ts",
@@ -92,9 +93,11 @@
         "email-pictures.spec.ts",
         "gallery-upload-response-loss.spec.ts",
         "garage-pictures.spec.ts",
+        "home-sentence.spec.ts",
         "legal-docs-pictures.spec.ts",
         "listing-withdrawal.spec.ts",
         "messages-page.spec.ts",
+        "movement.spec.ts",
         "notifications-page.spec.ts",
         "offers-page.spec.ts",
         "page-fade.spec.ts",
@@ -111,12 +114,18 @@
       ],
       "firefox": [
         "golden-path.spec.ts",
+        "home-sentence.spec.ts",
+        "movement.spec.ts",
         "page-fade.spec.ts",
+        "phone-menu.spec.ts",
         "remediation-security.spec.ts"
       ],
       "webkit": [
         "golden-path.spec.ts",
+        "home-sentence.spec.ts",
+        "movement.spec.ts",
         "page-fade.spec.ts",
+        "phone-menu.spec.ts",
         "remediation-security.spec.ts"
       ]
     }

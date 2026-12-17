@@ -61,7 +61,7 @@ type Admin = ReturnType<typeof createAdminClient>;
 
 export function sourceLabelFor(row: Pick<ListingImport, "source_adapter" | "source_domain" | "source_mode">): string {
   if (row.source_adapter === "facebook") return "Facebook Marketplace";
-  if (row.source_mode === "paste" || row.source_adapter === "paste") return "your pasted post";
+  if (row.source_mode === "paste" || row.source_adapter === "paste") return "the listing you pasted";
   return row.source_domain ?? "the source page";
 }
 
@@ -226,7 +226,7 @@ async function stepExtract(admin: Admin, row: ListingImport, userId: string): Pr
     focusedSource = {
       ...source,
       title: item.label,
-      text: `The seller is listing ONE item from this post: "${item.label}"${item.priceText ? ` (${item.priceText})` : ""}.\nExtract only that item.\n\n${source.text}`,
+      text: `The seller is listing ONE item from this listing: "${item.label}"${item.priceText ? ` (${item.priceText})` : ""}.\nExtract only that item.\n\n${source.text}`,
     };
   }
 
@@ -259,7 +259,7 @@ async function stepExtract(admin: Admin, row: ListingImport, userId: string): Pr
           (match[2] ? parseInt(match[2], 10) : 0);
         extraction.needsReview = [
           ...extraction.needsReview.filter((issue) => issue.field !== "price"),
-          { field: "price", message: `Taken from "${chosen.priceText.trim()}" in your post — confirm.` },
+          { field: "price", message: `Taken from "${chosen.priceText.trim()}" in your listing — confirm.` },
         ];
       }
     }

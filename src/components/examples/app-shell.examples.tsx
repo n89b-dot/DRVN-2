@@ -12,7 +12,7 @@ import type { Example, ExampleMeta } from "./types";
  * Pressing in here is not all inert: the rail toggle and the theme switch
  * write their own preference cookies (`ls-rail`, `ls-theme`) for this
  * browser, typing in the search asks `/api/search/suggest`, and the
- * signed-in bar's index menu holds a real Log out form that posts to
+ * signed-in bar's index menu holds a real Sign out form that posts to
  * `/logout`.
  *
  * One example only: the frame carries the page's `id="main"` and skip link,

@@ -72,6 +72,21 @@ export type RefundOrderInput = {
    *  and its eligibility under the order lock in the same transaction, and
    *  keys the refund to the case. Ignores requestKey and amountCents. */
   notReceivedCase?: { disputedAt: string };
+  /** The day-10 refund of an unanswered dispute: reserved by
+   *  begin_dispute_sla_refund, which re-checks under the order lock that
+   *  this same case (its disputed_at) is still open, at least `afterDays`
+   *  old and unanswered, and keys the refund to the case. Ignores
+   *  requestKey and amountCents. */
+  disputeSla?: { disputedAt: string; afterDays: number };
+  /** The buyer accepting the refund offer they saw: claim_refund_offer
+   *  checks it still stands for them (its time and amount), reserves its
+   *  refund under `requestKey` and claims it, under the order lock in one
+   *  transaction. Uses amountCents as the offer's amount. A refusal is
+   *  `ineligible` (with the database's `code`) or `waiting`. */
+  offerClaim?: { buyerId: string; offeredAt: string };
+  /** An accepted offer's refund that never started, started again by the
+   *  worker (resume_claimed_refund_offer) under the claim's own request. */
+  resumeClaimedOffer?: true;
   /** The payout deadline's full refund (20261108110000): reserved by
    *  begin_payout_deadline_refund under the order lock, which adopts the
    *  deadline's own refund in flight, waits while any other refund of the
@@ -113,6 +128,9 @@ export type RefundOrderOutcome =
       /** Nothing was reserved because another refund of the order is still
        *  in flight (payoutDeadline): ask again once it has finished. */
       waiting?: true;
+      /** Why a guarded reservation refused (offerClaim: `settled`,
+       *  `claimed`, `changed`, `expired`, `not_yours`). */
+      code?: string;
     };
 
 function initiatorLabel(initiator: RefundInitiator): string {
@@ -391,7 +409,37 @@ export async function refundOrder(
   // oversubscribe and the ledger column is never used as a mutex.
   // With a request key, a retry of the same return or offer adopts its live
   // operation rather than reserving a second refund (20261004110000).
-  const { data: begun, error: beginError } = input.notReceivedCase
+  const { data: begun, error: beginError } = input.offerClaim
+    ? await admin.rpc("claim_refund_offer", {
+        p_order: orderId,
+        p_buyer: input.offerClaim.buyerId,
+        p_offered_at: input.offerClaim.offeredAt,
+        p_cents: input.amountCents ?? 0,
+        p_request_key: input.requestKey ?? "",
+        p_reason: reason,
+        p_requested_by: initiatorLabel(initiator),
+        p_actor_role: actorRole(initiator),
+        p_payment_reference: payment.provider_reference,
+      })
+    : input.resumeClaimedOffer
+    ? await admin.rpc("resume_claimed_refund_offer", {
+        p_order: orderId,
+        p_reason: reason,
+        p_requested_by: initiatorLabel(initiator),
+        p_actor_role: actorRole(initiator),
+        p_payment_reference: payment.provider_reference,
+      })
+    : input.disputeSla
+    ? await admin.rpc("begin_dispute_sla_refund", {
+        p_order: orderId,
+        p_disputed_at: input.disputeSla.disputedAt,
+        p_after_days: input.disputeSla.afterDays,
+        p_reason: reason,
+        p_requested_by: initiatorLabel(initiator),
+        p_actor_role: actorRole(initiator),
+        p_payment_reference: payment.provider_reference,
+      })
+    : input.notReceivedCase
     ? await admin.rpc("begin_not_received_refund", {
         p_order: orderId,
         p_disputed_at: input.notReceivedCase.disputedAt,
@@ -444,6 +492,7 @@ export async function refundOrder(
     operation_id?: string;
     ineligible?: boolean;
     waiting?: boolean;
+    code?: string;
   };
   if (!begin.ok && begin.waiting) {
     // Reserved nothing, on purpose: another refund is still in flight.
@@ -457,6 +506,7 @@ export async function refundOrder(
       refused: true,
       error: begin.error ?? "The refund could not be started.",
       ...(begin.ineligible ? { ineligible: true as const } : {}),
+      ...(begin.code ? { code: begin.code } : {}),
     };
   }
 

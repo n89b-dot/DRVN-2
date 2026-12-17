@@ -57,23 +57,23 @@ export const RETRYABLE_CODES: ReadonlySet<ImportErrorCode> = new Set([
 const MESSAGES: Record<ImportErrorCode, string> = {
   source_invalid: "That doesn't look like a listing link. Check the URL and try again.",
   source_unsupported:
-    "We can't read this site directly. Paste your existing post below and we'll finish the import.",
+    "We can't read this site directly. Paste your existing listing below and we'll finish the import.",
   source_private_address: "That address can't be reached from here. Check the URL and try again.",
-  source_fetch_timeout: "The page took too long to respond. Try again, or paste your post instead.",
-  source_fetch_failed: "We couldn't reach that page. Try again, or paste your post instead.",
+  source_fetch_timeout: "The page took too long to respond. Try again, or paste your listing instead.",
+  source_fetch_failed: "We couldn't reach that page. Try again, or paste your listing instead.",
   source_access_denied:
-    "We couldn't read this page directly. Paste the post you've already written and we'll finish the import.",
+    "We couldn't read this page directly. Paste the listing you've already written and we'll finish the import.",
   source_login_required:
-    "That page needs a login we don't have. Paste the post you've already written and we'll finish the import.",
+    "That page needs a login we don't have. Paste the listing you've already written and we'll finish the import.",
   source_challenge:
-    "The site wouldn't show us the page. Paste the post you've already written and we'll finish the import.",
+    "The site wouldn't show us the page. Paste the listing you've already written and we'll finish the import.",
   source_too_large: "That page is too large to read. Paste the listing text instead.",
   source_not_sale_post:
-    "This doesn't look like a for-sale post. If it is one, paste just the sale text below.",
+    "This doesn't look like a listing for a part. If it is one, paste just the sale text below.",
   source_listing_gone:
-    "That listing isn't available any more — it may have sold or been taken down. If you still have the post, paste it below and we'll finish the import.",
+    "That listing isn't available any more — it may have sold or been taken down. If you still have its text, paste it below and we'll finish the import.",
   source_parse_failed:
-    "We couldn't make sense of that page. Paste the post text below and we'll take it from there.",
+    "We couldn't make sense of that page. Paste the listing's text below and we'll take it from there.",
   ai_unavailable: "Listing organization is temporarily unavailable. Try again in a minute.",
   ai_failed: "We couldn't finish organizing the details. Try again — your source is saved.",
   ai_invalid_output: "We couldn't finish organizing the details. Try again — your source is saved.",
@@ -92,7 +92,7 @@ export function messageForImportError(code: string | null | undefined): string {
   if (code && (IMPORT_ERROR_CODES as readonly string[]).includes(code)) {
     return MESSAGES[code as ImportErrorCode];
   }
-  return "Something went wrong with this import. Try again, or paste your post instead.";
+  return "Something went wrong with this import. Try again, or paste your listing instead.";
 }
 
 export function isImportErrorCode(value: unknown): value is ImportErrorCode {

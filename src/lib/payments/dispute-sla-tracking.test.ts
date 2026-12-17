@@ -21,7 +21,6 @@ vi.mock("@/lib/monitoring", () => ({ reportError: mocks.reportError }));
 import { processDisputeSla } from "./dispute-sla";
 
 function fakeAdmin(stale: unknown[], tracked: { data: unknown; error: unknown }) {
-  let read = 0;
   const from = vi.fn(() => {
     let writing = false;
     const builder: Record<string, unknown> = {};
@@ -32,11 +31,11 @@ function fakeAdmin(stale: unknown[], tracked: { data: unknown; error: unknown })
     });
     builder.throwOnError = vi.fn(async () => {
       if (writing) return { data: null, error: null };
-      return { data: read++ === 0 ? [] : stale, error: null };
+      return { data: [], error: null };
     });
     return builder;
   });
-  return { from, rpc: vi.fn(async () => tracked) };
+  return { from, rpc: vi.fn(async (name: string) => (name === "dispute_sla_due" ? { data: stale, error: null } : tracked)) };
 }
 
 beforeEach(() => {
@@ -47,14 +46,14 @@ beforeEach(() => {
 });
 
 it("leaves a not-received case with valid tracking to support", async () => {
-  const admin = fakeAdmin([{ id: "order-1", dispute_category: "item_not_received" }], { data: true, error: null });
+  const admin = fakeAdmin([{ id: "order-1", dispute_category: "item_not_received", disputed_at: "2026-12-01T00:00:00Z" }], { data: true, error: null });
   await expect(processDisputeSla(admin as never)).resolves.toMatchObject({ autoRefunded: 0, failed: 0 });
   expect(admin.rpc).toHaveBeenCalledWith("order_has_valid_tracking", { p_order: "order-1" });
   expect(mocks.refundOrder).not.toHaveBeenCalled();
 });
 
 it("treats an unanswerable tracking check as answered, never refunding on a guess", async () => {
-  const admin = fakeAdmin([{ id: "order-1", dispute_category: "item_not_received" }], { data: null, error: { message: "down" } });
+  const admin = fakeAdmin([{ id: "order-1", dispute_category: "item_not_received", disputed_at: "2026-12-01T00:00:00Z" }], { data: null, error: { message: "down" } });
   await expect(processDisputeSla(admin as never)).resolves.toMatchObject({ autoRefunded: 0 });
   expect(mocks.refundOrder).not.toHaveBeenCalled();
   expect(mocks.reportError).toHaveBeenCalled();
@@ -63,12 +62,12 @@ it("treats an unanswerable tracking check as answered, never refunding on a gues
 it("still refunds silence: no tracking, or any other category", async () => {
   const admin = fakeAdmin(
     [
-      { id: "order-1", dispute_category: "item_not_received" },
-      { id: "order-2", dispute_category: "counterfeit" },
+      { id: "order-1", dispute_category: "item_not_received", disputed_at: "2026-12-01T00:00:00Z" },
+      { id: "order-2", dispute_category: "counterfeit", disputed_at: "2026-12-01T00:00:00Z" },
     ],
     { data: false, error: null }
   );
   await expect(processDisputeSla(admin as never)).resolves.toMatchObject({ autoRefunded: 2 });
-  expect(admin.rpc).toHaveBeenCalledTimes(1);
+  expect(admin.rpc.mock.calls.filter(([name]) => name === "order_has_valid_tracking")).toHaveLength(1);
   expect(mocks.refundOrder).toHaveBeenCalledTimes(2);
 });

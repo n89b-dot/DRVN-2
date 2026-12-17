@@ -35,7 +35,6 @@ export { Badge, type BadgeTone } from "./badge";
 export {
   Avatar,
   Media,
-  MEDIA_SIZES,
   type MediaRole,
 } from "./primitives";
 export { PhotoImage, usePhotoFallback } from "./photo-image";
@@ -44,6 +43,9 @@ export { Button, ButtonLink, buttonClass, type ButtonVariant } from "./button";
 export { ShareButton } from "./share-button";
 export { CursorPagination, Pagination } from "./pagination";
 export { FilterGroup, FilterLabel, FilterCount, FilterLink, FilterButton, CurrentFilter, ActiveFilterChip } from "./filters";
+export { SharedPhoto } from "./shared-photo";
+export { MEDIA_SIZES } from "./media-sizes";
+export { partPhotoName } from "./shared-photo-name";
 export { Menu, type MenuItem } from "./menu";
 export { Finder, SearchField } from "./finder";
 export {

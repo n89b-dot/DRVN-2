@@ -11,7 +11,7 @@ begin
  if exists(select 1 from public.orders where (buyer_id=uid or seller_id=uid) and status not in ('completed','cancelled','payment_failed','refunded'))
  or exists(select 1 from public.transfer_intents where seller_id=uid and status not in ('transferred','cancelled'))
  or exists(select 1 from public.refund_operations r join public.orders o on o.id=r.order_id where (o.buyer_id=uid or o.seller_id=uid) and r.status<>'completed')
- or exists(select 1 from public.payment_requests p where p.request->>'buyerId'=uid::text and p.provider_reference is null)
+ or exists(select 1 from public.payment_requests p where p.request->>'buyerId'=uid::text and private.payment_request_unresolved(p))
  or exists(select 1 from public.payment_recoveries r join public.orders o on o.id=r.order_id where r.status='open' and (o.buyer_id=uid or o.seller_id=uid))
  or exists(select 1 from public.payment_recoveries r join public.payments p on r.recovery_key='capture:'||p.provider_reference join public.orders o on o.id=p.order_id where r.status='open' and (o.buyer_id=uid or o.seller_id=uid))
  or exists(select 1 from public.returns r join public.orders o on o.id=r.order_id where (o.buyer_id=uid or o.seller_id=uid) and r.status not in ('completed','rejected','expired','cancelled')) then

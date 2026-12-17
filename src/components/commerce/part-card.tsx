@@ -3,6 +3,9 @@ import type { ReactNode } from "react";
 
 import { ButtonLink, type ListingCardData } from "@/components/ui";
 import { IntentLink } from "@/components/ui/intent-link";
+import { NarrowingGrid } from "@/components/ui/narrowing-grid";
+import { SharedPhoto } from "@/components/ui/shared-photo";
+import { partPhotoName } from "@/components/ui/shared-photo-name";
 import { Avatar, Media } from "@/components/ui/primitives";
 import { ListingCartButton } from "@/features/commerce/quick-commerce";
 import { LikeButton, SaveButton } from "@/features/social/buttons";
@@ -18,9 +21,12 @@ export type PartCardForm = "marketplace" | "home";
 
 /** The word for a part that is not for sale any more, said beside its price
  *  in place of its condition. */
+/** What a part that has gone says in its price row (round 9, 3). */
 function stateWord(flag: string | null | undefined): string | null {
   if (!flag) return null;
-  return flag.charAt(0).toUpperCase() + flag.slice(1);
+  if (flag === "sold") return "Sold";
+  if (flag === "reserved") return "On hold";
+  return "Not for sale";
 }
 
 /**
@@ -32,6 +38,8 @@ function stateWord(flag: string | null | undefined): string | null {
  * name with Like.
  * Home: the photo, with Save on its corner; the price with Like; the title;
  * why it is there (the fit line, or "You follow {name}").
+ * A part that has gone (sold, held for a buyer, or taken off sale) stays where
+ * it is and says so in its price row, with no Like, Save or cart.
  *
  * The photo is 4:3, or square when the part says its photo is (`cover_shape`,
  * 5.1). On it are only the round controls, on solid plates, never words about
@@ -49,6 +57,7 @@ export function PartCard({
   eager = false,
   prefetch = false,
   inert = false,
+  share = false,
 }: {
   part: ListingCardData;
   form?: PartCardForm;
@@ -63,6 +72,9 @@ export function PartCard({
   prefetch?: boolean;
   /** Drawn as a picture only (the sign-in page's backdrop): no actions. */
   inert?: boolean;
+  /** Its photo grows into the part page's photo, and back (SharedPhoto).
+   *  Only where the part is on the page once: Home and the Marketplace. */
+  share?: boolean;
 }) {
   const href = listingHref(part.id, path);
   const own = Boolean(viewerId && part.seller_id === viewerId);
@@ -77,7 +89,9 @@ export function PartCard({
   // A part that has sold or is held for a buyer has no shipping to offer.
   const delivery = gone ? null : cardDeliveryLabel(part);
   const square = part.cover_shape === "square";
-  const acts = !own && !inert;
+  // A part that has gone stays in place, says so, and can't be liked or
+  // saved: there is nothing left to want (round 9, 3).
+  const acts = !own && !inert && !gone;
 
   // Signed out, Save and Like ask to sign in and come back to the part's own
   // page, which finishes the save or the like (`?action=`). The wall cannot:
@@ -95,16 +109,19 @@ export function PartCard({
     </ButtonLink>
   );
   const onPhoto = save || cart || edit;
+  // The photo opens the part too, for a pointer; the title is the one link a
+  // keyboard or screen reader meets. No photo, or one that fails to load,
+  // shows the no-photo mark.
+  const photo = (
+    <IntentLink href={href} prefetch={prefetch} tabIndex={-1} aria-hidden="true" className="partcard__photo" data-testid="partcard-photo">
+      <Media src={part.cover_url ?? undefined} alt="" eager={eager} role="card" className="h-full w-full" fallback="part" />
+    </IntentLink>
+  );
 
   return (
     <article className={cx("partcard", `partcard--${form}`, gone && "is-gone")} data-part={part.id}>
       <div className={cx("partcard__media", square && "partcard__media--square")}>
-        {/* The photo opens the part too, for a pointer; the title is the one
-            link a keyboard or screen reader meets. */}
-        <IntentLink href={href} prefetch={prefetch} tabIndex={-1} aria-hidden="true" className="partcard__photo" data-testid="partcard-photo">
-          {/* No photo, or one that fails to load, shows the no-photo mark. */}
-          <Media src={part.cover_url ?? undefined} alt="" eager={eager} role="card" className="h-full w-full" fallback="part" />
-        </IntentLink>
+        {share ? <SharedPhoto name={partPhotoName(part.id)}>{photo}</SharedPhoto> : photo}
         {onPhoto ? (
           <div className="partcard__onphoto">
             {save}
@@ -129,7 +146,7 @@ export function PartCard({
         {form === "home" ? (
           <div className="partcard__priceline">
             <p className="partcard__price">{formatPrice(part.price_cents)}</p>
-            {like}
+            {gone ? <span className="partcard__beside">{gone}</span> : like}
           </div>
         ) : null}
         <h3 className="partcard__title">
@@ -186,9 +203,14 @@ export function PartGrid({
   label,
   children,
   twoRows = false,
+  narrows,
 }: {
   label: string;
   children: ReactNode;
+  /** The list a page's search and filters narrow (the Marketplace): it dims
+   *  while the new one loads, and parts that stay glide (NarrowingGrid).
+   *  `within` is the path those searches and filters go to. */
+  narrows?: { keep: string; within: string };
   /** Two full rows at every width, however many columns it has (four parts
    *  on a phone, up to ten wide): a page with more to say under the parts
    *  (the front door), whose "All parts" link has the rest. Give it at
@@ -196,6 +218,18 @@ export function PartGrid({
   twoRows?: boolean;
 }) {
   const items = Array.isArray(children) ? children : [children];
+  if (narrows) {
+    return (
+      <div className="partgrid">
+        <NarrowingGrid
+          {...narrows}
+          className="partgrid__list"
+          label={label}
+          items={items.filter(Boolean).map((child, i) => ({ key: String((child as { key?: string | null })?.key ?? i), content: child }))}
+        />
+      </div>
+    );
+  }
   return (
     <div className={twoRows ? "partgrid partgrid--rows2" : "partgrid"}>
       <ul className="partgrid__list" aria-label={label}>

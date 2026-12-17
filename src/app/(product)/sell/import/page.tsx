@@ -41,7 +41,7 @@ export default async function ImportPage({
           Bring <strong>a listing</strong> with you.
         </Statement>
         <PageSub keep>
-          Paste the link to a listing you have posted somewhere else. DRVN reads that one page and builds a
+          Paste the link to a listing you have put up somewhere else. DRVN reads that one page and builds a
           draft for you to review.
         </PageSub>
       </header>
@@ -55,7 +55,7 @@ export default async function ImportPage({
             </TextLink>
           }
         >
-          The organizer behind imports is offline right now — your post is safe where it is.
+          The organizer behind imports is offline right now — your listing is safe where it is.
         </EmptyState>
       ) : (
         <ImportFlow

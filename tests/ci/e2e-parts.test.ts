@@ -112,8 +112,8 @@ describe("the four parts are the whole browser suite, each test once (plan 2 A0b
   it("the same browsers run the same specs as before the split", () => {
     const projects = filesByProject(whole.tests);
     expect(Object.keys(projects).sort()).toEqual(["chromium", "firefox", "webkit"]);
-    expect(projects.firefox.sort()).toEqual(["golden-path.spec.ts", "page-fade.spec.ts", "remediation-security.spec.ts"]);
-    expect(projects.webkit.sort()).toEqual(["golden-path.spec.ts", "page-fade.spec.ts", "remediation-security.spec.ts"]);
+    expect(projects.firefox.sort()).toEqual(["golden-path.spec.ts", "home-sentence.spec.ts", "movement.spec.ts", "page-fade.spec.ts", "phone-menu.spec.ts", "remediation-security.spec.ts"]);
+    expect(projects.webkit.sort()).toEqual(["golden-path.spec.ts", "home-sentence.spec.ts", "movement.spec.ts", "page-fade.spec.ts", "phone-menu.spec.ts", "remediation-security.spec.ts"]);
     // chromium runs every spec file there is, bar the evidence capture the config leaves out.
     const onDisk = fs.readdirSync(path.join(root, "e2e")).filter((f) => f.endsWith(".spec.ts") && f !== "evidence.spec.ts").sort();
     expect(projects.chromium.sort()).toEqual(onDisk);
