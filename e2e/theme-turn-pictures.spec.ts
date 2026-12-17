@@ -13,22 +13,30 @@ const SHOTS = "test-results/design/theme-turn";
 
 test.use({ contextOptions: { reducedMotion: "no-preference" } });
 
-/** Hold every running animation of the turn at `fraction` of its length. */
+/** Hold the turn's own animations (the view transition's, not the page's
+ *  others, some of which loop for ever and have no middle) at `fraction`
+ *  of their length. */
 async function holdTurn(page: Page, fraction: number) {
   await page.waitForFunction(() =>
     document.getAnimations().some((a) => (a.effect as KeyframeEffect | null)?.pseudoElement?.startsWith("::view-transition")),
   );
   await page.evaluate((at) => {
     for (const animation of document.getAnimations()) {
-      const timing = animation.effect?.getComputedTiming();
+      if (!(animation.effect as KeyframeEffect | null)?.pseudoElement?.startsWith("::view-transition")) continue;
+      const timing = animation.effect!.getComputedTiming();
+      const duration = Number(timing.duration);
       animation.pause();
-      animation.currentTime = Number(timing?.delay ?? 0) + Number(timing?.duration ?? 0) * at;
+      if (Number.isFinite(duration)) animation.currentTime = Number(timing.delay ?? 0) + duration * at;
     }
   }, fraction);
 }
 
 async function release(page: Page) {
-  await page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
+  await page.evaluate(() => {
+    for (const animation of document.getAnimations()) {
+      if ((animation.effect as KeyframeEffect | null)?.pseudoElement?.startsWith("::view-transition")) animation.finish();
+    }
+  });
   await expect(page.locator("html")).not.toHaveAttribute("data-turning");
 }
 
