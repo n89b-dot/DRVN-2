@@ -188,12 +188,13 @@ export default async function SellerListingsPage({
     if (!known || known.at < order.created_at) saleByListing.set(item.listing_id, { orderId: order.id, at: order.created_at, cents: item.price_cents });
   }
 
+  const nowMs = new Date().getTime();
   const rows: ListingRowData[] = stats.map((s) => {
     const mine = offers.filter((o) => o.listing_id === s.id);
     // The amount, the buyer and the end all from one offer. When the offers
     // couldn't be read, the database's top amount is said without a buyer
     // or a deadline it can't vouch for.
-    const top = offersRes.error ? null : topLiveOffer(mine);
+    const top = offersRes.error ? null : topLiveOffer(mine, nowMs);
     return {
       id: s.id,
       title: s.title,
@@ -221,7 +222,6 @@ export default async function SellerListingsPage({
   const chips = REGISTERS.filter((r) => r.always || tally(r.key) > 0 || r.key === register);
   const pageFrom = (clampedPage - 1) * PAGE_SIZE;
   const hasMore = pageFrom + rows.length < total;
-  const nowMs = new Date().getTime();
 
   const href = (next: Partial<{ register: Register; sort: SortKey; page: number }>) => {
     const params = new URLSearchParams();

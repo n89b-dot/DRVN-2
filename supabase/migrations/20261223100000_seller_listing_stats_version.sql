@@ -1,10 +1,13 @@
 -- Round 9: My listings reads each listing's version in the same read as the
 -- title, price and status it shows, so Publish and Relist make live the
--- version the seller saw or nothing.
+-- version the seller saw or nothing (finding 8). And an offer whose end has
+-- passed, though the sweep hasn't closed it yet, is no longer on the table:
+-- it neither heads the row nor puts it under offer (finding 18).
 --
 -- public.seller_listing_stats() is re-created as the baseline left it, with
--- only l.updated_at added (before total_count). A new column in the result
--- needs a drop first; the grants are given again as they were.
+-- l.updated_at added (before total_count) and the expiry check on the two
+-- offer measures. A new column in the result needs a drop first; the grants
+-- are given again as they were.
 --
 -- Order with the app: migration first. The app before this ignores the new
 -- column; the app after it needs it to publish from My listings.
@@ -28,9 +31,11 @@ as $function$
       (select count(*) from saves s
         where s.target_type = 'listing' and s.target_id = l.id)::int as watch_count,
       (select max(coalesce(o.counter_amount_cents, o.amount_cents)) from offers o
-        where o.listing_id = l.id and o.status in ('open', 'countered'))::int as top_offer_cents,
+        where o.listing_id = l.id and o.status in ('open', 'countered')
+          and (o.expires_at is null or o.expires_at > now()))::int as top_offer_cents,
       (select min(o.expires_at) from offers o
-        where o.listing_id = l.id and o.status in ('open', 'countered')) as soonest_offer_expiry,
+        where o.listing_id = l.id and o.status in ('open', 'countered')
+          and (o.expires_at is null or o.expires_at > now())) as soonest_offer_expiry,
       -- A root question counts as unanswered while no reply points at it —
       -- same definition the page used to compute in JS (unansweredFor).
       (select count(*) from listing_questions q

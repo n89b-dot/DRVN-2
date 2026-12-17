@@ -49,9 +49,9 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
-## December 23 — My listings reads each listing's version with what it shows
+## December 23 — My listings reads each listing's version with what it shows, and leaves out offers past their end
 
-`20261223100000_seller_listing_stats_version.sql`. Re-creates one function. Changes no row. `public.seller_listing_stats()` now also returns each listing's `updated_at`, from the same read as the title, price and status the row shows, so Publish and Relist in My listings make live the version the seller saw or nothing. A new result column needs the function dropped first; it is created again as it was otherwise, with the same grants. `supabase/tests/seller_listing_stats_version_guard.sql` checks it.
+`20261223100000_seller_listing_stats_version.sql`. Re-creates one function. Changes no row. `public.seller_listing_stats()` now also returns each listing's `updated_at`, from the same read as the title, price and status the row shows, so Publish and Relist in My listings make live the version the seller saw or nothing. An offer whose end has passed, though the sweep hasn't closed it yet, no longer heads a row, puts it under offer or sets its countdown. A new result column needs the function dropped first; it is created again as it was otherwise, with the same grants. `supabase/tests/seller_listing_stats_version_guard.sql` checks it.
 
 **Order with the app:** migration first. The app before it ignores the new column; the app after it needs the column to publish from My listings.
 

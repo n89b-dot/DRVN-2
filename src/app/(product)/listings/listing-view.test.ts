@@ -79,7 +79,7 @@ describe("topLiveOffer: one offer's amount, buyer and end", () => {
   });
 
   it("takes the end from the highest offer, not the earliest of all of them", () => {
-    const top = topLiveOffer([offer("low", 50000, "2026-12-17T09:00:00Z"), offer("high", 80000, "2026-12-19T09:00:00Z")]);
+    const top = topLiveOffer([offer("low", 50000, "2026-12-17T09:00:00Z"), offer("high", 80000, "2026-12-19T09:00:00Z")], NOW);
     expect(top).toMatchObject({ buyer_id: "high", expires_at: "2026-12-19T09:00:00Z" });
   });
 
@@ -88,9 +88,14 @@ describe("topLiveOffer: one offer's amount, buyer and end", () => {
       offer("gone", 99000, "2026-12-17T09:00:00Z", { status: "declined" }),
       offer("countered", 60000, "2026-12-20T09:00:00Z", { status: "countered", counter_amount_cents: 75000 }),
       offer("same-later", 75000, "2026-12-21T09:00:00Z"),
-    ]);
+    ], NOW);
     expect(top?.buyer_id).toBe("countered");
-    expect(topLiveOffer([offer("ended", 1, "x", { status: "accepted" })])).toBeNull();
+    expect(topLiveOffer([offer("ended", 1, "x", { status: "accepted" })], NOW)).toBeNull();
+  });
+
+  it("leaves out an offer whose end has passed, though it is still open in the database (round 9, 18)", () => {
+    const top = topLiveOffer([offer("expired", 90000, "2026-12-16T11:00:00Z"), offer("live", 60000, "2026-12-18T09:00:00Z")], NOW);
+    expect(top?.buyer_id).toBe("live");
   });
 });
 

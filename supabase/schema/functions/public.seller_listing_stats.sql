@@ -17,9 +17,11 @@ AS $function$
       (select count(*) from saves s
         where s.target_type = 'listing' and s.target_id = l.id)::int as watch_count,
       (select max(coalesce(o.counter_amount_cents, o.amount_cents)) from offers o
-        where o.listing_id = l.id and o.status in ('open', 'countered'))::int as top_offer_cents,
+        where o.listing_id = l.id and o.status in ('open', 'countered')
+          and (o.expires_at is null or o.expires_at > now()))::int as top_offer_cents,
       (select min(o.expires_at) from offers o
-        where o.listing_id = l.id and o.status in ('open', 'countered')) as soonest_offer_expiry,
+        where o.listing_id = l.id and o.status in ('open', 'countered')
+          and (o.expires_at is null or o.expires_at > now())) as soonest_offer_expiry,
       -- A root question counts as unanswered while no reply points at it —
       -- same definition the page used to compute in JS (unansweredFor).
       (select count(*) from listing_questions q
