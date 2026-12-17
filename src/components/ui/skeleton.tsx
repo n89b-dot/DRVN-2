@@ -246,12 +246,14 @@ function ProfileGhost() {
 
 function FormGhost() {
   return (
-    <div className="grid max-w-[720px] gap-4">
+    // One column that can't grow past its block (an unset grid column takes
+    // the pills' row width), and the pills wrap on a narrow screen.
+    <div className="grid max-w-[720px] grid-cols-[minmax(0,1fr)] gap-4">
       <div className="mb-2 grid gap-3">
         <Bar w="min(420px, 80%)" h="!h-8" />
         <Bar w="min(300px, 60%)" quiet />
       </div>
-      <Block className="grid gap-3">
+      <Block className="grid grid-cols-[minmax(0,1fr)] gap-3">
         <Bar w="140px" quiet />
         {[0, 1, 2].map((i) => (
           <div key={i} className="grid gap-3">
@@ -260,9 +262,9 @@ function FormGhost() {
           </div>
         ))}
       </Block>
-      <Block className="grid gap-3">
+      <Block className="grid grid-cols-[minmax(0,1fr)] gap-3">
         <Bar w="110px" quiet />
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Bar w="88px" h="!h-10" pill />
           <Bar w="88px" h="!h-10" pill />
           <Bar w="88px" h="!h-10" pill />
