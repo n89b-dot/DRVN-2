@@ -33,6 +33,7 @@ import { StatusChip, statusWord } from "@/components/commerce";
 import { cx, dayIn } from "@/lib/format";
 import { readerTimeZone } from "@/lib/viewer-timezone-server";
 import {
+  finishCheckoutHref,
   GROUP_LABELS,
   isLate,
   isRawStatus,
@@ -290,8 +291,10 @@ export default async function OrdersPage({
     return (
       <ObjectRow
         // An unpaid purchase has one thing to do — pay — so its row goes
-        // straight to checkout (which sends a paid order back here).
-        href={!isSale && order.status === "pending" ? `/orders/${order.id}/checkout` : `/orders/${order.id}`}
+        // straight to checkout (which sends a paid order back here): an
+        // accepted offer's own page, or the cart's checkout resumed, as the
+        // order's page links it.
+        href={!isSale && order.status === "pending" ? finishCheckoutHref(order) : `/orders/${order.id}`}
         media={{ src: cover, alt: leadTitle }}
       >
         <span className="min-w-0">

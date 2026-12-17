@@ -121,6 +121,22 @@ describe("Your orders (7.1b)", () => {
     expect(html).toMatch(/ · <span class="whitespace-nowrap">Placed [^<]+<\/span>/);
   });
 
+  it("an unpaid purchase goes to its own checkout: the cart's resumed, or an accepted offer's page (review item 5)", async () => {
+    state.orders = {
+      data: [
+        order("cart1", { status: "pending", buyer_id: "me", seller_id: "seller-1", origin_offer_id: null }),
+        order("offer1", { status: "pending", buyer_id: "me", seller_id: "seller-1", origin_offer_id: "offer-9" }),
+      ],
+      count: 2,
+      error: null,
+    };
+    state.counts = { count: 2 };
+    const html = await render({ view: "purchases" });
+    expect(html).toContain('href="/checkout?order=cart1"');
+    expect(html).not.toContain('href="/orders/cart1/checkout"');
+    expect(html).toContain('href="/orders/offer1/checkout"');
+  });
+
   it("still says an empty list when there is nothing", async () => {
     const html = await render({ view: "sales" });
     expect(html).toContain("No sales yet");
