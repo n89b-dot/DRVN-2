@@ -449,7 +449,7 @@ export default async function OfferThreadPage({
             label={`Conversation with ${counterpartyName}`}
             end={
               <TextLink href={`/messages/${offer.id}`}>
-                {preview.length ? "Open the conversation →" : `Message ${counterpartyName} →`}
+                {preview.length ? "Open the conversation →" : "Message →"}
               </TextLink>
             }
           />

@@ -1528,6 +1528,9 @@
   .splitinbox__pane {
     min-width: 0;
     display: grid;
+    /* One column that never grows past the pane: an unbreakable word
+       (a long username) wraps instead of widening the block. */
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
     align-content: start;
     padding: var(--space-4);

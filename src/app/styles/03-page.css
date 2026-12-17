@@ -305,10 +305,17 @@
   }
   .tile__head {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
     margin-bottom: 16px;
+  }
+  /* A long label or end (a member's name) wraps, and the end goes under
+     the label when the two don't fit: neither widens the block. */
+  .tile__head > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   /* ---------- LIVE DIMENSION — the signature device ---------- */
