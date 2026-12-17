@@ -28,6 +28,7 @@ export type AdminAlert = {
     | "dispute_over_sla"
     | "dispute_escalated"
     | "dispute_auto_refund_failed"
+    | "accepted_refund_not_started"
     | "recovery_case_opened"
     | "transfer_stuck"
     | "media_cleanup_stuck"
