@@ -80,9 +80,11 @@ export default async function EditListingPage({
     <>
       <Breadcrumb label="Back to My listings" crumbs={[{ href: "/listings", label: "My listings" }]} here="edit" />
       <PageHead task title={listing.title}>
-        <PageSub keep className="flex flex-wrap items-center gap-x-2">
+        {/* One line of text that wraps as text: the state, then what it
+            means running on from the word ("Live on the market · off …"). */}
+        <PageSub keep>
           <StatusChip tone={state.tone}>{state.words}</StatusChip>
-          {said}
+          {said ? <> {said}</> : null}
         </PageSub>
       </PageHead>
     </>
@@ -127,7 +129,7 @@ export default async function EditListingPage({
           : "DRVN removed this listing under its rules, so it can't be edited or relisted. The notice says why.";
     return (
       <FormPage>
-        {head(soldOn ? <span>{soldOn}</span> : null)}
+        {head(soldOn)}
         <Block as="section" aria-label="The part">
           <RowList>
           <ObjectRow
@@ -240,11 +242,12 @@ export default async function EditListingPage({
     <FormPage>
       {head(
         <>
-          <span>{said}</span>
+          {said}
           {listing.status !== "draft" && (
-            <TextLink href={`/listings/${listing.id}`}>
-              View listing →
-            </TextLink>
+            <>
+              {" · "}
+              <TextLink href={`/listings/${listing.id}`} className="whitespace-nowrap">View listing →</TextLink>
+            </>
           )}
         </>,
       )}
