@@ -46,7 +46,7 @@ it("names who ended it, and never tells the buyer a minimum", () => {
   expect(offerHistoryFromRounds(ended, { incoming: false })[0].label).toBe("You offered $90, declined");
 });
 
-// The A3 design's negotiation (docs/design/agent-a3 04): agents on both sides.
+// A negotiation with agents on both sides.
 const agents: OfferRound[] = [
   { round_no: 1, actor_role: "buyer", kind: "offer", amount_cents: 23200, created_at: at(1), actor_task_id: "b" },
   { round_no: 2, actor_role: "seller", kind: "counter", amount_cents: 24500, created_at: at(1), actor_task_id: "s" },

@@ -22,7 +22,7 @@ type Style = "firm" | "balanced" | "flexible";
 const OPENING_SHARE: Record<Style, number> = { firm: 0.6, balanced: 0.7, flexible: 0.8 };
 
 /**
- * "Negotiate for me" (A3b, docs/design/agent-a3 07): the buyer sets the
+ * "Negotiate for me" (A3b): the buyer sets the
  * most they'll pay — on the item, or item + shipping — and a style, and the
  * agent haggles within it. A counter at or under the max is accepted, and
  * the buyer then pays by hand within 24 hours, so they acknowledge that
