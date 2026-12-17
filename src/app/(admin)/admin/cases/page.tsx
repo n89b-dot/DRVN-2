@@ -2,10 +2,12 @@
 import {
   Badge,
   PageHead,
+  PageSub,
   RowList,
   RowMeta,
   RowTitle,
   SectionLabel,
+  Statement,
   TextLink,
 } from "@/components/ui";
 import { requireAdminRead } from "@/lib/admin/guard";
@@ -42,6 +44,18 @@ export default async function AdminCasesPage({
     assignee: view === "mine" ? ctx.userId : undefined,
   });
 
+  // The head, as the Disputes queue draws it: how many, how many nobody has
+  // claimed, and how long the oldest open one has waited.
+  const resolved = view === "resolved";
+  const open = rows.filter((row) => row.status !== "resolved");
+  const unclaimed = open.filter((row) => !row.assignedTo).length;
+  // `new Date()`, the purity lint's house pattern.
+  const nowMs = new Date().getTime();
+  const oldestDays = open.reduce(
+    (most, row) => Math.max(most, Math.floor((nowMs - new Date(row.openedAt).getTime()) / 86_400_000)),
+    0,
+  );
+
   const filters: { key: string; label: string; href: string; active: boolean }[] = [
     { key: "open", label: "Open", href: "/admin/cases", active: !view },
     { key: "mine", label: "Mine", href: "/admin/cases?view=mine", active: view === "mine" },
@@ -68,11 +82,33 @@ export default async function AdminCasesPage({
   return (
     <>
       <PageHead
-        eyebrow="Operations — cases"
-        title="Work the"
-        mark="queue."
-        sub="Every open dispute and report as a claimable case — claim it so nobody duplicates the investigation, label it so patterns surface, and open the dossier to act."
-      />
+        reveal
+        eyebrow="Cases"
+        figure={
+          !resolved && open.length > 0
+            ? { value: oldestDays, unit: oldestDays === 1 ? "day" : "days", label: "the oldest has waited" }
+            : undefined
+        }
+      >
+        <Statement size="s">
+          {resolved ? (
+            <>
+              <strong>{rows.length} resolved.</strong>
+            </>
+          ) : open.length > 0 ? (
+            <>
+              <strong>{open.length} open,</strong> {unclaimed === 0 ? "all claimed" : `${unclaimed} unclaimed`}.
+            </>
+          ) : (
+            <>
+              <strong>Nothing</strong> is open.
+            </>
+          )}
+        </Statement>
+        <PageSub keep>
+          Every open dispute and report as a claimable case. Claim it so nobody duplicates the investigation, label it so patterns surface, and open the dossier to act.
+        </PageSub>
+      </PageHead>
 
       <nav className="jumprow" aria-label="Case filters">
         <SectionLabel>Show</SectionLabel>
