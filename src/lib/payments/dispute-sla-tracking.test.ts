@@ -21,7 +21,6 @@ vi.mock("@/lib/monitoring", () => ({ reportError: mocks.reportError }));
 import { processDisputeSla } from "./dispute-sla";
 
 function fakeAdmin(stale: unknown[], tracked: { data: unknown; error: unknown }) {
-  let read = 0;
   const from = vi.fn(() => {
     let writing = false;
     const builder: Record<string, unknown> = {};
@@ -32,7 +31,6 @@ function fakeAdmin(stale: unknown[], tracked: { data: unknown; error: unknown })
     });
     builder.throwOnError = vi.fn(async () => {
       if (writing) return { data: null, error: null };
-      read += 1;
       return { data: [], error: null };
     });
     return builder;

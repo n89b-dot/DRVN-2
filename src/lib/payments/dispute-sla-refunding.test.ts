@@ -29,7 +29,6 @@ type Operations = { data: { request_key: string | null }[] | null; error: unknow
  * unsettledRefundKeys.
  */
 function fakeAdmin(stale: unknown[], operations: Operations) {
-  let ordersRead = 0;
   const operationReads: unknown[][] = [];
   const from = vi.fn((table: string) => {
     const filters: unknown[][] = [];
@@ -51,7 +50,6 @@ function fakeAdmin(stale: unknown[], operations: Operations) {
         operationReads.push(filters);
         return operations;
       }
-      ordersRead += 1;
       return { data: [], error: null };
     };
     builder.throwOnError = vi.fn(settle);

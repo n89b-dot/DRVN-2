@@ -35,7 +35,6 @@ function fakeAdmin(reads: { breached?: unknown[]; stale?: unknown[]; readError?:
   const events: string[] = [];
   const reads_: { filters: unknown[][] }[] = [];
   const writes: { value: unknown; filters: unknown[][] }[] = [];
-  let readIndex = 0;
   const from = vi.fn(() => {
     const filters: unknown[][] = [];
     let write: unknown = null;
@@ -58,7 +57,6 @@ function fakeAdmin(reads: { breached?: unknown[]; stale?: unknown[]; readError?:
         return { data: null, error };
       }
       reads_.push({ filters });
-      readIndex += 1;
       return { data: reads.breached ?? [], error: reads.readError ?? null };
     };
     builder.throwOnError = vi.fn(() => ({
