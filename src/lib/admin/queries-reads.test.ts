@@ -26,7 +26,7 @@ vi.mock("@/lib/supabase/admin", () => ({
       const query: Query = { eq: {}, neq: {} };
       const result = () => (typeof answer === "function" ? answer(query) : answer);
       const builder: Record<string, unknown> = {};
-      for (const m of ["select", "gte", "not", "order", "range"]) builder[m] = () => builder;
+      for (const m of ["select", "gte", "lte", "not", "order", "range", "ilike", "or"]) builder[m] = () => builder;
       builder.in = (column: string, values: unknown[]) => { query.in = { ...query.in, [column]: values }; return builder; };
       builder.is = (column: string, value: unknown) => { query.is = { ...query.is, [column]: value }; return builder; };
       builder.eq = (column: string, value: unknown) => { query.eq[column] = value; return builder; };
@@ -41,7 +41,19 @@ vi.mock("@/lib/supabase/admin", () => ({
   }),
 }));
 
-import { getCaseHeadline, getNavCounts, getOpenOperations, getOverview, getPaymentsOps, getReports, listOpsCases } from "./queries";
+import {
+  getCaseHeadline,
+  getDisputeQueue,
+  getNavCounts,
+  getOpenOperations,
+  getOrderDetail,
+  getOrderStatusCounts,
+  getOverview,
+  getPaymentsOps,
+  getReports,
+  listOpsCases,
+  searchOrders,
+} from "./queries";
 
 const week = { orders: 1500, gmv_cents: 1_500_000, fee_cents: 150_000, refunded_cents: 2_000, fee_refunded_cents: 200 };
 
@@ -205,3 +217,38 @@ describe("getCaseHeadline (7.3a)", () => {
     await expect(getCaseHeadline()).rejects.toThrow("Couldn't load");
   });
 });
+
+describe("a failed read is an error, never an empty or zero (7.3b)", () => {
+  const failed = { data: null, count: null, error: { message: "timeout" } };
+
+  it("getOrderDetail throws when the order's parts can't be read, never showing an order with none", async () => {
+    state.tables.orders = { data: { id: "order-1", buyer_id: "buyer-1", seller_id: "seller-1" }, count: 1, error: null };
+    state.tables.order_items = failed;
+    await expect(getOrderDetail("order-1")).rejects.toThrow("Couldn't load the order's parts");
+  });
+
+  it("getOrderStatusCounts throws when a count fails, never reading 0", async () => {
+    state.tables.orders = failed;
+    await expect(getOrderStatusCounts({ statuses: ["paid"] })).rejects.toThrow("Couldn't load the paid order count");
+  });
+
+  it("getDisputeQueue throws when its open count fails, never reading 0", async () => {
+    state.tables.profiles = { data: [], error: null };
+    state.tables.order_items = { data: [], error: null };
+    state.tables.orders = failed;
+    await expect(getDisputeQueue("open", { query: "brembo" })).rejects.toThrow("Couldn't load the open dispute count");
+  });
+
+  it("getDisputeQueue throws when its search lookup fails, never saying no dispute matches", async () => {
+    state.tables.profiles = failed;
+    await expect(getDisputeQueue("open", { query: "brembo" })).rejects.toThrow("Couldn't load the members matching the search");
+  });
+
+  it("searchOrders throws when its lookups fail, never saying no orders match", async () => {
+    state.tables.profiles = failed;
+    await expect(searchOrders({ query: "kaito" })).rejects.toThrow("Couldn't load the members matching the search");
+    state.tables.payments = failed;
+    await expect(searchOrders({ query: "pi_123" })).rejects.toThrow("Couldn't load the payments matching the search");
+  });
+});
+

@@ -352,6 +352,9 @@ export async function getDisputeQueue(
         .limit(20),
       a.from("order_items").select("order_id").ilike("title", `%${q}%`).limit(200),
     ]);
+    // A failed lookup is an error, never "no dispute matches".
+    unlessFailed("the members matching the search", profiles.error);
+    unlessFailed("the parts matching the search", items.error);
     partyIds = (profiles.data ?? []).map((p) => p.id);
     itemOrderIds = [...new Set((items.data ?? []).map((i) => i.order_id))];
   }
@@ -452,11 +455,12 @@ async function gradesFor(a: Admin, orderIds: string[]): Promise<Map<string, stri
 
 async function countDisputes(a: Admin, scope: "open" | "resolved"): Promise<number> {
   const base = a.from("orders").select("id", { count: "exact", head: true });
-  const { count } =
+  const { count, error } =
     scope === "open"
       ? await base.eq("status", "disputed")
       : await base.not("dispute_resolved_at", "is", null);
-  return count ?? 0;
+  unlessFailed(`the ${scope} dispute count`, error);
+  return counted(count);
 }
 
 async function titlesFor(a: Admin, orderIds: string[]): Promise<Map<string, string>> {
@@ -559,6 +563,12 @@ export async function getOrderDetail(orderId: string): Promise<AdminOrderDetail 
   // or "not transferred".
   unlessFailed("the order's payment", payment.error);
   unlessFailed("the order's transfer", intent.error);
+  // Support moves money on this page: a part it couldn't read is an error
+  // page, never a sheet with parts, messages or evidence missing.
+  unlessFailed("the order's parts", items.error);
+  unlessFailed("the order's messages", messages.error);
+  unlessFailed("the dispute evidence", evidence.error);
+  unlessFailed("the order's audit log", audit.error);
 
   // Diagnostics feed (§AF): refund operations by order id; retained webhook
   // events matched on the payment-intent reference (either the event object
@@ -579,12 +589,14 @@ export async function getOrderDetail(orderId: string): Promise<AdminOrderDetail 
           )
           .order("received_at", { ascending: true })
           .limit(50)
-      : Promise.resolve({ data: [] as WebhookEvent[] }),
+      : Promise.resolve({ data: [] as WebhookEvent[], error: null }),
   ]);
+  unlessFailed("the order's refunds", refundOps.error);
+  unlessFailed("the order's payment events", webhookEvents.error);
 
   const loadParty = async (id: string | null, role: "buyer" | "seller") => {
     if (!id) return null;
-    const [{ data: profile }, disputes, orders] = await Promise.all([
+    const [{ data: profile, error: profileError }, disputes, orders] = await Promise.all([
       a
         .from("profiles")
         .select("id, username, display_name, suspended_at, payouts_enabled, stripe_account_id")
@@ -600,6 +612,9 @@ export async function getOrderDetail(orderId: string): Promise<AdminOrderDetail 
         .select("id", { count: "exact", head: true })
         .eq(role === "buyer" ? "buyer_id" : "seller_id", id),
     ]);
+    unlessFailed(`the ${role}`, profileError);
+    unlessFailed(`the ${role}'s dispute count`, disputes.error);
+    unlessFailed(`the ${role}'s order count`, orders.error);
     if (!profile) return null;
     return {
       id: profile.id,
@@ -608,9 +623,9 @@ export async function getOrderDetail(orderId: string): Promise<AdminOrderDetail 
       suspendedAt: profile.suspended_at,
       payoutsEnabled: profile.payouts_enabled,
       stripeAccountId: profile.stripe_account_id,
-      disputeCount: disputes.count ?? 0,
-      orderCount: orders.count ?? 0,
-      salesCount: orders.count ?? 0,
+      disputeCount: counted(disputes.count),
+      orderCount: counted(orders.count),
+      salesCount: counted(orders.count),
     };
   };
 
@@ -619,16 +634,18 @@ export async function getOrderDetail(orderId: string): Promise<AdminOrderDetail 
     .map((i) => i.listing_id)
     .filter((id): id is string => Boolean(id));
 
-  const [{ data: currentListings }, buyer, seller] = await Promise.all([
+  const [{ data: currentListings, error: currentListingsError }, buyer, seller] = await Promise.all([
     listingIds.length
       ? a
           .from("listings")
           .select("id, status, category, subcategory, condition, grade, condition_checklist, compatibility_notes")
           .in("id", listingIds)
-      : Promise.resolve({ data: [] as never[] }),
+      : Promise.resolve({ data: [] as never[], error: null }),
     loadParty(order.buyer_id, "buyer"),
     loadParty(order.seller_id, "seller"),
   ]);
+  // The condition comparison is how a dispute is judged: never drop it.
+  unlessFailed("the parts' listings today", currentListingsError);
   const currentByListingId = new Map(
     (currentListings ?? []).map((l) => [
       l.id,
@@ -738,10 +755,13 @@ export async function searchOrders(opts: OrdersSearchOpts): Promise<AdminOrdersR
   if (query) {
     // Order-id prefix, payment-intent reference, or a party's username.
     if (/^[0-9a-f-]{8,}$/i.test(query)) {
-      const { data: byPayment } = await a
+      const { data: byPayment, error: byPaymentError } = await a
         .from("payments")
         .select("order_id")
-        .ilike("provider_reference", `${query}%`);
+        .ilike("provider_reference", `${query}%`)
+        .limit(200);
+      // A failed lookup is an error, never "no orders match".
+      unlessFailed("the payments matching the search", byPaymentError);
       const orderIds = (byPayment ?? []).map((p) => p.order_id);
       const range = uuidPrefixRange(query);
       builder = orderIds.length
@@ -750,17 +770,21 @@ export async function searchOrders(opts: OrdersSearchOpts): Promise<AdminOrdersR
           ? builder.gte("id", range[0]).lte("id", range[1])
           : builder.in("id", []);
     } else if (query.startsWith("pi_")) {
-      const { data: byPayment } = await a
+      const { data: byPayment, error: byPaymentError } = await a
         .from("payments")
         .select("order_id")
-        .ilike("provider_reference", `${query}%`);
+        .ilike("provider_reference", `${query}%`)
+        .limit(200);
+      // A failed lookup is an error, never "no orders match".
+      unlessFailed("the payments matching the search", byPaymentError);
       builder = builder.in("id", (byPayment ?? []).map((p) => p.order_id));
     } else {
-      const { data: users } = await a
+      const { data: users, error: usersError } = await a
         .from("profiles")
         .select("id")
         .or(`username.ilike.%${orText(query)}%,display_name.ilike.%${orText(query)}%`)
         .limit(20);
+      unlessFailed("the members matching the search", usersError);
       const ids = (users ?? []).map((u) => u.id);
       if (!ids.length) return { rows: [], page, hasMore: false };
       builder = builder.or(
@@ -812,8 +836,9 @@ export async function getOrderStatusCounts(opts: {
       let b = a.from("orders").select("id", { count: "exact", head: true }).eq("status", status);
       if (opts.from) b = b.gte("created_at", opts.from);
       if (opts.to) b = b.lt("created_at", opts.to);
-      const { count } = await b;
-      return [status, count ?? 0] as const;
+      const { count, error } = await b;
+      unlessFailed(`the ${status.replaceAll("_", " ")} order count`, error);
+      return [status, counted(count)] as const;
     })
   );
   return Object.fromEntries(counts);
