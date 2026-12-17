@@ -4,6 +4,7 @@ import { revalidatePath } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 import { formatPrice } from "@/lib/payments/fee";
 import { refundOrder } from "@/lib/payments/refunds";
+import { unsettledRefundKeys } from "@/lib/payments/unsettled-refunds";
 import { reportError } from "@/lib/monitoring";
 import { RATE_LIMITS, allowAction, rateLimitMessage } from "@/lib/rate-limit";
 import { isOwnedDisputeEvidenceRef } from "@/lib/media-url";
@@ -127,38 +128,6 @@ export async function offerRefund(
       ? "Refund offer saved. We couldn't notify the buyer just now — they'll see it on the order."
       : `Refund offer sent to the buyer. It stands for ${REFUND_OFFER_HOURS} hours.`,
   };
-}
-
-/** Refund operations whose money has not yet landed on the order. */
-const UNSETTLED_REFUND_STATUSES = [
-  "requested",
-  "provider_pending",
-  "provider_succeeded",
-  "effects_pending",
-  "recovery_required",
-] as const;
-
-/**
- * The request keys of this order's refunds that are still on their way
- * (null when the read fails). An accepted offer whose refund the card
- * provider has not confirmed leaves the order in dispute with that refund
- * unsettled; a second, different offer accepted meanwhile would start a
- * second refund on top of it, and the buyer would be paid both.
- */
-async function unsettledRefundKeys(
-  admin: ReturnType<typeof createAdminClient>,
-  orderId: string
-): Promise<(string | null)[] | null> {
-  const { data, error } = await admin
-    .from("refund_operations")
-    .select("request_key")
-    .eq("order_id", orderId)
-    .in("status", [...UNSETTLED_REFUND_STATUSES]);
-  if (error || !data) {
-    reportError("[disputes] unsettled refund lookup failed", { orderId, error });
-    return null;
-  }
-  return data.map((row) => row.request_key);
 }
 
 export async function acceptRefund(

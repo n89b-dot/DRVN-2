@@ -29,7 +29,6 @@
   "src/features/commerce/checkout-release.ts": 2,
   "src/features/commerce/checkout-shipping.ts": 1,
   "src/features/commerce/conversations.ts": 2,
-  "src/features/commerce/dispute-actions.ts": 1,
   "src/features/commerce/fulfillment-actions.ts": 1,
   "src/features/commerce/return-actions.ts": 1,
   "src/features/commerce/shipping-quote-actions.ts": 1,
