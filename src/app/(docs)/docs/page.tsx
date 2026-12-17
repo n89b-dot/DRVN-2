@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { Block, PageHead } from "@/components/ui";
+import { Block, PageHead, PageSub, Statement } from "@/components/ui";
 import { REFERENCE_DOCS, SITE_PAGES } from "@/lib/docs/site";
 
 import { Rule } from "../_components/docs-page";
@@ -27,12 +27,12 @@ const SHEETS = [
 export default function DocsHome() {
   return (
     <>
-      <PageHead
-        eyebrow="Docs · staff only"
-        title="How DRVN"
-        mark="is drawn."
-        sub="DESIGN.md is the system. Where a sheet here disagrees with it, DESIGN.md wins."
-      />
+      <PageHead eyebrow="Docs · staff only">
+        <Statement>
+          <strong>How DRVN</strong> is drawn.
+        </Statement>
+        <PageSub>DESIGN.md is the system. Where a sheet here disagrees with it, DESIGN.md wins.</PageSub>
+      </PageHead>
 
       <div className="deck deck--three">
         {SHEETS.map((sheet) => (
