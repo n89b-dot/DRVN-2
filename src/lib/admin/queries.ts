@@ -1321,9 +1321,11 @@ export async function getReports(
   builder = scope === "open" ? builder.eq("status", "open") : builder.neq("status", "open");
   if (opts.reason) builder = builder.eq("reason", opts.reason);
 
-  const { data: reports, count } = await builder;
+  const { data: reports, count, error: reportsError } = await builder;
+  // A failed read is an error page, never "Nothing is waiting." (7.3b).
+  unlessFailed("reports", reportsError);
   const rows = reports ?? [];
-  const total = count ?? rows.length;
+  const total = counted(count);
   const parties = await partiesFor(a, rows.map((r) => r.reporter_id));
 
   const listingIds = rows.filter((r) => r.subject_type === "listing").map((r) => r.subject_id);
