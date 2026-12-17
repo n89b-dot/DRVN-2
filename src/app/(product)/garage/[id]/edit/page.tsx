@@ -106,6 +106,7 @@ export default async function CarEditPage({
       <Deck>
         <Block as="section" aria-label="This car">
           <CarHead
+            compact
             titleAs="h2"
             car={{ ...car, cover_focal: { x: car.cover_focal_x, y: car.cover_focal_y } }}
             actions={

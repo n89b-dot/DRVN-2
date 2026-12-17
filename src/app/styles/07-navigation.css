@@ -621,21 +621,34 @@
     min-width: 0;
     color: var(--ink-3);
   }
-  .crumbs__item:last-child {
+  /* The last link is the nearest way back: ink. A `here` after it is
+     where the reader is, and stays grey, as does every slash. */
+  .crumbs__item:last-child .crumbs__link {
     color: var(--ink);
     font-weight: 500;
   }
   /* A trail above a title that already says where you are: all grey. */
-  .crumbs--quiet .crumbs__item:last-child {
+  .crumbs--quiet .crumbs__item:last-child .crumbs__link {
     color: var(--ink-3);
     font-weight: 400;
   }
+  /* Underlined as a TextLink is, so the trail reads as links (the order
+     page's "Orders" is one). */
   .crumbs__link {
     display: inline-flex;
     align-items: center;
     min-height: var(--touch);
     color: inherit;
     overflow-wrap: anywhere;
+    text-decoration: underline;
+    text-decoration-color: var(--hair-strong);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+    transition: text-decoration-color var(--t-fast) ease;
+  }
+  .crumbs__sep {
+    color: var(--ink-3);
+    font-weight: 400;
   }
   /* Where the reader is, after the links (`here`): grey, not a link. */
   .crumbs__here {
@@ -646,8 +659,7 @@
     font-weight: 400;
   }
   .crumbs__link:hover {
-    text-decoration: underline;
-    text-underline-offset: 4px;
+    text-decoration-color: currentColor;
   }
 
   /* FormSectionNav: a long form's sections as a band under the top bar, on

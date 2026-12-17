@@ -486,6 +486,29 @@
   .carintro__name {
     overflow-wrap: anywhere;
   }
+  /* Compact (Manage): a small photo beside the name at every width, so the
+     head names the car without outweighing the form under it. */
+  /* Doubled so it holds over the large head's columns from 1024px. */
+  .carintro.carintro--compact {
+    grid-template-columns: 96px minmax(0, 1fr);
+    align-items: start;
+  }
+  /* A photo inside a block: its corners run parallel to the block's. */
+  .carintro--compact .carintro__photo {
+    border-radius: var(--radius-field);
+  }
+  .carintro--compact .carintro__body {
+    gap: var(--space-2);
+  }
+  @media (min-width: 768px) {
+    .carintro.carintro--compact {
+      grid-template-columns: 248px minmax(0, 1fr);
+      gap: var(--space-6);
+    }
+    .carintro--compact .carintro__photo {
+      border-radius: var(--radius-photo);
+    }
+  }
   .carintro__meta {
     display: flex;
     flex-wrap: wrap;
@@ -509,6 +532,9 @@
     }
     .carintro__body {
       padding-block: var(--space-4) var(--space-2);
+    }
+    .carintro--compact .carintro__body {
+      padding-block: 0;
     }
     /* The facts sit at the foot of the column, level with the photo's. */
     .carintro__facts {

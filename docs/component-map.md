@@ -746,8 +746,8 @@ A part, a car or an order shown as a card or a row.
 
 ### CarHead
 
-- **Job:** A car's name and actions beside its photo (G-8, W-9, `.carintro`): the photo on the left with nothing in its box, and beside it a grey line saying whose car it is (“Your car”), or on someone else's car a grey pill with who built it (`by`: their photo and name, linked to them), the name as an h1 Statement (an h2 with `titleAs`, under a page's own title) with the year in grey, colour and tags, the actions, and a FactLine at the foot. On a phone the photo comes first, full width.
-- **Use it for:** The head of a car's Manage view in the Garage, and of a car's own page.
+- **Job:** A car's name and actions beside its photo (G-8, W-9, `.carintro`): the photo on the left with nothing in its box, and beside it a grey line saying whose car it is (“Your car”), or on someone else's car a grey pill with who built it (`by`: their photo and name, linked to them), the name as an h1 Statement (an h2 with `titleAs`, under a page's own title) with the year in grey, colour and tags, the actions, and a FactLine at the foot. On a phone the photo comes first, full width. `compact` says which car a task is about without outweighing it: a small photo beside the name at every width (96px, 248px from 768px), the name at the small statement size and all in ink.
+- **Use it for:** The head of a car's view in the Garage and of a car's own page; `compact` on Manage, where it only names the car being edited.
 - **Not for:** Text, a scrim or a control inside the photo; a large figure; Follow (only a member is followed).
 - **Built from:** [Avatar](#avatar), [FactLine](#factline), [Media](#media), [Statement](#statement)
 - **Used by:** pages `/cars/[slug]`, `/garage`, `/garage/[id]/edit`

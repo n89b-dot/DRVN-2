@@ -44,8 +44,11 @@ export function FormPage({
   return (
     <div
       className={cx(
-        "mx-auto w-full px-5 pb-10",
-        width === "narrow" ? "max-w-[720px]" : "max-w-[860px]",
+        // The page's own gutter (`.wrap`), so a form page's edges line up with
+        // every other page's and the logo's; the widths keep the same column
+        // inside it (680px and 820px at full width).
+        "wrap w-full pb-10",
+        width === "narrow" ? "max-w-[760px]" : "max-w-[900px]",
         className,
       )}
     >
