@@ -177,8 +177,9 @@ const transitions = (page: Page) =>
  *  its place (its first placement), so a miss says what moved. */
 async function watchFirstPlacement(page: Page, name: string) {
   await page.evaluate((title) => {
-    const w = window as unknown as { e2eFirst: string | null };
+    const w = window as unknown as { e2eFirst: string | null; e2eFirstAsked: number | null };
     w.e2eFirst = null;
+    w.e2eFirstAsked = null;
     const real = window.scrollTo.bind(window);
     window.scrollTo = ((options?: ScrollToOptions | number, y?: number) => {
       if (w.e2eFirst === null) {
@@ -187,6 +188,7 @@ async function watchFirstPlacement(page: Page, name: string) {
         const at = tiles.findIndex((tile) => tile.querySelector("h2, h3")?.textContent?.trim() === title);
         const tile = tiles[at];
         const asked = typeof options === "number" ? y : options?.top;
+        w.e2eFirstAsked = Number(asked);
         w.e2eFirst = tile
           ? `asked ${Math.round(Number(asked))} from ${Math.round(window.scrollY)}; the part's tile ${at + 1} of ${tiles.length} at ${Math.round(tile.getBoundingClientRect().top + window.scrollY)} (--x ${tile.style.getPropertyValue("--x") || "none"}, --y ${tile.style.getPropertyValue("--y") || "none"}); wall ${list?.hasAttribute("data-placed") ? "placed" : "not placed"}, ${list?.clientWidth}px wide, ${list?.style.getPropertyValue("height") || "no"} height`
           : `asked ${Math.round(Number(asked))}; the part's tile not drawn (${tiles.length} tiles)`;
@@ -252,14 +254,17 @@ for (const reduce of [false, true]) {
 
       const target = ours.last();
       const name = ((await target.getByRole("heading").textContent()) ?? "").trim();
-      await target.scrollIntoViewIfNeeded();
-      await page.evaluate(() => window.scrollBy(0, 120));
-      await expect(target.getByRole("link", { name, exact: true })).toBeInViewport();
+      // The part a third of the way down the screen, its whole photo in view:
+      // a photo partly off screen does not grow (React's view transitions
+      // pair only what is on screen), and the member taps what they see.
+      await target.evaluate((tile) => window.scrollBy({ top: tile.getBoundingClientRect().top - 250, behavior: "instant" }));
+      const photo = target.getByTestId("partcard-photo");
+      await expect(photo, "the part's whole photo is on screen").toBeInViewport({ ratio: 1 });
       await page.evaluate(() =>
         document.addEventListener("click", () => sessionStorage.setItem("e2e-left-at", String(window.scrollY)), { capture: true, once: true })
       );
       await watchPhotoGroups(page);
-      await target.getByRole("link", { name, exact: true }).click();
+      await photo.click();
       await expect(page).toHaveURL(/\/listings\//);
       // The part's own page, not one that failed to load.
       await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
@@ -294,10 +299,15 @@ for (const reduce of [false, true]) {
         }, left);
         throw new Error(`${error instanceof Error ? error.message.split("\n")[0] : String(error)} — ${where}`);
       }
-      // Said every run, pass or fail, so one run shows how Back first lays out.
-      console.log(`[movement ${testInfo.project.name} ${motion}] first placement: ${await firstPlacement(page)}`);
       const landed = await page.evaluate(() => window.scrollY);
       expect(Math.abs(landed - left), `Back lands on the place left, ${left}, not ${landed}`).toBeLessThanOrEqual(2);
+      // And it lands there at once: the first place the wall asks for is the
+      // place left, so the member sees no jump on the way.
+      const asked = await page.evaluate(() => (window as unknown as { e2eFirstAsked: number | null }).e2eFirstAsked);
+      expect(
+        Math.abs(Number(asked) - left),
+        `Back first asks for the place left, ${left}, with no jump after — first placement: ${await firstPlacement(page)}`
+      ).toBeLessThanOrEqual(2);
       await expectSettled(page, wall);
       expect(errors, "no script error").toEqual([]);
     } finally {
