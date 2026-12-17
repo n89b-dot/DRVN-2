@@ -8,8 +8,10 @@ import { join } from "node:path";
  * normal, for Latin and Latin Extended (the "č" in "Akrapovič"), kept in this
  * folder under the names below (SIL Open Font License, as the app's own).
  *
- * Until the files are here the list is empty and next/og draws in its own
- * font. Adding them is one commit: put the files in this folder.
+ * The files are @fontsource/inter-tight 5.3.1's WOFF files, copied here (the
+ * package is not a dependency), with its LICENSE. A file that is missing is
+ * left out, and with none next/og draws in its own font;
+ * tests/ci/share-images.test.ts fails if any is missing.
  */
 export const OG_FONT_FILES = [400, 500, 600].flatMap((weight) =>
   (["latin", "latin-ext"] as const).map((subset) => ({ weight: weight as 400 | 500 | 600, file: `inter-tight-${subset}-${weight}-normal.woff` })),

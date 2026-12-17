@@ -51,11 +51,11 @@ describe("the share images (Tuner 7.3e)", () => {
     }
   });
 
-  it("Inter Tight is read from one folder, and left out until its files are there", async () => {
+  it("draws in Inter Tight, 400, 500 and 600, Latin and Latin Extended", async () => {
     const fonts = await ogFonts();
+    expect(fonts).toHaveLength(6);
     for (const font of fonts) expect(font).toMatchObject({ name: "Inter Tight", style: "normal" });
-    const options = await shareImageOptions(SHARE_SIZE);
-    if (fonts.length) expect(options).toMatchObject({ fonts });
-    else expect(options).not.toHaveProperty("fonts");
+    expect([...new Set(fonts.map((font) => font.weight))].sort()).toEqual([400, 500, 600]);
+    expect(await shareImageOptions(SHARE_SIZE)).toMatchObject({ fonts });
   });
 });
