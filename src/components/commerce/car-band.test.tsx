@@ -50,10 +50,12 @@ describe("CarBand", () => {
     expect(html).toContain("ruler__needle");
   });
 
-  it("never cuts a long name: it wraps onto the lines it needs (round 9, 21)", () => {
+  it("never cuts the chosen car's long name; the others keep to two lines (round 9, 21)", () => {
     const estate: VehicleSummary = { id: "c3", slug: "e55", year: 2004, make: "Mercedes-Benz", model: "E 55 AMG Estate 4MATIC Designo Edition", cover_image_url: null };
-    const html = draw([estate]);
-    expect(buttons(html).map((b) => b.text)).toContain("2004 Mercedes-Benz E 55 AMG Estate 4MATIC Designo Edition");
-    expect(html).not.toMatch(/carband__name[^"]*clamp/);
+    const chosen = draw([estate], "car:e55");
+    expect(buttons(chosen).map((b) => b.text)).toContain("2004 Mercedes-Benz E 55 AMG Estate 4MATIC Designo Edition");
+    expect(chosen).toMatch(/class="carband__name">2004 Mercedes/);
+    // Not chosen, it keeps two lines, so the band stays its height (round 9 review).
+    expect(draw([estate], "all")).toMatch(/class="carband__name clamp2">2004 Mercedes/);
   });
 });

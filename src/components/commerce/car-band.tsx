@@ -4,6 +4,7 @@ import { useRef, type KeyboardEvent } from "react";
 
 import { Media, Ruler } from "@/components/ui";
 import type { VehicleSummary } from "@/components/ui/vehicle-card";
+import { cx } from "@/lib/format";
 import { carTitle } from "@/lib/vehicles/label";
 
 /** Whose parts a wall shows: everyone's, one of your cars, or sellers you follow. */
@@ -15,8 +16,10 @@ export type CarBandChoice = "all" | "following" | `car:${string}`;
  * parts, each of your cars (its photo and full name), then Following. The
  * chosen one is black with its photo in colour; the rest are grey, their
  * photos grey too. A car with no photo has the grey block with the garage
- * mark. A long name wraps onto the lines it needs and is never cut: a car
- * is its full name.
+ * mark. The chosen car's name wraps onto the lines it needs and is never
+ * cut: a car is its full name. The others keep to two lines, so one long
+ * name does not make the band taller for everyone; choosing one shows it
+ * whole.
  *
  * Each choice is a toggle button (`aria-pressed`) in a labelled group, so
  * the Ruler's needle stands under the chosen one. The band scrolls sideways
@@ -62,7 +65,7 @@ export function CarBand({
       onClick={() => onChoose(value)}
     >
       {car && <Media src={car.cover_image_url ?? undefined} alt="" sizes="56px" fallback="car" focal={car.cover_focal} className="carband__img" />}
-      <span className="carband__name">{name}</span>
+      <span className={cx("carband__name", chosen !== value && "clamp2")}>{name}</span>
     </button>
   );
 
