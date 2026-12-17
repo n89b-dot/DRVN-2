@@ -1859,6 +1859,42 @@ export type OpsCaseRow = {
   href: string;
 };
 
+/** The case queue shows at most this many rows. */
+export const OPS_CASE_ROWS = 100;
+
+export type CaseHeadline = { open: number; unclaimed: number; resolved: number; oldestOpenAt: string | null };
+
+/** The case queue's head, over every case whatever the page's filter: how
+ *  many are open, how many of those nobody has claimed, how many are
+ *  resolved, and when the oldest open one opened. The rows (listOpsCases)
+ *  are filtered and stop at 100, so they can't stand in for these. Each read
+ *  is checked; a failed count must not render as 0. */
+export async function getCaseHeadline(): Promise<CaseHeadline> {
+  const a = await admin();
+  const [open, unclaimed, resolved, oldest] = await Promise.all([
+    a.from("ops_cases").select("id", { count: "exact", head: true }).neq("status", "resolved"),
+    a.from("ops_cases").select("id", { count: "exact", head: true }).neq("status", "resolved").is("assigned_to", null),
+    a.from("ops_cases").select("id", { count: "exact", head: true }).eq("status", "resolved"),
+    a
+      .from("ops_cases")
+      .select("opened_at")
+      .neq("status", "resolved")
+      .order("opened_at", { ascending: true })
+      .limit(1)
+      .maybeSingle(),
+  ]);
+  unlessFailed("open cases", open.error);
+  unlessFailed("unclaimed cases", unclaimed.error);
+  unlessFailed("resolved cases", resolved.error);
+  unlessFailed("the oldest open case", oldest.error);
+  return {
+    open: counted(open.count),
+    unclaimed: counted(unclaimed.count),
+    resolved: counted(resolved.count),
+    oldestOpenAt: oldest.data?.opened_at ?? null,
+  };
+}
+
 /**
  * The case queue (§K1): claimable work over disputes and reports. Filters are
  * plain columns; the row links straight to the surface where the work happens
@@ -1875,7 +1911,7 @@ export async function listOpsCases(opts: {
     .select("*")
     .order("priority", { ascending: false })
     .order("opened_at", { ascending: true })
-    .limit(100);
+    .limit(OPS_CASE_ROWS);
   if (opts.status) query = query.eq("status", opts.status);
   else query = query.neq("status", "resolved");
   if (opts.kind) query = query.eq("kind", opts.kind);
