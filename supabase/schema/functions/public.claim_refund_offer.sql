@@ -40,6 +40,11 @@ begin
     return jsonb_build_object('ok', false, 'ineligible', true, 'code', 'return',
       'error', 'A return is under way on this order.');
   end if;
+  -- The bank decides a payment under a bank dispute.
+  if private.order_under_bank_dispute(o.id) then
+    return jsonb_build_object('ok', false, 'ineligible', true, 'code', 'bank_dispute',
+      'error', 'The bank is reviewing a dispute about this payment, so this offer can''t be accepted now.');
+  end if;
   if private.order_refund_in_flight(o.id) then
     return jsonb_build_object('ok', false, 'waiting', true, 'code', 'waiting',
       'error', 'An earlier refund on this order is still being confirmed with the card provider.');

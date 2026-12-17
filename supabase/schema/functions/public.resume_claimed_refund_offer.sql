@@ -15,6 +15,11 @@ begin
   if not found or o.status <> 'disputed' or o.refund_offered_at is not null or o.refund_offer_cents is null then
     return jsonb_build_object('ok', false, 'ineligible', true, 'error', 'No accepted refund is waiting to start.');
   end if;
+  -- The bank decides a payment under a bank dispute: the claim waits.
+  if private.order_under_bank_dispute(o.id) then
+    return jsonb_build_object('ok', false, 'ineligible', true,
+      'error', 'The bank is reviewing a dispute about this payment.');
+  end if;
   -- Something is on its way, or moved a moment ago (an acceptance finishing,
   -- or a failed refund the buyer's own request is about to offer again).
   if private.order_refund_in_flight(o.id)

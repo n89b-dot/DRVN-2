@@ -49,6 +49,24 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 21 — one rule decides whether a dispute clock may refund a case
+
+`20261221220000_case_clock_rule.sql`. Adds two private functions and restates five. Changes no row.
+
+`private.case_clock_may_refund` is the one rule both dispute clocks use. A clock may refund a case only when there is no claimed refund offer, no refund in flight, no active return and no bank dispute.
+
+`private.order_under_bank_dispute` checks for a bank dispute in two places: an unresolved journal entry, or a case that is the bank's own. The journal is the source, so a dispute counts even when the order does not carry its id.
+
+The day-10 clock (`begin_dispute_sla_refund`) and the not-received clock (`not_received_refund_due`, which both its list and its locked reservation use) now share the rule. Accepting a refund offer (`claim_refund_offer`) waits while a bank dispute is open, and so does restarting a claimed one (`resume_claimed_refund_offer` and its list `claimed_refund_offers_due`).
+
+`supabase/tests/case_clock_rule_guard.sql` covers it. It includes two sessions: the not-received clock waiting on a buyer's claim reserves nothing once the claim commits.
+
+**Order with the app:** either order. The offer page shows the database's message.
+
+| File | Applied to |
+| --- | --- |
+| `20261221220000_case_clock_rule.sql` | not applied |
+
 ## December 21 — a case can't close or reopen while its refund is on its way
 
 `20261221210000_case_refund_bound.sql`. Adds one column, two functions and two triggers, and restates one function. Changes no row and drops nothing. A refund for a case could be reserved (by the day-10 clock, an accepted offer or staff), and before the card provider answered, the buyer could close the case or staff resolve it for the seller. The refund then still went out against a decision for the seller. A reopened case could also be closed by an earlier case's refund.

@@ -13,6 +13,7 @@ AS $function$
      and o.refund_offer_cents is not null
      and o.updated_at <= now() - interval '2 minutes'
      and not private.order_refund_in_flight(o.id)
+     and not private.order_under_bank_dispute(o.id)
      and not exists (select 1 from public.refund_operations op
                       where op.order_id = o.id
                         and greatest(op.created_at, op.updated_at) > now() - interval '10 minutes')

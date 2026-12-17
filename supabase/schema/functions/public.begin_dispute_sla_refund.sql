@@ -28,10 +28,8 @@ begin
      or o.disputed_at > now() - make_interval(days => p_after_days)
      or o.refund_offered_at is not null
      or o.refund_offer_cents is not null
-     or o.stripe_dispute_id is not null
      or o.refunded_cents >= o.total_cents
-     or private.order_has_active_return(o.id)
-     or private.order_refund_in_flight(o.id)
+     or not private.case_clock_may_refund(o.id)
      or (o.dispute_category = 'item_not_received' and private.order_has_valid_tracking(o.id)) then
     return jsonb_build_object('ok', false, 'ineligible', true,
       'error', 'This dispute is no longer due an automatic refund.');
