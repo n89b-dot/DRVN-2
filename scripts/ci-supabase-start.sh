@@ -18,7 +18,18 @@
 #        SUPABASE_START_GRACE     seconds between TERM and KILL when an
 #                                 attempt expires (default 30)
 #        SUPABASE_START_DIAG_TIMEOUT  seconds allowed for the `docker ps`
-#                                 diagnostics after a failed attempt (default 30)
+#                                 and `ss` diagnostics after a failed attempt
+#                                 (default 30)
+#        SUPABASE_START_CONFIG    the config.toml whose ports the stack binds
+#                                 (default supabase/config.toml)
+#
+# On Linux the stack's ports sit inside the kernel's range for outgoing
+# connections (ip_local_port_range, 32768–60999 on the runner), so a
+# connection the runner opens can take one first and `supabase start` then
+# fails with "address already in use" on every attempt (#345, twice: 54324,
+# then 54322). Before the first attempt the script reserves those ports
+# (ip_local_reserved_ports), and after a failed attempt it prints who holds
+# them. Neither may stop the start: a reservation that fails is a warning.
 #
 # A retry must never hide the failure it recovers from: every failed attempt
 # is a ::warning:: annotation (exit code, or the timeout), and a start that
@@ -37,7 +48,59 @@ attempts="${SUPABASE_START_ATTEMPTS:-3}"
 backoff="${SUPABASE_START_BACKOFF:-10}"
 grace="${SUPABASE_START_GRACE:-30}"
 diag_limit="${SUPABASE_START_DIAG_TIMEOUT:-30}"
+config="${SUPABASE_START_CONFIG:-$(cd "$(dirname "$0")/.." && pwd)/supabase/config.toml}"
 failures=""
+os_name=$(uname -s)
+
+# The stack's ports from config.toml (uncommented `port`, `shadow_port`,
+# `smtp_port`, `inspector_port` … lines) that fall inside the kernel's range
+# for outgoing connections, comma-separated and sorted.
+stack_ports() {
+  local low=32768 high=60999 range
+  range=$(cat /proc/sys/net/ipv4/ip_local_port_range 2>/dev/null)
+  if [ -n "$range" ]; then
+    read -r low high <<< "$range"
+  fi
+  [ -r "$config" ] || return 0
+  sed -nE 's/^[[:space:]]*[a-z0-9_]*port[[:space:]]*=[[:space:]]*([0-9]+).*/\1/p' "$config" \
+    | awk -v lo="$low" -v hi="$high" '$1 >= lo && $1 <= hi' \
+    | sort -n -u | paste -s -d, -
+}
+
+ports=""
+if [ "$os_name" = Linux ]; then
+  ports=$(stack_ports)
+fi
+
+# Reserve the ports so no outgoing connection is given one. Keeps whatever
+# was reserved already; never fails the start.
+reserve_ports() {
+  [ -n "$ports" ] || return 0
+  local current list
+  current=$(cat /proc/sys/net/ipv4/ip_local_reserved_ports 2>/dev/null)
+  list="$ports"
+  if [ -n "$current" ]; then
+    list="$current,$ports"
+  fi
+  if sudo -n sysctl -w "net.ipv4.ip_local_reserved_ports=$list" >/dev/null 2>&1; then
+    echo "reserved the stack's ports from outgoing connections: $ports"
+  else
+    echo "::warning::could not reserve the stack's ports ($ports) from outgoing connections; starting anyway"
+  fi
+}
+
+# Who holds the stack's ports, after a failed attempt. Bounded like docker ps.
+show_port_holders() {
+  [ -n "$ports" ] || return 0
+  local pattern
+  pattern=":(${ports//,/|})([^0-9]|\$)"
+  echo "::group::who holds the stack's ports after failed attempt $1"
+  run_bounded "$diag_limit" bash -c "sudo -n ss -tanp 2>/dev/null | grep -E 'State|$pattern' || echo 'no socket on the stack ports'"
+  if [ $? -eq 124 ]; then
+    echo "::warning::ss did not answer within ${diag_limit}s; continuing to cleanup"
+  fi
+  echo "::endgroup::"
+}
 
 # True while any process is left in process group $1.
 group_alive() {
@@ -114,6 +177,8 @@ run_bounded() {
   return "$code"
 }
 
+reserve_ports
+
 for attempt in $(seq 1 "$attempts"); do
   echo "::group::supabase start — attempt $attempt of $attempts (limit ${limit}s)"
   started=$(date +%s)
@@ -148,6 +213,7 @@ for attempt in $(seq 1 "$attempts"); do
     echo "::warning::docker ps did not answer within ${diag_limit}s; continuing to cleanup"
   fi
   echo "::endgroup::"
+  show_port_holders "$attempt"
 
   # The cleanup is bounded too: a wedged stop must not eat the job either.
   run_bounded "$limit" npx --yes "$cli" stop --no-backup || true
