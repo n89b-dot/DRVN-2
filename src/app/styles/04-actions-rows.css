@@ -156,9 +156,9 @@
     opacity: 0;
     transform: translateX(24px);
   }
-  .order.is-invalid {
-    opacity: 0.55;
-  }
+  /* A line that can't be bought: its state word says why, and its name is
+     grey. Not faded: a faded row took its words and its Remove under the
+     contrast floor. */
   .order.is-invalid .order__name {
     color: var(--dim);
   }

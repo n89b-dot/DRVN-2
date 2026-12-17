@@ -185,9 +185,8 @@ export default async function CartPage({
   return (
     <PageFrame width="wide" className="pb-10">
       <PageHead reveal task>
-        <SectionLabel>
-          Cart · {active.length} part{active.length === 1 ? "" : "s"}
-        </SectionLabel>
+        {/* No count with nothing to buy: "0 parts" over "Your cart is empty." said it twice. */}
+        <SectionLabel>{active.length ? <>Cart · {active.length} part{active.length === 1 ? "" : "s"}</> : "Cart"}</SectionLabel>
         {ids.length === 0 ? (
           <Statement>Your cart is empty.</Statement>
         ) : (

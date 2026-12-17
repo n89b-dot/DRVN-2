@@ -30,7 +30,10 @@ function failure(error: unknown): string {
   const lines = (error instanceof Error ? error.message : String(error)).replace(/\u001b\[[0-9;]*m/g, "").split("\n");
   const looked = lines.find((line) => /^\s*Locator:/.test(line))?.trim();
   const got = lines.find((line) => /^\s*(Received|Error):/.test(line) && line !== lines[0])?.trim();
-  return [lines[0], looked, got].filter(Boolean).join(" · ");
+  // An accessibility failure names axe's rules and where, not only the page.
+  const rules = [...new Set([...lines.join("\n").matchAll(/"id": "([a-z0-9-]+)"/g)].map(([, id]) => id))];
+  const where = [...new Set([...lines.join("\n").matchAll(/"target": \[\s*"([^"]+)"/g)].map(([, at]) => at))].slice(0, 4);
+  return [lines[0], looked, got, rules.length ? `axe: ${rules.join(", ")} at ${where.join(", ")}` : null].filter(Boolean).join(" · ");
 }
 
 test.describe("cart and checkout pictures (7.1d)", () => {
@@ -145,6 +148,8 @@ test.describe("cart and checkout pictures (7.1d)", () => {
               const main = page.locator("main");
               await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
               for (const words of state.says) await expect(main.getByText(words, { exact: true }).first()).toBeVisible();
+              // Nothing to buy, no count: "0 parts" would say the empty cart twice.
+              if (state.cart.length === 0) await expect(main.getByText(/\b0 parts\b/)).toHaveCount(0);
 
               // One black button, and it is the drawn one, on screen.
               await expect.poll(() => blackButtons(page)).toEqual([state.black]);
