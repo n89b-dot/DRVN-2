@@ -1,5 +1,5 @@
 -- Accepting a refund offer claims it and reserves its refund in one locked
--- step (20261220100000): two offers can't both be accepted on one dispute, a
+-- step (20261221100000): two offers can't both be accepted on one dispute, a
 -- claimed offer can't be replaced, and a claim whose refund never started is
 -- started again by the worker, under the same request.
 begin;

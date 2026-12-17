@@ -20,7 +20,7 @@ create table public.offers (
 alter table public.offers enable row level security;
 
 -- Comments
-comment on column public.offers.ended_reason is 'Why DRVN ended the offer rather than one of its parties. listing_withdrawn: the seller withdrew the listing (N77). shipping_changed: the seller changed how the part ships (20261220140000).';
+comment on column public.offers.ended_reason is 'Why DRVN ended the offer rather than one of its parties. listing_withdrawn: the seller withdrew the listing (N77). shipping_changed: the seller changed how the part ships (20261221140000).';
 
 -- Constraints
 alter table public.offers add constraint offers_amount_ceiling CHECK (amount_cents <= 100000000);

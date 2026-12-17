@@ -1,4 +1,4 @@
--- A seller Stripe says is payable keeps their sale (20261220145000): when
+-- A seller Stripe says is payable keeps their sale (20261221150000): when
 -- the payout deadline pass reads the account again before cancelling and
 -- finds payouts on, release_payout_deadline_claim lets the claimed order go
 -- (it can be dispatched again), but only while payouts are on as stored and

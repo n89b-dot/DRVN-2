@@ -1,6 +1,6 @@
 -- A payment request the card provider definitively refused (no reference,
 -- provider_rejected_at set) is resolved: it holds back neither a deletion
--- request nor the deletion itself (20261220130000). One still waiting for
+-- request nor the deletion itself (20261221130000). One still waiting for
 -- its reference holds both, as before.
 begin;
 

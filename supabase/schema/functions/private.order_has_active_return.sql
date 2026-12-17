@@ -13,6 +13,6 @@ AS $function$
   );
 $function$;
 
-comment on function private.order_has_active_return(p_order uuid) is 'A return on this order is under way: the statuses ACTIVE_RETURN_STATUSES lists in src/features/commerce/returns.ts (20261220090000).';
+comment on function private.order_has_active_return(p_order uuid) is 'A return on this order is under way: the statuses ACTIVE_RETURN_STATUSES lists in src/features/commerce/returns.ts (20261221090000).';
 
 -- No role is granted execute on private.order_has_active_return(p_order uuid).

@@ -49,7 +49,7 @@ begin
   if o.status<>'disputed' then raise exception 'Protection return requires an open dispute'; end if;
   -- Only a part the buyer received can be sent back: never one that wasn't
   -- dispatched (the order was paid, not shipped, when the case opened), and
-  -- never in a case that says it never arrived (20261220120000).
+  -- never in a case that says it never arrived (20261221120000).
   if o.pre_dispute_status is null or o.pre_dispute_status not in ('shipped','delivered','completed')
      or o.dispute_category='item_not_received' then
     return jsonb_build_object('ok',false,'code','not_sent','order_id',o.id,
@@ -57,7 +57,7 @@ begin
   end if;
   -- A refund already on its way (or an accepted offer claimed and not yet
   -- started) is the case's money going back: a return now would be a
-  -- second refund (20261220145800).
+  -- second refund (20261221170000).
   if private.order_refund_in_flight(o.id)
      or (o.refund_offered_at is null and o.refund_offer_cents is not null) then
     return jsonb_build_object('ok',false,'code','refunding','order_id',o.id,

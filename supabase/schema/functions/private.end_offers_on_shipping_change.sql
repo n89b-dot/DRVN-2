@@ -38,6 +38,6 @@ begin
 end;
 $function$;
 
-comment on function private.end_offers_on_shipping_change() is 'After listings.shipping_mode changes, ends the listing''s live offers (withdrawn, shipping_changed) and tells each buyer (20261220140000).';
+comment on function private.end_offers_on_shipping_change() is 'After listings.shipping_mode changes, ends the listing''s live offers (withdrawn, shipping_changed) and tells each buyer (20261221140000).';
 
 -- No role is granted execute on private.end_offers_on_shipping_change().

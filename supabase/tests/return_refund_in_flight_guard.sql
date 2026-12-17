@@ -1,4 +1,4 @@
--- No protection return while a refund is on its way (20261220145800): the
+-- No protection return while a refund is on its way (20261221170000): the
 -- order's money is already going back, so asking for the part as well would
 -- start a second refund. create_protection_return refuses, under the order
 -- lock, while a refund on the order is in flight or an accepted refund

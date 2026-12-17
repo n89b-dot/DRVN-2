@@ -1,14 +1,16 @@
--- 20261220145800: no protection return while a refund is on its way.
+-- 20261221120000: no protection return on a part that was never sent.
 --
--- create_protection_return checked the dispute and the part, but not the
--- order's money: a refund already reserved or with the card provider, or an
--- accepted refund offer the buyer claimed, could be followed by a return on
--- the same order, whose own refund would be a second one. It now refuses,
--- under the order lock it already takes, with code 'refunding' while
--- private.order_refund_in_flight says a refund is on its way or a claimed
--- offer waits to start. A replay of a return already made still answers as
--- before. Restated from 20261220120000; changes no row.
+-- public.create_protection_return checked the seller, the items and that a
+-- dispute is open, not that the part ever reached the buyer: called directly
+-- on an item-not-received case for an order never dispatched, it asked the
+-- buyer to return something they never had, and the return held back the
+-- dispute's automatic refunds. It now answers {ok: false, code: 'not_sent'}
+-- unless the order had been shipped, delivered or completed when the case
+-- opened (pre_dispute_status), and never for an item-not-received case. A
+-- return already under way is still answered as before. Restates one
+-- function. Changes no row and drops nothing.
 
+-- Restated from 20261111130000 with the sent-part check added.
 CREATE OR REPLACE FUNCTION public.create_protection_return(p_order uuid, p_seller uuid, p_item_ids uuid[] DEFAULT NULL::uuid[], p_ship_days integer DEFAULT 7)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -58,19 +60,11 @@ begin
   if o.status<>'disputed' then raise exception 'Protection return requires an open dispute'; end if;
   -- Only a part the buyer received can be sent back: never one that wasn't
   -- dispatched (the order was paid, not shipped, when the case opened), and
-  -- never in a case that says it never arrived (20261220120000).
+  -- never in a case that says it never arrived (20261221120000).
   if o.pre_dispute_status is null or o.pre_dispute_status not in ('shipped','delivered','completed')
      or o.dispute_category='item_not_received' then
     return jsonb_build_object('ok',false,'code','not_sent','order_id',o.id,
       'error','A return needs a part the buyer received.');
-  end if;
-  -- A refund already on its way (or an accepted offer claimed and not yet
-  -- started) is the case's money going back: a return now would be a
-  -- second refund (20261220145800).
-  if private.order_refund_in_flight(o.id)
-     or (o.refund_offered_at is null and o.refund_offer_cents is not null) then
-    return jsonb_build_object('ok',false,'code','refunding','order_id',o.id,
-      'error','A refund on this order is already on its way.');
   end if;
 
   delete from public.returns r where r.order_id=o.id and r.return_type='protection'

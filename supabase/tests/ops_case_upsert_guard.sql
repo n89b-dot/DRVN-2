@@ -1,4 +1,4 @@
--- An order's ops case opens from the app (20261220145500): the seller's
+-- An order's ops case opens from the app (20261221160000): the seller's
 -- "problem with the return" and a return delivery sent to staff review both
 -- upsert the order's case on order_id, as PostgREST writes it (ON CONFLICT
 -- ("order_id") with no predicate). A partial unique index can't answer that,

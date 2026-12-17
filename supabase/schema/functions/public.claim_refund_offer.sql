@@ -52,6 +52,6 @@ begin
   return v_result;
 end $function$;
 
-comment on function public.claim_refund_offer(p_order uuid, p_buyer uuid, p_offered_at timestamp with time zone, p_cents integer, p_request_key text, p_reason text, p_requested_by text, p_actor_role text, p_payment_reference text) is 'The buyer accepts the refund offer they saw: checked, reserved under its request key and claimed under the order''s lock, in one step; never while a return is under way (20261220100000, 20261220110000).';
+comment on function public.claim_refund_offer(p_order uuid, p_buyer uuid, p_offered_at timestamp with time zone, p_cents integer, p_request_key text, p_reason text, p_requested_by text, p_actor_role text, p_payment_reference text) is 'The buyer accepts the refund offer they saw: checked, reserved under its request key and claimed under the order''s lock, in one step; never while a return is under way (20261221100000, 20261221110000).';
 
 grant execute on function public.claim_refund_offer(p_order uuid, p_buyer uuid, p_offered_at timestamp with time zone, p_cents integer, p_request_key text, p_reason text, p_requested_by text, p_actor_role text, p_payment_reference text) to service_role;

@@ -20,6 +20,6 @@ AS $function$
    limit least(greatest(coalesce(p_limit, 10), 1), 50);
 $function$;
 
-comment on function public.claimed_refund_offers_due(p_limit integer) is 'Accepted (claimed) refund offers with no refund on its way and nothing moved for a while: the worker starts each again (resume_claimed_refund_offer) (20261220100000).';
+comment on function public.claimed_refund_offers_due(p_limit integer) is 'Accepted (claimed) refund offers with no refund on its way and nothing moved for a while: the worker starts each again (resume_claimed_refund_offer) (20261221100000).';
 
 grant execute on function public.claimed_refund_offers_due(p_limit integer) to service_role;

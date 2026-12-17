@@ -1,4 +1,4 @@
--- 20261220130000: a payment request the card provider definitively refused
+-- 20261221130000: a payment request the card provider definitively refused
 -- no longer holds back an account deletion.
 --
 -- record_payment_request_rejection sets provider_rejected_at and leaves the
@@ -21,7 +21,7 @@ as $$
 $$;
 
 comment on function private.payment_request_unresolved(public.payment_requests) is
-  'A payment request still unresolved: no provider reference yet and not definitively refused. Deletion admission, the deletion itself and reconciliation all use it (20261220130000).';
+  'A payment request still unresolved: no provider reference yet and not definitively refused. Deletion admission, the deletion itself and reconciliation all use it (20261221130000).';
 
 revoke all on function private.payment_request_unresolved(public.payment_requests) from public;
 

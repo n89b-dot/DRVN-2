@@ -40,6 +40,6 @@ begin
     true, 'auto_refunded', p_payment_reference);
 end $function$;
 
-comment on function public.begin_dispute_sla_refund(p_order uuid, p_disputed_at timestamp with time zone, p_after_days integer, p_reason text, p_requested_by text, p_actor_role text, p_payment_reference text) is 'The day-10 refund of an unanswered dispute: reserved under the order''s lock only while the same case is still open, overdue and unanswered (20261220090000).';
+comment on function public.begin_dispute_sla_refund(p_order uuid, p_disputed_at timestamp with time zone, p_after_days integer, p_reason text, p_requested_by text, p_actor_role text, p_payment_reference text) is 'The day-10 refund of an unanswered dispute: reserved under the order''s lock only while the same case is still open, overdue and unanswered (20261221090000).';
 
 grant execute on function public.begin_dispute_sla_refund(p_order uuid, p_disputed_at timestamp with time zone, p_after_days integer, p_reason text, p_requested_by text, p_actor_role text, p_payment_reference text) to service_role;

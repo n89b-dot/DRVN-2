@@ -1,4 +1,4 @@
--- 20261220145500: an order's ops case opens from the app.
+-- 20261221160000: an order's ops case opens from the app.
 --
 -- The app opens or reopens an order's case with an upsert on order_id (the
 -- seller's "problem with the return", and a return delivery sent to staff

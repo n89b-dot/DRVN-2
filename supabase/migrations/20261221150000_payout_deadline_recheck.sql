@@ -1,4 +1,4 @@
--- 20261220145000: a seller Stripe says is payable keeps their sale.
+-- 20261221150000: a seller Stripe says is payable keeps their sale.
 --
 -- The payout deadline pass cancelled a claimed sale from the stored
 -- payouts_enabled flag, which an older Stripe account event could have set
@@ -59,7 +59,7 @@ end;
 $$;
 
 comment on function public.release_payout_deadline_claim(uuid) is
-  'Lets a payout-deadline claim go when Stripe, read again, says the seller is payable: only while payouts are on as stored, the order is paid and no deadline refund was reserved (20261220145000).';
+  'Lets a payout-deadline claim go when Stripe, read again, says the seller is payable: only while payouts are on as stored, the order is paid and no deadline refund was reserved (20261221150000).';
 
 revoke all on function public.release_payout_deadline_claim(uuid) from public, anon, authenticated;
 grant execute on function public.release_payout_deadline_claim(uuid) to service_role;

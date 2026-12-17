@@ -1,4 +1,4 @@
--- Changing how a listing ships ends its live offers (20261220140000): an
+-- Changing how a listing ships ends its live offers (20261221140000): an
 -- offer was made against the old way, so it can't be accepted under the new
 -- one. The buyer gets the notice an offer DRVN ended carries, the seller
 -- isn't told a buyer walked away, and acceptance re-checks the shipping

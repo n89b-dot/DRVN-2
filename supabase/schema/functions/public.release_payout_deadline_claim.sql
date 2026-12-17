@@ -47,6 +47,6 @@ begin
 end;
 $function$;
 
-comment on function public.release_payout_deadline_claim(p_order uuid) is 'Lets a payout-deadline claim go when Stripe, read again, says the seller is payable: only while payouts are on as stored, the order is paid and no deadline refund was reserved (20261220145000).';
+comment on function public.release_payout_deadline_claim(p_order uuid) is 'Lets a payout-deadline claim go when Stripe, read again, says the seller is payable: only while payouts are on as stored, the order is paid and no deadline refund was reserved (20261221150000).';
 
 grant execute on function public.release_payout_deadline_claim(p_order uuid) to service_role;

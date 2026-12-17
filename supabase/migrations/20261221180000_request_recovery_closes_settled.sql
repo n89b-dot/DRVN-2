@@ -1,4 +1,4 @@
--- 20261220145900: a checkout's recovery case closes only once the checkout
+-- 20261221180000: a checkout's recovery case closes only once the checkout
 -- is settled.
 --
 -- A request:<operation key> case stands for a checkout whose payment
@@ -32,7 +32,7 @@ begin
 end $$;
 
 comment on function private.guard_request_recovery_closure() is
-  'A request:<key> recovery case closes only once its payment request is resolved: the payment found, or the checkout released (20261220145900).';
+  'A request:<key> recovery case closes only once its payment request is resolved: the payment found, or the checkout released (20261221180000).';
 
 revoke all on function private.guard_request_recovery_closure() from public, anon, authenticated;
 

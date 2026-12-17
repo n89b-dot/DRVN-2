@@ -20,6 +20,6 @@ begin
   return new;
 end $function$;
 
-comment on function private.guard_request_recovery_closure() is 'A request:<key> recovery case closes only once its payment request is resolved: the payment found, or the checkout released (20261220145900).';
+comment on function private.guard_request_recovery_closure() is 'A request:<key> recovery case closes only once its payment request is resolved: the payment found, or the checkout released (20261221180000).';
 
 -- No role is granted execute on private.guard_request_recovery_closure().

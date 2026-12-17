@@ -1,4 +1,4 @@
--- Staff release a checkout whose payment was never created (20261220150000).
+-- Staff release a checkout whose payment was never created (20261221190000).
 -- Reconciliation never takes an empty Stripe search as proof, so such a
 -- checkout kept its parts reserved for good. One audited admin command now
 -- records staff's confirmation that nothing was charged, refuses the request

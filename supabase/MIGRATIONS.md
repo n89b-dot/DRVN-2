@@ -49,6 +49,122 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 21 — staff can release a checkout whose payment was never created
+
+`20261221190000_release_uncreated_payment.sql`. Restates one function. Changes no row and drops nothing. A checkout that stopped after saving its payment request and before Stripe was called kept its parts reserved for good: reconciliation never takes an empty Stripe search as proof, and both release paths protect the unresolved request. `public.execute_admin_command` gains `recovery.release_uncreated`, run on the request's recovery case (`request:<operation key>`): after staff confirm in Stripe, it refuses the request and releases its orders and parts through `record_payment_request_rejection`, closes the case as recovered, and writes the audit row, all in one transaction. It refuses a request with a reference, one already refused, and one less than 24 hours old. `supabase/tests/release_uncreated_payment_guard.sql` covers it.
+
+**Order with the app:** migration first. The old app never sends the command; the new one offers it on the Payments page.
+
+| File | Applied to |
+| --- | --- |
+| `20261221190000_release_uncreated_payment.sql` | not applied |
+
+## December 21 — a checkout's recovery case closes only once the checkout is settled
+
+`20261221180000_request_recovery_closes_settled.sql`. Adds one function and one trigger. Changes no row and drops nothing. A `request:<operation key>` recovery case stands for a checkout whose payment request is unresolved (no provider reference, not refused), and that request holds the checkout's parts. Staff could close the case as recovered or written off, which left the parts held with no case open. Trigger `request_recovery_closure_guard` (`private.guard_request_recovery_closure`) now refuses the close until the payment is found (the request has its reference) or the checkout was released (`recovery.release_uncreated` refuses the request before closing the case, in one transaction). It holds for the admin command and for a direct write. Other cases close as before. The Payments page offers only "Release checkout" on such a case. `supabase/tests/request_recovery_closure_guard.sql` covers it.
+
+**Order with the app:** either order. The page change only hides a close the database now refuses.
+
+| File | Applied to |
+| --- | --- |
+| `20261221180000_request_recovery_closes_settled.sql` | not applied |
+
+## December 21 — no protection return while a refund is on its way
+
+`20261221170000_no_return_while_refunding.sql`. Restates one function. Changes no row and drops nothing. `public.create_protection_return` checked the dispute and the part, but not the order's money: a refund already reserved or with the card provider, or an accepted refund offer waiting to start, could be followed by a return on the same order, whose own refund would be a second one. Under the order lock it already takes, it now answers `code: 'refunding'` while `private.order_refund_in_flight` says a refund is on its way or a claimed offer waits to start. A replay of a return already made answers as before. The seller's action and the order page say why. `supabase/tests/return_refund_in_flight_guard.sql` covers it.
+
+**Order with the app:** either order. The action maps the new code, and the page hides the return form while a refund is on its way.
+
+| File | Applied to |
+| --- | --- |
+| `20261221170000_no_return_while_refunding.sql` | not applied |
+
+## December 21 — an order's ops case opens from the app
+
+`20261221160000_ops_case_order_index_full.sql`. Replaces one index. Changes no row and drops no data. The app opens or reopens an order's ops case with an upsert on `order_id` (the seller's "problem with the return", and a return delivery sent to staff review). PostgREST writes that as `ON CONFLICT ("order_id")` with no predicate, which the partial unique index `ops_cases_order_key` could not answer, so the write failed and no case opened. The index is now a full unique index on `order_id`: still one case per order (report cases have no order, and nulls stay distinct), and the dispute trigger's predicated upsert still finds it. Every other upsert target in the app was checked and has a full unique index. `supabase/tests/ops_case_upsert_guard.sql` runs the app's statement against the real table.
+
+**Order with the app:** migration first. Until it is applied, the two app paths keep failing to open the case, as they do on main.
+
+| File | Applied to |
+| --- | --- |
+| `20261221160000_ops_case_order_index_full.sql` | not applied |
+
+## December 21 — a seller Stripe says is payable keeps their sale
+
+`20261221150000_payout_deadline_recheck.sql`. Adds one function. Changes no row and drops nothing. The payout deadline cancelled a claimed sale from the stored `payouts_enabled`, which an older Stripe account event could have set false after a newer one set it true. The app now stores the account as Stripe has it now on every `account.updated`, and the deadline pass reads the seller's account from Stripe again before each deadline refund. When Stripe says payouts are on, the pass stores that and calls `public.release_payout_deadline_claim`, which lets the order go (it can be dispatched again) under the claim's own locks (profile, listings, order), only while payouts are on as stored, the claim is unsettled, the order is still paid, and no deadline refund was ever reserved for it. `supabase/tests/payout_deadline_recheck_guard.sql` covers it.
+
+**Order with the app:** migration first. The new deadline pass calls the function before any refund.
+
+| File | Applied to |
+| --- | --- |
+| `20261221150000_payout_deadline_recheck.sql` | not applied |
+
+## December 21 — changing how a listing ships ends its live offers
+
+`20261221140000_shipping_change_ends_offers.sql`. Changes no row. Widens `offers_ended_reason_check` to allow `shipping_changed`, adds one trigger and its function, restates two functions. Opening an offer was refused on a DRVN Shipping listing, but an existing offer stayed live when the seller switched its listing to DRVN Shipping, and accepting it went to checkout with no carrier charge.
+
+- `private.end_offers_on_shipping_change` (trigger `listings_shipping_change_ends_offers`, after an update that changes `shipping_mode`) ends every open or countered offer on the listing as `withdraw_listing` does: a system round, status `withdrawn`, reason `shipping_changed`, and the buyer's `offer_listing_withdrawn` notice. It runs under the listing row lock the update holds.
+- `public.offer_accept_begin` refuses a DRVN Shipping listing itself, under the listing lock `offer_move_core` takes first.
+- `public.notify_on_offer_response` no longer tells the seller a buyer withdrew when DRVN ended the offer (`ended_reason` set), for this and for `withdraw_listing`.
+
+`supabase/tests/offer_shipping_change_guard.sql` covers it.
+
+**Order with the app:** either way round. The new app names the reason on the offer page and in its history; the old one reads it as "the offer ended".
+
+| File | Applied to |
+| --- | --- |
+| `20261221140000_shipping_change_ends_offers.sql` | not applied |
+
+## December 21 — a refused payment no longer holds back an account deletion
+
+`20261221130000_deletion_ignores_refused_payment.sql`. Adds one private helper and restates three functions. Changes no row and drops nothing. `record_payment_request_rejection` marks a request the card provider definitively refused (`provider_rejected_at`, no reference) and releases its orders, but `account_deletion_blockers` and `assert_deletion_ready` counted any request without a reference as unresolved, so that buyer stayed on a temporary hold for good. `private.payment_request_unresolved` (no reference and not refused) now decides it in both, and in `claim_unmapped_payment_requests`, which already meant the same. `supabase/tests/deletion_rejected_payment_guard.sql` covers it.
+
+**Order with the app:** either way round. The app does not change.
+
+| File | Applied to |
+| --- | --- |
+| `20261221130000_deletion_ignores_refused_payment.sql` | not applied |
+
+## December 21 — no protection return on a part that was never sent
+
+`20261221120000_return_needs_sent_part.sql`. Restates one function. Changes no row and drops nothing. `public.create_protection_return` checked the seller, the items and that a dispute is open, but not that the part ever reached the buyer. It now answers `{ok: false, code: 'not_sent'}` unless the order had been shipped, delivered or completed when the case opened (`pre_dispute_status`), and never for an item-not-received case. A return already under way is answered as before. `supabase/tests/return_needs_sent_part_guard.sql` covers it.
+
+**Order with the app:** either way round. The old app reads the refusal as a failed request; the new one says why.
+
+| File | Applied to |
+| --- | --- |
+| `20261221120000_return_needs_sent_part.sql` | not applied |
+
+## December 21 — no refund offer is made or accepted while a return is under way
+
+`20261221110000_no_refund_offer_during_return.sql`. Restates one function and one trigger function. Changes no row and drops nothing. While a return is under way (`private.order_has_active_return`), its own refund settles the case: `public.guard_order_dispute` refuses a new refund offer and the claim of a standing one, and `public.claim_refund_offer` says so (code `return`) before it reserves anything. Before, a seller could offer a partial refund while the part was on its way back; once accepted, the return then asked for its full amount against what was left. `supabase/tests/refund_offer_during_return_guard.sql` covers it.
+
+**Order with the app:** migration first. The app says why on the order page and in both actions.
+
+| File | Applied to |
+| --- | --- |
+| `20261221110000_no_refund_offer_during_return.sql` | not applied |
+
+## December 21 — accepting a refund offer claims it and reserves its refund in one step
+
+`20261221100000_refund_offer_claim.sql`. Adds three functions and restates one trigger function. Changes no row and drops nothing. `public.claim_refund_offer` locks the order and checks that the offer the buyer saw (its time and amount) still stands for them, has not expired, and that no other refund is on its way; it reserves the refund under the offer's request key and only then claims the offer. Accepting again adopts the same refund. `public.guard_order_dispute` now refuses to replace a claimed offer: a new amount, or the offer standing again while its refund is on its way. `public.claimed_refund_offers_due` and `public.resume_claimed_refund_offer` let the worker start a claimed offer's refund again when none is on its way and nothing has moved for ten minutes, under the claim's own request key. `supabase/tests/refund_offer_claim_guard.sql` covers it.
+
+**Order with the app:** migration first. The new app calls the new functions. The old app's separate claim still works; the trigger stops a claimed offer being replaced either way.
+
+| File | Applied to |
+| --- | --- |
+| `20261221100000_refund_offer_claim.sql` | not applied |
+
+## December 21 — the day-10 refund of an unanswered dispute checks the dispute again as it reserves
+
+`20261221090000_dispute_sla_refund_rechecked.sql`. Adds one function and two private helpers. Changes no row and drops nothing. The day-10 sweep (`src/lib/payments/dispute-sla.ts`) now reserves its refund through `public.begin_dispute_sla_refund`, which locks the order and, in the same step, requires the same case (its `disputed_at`) to be still open, at least ten days old and unanswered: no standing or accepted refund offer, no bank chargeback, no return under way, no refund on its way, something left to refund, and for a not-received case no valid tracking. The refund is keyed to the case, so a second pass adopts it. `private.order_has_active_return` and `private.order_refund_in_flight` say what a return under way and a refund on its way mean, for this function and the ones after it. `supabase/tests/dispute_sla_refund_guard.sql` covers it.
+
+**Order with the app:** migration first. The app calls the new function; the old app does not, and keeps working.
+
+| File | Applied to |
+| --- | --- |
+| `20261221090000_dispute_sla_refund_rechecked.sql` | not applied |
+
 ## December 20 — a save tells the owner nothing across a block
 
 `20261220190000_save_notice_not_across_block.sql`. Re-creates one function. Changes no row and drops nothing. A save on a member's car, part or profile told them, even when either had blocked the other; a like already didn't. `public.notify_on_save()` now checks for a block either way round before telling the owner, as `public.notify_on_like()` does; the save itself still stands, silently. Its execute right is narrowed to the service role, as notify_on_like's is: it runs only as the saves trigger. `supabase/tests/save_notice_block_guard.sql` checks it.
@@ -88,122 +204,6 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 | File | Applied to |
 | --- | --- |
 | `20261220160000_actor_name_internal_only.sql` | shared-dev 2026-12-17; staging 2026-12-17 |
-
-## December 20 — staff can release a checkout whose payment was never created
-
-`20261220150000_release_uncreated_payment.sql`. Restates one function. Changes no row and drops nothing. A checkout that stopped after saving its payment request and before Stripe was called kept its parts reserved for good: reconciliation never takes an empty Stripe search as proof, and both release paths protect the unresolved request. `public.execute_admin_command` gains `recovery.release_uncreated`, run on the request's recovery case (`request:<operation key>`): after staff confirm in Stripe, it refuses the request and releases its orders and parts through `record_payment_request_rejection`, closes the case as recovered, and writes the audit row, all in one transaction. It refuses a request with a reference, one already refused, and one less than 24 hours old. `supabase/tests/release_uncreated_payment_guard.sql` covers it.
-
-**Order with the app:** migration first. The old app never sends the command; the new one offers it on the Payments page.
-
-| File | Applied to |
-| --- | --- |
-| `20261220150000_release_uncreated_payment.sql` | not applied |
-
-## December 20 — a checkout's recovery case closes only once the checkout is settled
-
-`20261220145900_request_recovery_closes_settled.sql`. Adds one function and one trigger. Changes no row and drops nothing. A `request:<operation key>` recovery case stands for a checkout whose payment request is unresolved (no provider reference, not refused), and that request holds the checkout's parts. Staff could close the case as recovered or written off, which left the parts held with no case open. Trigger `request_recovery_closure_guard` (`private.guard_request_recovery_closure`) now refuses the close until the payment is found (the request has its reference) or the checkout was released (`recovery.release_uncreated` refuses the request before closing the case, in one transaction). It holds for the admin command and for a direct write. Other cases close as before. The Payments page offers only "Release checkout" on such a case. `supabase/tests/request_recovery_closure_guard.sql` covers it.
-
-**Order with the app:** either order. The page change only hides a close the database now refuses.
-
-| File | Applied to |
-| --- | --- |
-| `20261220145900_request_recovery_closes_settled.sql` | not applied |
-
-## December 20 — no protection return while a refund is on its way
-
-`20261220145800_no_return_while_refunding.sql`. Restates one function. Changes no row and drops nothing. `public.create_protection_return` checked the dispute and the part, but not the order's money: a refund already reserved or with the card provider, or an accepted refund offer waiting to start, could be followed by a return on the same order, whose own refund would be a second one. Under the order lock it already takes, it now answers `code: 'refunding'` while `private.order_refund_in_flight` says a refund is on its way or a claimed offer waits to start. A replay of a return already made answers as before. The seller's action and the order page say why. `supabase/tests/return_refund_in_flight_guard.sql` covers it.
-
-**Order with the app:** either order. The action maps the new code, and the page hides the return form while a refund is on its way.
-
-| File | Applied to |
-| --- | --- |
-| `20261220145800_no_return_while_refunding.sql` | not applied |
-
-## December 20 — an order's ops case opens from the app
-
-`20261220145500_ops_case_order_index_full.sql`. Replaces one index. Changes no row and drops no data. The app opens or reopens an order's ops case with an upsert on `order_id` (the seller's "problem with the return", and a return delivery sent to staff review). PostgREST writes that as `ON CONFLICT ("order_id")` with no predicate, which the partial unique index `ops_cases_order_key` could not answer, so the write failed and no case opened. The index is now a full unique index on `order_id`: still one case per order (report cases have no order, and nulls stay distinct), and the dispute trigger's predicated upsert still finds it. Every other upsert target in the app was checked and has a full unique index. `supabase/tests/ops_case_upsert_guard.sql` runs the app's statement against the real table.
-
-**Order with the app:** migration first. Until it is applied, the two app paths keep failing to open the case, as they do on main.
-
-| File | Applied to |
-| --- | --- |
-| `20261220145500_ops_case_order_index_full.sql` | not applied |
-
-## December 20 — a seller Stripe says is payable keeps their sale
-
-`20261220145000_payout_deadline_recheck.sql`. Adds one function. Changes no row and drops nothing. The payout deadline cancelled a claimed sale from the stored `payouts_enabled`, which an older Stripe account event could have set false after a newer one set it true. The app now stores the account as Stripe has it now on every `account.updated`, and the deadline pass reads the seller's account from Stripe again before each deadline refund. When Stripe says payouts are on, the pass stores that and calls `public.release_payout_deadline_claim`, which lets the order go (it can be dispatched again) under the claim's own locks (profile, listings, order), only while payouts are on as stored, the claim is unsettled, the order is still paid, and no deadline refund was ever reserved for it. `supabase/tests/payout_deadline_recheck_guard.sql` covers it.
-
-**Order with the app:** migration first. The new deadline pass calls the function before any refund.
-
-| File | Applied to |
-| --- | --- |
-| `20261220145000_payout_deadline_recheck.sql` | not applied |
-
-## December 20 — changing how a listing ships ends its live offers
-
-`20261220140000_shipping_change_ends_offers.sql`. Changes no row. Widens `offers_ended_reason_check` to allow `shipping_changed`, adds one trigger and its function, restates two functions. Opening an offer was refused on a DRVN Shipping listing, but an existing offer stayed live when the seller switched its listing to DRVN Shipping, and accepting it went to checkout with no carrier charge.
-
-- `private.end_offers_on_shipping_change` (trigger `listings_shipping_change_ends_offers`, after an update that changes `shipping_mode`) ends every open or countered offer on the listing as `withdraw_listing` does: a system round, status `withdrawn`, reason `shipping_changed`, and the buyer's `offer_listing_withdrawn` notice. It runs under the listing row lock the update holds.
-- `public.offer_accept_begin` refuses a DRVN Shipping listing itself, under the listing lock `offer_move_core` takes first.
-- `public.notify_on_offer_response` no longer tells the seller a buyer withdrew when DRVN ended the offer (`ended_reason` set), for this and for `withdraw_listing`.
-
-`supabase/tests/offer_shipping_change_guard.sql` covers it.
-
-**Order with the app:** either way round. The new app names the reason on the offer page and in its history; the old one reads it as "the offer ended".
-
-| File | Applied to |
-| --- | --- |
-| `20261220140000_shipping_change_ends_offers.sql` | not applied |
-
-## December 20 — a refused payment no longer holds back an account deletion
-
-`20261220130000_deletion_ignores_refused_payment.sql`. Adds one private helper and restates three functions. Changes no row and drops nothing. `record_payment_request_rejection` marks a request the card provider definitively refused (`provider_rejected_at`, no reference) and releases its orders, but `account_deletion_blockers` and `assert_deletion_ready` counted any request without a reference as unresolved, so that buyer stayed on a temporary hold for good. `private.payment_request_unresolved` (no reference and not refused) now decides it in both, and in `claim_unmapped_payment_requests`, which already meant the same. `supabase/tests/deletion_rejected_payment_guard.sql` covers it.
-
-**Order with the app:** either way round. The app does not change.
-
-| File | Applied to |
-| --- | --- |
-| `20261220130000_deletion_ignores_refused_payment.sql` | not applied |
-
-## December 20 — no protection return on a part that was never sent
-
-`20261220120000_return_needs_sent_part.sql`. Restates one function. Changes no row and drops nothing. `public.create_protection_return` checked the seller, the items and that a dispute is open, but not that the part ever reached the buyer. It now answers `{ok: false, code: 'not_sent'}` unless the order had been shipped, delivered or completed when the case opened (`pre_dispute_status`), and never for an item-not-received case. A return already under way is answered as before. `supabase/tests/return_needs_sent_part_guard.sql` covers it.
-
-**Order with the app:** either way round. The old app reads the refusal as a failed request; the new one says why.
-
-| File | Applied to |
-| --- | --- |
-| `20261220120000_return_needs_sent_part.sql` | not applied |
-
-## December 20 — no refund offer is made or accepted while a return is under way
-
-`20261220110000_no_refund_offer_during_return.sql`. Restates one function and one trigger function. Changes no row and drops nothing. While a return is under way (`private.order_has_active_return`), its own refund settles the case: `public.guard_order_dispute` refuses a new refund offer and the claim of a standing one, and `public.claim_refund_offer` says so (code `return`) before it reserves anything. Before, a seller could offer a partial refund while the part was on its way back; once accepted, the return then asked for its full amount against what was left. `supabase/tests/refund_offer_during_return_guard.sql` covers it.
-
-**Order with the app:** migration first. The app says why on the order page and in both actions.
-
-| File | Applied to |
-| --- | --- |
-| `20261220110000_no_refund_offer_during_return.sql` | not applied |
-
-## December 20 — accepting a refund offer claims it and reserves its refund in one step
-
-`20261220100000_refund_offer_claim.sql`. Adds three functions and restates one trigger function. Changes no row and drops nothing. `public.claim_refund_offer` locks the order and checks that the offer the buyer saw (its time and amount) still stands for them, has not expired, and that no other refund is on its way; it reserves the refund under the offer's request key and only then claims the offer. Accepting again adopts the same refund. `public.guard_order_dispute` now refuses to replace a claimed offer: a new amount, or the offer standing again while its refund is on its way. `public.claimed_refund_offers_due` and `public.resume_claimed_refund_offer` let the worker start a claimed offer's refund again when none is on its way and nothing has moved for ten minutes, under the claim's own request key. `supabase/tests/refund_offer_claim_guard.sql` covers it.
-
-**Order with the app:** migration first. The new app calls the new functions. The old app's separate claim still works; the trigger stops a claimed offer being replaced either way.
-
-| File | Applied to |
-| --- | --- |
-| `20261220100000_refund_offer_claim.sql` | not applied |
-
-## December 20 — the day-10 refund of an unanswered dispute checks the dispute again as it reserves
-
-`20261220090000_dispute_sla_refund_rechecked.sql`. Adds one function and two private helpers. Changes no row and drops nothing. The day-10 sweep (`src/lib/payments/dispute-sla.ts`) now reserves its refund through `public.begin_dispute_sla_refund`, which locks the order and, in the same step, requires the same case (its `disputed_at`) to be still open, at least ten days old and unanswered: no standing or accepted refund offer, no bank chargeback, no return under way, no refund on its way, something left to refund, and for a not-received case no valid tracking. The refund is keyed to the case, so a second pass adopts it. `private.order_has_active_return` and `private.order_refund_in_flight` say what a return under way and a refund on its way mean, for this function and the ones after it. `supabase/tests/dispute_sla_refund_guard.sql` covers it.
-
-**Order with the app:** migration first. The app calls the new function; the old app does not, and keeps working.
-
-| File | Applied to |
-| --- | --- |
-| `20261220090000_dispute_sla_refund_rechecked.sql` | not applied |
 
 ## December 19 — a photo's size written as 1200.0 no longer refuses the listing
 

@@ -1,5 +1,5 @@
 -- A checkout's recovery case closes only with the checkout settled
--- (20261220145900): a request:<key> case whose payment request is still
+-- (20261221180000): a request:<key> case whose payment request is still
 -- unresolved (no reference, not refused) holds that checkout's parts. Staff
 -- closing it as recovered or written off would leave the parts held with no
 -- case open, so the close is refused until the payment is found or the

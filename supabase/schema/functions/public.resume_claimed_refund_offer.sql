@@ -34,6 +34,6 @@ begin
     true, 'refund_accepted', p_payment_reference);
 end $function$;
 
-comment on function public.resume_claimed_refund_offer(p_order uuid, p_reason text, p_requested_by text, p_actor_role text, p_payment_reference text) is 'Starts again the refund of an accepted (claimed) offer that has none on its way, under the claim''s own request key (20261220100000).';
+comment on function public.resume_claimed_refund_offer(p_order uuid, p_reason text, p_requested_by text, p_actor_role text, p_payment_reference text) is 'Starts again the refund of an accepted (claimed) offer that has none on its way, under the claim''s own request key (20261221100000).';
 
 grant execute on function public.resume_claimed_refund_offer(p_order uuid, p_reason text, p_requested_by text, p_actor_role text, p_payment_reference text) to service_role;

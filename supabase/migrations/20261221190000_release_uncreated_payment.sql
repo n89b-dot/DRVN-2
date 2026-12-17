@@ -1,4 +1,4 @@
--- 20261220150000: staff can release a checkout whose payment was never created.
+-- 20261221190000: staff can release a checkout whose payment was never created.
 --
 -- When a checkout stopped after saving its payment request and before
 -- Stripe was called, nothing resolved it: the retry window closes after 23
@@ -60,7 +60,7 @@ begin
   subject_type:='payment'; update public.payment_recoveries set status=split_part(p_action,'.',2),resolved_by=actor,resolved_at=now(),resolution_note=p_reason where id=p_subject and status='open';
   if not found then raise exception 'Recovery is already closed or missing'; end if;
  when 'recovery.release_uncreated' then
-  -- 20261220150000: staff confirmed with Stripe that a checkout's payment was
+  -- 20261221190000: staff confirmed with Stripe that a checkout's payment was
   -- never created. Reconciliation never takes an empty search as that proof,
   -- so this is the one way such a checkout's parts go back on sale: the
   -- request is refused and its orders released (record_payment_request_

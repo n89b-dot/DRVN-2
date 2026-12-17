@@ -1,4 +1,4 @@
--- 20261220090000: the day-10 refund of an unanswered dispute is reserved in
+-- 20261221090000: the day-10 refund of an unanswered dispute is reserved in
 -- one locked step that checks the same dispute is still open and unanswered.
 --
 -- The sweep (src/lib/payments/dispute-sla.ts) read the overdue disputes, made
@@ -29,7 +29,7 @@ as $$
 $$;
 
 comment on function private.order_has_active_return(uuid) is
-  'A return on this order is under way: the statuses ACTIVE_RETURN_STATUSES lists in src/features/commerce/returns.ts (20261220090000).';
+  'A return on this order is under way: the statuses ACTIVE_RETURN_STATUSES lists in src/features/commerce/returns.ts (20261221090000).';
 
 revoke all on function private.order_has_active_return(uuid) from public;
 
@@ -50,7 +50,7 @@ as $$
 $$;
 
 comment on function private.order_refund_in_flight(uuid, text) is
-  'A refund on this order is on its way and not yet in refunded_cents (the operations begin_refund_operation counts as in flight), other than the request p_except_key (20261220090000).';
+  'A refund on this order is on its way and not yet in refunded_cents (the operations begin_refund_operation counts as in flight), other than the request p_except_key (20261221090000).';
 
 revoke all on function private.order_refund_in_flight(uuid, text) from public;
 
@@ -103,7 +103,7 @@ begin
 end $$;
 
 comment on function public.begin_dispute_sla_refund(uuid, timestamptz, integer, text, text, text, text) is
-  'The day-10 refund of an unanswered dispute: reserved under the order''s lock only while the same case is still open, overdue and unanswered (20261220090000).';
+  'The day-10 refund of an unanswered dispute: reserved under the order''s lock only while the same case is still open, overdue and unanswered (20261221090000).';
 
 revoke all on function public.begin_dispute_sla_refund(uuid, timestamptz, integer, text, text, text, text) from public, anon, authenticated;
 grant execute on function public.begin_dispute_sla_refund(uuid, timestamptz, integer, text, text, text, text) to service_role;

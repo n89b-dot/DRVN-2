@@ -1,6 +1,6 @@
 -- The day-10 refund of an unanswered dispute (dispute-sla.ts) reserves its
 -- refund in one locked step that checks the same dispute is still open and
--- still unanswered (20261220090000). A dispute closed, resolved, answered with
+-- still unanswered (20261221090000). A dispute closed, resolved, answered with
 -- an offer, accepted, or turned into a return between the sweep's read and
 -- its refund is not refunded.
 begin;

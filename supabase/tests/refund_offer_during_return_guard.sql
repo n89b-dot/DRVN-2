@@ -1,5 +1,5 @@
 -- No refund offer is made or accepted while a return is under way
--- (20261220110000): the return's own refund settles the case, so a buyer who
+-- (20261221110000): the return's own refund settles the case, so a buyer who
 -- sends the part back is never left with a partial refund instead.
 begin;
 

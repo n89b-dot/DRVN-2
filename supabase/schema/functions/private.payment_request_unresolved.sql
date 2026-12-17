@@ -9,6 +9,6 @@ AS $function$
   select p.provider_reference is null and p.provider_rejected_at is null;
 $function$;
 
-comment on function private.payment_request_unresolved(p public.payment_requests) is 'A payment request still unresolved: no provider reference yet and not definitively refused. Deletion admission, the deletion itself and reconciliation all use it (20261220130000).';
+comment on function private.payment_request_unresolved(p public.payment_requests) is 'A payment request still unresolved: no provider reference yet and not definitively refused. Deletion admission, the deletion itself and reconciliation all use it (20261221130000).';
 
 -- No role is granted execute on private.payment_request_unresolved(p public.payment_requests).

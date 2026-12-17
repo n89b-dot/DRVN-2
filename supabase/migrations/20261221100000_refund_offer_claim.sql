@@ -1,14 +1,25 @@
--- 20261220110000: no refund offer is made or accepted while a return is
--- under way.
+-- 20261221100000: accepting a refund offer claims it and reserves its refund
+-- in one locked step; a claimed offer can't be replaced; a claim whose refund
+-- never started is started again.
 --
--- A seller could offer a partial refund while the buyer was sending the part
--- back; the buyer accepted it, and the return then asked for its full amount
--- against what was left, so the buyer who returned the part got only the
--- partial refund. While a return is under way (private.order_has_active_return)
--- its own refund settles the case: public.guard_order_dispute refuses a new
--- offer and the claim of a standing one, and public.claim_refund_offer says
--- so (code 'return') before reserving anything. Restates one function and one
--- trigger function. Changes no row and drops nothing.
+-- acceptRefund (src/features/commerce/dispute-actions.ts) claimed an offer by
+-- clearing its time, then reserved the refund in a second request. Between
+-- the two the seller could make a new offer and the buyer accept that too:
+-- both refunds went ahead. And a request that stopped between the two left a
+-- claim with no refund, which the day-10 sweep only reported.
+--
+-- public.claim_refund_offer locks the order and, in one transaction, checks
+-- the offer the buyer saw (its time and amount) still stands for this buyer,
+-- is not expired, and no other refund is on its way; reserves the refund
+-- under the offer's request key; and only then claims it. Accepting again
+-- adopts the same refund. public.resume_claimed_refund_offer starts a claim's
+-- refund again when none is on its way and nothing has moved for a while,
+-- under the same request key (the claim's last one, or one made for it).
+-- public.guard_order_dispute now refuses to replace a claimed offer: a new
+-- amount, or the offer standing again while its refund is on its way.
+-- public.claimed_refund_offers_due lists the claims the worker should start.
+-- Adds three functions and restates one trigger function. Changes no row and
+-- drops nothing.
 
 create or replace function public.claim_refund_offer(
   p_order uuid,
@@ -55,11 +66,6 @@ begin
   if o.refund_offer_expires_at is null or o.refund_offer_expires_at <= now() then
     return jsonb_build_object('ok', false, 'ineligible', true, 'code', 'expired', 'error', 'This refund offer has expired.');
   end if;
-  -- A return under way settles the case with its own refund.
-  if private.order_has_active_return(o.id) then
-    return jsonb_build_object('ok', false, 'ineligible', true, 'code', 'return',
-      'error', 'A return is under way on this order.');
-  end if;
   if private.order_refund_in_flight(o.id) then
     return jsonb_build_object('ok', false, 'waiting', true, 'code', 'waiting',
       'error', 'An earlier refund on this order is still being confirmed with the card provider.');
@@ -73,12 +79,85 @@ begin
 end $$;
 
 comment on function public.claim_refund_offer(uuid, uuid, timestamptz, integer, text, text, text, text, text) is
-  'The buyer accepts the refund offer they saw: checked, reserved under its request key and claimed under the order''s lock, in one step; never while a return is under way (20261220100000, 20261220110000).';
+  'The buyer accepts the refund offer they saw: checked, reserved under its request key and claimed under the order''s lock, in one step (20261221100000).';
 
 revoke all on function public.claim_refund_offer(uuid, uuid, timestamptz, integer, text, text, text, text, text) from public, anon, authenticated;
 grant execute on function public.claim_refund_offer(uuid, uuid, timestamptz, integer, text, text, text, text, text) to service_role;
 
--- Restated from 20261220100000 with the return rule added.
+create or replace function public.resume_claimed_refund_offer(
+  p_order uuid,
+  p_reason text,
+  p_requested_by text,
+  p_actor_role text,
+  p_payment_reference text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path to 'public', 'pg_temp'
+as $$
+declare
+  o public.orders;
+  v_key text;
+begin
+  if p_order is null then raise exception 'An order is required' using errcode = '22023'; end if;
+  select * into o from public.orders where id = p_order for update;
+  if not found or o.status <> 'disputed' or o.refund_offered_at is not null or o.refund_offer_cents is null then
+    return jsonb_build_object('ok', false, 'ineligible', true, 'error', 'No accepted refund is waiting to start.');
+  end if;
+  -- Something is on its way, or moved a moment ago (an acceptance finishing,
+  -- or a failed refund the buyer's own request is about to offer again).
+  if private.order_refund_in_flight(o.id)
+     or o.updated_at > now() - interval '2 minutes'
+     or exists (select 1 from public.refund_operations op
+                 where op.order_id = o.id
+                   and greatest(op.created_at, op.updated_at) > now() - interval '10 minutes') then
+    return jsonb_build_object('ok', false, 'waiting', true, 'error', 'The accepted refund may still be starting.');
+  end if;
+  select op.request_key into v_key
+    from public.refund_operations op
+   where op.order_id = o.id and op.request_key like 'offer:' || o.id || ':%'
+   order by op.created_at desc
+   limit 1;
+  v_key := coalesce(v_key, 'offer:' || o.id || ':claimed');
+  return public.begin_request_refund_operation(v_key, o.id, o.refund_offer_cents, p_reason, p_requested_by, p_actor_role,
+    true, 'refund_accepted', p_payment_reference);
+end $$;
+
+comment on function public.resume_claimed_refund_offer(uuid, text, text, text, text) is
+  'Starts again the refund of an accepted (claimed) offer that has none on its way, under the claim''s own request key (20261221100000).';
+
+revoke all on function public.resume_claimed_refund_offer(uuid, text, text, text, text) from public, anon, authenticated;
+grant execute on function public.resume_claimed_refund_offer(uuid, text, text, text, text) to service_role;
+
+create or replace function public.claimed_refund_offers_due(p_limit integer default 10)
+returns table (order_id uuid)
+language sql
+stable
+security definer
+set search_path to 'public', 'pg_temp'
+as $$
+  select o.id
+    from public.orders o
+   where o.status = 'disputed'
+     and o.refund_offered_at is null
+     and o.refund_offer_cents is not null
+     and o.updated_at <= now() - interval '2 minutes'
+     and not private.order_refund_in_flight(o.id)
+     and not exists (select 1 from public.refund_operations op
+                      where op.order_id = o.id
+                        and greatest(op.created_at, op.updated_at) > now() - interval '10 minutes')
+   order by o.updated_at, o.id
+   limit least(greatest(coalesce(p_limit, 10), 1), 50);
+$$;
+
+comment on function public.claimed_refund_offers_due(integer) is
+  'Accepted (claimed) refund offers with no refund on its way and nothing moved for a while: the worker starts each again (resume_claimed_refund_offer) (20261221100000).';
+
+revoke all on function public.claimed_refund_offers_due(integer) from public, anon, authenticated;
+grant execute on function public.claimed_refund_offers_due(integer) to service_role;
+
+-- Restated from 20261111130000 with the claimed-offer rule added.
 CREATE OR REPLACE FUNCTION public.guard_order_dispute()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -116,14 +195,6 @@ begin
        and new.refund_offer_cents is not null
        and old.refund_offer_expires_at <= now() then
       raise exception 'This refund offer has expired' using errcode = '42501';
-    end if;
-    -- While a return is under way its own refund settles the case: no new
-    -- refund offer stands, and none is accepted (claimed).
-    if new.refund_offer_cents is not null
-       and ((new.refund_offered_at is not null and new.refund_offered_at is distinct from old.refund_offered_at)
-            or (old.refund_offered_at is not null and new.refund_offered_at is null))
-       and private.order_has_active_return(new.id) then
-      raise exception 'A return is under way on this order; refund offers wait until it ends' using errcode = '42501';
     end if;
     -- An accepted (claimed) offer is never replaced: not by a new amount,
     -- and not offered again while its refund is on its way. Settling it

@@ -1,4 +1,4 @@
--- No protection return on a part that was never sent (20261220120000): the
+-- No protection return on a part that was never sent (20261221120000): the
 -- buyer can't send back what they never received, and a return under way
 -- holds back the dispute's own refunds.
 begin;

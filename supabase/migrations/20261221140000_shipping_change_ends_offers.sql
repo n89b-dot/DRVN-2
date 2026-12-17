@@ -1,4 +1,4 @@
--- 20261220140000: changing how a listing ships ends its live offers.
+-- 20261221140000: changing how a listing ships ends its live offers.
 --
 -- An offer is made against the way the part ships. Opening one is refused on
 -- a DRVN Shipping listing, but a seller could switch an existing offer's
@@ -28,7 +28,7 @@ alter table public.offers add constraint offers_ended_reason_check check (
 );
 
 comment on column public.offers.ended_reason is
-  'Why DRVN ended the offer rather than one of its parties. listing_withdrawn: the seller withdrew the listing (N77). shipping_changed: the seller changed how the part ships (20261220140000).';
+  'Why DRVN ended the offer rather than one of its parties. listing_withdrawn: the seller withdrew the listing (N77). shipping_changed: the seller changed how the part ships (20261221140000).';
 
 create or replace function private.end_offers_on_shipping_change()
 returns trigger
@@ -69,7 +69,7 @@ end;
 $$;
 
 comment on function private.end_offers_on_shipping_change() is
-  'After listings.shipping_mode changes, ends the listing''s live offers (withdrawn, shipping_changed) and tells each buyer (20261220140000).';
+  'After listings.shipping_mode changes, ends the listing''s live offers (withdrawn, shipping_changed) and tells each buyer (20261221140000).';
 
 revoke all on function private.end_offers_on_shipping_change() from public;
 
@@ -117,7 +117,7 @@ begin
   select l.shipping_cents into v_shipping
   from public.listings l
   where l.id = v_offer.listing_id and l.seller_id = p_seller_id and l.status = 'active';
-  -- Re-checked under the listing lock the caller holds (20261220140000):
+  -- Re-checked under the listing lock the caller holds (20261221140000):
   -- an offer is never accepted on a part that ships with DRVN Shipping,
   -- whose carrier charge an offer can't carry.
   if found and exists (

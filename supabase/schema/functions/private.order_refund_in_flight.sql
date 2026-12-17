@@ -16,6 +16,6 @@ AS $function$
   );
 $function$;
 
-comment on function private.order_refund_in_flight(p_order uuid, p_except_key text) is 'A refund on this order is on its way and not yet in refunded_cents (the operations begin_refund_operation counts as in flight), other than the request p_except_key (20261220090000).';
+comment on function private.order_refund_in_flight(p_order uuid, p_except_key text) is 'A refund on this order is on its way and not yet in refunded_cents (the operations begin_refund_operation counts as in flight), other than the request p_except_key (20261221090000).';
 
 -- No role is granted execute on private.order_refund_in_flight(p_order uuid, p_except_key text).
