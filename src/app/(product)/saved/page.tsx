@@ -387,12 +387,10 @@ export default async function SavedPage({
             {sellerCount > 0 ? (
               <>
                 <AccountRowList
-                  accounts={followedSellers.map((p) => ({
-                    ...p,
-                    // Who they are, never how many parts: a count only where it
-                    // is narrowed to the member's own car.
-                    meta: [p.display_name && p.username ? `@${p.username}` : null, p.profile_type === "shop" ? "Shop" : null].filter(Boolean).join(" · ") || null,
-                  }))}
+                  // Who they are, never how many parts. The list builds the
+                  // line itself (the handle, which ends in "…" before the
+                  // Unfollow, then Shop), so no meta of its own here.
+                  accounts={followedSellers}
                   action={(p) => <RelationshipRemove kind="follow" targetType="profile" targetId={p.id} label="Unfollow" />}
                 />
                 <CursorPagination label="Sellers you follow" {...sectionLinks("followed_seller", sellers)} />
