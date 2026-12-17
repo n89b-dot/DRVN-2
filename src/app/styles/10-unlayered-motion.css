@@ -115,6 +115,15 @@
 html[data-turning] {
   view-transition-name: root;
 }
+/* The new side is drawn live under the line, so a control's own colour
+   change would still be fading as the line passes it (grey words on grey
+   pills). While the theme turns, nothing on the page eases its colour: the
+   side behind the line is already finished (round 9). */
+html[data-turning] *,
+html[data-turning] *::before,
+html[data-turning] *::after {
+  transition: none !important;
+}
 .turnline {
   position: fixed;
   z-index: 999;
