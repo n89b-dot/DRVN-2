@@ -332,7 +332,7 @@ export default async function SavedPage({
         </Statement>
       </PageHead>
 
-      <FilterGroup ariaLabel="Saved or following" segmented as="nav" className="mb-4">
+      <FilterGroup ariaLabel="Saved or following" segmented hug as="nav" className="mb-4">
         <FilterLink href={withParams(tabParams, { tab: undefined, page: undefined })} selected={tab === "saved"}>
           Saved
         </FilterLink>

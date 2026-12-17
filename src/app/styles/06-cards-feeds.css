@@ -628,6 +628,14 @@ a.cartbtn:hover {
     border-radius: var(--radius-pill);
     background: var(--canvas-2);
   }
+  /* FilterGroup `hug`: the pair is as wide as its words, on the left, at
+     every width; its halves stay equal. */
+  .filters--seg.filters--hug {
+    justify-self: start;
+    width: max-content;
+    max-width: 100%;
+    grid-auto-columns: 1fr;
+  }
   .filters--seg .fbtn {
     min-width: 0;
     background: transparent;

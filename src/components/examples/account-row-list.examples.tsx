@@ -60,3 +60,22 @@ export const Plain: Example = {
     </div>
   ),
 };
+
+export const LongHandle: Example = {
+  name: "A long handle ends before the button, on a phone",
+  render: () => (
+    <div className="max-w-[358px]">
+      <AccountRowList
+        accounts={[
+          { id: "member-long", username: "kumarisgarage1797474296809", display_name: "Kumari Silva", avatar_url: null, profile_type: "shop" },
+          { id: "member-long-2", username: "lenatts1797474296809", display_name: "Lena Park", avatar_url: null },
+        ]}
+        action={(account) => (
+          <Button variant="ghost" onClick={() => {}} aria-label={`Unfollow ${account.display_name}`}>
+            Unfollow
+          </Button>
+        )}
+      />
+    </div>
+  ),
+};
