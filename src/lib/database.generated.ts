@@ -8608,7 +8608,10 @@ export type Database = {
         Args: { p_bucket: string; p_path: string; p_token: string }
         Returns: boolean
       }
-      release_payout_deadline_claim: { Args: { p_order: string }; Returns: Json }
+      release_payout_deadline_claim: {
+        Args: { p_order: string }
+        Returns: Json
+      }
       release_refused_admin_refund: {
         Args: { p_actor: string; p_detail: string; p_operation: string }
         Returns: Json
