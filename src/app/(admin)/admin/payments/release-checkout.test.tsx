@@ -82,6 +82,12 @@ describe("releasing a checkout whose payment was never created (Round 9, 11)", (
     expect((release[0] as unknown as { hidden: Record<string, string> }).hidden).toEqual({ recovery_id: CASE });
   });
 
+  it("doesn't offer closing the case while the checkout still holds its parts (review 3)", async () => {
+    renderToStaticMarkup(await AdminPaymentsPage({ searchParams: Promise.resolve({}) }));
+    const close = mocks.dialogs.filter((d) => d.title === "Close recovery case");
+    expect(close.map((d) => (d as unknown as { hidden: Record<string, string> }).hidden.recovery_id)).toEqual(["rec-1"]);
+  });
+
   it("runs as the one audited command, with what staff checked as its reason", async () => {
     const result = await adminReleaseUncreatedPayment(null, form({ recovery_id: CASE, note: "Searched Stripe: no payment" }));
     expect(result).toEqual({ ok: "Nothing was charged: the checkout is closed and its parts are back on sale." });

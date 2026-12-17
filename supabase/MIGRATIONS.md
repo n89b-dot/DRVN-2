@@ -59,6 +59,16 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 | --- | --- |
 | `20261220150000_release_uncreated_payment.sql` | not applied |
 
+## December 20 — a checkout's recovery case closes only once the checkout is settled
+
+`20261220145900_request_recovery_closes_settled.sql`. Adds one function and one trigger. Changes no row and drops nothing. A `request:<operation key>` recovery case stands for a checkout whose payment request is unresolved (no provider reference, not refused), and that request holds the checkout's parts. Staff could close the case as recovered or written off, which left the parts held with no case open. Trigger `request_recovery_closure_guard` (`private.guard_request_recovery_closure`) now refuses the close until the payment is found (the request has its reference) or the checkout was released (`recovery.release_uncreated` refuses the request before closing the case, in one transaction). It holds for the admin command and for a direct write. Other cases close as before. The Payments page offers only "Release checkout" on such a case. `supabase/tests/request_recovery_closure_guard.sql` covers it.
+
+**Order with the app:** either order. The page change only hides a close the database now refuses.
+
+| File | Applied to |
+| --- | --- |
+| `20261220145900_request_recovery_closes_settled.sql` | not applied |
+
 ## December 20 — no protection return while a refund is on its way
 
 `20261220145800_no_return_while_refunding.sql`. Restates one function. Changes no row and drops nothing. `public.create_protection_return` checked the dispute and the part, but not the order's money: a refund already reserved or with the card provider, or an accepted refund offer waiting to start, could be followed by a return on the same order, whose own refund would be a second one. Under the order lock it already takes, it now answers `code: 'refunding'` while `private.order_refund_in_flight` says a refund is on its way or a claimed offer waits to start. A replay of a return already made answers as before. The seller's action and the order page say why. `supabase/tests/return_refund_in_flight_guard.sql` covers it.

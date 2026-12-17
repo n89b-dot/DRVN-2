@@ -1410,6 +1410,7 @@ export type StuckCarryPayout = Pick<
 
 /** The payment request behind an unmapped-request recovery case: what staff
  *  search Stripe for before releasing it (Round 9). */
+/** A checkout's payment request still unresolved: no reference, not refused. */
 export type UnmappedPaymentRequest = { correlationId: string; createdAt: string; totalCents: number | null; orderCount: number };
 
 export type PaymentsOps = {
@@ -1460,7 +1461,12 @@ async function unmappedRequestsFor(a: ReturnType<typeof createAdminClient>, keys
   const found = new Map<string, UnmappedPaymentRequest>();
   if (!wanted.length) return found;
   // rows-bounded: one request per open or recent recovery case listed
-  const { data, error } = await a.from("payment_requests").select("operation_key, correlation_id, created_at, request").in("operation_key", wanted);
+  const { data, error } = await a
+    .from("payment_requests")
+    .select("operation_key, correlation_id, created_at, request")
+    .in("operation_key", wanted)
+    .is("provider_reference", null)
+    .is("provider_rejected_at", null);
   if (error) {
     reportError("[admin] unmapped payment requests could not be read", { error });
     return found;

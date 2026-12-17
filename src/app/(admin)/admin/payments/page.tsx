@@ -214,7 +214,10 @@ export default async function AdminPaymentsPage({
                       fields={[{ kind: "reason", placeholder: "e.g. The payment record was corrected" }]}
                       submitLabel="Retry"
                     />
-                  ) : (
+                  ) : r.paymentRequest ? null : (
+                  // A checkout's case whose payment request is unresolved
+                  // closes only by releasing it (above) or once its payment
+                  // is found; the database refuses any other close.
                   <ActionDialog
                     action={adminResolveRecovery}
                     cannotUndo
