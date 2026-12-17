@@ -62,8 +62,7 @@
   .bar__link {
     font-family: var(--font-sans);
     font-size: var(--text-label);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    font-weight: 500;
     padding: 8px 16px;
     border-radius: var(--r-field);
     color: var(--ink-3);

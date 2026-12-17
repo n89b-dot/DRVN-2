@@ -550,8 +550,6 @@
     font-family: var(--font-sans);
     font-size: var(--text-label);
     font-weight: 500;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
     color: var(--ink-3);
     text-align: left;
     /* A wider gutter than the old 10px: adjacent heads used to fuse into one
@@ -694,8 +692,6 @@
     margin-top: 4px;
     font-family: var(--font-sans);
     font-size: var(--text-label-11);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
     line-height: 1.3;
     white-space: nowrap;
   }
@@ -891,8 +887,7 @@
       content: attr(data-label) " ";
       font-family: var(--font-sans);
       font-size: var(--text-label);
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
+      font-weight: 500;
       color: var(--ink-3);
     }
     /* Stacked, the caret's cell became a stranded one-glyph line above the
@@ -949,7 +944,6 @@
     .ledger--expand tr.ledger__row > .ledger__num::before {
       display: block;
       font-size: var(--text-label-10);
-      letter-spacing: 0.1em;
       margin-bottom: 2px;
     }
     .ledger--expand tr.ledger__row .ledger__figure {
@@ -984,8 +978,7 @@
   .spec td:first-child {
     font-family: var(--font-sans);
     font-size: var(--text-label);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    font-weight: 500;
     color: var(--ink-3);
     width: 40%;
   }
