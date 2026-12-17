@@ -8718,6 +8718,10 @@ export type Database = {
         }
         Returns: Json
       }
+      return_delivery_destination: {
+        Args: { p_return: string; p_shipment: string }
+        Returns: Json
+      }
       resume_claimed_refund_offer: {
         Args: {
           p_actor_role: string

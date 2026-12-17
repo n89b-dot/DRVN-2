@@ -7,7 +7,7 @@ import { reportError } from "@/lib/monitoring";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import type { Shipment, ShipmentStatus } from "@/lib/database.types";
 import type { TrackingState, TrackingSummary } from "./types";
-import { deliveryEvidence, evaluateDeliveryProof } from "./delivery-proof";
+import { deliveryEvidence, evaluateDeliveryProof, matchDestination } from "./delivery-proof";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -258,7 +258,7 @@ export async function applyTrackingSummary(
     } else if (currentShipment.status === "delivered") {
       // The in_transit hop may never have been seen (final-scan-only carriers).
       await markReturnInTransit(admin, currentShipment.return_id);
-      await markReturnDelivered(admin, currentShipment.return_id, summary);
+      await markReturnDelivered(admin, currentShipment.return_id, currentShipment.id, summary);
     }
   }
 
@@ -366,9 +366,28 @@ async function markReturnInTransit(admin: Admin, returnId: string): Promise<bool
   return false;
 }
 
+/** Where a return was to go, and whether this parcel travels on a label DRVN
+ *  issued for it (return_delivery_destination, 20261221250000). */
+async function returnDestination(
+  admin: Admin,
+  returnId: string,
+  shipmentId: string
+): Promise<{ postalCode: string | null; city: string | null; country: string | null; drvnLabel: boolean }> {
+  const { data, error } = await admin.rpc("return_delivery_destination", { p_return: returnId, p_shipment: shipmentId });
+  if (error) persistenceFailure("return destination could not be read", { returnId, error });
+  const row = (data ?? {}) as { postal_code?: string | null; city?: string | null; country?: string | null; drvn_label?: boolean };
+  return {
+    postalCode: row.postal_code ?? null,
+    city: row.city ?? null,
+    country: row.country ?? null,
+    drvnLabel: row.drvn_label === true,
+  };
+}
+
 async function markReturnDelivered(
   admin: Admin,
   returnId: string,
+  shipmentId: string,
   summary: TrackingSummary
 ): Promise<boolean> {
   const { data: ret, error: readError } = await admin
@@ -380,13 +399,21 @@ async function markReturnDelivered(
 
   let status: string = ret.status;
   if (status === "in_transit") {
-    // Round 9: only a delivery this return's tracking leads up to starts the
-    // seller's inspection clock, and from now, when DRVN learned of it.
+    // Round 9: only a delivery tied to this return (delivered where it was to
+    // go, or on DRVN's own label for it) that its tracking leads up to starts
+    // the seller's inspection clock, and from now, when DRVN learned of it.
+    const destination = await returnDestination(admin, returnId, shipmentId);
     const verdict = returnDeliveryVerdict({
       openedAt: ret.created_at,
       deliveredAt: summary.deliveredAt ?? summary.events.find((event) => event.state === "delivered")?.occurredAt ?? null,
       events: summary.events,
       now: new Date(),
+      destination: matchDestination(deliveryEvidence(summary), {
+        shipPostcode: destination.postalCode,
+        shipCity: destination.city,
+        shipCountry: destination.country,
+      }),
+      onDrvnLabel: destination.drvnLabel,
     });
     if (!verdict.verified) {
       await sendReturnDeliveryToReview(admin, returnId, ret.order_id);
@@ -427,7 +454,7 @@ async function sendReturnDeliveryToReview(admin: Admin, returnId: string, orderI
       order_id: orderId,
       status: "open",
       priority: "high",
-      summary: "Return delivery to check: the carrier says delivered, but its tracking doesn't show this return's parcel moving.",
+      summary: "Return delivery to check: the carrier says delivered, but it can't be tied to this return's parcel.",
       resolved_at: null,
     },
     { onConflict: "order_id" }
@@ -436,7 +463,7 @@ async function sendReturnDeliveryToReview(admin: Admin, returnId: string, orderI
   await sendAdminAlert({
     kind: "return_delivery_unverified",
     title: "A return's delivery needs checking before it counts",
-    detail: "The carrier reported the return parcel delivered, but its tracking shows no movement after the return was opened. The return stays in transit until the seller confirms receipt or staff decide.",
+    detail: "The carrier reported the return parcel delivered, but it can't be tied to this return: no destination matching the seller's return address and no DRVN label, or no movement after the return was opened. The return stays in transit until the seller confirms receipt or staff decide.",
     orderId,
     dedupKey: `return_delivery_unverified:${returnId}`,
   });

@@ -9,6 +9,14 @@ import { returnDeliveryVerdict, SELLER_INSPECT_HOURS } from "./return-policy";
 const OPENED = "2026-12-10T12:00:00.000Z";
 const NOW = new Date("2026-12-20T09:00:00.000Z");
 const scan = (state: string, occurredAt: string) => ({ state, occurredAt });
+/** Delivered where this return was to go (the timing checks below). */
+const TIED = { destination: "postcode" as const, onDrvnLabel: false };
+const MOVED = {
+  openedAt: OPENED,
+  deliveredAt: "2026-12-14T10:00:00.000Z",
+  events: [scan("in_transit", "2026-12-12T08:00:00.000Z"), scan("delivered", "2026-12-14T10:00:00.000Z")],
+  now: NOW,
+};
 
 describe("a return's delivery (Round 9, 1)", () => {
   it("counts when the parcel moved after the return was opened, with 48 hours from now", () => {
@@ -17,6 +25,7 @@ describe("a return's delivery (Round 9, 1)", () => {
       deliveredAt: "2026-12-14T10:00:00.000Z",
       events: [scan("in_transit", "2026-12-12T08:00:00.000Z"), scan("delivered", "2026-12-14T10:00:00.000Z")],
       now: NOW,
+      ...TIED,
     });
     expect(verdict).toEqual({
       verified: true,
@@ -31,6 +40,7 @@ describe("a return's delivery (Round 9, 1)", () => {
       deliveredAt: "2026-12-14T10:00:00.000Z",
       events: [scan("delivered", "2026-12-14T10:00:00.000Z")],
       now: NOW,
+      ...TIED,
     });
     expect(verdict.verified).toBe(false);
   });
@@ -41,6 +51,7 @@ describe("a return's delivery (Round 9, 1)", () => {
       deliveredAt: "2026-12-09T10:00:00.000Z",
       events: [scan("in_transit", "2026-12-08T08:00:00.000Z"), scan("delivered", "2026-12-09T10:00:00.000Z")],
       now: NOW,
+      ...TIED,
     });
     expect(verdict.verified).toBe(false);
   });
@@ -51,6 +62,7 @@ describe("a return's delivery (Round 9, 1)", () => {
       deliveredAt: "2026-12-11T10:00:00.000Z",
       events: [scan("in_transit", "2026-12-12T08:00:00.000Z")],
       now: NOW,
+      ...TIED,
     });
     expect(verdict.verified).toBe(false);
   });
@@ -61,7 +73,33 @@ describe("a return's delivery (Round 9, 1)", () => {
       deliveredAt: null,
       events: [scan("in_transit", "2026-12-12T08:00:00.000Z")],
       now: NOW,
+      ...TIED,
     });
     expect(verdict.verified).toBe(false);
+  });
+});
+
+describe("timing alone is not proof (Round 9, A2 2)", () => {
+  it("goes to review when the tracker doesn't say where it was delivered", () => {
+    expect(returnDeliveryVerdict({ ...MOVED, destination: "missing", onDrvnLabel: false }).verified).toBe(false);
+  });
+
+  it("goes to review when it was delivered somewhere else", () => {
+    expect(returnDeliveryVerdict({ ...MOVED, destination: "mismatch", onDrvnLabel: false }).verified).toBe(false);
+  });
+
+  it("counts by city when the carrier gives no postcode", () => {
+    expect(returnDeliveryVerdict({ ...MOVED, destination: "city", onDrvnLabel: false }).verified).toBe(true);
+  });
+
+  it("counts on a label DRVN issued for this return, with no destination reported", () => {
+    expect(returnDeliveryVerdict({ ...MOVED, destination: "missing", onDrvnLabel: true }).verified).toBe(true);
+  });
+
+  it("still needs the movement on a DRVN label", () => {
+    expect(
+      returnDeliveryVerdict({ ...MOVED, events: [scan("delivered", "2026-12-14T10:00:00.000Z")], destination: "postcode", onDrvnLabel: true })
+        .verified
+    ).toBe(false);
   });
 });

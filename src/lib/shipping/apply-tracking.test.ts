@@ -34,6 +34,8 @@ function adminWithMoves(moves: QueryResult[], ...results: QueryResult[]) {
   const answers = [...moves];
   const admin = {
     proof: proofRecorded,
+    // Where a return was to go, and whether it travels on DRVN's own label.
+    destination: { data: { postal_code: "89501", city: "Reno", country: "US", drvn_label: false }, error: null } as QueryResult,
     from: vi.fn(() => {
       const next = builders.shift();
       if (!next) throw new Error("Unexpected database query");
@@ -41,6 +43,7 @@ function adminWithMoves(moves: QueryResult[], ...results: QueryResult[]) {
     }),
     rpc: vi.fn(async (...call: [name: string, args?: unknown]): Promise<QueryResult> => {
       const [name] = call;
+      if (name === "return_delivery_destination") return admin.destination;
       if (!ORDER_MOVES.includes(name)) return admin.proof;
       const next = answers.shift();
       if (!next) throw new Error(`Unexpected call of ${name}`);
@@ -170,6 +173,51 @@ describe("a return's delivery starts the inspection clock only when it is this r
     expect(alertMocks.sendAdminAlert).toHaveBeenCalledWith(
       expect.objectContaining({ kind: "return_delivery_unverified", dedupKey: "return_delivery_unverified:return_1" })
     );
+  });
+
+  it("asks staff to check a parcel delivered somewhere other than where the return was to go (Round 9, A2 2)", async () => {
+    const admin = adminWith(
+      { data: null, error: { code: "23505" } },
+      { data: null, error: { code: "23505" } },
+      { data: null, error: null },
+      { data: { status: "in_transit" }, error: null },
+      { data: RETURN_OPENED, error: null },
+      { data: null, error: null }
+    );
+    admin.destination = { data: { postal_code: "10001", city: "New York", country: "US", drvn_label: false }, error: null };
+    await applyTrackingSummary(admin as never, shipment({ direction: "return", return_id: "return_1" }), summary({ events: MOVED_THEN_DELIVERED }));
+    expect((admin.from.mock.calls[5] as unknown[])[0]).toBe("ops_cases");
+    expect(admin.rpc).toHaveBeenCalledWith("return_delivery_destination", { p_return: "return_1", p_shipment: "shipment_1" });
+    expect(alertMocks.sendAdminAlert).toHaveBeenCalledWith(expect.objectContaining({ kind: "return_delivery_unverified" }));
+  });
+
+  it("asks staff to check a parcel whose tracker says nowhere, unless it travels on DRVN's label (Round 9, A2 2)", async () => {
+    const noPlace = MOVED_THEN_DELIVERED.map((event) => ({ ...event, city: null }));
+    const reviewed = adminWith(
+      { data: null, error: { code: "23505" } },
+      { data: null, error: { code: "23505" } },
+      { data: null, error: null },
+      { data: { status: "in_transit" }, error: null },
+      { data: RETURN_OPENED, error: null },
+      { data: null, error: null }
+    );
+    await applyTrackingSummary(reviewed as never, shipment({ direction: "return", return_id: "return_1" }), summary({ events: noPlace as never }));
+    expect((reviewed.from.mock.calls[5] as unknown[])[0]).toBe("ops_cases");
+
+    vi.clearAllMocks();
+    const labelled = adminWith(
+      { data: null, error: { code: "23505" } },
+      { data: null, error: { code: "23505" } },
+      { data: null, error: null },
+      { data: { status: "in_transit" }, error: null },
+      { data: RETURN_OPENED, error: null },
+      { data: { id: "return_1" }, error: null }
+    );
+    labelled.destination = { data: { postal_code: "89501", city: "Reno", country: "US", drvn_label: true }, error: null };
+    await applyTrackingSummary(labelled as never, shipment({ direction: "return", return_id: "return_1" }), summary({ events: noPlace as never }));
+    const written = (labelled.from.mock.results[5].value.update as ReturnType<typeof vi.fn>).mock.calls[0][0];
+    expect(written.status).toBe("delivered");
+    expect(alertMocks.sendAdminAlert).not.toHaveBeenCalled();
   });
 
   it("asks staff to check a parcel that moved only before the return was opened", async () => {

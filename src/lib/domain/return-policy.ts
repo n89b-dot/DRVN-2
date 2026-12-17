@@ -42,20 +42,29 @@ export type ReturnDeliveryVerdict =
 
 /**
  * Whether a carrier's "delivered" for a return parcel is this return's part
- * coming back (Round 9). It counts only when the tracking shows movement
- * after the return was opened and the delivery is not dated before that
- * movement; anything else (a final scan alone, a parcel that moved before
- * the return existed, no opening time) goes to staff review, and the
- * seller can still confirm receipt by hand. When it counts, the seller's
- * inspection clock runs from `now`, when DRVN learned of it, never from the
- * carrier's older date: a late report can't leave the seller no time.
+ * coming back (Round 9). Timing alone is not proof: it counts only when the
+ * parcel is tied to this return, by the tracker's own destination matching
+ * where the return was to go (postcode, else city) or by travelling on a
+ * label DRVN issued for it, AND the tracking shows movement after the return
+ * was opened with the delivery not dated before that movement. Anything else
+ * (no destination, another destination, a final scan alone, a parcel that
+ * moved before the return existed, no opening time) goes to staff review,
+ * and the seller can still confirm receipt by hand. When it counts, the
+ * seller's inspection clock runs from `now`, when DRVN learned of it, never
+ * from the carrier's older date: a late report can't leave the seller no time.
  */
 export function returnDeliveryVerdict(input: {
   openedAt: string | null;
   deliveredAt: string | null;
   events: ReadonlyArray<{ state: string; occurredAt: string }>;
   now: Date;
+  /** The tracker's destination against where the return was to go. */
+  destination: "postcode" | "city" | "mismatch" | "missing";
+  /** The parcel travels on a label DRVN issued for this return. */
+  onDrvnLabel: boolean;
 }): ReturnDeliveryVerdict {
+  const tied = input.onDrvnLabel || input.destination === "postcode" || input.destination === "city";
+  if (!tied) return { verified: false };
   const opened = input.openedAt ? Date.parse(input.openedAt) : NaN;
   if (!Number.isFinite(opened)) return { verified: false };
   const movedAt = input.events

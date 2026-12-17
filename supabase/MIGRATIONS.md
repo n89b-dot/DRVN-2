@@ -49,6 +49,25 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 21 — a return counts as delivered only when the parcel is tied to it
+
+`20261221250000_return_delivery_destination.sql`. Adds one function. Changes no row.
+
+The tracking pass used to count a carrier's "delivered" for a return when the scans came after the return was opened. Timing alone is not proof. A return now counts as delivered on its own only when the parcel is tied to it, in one of two ways:
+
+- the tracker's own destination matches where the return was to go: the seller's return address, else their ship-from address, matched by postcode, else city;
+- the parcel travels on a label DRVN issued for that return.
+
+The movement-after-opening check still applies as well. No destination reported, or a different one, goes to staff review, and the seller can still confirm receipt by hand.
+
+`return_delivery_destination` gives the address to compare against and says whether the label is DRVN's. Only the server can call it. `supabase/tests/return_delivery_destination_guard.sql` covers it.
+
+**Order with the app:** migration first. The tracking pass calls the function.
+
+| File | Applied to |
+| --- | --- |
+| `20261221250000_return_delivery_destination.sql` | not applied |
+
 ## December 21 — a return and a staff refund never add up to more than the order
 
 `20261221240000_return_refund_cap.sql`. Adds one function and restates five. Changes no row.
