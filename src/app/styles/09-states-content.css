@@ -2440,10 +2440,16 @@
     display: block;
     height: 1em; /* size */
   }
+  /* A digit's window shows one figure of its strip. The tight letter
+     spacing makes the box narrower than a figure's ink, so the window
+     reaches 0.1em past it on the right (and gives that back to the next
+     digit), or every 0 loses its right edge. */
   .readout__d {
     display: block;
     height: 1em; /* size */
     overflow: hidden;
+    padding-right: 0.1em;
+    margin-right: -0.1em;
   }
   .readout__strip {
     display: block;
