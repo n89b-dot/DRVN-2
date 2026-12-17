@@ -173,7 +173,8 @@ const SHOTS: Shot[] = [
     h1: /Every part\s*you've listed\./,
     then: async (page) => {
       const main = page.getByRole("main");
-      await expect(main.getByText("1 question to answer")).toBeVisible();
+      // The alert's own heading: the questioned row says the same words in its facts.
+      await expect(main.getByRole("heading", { name: "1 question to answer" })).toBeVisible();
       for (const word of ["Under offer", "Live", "Draft", "Paused", "Withdrawn", "Reserved", "Removed by DRVN", "Sold"]) {
         await expect(main.getByRole("listitem").getByText(word, { exact: true }).first()).toBeVisible();
       }
@@ -329,7 +330,7 @@ test("selling pictures: Payouts and My listings in every state, at 390 and 1440,
         if (shot.account) await admin.from("profiles").update(shot.account).eq("id", users.seller).throwOnError();
         if (shot.server) at = await serverFor(shot.server);
       } catch (error) {
-        failures.push(`${shot.name}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
+        failures.push(`${shot.name}: ${error instanceof Error ? error.message : String(error)}`);
         continue;
       }
       for (const theme of ["light", "dark"] as const) {
@@ -353,7 +354,7 @@ test("selling pictures: Payouts and My listings in every state, at 390 and 1440,
             await page.screenshot({ path: file, animations: "disabled" });
             await testInfo.attach(`${shot.name}, ${width}px, ${theme}`, { path: file, contentType: "image/png" });
           } catch (error) {
-            failures.push(`${shot.name} at ${width}px, ${theme}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
+            failures.push(`${shot.name} at ${width}px, ${theme}: ${error instanceof Error ? error.message : String(error)}`);
           } finally {
             await context.close();
           }

@@ -35,7 +35,7 @@ function said<T>(action: (previous: T, data: FormData) => Promise<T>) {
  * Reserved, sold and removed listings have no More: their order, or
  * moderation, decides them.
  */
-export function ListingMore({ id, title, status, hasOffers }: { id: string; title: string; status: string; hasOffers: boolean }) {
+export function ListingMore({ id, title, status, hasOffers }: { id: string; title: string; status: string; hasOffers: boolean | null }) {
   const [asking, setAsking] = useState<"sold" | "withdraw" | "delete" | null>(null);
   const [changed, change, changing] = useActionState(said(setListingStatus), null);
   const [withdrawn, withdraw, withdrawing] = useActionState(said(withdrawListing), null);
@@ -58,7 +58,8 @@ export function ListingMore({ id, title, status, hasOffers }: { id: string; titl
     items.push({ key: "sold", label: "Mark sold", hint: "Sold off DRVN — this can't be undone", onSelect: () => setAsking("sold") });
     items.push({ key: "withdraw", label: "Withdraw", hint: "Ends its offers and tells the buyers", onSelect: () => setAsking("withdraw") });
   }
-  if (!hasOffers) items.push({ key: "delete", label: "Delete", hint: "Only while nobody has made an offer", onSelect: () => setAsking("delete") });
+  // Offers unread (null): kept as having offers, so Delete never shows wrongly.
+  if (hasOffers === false) items.push({ key: "delete", label: "Delete", hint: "Only while nobody has made an offer", onSelect: () => setAsking("delete") });
 
   const close = (open: boolean) => {
     if (!open) setAsking(null);

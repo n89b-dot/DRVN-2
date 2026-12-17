@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
@@ -53,5 +55,24 @@ describe("Stepper side by side, and a stop (7.1a)", () => {
 
   it("stays a list by default", () => {
     expect(renderToStaticMarkup(<Stepper steps={[{ label: "One" }]} />)).not.toContain("steps--row");
+  });
+});
+
+describe("Stepper side by side on a phone (7.1c)", () => {
+  const css = (name: string) => readFileSync(join(process.cwd(), "src/app/styles", name), "utf8");
+
+  it("keeps the mark over the name: the phone's list layout skips the row", () => {
+    // 11-responsive is unlayered, so a bare `.step` there beat the row's own
+    // layout and set the number beside a quarter-width name.
+    expect(css("11-responsive.css")).not.toMatch(/^\s*\.step\s*\{/m);
+    expect(css("11-responsive.css")).toContain(".steps:not(.steps--row) > .step {");
+  });
+
+  it("never breaks a step's name inside a word", () => {
+    const row = css("09-states-content.css").match(/\.steps--row \.step__t \{[^}]*\}/)?.[0] ?? "";
+    expect(row).not.toContain("anywhere");
+    expect(row).toContain("overflow-wrap: normal");
+    // A column is at least its longest word wide.
+    expect(css("09-states-content.css")).toContain("grid-auto-columns: minmax(min-content, 1fr)");
   });
 });

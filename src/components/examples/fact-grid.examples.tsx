@@ -46,7 +46,7 @@ export const Figures: Example = {
       label="Where it all stands"
       facts={[
         { label: "Clearing", value: "$8,325.00" },
-        { label: "Available", value: "$0.00" },
+        { label: "Cleared", value: "$0.00" },
         { label: "On hold", value: "$576.00" },
         { label: "Paid out", value: "$7,830.00" },
       ]}

@@ -17,6 +17,7 @@ import {
   PageHead,
   Pagination,
   RowList,
+  ScrollActiveIntoView,
   SellingNav,
 } from "@/components/ui";
 import type { SellerListingStat, SellerRegisterTally } from "@/lib/database.types";
@@ -27,7 +28,7 @@ import { VIEWER_TZ_COOKIE, validTimeZone } from "@/lib/viewer-timezone";
 import { reportError } from "@/lib/monitoring";
 
 import { ListingMore } from "./listing-more";
-import { listingFacts, listingState, type ListingRowData } from "./listing-view";
+import { listingFacts, listingState, questionAlert, type Asked, type ListingRowData } from "./listing-view";
 
 export const metadata = { title: "My listings - DRVN" };
 
@@ -191,9 +192,9 @@ export default async function SellerListingsPage({
       watchers: s.watch_count ?? 0,
       topOffer: s.top_offer_cents !== null ? { cents: s.top_offer_cents, buyer: top ? buyerName(top.buyer_id) : "a buyer" } : null,
       expiresAt: s.soonest_offer_expiry,
-      hasOffers: mine.length > 0,
+      hasOffers: offersRes.error ? null : mine.length > 0,
       unansweredQuestions: s.unanswered_questions ?? 0,
-      sale: saleByListing.get(s.id) ?? null,
+      sale: salesRes.error ? "unread" : (saleByListing.get(s.id) ?? null),
     };
   });
 
@@ -215,8 +216,11 @@ export default async function SellerListingsPage({
     return q ? `/listings?${q}` : "/listings";
   };
 
-  // The question alert names the part when one listing on the page waits.
-  const asked = rows.filter((r) => r.unansweredQuestions > 0);
+  // The listings with questions waiting: this page's, and when some wait
+  // elsewhere (another filter or page), the newest the seller was asked.
+  let asked: Asked[] = rows.filter((r) => r.unansweredQuestions > 0).map((r) => ({ id: r.id, title: r.title, count: r.unansweredQuestions }));
+  if (openQuestions > asked.reduce((n, a) => n + a.count, 0)) asked = await questionsWaiting(supabase, user.id, asked);
+  const alert = questionAlert(openQuestions, asked);
   const nothingYet = !failed && register === "all" && rows.length === 0;
 
   return (
@@ -224,14 +228,9 @@ export default async function SellerListingsPage({
       <SellingNav current="listings" />
       <PageHead reveal task eyebrow="My listings" title={<>Every part</>} mark="you've listed." />
 
-      {openQuestions > 0 && (
-        <Alert
-          ico="?"
-          title={`${openQuestions} question${openQuestions === 1 ? "" : "s"} to answer`}
-          className="mb-4"
-          after={asked.length > 0 ? <ButtonLink href={`/listings/${asked[0].id}`}>{openQuestions === 1 ? "Answer it" : "Answer them"}</ButtonLink> : undefined}
-        >
-          {asked.length === 1 ? `A buyer asked about the ${asked[0].title}.` : "Buyers asked about your listings."}
+      {alert && (
+        <Alert ico="?" title={`${openQuestions} question${openQuestions === 1 ? "" : "s"} to answer`} className="mb-4" after={<ButtonLink href={alert.href}>{alert.button}</ButtonLink>}>
+          {alert.words}
         </Alert>
       )}
 
@@ -266,8 +265,11 @@ export default async function SellerListingsPage({
         </Block>
       ) : (
         <Block as="section" aria-label="Your listings">
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
-            <FilterGroup ariaLabel="Filter listings by state" scroll className="min-w-0 flex-1">
+          {/* The chips take the row; on a phone Sort drops to its own line under them. */}
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <FilterGroup ariaLabel="Filter listings by state" scroll className="min-w-0 flex-1 max-md:basis-full">
+              {/* On a phone the chosen filter can be off the edge: bring it into view. */}
+              <ScrollActiveIntoView />
               {chips.map((r) => (
                 <FilterLink selected={r.key === register} aria-current={r.key === register ? "page" : undefined} key={r.key} href={href({ register: r.key })} scroll={false}>
                   {r.label}
@@ -280,6 +282,7 @@ export default async function SellerListingsPage({
                 label={`Sorted by ${SORTS.find((s) => s.key === sort)!.label}. Change the order`}
                 opener={SORTS.find((s) => s.key === sort)!.label}
                 chevron
+                pill
                 form="choice"
                 chosen={sort}
                 items={SORTS.map((s) => ({ key: s.key, label: s.label, href: href({ sort: s.key }) }))}
@@ -292,7 +295,7 @@ export default async function SellerListingsPage({
               No listings match this filter right now.
             </EmptyState>
           ) : (
-            <RowList>
+            <RowList as="ul">
               {rows.map((row) => (
                 <ListingRow key={row.id} row={row} now={nowMs} timeZone={timeZone} />
               ))}
@@ -306,6 +309,41 @@ export default async function SellerListingsPage({
       <Foot left="DRVN — your listings" right={<Link href="/sell/import">Import a listing →</Link>} />
     </PageFrame>
   );
+}
+
+/** The seller's listings with questions waiting, from their newest 50
+ *  questions, added to those already on the page. A failed read keeps what
+ *  the page knows. */
+async function questionsWaiting(supabase: Awaited<ReturnType<typeof getPageClient>>, seller: string, known: Asked[]): Promise<Asked[]> {
+  const { data: roots, error } = await supabase
+    .from("listing_questions")
+    .select("id, listing_id, listings!inner(seller_id, title)")
+    .eq("listings.seller_id", seller)
+    .is("parent_id", null)
+    .order("created_at", { ascending: false })
+    .limit(50);
+  if (error) reportError("[listings] questions failed to load", error);
+  if (error || !roots?.length) return known;
+  const { data: replies, error: repliesError } = await supabase
+    .from("listing_questions")
+    .select("parent_id")
+    .in("parent_id", roots.map((q) => q.id))
+    .limit(500);
+  if (repliesError) {
+    reportError("[listings] answers failed to load", repliesError);
+    return known;
+  }
+  const answered = new Set((replies ?? []).map((r) => r.parent_id));
+  const byListing = new Map(known.map((a) => [a.id, { ...a }]));
+  const seen = new Set(known.map((a) => a.id));
+  for (const q of roots) {
+    if (answered.has(q.id) || seen.has(q.listing_id)) continue;
+    const listing = Array.isArray(q.listings) ? q.listings[0] : q.listings;
+    const entry = byListing.get(q.listing_id) ?? { id: q.listing_id, title: listing?.title ?? "", count: 0 };
+    entry.count += 1;
+    byListing.set(q.listing_id, entry);
+  }
+  return [...byListing.values()];
 }
 
 function ListingRow({ row, now, timeZone }: { row: ListingRowData; now: number; timeZone: string }) {
@@ -324,7 +362,7 @@ function ListingRow({ row, now, timeZone }: { row: ListingRowData; now: number; 
         Edit
       </ButtonLink>
     ) : null,
-    row.status === "sold" && row.sale ? (
+    row.status === "sold" && row.sale && row.sale !== "unread" ? (
       <ButtonLink key="order" href={`/orders/${row.sale.orderId}`}>
         See the order
       </ButtonLink>
@@ -363,13 +401,8 @@ function ListingRow({ row, now, timeZone }: { row: ListingRowData; now: number; 
           </span>
         </>
       }
-    >
-      {(buttons.length > 0 || more) && (
-        <span className="mt-3 flex flex-wrap items-center gap-2">
-          {buttons}
-          {more && <ListingMore id={row.id} title={row.title} status={row.status} hasOffers={row.hasOffers} />}
-        </span>
-      )}
-    </ObjectRow>
+      below={buttons.length > 0 ? buttons : undefined}
+      more={more ? <ListingMore id={row.id} title={row.title} status={row.status} hasOffers={row.hasOffers} /> : undefined}
+    />
   );
 }
