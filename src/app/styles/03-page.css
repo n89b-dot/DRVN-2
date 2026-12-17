@@ -109,6 +109,12 @@
   .crumbs + .pagehead :is(h1, .pagehead__title) {
     margin-top: 0;
   }
+  /* A segmented pair straight under the head (Saved · Following) is the
+     head's last line: it sits the pair's own 24px under the title, as
+     drawn, not that plus the head's runway (about 60px). */
+  .pagehead:has(+ .filters--seg) {
+    padding-bottom: 0;
+  }
   .pagehead--task .sub {
     font-size: var(--text-body-15);
     max-width: 60ch;

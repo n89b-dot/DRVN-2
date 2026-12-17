@@ -31,6 +31,9 @@
   /* Dialog close — a quiet word in the panel's top-right corner. */
   .dialogbox {
     position: relative;
+    /* A dialog sits where its trigger is (a SettingRow's control is aligned
+       right): it sets its own alignment, so it reads the same anywhere. */
+    text-align: start;
   }
   /* Close — the quiet pill in the panel's top-right corner. */
   .dialogbox__close {

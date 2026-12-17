@@ -33,15 +33,21 @@ export function AccountRowList({
     <div className="rowlist">
       {accounts.map((account) => {
         const name = account.display_name ?? (account.username ? `@${account.username}` : "Account");
+        // The handle is one unbreakable word: it ends in an ellipsis before
+        // the row's button rather than running under it. The rest of the
+        // line wraps as words do.
+        const handle = account.display_name && account.username ? `@${account.username}` : null;
+        const rest = [account.profile_type === "shop" ? "Shop" : null, account.headline].filter(Boolean).join(" · ");
         const meta =
           account.meta ??
-          [
-            account.display_name && account.username ? `@${account.username}` : null,
-            account.profile_type === "shop" ? "Shop" : null,
-            account.headline,
-          ]
-            .filter(Boolean)
-            .join(" · ");
+          (handle ? (
+            <>
+              <span className="trunc inline-block max-w-full align-bottom">{handle}</span>
+              {rest ? ` · ${rest}` : null}
+            </>
+          ) : (
+            rest || null
+          ));
         return (
           <ObjectRow
             key={account.id}

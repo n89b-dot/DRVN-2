@@ -1,10 +1,12 @@
 import "server-only";
 
-import type { EmailMessage, EmailTransport } from "@/lib/email/send";
-import { money } from "@/lib/format";
+import type { EmailTransport } from "@/lib/email/send";
 import { listingRowsQuery } from "@/lib/marketplace/query";
 import { readSavedSearch } from "@/lib/marketplace/saved-search";
-import { listingHref, marketplaceHref } from "@/lib/marketplace/state";
+import { digestItemIds, renderDigest } from "@/lib/email/digest-message";
+import { PUBLIC_COPY_PREFIX } from "@/lib/media-public-copies";
+import { signedPhotoObject, storageOrigin } from "@/lib/photo-urls";
+import { marketplaceHref } from "@/lib/marketplace/state";
 import { reportError } from "@/lib/monitoring";
 import type { createAdminClient } from "@/lib/supabase/admin";
 
@@ -183,8 +185,9 @@ export async function sendDigests(
 
 async function sendOne(admin: Admin, transport: EmailTransport, origin: string, digest: ClaimedDigest, tally: SendTally) {
   tally.claimed += 1;
+  const photos = await digestPhotos(admin, digestItemIds(digest.items));
   const outcome = await transport
-    .send({ to: digest.recipient, ...renderDigest(digest, origin), idempotencyKey: `saved-search-digest/${digest.digest_id}` })
+    .send({ to: digest.recipient, ...renderDigest(digest, origin, photos), idempotencyKey: `saved-search-digest/${digest.digest_id}` })
     .catch((cause: unknown) => ({ status: "retry" as const, reason: cause instanceof Error ? cause.message : "send threw" }));
   const { data: status, error: completeError } = await admin.rpc("complete_saved_search_digest", {
     p_id: digest.digest_id,
@@ -207,62 +210,41 @@ async function sendOne(admin: Admin, transport: EmailTransport, origin: string, 
   }
 }
 
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-}
+export { renderDigest };
 
-function readItems(value: unknown): DigestItem[] {
-  if (!Array.isArray(value)) return [];
-  return value.flatMap((item) => {
-    if (!item || typeof item !== "object") return [];
-    const { id, title, price_cents } = item as Record<string, unknown>;
-    if (typeof id !== "string" || typeof title !== "string") return [];
-    return [{ id, title, price_cents: typeof price_cents === "number" ? price_cents : null }];
-  });
-}
-
-/** One digest as an email. Content was frozen at admission, so every retry
- *  renders the same message. */
-export function renderDigest(
-  digest: Pick<ClaimedDigest, "search_name" | "href" | "match_count" | "items">,
-  origin: string,
-): Omit<EmailMessage, "to" | "idempotencyKey"> {
-  const items = readItems(digest.items);
-  const name = digest.search_name;
-  const subject = digest.match_count === 1 && items[0]
-    ? `New match for ${name}: ${items[0].title}`
-    : `${digest.match_count} new parts match ${name}`;
-  const lines = items.map((item) => ({
-    title: item.title,
-    price: item.price_cents === null ? null : money.format(item.price_cents / 100),
-    url: origin + listingHref(item.id),
-  }));
-  const more = digest.match_count - items.length;
-  const all = origin + digest.href;
-  const settings = `${origin}/settings/notifications`;
-  const saved = `${origin}/saved`;
-  const footer = "You get at most one email a day for each saved search with alerts on.";
-
-  const text = [
-    `New parts matching ${name} since our last email:`,
-    "",
-    ...lines.map((line) => `- ${line.title}${line.price ? ` (${line.price})` : ""}\n  ${line.url}`),
-    ...(more > 0 ? ["", `And ${more} more.`] : []),
-    "",
-    `See them all: ${all}`,
-    "",
-    footer,
-    `Stop these emails: ${settings}`,
-    `Turn off alerts for this search: ${saved}`,
-  ].join("\n");
-
-  const html = [
-    `<p>New parts matching <strong>${escapeHtml(name)}</strong> since our last email:</p>`,
-    `<ul>${lines.map((line) => `<li><a href="${escapeHtml(line.url)}">${escapeHtml(line.title)}</a>${line.price ? ` (${escapeHtml(line.price)})` : ""}</li>`).join("")}</ul>`,
-    more > 0 ? `<p>And ${more} more.</p>` : "",
-    `<p><a href="${escapeHtml(all)}">See them all</a></p>`,
-    `<p><small>${footer} <a href="${escapeHtml(settings)}">Stop these emails</a> · <a href="${escapeHtml(saved)}">Turn off alerts for this search</a></small></p>`,
-  ].join("");
-
-  return { subject, text, html };
+/**
+ * Each part's first photo as its public copy (20261124220000), by listing id.
+ * Only a copy that is live goes in an email: its address never changes, so
+ * the photo still opens long after a signed link would have run out, and it
+ * exists only while the part is shown publicly. A part with no live copy, or
+ * any read that fails, gets no photo; the email goes either way.
+ */
+export async function digestPhotos(admin: Admin, ids: string[]): Promise<Map<string, string>> {
+  const photos = new Map<string, string>();
+  const origin = storageOrigin();
+  if (!ids.length || !origin) return photos;
+  try {
+    const { data: images, error } = await admin
+      .from("listing_images").select("listing_id, url, position")
+      .in("listing_id", ids).order("position").limit(ids.length * 12);
+    if (error || !images) return photos;
+    const first = new Map<string, string>();
+    for (const image of images) {
+      if (first.has(image.listing_id)) continue;
+      const object = signedPhotoObject(image.url, origin);
+      if (object?.bucket === "listing-images") first.set(image.listing_id, object.path);
+    }
+    if (!first.size) return photos;
+    const { data: copies, error: copyError } = await admin
+      .from("public_photo_copies").select("path")
+      .eq("bucket", "listing-images").eq("state", "live").in("path", [...first.values()]).limit(first.size);
+    if (copyError || !copies) return photos;
+    const live = new Set(copies.map((copy) => copy.path));
+    for (const [id, path] of first) {
+      if (live.has(path)) photos.set(id, `${origin}/storage/v1/object/public/${PUBLIC_COPY_PREFIX}listing-images/${path.split("/").map(encodeURIComponent).join("/")}`);
+    }
+  } catch {
+    return new Map();
+  }
+  return photos;
 }

@@ -6,8 +6,6 @@ import { cx } from "@/lib/format";
 import { ChosenPiece } from "./chosen-piece";
 import { SearchClear } from "./search-clear";
 import { Icon } from "./icons";
-import { SectionLabel } from "./section-label";
-import { TextLink } from "./text-link";
 
 /**
  * THE search field — the one `.search` band every search on the platform
@@ -87,7 +85,7 @@ export function Finder({
   hidden?: Record<string, string | undefined>;
   /** Renders a quiet Clear beside the submit while a query is active. */
   clearHref?: string;
-  /** The refinement row — FilterLinks, a label, a FinderClear. */
+  /** The refinement row: FilterLinks. */
   refine?: ReactNode;
   className?: string;
 }) {
@@ -116,23 +114,5 @@ export function Finder({
         </div>
       )}
     </form>
-  );
-}
-
-/** Mono introduction for a refinement row inside a Finder. */
-export function FinderLabel({ children }: { children: ReactNode }) {
-  return <SectionLabel className="filters__label w-full sm:w-auto">{children}</SectionLabel>;
-}
-
-/** "Clear search" — quiet, right-aligned on wide rows, a full-width 40px
- *  target on compact. */
-export function FinderClear({ href, children = "Clear search" }: { href: string; children?: ReactNode }) {
-  return (
-    <TextLink
-      href={href}
-      className="inline-flex min-h-10 w-full items-center sm:ml-auto sm:min-h-0 sm:w-auto"
-    >
-      {children}
-    </TextLink>
   );
 }

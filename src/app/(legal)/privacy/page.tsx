@@ -1,6 +1,8 @@
 import Link from "next/link";
 
-import { PageHead } from "@/components/ui";
+import { PageHead, Prose } from "@/components/ui";
+
+import { LegalPages } from "../_components/legal-pages";
 
 export const metadata = {
   title: "Privacy Policy - DRVN",
@@ -33,7 +35,7 @@ export default function PrivacyPage() {
         sub="Short version: enough to run a home for your car and a parts marketplace, nothing to sell to anyone else."
       />
 
-      <div className="prose">
+      <Prose contents foot={<LegalPages current="privacy" />}>
         <h2>Who we are</h2>
         <p>
           DRVN operates this platform and is the controller of the personal data described below.
@@ -338,7 +340,7 @@ export default function PrivacyPage() {
           <strong>7 November 2026:</strong> we now keep when you confirmed you&apos;re 18 or over,
           and the details in any copyright notice you send.
         </p>
-      </div>
+      </Prose>
     </>
   );
 }

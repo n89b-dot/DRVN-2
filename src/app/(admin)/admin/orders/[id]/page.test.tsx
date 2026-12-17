@@ -124,4 +124,15 @@ describe("one order's reads (7.3b)", () => {
     mocks.tables.set("delivery_proofs", failed);
     expect(await render()).toContain("Delivery proof Couldn't read.");
   });
+
+  it("says when it shipped with no dot after it when there is no carrier or tracking", async () => {
+    const text = await render();
+    expect(text).toMatch(/Shipped \d+d ago (?!·)/);
+  });
+
+  it("puts the carrier and tracking after the dot when there are", async () => {
+    mocks.detail = { ...(mocks.detail as object), order: { ...order, carrier: "UPS", tracking_number: "1Z999" } };
+    expect(await render()).toMatch(/Shipped \d+d ago · UPS 1Z999/);
+  });
 });
+

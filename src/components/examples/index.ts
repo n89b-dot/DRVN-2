@@ -64,8 +64,6 @@ import * as FilterCount from "./filter-count.examples";
 import * as FilterGroup from "./filter-group.examples";
 import * as FilterLabel from "./filter-label.examples";
 import * as FilterLink from "./filter-link.examples";
-import * as FinderClear from "./finder-clear.examples";
-import * as FinderLabel from "./finder-label.examples";
 import * as FinderRefineSheet from "./finder-refine-sheet.examples";
 import * as Finder from "./finder.examples";
 import * as FitLine from "./fit-line.examples";
@@ -123,6 +121,7 @@ import * as PlainSelect from "./plain-select.examples";
 import * as PlainTextArea from "./plain-text-area.examples";
 import * as Pressable from "./pressable.examples";
 import * as ProfileHeader from "./profile-header.examples";
+import * as Prose from "./prose.examples";
 import * as QueueRow from "./queue-row.examples";
 import * as Radio from "./radio.examples";
 import * as RatingStars from "./rating-stars.examples";
@@ -239,8 +238,6 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   FilterGroup,
   FilterLabel,
   FilterLink,
-  FinderClear,
-  FinderLabel,
   FinderRefineSheet,
   Finder,
   FitLine,
@@ -298,6 +295,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   PlainTextArea,
   Pressable,
   ProfileHeader,
+  Prose,
   QueueRow,
   Radio,
   RatingStars,

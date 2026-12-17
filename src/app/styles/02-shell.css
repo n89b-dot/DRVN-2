@@ -427,6 +427,9 @@
     font-weight: 500;
     letter-spacing: -0.012em;
     white-space: nowrap;
+    /* A row that is a button (Sign out) would centre its label, which
+       fills the row: start it where a link row's starts. */
+    text-align: start;
     transition:
       background var(--t-fast) ease,
       color var(--t-fast) ease,

@@ -108,7 +108,15 @@ test.describe("console pictures (7.3a)", () => {
   });
 
   test.afterAll(async () => {
-    for (const id of Object.values(ids)) if (id) await cleanupFixtureUser(id);
+    for (const id of Object.values(ids)) {
+      if (!id) continue;
+      try {
+        await cleanupFixtureUser(id);
+      } catch (error) {
+        // A user already gone (a test removed it, or a retry ran) is clean.
+        if (!/user not found/i.test(error instanceof Error ? error.message : String(error))) throw error;
+      }
+    }
   });
 
   /** Signs a console member in and through the authenticator step, and
@@ -199,7 +207,8 @@ test.describe("console pictures (7.3a)", () => {
               const main = page.locator("main");
               await expect(main.getByText(view.shows).first()).toBeVisible();
               // The console says where it is at every width.
-              await expect(page.getByText("Console", { exact: true }).first()).toBeVisible();
+              // The visible one: on a phone the rail's own label is hidden.
+              await expect(page.getByText("Console", { exact: true }).filter({ visible: true }).first()).toBeVisible();
               expect(await blackButtons(page)).toEqual([]);
               if (view.as === "viewer") {
                 await expect(main.getByRole("button", { name: /suspend|unsuspend|take down|restore/i })).toHaveCount(0);
