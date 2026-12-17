@@ -33,6 +33,13 @@ const { GalleryManager } = await import("./gallery-manager");
 let host: HTMLDivElement;
 let root: Root;
 beforeEach(() => {
+  // jsdom has no modal dialogs; the shared Dialog opens through showModal().
+  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+    this.setAttribute("open", "");
+  };
+  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+    this.removeAttribute("open");
+  };
   host = document.createElement("div");
   document.body.appendChild(host);
   root = createRoot(host);
@@ -68,5 +75,14 @@ describe("a car's photos, being edited (round 9, 18)", () => {
     act(() => host.querySelector<HTMLButtonElement>('[aria-label="Edit description for photo 1"]')!.click());
     const field = host.querySelector<HTMLInputElement>("input#alt-i1")!;
     expect(field.closest(".thumb")).toBeNull();
+  });
+});
+
+describe("Frame the cover (round 9, 19)", () => {
+  it("previews the cover in each shape it is really drawn in", () => {
+    act(() => root.render(<GalleryManager carId="c1" userId="u1" images={[image(1)] as never} coverImageUrl="https://img.test/1.jpg" />));
+    act(() => [...host.querySelectorAll("button")].find((b) => b.textContent === "Frame the cover")!.click());
+    const previews = document.querySelector('[aria-label="Framing previews"]');
+    expect([...(previews?.querySelectorAll("figcaption") ?? [])].map((c) => c.textContent)).toEqual(["Car page", "Profile", "Garage", "Home"]);
   });
 });

@@ -14,6 +14,8 @@ export type VehicleSummary = {
   make?: string | null;
   model?: string | null;
   cover_image_url?: string | null;
+  /** The cover's saved framing (lib/cars/focal): kept in every crop. */
+  cover_focal?: { x: number | null; y: number | null } | null;
 };
 
 /**
@@ -72,6 +74,7 @@ export function VehicleCard({
           className="h-full w-full"
           fallback="car"
           role="vehicle"
+          focal={vehicle.cover_focal}
         />
       </span>
       <span className="vehicle__body min-w-0">

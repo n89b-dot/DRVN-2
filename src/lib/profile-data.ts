@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/lib/database.types";
+import { carFocal, type CarFocal } from "@/lib/cars/focal";
 import { orderCars } from "@/lib/cars/order";
 import { reportError } from "@/lib/monitoring";
 import { boundedPage, MAX_PAGE } from "@/lib/page-param";
@@ -13,6 +14,8 @@ export type ProfileVehicle = {
   model: string | null;
   /** The card's photo: the chosen cover, else the first photo. */
   cover: string | null;
+  /** The chosen cover's saved framing; null for a first photo standing in. */
+  coverFocal: CarFocal | null;
   /** Parts off it for sale now; null when they could not all be counted. */
   partsForSale: number | null;
   /** What is on it, in build order: each mod's brand, else its product. */
@@ -88,7 +91,7 @@ export async function loadProfileView(
   // what is installed on it, in build order, for the brands line.
   let carsQuery = supabase
     .from("cars")
-    .select("id, slug, year, make, model, created_at, cover_image_url, car_images(url, position), mod_items(brand, product, position)")
+    .select("id, slug, year, make, model, created_at, cover_image_url, cover_focal_x, cover_focal_y, car_images(url, position), mod_items(brand, product, position)")
     .eq("owner_id", profileId)
     .eq("mod_items.status", "installed")
     .order("position", { referencedTable: "car_images" })
@@ -161,6 +164,7 @@ export async function loadProfileView(
       make: c.make,
       model: c.model,
       cover: c.cover_image_url ?? c.car_images?.[0]?.url ?? null,
+      coverFocal: c.cover_image_url ? carFocal(c) : null,
       partsForSale: sourceComplete ? (offCar.get(c.id) ?? 0) : null,
       modNames: mods.map((m) => (m.brand?.trim() || m.product?.trim() || "")).filter(Boolean),
       modCount: mods.length,

@@ -2,6 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 
+import { COVER_FRAMES } from "@/lib/cars/focal";
 import type { CarImage } from "@/lib/database.types";
 import { uploadFailureMessage, uploadImages } from "@/lib/media-upload";
 import {
@@ -328,7 +329,7 @@ function FramingDialog({
       <DialogPanel className="text-left">
         <DialogTitle>Frame the cover</DialogTitle>
         <FieldHint className="mt-1">
-          Click where the car is — heroes, cards and thumbnails all keep that point in frame.
+          Click where the car is: the car page, your profile, the Garage and Home all keep that point in frame.
           The photo itself is never cropped.
         </FieldHint>
         <Pressable type="button" className="relative mt-3 block w-full cursor-crosshair overflow-hidden rounded-field p-0" aria-label="Pick the focal point" onClick={(event) => {
@@ -346,12 +347,9 @@ function FramingDialog({
             style={{ left: `${point.x * 100}%`, top: `${point.y * 100}%` }}
           />
         </Pressable>
-        <div className="mt-3 grid grid-cols-3 gap-2" role="group" aria-label="Framing previews">
-          {[
-            ["aspect-[3/1]", "Hero"],
-            ["aspect-[3/2]", "Card"],
-            ["aspect-square", "Thumb"],
-          ].map(([ratio, label]) => (
+        {/* Each shape the cover is really drawn in, framed as it will be. */}
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Framing previews">
+          {COVER_FRAMES.map(({ ratio, label }) => (
             <figure key={label} className="m-0">
               <span className={`block overflow-hidden rounded-field ${ratio}`}>
                 <PhotoImage

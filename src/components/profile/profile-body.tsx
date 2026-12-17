@@ -33,7 +33,7 @@ function CarRow({ car }: { car: ProfileVehicle }) {
   const mods = modsLine(car.modNames, car.modCount);
   return (
     <VehicleCard
-      vehicle={{ id: car.id, slug: car.slug, year: car.year, make: car.make, model: car.model, cover_image_url: car.cover }}
+      vehicle={{ id: car.id, slug: car.slug, year: car.year, make: car.make, model: car.model, cover_image_url: car.cover, cover_focal: car.coverFocal }}
       detail={mods ? mods.names : "Nothing listed on it yet"}
       detailMore={mods?.more}
       meta={offItLine(car)}

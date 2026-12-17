@@ -42,6 +42,7 @@ export function ProfileHeader({
   hint,
   facts,
   carPhotoUrl,
+  carPhotoFocal,
 }: {
   name: string;
   /** "@kaitosgarage". */
@@ -69,6 +70,8 @@ export function ProfileHeader({
    *  lib/cars/banner.ts for which photo, and why a private car's never is.
    *  Without one there is no photo box and the block takes the full width. */
   carPhotoUrl?: string | null;
+  /** That cover's saved framing, so the lead crops it as everywhere else. */
+  carPhotoFocal?: { x: number | null; y: number | null } | null;
 }) {
   const line = [handle, ...(details ?? [])].filter(Boolean) as string[];
   return (
@@ -76,7 +79,7 @@ export function ProfileHeader({
       {/* With no car photo there is no empty box: the block takes the width. */}
       {carPhotoUrl ? (
         <div className="profintro__photo" data-testid="profile-photo">
-          <Media src={carPhotoUrl} alt="" className="h-full w-full" fallback="car" sizes={MEDIA_SIZES.feature} eager />
+          <Media src={carPhotoUrl} alt="" className="h-full w-full" fallback="car" sizes={MEDIA_SIZES.feature} focal={carPhotoFocal} eager />
         </div>
       ) : null}
       <div className="profintro__side">

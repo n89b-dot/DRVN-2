@@ -7,7 +7,7 @@ import {
   ShareButton,
   SkeletonCardGrid,
 } from "@/components/ui";
-import { profileBannerUrl } from "@/lib/cars/banner";
+import { profileBanner } from "@/lib/cars/banner";
 import { ProfileBody } from "@/components/profile/profile-body";
 import { firstName, headerLinks, memberSince, profileFacts } from "@/components/profile/helpers";
 import { StoreFirstParts, StorePanel, forSaleCount } from "@/features/store/store-panel";
@@ -45,12 +45,12 @@ export default async function ProfilePage({
     // see here is what a visitor sees.
     supabase
       .from("cars")
-      .select("id, created_at, is_public, cover_image_url")
+      .select("id, created_at, is_public, cover_image_url, cover_focal_x, cover_focal_y")
       .eq("owner_id", user!.id)
       .eq("is_public", true),
     forSaleCount(supabase, user!.id),
   ]);
-  const bannerUrl = profileBannerUrl(bannerCars ?? [], profile?.main_car_id ?? null);
+  const banner = profileBanner(bannerCars ?? [], profile?.main_car_id ?? null);
   const name = profile?.display_name ?? "Your profile";
   const links = (Array.isArray(profile?.links) ? profile!.links : []) as ProfileLink[];
   const publicPath = `/u/${profile?.username}`;
@@ -69,7 +69,8 @@ export default async function ProfilePage({
         tagline={profile?.headline}
         bio={profile?.bio}
         links={headerLinks(profile?.links)}
-        carPhotoUrl={bannerUrl}
+        carPhotoUrl={banner?.url}
+        carPhotoFocal={banner?.focal}
         action={
           <>
             <ProfileEditor
