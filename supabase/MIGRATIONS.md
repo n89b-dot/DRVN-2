@@ -49,6 +49,16 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 20 — a seller reads the buyer's delivery details only once the order is paid
+
+`20261220170000_order_delivery_after_payment.sql`. Changes rights on one table and adds one function. Changes no row and drops nothing. Checkout writes the buyer's name, address and phone onto the order, and for an accepted offer a copy in `accepted_checkout_shipping`, before the payment is taken; both parties could read the whole row. Members (`anon`, `authenticated`) now read every `orders` column except those nine, through column rights; row rules are unchanged. `public.order_delivery_details(uuid)` returns the nine to the buyer and staff always, and to the seller only once a payment for the order has succeeded (refunded since or not). The service role is unchanged. A column added to `orders` later is not readable by members until a migration grants it; `src/lib/order-columns.ts` names every column and a test checks it against these grants. `supabase/tests/order_delivery_privacy_guard.sql` checks the rights and who the function answers.
+
+**Order with the app:** the app first. Before this file, the new app's call to `order_delivery_details` fails and the order page says it couldn't read the address; after this file without the new app, the order page's whole-row read is refused.
+
+| File | Applied to |
+| --- | --- |
+| `20261220170000_order_delivery_after_payment.sql` | not applied |
+
 ## December 20 — actor_name is for DRVN's own notice functions only
 
 `20261220160000_actor_name_internal_only.sql`. Changes rights on one function. Changes no row and drops nothing. `public.actor_name(uuid)` reads a profile's name past the profile rules; it is now executable by `service_role` only, so no member, signed in or not, can call it. The notice trigger functions that use it are security definer and keep it. The other security-definer functions a member can call with an id were checked: none returns a member's name, contact or address. `supabase/tests/actor_name_internal_guard.sql` checks both.

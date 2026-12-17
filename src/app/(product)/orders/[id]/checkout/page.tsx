@@ -29,6 +29,7 @@ import { completeReservedOrder } from "@/features/commerce/actions";
 import { PRICE_ROUND_COLUMNS, agentPriceLine, type PriceRound } from "@/features/commerce/agent-price";
 import { requiredRead } from "@/lib/supabase/required-read";
 import { formatPrice } from "@/lib/payments/fee";
+import { ORDER_PARTY_SELECT } from "@/lib/order-columns";
 import { createClient } from "@/lib/supabase/server";
 import { reportError } from "@/lib/monitoring";
 
@@ -64,7 +65,7 @@ export default async function CompleteOrderPage({
 
   const { data: order, error } = await supabase
     .from("orders")
-    .select("*")
+    .select(ORDER_PARTY_SELECT)
     .eq("id", id)
     .maybeSingle();
 
