@@ -51,7 +51,7 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 ## December 23 — an automatic refund the card provider refuses stops
 
-`20261223090000_refund_retry_limit.sql`. Adds three columns, four functions, two triggers and an index; restates six functions. Changes no row.
+`20261223090000_refund_retry_limit.sql`. Adds three columns, four functions, a trigger and an index; restates six functions. Changes no row.
 
 An automatic refund the card provider refused was reserved again on every pass, each time with a new recovery and a new alert. Now:
 
@@ -60,7 +60,8 @@ An automatic refund the card provider refused was reserved again on every pass, 
 - `begin_request_refund_operation` checks the hold under the order's lock for every automatic refund (`actor_role = 'system'`) and answers `refund_stopped` or `refund_backoff`. Staff, buyers and sellers are never held.
 - The day-ten clock, not-received, claimed offers, the payout deadline and completed returns (`returns_due_completion`, new) leave a held order out of their lists, so it takes no place in a batch.
 - A trigger keeps one open `refund_failed` recovery per order and case, with every refusal on it (staff's, buyers' and sellers' too), the count and the latest reason. It tells staff once when the recovery opens, and once (`refund_attempts_stopped`) when attempts stop, saying the buyer is still owed the refund. A refund that goes through closes the recovery.
-- `execute_admin_command` takes `recovery.retry_refund`: staff try the refund again from the console. That, or closing the recovery, lets the clock run again. A new case on the order starts clean.
+- `execute_admin_command` takes `recovery.retry_refund`: staff try the refund again from the console, on an open case only. Only that lets the clock run again.
+- Closing the recovery, recovered or written off, means a person has dealt with it. Nothing is tried again by itself, and attempts that were waiting out a gap stop too, so a buyer refunded another way is never refunded twice. The case on the order itself still has to be resolved. A refund staff start from the order page is never held, and a new case on the order starts clean.
 
 `supabase/tests/refund_retry_limit_guard.sql` covers it.
 

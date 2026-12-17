@@ -10,10 +10,14 @@
 -- stopped or waiting order out, so it never takes a place in a batch.
 --
 -- One open recovery per order and case carries every refusal (staff's,
--- buyers' and sellers' too), the count and the latest reason; staff are told once when it opens and once, plainly, when
--- attempts stop. Staff trying again from the console (recovery.retry_refund)
--- or closing the recovery lets the clock run again; a refund that goes
--- through closes it. A new case on the order starts clean.
+-- buyers' and sellers' too), the count and the latest reason; staff are
+-- told once when it opens and once, plainly, when attempts stop. Only staff
+-- trying again from the console (recovery.retry_refund) lets the clock run
+-- again. Closing the recovery, recovered or written off, means a person has
+-- dealt with it: nothing is tried again by itself (attempts waiting out a
+-- gap stop too), and the case on the order still has to be resolved. A
+-- refund that goes through closes the recovery. A refund staff start from
+-- the order page is never held, and a new case on the order starts clean.
 
 alter table public.refund_operations
   add column failure_kind text,
@@ -23,12 +27,14 @@ alter table public.refund_operations
   add constraint refund_operations_failure_kind_check check (failure_kind is null or failure_kind in ('final', 'temporary'));
 comment on column public.refund_operations.failure_kind is 'Why the card provider refused this refund: final (it can never succeed) or temporary (it may pass later).';
 comment on column public.refund_operations.failed_at is 'When this refund was refused; an automatic one (actor_role system) counts toward stopping automatic attempts until failure_cleared_at is set.';
-comment on column public.refund_operations.failure_cleared_at is 'When staff tried the refund again or closed its recovery: the refusal no longer holds automatic attempts back.';
+comment on column public.refund_operations.failure_cleared_at is 'When staff tried the refund again from the console, or a refund of the same case went through: the refusal no longer holds automatic attempts back.';
 
 create index refund_operations_refusals_idx on public.refund_operations (order_id)
   where status = 'failed' and failed_at is not null and failure_cleared_at is null;
 
--- 'stopped', 'backoff' or null for an order's case.
+-- 'stopped', 'backoff' or null for an order's case. A refusal whose
+-- recovery staff closed stops attempts: closing means a person dealt with
+-- it, and only "Try again" starts the refund again.
 create function private.refund_attempts_hold(p_order uuid, p_case timestamptz)
 returns text
 language sql
@@ -37,7 +43,9 @@ set search_path = public, pg_temp
 as $$
   with refused as (
     select count(*) as n,
-           coalesce(bool_or(op.failure_kind = 'final'), false) as final,
+           coalesce(bool_or(op.failure_kind = 'final'
+                            or exists (select 1 from public.payment_recoveries r
+                                        where r.id = op.recovery_id and r.status <> 'open')), false) as final,
            max(op.failed_at) as latest
       from public.refund_operations op
      where op.order_id = p_order
@@ -86,7 +94,13 @@ declare
   v_detail text;
 begin
   if new.status = 'provider_succeeded' and old.status in ('requested', 'provider_pending') then
-    -- The refund went through: the case's open recovery is settled.
+    -- The refund went through: the case's refusals no longer hold anything
+    -- back, and its open recovery is settled.
+    update public.refund_operations op
+       set failure_cleared_at = now()
+     where op.order_id = new.order_id
+       and op.dispute_opened_at is not distinct from new.dispute_opened_at
+       and op.status = 'failed' and op.failed_at is not null and op.failure_cleared_at is null;
     update public.payment_recoveries
        set status = 'recovered', resolved_at = now(),
            resolution_note = 'The refund went through (' || coalesce(new.refund_reference, new.id::text) || ').'
@@ -154,7 +168,7 @@ begin
                 || v_total || case when v_total = 1 then ' time' else ' times' end
                 || '; the latest reason: ' || v_reason || ' (initiated by ' || new.requested_by || ': ' || left(new.reason, 200) || ').'
                 || case when v_stopped or v_was_stopped
-                        then ' Automatic attempts have stopped: a person must act. Try it again from the console once the cause is fixed, or refund the buyer another way and close this case.'
+                        then ' Automatic attempts have stopped: a person must act. Try it again from the console once the cause is fixed, or refund the buyer another way and close this case. Closing it starts nothing again by itself, and the case on the order still has to be resolved.'
                         when new.actor_role = 'system' then ' It will be tried again automatically.'
                         else ' It is not tried again by itself: a person must act.' end;
     update public.payment_recoveries
@@ -180,31 +194,6 @@ revoke all on function private.refund_refusal_recorded() from public;
 create trigger refund_operations_refusal_recorded
   before update of status on public.refund_operations
   for each row execute function private.refund_refusal_recorded();
-
--- Closing a refund's recovery lets automatic attempts run again.
-create function private.refund_recovery_closed()
-returns trigger
-language plpgsql
-security definer
-set search_path = public, pg_temp
-as $$
-begin
-  update public.refund_operations op
-     set failure_cleared_at = now()
-   where op.status = 'failed' and op.failed_at is not null and op.failure_cleared_at is null
-     and exists (select 1 from public.refund_operations linked
-                  where linked.recovery_id = new.id
-                    and linked.order_id = op.order_id
-                    and linked.dispute_opened_at is not distinct from op.dispute_opened_at);
-  return new;
-end $$;
-revoke all on function private.refund_recovery_closed() from public;
-
-create trigger payment_recoveries_refund_closed
-  after update of status on public.payment_recoveries
-  for each row
-  when (old.status = 'open' and new.status <> 'open' and new.kind = 'refund_failed')
-  execute function private.refund_recovery_closed();
 
 -- Received returns due their refund, leaving out an order whose automatic
 -- refund is stopped or waiting out its gap.

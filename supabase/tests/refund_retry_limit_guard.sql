@@ -6,12 +6,17 @@
 --   2. A temporary refusal is tried again after growing gaps, then stops.
 --   3. An unknown outcome (a timeout) is not a refusal: it is adopted, and
 --      nothing is counted.
---   4. Staff trying again from the console, or closing the recovery, lets
---      the clock run again; a refund that then succeeds closes the recovery.
+--   4. Only staff trying again from the console lets the clock run again;
+--      a refund that then succeeds closes the recovery. Closing the recovery
+--      (a person dealt with it) starts nothing again.
 --   5. A new case on the same order starts clean.
 --   6. The same rule for a claimed offer, a completed return and the payout
 --      deadline, in their lists and where they reserve. Staff refunds are
 --      never held, and a refund staff or a buyer asked for doesn't count.
+--   7. Closing the recovery after a temporary refusal stops attempts too,
+--      for the day-ten clock, not-received, a claimed offer, a received
+--      return and the payout deadline: many passes reserve nothing. "Try
+--      again" is refused on a closed case; a staff refund still goes through.
 
 -- A not-received case due on both clocks: escalated, unanswered for 11 days.
 create function pg_temp.due_case(p_buyer uuid, p_seller uuid) returns uuid language plpgsql as $$
@@ -242,17 +247,15 @@ begin
     raise exception 'FAIL 4e: a refusal after a retry: recoveries %, stopped alerts %',
       pg_temp.recoveries(o2), pg_temp.alerts(o2, 'refund_attempts_stopped');
   end if;
-  -- 4f. Closing the recovery lets the clock run again too.
+  -- 4f. Closing the recovery starts nothing again: a person dealt with it.
   perform pg_temp.as_admin(actor);
   perform public.execute_admin_command('recovery.written_off', rec, 'Refunded by hand', jsonb_build_object('orderId', o2));
   perform pg_temp.as_server();
   r := pg_temp.sla(o2);
-  if not pg_temp.reserved(r) then raise exception 'FAIL 4f: closing the recovery did not let the clock run: %', r; end if;
-  -- A recovery staff closed stays closed; a new refusal opens a new one.
-  perform pg_temp.refuse(r, 'final', 'No such payment_intent');
-  if pg_temp.recoveries(o2) <> 2 or (select count(*) from public.payment_recoveries where order_id = o2 and status = 'open') <> 1 then
-    raise exception 'FAIL 4g: a refusal after staff closed the recovery: % recoveries', pg_temp.recoveries(o2);
+  if coalesce((r->>'ok')::boolean, false) or r->>'code' is distinct from 'refund_stopped' then
+    raise exception 'FAIL 4f: closing the recovery let the clock run again: %', r;
   end if;
+  if pg_temp.sla_listed(o2) then raise exception 'FAIL 4g: a case whose recovery staff closed is listed again'; end if;
 
   -- 5. A new case on the same order starts clean.
   o := pg_temp.due_case(buyer, seller);
@@ -353,6 +356,144 @@ begin
     raise exception 'FAIL 6f: a stopped deadline refund was handed out: %', pass;
   end if;
   raise notice 'PASS 6';
+end $$;
+rollback;
+
+-- Closes a recovery as staff do from the console.
+create function pg_temp.close_recovery(p_order uuid, p_actor uuid) returns uuid language plpgsql as $$
+declare v uuid := (select id from public.payment_recoveries where order_id = p_order and status = 'open' and kind = 'refund_failed');
+begin
+  if v is null then raise exception 'Fixture 7: no open recovery on %', p_order; end if;
+  perform pg_temp.as_admin(p_actor);
+  perform public.execute_admin_command('recovery.recovered', v, 'Refunded the buyer another way', jsonb_build_object('orderId', p_order));
+  perform pg_temp.as_server();
+  return v;
+end $$;
+grant execute on all routines in schema pg_temp to public;
+
+begin;
+do $$
+declare
+  buyer uuid := gen_random_uuid();
+  seller uuid := gen_random_uuid();
+  actor uuid := gen_random_uuid();
+  o uuid;
+  ret uuid;
+  rec uuid;
+  r jsonb;
+  pass jsonb;
+  i integer;
+  refused boolean;
+begin
+  insert into auth.users(id, email) values
+    (buyer, 'retry7-buyer@example.test'), (seller, 'retry7-seller@example.test'), (actor, 'retry7-admin@example.test');
+  insert into auth.mfa_factors(id, user_id, friendly_name, factor_type, status, created_at, updated_at)
+  values (gen_random_uuid(), actor, 'guard', 'totp', 'verified', now(), now());
+  insert into public.admin_users(user_id, mfa_factor_id) select actor, id from auth.mfa_factors where user_id = actor;
+  insert into auth.sessions(id, user_id, factor_id, aal, created_at, updated_at)
+  select f.user_id, f.user_id, f.id, 'aal2', now(), now() from auth.mfa_factors f where f.user_id = actor;
+
+  -- 7a. The day-ten clock and not-received: a short balance, then staff
+  --     close the recovery. However much time passes, nothing is reserved.
+  o := pg_temp.due_case(buyer, seller);
+  r := pg_temp.sla(o);
+  perform pg_temp.refuse(r, 'temporary', 'balance_insufficient');
+  rec := pg_temp.close_recovery(o, actor);
+  perform pg_temp.later(o);
+  for i in 1..5 loop
+    r := pg_temp.sla(o);
+    if coalesce((r->>'ok')::boolean, false) or r->>'code' is distinct from 'refund_stopped' then
+      raise exception 'FAIL 7a: pass % after staff closed the recovery reserved or waited: %', i, r;
+    end if;
+    r := pg_temp.nr(o);
+    if coalesce((r->>'ok')::boolean, false) or r->>'code' is distinct from 'refund_stopped' then
+      raise exception 'FAIL 7a: not-received pass % after staff closed the recovery: %', i, r;
+    end if;
+  end loop;
+  if pg_temp.ops(o) <> 1 or pg_temp.sla_listed(o) or pg_temp.nr_listed(o) then
+    raise exception 'FAIL 7b: closing after a temporary refusal: % operations, listed %/%', pg_temp.ops(o), pg_temp.sla_listed(o), pg_temp.nr_listed(o);
+  end if;
+  -- 7c. "Try again" is refused on a closed case.
+  refused := false;
+  begin
+    perform pg_temp.as_admin(actor);
+    perform public.execute_admin_command('recovery.retry_refund', rec, 'Again', jsonb_build_object('orderId', o));
+  exception when others then refused := true;
+  end;
+  perform pg_temp.as_server();
+  if not refused then raise exception 'FAIL 7c: a closed case was tried again'; end if;
+  -- 7d. A refund staff start from the order page still goes through.
+  r := public.begin_refund_operation(o, null, 'Admin refund', 'admin:x', 'admin', true, 'admin_refunded',
+    'pi_' || replace(o::text, '-', ''), null, false);
+  if not coalesce((r->>'ok')::boolean, false) then raise exception 'FAIL 7d: a closed case held a staff refund: %', r; end if;
+
+  -- 7e. A claimed offer.
+  o := pg_temp.due_case(buyer, seller);
+  perform set_config('session_replication_role', 'replica', true);
+  update public.orders set refund_offer_cents = 4000, refund_offered_at = null where id = o;
+  perform set_config('session_replication_role', 'origin', true);
+  r := public.begin_request_refund_operation('offer:' || o || ':x', o, 4000, 'Accepted', 'scheduler:dispute_sla', 'system', true,
+    'refund_accepted', 'pi_' || replace(o::text, '-', ''));
+  perform pg_temp.refuse(r, 'temporary', 'balance_insufficient');
+  perform pg_temp.close_recovery(o, actor);
+  perform pg_temp.later(o);
+  update public.refund_operations set created_at = now() - interval '1 hour', updated_at = now() - interval '1 hour' where order_id = o;
+  perform set_config('session_replication_role', 'replica', true);
+  update public.orders set updated_at = now() - interval '1 hour' where id = o;
+  perform set_config('session_replication_role', 'origin', true);
+  if exists (select 1 from public.claimed_refund_offers_due(50) d where d.order_id = o) then
+    raise exception 'FAIL 7e: a claimed offer whose recovery staff closed is listed again';
+  end if;
+  r := public.resume_claimed_refund_offer(o, 'Accepted', 'scheduler:dispute_sla', 'system', 'pi_' || replace(o::text, '-', ''));
+  if coalesce((r->>'ok')::boolean, false) or pg_temp.ops(o) <> 1 then
+    raise exception 'FAIL 7e: a claimed offer whose recovery staff closed was started again: %', r;
+  end if;
+
+  -- 7f. A received return.
+  insert into public.orders(buyer_id, seller_id, status, subtotal_cents, platform_fee_cents, total_cents, currency, delivered_at)
+  values (buyer, seller, 'delivered', 10000, 1000, 10000, 'USD', now() - interval '3 days') returning id into o;
+  insert into public.payments(order_id, provider, provider_reference, status, amount_cents, currency)
+  values (o, 'stripe', 'pi_' || replace(o::text, '-', ''), 'succeeded', 10000, 'USD');
+  insert into public.returns(order_id, requested_by, return_type, reason, responsibility, status, refund_amount_cents)
+  values (o, buyer, 'shop_policy', 'x', 'buyer', 'requested', 10000) returning id into ret;
+  perform set_config('session_replication_role', 'replica', true);
+  update public.returns set status = 'received', received_at = now() where id = ret;
+  perform set_config('session_replication_role', 'origin', true);
+  r := public.begin_request_refund_operation('return:' || ret, o, 10000, 'Return received', 'return:' || ret, 'system', false,
+    'refund_accepted', 'pi_' || replace(o::text, '-', ''));
+  perform pg_temp.refuse(r, 'temporary', 'balance_insufficient');
+  perform pg_temp.close_recovery(o, actor);
+  perform pg_temp.later(o);
+  if exists (select 1 from public.returns_due_completion(50) d where d.id = ret) then
+    raise exception 'FAIL 7f: a return whose recovery staff closed is listed again';
+  end if;
+  r := public.begin_request_refund_operation('return:' || ret, o, 10000, 'Return received', 'return:' || ret, 'system', false,
+    'refund_accepted', 'pi_' || replace(o::text, '-', ''));
+  if coalesce((r->>'ok')::boolean, false) or pg_temp.ops(o) <> 1 then
+    raise exception 'FAIL 7f: a return whose recovery staff closed reserved again: %', r;
+  end if;
+
+  -- 7g. The payout deadline.
+  delete from public.job_config where key = 'payments_mode';
+  insert into public.orders(buyer_id, seller_id, status, subtotal_cents, platform_fee_cents, total_cents, currency)
+  values (buyer, seller, 'paid', 10000, 1000, 10000, 'USD') returning id into o;
+  insert into public.payments(order_id, provider, provider_reference, status, amount_cents, currency)
+  values (o, 'stripe', 'pi_' || replace(o::text, '-', ''), 'succeeded', 10000, 'USD');
+  insert into private.payout_deadline_cancellations(order_id, seller_id) values (o, seller);
+  r := public.begin_payout_deadline_refund(o, 'Deadline', 'scheduler:payout_deadline', 'system', null, 'pi_' || replace(o::text, '-', ''));
+  perform pg_temp.refuse(r, 'temporary', 'balance_insufficient');
+  perform pg_temp.close_recovery(o, actor);
+  perform pg_temp.later(o);
+  update private.payout_deadline_cancellations set next_attempt_at = now() - interval '1 minute' where order_id = o;
+  pass := public.claim_payout_deadline_cancellations(50);
+  if exists (select 1 from jsonb_array_elements(pass->'orders') e where (e->>'order_id')::uuid = o) then
+    raise exception 'FAIL 7g: a deadline refund whose recovery staff closed was handed out: %', pass;
+  end if;
+  r := public.begin_payout_deadline_refund(o, 'Deadline', 'scheduler:payout_deadline', 'system', null, 'pi_' || replace(o::text, '-', ''));
+  if coalesce((r->>'ok')::boolean, false) or pg_temp.ops(o) <> 1 then
+    raise exception 'FAIL 7g: a deadline refund whose recovery staff closed reserved again: %', r;
+  end if;
+  raise notice 'PASS 7';
   raise notice 'all refund retry limit checks passed';
 end $$;
 rollback;

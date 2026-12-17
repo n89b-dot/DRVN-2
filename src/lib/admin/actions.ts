@@ -1121,8 +1121,9 @@ export async function adminResolveRecovery(
  * Tries a refund the card provider refused again (20261223090000). Once its
  * refusals stopped the order's automatic refund, staff fix the cause and
  * ask for it again: the database lets the order's clock run again, and
- * audits it, in one transaction (recovery.retry_refund). The case stays
- * open until the refund goes through or staff close it.
+ * audits it, in one transaction (recovery.retry_refund). Only this does:
+ * closing the case means a person dealt with it and starts nothing again.
+ * The case stays open until the refund goes through or staff close it.
  */
 export async function adminRetryRefund(
   _prev: AdminActionState,

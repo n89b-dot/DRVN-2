@@ -58,7 +58,7 @@ alter table public.refund_operations enable row level security;
 comment on column public.refund_operations.dispute_opened_at is 'The case (orders.disputed_at) this refund was reserved under; settlement closes only that case (20261221210000).';
 comment on column public.refund_operations.failure_kind is 'Why the card provider refused this refund: final (it can never succeed) or temporary (it may pass later).';
 comment on column public.refund_operations.failed_at is 'When this refund was refused; an automatic one (actor_role system) counts toward stopping automatic attempts until failure_cleared_at is set.';
-comment on column public.refund_operations.failure_cleared_at is 'When staff tried the refund again or closed its recovery: the refusal no longer holds automatic attempts back.';
+comment on column public.refund_operations.failure_cleared_at is 'When staff tried the refund again from the console, or a refund of the same case went through: the refusal no longer holds automatic attempts back.';
 
 -- Constraints
 alter table public.refund_operations add constraint account_deletion_hold_watch TRIGGER DEFERRABLE INITIALLY DEFERRED;

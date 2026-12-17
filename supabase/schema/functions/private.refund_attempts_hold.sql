@@ -8,7 +8,9 @@ CREATE OR REPLACE FUNCTION private.refund_attempts_hold(p_order uuid, p_case tim
 AS $function$
   with refused as (
     select count(*) as n,
-           coalesce(bool_or(op.failure_kind = 'final'), false) as final,
+           coalesce(bool_or(op.failure_kind = 'final'
+                            or exists (select 1 from public.payment_recoveries r
+                                        where r.id = op.recovery_id and r.status <> 'open')), false) as final,
            max(op.failed_at) as latest
       from public.refund_operations op
      where op.order_id = p_order

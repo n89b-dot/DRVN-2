@@ -17,7 +17,13 @@ declare
   v_detail text;
 begin
   if new.status = 'provider_succeeded' and old.status in ('requested', 'provider_pending') then
-    -- The refund went through: the case's open recovery is settled.
+    -- The refund went through: the case's refusals no longer hold anything
+    -- back, and its open recovery is settled.
+    update public.refund_operations op
+       set failure_cleared_at = now()
+     where op.order_id = new.order_id
+       and op.dispute_opened_at is not distinct from new.dispute_opened_at
+       and op.status = 'failed' and op.failed_at is not null and op.failure_cleared_at is null;
     update public.payment_recoveries
        set status = 'recovered', resolved_at = now(),
            resolution_note = 'The refund went through (' || coalesce(new.refund_reference, new.id::text) || ').'
@@ -85,7 +91,7 @@ begin
                 || v_total || case when v_total = 1 then ' time' else ' times' end
                 || '; the latest reason: ' || v_reason || ' (initiated by ' || new.requested_by || ': ' || left(new.reason, 200) || ').'
                 || case when v_stopped or v_was_stopped
-                        then ' Automatic attempts have stopped: a person must act. Try it again from the console once the cause is fixed, or refund the buyer another way and close this case.'
+                        then ' Automatic attempts have stopped: a person must act. Try it again from the console once the cause is fixed, or refund the buyer another way and close this case. Closing it starts nothing again by itself, and the case on the order still has to be resolved.'
                         when new.actor_role = 'system' then ' It will be tried again automatically.'
                         else ' It is not tried again by itself: a person must act.' end;
     update public.payment_recoveries
