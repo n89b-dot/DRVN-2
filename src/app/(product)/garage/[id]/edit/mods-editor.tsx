@@ -2,7 +2,7 @@
 
 import { unstable_rethrow } from "next/navigation";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, useTransition, type Ref } from "react";
 
 import {
   ActionFooter,
@@ -11,7 +11,9 @@ import {
   Block,
   Button,
   Checkbox,
+  FieldError,
   FieldHint,
+  FieldSuccess,
   PhotoImage,
   PlainInput,
   PlainSelect,
@@ -23,6 +25,7 @@ import {
   TileHead,
 } from "@/components/ui";
 import type { ModItem, ModOrigin, ModStatus } from "@/lib/database.types";
+import { dayIn } from "@/lib/format";
 import { useHydrated } from "@/lib/hooks/useHydrated";
 import {
   isLowConfidence,
@@ -40,7 +43,14 @@ import {
   unlinkModListing,
   type ModItemInput,
 } from "../../actions";
+import type { Half } from "./car-save";
 import { useUnsavedGuard } from "./use-unsaved";
+
+/** A save whose answer was lost: it may have gone through. */
+const LOST = "We couldn't confirm the save. Your changes are still here; save again and it won't be saved twice.";
+
+/** What the page's one Save asks of what's on the car. */
+export type ModsHandle = { save(): Promise<Half> };
 import { draftRow, listRow, type BuildDraft, type BuildList } from "@/features/agent/build-change";
 
 export { MOD_GROUPS };
@@ -250,8 +260,19 @@ export function ModsEditor({
   initialMods,
   initialRevision,
   draft = null,
+  timeZone,
+  handle,
+  onDirty,
 }: {
   carId: string;
+  /** The reader's zone, readerTimeZone()'s answer passed from the page, so
+   *  "Off since" draws the same day on the server and in the browser. */
+  timeZone: string | null;
+  /** On Manage, the page's one Save changes saves these lines with the
+   *  details. Without it (the garage's Mods tab) the editor has its own. */
+  handle?: Ref<ModsHandle>;
+  /** Whether the lines differ from what was last loaded or saved. */
+  onDirty?: (dirty: boolean) => void;
   /** The sheet revision these lines were read at (N65); every save sends it. */
   initialRevision: string;
   /** The brand a stock part is listed under. */
@@ -292,6 +313,13 @@ export function ModsEditor({
   const ready = useHydrated();
   const [paste, setPaste] = useState("");
   const [showPaste, setShowPaste] = useState(false);
+  /** Lines a pasted list or a link filled in, until they are saved: only
+   *  then is there something parsed to confirm. */
+  const [filledKeys, setFilledKeys] = useState<ReadonlySet<string>>(() => new Set());
+  const fill = (added: Row[]) => {
+    setFilledKeys((keys) => new Set([...keys, ...added.map((row) => row.key)]));
+    setRows((r) => [...r, ...added]);
+  };
   // L-1: "Add mod" opens on a link. Typing stays first-class — the manual
   // row is one click away and a failed fetch falls back to it — but pasting
   // the shop page you just bought from is the fastest true thing to do.
@@ -318,11 +346,13 @@ export function ModsEditor({
   // pretending to be a row.
   const [asking, setAsking] = useState<string | null>(null);
   const router = useRouter();
-  // Dirty = differs from what was last loaded or saved. Marked beside Save,
-  // and leaving the page while dirty asks first (the page has other Saves).
+  // Dirty = differs from what was last loaded or saved. The page says so
+  // beside its one Save, and asks before it is left while anything is.
   const [savedSnap, setSavedSnap] = useState(() => snapshot(loaded));
   const dirty = snapshot(rows) !== savedSnap;
-  useUnsavedGuard(dirty);
+  useEffect(() => onDirty?.(dirty), [dirty, onDirty]);
+  // On its own, leaving while dirty asks first; on Manage the page asks.
+  useUnsavedGuard(!handle && dirty);
   // Phones fold every saved line to a one-row summary (five labelled fields
   // per line made a five-part build 2,400px long); tapping one opens it.
   // New, parsed and flagged lines always open unfolded.
@@ -446,8 +476,8 @@ export function ModsEditor({
     );
     setRows(nextRows);
     setAsking(null);
-    const saved = await persist(nextRows);
-    if (!saved) return;
+    const refused = await persist(nextRows, true);
+    if (refused) return;
     router.push(`/sell?car=${carId}&mod=${row.id ?? row.key}`);
   }
 
@@ -499,8 +529,7 @@ export function ModsEditor({
         return;
       }
       const p = result.part;
-      setRows((r) => [
-        ...r,
+      fill([
         {
           ...blankRow(),
           brand: p.brand ?? "",
@@ -533,8 +562,8 @@ export function ModsEditor({
    * rows explicitly so a caller that just changed them doesn't have to wait
    * for React to hand the new state back.
    */
-  function persist(rowsToSave: Row[]): Promise<boolean> {
-    if (savingRef.current || unlinkPending) return Promise.resolve(false);
+  function persist(rowsToSave: Row[], report: boolean): Promise<string | null> {
+    if (savingRef.current || unlinkPending) return Promise.resolve("A save is already on its way. Wait a moment, then try again.");
     savingRef.current = true;
     setSaving(true);
     setStatus(null);
@@ -562,7 +591,7 @@ export function ModsEditor({
     }));
     // Only the call runs in the transition: `saving` and the cleared status
     // above stay urgent, so the button is disabled before a second click.
-    const commit = async (): Promise<boolean> => {
+    const commit = async (): Promise<string | null> => {
       try {
         let result: Awaited<ReturnType<typeof saveModItems>>;
         let sent = false;
@@ -582,17 +611,10 @@ export function ModsEditor({
           // The request may have committed before its response disappeared. Keep
           // every draft value and the client UUIDs so retrying converges on the
           // same rows instead of forcing a reload or creating duplicates.
-          setStatus({
-            kind: "error",
-            message: "Couldn't confirm the save. Your changes are still here — try again.",
-          });
-          return false;
+          if (report) setStatus({ kind: "error", message: LOST });
+          return LOST;
         }
-        setStatus(
-          result.error
-            ? { kind: "error", message: result.error }
-            : { kind: "ok", message: "Saved ✓" }
-        );
+        if (report) setStatus(result.error ? { kind: "error", message: result.error } : { kind: "ok", message: "Saved." });
         if (!result.error) {
           // The sheet moved on: the next save is over this revision (N65).
           if (result.revision) revision.current = result.revision;
@@ -614,7 +636,7 @@ export function ModsEditor({
           setSavedSnap(snapshot(kept));
           setReplaced(null);
         }
-        return !result.error;
+        return result.error ?? null;
       } finally {
         savingRef.current = false;
         setSaving(false);
@@ -622,30 +644,35 @@ export function ModsEditor({
     };
     return new Promise((resolve) => {
       startSave(async () => {
-        let saved = false;
+        let refused: string | null = LOST;
         try {
-          saved = await commit();
+          refused = await commit();
         } finally {
-          resolve(saved);
+          resolve(refused);
         }
       });
     });
   }
 
-  const save = () => persist(rows);
+  useImperativeHandle(handle, () => ({
+    async save(): Promise<Half> {
+      const refused = await persist(rows, false);
+      return refused ? { error: refused, unsure: refused === LOST } : { ok: "Saved." };
+    },
+  }));
 
   return (
-    <Block as="section" id="mods" className="scroll-mt-24">
+    <Block as="section" id="mods" aria-label="What's on it" className="scroll-mt-24">
       <fieldset disabled={!ready} className="contents">
-      <TileHead label="The build — seed the lines" end={<Button variant="ghost" onClick={() => setShowPaste((s) => !s)}>
+      <TileHead as="h2" label="What's on it" end={<Button onClick={() => setShowPaste((s) => !s)}>
           Paste a list
         </Button>} />
 
       {draft && dirty && (
         <FieldHint className="mt-3" role="status">
           {draft.kind === "build_list"
-            ? "From your agent: check the new lines (flagged ones especially), then Save."
-            : `From your agent: check the new line${draft.replaces ? " and the part it replaces" : ""}, then Save.`}
+            ? "From your agent: check the new lines (flagged ones especially), then Save changes."
+            : `From your agent: check the new line${draft.replaces ? " and the part it replaces" : ""}, then Save changes.`}
         </FieldHint>
       )}
 
@@ -675,7 +702,6 @@ export function ModsEditor({
             to push the button 40px under the field it acts on), and never a
             dead grey slab: empty, it says what it needs. */}
         <Button
-          variant="ghost"
           onClick={() => {
             if (!link.trim()) {
               setLinkError("Paste a product link first.");
@@ -705,7 +731,7 @@ export function ModsEditor({
           <div className="mt-2 flex justify-end">
             <Button
               onClick={() => {
-                setRows((r) => [...r, ...parsePaste(paste)]);
+                fill(parsePaste(paste));
                 setPaste("");
                 setShowPaste(false);
               }}
@@ -717,12 +743,15 @@ export function ModsEditor({
         </div>
       )}
 
+      {installed.some((row) => !row.id && filledKeys.has(row.key)) && (
+        <FieldHint className="mt-4">Confirm or edit the parsed lines before saving.</FieldHint>
+      )}
+
       {installed.length > 0 && (
         /* Phones close the gap to zero: each record already separates itself
            with its own top rule, and 8px on top of that reads as a stray band
            between lines rather than as a ruled sheet. */
         <div className="mt-4 flex flex-col gap-2 max-sm:gap-0">
-          <FieldHint>Confirm or edit the parsed lines before saving.</FieldHint>
           {/* Desktop column captions. The trailing controls are mirrored,
               invisibly, so the flexible Product column lines up with the
               rows below it. Phones caption each field instead. */}
@@ -761,8 +790,7 @@ export function ModsEditor({
                   <span className="modrow__sumtext">
                     <span className="modrow__sumname">{rowLabel(row)}</span>
                     <span className="modrow__sumgroup">
-                      {row.group_label}
-                      {row.linked_listing_id ? " · For sale" : ""}
+                      {[row.group_label, row.part_number.trim(), row.linked_listing_id ? "For sale" : ""].filter(Boolean).join(" · ")}
                     </span>
                   </span>
                   <span aria-hidden="true" className="modrow__sumgo">
@@ -979,14 +1007,7 @@ export function ModsEditor({
            sheet — listed, not hidden. Each one can still be sold, put back, or
            (only where nothing points at it) deleted outright. */
         <div className="mt-6">
-          <TileHead
-            label="Came off this car"
-            end={
-              <SectionLabel>
-                {cameOff.length} part{cameOff.length === 1 ? "" : "s"}
-              </SectionLabel>
-            }
-          />
+          <TileHead as="h3" label="Came off this car" />
           <div className="mt-2 flex flex-col gap-2 max-sm:gap-0">
             {cameOff.map((row) => (
               <div key={row.key} className="modrow modrow--off" data-testid="came-off-line">
@@ -999,7 +1020,7 @@ export function ModsEditor({
                 <SectionLabel className="shrink-0">
                   {row.origin === "stock" && "Stock · "}
                   {row.removed_at
-                    ? `Off since ${new Date(row.removed_at).toLocaleDateString()}`
+                    ? `Off since ${dayIn(row.removed_at, timeZone)}`
                     : "Coming off when you save"}
                 </SectionLabel>
                 <span className="modrow__foot">
@@ -1040,24 +1061,31 @@ export function ModsEditor({
         </div>
       )}
 
-      <ActionFooter
-        aux={
-          <TextLink onClick={() => setRows((r) => [...r, blankRow()])}>
-            + Add a line manually
-          </TextLink>
-        }
-        // "Saved ✓" stops being true the moment the sheet changes again.
-        status={status && !(dirty && status.kind === "ok") ? { kind: status.kind, message: status.message } : null}
-      >
-        {dirty && !pending && (
-          <SectionLabel role="status">
-            Unsaved changes
-          </SectionLabel>
-        )}
-        <Button onClick={save} loading={pending} pendingLabel="Saving…">
-          Save the build
-        </Button>
-      </ActionFooter>
+      {handle ? (
+        <div className="mt-4">
+          <TextLink onClick={() => setRows((r) => [...r, blankRow()])}>+ Add a line</TextLink>
+        </div>
+      ) : (
+        <ActionFooter
+          aux={<TextLink onClick={() => setRows((r) => [...r, blankRow()])}>+ Add a line</TextLink>}
+          // "Saved." stops being true the moment the sheet changes again.
+          status={status && !(dirty && status.kind === "ok") ? status : null}
+        >
+          {dirty && !pending && <SectionLabel role="status">Unsaved changes</SectionLabel>}
+          <Button onClick={() => void persist(rows, true)} loading={pending} pendingLabel="Saving…">
+            Save the build
+          </Button>
+        </ActionFooter>
+      )}
+      {/* Listing a part that came off, or ending a line's link, saves at
+          once; what it said is here. "Saved." stops being true as soon as
+          the lines change again. */}
+      {handle && status?.kind === "error" && <FieldError className="mt-2">{status.message}</FieldError>}
+      {handle && status?.kind === "ok" && !dirty && (
+        <FieldSuccess role="status" className="mt-2 !block">
+          {status.message}
+        </FieldSuccess>
+      )}
       </fieldset>
     </Block>
   );

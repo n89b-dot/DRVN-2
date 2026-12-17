@@ -17,7 +17,9 @@ import {
   PageFrame,
   PageHead,
   RowList,
+  SectionLabel,
   SellingNav,
+  Statement,
   TextLink,
   TileHead,
 } from "@/components/ui";
@@ -147,7 +149,12 @@ export default async function PayoutsPage({
     <PageFrame>
       <SellingNav current="payouts" />
 
-      <PageHead eyebrow="Payouts" task title="Where the money" mark="stands." />
+      <PageHead task>
+        <SectionLabel>Payouts</SectionLabel>
+        <Statement>
+          <strong>Where the money</strong> stands.
+        </Statement>
+      </PageHead>
 
       {onboarding === "expired" ? (
         <Alert tone="live" ico="!" title="Your Stripe setup link expired" role="alert" className="mb-4">

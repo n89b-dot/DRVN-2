@@ -22,7 +22,7 @@ import { PHONE_TIERS, VIEWPORTS } from "./viewports";
 /**
  * The marketplace + discovery remediation (22 Aug 2026) as contracts:
  *
- *   · "My Listings" is what the seller's register is called, everywhere.
+ *   · "My listings" is what the seller's register is called, everywhere.
  *   · Home is a page of parts (December 2026): no feed and no tabs,
  *     categories one tap away.
  *   · Categories are navigation: a tile grid ≥640px, a Browse sheet on
@@ -172,7 +172,7 @@ test.describe.serial("discovery + marketplace remediation", () => {
 
   // ---------- naming ----------
 
-  test("the seller's register is called My Listings in the family nav, rail and index", async ({
+  test("the seller's register is called My listings in the family nav, rail and index", async ({
     page,
   }) => {
     await signIn(page, seller);
@@ -183,14 +183,14 @@ test.describe.serial("discovery + marketplace remediation", () => {
     await page.setViewportSize(VIEWPORTS.tabletPortrait);
     await page.goto("/selling");
     const nav = page.getByRole("navigation", { name: /selling sections/i });
-    await expect(nav.getByRole("link", { name: "My Listings" })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "My listings" })).toBeVisible();
     await expect(nav.getByRole("link", { name: /^Listings$/ })).toHaveCount(0);
-    await nav.getByRole("link", { name: "My Listings" }).click();
+    await nav.getByRole("link", { name: "My listings" }).click();
     await expect(page).toHaveURL(/\/listings$/);
     await expect(
       page
         .getByRole("navigation", { name: /selling sections/i })
-        .getByRole("link", { name: "My Listings" }),
+        .getByRole("link", { name: "My listings" }),
     ).toHaveAttribute("aria-current", "page");
 
     // The side menu and the phone menu read the same register.
@@ -198,7 +198,7 @@ test.describe.serial("discovery + marketplace remediation", () => {
     await expect(
       page
         .getByRole("complementary", { name: /sections/i })
-        .getByRole("link", { name: "My Listings" }),
+        .getByRole("link", { name: "My listings" }),
     ).toBeVisible();
     await page.setViewportSize(VIEWPORTS.phone);
     await page.getByRole("button", { name: /open the menu/i }).click();
@@ -206,7 +206,7 @@ test.describe.serial("discovery + marketplace remediation", () => {
       page
         .getByRole("dialog", { name: "Menu", exact: true })
         .locator('a[href="/listings"]'),
-    ).toContainText("My Listings");
+    ).toContainText("My listings");
   });
 
   // ---------- Home is one wall of parts (PRD H-15 to H-20) ----------

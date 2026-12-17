@@ -1717,6 +1717,12 @@
   .alert > :not(.alert__ico) {
     grid-column: 2;
   }
+  /* A button in an alert is as wide as its words, under the text, at every
+     width (Answer it, Try again). */
+  .alert > .btn {
+    justify-self: start;
+    margin-top: 8px;
+  }
   .alert h4 {
     font-size: var(--text-body);
     font-weight: 600; /* was 650, not a loaded Plex Sans cut */
