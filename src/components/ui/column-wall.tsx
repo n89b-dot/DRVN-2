@@ -114,9 +114,10 @@ export function ColumnWall({
 
 /** Where the last wall of each name left its tiles, on the page. */
 const kept = new Map<string, Map<string, Spot>>();
-type Spot = { x: number; y: number };
+export type Spot = { x: number; y: number };
 
-function where(list: HTMLElement): Map<string, Spot> {
+/** Where each tile (`data-key`) stands on the page. */
+export function where(list: HTMLElement): Map<string, Spot> {
   const spots = new Map<string, Spot>();
   for (const kid of Array.from(list.children) as HTMLElement[]) {
     const key = kid.dataset.key;
@@ -143,7 +144,8 @@ export function planGlide(before: Map<string, Spot>, after: Map<string, Spot>) {
   return { glide, rise };
 }
 
-function glideFrom(list: HTMLElement, before: Map<string, Spot>) {
+/** Tiles that stay glide from where they stood; new ones rise after them. */
+export function glideFrom(list: HTMLElement, before: Map<string, Spot>) {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const { glide, rise } = planGlide(before, where(list));
   const byKey = new Map((Array.from(list.children) as HTMLElement[]).map((kid) => [kid.dataset.key, kid]));

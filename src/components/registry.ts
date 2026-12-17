@@ -1038,7 +1038,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     layer: "pattern",
     category: "card",
     status: "active",
-    description: "Part cards in rows (PRD M-15): two across on a phone; on a wider screen as many as fit, 20px apart and 24px down, each keeping its width so one card alone stays a card. A list, named for what it holds.",
+    description: "Part cards in rows (PRD M-15): two across on a phone; on a wider screen as many as fit, 20px apart and 24px down, each keeping its width so one card alone stays a card. A list, named for what it holds. With `narrows` (the Marketplace's results) a search or filter asked for on the page dims the list while the new one loads, and the parts that stay glide to their new places while new ones rise.",
     use: "Around PartCards anywhere they are shown together. `twoRows` draws two full rows at every width (four to ten parts), for a page with more under the parts and a link to the rest.",
     avoid: "Cars or members (Mosaic, VehicleCard), or a row that scrolls sideways.",
     variants: ["default", "twoRows"],

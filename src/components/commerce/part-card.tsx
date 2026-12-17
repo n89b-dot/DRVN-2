@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { ButtonLink, type ListingCardData } from "@/components/ui";
 import { IntentLink } from "@/components/ui/intent-link";
+import { NarrowingGrid } from "@/components/ui/narrowing-grid";
 import { partPhotoName, SharedPhoto } from "@/components/ui/shared-photo";
 import { Avatar, Media } from "@/components/ui/primitives";
 import { ListingCartButton } from "@/features/commerce/quick-commerce";
@@ -201,9 +202,14 @@ export function PartGrid({
   label,
   children,
   twoRows = false,
+  narrows,
 }: {
   label: string;
   children: ReactNode;
+  /** The list a page's search and filters narrow (the Marketplace): it dims
+   *  while the new one loads, and parts that stay glide (NarrowingGrid).
+   *  `within` is the path those searches and filters go to. */
+  narrows?: { keep: string; within: string };
   /** Two full rows at every width, however many columns it has (four parts
    *  on a phone, up to ten wide): a page with more to say under the parts
    *  (the front door), whose "All parts" link has the rest. Give it at
@@ -211,6 +217,18 @@ export function PartGrid({
   twoRows?: boolean;
 }) {
   const items = Array.isArray(children) ? children : [children];
+  if (narrows) {
+    return (
+      <div className="partgrid">
+        <NarrowingGrid
+          {...narrows}
+          className="partgrid__list"
+          label={label}
+          items={items.filter(Boolean).map((child, i) => ({ key: String((child as { key?: string | null })?.key ?? i), content: child }))}
+        />
+      </div>
+    );
+  }
   return (
     <div className={twoRows ? "partgrid partgrid--rows2" : "partgrid"}>
       <ul className="partgrid__list" aria-label={label}>

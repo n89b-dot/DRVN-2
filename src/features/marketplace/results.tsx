@@ -92,6 +92,9 @@ export function MarketplaceResults({
   const resetHref = marketplaceHref(clearRefinements(params));
   const pageParam = store?.pageParam ?? "page";
   const returnPath = store ? withParams(basePath, params) : marketplaceHref(params);
+  // Where this list's searches and filters go: the whole Marketplace (its
+  // categories are paths under it), or a shop's own page.
+  const narrowedAt = basePath.startsWith("/marketplace") ? "/marketplace" : basePath;
   const counted = Boolean(store) || Boolean(params.vehicle);
   const words = store
     ? store.heading(total)
@@ -144,7 +147,7 @@ export function MarketplaceResults({
       {summary}
       {page.searchTruncated && <RowMeta role="status" className="mb-4">More matches may be available. Add a make, model or part number to narrow your search.</RowMeta>}
       {page.corrections?.length ? <RowMeta className="mb-4">Including results for {page.corrections.map(c => `“${c.correction}”`).join(", ")}.</RowMeta> : null}
-      <PartGrid label="Parts for sale">
+      <PartGrid label="Parts for sale" narrows={{ keep: narrowedAt, within: narrowedAt }}>
           {results.map((listing, index) => (
             <PartCard
               key={listing.id}

@@ -706,6 +706,11 @@ a.cartbtn:hover {
       gap: 24px 20px;
     }
   }
+  /* NarrowingGrid: dimmed while the list asked for loads. */
+  .partgrid__list[data-waiting] {
+    opacity: 0.4;
+    transition: opacity var(--t-fade) var(--ease-fade);
+  }
   .partgrid__item {
     display: flex;
     min-width: 0;

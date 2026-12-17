@@ -1,5 +1,6 @@
 "use client";
 
+import Form from "next/form";
 import { useRef, useState, type ReactNode } from "react";
 
 import { CONDITIONS } from "@/lib/marketplace/taxonomy";
@@ -71,7 +72,10 @@ export function FilterBar({
   const activeCount = refinementCount(filters);
 
   return (
-    <form ref={formRef} action={action} method="get" className="contents" role="search" data-parts-search onSubmit={event => {
+    // next/form: a search or a filter changes the page in place (no reload),
+    // so the results can dim while they load and the parts that stay glide
+    // (round 9, 26). Before the page's code has loaded it is a plain GET form.
+    <Form ref={formRef} action={action} className="contents" role="search" data-parts-search onSubmit={event => {
       const form = event.currentTarget;
       const min = form.elements.namedItem("min") as HTMLInputElement;
       const max = form.elements.namedItem("max") as HTMLInputElement;
@@ -195,6 +199,6 @@ export function FilterBar({
             />
           )}
       </FinderRefineSheet>
-    </form>
+    </Form>
   );
 }
