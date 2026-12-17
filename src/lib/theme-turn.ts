@@ -17,8 +17,8 @@ export function isNight(): boolean {
   return document.documentElement.dataset.theme === "dark";
 }
 
-/** Every theme control on the page (the bar's, the phone menu's, Settings'
- *  and the console's) hears every change, so they never disagree. */
+/** Every moon on the page (the bar's, the phone menu's, the staff
+ *  console's) hears every change, so they never disagree. */
 const listeners = new Set<() => void>();
 function subscribe(listener: () => void) {
   listeners.add(listener);
@@ -73,9 +73,4 @@ export function turnTheme(changed?: () => void): void {
     apply();
     done();
   }
-}
-
-/** Turn to the theme asked for, if the page is not in it already. */
-export function chooseTheme(night: boolean): void {
-  if (isNight() !== night) turnTheme();
 }
