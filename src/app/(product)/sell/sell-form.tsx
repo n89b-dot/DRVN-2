@@ -51,7 +51,7 @@ import { deleteStagedIfUnconsumed } from "@/lib/media-staging";
 import { isLowConfidence } from "@/lib/mods/parse";
 
 import { checkListingEdit, createListing, updateListing, type SellState } from "./actions";
-import { editFingerprint, requestForEdit, settleEarlierEdits, type EditCheck, type EditRequest } from "./edit-recovery";
+import { editFingerprint, recoveredEditSaid, requestForEdit, settleEarlierEdits, type EditAsked, type EditCheck, type EditRequest } from "./edit-recovery";
 import { FitmentPicker, type FitmentRow } from "./fitment-picker";
 import { savedListingRedirect } from "./kept-copy";
 import { carTitle } from "@/lib/vehicles/label";
@@ -615,16 +615,17 @@ export function SellForm({
   async function checkEdit(requestId: string): Promise<EditCheck> {
     if (!listing) return { outcome: "unavailable" };
     try {
-      return await checkListingEdit(listing.id, requestId);
+      return await checkListingEdit(listing.id, requestId, agentBeta);
     } catch (error) {
       unstable_rethrow(error);
       return { outcome: "unavailable" };
     }
   }
 
-  /** An edit whose answer was lost: ask, read-only, whether it committed.
-   *  The draft stays in the form whatever the answer. */
-  async function reconcileEdit() {
+  /** An edit whose answer was lost: ask, read-only, whether it committed,
+   *  and then what is in place: live or not, the agent's limits or not
+   *  (round 9, finding 11). The draft stays in the form whatever the answer. */
+  async function reconcileEdit(asked: EditAsked) {
     const request = editRequest.current;
     if (!listing || !request) return;
     request.unconfirmed = true;
@@ -634,7 +635,9 @@ export function SellForm({
       // those can commit now.
       editRequest.current = null;
       earlierEdits.current = [];
-      setState({ ok: "Listing updated.", version: check.version, outcome: "saved" });
+      setState({ ...recoveredEditSaid(asked, check), version: check.version, outcome: "saved" });
+      // Live: the page is read again and shows it on the market.
+      if (asked.publishing && check.live) router.refresh();
     } else {
       setState((previous) => ({
         version: previous.version,
@@ -718,6 +721,10 @@ export function SellForm({
         // goes before it is worked out and "publish" is set after.
         const publishing = editingDraft && formData.get("publish") !== null;
         formData.delete("publish");
+        const asked: EditAsked = {
+          publishing,
+          agent: formData.get("agent_present") !== "1" ? null : formData.get("agent_on") === "on" ? "on" : "off",
+        };
         if (!isEdit) {
           creationRequestId.current ??= crypto.randomUUID();
           formData.set("request_id", creationRequestId.current);
@@ -754,7 +761,7 @@ export function SellForm({
               // Said with the save's own reason, so no one wonders whether it went live.
               error: publishing && next.error && next.outcome !== "unknown" ? `${next.error} Nothing was published.` : next.error,
             }));
-            if (isEdit && next.outcome === "unknown") await reconcileEdit();
+            if (isEdit && next.outcome === "unknown") await reconcileEdit(asked);
           } catch (error) {
             if (!isEdit && keep && savedListingRedirect(error)) {
               cancelWork();
@@ -763,7 +770,7 @@ export function SellForm({
             unstable_rethrow(error);
             if (isEdit) {
               setState((previous) => ({ version: previous.version, ...UNCONFIRMED_EDIT }));
-              await reconcileEdit();
+              await reconcileEdit(asked);
             } else {
               setState({ error: "Couldn’t confirm the save. Your draft is still here; try again." });
             }
