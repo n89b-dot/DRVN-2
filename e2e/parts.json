@@ -96,6 +96,7 @@
         "legal-docs-pictures.spec.ts",
         "listing-withdrawal.spec.ts",
         "messages-page.spec.ts",
+        "movement.spec.ts",
         "notifications-page.spec.ts",
         "offers-page.spec.ts",
         "page-fade.spec.ts",
@@ -112,12 +113,14 @@
       ],
       "firefox": [
         "golden-path.spec.ts",
+        "movement.spec.ts",
         "page-fade.spec.ts",
         "phone-menu.spec.ts",
         "remediation-security.spec.ts"
       ],
       "webkit": [
         "golden-path.spec.ts",
+        "movement.spec.ts",
         "page-fade.spec.ts",
         "phone-menu.spec.ts",
         "remediation-security.spec.ts"

@@ -1,0 +1,213 @@
+import { randomUUID } from "node:crypto";
+
+import { expect, test, type Browser, type Page } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
+
+import { assertIsolatedTestTarget } from "../tests/support/test-target";
+
+/**
+ * The movement nobody had seen run (round 9, 25–27), in all three browser
+ * engines:
+ * - the Marketplace's results dim while a category loads, and the dim goes
+ *   once the new list is in, even when it is the same parts;
+ * - a part opened from Home grows from its photo where the browser has view
+ *   transitions, and Back returns to the same place, with no script error;
+ * - with reduce motion on nothing moves, and nothing stays hidden or dim.
+ */
+assertIsolatedTestTarget({ url: process.env.NEXT_PUBLIC_SUPABASE_URL, projectRef: process.env.E2E_TEST_PROJECT_REF });
+const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
+const stamp = randomUUID().slice(0, 8);
+const title = `Movement ${stamp}`;
+const password = "movement-fixture-only";
+const people = { seller: "", member: "" };
+const emails = { seller: `movement-seller-${stamp}@example.test`, member: `movement-member-${stamp}@example.test` };
+const files: string[] = [];
+
+test.beforeAll(async () => {
+  for (const who of ["seller", "member"] as const) {
+    const made = await admin.auth.admin.createUser({ email: emails[who], password, email_confirm: true });
+    if (made.error) throw made.error;
+    people[who] = made.data.user.id;
+    await admin
+      .from("profiles")
+      .update({ username: `move${who}${stamp}`, display_name: `Movement ${who}` })
+      .eq("id", people[who])
+      .throwOnError();
+  }
+  // Twelve engine parts, each with a real photo, so a part's photo is on
+  // both its card and its page.
+  const { default: sharp } = await import("sharp");
+  const body = await sharp("public/seed/golf-r-1.jpg").resize(1200, 900, { fit: "cover" }).jpeg().toBuffer();
+  const path = `${people.seller}/movement-${stamp}.jpg`;
+  const uploaded = await admin.storage.from("listing-images").upload(path, body, { contentType: "image/jpeg", upsert: true });
+  if (uploaded.error) throw uploaded.error;
+  files.push(path);
+  const url = `${process.env.NEXT_PUBLIC_SUPABASE_URL!.replace(/\/$/, "")}/storage/v1/object/public/listing-images/${path}`;
+  const parts = await admin
+    .from("listings")
+    .insert(
+      Array.from({ length: 12 }, (_, i) => ({
+        seller_id: people.seller,
+        title: `${title} part ${i + 1}`,
+        category: "engine",
+        subcategory: "internals",
+        condition: "used",
+        price_cents: 10000 + i * 100,
+        shipping_cents: 1200,
+        status: "active",
+        currency: "USD",
+      }))
+    )
+    .select("id")
+    .throwOnError();
+  await admin
+    .from("listing_images")
+    .insert((parts.data ?? []).map(({ id }) => ({ listing_id: id, position: 0, url, alt: "A part's photo", width: 1200, height: 900 })))
+    .throwOnError();
+});
+
+test.afterAll(async () => {
+  if (people.seller) await admin.from("listings").delete().eq("seller_id", people.seller).throwOnError();
+  if (files.length) await admin.storage.from("listing-images").remove(files);
+  for (const id of Object.values(people)) {
+    if (!id) continue;
+    const deleted = await admin.auth.admin.deleteUser(id);
+    if (deleted.error) throw deleted.error;
+  }
+});
+
+async function visit(browser: Browser, baseURL: string, reduce: boolean, member: boolean) {
+  const context = await browser.newContext({ baseURL, viewport: { width: 1440, height: 760 }, reducedMotion: reduce ? "reduce" : "no-preference" });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  if (member) {
+    await page.goto("/login");
+    await page.getByLabel(/email/i).fill(emails.member);
+    await page.getByLabel(/^password$/i).fill(password);
+    await page.getByRole("button", { name: /log in|sign in/i }).click();
+    await expect(page).not.toHaveURL(/\/login/);
+  }
+  return { context, page, errors };
+}
+
+/** Notes, from now on, whether any list is ever dimmed while it waits. */
+async function watchDim(page: Page) {
+  await page.evaluate(() => {
+    const w = window as unknown as { e2eDimmed: boolean };
+    w.e2eDimmed = false;
+    // Added (no old value), even if it is gone again by the time this runs.
+    new MutationObserver((records) => {
+      if (records.some((r) => r.oldValue === null)) w.e2eDimmed = true;
+    }).observe(document.body, { subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ["data-waiting"] });
+  });
+}
+
+/** Notes, from now on, every view-transition group of a part's photo that runs. */
+async function watchPhotoGroups(page: Page) {
+  await page.evaluate(() => {
+    const w = window as unknown as { e2eGroups: string[] };
+    w.e2eGroups = [];
+    const tick = () => {
+      for (const animation of document.getAnimations()) {
+        const pseudo = (animation.effect as KeyframeEffect | null)?.pseudoElement ?? "";
+        if (!pseudo.startsWith("::view-transition-group(part-photo")) continue;
+        w.e2eGroups.push(pseudo);
+      }
+      requestAnimationFrame(tick);
+    };
+    tick();
+  });
+}
+
+const dimmed = (page: Page) => page.evaluate(() => (window as unknown as { e2eDimmed: boolean }).e2eDimmed);
+const photoGroups = (page: Page) => page.evaluate(() => (window as unknown as { e2eGroups: string[] }).e2eGroups);
+const canTransition = (page: Page) => page.evaluate(() => typeof document.startViewTransition === "function");
+
+/** The list is not dim, nothing in it is hidden or still moving. */
+async function expectSettled(page: Page, list: ReturnType<Page["getByRole"]>) {
+  await expect(page.locator("[data-waiting]")).toHaveCount(0);
+  await expect
+    .poll(() => list.evaluate((ul) => ul.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length), {
+      message: "nothing in the list is still moving",
+    })
+    .toBe(0);
+  const faded = await list.evaluate((ul) =>
+    [ul, ...Array.from(ul.children)].filter((el) => Number(getComputedStyle(el).opacity) < 1).length
+  );
+  expect(faded, "no part, nor the list, is left faded").toBe(0);
+}
+
+for (const reduce of [false, true]) {
+  const motion = reduce ? "reduce motion on" : "motion on";
+
+  test(`Marketplace: a category dims the results while it loads, and the dim goes once they are in, the same parts or not (${motion})`, async ({ browser }, testInfo) => {
+    const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
+    const { context, page, errors } = await visit(browser, baseURL, reduce, false);
+    try {
+      await page.goto(`/marketplace?q=${encodeURIComponent(title)}`);
+      const results = page.getByRole("list", { name: "Parts for sale", exact: true });
+      await expect(results.getByRole("listitem")).toHaveCount(12);
+      await watchDim(page);
+      // Every part found is an engine part: the same twelve come back.
+      await page
+        .getByRole("search")
+        .getByRole("navigation", { name: "Browse by category" })
+        .getByRole("link", { name: "Engine", exact: true })
+        .click();
+      await expect(page).toHaveURL(/\/marketplace\/engine\?/);
+      await expect(page.getByRole("heading", { level: 2, name: `“${title}” in Engine`, exact: true })).toBeVisible();
+      await expect(results.getByRole("listitem")).toHaveCount(12);
+      expect(await dimmed(page), "the results were dimmed while they loaded").toBe(true);
+      await expectSettled(page, results);
+      expect(errors, "no script error").toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });
+
+  test(`Home: a part opens from its photo and Back returns to the same place (${motion})`, async ({ browser }, testInfo) => {
+    const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
+    const { context, page, errors } = await visit(browser, baseURL, reduce, true);
+    try {
+      await page.goto("/home");
+      const wall = page.getByRole("list", { name: "Parts for sale" });
+      const ours = wall.getByRole("listitem").filter({ hasText: title });
+      await expect(ours.first()).toBeVisible();
+      // Arriving: the first tiles rise, then rest, never left hidden.
+      await expectSettled(page, wall);
+
+      const target = ours.last();
+      const name = ((await target.getByRole("heading").textContent()) ?? "").trim();
+      await target.scrollIntoViewIfNeeded();
+      await page.evaluate(() => window.scrollBy(0, 120));
+      await expect(target.getByRole("link", { name, exact: true })).toBeInViewport();
+      await page.evaluate(() =>
+        document.addEventListener("click", () => sessionStorage.setItem("e2e-left-at", String(window.scrollY)), { capture: true, once: true })
+      );
+      await watchPhotoGroups(page);
+      await target.getByRole("link", { name, exact: true }).click();
+      await expect(page).toHaveURL(/\/listings\//);
+      if (reduce) {
+        await page.waitForTimeout(600);
+        expect(await photoGroups(page), "with reduce motion the photo does not grow").toEqual([]);
+      } else if (await canTransition(page)) {
+        await expect
+          .poll(async () => (await photoGroups(page)).length, { message: "the part's photo grew into its page" })
+          .toBeGreaterThan(0);
+      }
+
+      const left = Number(await page.evaluate(() => sessionStorage.getItem("e2e-left-at")));
+      await page.goBack();
+      await expect(page).toHaveURL(/\/home$/);
+      const back = wall.getByRole("listitem").filter({ hasText: name });
+      await expect(back.getByRole("link", { name, exact: true }), "the part is on screen again").toBeInViewport();
+      const landed = await page.evaluate(() => window.scrollY);
+      expect(Math.abs(landed - left), `Back lands on the place left, ${left}, not ${landed}`).toBeLessThanOrEqual(2);
+      await expectSettled(page, wall);
+      expect(errors, "no script error").toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });
+}
