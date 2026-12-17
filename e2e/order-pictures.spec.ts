@@ -203,6 +203,23 @@ test.describe("order pictures (7.1c)", () => {
                 expect(black.y, `${state.black} comes before Message`).toBeLessThanOrEqual(grey.y);
               }
 
+              // The buyer's return: Carrier and Tracking number are in the
+              // picture, drawn white on their grey block, not the block's grey.
+              if (state.name === "buyer-return") {
+                for (const label of ["Carrier", "Tracking number"]) {
+                  const field = main.getByLabel(label, { exact: true });
+                  await expect(field).toBeVisible();
+                  const drawn = await field.evaluate((el) => {
+                    const probe = document.createElement("span");
+                    probe.style.background = "var(--raised)";
+                    document.body.append(probe);
+                    const raised = getComputedStyle(probe).backgroundColor;
+                    probe.remove();
+                    return { field: getComputedStyle(el).backgroundColor, raised };
+                  });
+                  expect(drawn.field, `${label} is drawn white`).toBe(drawn.raised);
+                }
+              }
               expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
               if (width === 1440) await assertAccessible(page, `/orders/[id] ${state.name} (${theme})`);
 
