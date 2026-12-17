@@ -12,8 +12,8 @@ import {
   FormField,
   HiddenField,
   PlainInput,
-  SearchField,
   Select,
+  SuggestingSearchField,
   TextField,
   TileHead,
 } from "@/components/ui";
@@ -85,7 +85,17 @@ export function FilterBar({
       max?.setCustomValidity("");
     }}>
       {["vehicle", "vyear", "ymin", "ymax"].map(key => filters[key] ? <HiddenField key={key} name={key} value={filters[key]} /> : null)}
-      <SearchField label="Search parts" defaultValue={filters.q ?? ""} placeholder="Search parts" clear={filters.q ? "search" : "text"} className="mt-4 min-[901px]:hidden" />
+      {/* The same suggesting field as the bar's (parts, sellers, cars; N-2):
+          choosing a suggestion opens it, Enter searches here and keeps the
+          filters and the car chosen. */}
+      <SuggestingSearchField
+        label="Search parts"
+        defaultValue={filters.q ?? ""}
+        placeholder="Search parts"
+        endpoint="/api/search/suggest"
+        clear={filters.q ? "search" : "text"}
+        className="mt-4 min-[901px]:hidden"
+      />
       <FilterGroup sticky ariaLabel="Shop" className="!mb-2 !mt-2 min-[1024px]:!hidden">
         <FilterButton
           selected={activeCount > 0}
