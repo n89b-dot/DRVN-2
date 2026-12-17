@@ -2,7 +2,20 @@
 
 import { useId, useRef, useState } from "react";
 
-import { Avatar, Button, Dialog, DialogActions, DialogPanel, DialogTitle, FormField, HiddenField, PlainInput, ResultNote, TextArea, TextField } from "@/components/ui";
+import {
+  Avatar,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogPanel,
+  DialogTitle,
+  FormField,
+  HiddenField,
+  PlainInput,
+  ResultNote,
+  TextArea,
+  TextField,
+} from "@/components/ui";
 import { useRecoverableAction } from "@/features/commerce/use-recoverable-action";
 import { uploadImages } from "@/lib/media-upload";
 

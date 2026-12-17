@@ -9,7 +9,26 @@ import {
   makeOffer,
   type CommerceState,
 } from "@/features/commerce/actions";
-import { AuthIntentDialog, Badge, Button, buttonClass, ButtonLink, Dialog, DialogActions, DialogPanel, DialogTitle, FieldError, FieldHint, FilterButton, FilterGroup, MobileActionBar, Note, PaymentModeNotice, TextArea, TextField } from "@/components/ui";
+import {
+  AuthIntentDialog,
+  Badge,
+  Button,
+  buttonClass,
+  ButtonLink,
+  Dialog,
+  DialogActions,
+  DialogPanel,
+  DialogTitle,
+  FieldError,
+  FieldHint,
+  FilterButton,
+  FilterGroup,
+  MobileActionBar,
+  Note,
+  PaymentModeNotice,
+  TextArea,
+  TextField,
+} from "@/components/ui";
 import type { AuthIntent } from "@/lib/auth-intent";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 
