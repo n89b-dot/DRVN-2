@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 
-import { Badge, buttonClass, ObjectRow, RowList } from "@/components/ui";
+import { StatusChip } from "@/components/commerce";
+import { ObjectRow, RowList } from "@/components/ui";
+import { dateSaid } from "@/lib/format";
 import { adminResolveIdentityReview } from "@/lib/admin/actions";
 import type { IdentityReviewRow } from "@/lib/admin/product-identity";
 
@@ -61,8 +63,8 @@ export function IdentityReviewList({ rows }: { rows: IdentityReviewRow[] }) {
           key={r.id}
           title={
             <span className="flex flex-wrap items-baseline gap-2">
-              <Badge tone={r.status === "open" ? "live" : "muted"}>{KIND_LABEL[r.kind]}</Badge>
-              <span className="font-mono text-label">{r.number ?? "—"}</span>
+              {KIND_LABEL[r.kind]}
+              <span className="font-mono text-label text-dim">{r.number ?? "—"}</span>
             </span>
           }
           meta={
@@ -84,12 +86,10 @@ export function IdentityReviewList({ rows }: { rows: IdentityReviewRow[] }) {
                 </span>
               )}
               <span className="block">
-                Filed {new Date(r.createdAt).toLocaleDateString()}
+                Filed {dateSaid(r.createdAt)}
                 {r.status !== "open" && (
                   <>
-                    {" "}
-                    · {STATUS_LABEL[r.status]}
-                    {r.resolvedAt ? ` ${new Date(r.resolvedAt).toLocaleDateString()}` : ""}
+                    {r.resolvedAt ? ` · decided ${dateSaid(r.resolvedAt)}` : ""}
                     {r.resolutionNote ? ` — “${r.resolutionNote}”` : ""}
                   </>
                 )}
@@ -100,9 +100,9 @@ export function IdentityReviewList({ rows }: { rows: IdentityReviewRow[] }) {
             r.status === "open" ? (
               <ActionDialog
                 action={adminResolveIdentityReview}
+                cannotUndo
                 title={r.kind === "brandless_number" ? "Dismiss this review" : "Decide product identity"}
                 trigger={r.kind === "brandless_number" ? "Dismiss" : "Decide"}
-                triggerClassName={buttonClass("quiet")}
                 hidden={r.kind === "brandless_number" ? { review_id: r.id, decision: "dismiss" } : { review_id: r.id }}
                 confirmNote={
                   r.kind === "brandless_number"
@@ -112,7 +112,9 @@ export function IdentityReviewList({ rows }: { rows: IdentityReviewRow[] }) {
                 fields={decisionFields(r.kind)}
                 submitLabel={r.kind === "brandless_number" ? "Dismiss" : "Record decision"}
               />
-            ) : undefined
+            ) : (
+              <StatusChip tone={r.status === "merged" ? "ok" : "quiet"}>{STATUS_LABEL[r.status]}</StatusChip>
+            )
           }
         />
       ))}

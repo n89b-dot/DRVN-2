@@ -3,14 +3,15 @@ import { adminRemoveListing, adminRestoreListing } from "@/lib/admin/actions";
 import { LISTINGS_PAGE_SIZE, searchListings } from "@/lib/admin/queries";
 import type { Listing } from "@/lib/database.types";
 import { CATEGORIES, formatPrice } from "@/lib/marketplace/taxonomy";
-import { cx, isPersonStub, personLabel } from "@/lib/format";
+import { dateSaid, personLabel } from "@/lib/format";
 
 import { ActionDialog } from "../_components/action-dialog";
 import { ConsoleEmpty } from "../_components/console-empty";
 import { Pager } from "../_components/pager";
+import { StatusChip, type StatusTone } from "@/components/commerce";
 import {
-  Badge,
   buttonClass,
+  DataTable,
   Disclosure,
   FilterGroup,
   FilterLink,
@@ -24,6 +25,26 @@ import {
 export const dynamic = "force-dynamic";
 
 const STATUSES: Listing["status"][] = ["active", "paused", "draft", "reserved", "sold", "archived", "removed"];
+const STATUS_WORD: Record<Listing["status"], string> = {
+  active: "Active",
+  paused: "Paused",
+  draft: "Draft",
+  reserved: "Reserved",
+  sold: "Sold",
+  archived: "Archived",
+  removed: "Removed",
+};
+// One dot a row, in the state's colour: green on sale, amber held for a
+// buyer, deep red taken down, grey for the rest.
+const STATUS_TONE: Record<Listing["status"], StatusTone> = {
+  active: "ok",
+  paused: "quiet",
+  draft: "quiet",
+  reserved: "warn",
+  sold: "quiet",
+  archived: "quiet",
+  removed: "danger",
+};
 
 /**
  * Moderation over stock: search, takedown with a seller-visible reason,
@@ -65,8 +86,8 @@ export default async function AdminListingsPage({
         sub="Takedowns are recorded with a reason the seller sees; restores land as paused."
       />
 
-      <div className="finder mb-4">
-        <form method="get" className="finder__main" role="search">
+      <div className="mb-4 grid gap-3">
+        <form method="get" role="search">
           <SearchField label="Search listings" defaultValue={q ?? ""} placeholder="Search titles…" />
           {activeStatus && <HiddenField name="status" value={activeStatus} />}
           {activeCategory && <HiddenField name="category" value={activeCategory} />}
@@ -78,7 +99,7 @@ export default async function AdminListingsPage({
           </FilterLink>
           {STATUSES.map((s) => (
             <FilterLink selected={activeStatus === s} key={s} href={`/admin/listings?${linkParams({ status: s })}`}>
-              {s}
+              {STATUS_WORD[s]}
             </FilterLink>
           ))}
         </FilterGroup>
@@ -102,24 +123,17 @@ export default async function AdminListingsPage({
           {total > rows.length &&
             ` · showing ${page * LISTINGS_PAGE_SIZE + 1}–${page * LISTINGS_PAGE_SIZE + rows.length}`}
         </RowMeta>
-        <table className="ledger">
-          <thead>
-            <tr>
-              <th scope="col">Listing</th>
-              <th scope="col">Seller</th>
-              <th scope="col" className="text-right">
-                Asking
-              </th>
-              <th scope="col">Status</th>
-              <th scope="col">
-                <span className="sr-only">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((l) => (
-              <tr key={l.id}>
-                <td>
+        <DataTable
+          caption="Listings"
+          captionHidden
+          rows={rows}
+          rowKey={(l) => l.id}
+          columns={[
+            {
+              key: "listing",
+              head: "Listing",
+              cell: (l) => (
+                <>
                   <RowTitle href={`/listings/${l.id}`} className="block">
                     {l.title}
                   </RowTitle>
@@ -127,84 +141,64 @@ export default async function AdminListingsPage({
                     {l.category}
                     {l.condition && ` · ${l.condition.replace("_", " ")}`}
                     {" · listed "}
-                    {new Date(l.created_at).toLocaleDateString()}
+                    {dateSaid(l.created_at)}
                   </RowMeta>
                   {l.status === "removed" && l.removed_reason && (
-                    <RowMeta
-                      as="span"
-                      tone="attention"
-                      className="mt-0.5 block"
-                    >“{l.removed_reason}”</RowMeta>
+                    <RowMeta as="span" className="mt-1 block">
+                      “{l.removed_reason}”
+                    </RowMeta>
                   )}
                   {(l.imageUrl || l.description) && (
                     <Disclosure className="mt-1" summary="preview">
                       <div className="mt-2 flex max-w-[52ch] gap-3">
                         {l.imageUrl && (
                           // eslint-disable-next-line @next/next/no-img-element -- moderation preview of user uploads; keep it out of the image optimizer
-                          <img
-                            src={l.imageUrl}
-                            alt=""
-                            className="h-20 w-20 shrink-0 rounded-lg object-cover"
-                          />
+                          <img src={l.imageUrl} alt="" className="h-20 w-20 shrink-0 rounded-lg object-cover" />
                         )}
                         {l.description && (
                           <RowMeta className="whitespace-pre-line">
-                            {l.description.length > 280
-                              ? `${l.description.slice(0, 280)}…`
-                              : l.description}
+                            {l.description.length > 280 ? `${l.description.slice(0, 280)}…` : l.description}
                           </RowMeta>
                         )}
                       </div>
                     </Disclosure>
                   )}
-                </td>
-                <td data-label="Seller">
-                  <span className={cx(isPersonStub(l.seller) && "person--stub")}>
-                    {personLabel(l.seller)}
-                  </span>
-                </td>
-                <td className="ledger__num" data-label="Asking">
-                  {formatPrice(l.price_cents)}
-                </td>
-                <td data-label="Status">
-                  {l.status === "removed" ? (
-                    <Badge tone="live">Removed</Badge>
-                  ) : (
-                    <span className="status-plain">{l.status}</span>
-                  )}
-                </td>
-                <td>
-                  {l.status === "removed" ? (
-                    <ActionDialog
-                      action={adminRestoreListing}
-                      title={`Restore “${l.title}”`}
-                      trigger="Restore"
-                      triggerClassName={buttonClass("quiet")}
-                      hidden={{ listing_id: l.id }}
-                      confirmNote="Returns the listing to the seller as paused; they choose to republish."
-                      fields={[{ kind: "reason" }]}
-                      submitLabel="Restore listing"
-                    />
-                  ) : ["reserved", "sold"].includes(l.status) ? (
-                    <RowMeta as="span">via order</RowMeta>
-                  ) : (
-                    <ActionDialog
-                      action={adminRemoveListing}
-                      title={`Remove “${l.title}”`}
-                      trigger="Take down"
-                      triggerClassName={buttonClass("quiet")}
-                      danger
-                      hidden={{ listing_id: l.id }}
-                      confirmNote="Removes the listing from the marketplace immediately. The reason is shown to the seller."
-                      fields={[{ kind: "reason", placeholder: "e.g. Prohibited item — airbag (terms §4)" }]}
-                      submitLabel="Remove listing"
-                    />
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                </>
+              ),
+            },
+            { key: "seller", head: "Seller", cell: (l) => personLabel(l.seller) },
+            { key: "asking", head: "Asking", numeric: true, cell: (l) => formatPrice(l.price_cents) },
+            { key: "status", head: "Status", cell: (l) => <StatusChip tone={STATUS_TONE[l.status]}>{STATUS_WORD[l.status]}</StatusChip> },
+          ]}
+          actionHead="Actions"
+          action={(l) =>
+            l.status === "removed" ? (
+              <ActionDialog
+                action={adminRestoreListing}
+                title={`Restore “${l.title}”`}
+                trigger="Restore"
+                triggerClassName={buttonClass("quiet")}
+                hidden={{ listing_id: l.id }}
+                confirmNote="Returns the listing to the seller as paused; they choose to republish."
+                fields={[{ kind: "reason" }]}
+                submitLabel="Restore listing"
+              />
+            ) : ["reserved", "sold"].includes(l.status) ? (
+              <RowMeta as="span">via order</RowMeta>
+            ) : (
+              <ActionDialog
+                action={adminRemoveListing}
+                title={`Remove “${l.title}”`}
+                trigger="Take down"
+                triggerClassName={buttonClass("quiet")}
+                hidden={{ listing_id: l.id }}
+                confirmNote="Removes the listing from the marketplace immediately. The reason is shown to the seller."
+                fields={[{ kind: "reason", label: "Reason — the seller is told this", placeholder: "e.g. Prohibited item — airbag (terms §4)" }]}
+                submitLabel="Remove listing"
+              />
+            )
+          }
+        />
         <Pager page={page} hasMore={hasMore} href={pagerHref} />
         </>
       ) : (

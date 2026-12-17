@@ -1,16 +1,17 @@
 
 import { adminResumeAccountDeletion, adminSuspendUser, adminUnsuspendUser } from "@/lib/admin/actions";
-import { deletionBlockerLabel, isDeletionPending, SUSPENDED_TONE } from "@/lib/admin/presentation";
+import { deletionBlockerLabel, isDeletionPending } from "@/lib/admin/presentation";
 import { ACCOUNT_DELETIONS_PAGE_SIZE, getAccountDeletionCases, searchUsers, USER_STATE_FILTERS, USERS_PAGE_SIZE, type UserStateFilter } from "@/lib/admin/queries";
-import { cx, isPersonStub, personLabel } from "@/lib/format";
+import { dateSaid, personLabel } from "@/lib/format";
 
 import { ActionDialog } from "../_components/action-dialog";
 import { ConsoleEmpty } from "../_components/console-empty";
 import { Pager } from "../_components/pager";
+import { StatusChip } from "@/components/commerce";
 import {
-  Badge,
   Block,
   buttonClass,
+  DataTable,
   FactText,
   FilterGroup,
   FilterLink,
@@ -98,79 +99,86 @@ export default async function AdminUsersPage({
                 : `None on this page · ${deletions.total} in all`}
             </RowMeta>
           )}
-          <table className="ledger">
-            <thead>
-              <tr>
-                <th scope="col">Member</th>
-                <th scope="col">State</th>
-                <th scope="col">Next step</th>
-                <th scope="col">Asked</th>
-              </tr>
-            </thead>
-            <tbody>
-              {deletions.rows.map((d) => (
-                <tr key={d.id}>
-                  <td data-label="Member">
-                    {d.userId ? (
-                      <RowTitle href={`/admin/users/${d.userId}`} className="block">
-                        {d.person ? personLabel(d.person) : "Member"}
-                      </RowTitle>
-                    ) : (
-                      <RowTitle as="span" className="block">Account removed</RowTitle>
-                    )}
-                  </td>
-                  <td data-label="State">
-                    <Badge tone={d.outcome === "operator_attention" ? "live" : "warn"}>
-                      {DELETION_STATE[d.outcome]}
-                    </Badge>
+          <DataTable
+            caption="Account deletions not finished"
+            captionHidden
+            rows={deletions.rows}
+            rowKey={(d) => d.id}
+            columns={[
+              {
+                key: "member",
+                head: "Member",
+                cell: (d) =>
+                  d.userId ? (
+                    <RowTitle href={`/admin/users/${d.userId}`} className="block">
+                      {d.person ? personLabel(d.person) : "Member"}
+                    </RowTitle>
+                  ) : (
+                    <RowTitle as="span" className="block">Account removed</RowTitle>
+                  ),
+              },
+              {
+                key: "state",
+                head: "State",
+                cell: (d) => (
+                  <>
+                    <StatusChip tone={d.outcome === "operator_attention" ? "danger" : "warn"}>{DELETION_STATE[d.outcome]}</StatusChip>
                     {deletionBlockerLabel(d.blockerCode) && (
-                      <RowMeta
-                        as="span"
-                        className="block"
-                      >{deletionBlockerLabel(d.blockerCode)}</RowMeta>
+                      <RowMeta as="span" className="block">{deletionBlockerLabel(d.blockerCode)}</RowMeta>
                     )}
-                  </td>
-                  <td data-label="Next step">
+                  </>
+                ),
+              },
+              {
+                key: "next",
+                head: "Next step",
+                cell: (d) => (
+                  <>
                     {d.nextAction ?? "—"}
                     <RowMeta as="span" className="block">
                       {d.owner ? `On: ${d.owner}` : ""}
                       {d.pendingDecisions.length ? ` · waiting on ${d.pendingDecisions.join(", ")}` : ""}
-                      {d.reviewAt ? ` · review by ${new Date(d.reviewAt).toLocaleDateString()}` : ""}
-                      {d.retainUntil ? ` · keys kept until ${new Date(d.retainUntil).toLocaleDateString()}` : ""}
+                      {d.reviewAt ? ` · review by ${dateSaid(d.reviewAt)}` : ""}
+                      {d.retainUntil ? ` · keys kept until ${dateSaid(d.retainUntil)}` : ""}
                     </RowMeta>
                     {d.job?.status === "failed" && (
                       <RowMeta as="span" className="block">
                         The worker gave up after {d.job.attempts} tries{d.job.lastError ? `: ${d.job.lastError}` : ""}
                       </RowMeta>
                     )}
-                    {/* #108: the way out of a stuck case without SQL (runbook §5d). */}
-                    {d.resumable && d.userId && (
-                      <div className="mt-2">
-                        <ActionDialog
-                          action={adminResumeAccountDeletion}
-                          title="Resume this deletion"
-                          trigger="Resume deletion"
-                          triggerClassName={buttonClass("quiet")}
-                          hidden={{ user_id: d.userId }}
-                          confirmNote={
-                            d.job?.status === "failed"
-                              ? "Puts the deletion back in the worker's queue with its attempts reset. Fix what stopped it first (the error above); it comes back here if the cause remains. Every hold check runs again, and a member whose data is already removed is never let back in."
-                              : "The order that held this deletion has settled. This puts the deletion back in the worker's queue to finish. If anything still holds it, it pauses again with the account kept disabled."
-                          }
-                          fields={[{ kind: "reason", placeholder: "e.g. Refund on the held order completed; Stripe customer checked" }]}
-                          submitLabel="Queue again"
-                        />
-                      </div>
-                    )}
-                  </td>
-                  <td data-label="Asked">
-                    {new Date(d.requestedAt).toLocaleDateString()}
+                      {d.resumable && d.userId && (
+                        <div className="mt-2">
+                          <ActionDialog
+                            action={adminResumeAccountDeletion}
+                            title="Resume this deletion"
+                            trigger="Resume deletion"
+                            triggerClassName={buttonClass("quiet")}
+                            hidden={{ user_id: d.userId }}
+                            confirmNote={
+                              d.job?.status === "failed"
+                                ? "Puts the deletion back in the worker's queue with its attempts reset. Fix what stopped it first (the error above); it comes back here if the cause remains. Every hold check runs again, and a member whose data is already removed is never let back in."
+                                : "The order that held this deletion has settled. This puts the deletion back in the worker's queue to finish. If anything still holds it, it pauses again with the account kept disabled."
+                            }
+                            fields={[{ kind: "reason", placeholder: "e.g. Refund on the held order completed; Stripe customer checked" }]}
+                            submitLabel="Queue again"
+                          />
+                        </div>
+                      )}
+                  </>
+                ),
+              },
+              {
+                key: "asked",
+                head: "Asked",
+                cell: (d) => (
+                  <>
+                    {dateSaid(d.requestedAt)}
                     <RowMeta as="span" className="block">{daysSince(d.requestedAt)}</RowMeta>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                  </>
+                ),
+              },
+            ]}
+          />
           <Pager
             page={deletions.page}
             hasMore={deletions.hasMore}
@@ -181,8 +189,8 @@ export default async function AdminUsersPage({
         </Block>
       )}
 
-      <div className="finder mb-4">
-        <form method="get" className="finder__main" role="search">
+      <div className="mb-4 grid gap-3">
+        <form method="get" role="search">
           <SearchField label="Search users" defaultValue={q ?? ""} placeholder="Username or display name…" />
           {activeState !== "all" && <HiddenField name="state" value={activeState} />}
         </form>
@@ -206,103 +214,78 @@ export default async function AdminUsersPage({
           {total > rows.length &&
             ` · showing ${page * USERS_PAGE_SIZE + 1}–${page * USERS_PAGE_SIZE + rows.length}`}
         </RowMeta>
-        <table className="ledger">
-          <thead>
-            <tr>
-              <th scope="col">User</th>
-              <th scope="col" className="text-right">
-                Listings
-              </th>
-              <th scope="col" className="text-right">
-                Sales
-              </th>
-              <th scope="col" className="text-right">
-                Disputes
-              </th>
-              <th scope="col">Payouts</th>
-              <th scope="col">State</th>
-              <th scope="col">
-                <span className="sr-only">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((u) => (
-              <tr key={u.id}>
-                <td>
-                  <RowTitle
-                    href={`/admin/users/${u.id}`}
-                    className={cx("block", isPersonStub(u) && "person--stub")}
-                  >
+        <DataTable
+          caption="Users"
+          captionHidden
+          rows={rows}
+          rowKey={(u) => u.id}
+          columns={[
+            {
+              key: "user",
+              head: "User",
+              cell: (u) => (
+                <>
+                  <RowTitle href={`/admin/users/${u.id}`} className="block">
                     {personLabel(u)}
                   </RowTitle>
                   <RowMeta as="span">
-                    @{u.username ?? "—"} · joined {new Date(u.createdAt).toLocaleDateString()}
+                    @{u.username ?? "—"} · joined {dateSaid(u.createdAt)}
                     {u.isAdmin && " · console admin"}
                   </RowMeta>
                   {u.suspendedAt && u.suspendedReason && (
-                    <RowMeta
-                      as="span"
-                      tone="attention"
-                      className="mt-0.5 block"
-                    >“{u.suspendedReason}”</RowMeta>
+                    <RowMeta as="span" className="mt-1 block">
+                      “{u.suspendedReason}”
+                    </RowMeta>
                   )}
-                </td>
-                <td className="ledger__num" data-label="Listings">
-                  {u.listingCount || "—"}
-                </td>
-                <td className="ledger__num" data-label="Sales">
-                  {u.saleCount || "—"}
-                </td>
-                <td className={cx("ledger__num", u.disputeCount > 0 && "text-live")} data-label="Disputes">
-                  {u.disputeCount || "—"}
-                </td>
-                <td data-label="Payouts">
-                  <span className="status-plain">
-                    {u.payoutsEnabled ? "enabled" : "not set up"}
-                  </span>
-                </td>
-                <td data-label="State">
-                  {u.suspendedAt && isDeletionPending(u.suspendedReason) ? (
-                    <Badge tone="warn">Deleting</Badge>
-                  ) : u.suspendedAt ? (
-                    <Badge tone={SUSPENDED_TONE}>Suspended</Badge>
-                  ) : (
-                    <span className="status-plain">active</span>
-                  )}
-                </td>
-                <td>
-                  {u.isAdmin || (u.suspendedAt && isDeletionPending(u.suspendedReason)) ? (
-                    <RowMeta as="span">—</RowMeta>
-                  ) : u.suspendedAt ? (
-                    <ActionDialog
-                      action={adminUnsuspendUser}
-                      title={`Lift suspension — ${u.username ?? u.id.slice(0, 8)}`}
-                      trigger="Unsuspend"
-                      triggerClassName={buttonClass("quiet")}
-                      hidden={{ user_id: u.id }}
-                      confirmNote="Clears the suspension and reactivates the listings it paused."
-                      fields={[{ kind: "reason" }]}
-                      submitLabel="Lift suspension"
-                    />
-                  ) : (
-                    <ActionDialog
-                      action={adminSuspendUser}
-                      title={`Suspend ${u.username ?? u.id.slice(0, 8)}`}
-                      trigger="Suspend"
-                      triggerClassName={buttonClass("quiet")}
-                      danger
-                      hidden={{ user_id: u.id }}
-                      confirmNote="Pauses their live listings, hides their stock from browse, and blocks new listings. Existing orders are unaffected — resolve those individually."
-                      fields={[{ kind: "reason" }]}
-                      submitLabel="Suspend user"
-                    />
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                </>
+              ),
+            },
+            { key: "listings", head: "Listings", numeric: true, cell: (u) => u.listingCount || "—" },
+            { key: "sales", head: "Sales", numeric: true, cell: (u) => u.saleCount || "—" },
+            { key: "disputes", head: "Disputes", numeric: true, cell: (u) => u.disputeCount || "—" },
+            { key: "payouts", head: "Payouts", dim: true, cell: (u) => (u.payoutsEnabled ? "Enabled" : "Not set up") },
+            {
+              key: "state",
+              head: "State",
+              cell: (u) =>
+                u.suspendedAt && isDeletionPending(u.suspendedReason) ? (
+                  <StatusChip tone="warn">Deleting</StatusChip>
+                ) : u.suspendedAt ? (
+                  <StatusChip tone="danger">Suspended</StatusChip>
+                ) : (
+                  <StatusChip tone="ok">Active</StatusChip>
+                ),
+            },
+          ]}
+          actionHead="Actions"
+          action={(u) =>
+          u.isAdmin || (u.suspendedAt && isDeletionPending(u.suspendedReason)) ? (
+            <RowMeta as="span">—</RowMeta>
+          ) : u.suspendedAt ? (
+            <ActionDialog
+              action={adminUnsuspendUser}
+              title={`Lift suspension — ${u.username ?? u.id.slice(0, 8)}`}
+              trigger="Unsuspend"
+              triggerClassName={buttonClass("quiet")}
+              hidden={{ user_id: u.id }}
+              confirmNote="Clears the suspension and reactivates the listings it paused."
+              fields={[{ kind: "reason" }]}
+              submitLabel="Lift suspension"
+            />
+          ) : (
+            <ActionDialog
+              action={adminSuspendUser}
+              title={`Suspend ${u.username ?? u.id.slice(0, 8)}`}
+              trigger="Suspend"
+              triggerClassName={buttonClass("quiet")}
+              hidden={{ user_id: u.id }}
+              confirmNote="Pauses their live listings, hides their stock from browse, and blocks new listings. Existing orders are unaffected — resolve those individually."
+              fields={[{ kind: "reason" }]}
+              submitLabel="Suspend user"
+            />
+          )
+          }
+        />
         <Pager page={page} hasMore={hasMore} href={pagerHref} />
         </>
       ) : (

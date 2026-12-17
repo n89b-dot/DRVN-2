@@ -10,13 +10,13 @@ import {
   FactText,
   KeyValueTable,
   PageHead,
-  PageSub,
   PhotoGrid,
   PhotoTile,
   RowList,
   RowMeta,
-  RowTitle,
   SectionLabel,
+  SettingRow,
+  Statement,
   TextLink,
   TileHead,
 } from "@/components/ui";
@@ -29,12 +29,11 @@ import {
   adminResolveForSeller,
 } from "@/lib/admin/actions";
 import { PROOF_REASON_LABEL, type ProofReason } from "@/lib/shipping/delivery-proof";
-import { OfferRound } from "@/components/commerce";
+import { OfferRound, StatusChip, statusWord } from "@/components/commerce";
 import { getOrderDetail } from "@/lib/admin/queries";
 import { adminReadClient } from "@/lib/admin/guard";
-import { ORDER_STATUS_TONE } from "@/lib/admin/presentation";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
-import { cx, isPersonStub, personLabel, plural } from "@/lib/format";
+import { dateSaid, dayTimeSaid, personLabel, plural } from "@/lib/format";
 
 import { ActionDialog } from "../../_components/action-dialog";
 
@@ -71,12 +70,14 @@ function transferredValue(
   return "Not transferred";
 }
 
+/** A deadline day, read in UTC as the database keeps it: "Dec 18". */
 function dateOnly(iso: string | null): string {
-  return iso ? new Date(iso).toLocaleDateString("en-US", { timeZone: "UTC" }) : "—";
+  return iso ? dateSaid(iso, "UTC") : "—";
 }
 
+/** A deadline moment, in UTC and saying so: "Dec 18, 10:43 PM UTC". */
 function dateTime(iso: string | null): string {
-  return iso ? new Date(iso).toLocaleString("en-US", { timeZone: "UTC", timeZoneName: "short" }) : "—";
+  return iso ? `${dayTimeSaid(iso, "UTC")} UTC` : "—";
 }
 
 function days(iso: string | null): string {
@@ -106,19 +107,27 @@ export default async function AdminOrderPage({
   // Agent provenance (plan: admin controls 4): an order made from an offer
   // shows every round, which were the agent's, and the mandate version each
   // was made under, so "the seller didn't mean it" can be checked.
+  // Each of these reads that fails says so in its own block, so the rest of
+  // the sheet still works: never a hidden negotiation, proof or Reopen.
   const admin = await adminReadClient();
-  const { data: originOffer } = await admin.from("orders").select("origin_offer_id").eq("id", id).maybeSingle();
-  const { data: rounds } = originOffer?.origin_offer_id
+  const { data: originOffer, error: originError } = await admin
+    .from("orders")
+    .select("origin_offer_id")
+    .eq("id", id)
+    .maybeSingle();
+  const { data: rounds, error: roundsError } = originOffer?.origin_offer_id
     ? await admin
         .from("offer_rounds")
         .select("round_no, actor_role, kind, amount_cents, created_at, actor_task_id, mandate_version")
         .eq("offer_id", originOffer.origin_offer_id)
         .order("round_no")
-    : { data: null };
+        .limit(100)
+    : { data: null, error: null };
+  const negotiationFailed = Boolean(originError || roundsError);
 
   // N91/N95 (20261107210300): every closed case and reopen, and the
   // verified-proof record of each delivered parcel. Gated console reads.
-  const [{ data: disputeHistory }, { data: proofs }] = await Promise.all([
+  const [{ data: disputeHistory, error: historyError }, { data: proofs, error: proofsError }] = await Promise.all([
     admin
       .from("order_dispute_history")
       .select("id, event, kind, category, outcome, resolved_at, created_at, note")
@@ -136,36 +145,44 @@ export default async function AdminOrderPage({
 
   const refundable = order.total_cents - order.refunded_cents;
   const disputed = order.status === "disputed";
-  const reopenable =
-    !disputed && resolvedInApp && ["paid", "shipped", "delivered", "completed"].includes(order.status);
+  const reopenStatus = !disputed && ["paid", "shipped", "delivered", "completed"].includes(order.status);
+  const reopenable = !historyError && reopenStatus && resolvedInApp;
+  // Whether it could be reopened depends on the history nobody could read.
+  const reopenUnknown = Boolean(historyError) && reopenStatus;
+
+  const title = items[0]?.title ?? `Order ${order.id.slice(0, 8)}`;
+  const person = (p: { id: string | null; suspendedAt: string | null } & Parameters<typeof personLabel>[0], facts: string) => (
+    <>
+      <Link href={`/admin/users/${p.id}`} className="font-semibold hover:text-live">
+        {personLabel(p)}
+      </Link>
+      {p.suspendedAt ? (
+        <>
+          {" "}
+          <StatusChip tone="danger">Suspended</StatusChip>
+        </>
+      ) : null}
+      <br />
+      {facts}
+    </>
+  );
 
   return (
     <>
       <nav aria-label="Breadcrumb" className="mt-2">
-        <TextLink href="/admin/orders">
-          ← Orders
-        </TextLink>
+        <TextLink href="/admin/orders">← Orders</TextLink>
       </nav>
 
-      <PageHead reveal>
-        <div className="flex flex-wrap items-baseline gap-3">
-          <h1>{items[0]?.title ?? `Order ${order.id.slice(0, 8)}`}</h1>
-          {/* Same exception-first rule as the orders table: nominal states are
-              plain text, only actionable ones get a chip. */}
-          {ORDER_STATUS_TONE[order.status] ? (
-            <Badge tone={ORDER_STATUS_TONE[order.status]}>{(order.status.charAt(0).toUpperCase() + order.status.slice(1)).replace("_", " ")}</Badge>
-          ) : (
-            <span className="status-plain">{order.status.replace("_", " ")}</span>
-          )}
-        </div>
-        <PageSub>
-          {order.id} · placed {days(order.created_at)} · {formatPrice(order.total_cents)}
-        </PageSub>
+      <PageHead reveal eyebrow={`${order.id.slice(0, 8)} · placed ${days(order.created_at)} · ${formatPrice(order.total_cents)}`}>
+        {/* The state is the first word, in ink; the part follows in grey. */}
+        <Statement size="s">
+          <strong>{statusWord(order.status)}:</strong> {title}
+        </Statement>
       </PageHead>
 
       {disputed && (
         <Alert
-          tone="live"
+          tone="warn"
           role="status"
           className="mb-6"
           title={
@@ -207,215 +224,161 @@ export default async function AdminOrderPage({
       )}
 
       <Deck layout="split" className="mb-8">
-        {/* ---------- Money ---------- */}
-        <Block as="section" aria-label="Money state">
-          <SectionLabel>Money</SectionLabel>
-          <KeyValueTable
-            rows={[
-              { label: "Charged", value: payment ? formatPrice(payment.amount_cents) : "—" },
-              { label: "Payment ref", value: payment?.provider_reference ?? "—" },
-              { label: "Transferred to seller", value: transferredValue(order, transferIntent) },
-              { label: "Platform fee", value: formatPrice(order.platform_fee_cents) },
-              {
-                label: "Refunded",
-                value:
-                  order.refunded_cents > 0
-                    ? `${formatPrice(order.refunded_cents)} (fee share ${formatPrice(order.platform_fee_refunded_cents)})`
-                    : "—",
-              },
-              ...(order.refund_offer_cents
-                ? [
-                    {
-                      label: "Seller's refund offer",
-                      value: `${formatPrice(order.refund_offer_cents)}${order.refund_offered_at ? ` · ${days(order.refund_offered_at)}` : ""} — awaiting buyer`,
-                    },
-                  ]
-                : []),
-              ...(disputed && order.dispute_respond_by
-                ? [
-                    {
-                      label: "Case clock",
-                      value: `Seller by ${dateOnly(order.dispute_respond_by)} · escalation closes ${dateOnly(order.dispute_escalate_until)}`,
-                    },
-                  ]
-                : []),
-              ...(order.refund_offer_expires_at && order.refund_offer_cents
-                ? [{ label: "Offer expires", value: dateTime(order.refund_offer_expires_at) }]
-                : []),
-              ...((disputeHistory ?? []).length
-                ? [
-                    {
-                      label: "Dispute history",
-                      value: (disputeHistory ?? [])
-                        .map((h) =>
-                          h.event === "reopened"
-                            ? `Reopened by support ${days(h.created_at)}${h.note ? ` — ${h.note}` : ""}`
-                            : `${h.kind === "chargeback" ? "Bank chargeback" : (h.category ?? "other").replaceAll("_", " ")} — ${(h.outcome ?? "closed").replaceAll("_", " ")} ${days(h.resolved_at)}`
-                        )
-                        .join(" · "),
-                    },
-                  ]
-                : []),
-              ...(order.dispute_outcome
-                ? [
-                    {
-                      label: "Dispute outcome",
-                      value: `${order.dispute_outcome.replace(/_/g, " ")}${order.dispute_resolved_at ? ` · ${days(order.dispute_resolved_at)}` : ""}`,
-                    },
-                  ]
-                : []),
-            ]}
-          />
-          <div className="mt-4 flex flex-wrap gap-2">
-            {refundable > 0 && payment?.provider_reference ? (
-              <ActionDialog
-                action={adminForceRefund}
-                title="Force refund"
-                trigger={disputed ? "Force refund" : "Refund order"}
-                triggerClassName={buttonClass("live")}
-                danger
-                hidden={{ order_id: order.id }}
-                confirmNote={
-                  order.transfer_reference
-                    ? `Refunds the buyer AND reverses the seller's transfer proportionally. ${formatPrice(refundable)} remains refundable.`
-                    : `Refunds the buyer. No transfer has been made yet, so nothing needs reclaiming. ${formatPrice(refundable)} remains refundable.`
+        {/* The record: what support can do, then what happened. */}
+        <div className="grid grid-cols-1 content-start gap-6">
+          <Block as="section" aria-label="What support can do">
+            <TileHead label="What support can do" />
+            {/* Flush with the heading and with Fulfilment's rows below. */}
+            <div className="mt-2 grid">
+              {refundable > 0 && payment?.provider_reference ? (
+                <SettingRow
+                  className="px-0"
+                  title={disputed ? "Force refund" : "Refund order"}
+                  value={
+                    order.transfer_reference
+                      ? `Refunds the buyer and reverses the seller's transfer proportionally. ${formatPrice(refundable)} remains refundable.`
+                      : `Refunds the buyer. No transfer has been made yet, so nothing needs reclaiming. ${formatPrice(refundable)} remains refundable.`
+                  }
+                  control={
+                    <ActionDialog
+                      action={adminForceRefund}
+                      cannotUndo
+                      title="Force refund"
+                      trigger={disputed ? "Force refund" : "Refund order"}
+                      hidden={{ order_id: order.id }}
+                      confirmNote={
+                        order.transfer_reference
+                          ? `Refunds the buyer AND reverses the seller's transfer proportionally. ${formatPrice(refundable)} remains refundable.`
+                          : `Refunds the buyer. No transfer has been made yet, so nothing needs reclaiming. ${formatPrice(refundable)} remains refundable.`
+                      }
+                      fields={[
+                        {
+                          kind: "amount",
+                          label: `Amount (${order.currency})`,
+                          hint: "Blank = refund everything left.",
+                        },
+                        { kind: "reason" },
+                      ]}
+                      submitLabel="Refund"
+                    />
+                  }
+                />
+              ) : (
+                <SettingRow
+                  className="px-0"
+                  title="Refund"
+                  value={payment?.provider_reference ? "Fully refunded: nothing is left to send back." : "No captured payment to refund."}
+                />
+              )}
+              {disputed && (
+                <SettingRow
+                  className="px-0"
+                  title="Resolve for seller"
+                  value="Closes the dispute with no refund and restores the order to its pre-dispute status. Both parties are notified."
+                  control={
+                    <ActionDialog
+                      action={adminResolveForSeller}
+                      title="Resolve for seller"
+                      trigger="Resolve for seller"
+                      triggerClassName={buttonClass()}
+                      hidden={{ order_id: order.id }}
+                      confirmNote="Closes the dispute with no refund and restores the order to its pre-dispute status. Both parties are notified."
+                      fields={[{ kind: "reason" }]}
+                      submitLabel="Close dispute"
+                    />
+                  }
+                />
+              )}
+              {reopenUnknown && (
+                <SettingRow
+                  className="px-0"
+                  title="Reopen dispute"
+                  value="The dispute history couldn't be read, so whether this order can be reopened isn't known. Reload to try again."
+                />
+              )}
+              {reopenable && (
+                <SettingRow
+                  className="px-0"
+                  title="Reopen dispute"
+                  value="Starts a follow-up case with support on a fresh clock. The earlier decision stays on record."
+                  control={
+                    <ActionDialog
+                      action={adminReopenDispute}
+                      title="Reopen dispute"
+                      trigger="Reopen dispute"
+                      triggerClassName={buttonClass()}
+                      hidden={{ order_id: order.id }}
+                      confirmNote="A resolved dispute is final for the buyer and seller. Reopening starts a follow-up case with support, with the previous reason, on a fresh 3- and 21-business-day clock. The earlier case and its decision stay on record. Both parties are notified."
+                      fields={[{ kind: "reason" }]}
+                      submitLabel="Reopen"
+                    />
+                  }
+                />
+              )}
+              <SettingRow
+                className="px-0"
+                title="Message parties"
+                value="Both buyer and seller receive this as a notification from DRVN support."
+                control={
+                  <ActionDialog
+                    action={adminMessageParties}
+                    cannotUndo
+                    title="Message both parties"
+                    trigger="Message parties"
+                    hidden={{ order_id: order.id }}
+                    confirmNote="Both buyer and seller receive this as a notification from DRVN support. The full text is recorded in the audit log."
+                    fields={[{ kind: "reason", label: "Message", placeholder: "e.g. We're reviewing this order; please upload photos of the damage." }]}
+                    submitLabel="Send to both"
+                  />
                 }
-                fields={[
-                  {
-                    kind: "amount",
-                    label: `Amount (${order.currency})`,
-                    hint: "Blank = refund everything left.",
-                  },
-                  { kind: "reason" },
-                ]}
-                submitLabel="Refund"
               />
-            ) : (
-              <Badge tone="spent">
-                {payment?.provider_reference ? "Fully refunded" : "No captured payment"}
-              </Badge>
-            )}
-            {disputed && (
-              <ActionDialog
-                action={adminResolveForSeller}
-                title="Resolve for seller"
-                trigger="Resolve for seller"
-                triggerClassName={buttonClass()}
-                hidden={{ order_id: order.id }}
-                confirmNote="Closes the dispute with no refund and restores the order to its pre-dispute status. Both parties are notified."
-                fields={[{ kind: "reason" }]}
-                submitLabel="Close dispute"
-              />
-            )}
-            {reopenable && (
-              <ActionDialog
-                action={adminReopenDispute}
-                title="Reopen dispute"
-                trigger="Reopen dispute"
-                triggerClassName={buttonClass()}
-                hidden={{ order_id: order.id }}
-                confirmNote="A resolved dispute is final for the buyer and seller. Reopening starts a follow-up case with support, with the previous reason, on a fresh 3- and 21-business-day clock. The earlier case and its decision stay on record. Both parties are notified."
-                fields={[{ kind: "reason" }]}
-                submitLabel="Reopen"
-              />
-            )}
-          </div>
-        </Block>
+            </div>
+          </Block>
 
-        {/* ---------- Fulfilment ---------- */}
-        <Block as="section" aria-label="Fulfilment">
-          <SectionLabel>Fulfilment</SectionLabel>
-          <KeyValueTable
-            rows={[
-              { label: "Items", value: items.map((i) => i.title ?? "Part").join(", ") || "—" },
-              {
-                label: "Shipped",
-                value: order.shipped_at
-                  ? `${days(order.shipped_at)} · ${[order.carrier, order.tracking_number].filter(Boolean).join(" ")}`
-                  : "not yet",
-              },
-              { label: "Delivered", value: order.delivered_at ? days(order.delivered_at) : "not yet" },
-              // Frozen at purchase (N6).
-              ...(order.is_collection
-                ? [{ label: "Available by", value: dateOnly(order.available_by) }]
-                : [
-                    { label: "Dispatch by", value: dateOnly(order.dispatch_by) },
-                    {
-                      label: "Latest delivery",
-                      value: `${dateOnly(order.deliver_by)}${order.delivery_estimate_source === "fallback" ? " (fallback estimate)" : ""}`,
-                    },
-                  ]),
-              // N95: one verified-proof record per delivered parcel.
-              ...(proofs ?? []).map((proof) => ({
-                label: proof.verdict === "verified" ? "Delivery proof" : "Delivery proof — review",
-                value:
-                  proof.verdict === "verified"
-                    ? `Verified · carrier date ${dateOnly(proof.carrier_delivered_at)} · ${proof.destination_match} match${proof.signature_required ? ` · signed by ${proof.signed_by}` : ""}`
-                    : proof.reasons.map((r) => PROOF_REASON_LABEL[r as ProofReason] ?? r).join("; "),
-              })),
-              {
-                label: "Ship to",
-                value: order.is_collection
-                  ? "Collection"
-                  : [order.ship_name, order.ship_city, order.ship_postcode].filter(Boolean).join(", ") || "—",
-              },
-            ]}
-          />
-        </Block>
+          <Block as="section" aria-label="Fulfilment">
+            <TileHead label="Fulfilment" />
+            <KeyValueTable
+              rows={[
+                { label: "Items", value: items.map((i) => i.title ?? "Part").join(", ") || "—" },
+                {
+                  label: "Shipped",
+                  value: order.shipped_at
+                    ? [days(order.shipped_at), [order.carrier, order.tracking_number].filter(Boolean).join(" ")].filter(Boolean).join(" · ")
+                    : "not yet",
+                },
+                { label: "Delivered", value: order.delivered_at ? days(order.delivered_at) : "not yet" },
+                // Frozen at purchase (N6).
+                ...(order.is_collection
+                  ? [{ label: "Available by", value: dateOnly(order.available_by) }]
+                  : [
+                      { label: "Dispatch by", value: dateOnly(order.dispatch_by) },
+                      {
+                        label: "Latest delivery",
+                        value: `${dateOnly(order.deliver_by)}${order.delivery_estimate_source === "fallback" ? " (fallback estimate)" : ""}`,
+                      },
+                    ]),
+                // N95: one verified-proof record per delivered parcel.
+                ...(proofsError ? [{ label: "Delivery proof", value: "Couldn't read. Reload to try again." }] : []),
+                ...(proofs ?? []).map((proof) => ({
+                  label: proof.verdict === "verified" ? "Delivery proof" : "Delivery proof — review",
+                  value:
+                    proof.verdict === "verified"
+                      ? `Verified · carrier date ${dateOnly(proof.carrier_delivered_at)} · ${proof.destination_match} match${proof.signature_required ? ` · signed by ${proof.signed_by}` : ""}`
+                      : proof.reasons.map((r) => PROOF_REASON_LABEL[r as ProofReason] ?? r).join("; "),
+                })),
+                {
+                  label: "Ship to",
+                  value: order.is_collection
+                    ? "Collection"
+                    : [order.ship_name, order.ship_city, order.ship_postcode].filter(Boolean).join(", ") || "—",
+                },
+              ]}
+            />
+          </Block>
 
-        {/* ---------- Parties ---------- */}
-        <Block as="section" aria-label="Buyer">
-          <SectionLabel>Buyer</SectionLabel>
-          {buyer ? (
-            <>
-              <RowTitle>
-                <Link
-                  href={`/admin/users/${buyer.id}`}
-                  className={cx("hover:text-live", isPersonStub(buyer) && "person--stub")}
-                >
-                  {personLabel(buyer)}
-                </Link>
-                {buyer.suspendedAt && <Badge tone="danger" className="ml-2">Suspended</Badge>}
-              </RowTitle>
-              <RowMeta className="mt-1">
-                {plural(buyer.orderCount, "order")} · {plural(buyer.disputeCount, "dispute")}
-              </RowMeta>
-            </>
-          ) : (
-            <RowMeta>Account deleted</RowMeta>
-          )}
-        </Block>
-
-        <Block as="section" aria-label="Seller">
-          <SectionLabel>Seller</SectionLabel>
-          {seller ? (
-            <>
-              <RowTitle>
-                <Link
-                  href={`/admin/users/${seller.id}`}
-                  className={cx("hover:text-live", isPersonStub(seller) && "person--stub")}
-                >
-                  {personLabel(seller)}
-                </Link>
-                {seller.suspendedAt && <Badge tone="danger" className="ml-2">Suspended</Badge>}
-              </RowTitle>
-              <RowMeta className="mt-1">
-                {plural(seller.salesCount, "sale")} · {plural(seller.disputeCount, "dispute")} ·{" "}
-                {seller.payoutsEnabled ? "payouts enabled" : "payouts NOT enabled"}
-              </RowMeta>
-            </>
-          ) : (
-            <RowMeta>Account deleted</RowMeta>
-          )}
-        </Block>
-      </Deck>
-
-      {/* ---------- Condition: purchased vs current ---------- */}
-      {items.some((i) => i.conditionSnapshot || i.currentListing) && (
-        <section aria-label="Condition comparison" className="mb-8">
-          <SectionLabel>Condition — purchased vs current</SectionLabel>
-          <Deck layout="split" className="mt-2">
-            {items.map((item) => {
+          {/* ---------- Condition: purchased vs current ---------- */}
+          {items.some((i) => i.conditionSnapshot || i.currentListing) &&
+            items.map((item) => {
               const purchased = item.conditionSnapshot as ConditionSnapshot;
               const current: ConditionSnapshot = item.currentListing
                 ? {
@@ -430,10 +393,10 @@ export default async function AdminOrderPage({
               const category = item.currentListing?.category;
               const subcategory = item.currentListing?.subcategory;
               return (
-                <Block key={item.id} role="group" aria-label={item.title ?? "Item"}>
+                <Block key={item.id} as="section" aria-label={`Condition — ${item.title ?? "Part"}`}>
                   <TileHead
                     names="item"
-                    label={item.title ?? "Part"}
+                    label={`Condition — ${item.title ?? "Part"}`}
                     end={changed && <Badge tone="warn">Changed since sale</Badge>}
                   />
                   <div className="mt-3 grid gap-4">
@@ -459,121 +422,201 @@ export default async function AdminOrderPage({
                 </Block>
               );
             })}
-          </Deck>
-        </section>
-      )}
 
-      {rounds?.length ? (
-        <section aria-label="Negotiation" className="mb-8">
-          <SectionLabel>
-            Negotiation ({rounds.length} round{rounds.length === 1 ? "" : "s"}
-            {rounds.some((r) => r.actor_task_id) ? ", agent involved" : ""})
-          </SectionLabel>
-          <RowList as="ol">
-            {rounds.map((r) => (
-              <OfferRound
-                key={r.round_no}
-                who={`${r.actor_role === "seller" ? "Seller" : r.actor_role === "buyer" ? "Buyer" : "System"}${r.actor_task_id ? "'s agent" : ""} · ${r.kind}${r.mandate_version != null ? ` · mandate v${r.mandate_version}` : ""}`}
-                amount={r.amount_cents != null ? formatPrice(r.amount_cents) : undefined}
-                when={new Date(r.created_at).toLocaleString()}
-                viaAgent={Boolean(r.actor_task_id)}
+          {negotiationFailed ? (
+            <Block as="section" aria-label="Negotiation">
+              <TileHead label="Negotiation" />
+              <RowMeta role="alert" className="mt-2">
+                {originError
+                  ? "Couldn't read whether this order came from an offer."
+                  : "This order came from an offer, but its rounds couldn't be read."}{" "}
+                Reload to try again before deciding anything that depends on who agreed to what.
+              </RowMeta>
+            </Block>
+          ) : rounds?.length ? (
+            <Block as="section" aria-label="Negotiation">
+              <TileHead
+                label={`Negotiation: ${rounds.length} round${rounds.length === 1 ? "" : "s"}${rounds.some((r) => r.actor_task_id) ? ", agent involved" : ""}`}
               />
-            ))}
-          </RowList>
-        </section>
-      ) : null}
-
-      {/* ---------- Diagnostics timeline (§AF) ---------- */}
-      <section aria-label="Transaction timeline" className="mb-8">
-        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-          <SectionLabel className="!mb-0">Transaction timeline ({timeline.length})</SectionLabel>
-          {order.correlation_id ? (
-            <FactText title="Shared by every order in this checkout and stamped into the Stripe PaymentIntent metadata.">
-              correlation {order.correlation_id.slice(0, 8)}
-            </FactText>
+              <RowList as="ol" className="mt-2">
+                {rounds.map((r) => (
+                  <OfferRound
+                    key={r.round_no}
+                    who={`${r.actor_role === "seller" ? "Seller" : r.actor_role === "buyer" ? "Buyer" : "System"}${r.actor_task_id ? "'s agent" : ""} · ${r.kind}${r.mandate_version != null ? ` · mandate v${r.mandate_version}` : ""}`}
+                    amount={r.amount_cents != null ? formatPrice(r.amount_cents) : undefined}
+                    when={dateTime(r.created_at)}
+                    viaAgent={Boolean(r.actor_task_id)}
+                  />
+                ))}
+              </RowList>
+            </Block>
           ) : null}
-        </div>
-        {timeline.length ? (
-          <RowList>
-            {timeline.map((event, index) => (
-              <div key={`${event.at}-${event.label}-${index}`} className="jobrow">
-                <RowMeta>
-                  {new Date(event.at).toLocaleString()} · {event.source}
-                </RowMeta>
-                <p className="mt-0.5 text-body">
-                  {event.label}
-                  {event.detail ? <span className="text-dim"> — {event.detail}</span> : null}
-                </p>
-              </div>
-            ))}
-          </RowList>
-        ) : (
-          <RowMeta className="mt-2">No recorded events yet.</RowMeta>
-        )}
-      </section>
 
-      {/* ---------- Thread ---------- */}
-      <section aria-label="Order thread" className="mb-8">
-        <SectionLabel>Order thread ({messages.length})</SectionLabel>
-        {messages.length ? (
-          <RowList>
-            {messages.map((m) => (
-              <div key={m.id} className="jobrow">
-                <RowMeta>
-                  {m.senderId === order.buyer_id ? "Buyer" : m.senderId === order.seller_id ? "Seller" : "System"} ·{" "}
-                  {new Date(m.createdAt).toLocaleString()}
-                </RowMeta>
-                <p className="mt-0.5 text-body">{m.body}</p>
-              </div>
-            ))}
-          </RowList>
-        ) : (
-          <RowMeta className="mt-2">No messages on this order.</RowMeta>
-        )}
-      </section>
+          {/* ---------- Diagnostics timeline (§AF) ---------- */}
+          <Block as="section" aria-label="Transaction timeline">
+            <TileHead
+              label="Transaction timeline"
+              end={
+                order.correlation_id ? (
+                  <FactText title="Shared by every order in this checkout and stamped into the Stripe PaymentIntent metadata.">
+                    correlation {order.correlation_id.slice(0, 8)}
+                  </FactText>
+                ) : null
+              }
+            />
+            {timeline.length ? (
+              <KeyValueTable
+                rows={timeline.map((event) => ({
+                  label: dayTimeSaid(event.at),
+                  value: (
+                    <>
+                      <b>{event.label}</b>
+                      {event.detail ? ` — ${event.detail}` : null} · {event.source}
+                    </>
+                  ),
+                }))}
+              />
+            ) : (
+              <RowMeta className="mt-2">No recorded events yet.</RowMeta>
+            )}
+          </Block>
 
-      {/* ---------- Prior admin actions ---------- */}
-      <section aria-label="Audit trail">
-        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-          <SectionLabel className="!mb-0">Admin actions on this order</SectionLabel>
-          <span className="flex gap-2">
-            <ActionDialog
-              action={adminAddNote}
-              title="Internal note"
-              trigger="Add note"
-              triggerClassName={buttonClass("quiet")}
-              hidden={{ subject_type: "order", subject_id: order.id, order_id: order.id }}
-              confirmNote="Internal only — lands in the audit trail below and the audit log, visible to admins alone."
-              fields={[{ kind: "reason", label: "Note", placeholder: "What the next admin needs to know" }]}
-              submitLabel="Record note"
+          {/* ---------- Thread ---------- */}
+          <Block as="section" aria-label="Order thread">
+            <TileHead label="Order thread" />
+            {messages.length ? (
+              <KeyValueTable
+                rows={messages.map((m) => ({
+                  label: `${m.senderId === order.buyer_id ? "Buyer" : m.senderId === order.seller_id ? "Seller" : "System"} · ${dayTimeSaid(m.createdAt)}`,
+                  value: m.body,
+                }))}
+              />
+            ) : (
+              <RowMeta className="mt-2">No messages on this order.</RowMeta>
+            )}
+          </Block>
+
+          {/* ---------- Prior admin actions ---------- */}
+          <Block as="section" aria-label="Audit trail">
+            <TileHead
+              label="Admin actions on this order"
+              end={
+                <ActionDialog
+                  action={adminAddNote}
+                  cannotUndo
+                  title="Internal note"
+                  trigger="Add note"
+                  hidden={{ subject_type: "order", subject_id: order.id, order_id: order.id }}
+                  confirmNote="Internal only — lands in the audit trail below and the audit log, visible to admins alone."
+                  fields={[{ kind: "reason", label: "Note", placeholder: "What the next admin needs to know" }]}
+                  submitLabel="Record note"
+                />
+              }
             />
-            <ActionDialog
-              action={adminMessageParties}
-              title="Message both parties"
-              trigger="Message parties"
-              triggerClassName={buttonClass("quiet")}
-              hidden={{ order_id: order.id }}
-              confirmNote="Both buyer and seller receive this as a notification from DRVN support. The full text is recorded in the audit log."
-              fields={[{ kind: "reason", label: "Message", placeholder: "e.g. We're reviewing this order; please upload photos of the damage." }]}
-              submitLabel="Send to both"
-            />
-          </span>
+            {audit.length ? (
+              <KeyValueTable
+                rows={audit.map((a) => ({
+                  label: dayTimeSaid(a.created_at),
+                  value: (
+                    <>
+                      <b>{a.action}</b> — “{a.reason}”
+                    </>
+                  ),
+                }))}
+              />
+            ) : (
+              <RowMeta className="mt-2">None. Anything done here is recorded permanently.</RowMeta>
+            )}
+          </Block>
         </div>
-        {audit.length ? (
-          <RowList>
-            {audit.map((a) => (
-              <div key={a.id} className="jobrow">
-                <RowMeta>
-                  {a.action} · {new Date(a.created_at).toLocaleString()}
-                </RowMeta>
-                <p className="mt-0.5 text-body">“{a.reason}”</p>
-              </div>
-            ))}
-          </RowList>
-        ) : (
-          <RowMeta className="mt-2">None. Anything done here is recorded permanently.</RowMeta>
-        )}
-      </section>
+
+        {/* Beside it on a computer, under it on a phone: the money and the people. */}
+        <div className="grid grid-cols-1 content-start gap-6">
+          <Block as="section" aria-label="Money state">
+            <TileHead label="Money" />
+            <KeyValueTable
+              rows={[
+                { label: "Charged", value: payment ? formatPrice(payment.amount_cents) : "—" },
+                { label: "Payment ref", value: payment?.provider_reference ?? "—" },
+                { label: "Transferred to seller", value: transferredValue(order, transferIntent) },
+                { label: "Platform fee", value: formatPrice(order.platform_fee_cents) },
+                {
+                  label: "Refunded",
+                  value:
+                    order.refunded_cents > 0
+                      ? `${formatPrice(order.refunded_cents)} (fee share ${formatPrice(order.platform_fee_refunded_cents)})`
+                      : "—",
+                },
+                ...(order.refund_offer_cents
+                  ? [
+                      {
+                        label: "Seller's refund offer",
+                        value: `${formatPrice(order.refund_offer_cents)}${order.refund_offered_at ? ` · ${days(order.refund_offered_at)}` : ""} — awaiting buyer`,
+                      },
+                    ]
+                  : []),
+                ...(disputed && order.dispute_respond_by
+                  ? [
+                      {
+                        label: "Case clock",
+                        value: `Seller by ${dateOnly(order.dispute_respond_by)} · escalation closes ${dateOnly(order.dispute_escalate_until)}`,
+                      },
+                    ]
+                  : []),
+                ...(order.refund_offer_expires_at && order.refund_offer_cents
+                  ? [{ label: "Offer expires", value: dateTime(order.refund_offer_expires_at) }]
+                  : []),
+                ...(historyError ? [{ label: "Dispute history", value: "Couldn't read. Reload to try again." }] : []),
+                ...((disputeHistory ?? []).length
+                  ? [
+                      {
+                        label: "Dispute history",
+                        value: (disputeHistory ?? [])
+                          .map((h) =>
+                            h.event === "reopened"
+                              ? `Reopened by support ${days(h.created_at)}${h.note ? ` — ${h.note}` : ""}`
+                              : `${h.kind === "chargeback" ? "Bank chargeback" : (h.category ?? "other").replaceAll("_", " ")} — ${(h.outcome ?? "closed").replaceAll("_", " ")} ${days(h.resolved_at)}`
+                          )
+                          .join(" · "),
+                      },
+                    ]
+                  : []),
+                ...(order.dispute_outcome
+                  ? [
+                      {
+                        label: "Dispute outcome",
+                        value: `${order.dispute_outcome.replace(/_/g, " ")}${order.dispute_resolved_at ? ` · ${days(order.dispute_resolved_at)}` : ""}`,
+                      },
+                    ]
+                  : []),
+              ]}
+            />
+          </Block>
+
+          <Block as="section" aria-label="The people">
+            <TileHead label="The people" />
+            <KeyValueTable
+              rows={[
+                {
+                  label: "Buyer",
+                  value: buyer
+                    ? person(buyer, `${plural(buyer.orderCount, "order")} · ${plural(buyer.disputeCount, "dispute")}`)
+                    : "Account deleted",
+                },
+                {
+                  label: "Seller",
+                  value: seller
+                    ? person(
+                        seller,
+                        `${plural(seller.salesCount, "sale")} · ${plural(seller.disputeCount, "dispute")} · ${seller.payoutsEnabled ? "payouts enabled" : "payouts not enabled"}`,
+                      )
+                    : "Account deleted",
+                },
+              ]}
+            />
+          </Block>
+        </div>
+      </Deck>
     </>
   );
 }

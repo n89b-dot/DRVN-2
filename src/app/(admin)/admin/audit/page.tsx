@@ -2,22 +2,27 @@
 import { adminReconcileOperation } from "@/lib/admin/actions";
 import { AUDIT_PAGE_SIZE, getAuditLog, getOpenOperations, type OpenOperation } from "@/lib/admin/queries";
 import type { AdminAuditSubjectType } from "@/lib/database.types";
-import { cx, isPersonStub, personLabel } from "@/lib/format";
+import { dayTimeSaid, personLabel } from "@/lib/format";
 
 import { ActionDialog } from "../_components/action-dialog";
 import { ConsoleEmpty } from "../_components/console-empty";
 import { Pager } from "../_components/pager";
+import { QueueRow, StatusChip } from "@/components/commerce";
 import {
   Block,
   Button,
+  DataTable,
+  FactText,
   FilterGroup,
   FilterLink,
   HiddenField,
   PageHead,
+  PageSub,
   PlainInput,
   RowList,
   RowMeta,
   SearchField,
+  Statement,
   TextLink,
   TileHead,
 } from "@/components/ui";
@@ -35,13 +40,15 @@ const SUBJECT_TYPES: AdminAuditSubjectType[] = [
   "export",
 ];
 
-/** Fixed-width local timestamp ("2026-08-02 14:03") so the gutter never drifts. */
-function auditStamp(iso: string): string {
-  const d = new Date(iso);
-  return `${d.toLocaleDateString("en-CA")} ${d.toLocaleTimeString("en-GB", {
-    hour: "2-digit",
-    minute: "2-digit",
-  })}`;
+function waited(iso: string): string {
+  const d = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000));
+  return d === 0 ? "today" : d === 1 ? "1 day" : `${d} days`;
+}
+
+/** A subject type as words ("product_review" → "Product review"). */
+function subjectWord(type: string): string {
+  const said = type.replaceAll("_", " ");
+  return said.charAt(0).toUpperCase() + said.slice(1);
 }
 
 /**
@@ -81,6 +88,9 @@ const OPERATION_STATE: Record<OpenOperation["state"], string> = {
   refund_failed: "refund refused by provider",
 };
 
+/** How many operations awaiting reconciliation the page lists, newest first. */
+const OPEN_OPS_SHOWN = 50;
+
 export default async function AdminAuditPage({
   searchParams,
 }: {
@@ -102,7 +112,9 @@ export default async function AdminAuditPage({
     ? (subject as AdminAuditSubjectType)
     : undefined;
   const page = Math.max(0, Number.parseInt(pageParam ?? "0", 10) || 0);
-  const [pendingOps, { rows, hasMore }] = await Promise.all([getOpenOperations(), getAuditLog({
+  // One past the list's length: if it comes back, there are more than the
+  // list shows, and the head says so rather than giving the list's length.
+  const [pendingRead, { rows, hasMore }] = await Promise.all([getOpenOperations(OPEN_OPS_SHOWN + 1), getAuditLog({
     action,
     actorQuery: actor,
     subjectType,
@@ -110,6 +122,9 @@ export default async function AdminAuditPage({
     from: fromIso,
     to: toIso,
   })]);
+
+  const pendingOps = pendingRead.slice(0, OPEN_OPS_SHOWN);
+  const morePending = pendingRead.length > OPEN_OPS_SHOWN;
 
   const link = (overrides: Record<string, string | undefined>) => {
     const params = { action, actor, subject: subjectType, from, to, ...overrides };
@@ -121,11 +136,28 @@ export default async function AdminAuditPage({
 
   return (
     <>
-      <PageHead
-        reveal
-        title="Audit log"
-        sub="Every admin action and every CSV export: who, what, which order, why, when. Append-only at the database level — nothing here can be edited or removed, by anyone."
-      />
+      <PageHead reveal eyebrow="Audit log">
+        <Statement size="s">
+          {pendingOps.length > 0 ? (
+            <>
+              <strong>
+                {morePending
+                  ? `More than ${OPEN_OPS_SHOWN} operations need`
+                  : `${pendingOps.length} ${pendingOps.length === 1 ? "operation needs" : "operations need"}`}{" "}
+                reconciling,
+              </strong>{" "}
+              every action below is on record.
+            </>
+          ) : (
+            <>
+              <strong>Nothing</strong> needs reconciling; every action is on record.
+            </>
+          )}
+        </Statement>
+        <PageSub keep>
+          Every admin action and every CSV export: who, what, which order, why, when. Append-only at the database level — nothing here can be edited or removed, by anyone.
+        </PageSub>
+      </PageHead>
 
       {/* RR-15: provider-facing actions whose outcome was never recorded.
           Each one blocks the same action on the same record until an
@@ -137,7 +169,7 @@ export default async function AdminAuditPage({
           aria-label="Operations that need reconciliation"
           className="mb-6 scroll-mt-24"
         >
-          <TileHead label={`Needs reconciliation · ${pendingOps.length}`} />
+          <TileHead label="Needs reconciliation" />
           <RowMeta>
             Each of these was requested and never recorded an outcome. A request doesn&apos;t prove a
             provider call happened. Check what the records and the provider (Stripe, the carrier)
@@ -147,26 +179,20 @@ export default async function AdminAuditPage({
           </RowMeta>
           <RowList className="mt-2">
             {pendingOps.map((op) => (
-              <div key={op.operationId} className="jobrow auditrow" data-testid="audit-row">
-                <span className="auditrow__ts">{auditStamp(op.requestedAt)}</span>
-                <div className="min-w-0">
-                  <p className="flex flex-wrap items-baseline gap-x-2">
-                    <span className="auditrow__action">{op.action}</span>
-                    <RowMeta as="span">
-                      {OPERATION_STATE[op.state]} · op {op.operationId.slice(0, 8)}
-                    </RowMeta>
-                  </p>
-                  <p className="mt-1 text-body">“{op.reason}”</p>
-                  {op.orderId && (
-                    <RowMeta className="mt-0.5">
-                      <TextLink href={`/admin/orders/${op.orderId}`}>
-                        order {op.orderId.slice(0, 8)} →
-                      </TextLink>
-                    </RowMeta>
-                  )}
-                </div>
+              <QueueRow
+                key={op.operationId}
+                testId="audit-row"
+                href={op.orderId ? `/admin/orders/${op.orderId}` : op.subjectType === "user" ? `/admin/users/${op.subjectId}` : `/admin/audit?action=${encodeURIComponent(op.action)}`}
+                title={<FactText>{op.action}</FactText>}
+                reference={`op ${op.operationId.slice(0, 8)}`}
+                who={`${OPERATION_STATE[op.state]} · requested ${dayTimeSaid(op.requestedAt)}`}
+                quote={op.reason}
+                age={waited(op.requestedAt)}
+                state={<StatusChip tone={op.state === "refund_failed" || op.state === "errored" ? "danger" : "warn"}>Unreconciled</StatusChip>}
+                controls={
                 <ActionDialog
                   action={adminReconcileOperation}
+                  cannotUndo
                   title="Record what happened"
                   trigger="Resolve"
                   hidden={{ operation_id: op.operationId, seen_through: String(op.seenThrough) }}
@@ -187,15 +213,16 @@ export default async function AdminAuditPage({
                   ]}
                   submitLabel="Record outcome"
                 />
-              </div>
+                }
+              />
             ))}
           </RowList>
         </Block>
       )}
 
-      <div className="finder mb-4">
+      <div className="mb-4 grid gap-3">
       {/* Keeps its submit: several fields block implicit Enter submission. */}
-      <form method="get" className="finder__main" role="search">
+      <form method="get" className="flex flex-wrap items-center gap-2" role="search">
         <SearchField
           label="Filter by action prefix"
           name="action"
@@ -226,7 +253,7 @@ export default async function AdminAuditPage({
         </FilterLink>
         {SUBJECT_TYPES.map((s) => (
           <FilterLink selected={subjectType === s} key={s} href={link({ subject: s, page: undefined })}>
-            {s}
+            {subjectWord(s)}
           </FilterLink>
         ))}
       </FilterGroup>
@@ -250,56 +277,49 @@ export default async function AdminAuditPage({
               Export CSV ↓
             </TextLink>
           </div>
-          <RowList>
-            {rows.map((r) => (
-              <div key={r.id} className="jobrow auditrow" data-testid="audit-row">
-                <span className="auditrow__ts">{auditStamp(r.created_at)}</span>
-                <div className="min-w-0">
-                  <p className="flex flex-wrap items-baseline gap-x-2">
-                    <span
-                      className={cx("auditrow__dot", `auditrow__dot--${r.subject_type}`)}
-                      title={r.subject_type}
-                      aria-hidden="true"
-                    />
-                    <span
-                      className={cx(
-                        "auditrow__actor",
-                        isPersonStub(r.actor ?? { id: r.actor_id }) && "person--stub",
+          <DataTable
+            caption="The log, newest first"
+            captionHidden
+            rows={rows}
+            rowKey={(r) => String(r.id)}
+            rowProps={() => ({ "data-testid": "audit-row" })}
+            columns={[
+              { key: "when", head: "When", dim: true, cell: (r) => <span className="whitespace-nowrap">{dayTimeSaid(r.created_at)}</span> },
+              { key: "who", head: "Who", cell: (r) => personLabel(r.actor ?? { id: r.actor_id }) },
+              {
+                key: "what",
+                head: "What",
+                cell: (r) => (
+                  <>
+                    <FactText>{r.action}</FactText>
+                    <RowMeta>“{r.reason}”</RowMeta>
+                  </>
+                ),
+              },
+              {
+                key: "on",
+                head: "On",
+                cell: (r) =>
+                  r.subject_type === "export" ? (
+                    <>
+                      {exportLine(r.metadata)} · export {r.subject_id.slice(0, 8)}
+                    </>
+                  ) : r.order_id === r.subject_id ? (
+                    <TextLink href={`/admin/orders/${r.order_id}`}>Order {r.order_id.slice(0, 8)}</TextLink>
+                  ) : (
+                    <>
+                      {subjectWord(r.subject_type)} {r.subject_id.slice(0, 8)}
+                      {r.order_id && (
+                        <>
+                          {" · "}
+                          <TextLink href={`/admin/orders/${r.order_id}`}>Order {r.order_id.slice(0, 8)}</TextLink>
+                        </>
                       )}
-                    >
-                      {personLabel(r.actor ?? { id: r.actor_id })}
-                    </span>
-                    <span className="auditrow__action">{r.action}</span>
-                  </p>
-                  <p className="mt-1 text-body">“{r.reason}”</p>
-                  <RowMeta className="mt-0.5">
-                    {r.subject_type === "export" ? (
-                      <>
-                        {exportLine(r.metadata)} · export {r.subject_id.slice(0, 8)}
-                      </>
-                    ) : r.order_id === r.subject_id ? (
-                      <TextLink href={`/admin/orders/${r.order_id}`}>
-                        order {r.order_id.slice(0, 8)} →
-                      </TextLink>
-                    ) : (
-                      <>
-                        <span className="sr-only">{r.subject_type} </span>
-                        {r.subject_id.slice(0, 8)}
-                        {r.order_id && (
-                          <>
-                            {" · "}
-                            <TextLink href={`/admin/orders/${r.order_id}`}>
-                              order {r.order_id.slice(0, 8)} →
-                            </TextLink>
-                          </>
-                        )}
-                      </>
-                    )}
-                  </RowMeta>
-                </div>
-              </div>
-            ))}
-          </RowList>
+                    </>
+                  ),
+              },
+            ]}
+          />
           <Pager
             page={page}
             hasMore={hasMore}

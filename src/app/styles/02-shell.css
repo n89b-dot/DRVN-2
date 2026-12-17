@@ -427,6 +427,9 @@
     font-weight: 500;
     letter-spacing: -0.012em;
     white-space: nowrap;
+    /* A row that is a button (Sign out) would centre its label, which
+       fills the row: start it where a link row's starts. */
+    text-align: start;
     transition:
       background var(--t-fast) ease,
       color var(--t-fast) ease,
@@ -1196,6 +1199,99 @@
     .bnav,
     .bnav__ico {
       transition: none;
+    }
+  }
+
+  /* ---------- the console's frame ----------
+     The member app's side menu and pill row, with the console's sections
+     (ConsoleFrame). Wide, the side menu; on a phone the wordmark and
+     "Console" stay at the top and only the pills beside them scroll. */
+  .console {
+    --rail-w: 232px;
+    min-height: 100vh;
+  }
+  .console__name {
+    margin-left: 8px;
+    color: var(--ink-3);
+    font-size: var(--text-small);
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+  .console__who {
+    min-width: 0;
+    padding: 0 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--ink-3);
+    font-size: var(--text-small);
+  }
+  .console__who b {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .console__top,
+  .console__foot {
+    display: none;
+  }
+  @media (min-width: 901px) {
+    .console > .rail {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 61;
+      display: flex;
+      flex-direction: column;
+      width: var(--rail-w);
+      padding: 12px;
+      background: var(--canvas);
+    }
+    .console__body {
+      padding-left: var(--rail-w);
+    }
+  }
+  @media (max-width: 900px) {
+    .console__top {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 0 8px 16px;
+      background: var(--canvas);
+      box-shadow: inset 0 -1px 0 var(--hair);
+    }
+    .console__mark {
+      display: flex;
+      flex: none;
+      align-items: baseline;
+      min-height: var(--touch);
+      padding-top: 8px;
+      font-size: var(--text-section);
+    }
+    .console__top > .console__pills {
+      flex: 1 1 auto;
+      flex-wrap: nowrap;
+      min-width: 0;
+      margin: 0;
+      padding: 2px 16px 2px 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .console__foot {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin: 0 16px;
+      padding: 16px 0 32px;
+      box-shadow: inset 0 1px 0 var(--hair);
+    }
+    .console__foot > .console__who {
+      flex: 1 1 100%;
+      padding: 0;
     }
   }
 }

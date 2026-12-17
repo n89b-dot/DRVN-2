@@ -101,6 +101,7 @@ export { DataRow } from "./data-row";
 export { FactGrid, type Fact } from "./fact-grid";
 export { Breadcrumb, type Crumb } from "./breadcrumb";
 export { MetricCard } from "./metric-card";
+export { DataTable, type DataTableColumn } from "./data-table";
 export { RatingStars, ratingLine } from "./rating";
 export { ObjectRow, RowTitle, RowMeta } from "./object-row";
 export { Block } from "./block";

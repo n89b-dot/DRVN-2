@@ -1,5 +1,3 @@
-import type { OrderStatus } from "@/lib/database.types";
-
 /**
  * Exception-first status encoding: a chip is an interrupt, so only the states
  * that need a human keep one — red when money or an order is stuck, amber when
@@ -9,12 +7,6 @@ import type { OrderStatus } from "@/lib/database.types";
  */
 /** A `Badge` tone, for the states that need a human. */
 export type AdminTone = "warn" | "live" | "danger";
-
-export const ORDER_STATUS_TONE: Partial<Record<OrderStatus, AdminTone>> = {
-  requires_action: "warn",
-  payment_failed: "live",
-  disputed: "live",
-};
 
 /**
  * Money-movement states, same policy, one source. Previously three inline

@@ -1,15 +1,7 @@
 
-import {
-  Badge,
-  buttonClass,
-  FilterGroup,
-  FilterLink,
-  PageHead,
-  RowList,
-  RowMeta,
-  RowTitle,
-  SheetTabs,
-} from "@/components/ui";
+import { QueueRow, StatusChip } from "@/components/commerce";
+import { FilterGroup, FilterLink, PageHead, PageSub, RowList, RowMeta, SheetTabs, Statement } from "@/components/ui";
+import { dateSaid } from "@/lib/format";
 import { adminUnhideCar } from "@/lib/admin/actions";
 import { getReports, REPORTS_PAGE_SIZE, type AdminReportRow } from "@/lib/admin/queries";
 import type { ReportReason } from "@/lib/database.types";
@@ -17,20 +9,13 @@ import type { ReportReason } from "@/lib/database.types";
 import { ActionDialog } from "../_components/action-dialog";
 import { ConsoleEmpty } from "../_components/console-empty";
 import { Pager } from "../_components/pager";
-import { OpenReportsList } from "./open-reports-list";
+import { OpenReportsList, REASON_LABEL } from "./open-reports-list";
 
 export const dynamic = "force-dynamic";
 
-const REASON_LABEL: Record<string, string> = {
-  prohibited_item: "Prohibited item",
-  counterfeit: "Counterfeit",
-  stolen_goods: "Stolen goods",
-  scam_or_fraud: "Scam or fraud",
-  offensive_content: "Offensive content",
-  wrong_category: "Wrong category",
-  copyright: "Copyright",
-  other: "Other",
-};
+function daysSince(iso: string): number {
+  return Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000));
+}
 
 function OpenReportsPanel({
   rows,
@@ -38,15 +23,27 @@ function OpenReportsPanel({
   page,
   hasMore,
   pagerHref,
+  filtered,
 }: {
   rows: AdminReportRow[];
   total: number;
   page: number;
   hasMore: boolean;
   pagerHref: (page: number) => string;
+  /** A reason is chosen: an empty list says nothing matches, not that the
+   *  queue is clear. */
+  filtered: boolean;
 }) {
   if (!rows.length) {
-    return (
+    return filtered ? (
+      <ConsoleEmpty
+        className="mt-4"
+        title="Nothing matches"
+        body="No open report has this reason."
+        actionHref="/admin/reports"
+        actionLabel="Every open report"
+      />
+    ) : (
       <ConsoleEmpty
         className="mt-4"
         title="No open reports"
@@ -73,15 +70,19 @@ function ResolvedReportsPanel({
   page,
   hasMore,
   pagerHref,
+  filtered,
 }: {
   rows: AdminReportRow[];
   total: number;
   page: number;
   hasMore: boolean;
   pagerHref: (page: number) => string;
+  filtered: boolean;
 }) {
   if (!rows.length) {
-    return (
+    return filtered ? (
+      <ConsoleEmpty className="mt-4" title="Nothing matches" body="No resolved report has this reason." />
+    ) : (
       <ConsoleEmpty
         className="mt-4"
         title="No resolved reports yet"
@@ -98,38 +99,28 @@ function ResolvedReportsPanel({
       )}
       <RowList className="mt-4">
         {rows.map((r) => (
-          <div key={r.id} className="jobrow">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <span className="flex items-baseline gap-2">
-                <Badge tone="live">{REASON_LABEL[r.reason]}</Badge>
-                <RowTitle href={r.subjectHref}>
-                  {r.subjectKind}: {r.subjectLabel}
-                </RowTitle>
-              </span>
-              <RowMeta as="span">
-                by {r.reporter?.username ?? "deleted account"} ·{" "}
-                {new Date(r.created_at).toLocaleDateString()}
-              </RowMeta>
-            </div>
-            {r.detail && <p className="mt-1 text-body">“{r.detail}”</p>}
-            <RowMeta className="mt-1">
-              {r.status} — “{r.resolution_note}”
-            </RowMeta>
-            {r.subject_type === "car" && r.carHidden && (
-              <div className="mt-2 flex gap-2">
+          <QueueRow
+            key={r.id}
+            href={r.subjectHref}
+            title={`${r.subjectKind}: ${r.subjectLabel}`}
+            who={`${REASON_LABEL[r.reason]} · reported by ${r.reporter?.username ?? "deleted account"} · ${dateSaid(r.created_at)}${r.resolution_note ? ` · “${r.resolution_note}”` : ""}`}
+            quote={r.detail}
+            state={<StatusChip tone="quiet">{r.status.charAt(0).toUpperCase() + r.status.slice(1)}</StatusChip>}
+            testId="report-row"
+            controls={
+              r.subject_type === "car" && r.carHidden ? (
                 <ActionDialog
                   action={adminUnhideCar}
                   title="Lift the hold on this build"
                   trigger="Lift hold"
-                  triggerClassName={buttonClass("quiet")}
                   hidden={{ report_id: r.id, car_id: r.subject_id }}
                   confirmNote="The owner can make the build public again; it stays private until they do. They're told the hold is lifted."
                   fields={[{ kind: "reason" as const, name: "reason", label: "Reason — for the audit log" }]}
                   submitLabel="Lift hold"
                 />
-              </div>
-            )}
-          </div>
+              ) : undefined
+            }
+          />
         ))}
       </RowList>
       <Pager page={page} hasMore={hasMore} href={pagerHref} prevLabel="← Newer" nextLabel="Older →" />
@@ -152,10 +143,18 @@ export default async function AdminReportsPage({
   const activeReason = Object.keys(REASON_LABEL).includes(reason ?? "")
     ? (reason as ReportReason)
     : undefined;
-  const [open, closed] = await Promise.all([
+  const [open, closed, every] = await Promise.all([
     getReports("open", { reason: activeReason, page }),
     getReports("closed", { reason: activeReason, page }),
+    // The head counts every open report, whatever the reason chosen, and the
+    // oldest is the first of the first page: read that page unfiltered when
+    // the list shown is filtered or further on.
+    activeReason || page > 0 ? getReports("open", { page: 0 }) : null,
   ]);
+
+  // Open reports come oldest first, so the first page's first row is the oldest.
+  const head = every ?? open;
+  const oldest = head.total > 0 && head.rows[0] ? daysSince(head.rows[0].created_at) : null;
 
   const pagerHref = (tab: "open" | "resolved") => (target: number) =>
     `/admin/reports?${new URLSearchParams({
@@ -174,9 +173,22 @@ export default async function AdminReportsPage({
     <>
       <PageHead
         reveal
-        title="Reports"
-        sub="User-flagged listings, sellers and builds. Oldest first — silence here is a policy breach left standing."
-      />
+        eyebrow="Reports"
+        figure={oldest != null ? { value: oldest, unit: oldest === 1 ? "day" : "days", label: "the oldest has waited" } : undefined}
+      >
+        <Statement size="s">
+          {head.total > 0 ? (
+            <>
+              <strong>{head.total} open,</strong> oldest first.
+            </>
+          ) : (
+            <>
+              <strong>Nothing</strong> is waiting.
+            </>
+          )}
+        </Statement>
+        <PageSub keep>User-flagged listings, sellers and builds. Silence here is a policy breach left standing.</PageSub>
+      </PageHead>
 
       <FilterGroup ariaLabel="Filter by reason" className="mb-4">
         <FilterLink selected={!activeReason} href={linkFor()}>
@@ -197,8 +209,6 @@ export default async function AdminReportsPage({
           {
             key: "open",
             label: "Open",
-            count: open.total,
-            live: open.total > 0,
             panel: (
               <OpenReportsPanel
                 rows={open.rows}
@@ -206,6 +216,7 @@ export default async function AdminReportsPage({
                 page={open.page}
                 hasMore={open.hasMore}
                 pagerHref={pagerHref("open")}
+                filtered={Boolean(activeReason)}
               />
             ),
           },
@@ -219,6 +230,7 @@ export default async function AdminReportsPage({
                 page={closed.page}
                 hasMore={closed.hasMore}
                 pagerHref={pagerHref("resolved")}
+                filtered={Boolean(activeReason)}
               />
             ),
           },

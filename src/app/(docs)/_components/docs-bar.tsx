@@ -21,7 +21,7 @@ export const DOCS_SECTIONS = [
 ];
 
 /**
- * The microsite's own chrome — deliberately not LivesheetBar or AdminNav, so
+ * The microsite's own chrome — deliberately not LivesheetBar or the console frame, so
  * the whole (docs) group can lift onto a separate origin later without
  * dragging product navigation along. Same .bar idiom and the same ls-theme
  * cookie as everywhere else.

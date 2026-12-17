@@ -72,6 +72,8 @@ const ID = "6f1c2b9e-1a2b-4c3d-8e9f-0a1b2c3d4e5f";
 /** Every exported read, with arguments it would get from a page. */
 const reads: [string, () => Promise<unknown>][] = [
   ["getOverview", () => queries.getOverview()],
+  ["getDisputeHeadline", () => queries.getDisputeHeadline()],
+  ["getCaseHeadline", () => queries.getCaseHeadline()],
   ["getDisputeQueue", () => queries.getDisputeQueue("open", {})],
   ["getOrderDetail", () => queries.getOrderDetail(ID)],
   ["searchOrders", () => queries.searchOrders({})],

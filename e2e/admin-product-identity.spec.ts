@@ -102,7 +102,8 @@ test("admin decides an ambiguous product identity from the review list", async (
     await confirmAdminAuthenticator(page, admin, actorId, "/admin/products");
     await expect(page).toHaveURL(/\/admin\/products$/);
 
-    await expect(page.getByRole("heading", { name: "Products" })).toBeVisible();
+    // The head says how many wait ("3 to decide, oldest first.").
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("to decide");
     await expect(page.getByLabel("Product coverage")).toContainText("Listings with a product");
     // Only the Open tab's rows: a review the job closed sits in the hidden
     // Decided panel, and this check says so instead of the click timing out.

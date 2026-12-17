@@ -1,4 +1,4 @@
-import { Button, PageHead } from "@/components/ui";
+import { Button, PageHead, Statement } from "@/components/ui";
 
 import { LONG_CAR_NAME } from "./fixtures";
 import type { Example, ExampleMeta } from "./types";
@@ -43,5 +43,16 @@ export const Task: Example = {
   name: "A task head, its sub line kept on a phone",
   render: () => (
     <PageHead task eyebrow="Orders" title="Track what's" mark="in flight." sub="Purchases and sales, with dispatch and delivery dates as they land." keepSub />
+  ),
+};
+
+export const Figure: Example = {
+  name: "A figure beside the head: a queue's oldest wait",
+  render: () => (
+    <PageHead eyebrow="Disputes" figure={{ value: 6, unit: "days", label: "the oldest has waited" }}>
+      <Statement size="s">
+        <strong>3 open,</strong> one past the 4-day SLA.
+      </Statement>
+    </PageHead>
   ),
 };

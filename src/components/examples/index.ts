@@ -2,6 +2,7 @@
 import type { ExampleModule } from "./types";
 
 import * as AccountRowList from "./account-row-list.examples";
+import * as ActionDialog from "./action-dialog.examples";
 import * as ActionFooter from "./action-footer.examples";
 import * as ActiveFilterChip from "./active-filter-chip.examples";
 import * as AgentHeader from "./agent-header.examples";
@@ -40,6 +41,7 @@ import * as CurrentFilter from "./current-filter.examples";
 import * as CursorPagination from "./cursor-pagination.examples";
 import * as DangerPanel from "./danger-panel.examples";
 import * as DataRow from "./data-row.examples";
+import * as DataTable from "./data-table.examples";
 import * as DealCard from "./deal-card.examples";
 import * as DealChip from "./deal-chip.examples";
 import * as Deck from "./deck.examples";
@@ -119,6 +121,7 @@ import * as PlainTextArea from "./plain-text-area.examples";
 import * as Pressable from "./pressable.examples";
 import * as ProfileHeader from "./profile-header.examples";
 import * as Prose from "./prose.examples";
+import * as QueueRow from "./queue-row.examples";
 import * as Radio from "./radio.examples";
 import * as RatingStars from "./rating-stars.examples";
 import * as Readout from "./readout.examples";
@@ -172,6 +175,7 @@ import * as Wordmark from "./wordmark.examples";
 
 export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   AccountRowList,
+  ActionDialog,
   ActionFooter,
   ActiveFilterChip,
   AgentHeader,
@@ -210,6 +214,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   CursorPagination,
   DangerPanel,
   DataRow,
+  DataTable,
   DealCard,
   DealChip,
   Deck,
@@ -289,6 +294,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   Pressable,
   ProfileHeader,
   Prose,
+  QueueRow,
   Radio,
   RatingStars,
   Readout,

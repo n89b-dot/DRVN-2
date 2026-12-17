@@ -1,4 +1,5 @@
 
+import { waitingAfterFirst } from "../waiting";
 import {
   adminCancelCarryPayout,
   adminReplayWebhookEvent,
@@ -9,26 +10,27 @@ import {
   adminRetryTransfer,
   adminRunTransferWorker,
 } from "@/lib/admin/actions";
-import { payoutAlertTone, refundTone, transferTone } from "@/lib/admin/presentation";
+import { payoutAlertTone, refundTone, transferTone, type AdminTone } from "@/lib/admin/presentation";
 import { getPaymentsOps } from "@/lib/admin/queries";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
-import { cx, isPersonStub, personLabel } from "@/lib/format";
+import { dateSaid, dayTimeSaid, personLabel } from "@/lib/format";
 
 import { ActionDialog } from "../_components/action-dialog";
 import { ConsoleEmpty } from "../_components/console-empty";
 import { PayloadViewer } from "../_components/payload-viewer";
+import { StatusChip, type StatusTone } from "@/components/commerce";
 import {
-  Badge,
-  buttonClass,
+  DataTable,
   Disclosure,
   FactText,
   ObjectRow,
   PageHead,
+  PageSub,
   RowList,
   RowMeta,
-  RowTitle,
   SearchField,
   SectionLabel,
+  Statement,
   TextLink,
 } from "@/components/ui";
 
@@ -48,12 +50,44 @@ const KIND_LABEL: Record<string, string> = {
 };
 
 const INTENT_LABEL: Record<string, string> = {
-  holding: "holding (clearing window)",
-  ready: "ready for transfer",
-  processing: "processing",
-  blocked_unpayable: "seller not payable — stuck",
-  failed: "transfer failed",
+  holding: "Holding (clearing window)",
+  ready: "Ready for transfer",
+  processing: "Processing",
+  blocked_unpayable: "Seller not payable — stuck",
+  failed: "Transfer failed",
 };
+
+/** A money state's dot: red stuck or failed, amber due, grey otherwise. The word stays in ink. */
+function dot(tone: AdminTone | null): StatusTone {
+  return tone === "danger" || tone === "live" ? "danger" : tone === "warn" ? "warn" : "quiet";
+}
+
+function sentence(word: string): string {
+  const said = word.replaceAll("_", " ");
+  return said.charAt(0).toUpperCase() + said.slice(1);
+}
+
+/**
+ * A section's empty list. The all-clear words ("Nothing open") only when the
+ * queue holds none; when it holds some but a search leaves no rows, it says
+ * nothing matches, with a way back to every row.
+ */
+function QueueEmpty({ total, q, title, body }: { total: number; q?: string; title: string; body: string }) {
+  if (total > 0) {
+    return q ? (
+      <ConsoleEmpty
+        className="mt-2"
+        title="Nothing matches"
+        body={`None of the ${total} here matches “${q}”.`}
+        actionHref="/admin/payments"
+        actionLabel="Clear the search"
+      />
+    ) : (
+      <ConsoleEmpty className="mt-2" title="None could be listed" body={`${total} are here, but none came back. Reload to try again.`} />
+    );
+  }
+  return <ConsoleEmpty className="mt-2" title={title} body={body} />;
+}
 
 /**
  * The money nobody would otherwise look for: open recovery cases (failed
@@ -71,54 +105,73 @@ export default async function AdminPaymentsPage({
   const openRecoveries = ops.recoveries.filter((r) => r.status === "open");
   const closedRecoveries = ops.recoveries.filter((r) => r.status !== "open");
 
+  // What needs a person, from each queue's own count (the lists stop at 100
+  // and a search narrows them), each left out at zero: "Nothing is stuck."
+  // only when every one is.
+  const stuck = [
+    ops.openRecoveryTotal > 0 ? `${ops.openRecoveryTotal} recovery ${ops.openRecoveryTotal === 1 ? "case" : "cases"} open` : null,
+    ops.totals.stuckTransfers > 0 ? `${ops.totals.stuckTransfers} ${ops.totals.stuckTransfers === 1 ? "payout" : "payouts"} stuck` : null,
+    ops.totals.stuckCarryPayouts > 0
+      ? `${ops.totals.stuckCarryPayouts} seller credit ${ops.totals.stuckCarryPayouts === 1 ? "payout" : "payouts"} given up on`
+      : null,
+    ops.totals.failingRefunds > 0 ? `${ops.totals.failingRefunds} ${ops.totals.failingRefunds === 1 ? "refund" : "refunds"} failed` : null,
+  ].filter((phrase): phrase is string => phrase !== null);
+  /** ", 40 shown" when a list shows fewer than its queue holds. */
+  const shown = (total: number, count: number) => (count < total ? `, ${count} shown` : "");
+
   return (
     <>
-      <PageHead
-        reveal
-        title="Payments ops"
-        sub="Recovery cases need an audited resolution. Late refund failures require verified seller recredit and a settled replacement buyer refund before they can close."
-      />
+      <PageHead reveal eyebrow="Payments">
+        <Statement size="s">
+          {stuck.length > 0 ? (
+            <>
+              <strong>{stuck[0]}</strong>
+              {waitingAfterFirst(stuck)}.
+            </>
+          ) : (
+            <>
+              <strong>Nothing</strong> is stuck.
+            </>
+          )}
+        </Statement>
+        <PageSub keep>
+          Recovery cases need an audited resolution. Late refund failures require verified seller recredit and a settled replacement buyer refund before they can close.
+        </PageSub>
+      </PageHead>
 
-      <form method="get" className="finder mb-6" role="search">
-        <div className="finder__main">
-          <SearchField label="Search payments ops" defaultValue={q ?? ""} placeholder="Order id, part title, or seller…" />
-        </div>
+      <form method="get" className="mb-6" role="search">
+        <SearchField label="Search payments ops" defaultValue={q ?? ""} placeholder="Order id, part title, or seller…" />
       </form>
 
       <section aria-label="Recovery cases" className="mb-8">
         <SectionLabel>
-          Recovery cases ({ops.openRecoveryTotal} open
-          {!q && openRecoveries.length < ops.openRecoveryTotal ? `, newest ${openRecoveries.length} shown` : ""})
+          Recovery cases: {ops.openRecoveryTotal} open
+          {shown(ops.openRecoveryTotal, openRecoveries.length)}
         </SectionLabel>
         {openRecoveries.length ? (
           <RowList>
             {openRecoveries.map((r) => (
-              <div key={r.id} className="jobrow" data-testid="recovery-case">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <span className="flex items-baseline gap-2">
-                    <Badge tone="live">{KIND_LABEL[r.kind] ?? r.kind}</Badge>
-                    {r.amount_cents != null && (
-                      <FactText className="font-medium">{formatPrice(r.amount_cents)}</FactText>
-                    )}
-                  </span>
-                  <RowMeta as="span">{new Date(r.created_at).toLocaleString()}</RowMeta>
-                </div>
-                <p className="mt-1 text-body">
-                  {r.order_id ? (
-                    <TextLink href={`/admin/orders/${r.order_id}`}>
-                      {r.orderTitle} →
-                    </TextLink>
-                  ) : (
-                    "No order attributed"
-                  )}
-                </p>
-                {r.detail && <RowMeta className="mt-0.5">{r.detail}</RowMeta>}
-                <div className="mt-2">
+              <ObjectRow
+                key={r.id}
+                testId="recovery-case"
+                actionsUnder
+                title={KIND_LABEL[r.kind] ?? r.kind}
+                meta={
+                  <>
+                    {r.order_id ? <TextLink href={`/admin/orders/${r.order_id}`}>{r.orderTitle} →</TextLink> : "No order attributed"}
+                    {" · "}
+                    {dayTimeSaid(r.created_at)}
+                  </>
+                }
+                actions={r.amount_cents != null ? <FactText className="font-semibold">{formatPrice(r.amount_cents)}</FactText> : undefined}
+              >
+                {r.detail && <RowMeta className="mt-1">{r.detail}</RowMeta>}
+                <div className="mt-2 flex flex-wrap gap-2">
                   {r.kind === "refund_late_failure" && <ActionDialog
                     action={adminReplaceFailedRefund}
+                    cannotUndo
                     title="Replace failed buyer refund"
                     trigger="Replace refund"
-                    triggerClassName={buttonClass("quiet")}
                     hidden={{recovery_id: r.id}}
                     confirmNote="This sends the failed refund amount to the buyer again. Verify any seller repayment first. Repeated submissions resume the recorded replacement; the case remains open until settlement is confirmed."
                     fields={[
@@ -134,7 +187,6 @@ export default async function AdminPaymentsPage({
                       action={adminRetryDisputeRecovery}
                       title="Retry this chargeback"
                       trigger="Retry"
-                      triggerClassName={buttonClass("quiet")}
                       hidden={{ recovery_id: r.id }}
                       confirmNote={`Chargeback ${r.recovery_key.slice("stripe:dispute:".length)} on ${r.order_id ? r.orderTitle : "orders not yet attributed"}, ${r.amount_cents != null ? formatPrice(r.amount_cents) : "amount unknown"}. Replays the Stripe event that held it (or the newest since) through the normal handling, which checks it against the payment again. If it still doesn't match, it stays held for review. A chargeback already settled before the hold can't be retried. Nothing is decided by hand.`}
                       fields={[{ kind: "reason", placeholder: "e.g. The payment record was corrected" }]}
@@ -143,9 +195,9 @@ export default async function AdminPaymentsPage({
                   ) : (
                   <ActionDialog
                     action={adminResolveRecovery}
+                    cannotUndo
                     title="Close recovery case"
                     trigger="Close case"
-                    triggerClassName={buttonClass("quiet")}
                     hidden={{ recovery_id: r.id }}
                     confirmNote={r.kind === "refund_late_failure" ? "Seller repayment alone does not settle this case. The replacement buyer refund must also be completed and linked to the failed refund." : "Recovered = the money is back where it belongs. Written off = the platform absorbs it, on record."}
                     fields={[
@@ -168,12 +220,13 @@ export default async function AdminPaymentsPage({
                   />
                   )}
                 </div>
-              </div>
+              </ObjectRow>
             ))}
           </RowList>
         ) : (
-          <ConsoleEmpty
-            className="mt-2"
+          <QueueEmpty
+            total={ops.openRecoveryTotal}
+            q={q}
             title="Nothing open"
             body="Failed reversals and refunds land here."
           />
@@ -185,13 +238,18 @@ export default async function AdminPaymentsPage({
           >
             <RowList className="mt-2">
               {closedRecoveries.map((r) => (
-                <div key={r.id} className="jobrow">
-                  <RowMeta>
-                    {KIND_LABEL[r.kind] ?? r.kind} · {r.status} ·{" "}
-                    {r.amount_cents != null ? formatPrice(r.amount_cents) : "—"} — “
-                    {r.resolution_note}”
-                  </RowMeta>
-                </div>
+                <ObjectRow
+                  key={r.id}
+                  actionsUnder
+                  title={KIND_LABEL[r.kind] ?? r.kind}
+                  meta={`“${r.resolution_note}”`}
+                  actions={
+                    <>
+                      {r.amount_cents != null ? <FactText>{formatPrice(r.amount_cents)}</FactText> : null}{" "}
+                      <StatusChip tone={r.status === "recovered" ? "ok" : "quiet"}>{sentence(r.status)}</StatusChip>
+                    </>
+                  }
+                />
               ))}
             </RowList>
           </Disclosure>
@@ -200,96 +258,87 @@ export default async function AdminPaymentsPage({
 
       <section aria-label="Transfer pipeline" className="mb-8">
         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-          <SectionLabel
-            className="!mb-0"
-          >Transfer pipeline ({ops.stuckIntents.length})</SectionLabel>
+          <SectionLabel className="!mb-0">Transfer pipeline: {ops.totals.pipeline}
+            {shown(ops.totals.pipeline, ops.stuckIntents.length)}
+          </SectionLabel>
           <ActionDialog
             action={adminRunTransferWorker}
             title="Run background money jobs"
             trigger="Run worker now"
-            triggerClassName={buttonClass("quiet")}
             hidden={{}}
             confirmNote="Runs the scheduled money pass now: payouts, expired holds, refunds, returns, disputes, alerts and receipts. Safe to repeat: one transfer per order, ever."
             fields={[{ kind: "reason", placeholder: "e.g. seller finished onboarding, paying out stuck funds" }]}
             submitLabel="Run worker"
           />
         </div>
-        {ops.stuckIntents.length ? (
-          <table className="ledger">
-            <thead>
-              <tr>
-                <th scope="col">Order</th>
-                <th scope="col">Seller</th>
-                <th scope="col" className="text-right">
-                  Net owed
-                </th>
-                <th scope="col">State</th>
-                <th scope="col">Available</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ops.stuckIntents.map((i) => (
-                <tr key={i.order_id}>
-                  <td>
-                    <RowTitle href={`/admin/orders/${i.order_id}`} className="block">
-                      {i.orderTitle}
-                    </RowTitle>
-                    <RowMeta as="span">{i.order_id.slice(0, 8)}</RowMeta>
-                  </td>
-                  <td data-label="Seller">
-                    <span className={cx(isPersonStub(i.seller) && "person--stub")}>
-                      {personLabel(i.seller)}
-                    </span>
-                  </td>
-                  <td className="ledger__num" data-label="Net owed">
-                    {formatPrice(i.amount_cents)}
-                  </td>
-                  <td data-label="State">
-                    {transferTone(i.status) ? (
-                      <Badge tone={transferTone(i.status) ?? undefined}>
-                        {INTENT_LABEL[i.status] ?? i.status}
-                      </Badge>
-                    ) : (
-                      <span className="status-plain">{INTENT_LABEL[i.status] ?? i.status}</span>
-                    )}
-                    {i.last_error && <RowMeta as="span" className="mt-0.5 block">{i.last_error}</RowMeta>}
-                    {i.status === "failed" && i.attempts >= 8 && (
-                      <div className="mt-2">
-                        <ActionDialog
-                          action={adminRetryTransfer}
-                          title="Retry seller payout"
-                          trigger="Retry payout"
-                          triggerClassName={buttonClass("quiet")}
-                          hidden={{ order_id: i.order_id }}
-                          confirmNote={
-                            i.provider_call_may_have_occurred
-                              ? "Puts the payout back in the queue with its attempts reset. Stripe may already hold this transfer; the worker looks it up first and records it rather than sending again. Every payout rule still applies, and the recovery case stays open until you close it."
-                              : "Puts the payout back in the queue with its attempts reset. Every payout rule still applies; it fails back here if the cause remains. The recovery case stays open until you close it."
-                          }
-                          fields={[{ kind: "reason", placeholder: "e.g. Stripe outage over, seller fixed their account" }]}
-                          submitLabel="Queue again"
-                        />
-                      </div>
-                    )}
-                  </td>
-                  <RowMeta as="td" data-label="Available">
-                    {i.available_at ? new Date(i.available_at).toLocaleDateString() : "on delivery"}
-                  </RowMeta>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ) : (
-          <ConsoleEmpty
-            className="mt-2"
-            title="No held or stuck transfers"
-            body="Sellers who sold before finishing payout onboarding appear here instead of vanishing into an error log."
-          />
-        )}
+        <DataTable
+          caption="Payouts held or stuck"
+          captionHidden
+          rows={ops.stuckIntents}
+          rowKey={(i) => i.order_id}
+          empty={
+            <QueueEmpty
+              total={ops.totals.pipeline}
+              q={q}
+              title="No held or stuck transfers"
+              body="Sellers who sold before finishing payout onboarding appear here instead of vanishing into an error log."
+            />
+          }
+          columns={[
+            {
+              key: "order",
+              head: "Order",
+              cell: (i) => (
+                <>
+                  <TextLink href={`/admin/orders/${i.order_id}`}>{i.orderTitle}</TextLink>
+                  <RowMeta>{i.order_id.slice(0, 8)}</RowMeta>
+                </>
+              ),
+            },
+            { key: "seller", head: "Seller", cell: (i) => personLabel(i.seller) },
+            { key: "owed", head: "Net owed", numeric: true, cell: (i) => formatPrice(i.amount_cents) },
+            {
+              key: "state",
+              head: "State",
+              cell: (i) => (
+                <>
+                  <StatusChip tone={dot(transferTone(i.status))}>{INTENT_LABEL[i.status] ?? sentence(i.status)}</StatusChip>
+                  {i.last_error && <RowMeta>{i.last_error}</RowMeta>}
+                </>
+              ),
+            },
+            {
+              key: "available",
+              head: "Available",
+              dim: true,
+              cell: (i) => (i.available_at ? dateSaid(i.available_at) : "on delivery"),
+            },
+          ]}
+          action={(i) =>
+            i.status === "failed" && i.attempts >= 8 ? (
+              <ActionDialog
+                action={adminRetryTransfer}
+                title="Retry seller payout"
+                trigger="Retry payout"
+                hidden={{ order_id: i.order_id }}
+                confirmNote={
+                  i.provider_call_may_have_occurred
+                    ? "Puts the payout back in the queue with its attempts reset. Stripe may already hold this transfer; the worker looks it up first and records it rather than sending again. Every payout rule still applies, and the recovery case stays open until you close it."
+                    : "Puts the payout back in the queue with its attempts reset. Every payout rule still applies; it fails back here if the cause remains. The recovery case stays open until you close it."
+                }
+                fields={[{ kind: "reason", placeholder: "e.g. Stripe outage over, seller fixed their account" }]}
+                submitLabel="Queue again"
+              />
+            ) : null
+          }
+        />
       </section>
 
       <section aria-label="Seller credit payouts" className="mb-8">
-        <SectionLabel>Seller credit payouts stuck ({ops.stuckCarryPayouts.length})</SectionLabel>
+        <SectionLabel>
+          Seller credit payouts stuck: {ops.totals.stuckCarryPayouts}
+          {shown(ops.totals.stuckCarryPayouts, ops.stuckCarryPayouts.length)}
+        </SectionLabel>
         {ops.stuckCarryPayouts.length ? (
           <RowList>
             {ops.stuckCarryPayouts.map((p) => (
@@ -297,14 +346,14 @@ export default async function AdminPaymentsPage({
                 key={p.id}
                 title={
                   <>
-                    <span className={cx(isPersonStub(p.seller) && "person--stub")}>{personLabel(p.seller)}</span>
+                    {personLabel(p.seller)}
                     {" · "}
                     <FactText>{formatPrice(p.amount_cents)}</FactText>
                   </>
                 }
                 meta={
                   <>
-                    {p.attempts} attempt{p.attempts === 1 ? "" : "s"} · since {new Date(p.created_at).toLocaleDateString()} ·{" "}
+                    {p.attempts} attempt{p.attempts === 1 ? "" : "s"} · since {dateSaid(p.created_at)} ·{" "}
                     {p.provider_call_may_have_occurred ? "Stripe may have been called" : "nothing sent"} · {p.id.slice(0, 8)}
                     {p.last_error && <span className="mt-0.5 block">{p.last_error}</span>}
                   </>
@@ -315,7 +364,6 @@ export default async function AdminPaymentsPage({
                       action={adminRetryCarryPayout}
                       title="Retry seller credit payout"
                       trigger="Retry"
-                      triggerClassName={buttonClass("quiet")}
                       hidden={{ payout_id: p.id }}
                       confirmNote={
                         p.provider_call_may_have_occurred
@@ -327,12 +375,11 @@ export default async function AdminPaymentsPage({
                     />
                     <ActionDialog
                       action={adminCancelCarryPayout}
+                      cannotUndo
                       title="Cancel seller credit payout"
                       trigger="Cancel"
-                      triggerClassName={buttonClass("quiet")}
                       triggerDisabled={p.provider_call_may_have_occurred}
                       hidden={{ payout_id: p.id }}
-                      danger
                       confirmNote={`Ends this payout and puts ${formatPrice(p.amount_cents)} back on the seller's credit balance, where the next payout run or transfer collects it. Only possible while nothing was sent to Stripe.`}
                       fields={[{ kind: "reason", placeholder: "e.g. account closing, credit to be settled on the next transfer" }]}
                       submitLabel="Cancel payout"
@@ -343,98 +390,91 @@ export default async function AdminPaymentsPage({
             ))}
           </RowList>
         ) : (
-          <ConsoleEmpty
-            className="mt-2"
+          <QueueEmpty
+            total={ops.totals.stuckCarryPayouts}
+            q={q}
             title="No stuck credit payouts"
-            body="A seller credit the worker gave up paying out (20261008100100) lands here with Retry and Cancel instead of only an alert."
+            body="A seller credit the worker gave up paying out lands here with Retry and Cancel, not only an alert."
           />
         )}
       </section>
 
       <section aria-label="Refund operations" className="mb-8">
-        <SectionLabel>Refund operations ({ops.refundOps.length} not completed)</SectionLabel>
-        {ops.refundOps.length ? (
-          <table className="ledger">
-            <thead>
-              <tr>
-                <th scope="col">Order</th>
-                <th scope="col" className="text-right">Amount</th>
-                <th scope="col">State</th>
-                <th scope="col">Requested by</th>
-                <th scope="col">Last error</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ops.refundOps.map((r) => (
-                <tr key={r.id}>
-                  <td>
-                    <RowTitle href={`/admin/orders/${r.order_id}`} className="block">
-                      {r.orderTitle}
-                    </RowTitle>
-                    <RowMeta as="span">{r.id.slice(0, 8)}</RowMeta>
-                  </td>
-                  <td className="ledger__num" data-label="Amount">
-                    {formatPrice(r.amount_cents)}
-                  </td>
-                  <td data-label="State">
-                    {refundTone(r.status) ? (
-                      <Badge tone={refundTone(r.status) ?? undefined}>
-                        {r.status.replaceAll("_", " ")}
-                      </Badge>
-                    ) : (
-                      <span className="status-plain">{r.status.replaceAll("_", " ")}</span>
-                    )}
-                    {r.attempts > 0 && (
-                      <RowMeta as="span" className="mt-0.5 block">attempt {r.attempts}</RowMeta>
-                    )}
-                  </td>
-                  <RowMeta as="td" data-label="Requested by">{r.requested_by}</RowMeta>
-                  <RowMeta as="td" data-label="Last error">{r.last_error ?? "—"}</RowMeta>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ) : (
-          <ConsoleEmpty
-            className="mt-2"
-            title="No refund operations in flight"
-            body="Every refund is a durable state machine (0026) — anything a crash abandons appears here and is resumed by the worker pass."
-          />
-        )}
+        <DataTable
+          caption={`Refund operations: ${ops.totals.refundOps} not completed${shown(ops.totals.refundOps, ops.refundOps.length)}`}
+          rows={ops.refundOps}
+          rowKey={(r) => r.id}
+          empty={
+            <>
+              <SectionLabel>
+                Refund operations: {ops.totals.refundOps} not completed{shown(ops.totals.refundOps, ops.refundOps.length)}
+              </SectionLabel>
+              <QueueEmpty
+                total={ops.totals.refundOps}
+                q={q}
+                title="No refund operations in flight"
+                body="Every refund is recorded step by step, so anything a crash abandons appears here and the next worker pass resumes it."
+              />
+            </>
+          }
+          columns={[
+            {
+              key: "order",
+              head: "Order",
+              cell: (r) => (
+                <>
+                  <TextLink href={`/admin/orders/${r.order_id}`}>{r.orderTitle}</TextLink>
+                  <RowMeta>{r.id.slice(0, 8)}</RowMeta>
+                </>
+              ),
+            },
+            { key: "amount", head: "Amount", numeric: true, cell: (r) => formatPrice(r.amount_cents) },
+            {
+              key: "state",
+              head: "State",
+              cell: (r) => (
+                <>
+                  <StatusChip tone={dot(refundTone(r.status))}>{sentence(r.status)}</StatusChip>
+                  {r.attempts > 0 && <RowMeta>attempt {r.attempts}</RowMeta>}
+                </>
+              ),
+            },
+            { key: "by", head: "Requested by", dim: true, cell: (r) => r.requested_by },
+            { key: "error", head: "Last error", dim: true, cell: (r) => r.last_error ?? "—" },
+          ]}
+        />
       </section>
 
       <section aria-label="Alert delivery" className="mb-8">
-        <SectionLabel>Alert delivery backlog ({ops.alertBacklog.length})</SectionLabel>
+        <SectionLabel>
+          Alert delivery backlog: {ops.totals.alertBacklog}
+          {shown(ops.totals.alertBacklog, ops.alertBacklog.length)}
+        </SectionLabel>
         {ops.alertBacklog.length ? (
           <RowList>
             {ops.alertBacklog.map((alertRow) => (
-              <div key={alertRow.id} className="jobrow">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <RowTitle as="span">{alertRow.title}</RowTitle>
-                  {payoutAlertTone(alertRow.status) ? (
-                    <Badge tone={payoutAlertTone(alertRow.status) ?? undefined}>
-                      {alertRow.status}
-                    </Badge>
-                  ) : (
-                    <span className="status-plain">{alertRow.status}</span>
-                  )}
-                </div>
-                <RowMeta>
-                  {alertRow.kind} · {new Date(alertRow.created_at).toLocaleString()}
-                  {alertRow.attempts > 0 ? ` · ${alertRow.attempts} attempts` : ""}
-                  {alertRow.status === "disabled"
-                    ? " · ADMIN_ALERT_WEBHOOK_URL was unset when this was raised"
-                    : ""}
-                  {alertRow.last_error ? ` — ${alertRow.last_error}` : ""}
-                </RowMeta>
-              </div>
+              <ObjectRow
+                key={alertRow.id}
+                actionsUnder
+                title={alertRow.title}
+                meta={
+                  <>
+                    {alertRow.kind} · {dayTimeSaid(alertRow.created_at)}
+                    {alertRow.attempts > 0 ? ` · ${alertRow.attempts} attempts` : ""}
+                    {alertRow.status === "disabled" ? " · ADMIN_ALERT_WEBHOOK_URL was unset when this was raised" : ""}
+                    {alertRow.last_error ? ` — ${alertRow.last_error}` : ""}
+                  </>
+                }
+                actions={<StatusChip tone={dot(payoutAlertTone(alertRow.status))}>{sentence(alertRow.status)}</StatusChip>}
+              />
             ))}
           </RowList>
         ) : (
-          <ConsoleEmpty
-            className="mt-2"
+          <QueueEmpty
+            total={ops.totals.alertBacklog}
+            q={q}
             title="Nothing undelivered"
-            body="Alerts are durable outbox rows (0026): delivery failures retry with backoff here instead of vanishing."
+            body="Every alert is kept until it is delivered: a failed delivery is retried, with a growing wait, here."
           />
         )}
       </section>
@@ -444,53 +484,54 @@ export default async function AdminPaymentsPage({
         {ops.recentEvents.length ? (
           <RowList>
             {ops.recentEvents.map((e) => (
-              <div key={e.id} className="jobrow">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <FactText>{e.type}</FactText>
-                  <span className="flex items-baseline gap-2">
-                    <RowMeta as="span">
-                      {new Date(e.receivedAt).toLocaleString()} ·{" "}
-                      {e.processedAt
-                        ? "processed"
-                        : e.failedAttempts > 0
-                          ? `not applied · ${e.failedAttempts} failed ${e.failedAttempts === 1 ? "delivery" : "deliveries"}`
-                          : "received"}
-                    </RowMeta>
+              <ObjectRow
+                key={e.id}
+                actionsUnder
+                title={<FactText>{e.type}</FactText>}
+                meta={
+                  <>
+                    {dayTimeSaid(e.receivedAt)} ·{" "}
+                    {e.processedAt
+                      ? "processed"
+                      : e.failedAttempts > 0
+                        ? `not applied · ${e.failedAttempts} failed ${e.failedAttempts === 1 ? "delivery" : "deliveries"}`
+                        : "received"}
+                    {" · "}
+                    {e.id}
+                    {e.lastFailure && e.lastFailedAt ? ` · last failed ${dayTimeSaid(e.lastFailedAt)}: ${e.lastFailure}` : ""}
+                  </>
+                }
+                actions={
+                  // Replay only what was kept: an event recorded before
+                  // payloads were stored has nothing to run again.
+                  e.payload ? (
                     <ActionDialog
                       action={adminReplayWebhookEvent}
                       title={`Replay ${e.type}`}
                       trigger="Replay"
-                      triggerClassName={buttonClass("quiet")}
                       hidden={{ event_id: e.id }}
-                      confirmNote={
-                        e.payload
-                          ? "Re-runs this event through the same idempotent handlers the live webhook uses. Already-applied effects are skipped by design."
-                          : "This event was recorded before payload retention — there is nothing stored to replay."
-                      }
+                      confirmNote="Re-runs this event through the same idempotent handlers the live webhook uses. Already-applied effects are skipped by design."
                       fields={[{ kind: "reason" }]}
                       submitLabel="Replay event"
                     />
-                  </span>
-                </div>
-                <RowMeta className="mt-0.5">
-                  {e.id}
-                  {e.lastFailure && e.lastFailedAt
-                    ? ` · last failed ${new Date(e.lastFailedAt).toLocaleString()}: ${e.lastFailure}`
-                    : ""}
-                </RowMeta>
+                  ) : (
+                    <RowMeta as="span">Nothing stored to replay</RowMeta>
+                  )
+                }
+              >
                 {e.payload && (
                   <Disclosure className="mt-1" summary="payload">
                     <PayloadViewer payload={e.payload} eventType={e.type} />
                   </Disclosure>
                 )}
-              </div>
+              </ObjectRow>
             ))}
           </RowList>
         ) : (
           <ConsoleEmpty
             className="mt-2"
             title="No events recorded yet"
-            body="The dedup table fills as Stripe delivers."
+            body="The list fills as Stripe delivers."
           />
         )}
       </section>

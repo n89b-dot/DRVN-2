@@ -1,14 +1,6 @@
-import {
-  Badge,
-  buttonClass,
-  DataRow,
-  PageHead,
-  RowList,
-  RowMeta,
-  RowTitle,
-  SheetTabs,
-  TextLink,
-} from "@/components/ui";
+import { StatusChip } from "@/components/commerce";
+import { DataRow, ObjectRow, PageHead, PageSub, RowList, RowMeta, SheetTabs, Statement, TextLink } from "@/components/ui";
+import { dateSaid } from "@/lib/format";
 import { adminCopyrightTakedown, adminRejectCopyrightNotice } from "@/lib/admin/actions";
 import { getCopyrightNotices, type CopyrightNoticeRow } from "@/lib/admin/copyright";
 import { copyrightHosts } from "@/lib/copyright/hosts";
@@ -19,6 +11,15 @@ import { ConsoleEmpty } from "../_components/console-empty";
 import { Pager } from "../_components/pager";
 
 export const dynamic = "force-dynamic";
+
+function daysSince(iso: string): number {
+  return Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000));
+}
+
+function waited(iso: string): string {
+  const d = daysSince(iso);
+  return d === 0 ? "today" : d === 1 ? "1 day" : `${d} days`;
+}
 
 type Takedown = {
   removedListings?: string[];
@@ -31,14 +32,13 @@ type Takedown = {
 function OpenNotice({ notice }: { notice: CopyrightNoticeRow }) {
   const targets = takedownTargets(notice.content_urls, copyrightHosts());
   return (
-    <div className="jobrow" data-testid="copyright-notice">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <RowTitle as="span">{notice.claimant_name}</RowTitle>
-        <RowMeta as="span">
-          {notice.claimant_email} · {new Date(notice.created_at).toLocaleDateString()}
-        </RowMeta>
-      </div>
-      {notice.rights_holder && <RowMeta className="mt-1">For {notice.rights_holder}</RowMeta>}
+    <ObjectRow
+      testId="copyright-notice"
+      actionsUnder
+      title={notice.claimant_name}
+      meta={`${notice.claimant_email} · ${dateSaid(notice.created_at)}${notice.rights_holder ? ` · for ${notice.rights_holder}` : ""}`}
+      actions={<RowMeta as="span">{waited(notice.created_at)}</RowMeta>}
+    >
       <p className="mt-2 text-body">“{notice.work_description}”</p>
       <ul className="mt-2 grid gap-1">
         {notice.content_urls.map((url) => (
@@ -64,10 +64,9 @@ function OpenNotice({ notice }: { notice: CopyrightNoticeRow }) {
       <div className="mt-3 flex flex-wrap gap-2">
         <ActionDialog
           action={adminCopyrightTakedown}
+          cannotUndo
           title="Take this content down"
           trigger="Take down"
-          triggerClassName={buttonClass("quiet")}
-          danger
           hidden={{
             notice_id: notice.id,
             listing_ids: targets.listingIds.join(" "),
@@ -88,33 +87,32 @@ function OpenNotice({ notice }: { notice: CopyrightNoticeRow }) {
         />
         <ActionDialog
           action={adminRejectCopyrightNotice}
+          cannotUndo
           title="Close this notice with no action"
           trigger="Reject"
-          triggerClassName={buttonClass("quiet")}
           hidden={{ notice_id: notice.id }}
           confirmNote="For a notice that is incomplete or doesn't concern DRVN. Nothing is removed. Reply to the claimant yourself with the reason."
           fields={[{ kind: "reason", label: "Why (audit log)", placeholder: "No DRVN link, or the statements are missing" }]}
           submitLabel="Close notice"
         />
       </div>
-    </div>
+    </ObjectRow>
   );
 }
 
 function ClosedNotice({ notice }: { notice: CopyrightNoticeRow }) {
   const takedown = (notice.takedown ?? {}) as Takedown;
   return (
-    <div className="jobrow">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <span className="flex items-baseline gap-2">
-          <Badge tone={notice.status === "actioned" ? "live" : "muted"}>{notice.status.charAt(0).toUpperCase() + notice.status.slice(1)}</Badge>
-          <RowTitle as="span">{notice.claimant_name}</RowTitle>
-        </span>
-        <RowMeta as="span">
-          {notice.resolved_at ? new Date(notice.resolved_at).toLocaleDateString() : ""}
-        </RowMeta>
-      </div>
-      <RowMeta className="mt-1">“{notice.resolution_note}”</RowMeta>
+    <ObjectRow
+      actionsUnder
+      title={notice.claimant_name}
+      meta={`${notice.resolved_at ? `${dateSaid(notice.resolved_at)} · ` : ""}“${notice.resolution_note}”`}
+      actions={
+        <StatusChip tone={notice.status === "actioned" ? "ok" : "quiet"}>
+          {notice.status === "actioned" ? "Taken down" : notice.status.charAt(0).toUpperCase() + notice.status.slice(1)}
+        </StatusChip>
+      }
+    >
       {notice.status === "actioned" && (
         <div className="mt-2">
           <DataRow label="Listings removed" value={takedown.removedListings?.length ?? 0} />
@@ -129,7 +127,7 @@ function ClosedNotice({ notice }: { notice: CopyrightNoticeRow }) {
           )}
         </div>
       )}
-    </div>
+    </ObjectRow>
   );
 }
 
@@ -146,7 +144,15 @@ export default async function AdminCopyrightPage({
 }) {
   const { view, page: pageParam } = await searchParams;
   const page = Math.max(0, Number.parseInt(pageParam ?? "0", 10) || 0);
-  const [open, closed] = await Promise.all([getCopyrightNotices("open", page), getCopyrightNotices("closed", page)]);
+  const [open, closed, first] = await Promise.all([
+    getCopyrightNotices("open", page),
+    getCopyrightNotices("closed", page),
+    // Past the first page, the oldest is still the first page's first row.
+    page > 0 ? getCopyrightNotices("open", 0) : null,
+  ]);
+  // Open notices come oldest first, so the first page's first row is the oldest.
+  const firstOpen = (first ?? open).rows[0];
+  const oldest = open.total > 0 && firstOpen ? daysSince(firstOpen.created_at) : null;
   const href = (tab: "open" | "closed") => (target: number) =>
     `/admin/copyright?${new URLSearchParams({
       ...(tab === "closed" ? { view: "closed" } : {}),
@@ -157,9 +163,25 @@ export default async function AdminCopyrightPage({
     <>
       <PageHead
         reveal
-        title="Copyright"
-        sub="Notices from rights holders, oldest first. A complete notice gets a takedown; anything else is closed with a reply."
-      />
+        eyebrow="Copyright"
+        figure={oldest != null ? { value: oldest, unit: oldest === 1 ? "day" : "days", label: "the oldest has waited" } : undefined}
+      >
+        <Statement size="s">
+          {open.total > 0 ? (
+            <>
+              <strong>
+                {open.total} {open.total === 1 ? "notice" : "notices"} open,
+              </strong>{" "}
+              oldest first.
+            </>
+          ) : (
+            <>
+              <strong>Nothing</strong> is waiting.
+            </>
+          )}
+        </Statement>
+        <PageSub keep>Notices from rights holders. A complete notice gets a takedown; anything else is closed with a reply.</PageSub>
+      </PageHead>
       <SheetTabs
         label="Copyright notices"
         initialTab={view === "closed" ? "closed" : "open"}
@@ -167,8 +189,6 @@ export default async function AdminCopyrightPage({
           {
             key: "open",
             label: "Open",
-            count: open.total,
-            live: open.total > 0,
             panel: open.rows.length ? (
               <>
                 <RowList className="mt-4">

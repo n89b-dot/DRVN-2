@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 type Result = { data?: unknown; count?: number | null; error: { message: string } | null };
 /** What a query asked for, for a table answered by a function. */
-type Query = { eq: Record<string, unknown>; neq: Record<string, unknown>; lt?: unknown; gt?: unknown; limit?: number };
+type Query = { eq: Record<string, unknown>; neq: Record<string, unknown>; is?: Record<string, unknown>; in?: Record<string, unknown[]>; lt?: unknown; gt?: unknown; limit?: number };
 
 const state = vi.hoisted(() => ({
   /** Answer per table; every query on that table gets it. */
@@ -26,7 +26,9 @@ vi.mock("@/lib/supabase/admin", () => ({
       const query: Query = { eq: {}, neq: {} };
       const result = () => (typeof answer === "function" ? answer(query) : answer);
       const builder: Record<string, unknown> = {};
-      for (const m of ["select", "gte", "in", "is", "not", "order"]) builder[m] = () => builder;
+      for (const m of ["select", "gte", "lte", "not", "order", "range", "ilike", "or"]) builder[m] = () => builder;
+      builder.in = (column: string, values: unknown[]) => { query.in = { ...query.in, [column]: values }; return builder; };
+      builder.is = (column: string, value: unknown) => { query.is = { ...query.is, [column]: value }; return builder; };
       builder.eq = (column: string, value: unknown) => { query.eq[column] = value; return builder; };
       builder.neq = (column: string, value: unknown) => { query.neq[column] = value; return builder; };
       builder.lt = (_column: string, value: unknown) => { query.lt = value; return builder; };
@@ -39,7 +41,19 @@ vi.mock("@/lib/supabase/admin", () => ({
   }),
 }));
 
-import { getNavCounts, getOpenOperations, getOverview, getPaymentsOps, listOpsCases } from "./queries";
+import {
+  getCaseHeadline,
+  getDisputeQueue,
+  getNavCounts,
+  getOpenOperations,
+  getOrderDetail,
+  getOrderStatusCounts,
+  getOverview,
+  getPaymentsOps,
+  getReports,
+  listOpsCases,
+  searchOrders,
+} from "./queries";
 
 const week = { orders: 1500, gmv_cents: 1_500_000, fee_cents: 150_000, refunded_cents: 2_000, fee_refunded_cents: 200 };
 
@@ -55,6 +69,14 @@ describe("getOverview", () => {
     expect(overview.gmv7dCents).toBe(1_500_000);
     expect(overview.fees7dCents).toBe(149_800);
     expect(state.rpc).toHaveBeenCalledWith("admin_order_money_window", expect.any(Object));
+  });
+
+  it("counts stuck credit payouts and failed refunds, as Payments does (7.3b)", async () => {
+    state.tables.seller_carry_payouts = { count: 2, error: null };
+    state.tables.refund_operations = { count: 5, error: null };
+    const overview = await getOverview();
+    expect(overview.stuckCarryPayouts).toBe(2);
+    expect(overview.failingRefunds).toBe(5);
   });
 
   it("throws when a count fails instead of showing 0", async () => {
@@ -77,6 +99,14 @@ describe("getNavCounts", () => {
     state.tables.product_identity_reviews = { count: 4, error: null };
     await expect(getNavCounts()).resolves.toEqual({ disputes: 3, reports: null, money: null, products: 4 });
   });
+
+  it("counts the money Payments says is stuck: recoveries, transfers, credit payouts given up on and failed refunds (7.3b)", async () => {
+    state.tables.payment_recoveries = { count: 1, error: null };
+    state.tables.transfer_intents = { count: 2, error: null };
+    state.tables.seller_carry_payouts = { count: 3, error: null };
+    state.tables.refund_operations = { count: 4, error: null };
+    expect((await getNavCounts()).money).toBe(10);
+  });
 });
 
 describe("queues", () => {
@@ -93,12 +123,30 @@ describe("queues", () => {
   it("getPaymentsOps lists stuck seller credit payouts with their seller", async () => {
     state.tables.seller_carry_payouts = {
       data: [{ id: "p1", seller_id: "s1", amount_cents: 2500, currency: "USD", status: "failed", attempts: 8, last_error: "exhausted", provider_call_may_have_occurred: false, created_at: "2026-10-01T00:00:00Z", updated_at: "2026-10-02T00:00:00Z" }],
+      count: 1,
       error: null,
     };
     state.tables.profiles = { data: [{ id: "s1", username: "kaito", display_name: "Kaito" }], error: null };
     const ops = await getPaymentsOps();
     expect(ops.stuckCarryPayouts).toHaveLength(1);
     expect(ops.stuckCarryPayouts[0]).toMatchObject({ id: "p1", attempts: 8, seller: { username: "kaito" } });
+  });
+
+  it("getPaymentsOps counts each queue in the database, past the 100 rows it lists, and what is stuck on its own (7.3b)", async () => {
+    const intent = (i: number) => ({ id: `t${i}`, order_id: `o${i}`, seller_id: null, status: "holding", created_at: "2026-11-01T00:00:00Z" });
+    state.tables.transfer_intents = (q) =>
+      q.in?.status?.length === 2 ? { count: 140, error: null } : { data: Array.from({ length: 100 }, (_, i) => intent(i)), count: 612, error: null };
+    state.tables.refund_operations = (q) => (q.in?.status?.length === 2 ? { count: 3, error: null } : { data: [], count: 7, error: null });
+    state.tables.admin_alert_outbox = { data: [], count: 80, error: null };
+    state.tables.seller_carry_payouts = { data: [], count: 120, error: null };
+    const ops = await getPaymentsOps();
+    expect(ops.totals).toEqual({ pipeline: 612, stuckTransfers: 140, stuckCarryPayouts: 120, refundOps: 7, failingRefunds: 3, alertBacklog: 80 });
+    expect(ops.stuckIntents).toHaveLength(100);
+  });
+
+  it("getPaymentsOps throws when a stuck count is missing, instead of saying nothing is stuck", async () => {
+    state.tables.refund_operations = { data: [], count: null, error: null };
+    await expect(getPaymentsOps()).rejects.toThrow("Couldn't load");
   });
 
   it("getPaymentsOps counts all 1,001 open recovery cases in the database, not the 200 it lists (N718)", async () => {
@@ -145,4 +193,62 @@ describe("queues", () => {
     state.tables.ops_cases = { data: null, error: { message: "timeout" } };
     await expect(listOpsCases()).rejects.toThrow("case queue");
   });
+
+  it("getReports throws when the reports can't be read, never saying nothing is waiting (7.3b)", async () => {
+    state.tables.reports = { data: null, count: null, error: { message: "timeout" } };
+    await expect(getReports("open")).rejects.toThrow("Couldn't load reports");
+  });
 });
+
+describe("getCaseHeadline (7.3a)", () => {
+  it("counts every open, unclaimed and resolved case and finds the oldest open one, past the 100 rows the queue shows", async () => {
+    state.tables.ops_cases = (q) => {
+      if (q.limit === 1) return { data: { opened_at: "2026-11-01T09:00:00.000Z" }, error: null };
+      if (q.eq.status === "resolved") return { count: 412, error: null };
+      if (q.neq.status === "resolved" && q.is && "assigned_to" in q.is) return { count: 37, error: null };
+      if (q.neq.status === "resolved") return { count: 140, error: null };
+      return { count: null, error: { message: "unexpected query" } };
+    };
+    expect(await getCaseHeadline()).toEqual({ open: 140, unclaimed: 37, resolved: 412, oldestOpenAt: "2026-11-01T09:00:00.000Z" });
+  });
+
+  it("throws when a count fails instead of showing 0", async () => {
+    state.tables.ops_cases = { count: null, error: { message: "timeout" } };
+    await expect(getCaseHeadline()).rejects.toThrow("Couldn't load");
+  });
+});
+
+describe("a failed read is an error, never an empty or zero (7.3b)", () => {
+  const failed = { data: null, count: null, error: { message: "timeout" } };
+
+  it("getOrderDetail throws when the order's parts can't be read, never showing an order with none", async () => {
+    state.tables.orders = { data: { id: "order-1", buyer_id: "buyer-1", seller_id: "seller-1" }, count: 1, error: null };
+    state.tables.order_items = failed;
+    await expect(getOrderDetail("order-1")).rejects.toThrow("Couldn't load the order's parts");
+  });
+
+  it("getOrderStatusCounts throws when a count fails, never reading 0", async () => {
+    state.tables.orders = failed;
+    await expect(getOrderStatusCounts({ statuses: ["paid"] })).rejects.toThrow("Couldn't load the paid order count");
+  });
+
+  it("getDisputeQueue throws when its open count fails, never reading 0", async () => {
+    state.tables.profiles = { data: [], error: null };
+    state.tables.order_items = { data: [], error: null };
+    state.tables.orders = failed;
+    await expect(getDisputeQueue("open", { query: "brembo" })).rejects.toThrow("Couldn't load the open dispute count");
+  });
+
+  it("getDisputeQueue throws when its search lookup fails, never saying no dispute matches", async () => {
+    state.tables.profiles = failed;
+    await expect(getDisputeQueue("open", { query: "brembo" })).rejects.toThrow("Couldn't load the members matching the search");
+  });
+
+  it("searchOrders throws when its lookups fail, never saying no orders match", async () => {
+    state.tables.profiles = failed;
+    await expect(searchOrders({ query: "kaito" })).rejects.toThrow("Couldn't load the members matching the search");
+    state.tables.payments = failed;
+    await expect(searchOrders({ query: "pi_123" })).rejects.toThrow("Couldn't load the payments matching the search");
+  });
+});
+
