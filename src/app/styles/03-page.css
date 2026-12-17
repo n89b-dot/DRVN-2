@@ -659,8 +659,11 @@
     background: var(--canvas-2);
     color: var(--ink-3);
   }
+  /* Held money, work that is due: the words stay in ink (an amber word
+     comes out brown) and the amber tint behind them carries the state. */
   .chip--warn {
-    color: var(--warn-text);
+    background: var(--warn-tint);
+    color: var(--ink);
   }
   .chip--info {
     color: var(--info-text);

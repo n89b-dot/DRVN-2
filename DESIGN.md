@@ -142,7 +142,7 @@ Greys, one black, and red as a signal.
 
 - **Black means chosen, or the next thing to press.** The current menu row, the chosen tab, a chosen filter. One black button to a view; the rest are grey.
 - **Red is a mark, never a surface.** The needle, an unread dot, the dot in the wordmark. Not a button, a count or a word.
-- **Order states use four quiet colours**, on a small mark only: the dot before the state's word, which stays in ink (an amber word comes out brown). Green: done, paid, delivered. Amber: money held, something due. Blue: on its way. Deep red: failed, or an error. The word always says it too, so colour is never the only sign.
+- **Order states use four quiet colours**, on a small mark only: the dot before the state's word, which stays in ink (an amber word comes out brown). Green: done, paid, delivered. Amber: money held, something due. Blue: on its way. Deep red: failed, or an error. A tag in the amber state is ink words on the amber tint: the tint carries the state. The word always says it too, so colour is never the only sign.
 - Blocks are told from the page by their colour, not by outlines or shadows. Only things that float (menus, dialogs) have a shadow.
 
 ### Dark

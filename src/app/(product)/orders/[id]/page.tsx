@@ -15,6 +15,7 @@ import {
   ObjectRow,
   PageFrame,
   PageHead,
+  Statement,
   PhotoGrid,
   PhotoTile,
   RatingStars,
@@ -509,9 +510,10 @@ export default async function OrderDetailPage({
             {isBuyer ? "your purchase" : "your sale"}
           </>
         }
-        title={(items ?? []).length === 1 ? (items![0].title ?? "One part") : `${(items ?? []).length} parts`}
-        mark={isBuyer ? "inbound." : "outbound."}
-      />
+      >
+        {/* The plain title: what was bought or sold, in ink. */}
+        <Statement>{(items ?? []).length === 1 ? (items![0].title ?? "One part") : `${(items ?? []).length} parts`}</Statement>
+      </PageHead>
 
       {placed && (
         <Alert tone="ok" ico="✓" title="Order placed" className="mb-6">

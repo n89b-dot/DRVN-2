@@ -16,6 +16,8 @@ import {
   ObjectRow,
   PageFrame,
   PageHead,
+  PageSub,
+  Statement,
   Pagination,
   RowList,
   RowMeta,
@@ -362,10 +364,12 @@ export default async function OrdersPage({
             )}
           </>
         }
-        title={<>Track what&apos;s</>}
-        mark="in flight."
-        sub="Purchases and sales, with dispatch and delivery dates as they land."
-      />
+      >
+        <Statement>
+          <strong>Track what&apos;s</strong> in flight.
+        </Statement>
+        <PageSub>Purchases and sales, with dispatch and delivery dates as they land.</PageSub>
+      </PageHead>
       {processing && !placed && (
         <Alert tone="ok" ico="✓" title="Payment received" className="mb-6">
           The bank is confirming it. There&apos;s nothing else to do — your orders update once it

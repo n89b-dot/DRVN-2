@@ -1,6 +1,22 @@
 import { notFound, redirect } from "next/navigation";
 
-import { Block, Note, PageHead, TextLink } from "@/components/ui";
+import {
+  Alert,
+  Block,
+  Note,
+  ObjectRow,
+  PageFrame,
+  PageHead,
+  RowList,
+  RowMeta,
+  RowTitle,
+  SectionLabel,
+  Statement,
+  TextLink,
+  TileHead,
+} from "@/components/ui";
+import { MAX_CART_ITEMS } from "@/lib/cart";
+import { formatPrice } from "@/lib/payments/fee";
 import { pickupHandoffState } from "@/lib/domain/pickup-handoff";
 import { orderHasUnresolvedChargeback } from "@/lib/payments/chargeback-state";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -46,23 +62,62 @@ export default async function PickupRedeemPage({
       order.status === "disputed" && (await orderHasUnresolvedChargeback(createAdminClient(), order.id)),
   });
 
+  // Every part changing hands, so the seller hands over all of them: one
+  // collection can carry several parts from the same seller. A failed read
+  // says so, never a shorter list.
+  const { data: items, error: itemsError } = await supabase
+    .from("order_items")
+    .select("id, title, price_cents, listing_id")
+    .eq("order_id", id)
+    .order("id")
+    .limit(MAX_CART_ITEMS);
+  const listingIds = (items ?? []).map((i) => i.listing_id).filter((l): l is string => Boolean(l));
+  const { data: images } = listingIds.length
+    ? await supabase
+        // rows-bounded: the photos of this order's parts, at most MAX_CART_ITEMS listings
+        .from("listing_images")
+        .select("listing_id, url, position")
+        .in("listing_id", listingIds)
+        .order("position")
+    : { data: [] };
+  const cover = new Map<string, string>();
+  for (const img of images ?? []) {
+    if (!cover.has(img.listing_id)) cover.set(img.listing_id, img.url);
+  }
+  const redeemable = handoff !== "done" && handoff !== "not_waiting";
+
   return (
-    <div className="mx-auto w-full max-w-[480px] px-5 pb-10">
-      <PageHead
-        task
-        eyebrow={
-          <>
-            <TextLink href={`/orders/${id}`}>
-              Order {id.slice(0, 8).toUpperCase()}
-            </TextLink>{" "}
-            / pickup
-          </>
-        }
-        title="Hand it"
-      mark="over."
-      />
+    <PageFrame width="narrow" className="pb-10">
+      <PageHead task>
+        <SectionLabel>
+          <TextLink href={`/orders/${id}`}>Order {id.slice(0, 8).toUpperCase()}</TextLink> / pickup
+        </SectionLabel>
+        <Statement>
+          <strong>Hand it</strong> over.
+        </Statement>
+      </PageHead>
 
       <Block reveal>
+        {itemsError || !items?.length ? (
+          <Alert tone="warn" className="mb-4" title="The parts in this order couldn't be loaded.">
+            Check them on <TextLink href={`/orders/${id}`}>the order</TextLink> before you hand anything over.
+          </Alert>
+        ) : (
+          <RowList className="mb-4" aria-label={items.length === 1 ? "The part" : `The ${items.length} parts`}>
+            {items.map((item) => (
+              <ObjectRow
+                key={item.id}
+                media={{ src: (item.listing_id && cover.get(item.listing_id)) || undefined, alt: item.title ?? "Part" }}
+                actions={<b>{formatPrice(item.price_cents)}</b>}
+              >
+                <span className="min-w-0">
+                  <RowTitle as="span" className="cartline__name">{item.title ?? "Part"}</RowTitle>
+                  <RowMeta as="span" className="block">Collection in person</RowMeta>
+                </span>
+              </ObjectRow>
+            ))}
+          </RowList>
+        )}
         {handoff === "done" ? (
           <Note>This pickup is already confirmed — all done.</Note>
         ) : handoff === "not_waiting" ? (
@@ -79,6 +134,15 @@ export default async function PickupRedeemPage({
           </>
         )}
       </Block>
-    </div>
+
+      {/* With a scanned pass, the buyer's code is the other way to confirm,
+          on its own with its own grey button. */}
+      {redeemable && token && (
+        <Block quiet reveal className="mt-4">
+          <TileHead label="Or type the buyer's code" />
+          <RedeemPickupForm orderId={id} byCode />
+        </Block>
+      )}
+    </PageFrame>
   );
 }
