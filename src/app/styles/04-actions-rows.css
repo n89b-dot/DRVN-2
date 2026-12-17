@@ -1247,13 +1247,19 @@
     gap: 4px;
     text-align: right;
   }
-  a.settingrow:hover,
-  .settingrow.is-on {
+  a.settingrow:hover:not(.is-on) {
     background: var(--canvas-2);
   }
-  @media (max-width: 640px) {
+  /* The one open beside the list is chosen: black, as where you are is drawn
+     everywhere, never the grey of a hover. On a phone the list is a page of
+     its own and nothing is marked. */
+  @media (min-width: 641px) {
     .settingrow.is-on {
-      background: transparent;
+      background: var(--ink);
+      color: var(--on-ink);
+    }
+    .settingrow.is-on :is(.settingrow__value, .settingrow__arrow) {
+      color: var(--on-ink);
     }
   }
 

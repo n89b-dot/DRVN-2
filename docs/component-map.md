@@ -398,7 +398,7 @@ Menus, tabs, filters, steps and pages of results.
 
 ### SettingRow
 
-- **Job:** One thing in Settings: its name, what it is set to now in a grey line, and an arrow when a tap opens it. Without `href` it opens nothing (no arrow, not a link). `current` greys the row open beside the list at desktop widths. `control` puts a button, a figure or a state's word at the right in place of the arrow.
+- **Job:** One thing in Settings: its name, what it is set to now in a grey line, and an arrow when a tap opens it. Without `href` it opens nothing (no arrow, not a link). `current` draws the row open beside the list black at desktop widths, as where you are is drawn. `control` puts a button, a figure or a state's word at the right in place of the arrow.
 - **Use it for:** A list of settings read at a glance, each opening its own pane; the staff console's Settings, each row with its control or its value.
 - **Not for:** Rows about a part, an order or a person — ObjectRow.
 - **Built from:** [Icon](#icon)

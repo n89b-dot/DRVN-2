@@ -12,7 +12,7 @@ import { SectionLabel } from "./section-label";
  * says its current value and the page is read at a glance.
  *
  * Without `href` the row opens nothing (a handle that can't be changed): no
- * arrow, not a link. `current` marks the one open beside the list at desktop
+ * arrow, not a link. `current` draws the one open beside the list black at desktop
  * widths; on a phone the list is a page of its own and nothing is marked.
  *
  * `control` puts what the row is set to, or the one thing it can do, at the

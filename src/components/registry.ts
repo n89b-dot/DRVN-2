@@ -1145,7 +1145,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     layer: "primitive",
     category: "navigation",
     status: "active",
-    description: "One thing in Settings: its name, what it is set to now in a grey line, and an arrow when a tap opens it. Without `href` it opens nothing (no arrow, not a link). `current` greys the row open beside the list at desktop widths. `control` puts a button, a figure or a state's word at the right in place of the arrow.",
+    description: "One thing in Settings: its name, what it is set to now in a grey line, and an arrow when a tap opens it. Without `href` it opens nothing (no arrow, not a link). `current` draws the row open beside the list black at desktop widths, as where you are is drawn. `control` puts a button, a figure or a state's word at the right in place of the arrow.",
     use: "A list of settings read at a glance, each opening its own pane; the staff console's Settings, each row with its control or its value.",
     avoid: "Rows about a part, an order or a person — ObjectRow.",
     states: ["link", "fixed", "current", "control"],
