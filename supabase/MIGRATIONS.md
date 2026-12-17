@@ -71,6 +71,25 @@ The order page used to hide the "ask for the part back" form only for a case ope
 | --- | --- |
 | `20261222040000_protection_return_rule.sql` | not applied |
 
+## December 22 — support can decide an escalated return
+
+`20261222050000_staff_return_decision.sql`. Restates one function and one check. Changes no row.
+
+A return the seller contests is escalated, and nothing could finish it for its own amount: the seller can't confirm an escalated return, the timer worker doesn't pick one up, and a staff refund beside an active return has to be the whole order.
+
+- `execute_admin_command` takes two new commands, each audited in the same transaction as the change. Both lock the order, then the return, and act only on an escalated return.
+  - `return.settle` moves the return to received with the amount support decided. The amount is never nothing, and never more than is left to refund on the order. The app then completes the return the normal way, which refunds that amount.
+  - `return.reject` decides the return for the seller and tells both parties.
+- The audit log's subject check takes `return`.
+
+`supabase/tests/staff_return_decision_guard.sql` covers it: settling for more than is left, for nothing, or twice, is refused; the completion reserves the decided amount; rejecting is audited.
+
+**Order with the app:** migration first. The order page in the console calls the two commands.
+
+| File | Applied to |
+| --- | --- |
+| `20261222050000_staff_return_decision.sql` | not applied |
+
 ## December 22 — a return's review case opens with the return's own change, and never resets one staff have taken
 
 `20261222030000_return_review_case.sql`. Adds one function. Changes no row.

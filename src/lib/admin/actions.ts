@@ -15,6 +15,7 @@ import { runMoneyWorkerPass } from "@/lib/money-worker";
 import { ACCOUNT_DELETION_REASON } from "./presentation";
 import { getAdminContext } from "./guard";
 import { refundOrder } from "@/lib/payments/refunds";
+import { completeReturn } from "@/features/commerce/returns";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
@@ -370,6 +371,97 @@ export async function adminReopenDispute(
     return { ok: "Dispute reopened. The earlier decision stays on record." };
   } catch (error) {
     return { error: error instanceof Error ? error.message : "Could not reopen the dispute." };
+  }
+}
+
+/**
+ * Round 9, review five (8): support settles an escalated return for the
+ * amount it decided. return.settle runs in the database, audited with it: the
+ * return moves to received with that amount, never more than is left to
+ * refund. The return is then completed the normal way (completeReturn), which
+ * refunds that amount; a refund still being confirmed is finished by the
+ * return worker, like any received return.
+ */
+export async function adminSettleReturn(
+  _prev: AdminActionState,
+  formData: FormData
+): Promise<AdminActionState> {
+  const ctx = await requireAdmin();
+  if (!ctx) return { error: "Not found." };
+  if (!isCtx(ctx)) return ctx;
+
+  const orderId = field(formData, "order_id");
+  const returnId = field(formData, "return_id");
+  const reason = field(formData, "reason");
+  const amountRaw = field(formData, "amount");
+  if (!orderId || !returnId) return { error: "Missing return." };
+  if (!reason) return { error: "A reason is required — it goes in the audit log." };
+  const amountCents = Math.round(Number(amountRaw) * 100);
+  if (!amountRaw || !Number.isFinite(amountCents) || amountCents <= 0) {
+    return { error: "Enter the amount the buyer is owed." };
+  }
+
+  try {
+    await auditedAction(
+      ctx.admin,
+      {
+        actorId: ctx.userId,
+        action: "return.settle",
+        subjectType: "return",
+        subjectId: returnId,
+        orderId,
+        reason,
+        metadata: { amountCents },
+      },
+      async () => {
+        throw new Error("return.settle runs in the database.");
+      }
+    );
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Could not settle the return." };
+  }
+
+  revalidateOrder(orderId);
+  const { data: fresh } = await ctx.admin.from("returns").select("*").eq("id", returnId).maybeSingle();
+  if (!fresh || fresh.status !== "received") {
+    return { ok: "Return settled. Reload to see where it stands." };
+  }
+  const outcome = await completeReturn(ctx.admin, fresh);
+  if (outcome.ok) return { ok: `Return settled: ${formatPrice(amountCents)} refunded to the buyer.` };
+  return {
+    ok: outcome.pending
+      ? `Return settled for ${formatPrice(amountCents)}. The refund is being confirmed with the card provider.`
+      : `Return settled for ${formatPrice(amountCents)}. The refund didn't go through yet; it retries automatically.`,
+  };
+}
+
+/** Round 9, review five (8): support decides an escalated return for the seller. */
+export async function adminRejectReturn(
+  _prev: AdminActionState,
+  formData: FormData
+): Promise<AdminActionState> {
+  const ctx = await requireAdmin();
+  if (!ctx) return { error: "Not found." };
+  if (!isCtx(ctx)) return ctx;
+
+  const orderId = field(formData, "order_id");
+  const returnId = field(formData, "return_id");
+  const reason = field(formData, "reason");
+  if (!orderId || !returnId) return { error: "Missing return." };
+  if (!reason) return { error: "A reason is required — it goes in the audit log." };
+
+  try {
+    await auditedAction(
+      ctx.admin,
+      { actorId: ctx.userId, action: "return.reject", subjectType: "return", subjectId: returnId, orderId, reason },
+      async () => {
+        throw new Error("return.reject runs in the database.");
+      }
+    );
+    revalidateOrder(orderId);
+    return { ok: "Return decided for the seller. Both parties are told." };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Could not decide the return." };
   }
 }
 

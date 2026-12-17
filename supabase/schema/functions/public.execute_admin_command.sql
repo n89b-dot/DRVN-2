@@ -6,7 +6,7 @@ CREATE OR REPLACE FUNCTION public.execute_admin_command(p_action text, p_subject
  SECURITY DEFINER
  SET search_path TO 'public', 'pg_temp'
 AS $function$
-declare actor uuid:=auth.uid(); subject_type text; result jsonb:='{}'; l public.listings; ord public.orders; c public.ops_cases; ids uuid[]; n int; prior public.order_dispute_history; rec public.payment_recoveries; pr public.payment_requests; req_key text;
+declare actor uuid:=auth.uid(); subject_type text; result jsonb:='{}'; l public.listings; ord public.orders; c public.ops_cases; ids uuid[]; n int; prior public.order_dispute_history; rec public.payment_recoveries; pr public.payment_requests; req_key text; ret public.returns; amt int;
 begin
  if not public.is_admin() or public.admin_role()<>'admin' or not exists(
  select 1 from jsonb_array_elements(coalesce(nullif(current_setting('request.jwt.claims',true),'')::jsonb->'amr','[]'::jsonb)) m
@@ -130,6 +130,30 @@ begin
    if exists(select 1 from jsonb_array_elements_text(p_data->'labels') label where length(label)>30) then raise exception 'Case label too long'; end if;
    update public.ops_cases set priority=p_data->>'priority',labels=array(select jsonb_array_elements_text(p_data->'labels')),updated_at=now() where id=c.id;
    result:=jsonb_build_object('priority',p_data->>'priority','labels',p_data->'labels');
+  end if;
+
+ when 'return.settle','return.reject' then
+  -- 20261222050000: support decides an escalated return. Settling moves it
+  -- to received with the amount support decided (never above what is left
+  -- to refund on the order), and its normal completion refunds that amount.
+  -- Rejecting decides it for the seller. The order is locked first, then
+  -- the return, as everywhere else.
+  subject_type:='return';
+  select * into strict ret from public.returns where id=p_subject;
+  select * into strict ord from public.orders where id=ret.order_id for update;
+  select * into strict ret from public.returns where id=p_subject for update;
+  if ret.status<>'escalated' then raise exception 'Only an escalated return can be decided by support'; end if;
+  if p_action='return.settle' then
+   amt:=(p_data->>'amountCents')::int;
+   if amt is null or amt<1 then raise exception 'Enter the amount the buyer is owed'; end if;
+   if amt>private.order_refundable_cents(ord.id) then raise exception 'That is more than is left to refund on this order'; end if;
+   update public.returns set status='received',received_at=coalesce(received_at,now()),refund_amount_cents=amt,label_deduction_cents=0 where id=p_subject;
+   result:=jsonb_build_object('amountCents',amt,'orderId',ord.id);
+  else
+   update public.returns set status='rejected' where id=p_subject;
+   insert into public.notifications(user_id,kind,section,title,body,href)
+   select uid,'admin_action','marketplace','DRVN support decided this return','Support reviewed the returned part and decided the return in the seller''s favour.','/orders/'||ord.id from unnest(array[ord.buyer_id,ord.seller_id]) uid where uid is not null;
+   result:=jsonb_build_object('orderId',ord.id);
   end if;
 
  else raise exception 'Unsupported admin command';
