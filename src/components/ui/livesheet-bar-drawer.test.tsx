@@ -85,3 +85,25 @@ describe("the phone menu", () => {
     expect(head.querySelector('button[aria-label="Switch to dark theme"]')).not.toBeNull();
   });
 });
+
+/** A suspected fault, confirmed (round 9): closing the phone search sent
+ *  focus to its button while the button was still hidden, so it was lost. */
+describe("the phone search", () => {
+  for (const how of ["Escape", "Close search"] as const) {
+    it(`closed with ${how}, gives focus back to its button once the button is shown again`, () => {
+      act(() => root.render(<LivesheetBar signedIn me={{ name: "Kaito", avatarUrl: null }} />));
+      const header = host.querySelector("header")!;
+      const opener = host.querySelector<HTMLButtonElement>('header button[aria-label="Search parts"]')!;
+      // Whether the bar still had the search open when focus came back.
+      let openAtFocus: boolean | null = null;
+      opener.addEventListener("focus", () => (openAtFocus = header.classList.contains("is-searching")));
+      act(() => opener.click());
+      expect(header.classList.contains("is-searching")).toBe(true);
+      if (how === "Escape") act(() => void document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
+      else act(() => host.querySelector<HTMLButtonElement>('button[aria-label="Close search"]')!.click());
+      expect(header.classList.contains("is-searching")).toBe(false);
+      expect(document.activeElement).toBe(opener);
+      expect(openAtFocus).toBe(false);
+    });
+  }
+});

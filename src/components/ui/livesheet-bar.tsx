@@ -196,15 +196,26 @@ export function LivesheetBar({
     setSearching(false);
   }
 
-  // The phone search: opening it puts the caret in the field; Escape closes
-  // it and gives focus back to the button.
+  // The phone search: opening it puts the caret in the field; Escape or
+  // Close closes it and gives focus back to the button. The button is hidden
+  // while the search is open, so focus goes back once it is shown again,
+  // after the close has been drawn, never before (round 9).
+  const giveBackSearch = useRef(false);
+  const closeSearch = () => {
+    giveBackSearch.current = true;
+    setSearching(false);
+  };
+  useEffect(() => {
+    if (searching || !giveBackSearch.current) return;
+    giveBackSearch.current = false;
+    searchBtnRef.current?.focus();
+  }, [searching]);
   useEffect(() => {
     if (!searching) return;
     document.querySelector<HTMLInputElement>(`#${SEARCH_ID} input:not([type="hidden"])`)?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      setSearching(false);
-      searchBtnRef.current?.focus();
+      closeSearch();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -410,10 +421,7 @@ export function LivesheetBar({
           <button
             type="button"
             className="topbar__ico topbar__searchclose"
-            onClick={() => {
-              setSearching(false);
-              searchBtnRef.current?.focus();
-            }}
+            onClick={closeSearch}
             aria-label="Close search"
           >
             <Icon name="close" className="h-6 w-6" />
