@@ -364,7 +364,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     category: "foundation",
     status: "active",
     description:
-      "A list laid in columns with no gaps under its shorter tiles: each tile goes into the shortest column, in the order given. Placement only adds, so tiles added later move nothing already placed; they rise into place and their photos fade up when loaded.",
+      "A list laid in columns with no gaps under its shorter tiles: each tile goes into the shortest column, in the order given. Placement only adds, so tiles added later move nothing already placed; they rise into place and their photos fade up when loaded. Given a `keep` name, a Back (`restore`) draws each tile in the column it had, so a part is where the member left it.",
     use: "A long ranked list of tiles of different heights that grows as the member scrolls (Home's wall of parts). Give `items` keyed by what each tile is.",
     avoid: "A short list or one whose tiles are all one height (use a grid, as PartGrid), a list read across in rows, or tiles that are not one kind of thing.",
     states: ["before its script runs: a grid with the same columns", "placed in columns", "tiles added later (rise into place)", "one tile changing height (only the tiles under it move)", "narrowed after a tap (`keep`, `glide`): the tiles it shares with the last wall glide, new ones rise after them"],

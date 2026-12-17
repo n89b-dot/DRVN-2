@@ -70,3 +70,48 @@ describe("ColumnWall, placing again (round 9)", () => {
     act(() => root.unmount());
   });
 });
+
+/** Back (round 9): a part keeps its column, so it is where it was left. */
+describe("ColumnWall, Back", () => {
+  it("draws the tiles in the columns they had, not the ones a fresh placing gives", () => {
+    const tall: Record<string, number> = { a: 100, b: 10, c: 10, d: 10 };
+    const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
+      return tall[this.dataset.key ?? ""] ?? 0;
+    });
+    const real = window.getComputedStyle;
+    const style = vi.spyOn(window, "getComputedStyle").mockImplementation((el) => {
+      const base = real(el);
+      return new Proxy(base, {
+        get: (target, name) =>
+          name === "getPropertyValue"
+            ? (prop: string) => (prop === "--cols" ? "2" : target.getPropertyValue(prop))
+            : name === "columnGap" || name === "rowGap"
+              ? "0px"
+              : Reflect.get(target, name),
+      });
+    });
+    try {
+      const four = ["a", "b", "c", "d"].map((key) => ({ key, content: <span>{key}</span> }));
+      const host = document.createElement("div");
+      document.body.append(host);
+      const root = createRoot(host);
+      // First drawn with "a" tall (its photo not in yet): b, c and d stack beside it.
+      act(() => root.render(<ColumnWall label="Parts for sale" keep="back-test" items={four} />));
+      // The photo comes in: "a" is as short as the rest; every tile keeps its column.
+      tall.a = 10;
+      act(() => root.render(<ColumnWall label="Parts for sale" keep="back-test" items={[...four]} />));
+      const column = () => Object.fromEntries([...host.querySelectorAll<HTMLElement>("li")].map((li) => [li.dataset.key, li.style.getPropertyValue("--x")]));
+      const left = column();
+      expect(left.c).toBe("400px");
+      act(() => root.unmount());
+      // Back: placed afresh "c" would go under "a"; it stays where it was.
+      const again = createRoot(host);
+      act(() => again.render(<ColumnWall label="Parts for sale" keep="back-test" restore items={four} />));
+      expect(column()).toEqual(left);
+      act(() => again.unmount());
+    } finally {
+      height.mockRestore();
+      style.mockRestore();
+    }
+  });
+});

@@ -69,7 +69,7 @@ The frame every page sits in, its heading, and how things arrive on screen.
 
 ### ColumnWall
 
-- **Job:** A list laid in columns with no gaps under its shorter tiles: each tile goes into the shortest column, in the order given. Placement only adds, so tiles added later move nothing already placed; they rise into place and their photos fade up when loaded.
+- **Job:** A list laid in columns with no gaps under its shorter tiles: each tile goes into the shortest column, in the order given. Placement only adds, so tiles added later move nothing already placed; they rise into place and their photos fade up when loaded. Given a `keep` name, a Back (`restore`) draws each tile in the column it had, so a part is where the member left it.
 - **Use it for:** A long ranked list of tiles of different heights that grows as the member scrolls (Home's wall of parts). Give `items` keyed by what each tile is.
 - **Not for:** A short list or one whose tiles are all one height (use a grid, as PartGrid), a list read across in rows, or tiles that are not one kind of thing.
 - **Built from:** no other shared component

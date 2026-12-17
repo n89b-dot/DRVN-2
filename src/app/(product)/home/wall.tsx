@@ -766,6 +766,7 @@ export function WallParts({
           label="Parts for sale"
           keep="home-wall"
           glide={glide}
+          restore={Boolean(start)}
           enter={entering}
           // Keyed by the part, so a card drawn again keeps its place in its column.
           items={cards.map((part, index) => ({

@@ -34,12 +34,19 @@ import { cx } from "@/lib/format";
  * the tiles it shares from there to their new places and lets the new ones
  * rise after them. Only when the caller says the change was asked for (a
  * tap), so a Back or a fresh visit draws the wall still.
+ *
+ * Back (`restore`): the tiles take the columns the last wall of that name
+ * gave them. A tile keeps its column as photos load and heights change, so
+ * the columns depend on the order heights came in; placed afresh, with every
+ * height known at once, the same tiles can fall into other columns, and a
+ * part the member left would be rows away from where they left it.
  */
 export function ColumnWall({
   label,
   items,
   keep,
   glide = false,
+  restore = false,
   enter = false,
   className,
 }: {
@@ -50,6 +57,8 @@ export function ColumnWall({
   keep?: string;
   /** Glide from the last wall of this name: the member asked for this one. */
   glide?: boolean;
+  /** A Back to the last wall of this name: its tiles keep the columns they had. */
+  restore?: boolean;
   /** Arriving on the page (not a Back, not a tap): the tiles in view rise
    *  into place, a step apart, after the page's head has come in. */
   enter?: boolean;
@@ -58,7 +67,7 @@ export function ColumnWall({
 }) {
   const wallRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
-  const placed = useRef<Placed>({ cols: 0, colOf: new WeakMap(), enter });
+  const placed = useRef<Placed>({ cols: 0, colOf: new WeakMap(), enter, keep, restore });
 
   // Before paint, whenever the tiles change: new tiles are placed from the
   // columns' feet. Runs before a parent's own layout effect (Back's scroll).
@@ -181,7 +190,10 @@ export function placeColumns(heights: number[], known: Array<number | undefined>
   return { tiles, height };
 }
 
-type Placed = { cols: number; colOf: WeakMap<Element, number>; enter: boolean; last?: string };
+type Placed = { cols: number; colOf: WeakMap<Element, number>; enter: boolean; last?: string; keep?: string; restore?: boolean };
+
+/** The column each tile of the last wall of each name stood in, by its key. */
+const columnsKept = new Map<string, { cols: number; colOf: Map<string, number> }>();
 
 function placeWall(list: HTMLUListElement, state: Placed) {
   const style = getComputedStyle(list);
@@ -208,12 +220,18 @@ function placeWall(list: HTMLUListElement, state: Placed) {
   state.cols = cols;
   list.setAttribute("data-placed", "");
   const arriving = first || recount ? [] : kids.filter((kid) => !state.colOf.has(kid));
+  // A Back: the columns the tiles had when the member left.
+  const before = first && state.restore && state.keep ? columnsKept.get(state.keep) : undefined;
+  state.restore = false;
   const { tiles, height } = placeColumns(
     heights,
-    kids.map((kid) => (recount ? undefined : state.colOf.get(kid))),
+    kids.map((kid) =>
+      before && before.cols === cols ? before.colOf.get(kid.dataset.key ?? "") : recount ? undefined : state.colOf.get(kid)
+    ),
     cols,
     down
   );
+  if (state.keep) columnsKept.set(state.keep, { cols, colOf: new Map(kids.map((kid, i) => [kid.dataset.key ?? "", tiles[i].col])) });
   kids.forEach((kid, i) => {
     state.colOf.set(kid, tiles[i].col);
     kid.style.setProperty("--x", `${tiles[i].col * (tw + gap)}px`);
