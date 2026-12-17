@@ -62,6 +62,20 @@
   --text-statement--line-height: 1;
   --text-statement--letter-spacing: -0.035em;
   --text-statement--font-weight: 600;
+  /* The fitted display figures (Readout 2xl and 3xl): the listing price and
+     an offer's amount, at the drawings' sizes, shrinking to the width they
+     sit in (cqi: their box) so a long amount still fits, on a phone too.
+     The -long sizes are for an amount of eight characters or more. */
+  --text-readout-3xl: clamp(44px, 27cqi, 148px);
+  --text-readout-3xl--line-height: 0.88;
+  --text-readout-3xl--letter-spacing: -0.06em;
+  --text-readout-3xl--font-weight: 600;
+  --text-readout-3xl-long: clamp(36px, 19cqi, 148px);
+  --text-readout-2xl: clamp(40px, 27cqi, 78px);
+  --text-readout-2xl--line-height: 1;
+  --text-readout-2xl--letter-spacing: -0.05em;
+  --text-readout-2xl--font-weight: 600;
+  --text-readout-2xl-long: clamp(32px, 19cqi, 78px);
   --text-statement-s: 32px;
   --text-statement-s--line-height: 1.05;
   --text-statement-s--letter-spacing: -0.035em;

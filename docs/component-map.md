@@ -364,10 +364,10 @@ Menus, tabs, filters, steps and pages of results.
 ### Ruler
 
 - **Job:** A row of ticks with the red needle, under a row of choices, marking the chosen one. The needle swings to a new choice on the shared spring; the ticks beside it stand taller.
-- **Use it for:** Wrapped around a row of choices whose chosen one carries `aria-pressed`, `aria-selected`, `aria-checked` or `aria-current` (chips, tabs, your cars).
+- **Use it for:** Wrapped around a row of choices whose chosen one carries `aria-pressed`, `aria-selected`, `aria-checked` or `aria-current` (chips, tabs, your cars). With `at`, a gauge between two ends (an offer's counter).
 - **Not for:** More than one needle in view, a row with no chosen state, or a progress bar or a count. Red is a mark, never a surface: nothing else on the row is red.
 - **Built from:** no other shared component
-- **Used by:** components [CarBand](#carband), [FormSectionNav](#formsectionnav), [Gallery](#gallery), [ImportFlow](#importflow)
+- **Used by:** components [CarBand](#carband), [FormSectionNav](#formsectionnav), [Gallery](#gallery), [ImportFlow](#importflow), [OfferDecision](#offerdecision)
 - **Import:** `@/components/ui` (Moving around)
 
 ### ScrollActiveIntoView
@@ -1618,7 +1618,7 @@ Workflows that live with their page and are not shared. Listed so you find them 
 
 - **Job:** Accept · Counter · Pass / Accept counter · Withdraw for a live offer, by side and status. A seller never sees Accept on their own counter. `amountShown={false}` leaves the card's amount out where the page already leads with it; the buttons keep theirs ("Accept $1,300").
 - **Use it for:** The offer page and the conversation — the same decision wherever the offer is discussed.
-- **Built from:** [Button](#button), [OfferCard](#offercard), [ResultNote](#resultnote), [TextField](#textfield)
+- **Built from:** [Button](#button), [OfferCard](#offercard), [ResultNote](#resultnote), [Ruler](#ruler), [TextField](#textfield)
 - **Used by:** components [ThreadView](#threadview); pages `/offers/[id]`
 - **Import:** `@/features/commerce/offer-decision` (Buying and selling)
 

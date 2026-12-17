@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { animate, type AnimationPlaybackControls } from "motion/react";
 
 import { cx } from "@/lib/format";
@@ -33,6 +33,12 @@ import { springs } from "@/lib/motion";
  * something is being read (Import), the ticks by it standing taller. Drawn
  * for the eye only: say what is happening in words beside it. With reduced
  * movement it stands still in the middle.
+ *
+ * `at`: with no choices, a gauge between two ends (an offer against the
+ * asking price): the needle stands at that fraction of the way along, 0 the
+ * start and 1 the end, and swings when it changes (a cut with reduce motion
+ * on, and on the first draw). null draws the ticks with no needle. Drawn for
+ * the eye only: say the two ends in words beside it.
  */
 const CHOSEN = '[aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], [aria-current]:not([aria-current="false"])';
 /** How far from the row's edge the needle must stay, so it is seen. */
@@ -92,18 +98,31 @@ export function rulerScrollToShow({
 
 export function Ruler({
   sweep = false,
+  at,
   className,
   children,
 }: {
   /** The needle runs along the ticks and back: something is being read. */
   sweep?: boolean;
+  /** A gauge: the needle at this fraction of the way along (0 to 1), or no
+   *  needle when null. */
+  at?: number | null;
   className?: string;
   children?: ReactNode;
 }) {
   const inner = useRef<HTMLDivElement>(null);
 
+  const gauge = at !== undefined;
+  const gaugeRef = useRef<HTMLDivElement>(null);
+  // A gauge swings only once it has stood somewhere: the first placing is a cut.
   useLayoutEffect(() => {
-    if (sweep) return;
+    if (!gauge) return;
+    const frame = requestAnimationFrame(() => gaugeRef.current?.setAttribute("data-live", ""));
+    return () => cancelAnimationFrame(frame);
+  }, [gauge]);
+
+  useLayoutEffect(() => {
+    if (sweep || gauge) return;
     const box = inner.current;
     const row = box?.parentElement;
     if (!box || !row) return;
@@ -189,8 +208,25 @@ export function Ruler({
       resize.disconnect();
       row.removeEventListener("focusin", focused);
     };
-  }, [sweep]);
+  }, [sweep, gauge]);
 
+  if (gauge) {
+    const placed = at == null || !Number.isFinite(at) ? null : Math.min(1, Math.max(0, at));
+    return (
+      <div className={cx("ruler ruler--gauge", className)} aria-hidden="true">
+        <div
+          ref={gaugeRef}
+          className="ruler__in"
+          {...(placed == null ? {} : { "data-at": "" })}
+          style={placed == null ? undefined : ({ "--at": placed } as CSSProperties)}
+        >
+          <span className="ruler__ticks">
+            <span className="ruler__needle" />
+          </span>
+        </div>
+      </div>
+    );
+  }
   if (sweep) {
     return (
       <div className={cx("ruler ruler--sweep", className)} aria-hidden="true">

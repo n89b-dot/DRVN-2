@@ -1,11 +1,11 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 
 import { OfferCard } from "@/components/commerce";
-import { Button, ResultNote, TextField } from "@/components/ui";
+import { Button, ResultNote, Ruler, TextField } from "@/components/ui";
 import { timeLeftSaid } from "@/lib/format";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 import { expand } from "@/lib/motion";
@@ -32,6 +32,13 @@ export function offerWaitsOnReader(offer: { incoming: boolean; status: string; c
  *
  * Once the offer settles, only the result of this visit's move stays.
  *
+ * One black button at a time (DESIGN.md): while a counter is being written,
+ * it replaces the choices, with Send as the black button and a grey Cancel
+ * back to them. The counter's field says its two ends (their offer and your
+ * asking price, or your offer and their counter) and a needle between them
+ * shows where the amount typed sits; typing is always the way to set it.
+ * An amount outside the ends is said in words before anything is sent.
+ *
  * A countered offer never offers the seller "Accept": accepting there would
  * reserve the part at a price the buyer never agreed to. Turns alternate and
  * a buyer has 3 offers per part, counter-backs included (negotiation v2);
@@ -50,6 +57,7 @@ export function OfferDecision({
   buyerOffersLeft,
   block = false,
   amountShown = true,
+  askingCents,
 }: {
   offerId: string;
   status: string;
@@ -71,6 +79,8 @@ export function OfferDecision({
    *  figure, a conversation's deal card): the card doesn't repeat it. Its
    *  buttons keep their amounts. */
   amountShown?: boolean;
+  /** The part's asking price: the top of a seller's counter, when known. */
+  askingCents?: number | null;
 }) {
   const router = useRouter();
   const failure = "Couldn't confirm the offer update. Retry to check the saved result.";
@@ -88,7 +98,10 @@ export function OfferDecision({
   const [counterState, takeCounter, takingCounter] = useRecoverableAction<CommerceState>(refreshing(acceptCounter), failure);
   const [backState, counterBack, counteringBack] = useRecoverableAction<CommerceState>(refreshing(counterOffer), failure);
   const [showCounter, setShowCounter] = useState(false);
+  const [typed, setTyped] = useState("");
+  const [tooFar, setTooFar] = useState<string | null>(null);
   const counterId = useId();
+  const box = useRef<HTMLDivElement>(null);
 
   const results = { respond: respondState, back: backState, withdraw: withdrawState, counter: counterState };
 
@@ -145,113 +158,145 @@ export function OfferDecision({
     action(data);
   }
 
+  // The counter's two ends, in cents: a seller counters above the buyer's
+  // offer and at most the asking price; a buyer counters back above their
+  // own offer and below the seller's counter.
+  const sellerCounter = incoming && !countered;
+  const range = sellerCounter
+    ? { low: amountCents, high: askingCents ?? null, lowSaid: "Their offer", highSaid: "Your asking price", highIncluded: true }
+    : { low: amountCents, high: counterAmountCents, lowSaid: "Your offer", highSaid: "Their counter", highIncluded: false };
+  const typedCents = parseCents(typed);
+  const at =
+    typedCents == null || range.high == null || range.high <= range.low ? null : (typedCents - range.low) / (range.high - range.low);
+
+  function check(cents: number | null): string | null {
+    if (cents == null) return "Enter an amount.";
+    if (cents <= range.low) return `A counter goes above ${range.lowSaid.toLowerCase()} of ${formatPrice(range.low)}.`;
+    if (range.high != null && (range.highIncluded ? cents > range.high : cents >= range.high)) {
+      return sellerCounter
+        ? `A counter can never be above your asking price of ${formatPrice(range.high)}.`
+        : `A counter-offer goes below their counter of ${formatPrice(range.high)}. To take it, accept.`;
+    }
+    return null;
+  }
+
+  // Cancel goes back to the choices, with focus on the button that opened it.
+  function closeCounter() {
+    setShowCounter(false);
+    setTyped("");
+    setTooFar(null);
+    requestAnimationFrame(() => box.current?.querySelector<HTMLElement>("[data-opens-counter]")?.focus());
+  }
+
+  const counterForm = (
+    <motion.form
+      key="counter"
+      variants={expand}
+      initial="collapsed"
+      animate="expanded"
+      className="offercounter"
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        const problem = check(typedCents);
+        setTooFar(problem);
+        if (problem) return;
+        const data = new FormData(event.currentTarget);
+        data.set("offer_id", offerId);
+        data.set("round", String(round));
+        // Sent as plain dollars, however it was typed ("$1,250" is 1250.00).
+        data.set("counter_amount", (typedCents! / 100).toFixed(2));
+        if (sellerCounter) {
+          data.set("decision", "countered");
+          respond(data);
+        } else {
+          counterBack(data);
+        }
+      }}
+    >
+      <TextField
+        id={counterId}
+        label={sellerCounter ? "Your counter" : "Your counter-offer"}
+        name="counter_amount"
+        type="text"
+        inputMode="decimal"
+        autoComplete="off"
+        required
+        money
+        value={typed}
+        onChange={(event) => {
+          setTyped(event.target.value);
+          if (tooFar) setTooFar(null);
+        }}
+        error={tooFar ?? undefined}
+        autoFocus
+      />
+      <div className="offercounter__range">
+        {range.high != null && <Ruler at={at} />}
+        <p className="offercounter__ends">
+          <span>
+            {range.lowSaid} {formatPrice(range.low)}
+          </span>
+          {range.high != null && (
+            <span>
+              {range.highSaid} {formatPrice(range.high)}
+            </span>
+          )}
+        </p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" variant="live" loading={sellerCounter ? responding : counteringBack} pendingLabel="Sending…">
+          {sellerCounter ? "Send counter" : "Send counter-offer"}
+        </Button>
+        <Button onClick={closeCounter}>Cancel</Button>
+      </div>
+    </motion.form>
+  );
+
+  const canCounter = sellerCounter || (!incoming && countered && buyerOffersLeft !== 0);
+
   return (
     <OfferCard eyebrow={eyebrow} amount={amountShown ? formatPrice(live) : undefined} note={note} move={move} block={block}>
-      <div className="flex flex-wrap gap-2">
-        {incoming && !countered && (
-          <>
-            <Button variant="live" loading={responding} pendingLabel="Accepting…" onClick={() => post(respond, { decision: "accepted" })}>
-              Accept {formatPrice(amountCents)}
-            </Button>
-            <Button aria-expanded={showCounter} onClick={() => setShowCounter((v) => !v)}>
-              Counter
-            </Button>
-          </>
-        )}
-        {incoming && (
-          <Button loading={responding} pendingLabel="Passing…" onClick={() => post(respond, { decision: "declined" })}>
-            Pass
-          </Button>
-        )}
-        {!incoming && countered && (
-          <>
-            <Button variant="live" loading={takingCounter} pendingLabel="Confirming…" onClick={() => post(takeCounter, {})}>
-              Accept {formatPrice(counterAmountCents!)}
-            </Button>
-            {buyerOffersLeft !== 0 && (
-              <Button aria-expanded={showCounter} onClick={() => setShowCounter((v) => !v)}>
-                Counter back
+      <div ref={box} className="contents">
+        {canCounter && showCounter ? (
+          counterForm
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            {sellerCounter && (
+              <>
+                <Button variant="live" loading={responding} pendingLabel="Accepting…" onClick={() => post(respond, { decision: "accepted" })}>
+                  Accept {formatPrice(amountCents)}
+                </Button>
+                <Button aria-expanded={false} data-opens-counter onClick={() => setShowCounter(true)}>
+                  Counter
+                </Button>
+              </>
+            )}
+            {incoming && (
+              <Button loading={responding} pendingLabel="Passing…" onClick={() => post(respond, { decision: "declined" })}>
+                Pass
               </Button>
             )}
-          </>
-        )}
-        {!incoming && (
-          <Button variant="quiet" loading={withdrawing} pendingLabel="Withdrawing…" onClick={() => post(withdraw, {})}>
-            Withdraw offer
-          </Button>
+            {!incoming && countered && (
+              <>
+                <Button variant="live" loading={takingCounter} pendingLabel="Confirming…" onClick={() => post(takeCounter, {})}>
+                  Accept {formatPrice(counterAmountCents!)}
+                </Button>
+                {canCounter && (
+                  <Button aria-expanded={false} data-opens-counter onClick={() => setShowCounter(true)}>
+                    Counter back
+                  </Button>
+                )}
+              </>
+            )}
+            {!incoming && (
+              <Button variant="quiet" loading={withdrawing} pendingLabel="Withdrawing…" onClick={() => post(withdraw, {})}>
+                Withdraw offer
+              </Button>
+            )}
+          </div>
         )}
       </div>
-
-      <AnimatePresence initial={false}>
-        {incoming && !countered && showCounter && (
-          <motion.form
-            key="counter"
-            variants={expand}
-            initial="collapsed"
-            animate="expanded"
-            exit="collapsed"
-            className="flex flex-wrap items-end gap-2 overflow-hidden"
-            onSubmit={(event) => {
-              event.preventDefault();
-              const data = new FormData(event.currentTarget);
-              data.set("offer_id", offerId);
-              data.set("round", String(round));
-              data.set("decision", "countered");
-              respond(data);
-            }}
-          >
-            <TextField
-              id={counterId}
-              label="Your counter"
-              name="counter_amount"
-              type="number"
-              inputMode="decimal"
-              step="0.01"
-              min="0"
-              required
-              prefix="$"
-              className="min-w-0"
-            />
-            <Button type="submit" variant="live" loading={responding} pendingLabel="Sending…">
-              Send counter
-            </Button>
-          </motion.form>
-        )}
-        {!incoming && countered && showCounter && (
-          <motion.form
-            key="counter-back"
-            variants={expand}
-            initial="collapsed"
-            animate="expanded"
-            exit="collapsed"
-            className="flex flex-wrap items-end gap-2 overflow-hidden"
-            onSubmit={(event) => {
-              event.preventDefault();
-              const data = new FormData(event.currentTarget);
-              data.set("offer_id", offerId);
-              data.set("round", String(round));
-              counterBack(data);
-            }}
-          >
-            <TextField
-              id={counterId}
-              label="Your counter-offer"
-              name="counter_amount"
-              type="number"
-              inputMode="decimal"
-              step="0.01"
-              min="0"
-              required
-              prefix="$"
-              hint={`Between ${formatPrice(amountCents)} and ${formatPrice(counterAmountCents!)}.`}
-              className="min-w-0"
-            />
-            <Button type="submit" variant="live" loading={counteringBack} pendingLabel="Sending…">
-              Send counter-offer
-            </Button>
-          </motion.form>
-        )}
-      </AnimatePresence>
 
       <ResultNote error={respondState.error} ok={respondState.ok} />
       <ResultNote error={backState.error} ok={backState.ok} />
@@ -259,6 +304,14 @@ export function OfferDecision({
       <ResultNote error={counterState.error} ok={counterState.ok} />
     </OfferCard>
   );
+}
+
+/** An amount typed in dollars ("1,250", "$1250.5") as cents, or null. */
+export function parseCents(typed: string): number | null {
+  const clean = typed.replace(/[$,\s]/g, "");
+  if (!/^\d+(\.\d{1,2})?$/.test(clean)) return null;
+  const cents = Math.round(Number(clean) * 100);
+  return Number.isSafeInteger(cents) && cents > 0 ? cents : null;
 }
 
 /** "in 20 hours", in the words timeLeftSaid uses everywhere; null once passed. */

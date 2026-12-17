@@ -52,6 +52,17 @@ export const Sizes: Example = {
   ),
 };
 
+export const Display: Example = {
+  name: "The fitted display sizes: an offer's amount (3xl) and a listing's price (2xl), a long amount shrunk to fit",
+  render: () => (
+    <div className="grid max-w-md gap-4">
+      <Readout cents={130000} size="3xl" />
+      <Readout cents={1234567} size="3xl" />
+      <Readout cents={145000} size="2xl" />
+    </div>
+  ),
+};
+
 export const Nothing: Example = {
   name: "A figure it cannot draw exactly: it draws nothing",
   render: () => (
