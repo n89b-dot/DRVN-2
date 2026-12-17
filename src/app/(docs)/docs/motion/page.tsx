@@ -185,8 +185,8 @@ export default function MotionDocsPage() {
               <li>Page navigation by default — object continuity beats page fades.</li>
               <li>Rapid filtering, typing, scrolling — response first, always.</li>
               <li>
-                Server-driven status repaints with no client state change (OrderPipeline renders
-                a fresh page; nothing “changes” on screen).
+                Server-driven status repaints with no client state change (an order page renders
+                afresh; nothing “changes” on screen).
               </li>
               <li>Hover tints and focus rings — CSS already does this best.</li>
             </ul>

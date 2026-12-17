@@ -12,7 +12,17 @@ import { useRecoverableAction } from "@/features/commerce/use-recoverable-action
 
 /** Seller dispatch. Tracking is required for posted goods — without it the
  *  buyer has no visibility, which is the entire point of the step. */
-export function DispatchForm({ orderId, isCollection }: { orderId: string; isCollection: boolean }) {
+export function DispatchForm({
+  orderId,
+  isCollection,
+  quiet = false,
+}: {
+  orderId: string;
+  isCollection: boolean;
+  /** Grey: the order's black button is elsewhere (a label to print first,
+   *  or a refund to offer in a dispute). */
+  quiet?: boolean;
+}) {
   const [state, action, pending] = useRecoverableAction<CommerceState>(markShipped);
   const uid = useId();
   const [carrier, setCarrier] = useState("");
@@ -30,11 +40,12 @@ export function DispatchForm({ orderId, isCollection }: { orderId: string; isCol
             : "Add tracking so delivery can be confirmed",
         ]}
         confirmLabel={pending ? "Saving…" : label}
+        cancelLabel="Not now"
         onSubmit={action}
         hidden={{ order_id: orderId }}
         pending={pending}
         error={state.error}
-        triggerClassName={buttonClass("live")}
+        triggerClassName={buttonClass(quiet ? "default" : "live")}
         fields={
           !isCollection && (
             <FieldRow className="mt-3">
@@ -84,6 +95,7 @@ export function ReceivedButton({ orderId, quiet = false }: { orderId: string; qu
           "Limits later dispute options — report problems first if something's wrong",
         ]}
         confirmLabel={pending ? "Confirming…" : "Mark as received"}
+        cancelLabel="Not now"
         onSubmit={action}
         hidden={{ order_id: orderId }}
         pending={pending}

@@ -164,20 +164,18 @@ test.describe.serial("golden path (R-password: fixture accounts take a random pa
     await page.getByText(partTitle).first().click();
     await expect(page).toHaveURL(/\/orders\/[\w-]+/);
 
-    // R-audit-dispatch: on a phone the time-limited move is one tap from the
-    // top — the Next block links straight to the Dispatch tile and its form.
+    // R-audit-dispatch: on a phone the time-limited move is on screen at the
+    // top: Mark dispatched is the order's black button, and it is the only one.
     const desktop = page.viewportSize();
     await page.setViewportSize(VIEWPORTS.phone);
-    const jumpToDispatch = page.getByRole("link", { name: /mark dispatched/i });
-    await expect(jumpToDispatch).toBeInViewport();
-    await jumpToDispatch.click();
-    await expect(page).toHaveURL(/#dispatch$/);
-    await expect(page.locator("#dispatch").getByRole("button", { name: /mark dispatched/i })).toBeInViewport();
+    const markDispatched = page.getByRole("button", { name: "Mark dispatched", exact: true });
+    await expect(markDispatched).toHaveCount(1);
+    await expect(markDispatched).toBeInViewport();
     if (desktop) await page.setViewportSize(desktop);
 
-    // Dispatch now runs through the consequence-confirmation dialog: the
-    // trigger opens it, carrier/tracking live inside, confirm submits.
-    await page.getByRole("button", { name: /mark dispatched/i }).click();
+    // Dispatch runs through the consequence-confirmation dialog, opened from
+    // the top: carrier/tracking live inside, confirm submits.
+    await markDispatched.click();
     const dispatchDialog = page.getByRole("dialog");
     await dispatchDialog.getByLabel(/carrier/i).fill("Royal Mail");
     await dispatchDialog.getByLabel(/tracking/i).fill(`E2E${stamp}`);

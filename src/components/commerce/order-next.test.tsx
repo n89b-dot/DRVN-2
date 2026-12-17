@@ -66,4 +66,19 @@ describe("OrderNext: where it is, what to do now, by when (7.1a)", () => {
     );
     expect(html).not.toContain("onext__when");
   });
+
+  it("draws the body first when the black move is in it, and only when there is a body (7.1c review)", () => {
+    const first = renderToStaticMarkup(
+      <OrderNext actions={<a href="/m">Message the seller</a>} body={<button type="button">Show pickup pass</button>} bodyFirst>
+        <strong>Show your Pickup Pass</strong> at handoff
+      </OrderNext>,
+    );
+    expect(first).toContain("onext--body-first");
+    const none = renderToStaticMarkup(
+      <OrderNext actions={<a href="/m">Message the seller</a>} bodyFirst>
+        <strong>Waiting</strong>
+      </OrderNext>,
+    );
+    expect(none).not.toContain("onext--body-first");
+  });
 });

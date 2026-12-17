@@ -1,4 +1,5 @@
 import type { OrderStatus } from "@/lib/database.types";
+import { formatPrice } from "@/lib/payments/fee";
 
 /**
  * A product-shaped view of the order state machine, not a dump of every raw
@@ -49,7 +50,27 @@ export type NextActionInput = {
   /** 0054: seller marked a collection order ready for handoff. Optional so
    *  callers with pre-0054 row shapes keep working. */
   pickup_ready_at?: string | null;
+  /** A dispute's own state, so the words say whose move it is. Optional:
+   *  without them a dispute reads as open. */
+  dispute_escalated_at?: string | null;
+  refund_offer_cents?: number | null;
+  refund_offered_at?: string | null;
+  refund_offer_expires_at?: string | null;
 };
+
+/** Where a dispute stands, before any return: DRVN deciding, a refund offer
+ *  standing (an expired offer is no offer, N92), or open. */
+export type DisputeTurn = { kind: "escalated" } | { kind: "offer"; cents: number; endsAt: Date | null } | { kind: "open" };
+
+export function disputeTurn(order: NextActionInput, nowMs: number): DisputeTurn {
+  if (order.dispute_escalated_at) return { kind: "escalated" };
+  const cents = order.refund_offer_cents ?? null;
+  const endsAt = order.refund_offer_expires_at ? new Date(order.refund_offer_expires_at) : null;
+  if (cents && (!order.refund_offered_at || (endsAt && endsAt.getTime() > nowMs))) {
+    return { kind: "offer", cents, endsAt };
+  }
+  return { kind: "open" };
+}
 
 /**
  * The one thing this order is waiting on, from this side of it. Everything
@@ -57,7 +78,7 @@ export type NextActionInput = {
  * for something, so both surfaces read it from here rather than each making
  * up their own wording.
  */
-export function nextAction(order: NextActionInput, isSale: boolean): string | null {
+export function nextAction(order: NextActionInput, isSale: boolean, nowMs: number): string | null {
   switch (order.status) {
     case "pending":
       return isSale ? "Waiting on the buyer to pay" : "Finish checkout";
@@ -81,8 +102,16 @@ export function nextAction(order: NextActionInput, isSale: boolean): string | nu
           : "On its way — confirm when it arrives";
     case "delivered":
       return isSale ? "Delivered — payout clearing" : "Delivered — rate the trade";
-    case "disputed":
+    case "disputed": {
+      const turn = disputeTurn(order, nowMs);
+      if (turn.kind === "escalated") return "DRVN support is deciding";
+      if (turn.kind === "offer") {
+        return isSale
+          ? `You offered ${formatPrice(turn.cents)} — waiting on the buyer`
+          : `The seller offered ${formatPrice(turn.cents)}`;
+      }
       return isSale ? "Respond to the dispute" : "Dispute open";
+    }
     default:
       return null;
   }
@@ -93,7 +122,7 @@ export function nextAction(order: NextActionInput, isSale: boolean): string | nu
  * with a solid dot) or the other side's (grey, with a ring). Read with
  * `nextAction`: the two say the same thing about the same order.
  */
-export function nextActionIsYours(order: NextActionInput, isSale: boolean): boolean {
+export function nextActionIsYours(order: NextActionInput, isSale: boolean, nowMs: number): boolean {
   switch (order.status) {
     case "pending":
     case "requires_action":
@@ -104,8 +133,12 @@ export function nextActionIsYours(order: NextActionInput, isSale: boolean): bool
     case "shipped":
     case "delivered":
       return !isSale;
-    case "disputed":
+    case "disputed": {
+      const turn = disputeTurn(order, nowMs);
+      if (turn.kind === "escalated") return false;
+      if (turn.kind === "offer") return !isSale;
       return isSale;
+    }
     default:
       return false;
   }
