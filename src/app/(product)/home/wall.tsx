@@ -568,6 +568,7 @@ export function WallParts({
     // scroll follows when the page grows. Put it back as the page grows too.
     const grows = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(putBack);
     grows?.observe(document.body);
+    if (wallEl.current) grows?.observe(wallEl.current);
     const letGo = () => {
       held = false;
       grows?.disconnect();
@@ -622,7 +623,13 @@ export function WallParts({
   const leaving = useRef(false);
   function keepPlaceAtTap(event: ReactMouseEvent) {
     scrollY.current = window.scrollY;
-    anchor.current = tileInView(wallEl.current);
+    // The part tapped is the one to find again: Back puts it where it was,
+    // even if parts above it have come or gone since (round 9).
+    const tapped = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-key]") : null;
+    anchor.current =
+      tapped?.dataset.key && wallEl.current?.contains(tapped)
+        ? { id: tapped.dataset.key, top: tapped.getBoundingClientRect().top }
+        : tileInView(wallEl.current);
     keepPlace();
     leaving.current = leavesTheWall(event);
   }

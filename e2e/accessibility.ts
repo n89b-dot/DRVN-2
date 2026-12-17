@@ -29,7 +29,9 @@ export async function assertAccessible(page: Page, label: string) {
     .toBe(true);
   // A piece still on its way (a chosen tab's black piece sliding under its
   // words) is a moment, not the page: read the colours once nothing that ends
-  // is still moving.
+  // is still moving. Only what runs in time: a row's edges that follow its
+  // scroll (a scroll-driven animation) are always "running" and never move
+  // on their own.
   await expect
     .poll(
       () =>
@@ -37,7 +39,12 @@ export async function assertAccessible(page: Page, label: string) {
           () =>
             document
               .getAnimations()
-              .filter((run) => run.playState === "running" && run.effect?.getComputedTiming().endTime !== Infinity).length
+              .filter(
+                (run) =>
+                  run.timeline === document.timeline &&
+                  run.playState === "running" &&
+                  run.effect?.getComputedTiming().endTime !== Infinity
+              ).length
         ),
       { message: `${label} has stopped moving` }
     )

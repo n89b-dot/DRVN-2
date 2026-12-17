@@ -260,7 +260,16 @@ describe("Home's wall: the place a tap leaves from wins (5.2b)", () => {
   // Frames run only when the test says so.
   let frames: Map<number, FrameRequestCallback>;
   let restore: () => void;
+  // Where each tile stands on the page (jsdom lays nothing out): every tile
+  // at the page's top unless a test says otherwise, seen from the scroll.
+  let pageTop: (key: string | undefined) => number;
   beforeEach(() => {
+    pageTop = () => 0;
+    const box = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: HTMLElement) {
+        return { top: pageTop(this.dataset.key) - window.scrollY } as DOMRect;
+      });
     frames = new Map();
     let id = 0;
     const raf = vi.spyOn(window, "requestAnimationFrame").mockImplementation((run) => {
@@ -273,6 +282,7 @@ describe("Home's wall: the place a tap leaves from wins (5.2b)", () => {
     restore = () => {
       raf.mockRestore();
       caf.mockRestore();
+      box.mockRestore();
     };
   });
   afterEach(() => restore());
@@ -317,6 +327,20 @@ describe("Home's wall: the place a tap leaves from wins (5.2b)", () => {
     await scrollTo(1852);
     expect(window.scrollTo).toHaveBeenCalledTimes(ours + 1);
     expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1606, behavior: "instant" });
+  });
+
+  it("after a Back, the part tapped is where it was, though parts above it have gone since", async () => {
+    draw();
+    await loadSecondPage();
+    await scrollTo(1606);
+    // The part tapped stands 300px down the screen, at 1906 on the page.
+    pageTop = (key) => (key === card(30).id ? 1906 : 0);
+    act(() => tile(30).querySelector("a")!.click());
+    // Back: a row above it has gone, so it is 342px higher on the page.
+    pageTop = (key) => (key === card(30).id ? 1564 : 0);
+    backToTheWall();
+    // The part is 300px down the screen again.
+    expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1264, behavior: "instant" });
   });
 
   it("after a Back to a place deeper than the page is yet, the place is put back as the page grows", async () => {
