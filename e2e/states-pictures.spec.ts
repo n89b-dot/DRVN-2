@@ -84,6 +84,13 @@ test.describe("loading, error and not-found pictures (7.3f)", () => {
     const member = created.data.user.id;
     const failures: string[] = [];
     try {
+      // A member who has finished joining: with no handle, a member's page
+      // sends them to Welcome instead.
+      await admin
+        .from("profiles")
+        .update({ username: `statespics${randomUUID().replaceAll("-", "").slice(0, 10)}`, display_name: "States pictures" })
+        .eq("id", member)
+        .throwOnError();
       const signedIn = await signIn(browser, baseURL, email, password);
       const VIEWS = [
         // The title is each page's own: a part and an order name themselves
@@ -229,6 +236,14 @@ test.describe("loading, error and not-found pictures (7.3f)", () => {
               await tile.scrollIntoViewIfNeeded({ timeout: 5_000 });
               // A loading example reads its label out and nothing else.
               if (component !== "PageProblem") await expect(tile.getByRole("status").first()).toHaveText(/^Loading.*…$/);
+            // A loading row draws its text lines beside its photo box at every
+            // width (a phone once hid them with a rule for a lost third column).
+            if (component !== "PageProblem") {
+              const lines = tile.getByTestId("ghost-lines");
+              await expect(lines.first()).toBeVisible();
+              const boxes = await lines.evaluateAll((all) => all.map((el) => el.getBoundingClientRect().width));
+              expect(boxes.filter((w) => w < 40), "every loading row's text lines have room").toEqual([]);
+            }
               else await expect(tile.getByRole("heading", { level: 1, name: "This page didn't load." })).toBeVisible();
               const file = `test-results/design/states/${component}-${width}-${theme}.png`;
               await tile.screenshot({ path: file, animations: "disabled" });
@@ -285,7 +300,7 @@ async function signIn(browser: Browser, baseURL: string, email: string, password
   await page.getByLabel(/^email$/i).fill(email);
   await page.getByLabel(/^password$/i).fill(password);
   await page.getByRole("button", { name: /log in|sign in/i }).click();
-  await page.waitForURL(/\/home|\/onboarding/);
+  await page.waitForURL(/\/home/);
   const state = await context.storageState();
   await context.close();
   return state;

@@ -91,9 +91,10 @@
   }
 
   /* ghost rows — the shape of rows that don't exist yet */
+  /* Two columns, the photo box (64px) and its lines, at every width. */
   .ghostrow {
     display: grid;
-    grid-template-columns: 56px 1fr 76px;
+    grid-template-columns: 64px minmax(0, 1fr);
     gap: 16px;
     align-items: center;
     padding: 12px 2px;
