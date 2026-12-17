@@ -260,7 +260,7 @@
   .cartline {
     flex-wrap: nowrap;
   }
-  .rowlist .order.cartline {
+  .rowlist .order.cartline:has(.cartline__remove) {
     padding-bottom: 4px;
   }
   .cartline__name {
@@ -278,8 +278,10 @@
     margin-top: 4px;
   }
   /* A quiet button (.relbtn) keeps its 12px pill for hover; pulled back by
-     it, its word starts at the name's edge. */
-  .cartline__remove > form:first-child .relbtn {
+     it, its word starts at the name's edge. CartRemoveButton wraps its form
+     in a block, so the first item is matched whatever it wraps. */
+  .cartline__remove > :first-child .relbtn,
+  .cartline__remove > .relbtn:first-child {
     margin-left: -12px;
   }
   /* Sticky phone purchase bar — fixed to the bottom edge while the real
