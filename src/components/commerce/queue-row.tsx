@@ -12,6 +12,10 @@ import { ObjectRow } from "@/components/ui";
  * `controls` is for a queue's own bookkeeping that moves no money and needs
  * no reason (claim a case, label it): they sit under the words, the row is
  * no longer one link, and its title opens the record instead.
+ *
+ * `titleOpens` does the same without controls, for a row whose `who` holds
+ * links of its own (a dispute's buyer and seller, to their pages): a link
+ * can't sit inside the link a whole row would be.
  */
 export function QueueRow({
   href,
@@ -23,6 +27,7 @@ export function QueueRow({
   age,
   state,
   controls,
+  titleOpens = false,
   testId,
 }: {
   /** The record this case opens. */
@@ -43,18 +48,21 @@ export function QueueRow({
   state?: ReactNode;
   /** Bookkeeping under the words (Claim, Label); the title then opens the record. */
   controls?: ReactNode;
+  /** The title opens the record, not the whole row: `who` holds links. */
+  titleOpens?: boolean;
   /** A test id for the row ("report-row"). */
   testId?: string;
 }) {
+  const titleLink = Boolean(controls) || titleOpens;
   return (
     <ObjectRow
-      href={controls ? undefined : href}
+      href={titleLink ? undefined : href}
       testId={testId}
       className="queuerow"
       actionsUnder
       title={
         <>
-          {controls ? (
+          {titleLink ? (
             <Link href={href} className="hover:text-ink">
               {title}
             </Link>

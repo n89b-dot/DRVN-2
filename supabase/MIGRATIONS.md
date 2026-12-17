@@ -49,6 +49,16 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 19 — a photo's size written as 1200.0 no longer refuses the listing
+
+`20261219090000_listing_photo_size_whole_decimal.sql`. Restates one function. Changes no row and drops nothing. `public.listing_photo_size(jsonb)` (December 16) accepted a width or height that is a whole number written with a decimal point, such as `1200.0`, and then read it with `::integer`, which refuses that text, so `save_listing_creation` and `update_listing_atomic` refused the whole listing. It now reads each side through `numeric`. Its arguments, results, comment's meaning, rights and checks are otherwise unchanged. `supabase/tests/listing_photo_size_guard.sql` gains the case.
+
+**Order with the app:** either way round. The app sends the same photos before and after; only a size written as `1200.0` behaves differently, and only for the better.
+
+| File | Applied to |
+| --- | --- |
+| `20261219090000_listing_photo_size_whole_decimal.sql` | not applied |
+
 ## December 18 — whether Stripe still needs something from a seller
 
 `20261218120000_payout_requirements_due.sql`. Adds one nullable column and restates one function. Changes no row and drops nothing. Tuner build 7.2b (the Payouts page), approved 16 December 2026.

@@ -28,6 +28,8 @@ export type LiveOffer = {
   title: string;
   expiresAt: string | null;
   round: number;
+  /** Said in the thread only when the header doesn't show this offer. */
+  amountShown: boolean;
 };
 
 function dayLabel(iso: string, timeZone: string): string {
@@ -259,7 +261,7 @@ export function ThreadView({
               partTitle={offer.title}
               expiresAt={offer.expiresAt}
               round={offer.round}
-              amountShown={false}
+              amountShown={offer.amountShown}
             />
           ))}
       </div>

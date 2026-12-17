@@ -13,7 +13,7 @@ import {
   Statement,
   TextLink,
 } from "@/components/ui";
-import { getDisputeHeadline, getDisputeQueue, DISPUTE_SLA_DAYS, DISPUTES_PAGE_SIZE, type DisputeQueueRow } from "@/lib/admin/queries";
+import { getDisputeHeadline, getDisputeQueue, DISPUTE_SLA_DAYS, DISPUTES_PAGE_SIZE, type DisputeQueueRow, type PartyRef } from "@/lib/admin/queries";
 import type { DisputeCategory } from "@/lib/database.types";
 import { gradeLabel } from "@/lib/marketplace/grading";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
@@ -23,6 +23,11 @@ import { ConsoleEmpty } from "../_components/console-empty";
 import { Pager } from "../_components/pager";
 
 export const dynamic = "force-dynamic";
+
+/** A party's name, linked to their admin page when the account is known. */
+function Person({ party }: { party: PartyRef | null }) {
+  return party?.id ? <TextLink href={`/admin/users/${party.id}`}>{personLabel(party)}</TextLink> : <>{personLabel(party)}</>;
+}
 
 const CATEGORY_LABEL: Record<string, string> = {
   item_not_received: "Not received",
@@ -87,7 +92,14 @@ function DisputeTable({
               title={r.title}
               // Id-fallback titles already carry the prefix — repeating it says nothing.
               reference={r.title !== `Order ${r.orderId.slice(0, 8)}` ? r.orderId.slice(0, 8) : undefined}
-              who={`${personLabel(r.buyer)} against ${personLabel(r.seller)} · ${CATEGORY_LABEL[r.category ?? "other"]}${grade}`}
+              // Each person opens their admin page; the title opens the order.
+              who={
+                <>
+                  <Person party={r.buyer} /> against <Person party={r.seller} /> · {CATEGORY_LABEL[r.category ?? "other"]}
+                  {grade}
+                </>
+              }
+              titleOpens
               quote={r.reason}
               money={formatPrice(r.totalCents)}
               age={`${r.ageDays} ${r.ageDays === 1 ? "day" : "days"}`}

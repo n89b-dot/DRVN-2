@@ -29,7 +29,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/components/commerce", async (original) => ({
   ...(await original<typeof import("@/components/commerce")>()),
   PartCard: ({ part }: { part: ListingCardData }) => (
-    <article data-id={part.id} data-saved={part.viewer_saved ? "yes" : "no"}>
+    <article data-id={part.id} data-saved={part.viewer_saved ? "yes" : "no"} data-flag={part.status_flag ?? ""} data-price={part.price_cents}>
       {/* As Next's Link does: the page changes without the document leaving. */}
       <a href={`/listings/${part.id}`} onClick={(event) => event.preventDefault()}>
         {part.title}
@@ -216,6 +216,29 @@ describe("Home's wall, Back and Forward (5.2b)", () => {
     expect(savedOf(0)).toBe("yes");
     expect(wallMarks).toHaveBeenCalledWith(page(24).map((c) => c.id));
     expect(savedOf(30)).toBe("yes");
+  });
+
+  it("a kept part sold or taken down since says so on its card, in place, with its price now", async () => {
+    draw();
+    await loadSecondPage();
+    act(() => root.render(<p>a part</p>));
+    wallMarks.mockResolvedValue({
+      ok: true,
+      saved: [],
+      liked: [],
+      parts: [
+        { id: card(30).id, status_flag: "sold", price_cents: 41000 },
+        { id: card(31).id, status_flag: "unavailable", price_cents: null },
+        { id: card(32).id, status_flag: null, price_cents: 9900 },
+      ],
+    });
+    await act(async () => draw("member-1", [card(0), ...page(1).slice(0, 23)]));
+    const tile = (n: number) => host.querySelector<HTMLElement>(`[data-id="${card(n).id}"]`)!;
+    // Still on the wall: no tile goes from under the member's eyes.
+    expect(shownIds()).toHaveLength(48);
+    expect(tile(30).dataset).toMatchObject({ flag: "sold", price: "41000" });
+    expect(tile(31).dataset.flag).toBe("unavailable");
+    expect(tile(32).dataset).toMatchObject({ flag: "", price: "9900" });
   });
 });
 

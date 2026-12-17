@@ -465,7 +465,10 @@ export function WallParts({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the wall appears
   }, []);
 
-  // The parts kept from before are as they were: read their Save and Like again.
+  // The parts kept from before are as they were: read their Save and Like
+  // again, and whether each is still for sale. One sold, paused or taken
+  // down since says so on its card, in place: a tile never goes from under
+  // the member's eyes.
   useEffect(() => {
     if (!start?.stale.length) return;
     const stale = new Set(start.stale);
@@ -473,16 +476,18 @@ export function WallParts({
       if (!marks.ok) return;
       const saved = new Set(marks.saved);
       const liked = new Set(marks.liked);
+      const now = new Map((marks.parts ?? []).map((part) => [part.id, part]));
       setCards((current) =>
-        current.map((card) =>
-          stale.has(card.id)
-            ? {
-                ...card,
-                viewer_saved: saved.has(card.id),
-                viewer_liked: liked.has(card.id),
-              }
-            : card,
-        ),
+        current.map((card) => {
+          if (!stale.has(card.id)) return card;
+          const part = now.get(card.id);
+          return {
+            ...card,
+            viewer_saved: saved.has(card.id),
+            viewer_liked: liked.has(card.id),
+            ...(part ? { status_flag: part.status_flag, price_cents: part.price_cents ?? card.price_cents } : {}),
+          };
+        }),
       );
     });
   }, [start]);

@@ -34,7 +34,7 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
 const { default: AdminPaymentsPage } = await import("./page");
 
 const zero = { pipeline: 0, stuckTransfers: 0, stuckCarryPayouts: 0, refundOps: 0, failingRefunds: 0, alertBacklog: 0 };
-const empty = { recoveries: [], openRecoveryTotal: 0, totals: zero, stuckIntents: [], stuckCarryPayouts: [], refundOps: [], alertBacklog: [], recentEvents: [] };
+const empty = { recoveries: [], searched: { recoveries: 0, intents: 0, carry: 0, refundOps: 0 }, openRecoveryTotal: 0, totals: zero, stuckIntents: [], stuckCarryPayouts: [], refundOps: [], alertBacklog: [], recentEvents: [] };
 
 const render = async (searchParams: { q?: string } = {}) => {
   const html = renderToStaticMarkup(await AdminPaymentsPage({ searchParams: Promise.resolve(searchParams) }));
@@ -70,7 +70,12 @@ describe("Payments' head (7.3b)", () => {
   });
 
   it("with a search that leaves no rows, says nothing matches rather than all clear, with a way back", async () => {
-    mocks.ops = { ...empty, openRecoveryTotal: 3, totals: { pipeline: 7, stuckTransfers: 2, stuckCarryPayouts: 1, refundOps: 4, failingRefunds: 1, alertBacklog: 5 } };
+    mocks.ops = {
+      ...empty,
+      openRecoveryTotal: 3,
+      searched: { recoveries: 3, intents: 7, carry: 1, refundOps: 4 },
+      totals: { pipeline: 7, stuckTransfers: 2, stuckCarryPayouts: 1, refundOps: 4, failingRefunds: 1, alertBacklog: 5 },
+    };
     const text = await render({ q: "zzz" });
     for (const allClear of ["Nothing open", "No held or stuck transfers", "No stuck credit payouts", "No refund operations in flight", "Nothing undelivered"]) {
       expect(text).not.toContain(allClear);
@@ -79,6 +84,13 @@ describe("Payments' head (7.3b)", () => {
     expect(text).toContain("None of the 3 here matches “zzz”.");
     expect(text).toContain("Refund operations: 4 not completed, 0 shown");
     expect(text.match(/Clear the search/g)?.length).toBe(5);
+  });
+
+  it("says when a search looked only within the rows the list read, and that a full order id finds any", async () => {
+    mocks.ops = { ...empty, searched: { recoveries: 0, intents: 100, carry: 0, refundOps: 0 }, totals: { ...zero, pipeline: 612 } };
+    const text = await render({ q: "brembo" });
+    expect(text).toContain("Only 100 of the 612 here were searched, and none matches “brembo”. A full order id finds any of them.");
+    expect(text).not.toContain("None of the 612 here matches");
   });
 
   it("with a search and empty queues, keeps the all-clear words", async () => {

@@ -168,6 +168,14 @@ describe("Home, as a member sees it (H-15 to H-21)", () => {
     expect(text(await render())).not.toContain("That is everything");
   });
 
+  it("never says there is nothing from sellers you follow when their parts could not be read", async () => {
+    state.params = { whose: "following" };
+    state.wall = wall({ cards: [], incomplete: true, followCount: 3 });
+    const said = text(await render());
+    expect(said).not.toMatch(/Nothing[^.]*right now/);
+    expect(said).not.toContain("Nothing is for sale right now");
+  });
+
   it("with nothing for what is chosen, the sentence says so", async () => {
     const kind = CATEGORIES[1];
     state.params = { whose: "car:m3", cat: kind.slug };

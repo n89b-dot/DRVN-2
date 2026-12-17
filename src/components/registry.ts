@@ -1957,10 +1957,10 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     layer: "pattern",
     category: "data",
     status: "active",
-    description: "One case waiting in a staff queue, on ObjectRow: the thing and its grey reference, who and why, the person's own words, and at the right the money, the wait and its state (a StatusChip, the row's one dot). The whole row opens the record; with `controls` (a case's Claim and Label, which move no money) the title opens it instead and the controls sit under the words.",
+    description: "One case waiting in a staff queue, on ObjectRow: the thing and its grey reference, who and why, the person's own words, and at the right the money, the wait and its state (a StatusChip, the row's one dot). The whole row opens the record; with `controls` (a case's Claim and Label, which move no money) the title opens it instead and the controls sit under the words. `titleOpens` makes the title the link without controls, for a `who` line that holds links of its own (a dispute's two people).",
     use: "The console's queues (cases, disputes, reports, copyright, recovery, reconciliation). Actions that move money or need a reason live on the record. `testId` keeps a test's row id (report-row, case-row).",
     avoid: "Rows compared by their figures — DataTable. A member's own orders or listings — ObjectRow.",
-    states: ["with a quote", "with money and age", "no state", "with controls"],
+    states: ["with a quote", "with money and age", "no state", "with controls", "names as links"],
     cssRecipe: ".order.queuerow",
   },
   {

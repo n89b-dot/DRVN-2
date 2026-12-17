@@ -1412,6 +1412,9 @@ export type PaymentsOps = {
   recoveries: (PaymentRecovery & { orderTitle: string })[];
   /** Every open recovery case, counted in the database (N718); the list shows the newest 200. */
   openRecoveryTotal: number;
+  /** How many rows each list read before a search narrowed them: a text
+   *  search looks only within these (a full order id is also looked up). */
+  searched: { recoveries: number; intents: number; carry: number; refundOps: number };
   /** Each queue's own count in the database: the lists below stop at 100
    *  (alerts 50) and a search narrows them, so their lengths can't stand in
    *  for these. Stuck: transfers blocked or failed; seller credit payouts the
@@ -1518,9 +1521,42 @@ export async function getPaymentsOps(opts: { query?: string } = {}): Promise<Pay
   unlessFailed("stuck transfers", stuckTransfers.error);
   unlessFailed("failing refunds", failingRefunds.error);
 
-  const recoveryRows = [...(recoveries.data ?? []), ...(closedRecoveries.data ?? [])];
-  const intentRows = intents.data ?? [];
-  const refundOpRows = refundOps.data ?? [];
+  // The lists are windows (the oldest or newest 100), and a search narrows
+  // what was read. A full order id is looked up directly as well, so it
+  // always finds its transfer, refund and recovery, wherever they fall.
+  const q = opts.query?.trim().toLowerCase();
+  const exactOrder = q && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(q) ? q : null;
+  const byOrder = exactOrder
+    ? await Promise.all([
+        a.from("payment_recoveries").select("*").eq("order_id", exactOrder).order("created_at", { ascending: false }).limit(50),
+        a
+          .from("transfer_intents")
+          .select("*")
+          .eq("order_id", exactOrder)
+          .in("status", ["blocked_unpayable", "failed", "holding", "ready"])
+          .limit(10),
+        a
+          .from("refund_operations")
+          .select("*")
+          .eq("order_id", exactOrder)
+          .in("status", ["requested", "provider_pending", "provider_succeeded", "effects_pending", "reversal_pending", "failed", "recovery_required"])
+          .order("created_at", { ascending: false })
+          .limit(50),
+      ])
+    : null;
+  if (byOrder) {
+    unlessFailed("the order's payment recoveries", byOrder[0].error);
+    unlessFailed("the order's transfer", byOrder[1].error);
+    unlessFailed("the order's refund operations", byOrder[2].error);
+  }
+  const merged = <T,>(rows: T[], more: T[] | null | undefined, key: (row: T) => string) => {
+    const seen = new Set(rows.map(key));
+    return [...rows, ...(more ?? []).filter((row) => !seen.has(key(row)))];
+  };
+
+  const recoveryRows = merged([...(recoveries.data ?? []), ...(closedRecoveries.data ?? [])], byOrder?.[0].data, (r) => r.id);
+  const intentRows = merged(intents.data ?? [], byOrder?.[1].data, (i) => i.order_id);
+  const refundOpRows = merged(refundOps.data ?? [], byOrder?.[2].data, (r) => r.id);
   const carryRows = carryPayouts.data ?? [];
   const titles = await titlesFor(a, [
     ...recoveryRows.map((r) => r.order_id).filter((id): id is string => Boolean(id)),
@@ -1529,7 +1565,6 @@ export async function getPaymentsOps(opts: { query?: string } = {}): Promise<Pay
   ]);
   const parties = await partiesFor(a, [...intentRows.map((i) => i.seller_id), ...carryRows.map((p) => p.seller_id)]);
 
-  const q = opts.query?.trim().toLowerCase();
   const filteredRecoveries = recoveryRows
     .map((r) => ({
       ...r,
@@ -1569,6 +1604,12 @@ export async function getPaymentsOps(opts: { query?: string } = {}): Promise<Pay
 
   return {
     recoveries: filteredRecoveries,
+    searched: {
+      recoveries: recoveries.data?.length ?? 0,
+      intents: intents.data?.length ?? 0,
+      carry: carryRows.length,
+      refundOps: refundOps.data?.length ?? 0,
+    },
     openRecoveryTotal: counted(recoveries.count),
     totals: {
       pipeline: counted(intents.count),

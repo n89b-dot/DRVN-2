@@ -31,6 +31,8 @@ begin
   -- 1. The reader keeps both sides when both are whole numbers in range,
   --    and neither otherwise: never an error, whatever the browser sent.
   if (select row(width, height)::text from public.listing_photo_size('{"width": 1600, "height": 1200}')) <> '(1600,1200)'
+     -- 20261219090000: a whole number written with a decimal point is kept.
+     or (select row(width, height)::text from public.listing_photo_size('{"width": 1600.0, "height": 1200.00}')) is distinct from '(1600,1200)'
      or (select row(width, height)::text from public.listing_photo_size('{"width": 1600}')) <> '(,)'
      or (select row(width, height)::text from public.listing_photo_size('{"width": "1600", "height": "1200"}')) <> '(,)'
      or (select row(width, height)::text from public.listing_photo_size('{"width": 0, "height": 1200}')) <> '(,)'
