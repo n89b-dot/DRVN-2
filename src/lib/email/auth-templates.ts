@@ -34,6 +34,8 @@ type Fill = {
   data: (key: string) => string;
   /** `text` only when the account's metadata has `key`. */
   ifData: (key: string, text: string) => string;
+  /** `text` when the account's metadata has `key`, else `otherwise`. */
+  ifDataElse: (key: string, text: string, otherwise: string) => string;
   /** `blocks` only when the account's metadata has `key`. */
   whenData: (key: string, blocks: MailBlock[]) => MailBlock[];
   /** One whole email for a guest buyer, another for a member. */
@@ -44,6 +46,7 @@ const GO: Fill = {
   field: (name) => `{{ .${name} }}`,
   data: (key) => `{{ .Data.${key} }}`,
   ifData: (key, text) => `{{ if .Data.${key} }}${text}{{ end }}`,
+  ifDataElse: (key, text, otherwise) => `{{ if .Data.${key} }}${text}{{ else }}${otherwise}{{ end }}`,
   whenData: (key, blocks) => [{ when: `.Data.${key}`, blocks }],
   guestOr: (guest, member) => `{{ if .Data.drvn_guest }}\n${guest()}\n{{ else }}\n${member()}\n{{ end }}\n`,
 };
@@ -59,6 +62,7 @@ function sampleFill(sample: AuthSample): Fill {
     field: (name) => sample.fields[name],
     data: (key) => String(sample.data[key] ?? ""),
     ifData: (key, text) => (has(key) ? text : ""),
+    ifDataElse: (key, text, otherwise) => (has(key) ? text : otherwise),
     whenData: (key, blocks) => (has(key) ? blocks : []),
     guestOr: (guest, member) => (has("drvn_guest") ? guest() : member()),
   };
@@ -66,12 +70,15 @@ function sampleFill(sample: AuthSample): Fill {
 
 const confirmLink = (fill: Fill, query: string) => `${fill.field("SiteURL")}/confirm?token_hash=${fill.field("TokenHash")}&${query}`;
 
-/** The warning a guest gets three days before an untracked order is marked delivered (auto-confirm-email.ts sets the dates). */
+/** The warning a guest gets three days before an untracked order is marked
+ *  delivered (auto-confirm-email.ts sets the dates). The last day to report
+ *  a problem is its own date, said before the seller's payment, which is
+ *  only when it can be released, not a promise it is paid that day. */
 function arrived(fill: Fill): MailBlock[] {
   return fill.whenData("drvn_auto_confirm_date", [{
     ask: {
       title: "Has your order arrived?",
-      text: `If it has, there is nothing you need to do. If it hasn't, or something is wrong with it, open your orders and report a problem before ${fill.data("drvn_auto_confirm_date")}. On that date we'll mark the order delivered.${fill.ifData("drvn_payout_date", ` The seller is paid on ${fill.data("drvn_payout_date")}.`)} You can still report a problem for 30 days after that.`,
+      text: `If it has, there is nothing you need to do. If it hasn't, or something is wrong with it, open your orders and report a problem before ${fill.data("drvn_auto_confirm_date")}. On that date we'll mark the order delivered.${fill.ifDataElse("drvn_report_by_date", ` You can still report a problem until ${fill.data("drvn_report_by_date")}.`, " You can still report a problem for 30 days after it's marked delivered.")}${fill.ifData("drvn_payout_date", ` The seller's payment can be released from ${fill.data("drvn_payout_date")}.`)}`,
     },
   }]);
 }

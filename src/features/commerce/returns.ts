@@ -4,6 +4,7 @@ import type { OrderReturn } from "@/lib/database.types";
 import { reportError } from "@/lib/monitoring";
 import { refundOrder } from "@/lib/payments/refunds";
 import type { createAdminClient } from "@/lib/supabase/admin";
+import { ACTIVE_RETURN_STATUSES } from "@/lib/domain/return-policy";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -19,17 +20,8 @@ type Admin = ReturnType<typeof createAdminClient>;
 
 export { RETURN_SHIP_DAYS, SELLER_INSPECT_HOURS } from "@/lib/domain/return-policy";
 
-/** Statuses where the RMA is the live resolution path — these pause the
- *  original dispute's auto-refund clock (§28) and block a second RMA. */
-export const ACTIVE_RETURN_STATUSES = [
-  "requested",
-  "approved",
-  "awaiting_shipment",
-  "in_transit",
-  "delivered",
-  "received",
-  "escalated",
-] as const;
+/** Statuses where the RMA is the live resolution path (lib/domain/return-policy). */
+export { ACTIVE_RETURN_STATUSES };
 
 /**
  * Refund entitlement for a set of returned items (§31): item price, plus that
@@ -51,16 +43,22 @@ export function returnEntitlementCents(
 
 /** True when this order has an RMA that supersedes the dispute clock (§28). */
 export async function orderHasActiveReturn(admin: Admin, orderId: string): Promise<boolean> {
+  // Unknown must read as "active": auto-refunding while a return might be
+  // in transit is the failure §28 exists to prevent.
+  return (await activeReturnState(admin, orderId)) ?? true;
+}
+
+/** Whether a return is under way on the order, or null when it can't be
+ *  read: a member is then told DRVN couldn't check, never that one is. */
+export async function activeReturnState(admin: Admin, orderId: string): Promise<boolean | null> {
   const { count, error } = await admin
     .from("returns")
     .select("id", { count: "exact", head: true })
     .eq("order_id", orderId)
     .in("status", [...ACTIVE_RETURN_STATUSES]);
   if (error) {
-    // Unknown must read as "active": auto-refunding while a return might be
-    // in transit is the failure §28 exists to prevent.
     reportError("[returns] active check failed", { orderId, error });
-    return true;
+    return null;
   }
   return (count ?? 0) > 0;
 }

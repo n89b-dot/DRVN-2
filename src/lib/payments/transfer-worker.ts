@@ -1,3 +1,4 @@
+import { TRANSFER_MAX_ATTEMPTS } from "./transfer-attempts";
 import { mapBounded } from "@/lib/map-bounded";
 import type Stripe from "stripe";
 import { provablyNotCreated, stripeClient, stripeSecretKey } from "./stripe";
@@ -42,7 +43,7 @@ import { sendAdminAlert } from "@/lib/admin/alerts";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
-const MAX_ATTEMPTS = 8;
+const MAX_ATTEMPTS = TRANSFER_MAX_ATTEMPTS;
 /**
  * Throughput (N114). A pass used to claim one batch of 8 every ten minutes —
  * about 48 payouts an hour, with sellers who couldn't be paid taking places

@@ -45,10 +45,14 @@ create table public.refund_operations (
   reversal_last_attempt_at timestamp with time zone,
   replaces_adjustment_id uuid,
   replacement_transfer_reference text,
-  request_key text
+  request_key text,
+  dispute_opened_at timestamp with time zone
 );
 
 alter table public.refund_operations enable row level security;
+
+-- Comments
+comment on column public.refund_operations.dispute_opened_at is 'The case (orders.disputed_at) this refund was reserved under; settlement closes only that case (20261221210000).';
 
 -- Constraints
 alter table public.refund_operations add constraint account_deletion_hold_watch TRIGGER DEFERRABLE INITIALLY DEFERRED;

@@ -25,8 +25,10 @@ import {
   adminAddNote,
   adminForceRefund,
   adminMessageParties,
+  adminRejectReturn,
   adminReopenDispute,
   adminResolveForSeller,
+  adminSettleReturn,
 } from "@/lib/admin/actions";
 import { PROOF_REASON_LABEL, type ProofReason } from "@/lib/shipping/delivery-proof";
 import { OfferRound, StatusChip, statusWord } from "@/components/commerce";
@@ -141,6 +143,16 @@ export default async function AdminOrderPage({
       .order("evaluated_at", { ascending: false })
       .limit(5),
   ]);
+  // Round 9, review five (8): a contested return waits for support, who
+  // settle it for its own amount or decide it for the seller.
+  const { data: escalatedReturns, error: returnError } = await admin
+    .from("returns")
+    .select("id, refund_amount_cents, label_deduction_cents")
+    .eq("order_id", id)
+    .eq("status", "escalated")
+    .limit(1);
+  const escalatedReturn = escalatedReturns?.[0] ?? null;
+
   const resolvedInApp = (disputeHistory ?? []).some((h) => h.event === "resolved" && h.kind === "in_app");
 
   const refundable = order.total_cents - order.refunded_cents;
@@ -289,6 +301,54 @@ export default async function AdminOrderPage({
                   }
                 />
               )}
+              {returnError ? (
+                <SettingRow
+                  className="px-0"
+                  title="Return"
+                  value="Whether a return is waiting for support couldn't be read. Reload to try again."
+                />
+              ) : escalatedReturn ? (
+                <>
+                  <SettingRow
+                    className="px-0"
+                    title="Settle the return"
+                    value={`The seller contests the returned part. Settle it for what the buyer is owed: the return is completed and refunds that amount, never more than ${formatPrice(refundable)} left on the order.`}
+                    control={
+                      <ActionDialog
+                        action={adminSettleReturn}
+                        cannotUndo
+                        title="Settle the return"
+                        trigger="Settle the return"
+                        triggerClassName={buttonClass()}
+                        hidden={{ order_id: order.id, return_id: escalatedReturn.id }}
+                        confirmNote={`Completes the return and refunds the buyer the amount you enter. The return asked for ${formatPrice(Math.max(0, (escalatedReturn.refund_amount_cents ?? 0) - escalatedReturn.label_deduction_cents))}.`}
+                        fields={[
+                          { kind: "amount", label: `Amount the buyer is owed (${order.currency})` },
+                          { kind: "reason" },
+                        ]}
+                        submitLabel="Settle and refund"
+                      />
+                    }
+                  />
+                  <SettingRow
+                    className="px-0"
+                    title="Decide for the seller"
+                    value="Rejects the return with no refund. Both parties are told."
+                    control={
+                      <ActionDialog
+                        action={adminRejectReturn}
+                        title="Decide for the seller"
+                        trigger="Decide for the seller"
+                        triggerClassName={buttonClass()}
+                        hidden={{ order_id: order.id, return_id: escalatedReturn.id }}
+                        confirmNote="Rejects the return with no refund. Both parties are told."
+                        fields={[{ kind: "reason" }]}
+                        submitLabel="Reject the return"
+                      />
+                    }
+                  />
+                </>
+              ) : null}
               {reopenUnknown && (
                 <SettingRow
                   className="px-0"

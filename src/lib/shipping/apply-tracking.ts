@@ -1,12 +1,18 @@
 import "server-only";
 
 import { canTransition, SHIPMENT_TRANSITIONS } from "@/lib/domain/states";
-import { SELLER_INSPECT_HOURS } from "@/lib/domain/return-policy";
+import { returnDeliveryVerdict } from "@/lib/domain/return-policy";
+import { sendAdminAlert } from "@/lib/admin/alerts";
 import { reportError } from "@/lib/monitoring";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import type { Shipment, ShipmentStatus } from "@/lib/database.types";
 import type { TrackingState, TrackingSummary } from "./types";
-import { deliveryEvidence, evaluateDeliveryProof } from "./delivery-proof";
+import {
+  deliveryEvidence,
+  evaluateDeliveryProof,
+  matchReturnDestination,
+  type ReturnDestination,
+} from "./delivery-proof";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -248,15 +254,16 @@ export async function applyTrackingSummary(
   }
 
   // Return legs never touch order status — they advance the RMA (0055):
-  // first movement = the buyer shipped; delivery starts the seller's
-  // 48-hour inspection clock, stamped once onto the row.
+  // first movement = the buyer shipped; a delivery the tracking leads up to
+  // starts the seller's 48-hour inspection clock, stamped once onto the row
+  // (one it doesn't goes to staff review, Round 9).
   if (currentShipment.direction === "return" && currentShipment.return_id) {
     if (["in_transit", "out_for_delivery"].includes(currentShipment.status)) {
       await markReturnInTransit(admin, currentShipment.return_id);
     } else if (currentShipment.status === "delivered") {
       // The in_transit hop may never have been seen (final-scan-only carriers).
       await markReturnInTransit(admin, currentShipment.return_id);
-      await markReturnDelivered(admin, currentShipment.return_id, summary);
+      await markReturnDelivered(admin, currentShipment.return_id, currentShipment.id, summary);
     }
   }
 
@@ -337,6 +344,11 @@ export async function recordDeliveryProof(
   return recorded.verdict;
 }
 
+/** A return that is over without going through tracking: a full refund
+ *  cancelled it, support decided it for the seller, or it expired. Later scans
+ *  for its parcel change nothing and are done, never retried (Round 9). */
+const FINISHED_RETURN = ["cancelled", "rejected", "expired"];
+
 async function readReturnStatus(admin: Admin, returnId: string): Promise<string> {
   const { data, error } = await admin
     .from("returns")
@@ -358,50 +370,121 @@ async function markReturnInTransit(admin: Admin, returnId: string): Promise<bool
   if (error) persistenceFailure("return in-transit update failed", { returnId, error });
   if (data) return true;
   const status = await readReturnStatus(admin, returnId);
-  if (!["in_transit", "delivered", "received", "completed", "escalated"].includes(status)) {
+  if (![...FINISHED_RETURN, "in_transit", "delivered", "received", "completed", "escalated"].includes(status)) {
     persistenceFailure("return in-transit update affected no row", { returnId, status });
   }
   return false;
 }
 
+/** Where a return was authorized to go (kept on the return), and whether
+ *  this parcel travels on a label DRVN issued for it
+ *  (return_delivery_destination, 20261222010000). */
+async function returnDestination(
+  admin: Admin,
+  returnId: string,
+  shipmentId: string
+): Promise<ReturnDestination & { drvnLabel: boolean }> {
+  const { data, error } = await admin.rpc("return_delivery_destination", { p_return: returnId, p_shipment: shipmentId });
+  if (error) persistenceFailure("return destination could not be read", { returnId, error });
+  const row = (data ?? {}) as {
+    postal_code?: string | null;
+    city?: string | null;
+    state?: string | null;
+    country?: string | null;
+    drvn_label?: boolean;
+  };
+  return {
+    postalCode: row.postal_code ?? null,
+    city: row.city ?? null,
+    state: row.state ?? null,
+    country: row.country ?? null,
+    drvnLabel: row.drvn_label === true,
+  };
+}
+
 async function markReturnDelivered(
   admin: Admin,
   returnId: string,
+  shipmentId: string,
   summary: TrackingSummary
 ): Promise<boolean> {
-  const deliveredAt = summary.deliveredAt ??
-    summary.events.find((event) => event.state === "delivered")?.occurredAt ??
-    new Date().toISOString();
-  const deliveredTime = new Date(deliveredAt).getTime();
-  const sellerRespondBy = new Date(
-    (Number.isFinite(deliveredTime) ? deliveredTime : Date.now()) +
-      SELLER_INSPECT_HOURS * 3_600_000
-  ).toISOString();
-  const { data, error } = await admin
+  const { data: ret, error: readError } = await admin
     .from("returns")
-    .update({
-      status: "delivered",
-      delivered_at: deliveredAt,
-      seller_respond_by: sellerRespondBy,
-    })
+    .select("order_id, status, created_at")
     .eq("id", returnId)
-    .eq("status", "in_transit")
-    .select("id")
     .maybeSingle();
-  if (error) persistenceFailure("return delivered update failed", { returnId, error });
-  if (data) return true;
-  const status = await readReturnStatus(admin, returnId);
-  if (
-    ![
-      "delivered",
-      "received",
-      "completed",
-      "escalated",
-    ].includes(status)
-  ) {
+  if (readError || !ret) persistenceFailure("return could not be read for delivery", { returnId, error: readError });
+
+  let status: string = ret.status;
+  if (status === "in_transit") {
+    // Round 9: only a delivery tied to this return (delivered where it was to
+    // go, or on DRVN's own label for it) that its tracking leads up to starts
+    // the seller's inspection clock, and from now, when DRVN learned of it.
+    const destination = await returnDestination(admin, returnId, shipmentId);
+    const verdict = returnDeliveryVerdict({
+      openedAt: ret.created_at,
+      deliveredAt: summary.deliveredAt ?? summary.events.find((event) => event.state === "delivered")?.occurredAt ?? null,
+      events: summary.events,
+      now: new Date(),
+      destination: matchReturnDestination(summary, destination),
+      onDrvnLabel: destination.drvnLabel,
+    });
+    if (!verdict.verified) {
+      await sendReturnDeliveryToReview(admin, returnId, ret.order_id);
+      return false;
+    }
+    const { data, error } = await admin
+      .from("returns")
+      .update({
+        status: "delivered",
+        delivered_at: verdict.deliveredAt,
+        seller_respond_by: verdict.sellerRespondBy,
+      })
+      .eq("id", returnId)
+      .eq("status", "in_transit")
+      .select("id")
+      .maybeSingle();
+    if (error) persistenceFailure("return delivered update failed", { returnId, error });
+    if (data) return true;
+    status = await readReturnStatus(admin, returnId);
+  }
+  if (![...FINISHED_RETURN, "delivered", "received", "completed", "escalated"].includes(status)) {
     persistenceFailure("return delivered update affected no row", { returnId, status });
   }
   return false;
+}
+
+/**
+ * A carrier "delivered" that can't be tied to this return (Round 9): the
+ * return stays in transit, so no inspection clock runs and nothing refunds
+ * on its own; staff are asked to look, and the seller can still confirm
+ * receipt by hand. The case lands in the order's ops case, as a seller's
+ * return problem does (open_return_review_case: a case staff have taken
+ * stays theirs). A case that can't be written fails the update, so the
+ * tracking is applied again; the alert is sent once per return. A return
+ * that is no longer in transit by the time the case would open is left as
+ * it is (review five).
+ */
+async function sendReturnDeliveryToReview(admin: Admin, returnId: string, orderId: string): Promise<void> {
+  const { data, error } = await admin.rpc("open_return_review_case", {
+    p_return: returnId,
+    p_summary: "Return delivery to check: the carrier says delivered, but it can't be tied to this return's parcel.",
+    p_escalate: false,
+  });
+  const answer = data as { ok?: boolean; skipped?: boolean } | null;
+  if (error || !answer?.ok) {
+    persistenceFailure("return review case could not be opened", { returnId, orderId, error });
+  }
+  // The return moved on or finished since this scan read it in transit
+  // (checked under its lock): nothing to look at, and nothing reopened.
+  if (answer.skipped) return;
+  await sendAdminAlert({
+    kind: "return_delivery_unverified",
+    title: "A return's delivery needs checking before it counts",
+    detail: "The carrier reported the return parcel delivered, but it can't be tied to this return: no destination matching, by postcode, the address the return was authorized for, and no DRVN label, or no movement after the return was opened. The return stays in transit until the seller confirms receipt or staff decide.",
+    orderId,
+    dedupKey: `return_delivery_unverified:${returnId}`,
+  });
 }
 
 /**

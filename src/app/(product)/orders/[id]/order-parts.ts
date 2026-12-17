@@ -31,3 +31,20 @@ export function shopReturnState(input: {
   if (input.unread) return "unknown";
   return input.deadline && input.nowMs < input.deadline.getTime() ? "open" : "none";
 }
+
+/**
+ * Whether the seller can ask for the part back (Round 9): the database's own
+ * answer (protection_return_state), the rule create_protection_return
+ * applies, so the page never offers a return the action refuses. "refunding"
+ * says why not; a case with no part to send back, or nothing left to refund,
+ * shows nothing; an answer that couldn't be read says so rather than leaving
+ * a gap.
+ */
+export type SellerReturnState = "form" | "refunding" | "unknown" | "none";
+
+export function sellerReturnState(answer: string | null): SellerReturnState {
+  if (answer === null) return "unknown";
+  if (answer === "form") return "form";
+  if (answer === "refunding") return "refunding";
+  return "none";
+}

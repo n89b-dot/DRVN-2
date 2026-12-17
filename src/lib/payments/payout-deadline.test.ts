@@ -15,8 +15,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   refundOrder: vi.fn(),
   reportError: vi.fn(),
+  payableNow: vi.fn(),
 }));
 vi.mock("./refunds", () => ({ refundOrder: mocks.refundOrder }));
+vi.mock("./connect-refresh", () => ({ sellerPayableNow: mocks.payableNow }));
 vi.mock("@/lib/monitoring", () => ({ reportError: mocks.reportError }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
 
@@ -24,10 +26,15 @@ import { payoutDeadlineRequestKey, processPayoutDeadlines } from "./payout-deadl
 
 type Rpc = { data: unknown; error: unknown };
 
-function adminFor(claim: unknown, settle: (order: string) => Rpc = () => ({ data: { complete: true }, error: null })) {
+function adminFor(
+  claim: unknown,
+  settle: (order: string) => Rpc = () => ({ data: { complete: true }, error: null }),
+  release: Record<string, unknown> = { released: true }
+) {
   const rpc = vi.fn(async (name: string, args: Record<string, unknown>) => {
     if (name === "claim_payout_deadline_cancellations") return { data: claim, error: null };
     if (name === "settle_payout_deadline_cancellation") return settle(args.p_order as string);
+    if (name === "release_payout_deadline_claim") return { data: release, error: null };
     // #116: the pass ends by raising the day 3/7/12 payout-setup reminders.
     if (name === "raise_payout_setup_reminders" || name === "raise_dispatch_reminders") return { data: 0, error: null };
     throw new Error(`unexpected rpc ${name}`);
@@ -40,6 +47,64 @@ const ORDER = "11111111-1111-4111-8111-111111111111";
 beforeEach(() => {
   mocks.refundOrder.mockReset();
   mocks.reportError.mockReset();
+  // Stripe, read again, still says payouts are off: the deadline stands.
+  mocks.payableNow.mockReset().mockResolvedValue(false);
+});
+
+describe("the deadline reads the seller's account again before cancelling (Round 9, 6)", () => {
+  it("lets the sale go, refunding nothing, when Stripe now says the seller is payable", async () => {
+    mocks.payableNow.mockResolvedValue(true);
+    const admin = adminFor({ orders: [{ order_id: ORDER, status: "paid" }] });
+
+    const summary = await processPayoutDeadlines(admin as never);
+
+    expect(mocks.payableNow).toHaveBeenCalledWith(admin, ORDER);
+    expect(mocks.refundOrder).not.toHaveBeenCalled();
+    expect(admin.rpc).toHaveBeenCalledWith("release_payout_deadline_claim", { p_order: ORDER });
+    expect(summary).toMatchObject({ released: 1, refunded: 0, failed: 0 });
+  });
+
+  it.each(["not_payable", "not_paid", "no_open_claim"])(
+    "cancels nothing when Stripe says payable, whatever the release answers (%s) (Round 9, A2 6)",
+    async (reason) => {
+      mocks.payableNow.mockResolvedValue(true);
+      const admin = adminFor({ orders: [{ order_id: ORDER, status: "paid" }] }, undefined, { released: false, reason });
+
+      const summary = await processPayoutDeadlines(admin as never);
+
+      expect(mocks.refundOrder).not.toHaveBeenCalled();
+      expect(summary).toMatchObject({ retrying: 1, refunded: 0, released: 0, failed: 0 });
+    }
+  );
+
+  it.each(["refund_in_flight", "refund_made"])(
+    "goes on with a deadline refund already under way (%s), although Stripe says payable",
+    async (reason) => {
+      mocks.payableNow.mockResolvedValue(true);
+      mocks.refundOrder.mockResolvedValue({ ok: true });
+      const admin = adminFor({ orders: [{ order_id: ORDER, status: "paid" }] }, undefined, { released: false, reason });
+
+      await processPayoutDeadlines(admin as never);
+
+      expect(mocks.refundOrder).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  it("cancels nothing when the account can't be read, and tries again later", async () => {
+    mocks.payableNow.mockResolvedValue(null);
+    const admin = adminFor({ orders: [{ order_id: ORDER, status: "paid" }] });
+
+    const summary = await processPayoutDeadlines(admin as never);
+
+    expect(mocks.refundOrder).not.toHaveBeenCalled();
+    expect(summary).toMatchObject({ retrying: 1, refunded: 0, released: 0 });
+  });
+
+  it("needs no read for an order already refunded", async () => {
+    const admin = adminFor({ orders: [{ order_id: ORDER, status: "refunded" }] });
+    await processPayoutDeadlines(admin as never);
+    expect(mocks.payableNow).not.toHaveBeenCalled();
+  });
 });
 
 describe("payout deadline pass (N244)", () => {
@@ -61,7 +126,7 @@ describe("payout deadline pass (N244)", () => {
     expect(input.amountCents).toBeUndefined();
     expect(input.requestKey).toBeUndefined();
     expect(admin.rpc).toHaveBeenCalledWith("settle_payout_deadline_cancellation", { p_order: ORDER });
-    expect(summary).toEqual({ restricted: 1, paused: 2, claimed: 1, refunded: 1, retrying: 0, failed: 0 });
+    expect(summary).toEqual({ restricted: 1, paused: 2, claimed: 1, refunded: 1, released: 0, retrying: 0, failed: 0 });
   });
 
   it("never starts a second refund: a retry uses the same request key, and a refunded order is only settled", async () => {
@@ -122,7 +187,7 @@ describe("payout deadline pass (N244)", () => {
   it("does nothing when nothing is due (stub payments, or no day-14 sales)", async () => {
     const admin = adminFor({ restricted: 0, paused: 0, claimed: 0, orders: [] });
     await expect(processPayoutDeadlines(admin as never)).resolves.toEqual({
-      restricted: 0, paused: 0, claimed: 0, refunded: 0, retrying: 0, failed: 0,
+      restricted: 0, paused: 0, claimed: 0, refunded: 0, released: 0, retrying: 0, failed: 0,
     });
     expect(mocks.refundOrder).not.toHaveBeenCalled();
   });

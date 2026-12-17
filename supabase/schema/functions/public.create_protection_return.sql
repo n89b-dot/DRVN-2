@@ -14,6 +14,7 @@ declare
   existing_return uuid;
   new_return uuid;
   stamped_at timestamptz:=now();
+  refusal text;
 begin
   if p_order is null or p_seller is null or p_ship_days is null or p_ship_days<1 or p_ship_days>30 then
     raise exception 'Invalid protection return request';
@@ -46,7 +47,19 @@ begin
   if found then
     return jsonb_build_object('ok',true,'return_id',existing_return,'order_id',o.id,'replayed',true);
   end if;
-  if o.status<>'disputed' then raise exception 'Protection return requires an open dispute'; end if;
+  -- 20261222040000: the one rule the order page shows too
+  -- (private.protection_return_refusal, public.protection_return_state).
+  refusal:=private.protection_return_refusal(o.id);
+  if refusal='not_disputed' then raise exception 'Protection return requires an open dispute'; end if;
+  if refusal is not null then
+    return jsonb_build_object('ok',false,'code',refusal,'order_id',o.id,'error',case refusal
+      when 'not_sent' then 'A return needs a part the buyer received.'
+      when 'refunding' then 'A refund on this order is already on its way.'
+      when 'nothing_left' then 'Nothing is left to refund on this order.'
+      else 'A return can''t be opened on this order.' end);
+  end if;
+  -- Never more than is left to refund (20261222000000).
+  entitlement:=least(entitlement,private.order_refundable_cents(o.id));
 
   delete from public.returns r where r.order_id=o.id and r.return_type='protection'
     and r.status in ('requested','approved','awaiting_shipment')

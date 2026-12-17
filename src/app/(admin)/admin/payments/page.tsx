@@ -3,6 +3,7 @@ import { waitingAfterFirst } from "../waiting";
 import {
   adminCancelCarryPayout,
   adminReplayWebhookEvent,
+  adminReleaseUncreatedPayment,
   adminReplaceFailedRefund,
   adminResolveRecovery,
   adminRetryDisputeRecovery,
@@ -201,6 +202,21 @@ export default async function AdminPaymentsPage({
                     ]}
                     submitLabel="Issue replacement refund"
                   />}
+                  {r.status === "open" && r.paymentRequest && (
+                    // Round 9: a checkout whose payment was never created.
+                    // Only staff's check in Stripe can say so; an empty
+                    // search alone never releases it.
+                    <ActionDialog
+                      action={adminReleaseUncreatedPayment}
+                      cannotUndo
+                      title="Nothing was charged: release the checkout"
+                      trigger="Release checkout"
+                      hidden={{ recovery_id: r.id }}
+                      confirmNote={`Search Stripe's payments for metadata correlation_id ${r.paymentRequest.correlationId} (checkout began ${dayTimeSaid(r.paymentRequest.createdAt)}, ${r.paymentRequest.totalCents != null ? formatPrice(r.paymentRequest.totalCents) : "amount unknown"}, ${r.paymentRequest.orderCount === 1 ? "1 order" : `${r.paymentRequest.orderCount} orders`}). Only if there is no payment: this refuses the checkout, puts its parts back on sale and closes this case. It can't be done until 24 hours after the checkout began, and never for a checkout Stripe has a payment for.`}
+                      fields={[{ kind: "reason", name: "note", label: "What you checked in Stripe" }]}
+                      submitLabel="Release checkout"
+                    />
+                  )}
                   {r.recovery_key?.startsWith("stripe:dispute:") ? (
                     // #108: a chargeback held for review closes through its
                     // journal, or the seller's payout stays frozen.
@@ -213,7 +229,10 @@ export default async function AdminPaymentsPage({
                       fields={[{ kind: "reason", placeholder: "e.g. The payment record was corrected" }]}
                       submitLabel="Retry"
                     />
-                  ) : (
+                  ) : r.paymentRequest ? null : (
+                  // A checkout's case whose payment request is unresolved
+                  // closes only by releasing it (above) or once its payment
+                  // is found; the database refuses any other close.
                   <ActionDialog
                     action={adminResolveRecovery}
                     cannotUndo

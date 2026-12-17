@@ -20,6 +20,7 @@ alter table public.payment_requests add constraint payment_requests_provider_ref
 alter table public.payment_requests add constraint payment_requests_rejected_has_no_reference CHECK (provider_rejected_at IS NULL OR provider_reference IS NULL);
 
 -- Indexes
+CREATE INDEX payment_requests_correlation_id ON public.payment_requests USING btree (correlation_id);
 CREATE INDEX payment_requests_order_ids ON public.payment_requests USING gin (((request -> 'orderIds'::text)));
 CREATE INDEX payment_requests_unmapped_due ON public.payment_requests USING btree (next_reconcile_at) WHERE (provider_reference IS NULL);
 

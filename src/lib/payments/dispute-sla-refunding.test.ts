@@ -24,12 +24,11 @@ import { processDisputeSla } from "./dispute-sla";
 type Operations = { data: { request_key: string | null }[] | null; error: unknown };
 
 /**
- * orders: the day-4 breach list (empty), then the day-10 stale list.
+ * orders: the day-4 breach list (empty); dispute_sla_due: the day-10 list.
  * refund_operations: the order's unsettled refunds, through the real
  * unsettledRefundKeys.
  */
 function fakeAdmin(stale: unknown[], operations: Operations) {
-  let ordersRead = 0;
   const operationReads: unknown[][] = [];
   const from = vi.fn((table: string) => {
     const filters: unknown[][] = [];
@@ -51,16 +50,17 @@ function fakeAdmin(stale: unknown[], operations: Operations) {
         operationReads.push(filters);
         return operations;
       }
-      return { data: ordersRead++ === 0 ? [] : stale, error: null };
+      return { data: [], error: null };
     };
     builder.throwOnError = vi.fn(settle);
     builder.then = (resolve: (v: unknown) => unknown, reject: (r: unknown) => unknown) => settle().then(resolve, reject);
     return builder;
   });
-  return { from, rpc: vi.fn(async () => ({ data: false, error: null })), operationReads };
+  const rpc = vi.fn(async (name: string) => (name === "dispute_sla_due" ? { data: stale, error: null } : { data: false, error: null }));
+  return { from, rpc, operationReads };
 }
 
-const ignored = { id: "order-1", dispute_category: "counterfeit", refund_offer_cents: null };
+const ignored = { id: "order-1", dispute_category: "counterfeit", disputed_at: "2026-12-01T00:00:00Z", refund_offer_cents: null };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -93,20 +93,12 @@ describe("the day-10 sweep and refunds already on their way", () => {
     expect(mocks.sendAdminAlert).not.toHaveBeenCalled();
   });
 
-  it("a claimed offer with no refund started: one admin alert, and no refund", async () => {
+  it("a claimed offer with no refund started is left to the dispute clocks, which start it again (Round 9, fix 8)", async () => {
     const admin = fakeAdmin([{ ...ignored, refund_offer_cents: 5000 }], { data: [], error: null });
     await expect(processDisputeSla(admin as never)).resolves.toMatchObject({ autoRefunded: 0, failed: 0 });
+    // Never the day-10 refund of "the rest", and no alert that only reports it.
     expect(mocks.refundOrder).not.toHaveBeenCalled();
-    expect(mocks.sendAdminAlert).toHaveBeenCalledTimes(1);
-    expect(mocks.sendAdminAlert).toHaveBeenCalledWith(
-      expect.objectContaining({
-        kind: "accepted_refund_not_started",
-        title: "An accepted refund never started",
-        orderId: "order-1",
-        amountCents: 5000,
-        dedupKey: "accepted_refund_not_started:order-1",
-      })
-    );
+    expect(mocks.sendAdminAlert).not.toHaveBeenCalled();
   });
 
   it("still refunds a plain ignored dispute", async () => {

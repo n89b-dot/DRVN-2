@@ -31,6 +31,7 @@ export type AdminAlert = {
     | "accepted_refund_not_started"
     | "recovery_case_opened"
     | "transfer_stuck"
+    | "return_delivery_unverified"
     | "media_cleanup_stuck"
     | "copyright_notice"
     | "order_email_provider"

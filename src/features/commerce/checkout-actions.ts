@@ -931,10 +931,7 @@ export async function checkoutCart(
     // here, so a post that skips the box creates nothing.
     if (!ageConfirmedIn(formData)) return { error: AGE_CONFIRMATION_REQUIRED };
 
-    const { buyer, error: buyerError } = await resolveGuestBuyer(
-      email,
-      shipping?.name ?? null
-    );
+    const { buyer, error: buyerError } = await resolveGuestBuyer(email);
     if (buyerError || !buyer) return { error: buyerError ?? "We couldn't set up your order." };
 
     buyerId = buyer.id;
@@ -943,17 +940,9 @@ export async function checkoutCart(
       return { error: "We couldn't start that purchase. Nothing was charged." };
     }
 
-    // A brand-new account has no display name, so the seller would see
-    // "DRVN member" against an order that has a real name on the parcel.
-    // Only ever set on an account this checkout created — never overwrite a
-    // registered member's own name.
-    if (buyer.created && shipping?.name) {
-      await createAdminClient()
-        .from("profiles")
-        .update({ display_name: shipping.name })
-        .eq("id", buyer.id)
-        .is("display_name", null);
-    }
+    // The delivery name never becomes the account's name: the order is
+    // labelled "Guest buyer", and the seller of a paid order reads the name
+    // with the rest of the delivery details (Round 9).
   }
 
   // Carried on the form so a double-submitted checkout replays the first

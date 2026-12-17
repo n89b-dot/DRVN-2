@@ -4598,6 +4598,7 @@ export type Database = {
           region: string | null
           store_note: string | null
           stripe_account_id: string | null
+          stripe_account_read_at: string | null
           stripe_customer_id: string | null
           suspended_at: string | null
           suspended_reason: string | null
@@ -4627,6 +4628,7 @@ export type Database = {
           region?: string | null
           store_note?: string | null
           stripe_account_id?: string | null
+          stripe_account_read_at?: string | null
           stripe_customer_id?: string | null
           suspended_at?: string | null
           suspended_reason?: string | null
@@ -4656,6 +4658,7 @@ export type Database = {
           region?: string | null
           store_note?: string | null
           stripe_account_id?: string | null
+          stripe_account_read_at?: string | null
           stripe_customer_id?: string | null
           suspended_at?: string | null
           suspended_reason?: string | null
@@ -4816,6 +4819,7 @@ export type Database = {
           attempts: number
           created_at: string
           currency: string
+          dispute_opened_at: string | null
           dispute_outcome: string | null
           effects_completed_at: string | null
           external: boolean
@@ -4863,6 +4867,7 @@ export type Database = {
           attempts?: number
           created_at?: string
           currency: string
+          dispute_opened_at?: string | null
           dispute_outcome?: string | null
           effects_completed_at?: string | null
           external?: boolean
@@ -4910,6 +4915,7 @@ export type Database = {
           attempts?: number
           created_at?: string
           currency?: string
+          dispute_opened_at?: string | null
           dispute_outcome?: string | null
           effects_completed_at?: string | null
           external?: boolean
@@ -5290,6 +5296,11 @@ export type Database = {
           completed_at: string | null
           created_at: string
           delivered_at: string | null
+          destination_city: string | null
+          destination_country: string | null
+          destination_postal_code: string | null
+          destination_set_at: string | null
+          destination_state: string | null
           id: string
           label_deduction_cents: number
           order_id: string
@@ -5312,6 +5323,11 @@ export type Database = {
           completed_at?: string | null
           created_at?: string
           delivered_at?: string | null
+          destination_city?: string | null
+          destination_country?: string | null
+          destination_postal_code?: string | null
+          destination_set_at?: string | null
+          destination_state?: string | null
           id?: string
           label_deduction_cents?: number
           order_id: string
@@ -5334,6 +5350,11 @@ export type Database = {
           completed_at?: string | null
           created_at?: string
           delivered_at?: string | null
+          destination_city?: string | null
+          destination_country?: string | null
+          destination_postal_code?: string | null
+          destination_set_at?: string | null
+          destination_state?: string | null
           id?: string
           label_deduction_cents?: number
           order_id?: string
@@ -7047,6 +7068,18 @@ export type Database = {
         Args: { p_actor: string; p_reason: string; p_target: string }
         Returns: string
       }
+      begin_dispute_sla_refund: {
+        Args: {
+          p_actor_role: string
+          p_after_days: number
+          p_disputed_at: string
+          p_order: string
+          p_payment_reference: string
+          p_reason: string
+          p_requested_by: string
+        }
+        Returns: Json
+      }
       begin_not_received_refund: {
         Args: {
           p_actor_role: string
@@ -7177,6 +7210,20 @@ export type Database = {
         Args: { p_bucket: string; p_path: string }
         Returns: Json
       }
+      claim_refund_offer: {
+        Args: {
+          p_actor_role: string
+          p_buyer: string
+          p_cents: number
+          p_offered_at: string
+          p_order: string
+          p_payment_reference: string
+          p_reason: string
+          p_request_key: string
+          p_requested_by: string
+        }
+        Returns: Json
+      }
       claim_refund_replacement_provider: {
         Args: { p_operation: string }
         Returns: string
@@ -7286,6 +7333,12 @@ export type Database = {
         }
       }
       claim_unmapped_payment_requests: { Args: never; Returns: Json }
+      claimed_refund_offers_due: {
+        Args: { p_limit?: number }
+        Returns: {
+          order_id: string
+        }[]
+      }
       complete_listing_creation: {
         Args: { p_listing: string; p_payload_hash: string; p_request: string }
         Returns: boolean
@@ -7402,6 +7455,15 @@ export type Database = {
       discard_listing_creation: {
         Args: { p_payload_hash: string; p_request: string }
         Returns: boolean
+      }
+      dispute_sla_due: {
+        Args: { p_cutoff: string; p_limit?: number }
+        Returns: {
+          dispute_category: string
+          disputed_at: string
+          id: string
+          refund_offer_cents: number
+        }[]
       }
       edit_car_gallery: {
         Args: { p_car: string; p_operation: string; p_payload: Json }
@@ -8152,6 +8214,10 @@ export type Database = {
         }
         Returns: Json
       }
+      open_return_review_case: {
+        Args: { p_escalate?: boolean; p_return: string; p_summary: string }
+        Returns: Json
+      }
       open_seller_carry_payouts: {
         Args: { p_limit?: number; p_quiet_hours?: number }
         Returns: number
@@ -8336,6 +8402,7 @@ export type Database = {
       profile_is_visible: { Args: { p_id: string }; Returns: boolean }
       profile_sales_count: { Args: { p_profile: string }; Returns: number }
       profile_shares_deal_with_me: { Args: { p_id: string }; Returns: boolean }
+      protection_return_state: { Args: { p_order: string }; Returns: string }
       prune_listing_edit_requests: { Args: never; Returns: number }
       prune_rate_limits: { Args: never; Returns: undefined }
       public_photo_copies_claim: {
@@ -8589,6 +8656,10 @@ export type Database = {
         Args: { p_bucket: string; p_path: string; p_token: string }
         Returns: boolean
       }
+      release_payout_deadline_claim: {
+        Args: { p_order: string }
+        Returns: Json
+      }
       release_refused_admin_refund: {
         Args: { p_actor: string; p_detail: string; p_operation: string }
         Returns: Json
@@ -8674,6 +8745,20 @@ export type Database = {
           p_seller: string
           p_ship_days?: number
         }
+        Returns: Json
+      }
+      resume_claimed_refund_offer: {
+        Args: {
+          p_actor_role: string
+          p_order: string
+          p_payment_reference: string
+          p_reason: string
+          p_requested_by: string
+        }
+        Returns: Json
+      }
+      return_delivery_destination: {
+        Args: { p_return: string; p_shipment: string }
         Returns: Json
       }
       save_listing_creation: {
@@ -8935,6 +9020,16 @@ export type Database = {
         }[]
       }
       storage_reference_report: { Args: { p_sample?: number }; Returns: Json }
+      store_connect_account_read: {
+        Args: {
+          p_account: string
+          p_details_submitted: boolean
+          p_payouts_enabled: boolean
+          p_read_at: string
+          p_requirements_due: boolean
+        }
+        Returns: Json
+      }
       suggested_sellers: {
         Args: { p_limit?: number; p_viewer: string }
         Returns: {

@@ -10,7 +10,7 @@ describe("console Settings names every job and alert (7.3a)", () => {
   });
 
   it("lists all nine alert triggers, not five", () => {
-    expect(ALERT_TRIGGERS).toHaveLength(10);
+    expect(ALERT_TRIGGERS).toHaveLength(11);
     expect(new Set(ALERT_TRIGGERS).size).toBe(ALERT_TRIGGERS.length);
   });
 });

@@ -187,6 +187,15 @@ describe("a dispute's top says whose move it is (7.1c review)", () => {
     expect(seller.action).toBeUndefined();
   });
 
+  it("an accepted offer being refunded wins over escalated: no seller offer, nothing to accept (Round 9, 4)", () => {
+    const accepted = { status: "disputed" as const, dispute_escalated_at: iso(-1), refund_offer_cents: 2000, refund_offered_at: null };
+    const seller = orderTop(input(accepted, { isSeller: true }));
+    expect(seller.lead).toBe("The buyer accepted your $20 refund.");
+    expect(seller.action).toBeUndefined();
+    expect(seller.quiet).toBeUndefined();
+    expect(orderTop(input(accepted)).lead).toBe("Your $20 refund is being made.");
+  });
+
   it("escalated wins over a standing offer: the buyer's Accept is grey", () => {
     const top = orderTop(input({ ...offer, dispute_escalated_at: iso(-1) }, { liveOffer: true }));
     expect(top).toMatchObject({ lead: "DRVN support is deciding.", quiet: ["accept_refund"] });
@@ -205,8 +214,9 @@ describe("a dispute's top says whose move it is (7.1c review)", () => {
     expect(seller.lead).toBe("Return agreed.");
     expect(seller.rest).toMatch(/^Waiting on the buyer to send it back/);
     expect(seller.when).toBeUndefined();
-    // Offer a refund stays, grey, while the part is on its way back.
-    expect(seller.quiet).toEqual(["return_jump", "offer_refund"]);
+    // No refund offer while the part is on its way back (Round 9, 3): the
+    // return's own refund settles the case.
+    expect(seller.quiet).toEqual(["return_jump"]);
     expect(seller.action).toBeUndefined();
   });
 
@@ -224,7 +234,8 @@ describe("a dispute's top says whose move it is (7.1c review)", () => {
     expect(orderTop(input({ ...offer, dispute_escalated_at: iso(-1) }, { liveOffer: true, activeReturn: ret })).lead).toBe("DRVN support is deciding.");
     const returning = orderTop(input(offer, { liveOffer: true, activeReturn: ret }));
     expect(returning.lead).toBe("The part is on its way back.");
-    expect(returning.quiet).toEqual(["return_jump", "accept_refund"]);
+    // An offer made before the return can't be accepted while it runs.
+    expect(returning.quiet).toEqual(["return_jump"]);
   });
 });
 

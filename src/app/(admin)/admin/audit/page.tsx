@@ -32,6 +32,7 @@ export const dynamic = "force-dynamic";
 const SUBJECT_TYPES: AdminAuditSubjectType[] = [
   "order",
   "dispute",
+  "return",
   "listing",
   "user",
   "report",

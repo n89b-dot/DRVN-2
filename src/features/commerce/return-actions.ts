@@ -56,6 +56,9 @@ async function loadReturnForParty(
   return { ret, order };
 }
 
+const REFUND_ON_ITS_WAY =
+  "A refund on this order is already on its way, so the part can't be asked back as well. If it doesn't cover the case, ask DRVN to step in.";
+
 /**
  * Seller resolution: authorize a return-for-refund on a disputed order
  * (§25). Creates an approved, awaiting-shipment RMA over the selected items
@@ -104,7 +107,24 @@ export async function proposeReturn(
     p_item_ids: selected.map((item) => item.id),
     p_ship_days: RETURN_SHIP_DAYS,
   });
-  const result = data as { ok?: boolean; return_id?: string; replayed?: boolean } | null;
+  const result = data as { ok?: boolean; code?: string; return_id?: string; replayed?: boolean } | null;
+  // The database refuses a return on a part the buyer never received: one
+  // never dispatched, or a case saying it never arrived.
+  if (!createError && result?.code === "not_sent") {
+    return {
+      error:
+        "A return is only for a part the buyer received. This one wasn't sent, or the buyer says it never arrived.",
+    };
+  }
+  // Nor while the order's money is already going back: a refund on its way,
+  // or an accepted offer waiting to start. A return would be a second refund.
+  if (!createError && result?.code === "refunding") {
+    return { error: REFUND_ON_ITS_WAY };
+  }
+  // Nor when the order has been refunded in full already.
+  if (!createError && result?.code === "nothing_left") {
+    return { error: "This order has been refunded in full, so a return has nothing left to refund." };
+  }
   if (createError || !result?.ok || !result.return_id) {
     reportError("[returns] propose failed", { orderId, createError });
     return { error: "Couldn't set up the return. Try again." };
@@ -354,23 +374,18 @@ export async function reportReturnProblem(
     return { error: "This return isn't at the inspection stage." };
   }
 
-  if (ret.status === "in_transit") {
-    // A failed step shows up below as nothing to escalate; this says why.
-    const { error: deliveredError } = await admin
-      .from("returns")
-      .update({ status: "delivered", delivered_at: new Date().toISOString() })
-      .eq("id", returnId)
-      .eq("status", "in_transit");
-    if (deliveredError) reportError("[returns] mark delivered before escalation failed", { returnId, deliveredError });
-  }
-  const { data: escalated, error: escalateError } = await admin
-    .from("returns")
-    .update({ status: "escalated" })
-    .eq("id", returnId)
-    .eq("status", "delivered")
-    .select("id");
-  if (escalateError) reportError("[returns] escalation failed", { returnId, escalateError });
-  if (!escalated?.length) return { error: "Couldn't escalate — refresh and try again." };
+  // The return escalates and the order's ops case (§29) opens in one step
+  // (open_return_review_case): a case staff have already taken stays theirs,
+  // and nothing is half-done if it fails.
+  const { data: review, error: reviewError } = await admin.rpc("open_return_review_case", {
+    p_return: returnId,
+    p_summary: `Return-condition dispute: ${note.slice(0, 140)}`,
+    p_escalate: true,
+  });
+  const opened = review as { ok?: boolean; code?: string } | null;
+  if (reviewError) reportError("[returns] escalation failed", { returnId, reviewError });
+  if (!reviewError && opened?.code === "not_inspecting") return { error: "This return isn't at the inspection stage." };
+  if (reviewError || !opened?.ok) return { error: "Couldn't escalate — refresh and try again." };
 
   // The escalation already holds the refund; the note is the reviewer's
   // evidence, so a lost one is reported and the seller asked to resend it.
@@ -379,21 +394,6 @@ export async function reportReturnProblem(
     .update({ inspection_status: "mismatch", inspection_note: note })
     .eq("return_id", returnId);
   if (noteError) reportError("[returns] inspection note write failed", { returnId, noteError });
-
-  // Route into the existing ops-case layer (§29) — reopen the order's
-  // dispute case rather than inventing a queue.
-  const { error: caseError } = await admin.from("ops_cases").upsert(
-    {
-      kind: "dispute",
-      order_id: order.id,
-      status: "open",
-      priority: "high",
-      summary: `Return-condition dispute: ${note.slice(0, 140)}`,
-      resolved_at: null,
-    },
-    { onConflict: "order_id" }
-  );
-  if (caseError) reportError("[returns] ops case upsert failed", { returnId, caseError });
 
   await postOrderEvent(
     admin,
