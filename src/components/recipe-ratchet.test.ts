@@ -145,8 +145,6 @@ const RECIPE_COMPONENT: Record<string, string> = {
   msgsplit__empty: "a piece from Tuner row 6.4 (Messages)",
   msgsplit__list: "a piece from Tuner row 6.4 (Messages)",
   msgsplit__pane: "a piece from Tuner row 6.4 (Messages)",
-  nextaction: "a piece from Tuner row 7.1 (Buying and orders)",
-  nextaction__what: "a piece from Tuner row 7.1 (Buying and orders)",
   ledger: "a piece from Tuner row 7.2 (My listings)",
   "ledger--expand": "a piece from Tuner row 7.2 (My listings)",
   ledger__acts: "a piece from Tuner row 7.2 (My listings)",

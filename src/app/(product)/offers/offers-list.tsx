@@ -335,8 +335,15 @@ export function OffersListPane({
                   flag={flag}
                   meta={
                     <>
-                      {data.role === "received" ? `${offer.name} offered` : `To ${offer.name}`} · {dateSaid(offer.createdAt)}
-                      {live && timeLeft(offer.expiresAt) && <> · {timeLeft(offer.expiresAt)}</>}
+                      {/* A date or a time left moves down whole, never split. */}
+                      {data.role === "received" ? `${offer.name} offered` : `To ${offer.name}`} ·{" "}
+                      <span className="whitespace-nowrap">{dateSaid(offer.createdAt)}</span>
+                      {live && timeLeft(offer.expiresAt) && (
+                        <>
+                          {" · "}
+                          <span className="whitespace-nowrap">{timeLeft(offer.expiresAt)}</span>
+                        </>
+                      )}
                     </>
                   }
                   status={<StatusChip status={offer.status} />}

@@ -1,19 +1,16 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
-import { OrderPipeline, StatusChip } from "@/components/commerce";
+import { StatusChip } from "@/components/commerce";
 
 const meta = {
   title: "Commerce/Order status",
-  component: OrderPipeline,
-} satisfies Meta<typeof OrderPipeline>;
+  component: StatusChip,
+} satisfies Meta<typeof StatusChip>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Paid: Story = { args: { status: "paid" } };
-export const Shipped: Story = { args: { status: "shipped" } };
-export const Delivered: Story = { args: { status: "delivered" } };
-export const Disputed: Story = { args: { status: "disputed" } };
-export const Refunded: Story = { args: { status: "refunded" } };
+export const Late: Story = { args: { status: "paid", late: true } };
 
 export const Chips: Story = {
   args: { status: "paid" },
