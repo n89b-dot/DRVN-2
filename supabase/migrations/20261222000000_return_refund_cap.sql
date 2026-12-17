@@ -2,7 +2,9 @@
 -- the order.
 --
 --   * begin_refund_operation: while a return is under way, staff can't make
---     a partial refund beside it (code 'return'); a full refund is made.
+--     a partial refund beside it (code 'return'); a full refund is made,
+--     measured against what has settled: while any refund on the order is
+--     still on its way, a staff refund waits (code 'refunding').
 --     What a return asks for at the end (a request from 'return:<id>') is
 --     cut to what is left to refund.
 --   * settle_refund_operation: a full refund closes any other return under
@@ -92,6 +94,13 @@ begin
   -- Staff make no partial refund beside a return under way: its refund
   -- comes through the return. A full refund is made, and closes the return
   -- when it settles (settle_refund_operation).
+  -- While a return is active, a staff refund waits for any refund on its
+  -- way: what is left is only known once that settles, and a refund still
+  -- in flight may yet fail (review five).
+  if p_actor_role = 'admin' and v_inflight > 0 and private.order_has_active_return(p_order_id) then
+    return jsonb_build_object('ok', false, 'code', 'refunding',
+      'error', 'A return is under way on this order and a refund is still being confirmed with the card provider. Wait until it settles, then refund the order in full if needed.');
+  end if;
   if p_actor_role = 'admin' and v_amount < v_remaining and private.order_has_active_return(p_order_id) then
     return jsonb_build_object('ok', false, 'code', 'return',
       'error', 'A return is under way on this order, and its refund comes through the return. Staff can refund the order in full instead, which closes the return.');

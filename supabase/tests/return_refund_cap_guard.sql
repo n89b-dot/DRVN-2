@@ -6,6 +6,8 @@
 --      protection and shop-policy returns alike. A shop-policy return isn't
 --      opened while a refund is on its way.
 --   3. What a return asks for at the end is cut to what is left.
+--   4. While a return is active, a staff refund waits for any refund on its
+--      way, and is measured against what has settled.
 begin;
 
 create function pg_temp.order_with_items(p_buyer uuid, p_seller uuid, p_status text) returns uuid language plpgsql as $$
@@ -109,6 +111,31 @@ begin
     'system', false, null, 'pi_' || replace(o::text, '-', ''));
   if not coalesce((r->>'ok')::boolean, false) or (r->>'amount_cents')::int <> 6000 then
     raise exception 'FAIL 3: a return''s refund at the end was not cut to what is left (6000): %', r;
+  end if;
+
+  -- 4. (review five, 5) A return's $80 refund is on its way: staff can't
+  --    refund the $20 beside it as if it were "the rest", nor anything,
+  --    until that refund settles; then they are measured against what has
+  --    settled.
+  o := pg_temp.order_with_items(buyer, seller, 'delivered');
+  insert into public.returns(order_id, requested_by, return_type, reason, responsibility, status, refund_amount_cents)
+  values (o, buyer, 'shop_policy', 'x', 'buyer', 'requested', 8000) returning id into ret;
+  perform set_config('session_replication_role', 'replica', true);
+  update public.returns set status = 'received' where id = ret;
+  perform set_config('session_replication_role', 'origin', true);
+  r := public.begin_request_refund_operation('return:' || ret, o, 8000, 'Shop-policy return received', 'return:' || ret,
+    'system', false, null, 'pi_' || replace(o::text, '-', ''));
+  op := (r->>'operation_id')::uuid;
+  r := public.begin_refund_operation(o, 2000, 'Admin refund: the rest', 'admin:x', 'admin', false, null, 'pi_' || replace(o::text, '-', ''));
+  if coalesce((r->>'ok')::boolean, false) or r->>'code' is distinct from 'refunding' then
+    raise exception 'FAIL 4a: staff refunded beside a return whose refund is on its way: %', r;
+  end if;
+  r := public.begin_refund_operation(o, null, 'Admin refund: full', 'admin:x', 'admin', false, null, 'pi_' || replace(o::text, '-', ''));
+  if coalesce((r->>'ok')::boolean, false) then
+    raise exception 'FAIL 4b: a staff "full" refund was taken from what is left after a refund still on its way: %', r;
+  end if;
+  if (select count(*) from public.refund_operations where order_id = o) <> 1 then
+    raise exception 'FAIL 4c: a staff refund was reserved beside the return''s';
   end if;
 
   raise notice 'all return refund cap checks passed';

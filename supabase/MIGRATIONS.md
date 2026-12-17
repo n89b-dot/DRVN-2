@@ -123,7 +123,7 @@ The address is kept on the return (`destination_*`) when the return is first aut
 
 `20261222000000_return_refund_cap.sql`. Adds one function and restates five. Changes no row.
 
-- `begin_refund_operation`: while a return is under way, staff can't make a partial refund beside it. The refusal (code `return`) says why and points to the return. A full refund is still made. What a return asks for at the end is cut to what is left to refund.
+- `begin_refund_operation`: while a return is under way, staff can't make a partial refund beside it. The refusal (code `return`) says why and points to the return. A full refund is still made, measured against what has settled: while any refund on the order is still on its way, a staff refund waits (code `refunding`). What a return asks for at the end is cut to what is left to refund.
 - `settle_refund_operation`: a full refund closes any other return still under way on the order. `guard_return_status` allows that close.
 - `create_protection_return` and `create_shop_policy_return`: a new return never asks for more than is left to refund (`private.order_refundable_cents`). A shop-policy return isn't opened while a refund is on its way, which was already the rule for a protection return.
 
