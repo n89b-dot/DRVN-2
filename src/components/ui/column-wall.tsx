@@ -178,7 +178,9 @@ export function placeColumns(heights: number[], known: Array<number | undefined>
 function placeWall(list: HTMLUListElement, state: { cols: number; colOf: WeakMap<Element, number> }) {
   const style = getComputedStyle(list);
   const cols = Math.max(1, Number.parseInt(style.getPropertyValue("--cols"), 10) || 1);
+  // The stylesheet's two gaps: across between columns, down between tiles.
   const gap = Number.parseFloat(style.columnGap) || 0;
+  const down = Number.parseFloat(style.rowGap) || 0;
   const width = list.clientWidth;
   if (!width) return;
   const kids = Array.from(list.children) as HTMLElement[];
@@ -193,7 +195,7 @@ function placeWall(list: HTMLUListElement, state: { cols: number; colOf: WeakMap
     kids.map((kid) => kid.offsetHeight),
     kids.map((kid) => (recount ? undefined : state.colOf.get(kid))),
     cols,
-    gap
+    down
   );
   kids.forEach((kid, i) => {
     state.colOf.set(kid, tiles[i].col);
