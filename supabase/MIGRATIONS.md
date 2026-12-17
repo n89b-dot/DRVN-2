@@ -49,6 +49,16 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 20 — a notification switch sets its own preference, on its own
+
+`20261220180000_set_my_notification_pref.sql`. Adds one function. Changes no row and drops nothing. Settings wrote a member's whole set of notification preferences each time a switch moved, so with Settings open in two tabs a change in one could be put back by a save from the other. `public.set_my_notification_pref(text, boolean)` sets one key inside the caller's own `notification_prefs`, merged under the row's lock, and leaves the rest; the switches now save through it. Security definer because members may write the column but not read it; it touches only the caller's row and refuses a malformed key. `supabase/tests/notification_pref_merge_guard.sql` checks it.
+
+**Order with the app:** this file first. The new app's switches call the function; the old app's whole-set write still works after it.
+
+| File | Applied to |
+| --- | --- |
+| `20261220180000_set_my_notification_pref.sql` | not applied |
+
 ## December 20 — a seller reads the buyer's delivery details only once the order is paid
 
 `20261220170000_order_delivery_after_payment.sql`. Changes rights on one table and adds one function. Changes no row and drops nothing. Checkout writes the buyer's name, address and phone onto the order, and for an accepted offer a copy in `accepted_checkout_shipping`, before the payment is taken; both parties could read the whole row. Members (`anon`, `authenticated`) now read every `orders` column except those nine, through column rights; row rules are unchanged. `public.order_delivery_details(uuid)` returns the nine to the buyer and staff always, and to the seller only once a payment for the order has succeeded (refunded since or not). The service role is unchanged. A column added to `orders` later is not readable by members until a migration grants it; `src/lib/order-columns.ts` names every column and a test checks it against these grants. `supabase/tests/order_delivery_privacy_guard.sql` checks the rights and who the function answers.

@@ -8876,6 +8876,10 @@ export type Database = {
         Args: { p_floor: number; p_listing: string }
         Returns: undefined
       }
+      set_my_notification_pref: {
+        Args: { p_key: string; p_on: boolean }
+        Returns: boolean
+      }
       set_social_relationship: {
         Args: {
           p_active: boolean
