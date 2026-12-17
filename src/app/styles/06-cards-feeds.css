@@ -203,8 +203,15 @@ a.cartbtn:hover {
     font-size: var(--text-small);
     color: var(--ink-2);
   }
-  .offerrow.is-on .offerrow__meta {
+  .offerrow.is-on .offerrow__meta,
+  .offerrow.is-on .statusword {
     color: inherit;
+  }
+  /* On the black, a state's dot can sit too close to it (green in light, grey
+     in dark): a ring in the row's own colour makes it a mark either way, and
+     the word still says the state. */
+  .offerrow.is-on .statusword::before {
+    outline: 1px solid currentColor;
   }
   .offerrow__state {
     display: flex;
