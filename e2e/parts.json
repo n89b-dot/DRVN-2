@@ -51,6 +51,7 @@
         "offer-action-recovery.spec.ts",
         "offer-submission-recovery.spec.ts",
         "order-pictures.spec.ts",
+        "phone-menu.spec.ts",
         "remediation-security.spec.ts",
         "responsive.spec.ts",
         "return-dispute-recovery.spec.ts",
@@ -112,11 +113,13 @@
       "firefox": [
         "golden-path.spec.ts",
         "page-fade.spec.ts",
+        "phone-menu.spec.ts",
         "remediation-security.spec.ts"
       ],
       "webkit": [
         "golden-path.spec.ts",
         "page-fade.spec.ts",
+        "phone-menu.spec.ts",
         "remediation-security.spec.ts"
       ]
     }
