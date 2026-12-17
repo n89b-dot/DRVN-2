@@ -188,6 +188,8 @@ for (const reduce of [false, true]) {
       await watchPhotoGroups(page);
       await target.getByRole("link", { name, exact: true }).click();
       await expect(page).toHaveURL(/\/listings\//);
+      // The part's own page, not one that failed to load.
+      await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
       if (reduce) {
         await page.waitForTimeout(600);
         expect(await photoGroups(page), "with reduce motion the photo does not grow").toEqual([]);

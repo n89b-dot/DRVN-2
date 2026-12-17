@@ -50,7 +50,8 @@ test.describe("the theme turning over", () => {
 
       if (width < 768) {
         await page.getByRole("button", { name: "Open the menu", exact: true }).click();
-        await page.getByRole("button", { name: "Dark theme", exact: true }).click();
+        // The moon at the foot of the phone menu.
+        await page.getByRole("dialog", { name: "Menu", exact: true }).getByRole("button", { name: "Switch to dark theme", exact: true }).click();
       } else {
         await page.getByRole("button", { name: "Switch to dark theme", exact: true }).click();
       }
