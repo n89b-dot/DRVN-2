@@ -53,4 +53,11 @@ describe("starting a protection return (Round 9, 13)", () => {
     expect(result.error).toMatch(/only for a part the buyer received/);
     expect(mocks.postOrderEvent).not.toHaveBeenCalled();
   });
+
+  it("says why, and posts nothing, while a refund on the order is on its way", async () => {
+    mocks.rpc.mockResolvedValue({ data: { ok: false, code: "refunding", order_id: ORDER }, error: null });
+    const result = await proposeReturn({}, form());
+    expect(result.error).toMatch(/refund on this order is already on its way/);
+    expect(mocks.postOrderEvent).not.toHaveBeenCalled();
+  });
 });

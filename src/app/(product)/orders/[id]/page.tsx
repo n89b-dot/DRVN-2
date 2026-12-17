@@ -52,6 +52,7 @@ import { formatPrice } from "@/lib/payments/fee";
 import { adjustmentsByOrder } from "@/lib/payments/adjustments";
 import { orderCarry, readSellerCarry } from "@/lib/payments/carry";
 import { sellerProceeds } from "@/lib/payments/proceeds";
+import { unsettledRefundKeys } from "@/lib/payments/unsettled-refunds";
 import { countryLabel } from "@/lib/geo/countries";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
@@ -188,6 +189,7 @@ export default async function OrderDetailPage({
     { data: originOffer },
     ,
     { data: buyerReviewable },
+    refundsOnTheirWay,
   ] = await Promise.all([
     supabase.from("order_items").select("*").eq("order_id", id),
     counterpartyId
@@ -245,6 +247,9 @@ export default async function OrderDetailPage({
     // this order, so the form isn't offered.
     // Answers only a party to the order; the buyer's own review is unaffected.
     isSeller ? supabase.rpc("order_buyer_reviewable", { p_order: id }) : Promise.resolve({ data: null }),
+    // A seller can't ask for the part back while the case's money is already
+    // going back (create_protection_return refuses it too).
+    isSeller && order.status === "disputed" ? unsettledRefundKeys(adminForShipping, id) : Promise.resolve([]),
   ]);
 
   // "As purchased" reads snapshot data only (0049): covers come from the
@@ -768,7 +773,13 @@ export default async function OrderDetailPage({
                         dialog). §25: the third resolution — item back first, refund
                         after. Hidden once an RMA is already running, and
                         when nothing was ever sent to come back. */}
-                    {!activeReturn && !caseBeforeDispatch && (
+                    {!activeReturn && !caseBeforeDispatch && Boolean(refundsOnTheirWay?.length) && (
+                      <Note>
+                        A refund on this order is already on its way, so the part can&apos;t be asked back
+                        as well.
+                      </Note>
+                    )}
+                    {!activeReturn && !caseBeforeDispatch && refundsOnTheirWay?.length === 0 && (
                       <ProposeReturnForm
                         orderId={id}
                         items={(items ?? []).map((item) => ({

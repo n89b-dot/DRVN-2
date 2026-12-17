@@ -56,6 +56,9 @@ async function loadReturnForParty(
   return { ret, order };
 }
 
+const REFUND_ON_ITS_WAY =
+  "A refund on this order is already on its way, so the part can't be asked back as well. If it doesn't cover the case, ask DRVN to step in.";
+
 /**
  * Seller resolution: authorize a return-for-refund on a disputed order
  * (§25). Creates an approved, awaiting-shipment RMA over the selected items
@@ -112,6 +115,11 @@ export async function proposeReturn(
       error:
         "A return is only for a part the buyer received. This one wasn't sent, or the buyer says it never arrived.",
     };
+  }
+  // Nor while the order's money is already going back: a refund on its way,
+  // or an accepted offer waiting to start. A return would be a second refund.
+  if (!createError && result?.code === "refunding") {
+    return { error: REFUND_ON_ITS_WAY };
   }
   if (createError || !result?.ok || !result.return_id) {
     reportError("[returns] propose failed", { orderId, createError });

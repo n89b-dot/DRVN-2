@@ -55,6 +55,14 @@ begin
     return jsonb_build_object('ok',false,'code','not_sent','order_id',o.id,
       'error','A return needs a part the buyer received.');
   end if;
+  -- A refund already on its way (or an accepted offer claimed and not yet
+  -- started) is the case's money going back: a return now would be a
+  -- second refund (20261220145800).
+  if private.order_refund_in_flight(o.id)
+     or (o.refund_offered_at is null and o.refund_offer_cents is not null) then
+    return jsonb_build_object('ok',false,'code','refunding','order_id',o.id,
+      'error','A refund on this order is already on its way.');
+  end if;
 
   delete from public.returns r where r.order_id=o.id and r.return_type='protection'
     and r.status in ('requested','approved','awaiting_shipment')

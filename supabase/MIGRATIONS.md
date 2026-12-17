@@ -59,6 +59,16 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 | --- | --- |
 | `20261220150000_release_uncreated_payment.sql` | not applied |
 
+## December 20 — no protection return while a refund is on its way
+
+`20261220145800_no_return_while_refunding.sql`. Restates one function. Changes no row and drops nothing. `public.create_protection_return` checked the dispute and the part, but not the order's money: a refund already reserved or with the card provider, or an accepted refund offer waiting to start, could be followed by a return on the same order, whose own refund would be a second one. Under the order lock it already takes, it now answers `code: 'refunding'` while `private.order_refund_in_flight` says a refund is on its way or a claimed offer waits to start. A replay of a return already made answers as before. The seller's action and the order page say why. `supabase/tests/return_refund_in_flight_guard.sql` covers it.
+
+**Order with the app:** either order. The action maps the new code, and the page hides the return form while a refund is on its way.
+
+| File | Applied to |
+| --- | --- |
+| `20261220145800_no_return_while_refunding.sql` | not applied |
+
 ## December 20 — an order's ops case opens from the app
 
 `20261220145500_ops_case_order_index_full.sql`. Replaces one index. Changes no row and drops no data. The app opens or reopens an order's ops case with an upsert on `order_id` (the seller's "problem with the return", and a return delivery sent to staff review). PostgREST writes that as `ON CONFLICT ("order_id")` with no predicate, which the partial unique index `ops_cases_order_key` could not answer, so the write failed and no case opened. The index is now a full unique index on `order_id`: still one case per order (report cases have no order, and nulls stay distinct), and the dispute trigger's predicated upsert still finds it. Every other upsert target in the app was checked and has a full unique index. `supabase/tests/ops_case_upsert_guard.sql` runs the app's statement against the real table.
