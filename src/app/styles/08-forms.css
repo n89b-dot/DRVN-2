@@ -1267,6 +1267,13 @@
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
+    /* The row clips what it draws, 8px out (room for a focus ring): the
+       chosen piece sliding across a row that just narrowed left the page
+       wider than the screen. The padding and margin cancel, so nothing
+       moves. */
+    overflow: clip;
+    padding: 8px;
+    margin: -8px;
   }
   .choicegroup__row--tiles {
     display: grid;
@@ -1354,6 +1361,6 @@
     margin-top: 8px;
   }
   .choicegroup__more > .choicegroup__row {
-    margin-top: 8px;
+    margin-top: 0; /* 8px from the row above, with the row's own -8px */
   }
 }

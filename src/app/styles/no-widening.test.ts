@@ -33,4 +33,13 @@ describe("nothing widens a block past the screen", () => {
   ])("%s %s is one column that can't grow past it", (file, selector) => {
     expect(rule(css(file), selector)).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\)/);
   });
+
+  it("a choice row clips its sliding piece, with room for a focus ring, and nothing moves", () => {
+    const row = rule(css("08-forms.css"), ".choicegroup__row");
+    expect(row).toMatch(/overflow:\s*clip/);
+    const pad = Number(row.match(/padding:\s*(\d+)px/)?.[1]);
+    expect(row).toMatch(new RegExp(`margin:\\s*-${pad}px`));
+    // The focus ring: a 2px outline 3px out.
+    expect(pad).toBeGreaterThanOrEqual(5);
+  });
 });
