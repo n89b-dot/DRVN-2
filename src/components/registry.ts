@@ -447,7 +447,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     layer: "primitive",
     category: "data",
     status: "active",
-    description: "The drafting leader line with a measured value; live and blank variants.",
+    description: "The drafting leader line with a measured value; live and blank variants. With `enter` (arriving on the page, not a Back or a tap) the tiles in view rise into place once, a step apart.",
     use: "Measured facts on tiles and sheets.",
     variants: ["default", "live", "blank"],
     cssRecipe: ".livedim",

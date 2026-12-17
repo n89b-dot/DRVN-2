@@ -955,7 +955,7 @@ Figures, ratings, labelled values and the small marks that say what state someth
 
 ### LiveDim
 
-- **Job:** The drafting leader line with a measured value; live and blank variants.
+- **Job:** The drafting leader line with a measured value; live and blank variants. With `enter` (arriving on the page, not a Back or a tap) the tiles in view rise into place once, a step apart.
 - **Use it for:** Measured facts on tiles and sheets.
 - **Built from:** [SectionLabel](#sectionlabel)
 - **Used by:** pages `/orders/[id]`

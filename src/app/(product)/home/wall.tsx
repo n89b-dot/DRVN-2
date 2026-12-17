@@ -51,6 +51,7 @@ import { CATEGORIES, getCategory } from "@/lib/marketplace/taxonomy";
 import { carTitle } from "@/lib/vehicles/label";
 
 import { loadMoreWall, wallMarks, type WallMarks, type WallPartNow } from "./actions";
+import { arriveHome } from "./arrival";
 import { keepWall, MARKS_MOST, recallWall, wallMemoryKey, type Kept } from "./wall-memory";
 
 /**
@@ -473,6 +474,12 @@ export function WallParts({
       stale: rest.map((card) => card.id),
     };
   });
+  // Arriving on the page, not a Back and not a tap: the head comes in, then
+  // the wall rises, once (the drawing; round 9, 25).
+  const [entering] = useState(() => !start && !glide);
+  useEffect(() => {
+    if (entering) arriveHome();
+  }, [entering]);
   const [cards, setCards] = useState(start?.cards ?? initialCards);
   const [cursor, setCursor] = useState(start ? start.cursor : initialCursor);
   const [incomplete, setIncomplete] = useState(
@@ -705,6 +712,7 @@ export function WallParts({
           label="Parts for sale"
           keep="home-wall"
           glide={glide}
+          enter={entering}
           // Keyed by the part, so a card drawn again keeps its place in its column.
           items={cards.map((part, index) => ({
             key: part.id,

@@ -40,6 +40,7 @@ export function ColumnWall({
   items,
   keep,
   glide = false,
+  enter = false,
   className,
 }: {
   /** The list's name ("Parts for sale"). */
@@ -49,12 +50,15 @@ export function ColumnWall({
   keep?: string;
   /** Glide from the last wall of this name: the member asked for this one. */
   glide?: boolean;
+  /** Arriving on the page (not a Back, not a tap): the tiles in view rise
+   *  into place, a step apart, after the page's head has come in. */
+  enter?: boolean;
   /** Layout only: margins. */
   className?: string;
 }) {
   const wallRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
-  const placed = useRef<{ cols: number; colOf: WeakMap<Element, number> }>({ cols: 0, colOf: new WeakMap() });
+  const placed = useRef<Placed>({ cols: 0, colOf: new WeakMap(), enter });
 
   // Before paint, whenever the tiles change: new tiles are placed from the
   // columns' feet. Runs before a parent's own layout effect (Back's scroll).
@@ -175,7 +179,9 @@ export function placeColumns(heights: number[], known: Array<number | undefined>
   return { tiles, height };
 }
 
-function placeWall(list: HTMLUListElement, state: { cols: number; colOf: WeakMap<Element, number> }) {
+type Placed = { cols: number; colOf: WeakMap<Element, number>; enter: boolean };
+
+function placeWall(list: HTMLUListElement, state: Placed) {
   const style = getComputedStyle(list);
   const cols = Math.max(1, Number.parseInt(style.getPropertyValue("--cols"), 10) || 1);
   // The stylesheet's two gaps: across between columns, down between tiles.
@@ -204,6 +210,15 @@ function placeWall(list: HTMLUListElement, state: { cols: number; colOf: WeakMap
   });
   list.style.setProperty("height", `${height}px`);
   if (arriving.length) arrive(arriving);
+  // The first arrival on the page: the tiles in view rise, once.
+  if (first && state.enter) {
+    state.enter = false;
+    const fold = window.innerHeight;
+    arrive(
+      kids.filter((kid) => kid.getBoundingClientRect().top < fold),
+      200
+    );
+  }
 }
 
 /** Tiles added later rise into place, a step apart; their photos fade up
