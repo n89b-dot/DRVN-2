@@ -214,8 +214,9 @@ describe("a dispute's top says whose move it is (7.1c review)", () => {
     expect(seller.lead).toBe("Return agreed.");
     expect(seller.rest).toMatch(/^Waiting on the buyer to send it back/);
     expect(seller.when).toBeUndefined();
-    // Offer a refund stays, grey, while the part is on its way back.
-    expect(seller.quiet).toEqual(["return_jump", "offer_refund"]);
+    // No refund offer while the part is on its way back (Round 9, 3): the
+    // return's own refund settles the case.
+    expect(seller.quiet).toEqual(["return_jump"]);
     expect(seller.action).toBeUndefined();
   });
 
@@ -233,7 +234,8 @@ describe("a dispute's top says whose move it is (7.1c review)", () => {
     expect(orderTop(input({ ...offer, dispute_escalated_at: iso(-1) }, { liveOffer: true, activeReturn: ret })).lead).toBe("DRVN support is deciding.");
     const returning = orderTop(input(offer, { liveOffer: true, activeReturn: ret }));
     expect(returning.lead).toBe("The part is on its way back.");
-    expect(returning.quiet).toEqual(["return_jump", "accept_refund"]);
+    // An offer made before the return can't be accepted while it runs.
+    expect(returning.quiet).toEqual(["return_jump"]);
   });
 });
 

@@ -49,6 +49,16 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 20 — no refund offer is made or accepted while a return is under way
+
+`20261220110000_no_refund_offer_during_return.sql`. Restates one function and one trigger function. Changes no row and drops nothing. While a return is under way (`private.order_has_active_return`), its own refund settles the case: `public.guard_order_dispute` refuses a new refund offer and the claim of a standing one, and `public.claim_refund_offer` says so (code `return`) before it reserves anything. Before, a seller could offer a partial refund while the part was on its way back; once accepted, the return then asked for its full amount against what was left. `supabase/tests/refund_offer_during_return_guard.sql` covers it.
+
+**Order with the app:** migration first. The app says why on the order page and in both actions.
+
+| File | Applied to |
+| --- | --- |
+| `20261220110000_no_refund_offer_during_return.sql` | not applied |
+
 ## December 20 — accepting a refund offer claims it and reserves its refund in one step
 
 `20261220100000_refund_offer_claim.sql`. Adds three functions and restates one trigger function. Changes no row and drops nothing. `public.claim_refund_offer` locks the order and checks that the offer the buyer saw (its time and amount) still stands for them, has not expired, and that no other refund is on its way; it reserves the refund under the offer's request key and only then claims the offer. Accepting again adopts the same refund. `public.guard_order_dispute` now refuses to replace a claimed offer: a new amount, or the offer standing again while its refund is on its way. `public.claimed_refund_offers_due` and `public.resume_claimed_refund_offer` let the worker start a claimed offer's refund again when none is on its way and nothing has moved for ten minutes, under the claim's own request key. `supabase/tests/refund_offer_claim_guard.sql` covers it.

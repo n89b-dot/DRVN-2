@@ -35,6 +35,11 @@ begin
   if o.refund_offer_expires_at is null or o.refund_offer_expires_at <= now() then
     return jsonb_build_object('ok', false, 'ineligible', true, 'code', 'expired', 'error', 'This refund offer has expired.');
   end if;
+  -- A return under way settles the case with its own refund.
+  if private.order_has_active_return(o.id) then
+    return jsonb_build_object('ok', false, 'ineligible', true, 'code', 'return',
+      'error', 'A return is under way on this order.');
+  end if;
   if private.order_refund_in_flight(o.id) then
     return jsonb_build_object('ok', false, 'waiting', true, 'code', 'waiting',
       'error', 'An earlier refund on this order is still being confirmed with the card provider.');
@@ -47,6 +52,6 @@ begin
   return v_result;
 end $function$;
 
-comment on function public.claim_refund_offer(p_order uuid, p_buyer uuid, p_offered_at timestamp with time zone, p_cents integer, p_request_key text, p_reason text, p_requested_by text, p_actor_role text, p_payment_reference text) is 'The buyer accepts the refund offer they saw: checked, reserved under its request key and claimed under the order''s lock, in one step (20261220100000).';
+comment on function public.claim_refund_offer(p_order uuid, p_buyer uuid, p_offered_at timestamp with time zone, p_cents integer, p_request_key text, p_reason text, p_requested_by text, p_actor_role text, p_payment_reference text) is 'The buyer accepts the refund offer they saw: checked, reserved under its request key and claimed under the order''s lock, in one step; never while a return is under way (20261220100000, 20261220110000).';
 
 grant execute on function public.claim_refund_offer(p_order uuid, p_buyer uuid, p_offered_at timestamp with time zone, p_cents integer, p_request_key text, p_reason text, p_requested_by text, p_actor_role text, p_payment_reference text) to service_role;

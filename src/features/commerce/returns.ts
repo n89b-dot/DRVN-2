@@ -4,6 +4,7 @@ import type { OrderReturn } from "@/lib/database.types";
 import { reportError } from "@/lib/monitoring";
 import { refundOrder } from "@/lib/payments/refunds";
 import type { createAdminClient } from "@/lib/supabase/admin";
+import { ACTIVE_RETURN_STATUSES } from "@/lib/domain/return-policy";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -19,17 +20,8 @@ type Admin = ReturnType<typeof createAdminClient>;
 
 export { RETURN_SHIP_DAYS, SELLER_INSPECT_HOURS } from "@/lib/domain/return-policy";
 
-/** Statuses where the RMA is the live resolution path — these pause the
- *  original dispute's auto-refund clock (§28) and block a second RMA. */
-export const ACTIVE_RETURN_STATUSES = [
-  "requested",
-  "approved",
-  "awaiting_shipment",
-  "in_transit",
-  "delivered",
-  "received",
-  "escalated",
-] as const;
+/** Statuses where the RMA is the live resolution path (lib/domain/return-policy). */
+export { ACTIVE_RETURN_STATUSES };
 
 /**
  * Refund entitlement for a set of returned items (§31): item price, plus that

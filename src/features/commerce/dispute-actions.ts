@@ -15,6 +15,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { postOrderEvent } from "./order-thread";
 import { openDisputeCommand } from "./dispute-command";
+import { orderHasActiveReturn } from "./returns";
 import type { CommerceState } from "./action-types";
 
 async function requireUser() {
@@ -34,6 +35,8 @@ export async function openDispute(_prev: CommerceState, formData: FormData): Pro
   return result;
 }
 
+const RETURN_UNDER_WAY =
+  "A return is under way, so a refund can't be offered now. The buyer gets the return's refund once you have the part back.";
 const ACCEPTED_OFFER =
   "The buyer accepted your refund offer and it's being made, so it can't be changed.";
 
@@ -58,6 +61,9 @@ export async function offerRefund(
   // The buyer accepted an offer (its amount kept, its time cleared): its
   // refund is being made, and an accepted offer is never replaced.
   if (order.refund_offer_cents != null && !order.refund_offered_at) return { error: ACCEPTED_OFFER };
+  // While a return is under way its own refund settles the case (the
+  // database refuses an offer then too). Unknown reads as under way.
+  if (await orderHasActiveReturn(admin, orderId)) return { error: RETURN_UNDER_WAY };
   // An offer the buyer already accepted may still be with the card provider.
   // A new offer now would be a second refund, not a replacement.
   const unsettled = await unsettledRefundKeys(admin, orderId);
@@ -105,7 +111,9 @@ export async function offerRefund(
     // Never over an accepted offer (the database refuses it too).
     .or("refund_offered_at.not.is.null,refund_offer_cents.is.null")
     .select("id");
-  if (error?.code === "42501") return { error: ACCEPTED_OFFER };
+  if (error?.code === "42501") {
+    return { error: /return is under way/i.test(error.message) ? RETURN_UNDER_WAY : ACCEPTED_OFFER };
+  }
   if (error) return { error: error.message };
   // Zero rows means the dispute settled, or the buyer accepted the last
   // offer, between our read and this write: report that, not a success.
@@ -237,6 +245,10 @@ export async function acceptRefund(
           return { error: `This refund offer expired after ${REFUND_OFFER_HOURS} hours. Nothing was refunded.` };
         case "claimed":
           return { error: "This refund is already being processed." };
+        case "return":
+          return {
+            error: "A return is under way on this order, so this offer can't be accepted now. Its refund comes once the seller has the part back.",
+          };
         default:
           return { error: outcome.error };
       }

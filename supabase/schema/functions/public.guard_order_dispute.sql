@@ -38,6 +38,14 @@ begin
        and old.refund_offer_expires_at <= now() then
       raise exception 'This refund offer has expired' using errcode = '42501';
     end if;
+    -- While a return is under way its own refund settles the case: no new
+    -- refund offer stands, and none is accepted (claimed).
+    if new.refund_offer_cents is not null
+       and ((new.refund_offered_at is not null and new.refund_offered_at is distinct from old.refund_offered_at)
+            or (old.refund_offered_at is not null and new.refund_offered_at is null))
+       and private.order_has_active_return(new.id) then
+      raise exception 'A return is under way on this order; refund offers wait until it ends' using errcode = '42501';
+    end if;
     -- An accepted (claimed) offer is never replaced: not by a new amount,
     -- and not offered again while its refund is on its way. Settling it
     -- clears both columns; a refund the card provider refused (no longer on

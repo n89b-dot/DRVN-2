@@ -43,6 +43,7 @@ import {
 } from "@/features/commerce/disputes";
 import { addBusinessDays } from "@/lib/domain/business-days";
 import { pickupHandoffState } from "@/lib/domain/pickup-handoff";
+import { returnUnderWay } from "@/lib/domain/return-policy";
 import { fitmentLabel, readCommercialSnapshot } from "@/features/commerce/snapshot";
 import { signEvidenceUrls } from "@/lib/evidence-urls";
 import { dayIn, dayTimeIn } from "@/lib/format";
@@ -757,6 +758,12 @@ export default async function OrderDetailPage({
               ) : (
                 isSeller && (
                   <div className="mt-3 grid gap-4">
+                    {returnUnderWay(activeReturn?.status) && (
+                      <Note>
+                        A return is under way, so a refund can&apos;t be offered now. The buyer gets the
+                        return&apos;s refund once you have the part back.
+                      </Note>
+                    )}
                     {/* Offering a refund is the top's black button (a
                         dialog). §25: the third resolution — item back first, refund
                         after. Hidden once an RMA is already running, and
