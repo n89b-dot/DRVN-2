@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { ButtonLink, type ListingCardData } from "@/components/ui";
 import { IntentLink } from "@/components/ui/intent-link";
+import { partPhotoName, SharedPhoto } from "@/components/ui/shared-photo";
 import { Avatar, Media } from "@/components/ui/primitives";
 import { ListingCartButton } from "@/features/commerce/quick-commerce";
 import { LikeButton, SaveButton } from "@/features/social/buttons";
@@ -54,6 +55,7 @@ export function PartCard({
   eager = false,
   prefetch = false,
   inert = false,
+  share = false,
 }: {
   part: ListingCardData;
   form?: PartCardForm;
@@ -68,6 +70,9 @@ export function PartCard({
   prefetch?: boolean;
   /** Drawn as a picture only (the sign-in page's backdrop): no actions. */
   inert?: boolean;
+  /** Its photo grows into the part page's photo, and back (SharedPhoto).
+   *  Only where the part is on the page once: Home and the Marketplace. */
+  share?: boolean;
 }) {
   const href = listingHref(part.id, path);
   const own = Boolean(viewerId && part.seller_id === viewerId);
@@ -102,16 +107,19 @@ export function PartCard({
     </ButtonLink>
   );
   const onPhoto = save || cart || edit;
+  // The photo opens the part too, for a pointer; the title is the one link a
+  // keyboard or screen reader meets. No photo, or one that fails to load,
+  // shows the no-photo mark.
+  const photo = (
+    <IntentLink href={href} prefetch={prefetch} tabIndex={-1} aria-hidden="true" className="partcard__photo" data-testid="partcard-photo">
+      <Media src={part.cover_url ?? undefined} alt="" eager={eager} role="card" className="h-full w-full" fallback="part" />
+    </IntentLink>
+  );
 
   return (
     <article className={cx("partcard", `partcard--${form}`, gone && "is-gone")} data-part={part.id}>
       <div className={cx("partcard__media", square && "partcard__media--square")}>
-        {/* The photo opens the part too, for a pointer; the title is the one
-            link a keyboard or screen reader meets. */}
-        <IntentLink href={href} prefetch={prefetch} tabIndex={-1} aria-hidden="true" className="partcard__photo" data-testid="partcard-photo">
-          {/* No photo, or one that fails to load, shows the no-photo mark. */}
-          <Media src={part.cover_url ?? undefined} alt="" eager={eager} role="card" className="h-full w-full" fallback="part" />
-        </IntentLink>
+        {share ? <SharedPhoto name={partPhotoName(part.id)}>{photo}</SharedPhoto> : photo}
         {onPhoto ? (
           <div className="partcard__onphoto">
             {save}

@@ -92,6 +92,22 @@
   }
 }
 
+/* ---------- opening a part: its photo grows into the page ----------
+   DESIGN.md, "Movement". SharedPhoto (src/components/ui/shared-photo.tsx)
+   names the card's photo and the part page's photo alike; the browser moves
+   the one into the other, and back on the way out. With less movement it is
+   a cut (below). */
+::view-transition-group(.part-photo) {
+  animation-duration: var(--t-slide);
+  animation-timing-function: var(--ease-settle);
+}
+::view-transition-old(.part-photo),
+::view-transition-new(.part-photo) {
+  /* Both pictures fill the moving box, cropped as the frames crop them. */
+  height: 100%;
+  object-fit: cover;
+}
+
 /* ---------- changing theme: the red line crosses once ----------
    DESIGN.md, "Movement". src/lib/theme-turn.ts starts it. While the theme
    turns, and only then, the root is captured: the new theme is uncovered

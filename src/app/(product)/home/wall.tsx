@@ -714,6 +714,7 @@ export function WallParts({
                 key={`${part.viewer_saved ? 1 : 0}${part.viewer_liked ? 1 : 0}`}
                 part={part}
                 form="home"
+                share
                 isLoggedIn
                 path="/home"
                 eager={index === 0}

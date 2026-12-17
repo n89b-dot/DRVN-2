@@ -141,6 +141,7 @@ import * as SellingNav from "./selling-nav.examples";
 import * as SettingGroup from "./setting-group.examples";
 import * as SettingRow from "./setting-row.examples";
 import * as ShareButton from "./share-button.examples";
+import * as SharedPhoto from "./shared-photo.examples";
 import * as SheetTabs from "./sheet-tabs.examples";
 import * as SidePanelProvider from "./side-panel-provider.examples";
 import * as SidePanel from "./side-panel.examples";
@@ -316,6 +317,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   SettingGroup,
   SettingRow,
   ShareButton,
+  SharedPhoto,
   SheetTabs,
   SidePanelProvider,
   SidePanel,

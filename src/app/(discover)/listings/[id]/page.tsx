@@ -419,6 +419,7 @@ export default async function ListingPage({
             images={gallery.map((image) => ({ url: image.url, alt: image.alt, width: image.width, height: image.height }))}
             title={listing.title}
             again={detailPath}
+            partId={listing.id}
           />
         </div>
 

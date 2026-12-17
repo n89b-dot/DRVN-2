@@ -149,6 +149,7 @@ export function MarketplaceResults({
             <PartCard
               key={listing.id}
               part={listing}
+              share
               eager={index === 0}
               isLoggedIn={isLoggedIn}
               viewerId={viewerId}

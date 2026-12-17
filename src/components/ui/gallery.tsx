@@ -8,6 +8,7 @@ import { photoShape } from "@/lib/photo-shape";
 import { Dialog } from "./dialog";
 import { PhotoImage } from "./photo-image";
 import { Ruler } from "./ruler";
+import { SharedPhoto } from "./shared-photo";
 
 /** A photo, with the size the member's browser stored when it was added
  *  (`listing_images.width` / `height`), when there is one. */
@@ -31,10 +32,13 @@ export function Gallery({
   images,
   sizes = "(max-width: 768px) 100vw, 50vw",
   label = "Photo",
+  share,
 }: {
   images: GalleryImage[];
   sizes?: string;
   label?: string;
+  /** A SharedPhoto name: the part card's photo grows into this one. */
+  share?: string;
 }) {
   const [active, setActive] = useState(0);
   const [open, setOpen] = useState(false);
@@ -49,34 +53,39 @@ export function Gallery({
   // space, and it stays put while the member looks through the others.
   const shape = photoShape(images[0]?.width, images[0]?.height);
 
+  // On a part's page the card's photo grows into this one (SharedPhoto).
+  const heroButton = (
+    <button
+      type="button"
+      className={cx("gallery__hero", shape === "square" && "gallery__hero--square")}
+      onClick={() => setOpen(true)}
+      aria-label={`View full-screen — image ${clampedActive + 1} of ${images.length}${
+        hero.alt ? `, ${hero.alt}` : ""
+      }`}
+    >
+      <PhotoImage
+        key={hero.url}
+        src={hero.url}
+        alt={hero.alt ?? label}
+        fill
+        sizes={sizes}
+        // `priority` is deprecated in Next 16; the first hero is the
+        // listing page's largest paint, so it loads eagerly at high priority.
+        loading={clampedActive === 0 ? "eager" : "lazy"}
+        fetchPriority={clampedActive === 0 ? "high" : undefined}
+        className="object-cover"
+      />
+      {images.length > 1 && (
+        <span className="gallery__count" aria-hidden="true">
+          {clampedActive + 1} / {images.length}
+        </span>
+      )}
+    </button>
+  );
+
   return (
     <div className="gallery">
-      <button
-        type="button"
-        className={cx("gallery__hero", shape === "square" && "gallery__hero--square")}
-        onClick={() => setOpen(true)}
-        aria-label={`View full-screen — image ${clampedActive + 1} of ${images.length}${
-          hero.alt ? `, ${hero.alt}` : ""
-        }`}
-      >
-        <PhotoImage
-          key={hero.url}
-          src={hero.url}
-          alt={hero.alt ?? label}
-          fill
-          sizes={sizes}
-          // `priority` is deprecated in Next 16; the first hero is the
-          // listing page's largest paint, so it loads eagerly at high priority.
-          loading={clampedActive === 0 ? "eager" : "lazy"}
-          fetchPriority={clampedActive === 0 ? "high" : undefined}
-          className="object-cover"
-        />
-        {images.length > 1 && (
-          <span className="gallery__count" aria-hidden="true">
-            {clampedActive + 1} / {images.length}
-          </span>
-        )}
-      </button>
+      {share ? <SharedPhoto name={share}>{heroButton}</SharedPhoto> : heroButton}
 
       {/* The thumbnails scroll sideways with the next one showing, and the
           Ruler's needle stands under the photo that is shown. */}

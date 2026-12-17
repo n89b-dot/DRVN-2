@@ -45,6 +45,7 @@ export { ShareButton } from "./share-button";
 export { CursorPagination, Pagination } from "./pagination";
 export { FilterGroup, FilterLabel, FilterCount, FilterLink, FilterButton, CurrentFilter, ActiveFilterChip } from "./filters";
 export { ThemeSetting } from "./theme-setting";
+export { SharedPhoto, partPhotoName } from "./shared-photo";
 export { Menu, type MenuItem } from "./menu";
 export { Finder, SearchField } from "./finder";
 export {
