@@ -18,6 +18,8 @@ export type ListingRowData = {
   /** Any offer at all, live or past: Delete is refused, Withdraw ends them.
    *  null when the offers couldn't be read: treated as having offers. */
   hasOffers: boolean | null;
+  /** The listing's version as this row shows it; null when unread. */
+  version: string | null;
   unansweredQuestions: number;
   /** The order that bought it, for a sold listing sold on DRVN; null when
    *  none did, "unread" when the orders couldn't be read. */

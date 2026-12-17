@@ -402,3 +402,80 @@ describe("Home's wall: the place a tap leaves from wins (5.2b)", () => {
     expect(leavesTheWall({ ...plain, target: document.createElement("button") })).toBe(false);
   });
 });
+
+describe("Back to the wall after parts were listed (round 9, finding 16)", () => {
+  async function keepTwoPages() {
+    draw();
+    await loadSecondPage();
+    act(() => root.render(<p>a part</p>));
+  }
+
+  it("the fresh first page leads, parts listed since included, then what was kept, never twice", async () => {
+    await keepTwoPages();
+    const fresh = [card(900), ...page(0).slice(0, 23)];
+    await act(async () => draw("member-1", fresh));
+    const ids = shownIds();
+    expect(ids[0]).toBe(card(900).id);
+    expect(ids).toHaveLength(49);
+    expect(new Set(ids).size).toBe(ids.length);
+    // What the fresh page no longer has is still there, after it.
+    expect(ids.indexOf(card(23).id)).toBeGreaterThan(ids.indexOf(card(22).id));
+  });
+
+  it("holds the member's place by the tile they were looking at", async () => {
+    draw();
+    await loadSecondPage();
+    const tileOf = (n: number) => host.querySelector<HTMLElement>(`[data-key="${card(n).id}"]`)!;
+    const looking = { top: 120 };
+    const rect = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      return { top: this.dataset.key === card(30).id ? looking.top : 0 } as DOMRect;
+    });
+    const point = vi.fn(() => tileOf(30));
+    (document as { elementFromPoint?: unknown }).elementFromPoint = point;
+    try {
+      Object.defineProperty(window, "scrollY", { value: 2400, configurable: true });
+      await act(async () => window.dispatchEvent(new Event("scroll")));
+      await act(async () => new Promise<void>((done) => requestAnimationFrame(() => done())));
+      act(() => root.render(<p>a part</p>));
+      // Two parts were listed since: the tile sits lower on the wall now.
+      looking.top = 520;
+      await act(async () => draw("member-1", [card(900), card(901), ...page(0).slice(0, 22)]));
+      expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 2400 + 520 - 120, behavior: "instant" });
+    } finally {
+      rect.mockRestore();
+      delete (document as { elementFromPoint?: unknown }).elementFromPoint;
+    }
+  });
+
+  it("reads every kept part again, a read at a time, however many were kept", async () => {
+    draw();
+    const many = Array.from({ length: 300 }, (_, i) => card(24 + i));
+    loadMoreWall.mockResolvedValueOnce({ ok: true, cards: many, cursor: "next-2", incomplete: false });
+    const more = Array.from(host.querySelectorAll("button")).find((b) => b.textContent?.includes("Show more"))!;
+    await act(async () => more.click());
+    act(() => root.render(<p>a part</p>));
+    wallMarks.mockImplementation(async (ids: string[]) => ({
+      ok: true,
+      saved: ids.includes(card(310).id) ? [card(310).id] : [],
+      liked: [],
+      parts: ids.map((id) => ({ id, status_flag: null, price_cents: 100 })),
+    }));
+    await act(async () => draw());
+    expect(wallMarks).toHaveBeenCalledTimes(2);
+    expect(wallMarks.mock.calls.flatMap(([ids]) => ids)).toEqual(many.map((c) => c.id));
+    expect(savedOf(310)).toBe("yes");
+  });
+
+  it("a check that fails says so, with Try again, and never shows the parts as checked", async () => {
+    await keepTwoPages();
+    wallMarks.mockResolvedValueOnce({ ok: false });
+    await act(async () => draw());
+    const alert = host.querySelector('[role="alert"]');
+    expect(alert?.textContent).toContain("Parts from your last visit couldn't be checked, so some may have sold since.");
+    wallMarks.mockResolvedValueOnce({ ok: true, saved: [], liked: [], parts: page(24).map((c) => ({ id: c.id, status_flag: null, price_cents: 1 })) });
+    const again = Array.from(alert!.querySelectorAll("button")).find((b) => b.textContent === "Try again")!;
+    await act(async () => again.click());
+    expect(wallMarks).toHaveBeenLastCalledWith(page(24).map((c) => c.id));
+    expect(host.querySelector('[role="alert"]')).toBeNull();
+  });
+});

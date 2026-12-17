@@ -166,7 +166,9 @@ export default async function CartPage({
   // DRVN Shipping is a carrier rate worked out at checkout from the address:
   // until then the figure is the parts and flat shipping, never the total.
   const quoted = active.some((l) => l.shipping_mode === "drvn");
-  const totalLabel = quoted ? "Before shipping" : "You pay";
+  // With flat shipping in it as well, the figure includes that and only that
+  // (round 9, finding 21).
+  const totalLabel = quoted ? (shipping > 0 ? "Subtotal including known shipping" : "Before shipping") : "You pay";
   const shippingSaid = quoted
     ? shipping > 0
       ? `${formatPrice(shipping)} + calculated at checkout`
@@ -255,8 +257,18 @@ export default async function CartPage({
                   <SummaryLine label="Shipping" value={shippingSaid} />
                 </div>
                 <Note>
-                  DRVN&apos;s fee — 10% of the parts plus shipping ({formatPrice(fee)}) — comes out
-                  of the seller&apos;s payout, not your total.
+                  {quoted ? (
+                    // The carrier rate isn't known yet, and the fee is on it too.
+                    <>
+                      DRVN&apos;s fee — 10% of the parts plus shipping, {formatPrice(fee)} so far, an estimate until the
+                      carrier rate is known — comes out of the seller&apos;s payout, not your total.
+                    </>
+                  ) : (
+                    <>
+                      DRVN&apos;s fee — 10% of the parts plus shipping ({formatPrice(fee)}) — comes out of the
+                      seller&apos;s payout, not your total.
+                    </>
+                  )}
                   {sellerIds.length > 1 && (
                     <>
                       {" "}

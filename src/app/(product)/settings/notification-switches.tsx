@@ -6,20 +6,19 @@ import { useRef, useState } from "react";
 import { FormStatus, SectionLabel, SwitchRow } from "@/components/ui";
 import { NOTIFICATION_PREFS, NOTIFICATION_PREF_GROUPS, prefsWhole, type NotificationPrefKey } from "@/lib/notification-prefs";
 
-import { saveNotificationPrefs } from "./settings-actions";
+import { saveNotificationPref } from "./settings-actions";
 
 type Prefs = Record<NotificationPrefKey, boolean>;
 
 /**
  * What reaches you, as switches that save the moment they move (7.2,
- * ruling 4): no Save button. Saves go one after another. Each sends what is
- * saved so far with its own switch changed, built when its turn comes: a
- * save that failed before it is not carried on by the next one. A save that
- * fails puts its switch back and says so.
+ * ruling 4): no Save button. Saves go one after another, and each sends only
+ * its own switch, which the database sets on its own (round 9, finding 19):
+ * another tab's changes, or a save that failed here, are never written over.
+ * A save that fails puts its switch back and says so.
  */
 export function NotificationSwitches({ initial }: { initial: unknown }) {
   const [prefs, setPrefs] = useState<Prefs>(() => prefsWhole(initial));
-  const saved = useRef<Prefs>(prefsWhole(initial));
   const queue = useRef<Promise<void>>(Promise.resolve());
   const [status, setStatus] = useState<{ kind: "ok" | "error"; text: string; key?: NotificationPrefKey } | null>(null);
   const [saving, setSaving] = useState(0);
@@ -30,21 +29,17 @@ export function NotificationSwitches({ initial }: { initial: unknown }) {
     setSaving((n) => n + 1);
     queue.current = queue.current.then(async () => {
       let result: { error?: string; ok?: string };
-      // What is saved, not what was on screen when the switch moved: an
-      // earlier save that failed must not be written by this one.
-      const payload = { ...saved.current, [key]: on };
       try {
-        result = await saveNotificationPrefs(payload);
+        result = await saveNotificationPref(key, on);
       } catch (error) {
         unstable_rethrow(error);
         result = { error: "That didn't save, so the switch is back as it was. Try again." };
       }
       if (result.error) {
         // Only this switch goes back: later changes to others still stand.
-        setPrefs((current) => ({ ...current, [key]: saved.current[key] }));
+        setPrefs((current) => ({ ...current, [key]: !on }));
         setStatus({ kind: "error", text: result.error, key });
       } else {
-        saved.current = payload;
         setStatus({ kind: "ok", text: "Saved" });
       }
       setSaving((n) => n - 1);

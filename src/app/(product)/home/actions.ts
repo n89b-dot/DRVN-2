@@ -6,6 +6,8 @@ import { parseWallState } from "@/lib/home/rules";
 import { CATEGORIES } from "@/lib/marketplace/taxonomy";
 import { createClient } from "@/lib/supabase/server";
 
+import { MARKS_MOST } from "./wall-memory";
+
 export type MoreWall = ({ ok: true } & WallPage) | { ok: false };
 
 /**
@@ -61,8 +63,6 @@ export async function loadMoreWall(
   }
 }
 
-/** The most parts whose marks one call reads: ten pages of the wall. */
-const MARKS_MOST = 240;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** A kept part as it is now: its state word for the card ("sold",

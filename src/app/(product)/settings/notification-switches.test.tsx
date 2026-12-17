@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ save: vi.fn() }));
 vi.mock("next/navigation", () => ({ unstable_rethrow: () => {} }));
-vi.mock("./settings-actions", () => ({ saveNotificationPrefs: mocks.save }));
+vi.mock("./settings-actions", () => ({ saveNotificationPref: mocks.save }));
 
 const { NotificationSwitches } = await import("./notification-switches");
 
@@ -50,13 +50,14 @@ describe("Settings → Notifications (7.2)", () => {
     expect(container.querySelector('button[type="submit"]')).toBeNull();
   });
 
-  it("saves every switch as it stands the moment one moves, and says Saved", async () => {
+  it("saves only the switch that moved, the moment it moves, and says Saved (round 9, finding 19)", async () => {
     mocks.save.mockResolvedValue({ ok: "Saved" });
     await draw({});
     await act(async () => sw("reviews").click());
     await flush();
     expect(mocks.save).toHaveBeenCalledOnce();
-    expect(mocks.save.mock.calls[0][0]).toMatchObject({ reviews: false, questions: true, offers_sales: true });
+    // One key: another tab's changes to the rest are never sent back.
+    expect(mocks.save.mock.calls[0]).toEqual(["reviews", false]);
     expect(sw("reviews").checked).toBe(false);
     expect(container.textContent).toContain("Saved. Each switch saves as you change it.");
   });
@@ -71,7 +72,7 @@ describe("Settings → Notifications (7.2)", () => {
     expect(container.textContent).toContain("That didn't save, so the switch is back as it was.");
   });
 
-  it("never writes a failed switch's value with a later save: each save is built from what is saved", async () => {
+  it("never writes a failed switch's value with a later save: each save carries its own switch only", async () => {
     let failFirst!: (value: { error: string }) => void;
     mocks.save
       .mockImplementationOnce(() => new Promise((resolve) => (failFirst = resolve)))
@@ -84,8 +85,8 @@ describe("Settings → Notifications (7.2)", () => {
     await act(async () => failFirst({ error: "That didn't save, so the switch is back as it was. Try again." }));
     await flush();
     expect(mocks.save).toHaveBeenCalledTimes(2);
-    // B's save carries A as it was saved (on), not A's failed value (off).
-    expect(mocks.save.mock.calls[1][0]).toMatchObject({ questions: true, reviews: false });
+    // B's save carries B alone, never A's failed value (off).
+    expect(mocks.save.mock.calls[1]).toEqual(["reviews", false]);
     expect(sw("questions").checked).toBe(true);
     expect(sw("reviews").checked).toBe(false);
   });

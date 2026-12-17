@@ -117,7 +117,7 @@ export default async function CarPage({
 
   const user = await getViewer();
   const isOwner = user?.id === car.owner_id;
-  const [{ data: owner }, { data: images }, { data: mods }, { data: released }, save, like] =
+  const [{ data: owner }, imagesRead, modsRead, releasedRead, save, like] =
     await Promise.all([
       supabase
         .from("profiles")
@@ -145,6 +145,15 @@ export default async function CarPage({
       user && !isOwner ? supabase.from("saves").select("target_id").eq("user_id", user.id).eq("target_type", "car").eq("target_id", car.id).maybeSingle() : Promise.resolve({ data: null, error: null }),
       user && !isOwner ? supabase.from("likes").select("target_id").eq("user_id", user.id).eq("target_type", "car").eq("target_id", car.id).maybeSingle() : Promise.resolve({ data: null, error: null }),
     ]);
+  // A failed read is said on its tab, with Try again, never drawn as an
+  // empty car (round 9, finding 20).
+  const { data: images } = imagesRead;
+  const { data: mods } = modsRead;
+  const { data: released } = releasedRead;
+  const unread = { photos: Boolean(imagesRead.error), mods: Boolean(modsRead.error), parts: Boolean(modsRead.error || releasedRead.error) };
+  if (unread.photos || unread.parts) {
+    reportError("[cars] car page read failed", { slug, images: imagesRead.error, mods: modsRead.error, listings: releasedRead.error });
+  }
   if (save.error) reportError("[cars] saved mark failed", save.error);
   if (like.error) reportError("[cars] liked mark failed", like.error);
 
@@ -273,6 +282,8 @@ export default async function CarPage({
         carId={car.id}
         isOwner={isOwner}
         initialTab={resolveView(view)}
+        path={path}
+        unread={unread}
       />
 
       {/* N53: anyone but the owner can flag a car's details, words or

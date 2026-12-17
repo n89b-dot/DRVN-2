@@ -35,7 +35,21 @@ function said<T>(action: (previous: T, data: FormData) => Promise<T>) {
  * Reserved, sold and removed listings have no More: their order, or
  * moderation, decides them.
  */
-export function ListingMore({ id, title, status, hasOffers }: { id: string; title: string; status: string; hasOffers: boolean | null }) {
+export function ListingMore({
+  id,
+  title,
+  status,
+  hasOffers,
+  version,
+}: {
+  id: string;
+  title: string;
+  status: string;
+  hasOffers: boolean | null;
+  /** The version of the listing this row shows: Publish and Relist make
+   *  live that version or nothing (round 9). Null when it couldn't be read. */
+  version: string | null;
+}) {
   const [asking, setAsking] = useState<"sold" | "withdraw" | "delete" | null>(null);
   const [changed, change, changing] = useActionState(said(setListingStatus), null);
   const [withdrawn, withdraw, withdrawing] = useActionState(said(withdrawListing), null);
@@ -47,6 +61,7 @@ export function ListingMore({ id, title, status, hasOffers }: { id: string; titl
     const data = new FormData();
     data.set("id", id);
     data.set("status", next);
+    if (next === "active" && version) data.set("expected_updated_at", version);
     startTransition(() => change(data));
   };
 

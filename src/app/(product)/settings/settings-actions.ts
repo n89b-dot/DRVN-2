@@ -18,19 +18,18 @@ async function requireUser() {
 }
 
 /**
- * Notifications save as each switch moves (7.2, ruling 4). The page sends
- * every preference each time, in the order they were changed, so the last
- * save holds what the member last saw; keys it doesn't know are dropped.
+ * Notifications save as each switch moves (7.2, ruling 4). Each save sets
+ * the one preference that moved, inside the database
+ * (set_my_notification_pref), so a save from another tab, or of another
+ * switch, is never written over (round 9, finding 19). A key the page
+ * doesn't know is refused.
  */
-export async function saveNotificationPrefs(prefs: Record<string, unknown>): Promise<SettingState> {
-  const { supabase, user } = await requireUser();
-  const whole = Object.fromEntries(NOTIFICATION_PREFS.map((p) => [p.key, prefs?.[p.key] !== false]));
-  const { error } = await supabase
-    .from("profiles")
-    // Members can update only some profile columns; updated_at isn't one.
-    .update({ notification_prefs: whole })
-    .eq("id", user.id);
-  if (error) return { error: "That didn't save, so the switch is back as it was. Try again." };
+export async function saveNotificationPref(key: string, on: boolean): Promise<SettingState> {
+  const failed = { error: "That didn't save, so the switch is back as it was. Try again." };
+  if (!NOTIFICATION_PREFS.some((p) => p.key === key) || typeof on !== "boolean") return failed;
+  const { supabase } = await requireUser();
+  const { data, error } = await supabase.rpc("set_my_notification_pref", { p_key: key, p_on: on });
+  if (error || data !== true) return failed;
   revalidatePath("/notifications");
   revalidatePath("/settings");
   return { ok: "Saved" };

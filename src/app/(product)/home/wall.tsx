@@ -50,8 +50,8 @@ import {
 import { CATEGORIES, getCategory } from "@/lib/marketplace/taxonomy";
 import { carTitle } from "@/lib/vehicles/label";
 
-import { loadMoreWall, wallMarks } from "./actions";
-import { keepWall, recallWall, wallMemoryKey } from "./wall-memory";
+import { loadMoreWall, wallMarks, type WallMarks, type WallPartNow } from "./actions";
+import { keepWall, MARKS_MOST, recallWall, wallMemoryKey, type Kept } from "./wall-memory";
 
 /**
  * Home's wall in the browser (PRD H-15 to H-20). What is chosen lives in the
@@ -370,6 +370,64 @@ const HANDS = ["pointerdown", "wheel", "touchstart", "keydown"] as const;
 const HOLD_MS = 1500;
 
 /**
+ * The tile the member is looking at: the one a third of the way down the
+ * window, and how far from the top of the window it is. None where no tile
+ * is there (a gap, the header) or the browser can't say.
+ */
+function tileInView(wall: HTMLElement | null): Kept["anchor"] {
+  if (!wall || typeof document.elementFromPoint !== "function") return null;
+  const y = window.innerHeight / 3;
+  for (const x of [0.5, 0.25, 0.75]) {
+    const hit = document.elementFromPoint(window.innerWidth * x, y);
+    const tile = hit instanceof Element ? hit.closest<HTMLElement>("[data-key]") : null;
+    if (tile?.dataset.key && wall.contains(tile)) return { id: tile.dataset.key, top: tile.getBoundingClientRect().top };
+  }
+  return null;
+}
+
+type KeptRead = {
+  asked: Set<string>;
+  saved: Set<string>;
+  liked: Set<string>;
+  now: Map<string, WallPartNow>;
+  /** Parts whose state couldn't be read. */
+  missed: string[];
+};
+
+/** Save, Like and state for every kept part, a read of MARKS_MOST at a time. */
+async function readKept(ids: string[]): Promise<KeptRead> {
+  const read: KeptRead = { asked: new Set(), saved: new Set(), liked: new Set(), now: new Map(), missed: [] };
+  for (let at = 0; at < ids.length; at += MARKS_MOST) {
+    const batch = ids.slice(at, at + MARKS_MOST);
+    let marks: WallMarks;
+    try {
+      marks = await wallMarks(batch);
+    } catch {
+      marks = { ok: false };
+    }
+    if (!marks.ok) {
+      read.missed.push(...batch);
+      continue;
+    }
+    if (!marks.parts) read.missed.push(...batch);
+    for (const id of batch) read.asked.add(id);
+    for (const id of marks.saved) read.saved.add(id);
+    for (const id of marks.liked) read.liked.add(id);
+    for (const part of marks.parts ?? []) read.now.set(part.id, part);
+  }
+  return read;
+}
+
+/** Where the page goes so the tile kept in view is where it was. */
+function placeOf(wall: HTMLElement | null, kept: Pick<Kept, "anchor" | "scrollY">): number {
+  const tile = kept.anchor
+    ? Array.from(wall?.querySelectorAll<HTMLElement>("[data-key]") ?? []).find((el) => el.dataset.key === kept.anchor?.id)
+    : null;
+  if (!tile || !kept.anchor) return kept.scrollY;
+  return Math.max(0, Math.round(tile.getBoundingClientRect().top + window.scrollY - kept.anchor.top));
+}
+
+/**
  * The parts: the server's first page, then a page more each time the end
  * comes into view (or "Show more" is pressed, the same read). Never a part
  * twice. At the end it says that is everything and offers to widen (H-20);
@@ -400,17 +458,19 @@ export function WallParts({
   useEffect(() => tapAnswered(wallHref(drawn)), [drawn]);
   // Back or Forward to this wall: what was loaded, as it was kept. Read as
   // the wall is first drawn: after a Back the history entry is already the
-  // wall's own. The server's fresh first page wins over what was kept.
+  // wall's own. The server's fresh first page leads, parts listed since
+  // included, then what was kept, never a part twice (round 9, finding 16);
+  // the member's place is held by the tile they were looking at.
   const [start] = useState(() => {
     const kept = recallWall(wallMemoryKey(viewer, wallHref(drawn)));
     if (!kept) return null;
-    const fresh = new Map(initialCards.map((card) => [card.id, card]));
+    const fresh = new Set(initialCards.map((card) => card.id));
+    const rest = kept.cards.filter((card) => !fresh.has(card.id));
     return {
       ...kept,
-      cards: kept.cards.map((card) => fresh.get(card.id) ?? card),
-      stale: kept.cards
-        .filter((card) => !fresh.has(card.id))
-        .map((card) => card.id),
+      cards: [...initialCards, ...rest],
+      incomplete: kept.incomplete || initialIncomplete,
+      stale: rest.map((card) => card.id),
     };
   });
   const [cards, setCards] = useState(start?.cards ?? initialCards);
@@ -427,6 +487,11 @@ export function WallParts({
   const sentinel = useRef<HTMLDivElement>(null);
   const memory = useRef<string | null>(null);
   const scrollY = useRef(start?.scrollY ?? 0);
+  const anchor = useRef<Kept["anchor"]>(start?.anchor ?? null);
+  const wallEl = useRef<HTMLDivElement>(null);
+  // Kept parts whose Save, Like and state couldn't be read again: the wall
+  // says so, with Try again, rather than showing them as if they were.
+  const [unchecked, setUnchecked] = useState<string[]>([]);
   const retrying = useRef(false);
 
   // The key this wall is kept under, read once the page has drawn and the
@@ -437,7 +502,7 @@ export function WallParts({
     // otherwise slide Home down from the top on every Back, and the slide
     // was cut short (left at 1630, landed at 1592). As in Messages.
     if (!start) return;
-    const place = start.scrollY;
+    const place = placeOf(wallEl.current, start);
     window.scrollTo({ top: place, behavior: "instant" });
     // The browser restores the history entry's own scroll too, and can do
     // it after ours: the part's page was too short to take it, so it waits
@@ -466,36 +531,33 @@ export function WallParts({
   }, []);
 
   // The parts kept from before are as they were: read their Save and Like
-  // again, and whether each is still for sale. One sold, paused or taken
-  // down since says so on its card, in place: a tile never goes from under
-  // the member's eyes.
+  // again, and whether each is still for sale, every one of them, a read at
+  // a time. One sold, paused or taken down since says so on its card, in
+  // place: a tile never goes from under the member's eyes. A read that
+  // fails leaves its parts unchecked, and the wall says so.
+  const applyKept = useCallback((read: KeptRead) => {
+    setCards((current) =>
+      current.map((card) => {
+        if (!read.asked.has(card.id)) return card;
+        const part = read.now.get(card.id);
+        return {
+          ...card,
+          viewer_saved: read.saved.has(card.id),
+          viewer_liked: read.liked.has(card.id),
+          ...(part ? { status_flag: part.status_flag, price_cents: part.price_cents ?? card.price_cents } : {}),
+        };
+      }),
+    );
+    setUnchecked(read.missed);
+  }, []);
   useEffect(() => {
-    if (!start?.stale.length) return;
-    const stale = new Set(start.stale);
-    void wallMarks(start.stale).then((marks) => {
-      if (!marks.ok) return;
-      const saved = new Set(marks.saved);
-      const liked = new Set(marks.liked);
-      const now = new Map((marks.parts ?? []).map((part) => [part.id, part]));
-      setCards((current) =>
-        current.map((card) => {
-          if (!stale.has(card.id)) return card;
-          const part = now.get(card.id);
-          return {
-            ...card,
-            viewer_saved: saved.has(card.id),
-            viewer_liked: liked.has(card.id),
-            ...(part ? { status_flag: part.status_flag, price_cents: part.price_cents ?? card.price_cents } : {}),
-          };
-        }),
-      );
-    });
-  }, [start]);
+    if (start?.stale.length) void readKept(start.stale).then(applyKept);
+  }, [start, applyKept]);
 
   // Write the place down where the wall is kept.
   function keepPlace() {
     const kept = recallWall(memory.current);
-    if (kept) keepWall(memory.current, { ...kept, scrollY: scrollY.current });
+    if (kept) keepWall(memory.current, { ...kept, scrollY: scrollY.current, anchor: anchor.current });
   }
   // A tap on the wall writes the place down at once, before the tap can
   // take the member away: a part opened straight after a scroll is left
@@ -506,6 +568,7 @@ export function WallParts({
   const leaving = useRef(false);
   function keepPlaceAtTap(event: ReactMouseEvent) {
     scrollY.current = window.scrollY;
+    anchor.current = tileInView(wallEl.current);
     keepPlace();
     leaving.current = leavesTheWall(event);
   }
@@ -517,6 +580,7 @@ export function WallParts({
       cursor,
       incomplete,
       scrollY: scrollY.current,
+      anchor: anchor.current,
     });
   }, [cards, cursor, incomplete]);
   // The scroll is written down once a frame. Taken off as the wall leaves,
@@ -530,6 +594,7 @@ export function WallParts({
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         frame = 0;
+        anchor.current = tileInView(wallEl.current);
         keepPlace();
       });
     };
@@ -629,6 +694,7 @@ export function WallParts({
 
   return (
     <div
+      ref={wallEl}
       className="wall"
       onClickCapture={keepPlaceAtTap}
       aria-busy={pending || loading}
@@ -655,6 +721,13 @@ export function WallParts({
             ),
           }))}
         />
+      )}
+      {unchecked.length > 0 && (
+        <Alert role="alert" title="Parts from your last visit couldn't be checked, so some may have sold since.">
+          <Button variant="ghost" onClick={() => void readKept(unchecked).then(applyKept)}>
+            Try again
+          </Button>
+        </Alert>
       )}
       {failed && (
         <Alert role="alert" title="These parts didn't load.">
