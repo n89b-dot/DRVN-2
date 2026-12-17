@@ -8,7 +8,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * reading the failure as "Running".
  */
 
-const mocks = vi.hoisted(() => ({ tables: new Map<string, { data: unknown; error: unknown }>() }));
+const mocks = vi.hoisted(() => ({
+  tables: new Map<string, { data: unknown; error: unknown }>(),
+  spend: { data: { global_usd: 0, month_usd: 0 }, error: null } as { data: unknown; error: unknown },
+}));
 
 function query(table: string) {
   // The live switches are read a page at a time by id (N718): limit(n), gt(id, after).
@@ -41,7 +44,7 @@ vi.mock("@/lib/admin/guard", async () => {
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
     from: (table: string) => query(table),
-    rpc: async (name: string) => (name === "agent_health" ? { data: { stuck_tasks: 0, controls_on: [] }, error: null } : { data: { global_usd: 0 }, error: null }),
+    rpc: async (name: string) => (name === "agent_health" ? { data: { stuck_tasks: 0, controls_on: [] }, error: null } : mocks.spend),
   }),
 }));
 vi.mock("next/link", () => ({ default: ({ href, children }: { href: string; children: ReactNode }) => <a href={href}>{children}</a> }));
@@ -62,7 +65,47 @@ const switchForms = (html: string) => html.match(/data-form="switch"/g)?.length 
 beforeEach(() => {
   mocks.tables.clear();
   mocks.tables.set("agent_beta_steps", { data: [{ step: "seller", open: true, changed_at: null, reason: null }], error: null });
-  mocks.tables.set("agent_spend_limits", { data: { per_member_daily_usd: 1, global_daily_usd: 50 }, error: null });
+  mocks.tables.set("agent_spend_limits", { data: { per_member_daily_usd: 1, global_daily_usd: 50, global_monthly_usd: 600 }, error: null });
+  mocks.spend = { data: { global_usd: 12.5, month_usd: 310 }, error: null };
+});
+
+/** The page's words, tags gone. */
+const words = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
+
+describe("/admin/agent model spend (7.3b)", () => {
+  it("says the spend and its caps when both are read", async () => {
+    mocks.tables.set("agent_controls", { data: [], error: null });
+    const text = words(await render());
+    expect(text).toContain("$12.50");
+    expect(text).toContain("of $50.00 a day");
+    expect(text).toContain("$310.00 of $600.00");
+  });
+
+  it("says it couldn't read the spend, never $0.00, and compares nothing with the caps", async () => {
+    mocks.tables.set("agent_controls", { data: [], error: null });
+    mocks.spend = { data: null, error: { message: "timeout" } };
+    const text = words(await render());
+    expect(text).not.toContain("$0.00");
+    expect(text).toMatch(/Model spend, today — Couldn't read/);
+    expect(text).toMatch(/This month — Couldn't read/);
+    expect(text).toContain("Spent this month Couldn't read");
+    expect(text).not.toContain("of $50.00 a day");
+    expect(text).not.toContain("of $600.00");
+  });
+
+  it("says the caps couldn't be read, never $0.00, and offers no Save caps", async () => {
+    mocks.tables.set("agent_controls", { data: [], error: null });
+    mocks.tables.set("agent_spend_limits", { data: null, error: { message: "timeout" } });
+    const html = await render();
+    const text = words(html);
+    expect(text).not.toContain("$0.00");
+    expect(text).toContain("Everyone, per day Couldn't read");
+    expect(text).toContain("The cap couldn't be read");
+    expect(text).toContain("$310.00");
+    expect(text).not.toContain("$310.00 of");
+    expect(html).not.toContain("Save caps");
+    expect(text).toContain("can't be changed until they load");
+  });
 });
 
 describe("/admin/agent kill switch state (R-audit-killstate)", () => {

@@ -96,8 +96,15 @@ export default async function AdminAgentPage() {
     admin.from("agent_metrics_daily").select("day, scope, measure, value, sample").gte("day", since).order("day"),
   ]);
   const stepOpen = new Map((steps.data ?? []).map((row) => [row.step, row]));
-  const globalSpend = (spend.data as { global_usd?: number } | null)?.global_usd ?? 0;
-  const monthSpend = (spend.data as { month_usd?: number } | null)?.month_usd ?? 0;
+  // A failed read is "couldn't read", never $0.00 spent or a $0.00 cap, and
+  // nothing compares an unread figure with a cap.
+  const spent = (key: "global_usd" | "month_usd") => {
+    const value = spend.error ? undefined : (spend.data as Record<string, unknown> | null)?.[key];
+    return typeof value === "number" ? value : null;
+  };
+  const globalSpend = spent("global_usd");
+  const monthSpend = spent("month_usd");
+  const capsKnown = !limits.error;
   const computedDays = new Set((metrics.data ?? []).map((row) => row.day));
   const rowOf = (day: string, scope: string, measure: string) =>
     (metrics.data ?? []).find((row) => row.day === day && row.scope === scope && row.measure === measure);
@@ -110,7 +117,13 @@ export default async function AdminAgentPage() {
   const alerts = counts ? alertsToRaise(counts) : [];
   const canAct = context.role === "admin";
 
-  const usd = (value: unknown) => `$${Number(value ?? 0).toFixed(2)}`;
+  const usd = (value: number) => `$${value.toFixed(2)}`;
+  /** A cap as the database keeps it: unread, not set, or its amount. */
+  const cap = (value: number | null | undefined) =>
+    !capsKnown ? "Couldn't read" : value == null ? "Not set" : usd(Number(value));
+  /** "of $50.00 a day" under a figure, only when the cap is known. */
+  const ofCap = (value: number | null | undefined, per: string) =>
+    !capsKnown ? "The cap couldn't be read" : value == null ? "No cap set" : `of ${usd(Number(value))}${per}`;
   const targeted = kill.known ? kill.targeted.length : null;
 
   return (
@@ -148,11 +161,11 @@ export default async function AdminAgentPage() {
         <MetricCard label="Health" value={counts ? (alerts.length ? String(alerts.length) : "Clear") : "—"} blank={!counts}>
           <RowMeta>{counts ? (alerts.length ? "to look at" : "nothing stuck or failing") : "Couldn't read"}</RowMeta>
         </MetricCard>
-        <MetricCard label="Model spend, today" value={usd(globalSpend)}>
-          <RowMeta>of {usd(limits.data?.global_daily_usd)} a day</RowMeta>
+        <MetricCard label="Model spend, today" value={globalSpend == null ? "—" : usd(globalSpend)} blank={globalSpend == null}>
+          <RowMeta>{globalSpend == null ? "Couldn't read" : ofCap(limits.data?.global_daily_usd, " a day")}</RowMeta>
         </MetricCard>
-        <MetricCard label="This month" value={usd(monthSpend)}>
-          <RowMeta>of {usd(limits.data?.global_monthly_usd)}</RowMeta>
+        <MetricCard label="This month" value={monthSpend == null ? "—" : usd(monthSpend)} blank={monthSpend == null}>
+          <RowMeta>{monthSpend == null ? "Couldn't read" : ofCap(limits.data?.global_monthly_usd, "")}</RowMeta>
         </MetricCard>
       </Deck>
 
@@ -229,16 +242,27 @@ export default async function AdminAgentPage() {
           <TileHead label="Model spend caps" />
           <KeyValueTable
             rows={[
-              { label: "Spent this month", value: `${usd(monthSpend)} of ${usd(limits.data?.global_monthly_usd)}` },
-              { label: "Everyone, per month", value: usd(limits.data?.global_monthly_usd) },
-              { label: "Everyone, per day", value: usd(limits.data?.global_daily_usd) },
-              { label: "Per member, per day", value: usd(limits.data?.per_member_daily_usd) },
+              {
+                label: "Spent this month",
+                value:
+                  monthSpend == null
+                    ? "Couldn't read"
+                    : `${usd(monthSpend)}${capsKnown && limits.data?.global_monthly_usd != null ? ` of ${usd(Number(limits.data.global_monthly_usd))}` : ""}`,
+              },
+              { label: "Everyone, per month", value: cap(limits.data?.global_monthly_usd) },
+              { label: "Everyone, per day", value: cap(limits.data?.global_daily_usd) },
+              { label: "Per member, per day", value: cap(limits.data?.per_member_daily_usd) },
             ]}
           />
           <RowMeta className="mt-3">
             A call past any cap is refused before the model is called. That covers listing import, a mod added from a shop link, and the agent. When the month&apos;s cap is reached an alert is sent once, and nothing calls the model until the cap is raised here or the month ends (UTC). Usage is stored per model call (model, tokens, cost), never the conversation.
           </RowMeta>
-          {canAct ? (
+          {canAct && !capsKnown ? (
+            // Saving over caps nobody could read would set them blind.
+            <RowMeta role="alert" className="mt-4">
+              The caps couldn&apos;t be read, so they can&apos;t be changed until they load. Reload to try again.
+            </RowMeta>
+          ) : canAct ? (
             <div className="mt-4">
               <AgentActionForm
                 action={setAgentSpendLimits}
