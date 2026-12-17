@@ -1169,7 +1169,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     category: "navigation",
     status: "active",
     description: "URL-backed sheet tabs over the `.tabstrip` recipe: one grey segmented pill whose black piece slides to the chosen tab; on a phone it stays inside the page's edge and scrolls sideways when its tabs are wider. Arrow keys, Home and End move the choice. Optional `onChange(key)` for callers that react to the switch (e.g. hiding a rail).",
-    use: "Profile/car sheet sections.",
+    use: "Profile/car sheet sections. The chosen tab is kept in the address; `defaultTab` names the one a page opens on with none (a shop's profile opens on Parts), which alone leaves it out.",
   },
   {
     name: "ShareButton",

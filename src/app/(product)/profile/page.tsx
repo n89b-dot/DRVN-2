@@ -56,9 +56,8 @@ export default async function ProfilePage({
   const publicPath = `/u/${profile?.username}`;
   // Both profiles open the same way: a shop, or a member with parts and no
   // car, on Parts; everyone else on Overview.
-  const openTab =
-    resolveProfileView(viewParam) ??
-    defaultProfileView({ isShop: profile?.profile_type === "shop", carCount: view.vehicles.length, partsForSale: partsForSale ?? 0 });
+  const defaultTab = defaultProfileView({ isShop: profile?.profile_type === "shop", carCount: view.vehicles.length, partsForSale: partsForSale ?? 0 });
+  const openTab = resolveProfileView(viewParam) ?? defaultTab;
 
   return (
     <PageFrame className="pb-6">
@@ -99,6 +98,7 @@ export default async function ProfilePage({
         savedHref="/saved"
         isOwner
         initialTab={openTab}
+        defaultTab={defaultTab}
         storeNote={profile?.store_note}
         partsForSale={partsForSale}
         overviewParts={

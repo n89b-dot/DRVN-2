@@ -150,9 +150,8 @@ export default async function PublicProfilePage({
   const isOwner = user?.id === profile.id;
   // §36: a shop is storefront-first and opens on its parts. So does a member
   // with parts for sale and no car to lead with. Everyone else: Overview.
-  const openTab =
-    requestedTab ??
-    defaultProfileView({ isShop, carCount: view.vehicles.length, partsForSale: partsForSale ?? 0 });
+  const defaultTab = defaultProfileView({ isShop, carCount: view.vehicles.length, partsForSale: partsForSale ?? 0 });
+  const openTab = requestedTab ?? defaultTab;
   const bannerUrl = profileBannerUrl(bannerCars ?? [], profile.main_car_id);
 
   const name = profile.display_name ?? `@${profile.username}`;
@@ -209,6 +208,7 @@ export default async function PublicProfilePage({
         key={openTab}
         view={view}
         initialTab={openTab}
+        defaultTab={defaultTab}
         basePath={path}
         firstName={first}
         /* P-3: the owner also sees Saved — only theirs, never a visitor's. */

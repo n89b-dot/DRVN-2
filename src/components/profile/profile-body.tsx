@@ -104,6 +104,7 @@ function ReviewRows({ view, basePath, firstName }: { view: ProfileView; basePath
 export function ProfileBody({
   view,
   initialTab,
+  defaultTab,
   basePath,
   firstName,
   overviewParts,
@@ -115,6 +116,8 @@ export function ProfileBody({
 }: {
   view: ProfileView;
   initialTab?: string;
+  /** The tab this profile opens on with no `?view=` (defaultProfileView). */
+  defaultTab?: string;
   /** Profile URL ("/u/handle"): the tabs' links are built off it. */
   basePath: string;
   /** "Kaito", for the empty Reviews line. */
@@ -244,7 +247,7 @@ export function ProfileBody({
 
   return (
     <div className="mt-8">
-      <SheetTabs tabs={tabs} initialTab={initialTab} label="Profile sections" />
+      <SheetTabs tabs={tabs} initialTab={initialTab} defaultTab={defaultTab} label="Profile sections" />
     </div>
   );
 }
