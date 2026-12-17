@@ -105,6 +105,10 @@ export function ActionDialog({
   // unknown, so this dialog won't offer the command again — reopening it
   // included — until the operator has reloaded and looked.
   const [uncertain, setUncertain] = useState(false);
+  // Done: the command ran. Submit stays off until the dialog is opened
+  // again, through the beat before it closes and while a bulk action's
+  // failures are read: a second press would send a new id, a second refund.
+  const [done, setDone] = useState(false);
   const inFlight = useRef(false);
   // One id per command the operator means to issue: a second press after
   // "pending" or a refusal re-sends the same id, so a money action can adopt
@@ -130,7 +134,7 @@ export function ActionDialog({
   const [, startTransition] = useTransition();
 
   function submit(formData: FormData) {
-    if (inFlight.current) return;
+    if (inFlight.current || done) return;
     inFlight.current = true;
     if (closeTimer.current) clearTimeout(closeTimer.current);
     setState(null);
@@ -142,6 +146,7 @@ export function ActionDialog({
         const result = await action(state, formData);
         setState(result);
         if (result?.ok) {
+          setDone(true);
           requestId.current = null;
           onDone?.(result.ok);
           router.refresh();
@@ -164,6 +169,7 @@ export function ActionDialog({
       <Pressable type="button" className={triggerClassName} disabled={triggerDisabled} onClick={() => {
           if (closeTimer.current) clearTimeout(closeTimer.current);
           if (!uncertain) setState(null);
+          setDone(false);
           setOpen(true);
         }}>
         {trigger}
@@ -277,7 +283,7 @@ export function ActionDialog({
                   Reload to see what happened
                 </Button>
               ) : (
-                <Button type="submit" variant="live" disabled={pending} className={pending ? "opacity-60" : undefined}>
+                <Button type="submit" variant="live" disabled={pending || done} className={pending ? "opacity-60" : undefined}>
                   {pending ? "Working…" : submitLabel}
                 </Button>
               )}
