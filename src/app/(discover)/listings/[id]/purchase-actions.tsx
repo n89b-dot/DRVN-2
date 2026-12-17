@@ -30,6 +30,7 @@ import {
   TextField,
 } from "@/components/ui";
 import type { AuthIntent } from "@/lib/auth-intent";
+import { deliveryLabel } from "@/lib/marketplace/delivery";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 
 import { NegotiateForMe } from "./negotiate-for-me";
@@ -42,6 +43,7 @@ export function PurchaseActions({
   paymentsLive,
   priceCents,
   shippingCents,
+  shippingMode,
   offerFloorCents = null,
   myOffer = null,
   resumeAction = null,
@@ -60,6 +62,9 @@ export function PurchaseActions({
   paymentsLive: boolean;
   priceCents: number;
   shippingCents: number;
+  /** How it ships ("drvn": DRVN Shipping, a carrier rate worked out at
+   *  checkout). The bar's shipping line says it as the part page does. */
+  shippingMode?: string;
   /** `?action=` on the URL — the intent this visitor authenticated to resume. */
   resumeAction?: AuthIntent | null;
   returnPath?: string;
@@ -341,7 +346,7 @@ export function PurchaseActions({
         tucked={buybarHidden}
         totalLabel="Asking"
         total={formatPrice(priceCents)}
-        ship={shippingCents > 0 ? `+ ${formatPrice(shippingCents)} shipping` : "Shipping included"}
+        ship={deliveryLabel({ shipping_mode: shippingMode, shipping_cents: shippingCents })}
       >
         <Button variant="live" disabled={pending} onClick={runBuyNow} className="min-w-0 flex-1">
           {pending ? "Processing…" : "Buy now"}
