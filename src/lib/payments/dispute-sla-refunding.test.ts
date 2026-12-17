@@ -83,10 +83,30 @@ describe("the day-10 sweep and refunds already on their way", () => {
     expect(mocks.reportError).toHaveBeenCalledWith("[dispute-sla] unsettled refund check failed", { orderId: "order-1" });
   });
 
-  it("leaves an offer being accepted right now alone (amount set, time cleared by the claim)", async () => {
+  it("leaves a claimed offer whose refund is on its way alone, with no alert", async () => {
+    const admin = fakeAdmin([{ ...ignored, refund_offer_cents: 5000 }], {
+      data: [{ request_key: "offer:order-1:2026-12-01T00:00:00Z" }],
+      error: null,
+    });
+    await expect(processDisputeSla(admin as never)).resolves.toMatchObject({ autoRefunded: 0, failed: 0 });
+    expect(mocks.refundOrder).not.toHaveBeenCalled();
+    expect(mocks.sendAdminAlert).not.toHaveBeenCalled();
+  });
+
+  it("a claimed offer with no refund started: one admin alert, and no refund", async () => {
     const admin = fakeAdmin([{ ...ignored, refund_offer_cents: 5000 }], { data: [], error: null });
     await expect(processDisputeSla(admin as never)).resolves.toMatchObject({ autoRefunded: 0, failed: 0 });
     expect(mocks.refundOrder).not.toHaveBeenCalled();
+    expect(mocks.sendAdminAlert).toHaveBeenCalledTimes(1);
+    expect(mocks.sendAdminAlert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: "accepted_refund_not_started",
+        title: "An accepted refund never started",
+        orderId: "order-1",
+        amountCents: 5000,
+        dedupKey: "accepted_refund_not_started:order-1",
+      })
+    );
   });
 
   it("still refunds a plain ignored dispute", async () => {
