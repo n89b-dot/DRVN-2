@@ -26,6 +26,7 @@ import {
   Alert,
   Button,
   ButtonLink,
+  buttonClass,
   CategoryShape,
   CategoryShapeRow,
   ColumnWall,
@@ -43,7 +44,6 @@ import {
   ALL_PARTS,
   KIND_SHORT,
   historyMode,
-  sentenceLines,
   unseen,
   wallHref,
   type SaidPiece,
@@ -184,10 +184,11 @@ export function WallSentence({ said }: { said: SaidPiece[] }) {
   }
   const ref = useRef<HTMLHeadingElement>(null);
   useSlideBelow(ref);
-  // Clear beside the heading, not in it, so the page's title is only its
-  // words: at the right of the first line at every width, small, where it
-  // is seen apart from the filters. It always keeps its room, shown or not,
-  // so it never moves the sentence.
+  // The sentence is one size and wraps as it needs to; the head keeps the
+  // height of its usual lines, so the band below rarely moves (Tuner's
+  // Home). Clear follows the last word, in the same flow, beside the heading
+  // and not in it, so the page's title is only its words. It always keeps
+  // its room, shown or not, so its coming and going never re-wraps the words.
   const narrowed = wallHref(state) !== wallHref(ALL_PARTS);
   return (
     <Statement as="div" size="lead" className="wallhead__said">
@@ -201,8 +202,9 @@ export function WallSentence({ said }: { said: SaidPiece[] }) {
           setShown((current) => (current.words === arrived ? { ...current, arriving: false } : current));
         }}
       >
-        <SentenceLines said={shown.said} />
-      </h1>
+        <Pieces said={shown.said} />
+      </h1>{" "}
+      <ClearButton narrowed={narrowed} onClear={() => go(ALL_PARTS)} />
       {leaving && (
         // The old words, over the new as they fade out. Never read out: the
         // heading is the one sentence a screen reader hears.
@@ -214,33 +216,19 @@ export function WallSentence({ said }: { said: SaidPiece[] }) {
             if (event.target === event.currentTarget && event.animationName === "wallhead-leave") setLeaving(null);
           }}
         >
-          <SentenceLines said={leaving.said} />
+          <Pieces said={leaving.said} />{" "}
+          {/* Clear's room, as it was beside these words, so they fade where
+              they stood. Only its room: the one Clear is the page's. */}
+          <span className={buttonClass("default", "wallhead__clear is-off", "s")}>Clear</span>
         </div>
       )}
-      <span className="wallhead__clearat">
-        <ClearButton narrowed={narrowed} onClear={() => go(ALL_PARTS)} />
-      </span>
     </Statement>
   );
 }
 
-/** A sentence's two lines (sentenceLines), as one sentence to a screen reader. */
-function SentenceLines({ said }: { said: SaidPiece[] }) {
-  // Two lines at every width (round 9): what on the first, whose or the
-  // ending on the second, so choosing never changes how many lines it takes.
-  const [first, second] = sentenceLines(said);
-  const piece = (part: SaidPiece, index: number) =>
-    part.strong ? <strong key={index}>{part.text}</strong> : <span key={index}>{part.text}</span>;
-  // A space where the line breaks, if the words do not already have one.
-  const firstText = first.map((part) => part.text).join("");
-  const spaced = /\s$/.test(firstText) || /^\s/.test(second[0]?.text ?? "") || !second.length;
-  return (
-    <>
-      <span className="wallhead__line">{first.map(piece)}</span>
-      {spaced ? null : " "}
-      <span className="wallhead__line">{second.map(piece)}</span>
-    </>
-  );
+/** The sentence's pieces: the words that carry it in black. */
+function Pieces({ said }: { said: SaidPiece[] }) {
+  return <>{said.map((part, index) => (part.strong ? <strong key={index}>{part.text}</strong> : <span key={index}>{part.text}</span>))}</>;
 }
 
 /** Clear: back to all parts. It keeps its room with nothing chosen: there,
@@ -261,8 +249,8 @@ function ClearButton({ narrowed, onClear }: { narrowed: boolean; onClear: () => 
 }
 
 /**
- * When the sentence's height changes after all (a name too long for its
- * line, a first line that wraps once its count is in), what is below it
+ * When the sentence's height changes after all (a name long enough to need
+ * more lines than the head keeps), what is below it
  * slides from where it was to its new place, at the wall's own glide, rather
  * than jumping. Never with reduce motion.
  */

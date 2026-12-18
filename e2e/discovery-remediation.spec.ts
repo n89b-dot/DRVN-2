@@ -923,20 +923,14 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
                 "the kinds row starts at the page's edge",
               ).toBe(16);
             }
-            // The sentence's size (round 9): sized to its column on a phone
-            // (as large as "99+ Performance parts for your" and a long name
-            // allow, about 26.7px at 390), its largest (64px) on a wide
-            // screen, 32px between.
+            // The sentence's size: one size that wraps (Tuner's Home), 32px
+            // on a phone, and wide growing with the window from 44px to 64px
+            // (4.3 of every 100px).
             const size = await page
               .getByRole("heading", { level: 1 })
-              .evaluate((h1) => ({
-                font: parseFloat(getComputedStyle(h1).fontSize),
-                column: h1.closest("header")!.getBoundingClientRect().width,
-              }));
-            if (width >= 1280) expect(size.font, "the sentence's size").toBe(64);
-            else if (width <= 900)
-              expect(size.font, "the sentence's size").toBeCloseTo(Math.min(32, size.column / 13.4), 0);
-            else expect(size.font, "the sentence's size").toBe(32);
+              .evaluate((h1) => ({ font: parseFloat(getComputedStyle(h1).fontSize), window: window.innerWidth }));
+            if (width <= 900) expect(size.font, "the sentence's size").toBe(32);
+            else expect(size.font, "the sentence's size").toBeCloseTo(Math.min(64, Math.max(44, size.window * 0.043)), 0);
             if (theme === "dark")
               await expect(page.locator("html")).toHaveAttribute(
                 "data-theme",

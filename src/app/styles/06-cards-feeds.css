@@ -1278,8 +1278,6 @@ a.cartbtn:hover {
     /* Close under the top bar, and a little room above the category bar
        (Tuner's Home: 8 and 8 on a phone, 24 and 8 wide). */
     padding: var(--space-2) 0;
-    /* The sentence is sized to this column (--text-statement-s-fit). */
-    container-type: inline-size;
   }
   @media (min-width: 901px) {
     .wallhead {
@@ -1293,12 +1291,15 @@ a.cartbtn:hover {
     color: var(--ink);
     text-decoration: underline;
   }
-  /* The sentence is two lines at every width (round 9): what on the first,
-     whose or the ending on the second (sentenceLines), so choosing never
-     changes its height. Each line keeps its height, filled or not, and Clear
-     keeps its room whether it shows or not. */
+  /* The sentence is one size at each width and wraps as it needs to
+     (Tuner's Home). The head keeps the height of three lines on a phone and
+     two wide, so the band below stays put as kinds are tapped; a name long
+     enough to need more takes another line, and what is below slides, once
+     (useSlideBelow). Clear keeps its room whether it shows or not, so its
+     coming and going never re-wraps the words. */
   .wallhead__said {
     position: relative;
+    min-height: 3lh;
   }
   /* It stands apart from the band below it: 48 from the band's words on a
      phone, about 32 wide (with the head's 16 between, and the large
@@ -1314,32 +1315,19 @@ a.cartbtn:hover {
       margin-bottom: var(--space-2);
     }
   }
+  /* Inline, so Clear can follow its last word in the same flow. */
   .wallhead__h1 {
-    display: block;
+    display: inline;
     margin: 0;
     font: inherit;
     letter-spacing: inherit;
     color: inherit;
   }
-  .wallhead__line {
-    display: block;
-    min-height: 1lh;
-  }
-  /* Clear stands at the right of the first line, at every width: in the
-     head, where it is seen apart from the filters, small beside the words.
-     The first line keeps its room, so no word runs under it, and the fitted
-     size allows for that room (--home-clear-room). */
-  .wallhead__line:first-child {
-    padding-right: var(--home-clear-room);
-  }
-  /* As tall as the first line, so Clear is centred on it. */
-  .wallhead__clearat {
-    position: absolute;
-    top: 0;
-    right: 0;
-    display: flex;
-    align-items: center;
-    height: 1lh;
+  /* Clear follows the last word of the sentence it clears, wrapping with
+     the words, so it has room however long the car's name is: the small
+     pill (32, with its 40 reach), centred on the line it ends. */
+  .wallhead__clear {
+    vertical-align: middle;
   }
   /* Appear beside (DESIGN.md): Clear springs in from 70% after what it
      clears has answered; it goes at once. */
@@ -1359,6 +1347,7 @@ a.cartbtn:hover {
   /* A tap's new words arrive once, over the old as they fade out, in place
      (round 9): the old copy lies over the new and neither moves. */
   .wallhead__leaving {
+    display: block;
     position: absolute;
     inset: 0 0 auto;
     pointer-events: none;
@@ -1373,8 +1362,8 @@ a.cartbtn:hover {
       opacity: 0;
     }
   }
-  /* Say (DESIGN.md): the new words fade up from 8px below, by `top` on the
-     heading, which stands where it is (position: relative). */
+  /* Say (DESIGN.md): the new words fade up from 8px below. By `top`, not a
+     translate: the heading is inline, and an inline box takes no transform. */
   @keyframes wallhead-arrive {
     from {
       opacity: 0;
@@ -1383,16 +1372,6 @@ a.cartbtn:hover {
     to {
       opacity: 1;
       top: 0;
-    }
-  }
-  /* To 900px the sentence is sized to its column, so "99+ Performance parts
-     for your" fills no more than its line beside Clear, and a name as long
-     as "2013 Hyundai Genesis Coupe" no more than the second (round 9). A
-     longer name, or a part type, may take another line; what is below then
-     slides, once. */
-  @media (max-width: 900px) {
-    .wallhead .wallhead__said {
-      font-size: var(--text-statement-s-fit);
     }
   }
   /* With less movement, the words are a cut: no old copy, no rise. */
@@ -1404,19 +1383,16 @@ a.cartbtn:hover {
       animation: none;
     }
   }
-  /* From 901px to 1199px the sentence has the page's width and no side
-     menu: up to 48 (statement-l), sized to its column the same way. */
-  @media (min-width: 901px) and (max-width: 1199px) {
+  /* Wide, the sentence grows with the window as Tuner's does (44 at 901,
+     64 from about 1490), at most 19 of its size wide, and the head keeps
+     two lines' height. */
+  @media (min-width: 901px) {
     .wallhead .wallhead__said {
-      font-size: var(--text-statement-l-fit);
-    }
-  }
-  /* From 1200px the lead is 64; beside the side menu Home's sentence is
-     sized to its column up to it, so the first line keeps beside Clear and a
-     car's full name to the second (round 9). */
-  @media (min-width: 1200px) {
-    .wallhead .wallhead__said {
-      font-size: var(--text-statement-xl-fit);
+      max-width: 19em;
+      min-height: 2lh;
+      font-size: var(--text-statement-xl-44-64);
+      line-height: var(--text-statement-xl--line-height);
+      letter-spacing: var(--text-statement-xl--letter-spacing);
     }
   }
   /* The wall's end: what is everything and the way wider, then the six
