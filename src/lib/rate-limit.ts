@@ -116,8 +116,9 @@ export const RATE_LIMITS = {
   accountExport: { action: "account-export", limit: 3, windowSeconds: 60 * 60 },
   /** Home reading ahead the walls its band offers (src/app/api/home/wall):
    *  each request reads up to eight first pages. Asked once a visit, and
-   *  again when what was read is over a minute old. */
-  homeAhead: { action: "home-ahead", limit: 30, windowSeconds: 60 * 10 },
+   *  again when what was read is over a minute old. Fails closed: it is
+   *  never needed, and unlimited it is the costliest read a member can ask. */
+  homeAhead: { action: "home-ahead", limit: 30, windowSeconds: 60 * 10, failClosed: true },
 } as const satisfies Record<string, RateLimitRule>;
 
 /** True when the caller is within the limit and the attempt may proceed. */
@@ -134,7 +135,9 @@ export async function allowAction(rule: RateLimitRule, subject: string): Promise
       failOpen(rule, error);
       return !rule.failClosed;
     }
-    return data !== false;
+    // A rule that fails closed lets through only a plain yes: an answer that
+    // is neither yes nor no is a failure too.
+    return rule.failClosed ? data === true : data !== false;
   } catch (error) {
     failOpen(rule, error);
     return !rule.failClosed;

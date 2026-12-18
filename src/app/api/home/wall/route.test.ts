@@ -72,6 +72,10 @@ describe("Home's read ahead, its own route (plan: home narrows in place)", () =>
     expect(ahead).not.toHaveBeenCalled();
   });
 
+  it("fails closed: its limit is one that refuses when the limiter cannot answer", () => {
+    expect(RATE_LIMITS.homeAhead.failClosed).toBe(true);
+  });
+
   it("a read that fails is reported and answered 503, with nothing in it", async () => {
     ahead.mockRejectedValueOnce(new Error("could not read your cars"));
     const response = await POST(post({ mode: "ahead" }));
