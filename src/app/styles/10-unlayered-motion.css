@@ -47,6 +47,13 @@
   }
 }
 
+/* A focused pill in Home's bar is never under the row's edge fade: the
+   fade (above, and the bar's own) stands down while one has the ring. */
+.wallbar .filters:has(> .fbtn:focus-visible) {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
 /* ---------- the Ruler's needle (09-states-content.css, .ruler) ----------
    Registered so the needle's place can be animated: the needle and the tall
    ticks beside it both read it, so they swing together. */
@@ -188,6 +195,80 @@ html[data-turning]::view-transition-new(turnline) {
 }
 
 /* ---------- keyframes (outside @layer so animation names resolve) ---------- */
+/* DESIGN.md, Movement, "The patterns, with their times". The rules that use
+   them are beside the pieces they move; the less-movement cut above ends
+   every one. */
+/* Choose: a chosen category's shape answers in its own way. The cross turns
+   a quarter, the nut an eighth, the round flips, the bars press flat, the
+   disc rolls in; the square springs. */
+@keyframes shape-pop {
+  from {
+    scale: 0.5;
+  }
+}
+@keyframes shape-turn {
+  from {
+    rotate: -90deg;
+    scale: 0.7;
+  }
+}
+@keyframes shape-nut {
+  from {
+    rotate: -135deg;
+  }
+}
+@keyframes shape-flip {
+  from {
+    rotate: 180deg;
+    scale: 0.8;
+  }
+}
+@keyframes shape-press {
+  from {
+    scale: 1 0.3;
+  }
+}
+@keyframes shape-roll {
+  from {
+    translate: -14px 0;
+    scale: 0.7;
+  }
+}
+/* Choose: the × after a chosen pill's word grows in. */
+@keyframes grow-in {
+  from {
+    width: 0;
+    margin-left: -8px;
+    opacity: 0;
+  }
+}
+/* Unfold: a row opens to its height, and its pills are dealt out. */
+@keyframes unfold {
+  from {
+    grid-template-rows: 0fr;
+  }
+}
+@keyframes deal {
+  from {
+    opacity: 0;
+    translate: var(--deal-x, 0px) calc(-1 * var(--space-3));
+    scale: 0.86;
+  }
+}
+/* Unfold: a line icon draws itself (its paths are dashed at 40). */
+@keyframes trace {
+  from {
+    stroke-dashoffset: 40;
+  }
+}
+/* Close: an ending's marks rise and turn into place. */
+@keyframes close-in {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+    rotate: -24deg;
+  }
+}
 @keyframes pulse {
   0%,
   100% {

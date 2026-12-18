@@ -16,7 +16,7 @@ Which component to use for what. Find the job you need, open the component, and 
 - **open something over the page: a dialog or a sheet:** [ActionDialog](#actiondialog), [AuthIntentDialog](#authintentdialog), [BottomSheet](#bottomsheet), [ConfirmDialog](#confirmdialog), [Dialog](#dialog), [DialogActions](#dialogactions), [DialogPanel](#dialogpanel), [DialogTitle](#dialogtitle), [FinderRefineSheet](#finderrefinesheet), [Menu](#menu), [MobileActionBar](#mobileactionbar), [SidePanel](#sidepanel), [SidePanelProvider](#sidepanelprovider)
 - **show or upload photos:** [DropZone](#dropzone), [Gallery](#gallery), [GalleryLightbox](#gallerylightbox), [Media](#media), [PhotoGrid](#photogrid), [PhotoImage](#photoimage), [PhotoTag](#phototag), [PhotoTile](#phototile), [SortableGrid](#sortablegrid), [SortableItem](#sortableitem), [VehicleGallery](#vehiclegallery)
 - **show a conversation or write a message:** [ChatComposer](#chatcomposer), [ConversationHead](#conversationhead), [ConversationRow](#conversationrow), [Message](#message), [MessageBubble](#messagebubble), [MessageComposer](#messagecomposer), [MessageRun](#messagerun), [MessageThread](#messagethread), [ThreadDivider](#threaddivider), [ThreadEvent](#threadevent)
-- **show an offer, an order, a deal or the agent:** [AgentHeader](#agentheader), [AgentResultCard](#agentresultcard), [CategoryShape](#categoryshape), [ConditionSummary](#conditionsummary), [DealCard](#dealcard), [DealChip](#dealchip), [FitLine](#fitline), [OfferCard](#offercard), [OfferList](#offerlist), [OfferRound](#offerround), [OfferRow](#offerrow), [OrderNext](#ordernext), [PaymentModeNotice](#paymentmodenotice)
+- **show an offer, an order, a deal or the agent:** [AgentHeader](#agentheader), [AgentResultCard](#agentresultcard), [CategoryShape](#categoryshape), [CategoryShapeRow](#categoryshaperow), [ConditionSummary](#conditionsummary), [DealCard](#dealcard), [DealChip](#dealchip), [FitLine](#fitline), [OfferCard](#offercard), [OfferList](#offerlist), [OfferRound](#offerround), [OfferRow](#offerrow), [OrderNext](#ordernext), [PaymentModeNotice](#paymentmodenotice)
 - **show a member, their profile or who they follow:** [Avatar](#avatar), [ProfileHeader](#profileheader), [WebsitePill](#websitepill)
 
 ## Page frame
@@ -287,7 +287,7 @@ Menus, tabs, filters, steps and pages of results.
 
 *Internal.*
 
-- **Job:** The black piece under the chosen chip or tab. It finds the one chosen sibling by its state and slides there on the shared spring when the choice moves, across wrapped lines and inside a sideways scroll; with none or several chosen it stands down and each chosen sibling draws its own black. A cut with reduced movement.
+- **Job:** The black piece under the chosen chip or tab. It finds the one chosen sibling by its state and slides there on the shared spring when the choice moves, across wrapped lines and inside a sideways scroll; with none or several chosen it stands down and each chosen sibling draws its own black. In a dealt row (FilterGroup `deal`) it waits until the pills have landed, the chosen pill painting its own black meanwhile, and a choice during the deal ends it at once; every other row is unchanged. A cut with reduced movement.
 - **Use it for:** Drawn by FilterGroup, SheetTabs and SellingNav as the first child of their row. `remember` names a row each page draws afresh, so the piece slides on from the page before.
 - **Not for:** Placing it on a page, or in a row of toggles where several can be chosen at once (it stands down there anyway).
 - **Built from:** no other shared component
@@ -331,7 +331,7 @@ Menus, tabs, filters, steps and pages of results.
 
 ### FilterGroup
 
-- **Job:** Labelled filter cluster: grey pills, the chosen one black, and when one is chosen the black piece slides to the new choice (ChosenPiece). `stack` is the first of two tiers and `sub` the second; `scroll` rows scroll sideways on phones and drop the leading label below 640px; `fit` is for a short, fixed set of segments that must all be visible on a phone — equal columns, icon over word, never a sideways scroll. `tiles` lays FilterLink tiles three across, with a plain chip ("All parts") across the whole row above them; `sticky` stays under the top bar while the page scrolls, on its own background to the page gutter, with no line under it; `lead` is room at its start for one control of the page's own (Home's "whose parts" button), kept in view when the row scrolls sideways; `question` opens a row that asks ("Shopping for a vehicle?") at body size, where `label` names. `as="nav"` when the chips move between sections. `segmented` is one grey pill split into two or three equal halves, the width of its column; with `hug` it is only as wide as its words, on the left (Saved · Following).
+- **Job:** Labelled filter cluster: grey pills, the chosen one black, and when one is chosen the black piece slides to the new choice (ChosenPiece). `stack` is the first of two tiers and `sub` the second; `scroll` rows scroll sideways on phones and drop the leading label below 640px; `fit` is for a short, fixed set of segments that must all be visible on a phone — equal columns, icon over word, never a sideways scroll. `tiles` lays FilterLink tiles three across, with a plain chip ("All parts") across the whole row above them; `sticky` stays under the top bar while the page scrolls, on its own background to the page gutter, with no line under it; `lead` is room at its start for one control of the page's own (Home's "whose parts" button), kept in view when the row scrolls sideways; `question` opens a row that asks ("Shopping for a vehicle?") at body size, where `label` names. `as="nav"` when the chips move between sections. `segmented` is one grey pill split into two or three equal halves, the width of its column; with `hug` it is only as wide as its words, on the left (Saved · Following). `deal`: as the row appears its pills are dealt out one after another, 28ms apart from 50ms, and only pills take a turn (DESIGN.md, Movement: Unfold); the chosen piece waits until they land; `dealFrom` gives where the control that opened the row is, and each pill is dealt from that side; key the group by what it lists to deal them again.
 - **Use it for:** Filter bars.
 - **Built from:** [ChosenPiece](#chosenpiece), [FilterLabel](#filterlabel)
 - **Used by:** pages `/`, `/admin`, `/admin/audit`, `/admin/cases`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/products`, `/admin/reports`, `/admin/users`, `/garage`, `/home`, `/listings`, `/listings/[id]`, `/marketplace`, `/notifications`, `/offers`, `/orders`, `/saved`; also `src/features/agent/agent-chat.tsx`, `src/features/marketplace/vehicle-control.tsx`, `src/features/store/store-panel.tsx`
@@ -1457,10 +1457,19 @@ Offers, orders, deals and the agent.
 ### CategoryShape
 
 - **Job:** The solid shape of one of the six categories: a cross, an eight-sided nut, a square, a flat-topped round, five bars, a disc. The only solid icons in DRVN.
-- **Use it for:** Beside a category's name, keyed by its catalogue slug ("engine"). It takes the colour of the words beside it, so a chosen category's shape is black.
+- **Use it for:** Beside a category's name, keyed by its catalogue slug ("engine"). It takes the colour of the words beside it, so a chosen category's shape is black. In a pill that is chosen (`aria-pressed` or `.is-on`) it answers in its own way (DESIGN.md, Movement: Choose): the cross turns a quarter, the nut an eighth, the round flips, the bars press, the disc rolls, the square springs.
 - **Not for:** Any other icon (every other icon is a line), or a shape with no name beside it where the name fits.
 - **Built from:** no other shared component
-- **Used by:** components [CategoryTiles](#categorytiles), [ChoiceGroup](#choicegroup); pages `/home`, `/listings/[id]`, `/marketplace`
+- **Used by:** components [CategoryShapeRow](#categoryshaperow), [CategoryTiles](#categorytiles), [ChoiceGroup](#choicegroup); pages `/home`, `/listings/[id]`, `/marketplace`
+- **Import:** `@/components/ui` (Buying and selling)
+
+### CategoryShapeRow
+
+- **Job:** The six category shapes together as one mark: one row on a phone, two rows of three wide. With `chosen`, the other five step back. With `reveal`, they rise and turn into place one after another the first time the row is seen (DESIGN.md, Movement: Close); with less movement they are simply there.
+- **Use it for:** An ending that speaks for the whole catalogue: Home's end panel. Built from CategoryShape.
+- **Not for:** A way to choose a category (that is a FilterButton or a FilterLink tile, with the name), or more than one on a page.
+- **Built from:** [CategoryShape](#categoryshape)
+- **Used by:** pages `/home`
 - **Import:** `@/components/ui` (Buying and selling)
 
 ### ConditionSummary

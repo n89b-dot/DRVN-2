@@ -42,7 +42,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const said = wallSentence({
     state,
     car: car ? carTitle(car) : null,
-    // The bar's word for it, so the first line fits a phone (round 9).
+    // The bar's word for it, short where room is short (round 9).
     categoryLabel: category ? kindWord(category.slug, category.label) : null,
     subLabel: sub?.label ?? null,
     count: wall.count,

@@ -26,7 +26,9 @@ import {
   Alert,
   Button,
   ButtonLink,
+  buttonClass,
   CategoryShape,
+  CategoryShapeRow,
   ColumnWall,
   FilterButton,
   FilterGroup,
@@ -42,7 +44,6 @@ import {
   ALL_PARTS,
   KIND_SHORT,
   historyMode,
-  sentenceLines,
   unseen,
   wallHref,
   type SaidPiece,
@@ -51,6 +52,7 @@ import {
   type Wider,
 } from "@/lib/home/rules";
 import { cx } from "@/lib/format";
+import { useReducedMotion } from "@/lib/hooks/useReducedMotion";
 import { CATEGORIES, getCategory } from "@/lib/marketplace/taxonomy";
 import { carTitle } from "@/lib/vehicles/label";
 
@@ -153,37 +155,56 @@ export function WallProvider({
 /**
  * The sentence: grey, with the words that carry it in black (H-17). It is
  * the server's, for what it drew: a tap changes it once, when the server has
- * answered, from the old words to the new in place (a short cross-fade; a
- * plain swap with reduce motion). Until then the chosen button and the
- * dimmed wall say the tap was taken, and several quick taps end in one
- * change, to the last.
+ * answered, from the old words to the new in place: the old fade out
+ * (--t-say-leave) as the new fade up from 8px (--t-say), each with its own
+ * life, so the old leaving never cuts the new arriving short. A plain swap
+ * with reduce motion. Until then the chosen button and the dimmed wall say
+ * the tap was taken, and several quick taps end in one change, to the last.
  */
 export function WallSentence({ said }: { said: SaidPiece[] }) {
   const { state, drawn, go } = useWall();
   // The words that were showing, kept for the moment they fade out over the
   // new ones (derived from the change, during render, so both draw at once).
   const words = said.map((part) => part.text).join("");
-  const [shown, setShown] = useState({ words, said });
+  const reduce = useReducedMotion();
+  const [shown, setShown] = useState({ words, said, arriving: false });
   const [leaving, setLeaving] = useState<{ words: string; said: SaidPiece[] } | null>(null);
   // Only the answer to the last tap changes the words: an earlier tap's
   // answer that arrives while a later one is still out is passed over, so
   // quick taps end in one change, to the last.
   const answered = wallHref(state) === wallHref(drawn);
   if (answered && shown.words !== words) {
-    setLeaving(shown);
-    setShown({ words, said });
+    setLeaving(reduce ? null : { words: shown.words, said: shown.said });
+    setShown({ words, said, arriving: !reduce });
+  }
+  // Less movement asked for mid-change: the change is a cut.
+  if (reduce && (leaving || shown.arriving)) {
+    setLeaving(null);
+    setShown({ ...shown, arriving: false });
   }
   const ref = useRef<HTMLHeadingElement>(null);
   useSlideBelow(ref);
-  // Clear beside the heading, not in it, so the page's title is only its
-  // words. It always keeps its room, shown or not, so it never changes the
-  // sentence's height. On a phone it stands in the bar instead (WallBar).
+  // The sentence is one size and wraps as it needs to; the head keeps the
+  // height of its usual lines, so the band below rarely moves (Tuner's
+  // Home). Clear follows the last word, in the same flow, beside the heading
+  // and not in it, so the page's title is only its words. It always keeps
+  // its room, shown or not, so its coming and going never re-wraps the words.
   const narrowed = wallHref(state) !== wallHref(ALL_PARTS);
   return (
     <Statement as="div" size="lead" className="wallhead__said">
-      <h1 ref={ref} key={shown.words} className={cx("wallhead__h1", leaving && "is-arriving")}>
-        <SentenceLines said={shown.said} />
-      </h1>
+      <h1
+        ref={ref}
+        key={shown.words}
+        className={cx("wallhead__h1", shown.arriving && "is-arriving")}
+        onAnimationEnd={(event) => {
+          if (event.target !== event.currentTarget || event.animationName !== "wallhead-arrive") return;
+          const arrived = shown.words;
+          setShown((current) => (current.words === arrived ? { ...current, arriving: false } : current));
+        }}
+      >
+        <Pieces said={shown.said} />
+      </h1>{" "}
+      <ClearButton narrowed={narrowed} onClear={() => go(ALL_PARTS)} />
       {leaving && (
         // The old words, over the new as they fade out. Never read out: the
         // heading is the one sentence a screen reader hears.
@@ -191,42 +212,32 @@ export function WallSentence({ said }: { said: SaidPiece[] }) {
           key={leaving.words}
           className="wallhead__h1 wallhead__leaving"
           aria-hidden="true"
-          onAnimationEnd={() => setLeaving(null)}
+          onAnimationEnd={(event) => {
+            if (event.target === event.currentTarget && event.animationName === "wallhead-leave") setLeaving(null);
+          }}
         >
-          <SentenceLines said={leaving.said} />
+          <Pieces said={leaving.said} />{" "}
+          {/* Clear's room, as it was beside these words, so they fade where
+              they stood. Only its room: the one Clear is the page's. */}
+          <span className={buttonClass("default", "wallhead__clear is-off", "s")}>Clear</span>
         </div>
-      )}{" "}
-      <ClearButton narrowed={narrowed} onClear={() => go(ALL_PARTS)} className="wallhead__clear" />
+      )}
     </Statement>
   );
 }
 
-/** A sentence's two lines (sentenceLines), as one sentence to a screen reader. */
-function SentenceLines({ said }: { said: SaidPiece[] }) {
-  // Two lines at every width (round 9): what on the first, whose or the
-  // ending on the second, so choosing never changes how many lines it takes.
-  const [first, second] = sentenceLines(said);
-  const piece = (part: SaidPiece, index: number) =>
-    part.strong ? <strong key={index}>{part.text}</strong> : <span key={index}>{part.text}</span>;
-  // A space where the line breaks, if the words do not already have one.
-  const firstText = first.map((part) => part.text).join("");
-  const spaced = /\s$/.test(firstText) || /^\s/.test(second[0]?.text ?? "") || !second.length;
-  return (
-    <>
-      <span className="wallhead__line">{first.map(piece)}</span>
-      {spaced ? null : " "}
-      <span className="wallhead__line">{second.map(piece)}</span>
-    </>
-  );
+/** The sentence's pieces: the words that carry it in black. */
+function Pieces({ said }: { said: SaidPiece[] }) {
+  return <>{said.map((part, index) => (part.strong ? <strong key={index}>{part.text}</strong> : <span key={index}>{part.text}</span>))}</>;
 }
 
 /** Clear: back to all parts. It keeps its room with nothing chosen: there,
  *  hidden, out of the tab order and inert. */
-function ClearButton({ narrowed, onClear, className }: { narrowed: boolean; onClear: () => void; className: string }) {
+function ClearButton({ narrowed, onClear }: { narrowed: boolean; onClear: () => void }) {
   return (
     <Button
       size="s"
-      className={cx(className, !narrowed && "is-off")}
+      className={cx("wallhead__clear", !narrowed && "is-off")}
       onClick={onClear}
       aria-hidden={narrowed ? undefined : true}
       tabIndex={narrowed ? undefined : -1}
@@ -238,8 +249,8 @@ function ClearButton({ narrowed, onClear, className }: { narrowed: boolean; onCl
 }
 
 /**
- * When the sentence's height changes after all (a name too long for its
- * line, a first line that wraps once its count is in), what is below it
+ * When the sentence's height changes after all (a name long enough to need
+ * more lines than the head keeps), what is below it
  * slides from where it was to its new place, at the wall's own glide, rather
  * than jumping. Never with reduce motion.
  */
@@ -356,13 +367,20 @@ function WhoseButton({ cars }: { cars: VehicleSummary[] }) {
 export function WallBar({ cars }: { cars: VehicleSummary[] }) {
   const { state, go, wallTop } = useWall();
   const category = state.cat ? getCategory(state.cat) : null;
-  const narrowed = wallHref(state) !== wallHref(ALL_PARTS);
+  // The kind that opened the row below, for its pills to be dealt from.
+  const rows = useRef<HTMLDivElement>(null);
+  const dealFrom = () => {
+    const kind = rows.current?.querySelector<HTMLElement>(':scope > .filters:first-child > .fbtn[aria-pressed="true"]');
+    if (!kind) return null;
+    const box = kind.getBoundingClientRect();
+    return box.left + box.width / 2;
+  };
   return (
     <>
       <div ref={wallTop} className="wallbar__top" />
       <div className="wallbar">
         <WhoseButton cars={cars} />
-        <div className="wallbar__rows">
+        <div ref={rows} className="wallbar__rows">
           <FilterGroup ariaLabel="What kind of part" scroll>
             {CATEGORIES.map((c) => {
               const chosen = state.cat === c.slug;
@@ -381,27 +399,28 @@ export function WallBar({ cars }: { cars: VehicleSummary[] }) {
             })}
           </FilterGroup>
           {category && (
-            <FilterGroup ariaLabel={`Which ${category.label} part`} sub scroll>
-              <span className="wallbar__step" aria-hidden="true">
-                <Icon name="turn" className="h-5 w-5" />
-              </span>
-              <FilterButton pressed={!state.sub} onClick={() => go({ ...state, sub: null })}>
-                All {KIND_SHORT[category.slug] ?? category.label}
-              </FilterButton>
-              {category.subcategories.map((s) => (
-                <FilterButton key={s.slug} pressed={state.sub === s.slug} onClick={() => go({ ...state, sub: s.slug })}>
-                  {/* One word on a phone, as the kinds are ("Turbos"). */}
-                  <span className="wallbar__short">{s.short ?? s.label}</span>
-                  <span className="wallbar__full">{s.label}</span>
-                </FilterButton>
-              ))}
-            </FilterGroup>
+            // Unfold (DESIGN.md): the row opens when a kind is first chosen,
+            // and its pills are dealt out again for each kind.
+            <div className="wallbar__fold">
+              <div className="wallbar__clip">
+                <FilterGroup key={category.slug} ariaLabel={`Which ${category.label} part`} sub scroll deal dealFrom={dealFrom}>
+                  <span className="wallbar__step" aria-hidden="true">
+                    <Icon name="turn" className="h-5 w-5" />
+                  </span>
+                  <FilterButton pressed={!state.sub} onClick={() => go({ ...state, sub: null })}>
+                    All {KIND_SHORT[category.slug] ?? category.label}
+                  </FilterButton>
+                  {category.subcategories.map((s) => (
+                    <FilterButton key={s.slug} pressed={state.sub === s.slug} onClick={() => go({ ...state, sub: s.slug })}>
+                      {/* One word on a phone, as the kinds are ("Turbos"). */}
+                      <span className="wallbar__short">{s.short ?? s.label}</span>
+                      <span className="wallbar__full">{s.label}</span>
+                    </FilterButton>
+                  ))}
+                </FilterGroup>
+              </div>
+            </div>
           )}
-        </div>
-        {/* On a phone Clear stands here, at the end of the kinds it clears,
-            so the sentence's first line has the page's whole width. */}
-        <div className="wallbar__end">
-          <ClearButton narrowed={narrowed} onClear={() => go(ALL_PARTS)} className="wallbar__clear" />
         </div>
       </div>
     </>
@@ -888,17 +907,21 @@ export function WallParts({
         </Alert>
       )}
       {!cursor && !incomplete && cards.length > 0 && (
-        <Panel>
-          <Statement as="h2">
-            {end.said.map((piece, index) =>
-              piece.strong ? (
-                <strong key={index}>{piece.text}</strong>
-              ) : (
-                <span key={index}>{piece.text}</span>
-              ),
-            )}
-          </Statement>
-          {wider}
+        <Panel className="wallend">
+          <div className="wallend__say">
+            <Statement as="h2">
+              {end.said.map((piece, index) =>
+                piece.strong ? (
+                  <strong key={index}>{piece.text}</strong>
+                ) : (
+                  <span key={index}>{piece.text}</span>
+                ),
+              )}
+            </Statement>
+            {wider}
+          </div>
+          {/* Close (DESIGN.md): the catalogue's six shapes, the chosen kind in ink. */}
+          <CategoryShapeRow chosen={drawn.cat} reveal />
         </Panel>
       )}
       {/* Nothing to show: the sentence above already says so; only the ways to widen. */}

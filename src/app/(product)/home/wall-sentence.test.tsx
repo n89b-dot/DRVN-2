@@ -12,8 +12,8 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: 
 
 const { WallBar, WallProvider, WallSentence } = await import("./wall");
 
-/** The sentence on two lines at every width, and what is below sliding when
- *  its height changes after all (round 9). */
+/** The sentence in one flow with Clear after it, and what is below sliding
+ *  when its height changes after all (round 9). */
 
 let host: HTMLDivElement;
 let root: Root;
@@ -52,6 +52,18 @@ afterEach(() => {
   delete (HTMLElement.prototype as unknown as { animate?: unknown }).animate;
 });
 
+/** An animation's end, named, as the browser sends it. React listens for
+ *  the prefixed name where jsdom has no AnimationEvent. */
+function ended(el: Element, animationName: string) {
+  act(() => {
+    for (const type of ["animationend", "webkitAnimationEnd"]) {
+      const event = new Event(type, { bubbles: true });
+      Object.defineProperty(event, "animationName", { value: animationName });
+      el.dispatchEvent(event);
+    }
+  });
+}
+
 function draw(said: SaidPiece[], state = ALL_PARTS) {
   act(() =>
     root.render(
@@ -68,11 +80,15 @@ function draw(said: SaidPiece[], state = ALL_PARTS) {
 }
 
 describe("Home's sentence (round 9)", () => {
-  it("is two lines: what on the first, whose on the second, and the heading's words are the sentence", () => {
+  it("is one sentence that wraps as it needs to: the heading's words are the sentence, black where chosen, and Clear follows its last word outside it", () => {
     draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
     const h1 = host.querySelector("h1")!;
-    expect([...h1.children].map((line) => line.textContent)).toEqual(["Parts for sale, ", "yours first"]);
     expect(h1.textContent).toBe("Parts for sale, yours first");
+    expect([...h1.querySelectorAll("strong")].map((b) => b.textContent)).toEqual(["Parts for sale, "]);
+    // No lines of its own: the words are pieces in one flow.
+    expect([...h1.children].map((el) => el.tagName)).toEqual(["STRONG", "SPAN"]);
+    // Clear comes straight after the heading, in the same flow.
+    expect(h1.nextElementSibling?.textContent).toBe("Clear");
   });
 
   it("where the words have no space at the break, a screen reader still hears one", () => {
@@ -114,15 +130,52 @@ describe("Home's sentence (round 9)", () => {
     expect(host.querySelector("h1")!.textContent).toBe("4 Engine parts for your 2003 BMW M3");
     expect(host.querySelectorAll("h1")).toHaveLength(1);
     const leaving = host.querySelector(".wallhead__leaving")!;
-    expect(leaving.textContent).toBe("Parts for sale, yours first");
+    // The old words, and Clear's room as it stood beside them, so they fade
+    // where they were: the room is a span, not a second button.
+    expect(leaving.textContent).toBe("Parts for sale, yours first Clear");
+    expect(leaving.querySelector("button")).toBeNull();
     expect(leaving.getAttribute("aria-hidden")).toBe("true");
     expect(host.querySelector("h1")!.classList.contains("is-arriving")).toBe(true);
-    // Gone once it has faded.
-    // (React listens for the prefixed name where jsdom has no AnimationEvent.)
-    act(() => {
-      for (const name of ["animationend", "webkitAnimationEnd"]) leaving.dispatchEvent(new Event(name, { bubbles: true }));
-    });
+    // The old words go at 200ms; the new are still rising.
+    ended(leaving, "wallhead-leave");
     expect(host.querySelector(".wallhead__leaving")).toBeNull();
+    expect(host.querySelector("h1")!.classList.contains("is-arriving")).toBe(true);
+    // Another animation's end inside the heading ends nothing.
+    ended(host.querySelector("h1 strong")!, "wallhead-arrive");
+    expect(host.querySelector("h1")!.classList.contains("is-arriving")).toBe(true);
+    // At 360ms the new words have arrived.
+    ended(host.querySelector("h1")!, "wallhead-arrive");
+    expect(host.querySelector("h1")!.classList.contains("is-arriving")).toBe(false);
+  });
+
+  it("the old words leaving never cuts the new words' rise short (Astra 7)", () => {
+    draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
+    draw([{ text: "4 Engine parts", strong: true }], { whose: "all", cat: "engine", sub: null } as WallState);
+    const leaving = host.querySelector(".wallhead__leaving")!;
+    // A leave's end on the heading, or an arrive's end on the old copy, is not theirs.
+    ended(host.querySelector("h1")!, "wallhead-leave");
+    ended(leaving, "wallhead-arrive");
+    expect(host.querySelector(".wallhead__leaving")).not.toBeNull();
+    expect(host.querySelector("h1")!.classList.contains("is-arriving")).toBe(true);
+  });
+
+  it("reduce motion never keeps an outgoing sentence, and never rises", () => {
+    motion(true);
+    draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
+    draw([{ text: "4 Engine parts", strong: true }], { whose: "all", cat: "engine", sub: null } as WallState);
+    expect(host.querySelector(".wallhead__leaving")).toBeNull();
+    expect(host.querySelector("h1")!.classList.contains("is-arriving")).toBe(false);
+    expect(host.querySelector("h1")!.textContent).toBe("4 Engine parts");
+  });
+
+  it("asking for less movement mid-change cuts it", () => {
+    draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
+    draw([{ text: "4 Engine parts", strong: true }], { whose: "all", cat: "engine", sub: null } as WallState);
+    expect(host.querySelector(".wallhead__leaving")).not.toBeNull();
+    motion(true);
+    draw([{ text: "4 Engine parts", strong: true }], { whose: "all", cat: "engine", sub: null } as WallState);
+    expect(host.querySelector(".wallhead__leaving")).toBeNull();
+    expect(host.querySelector("h1")!.classList.contains("is-arriving")).toBe(false);
   });
 
   it("the same words drawn again change nothing", () => {
@@ -132,17 +185,23 @@ describe("Home's sentence (round 9)", () => {
     expect(host.querySelector("h1")!.classList.contains("is-arriving")).toBe(false);
   });
 
-  it("on a phone Clear stands in the bar, beside the kinds, ready once something is chosen", () => {
+  it("Clear stands in the head, the one Clear on Home, ready once something is chosen; the bar has none", () => {
     act(() =>
       root.render(
         <WallProvider state={{ whose: "all", cat: "engine", sub: null } as WallState}>
+          <header>
+            <WallSentence said={[{ text: "Engine parts for sale, ", strong: true }, { text: "yours first" }]} />
+          </header>
           <WallBar cars={[]} />
         </WallProvider>
       )
     );
-    const clear = host.querySelector(".wallbar__clear") as HTMLButtonElement;
-    expect(clear.textContent).toBe("Clear");
-    expect(clear.hasAttribute("inert")).toBe(false);
-    expect(clear.getAttribute("aria-hidden")).toBeNull();
+    const clears = [...host.querySelectorAll("button")].filter((b) => b.textContent === "Clear");
+    expect(clears).toHaveLength(1);
+    // Beside the heading, not in it: the page's title is only its words.
+    expect(clears[0].closest("h1")).toBeNull();
+    expect(clears[0].closest(".wallhead__said")).not.toBeNull();
+    expect(clears[0].hasAttribute("inert")).toBe(false);
+    expect(clears[0].getAttribute("aria-hidden")).toBeNull();
   });
 });
