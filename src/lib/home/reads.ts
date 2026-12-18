@@ -509,16 +509,38 @@ async function readTiers(
   narrow: Narrow,
   cars: HomeCar[],
   followed: string[],
+  cursor: Cursor | null
+): Promise<WallPage> {
+  const picked = await pickTiers(supabase, viewerId, plan, narrow, followed, cursor, WALL_PAGE_SIZE);
+  const { cards, evidence } = await buildCards(
+    supabase,
+    viewerId,
+    picked.ordered.map((item) => item.row),
+    cars
+  );
+  return { cards: cardsFor(plan, picked.ordered, cards, evidence), cursor: picked.cursor, incomplete: picked.incomplete };
+}
+
+type Picked = { ordered: Taken[]; cursor: string | null; incomplete: boolean };
+
+/** The rows of one page of the wall, in the order they are shown, and where
+ *  the next page reads from: every read of `readTiers` but the cards'. */
+async function pickTiers(
+  supabase: Client,
+  viewerId: string,
+  plan: WallPlan,
+  narrow: Narrow,
+  followed: string[],
   cursor: Cursor | null,
   /** Cards a page: WALL_PAGE_SIZE, or AHEAD_PAGE_SIZE when read ahead. */
-  size = WALL_PAGE_SIZE
-): Promise<WallPage> {
+  size: number
+): Promise<Picked> {
   const from = resume(plan, cursor);
-  if (!from) return { cards: [], cursor: null, incomplete: false };
+  if (!from) return { ordered: [], cursor: null, incomplete: false };
   const { start } = from;
   const tiers = plan.tiers.slice(start);
   const firstPositions = tiers.length ? from.positions(tiers[0]) : [];
-  if (!tiers.length) return { cards: [], cursor: null, incomplete: false };
+  if (!tiers.length) return { ordered: [], cursor: null, incomplete: false };
   // The tier read on from reads a page; the ones after it read more, so a
   // page still fills after the parts an earlier tier showed are left out.
   const limitFor = (k: number) => (k === 0 ? size : size * 2) + 1;
@@ -608,13 +630,12 @@ async function readTiers(
     if (next && runs(plan.tiers.findIndex((tier) => tier.name === next!.t)) && runs(last.tier)) next.r = [arranged.state.seller, Math.min(arranged.state.count, 3)];
   }
 
-  const { cards, evidence } = await buildCards(
-    supabase,
-    viewerId,
-    ordered.map((item) => item.row),
-    cars
-  );
-  const page = ordered.flatMap((item) => {
+  return { ordered, cursor: next ? encodeWallCursor(next) : null, incomplete };
+}
+
+/** Each row's card, saying what this wall says about it (H-19, FT-2). */
+function cardsFor(plan: WallPlan, ordered: Taken[], cards: Map<string, ListingCardData>, evidence: Evidence): ListingCardData[] {
+  return ordered.flatMap((item) => {
     const card = cards.get(item.row.id);
     if (!card) return [];
     const tier = plan.tiers[item.tier];
@@ -634,8 +655,6 @@ async function readTiers(
     if (tier.streams[item.stream]?.kind === "followed" && !shownForCar(card.fit)) return [asFollowed(card)];
     return [card];
   });
-
-  return { cards: page, cursor: next ? encodeWallCursor(next) : null, incomplete };
 }
 
 export type WallData = WallPage & {
@@ -682,9 +701,11 @@ export async function readWallPage(supabase: Client, viewerId: string, readState
 
 /** Cards a wall read ahead: two rows on most screens, never a whole page. */
 export const AHEAD_PAGE_SIZE = 12;
-/** At most this many walls are read ahead: all parts, six cars, Following. */
-export const AHEAD_WALL_LIMIT = 8;
-/** Walls read at once: few, so a tap's own reads are not crowded out. */
+/** At most this many walls are read ahead: all parts, the first two cars
+ *  of the band (where it opens, so in view) and Following. A tap on another
+ *  car waits for the server, as before. */
+export const AHEAD_CAR_LIMIT = 2;
+/** Walls whose rows are read at once: few, so a tap's own reads are not crowded out. */
 const AHEAD_AT_ONCE = 2;
 
 export type AheadWall = {
@@ -695,37 +716,44 @@ export type AheadWall = {
 };
 
 /**
- * The first cards of each wall the band offers, so a tap can answer at once
- * with parts Home already has (a preview: never a count or an ending): all
- * parts, each of the member's cars in the band, and Following if they
- * follow anyone. Each is read as its own page would be, at AHEAD_PAGE_SIZE,
- * with no kind chosen; a kind filters what is here (`narrowLocally`). The
- * cars and follows are read from the session; the caller names nothing. A
- * wall that cannot be read is left out, and its tap waits for the server.
+ * The first cards of the walls the band shows first, so a tap can answer at
+ * once with parts Home already has (a preview: never a count or an ending):
+ * all parts, the band's first AHEAD_CAR_LIMIT cars, and Following if they
+ * follow anyone. Each wall's rows are read as its own page reads them, at
+ * AHEAD_PAGE_SIZE with no kind chosen (a kind filters what is here,
+ * `narrowLocally`); the cards of all of them are then filled in one round,
+ * each saying what its own wall says. The cars and follows are read from
+ * the session; the caller names nothing. A wall that cannot be read is left
+ * out, and its tap waits for the server.
  */
 export async function readWallsAhead(supabase: Client, viewerId: string): Promise<AheadWall[]> {
   const [{ cars }, followed] = await Promise.all([readHomeCars(supabase, viewerId), readFollowedSellers(supabase, viewerId)]);
   const states: WallState[] = [
     ALL_PARTS,
-    ...cars.map((car): WallState => ({ whose: `car:${car.slug}`, cat: null, sub: null })),
+    ...cars.slice(0, AHEAD_CAR_LIMIT).map((car): WallState => ({ whose: `car:${car.slug}`, cat: null, sub: null })),
     ...(followed.length ? [{ whose: "following", cat: null, sub: null } as WallState] : []),
-  ].slice(0, AHEAD_WALL_LIMIT);
-  const walls: AheadWall[] = [];
+  ];
+  const picked: { state: WallState; plan: WallPlan; ordered: Taken[] }[] = [];
   for (let at = 0; at < states.length; at += AHEAD_AT_ONCE) {
     const batch = await Promise.all(
-      states.slice(at, at + AHEAD_AT_ONCE).map(async (state): Promise<AheadWall | null> => {
+      states.slice(at, at + AHEAD_AT_ONCE).map(async (state) => {
         const plan = wallPlan(state, cars, followed);
         if (plan.unmatched || !plan.tiers.length) return null;
         try {
-          const page = await readTiers(supabase, viewerId, plan, state, cars, followed, null, AHEAD_PAGE_SIZE);
-          return { href: wallHref(state), cards: page.cards };
+          const { ordered } = await pickTiers(supabase, viewerId, plan, state, followed, null, AHEAD_PAGE_SIZE);
+          return { state, plan, ordered };
         } catch (error) {
           reportError("[home] read ahead failed", error);
           return null;
         }
       })
     );
-    for (const wall of batch) if (wall) walls.push(wall);
+    for (const wall of batch) if (wall) picked.push(wall);
   }
-  return walls;
+  // One round of covers, sellers, marks and fitments for every wall's rows,
+  // a part on two walls read once.
+  const rows = new Map<string, PartRow>();
+  for (const wall of picked) for (const item of wall.ordered) rows.set(item.row.id, item.row);
+  const { cards, evidence } = await buildCards(supabase, viewerId, [...rows.values()], cars);
+  return picked.map((wall) => ({ href: wallHref(wall.state), cards: cardsFor(wall.plan, wall.ordered, cards, evidence) }));
 }
