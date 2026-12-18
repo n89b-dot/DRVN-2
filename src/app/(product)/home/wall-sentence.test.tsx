@@ -7,7 +7,7 @@ import { ALL_PARTS, type SaidPiece, type WallState } from "@/lib/home/rules";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-vi.mock("./actions", () => ({ loadMoreWall: vi.fn(), wallMarks: vi.fn() }));
+vi.mock("./actions", () => ({ loadMoreWall: vi.fn(), keptCards: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }) }));
 
 const { WallBar, WallProvider, WallSentence } = await import("./wall");

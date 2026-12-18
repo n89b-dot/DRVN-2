@@ -99,8 +99,11 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           )
         ) : (
           <WallParts
-            key={wallHref(state)}
+            // Keyed by what the wall is too: a car removed or matched afresh
+            // makes a new wall, drawn with nothing of the old (night review, 6).
+            key={`${wallHref(state)}:${wall.identity}`}
             viewer={user.id}
+            identity={wall.identity}
             initialCards={wall.cards}
             initialCursor={wall.cursor}
             initialIncomplete={wall.incomplete}

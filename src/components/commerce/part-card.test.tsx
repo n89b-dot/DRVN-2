@@ -115,6 +115,11 @@ describe("the part card (M-14)", () => {
     }
   });
 
+  it("a part not yet checked again says nothing about fit, what it came off or why it is shown (night review, 7)", () => {
+    const html = text(draw({ source_car_name: "2003 BMW M3", shown_because: "You follow Kaito" }, { form: "home", viewerId: "someone-else", unchecked: true }));
+    expect(html).not.toMatch(/Fits|Off a|You follow/);
+  });
+
   it("where the page names the car, a stated fit says Fits and what the part came off, not the car again", () => {
     const named = text(draw({ source_car_name: "2003 BMW M3" }, { form: "home", carNamed: true }));
     expect(named).toContain("Fits · Off a 2003 BMW M3");

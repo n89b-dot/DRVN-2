@@ -39,10 +39,17 @@ type NavigationLike = { currentEntry?: { key?: string } | null };
  * effect), when the history entry is the wall's own: while it is still
  * drawing, a forward visit is still on the entry it came from.
  */
-export function wallMemoryKey(viewer: string, href: string): string | null {
+export function wallMemoryKey(viewer: string, identity: string, href: string): string | null {
   const navigation = (globalThis as { navigation?: NavigationLike }).navigation;
   const entry = navigation?.currentEntry?.key;
-  return entry ? `${viewer}|${entry}|${href}` : null;
+  // The wall's identity too: a car removed or matched afresh since makes it
+  // another wall, and nothing kept for the old one is shown on it.
+  return entry ? `${viewer}|${entry}|${identity}|${href}` : null;
+}
+
+/** The wall kept under this key is not to be shown again. */
+export function forgetWall(key: string | null): void {
+  if (key) kept.delete(key);
 }
 
 export function recallWall(key: string | null): Kept | null {
