@@ -50,6 +50,7 @@ export function FilterGroup({
   sticky = false,
   tiles = false,
   deal = false,
+  dealFrom,
   lead,
   question,
   as = "div",
@@ -85,6 +86,10 @@ export function FilterGroup({
    *  (DESIGN.md, Movement: Unfold). Give the group a `key` that changes
    *  with what it lists to deal them again. */
   deal?: boolean;
+  /** With `deal`: where the control that opened the row is, as an x in the
+   *  viewport (its centre), read once as the row appears. Each pill is
+   *  dealt from that side. Without it they are dealt from just above. */
+  dealFrom?: () => number | null;
   className?: string;
   children: ReactNode;
 }) {
@@ -107,7 +112,7 @@ export function FilterGroup({
       role={as === "nav" ? undefined : "group"}
       aria-label={ariaLabel ?? (typeof label === "string" ? label : typeof question === "string" ? question : undefined)}
     >
-      <ChosenPiece />
+      <ChosenPiece dealFrom={deal ? dealFrom : undefined} />
       {lead != null && lead !== false && <span className="filters__lead">{lead}</span>}
       {label && <FilterLabel>{label}</FilterLabel>}
       {question && <span className="filters__question">{question}</span>}

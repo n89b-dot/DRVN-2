@@ -137,9 +137,10 @@ export const SegmentedHug: Example = {
 };
 
 export const Dealt: Example = {
-  name: "Dealt in: the pills arrive one after another",
+  name: "Dealt in: the pills arrive one after another, from the left",
   render: () => (
-    <FilterGroup ariaLabel="Which Performance part" sub scroll deal>
+    // As if opened by a control at the page's left edge.
+    <FilterGroup ariaLabel="Which Performance part" sub scroll deal dealFrom={() => 0}>
       <FilterButton pressed>All Performance</FilterButton>
       <FilterButton>Exhaust</FilterButton>
       <FilterButton>Intakes</FilterButton>

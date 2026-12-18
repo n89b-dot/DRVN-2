@@ -52,6 +52,7 @@ import {
   type Wider,
 } from "@/lib/home/rules";
 import { cx } from "@/lib/format";
+import { useReducedMotion } from "@/lib/hooks/useReducedMotion";
 import { CATEGORIES, getCategory } from "@/lib/marketplace/taxonomy";
 import { carTitle } from "@/lib/vehicles/label";
 
@@ -154,25 +155,32 @@ export function WallProvider({
 /**
  * The sentence: grey, with the words that carry it in black (H-17). It is
  * the server's, for what it drew: a tap changes it once, when the server has
- * answered, from the old words to the new in place (a short cross-fade; a
- * plain swap with reduce motion). Until then the chosen button and the
- * dimmed wall say the tap was taken, and several quick taps end in one
- * change, to the last.
+ * answered, from the old words to the new in place: the old fade out
+ * (--t-say-leave) as the new fade up from 8px (--t-say), each with its own
+ * life, so the old leaving never cuts the new arriving short. A plain swap
+ * with reduce motion. Until then the chosen button and the dimmed wall say
+ * the tap was taken, and several quick taps end in one change, to the last.
  */
 export function WallSentence({ said }: { said: SaidPiece[] }) {
   const { state, drawn, go } = useWall();
   // The words that were showing, kept for the moment they fade out over the
   // new ones (derived from the change, during render, so both draw at once).
   const words = said.map((part) => part.text).join("");
-  const [shown, setShown] = useState({ words, said });
+  const reduce = useReducedMotion();
+  const [shown, setShown] = useState({ words, said, arriving: false });
   const [leaving, setLeaving] = useState<{ words: string; said: SaidPiece[] } | null>(null);
   // Only the answer to the last tap changes the words: an earlier tap's
   // answer that arrives while a later one is still out is passed over, so
   // quick taps end in one change, to the last.
   const answered = wallHref(state) === wallHref(drawn);
   if (answered && shown.words !== words) {
-    setLeaving(shown);
-    setShown({ words, said });
+    setLeaving(reduce ? null : { words: shown.words, said: shown.said });
+    setShown({ words, said, arriving: !reduce });
+  }
+  // Less movement asked for mid-change: the change is a cut.
+  if (reduce && (leaving || shown.arriving)) {
+    setLeaving(null);
+    setShown({ ...shown, arriving: false });
   }
   const ref = useRef<HTMLHeadingElement>(null);
   useSlideBelow(ref);
@@ -182,7 +190,16 @@ export function WallSentence({ said }: { said: SaidPiece[] }) {
   const narrowed = wallHref(state) !== wallHref(ALL_PARTS);
   return (
     <Statement as="div" size="lead" className="wallhead__said">
-      <h1 ref={ref} key={shown.words} className={cx("wallhead__h1", leaving && "is-arriving")}>
+      <h1
+        ref={ref}
+        key={shown.words}
+        className={cx("wallhead__h1", shown.arriving && "is-arriving")}
+        onAnimationEnd={(event) => {
+          if (event.target !== event.currentTarget || event.animationName !== "wallhead-arrive") return;
+          const arrived = shown.words;
+          setShown((current) => (current.words === arrived ? { ...current, arriving: false } : current));
+        }}
+      >
         <SentenceLines said={shown.said} />
       </h1>
       {leaving && (
@@ -192,7 +209,9 @@ export function WallSentence({ said }: { said: SaidPiece[] }) {
           key={leaving.words}
           className="wallhead__h1 wallhead__leaving"
           aria-hidden="true"
-          onAnimationEnd={() => setLeaving(null)}
+          onAnimationEnd={(event) => {
+            if (event.target === event.currentTarget && event.animationName === "wallhead-leave") setLeaving(null);
+          }}
         >
           <SentenceLines said={leaving.said} />
         </div>
@@ -358,12 +377,20 @@ export function WallBar({ cars }: { cars: VehicleSummary[] }) {
   const { state, go, wallTop } = useWall();
   const category = state.cat ? getCategory(state.cat) : null;
   const narrowed = wallHref(state) !== wallHref(ALL_PARTS);
+  // The kind that opened the row below, for its pills to be dealt from.
+  const rows = useRef<HTMLDivElement>(null);
+  const dealFrom = () => {
+    const kind = rows.current?.querySelector<HTMLElement>(':scope > .filters:first-child > .fbtn[aria-pressed="true"]');
+    if (!kind) return null;
+    const box = kind.getBoundingClientRect();
+    return box.left + box.width / 2;
+  };
   return (
     <>
       <div ref={wallTop} className="wallbar__top" />
       <div className="wallbar">
         <WhoseButton cars={cars} />
-        <div className="wallbar__rows">
+        <div ref={rows} className="wallbar__rows">
           <FilterGroup ariaLabel="What kind of part" scroll>
             {CATEGORIES.map((c) => {
               const chosen = state.cat === c.slug;
@@ -386,7 +413,7 @@ export function WallBar({ cars }: { cars: VehicleSummary[] }) {
             // and its pills are dealt out again for each kind.
             <div className="wallbar__fold">
               <div className="wallbar__clip">
-                <FilterGroup key={category.slug} ariaLabel={`Which ${category.label} part`} sub scroll deal>
+                <FilterGroup key={category.slug} ariaLabel={`Which ${category.label} part`} sub scroll deal dealFrom={dealFrom}>
                   <span className="wallbar__step" aria-hidden="true">
                     <Icon name="turn" className="h-5 w-5" />
                   </span>

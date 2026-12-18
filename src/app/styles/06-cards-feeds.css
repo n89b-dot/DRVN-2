@@ -607,31 +607,41 @@ a.cartbtn:hover {
     line-height: var(--text-small--line-height);
   }
   /* FilterGroup `deal` (DESIGN.md, Unfold): as the row appears its pills are
-     dealt out, one after another in reading order. */
-  .filters--deal > :is(.fbtn, .chosen-piece) {
-    animation: deal var(--t-deal) var(--ease-spring) both;
-    animation-delay: calc(50ms + var(--deal-at, 0) * var(--t-deal-step));
+     dealt out, one after another in reading order, the first at 50ms. Only
+     the pills are dealt and only pills are counted (`of .fbtn`): the
+     chosen piece, an arrow or a label in the row takes no turn. The piece
+     waits for the deal (ChosenPiece), so the chosen pill paints its own
+     black until it lands. Past the eighth they come together: those are
+     off a phone's screen. `--deal-x` (set by ChosenPiece from `dealFrom`)
+     deals each from the side of what opened the row. */
+  .filters--deal > .fbtn {
+    animation: deal var(--t-deal) var(--ease-spring) backwards;
+    animation-delay: calc(var(--t-deal-start) + var(--deal-at, 0) * var(--t-deal-step));
   }
-  .filters--deal > .fbtn:nth-child(2) {
+  .filters--deal > .fbtn:nth-child(2 of .fbtn) {
     --deal-at: 1;
   }
-  .filters--deal > .fbtn:nth-child(3) {
+  .filters--deal > .fbtn:nth-child(3 of .fbtn) {
     --deal-at: 2;
   }
-  .filters--deal > .fbtn:nth-child(4) {
+  .filters--deal > .fbtn:nth-child(4 of .fbtn) {
     --deal-at: 3;
   }
-  .filters--deal > .fbtn:nth-child(5) {
+  .filters--deal > .fbtn:nth-child(5 of .fbtn) {
     --deal-at: 4;
   }
-  .filters--deal > .fbtn:nth-child(6) {
+  .filters--deal > .fbtn:nth-child(6 of .fbtn) {
     --deal-at: 5;
   }
-  .filters--deal > .fbtn:nth-child(7) {
+  .filters--deal > .fbtn:nth-child(7 of .fbtn) {
     --deal-at: 6;
   }
-  .filters--deal > .fbtn:nth-child(n + 8) {
+  .filters--deal > .fbtn:nth-child(n + 8 of .fbtn) {
     --deal-at: 7;
+  }
+  /* A choice during the deal ends it: every pill where it belongs. */
+  .filters--deal.is-dealt > .fbtn {
+    animation: none;
   }
   /* Category tiles (FilterGroup `tiles`, FilterLink `tile`; PRD M-13): each
      category's shape over its name in a raised rounded square, three
@@ -1338,9 +1348,10 @@ a.cartbtn:hover {
     position: absolute;
     inset: 0 0 auto;
     pointer-events: none;
-    animation: wallhead-leave 200ms var(--ease-fade) both;
+    animation: wallhead-leave var(--t-say-leave) var(--ease-fade) both;
   }
   .wallhead__h1.is-arriving {
+    position: relative;
     animation: wallhead-arrive var(--t-say) var(--ease-settle) both;
   }
   @keyframes wallhead-leave {
@@ -1348,19 +1359,17 @@ a.cartbtn:hover {
       opacity: 0;
     }
   }
-  /* Say (DESIGN.md): the new words fade up from 8px below. */
+  /* Say (DESIGN.md): the new words fade up from 8px below. By `top`, not
+     a translate: from 901px the heading is inline (so Clear can follow its
+     last word), and an inline box takes no transform. */
   @keyframes wallhead-arrive {
     from {
       opacity: 0;
-      translate: 0 8px;
+      top: var(--space-2);
     }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .wallhead__leaving {
-      display: none;
-    }
-    .wallhead__h1.is-arriving {
-      animation: none;
+    to {
+      opacity: 1;
+      top: 0;
     }
   }
   /* To 900px Clear stands in the bar (wallbar__clear), so the first line has
@@ -1393,6 +1402,16 @@ a.cartbtn:hover {
     }
     .wallhead__clear {
       vertical-align: middle;
+    }
+  }
+  /* With less movement, the words are a cut: no old copy, no rise. After
+     the wide rules, which show the old copy, so this wins at every width. */
+  @media (prefers-reduced-motion: reduce) {
+    .wallhead__leaving {
+      display: none;
+    }
+    .wallhead__h1.is-arriving {
+      animation: none;
     }
   }
   /* From 901px to 1199px the sentence has the page's width and no side
@@ -1453,18 +1472,22 @@ a.cartbtn:hover {
     min-height: 48px;
     display: grid;
     align-content: start;
-    gap: var(--space-2);
+    /* The pills are 40 and whose 48: 4 above the first row centres them
+       on whose, and 12 between rows puts the second row's pills 52 below
+       the first, as Tuner's drawing has them (a bar of 112 with both). */
+    gap: var(--space-3);
+    padding-top: var(--space-1);
     margin-right: calc(var(--gutter, 0px) * -1);
   }
   /* Clear, on a phone: at the end of the bar, beside the kinds' first row.
      The rows then stop short of it rather than running to the edge. */
-  /* It stands in a box as tall as the first row's pills, centred there, so
-     no offset is needed to line the small pill up with them. */
+  /* It stands in a box as tall as whose (48), centred there, which is where
+     the first row's pills are centred too, so no offset is needed. */
   .wallbar__end {
     flex: none;
     display: flex;
     align-items: center;
-    height: var(--touch-control);
+    height: var(--space-12);
   }
   /* From 901px Clear follows the sentence instead. */
   @media (min-width: 901px) {
@@ -1479,12 +1502,16 @@ a.cartbtn:hover {
   }
   /* Each row is one line at every width and scrolls sideways when it has to.
      It starts where the page does (a phone's scrolling row would bleed into
-     the gutter: the bar already has it). */
+     the gutter: the bar already has it). A scroller clips what spills out
+     of it, so it keeps 8px of room round its pills for a focus ring (2px,
+     3px out), and gives the room back with a negative margin: the pills
+     stand where they would without it. */
   .wallbar .filters {
+    --ring-room: var(--space-2);
     flex-wrap: nowrap;
-    margin: 0;
-    padding: 2px var(--gutter, 0px) 2px 0;
-    scroll-padding-inline: 0 var(--gutter, 0px);
+    margin: calc(-1 * var(--ring-room)) 0 calc(-1 * var(--ring-room)) calc(-1 * var(--ring-room));
+    padding: var(--ring-room) var(--gutter, var(--ring-room)) var(--ring-room) var(--ring-room);
+    scroll-padding-inline: var(--ring-room) var(--gutter, var(--ring-room));
     overflow-x: auto;
     scrollbar-width: none;
     -webkit-mask-image: linear-gradient(90deg, black calc(100% - var(--gutter, 0px)), transparent);
@@ -1530,21 +1557,27 @@ a.cartbtn:hover {
   /* Unfold (DESIGN.md): the turn draws itself before the pills are dealt. */
   .wallbar__step path {
     stroke-dasharray: 40;
-    animation: trace var(--t-trace) var(--ease-fade) 40ms both;
+    animation: trace var(--t-trace) var(--ease-fade) var(--t-trace-start) both;
   }
   /* Unfold: a kind's own row opens to its height when a kind is first
      chosen; choosing another kind keeps it open and deals its pills again.
-     The clip keeps a margin so a pill's ring is never cut. */
+     The clip keeps the row's 8px of ring room, so a pill's ring is never
+     cut. Keyboard focus arriving mid-way opens it, and lands its pills, at
+     once. */
   .wallbar__fold {
     display: grid;
     grid-template-rows: 1fr;
     animation: unfold var(--t-unfold) var(--ease-settle) both;
   }
+  .wallbar__fold:focus-within,
+  .wallbar__fold:focus-within .filters--deal > .fbtn {
+    animation: none;
+  }
   .wallbar__clip {
     min-height: 0;
     overflow: hidden;
-    margin: -4px;
-    padding: 4px;
+    margin: calc(-1 * var(--space-2));
+    padding: var(--space-2);
   }
   /* Whose, made small (a Menu's opener): a grey pill with the choice's
      picture and a chevron, at the start of the bar. */

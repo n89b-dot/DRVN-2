@@ -52,6 +52,18 @@ afterEach(() => {
   delete (HTMLElement.prototype as unknown as { animate?: unknown }).animate;
 });
 
+/** An animation's end, named, as the browser sends it. React listens for
+ *  the prefixed name where jsdom has no AnimationEvent. */
+function ended(el: Element, animationName: string) {
+  act(() => {
+    for (const type of ["animationend", "webkitAnimationEnd"]) {
+      const event = new Event(type, { bubbles: true });
+      Object.defineProperty(event, "animationName", { value: animationName });
+      el.dispatchEvent(event);
+    }
+  });
+}
+
 function draw(said: SaidPiece[], state = ALL_PARTS) {
   act(() =>
     root.render(
@@ -117,12 +129,46 @@ describe("Home's sentence (round 9)", () => {
     expect(leaving.textContent).toBe("Parts for sale, yours first");
     expect(leaving.getAttribute("aria-hidden")).toBe("true");
     expect(host.querySelector("h1")!.classList.contains("is-arriving")).toBe(true);
-    // Gone once it has faded.
-    // (React listens for the prefixed name where jsdom has no AnimationEvent.)
-    act(() => {
-      for (const name of ["animationend", "webkitAnimationEnd"]) leaving.dispatchEvent(new Event(name, { bubbles: true }));
-    });
+    // The old words go at 200ms; the new are still rising.
+    ended(leaving, "wallhead-leave");
     expect(host.querySelector(".wallhead__leaving")).toBeNull();
+    expect(host.querySelector("h1")!.classList.contains("is-arriving")).toBe(true);
+    // Another animation's end inside the heading ends nothing.
+    ended(host.querySelector("h1 strong")!, "wallhead-arrive");
+    expect(host.querySelector("h1")!.classList.contains("is-arriving")).toBe(true);
+    // At 360ms the new words have arrived.
+    ended(host.querySelector("h1")!, "wallhead-arrive");
+    expect(host.querySelector("h1")!.classList.contains("is-arriving")).toBe(false);
+  });
+
+  it("the old words leaving never cuts the new words' rise short (Astra 7)", () => {
+    draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
+    draw([{ text: "4 Engine parts", strong: true }], { whose: "all", cat: "engine", sub: null } as WallState);
+    const leaving = host.querySelector(".wallhead__leaving")!;
+    // A leave's end on the heading, or an arrive's end on the old copy, is not theirs.
+    ended(host.querySelector("h1")!, "wallhead-leave");
+    ended(leaving, "wallhead-arrive");
+    expect(host.querySelector(".wallhead__leaving")).not.toBeNull();
+    expect(host.querySelector("h1")!.classList.contains("is-arriving")).toBe(true);
+  });
+
+  it("reduce motion never keeps an outgoing sentence, and never rises", () => {
+    motion(true);
+    draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
+    draw([{ text: "4 Engine parts", strong: true }], { whose: "all", cat: "engine", sub: null } as WallState);
+    expect(host.querySelector(".wallhead__leaving")).toBeNull();
+    expect(host.querySelector("h1")!.classList.contains("is-arriving")).toBe(false);
+    expect(host.querySelector("h1")!.textContent).toBe("4 Engine parts");
+  });
+
+  it("asking for less movement mid-change cuts it", () => {
+    draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
+    draw([{ text: "4 Engine parts", strong: true }], { whose: "all", cat: "engine", sub: null } as WallState);
+    expect(host.querySelector(".wallhead__leaving")).not.toBeNull();
+    motion(true);
+    draw([{ text: "4 Engine parts", strong: true }], { whose: "all", cat: "engine", sub: null } as WallState);
+    expect(host.querySelector(".wallhead__leaving")).toBeNull();
+    expect(host.querySelector("h1")!.classList.contains("is-arriving")).toBe(false);
   });
 
   it("the same words drawn again change nothing", () => {

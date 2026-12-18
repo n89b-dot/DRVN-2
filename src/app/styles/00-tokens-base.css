@@ -257,10 +257,13 @@
   --t-choose: 420ms; /* Choose: a category's shape turns its own way */
   --t-unfold: 420ms; /* Unfold: a chosen pill's own row opens */
   --t-deal: 480ms; /* Unfold: its pills are dealt out */
+  --t-deal-start: 50ms; /* ... the first of them after the row starts opening */
   --t-deal-step: 28ms; /* ... one after another */
   --t-trace: 300ms; /* Unfold: the turn arrow draws itself */
+  --t-trace-start: 40ms; /* ... once the row has started opening */
   --t-appear: 420ms; /* Appear beside: Clear springs in */
   --t-say: 360ms; /* Say: a statement's new words fade up */
+  --t-say-leave: 200ms; /* ... as the old ones fade out, sooner */
   --t-close: 720ms; /* Close: an ending's marks turn into place */
   --t-close-step: 50ms; /* ... one after another */
 
