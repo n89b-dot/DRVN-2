@@ -58,6 +58,7 @@ typography:
   title:        { fontSize: "24px", fontWeight: 600, lineHeight: 1.15, letterSpacing: "-0.025em" }
   section:      { fontSize: "20px", fontWeight: 600, lineHeight: 1.2,  letterSpacing: "-0.025em" }
   price:        { fontSize: "18px", fontWeight: 600, lineHeight: 1.2,  letterSpacing: "-0.025em" }
+  lead:         { fontSize: "18px, 20px from 768px", fontWeight: 500, lineHeight: 1.3, letterSpacing: "-0.02em" }  # a page's few sentences after its statement (Lead): never more than 20
   body:         { fontSize: "16px", fontWeight: 400, lineHeight: 1.45, letterSpacing: "-0.006em" }
   control:      { fontSize: "16px", fontWeight: 600, lineHeight: 1.2,  letterSpacing: "-0.012em" }
   small:        { fontSize: "14px", fontWeight: 400, lineHeight: 1.4 }
@@ -156,6 +157,7 @@ One typeface, **Inter Tight**. Nothing in capitals, no second typeface.
 
 - **A statement is the largest thing on a page and has two tones.** It is grey, with the words that carry it in black: "Nothing listed for your **2019 Alfa Romeo Giulia Quadrifoglio** yet". Where the person has chosen something, the black words are what they chose and nothing more: "**Performance** parts for sale", "**9** parts in **Exhaust & Downpipes** for your **2022 BMW M4**". With no words picked out, it is all black.
 - A car's name is ordinary text that wraps. Try every layout with a long one.
+- **A lead** is the few sentences a page leads with after its statement, such as the owner's words about their car: a size above body, 18px on a phone and 20 from 768px, never more (Neil, 18 December 2026). Its first sentence is black and the rest dark grey.
 - A label is a short grey line above what it names, in sentence case.
 - Figures that line up or change use equal-width digits.
 

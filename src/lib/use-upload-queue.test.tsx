@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { StrictMode, act, useEffect } from "react";
+import { Activity, StrictMode, act, useEffect } from "react";
+import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -157,6 +158,72 @@ describe("useUploadQueue", () => {
     await settle(() => calls[0].resolve(ok(calls[0])));
     expect(onUploaded).not.toHaveBeenCalled();
     expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:preview-1");
+  });
+
+  // Walk-through 9: the first photo on a new listing showed "Upload
+  // interrupted", though the server had taken it. React had cleaned up the
+  // queue's effect and run it again at once with its state kept (as Strict
+  // Mode and Fast Refresh do), and that was read as an unmount.
+  function harness(hidden: boolean, onUploaded: (item: { id: string; url: string }) => void) {
+    return (
+      <Activity mode={hidden ? "hidden" : "visible"}>
+        <Harness onUploaded={onUploaded} report={(queue) => (latest = queue)} />
+      </Activity>
+    );
+  }
+
+  it("an effect cleaned up and run again at once keeps its uploads going", async () => {
+    const onUploaded = vi.fn();
+    act(() => {
+      root = createRoot(document.createElement("div"));
+      root.render(harness(false, onUploaded));
+    });
+    act(() => latest.addFiles([file("a.png")]));
+    // Cleaned up and run again, with no time between (no timer runs).
+    act(() => {
+      flushSync(() => root!.render(harness(true, onUploaded)));
+      flushSync(() => root!.render(harness(false, onUploaded)));
+    });
+    await settle(() => calls[0].resolve(ok(calls[0], "https://cdn.test/a")));
+    expect(statuses()).toEqual(["a.png:done"]);
+    expect(onUploaded).toHaveBeenCalledTimes(1);
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+  });
+
+  it("an answer that lands between the clean-up and the run after it is delivered then", async () => {
+    const onUploaded = vi.fn();
+    act(() => {
+      root = createRoot(document.createElement("div"));
+      root.render(harness(false, onUploaded));
+    });
+    act(() => latest.addFiles([file("a.png")]));
+    await act(async () => {
+      flushSync(() => root!.render(harness(true, onUploaded)));
+      calls[0].resolve(ok(calls[0], "https://cdn.test/a"));
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(onUploaded).not.toHaveBeenCalled();
+      flushSync(() => root!.render(harness(false, onUploaded)));
+    });
+    expect(onUploaded).toHaveBeenCalledTimes(1);
+    expect(statuses()).toEqual(["a.png:done"]);
+  });
+
+  it("hidden for longer is an unmount: what was uploading says so when shown again", async () => {
+    const onUploaded = vi.fn();
+    act(() => {
+      root = createRoot(document.createElement("div"));
+      root.render(harness(false, onUploaded));
+    });
+    act(() => latest.addFiles([file("a.png")]));
+    await act(async () => {
+      root!.render(harness(true, onUploaded));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    await settle(() => calls[0].resolve(ok(calls[0])));
+    act(() => root!.render(harness(false, onUploaded)));
+    expect(onUploaded).not.toHaveBeenCalled();
+    expect(latest.items[0]).toMatchObject({ status: "failed", error: "Upload interrupted — try again." });
   });
 
   it("ignores a completion from the previous target and starts the new one clean", async () => {

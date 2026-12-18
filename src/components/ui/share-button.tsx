@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { Button, type ButtonVariant } from "./button";
+import { Button, type ButtonSize, type ButtonVariant } from "./button";
 
 /**
  * Share a page: the system share sheet where there is one, the clipboard
@@ -14,6 +14,7 @@ export function ShareButton({
   title,
   variant = "ghost",
   label = "Share",
+  size = "m",
   className,
 }: {
   /** Absolute, or root-relative to this origin. */
@@ -22,6 +23,9 @@ export function ShareButton({
   title?: string;
   variant?: ButtonVariant;
   label?: string;
+  /** `s`, the small pill, where it sits in a row of small ones (your own
+   *  profile's head). A quiet variant has no small size. */
+  size?: ButtonSize;
   className?: string;
 }) {
   const [copied, setCopied] = useState(false);
@@ -43,7 +47,7 @@ export function ShareButton({
   }
 
   return (
-    <Button variant={variant} onClick={share} className={className}>
+    <Button {...(size === "s" && variant !== "quiet" && variant !== "quiet-destructive" ? { variant, size } : { variant })} onClick={share} className={className}>
       {/* The label changes, so the change itself is what gets announced. */}
       <span aria-live="polite">{copied ? "Link copied" : label}</span>
     </Button>
