@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-18 — Order emails are on at launch
+
+Neil's ruling of 18 December, recorded in [`docs/decisions/order-emails-at-launch.md`](docs/decisions/order-emails-at-launch.md). Without a provider an order email is dropped, not delayed, so a deployment with a live Stripe key now refuses to start without `EMAIL_PROVIDER`, `EMAIL_FROM` and `RESEND_API_KEY`. Staging, CI and local work may still run with email off. The launch record says email is on, and the PRD, runbook, owner list and legal checklist say the provider is set up before launch. Which emails are sent, and their wording, is unchanged.
+
 ## 2026-12-15 — Tuner is the design system, and there is one PRD
 
 Neil's rulings of 15 December, recorded in [`docs/decisions/tuner-design-system.md`](docs/decisions/tuner-design-system.md). Documents only; no page has changed yet.
