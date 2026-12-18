@@ -69,11 +69,10 @@ export function SaveSearchButton({
         {state.ok && <Icon name="check" className="tick" />}
         {pending ? "Saving…" : state.ok ? "Search saved" : "Save search"}
       </TextLink>
-      {state.ok && (
-        <span className="sr-only" role="status">
-          {state.ok}
-        </span>
-      )}
+      {/* There before it is filled, so the save is heard. */}
+      <span className="sr-only" role="status">
+        {state.ok ?? ""}
+      </span>
       {state.error && (
         <FieldError as="span">{state.error}</FieldError>
       )}

@@ -90,6 +90,51 @@ describe("what rises on the first screen", () => {
     expect(animate).not.toHaveBeenCalled();
   });
 
+  it("a move out of Home is known: Orders → Home → Orders arrives, and so does a session begun on Home", async () => {
+    page("/orders", [0]);
+    arrivePage();
+    page("/home", [0]);
+    arrivePage();
+    page("/orders", [0, 100]);
+    arrivePage();
+    await Promise.resolve();
+    expect(animate).toHaveBeenCalledTimes(2);
+
+    resetArrive();
+    animate.mockClear();
+    page("/home", [0]); // the first load
+    arrivePage();
+    page("/offers", [0, 100]);
+    arrivePage();
+    await Promise.resolve();
+    expect(animate).toHaveBeenCalledTimes(2);
+  });
+
+  it("a step that holds the buy bar only fades: a translate would pin the bar to the step", async () => {
+    page("/orders", [0]);
+    arrivePage();
+    const [first] = page("/listings/1", [0, 100]);
+    first.innerHTML = '<div class="buybar"></div>';
+    arrivePage();
+    await Promise.resolve();
+    expect(animate.mock.calls[0][0]).toEqual([{ opacity: 0 }, { opacity: 1 }]);
+    expect(animate.mock.calls[1][0][0]).toHaveProperty("translate");
+  });
+
+  it("behind a loading skeleton, the page arrives when it takes the skeleton's place, not the skeleton", async () => {
+    page("/orders", [0]);
+    arrivePage();
+    window.history.replaceState(null, "", "/offers");
+    document.body.innerHTML = '<main id="main"><div class="wrap"><div class="is-loading"><i></i><i></i></div></div></main>';
+    arrivePage();
+    await Promise.resolve();
+    expect(animate).not.toHaveBeenCalled();
+    const wrap = document.querySelector(".wrap")!;
+    wrap.innerHTML = "<section></section><section></section>";
+    await new Promise((done) => setTimeout(done, 0));
+    expect(animate).toHaveBeenCalledTimes(2);
+  });
+
   it("a block inside another that rises goes with it", async () => {
     page("/orders", [0]);
     arrivePage();

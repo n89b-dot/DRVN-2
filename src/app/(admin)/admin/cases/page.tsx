@@ -147,6 +147,7 @@ export default async function AdminCasesPage({
             {rows.map((row) => (
               <QueueRow
                 key={row.id}
+                itemKey={row.id}
                 href={row.href}
                 title={row.subject}
                 who={[

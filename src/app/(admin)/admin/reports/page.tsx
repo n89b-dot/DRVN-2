@@ -113,6 +113,7 @@ function ResolvedReportsPanel({
           {rows.map((r) => (
             <QueueRow
               key={r.id}
+              itemKey={r.id}
               href={r.subjectHref}
               title={`${r.subjectKind}: ${r.subjectLabel}`}
               who={`${REASON_LABEL[r.reason]} · reported by ${r.reporter?.username ?? "deleted account"} · ${dateSaid(r.created_at)}${r.resolution_note ? ` · “${r.resolution_note}”` : ""}`}

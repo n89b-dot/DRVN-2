@@ -406,6 +406,7 @@ function ListingRow({ row, now, timeZone }: { row: ListingRowData; now: number; 
   return (
     <ObjectRow
       as="li"
+      itemKey={row.id}
       media={{ src: row.cover ?? undefined, alt: row.title }}
       mediaHref={row.status === "removed" ? undefined : open}
       title={

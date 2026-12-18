@@ -328,6 +328,7 @@ export default async function OrdersPage({
         // accepted offer's own page, or the cart's checkout resumed, as the
         // order's page links it.
         href={!isSale && order.status === "pending" ? finishCheckoutHref(order) : `/orders/${order.id}`}
+        itemKey={order.id}
         media={{ src: cover, alt: leadTitle }}
       >
         <span className="min-w-0">
@@ -510,7 +511,8 @@ export default async function OrdersPage({
                 <Fragment key={o.id}>
                   <OrderRow order={o} />
                   {view === "purchases" && o.status === "shipped" && (
-                    <div className="flex items-center justify-between gap-3 border-t border-[color:var(--rule-soft)] px-1 py-2">
+                    // Known by its order, so it leaves, glides and rises with its row.
+                    <div data-key={`${o.id}:arrived`} className="flex items-center justify-between gap-3 border-t border-[color:var(--rule-soft)] px-1 py-2">
                       <RowMeta as="span">Has this arrived?</RowMeta>
                       {/* Grey here: a list can hold several. */}
                       <ReceivedButton orderId={o.id} quiet />

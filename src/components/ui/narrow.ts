@@ -29,12 +29,15 @@ import { lessMovement } from "@/lib/motion/less-movement";
 export type NarrowSpot = { x: number; y: number; w: number; h: number; copy?: HTMLElement };
 
 /** What a list's page asked for and when: the next list of the name moves from here. */
-const asked = new Map<string, { spots: Map<string, NarrowSpot>; at: number }>();
+const asked = new Map<string, { spots: Map<string, NarrowSpot>; at: number; path: string }>();
+let backLetsGo = false;
 /** A change that has not come in this long (a failed load) is let go. */
 const WAIT_MOST = 10_000;
 
 /** An item's name: its `data-key`, or else the path its first link goes to
- *  (without its query, which can carry the filters that are changing). */
+ *  (without its query, which can carry the filters that are changing). Rows
+ *  whose links can share a path (two unpaid orders both go to /checkout)
+ *  carry a `data-key`. */
 export function itemKey(item: HTMLElement): string | null {
   if (item.dataset.key) return item.dataset.key;
   const link = item.matches("a[href]") ? item : item.querySelector("a[href]");
@@ -88,7 +91,12 @@ export function playNarrow(
   if (lessMovement()) return;
   const after = measure(items);
   const { glide, rise: risen, gone } = planNarrow(before, after);
-  const byKey = new Map(items.map((item) => [itemKey(item), item]));
+  // The first item of a name, as `measure` keeps it, so the two agree.
+  const byKey = new Map<string | null, HTMLElement>();
+  for (const item of items) {
+    const key = itemKey(item);
+    if (!byKey.has(key)) byKey.set(key, item);
+  }
   const settle = curve("--ease-settle", "ease-out");
   const fade = curve("--ease-fade", "ease-out");
 
@@ -122,6 +130,8 @@ export function playNarrow(
       duration: durations.settle * 1000,
       delay: Math.min(durations.wave * 1000, rank * 14),
       easing: settle,
+      // Held at the old place while it waits its turn in the wave.
+      fill: "backwards",
     });
   });
 
@@ -141,7 +151,19 @@ export function takeAsked(keep: string): Map<string, NarrowSpot> | null {
   const before = asked.get(keep);
   if (!before) return null;
   asked.delete(keep);
+  // Only the list it was asked on, and only while it is still on its way.
+  if (typeof window !== "undefined" && window.location.pathname !== before.path) return null;
   return Date.now() - before.at < WAIT_MOST ? before.spots : null;
+}
+
+/** Back and Forward ask nothing: a list left before its change came in (and
+ *  the copies held to leave with) is let go, so a Back draws it still. The
+ *  list itself can't let go when it goes: a loading file draws it again
+ *  between the asking and the change. */
+function listenForBack() {
+  if (backLetsGo || typeof window === "undefined") return;
+  backLetsGo = true;
+  window.addEventListener("popstate", () => asked.clear());
 }
 
 /**
@@ -168,11 +190,12 @@ export function useNarrowAsk({
   wait: (on: boolean) => void;
 }) {
   useEffect(() => {
+    listenForBack();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const ask = () => {
       const spots = snapshot();
       if (!spots) return;
-      asked.set(keep, { spots, at: Date.now() });
+      asked.set(keep, { spots, at: Date.now(), path: window.location.pathname });
       wait(true);
       // A change that never comes (a failed load) leaves the list as it was.
       clearTimeout(timer);

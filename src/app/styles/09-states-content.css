@@ -2224,23 +2224,37 @@
 
   /* Say (DESIGN.md, Movement): words that change in place (Said). The new
      words fade up from 8px below as the old fade out over them, sooner.
-     Both copies stand in one cell, so neither moves the words around them;
-     while both are there the box is the wider of the two. */
+     In a line the words stay inline, so a link's underline still runs under
+     them: the old copy lies over the new from its start, and the new rise
+     by `top` (a relative inline box moves; a translated one does not). A
+     line of its own (`--block`) stands both in one cell, the wider of the
+     two. Neither moves the words around them. */
   .said {
-    display: inline-grid;
+    position: relative;
   }
   .said--block {
     display: grid;
   }
-  .said > * {
+  .said--block > * {
     grid-area: 1 / 1;
+  }
+  .said__now {
+    position: relative;
   }
   .said__now.is-arriving {
     animation: said-arrive var(--t-say) var(--ease-settle) both;
   }
   .said__was {
+    position: absolute;
+    top: 0;
+    left: 0;
+    white-space: nowrap;
     pointer-events: none;
     animation: said-leave var(--t-say-leave) var(--ease-fade) both;
+  }
+  .said--block > .said__was {
+    position: static;
+    white-space: normal;
   }
   /* ---------- Lead: a page's few sentences after its statement ----------
      18 on a phone, 20 from 768px, weight 500. The picked words black, the

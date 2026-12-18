@@ -111,6 +111,9 @@ function cssTime(name: string, fallback: number): number {
   return raw.endsWith("ms") ? value : raw.endsWith("s") ? value * 1000 : value;
 }
 
+/** What is drawn pinned to the screen (`position: fixed`) inside a page. */
+const PINNED = ".buybar, .sheetwrap, .bsheet, .sidepanel, .menu__list, .toast";
+
 /** Rise the gathered blocks: those on the first screen, top first. */
 function play() {
   queued = false;
@@ -132,7 +135,11 @@ function play() {
   const duration = cssTime("--t-arrive", 520);
   const step = cssTime("--t-arrive-step", 40);
   firstScreen.forEach((el, i) => {
-    el.animate?.([{ opacity: 0, translate: `0 ${rise}` }, { opacity: 1, translate: "0 0" }], {
+    // A step that holds something pinned to the screen (the part page's buy
+    // bar, a sheet) only fades: a translate would pin it to the step instead.
+    const from = el.querySelector(PINNED) ? { opacity: 0 } : { opacity: 0, translate: `0 ${rise}` };
+    const to = "translate" in from ? { opacity: 1, translate: "0 0" } : { opacity: 1 };
+    el.animate?.([from, to], {
       duration,
       delay: step * Math.min(i, 5),
       easing,
@@ -156,10 +163,45 @@ export function pageSteps(main: HTMLElement): HTMLElement[] {
 
 /** A page has just been drawn: if this visit arrives, its first screen rises. */
 export function arrivePage(): void {
-  if (typeof window === "undefined" || OWN.test(window.location.pathname)) return;
+  if (typeof window === "undefined") return;
+  // Asked first, so Home and the landing are recorded as a visit: the move
+  // out of them is then known for what it is.
+  const arrives = visitArrives();
+  if (OWN.test(window.location.pathname)) return;
   const main = document.getElementById("main");
-  if (!main || !visitArrives()) return;
-  for (const step of pageSteps(main)) arrive(step);
+  if (!main || !arrives) return;
+  // The route's loading file is drawn first: the page, not its skeleton,
+  // arrives, the moment it takes the skeleton's place (an observer's answer
+  // comes before that paint). A page that takes too long is still.
+  const ghosts = [...main.querySelectorAll(LOADING)];
+  if (!ghosts.length) {
+    gather(pageSteps(main));
+    return;
+  }
+  const watch = new MutationObserver(() => {
+    if (ghosts.some((ghost) => ghost.isConnected)) return;
+    stop();
+    gather(pageSteps(main));
+  });
+  const giveUp = setTimeout(() => stop(), PAGE_WAIT);
+  function stop() {
+    watch.disconnect();
+    clearTimeout(giveUp);
+  }
+  watch.observe(main, { childList: true, subtree: true });
+}
+
+/** A route's loading skeleton (SkeletonPage and its kin). */
+const LOADING = ".is-loading";
+/** How long a page may take to replace its skeleton and still arrive. */
+const PAGE_WAIT = 1200;
+
+/** Rise these steps, as the blocks of one commit. */
+function gather(steps: HTMLElement[]) {
+  for (const step of steps) waiting.add(step);
+  if (queued || !waiting.size) return;
+  queued = true;
+  queueMicrotask(play);
 }
 
 /**

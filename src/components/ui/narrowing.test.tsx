@@ -101,6 +101,16 @@ describe("Narrowing", () => {
     expect(animate).not.toHaveBeenCalled();
   });
 
+  it("a Back after a filter was asked for, before it came in, draws the list still", () => {
+    Object.assign(top, { o1: 0, o2: 100 });
+    draw(["o1", "o2"]);
+    press("Paid");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    Object.assign(top, { o2: 0, o3: 100 });
+    draw(["o2", "o3"]);
+    expect(animate).not.toHaveBeenCalled();
+  });
+
   it("with reduce motion on, the new rows are a plain cut: nothing leaves, glides or rises", () => {
     const before = window.matchMedia;
     window.matchMedia = ((query: string) => ({ matches: query.includes("reduce") }) as MediaQueryList) as typeof window.matchMedia;
