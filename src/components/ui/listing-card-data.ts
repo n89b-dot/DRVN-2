@@ -66,6 +66,10 @@ export type ListingCardData = {
   watch_count?: number;
   /** Seller trust line. Omitted when the caller didn't load it. */
   seller?: ListingCardSeller | null;
+  /** The part's kind and type (taxonomy slugs), where the caller read them:
+   *  Home narrows the parts it already has by them as a choice is made. */
+  category?: string | null;
+  subcategory?: string | null;
   /** Who is selling — lets a surface hide purchase controls on the
    *  viewer's own listing without another round trip. */
   seller_id?: string | null;

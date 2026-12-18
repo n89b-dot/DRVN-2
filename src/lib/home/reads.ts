@@ -24,6 +24,7 @@ import {
   mergeNewest,
   byNewest,
   SUGGESTED_SELLER_LIMIT,
+  ALL_PARTS,
   type WallState,
 } from "./rules";
 
@@ -46,13 +47,13 @@ type Client = SupabaseClient<Database>;
 
 /** The columns a card is built from, the Marketplace's own list. */
 const CARD_COLUMNS =
-  "id, title, description, created_at, published_at, price_cents, shipping_cents, shipping_mode, allows_collection, condition, location, source_car_id, part_number, brand, part_miles, part_miles_unit, seller_id";
+  "id, title, description, created_at, published_at, price_cents, shipping_cents, shipping_mode, allows_collection, condition, location, source_car_id, part_number, brand, part_miles, part_miles_unit, seller_id, category, subcategory";
 
 type PartRow = Pick<
   Database["public"]["Tables"]["listings"]["Row"],
   | "id" | "title" | "description" | "created_at" | "published_at" | "price_cents" | "shipping_cents" | "shipping_mode"
   | "allows_collection" | "condition" | "location" | "source_car_id" | "part_number" | "brand" | "part_miles"
-  | "part_miles_unit" | "seller_id"
+  | "part_miles_unit" | "seller_id" | "category" | "subcategory"
 >;
 
 export type HomeCar = {
@@ -281,7 +282,15 @@ async function buildCards(
         const row = rowById.get(card.id);
         return [
           card.id,
-          { ...card, viewer_saved: marks.saved.has(card.id), viewer_liked: marks.liked.has(card.id), fit: row ? garageFit(row, cars, evidence) : null },
+          {
+            ...card,
+            viewer_saved: marks.saved.has(card.id),
+            viewer_liked: marks.liked.has(card.id),
+            fit: row ? garageFit(row, cars, evidence) : null,
+            // Its kind, so Home can narrow the parts it already has (plan step 2).
+            category: row?.category ?? null,
+            subcategory: row?.subcategory ?? null,
+          },
         ] as const;
       })
     ),
@@ -499,7 +508,9 @@ async function readTiers(
   narrow: Narrow,
   cars: HomeCar[],
   followed: string[],
-  cursor: Cursor | null
+  cursor: Cursor | null,
+  /** Cards a page: WALL_PAGE_SIZE, or AHEAD_PAGE_SIZE when read ahead. */
+  size = WALL_PAGE_SIZE
 ): Promise<WallPage> {
   const from = resume(plan, cursor);
   if (!from) return { cards: [], cursor: null, incomplete: false };
@@ -509,7 +520,7 @@ async function readTiers(
   if (!tiers.length) return { cards: [], cursor: null, incomplete: false };
   // The tier read on from reads a page; the ones after it read more, so a
   // page still fills after the parts an earlier tier showed are left out.
-  const limitFor = (k: number) => (k === 0 ? WALL_PAGE_SIZE : WALL_PAGE_SIZE * 2) + 1;
+  const limitFor = (k: number) => (k === 0 ? size : size * 2) + 1;
 
   const reads = await Promise.all(
     tiers.map((tier, k) =>
@@ -556,7 +567,7 @@ async function readTiers(
     const positions = tier.streams.map((_, s) => (k === 0 ? firstPositions[s] : null));
     let stopped = false;
     for (const item of merged) {
-      if (taken.length >= WALL_PAGE_SIZE || bounds.some((bound) => byNewest(item, bound) > 0)) {
+      if (taken.length >= size || bounds.some((bound) => byNewest(item, bound) > 0)) {
         stopped = true;
         break;
       }
@@ -664,4 +675,69 @@ export async function readWallPage(supabase: Client, viewerId: string, readState
   const [{ cars }, followed] = await Promise.all([readHomeCars(supabase, viewerId), readFollowedSellers(supabase, viewerId)]);
   const state = readState(cars);
   return readTiers(supabase, viewerId, wallPlan(state, cars, followed), state, cars, followed, cursor);
+}
+
+// ── Read ahead (docs/plans/2026-12-home-narrows-in-place.md, step 3) ─────────
+
+/** Cards a wall read ahead: two rows on most screens, never a whole page. */
+export const AHEAD_PAGE_SIZE = 12;
+/** At most this many walls are read ahead: all parts, six cars, Following. */
+export const AHEAD_WALL_LIMIT = 8;
+/** Walls read at once: small, so a tap's own reads are not crowded out. */
+const AHEAD_AT_ONCE = 2;
+
+export type AheadWall = {
+  /** The wall, as its address names it: no kind chosen. */
+  state: WallState;
+  /** Its first cards, as its own page would draw them (fit lines its own). */
+  cards: ListingCardData[];
+  /** One car's count, for the sentence; null when it is not a car's wall. */
+  count: number | null;
+};
+
+/**
+ * The first cards of each wall the band offers, so a tap can answer at once
+ * with the parts Home already has: all parts, each of the member's cars in
+ * the band, and Following if they follow anyone. Each is read as its own
+ * page would be, at AHEAD_PAGE_SIZE, with no kind chosen (a kind filters
+ * what is here). The cars and follows are read once, from the session; the
+ * caller names nothing. A wall that cannot be read is left out: there is
+ * then nothing to show at the tap and the wall waits for the server.
+ */
+export async function readWallsAhead(supabase: Client, viewerId: string): Promise<AheadWall[]> {
+  const [{ cars }, followed] = await Promise.all([readHomeCars(supabase, viewerId), readFollowedSellers(supabase, viewerId)]);
+  const states: WallState[] = [
+    ALL_PARTS,
+    ...cars.map((car): WallState => ({ whose: `car:${car.slug}`, cat: null, sub: null })),
+    ...(followed.length ? [{ whose: "following", cat: null, sub: null } as WallState] : []),
+  ].slice(0, AHEAD_WALL_LIMIT);
+  // Each car's count, as the sentence says it: one read for all of them.
+  const counting = cars.length
+    ? countPartsForCars(supabase, viewerId, cars, { cat: null, sub: null }).catch((error) => {
+        reportError("[home] read ahead counts failed", error);
+        return new Map<string, number>();
+      })
+    : Promise.resolve(new Map<string, number>());
+  const walls: AheadWall[] = [];
+  for (let at = 0; at < states.length; at += AHEAD_AT_ONCE) {
+    const batch = await Promise.all(
+      states.slice(at, at + AHEAD_AT_ONCE).map(async (state) => {
+        const plan = wallPlan(state, cars, followed);
+        if (plan.unmatched || !plan.tiers.length) return null;
+        try {
+          const page = await readTiers(supabase, viewerId, plan, state, cars, followed, null, AHEAD_PAGE_SIZE);
+          return { state, cards: page.cards, car: plan.car };
+        } catch (error) {
+          reportError("[home] read ahead failed", error);
+          return null;
+        }
+      })
+    );
+    for (const wall of batch) if (wall) walls.push({ state: wall.state, cards: wall.cards, count: null, ...(wall.car ? { car: wall.car } : {}) } as AheadWall & { car?: HomeCar });
+  }
+  const counts = await counting;
+  return walls.map((wall) => {
+    const { car, ...rest } = wall as AheadWall & { car?: HomeCar };
+    return { ...rest, count: car ? counts.get(car.id) ?? null : null };
+  });
 }
