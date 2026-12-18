@@ -1570,9 +1570,9 @@ a.cartbtn:hover {
   .shapetile:is(:hover, :focus-visible, :active) .shapetile__name {
     color: var(--ink);
   }
+  /* The front door's large shapes fill their column, as drawn. */
   .shapetiles--large .shapetile__fig {
     width: 100%;
-    max-width: 168px;
   }
   .shapetile--a .shapetile__shape {
     color: var(--shape-a);
@@ -1643,8 +1643,11 @@ a.cartbtn:hover {
     .shapetiles {
       gap: 16px 8px;
     }
+  }
+  /* The large shapes' names a step up on a wide screen. */
+  @media (min-width: 1024px) {
     .shapetiles--large .shapetile__name {
-      font-size: var(--text-label);
+      font-size: var(--text-body-15);
     }
   }
 }

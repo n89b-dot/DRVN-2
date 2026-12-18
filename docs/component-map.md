@@ -376,7 +376,7 @@ Menus, tabs, filters, steps and pages of results.
 - **Use it for:** Wrapped around a row of choices whose chosen one carries `aria-pressed`, `aria-selected`, `aria-checked` or `aria-current` (chips, tabs, your cars). With `at`, a gauge between two ends (an offer's counter).
 - **Not for:** More than one needle in view, a row with no chosen state, or a progress bar or a count. Red is a mark, never a surface: nothing else on the row is red.
 - **Built from:** no other shared component
-- **Used by:** components [CarBand](#carband), [FormSectionNav](#formsectionnav), [Gallery](#gallery), [ImportFlow](#importflow), [OfferDecision](#offerdecision)
+- **Used by:** components [CarBand](#carband), [FormSectionNav](#formsectionnav), [Gallery](#gallery), [ImportFlow](#importflow), [OfferDecision](#offerdecision); pages `/`
 - **Import:** `@/components/ui` (Moving around)
 
 ### ScrollActiveIntoView
@@ -795,7 +795,7 @@ A part, a car or an order shown as a card or a row.
 - **Use it for:** What a page leads with or ends on: the one thing it most wants you to do or know ("Sell the parts you took off").
 - **Not for:** More than one Panel to a page. Not for an ordinary group of things (use `Block`), an error or a notice (use `Alert`), or a list.
 - **Built from:** no other shared component
-- **Used by:** components [SellForm](#sellform), [StatementBlock](#statementblock); pages `/`, `/agent`, `/home`, `/listings/[id]`
+- **Used by:** components [SellForm](#sellform), [StatementBlock](#statementblock); pages `/`, `/agent`, `/fees`, `/home`, `/listings/[id]`
 - **Import:** `@/components/ui` (Cards and rows)
 
 ### PartCard
@@ -983,7 +983,7 @@ Figures, ratings, labelled values and the small marks that say what state someth
 - **Use it for:** A figure that is always there and never grows: a price, an offer, "2 days", "30 days". The words it belongs to sit beside it.
 - **Not for:** A number of parts, ever (a count is a word in a sentence), a figure that can grow without limit, or several on one view.
 - **Built from:** no other shared component
-- **Used by:** components [OrderNext](#ordernext), [PageHead](#pagehead); pages `/`, `/cart`, `/checkout`, `/listings/[id]`, `/offers/[id]`, `/order-placed`
+- **Used by:** components [OrderNext](#ordernext), [PageHead](#pagehead); pages `/`, `/cart`, `/checkout`, `/fees`, `/listings/[id]`, `/offers/[id]`, `/order-placed`
 - **Import:** `@/components/ui` (Facts and states)
 
 ### StatusChip
@@ -1028,7 +1028,7 @@ What a person is told after an action, when there is nothing to show, and while 
 
 ### EmptyState
 
-- **Job:** The undrawn grey block — the page's icon on a raised circle (no `icon`, no mark), title (left out where the page's heading already says it), body, optional action; `reveal` brings it in with the page. `hero` draws it taller when it is the page's whole content.
+- **Job:** The undrawn grey block — the page's icon on a raised circle (no `icon`, no mark), title (left out where the page's heading already says it), body, optional action; `reveal` brings it in with the page. `hero` draws it taller when it is the page's whole content; `plain` draws a white block that leads with its words, left-aligned, for a page whose heading already says it is empty (the cart).
 - **Use it for:** Every empty collection or missing object.
 - **Built from:** [Icon](#icon), [Rv](#rv)
 - **Used by:** components [ProfileBody](#profilebody); pages `/admin`, `/agent`, `/cars/[slug]`, `/cart`, `/garage`, `/listings`, `/listings/[id]`, `/messages`, `/notifications`, `/offers`, `/orders`, `/payouts`, `/saved`, `/sell/import`, `/settings`; also `src/features/marketplace/results.tsx`, `src/features/marketplace/retrieval-error.tsx`

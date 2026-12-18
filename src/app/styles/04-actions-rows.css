@@ -82,10 +82,10 @@
      (Cancel this order, Report a problem, Try again in an empty state,
      Answer it in an alert); the black one stays black. Button and
      ButtonLink both draw `.btn`, so this one rule covers them. */
-  :is(.tile--deep, .undrawn, .alert) .btn:not(.btn--live, .btn--ghost) {
+  :is(.tile--deep, .undrawn:not(.undrawn--plain), .alert) .btn:not(.btn--live, .btn--ghost) {
     background: var(--raised);
   }
-  :is(.tile--deep, .undrawn, .alert) .btn:not(.btn--live, .btn--ghost):hover {
+  :is(.tile--deep, .undrawn:not(.undrawn--plain), .alert) .btn:not(.btn--live, .btn--ghost):hover {
     background: var(--canvas-3);
   }
   /* Red is never a button (DESIGN.md, "Colour": deep red is an error, in

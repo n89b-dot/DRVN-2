@@ -48,6 +48,13 @@ describe("Readout never changes a price (Tuner 3.4)", () => {
     expect(drawn(renderToStaticMarkup(<Readout value={1284500} prefix="$" />))).toEqual({ said: "$1,284,500", spelt: "$1,284,500" });
   });
 
+  it("draws a mark after the figure in the second tone: a percentage (the fees page)", () => {
+    const html = renderToStaticMarkup(<Readout value={10} suffix="%" />);
+    expect(drawn(html)).toEqual({ said: "10%", spelt: "10%" });
+    expect(html).toMatch(/<span class="readout__mark">%<\/span><\/span><\/span>$/);
+    expect(readoutText({ value: 10, suffix: "%" })).toEqual({ text: "10%", lead: 0 });
+  });
+
   it("keeps a digit's column by its place, so cents come in beside the dollars", () => {
     const keys = (cents: number) =>
       [...renderToStaticMarkup(<Readout cents={cents} />).matchAll(/--d:(\d);--i:(\d+)/g)].map((m) => m[2]);
