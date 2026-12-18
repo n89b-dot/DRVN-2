@@ -1,8 +1,13 @@
 #!/usr/bin/env bash
 # Home's read ahead at volume (docs/plans/2026-12-home-narrows-in-place.md,
 # step 1): every wall the band offers, 12 cards each, as one signed-in member,
-# through a real PostgREST. Each read alone, then all at once as the server
-# action would send them. Throwaway databases only.
+# through a real PostgREST. Each read alone, then all at once.
+#
+# A database comparison only: it is the reads' cost in Postgres and
+# PostgREST, not the Home request (cars, follows, filling in cards, marks,
+# fit evidence, photo signing), which the plan's second benchmark measures.
+# Every answer is checked: a status other than 200, or an answer that is
+# not the shape asked for, fails the run. Throwaway databases only.
 #
 #   PARTS=2000000 bash scripts/perf/fresh-db.sh
 #   API=http://127.0.0.1:55442 bash scripts/perf/home-read-ahead.sh
@@ -39,17 +44,30 @@ for car in "${CARS[@]}"; do
   add "car $i: source" /rpc/marketplace_page "{\"p_vehicle\":\"$v\",\"p_vyear\":$y,\"p_fit_via\":\"source\",\"p_not_seller\":\"$MEMBER\",\"p_limit\":$L}"
   add "car $i: count, cap 100" /rpc/marketplace_count "{\"p_vehicle\":\"$v\",\"p_vyear\":$y,\"p_not_seller\":\"$MEMBER\",\"p_cap\":100}"
 done
-one() { curl -s -o /dev/null -w "%{http_code} %{time_total}" --max-time 30 -X POST "$API$1" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d "$2"; }
+OUT=$(mktemp -d); trap 'rm -rf "$OUT"' EXIT
+FAILED=0
+# One read: its status and time, its answer kept to be checked.
+one() { curl -s -o "$OUT/$3" -w "%{http_code} %{time_total}" --max-time 30 -X POST "$API$1" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d "$2"; }
+# A page is a list of rows; a count is a number. Anything else fails the run.
+check() {
+  local path="$1" status="$2" file="$3" label="$4" want=array
+  [ "$path" = /rpc/marketplace_count ] && want=number
+  if [ "$status" != 200 ] || ! node -e 'const v=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));process.exit((process.argv[2]==="array"?Array.isArray(v):typeof v==="number")?0:1)' "$file" "$want" 2>/dev/null; then
+    echo "  FAILED: $label answered $status, not a $want" >&2; FAILED=1
+  fi
+}
 echo; echo "Each read alone (median of $RUNS after a warm-up):"
 for k in "${!LABELS[@]}"; do
   path="${BODIES[$k]%%|*}"; body="${BODIES[$k]#*|}"
-  one "$path" "$body" >/dev/null; ts=(); st=
-  for ((r=0;r<RUNS;r++)); do out=$(one "$path" "$body"); st="${out%% *}"; ts+=("$(echo "${out##* } * 1000" | bc -l)"); done
+  out=$(one "$path" "$body" "warm-$k"); check "$path" "${out%% *}" "$OUT/warm-$k" "${LABELS[$k]}"; ts=(); st=
+  for ((r=0;r<RUNS;r++)); do out=$(one "$path" "$body" "alone-$k-$r"); st="${out%% *}"; check "$path" "$st" "$OUT/alone-$k-$r" "${LABELS[$k]}"; ts+=("$(echo "${out##* } * 1000" | bc -l)"); done
   printf '  %-34s %s %6.0f ms  (max %6.0f)\n' "${LABELS[$k]}" "$st" "$(printf '%s\n' "${ts[@]}" | sort -n | awk '{a[NR]=$1} END{print a[int((NR+1)/2)]}')" "$(printf '%s\n' "${ts[@]}" | sort -n | tail -1)"
 done
-echo; echo "All of them at once, as the server action would (${#LABELS[@]} reads, pool of 10):"
+echo; echo "All of them at once (${#LABELS[@]} reads; the database's share only):"
 for ((r=0;r<RUNS;r++)); do
   s=$(node -e 'console.log(Date.now())')
-  for k in "${!LABELS[@]}"; do path="${BODIES[$k]%%|*}"; body="${BODIES[$k]#*|}"; one "$path" "$body" >/dev/null & done; wait
+  for k in "${!LABELS[@]}"; do path="${BODIES[$k]%%|*}"; body="${BODIES[$k]#*|}"; one "$path" "$body" "par-$r-$k" > "$OUT/par-$r-$k.status" & done; wait
   e=$(node -e 'console.log(Date.now())'); echo "  run $((r+1)): $((e-s)) ms"
+  for k in "${!LABELS[@]}"; do st=$(cut -d' ' -f1 < "$OUT/par-$r-$k.status"); check "${BODIES[$k]%%|*}" "$st" "$OUT/par-$r-$k" "${LABELS[$k]} (at once)"; done
 done
+[ "$FAILED" = 0 ] || { echo "One or more reads failed: the measurement does not count." >&2; exit 1; }

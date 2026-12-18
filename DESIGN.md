@@ -208,7 +208,7 @@ DRVN should feel good to use, so things move when you touch them. Movement answe
 |---|---|
 | You press something | It gives to about 96% and springs back |
 | You choose something | The black piece slides to it. The needle swings to its place |
-| A list is narrowed | It narrows at once, in the same frame as the tap: the parts that go leave, the parts that stay glide to their new places, and new ones rise as they arrive. It dims while it loads only when none of the new list is there yet ([decision](docs/decisions/home-narrows-in-place.md)) |
+| A list is narrowed | It answers the choice at once. When matching parts are already there, the list narrows in place; otherwise it dims while the answer arrives. Parts that go leave first, parts that stay glide, and new parts rise. The server confirms the result ([decision](docs/decisions/home-narrows-in-place.md); built so far: the glide and the rise once the server answers) |
 | A figure changes | Its digits roll |
 | You open a part | Its photo grows into the part page's photo, and goes back the same way |
 | You change page | A short cross-fade. The black pill travels down the menu |

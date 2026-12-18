@@ -17,6 +17,7 @@ It asks what it costs to read ahead every wall Home's band offers (all parts, ea
 - `scripts/perf/home-read-ahead.sh`, run through a real PostgREST against the 2M seed: 2,000,000 parts, 1,199,321 for sale, 400,000 cars and 3.4M fit rows.
 - The Docker VM had 3 GB, so the seed was built with less index-build memory and without the trigram text-search indexes (see `scripts/perf/README.md`). Home's reads use neither.
 - Times are medians of five after a warm-up.
+- **This is a database comparison, not the Home request.** It leaves out reading the member's cars and follows, filling in the cards, the marks, the fit evidence and signing the photos. The plan's second benchmark measures those, through the real signed-in handler. The script now fails the run when any read answers anything but 200 and the shape asked for. The run recorded here came before that check: each read alone printed its status (all 200), but the reads at once were not checked.
 
 **The member** has six cars, and they are the most popular models. Four are the commonest model in different years; the commonest model has 157,354 fit rows.
 
@@ -28,7 +29,7 @@ It asks what it costs to read ahead every wall Home's band offers (all parts, ea
 | One car, stated (six cars) | 20 to **151 ms** (slowest single run 170) | 150 ms |
 | One car, source (six cars) | 6 to 7 ms | |
 | One car, count capped at 100 (six cars) | 4 to 5 ms | |
-| **All 21 at once, as one server action** | **0.9 to 1.1 s** | 400 ms |
+| **All 21 at once (the database's share)** | **0.9 to 1.1 s** | 400 ms |
 | A count by category and subcategory, commonest car (30 kinds, 54,293 parts) | **6.0 to 8.1 s** | 50 ms |
 
 **Fits my garage grows with the garage.** These are the same reads that Home's All parts makes on its first screen today, so it is not a cost the read ahead adds:
@@ -46,6 +47,14 @@ It asks what it costs to read ahead every wall Home's band offers (all parts, ea
 - An extra index with the kind of fit in its key (make, model, via, newest) was tried. It brought six cars to 405–547 ms and 138 cars from a timeout to 3.9–6.7 s. Better, but not the 8 to 18 ms, so it is not the fix and was dropped.
 
 **Counting by kind cannot be done this way.** The fit table has no category, so a grouped count joins every fitting part (54,293 for the commonest car). Today's count avoids that because it stops at 100 and reads the fit rows alone (2 to 32 ms).
+
+**A review's run (18 December 2026), not yet repeated here.** An ordered walk per make and model (`OFFSET 0`), with each listing checked row by row, gave:
+
+- six cars: 699 ms down to 10 ms;
+- 138 cars: from a timeout to 58 ms;
+- all 21 at once: 1,288 ms down to 140 ms.
+
+The reviewer reported 43 identical answers and the guard's 48 checks passing. The database PR repeats this and records it.
 
 **What has to come first** (both now in the plan):
 

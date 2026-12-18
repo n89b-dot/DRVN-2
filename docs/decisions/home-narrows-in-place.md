@@ -1,37 +1,42 @@
-# Decision: Home's wall narrows in place
+# Decision: Home's wall answers a choice at once
 
-**Status: decided 17 December 2026 (Neil).**
+**Status: decided 17 December 2026 (Neil); its explanation rewritten 18 December 2026 after review.**
 
 The plan is [`../plans/2026-12-home-narrows-in-place.md`](../plans/2026-12-home-narrows-in-place.md).
 
 ## The ruling
 
-A list that is narrowed answers in the same frame as the tap:
+**Home answers a choice immediately.**
 
-- the parts that go leave;
-- the parts that stay glide to their new places;
-- new parts rise as they arrive.
+- The control changes on the tap.
+- Parts already known to belong to the new wall move at once. When none are known, the old wall dims while Home asks for them.
+- After the first page has drawn, Home reads a few of the member's other walls. That work can be interrupted, and a choice always comes first.
+- The server decides which parts belong, their order, their fit evidence and their count. A preview never shows that nothing is available. A part missing from a fresh first page may only have moved further down.
+- The work starts from the member's garage and follows. No wall is prepared for every catalogue model. The cost of popular, rare and empty results is measured against the whole Home request.
+- Back restores the member's place. Private walls live only in that member's tab memory, and are cleared when the account changes.
 
-It dims while it loads only when none of the new list is there yet. This replaces `DESIGN.md`'s "It dims while the new one loads".
+This replaces `DESIGN.md`'s "It dims while the new one loads".
 
 ## Why
 
 - Tuner's Home moves in the same frame as the tap, and that is what makes it feel tuned rather than browsed. That is DESIGN.md's thesis: movement is the page answering.
-- A wall that dims, waits and then redraws cannot answer in that frame. Its movement starts a server round trip late, on every tap.
+- A wall that dims, waits and then redraws can't answer in that frame. Its movement starts a server round trip late, on every tap.
 
 ## What it costs, and why that is acceptable
 
-- **The parts must be loaded before the tap.** Home reads each wall the member can choose ahead of time, after the page has drawn: all parts, each of their cars (at most six), and the sellers they follow.
+- **Parts have to be in the browser before the tap, when they can be.** Home reads ahead at most eight walls: all parts, each car in the band (at most six) and Following. It reuses the page already drawn, and runs two walls at a time to start with.
 - **Neil's condition (17 December 2026): it must hold for millions of car models, with an individual car for every member.**
-  - The read ahead starts from the member's own cars, read from their session, never from the catalogue.
-  - Each car's page is an indexed fit read. Measured on 17 December 2026 at two million parts, the fit reads do not yet walk their index: a popular car costs up to 151 ms, and six popular cars cost 656 ms. Walking it newest first took 8 to 18 ms for all six, so that fix comes first.
-  - Nothing is computed or kept per catalogue model.
-  - The cost is at most eight small pages a visit, whatever the catalogue's size.
-  - Counts that would grow with the catalogue are capped, or wait for the server.
-- **The server stays the truth.** Every tap still asks the server, and the wall is reconciled with its answer. The local answer is a head start, never a claim. The sentence's figure is never guessed.
+  - Reading ahead starts from the member's own cars, read from their session, never from the catalogue.
+  - The number of models doesn't decide how many walls are read. How many rows each read examines depends on how many parts match.
+  - Measured on 17 December 2026 at two million parts, the fit reads don't yet walk their index. Six popular cars cost 0.9 to 1.2 s, and 30 or more time out. Making them walk it is a separate database change that lands first.
+  - The measurement seed has 400 models. Millions of models are measured with that change.
+- **A request to the server is never held behind reading ahead.** Next runs a page's server actions one at a time. So reading ahead and taps go through a private Route Handler, which keeps its own origin, session and rate checks.
+- **The server stays the truth.** Every tap still asks the server, and the wall is reconciled with its answer. A preview is a head start, never a claim. The sentence's figure is never guessed, and an incomplete page never gives a total or an ending.
 
 ## Not chosen
 
-- **Reading the whole catalogue, or a model's whole list, into the browser.** It does not scale to millions of parts.
+- **Reading the whole catalogue, or a model's whole list, into the browser.** It doesn't scale to millions of parts.
 - **Keeping walls ready on the server per model.** It costs work for models no one is looking at, and goes stale.
-- **Reading only on intent** (when a finger lands). It gains about a tenth of a second, not the frame.
+- **Server actions for reading ahead.** They would queue a tap behind the reading.
+- **Treating a card missing from a fresh first page as sold.** A newer listing may only have pushed it down.
+- **Reading only on intent** (when a finger lands), on its own. It may be added beside reading ahead when idle, where it helps. How much it gains hasn't been measured.
