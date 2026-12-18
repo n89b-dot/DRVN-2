@@ -43,16 +43,16 @@
      round it is invisible and takes the tap, so its reach is 40px tall. */
   .btn--s {
     position: relative;
-    gap: 4px;
-    min-height: 32px;
-    padding: 4px 12px;
+    gap: var(--space-1);
+    min-height: var(--space-8);
+    padding: var(--space-1) var(--space-3);
     font-size: var(--text-small);
     line-height: var(--text-small--line-height);
   }
   .btn--s::after {
     content: "";
     position: absolute;
-    inset: -4px -4px;
+    inset: calc(-1 * var(--space-1));
   }
   /* The one black pill. */
   .btn--live {

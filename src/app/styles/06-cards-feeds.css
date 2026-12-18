@@ -1242,9 +1242,6 @@ a.cartbtn:hover {
     .wallhead {
       padding-top: var(--space-6);
     }
-    .wallhead > .wallhead__said {
-      margin-bottom: var(--space-2);
-    }
   }
   .wallhead__ask {
     color: var(--ink-2);
@@ -1266,6 +1263,13 @@ a.cartbtn:hover {
      statement's own margin of none gives way. */
   .wallhead > .wallhead__said {
     margin-bottom: var(--space-8);
+  }
+  /* Wide, 8 (and the head's 16 between). After the phone's rule: the two
+     are as specific as each other, so the later one wins. */
+  @media (min-width: 901px) {
+    .wallhead > .wallhead__said {
+      margin-bottom: var(--space-2);
+    }
   }
   .wallhead__h1 {
     display: block;

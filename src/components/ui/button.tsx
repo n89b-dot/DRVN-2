@@ -27,7 +27,11 @@ import { cx } from "@/lib/format";
  * Sizes: `m` (default) is the 44px control. `s` is a 32px pill in the small
  * type, for an action that sits beside larger words and must not outweigh
  * them (Clear beside Home's sentence). Its reach is still 40px tall: an
- * invisible edge round it takes the tap (DESIGN.md, touch minimum).
+ * invisible edge round it takes the tap (DESIGN.md, touch minimum). Only the
+ * pill variants have it: the quiet ones are a different recipe that is not
+ * positioned (`!static`), so an invisible edge would spread over its
+ * neighbours. The types refuse `quiet` with `s`, and the class resolver
+ * leaves it off.
  */
 export type ButtonVariant = "default" | "live" | "ghost" | "destructive" | "quiet" | "quiet-destructive";
 
@@ -44,15 +48,24 @@ const VARIANT_CLASS: Record<ButtonVariant, string> = {
 
 export type ButtonSize = "m" | "s";
 
-/** Pure class resolver — exported so the contract is unit-testable. */
+/** The variants that have the small size: the pills (`.btn`). */
+export type SmallButtonVariant = Exclude<ButtonVariant, "quiet" | "quiet-destructive">;
+
+/** Pure class resolver — exported so the contract is unit-testable. A quiet
+ *  variant never takes the small recipe, whatever it is asked for. */
 export function buttonClass(variant: ButtonVariant = "default", className?: string, size: ButtonSize = "m") {
-  return cx(VARIANT_CLASS[variant], size === "s" && "btn--s", className);
+  const small = size === "s" && variant !== "quiet" && variant !== "quiet-destructive";
+  return cx(VARIANT_CLASS[variant], small && "btn--s", className);
 }
 
-type ButtonOwnProps = {
-  variant?: ButtonVariant;
-  /** `m` (default), the 44px control; `s`, the 32px pill with a 40px reach. */
-  size?: ButtonSize;
+/** A variant, and the size only where the variant has it. */
+type ButtonAppearance =
+  /** `m` (default), the 44px control. */
+  | { variant?: ButtonVariant; size?: "m" }
+  /** `s`, the 32px pill with a 40px reach: pills only. */
+  | { variant?: SmallButtonVariant; size: "s" };
+
+type ButtonOwnProps = ButtonAppearance & {
   /** Defined loading state: disables the control, sets aria-busy, and swaps
    *  the label to `pendingLabel` so async work is always narrated. */
   loading?: boolean;
@@ -97,8 +110,7 @@ export function ButtonLink({
   className,
   children,
   ...rest
-}: Omit<ButtonOwnProps, "loading" | "pendingLabel"> &
-  ComponentPropsWithoutRef<typeof Link>) {
+}: ButtonAppearance & { className?: string } & ComponentPropsWithoutRef<typeof Link>) {
   return (
     <Link className={buttonClass(variant, className, size)} {...rest}>
       {children}

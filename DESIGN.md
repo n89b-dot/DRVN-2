@@ -90,16 +90,26 @@ Someone tunes DRVN to their car. A page starts as everything, in grey, and each 
 
 ## The thesis
 
-**DRVN is tuned, not browsed.** A page opens as everything, in grey. Each choice the person makes turns something black, and the page answers in place: the words, the pills and the parts all change where they stand, so the person never loses where they were. Six choices that follow from it:
+**DRVN is tuned to the member's car, not browsed.** A choice changes the words, the controls and the parts where the person is looking, so they never lose where they were. Six choices follow from it:
 
-1. **The page says what it shows, in a sentence.** Not a title and a row of filters, but one statement whose black words are exactly what was chosen. Read the black and you know the state of the page.
-2. **Chosen is black; nothing else is.** No colour for emphasis, no bold for decoration. If a word or a pill is black, the person put it there. Red marks one place only: where you are.
-3. **Words outweigh controls.** A control beside a statement is small and quiet (Clear is a 32px pill beside 64px words). The statement leads; the control serves it.
-4. **Space says what belongs together.** Tight inside a thing (a card's text 8px apart), wide between things (48px between the sentence and the cars). Nothing is separated by a line when space can do it.
-5. **Photographs carry the colour.** The interface is grey and black so that the parts and the cars are the only colour on the page.
-6. **Name things short where room is short.** A pill on a phone has one word ("Turbos"); the sentence and wide screens say the full name ("Turbos & Superchargers").
+1. **The page says what it shows, in a sentence.** Not a title and a row of filters, but one statement in two tones. Once something is chosen, its black words are exactly what was chosen. With nothing chosen, the sentence's lead carries it ("Parts for sale").
+2. **Black is emphasis, and it is kept for a few things.** It marks the chosen control, the one thing to press next, and the strongest facts, such as a seller-stated fit. Grey holds the supporting words. No bold for decoration. Red marks one place only: where you are.
+3. **Words outweigh controls.** A control beside a statement is small and quiet. Clear is a 32px pill with a 40px reach, beside words up to 64px. It follows the sentence wide, and sits at the end of the kinds on a phone. The statement leads; the control serves it.
+4. **Space says what belongs together.** Tight inside a thing: the text in a Home card is 4px apart. Wide between things: 48px between the sentence and the cars on a phone. Nothing is separated by a line when space can do it.
+5. **Photographs carry most of the colour.** The interface is grey and black, so the parts and the cars are the colour on the page. The red needle marks the chosen place. Other colour follows "Colour" below.
+6. **Name things short where room is short.** A pill on a phone has a short name you still know ("Turbos", "Big brake kits"). The sentence and wide screens say the full name ("Turbos & Superchargers").
 
-**Movement is the page answering.** Every movement says one of three things: *this is what you touched* (it gives under the finger), *this is what changed* (the black piece slides, the needle swings, the words fade up), or *this is where it went* (parts that stay glide to their new places, a chosen pill's row unfolds out of it). Nothing moves to decorate, and nothing moves that the person did not cause. Small things spring, because they are touched; large things settle, because they are looked at. What leaves goes first and fast; what arrives comes after, one piece at a time in reading order, so the eye follows the change instead of being shown a new page. The answer starts in the same frame as the tap (the pill turns black at once), and a person can always tap again before it finishes.
+**Movement is the page answering.** Every movement says one of three things:
+
+- *this is what you touched*: it gives under the finger;
+- *this is what changed*: the black piece slides, the needle swings, the words fade up;
+- *this is where it went*: parts that stay glide to their new places, and a chosen pill's row unfolds out of it.
+
+Movement confirms a press, explains a change, or helps someone follow an arrival: a page's rows coming in, an ending's marks as it comes into view. Nothing moves to decorate.
+
+Small things spring, because they are touched; large things settle, because they are looked at. What leaves goes first and fast. What arrives comes after, one piece at a time in reading order, so the eye follows the change instead of being shown a new page.
+
+The answer starts in the same frame as the tap: the pill turns black at once. A person can always tap again before it finishes. With less movement asked for, every change is a cut.
 
 ## What is fixed and what is not
 
@@ -206,21 +216,22 @@ DRVN should feel good to use, so things move when you touch them. Movement answe
 
 ### The patterns, with their times
 
-Each movement above is one of these, so the same thing moves the same way on every page. They come from Tuner's Home drawing; the last column says whether the app has it yet. `spring` and `settle` are the shared curves (`--ease-spring`, `--ease-settle`), `fade` is `--ease-fade`.
+Each movement above is one of these, so the same thing moves the same way on every page. They come from Tuner's Home drawing. The last column says what the app has today, not what is planned. `spring` and `settle` are the shared curves (`--ease-spring`, `--ease-settle`), `fade` is `--ease-fade`.
 
 | Pattern | What moves | Time | In the app |
 |---|---|---|---|
-| **Give** | A pressed control shrinks: a pill to 96%, a round icon button to 88%, a photo to 97.5% | 80ms down, back on spring | Pills yes; icons and photos not yet |
-| **Choose** | The pill fills black. A category's shape turns its own way (the cross a quarter turn, the nut an eighth, the square flips, the round presses flat, the bars roll in, the disc rolls) and a × grows in after the word | fill 240ms fade; shape 420ms spring; × 320ms settle | Fill yes; shape and × not yet |
+| **Give** | A pressed control shrinks: a pill to 96%, a round icon button to 88%, a photo to 97.5% | 80ms down, back on spring | Pills and Home's photos yes; round icon buttons not yet |
+| **Choose** | The black piece slides to the chosen pill. A category's shape answers its own way: <ul><li>the cross turns a quarter;</li><li>the nut turns 135°;</li><li>the square springs from half its size;</li><li>the flat-topped round flips;</li><li>the bars grow from 30% of their height;</li><li>the disc slides in and grows.</li></ul>A × grows in after the word | piece 520ms spring; shape 420ms spring; × 320ms settle | The piece yes; shape and × not yet |
 | **Unfold** | A chosen pill's own row opens below it. Its pills are dealt out from the chosen one: from its place, 12px up and at 86%, one after another. A turn arrow draws itself before them | row 420ms settle; pills 480ms spring, 28ms apart from 50ms; arrow 300ms | Not yet |
-| **Appear beside** | A small control that comes with a choice (Clear) springs in from 70%, after what it belongs to | 420ms spring, 160ms after | Not yet |
-| **Say** | A statement's words change once, when the answer is in: the new words fade up from 8px below as the old fade | 360ms settle | A cross-fade, without the rise |
-| **Swing** | The needle swings to the chosen word | 520 to 640ms settle | Yes |
-| **Narrow** | Parts that go shrink to 94% and fade; parts that stay glide to their places in a wave down the screen; new parts rise from 26px, one after another; the list's height eases to its new size | leave 180ms; glide 460 to 560ms settle, waved over 70ms; rise from 90ms, 30ms apart | Rise yes; leave, glide and height not yet |
-| **Arrive** | When a page opens, its rows come in, in reading order: a band's words from 18px to the right, a row of pills from 10px below | 520 to 560ms settle; 34 to 50ms apart | Not yet |
-| **Close** | An ending's marks (Home's six category shapes) rise 16px and turn from -24° into place as it comes into view | 720ms spring, 50ms apart | Not yet |
+| **Appear beside** | A small control that comes with a choice (Clear) springs in from 70%, after what it belongs to | 420ms spring, 140ms after | Not yet |
+| **Say** | A statement's words change once, when the answer is in: the new words fade up from 8px below as the old fade | 360ms settle | A 200ms cross-fade, without the rise |
+| **Swing** | The needle swings to the chosen word | chosen 520ms spring; on arrival 640ms settle | Yes |
+| **Narrow** | <ul><li>Parts that go shrink to 94% and fade.</li><li>Parts that stay glide to their places, in a wave down the screen.</li><li>New parts rise from 26px, one after another.</li><li>The list's height eases to its new size.</li></ul> | leave 180ms; glide 460 to 560ms settle, waved over 70ms; rise from 90ms, 30ms apart | Once the server answers, parts that stay glide (580ms) and new ones rise 24px, 40ms apart. Leaving, the wave and the height are not yet built |
+| **Arrive** | When a page opens, its rows come in, in reading order: a band's words from 18px to the right, a row of pills from 10px below | 520 to 560ms settle; 34 to 50ms apart | Yes, on Home |
+| **Close** | An ending's marks (Home's six category shapes) rise 16px and turn from -24° into place as it comes into view | 720ms spring, 50ms apart (970ms for all six) | Not yet |
 
-- Things that arrive together come one after another, 28 to 50ms apart, in reading order. The whole sequence is over in under 700ms.
+- The first answer comes at once. Nothing a person waits on takes longer than about 700ms. An ending's marks may run longer, because nothing waits on them.
+- Things that arrive together come one after another, 28 to 50ms apart, in reading order.
 - Small things spring. Large things settle without bouncing.
 - What leaves goes first and fast. What arrives comes after.
 - The next tap can always interrupt. Nothing makes a person wait to act.
