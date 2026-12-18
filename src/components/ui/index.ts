@@ -22,7 +22,7 @@ export { Panel } from "./panel";
 export { Readout, type ReadoutSize } from "./readout";
 export { RollingFigure } from "./rolling-figure";
 export { Ruler } from "./ruler";
-export { ColumnWall, placeColumns } from "./column-wall";
+export { ColumnWall, forgetNarrowing, placeColumns } from "./column-wall";
 export { Statement, type StatementSize } from "./statement";
 export { Said } from "./said";
 export { Narrowing } from "./narrowing";

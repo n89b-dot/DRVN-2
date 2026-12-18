@@ -3,7 +3,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ColumnWall } from "./column-wall";
+import { ColumnWall, forgetNarrowing } from "./column-wall";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -215,10 +215,151 @@ describe("ColumnWall, narrowed as the drawing", () => {
     }
   });
 
+  it("only what is on screen rises, at most twelve; what is below the screen is simply there (finding 17)", () => {
+    window.innerHeight = 800;
+    const from: Array<[string, number, number]> = [["a", 0, 0]];
+    const to: Array<[string, number, number]> = [["a", 0, 0], ...Array.from({ length: 15 }, (_, i) => [`n${i}`, (i % 3) * 200, 100 + Math.floor(i / 3) * 120] as [string, number, number]), ["far", 0, 1650]];
+    const { calls, done } = narrow(from, to);
+    const rising = calls.filter((call) => call.frames[0]?.translate === "0 24px").map((call) => call.el.dataset.key);
+    expect(rising).toHaveLength(12);
+    expect(rising).not.toContain("far");
+    expect(calls.filter((call) => call.el.dataset.key === "far")).toEqual([]);
+    done();
+  });
+
+  it("an answer that drew no wall lets the last wall's places go: the next wall moves from nothing (finding 20)", () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    spots.a = { x: 400, y: 0 };
+    const first = createRoot(host);
+    act(() => first.render(wall(["a", "b"], false)));
+    act(() => first.unmount());
+    // The answer had no parts: no wall took the places.
+    forgetNarrowing("narrow-test");
+    animate.mockClear();
+    spots.a = { x: 0, y: 0 };
+    const next = createRoot(host);
+    act(() => next.render(wall(["a", "c"], true)));
+    expect(animate).not.toHaveBeenCalled();
+    expect(host.querySelector(".narrow__gone")).toBeNull();
+    act(() => next.unmount());
+  });
+
+  it("asking for less movement mid-move ends it at once: the leaving copies go, the wall says it has stopped (findings 18, 19)", () => {
+    const listeners: Array<(event: { matches: boolean }) => void> = [];
+    let reduce = false;
+    window.matchMedia = (() => ({
+      get matches() {
+        return reduce;
+      },
+      addEventListener: (_: string, listen: (event: { matches: boolean }) => void) => listeners.push(listen),
+      removeEventListener() {},
+    })) as unknown as typeof window.matchMedia;
+    const cancelled: number[] = [];
+    animate.mockImplementation(() => {
+      const run = {
+        onfinish: null as null | (() => void),
+        oncancel: null as null | (() => void),
+        cancel() {
+          cancelled.push(1);
+          run.oncancel?.();
+        },
+      };
+      return run;
+    });
+    try {
+      const { done } = narrow([["a", 0, 0], ["b", 400, 0]], [["b", 0, 0], ["c", 400, 0]]);
+      expect(document.querySelector(".narrow__gone")).not.toBeNull();
+      expect(document.querySelector("[data-narrowing]")).not.toBeNull();
+      reduce = true;
+      act(() => listeners.forEach((listen) => listen({ matches: true })));
+      expect(document.querySelector(".narrow__gone"), "the leaving copy is gone").toBeNull();
+      expect(document.querySelector("[data-narrowing]")).toBeNull();
+      expect(cancelled.length).toBeGreaterThan(0);
+      done();
+    } finally {
+      animate.mockReset();
+    }
+  });
+
+  it("a leaving copy whose animation is cancelled is taken away, the wall still there (finding 18)", () => {
+    animate.mockImplementation(function () {
+      const run = { onfinish: null as null | (() => void), oncancel: null as null | (() => void), cancel() {} };
+      runs.push(run);
+      return run;
+    });
+    const runs: Array<{ oncancel: null | (() => void) }> = [];
+    try {
+      const { done } = narrow([["a", 0, 0], ["b", 400, 0]], [["b", 0, 0]]);
+      expect(document.querySelector(".narrow__gone")).not.toBeNull();
+      act(() => runs.forEach((run) => run.oncancel?.()));
+      expect(document.querySelector(".narrow__gone")).toBeNull();
+      expect(document.querySelector("[data-key='b']")).not.toBeNull();
+      done();
+    } finally {
+      animate.mockReset();
+    }
+  });
+
   it("with reduce motion on, the new wall is a cut", () => {
     window.matchMedia = (() => ({ matches: true, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
     const { calls, done } = narrow([["a", 400, 0], ["b", 0, 0]], [["a", 0, 0], ["c", 400, 0]]);
     expect(calls).toEqual([]);
     done();
+  });
+});
+
+/** Finding 16: the wall's own height (what a narrowing eases) is never a
+ *  reason to place it again; a new width, or a tile's new height, is, once a frame. */
+describe("ColumnWall, what places it again", () => {
+  it("a wrapper notice at the same width reads no tile; a new width places once a frame", () => {
+    const observers: Array<{ callback: () => void; targets: Element[] }> = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        entry: { callback: () => void; targets: Element[] };
+        constructor(callback: () => void) {
+          this.entry = { callback, targets: [] };
+          observers.push(this.entry);
+        }
+        observe(target: Element) {
+          this.entry.targets.push(target);
+        }
+        unobserve() {}
+        disconnect() {}
+      }
+    );
+    const frames: FrameRequestCallback[] = [];
+    const raf = vi.spyOn(window, "requestAnimationFrame").mockImplementation((run) => {
+      frames.push(run);
+      return frames.length;
+    });
+    let width = 800;
+    Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get: () => width });
+    const reads = vi.fn(() => 50);
+    const tall = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(reads);
+    try {
+      const host = document.createElement("div");
+      document.body.append(host);
+      const root = createRoot(host);
+      act(() => root.render(<ColumnWall label="Parts for sale" items={items} />));
+      const wrapper = observers.find((o) => o.targets.some((t) => t.classList.contains("colwall")))!;
+      reads.mockClear();
+      for (let i = 0; i < 30; i += 1) wrapper.callback();
+      expect(frames).toHaveLength(0);
+      expect(reads).not.toHaveBeenCalled();
+      width = 640;
+      wrapper.callback();
+      wrapper.callback();
+      expect(frames).toHaveLength(1);
+      act(() => frames.splice(0).forEach((run) => run(0)));
+      expect(reads).toHaveBeenCalled();
+      act(() => root.unmount());
+    } finally {
+      raf.mockRestore();
+      tall.mockRestore();
+      vi.unstubAllGlobals();
+      Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get: () => 800 });
+    }
   });
 });

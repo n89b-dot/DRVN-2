@@ -32,6 +32,7 @@ import {
   CategoryShapeRow,
   ColumnWall,
   FilterButton,
+  forgetNarrowing,
   FilterGroup,
   Icon,
   Media,
@@ -58,6 +59,7 @@ import { useReducedMotion } from "@/lib/hooks/useReducedMotion";
 import { CATEGORIES, getCategory } from "@/lib/marketplace/taxonomy";
 import { durations, wallGlideMs } from "@/lib/motion";
 import { lessMovement } from "@/lib/motion/less-movement";
+import { playLoose } from "@/lib/motion/movement";
 import { carTitle } from "@/lib/vehicles/label";
 
 import { loadMoreWall, wallMarks, type WallMarks, type WallPartNow } from "./actions";
@@ -236,6 +238,11 @@ export function WallProvider({
       if (recorder.current === mine) recorder.current = null;
     };
   }, []);
+  // Every wall drawn, whatever it was (no parts, a car the catalogue does
+  // not know, sellers to follow): the last wall's places are let go, so a
+  // later wall never moves from tiles that went before (finding 20). After
+  // the walls' own effects, so a wall drawn now has taken them first.
+  useLayoutEffect(() => forgetNarrowing(HOME_WALL), [state]);
   const tapFor = useCallback((href: string) => (tap.current?.href === href ? { far: tap.current.far } : null), []);
   const answering = useCallback(() => performance.now() - answeredAt.current < wallGlideMs() + 100, []);
   return (
@@ -419,7 +426,7 @@ function useSlideBelow(heading: RefObject<HTMLElement | null>) {
       for (const el of below) {
         // A wall that is narrowing places its own tiles from where they were seen.
         if (el.querySelector("[data-narrowing]")) continue;
-        (el as HTMLElement).animate?.([{ translate: `0 ${-moved}px` }, { translate: "0 0" }], { duration: wallGlideMs(), easing });
+        playLoose(el as HTMLElement, [{ translate: `0 ${-moved}px` }, { translate: "0 0" }], { duration: wallGlideMs(), easing });
       }
     });
     observer.observe(said);
@@ -592,6 +599,9 @@ export function leavesTheWall(event: {
   return link.origin === window.location.origin;
 }
 
+/** The name Home's wall keeps its places under, for the next wall to move from. */
+const HOME_WALL = "home-wall";
+
 /** A page can come back with nothing new on it (every part already shown).
  *  The wall then reads on, this many times, before it waits to be asked. */
 const EMPTY_PAGE_TRIES = 3;
@@ -747,7 +757,8 @@ export function WallParts({
   // drawing); the wall's height brings the panel to its new place.
   useLayoutEffect(() => {
     if (!glide || lessMovement()) return;
-    wallEl.current?.querySelector<HTMLElement>(".wallend__say")?.animate?.([{ opacity: 0 }, { opacity: 1 }], {
+    const say = wallEl.current?.querySelector<HTMLElement>(".wallend__say");
+    if (say) playLoose(say, [{ opacity: 0 }, { opacity: 1 }], {
       duration: durations.say * 1000,
       delay: durations.sayLeave * 1000,
       easing: getComputedStyle(document.documentElement).getPropertyValue("--ease-fade").trim() || "ease-out",
@@ -1037,7 +1048,7 @@ export function WallParts({
       {cards.length > 0 && (
         <ColumnWall
           label="Parts for sale"
-          keep="home-wall"
+          keep={HOME_WALL}
           glide={glide}
           fresh={fresh}
           restore={Boolean(start)}
@@ -1118,7 +1129,7 @@ export function WallParts({
             {wider}
           </div>
           {/* Close (DESIGN.md): the catalogue's six shapes, the chosen kind in ink. */}
-          <CategoryShapeRow chosen={drawn.cat} reveal />
+          <CategoryShapeRow chosen={drawn.cat} reveal={!start && !traversed} />
         </Panel>
       )}
       {/* Nothing to show: the sentence above already says so; only the ways to widen. */}
