@@ -188,6 +188,23 @@ html[data-turning]::view-transition-new(turnline) {
     opacity: 0;
   }
 }
+/* Send: a message just sent lifts into its place. */
+@keyframes send-lift {
+  from {
+    opacity: 0;
+    translate: 0 var(--rise-s);
+    scale: 0.96;
+  }
+}
+/* Tick: a tick draws itself, along its stroke. */
+@keyframes tick-draw {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
 /* Give: a mark turned on (Save, Like) springs in from 70%. */
 @keyframes mark-on {
   from {
@@ -239,6 +256,13 @@ html[data-turning]::view-transition-new(turnline) {
 @keyframes unfold {
   from {
     grid-template-rows: 0fr;
+  }
+}
+/* Unfold: what a Disclosure opens comes down from under its words. */
+@keyframes unfold-down {
+  from {
+    opacity: 0;
+    translate: 0 calc(-1 * var(--rise-s));
   }
 }
 @keyframes deal {

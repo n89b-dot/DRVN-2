@@ -818,11 +818,27 @@
     border-top: 0;
   }
   .step__n {
+    position: relative;
     counter-increment: s;
     font-family: var(--font-sans);
     font-size: var(--text-label);
     color: var(--ink-3);
     letter-spacing: 0.1em;
+  }
+  /* Tick (DESIGN.md, Movement): a step done in front of the person draws
+     its tick, left to right, over its numeral's place. A transition, so a
+     page that opens with steps done draws them still. */
+  .step__n::after {
+    content: "✓";
+    position: absolute;
+    top: 0;
+    left: 0;
+    color: var(--ok);
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path var(--t-tick) var(--ease-settle);
+  }
+  .step.is-done .step__n::after {
+    clip-path: inset(0);
   }
   .step__n::before {
     content: "0" counter(s);
@@ -854,6 +870,7 @@
   }
   .step.is-done .step__n::before {
     content: "✓";
+    visibility: hidden;
   }
   .step.is-stop .step__n {
     color: var(--ink);
@@ -1022,6 +1039,12 @@
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     min-width: 0;
+  }
+  /* Send (DESIGN.md, Movement): the message just sent lifts into its place
+     from 8px below and 96%, on the spring (`--t-send`). */
+  .bubble.is-sent {
+    animation: send-lift var(--t-send) var(--ease-spring) both;
+    transform-origin: 100% 100%;
   }
   /* Every bubble has the block's corners. Where a run joins, the corners
      that meet on the sender's side are a field's: theirs on the left, yours

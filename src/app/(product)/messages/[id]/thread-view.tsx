@@ -156,6 +156,10 @@ export function ThreadView({
     countRef.current = messageCount;
   });
   const [unseen, setUnseen] = useState(0);
+  // Send: the messages there when the latest opened. The newest message,
+  // the member's own and not one of them, was sent while they watched.
+  const [opened] = useState(() => new Set(messages.map((m) => m.id)));
+  const justSent = !viewingHistory && latestMine && latestId && !opened.has(latestId) ? latestId : null;
   useEffect(() => {
     const onScroll = () => {
       pinned.current = nearPageEnd();
@@ -242,7 +246,12 @@ export function ThreadView({
               foot={item.seen ? "Seen" : undefined}
             >
               {item.messages.map((m) => (
-                <MessageBubble key={m.id} photos={m.photos} photoAlt={`Photo from ${item.me ? "you" : otherName}`}>
+                <MessageBubble
+                  key={m.id}
+                  photos={m.photos}
+                  photoAlt={`Photo from ${item.me ? "you" : otherName}`}
+                  sent={m.id === justSent}
+                >
                   {m.body || undefined}
                 </MessageBubble>
               ))}

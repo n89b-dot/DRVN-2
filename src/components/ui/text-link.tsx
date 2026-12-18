@@ -161,7 +161,9 @@ export function Disclosure({
   children: ReactNode;
 } & Omit<ComponentPropsWithoutRef<"details">, "className" | "children">) {
   return (
-    <details className={className} {...rest}>
+    // Unfold (DESIGN.md, Movement): what it opens comes down from under
+    // its words (`.unfolds`).
+    <details className={cx("unfolds", className)} {...rest}>
       <summary className={cx(LINK_CLASS, "cursor-pointer")}>{summary}</summary>
       {children}
     </details>

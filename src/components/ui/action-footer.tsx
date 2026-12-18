@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { cx } from "@/lib/format";
 import { Badge } from "./badge";
+import { Icon } from "./icons";
 import { FieldError } from "./field-message";
 
 /**
@@ -50,7 +51,9 @@ export function ActionFooter({
   const said =
     status &&
     (status.kind === "ok" ? (
+      // Tick (DESIGN.md, Movement): done, said where the work is.
       <Badge tone="ok" role="status" className="saverow__status">
+        <Icon name="check" className="tick" />
         {status.message}
       </Badge>
     ) : (

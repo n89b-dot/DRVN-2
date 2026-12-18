@@ -109,7 +109,17 @@ export function SaveButton({
               ? saved ? "Saved — tap to remove" : "Save"
               : undefined
         } data-tip={variant !== "button" ? (saved ? "Saved" : "Save") : undefined}>
-        {variant !== "button" ? <Icon name="bookmark" className="savebtn__ico" /> : saved ? "Saved" : "Save"}
+        {variant !== "button" ? (
+          <Icon name="bookmark" className="savebtn__ico" />
+        ) : saved ? (
+          <>
+            {/* Tick: saved in front of the member, said in place. */}
+            {turned && <Icon name="check" className="tick" />}
+            Saved
+          </>
+        ) : (
+          "Save"
+        )}
       </Pressable>
       {error && <FieldError as="span" aria-live="polite">{error}</FieldError>}
       <AuthIntentDialog
@@ -246,6 +256,8 @@ export function FollowButton({
   labels?: [string, string];
 }) {
   const [following, setFollowing] = useState(initialFollowing);
+  // Tick: a follow made in front of the member is said with a tick.
+  const [turned, setTurned] = useState(false);
   const [pending, startTransition] = useTransition();
   const [askAuth, setAskAuth] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -257,6 +269,7 @@ export function FollowButton({
     }
     const next = !following;
     setError(null);
+    setTurned(true);
     startTransition(async () => {
       try {
         const result = await toggleFollow(targetType, targetId, path, next);
@@ -271,6 +284,7 @@ export function FollowButton({
   return (
     <>
       <Pressable pressFeedback type="button" onClick={onClick} disabled={pending} className={primary ? buttonClass(following ? "ghost" : "live") : toggleClass(following)} aria-pressed={following}>
+        {following && turned && <Icon name="check" className="tick" />}
         {following ? labels[1] : labels[0]}
       </Pressable>
       {error && <FieldError as="span" aria-live="polite">{error}</FieldError>}

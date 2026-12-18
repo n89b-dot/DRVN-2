@@ -38,6 +38,18 @@
     transform: scale(var(--press-scale));
     transition-duration: var(--t-press);
   }
+  /* Tick (DESIGN.md, Movement): something done, said where the finger is.
+     The tick draws itself (`--t-tick`) before the words, which say what was
+     done; nothing else moves. */
+  .tick {
+    width: 16px;
+    height: 16px;
+    flex: none;
+  }
+  .tick path {
+    stroke-dasharray: 24;
+    animation: tick-draw var(--t-tick) var(--ease-settle) both;
+  }
   /* The small pill (Button size "s"): 32px in the small type, for an
      action beside larger words (Clear beside Home's sentence). The edge
      round it is invisible and takes the tap, so its reach is 40px tall. */
