@@ -34,6 +34,7 @@ export function SaveButton({
   resumeSave = false,
   itemLabel,
   variant = "button",
+  removeOnly = false,
 }: {
   /** `icon` — a bookmark square beside a card's cart square (the same glyph
    *  the engagement strip uses), for places where a worded button would be
@@ -47,6 +48,10 @@ export function SaveButton({
   resumeSave?: boolean;
   itemLabel?: string;
   isLoggedIn: boolean;
+  /** Review finding 21: a part that has gone (sold, held, off sale) can't
+   *  be saved, but an existing save can still be removed. The button only
+   *  removes, never saves, and is gone once the save is. */
+  removeOnly?: boolean;
 }) {
   const [saved, setSaved] = useState(initialSaved);
   // Give (DESIGN.md): the mark springs in when the member turns it on, never
@@ -61,7 +66,7 @@ export function SaveButton({
 
   const resumed = useRef(false);
   useEffect(() => {
-    if (!resumeSave || !isLoggedIn || resumed.current) return;
+    if (!resumeSave || removeOnly || !isLoggedIn || resumed.current) return;
     resumed.current = true;
     // The address's `?action=save` goes whatever happens next, so a reload
     // never acts. It saves only for the visitor who pressed Save and went to
@@ -79,14 +84,15 @@ export function SaveButton({
         else setError(`Couldn't save this ${NOUN[targetType]}. Try again.`);
       } catch { setError(`Couldn't save this ${NOUN[targetType]}. Try again.`); }
     });
-  }, [resumeSave, isLoggedIn, initialSaved, targetType, targetId, path]);
+  }, [resumeSave, removeOnly, isLoggedIn, initialSaved, targetType, targetId, path]);
 
   function onClick() {
+    if (removeOnly && !saved) return;
     if (!isLoggedIn) {
       setAskAuth(true);
       return;
     }
-    const next = !saved;
+    const next = removeOnly ? false : !saved;
     setError(null);
     setTurned(true);
     startTransition(async () => {
@@ -99,6 +105,9 @@ export function SaveButton({
       }
     });
   }
+
+  // Removed: there is nothing left to do here (a new save isn't offered).
+  if (removeOnly && !saved) return null;
 
   return (
     <>

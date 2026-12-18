@@ -136,4 +136,33 @@ describe("the part card (M-14)", () => {
     expect(named).not.toContain("Fits your");
     expect(text(draw({ source_car_name: "2003 BMW M3" }, { form: "home" }))).toContain("Fits your 2019 Volkswagen Golf R");
   });
+
+  describe("review finding 21: a save on a part that has gone can still be removed", () => {
+    it("sold and reserved saved cards offer only Unsave, in both forms", () => {
+      for (const form of ["marketplace", "home"] as const) {
+        for (const flag of ["sold", "reserved"] as const) {
+          const html = draw({ status_flag: flag, viewer_saved: true }, { form });
+          expect(html).toContain('aria-label="Unsave Akrapovič Slip-On Line titanium exhaust"');
+          expect(html).not.toContain('aria-label="Save Akrapovič');
+          expect(html).not.toMatch(/aria-label="Like /);
+          expect(html).not.toMatch(/Add .* to cart|aria-label="Add/);
+        }
+      }
+    });
+
+    it("unsaved sold and reserved cards offer no Save", () => {
+      for (const flag of ["sold", "reserved"] as const) {
+        const html = draw({ status_flag: flag, viewer_saved: false });
+        expect(html).not.toContain("savebtn");
+      }
+    });
+
+    it("owner, inert, unchecked and signed-out cards stay without it", () => {
+      const gone = { status_flag: "sold", viewer_saved: true } as const;
+      expect(draw({ ...gone, seller_id: "me" })).not.toContain("savebtn");
+      expect(draw(gone, { inert: true })).not.toContain("savebtn");
+      expect(draw(gone, { unchecked: true, viewerId: "someone-else" })).not.toContain("savebtn");
+      expect(draw(gone, { isLoggedIn: false })).not.toContain("savebtn");
+    });
+  });
 });

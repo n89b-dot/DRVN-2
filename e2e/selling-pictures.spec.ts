@@ -145,7 +145,8 @@ test("selling pictures: a new seller and a shop, at 390, 1024 and 1440, light an
         "Pickup only",
         /^From your 2024 Lotus Emira$/,
       ],
-      links: [/^Open Offers/],
+      // Each thing waiting is its own link, the phrase itself (review finding 20).
+      links: [/^2 offers waiting on you$/],
     },
   ];
   for (const shot of shots) {
