@@ -24,7 +24,7 @@ It dims while it loads only when none of the new list is there yet. This replace
 - **The parts must be loaded before the tap.** Home reads each wall the member can choose ahead of time, after the page has drawn: all parts, each of their cars (at most six), and the sellers they follow.
 - **Neil's condition (17 December 2026): it must hold for millions of car models, with an individual car for every member.**
   - The read ahead starts from the member's own cars, read from their session, never from the catalogue.
-  - Each car's page is the indexed fit read that the 2M-part harness measured at 86 ms.
+  - Each car's page is an indexed fit read. Measured on 17 December 2026 at two million parts, the fit reads do not yet walk their index: a popular car costs up to 151 ms, and six popular cars cost 656 ms. Walking it newest first took 8 to 18 ms for all six, so that fix comes first.
   - Nothing is computed or kept per catalogue model.
   - The cost is at most eight small pages a visit, whatever the catalogue's size.
   - Counts that would grow with the catalogue are capped, or wait for the server.

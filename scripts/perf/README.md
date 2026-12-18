@@ -32,7 +32,17 @@ PGPASSWORD=postgres psql -h 127.0.0.1 -p 55441 -U supabase_admin -d postgres -f 
 #    database function the search worker uses.
 docker run -d --name drvn-scale-search -p 127.0.0.1:8109:8108 -v drvn-scale-search:/data typesense/typesense:30.2 --data-dir /data --api-key perf-key
 ENGINE=http://127.0.0.1:8109 KEY=perf-key LIMIT=200000 bash scripts/perf/load-engine.sh
+
+# 7. Home's read ahead: every wall the band offers, one member, each read and
+#    all at once (docs/plans/2026-12-home-narrows-in-place.md, step 1).
+API=http://127.0.0.1:55442 bash scripts/perf/home-read-ahead.sh
 ```
+
+With a 3 GB Docker VM the 2M seed is killed while it rebuilds its indexes.
+Two things get it through. First, run `fresh-db.sh` with
+`maintenance_work_mem=160MB` and `max_parallel_maintenance_workers=0`. Second,
+leave out the trigram text-search indexes (`gin_trgm_ops`), which only the
+search measurements need. Reads that use neither are measured the same.
 
 Step 2 is not optional. PostgREST passes a function's arguments as a joined
 row, not as literals, and asks for an exact count by wrapping the call in a

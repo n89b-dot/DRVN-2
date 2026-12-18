@@ -1,6 +1,6 @@
 # Plan: Home's wall narrows in place
 
-**Status: planned 17 December 2026; not built.** Piece three of the Home-against-Tuner report. Pieces one and two are PRs #357 and #358.
+**Status: planned 17 December 2026; not built.** Step 1, the measurement, is done: it missed its targets, so step 1b comes before anything else (see "What is built"). Piece three of the Home-against-Tuner report. Pieces one and two are PRs #357 and #358.
 Neil said yes to changing the rule in `DESIGN.md` from "it dims while the new one loads" to "it narrows at once". This PR records that change.
 Why it is decided this way: [`../decisions/home-narrows-in-place.md`](../decisions/home-narrows-in-place.md).
 
@@ -52,8 +52,10 @@ The design has to hold with millions of catalogue models and a separate car for 
   - The cars are read server-side from the member's session, as `readWallPage` already does. The browser never sends a vehicle.
   - Nothing is computed, stored or kept warm per catalogue model. No cache is keyed by model.
   - A model nobody drives costs nothing. A model a million members drive costs each of them one indexed page.
-- **The car reads are the indexed fit reads.** `marketplace_page` with `p_vehicle` starts from `listing_vehicle_fit_newest_idx` (make, model, newest). At two million parts that page took 86 ms (`docs/performance/query-plans.md`, "Two million parts"). It reads one page, so its cost follows the page size, not the catalogue.
-- **"All parts" is not a new cost.** Its first tier, fits-my-garage, is what Home reads today. The read ahead does not change how often it runs, because the first screen already read it.
+- **The car reads are the indexed fit reads — once step 1b makes them walk the index.**
+  - Measured on 17 December 2026 (`docs/performance/query-plans.md`, "Home's read ahead at two million parts"), Postgres does not walk the newest-first index for these reads. It reads every fit row of the car's make and model instead, so a popular model costs 20 to 151 ms a car, and "fits my garage" grows with the garage: 656 ms for six popular cars, a timeout at 30 or more.
+  - Walking `listing_vehicle_fit_newest_idx` newest first reads one page a car: 8 to 18 ms for all six. Its cost then follows the page size, not the catalogue or the model's popularity.
+- **"All parts" is not a new cost.** Its first tier, fits-my-garage, is what Home reads today. The read ahead does not change how often it runs, because the first screen already read it. It is, though, today's slowest read (above), and step 1b fixes it for the first screen too.
 - **Pages are small.**
   - A read ahead reads 12 cards a wall, not 24. That is enough to fill a phone's first screen and most of a wide one.
   - The worst case is eight walls (about 100 cards, roughly 120 KB). Most members have one or two cars, which is four walls.
@@ -68,9 +70,8 @@ The design has to hold with millions of catalogue models and a separate car for 
 
 The sentence's figure for a car is narrowed by kind. Reading every kind's count ahead for six cars is the one part that could grow with the catalogue: today's count reads every fit row of the model, and a popular model's fit rows grow with the catalogue. So:
 
-- **Step 1** measures a grouped count, by category and subcategory, for the commonest car at two million parts.
-- **Under 50 ms:** it is read ahead with each car's page.
-- **Over 50 ms:**
+- **Step 1** measured a grouped count, by category and subcategory, for the commonest car at two million parts: **6 to 8 seconds** (54,293 parts in 30 kinds). That is far over the 50 ms target, so it is not read ahead this way.
+- **What it needs instead:**
   - the fit table gets the part's category and subcategory, kept by the trigger that already keeps it;
   - an index on (make, model, category, subcategory) is added;
   - each kind is counted up to 100 with a limit, so its cost stops growing at any size.
@@ -80,7 +81,8 @@ The sentence's figure for a car is narrowed by kind. Reading every kind's count 
 
 | # | Piece | Where |
 |---|---|---|
-| 1 | **Measure first.** On the 2M harness (`scripts/perf/fresh-db.sh`, `PARTS=2000000`), measure four things for a member with six popular cars: the eight-page read ahead (each wall's page and the whole action), and the grouped count. Write the results into `docs/performance/query-plans.md`. Targets: the action under 400 ms, no page over 150 ms. If one is missed, its fix comes first, and the build waits. | `scripts/perf/`, docs |
+| 1 | **Measure first.** Done 17 December 2026 with `scripts/perf/home-read-ahead.sh`, for a member with six popular cars at two million parts:<ul><li>the whole read ahead took 0.9 to 1.1 s (target 400 ms);</li><li>fits-my-garage took 656 ms and one car up to 151 ms (target 150 ms);</li><li>a count by kind took 6 to 8 s (target 50 ms).</li></ul>The figures are in `docs/performance/query-plans.md`. | `scripts/perf/`, docs |
+| 1b | **Make the fit reads walk the index.** A migration reshapes `marketplace_query_sql`'s fits-my-garage and one-car reads:<ul><li>each distinct make and model is walked newest first on `listing_vehicle_fit_newest_idx`, with the years and kind of fit checked on the index;</li><li>each part is checked row by row, stopping at the page size;</li><li>repeated cars of one model are read once.</li></ul>`compare-vehicle-fit.sql` proves the same parts in the same order. Targets: six cars under 50 ms, 138 cars under 300 ms, the read ahead under 400 ms. With planner hints alone, the walk took 8 to 18 ms for six cars. This also speeds up Home's first screen today. The build waits for it. | migration, `scripts/perf/` |
 | 2 | **Cards know their kind.** `ListingCardData` gets optional `category` and `subcategory`, and Home's `CARD_COLUMNS` reads them. | `listing-card-data.ts`, `reads.ts` |
 | 3 | **The read ahead.** `readWallsAhead(supabase, viewerId)` in `src/lib/home/reads.ts`: the member's walls, 12 cards each, with each car's count. It is called from a server action that takes no input. Its tests prove it reads only the member's own cars, at most eight walls, and returns nothing to a signed-out visitor. | `reads.ts`, `actions.ts` |
 | 4 | **The wall keeps its walls.** WallProvider keeps the walls it has, keyed by address (`wallHref`): cards, where to read on, count, and when read. Taps change the address with the history API (`history.pushState` and `replaceState`, which Next keeps its router in step with), and ask the server for the new wall with a server action. Every way into Home still draws on the server: a reload, a shared link, a first visit. Back and Forward still work (H-18), now from the kept walls, then reconciled. `wall-memory.ts` still keeps the place when the member leaves Home and comes back. | `wall.tsx`, `wall-memory.ts` |

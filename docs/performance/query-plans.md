@@ -7,6 +7,55 @@
 > the record of what was measured at the time and cannot be re-run. Everything
 > about the Marketplace, cars, parts, saved items and writes still can.
 
+## Home's read ahead at two million parts (17 December 2026)
+
+This section is step 1 of [`../plans/2026-12-home-narrows-in-place.md`](../plans/2026-12-home-narrows-in-place.md).
+It asks what it costs to read ahead every wall Home's band offers (all parts, each of up to six cars, and the followed sellers), 12 cards each, so the wall can narrow in the same frame as a tap.
+
+**How it was measured.**
+
+- `scripts/perf/home-read-ahead.sh`, run through a real PostgREST against the 2M seed: 2,000,000 parts, 1,199,321 for sale, 400,000 cars and 3.4M fit rows.
+- The Docker VM had 3 GB, so the seed was built with less index-build memory and without the trigram text-search indexes (see `scripts/perf/README.md`). Home's reads use neither.
+- Times are medians of five after a warm-up.
+
+**The member** has six cars, and they are the most popular models. Four are the commonest model in different years; the commonest model has 157,354 fit rows.
+
+| Read | Median | Target |
+|---|---|---|
+| All parts: fits my garage, stated | **656 ms** | 150 ms |
+| All parts: fits my garage, source | 34 ms | |
+| All parts: newest | 6 ms | |
+| One car, stated (six cars) | 20 to **151 ms** (slowest single run 170) | 150 ms |
+| One car, source (six cars) | 6 to 7 ms | |
+| One car, count capped at 100 (six cars) | 4 to 5 ms | |
+| **All 21 at once, as one server action** | **0.9 to 1.1 s** | 400 ms |
+| A count by category and subcategory, commonest car (30 kinds, 54,293 parts) | **6.0 to 8.1 s** | 50 ms |
+
+**Fits my garage grows with the garage.** These are the same reads that Home's All parts makes on its first screen today, so it is not a cost the read ahead adds:
+
+| Cars (popular models) | 1 | 2 | 3 | 6 | 12 | 30 | 138 |
+|---|---|---|---|---|---|---|---|
+| Stated, warm (ms) | 144–287 | 263–321 | 456–572 | 872–1,195 | 1,142–1,746 | 2,508–3,202, first run timed out | timed out (8 s) every time |
+| Source, warm (ms) | 15–21 | 16–19 | 22–29 | 37–50 | 69–99 | 130–222 | 646–964 |
+
+**Why: the plan, not the index.**
+
+- For each car, Postgres takes a bitmap of every fit row of the make and model (157,354 rows for the commonest model, across all years and kinds of fit) from `listing_vehicle_fit_price_idx`. It then filters those to the car's year, looks each surviving part up in `listings` (10,393 for one car), and sorts to keep 13.
+- It does that once for each car. For this member that is four times over the same model.
+- Walking `listing_vehicle_fit_newest_idx` newest first instead, and checking each part as it goes, reads 13 rows a car. With the planner told to use it, the six cars took **8 to 18 ms** in all.
+- An extra index with the kind of fit in its key (make, model, via, newest) was tried. It brought six cars to 405–547 ms and 138 cars from a timeout to 3.9–6.7 s. Better, but not the 8 to 18 ms, so it is not the fix and was dropped.
+
+**Counting by kind cannot be done this way.** The fit table has no category, so a grouped count joins every fitting part (54,293 for the commonest car). Today's count avoids that because it stops at 100 and reads the fit rows alone (2 to 32 ms).
+
+**What has to come first** (both now in the plan):
+
+1. Reshape the fits-my-garage read and the one-car read in `marketplace_query_sql`:
+   - each distinct make and model is walked newest first on `listing_vehicle_fit_newest_idx`, the years checked on the index, the part checked row by row, stopping at the page size;
+   - repeated cars of one model are read once.
+
+   Targets: six cars under 50 ms, 138 cars under 300 ms. The same change speeds up Home's first screen today.
+2. Either leave the figure in the sentence to wait for the server, or give the fit table the part's category and subcategory (kept by its trigger) with an index, so that each kind is counted up to 100.
+
 ## The car-and-parts graph at two million parts (B1, October 18, 2026)
 
 The B1 gate: product coverage measured, `listing_vehicle_fit` output
