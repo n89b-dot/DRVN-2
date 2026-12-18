@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import {
   createContext,
+  Fragment,
   useCallback,
   useContext,
   useEffect,
@@ -226,9 +227,19 @@ export function WallSentence({ said }: { said: SaidPiece[] }) {
   );
 }
 
-/** The sentence's pieces: the words that carry it in black. */
+/** The sentence's pieces: the words that carry it in black, and a line
+ *  ended where a piece says so (the opening sentence's two lines). */
 function Pieces({ said }: { said: SaidPiece[] }) {
-  return <>{said.map((part, index) => (part.strong ? <strong key={index}>{part.text}</strong> : <span key={index}>{part.text}</span>))}</>;
+  return (
+    <>
+      {said.map((part, index) => (
+        <Fragment key={index}>
+          {part.strong ? <strong>{part.text}</strong> : <span>{part.text}</span>}
+          {part.breakAfter && <br />}
+        </Fragment>
+      ))}
+    </>
+  );
 }
 
 /** Clear: back to all parts. It keeps its room with nothing chosen: there,
