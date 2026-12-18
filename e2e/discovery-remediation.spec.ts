@@ -1625,6 +1625,46 @@ test("home wall: taps build on each other, and Back from a part keeps your place
       ).toHaveAttribute("aria-pressed", "true");
     });
 
+    await test.step("Back after a kind chosen from down the wall returns to the part in view, near and far", async () => {
+      // A choice takes the page back to Home's top: smoothly from near it,
+      // a cut from far down. Neither is where Back returns to; the place is
+      // written down before the page moves.
+      for (const { far, nth } of [
+        { far: false, nth: 6 },
+        { far: true, nth: 26 },
+      ]) {
+        await page.goto("/home");
+        const wall = page.getByRole("list", { name: "Parts for sale" });
+        await expect(wall.getByRole("listitem")).toHaveCount(24);
+        if (far) {
+          await page.getByRole("button", { name: "Show more" }).scrollIntoViewIfNeeded();
+          await expect.poll(() => wall.getByRole("listitem").count()).toBeGreaterThan(nth);
+        }
+        const target = wall.getByRole("listitem").nth(nth);
+        const title = ((await target.getByRole("heading").textContent()) ?? "").trim();
+        await target.scrollIntoViewIfNeeded();
+        await page.waitForTimeout(300);
+        const left = await page.evaluate(() => window.scrollY);
+        const top = await target.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+        const viewport = page.viewportSize()!.height;
+        expect(left > viewport * 1.5, far ? "far down the wall" : "near Home's top").toBe(far);
+        await page
+          .getByRole("group", { name: "What kind of part" })
+          .getByRole("button")
+          .nth(1)
+          .click();
+        await expect(page).toHaveURL(/\/home\?cat=[a-z0-9-]+$/);
+        await expect.poll(() => page.evaluate(() => window.scrollY), "the page goes back to Home's top").toBeLessThan(left);
+        await page.waitForTimeout(800);
+        await page.goBack();
+        await expect(page).toHaveURL(/\/home$/);
+        const back = wall.getByRole("listitem").filter({ hasText: title });
+        await expect(back.getByRole("link", { name: title }), "the part is on screen again").toBeInViewport();
+        const landed = await back.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+        expect(Math.abs(landed - top), `the part is where it was, ${top}, not ${landed}`).toBeLessThanOrEqual(2);
+      }
+    });
+
     await test.step("a cold load of the wall shifts the page less than 0.1, at 390 and 1440 (5.2c)", async () => {
       const signedIn = await context.storageState();
       for (const viewport of [

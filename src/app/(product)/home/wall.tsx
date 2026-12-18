@@ -82,6 +82,9 @@ type Wall = {
   /** Choose: from down the wall, it also brings the member back to the top. */
   go: (next: WallState) => void;
   band: RefObject<HTMLDivElement | null>;
+  /** What a wall does as a choice is made, before the page moves: it writes
+   *  down where the member was, for Back, and stops writing (WallParts). */
+  holds: RefObject<Set<() => void>>;
 };
 
 /**
@@ -140,7 +143,7 @@ export function backToTop(head: HTMLElement | null): boolean {
 
 const WallContext = createContext<Wall | null>(null);
 
-function useWall(): Wall {
+export function useWall(): Wall {
   const wall = useContext(WallContext);
   if (!wall)
     throw new Error("A piece of Home's wall is outside its WallProvider");
@@ -159,9 +162,13 @@ export function WallProvider({
   // Held until the server has drawn it: the navigation keeps the transition open.
   const [wanted, want] = useOptimistic(state);
   const band = useRef<HTMLDivElement>(null);
+  const holds = useRef(new Set<() => void>());
   const go = useCallback(
     (next: WallState) => {
       const href = wallHref(next);
+      // The wall showing writes its place down first: going back to the top
+      // below must not become where Back returns to.
+      for (const hold of holds.current) hold();
       // At once, in the frame of the tap: the page goes back to the top
       // while the new wall is asked for.
       noteTap(href, backToTop(band.current?.closest("header") ?? null));
@@ -176,7 +183,7 @@ export function WallProvider({
   );
   return (
     <WallContext.Provider
-      value={{ state: wanted, drawn: state, pending, go, band }}
+      value={{ state: wanted, drawn: state, pending, go, band, holds }}
     >
       {children}
     </WallContext.Provider>
@@ -515,6 +522,8 @@ const EMPTY_PAGE_TRIES = 3;
 const HANDS = ["pointerdown", "wheel", "touchstart", "keydown"] as const;
 /** How long after a Back the wall holds its place against the browser's own restore. */
 const HOLD_MS = 1500;
+/** How long a choice holds the wall's place for Back while its new wall comes. */
+const CHOICE_HOLD_MS = 10_000;
 
 /**
  * The tile the member is looking at: the one a third of the way down the
@@ -602,7 +611,7 @@ export function WallParts({
   carNamed?: boolean;
 }) {
   const router = useRouter();
-  const { drawn, pending, go } = useWall();
+  const { drawn, pending, go, holds } = useWall();
   // Drawn after a tap: the parts move from the last wall's (ColumnWall).
   // Cut to the top from far down, the wall arrives there afresh.
   const [glide] = useState(() => wasTapped(wallHref(drawn)));
@@ -789,10 +798,32 @@ export function WallParts({
   // The scroll is written down once a frame. Taken off as the wall leaves,
   // before the next page scrolls to its top; a scroll whose frame has not
   // run yet is still written down then, at the place the scroll saw.
+  //
+  // A choice (in the band, the bar, the whose menu or the end) holds the
+  // place where the member was, before the page goes back to the top: that
+  // scroll, and any until this wall has gone, is not theirs to return to.
+  // A second quick choice keeps the first place. A choice whose wall never
+  // came lets go after a while.
   useLayoutEffect(() => {
     let frame = 0;
+    let chosen = false;
+    let letGoTimer: ReturnType<typeof setTimeout> | undefined;
+    const hold = () => {
+      if (!chosen) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+        scrollY.current = window.scrollY;
+        anchor.current = tileInView(wallEl.current);
+        keepPlace();
+      }
+      chosen = true;
+      clearTimeout(letGoTimer);
+      letGoTimer = setTimeout(() => (chosen = false), CHOICE_HOLD_MS);
+    };
+    const held = holds.current;
+    held.add(hold);
     const onScroll = () => {
-      if (leaving.current) return;
+      if (leaving.current || chosen) return;
       scrollY.current = window.scrollY;
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
@@ -809,6 +840,8 @@ export function WallParts({
     window.addEventListener("scroll", onScroll, { passive: true });
     for (const hand of HANDS) window.addEventListener(hand, stays, { capture: true, passive: true });
     return () => {
+      held.delete(hold);
+      clearTimeout(letGoTimer);
       if (frame) {
         cancelAnimationFrame(frame);
         keepPlace();
@@ -816,7 +849,7 @@ export function WallParts({
       window.removeEventListener("scroll", onScroll);
       for (const hand of HANDS) window.removeEventListener(hand, stays, { capture: true });
     };
-  }, []);
+  }, [holds]);
 
   // Try again after a tier failed: the server's new first screen replaces this one.
   useEffect(() => {

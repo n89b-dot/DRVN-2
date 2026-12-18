@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act } from "react";
+import { act, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -45,7 +45,7 @@ vi.mock("@/components/commerce", async (original) => ({
   ),
 }));
 
-const { WallParts, WallProvider, leavesTheWall } = await import("./wall");
+const { WallParts, WallProvider, leavesTheWall, useWall } = await import("./wall");
 const { forgetWalls } = await import("./wall-memory");
 
 const card = (n: number, saved = false): ListingCardData =>
@@ -62,10 +62,22 @@ let host: HTMLDivElement;
 let root: Root;
 const entry = { key: "entry-1" };
 
+/** A choice made outside the wall (the bar, the band, the whose menu). */
+const chooser: { choose: (() => void) | null } = { choose: null };
+const choose = () => chooser.choose!();
+function Chooser() {
+  const { go } = useWall();
+  useEffect(() => {
+    chooser.choose = () => go({ whose: "all", cat: "wheels", sub: null });
+  });
+  return null;
+}
+
 function draw(viewer = "member-1", first = page(0)) {
   act(() =>
     root.render(
       <WallProvider state={ALL_PARTS}>
+        <Chooser />
         <WallParts
           key={Math.random()}
           viewer={viewer}
@@ -404,6 +416,46 @@ describe("Home's wall: the place a tap leaves from wins (5.2b)", () => {
       vi.advanceTimersByTime(1500);
       await scrollTo(1900);
       expect(window.scrollTo).toHaveBeenCalledTimes(ours);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a choice made from down the wall keeps the place for Back, though the page goes back to the top", async () => {
+    draw();
+    await loadSecondPage();
+    await scrollTo(1630);
+    // The bar's kind: the page goes back to Home's top before the wall answers.
+    act(() => choose());
+    await scrollTo(400);
+    await scrollTo(0);
+    backToTheWall();
+    expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1630, behavior: "instant" });
+  });
+
+  it("a second choice before the wall answers keeps the first place", async () => {
+    draw();
+    await loadSecondPage();
+    await scrollTo(1630);
+    act(() => choose());
+    await scrollTo(0);
+    act(() => choose());
+    backToTheWall();
+    expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1630, behavior: "instant" });
+  });
+
+  it("a choice whose wall never comes lets the member's own scroll be written down again", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      draw();
+      await loadSecondPage();
+      await scrollTo(1630);
+      act(() => choose());
+      await scrollTo(0);
+      act(() => vi.advanceTimersByTime(10_000));
+      await scrollTo(900);
+      backToTheWall();
+      expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 900, behavior: "instant" });
     } finally {
       vi.useRealTimers();
     }
