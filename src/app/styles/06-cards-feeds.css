@@ -1536,9 +1536,11 @@ a.cartbtn:hover {
   }
   /* Unfold: a kind's own row opens to its height when a kind is first
      chosen; choosing another kind keeps it open and deals its pills again.
-     The clip keeps the row's 8px of ring room, so a pill's ring is never
-     cut. Keyboard focus arriving mid-way opens it, and lands its pills, at
-     once. */
+     The clip keeps the row's 8px of ring room above, below and at its
+     start, so a pill's ring is never cut; not at its end, which is the
+     screen's edge (the rows run to it): room there would widen the page,
+     and the row's own end room is inside its scroller. Keyboard focus
+     arriving mid-way opens it, and lands its pills, at once. */
   .wallbar__fold {
     display: grid;
     grid-template-rows: 1fr;
@@ -1551,8 +1553,8 @@ a.cartbtn:hover {
   .wallbar__clip {
     min-height: 0;
     overflow: hidden;
-    margin: calc(-1 * var(--space-2));
-    padding: var(--space-2);
+    margin: calc(-1 * var(--space-2)) 0 calc(-1 * var(--space-2)) calc(-1 * var(--space-2));
+    padding: var(--space-2) 0 var(--space-2) var(--space-2);
   }
   /* Whose, made small (a Menu's opener): a grey pill with the choice's
      picture and a chevron, at the start of the bar. */
