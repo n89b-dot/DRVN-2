@@ -74,9 +74,27 @@ grant execute on all routines in schema pg_temp to public;
 select owner_id as member from public.cars group by owner_id
 having count(*) between 2 and 3 and bool_or(make = 'Make1' and model = 'Model1') order by owner_id limit 1 \gset
 
+-- -v sample=1 compares four cases only, the quickest defensible set at 2M:
+-- a model nothing is listed for (added here and rolled back), the rarest
+-- model with parts, a six-car garage (fit-walk.sh's member) and the
+-- commonest model. Otherwise every case runs; -v from=N skips the first N
+-- of the vehicle list to pick up after a stopped run.
+\if :{?from}
+\else
+\set from 0
+\endif
+\if :{?sample}
+insert into public.catalog_models (make_id, name) values (900039, 'Zz no parts') returning make_id || '-' || id as no_parts \gset
+select format('select %L as vehicle, 0 as year, pg_temp.check_vehicle(null, %L, 0, false) as result', v, v)
+from unnest(array[:'no_parts', '900039-903910']) with ordinality u(v, o) order by o \gexec
+select 'six-car garage' as vehicle, pg_temp.check_vehicle(md5('fitwalk:6')::uuid, '', 0, true) as result;
+select '900001-900101' as vehicle, 0 as year, pg_temp.check_vehicle(null, '900001-900101', 0, false) as result;
+\else
 select format('select %L as vehicle, %s as year, pg_temp.check_vehicle(null, %L, %s, false) as result', vehicle, yr, vehicle, yr)
 from (values ('900012-901203', 0), ('900012-901203', 2001), ('900003', 0), ('900003', 1999),
-             ('900020-902002', 2010), ('900001-900101', 2015), ('900037', 0)) x(vehicle, yr) \gexec
+             ('900020-902002', 2010), ('900001-900101', 2015), ('900037', 0)) with ordinality x(vehicle, yr, o)
+order by o offset :from \gexec
 select 'fits my garage' as vehicle, pg_temp.check_vehicle(:'member', '', 0, true) as result;
+\endif
 \echo == every check above passed (a difference stops the script with an error)
 rollback;
