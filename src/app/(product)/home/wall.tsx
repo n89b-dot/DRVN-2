@@ -25,6 +25,7 @@ import {
 import {
   Alert,
   Button,
+  ButtonLink,
   CategoryShape,
   ColumnWall,
   FilterButton,
@@ -224,6 +225,7 @@ function SentenceLines({ said }: { said: SaidPiece[] }) {
 function ClearButton({ narrowed, onClear, className }: { narrowed: boolean; onClear: () => void; className: string }) {
   return (
     <Button
+      size="s"
       className={cx(className, !narrowed && "is-off")}
       onClick={onClear}
       aria-hidden={narrowed ? undefined : true}
@@ -388,7 +390,9 @@ export function WallBar({ cars }: { cars: VehicleSummary[] }) {
               </FilterButton>
               {category.subcategories.map((s) => (
                 <FilterButton key={s.slug} pressed={state.sub === s.slug} onClick={() => go({ ...state, sub: s.slug })}>
-                  {s.label}
+                  {/* One word on a phone, as the kinds are ("Turbos"). */}
+                  <span className="wallbar__short">{s.short ?? s.label}</span>
+                  <span className="wallbar__full">{s.label}</span>
                 </FilterButton>
               ))}
             </FilterGroup>
@@ -396,7 +400,9 @@ export function WallBar({ cars }: { cars: VehicleSummary[] }) {
         </div>
         {/* On a phone Clear stands here, at the end of the kinds it clears,
             so the sentence's first line has the page's whole width. */}
-        <ClearButton narrowed={narrowed} onClear={() => go(ALL_PARTS)} className="wallbar__clear" />
+        <div className="wallbar__end">
+          <ClearButton narrowed={narrowed} onClear={() => go(ALL_PARTS)} className="wallbar__clear" />
+        </div>
       </div>
     </>
   );
@@ -504,6 +510,7 @@ export function WallParts({
   initialCursor,
   initialIncomplete,
   end,
+  carNamed = false,
 }: {
   /** The signed-in member: the wall's memory is theirs alone. */
   viewer: string;
@@ -511,6 +518,8 @@ export function WallParts({
   initialCursor: string | null;
   initialIncomplete: boolean;
   end: { said: SaidPiece[]; wider: Wider[] };
+  /** Narrowed to one car, which the sentence names: a card's fit says only "Fits". */
+  carNamed?: boolean;
 }) {
   const router = useRouter();
   const { drawn, pending, go } = useWall();
@@ -784,11 +793,21 @@ export function WallParts({
   const wider =
     end.wider.length > 0 ? (
       <div className="flex flex-wrap gap-2">
-        {end.wider.map((way) => (
-          <Button key={way.label} variant="ghost" onClick={() => go(way.state)}>
-            {way.label}
-          </Button>
-        ))}
+        {/* The first way is the next thing to press: black (in the panel,
+            the panel's ink). The rest are outlined. */}
+        {end.wider.map((way, index) => {
+          const variant = index === 0 ? "live" : "ghost";
+          const to = way.state;
+          return to ? (
+            <Button key={way.label} variant={variant} onClick={() => go(to)}>
+              {way.label}
+            </Button>
+          ) : (
+            <ButtonLink key={way.label} href={way.href ?? "/marketplace"} variant={variant}>
+              {way.label}
+            </ButtonLink>
+          );
+        })}
       </div>
     ) : null;
 
@@ -821,6 +840,7 @@ export function WallParts({
                 path="/home"
                 eager={index === 0}
                 unchecked={uncheckedIds.has(part.id)}
+                carNamed={carNamed}
               />
             ),
           }))}

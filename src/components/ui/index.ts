@@ -39,7 +39,7 @@ export {
 } from "./primitives";
 export { PhotoImage, usePhotoFallback } from "./photo-image";
 export { VehicleCard, VehicleList, type VehicleSummary } from "./vehicle-card";
-export { Button, ButtonLink, buttonClass, type ButtonVariant } from "./button";
+export { Button, ButtonLink, buttonClass, type ButtonSize, type ButtonVariant } from "./button";
 export { ShareButton } from "./share-button";
 export { CursorPagination, Pagination } from "./pagination";
 export { FilterGroup, FilterLabel, FilterCount, FilterLink, FilterButton, CurrentFilter, ActiveFilterChip } from "./filters";

@@ -608,11 +608,15 @@ async function readTiers(
     const tier = plan.tiers[item.tier];
     if (tier.line === "followed") return [asFollowed(card)];
     if (tier.line === "car" && plan.car) {
-      // The wall is this car's: say why for this car. Where the shared rule
-      // finds no evidence, the card keeps what the garage gives it and
-      // claims nothing.
+      // The wall is this car's: what a card says about fit is this car's
+      // evidence and nothing else (FT-2). It never keeps what another of the
+      // member's cars gives it: the sentence names this car and the card
+      // says only "Fits", so another car's fit would read as this one's.
+      // A year needed or outside the years is said; no evidence, or
+      // evidence not all read, says nothing.
+      const { year, make, model } = plan.car;
       const kind = evidence.complete ? evidenceKind(item.row, plan.car, evidence) : "unknown";
-      return [shownForCar({ kind }) ? { ...card, fit: { kind, car: { year: plan.car.year, make: plan.car.make, model: plan.car.model } } } : card];
+      return [{ ...card, fit: kind === "unknown" ? null : { kind, car: { year, make, model } } }];
     }
     // A followed seller's part says so, unless it is shown for one of your cars.
     if (tier.streams[item.stream]?.kind === "followed" && !shownForCar(card.fit)) return [asFollowed(card)];

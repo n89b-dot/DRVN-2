@@ -32,3 +32,17 @@ export const LongLabel: Example = {
     </div>
   ),
 };
+
+export const Small: Example = {
+  name: "Small, as a link beside larger words",
+  render: () => (
+    <div className="flex flex-wrap items-center gap-3">
+      <ButtonLink href="#marketplace" size="s">
+        Open in Marketplace
+      </ButtonLink>
+      <ButtonLink href="#all" size="s" variant="ghost">
+        See all parts
+      </ButtonLink>
+    </div>
+  ),
+};

@@ -61,6 +61,7 @@ export function PartCard({
   inert = false,
   share = false,
   unchecked = false,
+  carNamed = false,
 }: {
   part: ListingCardData;
   form?: PartCardForm;
@@ -81,6 +82,9 @@ export function PartCard({
   /** Its state couldn't be checked (round 9, 13): no price, Like, Save or
    *  cart until it is. */
   unchecked?: boolean;
+  /** The page names the one car every part on it is shown for (Home
+   *  narrowed to a car): a stated fit says "Fits · Off a …", not the car. */
+  carNamed?: boolean;
 }) {
   const href = listingHref(part.id, path);
   const own = Boolean(viewerId && part.seller_id === viewerId);
@@ -88,7 +92,7 @@ export function PartCard({
   const price = unchecked ? null : formatPrice(part.price_cents);
   // Your own part says nothing about fit: your garage matching the part you
   // are selling tells you nothing (the part page holds the same rule).
-  const fit = own ? null : fitLine(part.fit);
+  const fit = own ? null : fitLine(part.fit, { carNamed });
   // On Home, a part with nothing to say about fit says what it came off, if anything.
   const offCar = form === "home" && part.source_car_name ? `Off a ${part.source_car_name}` : null;
   const why = fit ? null : form === "home" ? (part.shown_because ?? offCar) : null;
@@ -170,7 +174,7 @@ export function PartCard({
             {delivery ? <p className="partcard__meta">{delivery}</p> : null}
           </>
         ) : null}
-        <FitLine fit={fit ?? (why ? { text: why } : null)} />
+        <FitLine fit={fit ?? (why ? { text: why } : null)} more={carNamed && fit ? offCar : null} />
         {form === "marketplace" && (part.seller || like) ? (
           <div className="partcard__foot">
             {/* With no seller (a member's own profile), the heart leads the
