@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 
-import { Button, Dialog, DialogActions, DialogPanel, DialogTitle, FieldHint, HiddenField, ResultNote } from "@/components/ui";
+import { Button, Dialog, DialogActions, DialogPanel, DialogTitle, FieldHint, HiddenField, ResultNote, TextLink } from "@/components/ui";
 
 import { blockMember, unblockMember, type BlockState } from "./block-actions";
 
@@ -72,11 +72,13 @@ export function BlockButton({
 
   if (state.ok) return <ResultNote ok={state.ok} />;
 
+  // The same small grey words as Report beside it: two quiet ways out,
+  // neither louder than the other.
   if (!confirming && !blocked) {
     return (
-      <Button variant="quiet" onClick={() => setConfirming(true)}>
+      <TextLink tone="fine" onClick={() => setConfirming(true)}>
         Block
-      </Button>
+      </TextLink>
     );
   }
 

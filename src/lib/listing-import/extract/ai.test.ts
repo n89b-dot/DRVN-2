@@ -201,8 +201,45 @@ describe("extractListing spend", () => {
     for (const stop_reason of ["refusal", "max_tokens"]) {
       const create = vi.fn(async () => ({ ...reply(), stop_reason }));
       const outcome = await extractListing(src("FS: thing $100"), config, { ownerId: owner, spend: ledger({ ok: true, hold: "h" }), client: { messages: { create } } as never });
-      expect(outcome).toEqual({ ok: false, code: "ai_failed" });
+      expect(outcome).toEqual({ ok: false, code: "ai_failed", detail: `the model stopped: ${stop_reason}` });
     }
+  });
+
+  // Walk-through 8: every paste ended "We couldn't finish organizing the
+  // details", because the provider refused the key, and nothing said so.
+  const providerError = (status: number, type: string, message: string) =>
+    Object.assign(new Error(`${status} ${message}`), { status, error: { type: "error", error: { type, message } } });
+
+  it("a key the provider refuses, or an account out of credit, is DRVN's set-up: unavailable, and the log says what to fix", async () => {
+    const { reportError } = await import("@/lib/monitoring");
+    for (const error of [
+      providerError(401, "authentication_error", "invalid x-api-key"),
+      providerError(403, "permission_error", "Your API key does not have permission to use the specified resource."),
+      providerError(400, "invalid_request_error", "Your credit balance is too low to access the Anthropic API."),
+    ]) {
+      vi.mocked(reportError).mockClear();
+      const create = vi.fn(async () => {
+        throw error;
+      });
+      const outcome = await extractListing(src("FS: thing $100"), config, { ownerId: owner, spend: ledger({ ok: true, hold: "h" }), client: { messages: { create } } as never });
+      expect(outcome).toMatchObject({ ok: false, code: "ai_unavailable" });
+      expect((outcome as { detail: string }).detail).toContain(`(${error.status}): ${error.error.error.type}: ${error.error.error.message}`);
+      expect(vi.mocked(reportError).mock.calls[0]?.[0]).toMatch(/ANTHROPIC_API_KEY/);
+    }
+  });
+
+  it("any other failed call keeps why, for the import and the log", async () => {
+    const create = vi.fn(async () => {
+      throw providerError(500, "api_error", "Internal server error");
+    });
+    const outcome = await extractListing(src("FS: thing $100"), config, { ownerId: owner, spend: ledger({ ok: true, hold: "h" }), client: { messages: { create } } as never });
+    expect(outcome).toEqual({ ok: false, code: "ai_failed", detail: "the model call failed (500): api_error: Internal server error" });
+    const garbled = vi.fn(async () => ({ ...reply(), content: [{ type: "text", text: "not json" }] }));
+    expect(await extractListing(src("FS: thing $100"), config, { ownerId: owner, spend: ledger({ ok: true, hold: "h" }), client: { messages: { create: garbled } } as never })).toEqual({
+      ok: false,
+      code: "ai_failed",
+      detail: "the model's answer was not JSON",
+    });
   });
 
   it("never calls a model with no price, so no call goes uncounted", async () => {
@@ -303,7 +340,7 @@ describe("extractListing spend", () => {
     const create = vi.fn(async () => { throw error; });
     const run = reservedFor("FS: thing $100");
     const outcome = await extractListing(src(run.text), config, { ownerId: owner, spend: run.spend, client: { messages: { create } } as never });
-    expect(outcome).toEqual({ ok: false, code: "ai_failed" });
+    expect(outcome).toMatchObject({ ok: false, code: "ai_failed" });
     expect(create).toHaveBeenCalledTimes(1);
     expect(run.spend.settle).toHaveBeenCalledWith(owner, "h", expect.objectContaining({ inputTokens: 0, outputTokens: 0, costUsd: run.held() }));
     expect(run.held()).toBeGreaterThan(0);
@@ -312,7 +349,8 @@ describe("extractListing spend", () => {
   it.each([400, 401, 403, 404, 413, 422])("a %s the provider refused outright costs nothing", async (status) => {
     const create = vi.fn(async () => { throw statusError(status); });
     const outcome = await extractListing(src("FS: thing $100"), config, { ownerId: owner, spend: databaseLedger(), client: { messages: { create } } as never });
-    expect(outcome).toEqual({ ok: false, code: "ai_failed" });
+    // A key refused (401) or without access (403) is DRVN's set-up (walk-through 8).
+    expect(outcome).toMatchObject({ ok: false, code: status === 401 || status === 403 ? "ai_unavailable" : "ai_failed" });
     expect(db.state.holds.size).toBe(0);
     expect(db.state.usage).toHaveLength(0);
   });

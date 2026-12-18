@@ -233,7 +233,8 @@ async function stepExtract(admin: Admin, row: ListingImport, userId: string): Pr
   // Counted against the importing member's daily model spend (readiness 78).
   const aiOutcome = await extractListing(focusedSource, config, { ownerId: userId });
   if (!aiOutcome.ok) {
-    await fail(admin, row, "extracting", aiOutcome.code);
+    // Why, kept on the import for whoever looks (walk-through 8).
+    await fail(admin, row, "extracting", aiOutcome.code, aiOutcome.detail);
     return;
   }
 
@@ -406,7 +407,9 @@ export async function advanceListingImport(importId: string, userId: string): Pr
       admin,
       row,
       row.status,
-      row.status === "fetching" ? "source_fetch_failed" : row.status === "extracting" ? "ai_failed" : "media_fetch_failed"
+      row.status === "fetching" ? "source_fetch_failed" : row.status === "extracting" ? "ai_failed" : "media_fetch_failed",
+      // What crashed, kept on the import as well as in the log (walk-through 8).
+      `the ${row.status} step crashed: ${error instanceof Error ? `${error.name}: ${error.message}` : String(error)}`
     );
   }
 

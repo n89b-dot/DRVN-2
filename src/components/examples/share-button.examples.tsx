@@ -25,3 +25,8 @@ export const OwnWords: Example = {
     />
   ),
 };
+
+export const Small: Example = {
+  name: "Small, in a row of small pills (your own profile's head)",
+  render: () => <ShareButton url="/u/apexmarisol" title="Marisol Vega" variant="default" size="s" />,
+};

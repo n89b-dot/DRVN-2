@@ -171,17 +171,13 @@ test("settings reject invalid profile and account inputs without losing correcti
     await signIn(page, user);
     await page.goto("/settings/profile");
     const displayName = page.getByRole("textbox", { name: "Display name" });
-    const bio = page.getByRole("textbox", { name: "Bio" });
     await displayName.fill("N".repeat(81));
     await page.getByRole("button", { name: "Save profile" }).click();
     await expect(page.getByRole("alert").filter({ hasText: "display name under 80" })).toBeVisible();
     await expect(displayName).toHaveValue("N".repeat(81));
 
-    await displayName.fill("Valid corrected name");
-    await bio.fill("B".repeat(1001));
-    await page.getByRole("button", { name: "Save profile" }).click();
-    await expect(page.getByRole("alert").filter({ hasText: "bio under 1000" })).toBeVisible();
-    await expect(bio).toHaveValue("B".repeat(1001));
+    // No form asks for a bio (Neil, 18 Dec 2026).
+    await expect(page.getByRole("textbox", { name: "Bio" })).toHaveCount(0);
 
     await page.goto("/settings/account");
     const current = page.getByLabel("Current password");
