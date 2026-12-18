@@ -160,7 +160,7 @@ The frame every page sits in, its heading, and how things arrive on screen.
 - **Use it for:** A sub line inside PageHead's children when the head is not eyebrow, title and sub in order.
 - **Not for:** A plain head — pass PageHead's `sub` (and `keepSub`).
 - **Built from:** no other shared component
-- **Used by:** components [AgentHeader](#agentheader), [PageHead](#pagehead), [PageProblem](#pageproblem); pages `/admin`, `/admin/agent`, `/admin/agent/members/[id]`, `/admin/audit`, `/admin/cases`, `/admin/copyright`, `/admin/disputes`, `/admin/payments`, `/admin/products`, `/admin/reports`, `/admin/settings`, `/docs`, `/fees`, `/garage`, `/listings/[id]/edit`, `/order-placed`, `/orders`, `/protection`, `/sell`, `/sell/import`, `/selling`; also `src/features/marketplace/page-content.tsx`
+- **Used by:** components [AgentHeader](#agentheader), [PageHead](#pagehead), [PageProblem](#pageproblem); pages `/admin`, `/admin/agent`, `/admin/agent/members/[id]`, `/admin/audit`, `/admin/cases`, `/admin/copyright`, `/admin/disputes`, `/admin/payments`, `/admin/products`, `/admin/reports`, `/admin/settings`, `/docs`, `/fees`, `/garage`, `/listings/[id]/edit`, `/offers`, `/order-placed`, `/orders`, `/protection`, `/sell`, `/sell/import`, `/selling`; also `src/features/marketplace/page-content.tsx`
 - **Import:** `@/components/ui` (Page frame)
 
 ### Prose
