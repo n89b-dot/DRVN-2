@@ -227,7 +227,7 @@ The line on a part that says whether it goes on your car. It is the promise the 
 
 ### Launch settings
 
-What is on and off at launch is recorded in [`release-evidence/launch-configuration.md`](release-evidence/launch-configuration.md). DRVN launches when Neil says it is ready.
+What is on and off at launch is recorded in [`release-evidence/launch-configuration.md`](release-evidence/launch-configuration.md). Order emails are sent from launch: a sold part, the buyer's receipt, dispatch and delivery, disputes, refunds and the payout-setup reminders reach the member's inbox as well as their notices, and a live deployment does not start without an email provider ([decision](decisions/order-emails-at-launch.md)). DRVN launches when Neil says it is ready.
 
 ## 5. What we measure
 

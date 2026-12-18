@@ -1,6 +1,6 @@
 # Launch configuration
 
-The switch settings DRVN launches with. Recorded 2026-11-10 under plan 2 item A5 (`docs/plans/2026-11-architecture-remediation-plan.md` (in git history)), approved by Neil with decision DA1 (the cart is not limited to one seller). **Changed 2026-11-24 by Neil's ruling:** importing a listing from a link is on at launch, and so is adding a mod from a shop link, which uses the same key. The agent stays off. Nothing is deleted to reach this configuration: every feature below that is off can be switched on later by setting a variable.
+The switch settings DRVN launches with. Recorded 2026-11-10 under plan 2 item A5 (`docs/plans/2026-11-architecture-remediation-plan.md` (in git history)), approved by Neil with decision DA1 (the cart is not limited to one seller). **Changed 2026-11-24 by Neil's ruling:** importing a listing from a link is on at launch, and so is adding a mod from a shop link, which uses the same key. The agent stays off. **Changed 2026-12-18 by Neil's ruling:** order emails are on at launch (`docs/decisions/order-emails-at-launch.md`). Nothing is deleted to reach this configuration: every feature below that is off can be switched on later by setting a variable.
 
 The same record as data is `docs/release-evidence/launch-configuration.json`. `tests/ci/launch-configuration.test.ts` holds the two together and hands the variables to the app's own code to prove what each setting resolves to. The launch-configuration browser lane (plan 2 item A4) builds its environment from that file.
 
@@ -17,7 +17,7 @@ The same record as data is `docs/release-evidence/launch-configuration.json`. `t
 | Shared copy of public pages (the cache) | **On** | A signed-out visitor's pages are answered from a copy up to 60 seconds old (5 minutes for some content). A seller's change clears it |
 | Search | Postgres | The database's own search. No separate search service |
 | Analytics | **Off** | Nothing is sent to an analytics provider |
-| Email | **No provider** | No transactional email is sent. Saved-search digests are recorded, not mailed |
+| Email | **On** | Order emails are sent: a sold part, the buyer's receipt, dispatch and delivery, disputes, refunds and cancellations, and the payout-setup reminders. A saved search whose alert is on is mailed as a daily digest. Sent through Resend, the provider the build supports; whether it is Neil's choice is still open (OS id R-email) |
 | Returns and pickup codes | **On** | These have no switch. See "What this configuration does not switch off" |
 
 ## The variables
@@ -47,7 +47,9 @@ The same record as data is `docs/release-evidence/launch-configuration.json`. `t
 | `TYPESENSE_URL` | absent | No search provider |
 | `TYPESENSE_API_KEY` | absent | |
 | `POSTHOG_KEY` | absent | No analytics provider |
-| `EMAIL_PROVIDER` | absent | No email provider is chosen (OS id R-email) |
+| `EMAIL_PROVIDER` | present | `resend`, the one provider the build has. A live Stripe key refuses to boot without it: with no provider, order emails are dropped, not delayed |
+| `EMAIL_FROM` | present | The sender, an address on the provider's verified sending domain. Required with a live key |
+| `RESEND_API_KEY` | present | A sending-only Resend key. Required with a live key |
 
 ## What the app's own code makes of them
 
@@ -62,9 +64,9 @@ Each line is asserted by `tests/ci/launch-configuration.test.ts`, which calls th
 - `publicDataCache`: on (`publicCacheEnabled`, `src/lib/supabase/public-cache.ts`)
 - `searchEngine`: postgres (`src/lib/search/typesense.ts` needs both Typesense variables)
 - `analytics`: off (`src/lib/analytics.ts` needs `POSTHOG_KEY`)
-- `email`: none (`emailTransport`, `src/lib/email/send.ts`)
+- `email`: resend (`emailTransport`, `src/lib/email/send.ts`)
 
-The production start-up check (`validatePaymentsEnv`) accepts this configuration with no warning.
+The production start-up check (`validatePaymentsEnv`) accepts this configuration with no warning, and refuses it with a live Stripe key if any of the three email variables is missing.
 
 ## Switches that are rows in the database
 
@@ -109,15 +111,14 @@ Plan 2 lists returns and pickup codes among the money code the first release doe
 
 ## What health checks at launch
 
-`/api/health/workers` lists every scheduled job and worker family and judges whether each ran. Work whose provider this configuration leaves out is listed with `disabled: true` and not judged, so it cannot page anyone for a feature that is not there:
+`/api/health/workers` lists every scheduled job and worker family and judges whether each ran, the order emails (`orderEmails`) and the saved-search digests (`drvn-saved-search-digests`, `savedSearchDigests`) included. Work whose provider this configuration leaves out is listed with `disabled: true` and not judged, so it cannot page anyone for a feature that is not there:
 
 | Left out | Not judged | Comes back when |
 |---|---|---|
 | Search provider | the `search` family and its queue | `TYPESENSE_URL` and `TYPESENSE_API_KEY` are set |
 | Analytics provider | the `analytics` family and its queue | `POSTHOG_KEY` is set |
-| Email provider | the job `drvn-saved-search-digests` and its family `savedSearchDigests` | `EMAIL_PROVIDER` is set |
 
-The independent monitor still requires all three to be present in the answer: a deployment cannot hide a job by dropping it.
+The independent monitor still requires both to be present in the answer: a deployment cannot hide a job by dropping it.
 
 ## What the browser lane holds in GitHub
 

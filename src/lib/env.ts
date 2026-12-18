@@ -180,7 +180,7 @@ export class PaymentsConfigError extends Error {
 }
 
 import { MODEL_PRICES } from "./ai/config";
-import { hostedReasons } from "./deployment";
+import { hostedReasons, hostedSigns } from "./deployment";
 
 type EnvLike = Record<string, string | undefined>;
 
@@ -303,6 +303,39 @@ export function resolvePaymentsMode(env: EnvLike = process.env): PaymentsMode {
 }
 
 /**
+ * The email providers the build can send through, each with the variable
+ * holding its key. One entry per transport in `TRANSPORTS`
+ * (src/lib/email/send.ts); env.test.ts holds the two lists together.
+ */
+export const EMAIL_PROVIDER_KEYS: Record<string, string> = { resend: "RESEND_API_KEY" };
+
+/**
+ * Order email at launch (docs/decisions/order-emails-at-launch.md, Neil,
+ * 18 Dec 2026). With live payments, an order email with no provider is not
+ * delayed but dropped: src/lib/order-emails.ts skips it as `email_off` and
+ * never sends it later. So a live Stripe key needs a provider the build has,
+ * a sender address and that provider's key. Only a live key: staging, CI
+ * and local work run Stripe test keys and may leave email off.
+ */
+export function orderEmailProblems(env: EnvLike = process.env): { missing: string[]; invalid: string[] } {
+  const missing: string[] = [];
+  const invalid: string[] = [];
+  if (!hostedSigns(env).liveStripeKey) return { missing, invalid };
+  const provider = env.EMAIL_PROVIDER?.trim();
+  const known = provider ? Object.hasOwn(EMAIL_PROVIDER_KEYS, provider) : false;
+  if (!provider) missing.push("EMAIL_PROVIDER");
+  else if (!known) invalid.push(`EMAIL_PROVIDER (one of ${Object.keys(EMAIL_PROVIDER_KEYS).join(", ")})`);
+  const from = env.EMAIL_FROM?.trim();
+  if (!from) missing.push("EMAIL_FROM");
+  else if (!/^(?:[^<>@]*<[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+>|[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+)$/.test(from)) invalid.push("EMAIL_FROM (an address, or Name <address>)");
+  // With no provider named, the key of the one the build has (Resend).
+  const keyName = known ? EMAIL_PROVIDER_KEYS[provider!] : provider ? null : EMAIL_PROVIDER_KEYS.resend;
+  if (keyName && !env[keyName]?.trim()) missing.push(keyName);
+  else if (keyName === "RESEND_API_KEY" && !/^re_/.test(env[keyName]!.trim())) invalid.push("RESEND_API_KEY (a Resend API key, re_…)");
+  return { missing, invalid };
+}
+
+/**
  * Everything live-money production must have, checked together so a deploy
  * fails on the full list, not one variable at a time. Called at server start
  * (instrumentation register) and again lazily by the provider factory.
@@ -340,6 +373,9 @@ export function validatePaymentsEnv(env: EnvLike = process.env): {
     if (!env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY) missing.push("NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY");
     // Live money without error reporting is flying blind — required, not advised.
     if (!env.SENTRY_DSN) missing.push("SENTRY_DSN");
+    // With a live key, order email (R-email): see orderEmailProblems.
+    const email = orderEmailProblems(env);
+    missing.push(...email.missing);
     if (missing.length) {
       throw new PaymentsConfigError(
         `Live-money production is missing required configuration: ${missing.join(", ")}.`
@@ -360,6 +396,7 @@ export function validatePaymentsEnv(env: EnvLike = process.env): {
         if (name === "NEXT_PUBLIC_SITE_URL" && (value.username || value.password || value.pathname !== "/" || value.search || value.hash)) throw new Error("Canonical origin required");
       } catch { invalid.push(name); }
     }
+    invalid.push(...email.invalid);
     if (invalid.length) throw new PaymentsConfigError(`Production operations configuration is invalid: ${invalid.join(", ")}.`);
     // Not fatal — the shared bucket is the safe failure — but in live money it
     // means one busy guest can rate-limit every other guest's checkout and
