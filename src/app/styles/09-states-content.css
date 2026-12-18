@@ -1695,11 +1695,13 @@
        person and the deal stay at its top, the composer at its foot, and
        the history scrolls between them (ThreadView lands on its newest).
        A short window gets 480px and the page scrolls. */
+    /* The column ends 16px above the window's foot, from where it starts
+       (--pane-top, measured by the conversation); never under 320 tall. */
     .splitinbox__pane:has(> .convthread) {
       display: flex;
       flex-direction: column;
-      height: calc(100dvh - 224px);
-      min-height: 480px;
+      height: calc(100dvh - var(--pane-top, 224px) - var(--space-4));
+      min-height: 320px;
     }
     .splitinbox__pane > .convthread {
       flex: 1 1 auto;

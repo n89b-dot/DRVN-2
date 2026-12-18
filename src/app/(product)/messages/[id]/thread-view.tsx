@@ -94,8 +94,12 @@ function nearLatest(thread: HTMLElement | null): boolean {
 function scrollToLatest(thread: HTMLElement | null, end: HTMLElement | null) {
   if (!end || end.getClientRects().length === 0) return;
   const own = threadScroller(thread);
-  if (own) own.scrollTop = own.scrollHeight;
-  else end.scrollIntoView({ block: "end", behavior: "instant" });
+  if (own) {
+    own.scrollTop = own.scrollHeight;
+    // A window too short for the column under the page's head (its least
+    // height is 480): the page moves just enough to show the latest.
+    end.scrollIntoView({ block: "nearest", behavior: "instant" });
+  } else end.scrollIntoView({ block: "end", behavior: "instant" });
 }
 
 /**
@@ -176,6 +180,17 @@ export function ThreadView({
     countRef.current = messageCount;
   });
   const [unseen, setUnseen] = useState(0);
+  // Beside the list, the conversation is a column that ends at the foot of
+  // the window: it is told where it starts (--pane-top), since the page's
+  // head above it changes height with the window and the title's size.
+  useEffect(() => {
+    const pane = threadRef.current?.parentElement;
+    if (!pane?.classList.contains("splitinbox__pane")) return;
+    const fit = () => pane.style.setProperty("--pane-top", `${Math.round(pane.getBoundingClientRect().top + window.scrollY)}px`);
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, []);
   useEffect(() => {
     const thread = threadRef.current;
     const onScroll = () => {
