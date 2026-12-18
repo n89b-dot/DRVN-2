@@ -110,14 +110,16 @@
   /* Sizes on their way to a job: the job, then the size. */
   /* Home's sentence, sized to its column (the head is a container): as
      large as its widest first line ("99+ Performance parts for your", 13.1
-     of its size wide) and second (a name as long as "2013 Hyundai Genesis
-     Coupe", 12.3, with Clear's 96px from 1200px) allow, with a little to
-     spare. About 26.7 at 390 wide and 32 from about 470; from 1200px,
-     beside the side menu, about 63, and 64 from about 1225. */
-  --text-statement-s-fit: min(32px, calc(100cqi / 13.4));
-  --text-statement-xl-fit: min(64px, calc(100cqi / 13.4), calc((100cqi - 96px) / 12.6));
+     of its size wide, beside Clear's room) and second (a name as long as
+     "2013 Hyundai Genesis Coupe", 12.3) allow, with a little to spare.
+     Clear's room is its 57px and 8px either side, on the grid. About 21.3
+     at 390 wide and 32 from about 535; from 1200px, beside the side menu,
+     about 61, and 64 from about 1240. */
+  --home-clear-room: calc(var(--space-16) + var(--space-2));
+  --text-statement-s-fit: min(32px, calc((100cqi - var(--home-clear-room)) / 13.4));
+  --text-statement-xl-fit: min(64px, calc((100cqi - var(--home-clear-room)) / 13.4), calc(100cqi / 12.6));
   /* From 901 to 1199px, with no side menu: up to statement-l (48). */
-  --text-statement-l-fit: min(48px, calc(100cqi / 13.4), calc((100cqi - 96px) / 12.6));
+  --text-statement-l-fit: min(48px, calc((100cqi - var(--home-clear-room)) / 13.4), calc(100cqi / 12.6));
   --text-title-26: 26px;
   --text-price-22: 22px;
   --text-title-22: 22px;

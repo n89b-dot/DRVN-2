@@ -362,6 +362,54 @@ test("no kind or part type runs off a 360-wide phone, for the long name (round 9
   }
 });
 
+/** Where Clear stands against the sentence's first line and the band. */
+const clearPlace = async (page: Page) => {
+  const bandTop = (await band(page).boundingBox())!.y;
+  return page.getByRole("heading", { level: 1 }).evaluate((h1, bandTop) => {
+    const head = h1.closest("header")!.getBoundingClientRect();
+    const said = h1.parentElement!;
+    const clear = [...said.querySelectorAll("button")].find((b) => b.textContent === "Clear")!.getBoundingClientRect();
+    const first = h1.children[0] as HTMLElement;
+    const words = document.createRange();
+    words.selectNodeContents(first);
+    const line = first.getBoundingClientRect();
+    const lineHeight = parseFloat(getComputedStyle(said).lineHeight);
+    return {
+      inHead: clear.top >= head.top - 0.5 && clear.bottom <= bandTop + 0.5,
+      onFirstLine: Math.abs((clear.top + clear.bottom) / 2 - (line.top + lineHeight / 2)),
+      wordsClear: Math.round(clear.left - words.getBoundingClientRect().right),
+      atRight: Math.abs(clear.right - said.getBoundingClientRect().right),
+      lines: Math.round(h1.getBoundingClientRect().height / lineHeight),
+      size: parseFloat(getComputedStyle(said).fontSize),
+      clears: [...document.querySelectorAll("button")].filter((b) => b.textContent === "Clear").length,
+    };
+  }, bandTop);
+};
+
+for (const width of [390, 1440]) {
+  test(`at ${width} wide, Clear stands in the head at the right of the first line, above the band, for every kind of the long name`, async ({ browser }, testInfo) => {
+    const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
+    const { context, page } = await signedIn(browser, baseURL, width);
+    try {
+      for (const category of CATEGORIES) {
+        await page.goto(`/home?${new URLSearchParams({ whose: `car:genesis-${stamp}`, cat: category.slug })}`);
+        await expect(page.getByRole("heading", { level: 1 })).toContainText(long);
+        await expect(page.getByRole("button", { name: "Clear", exact: true })).toBeVisible();
+        const at = await clearPlace(page);
+        const what = `${category.label} at ${width} (${at.size}px)`;
+        expect(at.clears, `${what}: one Clear on Home`).toBe(1);
+        expect(at.inHead, `${what}: Clear is in the head, above the band`).toBe(true);
+        expect(at.onFirstLine, `${what}: Clear is level with the first line`).toBeLessThanOrEqual(2);
+        expect(at.atRight, `${what}: Clear is at the right`).toBeLessThanOrEqual(1);
+        expect(at.wordsClear, `${what}: no word runs under Clear`).toBeGreaterThanOrEqual(0);
+        expect(at.lines, `${what}: two lines`).toBe(2);
+      }
+    } finally {
+      await context.close();
+    }
+  });
+}
+
 /** Every clipping box and edge fade above a focused pill, and whether its
  *  ring (outline plus offset) lies wholly inside each. */
 const ringCut = (page: Page) =>

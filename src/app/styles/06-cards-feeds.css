@@ -1325,18 +1325,32 @@ a.cartbtn:hover {
     display: block;
     min-height: 1lh;
   }
+  /* Clear stands at the right of the first line, at every width: in the
+     head, where it is seen apart from the filters, small beside the words.
+     The first line keeps its room, so no word runs under it, and the fitted
+     size allows for that room (--home-clear-room). */
+  .wallhead__line:first-child {
+    padding-right: var(--home-clear-room);
+  }
+  /* As tall as the first line, so Clear is centred on it. */
+  .wallhead__clearat {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    height: 1lh;
+  }
   /* Appear beside (DESIGN.md): Clear springs in from 70% after what it
      clears has answered; it goes at once. */
-  .wallhead__clear,
-  .wallbar__clear {
+  .wallhead__clear {
     transition:
       scale var(--t-appear) var(--ease-spring) var(--t-fade-out),
       opacity var(--t-fade) var(--ease-fade) var(--t-fade-out),
       transform var(--t-press-back) var(--ease-spring),
       background var(--t-fade-out) var(--ease-fade);
   }
-  .wallhead__clear.is-off,
-  .wallbar__clear.is-off {
+  .wallhead__clear.is-off {
     visibility: hidden;
     scale: 0.7;
     opacity: 0;
@@ -1359,9 +1373,8 @@ a.cartbtn:hover {
       opacity: 0;
     }
   }
-  /* Say (DESIGN.md): the new words fade up from 8px below. By `top`, not
-     a translate: from 901px the heading is inline (so Clear can follow its
-     last word), and an inline box takes no transform. */
+  /* Say (DESIGN.md): the new words fade up from 8px below, by `top` on the
+     heading, which stands where it is (position: relative). */
   @keyframes wallhead-arrive {
     from {
       opacity: 0;
@@ -1372,40 +1385,17 @@ a.cartbtn:hover {
       top: 0;
     }
   }
-  /* To 900px Clear stands in the bar (wallbar__clear), so the first line has
-     the whole width, and the sentence is sized to its column, so "99+
-     Performance parts for your" fills no more than its line and a name as
-     long as "2013 Hyundai Genesis Coupe" no more than the second (round 9).
-     A longer name, or a part type, may take another line; what is below
-     then slides, once. */
+  /* To 900px the sentence is sized to its column, so "99+ Performance parts
+     for your" fills no more than its line beside Clear, and a name as long
+     as "2013 Hyundai Genesis Coupe" no more than the second (round 9). A
+     longer name, or a part type, may take another line; what is below then
+     slides, once. */
   @media (max-width: 900px) {
     .wallhead .wallhead__said {
       font-size: var(--text-statement-s-fit);
     }
-    .wallhead__clear {
-      display: none;
-    }
   }
-  /* From 901px Clear follows the last word, on the second line (a break,
-     not a block, so it can). */
-  @media (min-width: 901px) {
-    .wallhead__h1,
-    .wallhead__line {
-      display: inline;
-    }
-    .wallhead__leaving {
-      display: block;
-    }
-    .wallhead__line:first-child::after {
-      content: "\A";
-      white-space: pre;
-    }
-    .wallhead__clear {
-      vertical-align: middle;
-    }
-  }
-  /* With less movement, the words are a cut: no old copy, no rise. After
-     the wide rules, which show the old copy, so this wins at every width. */
+  /* With less movement, the words are a cut: no old copy, no rise. */
   @media (prefers-reduced-motion: reduce) {
     .wallhead__leaving {
       display: none;
@@ -1422,8 +1412,8 @@ a.cartbtn:hover {
     }
   }
   /* From 1200px the lead is 64; beside the side menu Home's sentence is
-     sized to its column up to it, so a car's full name and Clear keep to the
-     second line (round 9). */
+     sized to its column up to it, so the first line keeps beside Clear and a
+     car's full name to the second (round 9). */
   @media (min-width: 1200px) {
     .wallhead .wallhead__said {
       font-size: var(--text-statement-xl-fit);
@@ -1478,27 +1468,6 @@ a.cartbtn:hover {
     gap: var(--space-3);
     padding-top: var(--space-1);
     margin-right: calc(var(--gutter, 0px) * -1);
-  }
-  /* Clear, on a phone: at the end of the bar, beside the kinds' first row.
-     The rows then stop short of it rather than running to the edge. */
-  /* It stands in a box as tall as whose (48), centred there, which is where
-     the first row's pills are centred too, so no offset is needed. */
-  .wallbar__end {
-    flex: none;
-    display: flex;
-    align-items: center;
-    height: var(--space-12);
-  }
-  /* From 901px Clear follows the sentence instead. */
-  @media (min-width: 901px) {
-    .wallbar__end {
-      display: none;
-    }
-  }
-  @media (max-width: 900px) {
-    .wallbar__rows {
-      margin-right: 0;
-    }
   }
   /* Each row is one line at every width and scrolls sideways when it has to.
      It starts where the page does (a phone's scrolling row would bleed into
