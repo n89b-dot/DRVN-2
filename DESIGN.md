@@ -109,7 +109,7 @@ Movement confirms a press, explains a change, or helps someone follow an arrival
 
 Small things spring, because they are touched; large things settle, because they are looked at. What leaves goes first and fast. What arrives comes after, one piece at a time in reading order, so the eye follows the change instead of being shown a new page.
 
-The answer starts in the same frame as the tap: the pill turns black at once. A person can always tap again before it finishes.
+The answer starts in the same frame as the tap: the pill turns black at once. A person can always tap again before it finishes. With less movement asked for, every change is a cut.
 
 ## What is fixed and what is not
 
@@ -244,6 +244,7 @@ Each movement above is one of these, so the same thing moves the same way on eve
 - Small things spring. Large things settle without bouncing.
 - What leaves goes first and fast. What arrives comes after.
 - The next tap can always interrupt. Nothing makes a person wait to act.
+- When a person has asked their device for less movement, every one of these is a plain cut.
 
 The curves and times live in `src/lib/motion` and the CSS values, and are shared like any other value.
 
@@ -265,4 +266,5 @@ The curves and times live in `src/lib/motion` and the CSS values, and are shared
 - Nothing to show, one thing, and very many.
 - By keyboard: every control can be reached, and the ring that shows where you are follows the control's own corners.
 - Text and boxes that only a script focuses (a failure message, a heading a panel opens on) are not controls and draw no ring; focus still goes there for screen readers.
+- With reduced movement switched on.
 - Nothing a thumb has to hit is smaller than 40px.

@@ -3,12 +3,14 @@
  * The needle comes in from the edge to the chosen whose, the people and cars
  * along the band slide in, and the categories are dealt out one after
  * another; the wall then rises (ColumnWall `enter`). Never after a Back or a
- * tap.
+ * tap, and with reduce motion on it is all still.
  *
  * There is no count to roll: Home draws no number of parts as a figure
  * (DESIGN.md, Readout).
  */
 export function arriveHome(scope: ParentNode = document): void {
+  // Where the browser can't say, it stays still.
+  if (typeof window.matchMedia !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const settle = getComputedStyle(document.documentElement).getPropertyValue("--ease-settle").trim() || "ease-out";
 
   // The needle stands at --nx; it starts 40px before the band's start.

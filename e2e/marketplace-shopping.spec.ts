@@ -262,6 +262,7 @@ for (const scheme of ["light", "dark"] as const) {
     // Dark is the theme cookie, not the browser's colour scheme: the page
     // is checked dark only once it says it is.
     await page.context().addCookies([{ name: "ls-theme", value: scheme === "dark" ? "night" : "day", url: baseURL ?? "http://localhost:3000" }]);
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width: 320, height: 900 });
     await page.goto(`/marketplace?q=${prefix}`);
     await expect(partCards(page).first()).toBeVisible();

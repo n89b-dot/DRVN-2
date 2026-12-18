@@ -70,6 +70,7 @@ export default defineConfig({
     baseURL,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
+    contextOptions: { reducedMotion: "reduce" },
   },
   projects: [{ name: "launch-chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {

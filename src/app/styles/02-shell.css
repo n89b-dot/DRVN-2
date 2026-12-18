@@ -977,6 +977,26 @@
       padding-inline: 0;
     }
   }
+  /* Less movement asked for: the menu and the drawer arrive as a cut. */
+  @media (prefers-reduced-motion: reduce) {
+    .rail,
+    .shell__body,
+    .railrow,
+    .railfold > svg,
+    #main .agentchat .chatbox,
+    .navdrawer,
+    .navdrawer__scrim,
+    .navdrawer__panel,
+    main,
+    .topbar,
+    .foot,
+    .buybar,
+    .topbar__ico,
+    .bnav,
+    .bnav__ico {
+      transition: none;
+    }
+  }
 
   /* ---------- the console's frame ----------
      The member app's side menu and pill row, with the console's sections

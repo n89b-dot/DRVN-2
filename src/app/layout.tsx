@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 
+import { MotionPolicy } from "@/components/ui";
 import { SITE_DESCRIPTION } from "@/lib/share-copy";
 import { siteUrl } from "@/lib/site";
 import { interTightFaces } from "@/lib/fonts/inter-tight";
@@ -56,7 +57,7 @@ export default async function RootLayout({
         <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="min-h-full">
-        {children}
+        <MotionPolicy>{children}</MotionPolicy>
       </body>
     </html>
   );

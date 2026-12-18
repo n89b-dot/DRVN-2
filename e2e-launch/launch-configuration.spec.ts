@@ -99,7 +99,7 @@ test.describe.serial("launch configuration (N1078)", () => {
   });
 
   test("a signed-out visitor's second read comes from the shared copy (R-unproven)", async ({ browser }) => {
-    const visitor = await (await browser.newContext()).newPage();
+    const visitor = await (await browser.newContext({ reducedMotion: "reduce" })).newPage();
     await visitor.goto(cachedListingPath);
     await expect(visitor.getByRole("heading", { name: firstTitle }).first()).toBeVisible();
 
@@ -129,7 +129,7 @@ test.describe.serial("launch configuration (N1078)", () => {
     await expect(page.getByText("Listing updated.")).toBeVisible({ timeout: 30_000 });
 
     // No waiting for the copy to age out: the edit itself cleared it.
-    const visitor = await (await browser.newContext()).newPage();
+    const visitor = await (await browser.newContext({ reducedMotion: "reduce" })).newPage();
     await visitor.goto(cachedListingPath);
     await expect(visitor.getByRole("heading", { name: editedTitle }).first()).toBeVisible();
     await visitor.goto("/marketplace");
@@ -138,7 +138,7 @@ test.describe.serial("launch configuration (N1078)", () => {
   });
 
   test("a guest pays by card through Stripe and the webhook settles the order (R-unproven)", async ({ browser }) => {
-    const guest = await (await browser.newContext()).newPage();
+    const guest = await (await browser.newContext({ reducedMotion: "reduce" })).newPage();
     await guest.goto(saleListingPath);
     await guest.getByRole("button", { name: /buy now/i }).first().click();
     await expect(guest).toHaveURL(/\/cart/);
@@ -195,7 +195,7 @@ test.describe.serial("launch configuration (N1078)", () => {
     await expect(guest.getByText(/paid and confirmed/i).first()).toBeVisible();
 
     // The part is sold, and visitors see that at once: the webhook cleared the shared copy.
-    const visitor = await (await browser.newContext()).newPage();
+    const visitor = await (await browser.newContext({ reducedMotion: "reduce" })).newPage();
     await visitor.goto(saleListingPath);
     await expect(visitor.getByRole("button", { name: /buy now/i })).toHaveCount(0);
     await visitor.context().close();

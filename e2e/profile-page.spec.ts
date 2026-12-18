@@ -215,6 +215,7 @@ test("the member sees Edit profile, Share and View public on their own profile, 
 
 for (const theme of ["light", "night"] as const) {
   test(`axe (${theme}): a member's profile`, async ({ page, baseURL }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
     if (theme === "night") await page.context().addCookies([{ name: "ls-theme", value: "night", url: baseURL ?? "http://localhost:3000" }]);
     await page.goto(`/u/${handle("seller")}`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(NAME);

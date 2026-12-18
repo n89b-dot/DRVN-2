@@ -152,7 +152,8 @@ export function AgentChat({
   useEffect(() => {
     if (!sent.current) return;
     sent.current = false;
-    const behavior = "smooth";
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const behavior = still ? "auto" : "smooth";
     // In the side panel its own body scrolls; on /agent, the page.
     const scroller = section.current?.closest(".sidepanel__body");
     if (scroller) scroller.scrollTo({ top: scroller.scrollHeight, behavior });

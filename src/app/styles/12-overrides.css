@@ -61,6 +61,11 @@
 .partcard__onphoto > [data-tip]:last-child:focus-visible::after {
   transform: translate(0, 0);
 }
+@media (prefers-reduced-motion: reduce) {
+  [data-tip]::after {
+    transition: none;
+  }
+}
 
 /* A tab or chip inside a strip that scrolls sideways would lose the edges
    of the global focus ring (2px drawn 3px out) to the strip's clip. Here it
@@ -121,6 +126,10 @@
   outline-offset: 2px;
 }
 
+/* Reduced-motion content is settled even before client hydration. */
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal="true"] { opacity: 1 !important; transform: none !important; }
+}
 
 /* Sized to the chosen words, so the toolbar keeps one row at 430. Linux
    measures the words a pixel or two short, which cut the "t" of "Newest":

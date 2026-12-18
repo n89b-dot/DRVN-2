@@ -12,7 +12,7 @@ import { assertIsolatedTestTarget } from "../tests/support/test-target";
  *   once the new list is in, even when it is the same parts;
  * - a part opened from Home grows from its photo where the browser has view
  *   transitions, and Back returns to the same place, with no script error;
- * - nothing stays hidden or dim.
+ * - with reduce motion on nothing moves, and nothing stays hidden or dim.
  */
 assertIsolatedTestTarget({ url: process.env.NEXT_PUBLIC_SUPABASE_URL, projectRef: process.env.E2E_TEST_PROJECT_REF });
 const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
@@ -98,8 +98,8 @@ test.afterAll(async () => {
 /** WebKit: "Fetch API cannot load …/marketplace?_rsc=… due to access control checks." */
 const CANCELLED_PREFETCH = /[?&]_rsc=[^\s]* due to access control checks\.?$/;
 
-async function visit(browser: Browser, baseURL: string, member: boolean) {
-  const context = await browser.newContext({ baseURL, viewport: { width: 1440, height: 760 } });
+async function visit(browser: Browser, baseURL: string, reduce: boolean, member: boolean) {
+  const context = await browser.newContext({ baseURL, viewport: { width: 1440, height: 760 }, reducedMotion: reduce ? "reduce" : "no-preference" });
   const page = await context.newPage();
   const errors: string[] = [];
   page.on("pageerror", (error) => {
@@ -226,116 +226,126 @@ async function expectSettled(page: Page, list: ReturnType<Page["getByRole"]>) {
   expect(faded, "no part, nor the list, is left faded").toBe(0);
 }
 
-test(`Marketplace: a category dims the results while it loads, and the dim goes once they are in, the same parts or not`, async ({ browser }, testInfo) => {
-  const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
-  const { context, page, errors } = await visit(browser, baseURL, false);
-  try {
-    await page.goto(`/marketplace?q=${encodeURIComponent(title)}`);
-    const results = page.getByRole("list", { name: "Parts for sale", exact: true });
-    await expect(results.getByRole("listitem")).toHaveCount(12);
-    await watchDim(page);
-    // Every part found is an engine part: the same twelve come back.
-    await page
-      .getByRole("search")
-      .getByRole("navigation", { name: "Browse by category" })
-      .getByRole("link", { name: "Engine", exact: true })
-      .click();
-    await expect(page).toHaveURL(/\/marketplace\/engine\?/);
-    await expect(page.getByRole("heading", { level: 2, name: `“${title}” in Engine`, exact: true })).toBeVisible();
-    await expect(results.getByRole("listitem")).toHaveCount(12);
-    expect(await dimmed(page), "the results were dimmed while they loaded").toBe(true);
-    await expectSettled(page, results);
-    expect(errors, "no script error").toEqual([]);
-  } finally {
-    await context.close();
-  }
-});
+for (const reduce of [false, true]) {
+  const motion = reduce ? "reduce motion on" : "motion on";
 
-test(`Home: a part opens from its photo and Back returns to the same place`, async ({ browser }, testInfo) => {
-  const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
-  const { context, page, errors } = await visit(browser, baseURL, true);
-  try {
-    await page.goto("/home");
-    const wall = page.getByRole("list", { name: "Parts for sale" });
-    const ours = wall.getByRole("listitem").filter({ hasText: title });
-    await expect(ours.first()).toBeVisible();
-    // Arriving: the first tiles rise, then rest, never left hidden.
-    await expectSettled(page, wall);
+  test(`Marketplace: a category dims the results while it loads, and the dim goes once they are in, the same parts or not (${motion})`, async ({ browser }, testInfo) => {
+    const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
+    const { context, page, errors } = await visit(browser, baseURL, reduce, false);
+    try {
+      await page.goto(`/marketplace?q=${encodeURIComponent(title)}`);
+      const results = page.getByRole("list", { name: "Parts for sale", exact: true });
+      await expect(results.getByRole("listitem")).toHaveCount(12);
+      await watchDim(page);
+      // Every part found is an engine part: the same twelve come back.
+      await page
+        .getByRole("search")
+        .getByRole("navigation", { name: "Browse by category" })
+        .getByRole("link", { name: "Engine", exact: true })
+        .click();
+      await expect(page).toHaveURL(/\/marketplace\/engine\?/);
+      await expect(page.getByRole("heading", { level: 2, name: `“${title}” in Engine`, exact: true })).toBeVisible();
+      await expect(results.getByRole("listitem")).toHaveCount(12);
+      expect(await dimmed(page), "the results were dimmed while they loaded").toBe(true);
+      await expectSettled(page, results);
+      expect(errors, "no script error").toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });
 
-    const target = ours.last();
-    const name = ((await target.getByRole("heading").textContent()) ?? "").trim();
-    const photo = target.getByTestId("partcard-photo");
-    // The photo grows into the part's page often, not every time: in about
-    // one run in ten, in one engine, the page changes with the page's own
-    // group only and the photo is not in it (LATER.md, "the photo does not
-    // always grow"). The page works either way, so the part is opened up to
-    // three times and the photo has to grow at least once.
-    const grows = await canTransition(page);
-    const tries = grows ? 3 : 1;
-    const misses: string[] = [];
-    for (let attempt = 1; ; attempt += 1) {
-      // The part a third of the way down the screen, its whole photo in view:
-      // a photo partly off screen does not grow (React's view transitions
-      // pair only what is on screen), and the member taps what they see.
-      await target.evaluate((tile) => window.scrollBy({ top: tile.getBoundingClientRect().top - 250, behavior: "instant" }));
-      // (WebKit measures a whole photo at 0.9987 of itself on screen.)
-      await expect(photo, "the part's whole photo is on screen").toBeInViewport({ ratio: 0.99 });
-      await page.evaluate(() =>
-        document.addEventListener("click", () => sessionStorage.setItem("e2e-left-at", String(window.scrollY)), { capture: true, once: true })
-      );
-      await watchPhotoGroups(page);
-      await photo.click();
-      await expect(page).toHaveURL(/\/listings\//);
-      // The part's own page, not one that failed to load.
-      await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
-      if (!grows) break;
-      const grew = await expect
-        .poll(async () => (await photoGroups(page)).length, { timeout: 3000 })
-        .toBeGreaterThan(0)
-        .then(
-          () => true,
-          () => false
+  test(`Home: a part opens from its photo and Back returns to the same place (${motion})`, async ({ browser }, testInfo) => {
+    const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
+    const { context, page, errors } = await visit(browser, baseURL, reduce, true);
+    try {
+      await page.goto("/home");
+      const wall = page.getByRole("list", { name: "Parts for sale" });
+      const ours = wall.getByRole("listitem").filter({ hasText: title });
+      await expect(ours.first()).toBeVisible();
+      // Arriving: the first tiles rise, then rest, never left hidden.
+      await expectSettled(page, wall);
+
+      const target = ours.last();
+      const name = ((await target.getByRole("heading").textContent()) ?? "").trim();
+      const photo = target.getByTestId("partcard-photo");
+      // The photo grows into the part's page often, not every time: in about
+      // one run in ten, in one engine, the page changes with the page's own
+      // group only and the photo is not in it (LATER.md, "the photo does not
+      // always grow"). The page works either way, so the part is opened up to
+      // three times and the photo has to grow at least once.
+      const grows = !reduce && (await canTransition(page));
+      const tries = grows ? 3 : 1;
+      const misses: string[] = [];
+      for (let attempt = 1; ; attempt += 1) {
+        // The part a third of the way down the screen, its whole photo in view:
+        // a photo partly off screen does not grow (React's view transitions
+        // pair only what is on screen), and the member taps what they see.
+        await target.evaluate((tile) => window.scrollBy({ top: tile.getBoundingClientRect().top - 250, behavior: "instant" }));
+        // (WebKit measures a whole photo at 0.9987 of itself on screen.)
+        await expect(photo, "the part's whole photo is on screen").toBeInViewport({ ratio: 0.99 });
+        await page.evaluate(() =>
+          document.addEventListener("click", () => sessionStorage.setItem("e2e-left-at", String(window.scrollY)), { capture: true, once: true })
         );
-      if (grew) break;
-      // Which: no transition, one that did not run, or one without the photo.
-      misses.push(`try ${attempt}: transitions ${await transitions(page)}`);
-      if (attempt === tries) break;
+        await watchPhotoGroups(page);
+        await photo.click();
+        await expect(page).toHaveURL(/\/listings\//);
+        // The part's own page, not one that failed to load.
+        await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+        if (!grows) break;
+        const grew = await expect
+          .poll(async () => (await photoGroups(page)).length, { timeout: 3000 })
+          .toBeGreaterThan(0)
+          .then(
+            () => true,
+            () => false
+          );
+        if (grew) break;
+        // Which: no transition, one that did not run, or one without the photo.
+        misses.push(`try ${attempt}: transitions ${await transitions(page)}`);
+        if (attempt === tries) break;
+        await page.goBack();
+        await expect(page).toHaveURL(/\/home$/);
+        await expectSettled(page, wall);
+      }
+      if (reduce) {
+        await page.waitForTimeout(600);
+        expect(await photoGroups(page), "with reduce motion the photo does not grow").toEqual([]);
+      }
+      if (grows) {
+        expect(misses.length, `the part's photo grew into its page at least once in ${tries} — ${misses.join("; ")}`).toBeLessThan(tries);
+        if (misses.length) console.warn(`[movement ${testInfo.project.name}] the photo grew after ${misses.length} miss(es): ${misses.join("; ")}`);
+      }
+
+      const left = Number(await page.evaluate(() => sessionStorage.getItem("e2e-left-at")));
+      await watchFirstPlacement(page, name);
       await page.goBack();
       await expect(page).toHaveURL(/\/home$/);
+      // By its whole title: "part 1" is in "part 10" too.
+      const back = wall.getByRole("listitem").filter({ has: page.getByRole("heading", { name, exact: true }) });
+      try {
+        await expect(back.getByRole("link", { name, exact: true }), "the part is on screen again").toBeInViewport();
+      } catch (error) {
+        // Say where the page is and where the part is, so a miss can be read.
+        const where = await back.evaluate((tile, at) => {
+          const box = tile.getBoundingClientRect();
+          const entry = (window as unknown as { navigation?: { currentEntry?: { key?: string } } }).navigation?.currentEntry?.key;
+          return `left at ${at}, now at ${Math.round(window.scrollY)}; first placement: ${(window as unknown as { e2eFirst: string | null }).e2eFirst ?? "no place asked"}; the part's tile at ${Math.round(box.top + window.scrollY)} (${Math.round(box.top)} on screen, ${Math.round(box.height)} tall); page ${document.documentElement.scrollHeight} tall; history entry ${entry ?? "unknown"}`;
+        }, left);
+        throw new Error(`${error instanceof Error ? error.message.split("\n")[0] : String(error)} — ${where}`);
+      }
+      const landed = await page.evaluate(() => window.scrollY);
+      expect(Math.abs(landed - left), `Back lands on the place left, ${left}, not ${landed}`).toBeLessThanOrEqual(2);
+      // As Back first measures the part, it stands at its place on the wall
+      // (with reduce motion it did not: a tile's new place started a 0.01ms
+      // transition, and Back measured it at the wall's top, 684px short).
+      // The first place asked can still be short by what the tiles above
+      // have yet to settle (18 to 58px in Firefox); the hold puts that right.
+      const off = await page.evaluate(() => (window as unknown as { e2eFirstOff: number | null }).e2eFirstOff);
+      expect(Math.abs(Number(off)), `Back first measures the part at its place on the wall — first placement: ${await firstPlacement(page)}`).toBeLessThanOrEqual(2);
       await expectSettled(page, wall);
+      expect(errors, "no script error").toEqual([]);
+    } finally {
+      await context.close();
     }
-    if (grows) {
-      expect(misses.length, `the part's photo grew into its page at least once in ${tries} — ${misses.join("; ")}`).toBeLessThan(tries);
-      if (misses.length) console.warn(`[movement ${testInfo.project.name}] the photo grew after ${misses.length} miss(es): ${misses.join("; ")}`);
-    }
-
-    const left = Number(await page.evaluate(() => sessionStorage.getItem("e2e-left-at")));
-    await watchFirstPlacement(page, name);
-    await page.goBack();
-    await expect(page).toHaveURL(/\/home$/);
-    // By its whole title: "part 1" is in "part 10" too.
-    const back = wall.getByRole("listitem").filter({ has: page.getByRole("heading", { name, exact: true }) });
-    try {
-      await expect(back.getByRole("link", { name, exact: true }), "the part is on screen again").toBeInViewport();
-    } catch (error) {
-      // Say where the page is and where the part is, so a miss can be read.
-      const where = await back.evaluate((tile, at) => {
-        const box = tile.getBoundingClientRect();
-        const entry = (window as unknown as { navigation?: { currentEntry?: { key?: string } } }).navigation?.currentEntry?.key;
-        return `left at ${at}, now at ${Math.round(window.scrollY)}; first placement: ${(window as unknown as { e2eFirst: string | null }).e2eFirst ?? "no place asked"}; the part's tile at ${Math.round(box.top + window.scrollY)} (${Math.round(box.top)} on screen, ${Math.round(box.height)} tall); page ${document.documentElement.scrollHeight} tall; history entry ${entry ?? "unknown"}`;
-      }, left);
-      throw new Error(`${error instanceof Error ? error.message.split("\n")[0] : String(error)} — ${where}`);
-    }
-    const landed = await page.evaluate(() => window.scrollY);
-    expect(Math.abs(landed - left), `Back lands on the place left, ${left}, not ${landed}`).toBeLessThanOrEqual(2);
-    // As Back first measures the part, it stands at its place on the wall.
-    // The first place asked can still be short by what the tiles above
-    // have yet to settle (18 to 58px in Firefox); the hold puts that right.
-    const off = await page.evaluate(() => (window as unknown as { e2eFirstOff: number | null }).e2eFirstOff);
-    expect(Math.abs(Number(off)), `Back first measures the part at its place on the wall — first placement: ${await firstPlacement(page)}`).toBeLessThanOrEqual(2);
-    await expectSettled(page, wall);
-    expect(errors, "no script error").toEqual([]);
-  } finally {
-    await context.close();
-  }
-});
+  });
+}

@@ -190,4 +190,15 @@ describe("ChosenPiece in a dealt row (Astra 8)", () => {
     drawRow(1);
     expect(document.querySelector("[data-testid=row]")!.classList.contains("has-piece")).toBe(true);
   });
+
+  it("with less movement the piece is there at once", () => {
+    sizes(false);
+    window.matchMedia = (() => ({ matches: true, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+    try {
+      const { row } = drawDealt(1);
+      expect(row.classList.contains("has-piece")).toBe(true);
+    } finally {
+      delete (window as { matchMedia?: unknown }).matchMedia;
+    }
+  });
 });

@@ -20,10 +20,13 @@ let root: Root;
 let resized: () => void;
 let height = 80;
 const animate = vi.fn();
+const motion = (reduce: boolean) =>
+  (window.matchMedia = (() => ({ matches: reduce, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia);
 
 beforeEach(() => {
   height = 80;
   animate.mockClear();
+  motion(false);
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -106,8 +109,12 @@ describe("Home's sentence (round 9)", () => {
     expect(animate.mock.calls[0][0]).toEqual([{ translate: "0 -40px" }, { translate: "0 0" }]);
   });
 
-  it("the same height moves nothing", () => {
+  it("the same height moves nothing, and with reduce motion nothing moves", () => {
     draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
+    act(() => resized());
+    expect(animate).not.toHaveBeenCalled();
+    motion(true);
+    height = 120;
     act(() => resized());
     expect(animate).not.toHaveBeenCalled();
   });
@@ -143,6 +150,25 @@ describe("Home's sentence (round 9)", () => {
     ended(leaving, "wallhead-arrive");
     expect(host.querySelector(".wallhead__leaving")).not.toBeNull();
     expect(host.querySelector("h1")!.classList.contains("is-arriving")).toBe(true);
+  });
+
+  it("reduce motion never keeps an outgoing sentence, and never rises", () => {
+    motion(true);
+    draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
+    draw([{ text: "4 Engine parts", strong: true }], { whose: "all", cat: "engine", sub: null } as WallState);
+    expect(host.querySelector(".wallhead__leaving")).toBeNull();
+    expect(host.querySelector("h1")!.classList.contains("is-arriving")).toBe(false);
+    expect(host.querySelector("h1")!.textContent).toBe("4 Engine parts");
+  });
+
+  it("asking for less movement mid-change cuts it", () => {
+    draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
+    draw([{ text: "4 Engine parts", strong: true }], { whose: "all", cat: "engine", sub: null } as WallState);
+    expect(host.querySelector(".wallhead__leaving")).not.toBeNull();
+    motion(true);
+    draw([{ text: "4 Engine parts", strong: true }], { whose: "all", cat: "engine", sub: null } as WallState);
+    expect(host.querySelector(".wallhead__leaving")).toBeNull();
+    expect(host.querySelector("h1")!.classList.contains("is-arriving")).toBe(false);
   });
 
   it("the same words drawn again change nothing", () => {

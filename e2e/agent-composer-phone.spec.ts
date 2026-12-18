@@ -54,7 +54,7 @@ test("on a phone the agent composer sits fully above the bottom bar", async ({ b
   const db = new Client({ host: "127.0.0.1", port: 54322, user: "supabase_admin", password: "postgres", database: "postgres" });
   await db.connect();
   const before = await db.query<{ open: boolean }>("select open from public.agent_beta_steps where step = 'chat'");
-  const context = await browser.newContext({ viewport: { width: 375, height: 812 } });
+  const context = await browser.newContext({ viewport: { width: 375, height: 812 }, reducedMotion: "reduce" });
   const page = await context.newPage();
 
   try {

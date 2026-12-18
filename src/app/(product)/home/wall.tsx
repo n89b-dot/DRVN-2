@@ -52,6 +52,7 @@ import {
   type Wider,
 } from "@/lib/home/rules";
 import { cx } from "@/lib/format";
+import { useReducedMotion } from "@/lib/hooks/useReducedMotion";
 import { CATEGORIES, getCategory } from "@/lib/marketplace/taxonomy";
 import { carTitle } from "@/lib/vehicles/label";
 
@@ -156,7 +157,8 @@ export function WallProvider({
  * the server's, for what it drew: a tap changes it once, when the server has
  * answered, from the old words to the new in place: the old fade out
  * (--t-say-leave) as the new fade up from 8px (--t-say), each with its own
- * life, so the old leaving never cuts the new arriving short. Until then the chosen button and the dimmed wall say
+ * life, so the old leaving never cuts the new arriving short. A plain swap
+ * with reduce motion. Until then the chosen button and the dimmed wall say
  * the tap was taken, and several quick taps end in one change, to the last.
  */
 export function WallSentence({ said }: { said: SaidPiece[] }) {
@@ -164,6 +166,7 @@ export function WallSentence({ said }: { said: SaidPiece[] }) {
   // The words that were showing, kept for the moment they fade out over the
   // new ones (derived from the change, during render, so both draw at once).
   const words = said.map((part) => part.text).join("");
+  const reduce = useReducedMotion();
   const [shown, setShown] = useState({ words, said, arriving: false });
   const [leaving, setLeaving] = useState<{ words: string; said: SaidPiece[] } | null>(null);
   // Only the answer to the last tap changes the words: an earlier tap's
@@ -171,8 +174,13 @@ export function WallSentence({ said }: { said: SaidPiece[] }) {
   // quick taps end in one change, to the last.
   const answered = wallHref(state) === wallHref(drawn);
   if (answered && shown.words !== words) {
-    setLeaving({ words: shown.words, said: shown.said });
-    setShown({ words, said, arriving: true });
+    setLeaving(reduce ? null : { words: shown.words, said: shown.said });
+    setShown({ words, said, arriving: !reduce });
+  }
+  // Less movement asked for mid-change: the change is a cut.
+  if (reduce && (leaving || shown.arriving)) {
+    setLeaving(null);
+    setShown({ ...shown, arriving: false });
   }
   const ref = useRef<HTMLHeadingElement>(null);
   useSlideBelow(ref);
@@ -253,7 +261,7 @@ function ClearButton({ narrowed, onClear, className }: { narrowed: boolean; onCl
  * When the sentence's height changes after all (a name too long for its
  * line, a first line that wraps once its count is in), what is below it
  * slides from where it was to its new place, at the wall's own glide, rather
- * than jumping.
+ * than jumping. Never with reduce motion.
  */
 function useSlideBelow(heading: RefObject<HTMLElement | null>) {
   useLayoutEffect(() => {
@@ -264,7 +272,7 @@ function useSlideBelow(heading: RefObject<HTMLElement | null>) {
       const now = said.getBoundingClientRect().height;
       const moved = now - height;
       height = now;
-      if (Math.abs(moved) < 1) return;
+      if (Math.abs(moved) < 1 || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
       const easing = getComputedStyle(document.documentElement).getPropertyValue("--ease-settle").trim() || "ease-out";
       // Everything after the sentence: the rest of the head, then the bar
       // and the wall after it.

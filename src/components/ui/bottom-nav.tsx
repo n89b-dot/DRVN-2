@@ -76,7 +76,8 @@ function overlayOpen(): boolean {
  * True while the bar has slid away (glasshouse.js, "the bottom bar on a
  * phone"): scrolling down 24px slides it off, scrolling up 6px brings it
  * back. It is always there at the top of the page, when focus enters it and
- * after changing page; nothing moves while a sheet or menu is open.
+ * after changing page; nothing moves while a sheet or menu is open, and with
+ * less movement asked for it stays put.
  */
 function useSlideAway(bar: RefObject<HTMLElement | null>): boolean {
   const pathname = usePathname();
@@ -88,6 +89,7 @@ function useSlideAway(bar: RefObject<HTMLElement | null>): boolean {
   }
   useEffect(() => {
     const phone = window.matchMedia(PHONE_FRAME_QUERY);
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
     let last = window.scrollY;
     let turn = last;
     let dir = 0;
@@ -96,8 +98,8 @@ function useSlideAway(bar: RefObject<HTMLElement | null>): boolean {
       queued = false;
       const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
       const y = Math.min(max, Math.max(0, window.scrollY));
-      if (!phone.matches || overlayOpen()) {
-        if (!phone.matches) setAway(false);
+      if (!phone.matches || calm.matches || overlayOpen()) {
+        if (!phone.matches || calm.matches) setAway(false);
         last = turn = y;
         return;
       }

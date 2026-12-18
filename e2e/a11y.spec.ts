@@ -5,6 +5,8 @@ import { assertAccessible } from "./accessibility";
 import { createDiscoveryFixture } from "./fixtures";
 import { cleanupE2eUsers, makeUser, signUp } from "./helpers";
 
+test.beforeEach(async ({ page }) => { await page.emulateMedia({ reducedMotion: "reduce" }); });
+
 const PAGES = ["/", "/marketplace", "/login", "/signup"];
 
 for (const path of PAGES) {

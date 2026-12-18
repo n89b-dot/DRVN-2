@@ -59,7 +59,7 @@ export const Nothing: Example = {
 };
 
 export const Sweep: Example = {
-  name: "sweep: while something is read, the needle runs along the ticks and back",
+  name: "sweep: while something is read, the needle runs along the ticks and back (still in the middle with reduced movement)",
   render: () => (
     <div className="grid max-w-[560px] gap-4">
       <Statement as="p" size="xs">

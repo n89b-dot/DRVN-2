@@ -10,7 +10,8 @@ import type { Example, ExampleMeta } from "./types";
 /**
  * ChosenPiece is drawn by the rows that hold a choice (FilterGroup,
  * SheetTabs, SellingNav), never placed by a page. These rows show it: press
- * another chip and the black piece slides to it.
+ * another chip and the black piece slides to it; with reduced movement it is
+ * a cut.
  */
 export default { title: "Moving around/ChosenPiece", component: ChosenPiece } satisfies ExampleMeta;
 

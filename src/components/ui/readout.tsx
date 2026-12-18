@@ -85,7 +85,7 @@ export function readoutText(props: ReadoutProps): { text: string; lead: number }
  *
  * When the figure changes, each digit rolls to its new figure, units (or
  * cents) first, with 2.2's shared roll (`--t-roll`, `--ease-settle`,
- * `--t-roll-step`). The first draw does
+ * `--t-roll-step`); with reduce motion on it is a cut. The first draw does
  * not roll. A digit keeps its column by its place from the decimal point, so
  * $130 to $129.99 rolls the dollars it changes and brings in the cents.
  */

@@ -15,7 +15,8 @@ type ViewTransitionProps = { name?: string; share?: string; default?: string; ch
  * view transitions draw one photo moving from one place to the other
  * (React's `<ViewTransition>`, `.part-photo` in 10-unlayered-motion.css).
  * It moves on nothing else (`default="none"`). Where a browser or React has
- * no view transitions the page simply changes.
+ * no view transitions the page simply changes; with "reduce motion" on it is
+ * a cut.
  *
  * A name must be on the page once: give it only where a part is shown once
  * (the Home wall, the Marketplace's results), never in a rail that can repeat it.

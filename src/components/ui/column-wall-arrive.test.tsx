@@ -10,6 +10,7 @@ import { ColumnWall } from "./column-wall";
 const animate = vi.fn();
 beforeEach(() => {
   animate.mockClear();
+  window.matchMedia = (() => ({ matches: false, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
   // jsdom lays nothing out: give the wall a width, and tiles somewhere to rise.
   Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get: () => 800 });
   (HTMLElement.prototype as unknown as { animate: unknown }).animate = animate;
@@ -39,6 +40,13 @@ describe("ColumnWall, arriving (round 9, 25)", () => {
 
   it("a Back or a tap draws it still", () => {
     const root = draw(false);
+    expect(animate).not.toHaveBeenCalled();
+    act(() => root.unmount());
+  });
+
+  it("with reduce motion on, it is still", () => {
+    window.matchMedia = (() => ({ matches: true, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+    const root = draw(true);
     expect(animate).not.toHaveBeenCalled();
     act(() => root.unmount());
   });

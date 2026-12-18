@@ -234,3 +234,18 @@
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .dimline-h,
+  .is-in .dimline-h {
+    transform: none;
+    transition: none;
+  }
+  .bar__link .dot,
+  .livedim--live .microlabel::after {
+    animation: none;
+  }
+  .is-loading .gbar,
+  .is-loading .gbox {
+    animation: none;
+  }
+}

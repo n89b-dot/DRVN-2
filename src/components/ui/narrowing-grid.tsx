@@ -16,7 +16,8 @@ import { measure, playNarrow, takeAsked, useNarrowAsk } from "./narrow";
  * stand. The next list of the same `keep` name, whether this one drawn again
  * or a new one after the page's loading state, moves from those places, and
  * the dim goes as soon as any list comes in, the same parts or not. A Back,
- * a fresh visit or a link elsewhere draws it still.
+ * a fresh visit or a link elsewhere draws it still. With reduce motion on
+ * the list changes as a plain cut.
  */
 export function NarrowingGrid({
   keep,
