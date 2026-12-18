@@ -291,9 +291,12 @@ export function chosenCar<C extends { slug: string }>(state: WallState, cars: re
 // ── The wall's sentence (H-17) and its end (H-20) ───────────────────────────
 
 /** A piece of the sentence: `strong` pieces carry it, the rest is grey. */
+/** A piece of a sentence. `breakAfter` ends the line after it: Home's opening
+ *  sentence is set on two lines, as its drawing has it (Tuner's Home). */
 export type SaidPiece = {
   text: string;
   strong?: boolean;
+  breakAfter?: boolean;
   /** The count, when this piece is it: it rolls (RollingFigure) as the sentence changes. */
   figure?: number;
 };
@@ -308,7 +311,9 @@ export type SaidPiece = {
  * figure, the kind, the part type and whose. "parts", "for sale" and "No"
  * stay grey: "[Performance] parts for sale", "[9] [Engine] parts for your
  * [2003 BMW M3]". With nothing chosen no word is picked out, so the lead is
- * black: "[Parts for sale,] yours first".
+ * black: "[Parts for sale,] yours first". That opening sentence, and only
+ * it, is two lines by its own break, after the comma; every other sentence
+ * wraps where it needs to.
  */
 export function wallSentence({
   state,
@@ -363,7 +368,7 @@ export function wallSentence({
       ...whose,
     ]);
   }
-  if (!categoryLabel && !subLabel && !whose.length) return hasCars ? [{ text: "Parts for sale, ", strong: true }, { text: "yours first" }] : [{ text: "Parts for sale", strong: true }, { text: ", newest first" }];
+  if (!categoryLabel && !subLabel && !whose.length) return [{ text: "Parts for sale, ", strong: true, breakAfter: true }, { text: hasCars ? "yours first" : "newest first" }];
   return joined([...capital(noun("parts"), true), ...(whose.length ? whose : [{ text: " for sale" }])]);
 }
 
@@ -372,8 +377,8 @@ function joined(pieces: SaidPiece[]): SaidPiece[] {
   const out: SaidPiece[] = [];
   for (const piece of pieces) {
     const last = out[out.length - 1];
-    // The count stays a piece of its own, so it can roll.
-    if (last && Boolean(last.strong) === Boolean(piece.strong) && last.figure === undefined && piece.figure === undefined) out[out.length - 1] = { ...last, text: last.text + piece.text };
+    // The count stays a piece of its own, so it can roll; a line ends where a piece says.
+    if (last && Boolean(last.strong) === Boolean(piece.strong) && last.figure === undefined && piece.figure === undefined && !last.breakAfter) out[out.length - 1] = { ...last, text: last.text + piece.text };
     else out.push(piece);
   }
   return out;

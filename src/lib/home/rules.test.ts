@@ -264,7 +264,12 @@ describe("Home: the sentence says what is showing (H-17)", () => {
 
   it("all parts: yours first for a member with a car, newest first without", () => {
     expect(said(wallSentence({ ...base, state: ALL_PARTS }))).toBe("[Parts for sale, ]yours first");
-    expect(said(wallSentence({ ...base, state: ALL_PARTS, hasCars: false }))).toBe("[Parts for sale], newest first");
+    expect(said(wallSentence({ ...base, state: ALL_PARTS, hasCars: false }))).toBe("[Parts for sale, ]newest first");
+    // The opening sentence is two lines by its own break, after the comma
+    // (Tuner's Home); no other sentence carries one.
+    expect(wallSentence({ ...base, state: ALL_PARTS }).map((piece) => Boolean(piece.breakAfter))).toEqual([true, false]);
+    expect(wallSentence({ ...base, state: ALL_PARTS, hasCars: false }).map((piece) => Boolean(piece.breakAfter))).toEqual([true, false]);
+    expect(wallSentence({ ...base, state: { ...ALL_PARTS, cat: "engine" }, categoryLabel: "Engine" }).some((piece) => piece.breakAfter)).toBe(false);
   });
 
   it("one car gives its count, 99+ past the cap, and never says the parts fit; only what is chosen is black", () => {

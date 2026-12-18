@@ -134,7 +134,15 @@
      will become, then smallest and largest size; where two share a range,
      the growth rate (tenths of a vw) follows. */
   --text-statement-xl-40-64: clamp(40px, 5.4vw, 64px);
-  --text-statement-xl-44-64: clamp(44px, 4.3vw, 64px);
+  /* Home's sentence, as its drawing sets it (Tuner's Home): 44 to 66 wide,
+     and 30 on a phone, each a little tighter than a statement's own
+     tracking, so a car's long name takes a line less. */
+  --text-statement-xl-44-66: clamp(44px, 4.3vw, 66px);
+  --text-statement-xl-44-66--line-height: 1;
+  --text-statement-xl-44-66--letter-spacing: -0.042em;
+  --text-statement-s-30: 30px;
+  --text-statement-s-30--line-height: 1.04;
+  --text-statement-s-30--letter-spacing: -0.038em;
   --text-statement-l-32-48: clamp(32px, 4vw, 48px);
   --text-statement-s-26-34: clamp(26px, 2.6vw, 34px);
   --text-statement-s-24-34: clamp(24px, 2.6vw, 34px);

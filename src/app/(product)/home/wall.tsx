@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import {
   createContext,
+  Fragment,
   useCallback,
   useContext,
   useEffect,
@@ -406,8 +407,9 @@ export function WallSentence({ said }: { said: SaidPiece[] }) {
   );
 }
 
-/** The sentence's pieces: the words that carry it in black. The count is a
- *  word that rolls, from `rollFrom` when it is given. */
+/** The sentence's pieces: the words that carry it in black, and a line
+ *  ended where a piece says so (the opening sentence's two lines). The
+ *  count is a word that rolls, from `rollFrom` when it is given. */
 function Pieces({ said, rollFrom = null }: { said: SaidPiece[]; rollFrom?: number | null }) {
   return (
     <>
@@ -415,7 +417,12 @@ function Pieces({ said, rollFrom = null }: { said: SaidPiece[]; rollFrom?: numbe
         // Keyed by where it rolls from, so a roll asked for afresh starts afresh.
         const words =
           part.figure === undefined ? part.text : <RollingFigure key={rollFrom ?? "still"} value={part.figure} text={part.text} from={rollFrom} />;
-        return part.strong ? <strong key={index}>{words}</strong> : <span key={index}>{words}</span>;
+        return (
+          <Fragment key={index}>
+            {part.strong ? <strong>{words}</strong> : <span>{words}</span>}
+            {part.breakAfter && <br />}
+          </Fragment>
+        );
       })}
     </>
   );
