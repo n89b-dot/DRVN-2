@@ -12,6 +12,7 @@ import {
   FilterLink,
   Finder,
   Foot,
+  Narrowing,
   Note,
   ObjectRow,
   PageFrame,
@@ -262,13 +263,13 @@ export default async function SavedPage({
         </div>
       )}
       {savedCards.length > 0 ? (
-        <div className="mt-4">
+        <Narrowing keep="saved-parts" cards className="mt-4">
           <PartGrid label="Saved parts">
             {savedCards.map((card) => (
               <PartCard key={card.id} part={card} isLoggedIn viewerId={user.id} path="/saved" />
             ))}
           </PartGrid>
-        </div>
+        </Narrowing>
       ) : (
         <Note plain className="mt-2">
           {query

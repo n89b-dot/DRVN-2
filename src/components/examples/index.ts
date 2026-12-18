@@ -92,6 +92,7 @@ import * as MessageThread from "./message-thread.examples";
 import * as Message from "./message.examples";
 import * as MetricCard from "./metric-card.examples";
 import * as MobileActionBar from "./mobile-action-bar.examples";
+import * as Narrowing from "./narrowing.examples";
 import * as Note from "./note.examples";
 import * as NoticeRow from "./notice-row.examples";
 import * as ObjectRow from "./object-row.examples";
@@ -268,6 +269,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   Message,
   MetricCard,
   MobileActionBar,
+  Narrowing,
   Note,
   NoticeRow,
   ObjectRow,

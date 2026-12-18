@@ -756,10 +756,20 @@ a.cartbtn:hover {
       gap: 24px 20px;
     }
   }
-  /* NarrowingGrid: dimmed while the list asked for loads. */
-  .partgrid__list[data-waiting] {
+  /* NarrowingGrid and Narrowing (Narrow): dimmed while the list asked for
+     loads. */
+  .partgrid__list[data-waiting],
+  .narrowing[data-waiting] {
     opacity: 0.4;
     transition: opacity var(--t-fade) var(--ease-fade);
+  }
+  /* A row or a part that went, leaving from where it stood (./narrow.ts):
+     drawn in its list, so it keeps the list's look, over the rows. */
+  .narrow__gone {
+    position: absolute;
+    margin: 0;
+    box-sizing: border-box;
+    pointer-events: none;
   }
   .partgrid__item {
     display: flex;

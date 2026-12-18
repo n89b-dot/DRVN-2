@@ -4,6 +4,7 @@ import {
   FilterGroup,
   FilterLink,
   HiddenField,
+  Narrowing,
   PageHead,
   PageSub,
   RowList,
@@ -82,32 +83,34 @@ function DisputeTable({
       <RowMeta className="mt-3">
         Showing {page * DISPUTES_PAGE_SIZE + 1}–{page * DISPUTES_PAGE_SIZE + rows.length} of {total}
       </RowMeta>
-      <RowList className="mt-2">
-        {rows.map((r) => {
-          const grade = r.purchasedGrade ? ` · bought as ${gradeLabel(r.purchasedGrade)}` : "";
-          return (
-            <QueueRow
-              key={r.orderId}
-              href={`/admin/orders/${r.orderId}`}
-              title={r.title}
-              // Id-fallback titles already carry the prefix — repeating it says nothing.
-              reference={r.title !== `Order ${r.orderId.slice(0, 8)}` ? r.orderId.slice(0, 8) : undefined}
-              // Each person opens their admin page; the title opens the order.
-              who={
-                <>
-                  <Person party={r.buyer} /> against <Person party={r.seller} /> · {CATEGORY_LABEL[r.category ?? "other"]}
-                  {grade}
-                </>
-              }
-              titleOpens
-              quote={r.reason}
-              money={formatPrice(r.totalCents)}
-              age={`${r.ageDays} ${r.ageDays === 1 ? "day" : "days"}`}
-              state={<DisputeState row={r} />}
-            />
-          );
-        })}
-      </RowList>
+      <Narrowing keep="admin-disputes">
+        <RowList className="mt-2">
+          {rows.map((r) => {
+            const grade = r.purchasedGrade ? ` · bought as ${gradeLabel(r.purchasedGrade)}` : "";
+            return (
+              <QueueRow
+                key={r.orderId}
+                href={`/admin/orders/${r.orderId}`}
+                title={r.title}
+                // Id-fallback titles already carry the prefix — repeating it says nothing.
+                reference={r.title !== `Order ${r.orderId.slice(0, 8)}` ? r.orderId.slice(0, 8) : undefined}
+                // Each person opens their admin page; the title opens the order.
+                who={
+                  <>
+                    <Person party={r.buyer} /> against <Person party={r.seller} /> · {CATEGORY_LABEL[r.category ?? "other"]}
+                    {grade}
+                  </>
+                }
+                titleOpens
+                quote={r.reason}
+                money={formatPrice(r.totalCents)}
+                age={`${r.ageDays} ${r.ageDays === 1 ? "day" : "days"}`}
+                state={<DisputeState row={r} />}
+              />
+            );
+          })}
+        </RowList>
+      </Narrowing>
     <Pager page={page} hasMore={hasMore} href={pagerHref} prevLabel="← Back" nextLabel="More →" />
     </>
   );

@@ -1,0 +1,236 @@
+"use client";
+
+import { useEffect } from "react";
+
+import { arriveMost, distances, durations, leaveScale } from "@/lib/motion";
+
+/**
+ * Narrow (DESIGN.md, Movement): the one way a list answers a filter, shared
+ * by NarrowingGrid (part cards) and Narrowing (rows). Not a component: the
+ * two of them draw the list; this asks, measures and moves.
+ *
+ * - What goes leaves first and fast: it shrinks to 94% and fades where it
+ *   stood (`--t-leave`).
+ * - What stays glides from its old place to its new one, in a wave down the
+ *   screen no longer than `--t-wave`.
+ * - What is new rises after them (`--t-rise-start`, `--t-rise-step` apart,
+ *   at most six steps).
+ *
+ * Only position, size and fade move. The list's height is not animated: it
+ * is the new list's at once, and only what is in it glides.
+ */
+
+/** Where an item stood, on the page, and a copy of it to leave with. */
+export type NarrowSpot = { x: number; y: number; w: number; h: number; copy?: HTMLElement };
+
+/** What a list's page asked for and when: the next list of the name moves from here. */
+const asked = new Map<string, { spots: Map<string, NarrowSpot>; at: number }>();
+/** A change that has not come in this long (a failed load) is let go. */
+const WAIT_MOST = 10_000;
+
+/** An item's name: its `data-key`, or else the path its first link goes to
+ *  (without its query, which can carry the filters that are changing). */
+export function itemKey(item: HTMLElement): string | null {
+  if (item.dataset.key) return item.dataset.key;
+  const link = item.matches("a[href]") ? item : item.querySelector("a[href]");
+  const href = link?.getAttribute("href");
+  return href ? href.replace(/[?#].*$/, "") : null;
+}
+
+/** Where each item stands on the page; with `copies`, a copy of each one in view. */
+export function measure(items: HTMLElement[], copies = false): Map<string, NarrowSpot> {
+  const spots = new Map<string, NarrowSpot>();
+  const fold = typeof window === "undefined" ? 0 : window.innerHeight;
+  for (const item of items) {
+    const key = itemKey(item);
+    if (!key || spots.has(key)) continue;
+    const box = item.getBoundingClientRect();
+    const spot: NarrowSpot = { x: box.left + window.scrollX, y: box.top + window.scrollY, w: box.width, h: box.height };
+    // Only what can be seen leaves: a copy of the rest would move unseen.
+    if (copies && box.bottom >= 0 && box.top <= fold) spot.copy = item.cloneNode(true) as HTMLElement;
+    spots.set(key, spot);
+  }
+  return spots;
+}
+
+/** Which items stay and by how far they move, which are new, which have gone. */
+export function planNarrow(before: Map<string, NarrowSpot>, after: Map<string, NarrowSpot>) {
+  const glide: Array<{ key: string; dx: number; dy: number }> = [];
+  const rise: string[] = [];
+  for (const [key, now] of after) {
+    const then = before.get(key);
+    if (!then) rise.push(key);
+    else if (Math.abs(then.x - now.x) > 1 || Math.abs(then.y - now.y) > 1) glide.push({ key, dx: then.x - now.x, dy: then.y - now.y });
+  }
+  const gone = [...before.keys()].filter((key) => !after.has(key));
+  return { glide, rise, gone };
+}
+
+function curve(name: string, fallback: string) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+}
+
+/**
+ * The new list came in: what went leaves from where it stood, what stayed
+ * glides, what is new rises. `ghostIn` is where the leaving copies are
+ * drawn (the list, so they keep its look); `rise` how far a new item comes.
+ */
+export function playNarrow(
+  items: HTMLElement[],
+  before: Map<string, NarrowSpot>,
+  { ghostIn, rise = distances.xlarge }: { ghostIn: HTMLElement; rise?: number }
+) {
+  const after = measure(items);
+  const { glide, rise: risen, gone } = planNarrow(before, after);
+  const byKey = new Map(items.map((item) => [itemKey(item), item]));
+  const settle = curve("--ease-settle", "ease-out");
+  const fade = curve("--ease-fade", "ease-out");
+
+  // What leaves goes first and fast.
+  for (const key of gone.slice(0, 12)) {
+    const spot = before.get(key)!;
+    const copy = spot.copy;
+    if (!copy) continue;
+    copy.classList.add("narrow__gone");
+    copy.setAttribute("aria-hidden", "true");
+    copy.setAttribute("inert", "");
+    copy.removeAttribute("id");
+    Object.assign(copy.style, { left: "0px", top: "0px", width: `${spot.w}px`, height: `${spot.h}px` });
+    ghostIn.append(copy);
+    const origin = copy.getBoundingClientRect();
+    copy.style.left = `${spot.x - (origin.left + window.scrollX)}px`;
+    copy.style.top = `${spot.y - (origin.top + window.scrollY)}px`;
+    const run = copy.animate?.([{ opacity: 1, scale: 1 }, { opacity: 0, scale: leaveScale }], {
+      duration: durations.leave * 1000,
+      easing: fade,
+      fill: "forwards",
+    });
+    if (run) run.onfinish = () => copy.remove();
+    else copy.remove();
+  }
+
+  // What stays glides, in a wave down the screen.
+  const waved = [...glide].sort((a, b) => after.get(a.key)!.y - after.get(b.key)!.y);
+  waved.forEach(({ key, dx, dy }, rank) => {
+    byKey.get(key)?.animate?.([{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }], {
+      duration: durations.settle * 1000,
+      delay: Math.min(durations.wave * 1000, rank * 14),
+      easing: settle,
+    });
+  });
+
+  // What arrives comes after what moves, a step apart, at most six steps.
+  risen.forEach((key, i) => {
+    byKey.get(key)?.animate?.([{ opacity: 0, translate: `0 ${rise}px` }, { opacity: 1, translate: "0 0" }], {
+      duration: durations.slide * 1000,
+      delay: (durations.riseStart + durations.riseStep * Math.min(i, arriveMost - 1)) * 1000,
+      easing: settle,
+      fill: "backwards",
+    });
+  });
+}
+
+/** The page asked for a list of this name: the spots to move from, if any, now taken. */
+export function takeAsked(keep: string): Map<string, NarrowSpot> | null {
+  const before = asked.get(keep);
+  if (!before) return null;
+  asked.delete(keep);
+  return Date.now() - before.at < WAIT_MOST ? before.spots : null;
+}
+
+/**
+ * Listens for the page asking for a narrower (or wider) list: a link or a
+ * GET form whose address `narrows`. Then it notes where the items stand
+ * (`snapshot`) and marks the list waiting (`wait(true)`), until the new list
+ * comes in or `WAIT_MOST` passes. A Back, a refresh or a link elsewhere asks
+ * nothing, so the list draws still.
+ *
+ * It listens in the capture phase: Next's links and forms call
+ * preventDefault in React's own listener, which runs before any listener on
+ * the document in the bubble phase.
+ */
+export function useNarrowAsk({
+  keep,
+  narrows,
+  snapshot,
+  wait,
+}: {
+  keep: string;
+  /** Whether a change to this address narrows the list. */
+  narrows: (to: URL) => boolean;
+  snapshot: () => Map<string, NarrowSpot> | null;
+  wait: (on: boolean) => void;
+}) {
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const ask = () => {
+      const spots = snapshot();
+      if (!spots) return;
+      asked.set(keep, { spots, at: Date.now() });
+      wait(true);
+      // A change that never comes (a failed load) leaves the list as it was.
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        asked.delete(keep);
+        wait(false);
+      }, WAIT_MOST);
+    };
+    const letGo = () => {
+      clearTimeout(timer);
+      asked.delete(keep);
+      wait(false);
+    };
+    // Where the page already is: nothing will be drawn again, so nothing dims.
+    const here = (to: URL) => to.pathname === window.location.pathname && to.search === window.location.search;
+    const onClick = (event: MouseEvent) => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = (event.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!link || (link.target && link.target !== "_self")) return;
+      const to = new URL(link.href, window.location.href);
+      if (to.origin === window.location.origin && !here(to) && narrows(to)) ask();
+    };
+    const onSubmit = (event: SubmitEvent) => {
+      const form = event.target as HTMLFormElement;
+      if (form.method.toLowerCase() !== "get") return;
+      // Where it goes: its address with its fields as the query, as a GET
+      // form sends them.
+      const to = new URL(form.action, window.location.href);
+      const fields = new FormData(form, event.submitter);
+      to.search = new URLSearchParams(
+        [...fields].flatMap(([name, value]) => (typeof value === "string" ? [[name, value]] : []))
+      ).toString();
+      if (to.origin === window.location.origin && !here(to) && narrows(to)) ask();
+    };
+    // After the page's own handlers: a form that refused to send (it marked a
+    // field invalid, as the price range does) brings nothing, so let go.
+    const onSent = (event: SubmitEvent) => {
+      const form = event.target as HTMLFormElement;
+      if (asked.has(keep) && form.matches(":invalid")) letGo();
+    };
+    document.addEventListener("click", onClick, true);
+    document.addEventListener("submit", onSubmit, true);
+    window.addEventListener("submit", onSent);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("click", onClick, true);
+      document.removeEventListener("submit", onSubmit, true);
+      window.removeEventListener("submit", onSent);
+    };
+    // The callbacks read refs; the listening follows the list's name.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [keep]);
+}
+
+/** The same page with other filters: the path is the same and the query is
+ *  different, other than its page number (a new page of the same list is not
+ *  a narrowing: it cuts). */
+export function sameListElsewhere(to: URL): boolean {
+  if (to.pathname !== window.location.pathname) return false;
+  const strip = (search: string) => {
+    const params = new URLSearchParams(search);
+    params.delete("page");
+    params.sort();
+    return params.toString();
+  };
+  return strip(to.search) !== strip(window.location.search);
+}

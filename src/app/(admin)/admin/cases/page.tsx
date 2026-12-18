@@ -1,5 +1,14 @@
 import { QueueRow, StatusChip } from "@/components/commerce";
-import { FilterGroup, FilterLink, PageHead, PageSub, RowList, RowMeta, Statement } from "@/components/ui";
+import {
+  FilterGroup,
+  FilterLink,
+  Narrowing,
+  PageHead,
+  PageSub,
+  RowList,
+  RowMeta,
+  Statement,
+} from "@/components/ui";
 import { requireAdminRead } from "@/lib/admin/guard";
 import { getCaseHeadline, listOpsCases, OPS_CASE_ROWS, type OpsCaseRow } from "@/lib/admin/queries";
 
@@ -134,34 +143,36 @@ export default async function AdminCasesPage({
           />
         )
       ) : (
-        <RowList>
-          {rows.map((row) => (
-            <QueueRow
-              key={row.id}
-              href={row.href}
-              title={row.subject}
-              who={[
-                row.kind === "dispute" ? "Dispute" : "Report",
-                row.summary.replaceAll("_", " "),
-                row.assignedName ? `claimed by ${row.assignedName}` : row.assignedTo ? "claimed" : "unclaimed",
-                ...(row.labels.length ? [row.labels.join(", ")] : []),
-              ].join(" · ")}
-              age={waited(row.openedAt)}
-              state={caseState(row)}
-              testId="case-row"
-              controls={
-                <CaseControls
-                  caseId={row.id}
-                  claimedByMe={row.assignedTo === ctx.userId}
-                  claimed={Boolean(row.assignedTo)}
-                  priority={row.priority}
-                  labels={row.labels}
-                  resolved={row.status === "resolved"}
-                />
-              }
-            />
-          ))}
-        </RowList>
+        <Narrowing keep="admin-cases">
+          <RowList>
+            {rows.map((row) => (
+              <QueueRow
+                key={row.id}
+                href={row.href}
+                title={row.subject}
+                who={[
+                  row.kind === "dispute" ? "Dispute" : "Report",
+                  row.summary.replaceAll("_", " "),
+                  row.assignedName ? `claimed by ${row.assignedName}` : row.assignedTo ? "claimed" : "unclaimed",
+                  ...(row.labels.length ? [row.labels.join(", ")] : []),
+                ].join(" · ")}
+                age={waited(row.openedAt)}
+                state={caseState(row)}
+                testId="case-row"
+                controls={
+                  <CaseControls
+                    caseId={row.id}
+                    claimedByMe={row.assignedTo === ctx.userId}
+                    claimed={Boolean(row.assignedTo)}
+                    priority={row.priority}
+                    labels={row.labels}
+                    resolved={row.status === "resolved"}
+                  />
+                }
+              />
+            ))}
+          </RowList>
+        </Narrowing>
       )}
       {rows.length >= OPS_CASE_ROWS && (
         <RowMeta as="p" className="mt-4">

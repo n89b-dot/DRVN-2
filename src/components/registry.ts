@@ -325,6 +325,19 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     a11y: "The old copy is hidden from screen readers, so the new words are heard once; inside a live region they are announced as they arrive.",
   },
   {
+    name: "Narrowing",
+    importPath: UI,
+    file: "src/components/ui/narrowing.tsx",
+    layer: "primitive",
+    category: "motion",
+    status: "active",
+    description:
+      "Narrow (DESIGN.md, Movement) for a list a row of filters narrows: while the page loads other filters the list dims; then rows that went leave first (94%, fading, 180ms), rows that stayed glide to their new places in a wave, and new rows rise 12px after them (24px with `cards`). A new page of the same list, a Back or a refresh is still.",
+    use: "Around the list-or-empty part of a page under its filters: Saved's parts (`cards`), My listings, Offers, Orders, Notifications, the staff queues. Rows need nothing of their own: each is known by its `data-key` or the path its first link goes to.",
+    avoid: "A list that is not narrowed by filters on the same page, a table (DataTable), or the Marketplace's results (PartGrid `narrows` does that). Never nest two.",
+    a11y: "Moves only what is drawn: what left is a copy hidden from screen readers and from the pointer, gone in 180ms. The dim is never the only sign: the filter's pill already says what was chosen.",
+  },
+  {
     name: "StatementBlock",
     importPath: UI,
     file: "src/components/ui/statement-block.tsx",

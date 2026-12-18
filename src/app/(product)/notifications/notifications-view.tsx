@@ -9,6 +9,7 @@ import {
   FilterGroup,
   FilterLink,
   Foot,
+  Narrowing,
   NoticeRow,
   PageFrame,
   Pagination,
@@ -135,35 +136,37 @@ export function NotificationsView({ show, page, days, failed, nothingEver, hasMo
               People
             </FilterLink>
           </FilterGroup>
-          {days.length ? (
-            days.map((day, d) => (
-              <section key={day.label} aria-labelledby={`notices-${day.label}`} className="grid">
-                <SectionLabel as="h2" id={`notices-${day.label}`}>
-                  {day.label}
-                </SectionLabel>
-                <ul>
-                  {day.rows.map(({ row, when }, r) => (
-                    <li key={row.id}>
-                      <NoticeRow
-                        // Opening goes through /notifications/open/[id], so
-                        // following a notice is also its read receipt.
-                        href={row.href ? `/notifications/open/${row.id}` : undefined}
-                        unread={!row.read_at}
-                        title={row.title}
-                        body={row.body}
-                        when={when}
-                        at={row.created_at}
-                        // The list ends without a line under its last row.
-                        last={d === days.length - 1 && r === day.rows.length - 1}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ))
-          ) : (
-            <FieldHint className="py-4">{show === "all" ? "Nothing on this page." : EMPTY[show]}</FieldHint>
-          )}
+          <Narrowing keep="notifications">
+            {days.length ? (
+              days.map((day, d) => (
+                <section key={day.label} aria-labelledby={`notices-${day.label}`} className="grid">
+                  <SectionLabel as="h2" id={`notices-${day.label}`}>
+                    {day.label}
+                  </SectionLabel>
+                  <ul>
+                    {day.rows.map(({ row, when }, r) => (
+                      <li key={row.id} data-key={row.id}>
+                        <NoticeRow
+                          // Opening goes through /notifications/open/[id], so
+                          // following a notice is also its read receipt.
+                          href={row.href ? `/notifications/open/${row.id}` : undefined}
+                          unread={!row.read_at}
+                          title={row.title}
+                          body={row.body}
+                          when={when}
+                          at={row.created_at}
+                          // The list ends without a line under its last row.
+                          last={d === days.length - 1 && r === day.rows.length - 1}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))
+            ) : (
+              <FieldHint className="py-4">{show === "all" ? "Nothing on this page." : EMPTY[show]}</FieldHint>
+            )}
+          </Narrowing>
           <Pagination
             page={page}
             hasMore={hasMore}

@@ -23,6 +23,7 @@ export { Ruler } from "./ruler";
 export { ColumnWall, placeColumns, planGlide } from "./column-wall";
 export { Statement, type StatementSize } from "./statement";
 export { Said } from "./said";
+export { Narrowing } from "./narrowing";
 export { StatementBlock } from "./statement-block";
 export { Wordmark } from "./wordmark";
 export type { ListingCardData, ListingCardSeller } from "./listing-card-data";

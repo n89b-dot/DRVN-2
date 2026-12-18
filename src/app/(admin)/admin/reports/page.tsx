@@ -1,6 +1,16 @@
 
 import { QueueRow, StatusChip } from "@/components/commerce";
-import { FilterGroup, FilterLink, PageHead, PageSub, RowList, RowMeta, SheetTabs, Statement } from "@/components/ui";
+import {
+  FilterGroup,
+  FilterLink,
+  Narrowing,
+  PageHead,
+  PageSub,
+  RowList,
+  RowMeta,
+  SheetTabs,
+  Statement,
+} from "@/components/ui";
 import { dateSaid } from "@/lib/format";
 import { adminUnhideCar } from "@/lib/admin/actions";
 import { getReports, REPORTS_PAGE_SIZE, type AdminReportRow } from "@/lib/admin/queries";
@@ -98,32 +108,34 @@ function ResolvedReportsPanel({
           Showing {page * REPORTS_PAGE_SIZE + 1}–{page * REPORTS_PAGE_SIZE + rows.length} of {total}
         </RowMeta>
       )}
-      <RowList className="mt-4">
-        {rows.map((r) => (
-          <QueueRow
-            key={r.id}
-            href={r.subjectHref}
-            title={`${r.subjectKind}: ${r.subjectLabel}`}
-            who={`${REASON_LABEL[r.reason]} · reported by ${r.reporter?.username ?? "deleted account"} · ${dateSaid(r.created_at)}${r.resolution_note ? ` · “${r.resolution_note}”` : ""}`}
-            quote={r.detail}
-            state={<StatusChip tone="quiet">{r.status.charAt(0).toUpperCase() + r.status.slice(1)}</StatusChip>}
-            testId="report-row"
-            controls={
-              r.subject_type === "car" && r.carHidden ? (
-                <ActionDialog
-                  action={adminUnhideCar}
-                  title="Lift the hold on this build"
-                  trigger="Lift hold"
-                  hidden={{ report_id: r.id, car_id: r.subject_id }}
-                  confirmNote="The owner can make the build public again; it stays private until they do. They're told the hold is lifted."
-                  fields={[{ kind: "reason" as const, name: "reason", label: "Reason — for the audit log" }]}
-                  submitLabel="Lift hold"
-                />
-              ) : undefined
-            }
-          />
-        ))}
-      </RowList>
+      <Narrowing keep="admin-reports">
+        <RowList className="mt-4">
+          {rows.map((r) => (
+            <QueueRow
+              key={r.id}
+              href={r.subjectHref}
+              title={`${r.subjectKind}: ${r.subjectLabel}`}
+              who={`${REASON_LABEL[r.reason]} · reported by ${r.reporter?.username ?? "deleted account"} · ${dateSaid(r.created_at)}${r.resolution_note ? ` · “${r.resolution_note}”` : ""}`}
+              quote={r.detail}
+              state={<StatusChip tone="quiet">{r.status.charAt(0).toUpperCase() + r.status.slice(1)}</StatusChip>}
+              testId="report-row"
+              controls={
+                r.subject_type === "car" && r.carHidden ? (
+                  <ActionDialog
+                    action={adminUnhideCar}
+                    title="Lift the hold on this build"
+                    trigger="Lift hold"
+                    hidden={{ report_id: r.id, car_id: r.subject_id }}
+                    confirmNote="The owner can make the build public again; it stays private until they do. They're told the hold is lifted."
+                    fields={[{ kind: "reason" as const, name: "reason", label: "Reason — for the audit log" }]}
+                    submitLabel="Lift hold"
+                  />
+                ) : undefined
+              }
+            />
+          ))}
+        </RowList>
+      </Narrowing>
       <Pager page={page} hasMore={hasMore} href={pagerHref} prevLabel="← Newer" nextLabel="Older →" />
     </>
   );
