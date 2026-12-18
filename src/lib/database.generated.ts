@@ -7639,6 +7639,7 @@ export type Database = {
           unread_count: number
         }[]
       }
+      listing_agent_snapshot: { Args: { p_listing: string }; Returns: Json }
       listing_commercial_snapshot: {
         Args: {
           p_listing_id: string
@@ -7647,7 +7648,6 @@ export type Database = {
         }
         Returns: Json
       }
-      listing_agent_snapshot: { Args: { p_listing: string }; Returns: Json }
       listing_edit_status: {
         Args: { p_listing: string; p_request: string }
         Returns: Json
