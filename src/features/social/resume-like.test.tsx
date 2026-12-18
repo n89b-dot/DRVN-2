@@ -133,3 +133,39 @@ describe("Like on a car (W-9, Tuner 6.2)", () => {
     expect(host.textContent).toContain("Couldn't like this car. Try again.");
   });
 });
+
+describe("review finding 21: a remove-only Save removes, and never saves", () => {
+  function drawRemoveOnly(resume = false) {
+    root.render(
+      <StrictMode>
+        <SaveButton targetType="listing" targetId="p1" path="/saved" resumeSave={resume} initialSaved isLoggedIn variant="icon" itemLabel="Akrapovič titanium exhaust" removeOnly />
+      </StrictMode>,
+    );
+  }
+
+  it("never saves on a return from signing in", async () => {
+    rememberAuthIntent("save", "/saved");
+    await act(async () => drawRemoveOnly(true));
+    expect(toggleSave).not.toHaveBeenCalled();
+    expect(pressed()).toBe("true");
+  });
+
+  it("removes the save, and is gone only once the removal is confirmed", async () => {
+    let confirm!: (value: { saved: boolean }) => void;
+    toggleSave.mockImplementationOnce(() => new Promise((resolve) => { confirm = resolve; }));
+    await act(async () => drawRemoveOnly());
+    await act(async () => host.querySelector("button")?.click());
+    expect(toggleSave).toHaveBeenCalledWith("listing", "p1", "/saved", false);
+    expect(host.querySelector("button")).not.toBeNull();
+    await act(async () => confirm({ saved: false }));
+    expect(host.querySelector("button")).toBeNull();
+  });
+
+  it("a failed removal keeps the button, to try again", async () => {
+    toggleSave.mockImplementationOnce(async () => ({ error: "Couldn't update that. Try again." }) as never);
+    await act(async () => drawRemoveOnly());
+    await act(async () => host.querySelector("button")?.click());
+    expect(host.querySelector("button")).not.toBeNull();
+    expect(host.textContent).toContain("Couldn't update that. Try again.");
+  });
+});

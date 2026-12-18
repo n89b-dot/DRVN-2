@@ -319,10 +319,11 @@ test.describe.serial("authenticated matrix @ 390x844", () => {
     // and it is hidden at this width.
     const needsYou = page.locator("main").getByText("Needs you", { exact: true }).first();
     await expect(needsYou).toBeVisible();
-    // The count in words, and the way in under it.
-    await expect(page.locator("main").getByText(/offers? waiting on you/i).first()).toBeVisible();
-    const offerRow = page.locator("main").getByRole("link", { name: /^Open Offers/ }).first();
+    // The count in words is itself the way in (review finding 20): the
+    // phrase links to Offers.
+    const offerRow = page.locator("main").getByRole("link", { name: /^\d+ offers? waiting on you$/i }).first();
     await expect(offerRow).toBeVisible();
+    await expect(offerRow).toHaveAttribute("href", "/offers");
     expect((await offerRow.boundingBox())!.y).toBeLessThan(VIEWPORTS.phone.height);
 
     // …the offers index flags the row…
