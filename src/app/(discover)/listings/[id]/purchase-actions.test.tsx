@@ -163,39 +163,41 @@ describe("DRVN Shipping takes no offers (round 9, 6)", () => {
 });
 
 describe("the phone bar waits until Buy now has gone up past the top (mockup comparison, part page)", () => {
-  type Seen = { isIntersecting: boolean; boundingClientRect: { top: number } };
-  let report: ((entries: Seen[]) => void) | null = null;
-  const real = globalThis.IntersectionObserver;
+  // Where the actions' bottom edge sits, as the page scrolls.
+  let bottom = 0;
+  const real = HTMLDivElement.prototype.getBoundingClientRect;
 
   beforeEach(() => {
-    report = null;
-    globalThis.IntersectionObserver = class {
-      constructor(callback: (entries: Seen[]) => void) {
-        report = callback;
-      }
-      observe() {}
-      disconnect() {}
-    } as unknown as typeof IntersectionObserver;
+    bottom = 0;
+    HTMLDivElement.prototype.getBoundingClientRect = function () {
+      return { top: bottom - 120, bottom, left: 0, right: 0, width: 0, height: 120, x: 0, y: bottom - 120, toJSON() {} } as DOMRect;
+    };
   });
   afterEach(() => {
-    globalThis.IntersectionObserver = real;
+    HTMLDivElement.prototype.getBoundingClientRect = real;
   });
 
   const tucked = () => buybar().getAttribute("data-hidden") === "true";
+  const scrollTo = (at: number) =>
+    act(() => {
+      bottom = at;
+      window.dispatchEvent(new Event("scroll"));
+    });
 
   it("is tucked while Buy now is still below the screen, and on it", () => {
+    bottom = 1020;
     render(null);
-    act(() => report?.([{ isIntersecting: false, boundingClientRect: { top: 900 } }]));
     expect(tucked()).toBe(true);
-    act(() => report?.([{ isIntersecting: true, boundingClientRect: { top: 400 } }]));
+    scrollTo(520);
     expect(tucked()).toBe(true);
   });
 
-  it("comes up once Buy now has scrolled off the top, and goes when it is back", () => {
+  it("comes up once Buy now has scrolled off the top, even in one jump from below, and goes when it is back", () => {
+    bottom = 1020;
     render(null);
-    act(() => report?.([{ isIntersecting: false, boundingClientRect: { top: -120 } }]));
+    scrollTo(-2400);
     expect(tucked()).toBe(false);
-    act(() => report?.([{ isIntersecting: true, boundingClientRect: { top: 200 } }]));
+    scrollTo(320);
     expect(tucked()).toBe(true);
   });
 

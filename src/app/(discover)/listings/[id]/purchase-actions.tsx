@@ -105,19 +105,23 @@ export function PurchaseActions({
   // past the top, so the same action never appears twice at once and the
   // bar never sits over the price before the buyer has reached it. Below
   // the screen (a phone's first view, under the photo) counts as not yet
-  // reached. Starts hidden.
+  // reached. Starts hidden. Read on every scroll, not by an
+  // IntersectionObserver: a jump from below the screen to above it (the End
+  // key, a long fling) never crosses the screen, so an observer never hears it.
   const actionsRef = useRef<HTMLDivElement>(null);
   const [actionsInView, setActionsInView] = useState(true);
 
   useEffect(() => {
     const node = actionsRef.current;
-    if (!node || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setActionsInView(entry.isIntersecting || entry.boundingClientRect.top > 0),
-      { rootMargin: "0px 0px -56px 0px" }
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
+    if (!node) return;
+    const check = () => setActionsInView(node.getBoundingClientRect().bottom > 0);
+    check();
+    window.addEventListener("scroll", check, { passive: true });
+    window.addEventListener("resize", check);
+    return () => {
+      window.removeEventListener("scroll", check);
+      window.removeEventListener("resize", check);
+    };
   }, []);
 
   // Strip `?action=` once so a refresh (or a shared link) doesn't reopen the
