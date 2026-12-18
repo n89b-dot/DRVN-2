@@ -6,7 +6,9 @@
        chip row) can cancel exactly this gutter rather than guessing at 20px
        and overflowing the page at 320px. */
     --gutter: clamp(16px, 4vw, 40px);
-    max-width: var(--maxw);
+    /* The content is at most 1240 wide (DESIGN.md, "Layout"): the gutters
+       are outside it, not taken from it. */
+    max-width: calc(var(--maxw) + 2 * var(--gutter));
     margin: 0 auto;
     padding: 0 var(--gutter);
   }

@@ -23,7 +23,7 @@ type Common = {
 };
 
 /** A price, in cents, as stored. */
-type Money = Common & { cents: number | null | undefined; value?: never; digits?: never; prefix?: never };
+type Money = Common & { cents: number | null | undefined; value?: never; digits?: never; prefix?: never; suffix?: never };
 
 /** A whole figure that is not money: "2" days, "30" days. */
 type Whole = Common & {
@@ -32,6 +32,8 @@ type Whole = Common & {
   digits?: number;
   /** A mark before the figure. */
   prefix?: string;
+  /** A mark after the figure, in the second tone: "%" for a percentage. */
+  suffix?: string;
   cents?: never;
 };
 
@@ -62,12 +64,12 @@ export function readoutText(props: ReadoutProps): { text: string; lead: number }
     }).format(exact / 100);
     return { text, lead: 0 };
   }
-  const { value, digits = 1, prefix = "" } = props as Whole;
+  const { value, digits = 1, prefix = "", suffix = "" } = props as Whole;
   if (value == null || !Number.isSafeInteger(value)) return null;
   const whole = value + 0;
   const size = String(Math.abs(whole)).length;
   return {
-    text: `${whole < 0 ? "-" : ""}${prefix}${Math.abs(whole).toLocaleString("en-US")}`,
+    text: `${whole < 0 ? "-" : ""}${prefix}${Math.abs(whole).toLocaleString("en-US")}${suffix}`,
     lead: Math.max(0, Math.floor(digits) - size),
   };
 }
@@ -97,7 +99,9 @@ export function Readout(props: ReadoutProps) {
 
   const first = text.search(/\d/);
   const marks = text.slice(0, first);
-  const number = text.slice(first);
+  // A mark after the figure ("%") is drawn in the second tone, as one before it is.
+  const trail = "suffix" in props && props.suffix ? props.suffix : "";
+  const number = text.slice(first, text.length - trail.length);
   const point = number.indexOf(".");
   const intPart = point < 0 ? number : number.slice(0, point);
   const intDigits = intPart.replace(/\D/g, "").length + lead;
@@ -151,6 +155,7 @@ export function Readout(props: ReadoutProps) {
             </span>
           ),
         )}
+        {trail ? <span className="readout__mark">{trail}</span> : null}
       </span>
     </span>
   );

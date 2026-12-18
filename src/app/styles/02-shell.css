@@ -427,7 +427,8 @@
   }
   .topbar[data-signed-in="false"] .topbar__in {
     height: 56px;
-    max-width: calc(var(--maxw) - 40px);
+    /* 20px past the content on each side, as drawn. */
+    max-width: calc(var(--maxw) + 40px);
     padding: 0 8px 0 20px;
     border-radius: var(--radius-pill);
     background: var(--raised);
