@@ -876,16 +876,23 @@ export async function checkoutCart(
               .digest("hex") !== attempt.idempotency_key;
         cartIds = await getCartIds();
         const requested = new Set(listingIds);
-        const cartChanged =
-          !resumingByOrder &&
-          cartIds.length > 0 &&
-          (cartIds.length !== requested.size || cartIds.some((id) => !requested.has(id)));
+        // Walk-through issue 2: parts added beside this live checkout are a
+        // checkout of their own. They are bought on their own, and this one
+        // is left exactly as it is, finished from the cart. (Removing one of
+        // its parts from the cart releases it there.)
+        const ownHeld = resumingByOrder ? new Set<string>() : await ownHeldListingIds(admin, user.id);
+        const newParts = resumingByOrder
+          ? []
+          : cartIds.filter((id) => !requested.has(id) && !ownHeld.has(id));
 
-        if (quoteSelectionChanged || detailsChanged || cartChanged) {
-          // "Edit address", another service or a changed cart: a changed
-          // checkout can never be attached to the existing payment, so the
-          // buyer's own hold is released (payment cancelled first) and the
-          // checkout restarts with what they asked for now.
+        if (newParts.length) {
+          cartIds = newParts;
+          startNewAttempt();
+        } else if (quoteSelectionChanged || detailsChanged) {
+          // "Edit address" or another service: a changed checkout can never
+          // be attached to the existing payment, so the buyer's own hold is
+          // released (payment cancelled first) and the checkout restarts
+          // with what they asked for now.
           const release = await releaseCartCheckout(admin, {
             buyerId: user.id,
             idempotencyKey: attempt.idempotency_key,
@@ -926,7 +933,20 @@ export async function checkoutCart(
   const requestHeaders = await headers();
   const subject = abuseIdentity(requestHeaders, user?.id);
   if (!(await allowAction(RATE_LIMITS.checkout, subject))) return { error: rateLimitMessage(RATE_LIMITS.checkout) };
-  const ids = replay?.listingIds ?? restartBasket ?? cartIds ?? await getCartIds();
+  let ids = replay?.listingIds ?? restartBasket ?? cartIds ?? await getCartIds();
+  if (user && !replay && !restartBasket && ids.length) {
+    // Walk-through issue 2: a part the buyer's own live checkout holds is
+    // finished there, never reserved again by this one.
+    const held = await ownHeldListingIds(createAdminClient(), user.id, ids);
+    if (held.size) {
+      const fresh = ids.filter((id) => !held.has(id));
+      if (!fresh.length) {
+        const href = await ownHeldCheckoutHref(user.id, ids);
+        if (href) redirect(href);
+      }
+      ids = fresh;
+    }
+  }
   if (!ids.length) {
     // Back from the payment step, or "Finish checkout" on another device,
     // lands on an empty cart: carry on with the buyer's own held checkout

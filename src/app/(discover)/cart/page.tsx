@@ -60,9 +60,11 @@ type InvalidLine = {
   title: string;
   reason: string;
   tone?: StatusTone;
-  /** OS-W17: the buyer's own unfinished checkout holds it — where to finish. */
-  finishHref?: string;
 };
+
+/** OS-W17: a part the buyer's own unfinished checkout holds, and where that
+ *  checkout is finished. */
+type HeldLine = { id: string; title: string; finishHref: string };
 
 export default async function CartPage({
   searchParams,
@@ -110,6 +112,7 @@ export default async function CartPage({
   // every id is accounted for as either buyable, invalid-with-a-reason, or
   // (below) hard-deleted and no longer in the table at all.
   const invalid: InvalidLine[] = [];
+  const held: HeldLine[] = [];
   const activeIds = new Set<string>();
   // Walk-through issue 1: a live part whose seller can't be paid yet can't
   // be bought, so it says so here rather than at the checkout form.
@@ -125,13 +128,7 @@ export default async function CartPage({
     // Checked first: a guest can't read a reserved listing at all, so their
     // own held part would otherwise read as deleted.
     if (heldFor && (!listing || listing.status === "reserved")) {
-      invalid.push({
-        id,
-        title: listing?.title ?? "A part in your checkout",
-        reason: "Your checkout is holding this — finish paying to keep it",
-        tone: "warn",
-        finishHref: heldFor,
-      });
+      held.push({ id, title: listing?.title ?? "A part in your checkout", finishHref: heldFor });
       continue;
     }
     if (!listing) {
@@ -159,10 +156,9 @@ export default async function CartPage({
   }
 
   const active = (listings ?? []).filter((l) => activeIds.has(l.id));
-  // Where the summary's one "Finish checkout" goes: a held cart checkout
-  // (accepted offers finish on their own order page).
-  const finishCartHref =
-    invalid.find((line) => line.finishHref?.startsWith("/checkout"))?.finishHref ?? null;
+  // With nothing new to buy, where the summary's one "Finish checkout" goes:
+  // a held cart checkout. Each held line also has its own.
+  const finishCartHref = held[0]?.finishHref ?? null;
 
   // Sellers are separate orders, so show the split *before* paying rather than
   // surprising the buyer with N orders afterwards.
@@ -197,7 +193,7 @@ export default async function CartPage({
 
   // Lines that can't be bought keep their photo too (faded), so a sold
   // part is still recognisable at a glance.
-  const listingIds = [...active.map((l) => l.id), ...invalid.filter((l) => byId.has(l.id)).map((l) => l.id)];
+  const listingIds = [...active.map((l) => l.id), ...[...held, ...invalid].filter((l) => byId.has(l.id)).map((l) => l.id)];
   const { data: images } = listingIds.length
     ? await supabase
         .from("listing_images")
@@ -313,6 +309,38 @@ export default async function CartPage({
           }
         >
           <Deck className="max-lg:pb-0">
+          {/* Walk-through issue 2: a checkout the buyer started is its own
+              thing, not part of this cart. Each held part is finished in its
+              own checkout or let go; the cart's button checks out only the
+              parts below. */}
+          {held.length > 0 && (
+            <Block reveal>
+              <TileHead label="In your checkout" />
+              <RowList>
+                {held.map((line) => (
+                  <ObjectRow
+                    key={line.id}
+                    className="cartline"
+                    media={{ src: cover.get(line.id) ?? undefined, alt: line.title }}
+                  >
+                    <span className="min-w-0">
+                      <RowTitle as="span" className="cartline__name">{line.title}</RowTitle>
+                      <span className="block">
+                        <StatusChip tone="warn">Your checkout is holding this</StatusChip>
+                      </span>
+                      <span className="cartline__remove">
+                        <ButtonLink href={line.finishHref}>Finish checkout</ButtonLink>
+                        {/* Lets the whole checkout go (its payment cancelled
+                            first), so its parts are back on sale. */}
+                        <CartRemoveButton listingId={line.id} label="Let it go" pendingLabel="Letting it go…" />
+                      </span>
+                    </span>
+                  </ObjectRow>
+                ))}
+              </RowList>
+            </Block>
+          )}
+
           {invalid.length > 0 && (
             <Block reveal>
               <TileHead label={<>{invalid.length} part{invalid.length === 1 ? "" : "s"} can&apos;t be bought right now</>} />
@@ -332,12 +360,6 @@ export default async function CartPage({
                         <StatusChip tone={line.tone ?? "quiet"}>{line.reason}</StatusChip>
                       </span>
                       <span className="cartline__remove">
-                        {/* OS-W17: a held part keeps Remove. Removing it
-                            releases the buyer's own checkout, so the rest of
-                            the basket checks out again without it. */}
-                        {line.finishHref && (
-                          <ButtonLink href={line.finishHref}>Finish checkout</ButtonLink>
-                        )}
                         <CartRemoveButton listingId={line.id} />
                       </span>
                     </span>
@@ -358,7 +380,7 @@ export default async function CartPage({
           )}
 
           {/* This plate deliberately has no dashed mark. */}
-          {active.length === 0 && invalid.length > 0 && !invalid.some((line) => line.finishHref) && (
+          {active.length === 0 && invalid.length > 0 && held.length === 0 && (
             <EmptyState
               reveal
               title="Nothing left to buy"

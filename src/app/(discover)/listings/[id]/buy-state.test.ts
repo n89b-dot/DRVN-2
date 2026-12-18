@@ -39,6 +39,8 @@ describe("what the part page says about buying it", () => {
     const state = partBuyState({ status: "reserved", isOwn: false, sellerCanTakePayment: true });
     expect(state.badge).toBe("Reserved");
     expect(state.note).toContain("Someone is buying this right now");
+    // Walk-through issue 2: reserved, with no promised minute.
+    expect(state.note).not.toMatch(/minute|\d/);
     expect(state.finishHref).toBeUndefined();
   });
 

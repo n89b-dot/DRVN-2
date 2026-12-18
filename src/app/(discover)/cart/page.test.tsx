@@ -39,7 +39,9 @@ vi.mock("@/lib/checkout-data", () => ({ loadOwnCheckoutHolds: mocks.holds }));
 vi.mock("@/lib/payments/provider", () => ({ paymentsAreLive: () => false }));
 vi.mock("@/lib/payments/connect", () => ({ sellersNotTakingPayment: mocks.unpaid }));
 vi.mock("@/lib/monitoring", () => ({ reportError: vi.fn() }));
-vi.mock("@/features/commerce/cart-remove-button", () => ({ CartRemoveButton: () => <button>Remove</button> }));
+vi.mock("@/features/commerce/cart-remove-button", () => ({
+  CartRemoveButton: ({ label }: { label?: string }) => <button>{label ?? "Remove"}</button>,
+}));
 vi.mock("@/components/livesheet", () => ({
   Rv: ({ children, className }: { children: ReactNode; className?: string }) => <div className={className}>{children}</div>,
 }));
@@ -92,14 +94,14 @@ it("N85: the buyer's own held part says their checkout holds it, with the way to
   expect(html).toContain("Finish checkout");
 });
 
-it("Edit cart: a held part keeps Remove beside Finish checkout, so the basket can change", async () => {
+it("Edit cart: a held part has Let it go beside Finish checkout, so the basket can change", async () => {
   mocks.listings.mockReturnValue({ data: [listing("reserved")], error: null });
   mocks.holds.mockResolvedValue(new Map([["listing-1", "/checkout?order=11111111-1111-4111-8111-111111111111"]]));
 
   const html = await render();
 
   expect(html).toContain("Finish checkout");
-  expect(html).toContain("<button>Remove</button>");
+  expect(html).toContain("<button>Let it go</button>");
   // The summary's Finish checkout resumes the same held checkout by order.
   expect(html.match(/href="\/checkout\?order=11111111-1111-4111-8111-111111111111"/g)?.length).toBe(2);
 });
@@ -179,4 +181,44 @@ it("an accepted offer's held order isn't added to the cart", async () => {
   mocks.holds.mockResolvedValue(new Map([["listing-1", "/orders/11111111-1111-4111-8111-111111111111/checkout"]]));
   const html = await render();
   expect(html).toContain("Your cart is empty");
+});
+
+const ORDER_A = "11111111-1111-4111-8111-111111111111";
+const ORDER_B = "22222222-2222-4222-8222-222222222222";
+
+it("walk-through issue 2: held parts and new parts are two things: the checkout to finish, and the cart to check out", async () => {
+  mocks.cartIds.mockResolvedValue(["listing-1", "listing-2"]);
+  mocks.listings.mockReturnValue({
+    data: [listing("reserved"), { ...listing("active"), id: "listing-2", title: "Turbo manifold" }],
+    error: null,
+  });
+  mocks.holds.mockResolvedValue(new Map([["listing-1", `/checkout?order=${ORDER_A}`]]));
+
+  const html = await render();
+
+  expect(html).toContain("In your checkout");
+  expect(html).not.toContain("can&#x27;t be bought right now");
+  expect(html).toContain("Cart · 1 part");
+  // The cart's own button checks out the new part; the held one is finished on its own.
+  expect(html).toContain('href="/checkout"');
+  expect(html.match(new RegExp(`href="/checkout\\?order=${ORDER_A}"`, "g"))?.length).toBe(1);
+  expect(html.indexOf("In your checkout")).toBeLessThan(html.indexOf("Turbo manifold"));
+});
+
+it("walk-through issue 2: each live checkout is listed with its own Finish checkout, so none is hidden", async () => {
+  mocks.cartIds.mockResolvedValue([]);
+  mocks.listings.mockReturnValue({
+    data: [listing("reserved"), { ...listing("reserved"), id: "listing-2", title: "Turbo manifold" }],
+    error: null,
+  });
+  mocks.holds.mockResolvedValue(new Map([
+    ["listing-1", `/checkout?order=${ORDER_A}`],
+    ["listing-2", `/checkout?order=${ORDER_B}`],
+  ]));
+
+  const html = await render();
+
+  expect(html).toContain(`href="/checkout?order=${ORDER_A}"`);
+  expect(html).toContain(`href="/checkout?order=${ORDER_B}"`);
+  expect(html.match(/<button>Let it go<\/button>/g)?.length).toBe(2);
 });

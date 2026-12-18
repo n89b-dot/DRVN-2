@@ -19,7 +19,7 @@ it("buy now does not redirect after a failed cookie write", async () => { mocks.
 it("buy now redirects after a successful cart write", async () => { await expect(buyNow(form())).rejects.toThrow("redirect"); expect(mocks.set).toHaveBeenCalledWith(["part"]); expect(mocks.redirect).toHaveBeenCalledWith("/cart?buynow=1"); });
 it("removal is retryable after cookie failure", async () => { mocks.remove.mockRejectedValueOnce(new Error("cookie failure")); expect((await removeFromCart(form())).error).toBeTruthy(); expect((await removeFromCart(form())).ok).toBeTruthy(); expect(mocks.remove).toHaveBeenCalledTimes(2); });
 
-// OS-W17 ("Edit cart"): a held part keeps Remove, and removing it releases the
+// OS-W17 ("Edit cart"): a held part has Let it go, which releases the
 // buyer's own checkout so the changed basket can check out again at once.
 it("Edit cart: removing a part the buyer's checkout holds releases that checkout, then drops the line", async () => {
   mocks.release.mockResolvedValue({ outcome: "released" });
@@ -27,7 +27,7 @@ it("Edit cart: removing a part the buyer's checkout holds releases that checkout
   expect(mocks.release).toHaveBeenCalledWith(expect.anything(), { listingId: "part", buyerId: "buyer" });
   expect(mocks.release.mock.invocationCallOrder[0]).toBeLessThan(mocks.remove.mock.invocationCallOrder[0]);
   expect(mocks.remove).toHaveBeenCalledWith(["part"]);
-  expect(result.ok).toContain("checkout was released");
+  expect(result.ok).toContain("Let go.");
 });
 it("Edit cart: a guest's held part is released through this browser's signed receipt", async () => {
   mocks.user.mockReturnValue(null);
@@ -63,4 +63,27 @@ it("buy now refuses it too, without opening the cart", async () => {
   mocks.unpaid.mockResolvedValue(new Set(["seller"]));
   expect((await buyNow(form())).error).toContain("can't be bought yet");
   expect(mocks.redirect).not.toHaveBeenCalled();
+});
+
+// Walk-through issue 2: "Let it go" is the holder's alone. Who holds the
+// part is checked on the server, by the account or this browser's own signed
+// receipt; anyone else gets exactly the answer for a part never held, so it
+// says nothing about whether the order exists.
+it("walk-through issue 2: another visitor's Let it go releases nothing and reads like any removal", async () => {
+  mocks.user.mockReturnValue(null);
+  mocks.guestOrders.mockResolvedValue([]);
+  const stranger = await removeFromCart(form());
+  expect(mocks.release).toHaveBeenCalledWith(expect.anything(), { listingId: "part", guestOrderIds: [] });
+
+  mocks.user.mockReturnValue({ id: "someone-else" });
+  const member = await removeFromCart(form());
+  expect(mocks.release).toHaveBeenLastCalledWith(expect.anything(), { listingId: "part", buyerId: "someone-else" });
+
+  expect(stranger).toEqual({ ok: "Removed from cart." });
+  expect(member).toEqual({ ok: "Removed from cart." });
+});
+
+it("walk-through issue 2: letting a checkout go says so plainly", async () => {
+  mocks.release.mockResolvedValue({ outcome: "released" });
+  expect((await removeFromCart(form())).ok).toBe("Let go. Nothing was charged, and the parts in that checkout are back on sale.");
 });

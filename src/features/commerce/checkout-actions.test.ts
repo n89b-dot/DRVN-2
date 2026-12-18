@@ -380,18 +380,38 @@ it("N86: a different shipping service releases and restarts rather than refusing
   expect(result.payment).toBeDefined();
 });
 
-it("N86: a changed cart releases the old basket and reserves the new one", async () => {
+// Walk-through issue 2: a cart with new parts beside a live checkout is two
+// things. Continue checks out the new parts on their own; the held checkout
+// is left exactly as it is (finished from the cart), and its parts are never
+// reserved again.
+it("walk-through issue 2: new parts beside the buyer's held checkout check out on their own, leaving the hold alone", async () => {
   const { form, attempt } = durableCartAttempt();
   mocks.attemptRead.mockResolvedValue({ data: attempt, error: null });
-  mocks.replayOrdersRead.mockResolvedValue({ data: [{ id: "order-1", status: "pending" }], error: null });
+  mocks.replayOrdersRead.mockResolvedValue({
+    data: [{ id: "order-1", status: "pending", order_items: [{ listing_id: "listing-1" }] }],
+    error: null,
+  });
   mocks.cartIds.mockResolvedValue(["listing-1", "listing-2"]);
 
   await checkoutCart({}, form);
 
-  expect(mocks.release).toHaveBeenCalledTimes(1);
-  expect(mocks.purchaseBegin).toHaveBeenCalledWith(expect.objectContaining({
-    p_listing_ids: ["listing-1", "listing-2"],
-  }));
+  expect(mocks.release).not.toHaveBeenCalled();
+  const begun = mocks.purchaseBegin.mock.calls[0][0] as Record<string, unknown>;
+  expect(begun.p_listing_ids).toEqual(["listing-2"]);
+  expect(begun.p_idempotency_key).not.toBe(attempt.idempotency_key);
+});
+
+it("walk-through issue 2: a part the buyer's own checkout holds is never reserved again by a cart checkout", async () => {
+  mocks.cartIds.mockResolvedValue(["listing-1", "listing-2"]);
+  mocks.replayOrdersRead.mockResolvedValue({
+    data: [{ id: "order-9", status: "pending", order_items: [{ listing_id: "listing-1" }] }],
+    error: null,
+  });
+
+  await checkoutCart({}, cartCheckoutForm());
+
+  expect(mocks.release).not.toHaveBeenCalled();
+  expect(mocks.purchaseBegin).toHaveBeenCalledWith(expect.objectContaining({ p_listing_ids: ["listing-2"] }));
 });
 
 it("N86: keeps the hold and starts nothing when the earlier payment can't be resolved", async () => {

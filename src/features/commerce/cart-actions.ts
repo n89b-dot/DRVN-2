@@ -91,7 +91,7 @@ export async function removeFromCart(formData: FormData): Promise<CommerceState>
     revalidatePath("/checkout");
     revalidatePath("/marketplace");
     revalidatePath(`/listings/${id}`);
-    return { ok: "Removed. Your checkout was released, so check out again with what's left." };
+    return { ok: "Let go. Nothing was charged, and the parts in that checkout are back on sale." };
   }
   return { ok: "Removed from cart." };
 }
