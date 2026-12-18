@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 
 import { cx } from "@/lib/format";
+import { durations } from "@/lib/motion";
 
 /**
  * RollingFigure — DESIGN.md, Movement, Roll: a count as a word in a
@@ -43,7 +44,16 @@ export function RollingFigure({
   const was = rolledFrom(from, digits.length);
   // Rolls once, as it is drawn; plain text once the first digit (the last
   // to turn, units first) has arrived.
-  const [rolling, setRolling] = useState(() => was !== null && was !== digits);
+  // Only digits roll: a figure written with none (or none of 0 to 9) is still.
+  const [rolling, setRolling] = useState(() => digits.length > 0 && was !== null && was !== digits);
+  // However the roll ends, it ends: if its last digit's end never comes (an
+  // animation cancelled, a tab put away), it is plain text a moment after.
+  useEffect(() => {
+    if (!rolling) return;
+    const longest = (durations.roll + durations.rollStep * digits.length) * 1000;
+    const stop = setTimeout(() => setRolling(false), longest + 250);
+    return () => clearTimeout(stop);
+  }, [rolling, digits.length]);
   // Each character, and for a digit which of the figure's digits it is.
   const chars = said.split("").map((char, index) => ({ char, index, at: /\d/.test(char) ? said.slice(0, index).replace(/\D/g, "").length : -1 }));
   return (
@@ -81,6 +91,6 @@ export function RollingFigure({
  *  a shorter figure is padded with zeros, a longer one keeps its last
  *  digits (12 to 4 rolls the units, from 2). Null when it does not roll. */
 export function rolledFrom(from: number | null | undefined, length: number): string | null {
-  if (from === null || from === undefined || !Number.isFinite(from)) return null;
+  if (from === null || from === undefined || !Number.isFinite(from) || length < 1) return null;
   return String(Math.max(0, Math.round(from))).padStart(length, "0").slice(-length);
 }

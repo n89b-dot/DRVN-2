@@ -173,6 +173,9 @@ export function WallProvider({
   const go = useCallback(
     (next: WallState) => {
       const href = wallHref(next);
+      // The choice already wanted (the chosen car or part type pressed
+      // again): nothing to ask, so nothing moves, as the drawing returns.
+      if (href === wallHref(wanted)) return;
       // The wall showing writes its place down first: going back to the top
       // below must not become where Back returns to.
       for (const hold of holds.current) hold();
