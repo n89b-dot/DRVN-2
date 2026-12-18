@@ -264,34 +264,35 @@ describe("Home: the sentence says what is showing (H-17)", () => {
     expect(said(wallSentence({ ...base, state: ALL_PARTS, hasCars: false }))).toBe("[Parts for sale], newest first");
   });
 
-  it("one car gives its count, 99+ past the cap, and never says the parts fit", () => {
+  it("one car gives its count, 99+ past the cap, and never says the parts fit; only what is chosen is black", () => {
     const car = { ...base, state: state({ whose: "car:m3" }), car: "2003 BMW M3" };
-    expect(said(wallSentence({ ...car, count: 4 }))).toBe("[4 parts] for your [2003 BMW M3]");
-    expect(said(wallSentence({ ...car, count: 1 }))).toBe("[1 part] for your [2003 BMW M3]");
-    expect(said(wallSentence({ ...car, count: 100 }))).toBe("[99+ parts] for your [2003 BMW M3]");
-    expect(said(wallSentence({ ...car, count: 4, categoryLabel: "Engine" }))).toBe("[4 Engine parts] for your [2003 BMW M3]");
-    expect(said(wallSentence({ ...car, count: 2, categoryLabel: "Engine", subLabel: "Turbo" }))).toBe("[2 parts] in [Turbo] for your [2003 BMW M3]");
-    expect(said(wallSentence({ ...car, count: null }))).toBe("[Parts] for your [2003 BMW M3]");
+    expect(said(wallSentence({ ...car, count: 4 }))).toBe("[4] parts for your [2003 BMW M3]");
+    expect(said(wallSentence({ ...car, count: 1 }))).toBe("[1] part for your [2003 BMW M3]");
+    expect(said(wallSentence({ ...car, count: 100 }))).toBe("[99+] parts for your [2003 BMW M3]");
+    expect(said(wallSentence({ ...car, count: 4, categoryLabel: "Engine" }))).toBe("[4] [Engine] parts for your [2003 BMW M3]");
+    expect(said(wallSentence({ ...car, count: 2, categoryLabel: "Engine", subLabel: "Turbo" }))).toBe("[2] parts in [Turbo] for your [2003 BMW M3]");
+    expect(said(wallSentence({ ...car, count: null }))).toBe("Parts for your [2003 BMW M3]");
+    expect(said(wallSentence({ ...car, count: null, categoryLabel: "Engine" }))).toBe("[Engine] parts for your [2003 BMW M3]");
     for (const count of [0, 1, 4, 100]) expect(said(wallSentence({ ...car, count }))).not.toMatch(/fit/i);
   });
 
   it("a kind, and sellers you follow, without a figure", () => {
-    expect(said(wallSentence({ ...base, state: state({ cat: "engine" }), categoryLabel: "Engine" }))).toBe("[Engine parts] for sale");
-    expect(said(wallSentence({ ...base, state: state({ cat: "engine", sub: "turbo" }), categoryLabel: "Engine", subLabel: "Turbo" }))).toBe("[Parts] in [Turbo] for sale");
-    expect(said(wallSentence({ ...base, state: state({ whose: "following" }) }))).toBe("[Parts] from [sellers you follow]");
+    expect(said(wallSentence({ ...base, state: state({ cat: "engine" }), categoryLabel: "Engine" }))).toBe("[Engine] parts for sale");
+    expect(said(wallSentence({ ...base, state: state({ cat: "engine", sub: "turbo" }), categoryLabel: "Engine", subLabel: "Turbo" }))).toBe("Parts in [Turbo] for sale");
+    expect(said(wallSentence({ ...base, state: state({ whose: "following" }) }))).toBe("Parts from [sellers you follow]");
   });
 
   it("with nothing to show, it says so for what is chosen", () => {
     expect(said(wallSentence({ ...base, state: ALL_PARTS, empty: true }))).toBe("[Nothing is for sale ][right now]");
     expect(said(wallSentence({ ...base, state: state({ whose: "car:m3", cat: "exhaust" }), car: "2003 BMW M3", categoryLabel: "Exhaust", empty: true }))).toBe(
-      "[No Exhaust parts] for your [2003 BMW M3]"
+      "No [Exhaust] parts for your [2003 BMW M3]"
     );
-    expect(said(wallSentence({ ...base, state: state({ whose: "car:m3" }), car: "2003 BMW M3", empty: true }))).toBe("[No parts] for your [2003 BMW M3]");
+    expect(said(wallSentence({ ...base, state: state({ whose: "car:m3" }), car: "2003 BMW M3", empty: true }))).toBe("No parts for your [2003 BMW M3]");
     expect(
       said(wallSentence({ ...base, state: state({ whose: "car:m3", cat: "engine", sub: "turbo" }), car: "2003 BMW M3", categoryLabel: "Engine", subLabel: "Turbo", empty: true }))
-    ).toBe("[No parts] in [Turbo] for your [2003 BMW M3]");
-    expect(said(wallSentence({ ...base, state: state({ whose: "following" }), empty: true }))).toBe("[No parts] from [sellers you follow]");
-    expect(said(wallSentence({ ...base, state: state({ cat: "engine" }), categoryLabel: "Engine", empty: true }))).toBe("[No Engine parts] for sale right now");
+    ).toBe("No parts in [Turbo] for your [2003 BMW M3]");
+    expect(said(wallSentence({ ...base, state: state({ whose: "following" }), empty: true }))).toBe("No parts from [sellers you follow]");
+    expect(said(wallSentence({ ...base, state: state({ cat: "engine" }), categoryLabel: "Engine", empty: true }))).toBe("No [Engine] parts for sale right now");
   });
 });
 
@@ -304,15 +305,15 @@ describe("Home: the sentence is two lines, whose on the second (round 9)", () =>
     expect(lines(wallSentence({ ...base, state: ALL_PARTS }))).toEqual(["[Parts for sale, ]", "yours first"]);
     expect(lines(wallSentence({ ...base, state: ALL_PARTS, hasCars: false }))).toEqual(["[Parts for sale],", "newest first"]);
     // The car's name alone on the second line (round 9).
-    expect(lines(wallSentence({ ...car, count: 9 }))).toEqual(["[9 parts] for your ", "[2013 Hyundai Genesis Coupe]"]);
-    expect(lines(wallSentence({ ...car, count: 100, categoryLabel: "Performance" }))).toEqual(["[99+ Performance parts] for your ", "[2013 Hyundai Genesis Coupe]"]);
-    expect(lines(wallSentence({ ...car, count: 2, categoryLabel: "Engine", subLabel: "Turbo" }))).toEqual(["[2 parts] in [Turbo] for your ", "[2013 Hyundai Genesis Coupe]"]);
-    expect(lines(wallSentence({ ...car, count: 0, categoryLabel: "Performance", empty: true }))).toEqual(["[No Performance parts] for your ", "[2013 Hyundai Genesis Coupe]"]);
-    expect(lines(wallSentence({ ...base, state: state({ cat: "engine" }), categoryLabel: "Engine" }))).toEqual(["[Engine parts]", " for sale"]);
-    expect(lines(wallSentence({ ...base, state: state({ cat: "engine", sub: "turbo" }), categoryLabel: "Engine", subLabel: "Turbo" }))).toEqual(["[Parts] in [Turbo]", " for sale"]);
-    expect(lines(wallSentence({ ...base, state: state({ whose: "following" }) }))).toEqual(["[Parts] from ", "[sellers you follow]"]);
+    expect(lines(wallSentence({ ...car, count: 9 }))).toEqual(["[9] parts for your ", "[2013 Hyundai Genesis Coupe]"]);
+    expect(lines(wallSentence({ ...car, count: 100, categoryLabel: "Performance" }))).toEqual(["[99+] [Performance] parts for your ", "[2013 Hyundai Genesis Coupe]"]);
+    expect(lines(wallSentence({ ...car, count: 2, categoryLabel: "Engine", subLabel: "Turbo" }))).toEqual(["[2] parts in [Turbo] for your ", "[2013 Hyundai Genesis Coupe]"]);
+    expect(lines(wallSentence({ ...car, count: 0, categoryLabel: "Performance", empty: true }))).toEqual(["No [Performance] parts for your ", "[2013 Hyundai Genesis Coupe]"]);
+    expect(lines(wallSentence({ ...base, state: state({ cat: "engine" }), categoryLabel: "Engine" }))).toEqual(["[Engine] parts", " for sale"]);
+    expect(lines(wallSentence({ ...base, state: state({ cat: "engine", sub: "turbo" }), categoryLabel: "Engine", subLabel: "Turbo" }))).toEqual(["Parts in [Turbo]", " for sale"]);
+    expect(lines(wallSentence({ ...base, state: state({ whose: "following" }) }))).toEqual(["Parts from ", "[sellers you follow]"]);
     expect(lines(wallSentence({ ...base, state: ALL_PARTS, empty: true }))).toEqual(["[Nothing is for sale ]", "[right now]"]);
-    expect(lines(wallSentence({ ...base, state: state({ whose: "following" }), empty: true }))).toEqual(["[No parts] from ", "[sellers you follow]"]);
+    expect(lines(wallSentence({ ...base, state: state({ whose: "following" }), empty: true }))).toEqual(["No parts from ", "[sellers you follow]"]);
     expect(lines([{ text: "You follow ", strong: true }, { text: "no one yet", strong: true }])).toEqual(["[You follow ]", "[no one yet]"]);
     expect(lines([{ text: "No part can be matched to your " }, { text: "2003 BMW M3", strong: true }])).toEqual(["No part can be matched to your ", "[2003 BMW M3]"]);
   });
@@ -323,19 +324,37 @@ describe("Home: the sentence is two lines, whose on the second (round 9)", () =>
 });
 
 describe("Home: the end of the wall (H-20)", () => {
-  it("says that is everything, and widens one step at a time", () => {
-    const end = wallEnd(state({ whose: "car:m3", cat: "engine", sub: "turbo" }), { categoryLabel: "Engine" });
-    expect(said(end.said)).toBe("[That is everything ]for what is chosen.");
-    expect(end.wider.map((w) => w.label)).toEqual(["All of Engine", "Every category", "All parts"]);
-    expect(end.wider[0].state).toEqual({ whose: "car:m3", cat: "engine", sub: null });
+  it("one car: that is everything in what is chosen for it, then every car, then everything for it", () => {
+    const end = wallEnd(state({ whose: "car:m3", cat: "engine", sub: "turbo" }), { what: "Turbos & Superchargers", car: "2003 BMW M3" });
+    expect(said(end.said)).toBe("[That is everything] in Turbos & Superchargers listed for your 2003 BMW M3.");
+    expect(end.wider.map((w) => w.label)).toEqual(["See Turbos & Superchargers for every car", "Everything for this car"]);
+    expect(end.wider[0].state).toEqual({ whose: "all", cat: "engine", sub: "turbo" });
     expect(end.wider[1].state).toEqual({ whose: "car:m3", cat: null, sub: null });
-    expect(end.wider[2].state).toEqual({ whose: "all", cat: "engine", sub: "turbo" });
+    const whole = wallEnd(state({ whose: "car:m3" }), { what: null, car: "2003 BMW M3" });
+    expect(said(whole.said)).toBe("[That is everything] listed for your 2003 BMW M3.");
+    expect(whole.wider.map((w) => w.label)).toEqual(["See all parts"]);
   });
 
-  it("all parts, nothing chosen: everything for sale, nowhere wider to go", () => {
-    const end = wallEnd(ALL_PARTS, { categoryLabel: null });
-    expect(said(end.said)).toBe("[That is everything ]for sale right now.");
-    expect(end.wider).toEqual([]);
+  it("sellers you follow: everything from them, then from everyone", () => {
+    const end = wallEnd(state({ whose: "following", cat: "engine" }), { what: "Engine", car: null });
+    expect(said(end.said)).toBe("[That is everything] in Engine from the sellers you follow.");
+    expect(end.wider.map((w) => w.label)).toEqual(["See Engine from everyone", "Everything from them"]);
+  });
+
+  it("all parts in a kind: the part type widens, and the Marketplace searches further", () => {
+    const sub = wallEnd(state({ cat: "performance", sub: "exhaust" }), { what: "Exhaust & Downpipes", car: null });
+    expect(said(sub.said)).toBe("[That is everything] in Exhaust & Downpipes.");
+    expect(sub.wider).toEqual([
+      { state: { whose: "all", cat: "performance", sub: null }, label: "Every part type" },
+      { href: "/marketplace/performance/exhaust", label: "Open in Marketplace" },
+    ]);
+    expect(wallEnd(state({ cat: "engine" }), { what: "Engine", car: null }).wider).toEqual([{ href: "/marketplace/engine", label: "Open in Marketplace" }]);
+  });
+
+  it("all parts, nothing chosen: every part for sale, and the Marketplace to search", () => {
+    const end = wallEnd(ALL_PARTS, { what: null, car: null });
+    expect(said(end.said)).toBe("[That is every part] for sale right now.");
+    expect(end.wider).toEqual([{ href: "/marketplace", label: "Search and filter in Marketplace" }]);
   });
 });
 

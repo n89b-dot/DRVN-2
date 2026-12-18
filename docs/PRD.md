@@ -143,7 +143,7 @@ The line on a part that says whether it goes on your car. It is the promise the 
 
 | What DRVN knows | What the part says |
 |---|---|
-| The seller listed your car as one it fits. Where they gave years, yours is one of them | **Fits your 2022 BMW M4** |
+| The seller listed your car as one it fits. Where they gave years, yours is one of them | **Fits your 2022 BMW M4**, or **Fits** where the page has already named the car (Home narrowed to it) |
 | It came off the same model as yours, and the seller did not list your car | Same model as yours, check it fits |
 | The seller listed your model for certain years, and you have not given your car's year | Add your car's year to check |
 | The seller listed your model for other years | Listed for other years |

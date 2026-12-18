@@ -38,3 +38,16 @@ export const LongLabel: Example = {
     </div>
   ),
 };
+
+export const Small: Example = {
+  name: "Small, beside larger words",
+  render: () => (
+    <div className="flex flex-wrap items-center gap-3">
+      <Button size="s">Clear</Button>
+      <Button size="s" variant="ghost">
+        Undo
+      </Button>
+      <Button>Make an offer</Button>
+    </div>
+  ),
+};
