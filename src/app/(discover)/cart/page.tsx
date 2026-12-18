@@ -371,7 +371,7 @@ export default async function CartPage({
                         {line.hold.kind === "offer" ? (
                           // Takes it out of this cart only: the accepted
                           // offer and its hold stay as they are.
-                          <CartRemoveButton listingId={line.id} label="Remove from cart" cartOnly />
+                          <CartRemoveButton listingId={line.id} label="Remove from cart" />
                         ) : (
                           // Lets the whole checkout go (its payment cancelled
                           // first), so its parts are back on sale.

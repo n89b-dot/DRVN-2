@@ -175,10 +175,20 @@ it("review finding 11: a basket that can't be read says so, never an empty cart"
   expect(html).toContain('href="/checkout"');
 });
 
-it("review finding 11: a guest's order link reopens nothing and redirects nowhere", async () => {
+it("review finding 11: signed out, an order link asks to sign in and comes back to the same checkout", async () => {
   mocks.user.mockReturnValue(null);
-  const html = await render({ order: ORDER });
-  expect(html).toContain("We couldn&#x27;t reopen this checkout.");
+  await expect(render({ order: ORDER })).rejects.toThrow(
+    `redirect:/login?next=${encodeURIComponent(`/checkout?order=${ORDER}`)}`,
+  );
+  expect(mocks.byOrder).not.toHaveBeenCalled();
+});
+
+it("review finding 11: an order that isn't an id gets the recovery page, signed in or out", async () => {
+  for (const user of [null, { id: "buyer-1" }]) {
+    mocks.user.mockReturnValue(user);
+    const html = await render({ order: "not-an-order" });
+    expect(html).toContain("We couldn&#x27;t reopen this checkout.");
+  }
   expect(mocks.byOrder).not.toHaveBeenCalled();
 });
 

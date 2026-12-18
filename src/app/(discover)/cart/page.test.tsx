@@ -41,9 +41,7 @@ vi.mock("@/lib/payments/connect", () => ({ sellersNotTakingPayment: mocks.unpaid
 vi.mock("@/lib/monitoring", () => ({ reportError: vi.fn() }));
 vi.mock("@/lib/viewer-timezone-server", () => ({ readerTimeZone: async () => "UTC" }));
 vi.mock("@/features/commerce/cart-remove-button", () => ({
-  CartRemoveButton: ({ label, cartOnly }: { label?: string; cartOnly?: boolean }) => (
-    <button data-cart-only={cartOnly ? "yes" : undefined}>{label ?? "Remove"}</button>
-  ),
+  CartRemoveButton: ({ label }: { label?: string }) => <button>{label ?? "Remove"}</button>,
 }));
 
 const { default: CartPage } = await import("./page");
@@ -239,7 +237,7 @@ it("review finding 12: an accepted cart offer has Finish checkout and Remove fro
 
   expect(html).toContain("Your offer was accepted");
   expect(html).toContain(`href="/orders/${ORDER_A}/checkout"`);
-  expect(html).toContain('<button data-cart-only="yes">Remove from cart</button>');
+  expect(html).toContain("<button>Remove from cart</button>");
   expect(html).toContain("Removing it from your cart keeps your accepted offer.");
   expect(html).not.toContain("Let it go");
   expect(html).not.toContain("Your checkout is holding this");

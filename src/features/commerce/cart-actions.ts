@@ -3,6 +3,7 @@
 import { revalidatePath } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 import { getCartIds, MAX_CART_ITEMS, removeCartIds, setCartIds } from "@/lib/cart";
+import { loadOwnCheckoutHolds } from "@/lib/checkout-data";
 import { readGuestOrders } from "@/lib/guest-checkout";
 import { sellersNotTakingPayment } from "@/lib/payments/connect";
 import { PART_NOT_BUYABLE_YET_MESSAGE } from "@/lib/payments/payout-readiness";
@@ -67,10 +68,14 @@ export async function removeFromCart(formData: FormData): Promise<CommerceState>
   const id = String(formData.get("listing_id") ?? "");
   if (!id) return { error: "Missing listing." };
 
+  const { user } = await optionalUser();
+
   // Review finding 12: an accepted offer's part comes out of the cart only.
   // The offer is its own agreement: no payment is cancelled and no hold is
-  // released from here.
-  if (formData.get("cart_only") === "1") {
+  // released from here. Decided from the buyer's own holds, never from the
+  // form: a cart checkout's hold always goes down the release path below.
+  const hold = (await loadOwnCheckoutHolds(user?.id ?? null)).get(id);
+  if (hold?.kind === "offer") {
     try { await removeCartIds([id]); }
     catch { return { error: "Couldn't remove that part. Try again." }; }
     revalidatePath("/cart");
@@ -81,7 +86,6 @@ export async function removeFromCart(formData: FormData): Promise<CommerceState>
   // can be removed too. That checkout's basket is released first (its
   // payment cancelled under the expiry rule), so what's left in the cart
   // checks out again straight away rather than reading "held" for 15 minutes.
-  const { user } = await optionalUser();
   const guestOrderIds = user ? [] : await readGuestOrders();
   const released = await releaseCheckoutHolding(
     createAdminClient(),

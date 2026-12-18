@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
-const mocks = vi.hoisted(() => ({ get: vi.fn(), set: vi.fn(), remove: vi.fn(), listing: vi.fn(), redirect: vi.fn(), release: vi.fn(), user: vi.fn(), guestOrders: vi.fn(), unpaid: vi.fn() }));
+const mocks = vi.hoisted(() => ({ get: vi.fn(), set: vi.fn(), remove: vi.fn(), listing: vi.fn(), redirect: vi.fn(), release: vi.fn(), user: vi.fn(), guestOrders: vi.fn(), unpaid: vi.fn(), holds: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("@/lib/cart", () => ({ MAX_CART_ITEMS: 50, getCartIds: mocks.get, setCartIds: mocks.set, removeCartIds: mocks.remove }));
@@ -7,10 +7,11 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { g
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({}) }));
 vi.mock("@/lib/guest-checkout", () => ({ readGuestOrders: mocks.guestOrders }));
 vi.mock("./checkout-release", () => ({ releaseCheckoutHolding: mocks.release }));
+vi.mock("@/lib/checkout-data", () => ({ loadOwnCheckoutHolds: mocks.holds }));
 vi.mock("@/lib/payments/connect", () => ({ sellersNotTakingPayment: mocks.unpaid }));
 import { addToCart, buyNow, removeFromCart } from "./cart-actions";
 function form() { const data = new FormData(); data.set("listing_id", "part"); return data; }
-beforeEach(() => { vi.clearAllMocks(); mocks.get.mockResolvedValue([]); mocks.set.mockResolvedValue(undefined); mocks.remove.mockResolvedValue(undefined); mocks.listing.mockResolvedValue({ data: { id: "part", status: "active", seller_id: "seller" } }); mocks.redirect.mockImplementation(() => { throw new Error("redirect"); }); mocks.release.mockResolvedValue({ outcome: "none" }); mocks.user.mockReturnValue({ id: "buyer" }); mocks.guestOrders.mockResolvedValue([]); mocks.unpaid.mockResolvedValue(new Set()); });
+beforeEach(() => { vi.clearAllMocks(); mocks.get.mockResolvedValue([]); mocks.set.mockResolvedValue(undefined); mocks.remove.mockResolvedValue(undefined); mocks.listing.mockResolvedValue({ data: { id: "part", status: "active", seller_id: "seller" } }); mocks.redirect.mockImplementation(() => { throw new Error("redirect"); }); mocks.release.mockResolvedValue({ outcome: "none" }); mocks.user.mockReturnValue({ id: "buyer" }); mocks.guestOrders.mockResolvedValue([]); mocks.unpaid.mockResolvedValue(new Set()); mocks.holds.mockResolvedValue(new Map()); });
 it("does not add the same item twice", async () => { mocks.get.mockResolvedValue(["part"]); expect((await addToCart(form())).ok).toBeTruthy(); expect(mocks.set).not.toHaveBeenCalled(); });
 it("does not claim success for an item beyond cart capacity", async () => { mocks.get.mockResolvedValue(Array.from({ length: 50 }, (_, i) => `part-${i}`)); expect((await addToCart(form())).error).toContain("full"); expect(mocks.set).not.toHaveBeenCalled(); });
 it("announces cookie write failure", async () => { mocks.set.mockRejectedValue(new Error("cookie failure")); expect((await addToCart(form())).error).toContain("Couldn't save"); });
@@ -88,12 +89,23 @@ it("walk-through issue 2: letting a checkout go says so plainly", async () => {
   expect((await removeFromCart(form())).ok).toBe("Checkout cancelled. Nothing was charged, and its parts are back on sale.");
 });
 
+const hold = (kind: "cart" | "offer") => new Map([["part", { kind, orderId: "o1", href: "/x", title: null, reservedUntil: null }]]);
+
 it("review finding 12: removing an accepted offer's part from the cart releases nothing and keeps the offer", async () => {
-  mocks.user.mockReturnValue({ id: "buyer-1" });
-  const data = form();
-  data.set("cart_only", "1");
-  const result = await removeFromCart(data);
+  mocks.holds.mockResolvedValue(hold("offer"));
+  const result = await removeFromCart(form());
+  expect(mocks.holds).toHaveBeenCalledWith("buyer");
   expect(mocks.release).not.toHaveBeenCalled();
   expect(mocks.remove).toHaveBeenCalledWith(["part"]);
   expect(result.ok).toBe("Removed from your cart. Your accepted offer is still open.");
+});
+
+it("review finding 12: a cart checkout's hold is released whatever the form says (a forged cart_only)", async () => {
+  mocks.holds.mockResolvedValue(hold("cart"));
+  mocks.release.mockResolvedValue({ outcome: "released" });
+  const data = form();
+  data.set("cart_only", "1");
+  const result = await removeFromCart(data);
+  expect(mocks.release).toHaveBeenCalledWith({}, { listingId: "part", buyerId: "buyer" });
+  expect(result.ok).toBe("Checkout cancelled. Nothing was charged, and its parts are back on sale.");
 });

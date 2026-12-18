@@ -263,7 +263,8 @@ type CheckoutSelection =
 /**
  * Which checkout this page is (review findings 10 and 11), in this order:
  *  1. `?order=` opens that checkout, verified as the member's and still
- *     live, or says it can't be reopened. It never redirects.
+ *     live, or says it can't be reopened; signed out, it asks to sign in
+ *     and comes back here. It never redirects anywhere else.
  *  2. Parts in the cart that can be bought now: a new checkout of exactly
  *     those, with a new key and none of an earlier checkout's details.
  *  3. The member's checkout this browser started (its remembered key).
@@ -275,7 +276,10 @@ async function selectCheckout(userId: string | null, order: string | string[] | 
   const rememberedKey = await readCheckoutKey();
 
   if (order !== undefined) {
-    if (!userId || !isOrderId(order)) return { kind: "recovery-error", retry: false };
+    if (!isOrderId(order)) return { kind: "recovery-error", retry: false };
+    // A Finish checkout link from Orders, opened once the session ended:
+    // sign in, then come back to this same checkout.
+    if (!userId) redirect(`/login?next=${encodeURIComponent(`/checkout?order=${order}`)}`);
     const lookup = await loadCheckoutResumeForOrder(userId, order);
     if (lookup.state !== "live") return { kind: "recovery-error", retry: lookup.state === "error" };
     const cart = await loadInFlightCheckout(userId, lookup.attempt.orderIds);
