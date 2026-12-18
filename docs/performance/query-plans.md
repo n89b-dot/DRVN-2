@@ -1,5 +1,101 @@
 # Query plans at volume
 
+## Fits my garage walks the fit index (18 December 2026)
+
+Step 1b of [`../plans/2026-12-home-narrows-in-place.md`](../plans/2026-12-home-narrows-in-place.md): migration `20261224090000_marketplace_fit_walk.sql`.
+
+**What changed.** A newest-first page of one vehicle, or of the member's garage, with nothing else chosen, now walks `listing_vehicle_fit_newest_idx` one make and model at a time:
+
+- the walk starts from the position;
+- it checks the years and kind of fit on the index row, and the part by key as it comes;
+- it stops at the page.
+
+A garage's cars of one model are walked once, with all their years. Price order, counts, a vehicle together with the garage, and any other filter are read as before.
+
+**How it was measured.**
+
+- The 2M seed (2,000,000 parts, 1,199,321 for sale, 400,000 cars, 3.4M fit rows, 400 models), built for a 3 GB Docker VM (`SMALL_VM=1`: less index-build memory, no trigram or `listing_search` indexes, which these reads don't use).
+- Through a real PostgREST under row security. Medians of five after a warm-up, with the roles' real timeouts (8 s signed in).
+- `scripts/perf/fit-walk.sh` makes members `fitwalk-1` to `fitwalk-138`, whose cars are the commonest models, about two in three a different model. It times them and checks sameness.
+- `scripts/perf/home-read-ahead.sh` (PR 359's branch) gives the 21 reads at once.
+- Old and new were timed on the same database and the same quiet Mac, one after the other: main's definition was put back for the old figures. A first old run, made while the Mac was swapping, timed out from six cars and is not used.
+
+**Fits my garage, 13 rows (ms).** Old is main's function, new is the walk. Targets: six cars under 50 ms, 138 cars under 300 ms.
+
+| Cars | 1 | 2 | 3 | 6 | 12 | 30 | 138 |
+|---|---|---|---|---|---|---|---|
+| Stated, old | 173 | 371 | 535 | 712 | 829 | 3,005 | timed out (8 s) |
+| Stated, new | 8 | 8 | 8 | **9** | 10 | 13 | **38** |
+| Source, old | 9 | 14 | 16 | 26 | 47 | 104 | 456 |
+| Source, new | 8 | 8 | 8 | 9 | 10 | 11 | 22 |
+| Either kind, old | 9 | 12 | 16 | 25 | 45 | 108 | 452 |
+| Either kind, new | 10 | 8 | 14 | 9 | 9 | 12 | 20 |
+
+About 7 ms of every figure is PostgREST and HTTP: the cheapest read measured, a count, takes 4 ms.
+
+**One vehicle, 13 rows, signed in (ms).**
+
+| Vehicle | Fit rows | Year | Stated, old | Stated, new | Source, old | Source, new |
+|---|---|---|---|---|---|---|
+| Commonest model | 157,354 | any | 6 | 8 | 6 | 8 |
+| Commonest model | 157,354 | 2016 | **129** | 8 | 6 | 7 |
+| A middling model | 1,877 | any / 2016 | 6 / 9 | 8 / 8 | 6 / 6 | 7 / 7 |
+| The rarest model with parts | 644 | any / 2016 | 6 / 7 | 8 / 7 | 6 / 6 | 8 / 7 |
+| A make alone | | any / 2016 | 6 / 6 | 8 / 9 | 6 / 6 | 8 / 8 |
+
+Where the old read was already a short walk, the new one is one to two milliseconds slower.
+
+**Home's 21 reads**, as `home-read-ahead.sh`'s member makes them. That member has 138 cars: fits my garage reads all 138, and each car reads its six newest.
+
+| | Old | New |
+|---|---|---|
+| Fits my garage, stated | timed out (8 s) | 36 ms |
+| Fits my garage, source | 452 ms | 32 ms |
+| Car 1 and car 2, stated | 46, 41 ms | 9, 8 ms |
+| All 21 at once (five runs) | 8,149–8,244 ms, with reads failing | 207–506 ms (median 226), all 200 |
+
+**The plans** (`scripts/perf/fit-walk-plans.sql`, `EXPLAIN (ANALYZE, BUFFERS)` as the member's own role, stated fit, 13 rows). Execution times under `EXPLAIN ANALYZE` are about three times those through PostgREST, from timing every node.
+
+- **Six cars:** four models, so four walks.
+  - Each walk is an Index Only Scan on `listing_vehicle_fit_newest_idx` that reads about 98 rows.
+  - 52 candidates in all; 1,458 buffers, all in memory; 25 to 28 ms in two runs.
+- **138 cars:** 92 models, so 92 walks, about 120 rows each.
+  - 1,196 candidates; 28,776 buffers, all in memory; 113 to 168 ms in two runs.
+- **In neither** is there a bitmap scan or a sort of a model's rows. The only sort is the last one: the candidates sorted to keep 13.
+- **One vehicle:** one walk of 51 rows; 4.6 to 6.6 ms.
+
+**What the first version got wrong, and why the walk is written as it is.**
+
+- **The first version.** The level above the ordered walk had an `ORDER BY` as well as its `LIMIT`. Postgres tells a subquery how many rows are wanted only when the level above has no `ORDER BY`, so the walk was planned to return every row of the model.
+- **Where it went wrong.** For the commonest model (157,354 rows) the planner walked anyway. For models of about 37,000 rows it took a bitmap scan of all of them and sorted them: 30 to 140 ms under `EXPLAIN ANALYZE`, and 33 to 41 ms through PostgREST for Home's car 1 and car 2.
+- **Without the subquery,** as a plain ordered query with its `LIMIT`, it read every stated row of the model through the primary key instead (14,984 rows, 3,519 parts checked, 455 ms) when a year was given.
+- **The version shipped** keeps the ordered subquery (`OFFSET 0`) and takes its first passing rows with `LIMIT` alone. Checked by plan for every garage size and kind of fit, and for six vehicles in five years and three kinds of fit: all 111 walk the index.
+
+**Sameness.**
+
+- **`fit-walk.sh`, through PostgREST.** 774 pages, each kept from main's function before the migration and compared after it:
+  - garages of 1 to 138 cars, each kind of fit, the member's own parts left out;
+  - the six-car and 138-car members' own cars;
+  - four vehicles (common, middling, rarest, a make alone) in three years, signed in and signed out;
+  - each request at offsets 0 and 13, three pages forward by position and one back.
+
+  Every page was the same parts in the same order. Where the old read finishes in time (garages up to 12 cars, and every vehicle), each page was also compared with the same request read the old way on the new function: `p_max_cents` 2147483647, a ceiling no part passes over, keeps it off the walk. Those agreed too.
+- **`compare-pages.sql` at 2M**, inside the database as a visitor and as a member, all of it passed (1,098 checks):
+  - its 48 existing cases against `marketplace_browse_rows`, in every sort, at offsets 0, 25 and 100, and four pages by position and one back: 768 checks;
+  - a new part for the kind of fit and a seller left out. It covers the garage, a model, a model in a year, the rarest model in a year, a make alone and a middling model, each with stated, source and either kind of fit, with and without a seller left out, against the old read: 330 checks.
+
+  It now runs each case as its own statement. As one statement it ran the 3 GB VM out of memory, because Postgres 17 keeps the memory of every call until the statement ends.
+- **`supabase/tests/marketplace_fit_walk_guard.sql`** checks every walked page against the old read on a small database: 1,287 checks. It covers:
+  - private source cars, suspended sellers and suspended car owners;
+  - a hand-typed car with no catalogue ids, and cars with no year;
+  - cars of one model in different years and different letter cases;
+  - a garage of 106 cars;
+  - page sizes 1, 13 and 14, skipping, and walking by position both ways.
+
+  The three existing fit guards pass unchanged.
+
+MANY_MODELS_SECTION
+
 > **December 2026.** Explore, the feed and build updates were deleted
 > (`docs/plans/2026-12-marketplace-first-plan.md` (in git history), steps 4 to 6): the pages, their
 > functions and the five post tables no longer exist, and `scripts/perf/` no
