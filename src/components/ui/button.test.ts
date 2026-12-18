@@ -1,6 +1,15 @@
+import type { ComponentProps } from "react";
 import { describe, expect, it } from "vitest";
 
-import { buttonClass } from "./button";
+import { buttonClass, type Button, type ButtonLink } from "./button";
+
+// The types refuse a quiet button at the small size (tsc fails if they don't).
+// @ts-expect-error quiet has no small size
+const quietSmall: ComponentProps<typeof Button> = { variant: "quiet", size: "s" };
+// @ts-expect-error quiet-destructive has no small size either
+const quietLinkSmall: ComponentProps<typeof ButtonLink> = { href: "/", variant: "quiet-destructive", size: "s" };
+const pillSmall: ComponentProps<typeof Button> = { variant: "live", size: "s" };
+void [quietSmall, quietLinkSmall, pillSmall];
 
 /**
  * The Button contract is a mapping from semantic variant to the Livesheet
@@ -20,5 +29,16 @@ describe("buttonClass", () => {
 
   it("appends layout-only classes after the recipe", () => {
     expect(buttonClass("live", "mt-4 w-full")).toBe("btn btn--live mt-4 w-full");
+  });
+
+  it("the small size adds its recipe; the default adds nothing", () => {
+    expect(buttonClass("default", undefined, "s")).toBe("btn btn--s");
+    expect(buttonClass("live", "mt-4", "s")).toBe("btn btn--live btn--s mt-4");
+    expect(buttonClass("ghost", undefined, "m")).toBe("btn btn--ghost");
+  });
+
+  it("quiet variants never take the small recipe: they are not positioned, so its invisible edge would spread", () => {
+    expect(buttonClass("quiet", undefined, "s")).toBe("relbtn !static");
+    expect(buttonClass("quiet-destructive", undefined, "s")).toBe("relbtn relbtn--danger !static");
   });
 });

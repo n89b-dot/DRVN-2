@@ -53,7 +53,7 @@ export function AddCarForm({ quiet = false }: { quiet?: boolean } = {}) {
           </FieldHint>
 
           <form action={action} className="mt-4">
-            <CarIdentityFields mode={mode} onModeChange={setMode} load={open} onCanSubmit={setCanSubmit} />
+            <CarIdentityFields mode={mode} load={open} onCanSubmit={setCanSubmit} />
 
             {state.error && (
               <FieldError aria-live="polite">

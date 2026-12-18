@@ -173,14 +173,14 @@ export async function MarketplacePageContent({ raw, categorySlug, subcategorySlu
                 {saveSearch("trail")}
               </div>
               <Statement size="s" className="[overflow-wrap:anywhere] min-[640px]:hidden">{title}</Statement>
-              <Statement size="l" className="max-[639px]:hidden">
+              <Statement size="page" className="max-[639px]:hidden">
                 <Link href={categoryHref(filters)}>Marketplace</Link>{" "}
                 {leaf && <><Link href={categoryHref(filters, category.slug)}>{category.label}</Link>{" "}</>}
                 <strong>{title}</strong>
               </Statement>
             </>
           ) : (
-            <Statement size="l">Marketplace</Statement>
+            <Statement size="page">Marketplace</Statement>
           )}
           {/* Below 640px the title goes straight to the search, so the parts
               start high on a phone; one short line still says that every

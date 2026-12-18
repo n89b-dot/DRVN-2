@@ -38,6 +38,22 @@
     transform: scale(var(--press-scale));
     transition-duration: var(--t-press);
   }
+  /* The small pill (Button size "s"): 32px in the small type, for an
+     action beside larger words (Clear beside Home's sentence). The edge
+     round it is invisible and takes the tap, so its reach is 40px tall. */
+  .btn--s {
+    position: relative;
+    gap: var(--space-1);
+    min-height: var(--space-8);
+    padding: var(--space-1) var(--space-3);
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+  }
+  .btn--s::after {
+    content: "";
+    position: absolute;
+    inset: calc(-1 * var(--space-1));
+  }
   /* The one black pill. */
   .btn--live {
     background: var(--ink);

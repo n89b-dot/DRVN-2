@@ -104,7 +104,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             initialCards={wall.cards}
             initialCursor={wall.cursor}
             initialIncomplete={wall.incomplete}
-            end={wallEnd(state, { categoryLabel: category?.label ?? null })}
+            end={wallEnd(state, { what: sub?.label ?? category?.label ?? null, car: car ? carTitle(car) : null })}
+            carNamed={Boolean(car)}
           />
         )}
       </WallProvider>
