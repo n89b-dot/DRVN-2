@@ -1726,27 +1726,30 @@
       grid-template-columns: minmax(280px, 372px) minmax(0, 1fr);
       gap: var(--space-5);
     }
-    /* An open conversation is a column that fits the window under the
-       top bar and Messages' head (about 200px with the page's foot): the
-       person and the deal stay at its top, the composer at its foot, and
-       the history scrolls between them (ThreadView lands on its newest).
-       A short window gets 480px and the page scrolls. */
-    /* The column ends 16px above the window's foot, from where it starts
-       (--pane-top, measured by the conversation); never under 320 tall. */
-    .splitinbox__pane:has(> .convthread) {
-      display: flex;
-      flex-direction: column;
-      height: calc(100dvh - var(--pane-top, 224px) - var(--space-4));
-      min-height: 320px;
-    }
-    .splitinbox__pane > .convthread {
-      flex: 1 1 auto;
-      min-height: 0;
-      overflow-y: auto;
-      overscroll-behavior: contain;
-      align-content: start;
-      margin-inline: calc(var(--space-2) * -1);
-      padding-inline: var(--space-2);
+    /* On a tall window an open conversation is a column that fits the
+       window under the top bar and Messages' head: the person and the deal
+       stay at its top, the composer at its foot, and the history scrolls
+       between them (ThreadView lands on its newest). It ends 16px above the
+       window's foot, from where it starts (--pane-top, measured by the
+       conversation). Under 860px tall that column would leave the history
+       about 200px, so a shorter window keeps the drawing's conversation: it
+       grows with its history, the page scrolls, and the composer is pinned
+       to the window's foot (.chatbox). */
+    @media (min-height: 860px) {
+      .splitinbox__pane:has(> .convthread) {
+        display: flex;
+        flex-direction: column;
+        height: calc(100dvh - var(--pane-top, 224px) - var(--space-4));
+      }
+      .splitinbox__pane > .convthread {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        align-content: start;
+        margin-inline: calc(var(--space-2) * -1);
+        padding-inline: var(--space-2);
+      }
     }
     .splitinbox__list {
       position: sticky;

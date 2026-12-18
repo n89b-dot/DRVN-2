@@ -39,6 +39,11 @@ declare
   source_rule text;
   -- " and <column> <> <seller>": a seller whose parts are left out.
   not_seller text := case when p_not_seller is null then '' else format(' and {col} <> %L', p_not_seller) end;
+  -- A newest-first page of one vehicle, or of the garage, with no other
+  -- filter (20261224090000): walked in the fit index, model by model.
+  walk boolean;
+  -- The garage for that walk: one row per make and model, with its years.
+  models text;
 begin
   if via not in ('', 'stated', 'source') then
     raise exception using errcode = '22023', message = format('p_fit_via is '''', stated or source, not %L', p_fit_via);
@@ -114,8 +119,30 @@ begin
     if make_name is null then return null; end if; -- names no vehicle: nothing matches
   end if;
 
+  -- The walk (20261224090000): a page, newest first, of one vehicle or of
+  -- the garage (not both), with nothing else chosen. Everything else is read
+  -- as before.
+  walk := p_mode = 'page' and p_ids is null and sort = 'newest' and filters = base_filters
+    and ((make_name is not null and not coalesce(p_fit, false)) or (make_name is null and coalesce(p_fit, false)));
+
+  -- "Fits my garage" walked: each make and model once, with the years of
+  -- its cars and whether any has no year.
+  if p_fit and walk then
+    select string_agg(format('(%L, %L, %s, %L::integer[])', make_key, model_key, unknown::text, yrs), ', ' order by make_key, model_key)
+    into models
+    from (
+      select lower(g.make) as make_key, lower(g.model) as model_key,
+             bool_or(coalesce(g.year, 0) = 0) as unknown,
+             coalesce(array_agg(distinct g.year) filter (where coalesce(g.year, 0) <> 0), '{}') as yrs
+      from public.cars g
+      where g.owner_id = viewer and g.make is not null and g.model is not null
+      group by 1, 2
+    ) garage_models;
+    if models is null then return null; end if; -- no garage: nothing fits
+  end if;
+
   -- "Fits my garage": one test per distinct garage car.
-  if p_fit then
+  if p_fit and not walk then
     for garage in
       select distinct lower(g.make) as make_key, lower(g.model) as model_key, coalesce(g.year, 0) as yr
       from public.cars g
@@ -146,6 +173,48 @@ begin
       keyset := format(' and ({t}.price_cents, {t}.{id}) %s (%s, %L::uuid)',
         case when ascending then '>' else '<' end, p_after_price, p_after_id);
     end if;
+  end if;
+
+  if walk then
+    -- Each make and model's fit rows, newest first on
+    -- listing_vehicle_fit_newest_idx from the position, its years and kind
+    -- of fit checked on the index row and its part checked by key as it
+    -- comes, stopping at the page (and what it skips).
+    --   The inner query orders the model's rows; OFFSET 0 keeps it whole, so
+    --   the rule and the part's check are tested on its rows in that order,
+    --   never merged into a join that reads every row of the model.
+    --   The level above takes the first rows that pass with LIMIT and no
+    --   ORDER BY of its own. Postgres tells a subquery how many rows are
+    --   wanted only when the level above has no ORDER BY; with one, the
+    --   inner query was planned to return every row and, for a model of
+    --   some 37,000 rows, read them all and sorted them (measured at 2M
+    --   parts, docs/performance/query-plans.md). The rows come up in the
+    --   inner query's order: nothing between it and the LIMIT reorders.
+    -- A part has at most one row a rule passes per make and model (the key
+    -- is part, make, model and kind, and a source-car row counts only where
+    -- nothing is stated), so no walk is cut short by repeats.
+    body := 'select x.listing_id, x.published_at from (select v.listing_id, v.published_at from (select v.listing_id,'
+      || ' v.published_at, v.via, v.years, v.all_years, v.stated_also, v.car_public, v.car_owner_id, v.seller_id'
+      || ' from public.listing_vehicle_fit v where v.make_key = g.make_key and v.model_key = g.model_key'
+      || replace(replace(keyset, '{t}', 'v'), '{id}', 'listing_id')
+      || ' order by ' || replace(replace(order_by, '{t}', 'v'), '{id}', 'listing_id') || ' offset 0) v where {rule}'
+      || ' and coalesce((select true from public.listings l where l.id = v.listing_id' || filters || '), false)'
+      || ' limit ' || (lim + skip) || ') x';
+    if p_fit then
+      -- The garage: the best of the models' walks, as the arms were.
+      return format('select l.* from public.listings l where l.id in (select w.listing_id from (values %s) g(make_key, model_key, unknown, yrs)'
+        ' cross join lateral (%s) w)%s order by %s limit %s offset %s',
+        models,
+        replace(body, '{rule}', '(' || replace(fit_rule, '{years}', '(g.unknown and v.all_years or v.years @> any(g.yrs))') || ')'),
+        filters, replace(replace(order_by, '{t}', 'l'), '{id}', 'id'), lim, skip);
+    end if;
+    -- One vehicle: its walk is the page, in the fit rows' order as before.
+    return format('select l.* from (select %L::text as make_key, %L::text as model_key) g cross join lateral (%s) w'
+      ' join public.listings l on l.id = w.listing_id order by %s limit %s offset %s',
+      lower(make_name), coalesce(lower(model_name), ''),
+      replace(body, '{rule}', '(' || replace(fit_rule, '{years}',
+        case when coalesce(p_vyear, 0) = 0 then 'true' else format('v.years @> %s', p_vyear) end) || ')'),
+      replace(replace(order_by, '{t}', 'w'), '{id}', 'listing_id'), lim, skip);
   end if;
 
   if p_ids is not null then
