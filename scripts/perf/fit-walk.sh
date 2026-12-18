@@ -87,7 +87,7 @@ one() { # label key token body old?
   A=$(page "$tok" "$body")
   if [[ "$A" == FAIL* ]]; then echo "  FAILED: $label answered $A" >&2; FAILED=1; A=""; return; fi
   if [ "$MODE" = before ]; then printf '%s\n' "${A:--}" > "$OUT/before/$key"; SAME=$((SAME + 1)); return; fi
-  if [ "$5" = old ]; then
+  if [ "${5:-}" = old ]; then
     old=$(page "$tok" "${body%\}},\"p_max_cents\":2147483647}")
     if [[ "$old" == FAIL* ]]; then echo "  FAILED: the old read of $label answered $old" >&2; FAILED=1; return; fi
     if [ "$A" != "$old" ]; then echo "  DIFFERS: $label from the old read ($(echo "$A" | grep -c .) vs $(echo "$old" | grep -c .) rows)" >&2; FAILED=1; return; fi

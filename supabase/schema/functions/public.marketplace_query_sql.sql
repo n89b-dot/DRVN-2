@@ -179,19 +179,27 @@ begin
     -- Each make and model's fit rows, newest first on
     -- listing_vehicle_fit_newest_idx from the position, its years and kind
     -- of fit checked on the index row and its part checked by key as it
-    -- comes, stopping at the page (and what it skips). OFFSET 0 keeps the
-    -- ordered walk from being merged back into a join that reads every row
-    -- of the model. A part has at most one row a rule passes per make and
-    -- model (the key is part, make, model and kind, and a source-car row
-    -- counts only where nothing is stated), so no walk is cut short by
-    -- repeats.
+    -- comes, stopping at the page (and what it skips).
+    --   The inner query orders the model's rows; OFFSET 0 keeps it whole, so
+    --   the rule and the part's check are tested on its rows in that order,
+    --   never merged into a join that reads every row of the model.
+    --   The level above takes the first rows that pass with LIMIT and no
+    --   ORDER BY of its own. Postgres tells a subquery how many rows are
+    --   wanted only when the level above has no ORDER BY; with one, the
+    --   inner query was planned to return every row and, for a model of
+    --   some 37,000 rows, read them all and sorted them (measured at 2M
+    --   parts, docs/performance/query-plans.md). The rows come up in the
+    --   inner query's order: nothing between it and the LIMIT reorders.
+    -- A part has at most one row a rule passes per make and model (the key
+    -- is part, make, model and kind, and a source-car row counts only where
+    -- nothing is stated), so no walk is cut short by repeats.
     body := 'select x.listing_id, x.published_at from (select v.listing_id, v.published_at from (select v.listing_id,'
       || ' v.published_at, v.via, v.years, v.all_years, v.stated_also, v.car_public, v.car_owner_id, v.seller_id'
       || ' from public.listing_vehicle_fit v where v.make_key = g.make_key and v.model_key = g.model_key'
       || replace(replace(keyset, '{t}', 'v'), '{id}', 'listing_id')
       || ' order by ' || replace(replace(order_by, '{t}', 'v'), '{id}', 'listing_id') || ' offset 0) v where {rule}'
       || ' and coalesce((select true from public.listings l where l.id = v.listing_id' || filters || '), false)'
-      || ' order by ' || replace(replace(order_by, '{t}', 'v'), '{id}', 'listing_id') || ' limit ' || (lim + skip) || ') x';
+      || ' limit ' || (lim + skip) || ') x';
     if p_fit then
       -- The garage: the best of the models' walks, as the arms were.
       return format('select l.* from public.listings l where l.id in (select w.listing_id from (values %s) g(make_key, model_key, unknown, yrs)'

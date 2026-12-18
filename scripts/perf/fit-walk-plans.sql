@@ -22,7 +22,7 @@ set local statement_timeout = '300s';
 \echo == fits my garage, :cars cars, via :via, 13 rows
 select 'explain (analyze, buffers, costs off) ' || public.marketplace_query_sql('page', '', '', '', '', '', '', null, null, '', 0, 0, 9999, true,
   'newest', null, null, null, false, 0, 13, null, null, :'via', :'member') \gexec
-\echo == one vehicle, the member's first car, via :via, 13 rows
+\echo == one vehicle, the first car, via :via, 13 rows
 select 'explain (analyze, buffers, costs off) ' || public.marketplace_query_sql('page', '', '', '', '', '', '', null, null,
   (select m.id || '-' || mo.id from public.cars c join public.catalog_makes m on m.name = c.make
    join public.catalog_models mo on mo.make_id = m.id and mo.name = c.model where c.owner_id = :'member' order by c.slug limit 1),
