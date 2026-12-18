@@ -8,11 +8,11 @@ import { agentStepOpen, agentTabOpen } from "@/lib/agent/beta";
 import { LiveInbox } from "@/features/commerce/live-messages";
 import { cartCount as getCartCount } from "@/lib/cart";
 import { loadHeldDeletion } from "@/lib/held-deletion";
+import { ReaderTimeZone } from "@/lib/reader-time-zone";
 import { loadShellCounts } from "@/lib/shell-counts";
 import { getPageClient as createClient, getViewer } from "@/lib/supabase/page-context";
 import { validTimeZone, VIEWER_TZ_COOKIE } from "@/lib/viewer-timezone";
 
-import { ReaderTimeZone } from "./reader-time-zone";
 
 export default async function ProductLayout({ children }: { children: ReactNode }) {
   const supabase = await createClient();
@@ -64,8 +64,9 @@ export default async function ProductLayout({ children }: { children: ReactNode 
       {children}
       {/* Keeps the Messages badge live when someone writes (realtime). */}
       <LiveInbox userId={user.id} />
-      {/* The reader's zone, for dates and deadlines on the next page. */}
-      <ReaderTimeZone known={validTimeZone(jar.get(VIEWER_TZ_COOKIE)?.value)} />
+      {/* The reader's zone, for dates and deadlines: this page is drawn
+          again if the server didn't know it yet. */}
+      <ReaderTimeZone known={validTimeZone(jar.get(VIEWER_TZ_COOKIE)?.value)} refresh />
     </AppShell>
   );
 }

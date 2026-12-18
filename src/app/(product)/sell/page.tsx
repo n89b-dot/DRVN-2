@@ -349,7 +349,7 @@ export default async function SellPage({
         }
       >
         <Statement>
-          <strong>{isImportReview ? "Check your" : "List a"}</strong> {isImportReview ? "listing." : "part."}
+          {isImportReview ? "Check" : "List"} <strong>{isImportReview ? "your listing." : "a part."}</strong>
         </Statement>
         <PageSub>
           {isImportReview

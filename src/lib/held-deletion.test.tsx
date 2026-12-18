@@ -54,7 +54,7 @@ vi.mock("next/headers", () => ({
   headers: async () => new Headers({ origin: "https://drvn.example" }),
   cookies: async () => ({ get: () => undefined }),
 }));
-vi.mock("next/navigation", () => ({ redirect }));
+vi.mock("next/navigation", () => ({ redirect, useRouter: () => ({ refresh: () => {} }) }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/monitoring", () => ({ reportError: vi.fn() }));
 vi.mock("@/lib/age-confirmation-record", () => ({ hasAgeConfirmation: async () => true, recordAgeConfirmation: async () => true }));

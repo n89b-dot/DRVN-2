@@ -19,7 +19,9 @@ import { confirmWithTestCard, forwardPaymentEvent, intentStatus } from "./stripe
  *   - a guest can pay with a card through Stripe's own form, and the order is
  *     settled by the webhook;
  *   - with DRVN Shipping off, a completed sale leaves nothing in the label,
- *     label-refund or cost-carrying tables.
+ *     label-refund or cost-carrying tables;
+ *   - a member who goes back from Stripe's form carries on with their own
+ *     checkout and its payment, or lets it go (walk-through issue 2).
  */
 
 const stamp = Date.now();
@@ -31,6 +33,8 @@ const firstTitle = `E2E Launch Manifold ${stamp}`;
 const databaseTitle = `E2E Launch Changed Underneath ${stamp}`;
 const editedTitle = `E2E Launch Edited By Seller ${stamp}`;
 const saleTitle = `E2E Launch Turbo ${stamp}`;
+const backTitle = `E2E Launch Intercooler ${stamp}`;
+const backBuyer = makeUser("launch-back-buyer", stamp);
 
 const AGENT_STEPS = ["seller", "buyer", "chat", "jobs"];
 
@@ -211,5 +215,67 @@ test.describe.serial("launch configuration (N1078)", () => {
     }
     const { data: drvn } = await admin.from("listings").select("id").eq("shipping_mode", "drvn");
     expect(drvn ?? [], "no listing offers DRVN Shipping").toHaveLength(0);
+  });
+
+  test("back from payment, a member carries on with their own checkout, or lets it go (walk-through issue 2)", async ({ browser }) => {
+    const sellerPage = await (await browser.newContext({ reducedMotion: "reduce" })).newPage();
+    await signIn(sellerPage, seller);
+    const backPath = await publishListing(sellerPage, { title: backTitle, price: "180", shipping: "10" });
+    await sellerPage.context().close();
+
+    const page = await (await browser.newContext({ reducedMotion: "reduce" })).newPage();
+    await signUp(page, backBuyer);
+    await page.goto(backPath);
+    await page.getByRole("button", { name: "Add to cart", exact: true }).click();
+    await page.getByRole("link", { name: /in cart.*view cart/i }).click();
+    await page.getByRole("link", { name: /proceed to checkout/i }).first().click();
+    await expect(page).toHaveURL(/\/checkout/);
+    await page.locator('input[name="ship_name"]').fill("Launch Member");
+    await page.locator('input[name="ship_line1"]').fill("1 Test Street");
+    await page.locator('input[name="ship_city"]').fill("Reno");
+    await page.locator('input[name="ship_postcode"]').fill("89501");
+    await page.locator("#checkout-ship-country").selectOption("US");
+    await page.getByLabel(/state \/ province/i).fill("NV");
+    await page.getByRole("button", { name: /continue to payment/i }).first().click();
+    await expectStripeFormMounted(page);
+
+    const admin = await serviceClient();
+    const listing = listingId(backPath);
+    const { data: items } = await admin.from("order_items").select("order_id").eq("listing_id", listing);
+    expect(items, "one order holds the part").toHaveLength(1);
+    const orderId = items![0].order_id as string;
+    const paymentOf = async () =>
+      (await admin.from("payments").select("provider_reference").eq("order_id", orderId)).data ?? [];
+    const [first] = await paymentOf();
+    expect(first?.provider_reference).toMatch(/^pi_/);
+
+    // Back, as a buyer would. The part is theirs, not "someone else's".
+    await page.goBack();
+    await page.goBack();
+    await page.goto(backPath);
+    await expect(page.getByText("In your checkout").first()).toBeVisible();
+    await expect(page.getByText(/someone is buying this/i)).toHaveCount(0);
+
+    // The cart lists the held part, with the way back into that checkout.
+    await page.goto("/cart");
+    await expect(page.getByText("Your checkout is holding this").first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Let it go" })).toBeVisible();
+    await page.getByRole("link", { name: "Finish checkout" }).first().click();
+    await expect(page).toHaveURL(new RegExp(`/checkout\\?order=${orderId}`));
+    await page.getByRole("button", { name: /continue to payment/i }).first().click();
+    await expectStripeFormMounted(page);
+    // The same checkout and the same payment, not a second one.
+    expect(await paymentOf()).toEqual([first]);
+    const { data: held } = await admin.from("order_items").select("order_id").eq("listing_id", listing);
+    expect(held, "still one order for the part").toHaveLength(1);
+
+    // Let it go: the payment is cancelled and the part is back on sale.
+    await page.goto("/cart");
+    await page.getByRole("button", { name: "Let it go" }).click();
+    await expect
+      .poll(async () => (await admin.from("listings").select("status").eq("id", listing).single()).data?.status, { timeout: 30_000 })
+      .toBe("active");
+    expect((await intentStatus(first!.provider_reference as string)).status).toBe("canceled");
+    await page.context().close();
   });
 });
