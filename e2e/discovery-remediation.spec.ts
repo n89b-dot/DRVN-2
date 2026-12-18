@@ -1631,7 +1631,9 @@ test("home wall: taps build on each other, and Back from a part keeps your place
       // written down before the page moves.
       const settled = () =>
         expect
-          .poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length), {
+          // Movement that ends: a loop that never does (a loading shimmer)
+          // is not the wall still settling.
+          .poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running" && Number.isFinite(Number(a.effect?.getComputedTiming().endTime))).length), {
             message: "nothing on the page is moving",
           })
           .toBe(0);
