@@ -1132,6 +1132,8 @@ export type SellerListingStat = {
   soonest_offer_expiry: string | null;
   /** Root questions with no reply pointing at them. */
   unanswered_questions: number;
+  /** The listing's version, from the same read as the rest of the row. */
+  updated_at: string;
   /** Window count of the whole filtered register, repeated on every row. */
   total_count: number;
 };

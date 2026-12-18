@@ -69,6 +69,9 @@ export default async function ConversationPage({
       status: f.status,
       amountCents: f.amount_cents,
       counterAmountCents: f.counter_amount_cents,
+      // A seller's counter runs up to the asking price, with its ruler, as on
+      // Offers (round 9, 17).
+      askingCents: f.asking_cents ?? null,
       incoming: f.seller_id === user.id,
       title: shortTitle(f.title),
       expiresAt: f.expires_at,

@@ -284,10 +284,16 @@ export function wallSentence({
       ? [{ text: " from " }, { text: "sellers you follow", strong: true }]
       : [];
 
+  // With nothing to show it says so in as few words as the count would take,
+  // so it keeps the same two lines (round 9): "No Performance parts for your
+  // / 2013 Hyundai Genesis Coupe", "No parts from / sellers you follow".
   if (empty) {
     if (state.whose === "all" && !where.length) return [{ text: "Nothing is for sale ", strong: true }, { text: "right now", strong: true }];
-    if (state.whose === "following") return [{ text: "Nothing", strong: true }, ...where, ...whose, { text: " right now" }];
-    return [{ text: "Nothing", strong: true }, ...where, { text: " listed" }, ...whose, { text: " yet" }];
+    const none: SaidPiece[] = subLabel
+      ? [{ text: "No parts", strong: true }, ...where]
+      : [{ text: `No ${categoryLabel ? `${categoryLabel} ` : ""}parts`, strong: true }];
+    if (state.whose === "all") return [...none, { text: " for sale right now" }];
+    return [...none, ...whose];
   }
 
   if (car) {
@@ -303,13 +309,13 @@ export function wallSentence({
 }
 
 /**
- * The sentence on its two lines, at every width (round 9): what is showing on
- * the first, whose or the ending on the second, so choosing whose never
- * changes how many lines it takes. "Parts for sale, / yours first", "9 parts
- * for your / 2022 BMW M4 Competition", "Parts from / sellers you follow",
- * "Engine parts / for sale". The words are the same; only where the line
- * breaks is decided. A sentence of one piece keeps it all on the first line
- * (the second keeps its height on the page).
+ * The sentence on its two lines, at every width (round 9): what is showing,
+ * up to "for your", on the first, and the car's name alone on the second, so
+ * choosing never changes how many lines it takes: "4 Engine parts for your /
+ * 2013 Hyundai Genesis Coupe", "Parts from / sellers you follow", "Engine
+ * parts / for sale", "Parts for sale, / yours first". The words are the
+ * same; only where the line breaks is decided. A sentence of one piece keeps
+ * it all on the first line (the second keeps its height on the page).
  */
 export function sentenceLines(pieces: SaidPiece[]): [SaidPiece[], SaidPiece[]] {
   // Whose: a black name after "your " or " from ".
@@ -324,6 +330,26 @@ export function sentenceLines(pieces: SaidPiece[]): [SaidPiece[], SaidPiece[]] {
     second[0] = { ...second[0], text: second[0].text.slice(comma[0].length) };
   }
   return [first, second];
+}
+
+/** A kind's name where room is short: the one word its button has in the
+ *  bar ("Brakes"), and Home's sentence says it the same way. */
+export const KIND_SHORT: Record<string, string> = {
+  performance: "Performance",
+  engine: "Engine",
+  "exterior-body": "Exterior",
+  "interior-lighting": "Interior",
+  "brakes-suspension": "Brakes",
+  "wheels-tires": "Wheels",
+};
+
+/** A kind as the sentence says it before "parts": the bar's word, read
+ *  naturally ("Brake parts", not "Brakes parts"). Short, so "99+ Performance
+ *  parts for your" keeps to a phone's first line (round 9). */
+export function kindWord(slug: string, label: string): string {
+  if (slug === "brakes-suspension") return "Brake";
+  if (slug === "wheels-tires") return "Wheel";
+  return KIND_SHORT[slug] ?? label;
 }
 
 /** A way to widen the wall at its end: the state it opens, and its words. */

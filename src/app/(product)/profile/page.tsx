@@ -92,7 +92,9 @@ export default async function ProfilePage({
         links={headerLinks(profile?.links)}
         carPhotoUrl={banner?.url}
         carPhotoFocal={banner?.focal}
-        hasCar={(bannerCars ?? []).length > 0}
+        // Any car of theirs, private too: the grey block says they have one,
+        // though a private car's photo is never shown (round 9, 20).
+        hasCar={(bannerCars ?? []).length > 0 || view.vehicles.length > 0}
         action={
           <>
             <ProfileEditor

@@ -21,8 +21,9 @@ const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ unstable_rethrow: () => {}, useRouter: () => ({ push: vi.fn(), refresh }) }));
 const updateListing = vi.fn();
 const setListingStatus = vi.fn();
+const checkListingEdit = vi.fn();
 vi.mock("./actions", () => ({
-  checkListingEdit: vi.fn(),
+  checkListingEdit: (...args: unknown[]) => checkListingEdit(...args),
   createListing: vi.fn(),
   updateListing: (...args: unknown[]) => updateListing(...args),
   setListingStatus: (...args: unknown[]) => setListingStatus(...args),
@@ -84,6 +85,7 @@ beforeEach(() => {
   updateListing.mockReset();
   setListingStatus.mockReset();
   refresh.mockReset();
+  checkListingEdit.mockReset();
 });
 afterEach(() => {
   act(() => root?.unmount());
@@ -186,5 +188,36 @@ describe("Publish on a draft being edited (7.2c)", () => {
     expect((updateListing.mock.calls[0][1] as FormData).get("save_draft")).toBeNull();
     expect((updateListing.mock.calls[0][1] as FormData).get("publish")).toBeNull();
     expect(setListingStatus).not.toHaveBeenCalled();
+  });
+
+  describe("an answer lost after the save committed says which of publishing is in place (round 9, finding 11)", () => {
+    const LOST = { error: "We couldn't confirm the save. Checking its status…", outcome: "unknown" };
+
+    it("not live: saved as a draft, not published", async () => {
+      await draw();
+      updateListing.mockResolvedValueOnce(LOST);
+      checkListingEdit.mockResolvedValueOnce({ outcome: "saved", version: "2026-12-16T10:01:00.000Z", live: false, agent: null });
+      await press("Publish");
+      expect(bar().textContent).toContain("Saved as a draft, but not published. Publish again to put it on the market.");
+      expect(bar().textContent).not.toContain("Listing updated");
+      expect(refresh).not.toHaveBeenCalled();
+    });
+
+    it("live: published, and the page is read again", async () => {
+      await draw();
+      updateListing.mockResolvedValueOnce(LOST);
+      checkListingEdit.mockResolvedValueOnce({ outcome: "saved", version: "2026-12-16T10:01:00.000Z", live: true, agent: null });
+      await press("Publish");
+      expect(bar().textContent).toContain("Published. It's on the market now.");
+      expect(refresh).toHaveBeenCalledTimes(1);
+    });
+
+    it("unread: says it couldn't check", async () => {
+      await draw();
+      updateListing.mockResolvedValueOnce(LOST);
+      checkListingEdit.mockResolvedValueOnce({ outcome: "saved", version: "2026-12-16T10:01:00.000Z", live: null, agent: null });
+      await press("Publish");
+      expect(bar().textContent).toContain("Saved, but we couldn't check whether it was published.");
+    });
   });
 });

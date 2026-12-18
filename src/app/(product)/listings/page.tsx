@@ -150,7 +150,7 @@ export default async function SellerListingsPage({
   const soldIds = stats.filter((s) => s.status === "sold").map((s) => s.id);
   // The member's own cars these parts came off: named to them, as theirs.
   const carIds = [...new Set(stats.map((s) => s.source_car_id).filter((id): id is string => Boolean(id)))];
-  const [offersRes, salesRes, carsRes, versionsRes] = await Promise.all([
+  const [offersRes, salesRes, carsRes] = await Promise.all([
     // Every offer on these listings, not the first 1,000 (N718).
     offersForListings(supabase, listingIds),
     soldIds.length
@@ -162,14 +162,7 @@ export default async function SellerListingsPage({
     carIds.length
       ? supabase.from("cars").select("id, year, make, model, slug").in("id", carIds).eq("owner_id", user.id).limit(carIds.length)
       : Promise.resolve({ data: [] as { id: string; year: number | null; make: string | null; model: string | null; slug: string }[], error: null }),
-    // The version each row shows: Publish and Relist make live that one or
-    // nothing (round 9). Unread, they are refused with a reload.
-    listingIds.length
-      ? supabase.from("listings").select("id, updated_at").in("id", listingIds).limit(listingIds.length)
-      : Promise.resolve({ data: [] as { id: string; updated_at: string }[], error: null }),
   ]);
-  if (versionsRes.error) reportError("[listings] versions failed to load", versionsRes.error);
-  const versionOf = new Map((versionsRes.data ?? []).map((v) => [v.id, v.updated_at]));
   if (offersRes.error) reportError("[listings] offers failed to load", offersRes.error);
   if (salesRes.error) reportError("[listings] sales failed to load", salesRes.error);
   if (carsRes.error) reportError("[listings] source cars failed to load", carsRes.error);
@@ -195,12 +188,13 @@ export default async function SellerListingsPage({
     if (!known || known.at < order.created_at) saleByListing.set(item.listing_id, { orderId: order.id, at: order.created_at, cents: item.price_cents });
   }
 
+  const nowMs = new Date().getTime();
   const rows: ListingRowData[] = stats.map((s) => {
     const mine = offers.filter((o) => o.listing_id === s.id);
     // The amount, the buyer and the end all from one offer. When the offers
     // couldn't be read, the database's top amount is said without a buyer
     // or a deadline it can't vouch for.
-    const top = offersRes.error ? null : topLiveOffer(mine);
+    const top = offersRes.error ? null : topLiveOffer(mine, nowMs);
     return {
       id: s.id,
       title: s.title,
@@ -216,7 +210,9 @@ export default async function SellerListingsPage({
           : null,
       expiresAt: top?.expires_at ?? null,
       hasOffers: offersRes.error ? null : mine.length > 0,
-      version: versionOf.get(s.id) ?? null,
+      // From the same read as the title, price and status the row shows:
+      // Publish and Relist make live that version or nothing (round 9).
+      version: s.updated_at ?? null,
       unansweredQuestions: s.unanswered_questions ?? 0,
       sale: salesRes.error ? "unread" : (saleByListing.get(s.id) ?? null),
       sourceCar: sourceCarOf(s.source_car_id ? carById.get(s.source_car_id) : null),
@@ -226,7 +222,6 @@ export default async function SellerListingsPage({
   const chips = REGISTERS.filter((r) => r.always || tally(r.key) > 0 || r.key === register);
   const pageFrom = (clampedPage - 1) * PAGE_SIZE;
   const hasMore = pageFrom + rows.length < total;
-  const nowMs = new Date().getTime();
 
   const href = (next: Partial<{ register: Register; sort: SortKey; page: number }>) => {
     const params = new URLSearchParams();

@@ -1,7 +1,43 @@
-/** The answer to "did this edit request commit?" (`checkListingEdit`). */
+/** The agent's limits on a listing as read back: handling offers, saved
+ *  but paused, none, or not read. */
+export type AgentInPlace = "on" | "paused" | "off" | null;
+
+/**
+ * The answer to "did this edit request commit?" (`checkListingEdit`). When
+ * it did, also what is in place now (round 9, finding 11): whether the
+ * listing is live, and the agent's limits on it. null where unread.
+ */
 export type EditCheck =
-  | { outcome: "saved"; version: string }
+  | { outcome: "saved"; version: string; live?: boolean | null; agent?: AgentInPlace }
   | { outcome: "not_found" | "unavailable" };
+
+/** What a lost save asked for besides the edit: to publish, and the agent
+ *  on or off (null when the form had no agent block). */
+export type EditAsked = { publishing: boolean; agent: "on" | "off" | null };
+
+/**
+ * What the form says once a save whose answer was lost turns out committed
+ * (round 9, finding 11): which of publishing and the agent's limits is in
+ * place, never "updated" alone when either was asked for and isn't.
+ */
+export function recoveredEditSaid(asked: EditAsked, check: Extract<EditCheck, { outcome: "saved" }>): { ok?: string; error?: string } {
+  const agent = check.agent ?? null;
+  const agentNote = (() => {
+    if (!asked.agent) return null;
+    if (agent === null) return "we couldn't check whether your agent's limits are set";
+    if (asked.agent === "on" && agent === "paused") return "your agent's limits are saved, but it is paused and isn't handling offers";
+    if (asked.agent === "on" && agent !== "on") return "your agent's limits aren't set. Save again to set them";
+    if (asked.agent === "off" && agent !== "off") return "your agent is still handling offers. Save again to turn it off";
+    return null;
+  })();
+  if (asked.publishing) {
+    if (check.live === false) return { error: "Saved as a draft, but not published. Publish again to put it on the market." };
+    if (check.live !== true) return { error: "Saved, but we couldn't check whether it was published. Reload the page to see." };
+    // The agent's limits are set only once it is live.
+    return { ok: agentNote ? `Published. It's on the market now, but ${agentNote}.` : "Published. It's on the market now." };
+  }
+  return agentNote ? { ok: `Listing updated, but ${agentNote}.` } : { ok: "Listing updated." };
+}
 
 /**
  * What the form's earlier saves — sent, never answered, then replaced by a

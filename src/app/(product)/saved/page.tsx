@@ -24,6 +24,7 @@ import {
   TileHead,
 } from "@/components/ui";
 import { RelationshipRemove } from "@/features/social/remove-button";
+import { carFocal } from "@/lib/cars/focal";
 import { withParams as buildParams } from "@/lib/url-params";
 import { hydrateListingCards, withViewerMarks } from "@/lib/marketplace/query";
 import { getPageClient as createClient, getViewer } from "@/lib/supabase/page-context";
@@ -45,6 +46,8 @@ type CarRowData = {
   model: string | null;
   year: number | null;
   cover_image_url: string | null;
+  cover_focal_x: number | null;
+  cover_focal_y: number | null;
 };
 
 type SavedTab = "saved" | "following";
@@ -176,7 +179,7 @@ export default async function SavedPage({
           .in("id", pagePartIds)
       : Promise.resolve({ data: [], error: null }),
     carIds.length
-      ? supabase.from("cars").select("id, slug, make, model, year, cover_image_url").in("id", carIds)
+      ? supabase.from("cars").select("id, slug, make, model, year, cover_image_url, cover_focal_x, cover_focal_y").in("id", carIds)
       : Promise.resolve({ data: [], error: null }),
     sellers.ids.length
       ? supabase.from("profiles").select("id, username, display_name, avatar_url, profile_type").in("id", sellers.ids)
@@ -307,7 +310,7 @@ export default async function SavedPage({
           <ObjectRow
             key={car.id}
             as="div"
-            media={{ src: car.cover_image_url ?? undefined, alt: "" }}
+            media={{ src: car.cover_image_url ?? undefined, alt: "", focal: carFocal(car) }}
             mediaHref={`/cars/${car.slug}`}
           >
             <div className="min-w-0">

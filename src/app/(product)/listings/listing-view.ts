@@ -62,13 +62,15 @@ type LiveOffer = {
  * The best live offer on a listing: the highest amount on the table (a
  * counter's, once countered), and of equal ones the one ending first. Its
  * amount, its buyer and its end all come from this one offer, so the row
- * never pairs one buyer's amount with another's deadline.
+ * never pairs one buyer's amount with another's deadline. One whose end has
+ * passed is out, though the database hasn't closed it yet (round 9, 18).
  */
-export function topLiveOffer<T extends LiveOffer>(offers: readonly T[]): T | null {
+export function topLiveOffer<T extends LiveOffer>(offers: readonly T[], now: number): T | null {
   let best: T | null = null;
   const amount = (o: LiveOffer) => o.counter_amount_cents ?? o.amount_cents;
   for (const offer of offers) {
     if (offer.status !== "open" && offer.status !== "countered") continue;
+    if (offer.expires_at && Date.parse(offer.expires_at) <= now) continue;
     if (
       !best ||
       amount(offer) > amount(best) ||
