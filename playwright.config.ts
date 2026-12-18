@@ -50,7 +50,7 @@ const diagnosticLane = diagnosticRetries > 0;
 
 // Every project of the whole suite. chromium runs every spec; the other two
 // run the three specs whose behaviour differs by browser.
-const CROSS_BROWSER = /(?:golden-path|page-fade|remediation-security)\.spec\.ts/;
+const CROSS_BROWSER = /(?:golden-path|home-sentence|movement|page-fade|phone-menu|remediation-security)\.spec\.ts/;
 const BROWSERS = {
   chromium: devices["Desktop Chrome"],
   firefox: devices["Desktop Firefox"],

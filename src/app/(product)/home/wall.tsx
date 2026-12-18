@@ -39,6 +39,7 @@ import type { VehicleSummary } from "@/components/ui/vehicle-card";
 import {
   ALL_PARTS,
   historyMode,
+  sentenceLines,
   unseen,
   wallHref,
   wallSentence,
@@ -47,10 +48,12 @@ import {
   type Whose,
   type Wider,
 } from "@/lib/home/rules";
+import { cx } from "@/lib/format";
 import { CATEGORIES, getCategory } from "@/lib/marketplace/taxonomy";
 import { carTitle } from "@/lib/vehicles/label";
 
 import { loadMoreWall, wallMarks, type WallMarks, type WallPartNow } from "./actions";
+import { arriveHome } from "./arrival";
 import { keepWall, MARKS_MOST, recallWall, wallMemoryKey, type Kept } from "./wall-memory";
 
 /**
@@ -153,36 +156,74 @@ export function WallProvider({
 export function WallSentence({ said, cars }: { said: SaidPiece[]; cars: VehicleSummary[] }) {
   const { state, drawn, go } = useWall();
   const shown = wallHref(state) === wallHref(drawn) ? said : wantedSentence(state, cars);
-  const last = shown.length - 1;
-  // Clear follows the sentence it clears, on its last line, only when
-  // something is chosen: beside the heading, not in it, so the page's title
-  // is only its words.
+  // Two lines at every width (round 9): what on the first, whose or the
+  // ending on the second, so choosing never changes how many lines it takes.
+  const [first, second] = sentenceLines(shown);
+  const piece = (part: SaidPiece, index: number) =>
+    part.strong ? <strong key={index}>{part.text}</strong> : <span key={index}>{part.text}</span>;
+  // The words as one sentence for a screen reader: a space where the line
+  // breaks, if the words do not already have one.
+  const firstText = first.map((part) => part.text).join("");
+  const spaced = /\s$/.test(firstText) || /^\s/.test(second[0]?.text ?? "") || !second.length;
+  // Clear beside the heading, not in it, so the page's title is only its
+  // words. It always keeps its room, shown or not, so it never changes the
+  // sentence's height.
   const narrowed = wallHref(state) !== wallHref(ALL_PARTS);
+  const ref = useRef<HTMLHeadingElement>(null);
+  useSlideBelow(ref);
   return (
     <Statement as="div" size="lead" className="wallhead__said">
-      <h1 className="wallhead__h1">
-        {shown.map((piece, index) =>
-          piece.strong ? (
-            <strong key={index}>{piece.text}</strong>
-          ) : (
-            // A grey ending after the black words takes its own line on a wide screen.
-            <span key={index} className={index === last && index > 0 ? "wallhead__tail" : undefined}>
-              {piece.text}
-            </span>
-          )
-        )}
-      </h1>
-      {narrowed && (
-        <>
-          {" "}
-          <Button className="wallhead__clear" onClick={() => go(ALL_PARTS)}>
-            Clear
-          </Button>
-        </>
-      )}
+      <h1 ref={ref} className="wallhead__h1">
+        <span className="wallhead__line">{first.map(piece)}</span>
+        {spaced ? null : " "}
+        <span className="wallhead__line">{second.map(piece)}</span>
+      </h1>{" "}
+      <Button
+        className={cx("wallhead__clear", !narrowed && "is-off")}
+        onClick={() => go(ALL_PARTS)}
+        aria-hidden={narrowed ? undefined : true}
+        tabIndex={narrowed ? undefined : -1}
+        inert={!narrowed}
+      >
+        Clear
+      </Button>
     </Statement>
   );
 }
+
+/**
+ * When the sentence's height changes after all (a name too long for its
+ * line, a first line that wraps once its count is in), what is below it
+ * slides from where it was to its new place, at the wall's own glide, rather
+ * than jumping. Never with reduce motion.
+ */
+function useSlideBelow(heading: RefObject<HTMLElement | null>) {
+  useLayoutEffect(() => {
+    const said = heading.current?.parentElement;
+    if (!said || typeof ResizeObserver === "undefined") return;
+    let height = said.getBoundingClientRect().height;
+    const observer = new ResizeObserver(() => {
+      const now = said.getBoundingClientRect().height;
+      const moved = now - height;
+      height = now;
+      if (Math.abs(moved) < 1 || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+      const easing = getComputedStyle(document.documentElement).getPropertyValue("--ease-settle").trim() || "ease-out";
+      // Everything after the sentence: the rest of the head, then the bar
+      // and the wall after it.
+      const below: Element[] = [];
+      for (let next = said.nextElementSibling; next; next = next.nextElementSibling) below.push(next);
+      for (let next = said.closest("header")?.nextElementSibling ?? null; next; next = next.nextElementSibling) below.push(next);
+      for (const el of below) {
+        (el as HTMLElement).animate?.([{ translate: `0 ${-moved}px` }, { translate: "0 0" }], { duration: GLIDE_MS, easing });
+      }
+    });
+    observer.observe(said);
+    return () => observer.disconnect();
+  }, [heading]);
+}
+
+/** The wall's own glide (ColumnWall). */
+const GLIDE_MS = 580;
 
 function wantedSentence(state: WallState, cars: VehicleSummary[]): SaidPiece[] {
   const car = cars.find((c) => `car:${c.slug}` === state.whose);
@@ -473,6 +514,12 @@ export function WallParts({
       stale: rest.map((card) => card.id),
     };
   });
+  // Arriving on the page, not a Back and not a tap: the head comes in, then
+  // the wall rises, once (the drawing; round 9, 25).
+  const [entering] = useState(() => !start && !glide);
+  useEffect(() => {
+    if (entering) arriveHome();
+  }, [entering]);
   const [cards, setCards] = useState(start?.cards ?? initialCards);
   const [cursor, setCursor] = useState(start ? start.cursor : initialCursor);
   const [incomplete, setIncomplete] = useState(
@@ -502,7 +549,7 @@ export function WallParts({
     // otherwise slide Home down from the top on every Back, and the slide
     // was cut short (left at 1630, landed at 1592). As in Messages.
     if (!start) return;
-    const place = placeOf(wallEl.current, start);
+    let place = placeOf(wallEl.current, start);
     window.scrollTo({ top: place, behavior: "instant" });
     // The browser restores the history entry's own scroll too, and can do
     // it after ours: the part's page was too short to take it, so it waits
@@ -512,18 +559,36 @@ export function WallParts({
     // hand moves, or a moment has passed, the wall's place is put back.
     let held = true;
     const putBack = () => {
-      if (held && Math.abs(window.scrollY - place) > 1) {
+      if (!held) return;
+      // Read again each time: the part kept is placed by the tiles above it,
+      // whose photos may still be coming in, so where it stands on the page
+      // can change during the hold.
+      place = placeOf(wallEl.current, start);
+      if (Math.abs(window.scrollY - place) > 1) {
         window.scrollTo({ top: place, behavior: "instant" });
       }
     };
+    // The place can be deeper than the page is yet (left at its very end,
+    // with the next parts still coming): the scroll stops short, and no
+    // scroll follows when the page grows; and a photo above it can move it
+    // with no scroll at all. So for the hold, the place is read again every
+    // frame: one measure a frame, for 1.5s.
+    let frame = 0;
+    const everyFrame = () => {
+      putBack();
+      if (held) frame = requestAnimationFrame(everyFrame);
+    };
+    if (typeof requestAnimationFrame === "function") frame = requestAnimationFrame(everyFrame);
     const letGo = () => {
       held = false;
+      if (frame) cancelAnimationFrame(frame);
     };
     const timer = setTimeout(letGo, HOLD_MS);
     window.addEventListener("scroll", putBack, { passive: true });
     for (const hand of HANDS) window.addEventListener(hand, letGo, { capture: true, passive: true });
     return () => {
       clearTimeout(timer);
+      letGo();
       window.removeEventListener("scroll", putBack);
       for (const hand of HANDS) window.removeEventListener(hand, letGo, { capture: true });
     };
@@ -568,7 +633,13 @@ export function WallParts({
   const leaving = useRef(false);
   function keepPlaceAtTap(event: ReactMouseEvent) {
     scrollY.current = window.scrollY;
-    anchor.current = tileInView(wallEl.current);
+    // The part tapped is the one to find again: Back puts it where it was,
+    // even if parts above it have come or gone since (round 9).
+    const tapped = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-key]") : null;
+    anchor.current =
+      tapped?.dataset.key && wallEl.current?.contains(tapped)
+        ? { id: tapped.dataset.key, top: tapped.getBoundingClientRect().top }
+        : tileInView(wallEl.current);
     keepPlace();
     leaving.current = leavesTheWall(event);
   }
@@ -705,6 +776,8 @@ export function WallParts({
           label="Parts for sale"
           keep="home-wall"
           glide={glide}
+          restore={Boolean(start)}
+          enter={entering}
           // Keyed by the part, so a card drawn again keeps its place in its column.
           items={cards.map((part, index) => ({
             key: part.id,
@@ -714,6 +787,7 @@ export function WallParts({
                 key={`${part.viewer_saved ? 1 : 0}${part.viewer_liked ? 1 : 0}`}
                 part={part}
                 form="home"
+                share
                 isLoggedIn
                 path="/home"
                 eager={index === 0}

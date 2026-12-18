@@ -6,7 +6,7 @@ Which component to use for what. Find the job you need, open the component, and 
 
 ## I need to …
 
-- **lay out a page, head it, or bring things on screen:** [AppShell](#appshell), [AttentionText](#attentiontext), [AuthFrame](#authframe), [AuthHead](#authhead), [AuthOr](#author), [ColumnWall](#columnwall), [Deck](#deck), [Foot](#foot), [FormPage](#formpage), [Icon](#icon), [LivesheetBar](#livesheetbar), [MotionPolicy](#motionpolicy), [PageFade](#pagefade), [PageFrame](#pageframe), [PageHead](#pagehead), [PageSub](#pagesub), [Prose](#prose), [Rv](#rv), [SectionLabel](#sectionlabel), [SplitView](#splitview), [Statement](#statement), [TileHead](#tilehead), [Wordmark](#wordmark)
+- **lay out a page, head it, or bring things on screen:** [AppShell](#appshell), [AttentionText](#attentiontext), [AuthFrame](#authframe), [AuthHead](#authhead), [AuthOr](#author), [ColumnWall](#columnwall), [Deck](#deck), [Foot](#foot), [FormPage](#formpage), [Icon](#icon), [LivesheetBar](#livesheetbar), [MotionPolicy](#motionpolicy), [PageFade](#pagefade), [PageFrame](#pageframe), [PageHead](#pagehead), [PageSub](#pagesub), [Prose](#prose), [Rv](#rv), [SectionLabel](#sectionlabel), [SharedPhoto](#sharedphoto), [SplitView](#splitview), [Statement](#statement), [TileHead](#tilehead), [Wordmark](#wordmark)
 - **let a person move around: a menu, tabs, filters, steps, pages of results:** [BottomNav](#bottomnav), [Breadcrumb](#breadcrumb), [CarBand](#carband), [CategoryTiles](#categorytiles), [ChosenPiece](#chosenpiece), [CurrentFilter](#currentfilter), [CursorPagination](#cursorpagination), [FilterButton](#filterbutton), [FilterCount](#filtercount), [FilterGroup](#filtergroup), [FilterLabel](#filterlabel), [FilterLink](#filterlink), [Finder](#finder), [FormSectionNav](#formsectionnav), [Pagination](#pagination), [Ruler](#ruler), [ScrollActiveIntoView](#scrollactiveintoview), [SellingNav](#sellingnav), [SettingGroup](#settinggroup), [SettingRow](#settingrow), [SheetTabs](#sheettabs), [Stepper](#stepper)
 - **let a person do something: a button or a link:** [Button](#button), [ButtonLink](#buttonlink), [Disclosure](#disclosure), [PhotoAction](#photoaction), [PhotoActionBar](#photoactionbar), [Pressable](#pressable), [ShareButton](#sharebutton), [TextLink](#textlink)
 - **ask for input: a field, a choice, a save row:** [ActionFooter](#actionfooter), [Checkbox](#checkbox), [ChoiceGroup](#choicegroup), [ComboField](#combofield), [CountedField](#countedfield), [FieldError](#fielderror), [FieldGroup](#fieldgroup), [FieldHint](#fieldhint), [FieldRow](#fieldrow), [FieldSuccess](#fieldsuccess), [FormField](#formfield), [FormSection](#formsection), [FormStatus](#formstatus), [HiddenField](#hiddenfield), [PasswordField](#passwordfield), [PlainInput](#plaininput), [PlainSelect](#plainselect), [PlainTextArea](#plaintextarea), [Radio](#radio), [SearchField](#searchfield), [Select](#select), [SuggestingSearchField](#suggestingsearchfield), [SwitchRow](#switchrow), [TextArea](#textarea), [TextField](#textfield), [ValidationSummary](#validationsummary)
@@ -69,7 +69,7 @@ The frame every page sits in, its heading, and how things arrive on screen.
 
 ### ColumnWall
 
-- **Job:** A list laid in columns with no gaps under its shorter tiles: each tile goes into the shortest column, in the order given. Placement only adds, so tiles added later move nothing already placed; they rise into place and their photos fade up when loaded.
+- **Job:** A list laid in columns with no gaps under its shorter tiles: each tile goes into the shortest column, in the order given. Placement only adds, so tiles added later move nothing already placed; they rise into place and their photos fade up when loaded. Given a `keep` name, a Back (`restore`) draws each tile in the column it had, so a part is where the member left it.
 - **Use it for:** A long ranked list of tiles of different heights that grows as the member scrolls (Home's wall of parts). Give `items` keyed by what each tile is.
 - **Not for:** A short list or one whose tiles are all one height (use a grid, as PartGrid), a list read across in rows, or tiles that are not one kind of thing.
 - **Built from:** no other shared component
@@ -113,7 +113,7 @@ The frame every page sits in, its heading, and how things arrive on screen.
 
 ### LivesheetBar
 
-- **Job:** The top bar (64px; 56 on a phone). One search to a page, labelled “Search parts”: a field from 901px (on the Marketplace it is that page's search, and the page's own field is not drawn), and on a phone a button that opens the field over the bar, not drawn where the page has its own search. Cart for everyone, bell and saved for members, counts in black, the theme switch. Signed out it is the public header, a rounded bar of its own colour floating over the page's top: wordmark, search, then Marketplace, Sell, the icons, Sign in and a grey Join DRVN on the right. On a phone the round menu button opens the phone menu, a drawer from the left that pushes the page aside and dims it, and closes with a press on the page, Escape, a sideways drag to the left or a new page (a cut with reduced motion): the member (or Join DRVN and Sell my parts), every section in two tones, the theme, Log out (a form POST to /logout) and List a part.
+- **Job:** The top bar (64px; 56 on a phone). One search to a page, labelled “Search parts”: a field from 901px (on the Marketplace it is that page's search, and the page's own field is not drawn), and on a phone a button that opens the field over the bar, not drawn where the page has its own search. Cart for everyone, bell and saved for members, counts in black, the theme switch. Signed out it is the public header, a rounded bar of its own colour floating over the page's top: wordmark, search, then Marketplace, Sell, the icons, Sign in and a grey Join DRVN on the right. On a phone the round menu button opens the phone menu, a drawer from the left that pushes the page aside and dims it, and closes with a press on the page, Escape, a sideways drag to the left or a new page (a cut with reduced motion): the member on one line (or the DRVN mark, then Join DRVN and Sell my parts) and Close, every section in two tones in a list that scrolls, and a foot that never scrolls: Sign out (a form POST to /logout) when signed in, on one line with the moon, the members' only theme control besides the bar's.
 - **Use it for:** Via AppShell / group layouts only.
 - **Built from:** [Avatar](#avatar), [ButtonLink](#buttonlink), [Icon](#icon), [Wordmark](#wordmark)
 - **Used by:** components [AppShell](#appshell); pages `/`
@@ -187,6 +187,15 @@ The frame every page sits in, its heading, and how things arrive on screen.
 - **Not for:** Typing `.microlabel` on a page. A whole tile heading row is `TileHead`; a field's own label is `FormField` / `TextField`.
 - **Built from:** no other shared component
 - **Used by:** components [AgentResultCard](#agentresultcard), [AuthIntentDialog](#authintentdialog), [CheckoutSteps](#checkoutsteps), [ConditionSummary](#conditionsummary), [ConfirmDialog](#confirmdialog), [CountedField](#countedfield), [DangerPanel](#dangerpanel), [FieldGroup](#fieldgroup), [FilterLabel](#filterlabel), [Foot](#foot), [LiveDim](#livedim), [MetricCard](#metriccard), [MobileActionBar](#mobileactionbar), [OfferCard](#offercard), [PageHead](#pagehead), [Pagination](#pagination), [SellForm](#sellform), [SettingGroup](#settinggroup), [StatementBlock](#statementblock), [ThreadDivider](#threaddivider), [TileHead](#tilehead); pages `/`, `/admin/orders/[id]`, `/admin/payments`, `/cars/[slug]`, `/cart`, `/checkout`, `/garage`, `/garage/[id]/edit`, `/listings`, `/listings/[id]`, `/messages`, `/notifications`, `/offers`, `/offers/[id]`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/orders/[id]/pickup`, `/payouts`, `/protection`, `/selling`, `/settings`; also `src/features/marketplace/retrieval-error.tsx`
+- **Import:** `@/components/ui` (Page frame)
+
+### SharedPhoto
+
+- **Job:** A photo the browser carries from one page to the next: wrap it on both pages in a SharedPhoto with the same name (`partPhotoName(id)`) and, as the page changes, the one grows into the other and goes back the same way (React's ViewTransition, `.part-photo` in 10-unlayered-motion.css). It moves on nothing else. Without view transitions, or with reduce motion, the page simply changes.
+- **Use it for:** The part card's photo on Home and the Marketplace (PartCard `share`) and the first photo on the part's page (Gallery `share`).
+- **Not for:** A photo that can be on the page twice under one name (a rail, a list that repeats a part): the browser drops the whole movement.
+- **Built from:** no other shared component
+- **Used by:** components [Gallery](#gallery), [PartCard](#partcard), [SkeletonPdp](#skeletonpdp)
 - **Import:** `@/components/ui` (Page frame)
 
 ### SplitView
@@ -308,7 +317,7 @@ Menus, tabs, filters, steps and pages of results.
 - **Use it for:** A count the chip's own `count` cannot draw: an unknown count ("?"), a number with its own label, a zero that must show.
 - **Not for:** A plain number on a FilterLink or FilterButton — pass `count`.
 - **Built from:** no other shared component
-- **Used by:** pages `/admin`, `/admin/orders`, `/marketplace`
+- **Used by:** pages `/admin`, `/admin/orders`
 - **Import:** `@/components/ui` (Moving around)
 
 ### FilterGroup
@@ -669,7 +678,7 @@ Fields, choices, and the save row under a form.
 - **Job:** The one search field: icon + native search input on a raised tile. `clear` draws its own cross while there is text: `text` empties the field, `search` also sends the form where the field shows the search in use.
 - **Use it for:** Every search input on the platform — never hand-roll `.search` markup. Enter submits.
 - **Built from:** [Icon](#icon)
-- **Used by:** components [Finder](#finder); pages `/admin/audit`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/payments`, `/admin/users`, `/marketplace`
+- **Used by:** components [Finder](#finder); pages `/admin/audit`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/payments`, `/admin/users`
 - **Import:** `@/components/ui` (Forms)
 
 ### Select
@@ -686,7 +695,7 @@ Fields, choices, and the save row under a form.
 - **Use it for:** A search field whose short queries should surface direct destinations — the bar's search, on every page.
 - **Not for:** Plain filter search where results are the page anyway (SearchField), and picking one option from a bounded list (ComboField).
 - **Built from:** [Icon](#icon)
-- **Used by:** pages `/`; also `src/components/ui/livesheet-bar.tsx`
+- **Used by:** pages `/`, `/marketplace`; also `src/components/ui/livesheet-bar.tsx`
 - **Import:** `@/components/ui` (Forms)
 
 ### SwitchRow
@@ -791,16 +800,16 @@ A part, a car or an order shown as a card or a row.
 
 ### PartCard
 
-- **Job:** The part card (PRD M-14): one card wherever a part is for sale. A white block, the photo first (4:3, or square once the photo says so) with Save and Add to cart on solid round plates on its corner. **Marketplace** form: the car it came off as a link, the title, the price with the condition beside it, shipping or pickup, the fit line, the seller's photo and name with Like. **Home** form, shorter: Save on the photo; the price with Like, the title, and why it is there.
+- **Job:** The part card (PRD M-14): one card wherever a part is for sale. A white block, the photo first (4:3, or square once the photo says so) with Save and Add to cart on solid round plates on its corner. **Marketplace** form: the car it came off as a link, the title, the price with the condition beside it, shipping or pickup, the fit line, the seller's photo and name with Like. **Home** form, shorter: Save on the photo; the price with Like, the title, and why it is there. A part that has gone stays in place, its photo muted, and says Sold, On hold or Not for sale in the price row, with no Like, Save or cart. With `share` (Home, the Marketplace) its photo grows into the part page's photo (SharedPhoto).
 - **Use it for:** Any part for sale shown as a card: the Marketplace and a shop's Parts, Home, the part page's rails, Saved, the sign-in backdrop (`inert`). The fit line takes its words from `fitLine` and the card's `fit` (the kind of evidence and which car); with no evidence it says nothing. Your own part shows Edit on the photo's corner in place of the actions. Save and Like come marked from `withViewerMarks` (one read a screen).
 - **Not for:** A rating, a small photo of the car, a description, a count of the seller's parts, or Buy now on a card (M-14). Words or badges on the photo (only its round controls go there), or a small photo of the car. A seller's own dense list (ListingRow).
-- **Built from:** [Avatar](#avatar), [ButtonLink](#buttonlink), [FitLine](#fitline), [ListingCartButton](#listingcartbutton), [Media](#media), [SaveButton](#savebutton)
+- **Built from:** [Avatar](#avatar), [ButtonLink](#buttonlink), [FitLine](#fitline), [ListingCartButton](#listingcartbutton), [Media](#media), [SaveButton](#savebutton), [SharedPhoto](#sharedphoto)
 - **Used by:** pages `/`, `/cars/[slug]`, `/garage`, `/home`, `/listings/[id]`, `/saved`; also `src/features/marketplace/results.tsx`, `src/features/store/store-panel.tsx`
 - **Import:** `@/components/commerce` (Cards and rows)
 
 ### PartGrid
 
-- **Job:** Part cards in rows (PRD M-15): two across on a phone; on a wider screen as many as fit, 20px apart and 24px down, each keeping its width so one card alone stays a card. A list, named for what it holds.
+- **Job:** Part cards in rows (PRD M-15): two across on a phone; on a wider screen as many as fit, 20px apart and 24px down, each keeping its width so one card alone stays a card. A list, named for what it holds. With `narrows` (the Marketplace's results) a search or filter asked for on the page dims the list while the new one loads, and the parts that stay glide to their new places while new ones rise.
 - **Use it for:** Around PartCards anywhere they are shown together. `twoRows` draws two full rows at every width (four to ten parts), for a page with more under the parts and a link to the rest.
 - **Not for:** Cars or members (Mosaic, VehicleCard), or a row that scrolls sideways.
 - **Built from:** no other shared component
@@ -937,7 +946,7 @@ Figures, ratings, labelled values and the small marks that say what state someth
 
 ### LiveDim
 
-- **Job:** The drafting leader line with a measured value; live and blank variants.
+- **Job:** The drafting leader line with a measured value; live and blank variants. With `enter` (arriving on the page, not a Back or a tap) the tiles in view rise into place once, a step apart.
 - **Use it for:** Measured facts on tiles and sheets.
 - **Built from:** [SectionLabel](#sectionlabel)
 - **Used by:** pages `/orders/[id]`
@@ -1070,9 +1079,9 @@ What a person is told after an action, when there is nothing to show, and while 
 
 ### SkeletonPdp
 
-- **Job:** Two-column PDP placeholder (media + purchase rail).
+- **Job:** Two-column PDP placeholder (media + purchase rail). With `share` (the part's `partPhotoName`) its photo frame carries the photo's name, so a card's photo grows into it as the part's page starts loading (SharedPhoto).
 - **Use it for:** loading.tsx for listing detail.
-- **Built from:** [Block](#block)
+- **Built from:** [Block](#block), [SharedPhoto](#sharedphoto)
 - **Used by:** pages `/listings/[id]`
 - **Import:** `@/components/ui` (Notes and loading)
 
@@ -1239,10 +1248,10 @@ Member photos, galleries and uploads.
 
 ### Gallery
 
-- **Job:** A part's photos: one photo at the stage radius, framed 4:3, or square when the cover photo's stored size says it is square or upright (`photoShape`, as on the part card), with a "1 / 12" counter in its corner, and under it the thumbnails as a sideways strip on a Ruler (64px squares, the shown one outlined in ink). The photo opens the full-screen lightbox.
+- **Job:** A part's photos: one photo at the stage radius, framed 4:3, or square when the cover photo's stored size says it is square or upright (`photoShape`, as on the part card), with a "1 / 12" counter in its corner, and under it the thumbnails as a sideways strip on a Ruler (64px squares, the shown one outlined in ink). The photo opens the full-screen lightbox. With `share` (a SharedPhoto name) the part card's photo grows into the photo shown.
 - **Use it for:** The part page's photos.
 - **Not for:** A car's photos on its build page (VehicleGallery), or words over a photo.
-- **Built from:** [GalleryLightbox](#gallerylightbox), [PhotoImage](#photoimage), [Ruler](#ruler)
+- **Built from:** [GalleryLightbox](#gallerylightbox), [PhotoImage](#photoimage), [Ruler](#ruler), [SharedPhoto](#sharedphoto)
 - **Used by:** pages `/listings/[id]`
 - **Import:** `@/components/ui` (Photos)
 

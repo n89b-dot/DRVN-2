@@ -174,7 +174,7 @@ test("a visitor sees who they are beside the main car, the facts as a line, and 
     await expect(mainCar.getByRole("link", { name: /2019 Volkswagen Golf R/ })).toBeVisible();
     await expect(mainCar).toContainText("Cusco · HKS · Apexi +2 more");
     await expect(mainCar).toContainText("2 parts off it for sale");
-    await mainCar.getByRole("link", { name: "All 3 cars →" }).click();
+    await mainCar.getByRole("link", { name: "All cars →" }).click();
     await expect(page.getByRole("tab", { name: "Garage" })).toHaveAttribute("aria-selected", "true");
     await expect(page.getByRole("list", { name: "Cars" }).getByRole("listitem")).toHaveCount(3);
     await expect(page.getByRole("link", { name: "Manage them in your Garage →" })).toHaveCount(0);

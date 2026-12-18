@@ -1,5 +1,6 @@
 "use client";
 
+import Form from "next/form";
 import { useRef, useState, type ReactNode } from "react";
 
 import { CONDITIONS } from "@/lib/marketplace/taxonomy";
@@ -7,14 +8,13 @@ import {
   Button,
   Checkbox,
   FilterButton,
-  FilterCount,
   FilterGroup,
   FinderRefineSheet,
   FormField,
   HiddenField,
   PlainInput,
-  SearchField,
   Select,
+  SuggestingSearchField,
   TextField,
   TileHead,
 } from "@/components/ui";
@@ -72,7 +72,10 @@ export function FilterBar({
   const activeCount = refinementCount(filters);
 
   return (
-    <form ref={formRef} action={action} method="get" className="contents" role="search" data-parts-search onSubmit={event => {
+    // next/form: a search or a filter changes the page in place (no reload),
+    // so the results can dim while they load and the parts that stay glide
+    // (round 9, 26). Before the page's code has loaded it is a plain GET form.
+    <Form ref={formRef} action={action} className="contents" role="search" data-parts-search onSubmit={event => {
       const form = event.currentTarget;
       const min = form.elements.namedItem("min") as HTMLInputElement;
       const max = form.elements.namedItem("max") as HTMLInputElement;
@@ -86,17 +89,27 @@ export function FilterBar({
       max?.setCustomValidity("");
     }}>
       {["vehicle", "vyear", "ymin", "ymax"].map(key => filters[key] ? <HiddenField key={key} name={key} value={filters[key]} /> : null)}
-      <SearchField label="Search parts" defaultValue={filters.q ?? ""} placeholder="Search parts" clear={filters.q ? "search" : "text"} className="mt-4 min-[901px]:hidden" />
+      {/* The same suggesting field as the bar's (parts, sellers, cars; N-2):
+          choosing a suggestion opens it, Enter searches here and keeps the
+          filters and the car chosen. */}
+      <SuggestingSearchField
+        label="Search parts"
+        defaultValue={filters.q ?? ""}
+        placeholder="Search parts"
+        endpoint="/api/search/suggest"
+        clear={filters.q ? "search" : "text"}
+        className="mt-4 min-[901px]:hidden"
+      />
       <FilterGroup sticky ariaLabel="Shop" className="!mb-2 !mt-2 min-[1024px]:!hidden">
         <FilterButton
           selected={activeCount > 0}
           aria-haspopup="dialog"
           aria-expanded={refineOpen}
-          aria-label={activeCount > 0 ? `Filters, ${activeCount} active` : "Filters"}
           onClick={() => setRefineOpen(true)}
         >
+          {/* No count on the control (round 9, 23): the chosen filters are
+              listed under the bar, each with its own ×. */}
           Filters
-          {activeCount > 0 && <FilterCount>{activeCount}</FilterCount>}
         </FilterButton>
         {browse}
         <SortSelect value={filters.sort} filters={filters} className="ml-auto" />
@@ -186,6 +199,6 @@ export function FilterBar({
             />
           )}
       </FinderRefineSheet>
-    </form>
+    </Form>
   );
 }

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { takePicture } from "./take-picture";
 
 /**
  * Pictures of the theme turning over, for review (round 9, 28): the red
@@ -50,13 +51,14 @@ test.describe("the theme turning over", () => {
 
       if (width < 768) {
         await page.getByRole("button", { name: "Open the menu", exact: true }).click();
-        await page.getByRole("button", { name: "Dark theme", exact: true }).click();
+        // The moon at the foot of the phone menu.
+        await page.getByRole("dialog", { name: "Menu", exact: true }).getByRole("button", { name: "Switch to dark theme", exact: true }).click();
       } else {
         await page.getByRole("button", { name: "Switch to dark theme", exact: true }).click();
       }
       await holdTurn(page, 0.5);
       await expect(page.locator("html")).toHaveAttribute("data-turning", "");
-      await page.screenshot({ path: `${SHOTS}/turning-${width}.png`, animations: "allow" });
+      await takePicture(page, { path: `${SHOTS}/turning-${width}.png`, animations: "allow" });
 
       await release(page);
       await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");

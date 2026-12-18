@@ -3,6 +3,7 @@ import { expect, test, type Browser, type Page, type TestInfo } from "@playwrigh
 
 import { assertAccessible } from "./accessibility";
 import { cleanupFixtureUser, confirmAdminAuthenticator, fixtureAdmin } from "./fixtures";
+import { takePicture } from "./take-picture";
 
 /**
  * Pictures of the console for review (7.3a, 7.3b), the 6.1 way: each page drawn at
@@ -171,7 +172,7 @@ test.describe("console pictures (7.3a)", () => {
   async function shoot(page: Page, file: string, label: string, testInfo: TestInfo) {
     const width = page.viewportSize()!.width;
     await page.setViewportSize({ width, height: Math.max(900, await page.evaluate(() => document.documentElement.scrollHeight)) });
-    await page.screenshot({ path: file, animations: "disabled" });
+    await takePicture(page, { path: file, animations: "disabled" });
     await testInfo.attach(label, { path: file, contentType: "image/png" });
   }
 
@@ -247,7 +248,7 @@ test.describe("console pictures (7.3a)", () => {
                 }).toPass({ timeout: 30_000 });
                 await expect(dialog.getByRole("button", { name: "Cancel" })).toBeVisible();
                 const file = `test-results/design/console/${view.name}-dialog-${width}-${theme}.png`;
-                await page.screenshot({ path: file, animations: "disabled" });
+                await takePicture(page, { path: file, animations: "disabled" });
                 await testInfo.attach(`console, ${view.name}, the dialog, ${width}px`, { path: file, contentType: "image/png" });
               }
             } catch (error) {

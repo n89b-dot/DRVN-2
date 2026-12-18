@@ -353,7 +353,7 @@ export default async function SellPage({
         </Statement>
         <PageSub>
           {isImportReview
-            ? "We organized your existing post into a DRVN listing. Look it over — you publish, we never do."
+            ? "We turned the listing you brought into a DRVN draft. Look it over — you publish, we never do."
             : "Link it to a car in your garage and buyers see the build it came off."}
         </PageSub>
       </PageHead>
@@ -383,7 +383,7 @@ export default async function SellPage({
               <Button type="submit">Import</Button>
             </div>
             <TextLink href="/sell/import?paste=1" tone="quiet" press className="justify-self-start">
-              Paste the post&apos;s text instead
+              Paste your listing&apos;s text instead
             </TextLink>
           </Block>
           <Block className="grid content-start gap-3">

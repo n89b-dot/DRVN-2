@@ -123,3 +123,41 @@ describe("the buy bar's shipping line (review item 6)", () => {
     expect(buybar().textContent).toContain("Shipping included");
   });
 });
+
+describe("DRVN Shipping takes no offers (round 9, 6)", () => {
+  const buttons = () => [...host.querySelectorAll("button")].map((b) => b.textContent);
+
+  it("neither the page nor the phone bar offers to make one, and it says why", () => {
+    render(null, { shippingCents: 0, shippingMode: "drvn" });
+    expect(buttons()).not.toContain("Make an offer");
+    expect([...buybar().querySelectorAll("button")].map((b) => b.textContent)).not.toContain("Offer");
+    expect(host.textContent).toContain("Offers aren't taken on DRVN Shipping yet");
+    // Buy now and Add to cart still work.
+    expect(buttons()).toEqual(expect.arrayContaining(["Buy now", "Add to cart"]));
+  });
+
+  it("a link back from sign-in to make an offer doesn't open the form", () => {
+    act(() => {
+      root ??= createRoot(host);
+      root.render(
+        <PurchaseActions
+          listingId="listing-1"
+          isLoggedIn
+          isOwn={false}
+          isActive
+          paymentsLive={false}
+          priceCents={20000}
+          shippingCents={0}
+          shippingMode="drvn"
+          resumeAction="offer"
+        />
+      );
+    });
+    expect(showModal).not.toHaveBeenCalled();
+  });
+
+  it("an offer already made on it is still shown", () => {
+    render({ id: "offer-1", amountCents: 17500, counterCents: null }, { shippingCents: 0, shippingMode: "drvn" });
+    expect(host.querySelector('a[href="/offers/offer-1"]')).not.toBeNull();
+  });
+});

@@ -83,21 +83,21 @@ test("Cancel discards draft filters; sort only changes applied state", async ({ 
   // that width.
   await page.setViewportSize({ width: 390, height: 900 });
   await page.goto(`/marketplace/engine?${query}&min=100&max=500`);
-  await page.getByRole("button", { name: "Filters, 1 active", exact: true }).click();
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
   const sheet = page.getByRole("dialog", { name: "Filters", exact: true });
   await sheet.getByLabel("Maximum price", { exact: true }).fill("1");
   // With Reset/Apply in its footer the sheet has no close button; cancelling
   // is Escape (or the scrim), which drops the draft and returns focus.
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
-  await expect(page.getByRole("button", { name: "Filters, 1 active", exact: true })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Filters", exact: true })).toBeFocused();
   expect(new URL(page.url()).searchParams.get("max")).toBe("500");
   // The sort in the sticky row (the results' own is drawn from 1024px).
   await page.getByRole("combobox", { name: "Sort results", exact: true }).selectOption("price_desc");
   await expect(page).toHaveURL(/sort=price_desc/);
   expect(new URL(page.url()).searchParams.get("max")).toBe("500");
   await expect(resultsHead(page, "Engine")).toBeVisible();
-  await page.getByRole("button", { name: "Filters, 1 active", exact: true }).click();
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
   await expect(sheet.getByLabel("Maximum price", { exact: true })).toHaveValue("500");
   await sheet.getByLabel("Maximum price", { exact: true }).fill("110");
   await sheet.getByRole("button", { name: /Apply filters/ }).click();
@@ -126,7 +126,7 @@ test("invalid draft prices explain the problem and Cancel restores a usable sear
   // that width.
   await page.setViewportSize({ width: 390, height: 900 });
   await page.goto(`/marketplace/engine?${query}&min=100&max=500`);
-  await page.getByRole("button", { name: "Filters, 1 active", exact: true }).click();
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
   const sheet = page.getByRole("dialog", { name: "Filters", exact: true });
   const max = sheet.getByLabel("Maximum price", { exact: true });
   await max.fill("1");

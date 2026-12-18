@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 
 import { assertIsolatedTestTarget } from "../tests/support/test-target";
+import { takePicture } from "./take-picture";
 
 /**
  * Pictures of Import for review (6.3b), the 6.1 way: each state is made, then
@@ -97,7 +98,7 @@ test.afterAll(async () => {
 
 /** Paste a post and start building: the paste form, already open. */
 async function pastePost(page: Page, post: string) {
-  await page.getByLabel(/your existing post/i).fill(post);
+  await page.getByLabel(/your existing listing/i).fill(post);
   await page.getByRole("button", { name: /build my listing/i }).click();
 }
 
@@ -142,7 +143,7 @@ test("import pictures: the forms, reading, several parts, failures and paste, at
       as: "fresh",
       path: "/sell/import?paste=1",
       make: async (page) => {
-        await expect(page.getByLabel(/your existing post/i)).toBeVisible();
+        await expect(page.getByLabel(/your existing listing/i)).toBeVisible();
         await expect(page.getByRole("button", { name: /build my listing/i })).toBeVisible();
       },
     },
@@ -183,7 +184,7 @@ test("import pictures: the forms, reading, several parts, failures and paste, at
       path: "/sell/import?paste=1",
       make: async (page) => {
         await pastePost(page, PART_OUT_POST);
-        await expect(page.getByText(/we found \d+ parts in this post/i)).toBeVisible({ timeout: 30_000 });
+        await expect(page.getByText(/we found \d+ parts in this listing/i)).toBeVisible({ timeout: 30_000 });
         await expect(page.getByRole("button", { name: /APR intake/i })).toBeVisible();
       },
     },
@@ -204,7 +205,7 @@ test("import pictures: the forms, reading, several parts, failures and paste, at
           )
           .toBe("none");
         await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
-        await expect(page.getByLabel(/paste the post you already wrote/i)).toHaveCount(0);
+        await expect(page.getByLabel(/paste the listing you already wrote/i)).toHaveCount(0);
         await expect(page.getByRole("button", { name: /start a different import/i })).toBeVisible();
       },
     },
@@ -214,7 +215,7 @@ test("import pictures: the forms, reading, several parts, failures and paste, at
       path: `/sell/import?resume=${failed.walled}`,
       make: async (page) => {
         await expect(page.getByRole("alert").filter({ hasText: /needs a login we don't have/i })).toBeVisible({ timeout: 30_000 });
-        await expect(page.getByLabel(/paste the post you already wrote/i)).toBeVisible();
+        await expect(page.getByLabel(/paste the listing you already wrote/i)).toBeVisible();
         await expect(page.getByRole("button", { name: /finish the import/i })).toBeVisible();
       },
     },
@@ -226,7 +227,7 @@ test("import pictures: the forms, reading, several parts, failures and paste, at
         await expect(page.getByLabel(/paste the listing url/i)).toHaveValue(CRAIGSLIST);
         await page.getByRole("button", { name: /import listing/i }).click();
         await expect(page.getByText(/Craigslist can't be read directly/)).toBeVisible({ timeout: 30_000 });
-        await expect(page.getByLabel(/your existing post/i)).toBeVisible();
+        await expect(page.getByLabel(/your existing listing/i)).toBeVisible();
       },
     },
   ];
@@ -248,7 +249,7 @@ test("import pictures: the forms, reading, several parts, failures and paste, at
             expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
             await page.setViewportSize({ width, height: Math.max(900, await page.evaluate(() => document.documentElement.scrollHeight)) });
             const file = `test-results/design/import/${shot.name}-${width}-${theme}.png`;
-            await page.screenshot({ path: file, animations: "disabled" });
+            await takePicture(page, { path: file, animations: "disabled" });
             await testInfo.attach(`import, ${shot.name}, ${width}px, ${theme}`, { path: file, contentType: "image/png" });
           } catch (error) {
             failures.push(`${shot.name} at ${width}px, ${theme}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);

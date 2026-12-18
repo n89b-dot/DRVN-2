@@ -9,20 +9,40 @@
  * less movement, the theme changes at once.
  */
 
+import { useSyncExternalStore } from "react";
+
 /** Which theme the page is in now: the DOM is the truth, as the root layout
  *  stamps it from the cookie before first paint. */
 export function isNight(): boolean {
   return document.documentElement.dataset.theme === "dark";
 }
 
+/** Every moon on the page (the bar's, the phone menu's, the staff
+ *  console's) hears every change, so they never disagree. */
+const listeners = new Set<() => void>();
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+/** Whether the page is in the dark theme, kept in step with every switch.
+ *  `initialNight` is the cookie's answer, for the server's first draw. */
+export function useNight(initialNight: boolean): boolean {
+  return useSyncExternalStore(subscribe, isNight, () => initialNight);
+}
+
 function setNight(night: boolean) {
   const root = document.documentElement;
   if (night) root.dataset.theme = "dark";
   else delete root.dataset.theme;
+  // The cookie is the only store: the root layout reads it on every page.
   document.cookie = `ls-theme=${night ? "night" : "day"}; path=/; max-age=31536000; SameSite=Lax`;
+  listeners.forEach((listener) => listener());
 }
 
-/** Turn to the other theme, then tell `changed` (the switch's own state). */
+/** Turn to the other theme; every switch hears it. `changed` is told too. */
 export function turnTheme(changed?: () => void): void {
   const root = document.documentElement;
   const night = !isNight();

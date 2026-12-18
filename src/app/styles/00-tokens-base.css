@@ -108,6 +108,7 @@
   --text-label--font-weight: 500;
 
   /* Sizes on their way to a job: the job, then the size. */
+  --text-statement-s-28: 28px; /* Home's sentence on a narrow phone */
   --text-title-26: 26px;
   --text-price-22: 22px;
   --text-title-22: 22px;
@@ -368,6 +369,16 @@ body {
 .search input:focus-visible,
 .chatbox__input:focus-visible {
   outline: none;
+}
+/* A part card's title is clamped to its lines, and the clamp hides what
+   runs outside it, the link's ring too: the ring goes round the whole card
+   instead, the thing the link opens. */
+.partcard__title a:focus-visible {
+  outline: none;
+}
+.partcard:has(.partcard__title a:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
 }
 /* Text and boxes that only a script can focus (a failure message, a heading
    a panel opens on, a section a form sends you back to) are not controls, so

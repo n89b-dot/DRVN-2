@@ -4,16 +4,15 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
   Suspense,
-  useCallback,
   useEffect,
   useRef,
   useState,
-  useSyncExternalStore,
   type PointerEvent as ReactPointerEvent,
 } from "react";
 
 import { cx } from "@/lib/format";
-import { turnTheme } from "@/lib/theme-turn";
+import { useHydrated } from "@/lib/hooks/useHydrated";
+import { turnTheme, useNight } from "@/lib/theme-turn";
 import { ButtonLink } from "./button";
 import { Avatar } from "./primitives";
 import { Wordmark } from "./wordmark";
@@ -157,6 +156,9 @@ export function LivesheetBar({
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  // The menu button does nothing until the page is live: it says so, so a
+  // press is not lost without a word (round 9).
+  const live = useHydrated();
   const [searching, setSearching] = useState(false);
   const drawerRef = useRef<HTMLDivElement>(null);
   const menuBtnRef = useRef<HTMLButtonElement>(null);
@@ -172,20 +174,10 @@ export function LivesheetBar({
   // <html> from the cookie before first paint, independently of whatever
   // `initialNight` this layout passed in (some layouts, like (legal), pass
   // none at all so they can stay static). useSyncExternalStore reads the DOM
-  // truth after hydration (server snapshot = initialNight during SSR), and
-  // `bumpTheme` re-notifies subscribers when the toggle rewrites the DOM.
-  const themeListeners = useRef(new Set<() => void>());
-  const subscribeTheme = useCallback((cb: () => void) => {
-    const listeners = themeListeners.current;
-    listeners.add(cb);
-    return () => listeners.delete(cb);
-  }, []);
-  const night = useSyncExternalStore(
-    subscribeTheme,
-    () => document.documentElement.dataset.theme === "dark",
-    () => initialNight
-  );
-  const bumpTheme = () => themeListeners.current.forEach((cb) => cb());
+  // truth after hydration (server snapshot = initialNight during SSR); every
+  // theme switch on the page shares one store (lib/theme-turn), so the bar's,
+  // the menu's and Settings' never disagree.
+  const night = useNight(initialNight);
 
   const isActive = (href: string) => {
     // Family members overlap on prefix (/listings vs /listings/<id>), so they
@@ -196,7 +188,7 @@ export function LivesheetBar({
   };
 
   // The red line crosses with the other theme behind it (lib/theme-turn).
-  const toggleTheme = () => turnTheme(bumpTheme);
+  const toggleTheme = () => turnTheme();
 
   // Close the menu and the phone search on navigation: the page you asked for
   // is now underneath. Adjusted during render (React's reset-on-change
@@ -208,15 +200,26 @@ export function LivesheetBar({
     setSearching(false);
   }
 
-  // The phone search: opening it puts the caret in the field; Escape closes
-  // it and gives focus back to the button.
+  // The phone search: opening it puts the caret in the field; Escape or
+  // Close closes it and gives focus back to the button. The button is hidden
+  // while the search is open, so focus goes back once it is shown again,
+  // after the close has been drawn, never before (round 9).
+  const giveBackSearch = useRef(false);
+  const closeSearch = () => {
+    giveBackSearch.current = true;
+    setSearching(false);
+  };
+  useEffect(() => {
+    if (searching || !giveBackSearch.current) return;
+    giveBackSearch.current = false;
+    searchBtnRef.current?.focus();
+  }, [searching]);
   useEffect(() => {
     if (!searching) return;
     document.querySelector<HTMLInputElement>(`#${SEARCH_ID} input:not([type="hidden"])`)?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      setSearching(false);
-      searchBtnRef.current?.focus();
+      closeSearch();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -410,6 +413,7 @@ export function LivesheetBar({
               type="button"
               className={cx("topbar__ico topbar__menubtn", open && "is-open")}
               onClick={() => setOpen((o) => !o)}
+              aria-disabled={live ? undefined : true}
               aria-expanded={open}
               aria-controls="phone-menu"
               aria-haspopup="dialog"
@@ -422,10 +426,7 @@ export function LivesheetBar({
           <button
             type="button"
             className="topbar__ico topbar__searchclose"
-            onClick={() => {
-              setSearching(false);
-              searchBtnRef.current?.focus();
-            }}
+            onClick={closeSearch}
             aria-label="Close search"
           >
             <Icon name="close" className="h-6 w-6" />
@@ -460,22 +461,25 @@ export function LivesheetBar({
           aria-modal="true"
           aria-label="Menu"
         >
-          {/* Its own way out, for a touch screen reader that can't reach the
-              bar's button behind the menu. Closing gives focus back to that
-              button (the effect above). */}
-          <button type="button" className="topbar__ico navdrawer__close" onClick={() => setOpen(false)} aria-label="Close the menu" tabIndex={closed}>
-            <Icon name="close" className="h-6 w-6" />
-          </button>
-          {signedIn && me ? (
-            <Link href="/profile" className="navdrawer__me" tabIndex={closed} prefetch={open ? null : false}>
-              <Avatar size="ml" src={me.avatarUrl} name={me.name} />
-              <b>{me.name}</b>
-            </Link>
-          ) : (
-            <Link href={signedIn ? "/home" : "/"} className="bar__logo navdrawer__brand" tabIndex={closed}>
-              <Wordmark />
-            </Link>
-          )}
+          {/* One row at the top: who you are (or the DRVN mark), then the
+              menu's own way out. Close is for a touch screen reader that
+              can't reach the bar's button behind the menu; closing gives
+              focus back to that button (the effect above). */}
+          <div className="navdrawer__head">
+            {signedIn && me ? (
+              <Link href="/profile" className="navdrawer__me" tabIndex={closed} prefetch={open ? null : false}>
+                <Avatar size="sm" src={me.avatarUrl} name={me.name} />
+                <b>{me.name}</b>
+              </Link>
+            ) : (
+              <Link href={signedIn ? "/home" : "/"} className="bar__logo navdrawer__brand" tabIndex={closed}>
+                <Wordmark />
+              </Link>
+            )}
+            <button type="button" className="topbar__ico navdrawer__ico" onClick={() => setOpen(false)} aria-label="Close the menu" tabIndex={closed}>
+              <Icon name="close" className="h-6 w-6" />
+            </button>
+          </div>
 
           {!signedIn && (
             <div className="navdrawer__acts">
@@ -530,24 +534,31 @@ export function LivesheetBar({
             })}
           </nav>
 
+          {/* The foot never scrolls (the list above it does), so the theme,
+              and Sign out when signed in, are always on screen. The moon is
+              the members' only theme control (DESIGN.md), the same button as
+              the bar's on a desktop. List a part is in the bar at the bottom,
+              so it is not here. */}
           <div className="navdrawer__foot">
-            <button type="button" className="navrow navrow--quiet" onClick={toggleTheme} aria-pressed={night} tabIndex={closed}>
-              <Icon name={night ? "sun" : "moon"} className="navrow__ico" />
-              <span className="navrow__label">{night ? "Light theme" : "Dark theme"}</span>
-            </button>
-            {/* Signing out used to live only at the bottom of Settings. */}
             {signedIn && (
               <form action="/logout" method="post">
+                {/* Settings says the same words. */}
                 <button type="submit" className="navrow navrow--quiet" tabIndex={closed}>
-                  <span className="navrow__label">Log out</span>
+                  <span className="navrow__label">Sign out</span>
                 </button>
               </form>
             )}
-            {signedIn && (
-              <ButtonLink href={SELL_HREF} variant="live" className="navdrawer__cta" tabIndex={closed}>
-                List a part
-              </ButtonLink>
-            )}
+            <button
+              type="button"
+              className="topbar__ico navdrawer__ico"
+              onClick={toggleTheme}
+              aria-pressed={night}
+              aria-label={night ? "Switch to light theme" : "Switch to dark theme"}
+              title={night ? "Dark theme" : "Light theme"}
+              tabIndex={closed}
+            >
+              <Icon name={night ? "sun" : "moon"} className="h-6 w-6" />
+            </button>
           </div>
         </div>
       </div>

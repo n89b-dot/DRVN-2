@@ -169,6 +169,32 @@ describe("Tuner colours can be read (DESIGN.md: 4.5 to 1, 3 to 1 at 24px and up)
       }
     });
 
+    it(`${theme}: a chosen (black) offer row's state is read: its word in the row's own colour, its dot ringed (round 9)`, () => {
+      const t = themeTokens(theme);
+      const css = readFileSync(join(process.cwd(), "src/app/styles/06-cards-feeds.css"), "utf8");
+      let word: string | null = null;
+      let ground: string | null = null;
+      postcss.parse(css).walkRules((rule) => {
+        const sels = rule.selectors.map((sel) => sel.trim());
+        if (sels.includes(".offerrow.is-on")) rule.walkDecls(/^(background|color)$/, (d) => {
+          if (d.prop === "background") ground = d.value;
+        });
+        if (sels.includes(".offerrow.is-on .statusword")) rule.walkDecls("color", (d) => void (word = d.value));
+      });
+      expect(ground).toBe("var(--ink)");
+      // inherit: the row's own --on-ink, which clears 4.5 to 1 on --ink (above).
+      expect(word, "the state's word is not left in ink on the black row").toBe("inherit");
+      // A state's dot may sit too close to the black (green in light, grey in
+      // dark), so every dot is ringed in the row's own colour, a mark at 3 to 1.
+      let ring: string | null = null;
+      postcss.parse(css).walkRules((rule) => {
+        if (rule.selectors.map((sel) => sel.trim()).includes(".offerrow.is-on .statusword::before")) rule.walkDecls("outline", (d) => void (ring = d.value));
+      });
+      expect(ring).toBe("1px solid currentColor");
+      const ratio = contrastRatio(opaque(t, "--on-ink"), opaque(t, "--ink"));
+      expect(ratio, `${theme} the dot's ring on --ink = ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
+    });
+
     it(`${theme}: a state's words clear 4.5 to 1 on its own wash`, () => {
       const t = themeTokens(theme);
       for (const state of ["--danger", "--ok", "--warn", "--info"]) {

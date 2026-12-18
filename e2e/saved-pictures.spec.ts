@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
 import { cleanupFixtureUser, fixtureAdmin } from "./fixtures";
+import { takePicture } from "./take-picture";
 
 /**
  * Pictures of Saved for review (7.2d), at 390 and 1440, light and dark,
@@ -212,7 +213,7 @@ test("saved pictures: Saved, Following, nothing but a search, and nothing at all
           expect(await page.evaluate(() => document.documentElement.scrollWidth), "the page doesn't scroll sideways").toBeLessThanOrEqual(width);
           await page.setViewportSize({ width, height: Math.max(900, await page.evaluate(() => document.documentElement.scrollHeight)) });
           const file = `test-results/design/saved/${shot.name}-${width}-${theme}.png`;
-          await page.screenshot({ path: file, animations: "disabled" });
+          await takePicture(page, { path: file, animations: "disabled" });
           await testInfo.attach(`${shot.name}, ${width}px, ${theme}`, { path: file, contentType: "image/png" });
         } catch (error) {
           failures.push(`${shot.name} at ${width}px, ${theme}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);

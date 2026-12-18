@@ -247,7 +247,7 @@ it("ignores a position from another sort and reads the page by skipping", async 
   expect(decodePosition(encodePosition("newest", row(1)).slice(0, -2) + "zz", "newest")).toBeNull();
 });
 
-it("N30: card likes, questions and seller ratings come counted from the database, past 1,000", async () => {
+it("N30: card likes and questions come counted from the database, past 1,000; nothing the card no longer shows is read (round 9, 34)", async () => {
   const listing = { id: "listing", title: "Brakes", price_cents: 100, condition: "used", location: null, seller_id: "seller" };
   const supabase = client({ data: [listing], count: 1, error: null }, {
     engagement: { data: [{ listing_id: "listing", likes: 1500, questions: 1203 }], error: null },
@@ -267,7 +267,14 @@ it("N30: card likes, questions and seller ratings come counted from the database
   const page = await fetchListings(supabase, {});
   if (page.status !== "success") throw new Error("expected a page");
   expect(page.results[0]).toMatchObject({ like_count: 1500, question_count: 1203 });
-  expect(page.results[0].seller).toMatchObject({ rating: "4.7", review_count: 1042 });
+  expect(page.results[0].seller).toEqual({ name: "Sam", username: "sam", avatar_url: null });
+  // M-14 took seller ratings, seller part counts and watchers off the card:
+  // they are not read for it.
+  const asked = vi.mocked(supabase.rpc).mock.calls.map((call) => call[0]);
+  expect(asked).not.toContain("seller_review_summaries");
+  expect(asked).not.toContain("seller_active_counts");
+  expect(asked).not.toContain("listing_watch_counts");
+  expect(page.results[0]).not.toHaveProperty("watch_count");
   // Nothing fetched row by row to be counted here.
   expect(tables).not.toContain("likes");
   expect(tables).not.toContain("listing_questions");

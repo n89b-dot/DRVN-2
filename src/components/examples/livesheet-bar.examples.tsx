@@ -8,7 +8,7 @@ import type { Example, ExampleMeta } from "./types";
  *
  * Not all inert: the theme switch writes the `ls-theme` cookie for this
  * browser, typing in the search asks `/api/search/suggest`, and the signed-in
- * index menu (phone widths) holds a real Log out form that posts to `/logout`.
+ * index menu (phone widths) holds a real Sign out form that posts to `/logout`.
  */
 export default {
   title: "Page frame/LivesheetBar",

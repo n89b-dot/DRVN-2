@@ -567,10 +567,8 @@
     flex-direction: column;
     width: var(--drawer-w);
     padding: calc(16px + env(safe-area-inset-top, 0px)) 24px calc(16px + env(safe-area-inset-bottom, 0px));
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    /* It scrolls itself, so it sets its own: up and down scroll it,
-       sideways is the drag that closes it. */
+    /* The list scrolls, between the head and the foot that never do. */
+    overflow: hidden;
     touch-action: pan-y;
     background: var(--canvas);
     transform: translateX(-100%);
@@ -584,24 +582,38 @@
   .drawer-drag .navdrawer__panel {
     transition: none;
   }
-  /* The menu's own Close, in its top right corner. */
-  .navdrawer__close {
-    position: absolute;
-    top: calc(16px + env(safe-area-inset-top, 0px));
-    right: 16px;
+  /* The top row: you (or the DRVN mark) on one line, then Close as a 48px
+     button that a long name never pushes out. */
+  .navdrawer__head {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-right: -8px;
+  }
+  .navdrawer__ico {
+    width: 48px;
+    height: 48px;
   }
   .navdrawer__me {
-    display: grid;
-    justify-items: start;
-    gap: 8px;
-    /* Clear of the Close button in the corner. */
-    padding: 8px 48px 8px 0;
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    min-height: 48px;
     font-size: var(--text-body);
+  }
+  .navdrawer__me b {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .navdrawer__brand {
     display: inline-flex;
     align-items: center;
-    min-height: var(--touch);
+    min-height: 48px;
+    margin-right: auto;
   }
   .navdrawer__acts {
     display: grid;
@@ -613,7 +625,16 @@
      black. */
   .navdrawer__list {
     display: grid;
+    flex: 1 1 auto;
+    align-content: start;
+    min-height: 0;
     margin-top: 16px;
+    padding-bottom: 16px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* It scrolls itself, so it sets its own: up and down scroll it,
+       sideways is the drag that closes it. */
+    touch-action: pan-y;
   }
   .navrow {
     display: flex;
@@ -667,14 +688,24 @@
     letter-spacing: 0;
     text-align: left;
   }
+  /* The foot: Sign out (signed in) and the theme's moon on one line, on
+     the page's own ground, ruled off from the list that scrolls above it. */
   .navdrawer__foot {
-    display: grid;
-    gap: 4px;
-    margin-top: auto;
-    padding-top: 16px;
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    margin-right: -8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--hair);
+    background: var(--canvas);
   }
-  .navdrawer__cta {
-    margin-top: 8px;
+  .navdrawer__foot form {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .navdrawer__foot .navdrawer__ico {
+    margin-left: auto;
   }
 
   /* ---------- the phone's bar of icons (N-7) ----------

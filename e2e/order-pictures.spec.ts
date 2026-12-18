@@ -3,6 +3,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 
 import { assertAccessible } from "./accessibility";
 import { cleanupFixtureUser, fixtureAdmin } from "./fixtures";
+import { takePicture } from "./take-picture";
 
 /**
  * Pictures of one order for review (7.1c), the 6.1 way: each state is drawn
@@ -162,7 +163,7 @@ test.describe("order pictures (7.1c)", () => {
     const width = page.viewportSize()!.width;
     // The window is made as tall as the page and drawn as it is.
     await page.setViewportSize({ width, height: Math.max(900, await page.evaluate(() => document.documentElement.scrollHeight)) });
-    await page.screenshot({ path: file, animations: "disabled" });
+    await takePicture(page, { path: file, animations: "disabled" });
     await testInfo.attach(label, { path: file, contentType: "image/png" });
   }
 
@@ -243,7 +244,7 @@ test.describe("order pictures (7.1c)", () => {
                   await expect(dialog).toBeVisible({ timeout: 2_000 });
                 }).toPass({ timeout: 30_000 });
                 const file = `test-results/design/order/${state.name}-dialog-${width}-${theme}.png`;
-                await page.screenshot({ path: file, animations: "disabled" });
+                await takePicture(page, { path: file, animations: "disabled" });
                 await testInfo.attach(`order, ${state.name}, the dialog, ${width}px`, { path: file, contentType: "image/png" });
               }
             } catch (error) {

@@ -125,7 +125,10 @@ export default async function LandingPage() {
             <Statement as="h1" size="lead">
               The parts marketplace <strong>for modified cars.</strong>
             </Statement>
-            <p className="door__line">Shop parts for what you drive.</p>
+            {/* The pitch leads with fit and buyer protection (F-1). */}
+            <p className="door__line">
+              Shop parts for what you drive, and every order is covered by <TextLink href="/protection">buyer protection</TextLink>.
+            </p>
 
             <form action="/marketplace" role="search" data-parts-search className="door__search">
               <SuggestingSearchField label="Search parts" placeholder="Search parts" endpoint="/api/search/suggest" />

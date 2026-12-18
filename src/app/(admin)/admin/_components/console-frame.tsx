@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { createContext, useCallback, useContext, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 
 import { ChosenPiece, FilterCount, FilterGroup, FilterLink, Pressable, Wordmark } from "@/components/ui";
 import { Icon, type IconName } from "@/components/ui/icons";
 import type { NavCounts } from "@/lib/admin/queries";
-import { turnTheme } from "@/lib/theme-turn";
+import { turnTheme, useNight } from "@/lib/theme-turn";
 
 const CanAct = createContext(true);
 
@@ -76,15 +76,11 @@ export function ConsoleFrame({
 
   // The root layout stamps data-theme from the cookie before first paint, so
   // the DOM is the truth; the cookie is the one the member app reads.
-  const listeners = useRef(new Set<() => void>());
-  const subscribe = useCallback((cb: () => void) => {
-    const set = listeners.current;
-    set.add(cb);
-    return () => set.delete(cb);
-  }, []);
-  const night = useSyncExternalStore(subscribe, () => document.documentElement.dataset.theme === "dark", () => initialNight);
+  // One store for every theme switch (lib/theme-turn), so the rail's and
+  // Settings' Light and Dark never disagree.
+  const night = useNight(initialNight);
   // The same turn as the member's bar (lib/theme-turn).
-  const toggleTheme = () => turnTheme(() => listeners.current.forEach((cb) => cb()));
+  const toggleTheme = () => turnTheme();
 
   const waiting = (route: ConsoleRoute) => (route.waits ? counts[route.waits] : 0);
   const roleSaid = role === "viewer" ? "view only" : "admin";

@@ -69,3 +69,53 @@ describe("ChosenPiece in a row that scrolls sideways", () => {
     expect(scrollTo).not.toHaveBeenCalled();
   });
 });
+
+/** A suspected fault, confirmed (round 9): the remembered place was timed
+ *  from when the piece was placed, so a long stay on a page before choosing
+ *  the next one lost the slide. It is timed from leaving the row now. */
+describe("ChosenPiece remembered across pages (round 9)", () => {
+  function drawRemembered(chosen: number) {
+    const host = document.createElement("div");
+    document.body.append(host);
+    root = createRoot(host);
+    act(() =>
+      root!.render(
+        <nav data-testid="row">
+          <ChosenPiece remember="selling-test" />
+          {Array.from({ length: 3 }, (_, i) => (
+            <a key={i} href={`#${i}`} aria-current={i === chosen ? "page" : undefined} data-i={i}>
+              Pill {i}
+            </a>
+          ))}
+        </nav>
+      )
+    );
+    return host.querySelector<HTMLElement>(".chosen-piece")!;
+  }
+
+  it("after a long stay on a page, the next page's piece still slides from where it stood", () => {
+    sizes(false);
+    let now = 1_000_000;
+    vi.spyOn(Date, "now").mockImplementation(() => now);
+    drawRemembered(0);
+    // A minute on this page, then the member chooses another section.
+    now += 60_000;
+    act(() => root?.unmount());
+    root = null;
+    now += 400;
+    const piece = drawRemembered(2);
+    expect(piece.classList.contains("is-live")).toBe(true);
+  });
+
+  it("a later visit starts still", () => {
+    sizes(false);
+    let now = 2_000_000;
+    vi.spyOn(Date, "now").mockImplementation(() => now);
+    drawRemembered(0);
+    act(() => root?.unmount());
+    root = null;
+    now += 60_000;
+    const piece = drawRemembered(2);
+    expect(piece.classList.contains("is-live")).toBe(false);
+  });
+});

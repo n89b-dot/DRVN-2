@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 
 import { assertIsolatedTestTarget } from "../tests/support/test-target";
 import { assertAccessible } from "./accessibility";
+import { takePicture } from "./take-picture";
 
 /**
  * Pictures of List a part for review (6.3c), the 6.1 way: each state is
@@ -245,7 +246,7 @@ test("sell pictures: a new listing, an imported draft and an edit, at 390, 1024 
               const stuck = (await band.boundingBox())!;
               expect(Math.abs(stuck.y - (header.y + header.height))).toBeLessThanOrEqual(1);
               const scrolled = `test-results/design/sell/${state}-${width}-scrolled.png`;
-              await page.screenshot({ path: scrolled, animations: "disabled" });
+              await takePicture(page, { path: scrolled, animations: "disabled" });
               await testInfo.attach(`sell, ${state}, ${width}px, scrolled to the price`, { path: scrolled, contentType: "image/png" });
               // On a short screen (a phone on its side) the band and the bar
               // scroll with the page, so they never cover the field.
@@ -271,7 +272,7 @@ test("sell pictures: a new listing, an imported draft and an edit, at 390, 1024 
                 return Math.abs(stuck.y - (header.y + header.height));
               }).toBeLessThanOrEqual(1);
               const halfway = `test-results/design/sell/${state}-390-halfway-${theme}.png`;
-              await page.screenshot({ path: halfway, animations: "disabled" });
+              await takePicture(page, { path: halfway, animations: "disabled" });
               await testInfo.attach(`sell, ${state}, 390px, halfway down, ${theme}`, { path: halfway, contentType: "image/png" });
               await page.evaluate(() => window.scrollTo(0, 0));
             }
@@ -287,7 +288,7 @@ test("sell pictures: a new listing, an imported draft and an edit, at 390, 1024 
             );
             await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
             const file = `test-results/design/sell/${state}-${width}-${theme}.png`;
-            await page.screenshot({ path: file, animations: "disabled" });
+            await takePicture(page, { path: file, animations: "disabled" });
             await testInfo.attach(`sell, ${state}, ${width}px, ${theme}`, { path: file, contentType: "image/png" });
           } catch (error) {
             failures.push(`${state} at ${width}px, ${theme}: ${failure(error)}`);
@@ -318,7 +319,7 @@ test("the pieces 6.3e changed, close up: the grades with their meanings, the no-
           document.getAnimations().every((motion) => motion.playState !== "running" || motion.effect?.getTiming().iterations === Infinity),
         );
         const file = `test-results/design/sell/${name}-390-${theme}.png`;
-        await what.screenshot({ path: file, animations: "disabled" });
+        await takePicture(what, { path: file, animations: "disabled" });
         await testInfo.attach(`sell, ${name}, 390px, ${theme}`, { path: file, contentType: "image/png" });
       };
 
@@ -397,7 +398,7 @@ test("an unfinished listing is kept in this browser, picked up again, and forgot
         document.getAnimations().every((motion) => motion.playState !== "running" || motion.effect?.getTiming().iterations === Infinity),
       );
       const file = `test-results/design/sell/${name}.png`;
-      await page.screenshot({ path: file, animations: "disabled" });
+      await takePicture(page, { path: file, animations: "disabled" });
       await testInfo.attach(label, { path: file, contentType: "image/png" });
     };
     await shootKept("kept-390-light", "sell, picked up again, 390px, light");
@@ -433,7 +434,7 @@ test("an unfinished listing is kept in this browser, picked up again, and forgot
 
     // Signing out forgets it.
     await page.getByRole("button", { name: "Open the menu" }).click();
-    await page.getByRole("dialog", { name: "Menu", exact: true }).getByRole("button", { name: "Log out" }).click();
+    await page.getByRole("dialog", { name: "Menu", exact: true }).getByRole("button", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/\/login/);
     await expect.poll(kept).toBeNull();
   } finally {

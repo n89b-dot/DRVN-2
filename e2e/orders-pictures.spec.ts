@@ -3,6 +3,7 @@ import { expect, test, type Browser, type Page, type TestInfo } from "@playwrigh
 
 import { assertAccessible } from "./accessibility";
 import { cleanupFixtureUser, fixtureAdmin } from "./fixtures";
+import { takePicture } from "./take-picture";
 
 /**
  * Pictures for review (7.1a and 7.1b), the 6.1 way: each view is drawn at
@@ -197,7 +198,7 @@ test.describe("orders pictures (7.1a, 7.1b)", () => {
   async function shoot(page: Page, file: string, label: string, testInfo: TestInfo) {
     const width = page.viewportSize()!.width;
     await page.setViewportSize({ width, height: Math.max(900, await page.evaluate(() => document.documentElement.scrollHeight)) });
-    await page.screenshot({ path: file, animations: "disabled" });
+    await takePicture(page, { path: file, animations: "disabled" });
     await testInfo.attach(label, { path: file, contentType: "image/png" });
   }
 
