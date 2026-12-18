@@ -765,6 +765,20 @@
     place-items: center;
     transition: transform var(--t-press-back) var(--ease-spring);
   }
+  /* The drawing's bar: icons at 26px, the one you are on drawn heavier as
+     well as darker, and List a part's plus a little smaller inside its pill. */
+  .bnav__glyph {
+    width: 26px;
+    height: 26px; /* size */
+  }
+  .bnav__item.is-here:not(.bnav__item--primary) .bnav__glyph {
+    stroke-width: 2.5;
+  }
+  .bnav__item--primary .bnav__glyph {
+    width: 22px;
+    height: 22px; /* size */
+    stroke-width: 2.25;
+  }
   .bnav__item:active .bnav__ico {
     transform: scale(var(--press-scale-icon));
     transition-duration: var(--t-press);
