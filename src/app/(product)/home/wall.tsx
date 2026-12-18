@@ -85,6 +85,10 @@ type Wall = {
   /** What a wall does as a choice is made, before the page moves: it writes
    *  down where the member was, for Back, and stops writing (WallParts). */
   holds: RefObject<Set<() => void>>;
+  /** Counts each arrival on the page (not a Back, not a tap): the sentence's
+   *  count rolls up from 0 with it, as the drawing does. */
+  arrival: number;
+  arrive: () => void;
 };
 
 /**
@@ -163,6 +167,8 @@ export function WallProvider({
   const [wanted, want] = useOptimistic(state);
   const band = useRef<HTMLDivElement>(null);
   const holds = useRef(new Set<() => void>());
+  const [arrival, setArrival] = useState(0);
+  const arrive = useCallback(() => setArrival((n) => n + 1), []);
   const go = useCallback(
     (next: WallState) => {
       const href = wallHref(next);
@@ -183,7 +189,7 @@ export function WallProvider({
   );
   return (
     <WallContext.Provider
-      value={{ state: wanted, drawn: state, pending, go, band, holds }}
+      value={{ state: wanted, drawn: state, pending, go, band, holds, arrival, arrive }}
     >
       {children}
     </WallContext.Provider>
@@ -200,7 +206,7 @@ export function WallProvider({
  * the tap was taken, and several quick taps end in one change, to the last.
  */
 export function WallSentence({ said }: { said: SaidPiece[] }) {
-  const { state, drawn, go } = useWall();
+  const { state, drawn, go, arrival } = useWall();
   // The words that were showing, kept for the moment they fade out over the
   // new ones (derived from the change, during render, so both draw at once).
   const words = said.map((part) => part.text).join("");
@@ -232,6 +238,13 @@ export function WallSentence({ said }: { said: SaidPiece[] }) {
       setLeaving({ words: shown.words, said: shown.said });
       setShown({ words, said, arriving: true, rollFrom: now !== undefined ? 0 : null });
     }
+  }
+  // Arriving on the page (Neil, 18 Dec: as the drawing), the count rolls up
+  // from 0 with the head. Never after a Back or a tap; a cut with reduce motion.
+  const [arrived, setArrived] = useState(arrival);
+  if (arrived !== arrival) {
+    setArrived(arrival);
+    if (!reduce && figureOf(shown.said) !== undefined) setShown({ ...shown, rollFrom: 0 });
   }
   // Less movement asked for mid-change: the change is a cut.
   if (reduce && (leaving || shown.arriving || shown.rollFrom !== null)) {
@@ -288,7 +301,9 @@ function Pieces({ said, rollFrom = null }: { said: SaidPiece[]; rollFrom?: numbe
   return (
     <>
       {said.map((part, index) => {
-        const words = part.figure === undefined ? part.text : <RollingFigure value={part.figure} text={part.text} from={rollFrom} />;
+        // Keyed by where it rolls from, so a roll asked for afresh starts afresh.
+        const words =
+          part.figure === undefined ? part.text : <RollingFigure key={rollFrom ?? "still"} value={part.figure} text={part.text} from={rollFrom} />;
         return part.strong ? <strong key={index}>{words}</strong> : <span key={index}>{words}</span>;
       })}
     </>
@@ -611,7 +626,7 @@ export function WallParts({
   carNamed?: boolean;
 }) {
   const router = useRouter();
-  const { drawn, pending, go, holds } = useWall();
+  const { drawn, pending, go, holds, arrive } = useWall();
   // Drawn after a tap: the parts move from the last wall's (ColumnWall).
   // Cut to the top from far down, the wall arrives there afresh.
   const [glide] = useState(() => wasTapped(wallHref(drawn)));
@@ -646,6 +661,10 @@ export function WallParts({
   useEffect(() => {
     if (entering) arriveHome();
   }, [entering]);
+  // Before the first paint, so the count never shows still and then rolls.
+  useLayoutEffect(() => {
+    if (entering) arrive();
+  }, [entering, arrive]);
   const [cards, setCards] = useState(start?.cards ?? initialCards);
   const [cursor, setCursor] = useState(start ? start.cursor : initialCursor);
   const [incomplete, setIncomplete] = useState(

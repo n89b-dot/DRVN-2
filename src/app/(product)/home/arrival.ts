@@ -5,8 +5,8 @@
  * another; the wall then rises (ColumnWall `enter`). Never after a Back or a
  * tap, and with reduce motion on it is all still.
  *
- * There is no count to roll: Home draws no number of parts as a figure
- * (DESIGN.md, Readout).
+ * The sentence's count, where it has one, rolls up from 0 at the same
+ * moment (WallSentence, through WallProvider's `arrive`).
  */
 export function arriveHome(scope: ParentNode = document): void {
   // Where the browser can't say, it stays still.
