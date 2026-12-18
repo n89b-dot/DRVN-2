@@ -334,6 +334,14 @@ export function CheckoutSteps({
                 No longer available, so not in this payment: {breakdown.skipped.join(", ")}.
               </FieldHint>
             )}
+            {/* Walk-through issue 2: a part the buyer's other checkout holds
+                is finished there, never paid for twice. */}
+            {breakdown?.held && breakdown.held.length > 0 && (
+              <FieldHint>
+                Already in your other checkout, so not in this payment: {breakdown.held.join(", ")}. Finish it from
+                your cart.
+              </FieldHint>
+            )}
 
             {reviewItems && reviewItems.length > 0 && (
               <RowList>

@@ -6,20 +6,22 @@ import { plural } from "@/lib/format";
  * never a large zero. The page draws these; the words are tested here.
  */
 
-/** A thing waiting on the seller: its count in black, then what it is for. */
-export type Waiting = { count: string; rest: string; href: string };
+/** A thing waiting on the seller: its count in black, then what it is for,
+ *  and the words of the way to it ("Open Offers"). */
+export type Waiting = { count: string; rest: string; href: string; go: string };
 
 /** A count read, or null when its read failed. */
 type Read = number | null;
 
 const KINDS = [
-  { key: "offers", one: "offer", rest: "waiting on you", href: "/offers", name: "offers", none: "no offers waiting" },
-  { key: "questions", one: "question", rest: "to answer", href: "/listings", name: "questions", none: "no questions to answer" },
+  { key: "offers", one: "offer", rest: "waiting on you", href: "/offers", go: "Open Offers", name: "offers", none: "no offers waiting" },
+  { key: "questions", one: "question", rest: "to answer", href: "/listings", go: "Open your listings", name: "questions", none: "no questions to answer" },
   {
     key: "toDispatch",
     one: "order",
     rest: "to dispatch",
     href: "/orders?view=sales&status=paid",
+    go: "Open your sales",
     name: "orders to dispatch",
     none: "no orders to dispatch",
   },
@@ -34,7 +36,8 @@ function andList(words: string[]): string {
  * What Needs you says. A failed read is never said as nothing waiting: what
  * loaded is shown, and what couldn't be checked is named.
  *   - nothing: every read worked and nothing waits.
- *   - waiting: the things waiting, as links; `unchecked` names any read that failed.
+ *   - waiting: the things waiting, the first one's way in beside them;
+ *     `unchecked` names any read that failed.
  *   - unchecked: nothing waits among what loaded, and some reads failed; `clear`
  *     says what was checked and is clear, when any was.
  */
@@ -50,7 +53,7 @@ export function needsYou(counts: { offers: Read; questions: Read; toDispatch: Re
   for (const kind of KINDS) {
     const n = counts[kind.key];
     if (n === null) failed.push(kind.name);
-    else if (n > 0) items.push({ count: plural(n, kind.one), rest: kind.rest, href: kind.href });
+    else if (n > 0) items.push({ count: plural(n, kind.one), rest: kind.rest, href: kind.href, go: kind.go });
     else clear.push(kind.none);
   }
   const unchecked = failed.length ? andList(failed) : null;

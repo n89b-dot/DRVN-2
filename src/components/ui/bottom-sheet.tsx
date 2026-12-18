@@ -1,12 +1,14 @@
 "use client";
 import { lockModal, unlockModal, isTopModal } from "./modal-stack";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { motion } from "motion/react";
 
 import { cx } from "@/lib/format";
 import { springs, transitions } from "@/lib/motion";
+
+import { Icon } from "./icons";
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -47,6 +49,7 @@ export function BottomSheet({
   className,
   children,
   closeLabel = "Done",
+  title,
 }: {
   open: boolean;
   onClose: () => void;
@@ -66,6 +69,9 @@ export function BottomSheet({
   /** Label of the phone-only dismiss control. `null` when the sheet's own
    *  content already ends in a Done/Cancel, so the two never stack. */
   closeLabel?: string | null;
+  /** The sheet's head: its name, with a round × at the right that closes
+   *  it, in place of the dismiss word under the content. */
+  title?: ReactNode;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
@@ -213,8 +219,16 @@ export function BottomSheet({
         onClick={(event) => event.stopPropagation()}
         className={cx("bsheet__panel", className)}
       >
+        {title != null && isCompact && (
+          <div className="bsheet__head">
+            <h2 className="bsheet__title">{title}</h2>
+            <button type="button" onClick={onClose} className="bsheet__x" aria-label={`Close ${label}`}>
+              <Icon name="close" className="h-5 w-5" />
+            </button>
+          </div>
+        )}
         {children}
-        {isCompact && closeLabel !== null && (
+        {isCompact && closeLabel !== null && title == null && (
           <button
             type="button"
             onClick={onClose}

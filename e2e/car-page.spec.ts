@@ -177,20 +177,24 @@ test("a visitor sees who built it, Save and Like, no Follow, and the three tabs 
 
     // The foot: report it, and the builder's shop.
     await expect(page.getByRole("button", { name: "Report this car" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Car Page Owner's shop →" })).toHaveAttribute("href", `/u/carpageowner${stamp}?view=parts`);
+    await expect(page.getByRole("link", { name: "Car's shop →" })).toHaveAttribute("href", `/u/carpageowner${stamp}?view=parts`);
   } finally {
     await context.close();
   }
 });
 
-test("the owner sees Manage, not Save or Like (W-9)", async ({ browser }, testInfo) => {
+test("the owner sees List a part off it and Manage, not Save or Like, and the way back to the Garage (W-9)", async ({ browser }, testInfo) => {
   const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
   const context = await browser.newContext({ baseURL, viewport: { width: 1440, height: 900 }, storageState: await session(browser, baseURL, "owner") });
   try {
     const page = await context.newPage();
     await page.goto(`/cars/${cars.built.slug}`);
     await expect(page.getByText("Your car", { exact: true })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Manage" })).toHaveAttribute("href", `/garage/${cars.built.id}/edit`);
+    await expect(page.getByRole("link", { name: "List a part off it" })).toHaveAttribute("href", `/sell?car=${cars.built.id}`);
+    // Manage opens the Garage's view of the car, as the Garage card's does.
+    await expect(page.getByRole("link", { name: "Manage", exact: true })).toHaveAttribute("href", `/garage?car=${cars.built.id}`);
+    // Said once: Manage opens the Garage, so there is no second way there at the foot.
+    await expect(page.locator('main a[href="/garage"]')).toHaveCount(0);
     await expect(page.getByRole("button", { name: /Save\b/ })).toHaveCount(0);
     await expect(page.getByRole("button", { name: /^Like / })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Report this car" })).toHaveCount(0);

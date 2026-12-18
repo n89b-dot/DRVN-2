@@ -444,6 +444,67 @@
   input.sq[type="radio"] {
     border-radius: 50%;
   }
+  /* Checkbox `look="pill"`: a filter among pills is a pill too. A grey row
+     the field's height, black once on, with a ring at its right that
+     fills. The box itself is still there, unseen, for the keyboard and the
+     form. */
+  .checkpill {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-height: var(--touch-control);
+    padding: var(--space-2) var(--space-5);
+    border-radius: var(--radius-pill);
+    background: var(--canvas-2);
+    color: var(--ink);
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    font-weight: var(--text-control--font-weight);
+    cursor: pointer;
+    transition:
+      background var(--t-fade-out) var(--ease-fade),
+      color var(--t-fade-out) var(--ease-fade),
+      scale var(--t-press-back) var(--ease-spring);
+  }
+  .checkpill:hover:not(:has(.checkpill__input:checked)) {
+    background: var(--canvas-3);
+  }
+  .checkpill:active {
+    scale: var(--press-scale);
+    transition-duration: var(--t-press);
+  }
+  .checkpill:has(.checkpill__input:checked) {
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+  .checkpill:has(.checkpill__input:focus-visible) {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+  .checkpill__input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .checkpill__label {
+    min-width: 0;
+  }
+  .checkpill__dot {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 2px currentColor;
+  }
+  .checkpill:has(.checkpill__input:checked) .checkpill__dot {
+    background: currentColor;
+  }
   input.sq[type="radio"]:checked::after {
     width: 8px;
     height: 8px;
@@ -588,13 +649,15 @@
   }
 
   /* ---------- ProfileHeader: who a member is, beside their main car (P-11) ----------
-     A raised block with their photo, name, a grey line, tagline, bio,
+     A raised block with their photo, name, a grey line, their one line,
      website, the buttons and a hint, the facts as a line under it, and the
      car's photo to the right from 1024px. On a phone the photo comes first.
      Nothing is drawn on the photo. */
+  /* Room under the top bar, as the Garage and a car's page have. */
   .profintro {
     display: grid;
     gap: var(--space-4);
+    padding-top: var(--space-3);
   }
   .profintro__photo {
     aspect-ratio: 16 / 9;
@@ -612,7 +675,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-    padding: var(--space-5);
+    padding: var(--space-4);
   }
   .profintro__who {
     display: flex;
@@ -629,19 +692,15 @@
     color: var(--ink-3);
     overflow-wrap: anywhere;
   }
+  /* Their one line (P-11), at the drawing's size: 17 on a phone, 20 from
+     1024px (Neil, 18 Dec 2026: the earlier 20 on a phone was too big). */
   .profintro__tagline {
-    margin: var(--space-2) 0 0;
-    max-width: 40ch;
-    font-size: var(--text-section);
-    line-height: var(--text-section--line-height);
-    color: var(--ink);
-    overflow-wrap: anywhere;
-  }
-  .profintro__bio {
-    margin: 0;
-    max-width: 62ch;
-    font-size: var(--text-body);
-    line-height: var(--text-body--line-height);
+    margin: var(--space-1) 0 0;
+    max-width: 34ch;
+    font-size: var(--text-body-17);
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    font-weight: 500;
     color: var(--ink-2);
     overflow-wrap: anywhere;
   }
@@ -671,6 +730,10 @@
     .profintro {
       grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
       align-items: stretch;
+      padding-top: var(--space-5);
+    }
+    .profintro__tagline {
+      font-size: var(--text-section);
     }
     /* The photo stands to the right, as tall as the block and its facts. */
     .profintro__photo {
@@ -1286,9 +1349,63 @@
     padding: 8px;
     margin: -8px;
   }
+  /* ChoiceGroup `segmented`: one grey pill as wide as its words, its
+     halves equal, the black piece under the chosen one (FilterGroup's
+     segmented pair, as a form's field). */
+  .choicegroup__row--seg {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    justify-self: start;
+    width: max-content;
+    max-width: 100%;
+    gap: 2px;
+    margin: 0;
+    padding: 4px;
+    border-radius: var(--radius-pill);
+    background: var(--canvas-2);
+  }
+  .choicegroup__row--seg > .fbtn {
+    min-width: 0;
+    background: transparent;
+    color: var(--ink-2);
+    font-size: var(--text-control);
+    line-height: var(--text-control--line-height);
+  }
+  .choicegroup__row--seg > .fbtn:hover {
+    background: transparent;
+    color: var(--ink);
+  }
+  .choicegroup__row--seg > .fbtn.is-on {
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+  .choicegroup__row--seg.has-piece > .fbtn.is-on {
+    background: transparent;
+  }
+  /* The sell form's categories: two across on a phone, three from 901px;
+     each tile's shape (32px) at its top-left and the name at its foot, in the
+     body's size. */
   .choicegroup__row--tiles {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .choicegroup .fbtn--tile {
+    align-items: flex-start;
+    justify-content: space-between;
+    min-height: 96px;
+    padding: var(--space-4);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    text-align: left;
+  }
+  @media (min-width: 901px) {
+    .choicegroup__row--tiles {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .choicegroup .fbtn--tile {
+      min-height: 104px;
+    }
   }
   .choicegroup__row--rows {
     display: grid;

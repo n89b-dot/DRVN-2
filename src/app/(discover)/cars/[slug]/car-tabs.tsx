@@ -11,6 +11,7 @@ import {
   EmptyState,
   type GalleryImage,
   GalleryLightbox,
+  Lead,
   ObjectRow,
   RowList,
   SectionLabel,
@@ -242,7 +243,7 @@ export function CarTabs({
         <Unread what="The mods on this car" href={again("build")} />
       ) : about || hasMods ? (
         <div className={about && hasMods ? "grid gap-8 min-[1024px]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]" : undefined}>
-          {about && <p className="max-w-[62ch] whitespace-pre-line text-body">{about}</p>}
+          {about && <Lead firstSentence>{about}</Lead>}
           {mods}
         </div>
       ) : (

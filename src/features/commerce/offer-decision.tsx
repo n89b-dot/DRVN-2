@@ -256,6 +256,9 @@ export function OfferDecision({
   );
 
   const canCounter = sellerCounter || (!incoming && countered && buyerOffersLeft !== 0);
+  // On the offer page the decision is the page's one action: the large pill
+  // (DESIGN.md). In a conversation it stays the ordinary size.
+  const size = block ? ("l" as const) : undefined;
 
   return (
     // On the offer page the head already says who the offer is from and
@@ -276,26 +279,26 @@ export function OfferDecision({
           <div className="offercard__choices">
             {sellerCounter && (
               <>
-                <Button variant="live" loading={responding} pendingLabel="Accepting…" onClick={() => post(respond, { decision: "accepted" })}>
+                <Button size={size} variant="live" loading={responding} pendingLabel="Accepting…" onClick={() => post(respond, { decision: "accepted" })}>
                   Accept {formatPrice(amountCents)}
                 </Button>
-                <Button aria-expanded={false} data-opens-counter onClick={() => setShowCounter(true)}>
+                <Button size={size} aria-expanded={false} data-opens-counter onClick={() => setShowCounter(true)}>
                   Counter
                 </Button>
               </>
             )}
             {incoming && (
-              <Button loading={responding} pendingLabel="Passing…" onClick={() => post(respond, { decision: "declined" })}>
+              <Button size={size} loading={responding} pendingLabel="Passing…" onClick={() => post(respond, { decision: "declined" })}>
                 Pass
               </Button>
             )}
             {!incoming && countered && (
               <>
-                <Button variant="live" loading={takingCounter} pendingLabel="Confirming…" onClick={() => post(takeCounter, {})}>
+                <Button size={size} variant="live" loading={takingCounter} pendingLabel="Confirming…" onClick={() => post(takeCounter, {})}>
                   Accept {formatPrice(counterAmountCents!)}
                 </Button>
                 {canCounter && (
-                  <Button aria-expanded={false} data-opens-counter onClick={() => setShowCounter(true)}>
+                  <Button size={size} aria-expanded={false} data-opens-counter onClick={() => setShowCounter(true)}>
                     Counter back
                   </Button>
                 )}

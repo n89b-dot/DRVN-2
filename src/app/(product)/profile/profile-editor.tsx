@@ -13,7 +13,6 @@ import {
   HiddenField,
   PlainInput,
   ResultNote,
-  TextArea,
   TextField,
 } from "@/components/ui";
 import { useRecoverableAction } from "@/features/commerce/use-recoverable-action";
@@ -34,7 +33,6 @@ export function ProfileEditor({
   profile: {
     display_name: string;
     headline: string;
-    bio: string;
     location: string;
     avatar_url: string | null;
     links: ProfileLink[];
@@ -86,7 +84,7 @@ export function ProfileEditor({
 
   return (
     <>
-      <Button onClick={() => setOpen(true)}>
+      <Button size="s" onClick={() => setOpen(true)}>
         Edit profile
       </Button>
 
@@ -129,7 +127,6 @@ export function ProfileEditor({
                 className="max-w-none"
               />
               <TextField id={fid("location")} label="Location" name="location" defaultValue={profile.location} className="max-w-none" />
-              <TextArea id={fid("bio")} label="Bio" name="bio" defaultValue={profile.bio} rows={3} />
               <TextField id={fid("link_website")} label="Website" name="link_website" defaultValue={linkValue("website")} placeholder="https://…" className="max-w-none" />
               <TextField id={fid("link_instagram")} label="Instagram" name="link_instagram" defaultValue={linkValue("instagram")} placeholder="https://instagram.com/…" className="max-w-none" />
               <TextField id={fid("link_youtube")} label="YouTube" name="link_youtube" defaultValue={linkValue("youtube")} placeholder="https://youtube.com/…" className="max-w-none" />

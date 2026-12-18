@@ -68,8 +68,8 @@ begin
         new.buyer_id, 'order_payment_failed', 'marketplace',
         'Your checkout ended',
         case when new.cancel_reason = 'checkout expired after payment cancellation or verified absence'
-          then 'You didn''t finish paying, so nothing was charged and the part is back on sale.'
-          else 'Nothing was charged, and the part is back on sale.' end,
+          then 'You didn''t finish paying, so nothing was charged and everything in it is back on sale.'
+          else 'Nothing was charged, and everything in it is back on sale.' end,
         '/orders/' || new.id, null
       );
     end if;

@@ -5,6 +5,7 @@ import { createClient } from "@supabase/supabase-js";
 
 import { CATEGORIES } from "../src/lib/marketplace/taxonomy";
 import { assertIsolatedTestTarget } from "../tests/support/test-target";
+import { expectSettledWithin } from "./helpers";
 
 /**
  * Home's sentence (round 9). A tap changes it once, when the server has
@@ -417,14 +418,6 @@ const clearAt = async (page: Page) => {
       cut,
       landsOn,
       offScreen: box.right > document.documentElement.clientWidth + 0.5,
-      // Whether the page can be moved sideways: a member's view of running off.
-      sideways: (() => {
-        const y = window.scrollY;
-        window.scrollTo(100, y);
-        const moved = window.scrollX > 0;
-        window.scrollTo(0, y);
-        return moved;
-      })(),
       size: getComputedStyle(h1.parentElement!).fontSize,
     };
   }, bandTop);
@@ -450,7 +443,9 @@ for (const width of [360, 390, 1440]) {
         expect(at.cut, `${what}: Clear is clipped`).toEqual([]);
         expect(at.landsOn, `${what}: a tap in Clear's reach lands on it`).toEqual([true, true, true, true, true]);
         expect(at.offScreen, `${what}: Clear runs off the screen`).toBe(false);
-        expect(at.sideways, `${what}: the page can be moved sideways`).toBe(false);
+        // The page is no wider than the window, by the same measure as every
+        // picture test, which names what sticks out if anything does.
+        await expectSettledWithin(page, width, what);
       }
     } finally {
       await context.close();

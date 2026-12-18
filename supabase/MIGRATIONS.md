@@ -49,6 +49,40 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 24 — "Fits my garage" and one vehicle walk the fit index, newest first
+
+`20261224090000_marketplace_fit_walk.sql`. Restates one function, `public.marketplace_query_sql`, with `create or replace`: its arguments, owner, access, `SECURITY INVOKER` and search path stay as they are. Changes no row.
+
+A newest-first page of one vehicle, or of the member's garage, with nothing else chosen now walks `listing_vehicle_fit_newest_idx` one make and model at a time. The years and kind of fit are checked on the index row and the part by key as it comes, and each walk stops at the page. A garage's cars of one model are walked once, with all their years. The page is the same parts in the same order as before; price order, counts, a vehicle together with the garage, and any other filter are read as they were. At two million parts the old reads timed out at 8 s for six or more popular cars, and for the commonest model in one year; the timings after are in `docs/performance/query-plans.md`, "Fits my garage walks the fit index". `supabase/tests/marketplace_fit_walk_guard.sql` checks every walked page against the old read.
+
+**Order with the app:** either. The app sends the same requests and gets the same answers.
+
+| File | Applied to |
+| --- | --- |
+| `20261224090000_marketplace_fit_walk.sql` | not applied |
+
+## December 23 — a checkout's notice says everything in it is back on sale
+
+`20261223150000_order_notice_words.sql`. Restates one function (`public.notify_on_order_status`). Changes no row.
+
+The buyer's notice of a checkout that ended unpaid said "the part is back on sale", though one checkout's order can hold several parts. It now says "everything in it is back on sale". `supabase/tests/plain_order_notices_guard.sql` checks the words.
+
+**Order with the app:** either order.
+
+| File | Applied to |
+| --- | --- |
+| `20261223150000_order_notice_words.sql` | not applied |
+
+## December 23 — The garage catalogue gains the Hyundai Genesis Coupe
+
+`20261223140000_catalog_genesis_coupe.sql`. Adds one row, changes none. The catalogue a car is chosen from was filled from VehiclesDB, which has the Genesis saloon but no Genesis Coupe, so a member could add one only as the saloon (and its parts were read as the saloon's) or by typing it (a car with a make and no model, for which Home shows nothing). `catalog_models` gains "Genesis Coupe" under Hyundai, source `drvn_curated`, by name and only if missing; on a new database, where the catalogue is empty until `scripts/import-vehiclesdb.mjs` runs, the Hyundai make is made too, and the import takes both rows over by name. No generation: Hyundai has none in the catalogue and nothing that matches a car needs one. A car already saved as the saloon keeps its ids until its owner moves it. `supabase/tests/catalog_genesis_coupe_guard.sql` checks it.
+
+**Order with the app:** either order. No code reads the new row by name; the add-car form and Home's read only see one more model.
+
+| File | Applied to |
+| --- | --- |
+| `20261223140000_catalog_genesis_coupe.sql` | not applied |
+
 ## December 23 — order notices in plain words
 
 `20261223120000_plain_order_notices.sql`. Restates one function (`public.notify_on_order_status`). Changes no row.

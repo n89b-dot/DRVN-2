@@ -13,6 +13,7 @@ import {
   PageFrame,
   Panel,
   Readout,
+  Ruler,
   SectionLabel,
   Statement,
   SuggestingSearchField,
@@ -190,6 +191,9 @@ export default async function LandingPage() {
                 <PartCard key={card.id} part={card} isLoggedIn={false} viewerId={null} path="/" />
               ))}
             </PartGrid>
+            <div className="flex justify-center">
+              <ButtonLink href="/marketplace">See all parts</ButtonLink>
+            </div>
           </section>
         ) : null}
 
@@ -236,10 +240,18 @@ export default async function LandingPage() {
                 <li>Browse and search without an account.</li>
                 <li>See the car a part came off, when the seller links it.</li>
                 <li>Pay through DRVN. The seller isn&apos;t paid until it arrives.</li>
-                <li>{DISPUTE_WINDOW_DAYS} days from delivery to report a problem.</li>
               </ul>
+              {/* The lane's figure, as Selling has its own: the days to report
+                  a problem. */}
+              <div className="door__payout">
+                <Readout value={DISPUTE_WINDOW_DAYS} digits={2} />
+                <p>days from delivery to report a problem.</p>
+              </div>
               <div className="door__acts flex flex-wrap gap-2">
-                <ButtonLink href="/marketplace">Shop parts</ButtonLink>
+                {/* This block's one black pill, as Selling has its white one. */}
+                <ButtonLink href="/marketplace" variant="live">
+                  Shop parts
+                </ButtonLink>
                 <ButtonLink href="/protection">How protection works</ButtonLink>
               </div>
             </Block>
@@ -283,12 +295,27 @@ function PayoutLine({ policy }: { policy: PayoutHoldPolicy | null }) {
   if (!policy) return <p className="door__payout">You&apos;re paid once the part is delivered.</p>;
   const days = payoutHoldDaysFor(policy, null);
   return (
-    <div className="door__payout">
-      <Readout value={days} digits={2} />
-      <p>
-        {days === 1 ? "day" : "days"} after delivery
-        {policy.mode === "claim_window" ? ", or once the shop's return window closes," : ","} you&apos;re paid.
-      </p>
+    <div className="door__gauge">
+      <div className="door__payout">
+        <Readout value={days} digits={2} />
+        <p>
+          {days === 1 ? "day" : "days"} after delivery
+          {policy.mode === "claim_window" ? ", or once the shop's return window closes," : ","} you&apos;re paid.
+        </p>
+      </div>
+      {/* Where that day stands in the buyer's window to report a problem:
+          the needle on the payout day, the window's last day at the end. A
+          claim-window payout waits on the shop, so it has no one day to
+          point at. */}
+      {policy.mode !== "claim_window" && days >= 0 && days <= DISPUTE_WINDOW_DAYS && (
+        <div aria-hidden="true">
+          <Ruler at={days / DISPUTE_WINDOW_DAYS} />
+          <p className="door__scale">
+            <span>Delivered</span>
+            <span>Day {DISPUTE_WINDOW_DAYS}</span>
+          </p>
+        </div>
+      )}
     </div>
   );
 }

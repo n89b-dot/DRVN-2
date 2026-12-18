@@ -1,20 +1,13 @@
 import { notFound, redirect } from "next/navigation";
 
-import { ConversationHead, DealCard } from "@/components/commerce";
-import { ButtonLink, PageFrame, SplitView } from "@/components/ui";
-import { loadThread, markConversationRead, resolveThreadTarget } from "@/features/commerce/conversations";
-import { composerAbout, defaultDealKey, shortTitle } from "@/features/commerce/deals";
-import { markNotificationsReadForPage } from "@/lib/notifications-read";
-import { formatPrice } from "@/lib/marketplace/taxonomy";
+import { PageFrame, SplitView } from "@/components/ui";
+import { resolveThreadTarget } from "@/features/commerce/conversations";
 import { readUnreadMessages } from "@/lib/shell-counts";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
-import { readerTimeZone } from "@/lib/viewer-timezone-server";
 
+import { loadConversationPane } from "../conversation-pane";
 import { MessagesHead } from "../messages-head";
-import { PersonMore } from "./person-more";
 import { InboxPane, inboxQuery, parseInboxParams } from "../inbox-pane";
-import { amountShownInThread, stripDeals } from "./deal-strip";
-import { ThreadView } from "./thread-view";
 
 export const metadata = { title: "Conversation - DRVN" };
 
@@ -54,42 +47,17 @@ export default async function ConversationPage({
     redirect(`/messages/${target.conversationId}${inboxQuery(inboxParams, { about: target.dealKey ?? undefined, before })}`);
   }
 
-  const markRead = target.conversationId ? markConversationRead(supabase, user.id, target.conversationId) : Promise.resolve();
-  const [thread] = await Promise.all([loadThread(supabase, user.id, target, raw.before), markRead]);
+  const { person, pane } = await loadConversationPane({
+    supabase,
+    me: user.id,
+    target,
+    routeId: id,
+    before: raw.before,
+    about: raw.about,
+    open: true,
+  });
+  // After the conversation is marked read, so the head's count leaves it out.
   const unread = await readUnreadMessages(supabase, user.id);
-
-  const { person, deals } = thread;
-  const about = raw.about && deals.some((d) => d.key === raw.about) ? raw.about : null;
-  const composerDefault = about ?? target.dealKey ?? defaultDealKey(deals, thread.lastMessageDealKey);
-  const aboutLabels = Object.fromEntries(deals.map((d) => [d.key, shortTitle(d.title)]));
-  const liveOffers = thread.offers
-    .filter((f) => deals.some((d) => d.key === `offer:${f.id}` && d.active))
-    .map((f) => ({
-      id: f.id,
-      status: f.status,
-      amountCents: f.amount_cents,
-      counterAmountCents: f.counter_amount_cents,
-      // A seller's counter runs up to the asking price, with its ruler, as on
-      // Offers (round 9, 17).
-      askingCents: f.asking_cents ?? null,
-      incoming: f.seller_id === user.id,
-      title: shortTitle(f.title),
-      expiresAt: f.expires_at,
-      round: f.round_count ?? 0,
-      amountShown: amountShownInThread(f.id, deals),
-    }));
-  // A live offer is decided right here, so its bell notification is dealt
-  // with too (as it is on /offers/[id]).
-  const seenOffers = new Set(liveOffers.map((o) => `/offers/${o.id}`));
-  if (target.dealKey?.startsWith("offer:")) seenOffers.add(`/offers/${target.dealKey.slice(6)}`);
-  await markNotificationsReadForPage(supabase, user.id, [...seenOffers]);
-  const activeCount = deals.filter((d) => d.active).length;
-  const subline = [
-    person.username ? `@${person.username}` : null,
-    deals.length ? `${deals.length} deal${deals.length === 1 ? "" : "s"} with you${activeCount ? ` · ${activeCount} open` : ""}` : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
 
   return (
     <PageFrame className="pb-6">
@@ -108,62 +76,7 @@ export default async function ConversationPage({
           />
         }
       >
-        <ConversationHead
-          level="h1"
-          name={person.name}
-          avatar={person.avatar}
-          sub={subline}
-          end={
-            <PersonMore
-              personId={person.id}
-              name={person.name}
-              username={person.username}
-              context={target.conversationId ? `From conversation ${target.conversationId}` : "From messages"}
-            />
-          }
-        />
-
-        {deals.length > 0 && (
-          <div className="dealstrip">
-            {stripDeals(deals).map((deal) => (
-              <DealCard
-                key={deal.key}
-                href={deal.href}
-                title={deal.title}
-                image={deal.image}
-                tone={deal.tone}
-                eyebrow={`${deal.side === "buying" ? "Buying" : "Selling"} · ${deal.state ?? deal.label}`}
-                amount={formatPrice(deal.amountCents)}
-                action={
-                  deal.action && deal.kind === "order" ? (
-                    <ButtonLink href={deal.action.href} variant={deal.tone === "move" ? "live" : "ghost"}>
-                      {deal.action.label}
-                    </ButtonLink>
-                  ) : undefined
-                }
-              />
-            ))}
-          </div>
-        )}
-
-        <ThreadView
-          key={target.conversationId ?? id}
-          conversationId={target.conversationId}
-          me={user.id}
-          otherId={person.id}
-          otherName={person.firstName}
-          messages={thread.messages}
-          events={thread.events}
-          aboutLabels={aboutLabels}
-          liveOffers={liveOffers}
-          composerDeals={composerAbout(deals)}
-          composerDefault={composerDefault}
-          hasEarlier={thread.hasEarlier}
-          earliest={thread.earliest}
-          viewingHistory={Boolean(raw.before)}
-          basePath={`/messages/${target.conversationId ?? id}`}
-          initialTimeZone={(await readerTimeZone()) ?? "UTC"}
-        />
+        {pane}
       </SplitView>
     </PageFrame>
   );

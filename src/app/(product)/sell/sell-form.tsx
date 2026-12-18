@@ -33,6 +33,7 @@ import {
   Radio,
   SectionLabel,
   Statement,
+  SwitchRow,
   TextArea,
   TextField,
   TextLink,
@@ -1105,6 +1106,7 @@ export function SellForm({
                 id="sell-part_miles_unit"
                 name="part_miles_unit"
                 legend="Unit"
+                look="segmented"
                 options={[
                   { value: "mi", label: "Miles" },
                   { value: "km", label: "Kilometres" },
@@ -1135,13 +1137,14 @@ export function SellForm({
                 id="sell-grade"
                 name="grade"
                 legend="Grade — how honest sellers price"
-                look="rows"
-                // Each grade with what it means, seen before choosing: the
-                // order keeps the grade as the contract.
+                // Pills, "Not graded" first; the chosen grade's meaning is the
+                // line under them, so it is read as it is chosen (the order
+                // keeps the grade as the contract).
                 options={[
-                  ...GRADES.map((g) => ({ value: g.value, label: g.label, meaning: g.meaning })),
                   { value: "", label: "Not graded" },
+                  ...GRADES.map((g) => ({ value: g.value, label: g.label })),
                 ]}
+                hint={GRADES.find((g) => g.value === grade)?.meaning ?? "Choose a grade and what it means shows here."}
                 value={grade}
                 onChange={(next) => {
                   setGrade(next);
@@ -1309,11 +1312,11 @@ export function SellForm({
                       : 'Offers below this are declined automatically, and buyers never see this amount.')
                   }
                 />
-                <Checkbox
+                <SwitchRow
                   id="sell-show_offer_floor"
                   name="show_offer_floor"
                   checked={showFloor}
-                onChange={(e) => setShowFloor(e.target.checked)}
+                  onChange={(e) => setShowFloor(e.target.checked)}
                   label={agentOn ? "Show my minimum on the listing" : "Show this minimum on the listing"}
                   hint="Off by default. When it's on, buyers see “offers accepted from” this amount."
                 />
@@ -1527,7 +1530,7 @@ export function SellForm({
             aria-labelledby="publish-checklist-h"
             className="grid gap-3 min-[901px]:sticky min-[901px]:top-[148px] [@media(max-height:560px)]:static"
           >
-            <Statement as="h2" size="xs" id="publish-checklist-h">
+            <Statement as="h2" size="s" id="publish-checklist-h">
               Before <strong>you publish.</strong>
             </Statement>
             <FieldHint className="!mt-0">

@@ -8,9 +8,9 @@ describe("Selling says each count in words, with its plural right (Tuner 6.3a)",
       state: "waiting",
       unchecked: null,
       items: [
-        { count: "1 offer", rest: "waiting on you", href: "/offers" },
-        { count: "1 question", rest: "to answer", href: "/listings" },
-        { count: "1 order", rest: "to dispatch", href: "/orders?view=sales&status=paid" },
+        { count: "1 offer", rest: "waiting on you", href: "/offers", go: "Open Offers" },
+        { count: "1 question", rest: "to answer", href: "/listings", go: "Open your listings" },
+        { count: "1 order", rest: "to dispatch", href: "/orders?view=sales&status=paid", go: "Open your sales" },
       ],
     });
   });
@@ -52,7 +52,7 @@ describe("a read that failed is never said as an empty shop (Tuner 6.3a, R2-05)"
     expect(needs).toEqual({
       state: "waiting",
       unchecked: "questions",
-      items: [{ count: "2 offers", rest: "waiting on you", href: "/offers" }],
+      items: [{ count: "2 offers", rest: "waiting on you", href: "/offers", go: "Open Offers" }],
     });
   });
 

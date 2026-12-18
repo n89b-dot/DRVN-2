@@ -4,16 +4,18 @@ import { EmptyState, PageFrame, SplitView } from "@/components/ui";
 import { readUnreadMessages } from "@/lib/shell-counts";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 
+import { loadConversationPane, peekTarget } from "./conversation-pane";
 import { MessagesHead } from "./messages-head";
-import { InboxPane, parseInboxParams } from "./inbox-pane";
+import { InboxPane, parseInboxParams, readInbox } from "./inbox-pane";
 
 export const metadata = { title: "Messages - DRVN" };
 
 /**
  * The inbox. One row per PERSON (20260928140000): everything you and Kaito
  * have said about the seats you sold him and the wheels he's shipping you is
- * one conversation, with each deal as a chip. On desktop the list sits beside
- * an open conversation; here, with none open, the right pane invites a pick.
+ * one conversation, with each deal as a line. On a wide screen the newest
+ * conversation is open beside the list as a peek, read as nothing seen
+ * until it is opened; a phone shows the list alone.
  */
 export default async function MessagesPage({
   searchParams,
@@ -25,19 +27,28 @@ export default async function MessagesPage({
   const user = await getViewer();
   if (!user) redirect("/login");
 
-  const unread = await readUnreadMessages(supabase, user.id);
+  const [unread, inbox] = await Promise.all([readUnreadMessages(supabase, user.id), readInbox(supabase, user.id, params)]);
+  const newest = inbox.failed ? undefined : inbox.rows[0];
+  const peek = newest
+    ? await loadConversationPane({ supabase, me: user.id, target: peekTarget(newest), routeId: newest.id, open: false })
+    : null;
 
   return (
     <PageFrame className="pb-6">
       <SplitView
         head={<MessagesHead unread={unread} as="h1" />}
         show="list"
-        paneLabel="Conversation"
-        inbox={<InboxPane supabase={supabase} me={user.id} params={params} />}
+        peek={Boolean(peek)}
+        paneLabel={peek ? `Conversation with ${peek.person.name}` : "Conversation"}
+        inbox={<InboxPane supabase={supabase} me={user.id} params={params} loaded={inbox} peekId={peek ? newest?.id : undefined} />}
       >
-        <EmptyState icon="comment" title="Pick someone to talk to">
-          Each conversation is one person — every order and offer between you, in one place.
-        </EmptyState>
+        {peek ? (
+          peek.pane
+        ) : (
+          <EmptyState icon="comment" title="Pick someone to talk to">
+            Each conversation is one person — every order and offer between you, in one place.
+          </EmptyState>
+        )}
       </SplitView>
     </PageFrame>
   );

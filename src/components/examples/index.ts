@@ -24,6 +24,7 @@ import * as ButtonLink from "./button-link.examples";
 import * as Button from "./button.examples";
 import * as CarBand from "./car-band.examples";
 import * as CarHead from "./car-head.examples";
+import * as CarPill from "./car-pill.examples";
 import * as CategoryShapeRow from "./category-shape-row.examples";
 import * as CategoryShape from "./category-shape.examples";
 import * as CategoryTiles from "./category-tiles.examples";
@@ -80,6 +81,7 @@ import * as Gallery from "./gallery.examples";
 import * as HiddenField from "./hidden-field.examples";
 import * as Icon from "./icon.examples";
 import * as KeyValueTable from "./key-value-table.examples";
+import * as Lead from "./lead.examples";
 import * as ListingRow from "./listing-row.examples";
 import * as LiveDim from "./live-dim.examples";
 import * as LivesheetBar from "./livesheet-bar.examples";
@@ -200,6 +202,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   Button,
   CarBand,
   CarHead,
+  CarPill,
   CategoryShapeRow,
   CategoryShape,
   CategoryTiles,
@@ -256,6 +259,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   HiddenField,
   Icon,
   KeyValueTable,
+  Lead,
   ListingRow,
   LiveDim,
   LivesheetBar,
