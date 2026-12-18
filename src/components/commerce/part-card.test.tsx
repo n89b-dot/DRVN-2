@@ -114,4 +114,11 @@ describe("the part card (M-14)", () => {
       expect(html).not.toContain("Add to cart");
     }
   });
+
+  it("where the page names the car, a stated fit says Fits and what the part came off, not the car again", () => {
+    const named = text(draw({ source_car_name: "2003 BMW M3" }, { form: "home", carNamed: true }));
+    expect(named).toContain("Fits · Off a 2003 BMW M3");
+    expect(named).not.toContain("Fits your");
+    expect(text(draw({ source_car_name: "2003 BMW M3" }, { form: "home" }))).toContain("Fits your 2019 Volkswagen Golf R");
+  });
 });

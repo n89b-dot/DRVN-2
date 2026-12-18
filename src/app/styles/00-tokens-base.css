@@ -116,6 +116,8 @@
      beside the side menu, about 63, and 64 from about 1225. */
   --text-statement-s-fit: min(32px, calc(100cqi / 13.4));
   --text-statement-xl-fit: min(64px, calc(100cqi / 13.4), calc((100cqi - 96px) / 12.6));
+  /* From 901 to 1199px, with no side menu: up to statement-l (48). */
+  --text-statement-l-fit: min(48px, calc(100cqi / 13.4), calc((100cqi - 96px) / 12.6));
   --text-title-26: 26px;
   --text-price-22: 22px;
   --text-title-22: 22px;

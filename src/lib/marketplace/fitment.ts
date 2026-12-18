@@ -139,12 +139,19 @@ export type PartFit = {
  *
  * A car with no model is a make alone, and nothing is said from a shared make
  * (FT-4): no line, whatever the kind.
+ *
+ * `carNamed`: the page has already named the one car every part on it is
+ * shown for (Home narrowed to a car), so a stated fit says only "Fits"
+ * rather than repeating the car on every card.
  */
-export function fitLine(fit: PartFit | null | undefined): { text: string; stated: boolean } | null {
+export function fitLine(
+  fit: PartFit | null | undefined,
+  { carNamed = false }: { carNamed?: boolean } = {}
+): { text: string; stated: boolean } | null {
   if (!fit || !fit.car.make || !fit.car.model) return null;
   switch (fit.kind) {
     case "seller_stated":
-      return { text: `Fits your ${carTitle(fit.car)}`, stated: true };
+      return { text: carNamed ? "Fits" : `Fits your ${carTitle(fit.car)}`, stated: true };
     case "source_model":
       return { text: "Same model as yours, check it fits", stated: false };
     case "year_needed":

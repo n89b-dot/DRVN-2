@@ -327,6 +327,44 @@ describe("One car: its own parts, said for it (H-16, H-19)", () => {
     expect(reads).toEqual(["stated", "source"]);
   });
 
+  it("never keeps another car's fit: an M3 without a year is asked for its year, not told the Silvia's fit", async () => {
+    db.cars = [SILVIA, { ...M3, year: null }];
+    db.parts = [part("both", "s2", ["12-340", ...FOR_SILVIA])];
+    db.fitments = [
+      { listing_id: "both", make: "Nissan", model: "Silvia", year_start: null, year_end: null },
+      { listing_id: "both", make: "BMW", model: "M3", year_start: 2000, year_end: 2005 },
+    ];
+    const wall = await readWall(client(), ME, stateFrom({ whose: "car:m3" }));
+    expect(ids(wall.cards)).toEqual(["both"]);
+    expect(wall.cards[0].fit).toEqual({ kind: "year_needed", car: { make: "BMW", model: "M3", year: null } });
+    expect(fitLine(wall.cards[0].fit, { carNamed: true })?.text).toBe("Add your car's year to check");
+  });
+
+  it("a part listed for other years says so for this car, never another car's fit", async () => {
+    db.cars = [SILVIA, M3];
+    db.parts = [part("older", "s2", ["12-340|2003", ...FOR_SILVIA])];
+    db.fitments = [
+      { listing_id: "older", make: "Nissan", model: "Silvia", year_start: null, year_end: null },
+      { listing_id: "older", make: "BMW", model: "M3", year_start: 1990, year_end: 1995 },
+    ];
+    const wall = await readWall(client(), ME, stateFrom({ whose: "car:m3" }));
+    expect(wall.cards[0].fit).toEqual({ kind: "outside_years", car: { make: "BMW", model: "M3", year: 2003 } });
+    expect(fitLine(wall.cards[0].fit, { carNamed: true })?.text).toBe("Listed for other years");
+  });
+
+  it("when the fitment rows are not all read, a car's wall claims no fit at all", async () => {
+    db.cars = [SILVIA, M3];
+    db.parts = [part("stated", "s1", [...FOR_M3, ...FOR_SILVIA])];
+    db.fitments = [
+      { listing_id: "stated", make: "BMW", model: "M3", year_start: null, year_end: null },
+      { listing_id: "stated", make: "Nissan", model: "Silvia", year_start: null, year_end: null },
+    ];
+    db.fails = (kind, name) => kind === "from" && name === "listing_fitments";
+    const wall = await readWall(client(), ME, stateFrom({ whose: "car:m3" }));
+    expect(ids(wall.cards)).toEqual(["stated"]);
+    expect(wall.cards[0].fit).toBeNull();
+  });
+
   it("counts no further than the cap, and never the member's own", async () => {
     db.cars = [M3];
     db.parts = Array.from({ length: CAR_COUNT_CAP + 5 }, (_, i) => part(uid(i), i === 3 ? ME : "s1", FOR_M3));
