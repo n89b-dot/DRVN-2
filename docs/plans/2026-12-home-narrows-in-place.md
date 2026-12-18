@@ -40,7 +40,8 @@ Built today: source 1 only. Every tap also asks the server, whatever the preview
    - Narrowing deeper only takes parts away: a kind within the same whose, or a part type within the kind.
    - The loaded cards are filtered by their category and subcategory (`previewFrom`). Each tier keeps its order; where the seller-run rule (B-1) holds, it is applied again, since filtering can bring one seller's parts together.
    - Only from a wall read whole: a tier that failed, or fit evidence not all read, gives no preview.
-   - Never a part sold, reserved or unavailable, the member's own, one not yet checked again after Back, or one the server read a minute ago or more.
+   - Never a part sold, reserved or unavailable, or one not yet checked again after Back. The member's own parts are never on the wall (the server's reads leave them out), so a preview, which only filters it, never has them either.
+   - Only for fifteen minutes after the cards reached the browser, timed on the browser's own clock, never against the server's. After that the wall is old enough that waiting for the server is right. (The orchestrator's ruling, 18 December 2026, against the review's one minute, which was for cards read ahead and never seen. Neil may overturn it.)
    - Only cards already known to be this member's, for this whose, are filtered. A card is never moved into another car's wall because of what its fit line says.
    - A later tap with no cards of its own keeps the preview showing, dimmed and not to be pressed, under its own words. Its cards never become another wall's.
 2. **What was read ahead** (not built; branch `tuner/home-read-ahead`).
@@ -116,7 +117,7 @@ The sentence says what the cards under it are:
   - They are dropped on sign-out, on a change of account, and when the garage or follows change.
   - The existing limit of eight entries (`wall-memory.ts`) stays, and the total number of kept cards is limited too.
   - `wallMemoryKey` returns nothing without the Navigation API, so the history entry's own key is the fallback.
-- **A preview is at most a minute old.**
+- **A card read ahead is used for a preview for at most a minute** (cards on screen: fifteen minutes, see "Where a preview comes from").
   - After a hidden tab comes back, it is checked again.
   - Signed photo addresses are never used past their expiry.
 - **A direct visit, a shared link or a reload is still drawn on the server.**

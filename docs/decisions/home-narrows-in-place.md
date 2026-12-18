@@ -10,6 +10,7 @@ The plan is [`../plans/2026-12-home-narrows-in-place.md`](../plans/2026-12-home-
 
 - The control changes on the tap.
 - Parts on screen that belong to the new wall move at once, under words that say what they are. When none are there, the old wall dims under its old words while Home asks for them.
+- Parts on screen are used this way for fifteen minutes after they reached the browser, on its own clock. After that Home waits for the server. (The orchestrator's ruling, 18 December 2026, against the review's one minute, which was for parts read ahead and never seen. Neil may overturn it.)
 - Reading ahead (a few of the member's other walls, after the first page has drawn) is for later, behind a switch that is off. That work can be interrupted, and a choice always comes first.
 - The server decides which parts belong, their order, their fit evidence and their count. A preview never shows that nothing is available. A part missing from a fresh first page may only have moved further down.
 - The work starts from the member's garage and follows. No wall is prepared for every catalogue model. The cost of popular, rare and empty results is measured against the whole Home request.

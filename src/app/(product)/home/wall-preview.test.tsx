@@ -15,8 +15,8 @@ import { navigation, Navigating, resetNavigation } from "./navigation.test-helpe
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const { wallMarks } = vi.hoisted(() => ({ wallMarks: vi.fn() }));
-vi.mock("./actions", () => ({ loadMoreWall: vi.fn(), wallMarks }));
+const { loadMoreWall, wallMarks } = vi.hoisted(() => ({ loadMoreWall: vi.fn(), wallMarks: vi.fn() }));
+vi.mock("./actions", () => ({ loadMoreWall, wallMarks }));
 vi.mock("next/navigation", async () => {
   const { router } = await import("./navigation.test-helper");
   return { useRouter: () => router };
@@ -70,7 +70,7 @@ function Goer() {
   return null;
 }
 
-function draw(state: WallState, said: SaidPiece[], cards: WallCard[] = WALL, { incomplete = false } = {}) {
+function draw(state: WallState, said: SaidPiece[], cards: WallCard[] = WALL, { incomplete = false, cursor = null as string | null } = {}) {
   act(() =>
     root.render(
       <WallProvider state={state} cars={[GOLF]}>
@@ -78,7 +78,7 @@ function draw(state: WallState, said: SaidPiece[], cards: WallCard[] = WALL, { i
         <Goer />
         <WallSentence said={said} />
         <WallAnswer>
-          <WallParts key={wallHref(state)} viewer="member-1" initialCards={cards} initialCursor={null} initialIncomplete={incomplete} end={{ said: [], wider: [] }} />
+          <WallParts key={wallHref(state)} viewer="member-1" initialCards={cards} initialCursor={cursor} initialIncomplete={incomplete} end={{ said: [], wider: [] }} />
         </WallAnswer>
       </WallProvider>,
     ),
@@ -103,6 +103,7 @@ beforeEach(() => {
   resetNavigation();
   (globalThis as { navigation?: unknown }).navigation = { currentEntry: { key: "entry-1" } };
   window.scrollTo = vi.fn() as typeof window.scrollTo;
+  loadMoreWall.mockReset();
   wallMarks.mockReset();
   wallMarks.mockResolvedValue({ ok: true, saved: [], liked: [], parts: [] });
   host = document.createElement("div");
@@ -180,10 +181,21 @@ describe("Home's preview at the tap (design C)", () => {
     expect(preview()).toBeNull();
   });
 
-  it("a card read a minute ago or more is not shown (finding 6)", async () => {
-    draw(ALL_PARTS, [{ text: "Parts for sale", strong: true }], [card("old", "engine", { read_at: NOW - 60_000 }), card("new", "engine")]);
-    await choose(ENGINE);
-    expect(shown()).toEqual(["new"]);
+  it("a card is timed from when it reached this browser: a server clock far ahead or behind changes nothing; fifteen minutes on, it is not shown (finding 6)", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(NOW);
+      draw(ALL_PARTS, [{ text: "Parts for sale", strong: true }], [card("ahead", "engine", { read_at: NOW + 3_600_000 }), card("behind", "engine", { read_at: NOW - 3_600_000 })]);
+      vi.setSystemTime(NOW + 14 * 60_000);
+      await choose(ENGINE);
+      expect(shown()).toEqual(["ahead", "behind"]);
+      await act(async () => navigation.finish());
+      vi.setSystemTime(NOW + 15 * 60_000);
+      await choose(ENGINE);
+      expect(preview()).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("a part saved on the wall is drawn saved in the preview (finding 7)", async () => {
@@ -192,5 +204,60 @@ describe("Home's preview at the tap (design C)", () => {
     await choose(ENGINE);
     expect(host.querySelector<HTMLElement>('[data-id="e2"]')!.dataset.saved).toBe("yes");
     expect(host.querySelector<HTMLElement>('[data-id="e1"]')!.dataset.saved).toBe("no");
+  });
+
+  it("a choice that comes to nothing after a preview brings the old wall back with what was read on, not just its first page", async () => {
+    draw(ALL_PARTS, [{ text: "Parts for sale", strong: true }], WALL, { cursor: "next-1" });
+    loadMoreWall.mockResolvedValueOnce({ ok: true, cards: [card("e3", "engine"), card("w2", "wheels")], cursor: null, incomplete: false });
+    const more = [...host.querySelectorAll("button")].find((b) => b.textContent?.includes("Show more"))!;
+    await act(async () => more.click());
+    expect(shown()).toEqual(["e1", "w1", "e2", "b1", "e3", "w2"]);
+    await choose(ENGINE);
+    expect(shown()).toEqual(["e1", "e2", "e3"]);
+    // The navigation ends and its wall never came.
+    await act(async () => navigation.finish());
+    expect(preview()).toBeNull();
+    expect(shown()).toEqual(["e1", "w1", "e2", "b1", "e3", "w2"]);
+    expect(heading()).toBe("Parts for sale");
+  });
+
+  it("and at the member's place: the scroll they made the choice from", async () => {
+    // jsdom lays nothing out: every tile at the page's top, seen from the scroll.
+    vi.mocked(window.scrollTo).mockImplementation(((to: ScrollToOptions) => {
+      Object.defineProperty(window, "scrollY", { value: to.top, configurable: true });
+    }) as typeof window.scrollTo);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => ({ top: -window.scrollY, height: 0 }) as DOMRect);
+    const frames = new Map<number, FrameRequestCallback>();
+    let id = 0;
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((run) => {
+      frames.set(++id, run);
+      return id;
+    });
+    vi.spyOn(window, "cancelAnimationFrame").mockImplementation((n) => void frames.delete(n));
+    const runFrames = () => {
+      const due = [...frames.values()];
+      frames.clear();
+      for (const run of due) run(0);
+    };
+    const scrollTo = async (y: number) => {
+      Object.defineProperty(window, "scrollY", { value: y, configurable: true });
+      await act(async () => window.dispatchEvent(new Event("scroll")));
+      runFrames();
+    };
+    try {
+      draw(ALL_PARTS, [{ text: "Parts for sale", strong: true }]);
+      await scrollTo(1630);
+      await choose(ENGINE);
+      expect(preview()).not.toBeNull();
+      await scrollTo(0);
+      vi.mocked(window.scrollTo).mockClear();
+      await act(async () => navigation.finish());
+      runFrames();
+      expect(preview()).toBeNull();
+      expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1630, behavior: "instant" });
+    } finally {
+      vi.restoreAllMocks();
+      Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
+    }
   });
 });

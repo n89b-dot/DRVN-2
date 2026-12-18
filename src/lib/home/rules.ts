@@ -244,20 +244,27 @@ export function historyMode(from: WallState, to: WallState): "push" | "replace" 
 
 /** At most a page of cards is shown as a preview. */
 export const PREVIEW_MOST = 24;
-/** A card on screen is used for a preview for a minute after it was read. */
-export const PREVIEW_FRESH_MS = 60_000;
+/** A card on screen is used for a preview for fifteen minutes after it
+ *  reached this browser; after that the wall is old enough that waiting for
+ *  the server is right. (The orchestrator's ruling, 18 December 2026, against
+ *  the review's minute, which was for cards read ahead and never seen.) */
+export const PREVIEW_FRESH_MS = 15 * 60_000;
 
 /**
  * A card on Home's wall, with where it stands on the wall it was read for:
  * its tier, whether B-1 (three in a row from one seller) holds there, when
- * it was listed, and when the server read it (ms). Kept through reading on,
- * Back and a later check of its price and state, never read afresh by them.
+ * it was listed, which read of the server's it came in (`read_at`, the
+ * server's clock: a name for the read, never compared with this one) and
+ * when that read reached this browser (`seen_at`, the browser's own clock).
+ * Kept through reading on, Back and a later check of its price and state,
+ * never read afresh by them.
  */
 export type WallCard = ListingCardData & {
   tier?: string;
   seller_run?: boolean;
   listed_at?: string | null;
   read_at?: number;
+  seen_at?: number;
 };
 
 /**
@@ -281,9 +288,11 @@ export type PreviewSource<T extends WallCard> = { state: WallState; cards: reado
  * The cards on screen that belong to `to`, at a tap, until the server
  * answers (a preview: never a count or an ending). Only from a wall that
  * was read whole and that `to` narrows within; only a card for sale, not
- * the member's own, not one being checked again (`exclude`), and read under
- * a minute ago by the server's clock (a clock behind the server's shows no
- * preview until it catches up: it fails closed). In each tier's own order,
+ * one being checked again (`exclude`), and one that reached this browser
+ * under fifteen minutes ago by its own clock. The member's own parts are
+ * never on the wall (H-16: the server's reads leave them out), so a
+ * preview, which only filters the wall, has none either: the same set the
+ * answer will have. In each tier's own order,
  * with B-1 applied again where it holds, since filtering can bring one
  * seller's parts together. Null when there are none: the wall then waits
  * for the server; it never means there are none.
@@ -291,17 +300,16 @@ export type PreviewSource<T extends WallCard> = { state: WallState; cards: reado
 export function previewFrom<T extends WallCard>(
   to: WallState,
   source: PreviewSource<T> | null,
-  { now, viewer = null, exclude }: { now: number; viewer?: string | null; exclude?: ReadonlySet<string> }
+  { now, exclude }: { now: number; exclude?: ReadonlySet<string> }
 ): T[] | null {
   if (!source?.complete || !narrowsWithin(source.state, to)) return null;
   const cards = source.cards.filter(
     (card) =>
       !card.status_flag &&
       !exclude?.has(card.id) &&
-      !(viewer && card.seller_id === viewer) &&
-      typeof card.read_at === "number" &&
-      now >= card.read_at &&
-      now - card.read_at < PREVIEW_FRESH_MS &&
+      typeof card.seen_at === "number" &&
+      now >= card.seen_at &&
+      now - card.seen_at < PREVIEW_FRESH_MS &&
       (!to.cat || card.category === to.cat) &&
       (!to.sub || card.subcategory === to.sub)
   );

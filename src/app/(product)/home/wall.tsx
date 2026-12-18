@@ -720,6 +720,30 @@ async function readKept(ids: string[]): Promise<KeptRead> {
   return read;
 }
 
+/**
+ * When each read of the server's first reached this tab, on the browser's
+ * own clock: a preview is timed from that, never by comparing the server's
+ * clock with this one. Keyed by the read (`read_at`), so a page drawn again
+ * from the router's cache on Back keeps the time it first came.
+ */
+const reached = new Map<number, number>();
+const REACHED_MOST = 64;
+
+/** The cards, each with when its read reached this browser (`seen_at`). */
+function arrived<T extends WallCard>(cards: readonly T[]): T[] {
+  const now = Date.now();
+  return cards.map((card) => {
+    if (card.seen_at !== undefined || typeof card.read_at !== "number") return card;
+    let at = reached.get(card.read_at);
+    if (at === undefined) {
+      at = now;
+      reached.set(card.read_at, at);
+      if (reached.size > REACHED_MOST) reached.delete(reached.keys().next().value as number);
+    }
+    return { ...card, seen_at: at };
+  });
+}
+
 /** Save and Like as the member has left them on screen since the wall was
  *  drawn: a preview draws each part as it is now, not as it was read. */
 type Marks = Map<string, { saved?: boolean; liked?: boolean }>;
@@ -857,6 +881,7 @@ export function WallParts({
   // goes from the fresh first page's place, not the old wall's, skipping
   // what is already shown (round 9, 12): parts listed since, and pages the
   // old wall had run out of, are still reached.
+  const firstCards = useMemo(() => arrived(initialCards), [initialCards]);
   const [start] = useState(() => {
     const kept = recallWall(wallMemoryKey(viewer, wallHref(drawn)));
     if (!kept) return null;
@@ -864,7 +889,7 @@ export function WallParts({
     const rest = kept.cards.filter((card) => !fresh.has(card.id));
     return {
       ...kept,
-      cards: [...initialCards, ...rest],
+      cards: [...firstCards, ...rest],
       cursor: initialCursor,
       // Every page after the first is read again, and says again if a tier
       // couldn't be read.
@@ -882,7 +907,7 @@ export function WallParts({
   useLayoutEffect(() => {
     if (entering) arrive();
   }, [entering, arrive]);
-  const [cards, setCards] = useState(start?.cards ?? initialCards);
+  const [cards, setCards] = useState(start?.cards ?? firstCards);
   const [cursor, setCursor] = useState(start ? start.cursor : initialCursor);
   const [incomplete, setIncomplete] = useState(
     start ? start.incomplete : initialIncomplete,
@@ -1112,11 +1137,11 @@ export function WallParts({
   useEffect(() => {
     if (!retrying.current) return;
     retrying.current = false;
-    shown.current = new Set(initialCards.map((card) => card.id));
-    setCards(initialCards);
+    shown.current = new Set(firstCards.map((card) => card.id));
+    setCards(firstCards);
     setCursor(initialCursor);
     setIncomplete(initialIncomplete);
-  }, [initialCards, initialCursor, initialIncomplete]);
+  }, [firstCards, initialCursor, initialIncomplete]);
 
   const more = useCallback(() => {
     // The dimmed wall reads no further: it is being replaced.
@@ -1139,7 +1164,7 @@ export function WallParts({
             setFailed(true);
             return;
           }
-          const fresh = unseen(page.cards, shown.current);
+          const fresh = unseen(arrived(page.cards), shown.current);
           for (const card of fresh) shown.current.add(card.id);
           from = page.cursor;
           setCursor(from);

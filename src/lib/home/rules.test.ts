@@ -356,7 +356,7 @@ describe("Home: a preview at the tap, from the cards on screen (plan: narrows in
   const car = { whose: "car:golf", cat: null, sub: null } as const;
   const NOW = 1_000_000;
   const card = (id: string, category: string | null, subcategory: string | null = null, status_flag: string | null = null, extra: Partial<WallCard> = {}): WallCard =>
-    ({ id, category, subcategory, status_flag, tier: "newest", seller_run: false, read_at: NOW - 1000, seller_id: "s", ...extra }) as WallCard;
+    ({ id, category, subcategory, status_flag, tier: "newest", seller_run: false, read_at: 42, seen_at: NOW - 1000, seller_id: "s", ...extra }) as WallCard;
   const whole = (state: WallState, cards: WallCard[]) => ({ state, cards, complete: true });
   const ids = (cards: WallCard[] | null) => cards?.map((c) => c.id) ?? null;
   const at = { now: NOW };
@@ -396,19 +396,21 @@ describe("Home: a preview at the tap, from the cards on screen (plan: narrows in
     expect(previewFrom(engine, { state: all, cards: [card("a", "engine")], complete: false }, at)).toBeNull();
   });
 
-  it("a part sold, reserved, unavailable, being checked or the member's own is never in a preview (finding 5)", () => {
+  it("a part sold, reserved, unavailable or being checked is never in a preview (finding 5)", () => {
     const cards = ["sold", "reserved", "unavailable"].map((flag) => card(flag, "engine", null, flag));
     expect(previewFrom(engine, whole(all, cards), at)).toBeNull();
     expect(previewFrom(engine, whole(all, [card("kept", "engine")]), { ...at, exclude: new Set(["kept"]) })).toBeNull();
-    expect(previewFrom(engine, whole(all, [card("mine", "engine", null, null, { seller_id: "me" })]), { ...at, viewer: "me" })).toBeNull();
   });
 
-  it("a card read a minute ago or more, or ahead of this clock, is not shown (finding 6)", () => {
-    const aged = (ms: number) => card(`${ms}`, "engine", null, null, { read_at: NOW - ms });
+  it("a card is shown for fifteen minutes after it reached this browser, on its own clock, whatever the server's says (finding 6, ruled 18 December)", () => {
+    expect(PREVIEW_FRESH_MS).toBe(15 * 60_000);
+    const aged = (ms: number) => card(`${ms}`, "engine", null, null, { seen_at: NOW - ms });
     expect(ids(previewFrom(engine, whole(all, [aged(PREVIEW_FRESH_MS - 1)]), at))).toEqual([`${PREVIEW_FRESH_MS - 1}`]);
     expect(previewFrom(engine, whole(all, [aged(PREVIEW_FRESH_MS)]), at)).toBeNull();
     expect(previewFrom(engine, whole(all, [aged(-5)]), at)).toBeNull();
-    expect(previewFrom(engine, whole(all, [card("never", "engine", null, null, { read_at: undefined })]), at)).toBeNull();
+    expect(previewFrom(engine, whole(all, [card("never", "engine", null, null, { seen_at: undefined })]), at)).toBeNull();
+    // A server's clock an hour ahead of this one changes nothing.
+    expect(ids(previewFrom(engine, whole(all, [card("ahead", "engine", null, null, { read_at: NOW + 3_600_000 })]), at))).toEqual(["ahead"]);
   });
 
   it("B-1: filtering out the seller between runs the seller limit again, within the tier only (finding 14)", () => {
