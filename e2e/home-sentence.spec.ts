@@ -89,8 +89,10 @@ test.afterAll(async () => {
   if (made.make) await admin.from("catalog_makes").delete().eq("id", made.make).throwOnError();
 });
 
-async function signedIn(browser: Browser, baseURL: string, width: number) {
-  const context = await browser.newContext({ baseURL, viewport: { width, height: 900 } });
+/** A context inherits the config's reduced motion, so a test of movement asks
+ *  for motion. */
+async function signedIn(browser: Browser, baseURL: string, width: number, motion = false) {
+  const context = await browser.newContext({ baseURL, viewport: { width, height: 900 }, ...(motion ? { reducedMotion: "no-preference" as const } : {}) });
   const page = await context.newPage();
   await page.goto("/login");
   await page.getByLabel(/email/i).fill(email);
@@ -287,7 +289,7 @@ const stopRise = (page: Page) =>
 for (const width of [390, 1440]) {
   test(`at ${width} wide, the new words rise 8px over their whole time, and the old leaving never cuts it short (Astra 7)`, async ({ browser }, testInfo) => {
     const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
-    const { context, page } = await signedIn(browser, baseURL, width);
+    const { context, page } = await signedIn(browser, baseURL, width, true);
     try {
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Parts for sale, yours first");
       await settled(page);
@@ -381,11 +383,13 @@ for (const width of [390, 768, 901, 1440]) {
       for (const row of [kinds(page), parts]) {
         const pills = row.getByRole("button");
         for (const pill of [pills.first(), pills.last()]) {
-          await pill.focus();
-          // Keyboard focus, so the ring shows.
-          await page.keyboard.press("Shift+Tab");
-          await page.keyboard.press("Tab");
+          // Keyboard focus, so the ring shows: a key, then focus asked to be
+          // seen. Shift+Tab and Tab back don't land on the same pill in
+          // every engine.
+          await page.keyboard.press("Shift");
+          await pill.evaluate((el) => (el as HTMLElement).focus({ focusVisible: true } as FocusOptions));
           await expect(pill).toBeFocused();
+          expect(await pill.evaluate((el) => el.matches(":focus-visible")), "the ring shows").toBe(true);
           await expect.poll(() => ringCut(page), `${await pill.textContent()} at ${width}`).toEqual([]);
         }
       }
