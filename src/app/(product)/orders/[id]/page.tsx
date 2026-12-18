@@ -72,7 +72,7 @@ import {
 } from "./disputes";
 import { deliveryState } from "./delivery-state";
 import { partsTitle, sellerReturnState, shopReturnState } from "./order-parts";
-import { orderTop, returnStateWord } from "./order-top";
+import { orderTop, returnRefundNote, returnStateWord } from "./order-top";
 import { RefundOfferDialog } from "./refund-offer-dialog";
 import { CancelOrder } from "@/features/commerce/cancel-order";
 import { DispatchForm, ReceivedButton } from "./fulfilment";
@@ -864,15 +864,7 @@ export default async function OrderDetailPage({
                   </Badge>
                 }
               />
-              {activeReturn.refund_amount_cents != null && (
-                <Note>
-                  Agreed refund {formatPrice(activeReturn.refund_amount_cents)}
-                  {activeReturn.label_deduction_cents > 0
-                    ? ` − ${formatPrice(activeReturn.label_deduction_cents)} return postage`
-                    : ""}{" "}
-                  — moves once the part is back with the seller.
-                </Note>
-              )}
+              {returnRefundNote(activeReturn) && <Note>{returnRefundNote(activeReturn)}</Note>}
               {activeReturn.ship_by &&
                 ["approved", "awaiting_shipment"].includes(activeReturn.status) && (
                   <Note>

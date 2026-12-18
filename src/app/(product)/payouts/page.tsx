@@ -127,6 +127,19 @@ export default async function PayoutsPage({
     );
 
   const lines = ledger?.lines ?? [];
+  // Walk-through issue 6: with nothing to pay out, a seller whose sales were
+  // refunded is told that, not that no one has paid yet. A failed read says
+  // the plain empty state.
+  const refundedSales =
+    ledger && lines.length === 0
+      ? ((
+          await supabase
+            .from("orders")
+            .select("id", { count: "exact", head: true })
+            .eq("seller_id", user.id)
+            .eq("status", "refunded")
+        ).count ?? 0)
+      : 0;
   // The part's photo as it was bought (0049's frozen gallery), for the
   // lines shown. Only a label: without it a line draws the no-photo mark.
   const covers = new Map<string, string>();
@@ -207,9 +220,19 @@ export default async function PayoutsPage({
         ) : lines.length === 0 ? (
           <>
             <Block quiet as="section" aria-label="Your earnings">
-              <EmptyState icon="card" title="Nothing to pay out yet" action={<ButtonLink href="/sell" variant="live">List a part</ButtonLink>}>
-                Once a buyer pays for one of your parts, it lands here with the fee already worked out.
-              </EmptyState>
+              {refundedSales > 0 ? (
+                <EmptyState
+                  icon="card"
+                  title="Nothing to pay out"
+                  action={<ButtonLink href="/orders?view=sales&status=refunded">See refunded sales</ButtonLink>}
+                >
+                  A refunded sale doesn&apos;t pay out, so it isn&apos;t listed here. Its order shows what was refunded.
+                </EmptyState>
+              ) : (
+                <EmptyState icon="card" title="Nothing to pay out yet" action={<ButtonLink href="/sell" variant="live">List a part</ButtonLink>}>
+                  Once a buyer pays for one of your parts, it lands here with the fee already worked out.
+                </EmptyState>
+              )}
             </Block>
             {flowing && !accountFirst && <AccountBlock account={account} />}
           </>

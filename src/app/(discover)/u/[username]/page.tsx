@@ -33,7 +33,7 @@ const loadProfileByUsername = cache(async (username: string) => {
   const supabase = await createClient();
   return supabase
     .from("profiles")
-    .select("id, username, display_name, headline, bio, location, links, avatar_url, profile_type, payouts_enabled, main_car_id, store_note, created_at, updated_at")
+    .select("id, username, display_name, headline, location, links, avatar_url, profile_type, payouts_enabled, main_car_id, store_note, created_at, updated_at")
     .eq("username", username)
     .maybeSingle();
 });
@@ -51,7 +51,6 @@ export async function generateMetadata({
   const name = profile.display_name ?? `@${profile.username}`;
   const description =
     profile.headline ??
-    profile.bio?.slice(0, 155) ??
     `${name} on DRVN — their cars, their builds, and the parts they have for sale.`;
 
   return {
@@ -174,7 +173,6 @@ export default async function PublicProfilePage({
         /* A shop's Verified badge is granted by DRVN, never claimed (0056). */
         badge={verifiedShop ? <Badge tone="ok">Verified shop</Badge> : undefined}
         tagline={profile.headline}
-        bio={profile.bio}
         links={headerLinks(profile.links)}
         carPhotoUrl={banner?.url}
         carPhotoFocal={banner?.focal}

@@ -23,6 +23,7 @@ export { Readout, type ReadoutSize } from "./readout";
 export { Ruler } from "./ruler";
 export { ColumnWall, placeColumns, planGlide } from "./column-wall";
 export { Statement, type StatementSize } from "./statement";
+export { Lead } from "./lead";
 export { StatementBlock } from "./statement-block";
 export { Wordmark } from "./wordmark";
 export type { ListingCardData, ListingCardSeller } from "./listing-card-data";

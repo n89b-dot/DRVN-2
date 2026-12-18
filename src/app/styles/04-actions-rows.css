@@ -54,6 +54,13 @@
     position: absolute;
     inset: calc(-1 * var(--space-1));
   }
+  /* The large pill (Button size "l"): 56px, for a page's one main action
+     (Buy now, an offer's Accept, the front door's first button). */
+  .btn--l {
+    min-height: var(--touch-large);
+    padding: var(--space-3) var(--space-6);
+    font-size: var(--text-control-17);
+  }
   /* The one black pill. */
   .btn--live {
     background: var(--ink);

@@ -416,8 +416,10 @@ a.cartbtn:hover {
     background: var(--ink);
     color: var(--on-ink);
     font-family: var(--font-sans);
-    font-size: var(--text-control);
-    line-height: var(--text-control--line-height);
+    /* A chip is a step under a button: the small type, at the control's
+       weight (DESIGN.md, "Shape"). */
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
     font-weight: var(--text-control--font-weight);
     letter-spacing: var(--text-control--letter-spacing);
     text-transform: none;
@@ -457,8 +459,10 @@ a.cartbtn:hover {
     padding: 8px 16px;
     border-radius: var(--radius-pill);
     font-family: var(--font-sans);
-    font-size: var(--text-control);
-    line-height: var(--text-control--line-height);
+    /* A chip is a step under a button: the small type at the control's
+       weight, still 40px tall (DESIGN.md, "Shape"). */
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
     font-weight: var(--text-control--font-weight);
     letter-spacing: var(--text-control--letter-spacing);
     text-transform: none;
@@ -577,6 +581,10 @@ a.cartbtn:hover {
     min-width: 0;
     background: transparent;
     color: var(--ink-2);
+    /* A segmented pair is a page's tabs, not a row of chips: the control
+       type. */
+    font-size: var(--text-control);
+    line-height: var(--text-control--line-height);
   }
   .filters--seg .fbtn:hover {
     background: transparent;
@@ -599,12 +607,10 @@ a.cartbtn:hover {
     gap: 8px;
     margin-top: 0;
   }
-  /* Secondary refinements: the same pill a step smaller. The 40px touch
-     floor holds; the words give up a size instead. */
+  /* Secondary refinements: the same pill, closer in. The 40px touch
+     floor holds. */
   .filters--sub .fbtn {
     padding: 8px 12px;
-    font-size: var(--text-small);
-    line-height: var(--text-small--line-height);
   }
   /* FilterGroup `deal` (DESIGN.md, Unfold): as the row appears its pills are
      dealt out, one after another in reading order, the first at 50ms. Only
@@ -659,6 +665,8 @@ a.cartbtn:hover {
     justify-content: flex-start;
     min-height: var(--touch-control);
     padding: 8px 20px;
+    font-size: var(--text-control);
+    line-height: var(--text-control--line-height);
   }
   /* A tile's name is at label size, so the longest ("Performance") keeps
      air on both sides of a third of the 304px column. */
@@ -1166,9 +1174,11 @@ a.cartbtn:hover {
   }
 
   /* ---------- The Garage's cards (G-7) ----------
-     One card per car at a fixed width: one car is one card, not a stretched
-     one, and twelve wrap. On a phone each card lies sideways, its photo a
-     fixed 120px so a long name wraps beside it and never squeezes it. */
+     One card per car at a fixed width, and twelve wrap; one or two cars are
+     laid two across so they fill the row (one car is one card, not a
+     stretched one). On a phone each card lies sideways, its photo a fixed
+     120px wide so a long name wraps beside it and never squeezes it, and as
+     tall as the card. */
   .garagecards {
     display: grid;
     gap: var(--space-2);
@@ -1190,11 +1200,18 @@ a.cartbtn:hover {
     background: var(--raised);
   }
   .gcard__photo {
+    position: relative;
     display: block;
-    aspect-ratio: 1;
+    align-self: stretch;
+    min-height: 120px;
     overflow: hidden;
     border-radius: var(--radius-photo);
     background: var(--canvas-3);
+  }
+  /* The photo fills its column, whatever height the name gives the card. */
+  .gcard__photo > * {
+    position: absolute;
+    inset: 0;
   }
   .gcard__body {
     display: flex;
@@ -1205,7 +1222,7 @@ a.cartbtn:hover {
   }
   .gcard__name {
     margin: 0;
-    font-size: var(--text-price);
+    font-size: var(--text-body-17);
     line-height: var(--text-price--line-height);
     letter-spacing: var(--text-price--letter-spacing);
     font-weight: 600;
@@ -1245,11 +1262,17 @@ a.cartbtn:hover {
       grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
       gap: var(--space-4);
     }
+    .garagecards:has(> li:only-child),
+    .garagecards:has(> li:nth-child(2):last-child) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
     .gcard {
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: auto 1fr;
     }
     .gcard__photo {
+      align-self: auto;
+      min-height: 0;
       aspect-ratio: 4 / 3;
     }
     .gcard__body {
@@ -1468,6 +1491,12 @@ a.cartbtn:hover {
   }
   .wallbar .filters > * {
     flex: none;
+  }
+  /* Home's kinds keep the control type: the bar is the page's own way in,
+     drawn as Home's drawing has it, not a row of chips. */
+  .wallbar .fbtn {
+    font-size: var(--text-control);
+    line-height: var(--text-control--line-height);
   }
   .wallbar__shape {
     width: 20px;
