@@ -179,7 +179,7 @@ export function isLate(
  * A cart order carries its id: on another device /checkout has neither the
  * checkout's key cookie nor its cart, so it resumes the attempt that
  * reserved this order (after checking it is the buyer's) instead of
- * answering "Your checkout is already holding these parts".
+ * refusing because the buyer's own checkout already holds these parts.
  */
 export function finishCheckoutHref(order: { id: string; origin_offer_id: string | null }): string {
   return order.origin_offer_id

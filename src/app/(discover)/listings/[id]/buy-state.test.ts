@@ -35,6 +35,15 @@ describe("what the part page says about buying it", () => {
     expect(state.finishHref).toBe("/checkout?order=o1");
   });
 
+  it("review finding 12: a part the viewer's accepted offer holds says so, never 'your checkout'", () => {
+    const state = partBuyState({
+      status: "reserved", isOwn: false, sellerCanTakePayment: true, ownHoldHref: "/orders/o1/checkout", ownHoldIsOffer: true,
+    });
+    expect(state.badge).toBe("Your offer was accepted");
+    expect(state.note).toBe("Your accepted offer is holding this. Finish paying to keep it.");
+    expect(state.finishHref).toBe("/orders/o1/checkout");
+  });
+
   it("a part another buyer is paying for still says so", () => {
     const state = partBuyState({ status: "reserved", isOwn: false, sellerCanTakePayment: true });
     expect(state.badge).toBe("Reserved");

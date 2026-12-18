@@ -88,19 +88,15 @@ it("fails closed when a shipment item link cannot be persisted", async () => {
 function planAdmin(storedQuote: ShippingRateQuote) {
   return {
     from: (table: string) => {
-      if (table === "listings") {
-        return { select: () => ({ in: vi.fn().mockResolvedValue({
-          data: [{ id: "listing-1", title: "Intercooler", shipping_mode: "drvn", allows_collection: false, status: "active" }],
-          error: null,
-        }) }) };
-      }
+      if (table === "listings") throw new Error("the plan reads no listings of its own (review finding 9)");
       return { select: () => ({ eq: () => ({ maybeSingle: vi.fn().mockResolvedValue({ data: storedQuote, error: null }) }) }) };
     },
   };
 }
 
 const live = { ...quote, expires_at: new Date(Date.now() + 600_000).toISOString() };
-const guestPlan = { listingIds: ["listing-1"], isCollection: false, quoteIds: { "listing-1": "quote-1" }, buyerId: "guest-buyer-1", destinationHash: "destination" };
+const intercooler = { id: "listing-1", title: "Intercooler", shipping_mode: "drvn" as const, allows_collection: false };
+const guestPlan = { listings: [intercooler], isCollection: false, quoteIds: { "listing-1": "quote-1" }, buyerId: "guest-buyer-1", destinationHash: "destination" };
 
 it("plans a guest's DRVN Shipping against the buyer-less quote the guest was shown", async () => {
   const { plan, error } = await planCartFulfillment(planAdmin(live) as never, guestPlan);
@@ -113,4 +109,21 @@ it("still refuses a quote bound to a different buyer", async () => {
   const { plan, error } = await planCartFulfillment(planAdmin({ ...live, buyer_id: "someone-else" }) as never, guestPlan);
   expect(plan).toBeUndefined();
   expect(error).toMatch(/refresh the rates/);
+});
+
+// Review finding 9: the plan covers the basket's eligible parts only. A
+// DRVN-shipped part left out (its seller can't take payment) needs no quote,
+// and an eligible pickup-only part still refuses delivery.
+it("review finding 9: plans the eligible parts only — an excluded part needs no quote", async () => {
+  const flat = { id: "listing-2", title: "Downpipe", shipping_mode: "flat" as const, allows_collection: false };
+  const { plan, error } = await planCartFulfillment(planAdmin(live) as never, { ...guestPlan, listings: [flat], quoteIds: {} });
+  expect(error).toBeUndefined();
+  expect(plan?.overrides).toEqual({});
+});
+
+it("review finding 9: an eligible pickup-only part still refuses delivery", async () => {
+  const pickup = { id: "listing-3", title: "Seats", shipping_mode: "pickup_only" as const, allows_collection: true };
+  const { plan, error } = await planCartFulfillment(planAdmin(live) as never, { ...guestPlan, listings: [pickup], quoteIds: {} });
+  expect(plan).toBeUndefined();
+  expect(error).toBe("Seats is local pickup only — it can't be shipped.");
 });

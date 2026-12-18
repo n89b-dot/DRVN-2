@@ -37,7 +37,7 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
 vi.mock("@/lib/cart", () => ({ getCartIds: vi.fn() }));
 vi.mock("@/lib/guest-checkout", () => ({ readGuestOrders: mocks.guestOrders }));
 
-import { loadCheckoutResumeForOrder, loadOwnCheckoutHolds } from "./checkout-data";
+import { loadCheckoutResumeForOrder, loadInFlightCheckout, loadOwnCheckoutHolds } from "./checkout-data";
 
 const ORDER = "11111111-1111-4111-8111-111111111111";
 
@@ -47,19 +47,23 @@ beforeEach(() => {
   mocks.guestOrders.mockResolvedValue([]);
 });
 
-it("a signed-in buyer's held cart part finishes by its order; an accepted offer on its own page", async () => {
+it("a signed-in buyer's held cart part finishes by its order; an accepted offer on its own page (review finding 12)", async () => {
   mocks.orders.mockReturnValue({
     data: [
-      { id: ORDER, origin_offer_id: null, order_items: [{ listing_id: "listing-1" }] },
-      { id: "order-offer", origin_offer_id: "offer-1", order_items: [{ listing_id: "listing-2" }] },
+      { id: ORDER, origin_offer_id: null, order_items: [{ listing_id: "listing-1", title: "Intercooler", listings: { reserved_until: "2026-12-18T10:30:00Z" } }] },
+      { id: "order-offer", origin_offer_id: "offer-1", order_items: [{ listing_id: "listing-2", title: "Downpipe", listings: [{ reserved_until: "2026-12-19T10:00:00Z" }] }] },
     ],
     error: null,
   });
 
   const holds = await loadOwnCheckoutHolds("buyer-1");
 
-  expect(holds.get("listing-1")).toBe(`/checkout?order=${ORDER}`);
-  expect(holds.get("listing-2")).toBe("/orders/order-offer/checkout");
+  expect(holds.get("listing-1")).toEqual({
+    kind: "cart", orderId: ORDER, href: `/checkout?order=${ORDER}`, title: "Intercooler", reservedUntil: "2026-12-18T10:30:00Z",
+  });
+  expect(holds.get("listing-2")).toEqual({
+    kind: "offer", orderId: "order-offer", href: "/orders/order-offer/checkout", title: "Downpipe", reservedUntil: "2026-12-19T10:00:00Z",
+  });
 });
 
 it("a guest's held part resumes from this device's own checkout", async () => {
@@ -69,22 +73,24 @@ it("a guest's held part resumes from this device's own checkout", async () => {
     error: null,
   });
 
-  expect((await loadOwnCheckoutHolds(null)).get("listing-1")).toBe("/checkout");
+  const hold = (await loadOwnCheckoutHolds(null)).get("listing-1");
+  expect(hold?.href).toBe("/checkout");
+  expect(hold?.kind).toBe("cart");
+  expect(hold?.reservedUntil).toBeNull();
 });
+
+const CONTEXT = {
+  version: 1,
+  shipping: { name: "Buyer One", line1: "10 Main Street", city: "Detroit", postcode: "48201", country: "US", isCollection: false },
+  quoteIds: { "listing-1": "quote-1" },
+};
 
 it("resumes an order only through the buyer's own bound cart checkout, with its live orders and details", async () => {
   mocks.attempt.mockResolvedValue({
-    data: {
-      checkout_context: {
-        version: 1,
-        shipping: { name: "Buyer One", line1: "10 Main Street", city: "Detroit", postcode: "48201", country: "US", isCollection: false },
-        quoteIds: { "listing-1": "quote-1" },
-      },
-      result: { orders: [{ order_id: ORDER }], skipped: [] },
-    },
+    data: { checkout_context: CONTEXT, result: { orders: [{ order_id: ORDER }], skipped: [] } },
     error: null,
   });
-  mocks.orders.mockReturnValue({ data: [{ id: ORDER }], error: null });
+  mocks.orders.mockReturnValue({ data: [{ id: ORDER, status: "pending", origin_offer_id: null }], error: null });
 
   const resumed = await loadCheckoutResumeForOrder("buyer-1", ORDER);
 
@@ -92,23 +98,68 @@ it("resumes an order only through the buyer's own bound cart checkout, with its 
   expect(mocks.filters).toContainEqual(["not", "checkout_request_key", "is", null]);
   expect(mocks.filters).toContainEqual(["contains", "result", { orders: [{ order_id: ORDER }] }]);
   expect(resumed).toEqual({
-    orderIds: [ORDER],
-    resume: expect.objectContaining({
-      shipping: expect.objectContaining({ line1: "10 Main Street" }),
-      quoteIds: { "listing-1": "quote-1" },
-    }),
+    state: "live",
+    attempt: {
+      orderIds: [ORDER],
+      resume: expect.objectContaining({
+        shipping: expect.objectContaining({ line1: "10 Main Street" }),
+        quoteIds: { "listing-1": "quote-1" },
+      }),
+    },
   });
 });
 
-it("resumes nothing for a guest, a malformed order id, or an order that is no longer live", async () => {
-  expect(await loadCheckoutResumeForOrder(null, ORDER)).toBeNull();
-  expect(await loadCheckoutResumeForOrder("buyer-1", "not-an-order")).toBeNull();
+it("review finding 11: a guest, a malformed order id or a foreign order finds no attempt, and says so", async () => {
+  expect(await loadCheckoutResumeForOrder(null, ORDER)).toEqual({ state: "missing" });
+  expect(await loadCheckoutResumeForOrder("buyer-1", "not-an-order")).toEqual({ state: "missing" });
   expect(mocks.attempt).not.toHaveBeenCalled();
 
+  // Another buyer's order: the attempt lookup is the buyer's own, so none.
+  mocks.attempt.mockResolvedValue({ data: null, error: null });
+  expect(await loadCheckoutResumeForOrder("buyer-1", ORDER)).toEqual({ state: "missing" });
+});
+
+it("review finding 11: an attempt whose orders are all over has ended; a failed read is an error, not missing", async () => {
+  mocks.attempt.mockResolvedValue({ data: { checkout_context: CONTEXT, result: { orders: [{ order_id: ORDER }] } }, error: null });
+  mocks.orders.mockReturnValue({ data: [{ id: ORDER, status: "payment_failed", origin_offer_id: null }], error: null });
+  expect(await loadCheckoutResumeForOrder("buyer-1", ORDER)).toEqual({ state: "ended" });
+
+  mocks.attempt.mockResolvedValue({ data: null, error: { message: "down" } });
+  expect(await loadCheckoutResumeForOrder("buyer-1", ORDER)).toEqual({ state: "error" });
+});
+
+it("review finding 11: a malformed or partly live attempt is never resumed", async () => {
+  const second = "22222222-2222-4222-8222-222222222222";
+  // Malformed context.
+  mocks.attempt.mockResolvedValue({ data: { checkout_context: { version: 2 }, result: { orders: [{ order_id: ORDER }] } }, error: null });
+  expect(await loadCheckoutResumeForOrder("buyer-1", ORDER)).toEqual({ state: "error" });
+
+  // One order paid for, one still pending: not safe to resume as a whole.
   mocks.attempt.mockResolvedValue({
-    data: { checkout_context: { version: 1, shipping: {}, quoteIds: {} }, result: { orders: [{ order_id: ORDER }] } },
+    data: { checkout_context: CONTEXT, result: { orders: [{ order_id: ORDER }, { order_id: second }] } },
     error: null,
   });
-  mocks.orders.mockReturnValue({ data: [], error: null });
-  expect(await loadCheckoutResumeForOrder("buyer-1", ORDER)).toBeNull();
+  mocks.orders.mockReturnValue({
+    data: [{ id: ORDER, status: "pending", origin_offer_id: null }, { id: second, status: "paid", origin_offer_id: null }],
+    error: null,
+  });
+  expect(await loadCheckoutResumeForOrder("buyer-1", ORDER)).toEqual({ state: "error" });
+
+  // An order the buyer can't read back (another buyer's) is an error too.
+  mocks.orders.mockReturnValue({ data: [{ id: ORDER, status: "pending", origin_offer_id: null }], error: null });
+  expect(await loadCheckoutResumeForOrder("buyer-1", ORDER)).toEqual({ state: "error" });
+});
+
+it("review finding 10: an in-flight checkout's basket is one attempt's orders, all of them or nothing", async () => {
+  const second = "22222222-2222-4222-8222-222222222222";
+  // Only one of the attempt's two orders is still live: no basket shown.
+  mocks.orders.mockReturnValue({ data: [{ id: ORDER, subtotal_cents: 100, shipping_cents: 0, total_cents: 100, platform_fee_cents: 0, seller_id: "s" }], error: null });
+  expect(await loadInFlightCheckout("buyer-1", [ORDER, second])).toBeNull();
+  expect(mocks.filters).toContainEqual(["in", "id", [ORDER, second]]);
+  expect(mocks.filters).toContainEqual(["is", "origin_offer_id", null]);
+
+  // A guest's orders must all be on this browser's receipt.
+  mocks.guestOrders.mockResolvedValue([ORDER]);
+  expect(await loadInFlightCheckout(null, [ORDER, second])).toBeNull();
+  expect(await loadInFlightCheckout("buyer-1", [])).toBeNull();
 });

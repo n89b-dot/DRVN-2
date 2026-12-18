@@ -45,7 +45,7 @@ vi.mock("@/features/commerce/actions", () => ({ completeReservedOrder: vi.fn() }
 vi.mock("@/app/(discover)/checkout/checkout-steps", () => ({ CheckoutSteps: () => <div data-form="checkout" /> }));
 
 const { default: CompleteOrderPage } = await import("./page");
-const { holdLeft, reservationHoldEndsAt } = await import("./hold");
+const { holdLeft, reservationHoldEndsAt } = await import("@/lib/checkout-hold");
 
 const ORDER = {
   id: "aaaaaaaa-1111-4111-8111-111111111111",
