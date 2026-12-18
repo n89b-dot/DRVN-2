@@ -337,9 +337,22 @@ export function Checkbox(props: {
   hint?: ReactNode;
   error?: ReactNode;
   className?: string;
+  /** `pill`: a grey pill row that turns black when on, with a ring at its
+   *  right that fills (a filter among pills, the Marketplace's fit). Still
+   *  a real checkbox, so its form posts it. */
+  look?: "box" | "pill";
 } & ComponentPropsWithoutRef<"input">) {
-  const { label, hint, error, className, ...rest } = props;
+  const { label, hint, error, className, look = "box", ...rest } = props;
   const errorId = rest.id ? `${rest.id}-err` : undefined;
+  if (look === "pill") {
+    return (
+      <label className={cx("checkpill", className)}>
+        <input type="checkbox" className="checkpill__input" {...rest} />
+        <span className="checkpill__label">{label}</span>
+        <span className="checkpill__dot" aria-hidden="true" />
+      </label>
+    );
+  }
   const box = (
     <label className={cx("flex min-h-10 cursor-pointer items-start gap-2 py-1", className)}>
       <input

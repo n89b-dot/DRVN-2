@@ -1,5 +1,5 @@
 
-import { Alert, Block, Deck, Note, PageHead, PageSub, Prose, Statement, TextLink, TileHead } from "@/components/ui";
+import { Alert, Block, Deck, Note, PageHead, PageSub, Panel, Prose, Readout, Statement, TextLink, TileHead } from "@/components/ui";
 import { PLATFORM_FEE_BPS, platformFeeCents } from "@/lib/payments/fee";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 import { paymentsAreLive } from "@/lib/payments/provider";
@@ -41,6 +41,20 @@ export default function FeesPage() {
       </PageHead>
 
       <Prose foot={<LegalPages current="fees" />}>
+      {/* The two figures the page is about: nothing to list, the fee when
+          it sells. The fee is the same constant the checkout charges. */}
+      <section aria-label="What DRVN charges" className="mb-6 grid gap-2 sm:grid-cols-2 sm:gap-3">
+        <Block className="feefig">
+          <Readout cents={0} size="3xl" />
+          <p className="feefig__words">to list a part.</p>
+        </Block>
+        {Number.isInteger(percent) && (
+          <Panel className="feefig">
+            <Readout value={percent} suffix="%" size="3xl" />
+            <p className="feefig__words">when it sells, out of the seller&apos;s payout.</p>
+          </Panel>
+        )}
+      </section>
       {/* Test mode is something a buyer needs before the maths, not in a
           tile at the bottom where it read like a bug report. */}
       {!paymentsAreLive() && (

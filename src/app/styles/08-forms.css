@@ -444,6 +444,67 @@
   input.sq[type="radio"] {
     border-radius: 50%;
   }
+  /* Checkbox `look="pill"`: a filter among pills is a pill too. A grey row
+     the field's height, black once on, with a ring at its right that
+     fills. The box itself is still there, unseen, for the keyboard and the
+     form. */
+  .checkpill {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-height: var(--touch-control);
+    padding: var(--space-2) var(--space-5);
+    border-radius: var(--radius-pill);
+    background: var(--canvas-2);
+    color: var(--ink);
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    font-weight: var(--text-control--font-weight);
+    cursor: pointer;
+    transition:
+      background var(--t-fade-out) var(--ease-fade),
+      color var(--t-fade-out) var(--ease-fade),
+      scale var(--t-press-back) var(--ease-spring);
+  }
+  .checkpill:hover:not(:has(.checkpill__input:checked)) {
+    background: var(--canvas-3);
+  }
+  .checkpill:active {
+    scale: var(--press-scale);
+    transition-duration: var(--t-press);
+  }
+  .checkpill:has(.checkpill__input:checked) {
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+  .checkpill:has(.checkpill__input:focus-visible) {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+  .checkpill__input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .checkpill__label {
+    min-width: 0;
+  }
+  .checkpill__dot {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 2px currentColor;
+  }
+  .checkpill:has(.checkpill__input:checked) .checkpill__dot {
+    background: currentColor;
+  }
   input.sq[type="radio"]:checked::after {
     width: 8px;
     height: 8px;
@@ -1294,9 +1355,63 @@
     padding: 8px;
     margin: -8px;
   }
+  /* ChoiceGroup `segmented`: one grey pill as wide as its words, its
+     halves equal, the black piece under the chosen one (FilterGroup's
+     segmented pair, as a form's field). */
+  .choicegroup__row--seg {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    justify-self: start;
+    width: max-content;
+    max-width: 100%;
+    gap: 2px;
+    margin: 0;
+    padding: 4px;
+    border-radius: var(--radius-pill);
+    background: var(--canvas-2);
+  }
+  .choicegroup__row--seg > .fbtn {
+    min-width: 0;
+    background: transparent;
+    color: var(--ink-2);
+    font-size: var(--text-control);
+    line-height: var(--text-control--line-height);
+  }
+  .choicegroup__row--seg > .fbtn:hover {
+    background: transparent;
+    color: var(--ink);
+  }
+  .choicegroup__row--seg > .fbtn.is-on {
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+  .choicegroup__row--seg.has-piece > .fbtn.is-on {
+    background: transparent;
+  }
+  /* The sell form's categories: two across on a phone, three from 901px;
+     each tile's shape (32px) at its top-left and the name at its foot, in the
+     body's size. */
   .choicegroup__row--tiles {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .choicegroup .fbtn--tile {
+    align-items: flex-start;
+    justify-content: space-between;
+    min-height: 96px;
+    padding: var(--space-4);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    text-align: left;
+  }
+  @media (min-width: 901px) {
+    .choicegroup__row--tiles {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .choicegroup .fbtn--tile {
+      min-height: 104px;
+    }
   }
   .choicegroup__row--rows {
     display: grid;

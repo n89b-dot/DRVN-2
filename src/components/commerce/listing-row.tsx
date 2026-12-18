@@ -1,6 +1,8 @@
 import Link from "next/link";
 
-import { Badge, type BadgeTone, Media, MEDIA_SIZES, RowMeta, RowTitle } from "@/components/ui";
+import { Badge, Media, MEDIA_SIZES, RowMeta, RowTitle } from "@/components/ui";
+
+import { StatusChip, type StatusTone } from "./order-status";
 
 /**
  * A seller's listing as a dense ledger row — cover plate, truncated title,
@@ -31,17 +33,19 @@ export type ListingRowData = {
   sourceCar?: string | null;
 };
 
-const STATE: Record<string, { label: string; tone: BadgeTone }> = {
-  active: { label: "Live", tone: "live" },
-  draft: { label: "Draft", tone: "spent" },
-  paused: { label: "Paused", tone: "spent" },
-  reserved: { label: "Reserved", tone: "neutral" },
-  sold: { label: "Sold", tone: "spent" },
-  archived: { label: "Archived", tone: "spent" },
+/** A stock row's state as a dot and a word, as Offers draws a state: green
+ *  while it is for sale, blue while it is held for a buyer, grey otherwise. */
+const STATE: Record<string, { label: string; tone: StatusTone }> = {
+  active: { label: "Live", tone: "ok" },
+  draft: { label: "Draft", tone: "quiet" },
+  paused: { label: "Paused", tone: "quiet" },
+  reserved: { label: "Reserved", tone: "info" },
+  sold: { label: "Sold", tone: "quiet" },
+  archived: { label: "Archived", tone: "quiet" },
 };
 
 function stateOf(status: string) {
-  return STATE[status] ?? { label: status.charAt(0).toUpperCase() + status.slice(1), tone: "spent" as const };
+  return STATE[status] ?? { label: status.charAt(0).toUpperCase() + status.slice(1), tone: "quiet" as const };
 }
 
 export function ListingRow({
@@ -74,7 +78,7 @@ export function ListingRow({
         ) : null}
         <span className="stockrow__price">{listing.price}</span>
         <span className="stockrow__state">
-          <Badge tone={state.tone}>{state.label}</Badge>
+          <StatusChip tone={state.tone}>{state.label}</StatusChip>
         </span>
       </Link>
     );

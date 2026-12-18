@@ -48,8 +48,10 @@
 }
 
 /* A focused pill in Home's bar is never under the row's edge fade: the
-   fade (above, and the bar's own) stands down while one has the ring. */
-.wallbar .filters:has(> .fbtn:focus-visible) {
+   fade (above, and the bar's own) stands down while one has the ring.
+   ChosenPiece marks the row (`data-ring`) from the focus itself, as WebKit
+   does not always re-read the `:has()` when focus moves. */
+.wallbar .filters:is([data-ring], :has(> .fbtn:focus-visible)) {
   -webkit-mask-image: none;
   mask-image: none;
 }

@@ -5,6 +5,7 @@ import { cx } from "@/lib/format";
 
 import { carTitle } from "@/lib/vehicles/label";
 
+import { Icon } from "./icons";
 import { Media } from "./primitives";
 
 export type VehicleSummary = {
@@ -90,7 +91,7 @@ export function VehicleCard({
       </span>
       {form === "source" ? (
         <span className="vehicle__go" aria-hidden="true">
-          ›
+          <Icon name="chevron-right" />
         </span>
       ) : null}
     </Link>

@@ -16,7 +16,7 @@ Which component to use for what. Find the job you need, open the component, and 
 - **open something over the page: a dialog or a sheet:** [ActionDialog](#actiondialog), [AuthIntentDialog](#authintentdialog), [BottomSheet](#bottomsheet), [ConfirmDialog](#confirmdialog), [Dialog](#dialog), [DialogActions](#dialogactions), [DialogPanel](#dialogpanel), [DialogTitle](#dialogtitle), [FinderRefineSheet](#finderrefinesheet), [Menu](#menu), [MobileActionBar](#mobileactionbar), [SidePanel](#sidepanel), [SidePanelProvider](#sidepanelprovider)
 - **show or upload photos:** [DropZone](#dropzone), [Gallery](#gallery), [GalleryLightbox](#gallerylightbox), [Media](#media), [PhotoGrid](#photogrid), [PhotoImage](#photoimage), [PhotoTag](#phototag), [PhotoTile](#phototile), [SortableGrid](#sortablegrid), [SortableItem](#sortableitem), [VehicleGallery](#vehiclegallery)
 - **show a conversation or write a message:** [ChatComposer](#chatcomposer), [ConversationHead](#conversationhead), [ConversationRow](#conversationrow), [Message](#message), [MessageBubble](#messagebubble), [MessageComposer](#messagecomposer), [MessageRun](#messagerun), [MessageThread](#messagethread), [ThreadDivider](#threaddivider), [ThreadEvent](#threadevent)
-- **show an offer, an order, a deal or the agent:** [AgentHeader](#agentheader), [AgentResultCard](#agentresultcard), [CategoryShape](#categoryshape), [CategoryShapeRow](#categoryshaperow), [ConditionSummary](#conditionsummary), [DealCard](#dealcard), [DealChip](#dealchip), [FitLine](#fitline), [OfferCard](#offercard), [OfferList](#offerlist), [OfferRound](#offerround), [OfferRow](#offerrow), [OrderNext](#ordernext), [PaymentModeNotice](#paymentmodenotice)
+- **show an offer, an order, a deal or the agent:** [AgentHeader](#agentheader), [AgentResultCard](#agentresultcard), [CarPill](#carpill), [CategoryShape](#categoryshape), [CategoryShapeRow](#categoryshaperow), [ConditionSummary](#conditionsummary), [DealCard](#dealcard), [DealChip](#dealchip), [FitLine](#fitline), [OfferCard](#offercard), [OfferList](#offerlist), [OfferRound](#offerround), [OfferRow](#offerrow), [OrderNext](#ordernext), [PaymentModeNotice](#paymentmodenotice)
 - **show a member, their profile or who they follow:** [Avatar](#avatar), [ProfileHeader](#profileheader), [WebsitePill](#websitepill)
 
 ## Page frame
@@ -108,7 +108,7 @@ The frame every page sits in, its heading, and how things arrive on screen.
 - **Job:** The stroke icon set.
 - **Use it for:** Any inline icon; never ad-hoc SVGs.
 - **Built from:** no other shared component
-- **Used by:** components [ActionFooter](#actionfooter), [AppShell](#appshell), [Badge](#badge), [BottomNav](#bottomnav), [Button](#button), [ChatComposer](#chatcomposer), [EmptyState](#emptystate), [FinderRefineSheet](#finderrefinesheet), [FitLine](#fitline), [FollowButton](#followbutton), [ListingCartButton](#listingcartbutton), [LivesheetBar](#livesheetbar), [Media](#media), [Menu](#menu), [PasswordField](#passwordfield), [SaveButton](#savebutton), [SearchField](#searchfield), [SettingRow](#settingrow), [SuggestingSearchField](#suggestingsearchfield); pages `/`, `/admin`, `/admin/settings`, `/garage`, `/home`, `/listings`, `/marketplace`, `/messages/[id]`; also `src/components/ui/search-clear.tsx`, `src/features/marketplace/save-search-button.tsx`, `src/features/marketplace/saved-search-list.tsx`
+- **Used by:** components [ActionFooter](#actionfooter), [AppShell](#appshell), [Badge](#badge), [BottomNav](#bottomnav), [BottomSheet](#bottomsheet), [Button](#button), [ChatComposer](#chatcomposer), [EmptyState](#emptystate), [FilterButton](#filterbutton), [FinderRefineSheet](#finderrefinesheet), [FitLine](#fitline), [FollowButton](#followbutton), [ListingCartButton](#listingcartbutton), [LivesheetBar](#livesheetbar), [Media](#media), [Menu](#menu), [PasswordField](#passwordfield), [SaveButton](#savebutton), [SearchField](#searchfield), [SettingRow](#settingrow), [SuggestingSearchField](#suggestingsearchfield), [VehicleCard](#vehiclecard); pages `/`, `/admin`, `/admin/settings`, `/garage`, `/home`, `/listings`, `/listings/[id]`, `/marketplace`, `/messages/[id]`; also `src/components/ui/search-clear.tsx`, `src/features/marketplace/save-search-button.tsx`, `src/features/marketplace/saved-search-list.tsx`
 - **Import:** `@/components/ui` (Page frame)
 
 ### Lead
@@ -324,9 +324,9 @@ Menus, tabs, filters, steps and pages of results.
 
 ### FilterButton
 
-- **Job:** Filter as a button. `pressed` for a toggle; `selected` for a chip that opens something (a sheet of categories) and shows whether its filter is set.
+- **Job:** Filter as a button. `pressed` for a toggle; `selected` for a chip that opens something (a sheet of categories) and shows whether its filter is set; with `clear` that chip names what is chosen (after an `icon`, held to one line) and ends in a × (a link back without it).
 - **Use it for:** Client-side filters, and the chip that opens a filter sheet.
-- **Built from:** no other shared component
+- **Built from:** [Icon](#icon)
 - **Used by:** pages `/home`, `/listings/[id]`, `/marketplace`; also `src/features/agent/agent-chat.tsx`, `src/features/marketplace/vehicle-control.tsx`
 - **Import:** `@/components/ui` (Moving around)
 
@@ -395,7 +395,7 @@ Menus, tabs, filters, steps and pages of results.
 - **Use it for:** Wrapped around a row of choices whose chosen one carries `aria-pressed`, `aria-selected`, `aria-checked` or `aria-current` (chips, tabs, your cars). With `at`, a gauge between two ends (an offer's counter).
 - **Not for:** More than one needle in view, a row with no chosen state, or a progress bar or a count. Red is a mark, never a surface: nothing else on the row is red.
 - **Built from:** no other shared component
-- **Used by:** components [CarBand](#carband), [FormSectionNav](#formsectionnav), [Gallery](#gallery), [ImportFlow](#importflow), [OfferDecision](#offerdecision)
+- **Used by:** components [CarBand](#carband), [FormSectionNav](#formsectionnav), [Gallery](#gallery), [ImportFlow](#importflow), [OfferDecision](#offerdecision); pages `/`
 - **Import:** `@/components/ui` (Moving around)
 
 ### ScrollActiveIntoView
@@ -466,7 +466,7 @@ Things a person presses.
 - **Job:** The action contract as a real link. The same variants and sizes as Button: `size="s"` for the pills only.
 - **Use it for:** CTAs that navigate — keeps middle-click/new-tab semantics.
 - **Built from:** no other shared component
-- **Used by:** components [AppShell](#appshell), [AuthIntentDialog](#authintentdialog), [GarageCarCard](#garagecarcard), [LivesheetBar](#livesheetbar), [PartCard](#partcard), [ProfileBody](#profilebody); pages `/`, `/account-deletion/[reference]`, `/admin`, `/admin/agent`, `/agent`, `/cars/[slug]`, `/cart`, `/email-change`, `/garage`, `/home`, `/listings`, `/listings/[id]`, `/listings/[id]/edit`, `/login/reset`, `/messages`, `/messages/[id]`, `/notifications`, `/offers`, `/offers/[id]`, `/onboarding/car`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/payouts`, `/profile`, `/saved`, `/selling`, `/settings`, `/signup`, `/u/[username]`; also `src/features/agent/agent-chat.tsx`, `src/features/agent/agent-panel.tsx`, `src/features/agent/approval-actions.tsx`, `src/features/agent/ask-agent-button.tsx`, `src/features/agent/open-agent-button.tsx`, `src/features/commerce/message-seller.tsx`, `src/features/marketplace/results.tsx`
+- **Used by:** components [AppShell](#appshell), [AuthIntentDialog](#authintentdialog), [GarageCarCard](#garagecarcard), [LivesheetBar](#livesheetbar), [PartCard](#partcard), [ProfileBody](#profilebody); pages `/`, `/account-deletion/[reference]`, `/admin`, `/admin/agent`, `/agent`, `/cars/[slug]`, `/cart`, `/email-change`, `/garage`, `/home`, `/listings`, `/listings/[id]`, `/listings/[id]/edit`, `/login/reset`, `/messages`, `/notifications`, `/offers`, `/offers/[id]`, `/onboarding/car`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/payouts`, `/profile`, `/saved`, `/selling`, `/settings`, `/signup`, `/u/[username]`; also `src/features/agent/agent-chat.tsx`, `src/features/agent/agent-panel.tsx`, `src/features/agent/approval-actions.tsx`, `src/features/agent/ask-agent-button.tsx`, `src/features/agent/open-agent-button.tsx`, `src/features/commerce/message-seller.tsx`, `src/features/marketplace/results.tsx`
 - **Import:** `@/components/ui` (Actions)
 
 ### Disclosure
@@ -538,15 +538,15 @@ Fields, choices, and the save row under a form.
 
 ### Checkbox
 
-- **Job:** Live-accent square checkbox with its label as one touch target. With `error` it takes a field's place: the error shows under it and is tied to it.
-- **Use it for:** Boolean options; a statement that must be ticked to go on (`error`).
+- **Job:** Live-accent square checkbox with its label as one touch target. With `error` it takes a field's place: the error shows under it and is tied to it. `look="pill"` draws it as a grey pill row that turns black when on, with a ring at its right that fills.
+- **Use it for:** Boolean options; a statement that must be ticked to go on (`error`); a filter among pills (`look="pill"`, the Marketplace's fit).
 - **Built from:** [FieldError](#fielderror), [FieldHint](#fieldhint)
 - **Used by:** components [CheckoutSteps](#checkoutsteps), [ImportFlow](#importflow), [SellForm](#sellform); pages `/copyright`, `/garage/[id]/edit`, `/listings/[id]`, `/marketplace`, `/onboarding`, `/settings`, `/signup`
 - **Import:** `@/components/ui` (Forms)
 
 ### ChoiceGroup
 
-- **Job:** One choice from a handful, as a form's field: real radios drawn as FilterGroup's grey pills, the chosen one black with the black piece sliding to it. `tiles` for the six categories (each shape over its name), `rows` for a choice with a photo (a car) or with a meaning under its name (a grade).
+- **Job:** One choice from a handful, as a form's field: real radios drawn as FilterGroup's grey pills, the chosen one black with the black piece sliding to it. `segmented` for two or three short choices as one grey pill (a unit), `tiles` for the six categories (two across on a phone, three from 901px; the shape at the top-left, the name at the foot), `rows` for a choice with a photo (a car) or with a meaning under its name.
 - **Use it for:** A form's field with a handful of answers (category, condition, grade, how it ships, the source car). It posts what a select posts: with nothing chosen, the name with an empty value.
 - **Not for:** Filters that change the address (FilterGroup), more than about a dozen answers (a Select), or several answers at once (Checkboxes).
 - **Built from:** [CategoryShape](#categoryshape), [ChosenPiece](#chosenpiece), [Disclosure](#disclosure), [FieldError](#fielderror), [FieldHint](#fieldhint), [Media](#media)
@@ -723,7 +723,7 @@ Fields, choices, and the save row under a form.
 - **Use it for:** A preference that takes effect on its own: notification settings, a saved search's Tell me (inline).
 - **Not for:** Agreeing to something or choosing an option in a form that is sent with a button — Checkbox.
 - **Built from:** [FieldError](#fielderror), [FieldHint](#fieldhint)
-- **Used by:** pages `/garage/[id]/edit`, `/settings`; also `src/features/marketplace/saved-search-list.tsx`
+- **Used by:** components [SellForm](#sellform); pages `/garage/[id]/edit`, `/settings`; also `src/features/marketplace/saved-search-list.tsx`
 - **Import:** `@/components/ui` (Forms)
 
 ### TextArea
@@ -783,10 +783,10 @@ A part, a car or an order shown as a card or a row.
 
 ### ListingRow
 
-- **Job:** A seller's listing as a row. `ledger`: a dense row in a RowList — cover, title, price, and a state chip only when not live (Sold, Reserved, Paused). `stock`: the seller's own part as a white row of its own — the photo or the no-photo mark, the title with how it ships, the car it came off ("From your 2024 Lotus Emira"), the price in bold, and its state always said (Live, Draft, Paused, Reserved, Sold).
+- **Job:** A seller's listing as a row. `ledger`: a dense row in a RowList — cover, title, price, and a state chip only when not live (Sold, Reserved, Paused). `stock`: the seller's own part as a white row of its own — the photo or the no-photo mark, the title with how it ships, the car it came off ("From your 2024 Lotus Emira"), the price at 22px, and its state always said as a dot and a word (Live, Draft, Paused, Reserved, Sold). Its photo is square.
 - **Use it for:** `ledger`: seller-scoped lists (profile shopfront, car sheet parts). `stock`: the seller's own stock (Selling's Your parts, My listings).
 - **Not for:** Marketplace browsing — that's PartCard. The `stock` form for anyone else's parts: it says "your" car.
-- **Built from:** [Badge](#badge), [Media](#media), [RowMeta](#rowmeta), [RowTitle](#rowtitle)
+- **Built from:** [Badge](#badge), [Media](#media), [RowMeta](#rowmeta), [RowTitle](#rowtitle), [StatusChip](#statuschip)
 - **Used by:** pages `/garage`, `/selling`
 - **Import:** `@/components/commerce` (Cards and rows)
 
@@ -814,7 +814,7 @@ A part, a car or an order shown as a card or a row.
 - **Use it for:** What a page leads with or ends on: the one thing it most wants you to do or know ("Sell the parts you took off").
 - **Not for:** More than one Panel to a page. Not for an ordinary group of things (use `Block`), an error or a notice (use `Alert`), or a list.
 - **Built from:** no other shared component
-- **Used by:** components [SellForm](#sellform), [StatementBlock](#statementblock); pages `/`, `/agent`, `/home`, `/listings/[id]`
+- **Used by:** components [SellForm](#sellform), [StatementBlock](#statementblock); pages `/`, `/agent`, `/fees`, `/home`, `/listings/[id]`
 - **Import:** `@/components/ui` (Cards and rows)
 
 ### PartCard
@@ -864,7 +864,7 @@ A part, a car or an order shown as a card or a row.
 
 ### StatementBlock
 
-- **Job:** A figure about your own things said as a sentence: a label, a small two-tone Statement ("**4 parts** for sale."), one grey line held to two lines, and an arrow link at the foot. With `panel` it is drawn as the page's Panel. With no label the statement is the heading.
+- **Job:** A figure about your own things said as a sentence: a label, a small two-tone Statement ("**4 parts** for sale."), one grey line held to two lines, and an arrow link at the foot. With `panel` it is drawn as the page's Panel, its statement at the lead size (32, then 40 wide). With no label the statement is the heading. `more` puts the things it is about, as pills, under the line.
 - **Use it for:** A seller's shop at a glance (Selling: Needs you, Live listings, Sold, Payouts) in a Deck `statements`; a block that says one thing and links on ("List **from your garage.**").
 - **Not for:** A large number for a count of parts (the README's Counts), a figure that is the page's point (Readout), more than one `panel` on a page.
 - **Built from:** [Block](#block), [Panel](#panel), [SectionLabel](#sectionlabel), [Statement](#statement), [TextLink](#textlink)
@@ -876,7 +876,7 @@ A part, a car or an order shown as a card or a row.
 - **Job:** A car as a whole-row link: its photo, its title (year make model, from carTitle). `row` is a raised block with the photo at 4:3, the name at row-title size, a grey `detail` line (what is on the car, with `detailMore` as a quieter "+3 more") and a bold `meta` line ("3 parts off it for sale"); lay rows out in a VehicleList. `source` is the car a part came off, on the part page: a raised block with a 72px square photo, a grey `label` above the name, a chevron, grey `meta`, and `after` (the part's FitLine) inside the same block.
 - **Use it for:** A profile's cars (Overview's main car and the Garage tab, in a VehicleList); a part's source car (`form="source"`, `label="Came off this car"`, `href` carrying the way back). (The Garage's card for a car is the feature-level GarageCarCard, which holds three links.)
 - **Not for:** Words or badges on the car's photo, or a stock picture of the model: with no photo it is the grey block with the garage mark.
-- **Built from:** [Media](#media)
+- **Built from:** [Icon](#icon), [Media](#media)
 - **Used by:** components [ProfileBody](#profilebody); pages `/listings/[id]`
 - **Import:** `@/components/ui` (Cards and rows)
 
@@ -1002,7 +1002,7 @@ Figures, ratings, labelled values and the small marks that say what state someth
 - **Use it for:** A figure that is always there and never grows: a price, an offer, "2 days", "30 days". The words it belongs to sit beside it.
 - **Not for:** A number of parts, ever (a count is a word in a sentence), a figure that can grow without limit, or several on one view.
 - **Built from:** no other shared component
-- **Used by:** components [OrderNext](#ordernext), [PageHead](#pagehead); pages `/`, `/cart`, `/checkout`, `/listings/[id]`, `/offers/[id]`, `/order-placed`
+- **Used by:** components [OrderNext](#ordernext), [PageHead](#pagehead); pages `/`, `/cart`, `/checkout`, `/fees`, `/listings/[id]`, `/offers/[id]`, `/order-placed`
 - **Import:** `@/components/ui` (Facts and states)
 
 ### StatusChip
@@ -1011,7 +1011,7 @@ Figures, ratings, labelled values and the small marks that say what state someth
 - **Use it for:** Orders, offers, and anywhere an order-family status appears; OrderNext's label; why a cart line can't be bought. A filter for one state takes its words from `statusWord`.
 - **Not for:** A count or a category — Badge with a tone.
 - **Built from:** [Said](#said)
-- **Used by:** pages `/admin/agent`, `/admin/audit`, `/admin/cases`, `/admin/copyright`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/orders/[id]`, `/admin/payments`, `/admin/products`, `/admin/reports`, `/admin/settings`, `/admin/users`, `/admin/users/[id]`, `/cart`, `/garage/[id]/edit`, `/listings`, `/listings/[id]/edit`, `/offers`, `/offers/[id]`, `/orders`, `/orders/[id]`, `/payouts`
+- **Used by:** components [ListingRow](#listingrow); pages `/admin/agent`, `/admin/audit`, `/admin/cases`, `/admin/copyright`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/orders/[id]`, `/admin/payments`, `/admin/products`, `/admin/reports`, `/admin/settings`, `/admin/users`, `/admin/users/[id]`, `/cart`, `/garage/[id]/edit`, `/listings`, `/listings/[id]/edit`, `/offers`, `/offers/[id]`, `/orders`, `/orders/[id]`, `/payouts`
 - **Import:** `@/components/commerce` (Facts and states)
 
 ### SummaryLine
@@ -1047,7 +1047,7 @@ What a person is told after an action, when there is nothing to show, and while 
 
 ### EmptyState
 
-- **Job:** The undrawn grey block — the page's icon on a raised circle (no `icon`, no mark), title (left out where the page's heading already says it), body, optional action. `hero` draws it taller when it is the page's whole content.
+- **Job:** The undrawn grey block — the page's icon on a raised circle (no `icon`, no mark), title (left out where the page's heading already says it), body, optional action. `hero` draws it taller when it is the page's whole content; `plain` draws a white block that leads with its words, left-aligned, for a page whose heading already says it is empty (the cart).
 - **Use it for:** Every empty collection or missing object.
 - **Built from:** [Icon](#icon)
 - **Used by:** components [ProfileBody](#profilebody); pages `/admin`, `/agent`, `/cars/[slug]`, `/cart`, `/garage`, `/listings`, `/listings/[id]`, `/messages`, `/notifications`, `/offers`, `/orders`, `/payouts`, `/saved`, `/sell/import`, `/settings`; also `src/features/marketplace/results.tsx`, `src/features/marketplace/retrieval-error.tsx`
@@ -1160,9 +1160,9 @@ Things that open over the page.
 
 ### BottomSheet
 
-- **Job:** Compact bottom sheet; keeps children mounted; dissolves inline ≥ its breakpoint. On phones it adds a quiet dismiss word (`closeLabel`, default Done) under the content; pass `closeLabel={null}` when the content already ends in its own Done/Cancel so the two never stack.
+- **Job:** Compact bottom sheet; keeps children mounted; dissolves inline ≥ its breakpoint. On phones it adds a quiet dismiss word (`closeLabel`, default Done) under the content; pass `closeLabel={null}` when the content already ends in its own Done/Cancel so the two never stack. With `title` it has a head instead: the name and a round × that closes it.
 - **Use it for:** Compact-width pickers and refinements.
-- **Built from:** no other shared component
+- **Built from:** [Icon](#icon)
 - **Used by:** components [FinderRefineSheet](#finderrefinesheet); pages `/marketplace`; also `src/features/marketplace/vehicle-control.tsx`
 - **Import:** `@/components/ui` (Dialogs and sheets)
 
@@ -1288,7 +1288,7 @@ Member photos, galleries and uploads.
 - **Use it for:** Every product image. Pick a `role` (hero/card/row/thumb/avatar…).
 - **Not for:** Raw <img> tags anywhere.
 - **Built from:** [Icon](#icon)
-- **Used by:** components [Avatar](#avatar), [CarBand](#carband), [CarHead](#carhead), [ChoiceGroup](#choicegroup), [DealCard](#dealcard), [GarageCarCard](#garagecarcard), [ListingRow](#listingrow), [ObjectRow](#objectrow), [OfferRow](#offerrow), [PartCard](#partcard), [ProfileHeader](#profileheader), [SellForm](#sellform), [VehicleCard](#vehiclecard); pages `/garage`, `/garage/[id]/edit`, `/home`, `/orders/[id]`
+- **Used by:** components [Avatar](#avatar), [CarBand](#carband), [CarHead](#carhead), [CarPill](#carpill), [ChoiceGroup](#choicegroup), [DealCard](#dealcard), [GarageCarCard](#garagecarcard), [ListingRow](#listingrow), [ObjectRow](#objectrow), [OfferRow](#offerrow), [PartCard](#partcard), [ProfileHeader](#profileheader), [SellForm](#sellform), [VehicleCard](#vehiclecard); pages `/garage`, `/garage/[id]/edit`, `/home`, `/orders/[id]`
 - **Import:** `@/components/ui` (Photos)
 
 ### PhotoGrid
@@ -1369,12 +1369,12 @@ Conversations between members.
 - **Use it for:** The top of an open conversation in Messages. `level="h1"` where the conversation is the page (/messages/[id]); h2 under a page statement.
 - **Not for:** A member's profile head (ProfileHeader); the inbox row (ConversationRow).
 - **Built from:** [Avatar](#avatar)
-- **Used by:** pages `/messages/[id]`
+- **Used by:** pages `/messages`
 - **Import:** `@/components/commerce` (Messages)
 
 ### ConversationRow
 
-- **Job:** One person in the inbox — avatar, name, when, last line, unread dot, and the deals between you as DealChips.
+- **Job:** One person in the inbox, in two lines — avatar, name, when and the unread dot, then the deal between you (a plain DealChip, "+1" for more) or, with none, the last thing said.
 - **Use it for:** The /messages people list (one row per person, never per deal).
 - **Not for:** Order or offer ledgers — ObjectRow / ListingRow.
 - **Built from:** [Avatar](#avatar)
@@ -1464,6 +1464,15 @@ Offers, orders, deals and the agent.
 - **Used by:** also `src/features/agent/agent-chat.tsx`
 - **Import:** `@/components/commerce` (Buying and selling)
 
+### CarPill
+
+- **Job:** One of the member's cars as a grey pill you press: its own photo in a small round, then its full name (year make model), which wraps.
+- **Use it for:** A short set of the member's cars to go to, under a block's words (Selling's List from your garage).
+- **Not for:** Choosing a car in a form — ChoiceGroup rows. Switching between cars on a page — FilterLink.
+- **Built from:** [Media](#media)
+- **Used by:** pages `/selling`
+- **Import:** `@/components/commerce` (Buying and selling)
+
 ### CategoryShape
 
 - **Job:** The solid shape of one of the six categories: a cross, an eight-sided nut, a square, a flat-topped round, five bars, a disc. The only solid icons in DRVN.
@@ -1495,13 +1504,13 @@ Offers, orders, deals and the agent.
 - **Job:** A deal in a conversation header — part photo, "Selling · Paid", title link, price, one action.
 - **Use it for:** The deal strip above a conversation (active deals first, up to three).
 - **Built from:** [Media](#media)
-- **Used by:** pages `/messages/[id]`
+- **Used by:** pages `/messages`
 - **Import:** `@/components/commerce` (Buying and selling)
 
 ### DealChip
 
 - **Job:** A deal between two people in one line — side (Buying/Selling), part, where it stands.
-- **Use it for:** Inbox rows. Tone `move` = it's your turn (red), `ok` = going well, `quiet` = nothing for you to do.
+- **Use it for:** Inbox rows, `plain` (words on the row's line, unfilled; `more` adds "+N"). Tone `move` = it's your turn (ink and weight), `ok` = going well, `quiet` = nothing for you to do.
 - **Not for:** A bare order/offer status — StatusChip.
 - **Built from:** [Said](#said)
 - **Used by:** pages `/messages`
@@ -1687,7 +1696,7 @@ Workflows that live with their page and are not shared. Listed so you find them 
 
 - **Job:** The listing create/edit workflow (also used by Edit Listing).
 - **Use it for:** Feature-owned; compose FormSection/ValidationSummary/fields from it, don't fork it.
-- **Built from:** [ActionFooter](#actionfooter), [Alert](#alert), [Badge](#badge), [Block](#block), [Button](#button), [Checkbox](#checkbox), [ChoiceGroup](#choicegroup), [Deck](#deck), [Disclosure](#disclosure), [DropZone](#dropzone), [FieldError](#fielderror), [FieldGroup](#fieldgroup), [FieldHint](#fieldhint), [FieldRow](#fieldrow), [FormSection](#formsection), [FormSectionNav](#formsectionnav), [HiddenField](#hiddenfield), [Media](#media), [Note](#note), [Panel](#panel), [PhotoAction](#photoaction), [PhotoActionBar](#photoactionbar), [PhotoTag](#phototag), [PhotoTile](#phototile), [Radio](#radio), [SectionLabel](#sectionlabel), [SortableGrid](#sortablegrid), [SortableItem](#sortableitem), [Statement](#statement), [TextArea](#textarea), [TextField](#textfield), [TextLink](#textlink), [ValidationSummary](#validationsummary)
+- **Built from:** [ActionFooter](#actionfooter), [Alert](#alert), [Badge](#badge), [Block](#block), [Button](#button), [Checkbox](#checkbox), [ChoiceGroup](#choicegroup), [Deck](#deck), [Disclosure](#disclosure), [DropZone](#dropzone), [FieldError](#fielderror), [FieldGroup](#fieldgroup), [FieldHint](#fieldhint), [FieldRow](#fieldrow), [FormSection](#formsection), [FormSectionNav](#formsectionnav), [HiddenField](#hiddenfield), [Media](#media), [Note](#note), [Panel](#panel), [PhotoAction](#photoaction), [PhotoActionBar](#photoactionbar), [PhotoTag](#phototag), [PhotoTile](#phototile), [Radio](#radio), [SectionLabel](#sectionlabel), [SortableGrid](#sortablegrid), [SortableItem](#sortableitem), [Statement](#statement), [SwitchRow](#switchrow), [TextArea](#textarea), [TextField](#textfield), [TextLink](#textlink), [ValidationSummary](#validationsummary)
 - **Used by:** pages `/listings/[id]/edit`, `/sell`
 - **Import:** `@/app/(product)/sell/sell-form` (Buying and selling)
 
@@ -1696,5 +1705,5 @@ Workflows that live with their page and are not shared. Listed so you find them 
 - **Job:** One person's conversation: runs, events and day breaks in the reader's timezone, live offer decisions, the composer, live updates.
 - **Use it for:** Feature-owned; its grammar is MessageRun/MessageBubble/ThreadEvent/ChatComposer.
 - **Built from:** [Button](#button), [ConversationComposer](#conversationcomposer), [FieldHint](#fieldhint), [MessageBubble](#messagebubble), [MessageRun](#messagerun), [OfferDecision](#offerdecision), [TextLink](#textlink), [ThreadDivider](#threaddivider), [ThreadEvent](#threadevent)
-- **Used by:** pages `/messages/[id]`
+- **Used by:** pages `/messages`
 - **Import:** `@/app/(product)/messages/[id]/thread-view` (Messages)

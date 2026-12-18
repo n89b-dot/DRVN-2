@@ -3,6 +3,7 @@ import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
 import { cx } from "@/lib/format";
 import { ChosenPiece } from "./chosen-piece";
+import { Icon } from "./icons";
 import { SectionLabel } from "./section-label";
 
 /**
@@ -197,12 +198,18 @@ export function FilterLink({
  * `selected` (instead of `pressed`) is for a chip that opens something, such
  * as a sheet of categories, and shows whether its filter is set: it is not a
  * toggle, so it carries no `aria-pressed`.
+ *
+ * `clear` (with `selected`): the chip names what is chosen and ends in a ×
+ * that lets it go — one black pill holding two targets, the name (which
+ * still opens its sheet) and the × (a link back without it).
  */
 export function FilterButton({
   pressed = false,
   selected,
   count,
   live,
+  clear,
+  icon,
   className,
   children,
   type = "button",
@@ -213,9 +220,27 @@ export function FilterButton({
   selected?: boolean;
   count?: number | null;
   live?: boolean;
+  /** Where the × goes, and what it says to a screen reader ("Show all parts"). */
+  clear?: { href: string; label: string };
+  /** With `clear`: a mark before the name (a category's shape). */
+  icon?: ReactNode;
   className?: string;
   children: ReactNode;
 } & ComponentPropsWithoutRef<"button">) {
+  if (clear && selected) {
+    return (
+      <span className={cx("fbtn fbtn--clear is-on", className)}>
+        <button type={type} className="fbtn__name" {...rest}>
+          {icon}
+          {/* The name holds to one line and ends in "…" when long. */}
+          <span className="fbtn__words">{children}</span>
+        </button>
+        <Link href={clear.href} className="fbtn__x" aria-label={clear.label}>
+          <Icon name="close" className="h-4 w-4" />
+        </Link>
+      </span>
+    );
+  }
   return (
     <button
       type={type}

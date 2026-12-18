@@ -36,9 +36,7 @@ export function ConversationHead({
   const Heading = level;
   return (
     <header className="convhead">
-      <span className="convrow__avatar">
-        <Avatar size="sm" src={avatar} name={name} />
-      </span>
+      <Avatar size="md" src={avatar} name={name} />
       <span className="convhead__who">
         <Heading className="convhead__name">{name}</Heading>
         {sub ? <span className="convhead__sub">{sub}</span> : null}
@@ -48,32 +46,49 @@ export function ConversationHead({
   );
 }
 
-/** Which side you're on, which part, where it stands. `move` = your turn. */
+/** Which side you're on, which part, where it stands. `move` = your turn.
+ *  `plain` says it as words on a line, unfilled (an inbox row's one line
+ *  under the name); `more` adds "+N" for the other deals between you. */
 export function DealChip({
   side,
   title,
   label,
   tone = "quiet",
+  plain = false,
+  more = 0,
 }: {
   side: "buying" | "selling";
   title: string;
   label: string;
   tone?: DealTone;
+  plain?: boolean;
+  more?: number;
 }) {
   return (
-    <span className={cx("dealchip", tone === "move" && "dealchip--move", tone === "ok" && "dealchip--ok")}>
+    <span
+      className={cx(
+        "dealchip",
+        plain && "dealchip--plain",
+        tone === "move" && "dealchip--move",
+        tone === "ok" && "dealchip--ok",
+      )}
+    >
       <span className="dealchip__side">{side === "buying" ? "Buying" : "Selling"}</span>
+      <span aria-hidden="true">·</span>
       <span className="dealchip__title">{title}</span>
       <span aria-hidden="true">·</span>
-      <Said words={label}>{label}</Said>
+      <span className="dealchip__label"><Said words={label}>{label}</Said></span>
+      {more > 0 ? <span className="dealchip__more">+{more}</span> : null}
     </span>
   );
 }
 
-/** One person in the inbox: who, when, what was said, and the deals between you. */
+/** One person in the inbox, in two lines: who and when, then the deal
+ *  between you (a plain DealChip) or, with none, the last thing said. */
 export function ConversationRow({
   href,
   active = false,
+  peek = false,
   name,
   avatar,
   when,
@@ -85,20 +100,23 @@ export function ConversationRow({
   href: string;
   /** The conversation open beside the list. */
   active?: boolean;
+  /** `active`, but only shown beside the list (the newest, open on a wide
+   *  screen without being read): a phone's list draws it as any other row. */
+  peek?: boolean;
   name: string;
   avatar?: string | null;
   when?: string | null;
   whenLabel?: ReactNode;
   preview: ReactNode;
   unread?: number;
-  /** DealChip children. */
+  /** A plain DealChip: said in place of the preview. */
   deals?: ReactNode;
 }) {
   return (
     <Link
       href={href}
-      className={cx("convrow", active && "is-on", unread > 0 && "is-unread")}
-      aria-current={active ? "page" : undefined}
+      className={cx("convrow", active && "is-on", active && peek && "is-peek", unread > 0 && "is-unread")}
+      aria-current={active && !peek ? "page" : undefined}
     >
       <span className="convrow__avatar">
         <Avatar size="sm" src={avatar} name={name} />
@@ -116,8 +134,7 @@ export function ConversationRow({
             {unread > 0 && <span className="convrow__dot" role="img" aria-label={`${unread} unread`} />}
           </span>
         </span>
-        <span className="convrow__preview">{preview}</span>
-        {deals && <span className="convrow__deals">{deals}</span>}
+        {deals ? <span className="convrow__deals">{deals}</span> : <span className="convrow__preview">{preview}</span>}
       </span>
     </Link>
   );

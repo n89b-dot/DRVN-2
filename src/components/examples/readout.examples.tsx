@@ -41,6 +41,11 @@ export const Short: Example = {
   render: () => <Readout value={2} digits={2} />,
 };
 
+export const Percent: Example = {
+  name: "A percentage: the mark after the figure in the second tone",
+  render: () => <Readout value={10} suffix="%" />,
+};
+
 export const Sizes: Example = {
   name: "Statement's sizes: s, m, l and xl (one step up from 768px wide)",
   render: () => (

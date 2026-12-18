@@ -41,7 +41,7 @@ export function CategoryPicker({
         </FilterLink>
         {CATEGORIES.map((c) => (
           <FilterLink key={c.slug} href={categoryHref(filters, c.slug)} tile selected={c.slug === category?.slug} aria-current={c.slug === category?.slug ? (subcategory ? "true" : "page") : undefined}>
-            <CategoryShape category={c.slug} />
+            <CategoryShape category={c.slug} className="h-8 w-8" />
             {c.label}
           </FilterLink>
         ))}

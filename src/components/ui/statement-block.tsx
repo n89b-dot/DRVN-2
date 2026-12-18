@@ -15,14 +15,15 @@ import { TextLink } from "./text-link";
  * lines, and one arrow link pinned to the foot.
  *
  * With `panel` it is drawn as the page's Panel: the one thing the page leads
- * with ("Needs you"). At most one on a page, as the Panel is.
+ * with ("Needs you"), its statement at the lead size (32, then 40 wide). At
+ * most one on a page, as the Panel is.
  *
  * With no label the statement is the block's heading, for a block that says
  * one thing ("List **from your garage.**"). With `row` it is one short row:
  * the words at the left and the link at the right, as tall as the words.
  *
- * The statement may hold inline links (TextLink `inline`) when each counted
- * thing is its own way in ("**2 offers** waiting on you").
+ * `more` sits under the line, before the link: the things the block is
+ * about, as pills (the member's cars under "List **from your garage.**").
  */
 export function StatementBlock({
   label,
@@ -31,6 +32,7 @@ export function StatementBlock({
   link,
   panel = false,
   row = false,
+  more,
   className,
 }: {
   /** What the block is about ("Live listings"): the block's heading. With
@@ -46,6 +48,8 @@ export function StatementBlock({
   panel?: boolean;
   /** One short row: the words at the left, the link at the right. */
   row?: boolean;
+  /** Under the line, before the link: the things it is about, as pills. */
+  more?: ReactNode;
   /** Layout only: grid placement. */
   className?: string;
 }) {
@@ -56,10 +60,11 @@ export function StatementBlock({
           {label}
         </SectionLabel>
       ) : null}
-      <Statement as={label ? "p" : "h2"} size="xs" className="stmtblock__say">
+      <Statement as={label ? "p" : "h2"} size={panel ? "m" : "xs"} className="stmtblock__say">
         {children}
       </Statement>
       {line ? <p className="stmtblock__line">{line}</p> : null}
+      {more ? <div className="stmtblock__more">{more}</div> : null}
       {link ? (
         <TextLink href={link.href} press className="stmtblock__go">
           {link.label} →

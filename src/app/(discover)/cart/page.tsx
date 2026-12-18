@@ -236,8 +236,7 @@ export default async function CartPage({
       {ids.length === 0 ? (
         <div>
           <EmptyState
-            icon="cart"
-            hero
+            plain
             action={
               <ButtonLink href="/marketplace" variant="live">
                 Browse the marketplace

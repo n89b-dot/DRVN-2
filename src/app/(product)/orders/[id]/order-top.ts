@@ -217,8 +217,8 @@ export function orderTop(input: OrderTopInput): OrderTop {
       // away from, or ended before payment). Nothing failed and nothing was
       // charged.
       return isBuyer
-        ? { lead: "Checkout not finished.", rest: "Nothing was charged, and the part went back on sale.", unpaid: true }
-        : { lead: "Not paid.", rest: "The buyer didn't finish paying, so the part went back on sale.", unpaid: true };
+        ? { lead: "Checkout not finished.", rest: "Nothing was charged, and everything in it went back on sale.", unpaid: true }
+        : { lead: "Not paid.", rest: "The buyer didn't finish paying, so everything in it went back on sale.", unpaid: true };
     case "completed":
       return { lead: "Completed." };
     default:

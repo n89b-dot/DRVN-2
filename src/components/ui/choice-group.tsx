@@ -38,7 +38,10 @@ export type ChoiceOption = {
  *
  * Looks:
  * - `pills` (default): FilterGroup's grey pills, wrapping.
- * - `tiles`: the six category tiles, each shape over its name, three across.
+ * - `segmented`: two or three short choices as one grey pill, its halves
+ *   equal and as wide as their words, the black piece under the chosen one
+ *   (a unit: Miles / Kilometres).
+ * - `tiles`: the six category tiles, each shape over its name.
  * - `rows`: one row per choice, a photo beside a name that wraps (a car),
  *   or a name in weight with its meaning under it (a grade).
  *   With `fold`, choices past that many go behind a Disclosure. Which rows
@@ -80,7 +83,7 @@ export function ChoiceGroup({
   optional?: boolean;
   hint?: ReactNode;
   error?: ReactNode;
-  look?: "pills" | "tiles" | "rows";
+  look?: "pills" | "segmented" | "tiles" | "rows";
   options: ChoiceOption[];
   /** Controlled: the chosen value. */
   value?: string;
@@ -130,7 +133,7 @@ export function ChoiceGroup({
           disabled={disabled}
           onChange={() => choose(option.value)}
         />
-        {look === "tiles" && option.shape && <CategoryShape category={option.shape} />}
+        {look === "tiles" && option.shape && <CategoryShape category={option.shape} className="h-8 w-8" />}
         {look === "rows" && option.photo !== undefined && (
           <span className="choice__photo" aria-hidden="true">
             <Media src={option.photo ?? undefined} alt="" className="h-full w-full" sizes="60px" fallback="car" focal={option.focal} />
@@ -174,7 +177,15 @@ export function ChoiceGroup({
         {legend}
         {optional && <span className="field__opt">{" optional"}</span>}
       </legend>
-      <div className={cx("choicegroup__row", look === "tiles" && "choicegroup__row--tiles", look === "rows" && "choicegroup__row--rows", deal && "filters--deal")}>
+      <div
+        className={cx(
+          "choicegroup__row",
+          look === "segmented" && "choicegroup__row--seg",
+          look === "tiles" && "choicegroup__row--tiles",
+          look === "rows" && "choicegroup__row--rows",
+          deal && "filters--deal",
+        )}
+      >
         <ChosenPiece />
         {shown.map(({ option, index }) => pill(option, index))}
       </div>

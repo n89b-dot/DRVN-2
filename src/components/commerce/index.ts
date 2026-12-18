@@ -10,6 +10,7 @@ export { OrderNext } from "./order-next";
 export { StatusChip, orderSteps, statusTone, statusWord, type StatusTone } from "./order-status";
 export { QueueRow } from "./queue-row";
 export { ListingRow, type ListingRowData } from "./listing-row";
+export { CarPill } from "./car-pill";
 export { AccountRowList, type AccountRowAccount } from "./account-row-list";
 export { ConditionSummary } from "../condition-summary";
 export { ConversationHead, ConversationRow, DealChip, DealCard, OfferCard, type DealTone } from "./conversation";

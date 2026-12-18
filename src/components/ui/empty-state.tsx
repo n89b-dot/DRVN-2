@@ -15,7 +15,10 @@ import { SectionLabel } from "./section-label";
  *
  * `icon` names what is missing (Saved passes the bookmark); with none, no
  * mark is drawn. `action` renders after the body — a `ButtonLink`, a
- * `TextLink`, or a short form.
+ * `TextLink`, or a short form. `plain` draws it as a white block that leads
+ * with its words, left-aligned at the lead size, with no mark: for a page
+ * whose heading already says it is empty and whose block is the only thing
+ * under it (an empty cart).
  */
 export function EmptyState({
   icon,
@@ -23,6 +26,7 @@ export function EmptyState({
   children,
   action,
   hero = false,
+  plain = false,
   className,
 }: {
   /** What is missing, as an icon. None: no mark. */
@@ -32,6 +36,9 @@ export function EmptyState({
   title?: ReactNode;
   /** The page's whole content is this empty state: drawn taller, to hold the page. */
   hero?: boolean;
+  /** A white block, left-aligned, its words at the lead size and no mark
+   *  (the empty cart). Takes the place of `hero` and `icon`. */
+  plain?: boolean;
   /** Body copy — rendered inside the `<p>`. */
   children?: ReactNode;
   action?: ReactNode;
@@ -39,7 +46,7 @@ export function EmptyState({
 }) {
   const body = (
     <>
-      {icon && (
+      {icon && !plain && (
         <span className="undrawn__mark" aria-hidden="true">
           <Icon name={icon} className="h-6 w-6" />
         </span>
@@ -49,7 +56,7 @@ export function EmptyState({
       {action}
     </>
   );
-  const cls = cx("undrawn", hero && "undrawn--hero", className);
+  const cls = cx("undrawn", plain ? "undrawn--plain" : hero && "undrawn--hero", className);
   return <div className={cls}>{body}</div>;
 }
 
