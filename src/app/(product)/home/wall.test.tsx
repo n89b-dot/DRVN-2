@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
-import { act } from "react";
+import { act, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ListingCardData } from "@/components/ui";
-import { ALL_PARTS } from "@/lib/home/rules";
+import { ALL_PARTS, wallHref, type WallState } from "@/lib/home/rules";
+
+import { navigation, Navigating, resetNavigation } from "./navigation.test-helper";
 
 /**
  * Back to the wall puts the member where they were (5.2b): the parts that
@@ -23,9 +25,10 @@ const { loadMoreWall, wallMarks } = vi.hoisted(() => ({
   wallMarks: vi.fn(),
 }));
 vi.mock("./actions", () => ({ loadMoreWall, wallMarks }));
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
-}));
+vi.mock("next/navigation", async () => {
+  const { router } = await import("./navigation.test-helper");
+  return { useRouter: () => router };
+});
 vi.mock("@/components/commerce", async (original) => ({
   ...(await original<typeof import("@/components/commerce")>()),
   PartCard: ({ part, unchecked }: { part: ListingCardData; unchecked?: boolean }) => (
@@ -45,7 +48,7 @@ vi.mock("@/components/commerce", async (original) => ({
   ),
 }));
 
-const { WallParts, WallProvider, leavesTheWall } = await import("./wall");
+const { WallParts, WallProvider, leavesTheWall, useWall } = await import("./wall");
 const { forgetWalls } = await import("./wall-memory");
 
 const card = (n: number, saved = false): ListingCardData =>
@@ -62,10 +65,27 @@ let host: HTMLDivElement;
 let root: Root;
 const entry = { key: "entry-1" };
 
-function draw(viewer = "member-1", first = page(0)) {
+/** A choice made outside the wall (the bar, the band, the whose menu). */
+const chooser: { go: ((next: WallState) => void) | null } = { go: null };
+const WHEELS: WallState = { whose: "all", cat: "wheels", sub: null };
+const BRAKES: WallState = { whose: "all", cat: "brakes", sub: null };
+/** Choose, and the navigation is out (awaited, so the transition holds). */
+const choose = (next: WallState = WHEELS) => act(async () => chooser.go!(next));
+const same = () => act(async () => chooser.go!(ALL_PARTS));
+function Chooser() {
+  const { go } = useWall();
+  useEffect(() => {
+    chooser.go = go;
+  });
+  return null;
+}
+
+function draw(viewer = "member-1", first = page(0), state: WallState = ALL_PARTS) {
   act(() =>
     root.render(
-      <WallProvider state={ALL_PARTS}>
+      <WallProvider state={state}>
+        <Navigating />
+        <Chooser />
         <WallParts
           key={Math.random()}
           viewer={viewer}
@@ -101,6 +121,7 @@ async function loadSecondPage() {
 
 beforeEach(() => {
   forgetWalls();
+  resetNavigation();
   entry.key = "entry-1";
   (globalThis as { navigation?: unknown }).navigation = { currentEntry: entry };
   window.scrollTo = vi.fn() as typeof window.scrollTo;
@@ -248,17 +269,27 @@ describe("Home's wall, Back and Forward (5.2b)", () => {
   });
 });
 
-describe("a tap's wall glides; a Back, a Forward or a fresh visit draws still (5.2c)", () => {
-  it("the wall a tap asked for glides once, and is then drawn still", async () => {
-    const { noteTap, wasTapped, tapAnswered } = await import("./wall");
-    expect(wasTapped("/home")).toBe(false);
-    noteTap("/home?cat=performance");
-    expect(wasTapped("/home?cat=performance")).toBe(true);
-    expect(wasTapped("/home")).toBe(false);
-    tapAnswered("/home");
-    expect(wasTapped("/home?cat=performance")).toBe(true);
-    tapAnswered("/home?cat=performance");
-    expect(wasTapped("/home?cat=performance")).toBe(false);
+describe("a choice is a push or a replace by the wall that is there (H-18, finding 8)", () => {
+  it("a sideways choice before the first is drawn is a push from All parts, so one Back still reaches it", async () => {
+    draw();
+    await choose(WHEELS);
+    await choose(BRAKES);
+    expect(navigation.calls).toEqual([
+      { mode: "push", href: wallHref(WHEELS) },
+      { mode: "push", href: wallHref(BRAKES) },
+    ]);
+  });
+
+  it("once the first is drawn, a sideways choice replaces it", async () => {
+    draw();
+    await choose(WHEELS);
+    // The server draws Wheels, as the navigation ends.
+    await act(async () => {
+      draw("member-1", page(0), WHEELS);
+      navigation.finish();
+    });
+    await choose(BRAKES);
+    expect(navigation.calls.at(-1)).toEqual({ mode: "replace", href: wallHref(BRAKES) });
   });
 });
 
@@ -409,6 +440,88 @@ describe("Home's wall: the place a tap leaves from wins (5.2b)", () => {
     }
   });
 
+  it("a choice made from down the wall keeps the place for Back, though the page goes back to the top", async () => {
+    draw();
+    await loadSecondPage();
+    await scrollTo(1630);
+    // The bar's kind: the page goes back to Home's top before the wall answers.
+    await choose();
+    await scrollTo(400);
+    await scrollTo(0);
+    backToTheWall();
+    expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1630, behavior: "instant" });
+  });
+
+  it("pressing the choice already made does nothing: no hold, no scroll (the drawing)", async () => {
+    draw();
+    await loadSecondPage();
+    await scrollTo(1630);
+    const scrolls = vi.mocked(window.scrollTo).mock.calls.length;
+    await same();
+    expect(navigation.calls).toEqual([]);
+    expect(vi.mocked(window.scrollTo).mock.calls.length).toBe(scrolls);
+    // Not held: the member's next scroll is written down as usual.
+    await scrollTo(1700);
+    backToTheWall();
+    expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1700, behavior: "instant" });
+  });
+
+  it("a second choice before the wall answers keeps the first place", async () => {
+    draw();
+    await loadSecondPage();
+    await scrollTo(1630);
+    await choose();
+    await scrollTo(0);
+    await choose();
+    backToTheWall();
+    expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1630, behavior: "instant" });
+  });
+
+  it("a choice still out keeps the place it was made from, however long its answer takes (finding 9)", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      draw();
+      await loadSecondPage();
+      await scrollTo(1630);
+      await choose();
+      await scrollTo(0);
+      act(() => vi.advanceTimersByTime(30_000));
+      await scrollTo(900);
+      await choose(BRAKES);
+      backToTheWall();
+      expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1630, behavior: "instant" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a navigation that ends without its wall lets the member's own scroll be written down again (finding 9)", async () => {
+    draw();
+    await loadSecondPage();
+    await scrollTo(1630);
+    await choose();
+    await scrollTo(0);
+    await act(async () => navigation.finish());
+    await scrollTo(900);
+    backToTheWall();
+    expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 900, behavior: "instant" });
+  });
+
+  it("while a choice is out the wall is inert, and a click or a scroll on it can't move the place (finding 10)", async () => {
+    draw();
+    await loadSecondPage();
+    await scrollTo(1630);
+    await choose();
+    expect(host.querySelector(".wall")!.hasAttribute("inert")).toBe(true);
+    await scrollTo(900);
+    // A click that reaches it all the same (inert is the browser's; the wall
+    // keeps its own rule too).
+    act(() => tile(30).querySelector("button")!.click());
+    await scrollTo(950);
+    backToTheWall();
+    expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1630, behavior: "instant" });
+  });
+
   it("a tap that stays on the wall (Save) lets the next scroll be written down", async () => {
     draw();
     await loadSecondPage();
@@ -461,6 +574,52 @@ describe("Home's wall: the place a tap leaves from wins (5.2b)", () => {
     expect(leavesTheWall({ ...plain, target: link({ href: "/listings/1", download: "" }) })).toBe(false);
     expect(leavesTheWall({ ...plain, target: link({ href: "https://elsewhere.example/part" }) })).toBe(false);
     expect(leavesTheWall({ ...plain, target: document.createElement("button") })).toBe(false);
+  });
+});
+
+describe("Back without the Navigation API (finding 13)", () => {
+  const ENTRY = "drvnHomeEntry";
+  const backAgain = () => {
+    act(() => root.render(<p>a part</p>));
+    draw();
+  };
+  beforeEach(() => {
+    delete (globalThis as { navigation?: unknown }).navigation;
+    // Next's own fields on the entry, which must be kept.
+    window.history.replaceState({ __NA: true, mine: "kept" }, "", wallHref(ALL_PARTS));
+  });
+
+  it("names the entry in its history state, keeps what was there, and finds the wall again on Back", async () => {
+    draw();
+    await loadSecondPage();
+    expect(window.history.state).toMatchObject({ __NA: true, mine: "kept" });
+    expect(typeof window.history.state[ENTRY]).toBe("string");
+    // Only the name: no part is written into history.
+    expect(JSON.stringify(window.history.state)).not.toContain("Part 1");
+    backAgain();
+    expect(shownIds()).toHaveLength(48);
+  });
+
+  it("a new entry (a fresh visit to the same address) starts fresh", async () => {
+    draw();
+    await loadSecondPage();
+    window.history.pushState({ __NA: true }, "", wallHref(ALL_PARTS));
+    backAgain();
+    expect(shownIds()).toHaveLength(24);
+  });
+
+  it("a refresh that writes the entry afresh loses its name; the wall writes the same name back", async () => {
+    draw();
+    const name = window.history.state[ENTRY];
+    await loadSecondPage();
+    // Next writes the entry's state afresh, without the name.
+    window.history.replaceState({ __NA: true }, "");
+    Object.defineProperty(window, "scrollY", { value: 900, configurable: true });
+    await act(async () => window.dispatchEvent(new Event("scroll")));
+    await act(async () => new Promise<void>((done) => requestAnimationFrame(() => done())));
+    expect(window.history.state[ENTRY]).toBe(name);
+    backAgain();
+    expect(shownIds()).toHaveLength(48);
   });
 });
 
