@@ -79,6 +79,7 @@ import * as Gallery from "./gallery.examples";
 import * as HiddenField from "./hidden-field.examples";
 import * as Icon from "./icon.examples";
 import * as KeyValueTable from "./key-value-table.examples";
+import * as Lead from "./lead.examples";
 import * as ListingRow from "./listing-row.examples";
 import * as LiveDim from "./live-dim.examples";
 import * as LivesheetBar from "./livesheet-bar.examples";
@@ -254,6 +255,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   HiddenField,
   Icon,
   KeyValueTable,
+  Lead,
   ListingRow,
   LiveDim,
   LivesheetBar,

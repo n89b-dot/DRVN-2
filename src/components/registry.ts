@@ -237,7 +237,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     description: "Tile rule line — ink microlabel left, optional chip/jumplink right. `names=\"item\"` when the head names one thing (a part in an order) rather than a section. `as=\"h2\"` (or `h3`) draws the label as a heading, looking the same, for sections a screen reader moves between.",
     use: "The head of any `.tile` section.",
     avoid: "Heads with bespoke inner structure — keep those raw.",
-    variants: ["section (default)", "item"],
+    variants: ["section (default)", "item", "look: heading (default) | label (the short grey label: \"Main car\")"],
     cssRecipe: ".tile__head",
   },
   {
@@ -324,6 +324,22 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     variants: ["xs (24, then 32 from 1181px: the small statement inside a StatementBlock)", "s (32)", "m (32, then 40 from 768px; default)", "l (40, then 48)", "xl (48, then 64)", "page (40 on a phone, growing with the window to 64: a page's own name in a large head, as Marketplace)", "lead (32, then 64 from 1200px: a page that is its sentence, as Home)"],
     a11y: "Renders the heading level you give it (`as`: h1 by default, h2, h3, or p), or `div` around an inline heading and a control after its words, so the control is not part of the heading's name. The two tones are colour only; the words read straight through.",
     responsive: "One size up from 768px wide, except `s`, `page` (grows with the window) and `lead` (one step, at 1200px). Long words break rather than widen the page.",
+  },
+  {
+    name: "Lead",
+    importPath: UI,
+    file: "src/components/ui/lead.tsx",
+    layer: "primitive",
+    category: "foundation",
+    status: "active",
+    description:
+      "A page's few sentences after its statement, a size above body: 18px on a phone, 20 from 768px, weight 500 (DESIGN.md, `lead`). Words in `<strong>` are black and the rest dark grey; `firstSentence` makes a string's first sentence black. Line breaks the member typed are kept.",
+    use: "The owner's words about their car on its page.",
+    avoid: "The line under a page title (`PageSub`), body text, or a statement (`Statement`, whose `lead` size is a statement size, not this).",
+    variants: ["firstSentence"],
+    a11y: "A paragraph; the two tones are colour only and the words read straight through.",
+    responsive: "18px on a phone, 20 from 768px.",
+    cssRecipe: ".lead",
   },
   {
     name: "StatementBlock",
@@ -1194,6 +1210,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     description: "Labelled share control: the system share sheet where one exists, the clipboard elsewhere, with a \"Link copied\" confirmation.",
     use: "Sharing a whole page where there is room for a word — a profile header (P-2), a build page.",
     avoid: "A place with no room for the word: it is a labelled button, not an icon.",
+    variants: ["size: m (default) | s (the small pill, in a row of small ones)"],
     a11y: "Native button; the label swap is an aria-live region, so the confirmation is announced.",
   },
   {
@@ -1932,7 +1949,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     category: "profile",
     status: "active",
     description:
-      "Who a member is, beside their main car's photo (P-11): a raised block with their photo, their name as the statement, a grey line (handle, place, member since, a shop's returns) with an optional badge, their tagline a little larger than their bio, their links, the buttons and a one-line hint, then their facts as a FactLine under the block. The car's photo stands to the right from 1024px and comes first on a phone; nothing is drawn on it. A car with no photo (`hasCar`) is the grey block with the garage mark; a member with no car has no box, and the block takes the full width.",
+      "Who a member is, beside their main car's photo (P-11): a raised block with their photo, their name as the statement, a grey line (handle, place, member since, a shop's returns) with an optional badge, their one line about themselves (the tagline; no bio), their links, the buttons and a one-line hint, then their facts as a FactLine under the block. The car's photo stands to the right from 1024px and comes first on a phone; nothing is drawn on it. A car with no photo (`hasCar`) is the grey block with the garage mark; a member with no car has no box, and the block takes the full width.",
     use: "The top of a member's profile, public (`/u/[username]`) and their own (`/profile`). A visitor gets Follow (black) and Share (grey) with the hint, which goes once they follow; the member gets Edit profile, Share and View public, all grey. Pass every button through `action` and the facts as `facts` (FactLine's pairs).",
     avoid: "Words or controls on the car's photo; a Store button (the Parts tab is the shop); parts for sale among the facts. Not for a car: that is CarHead.",
     states: ["a visitor (Follow, Share, hint)", "the member (Edit profile, Share, View public)", "a car with no photo", "no car", "a long name", "zeros left out of the facts"],

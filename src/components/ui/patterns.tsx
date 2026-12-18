@@ -22,7 +22,7 @@ export function WebsitePill({ label, href }: { label: string; href: string }) {
 /**
  * Who a member is, beside their main car's photo (P-11): a raised block with
  * their photo, their name as the page's statement, a grey line of handle,
- * place and when they joined, their tagline and bio, their links, the
+ * place and when they joined, their one line about themselves, their links, the
  * actions and a one-line hint under them. Their facts sit under the block as
  * a line of text. At 1024px and up the car's photo stands to the right; on a
  * phone it comes first, full width.
@@ -37,7 +37,6 @@ export function ProfileHeader({
   details,
   badge,
   tagline,
-  bio,
   links,
   action,
   hint,
@@ -55,9 +54,9 @@ export function ProfileHeader({
   details?: (string | null | undefined)[];
   /** Beside the name: a shop's Verified badge. */
   badge?: ReactNode;
-  /** Their one line, a little larger than the bio. */
+  /** Their one line about themselves (P-11). There is no second block: a
+   *  bio is not shown (Neil, 18 Dec 2026). */
   tagline?: string | null;
-  bio?: string | null;
   /** Their website first, then their other links, each opening outside. */
   links?: { label: string; href: string }[];
   /** The buttons: Follow (black) and Share for a visitor; Edit profile,
@@ -107,7 +106,6 @@ export function ProfileHeader({
             </div>
           </div>
           {tagline && <p className="profintro__tagline">{tagline}</p>}
-          {bio && <p className="profintro__bio">{bio}</p>}
           {links && links.length > 0 && (
             <p className="profintro__links">
               {links.map((l) => (

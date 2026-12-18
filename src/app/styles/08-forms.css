@@ -649,13 +649,15 @@
   }
 
   /* ---------- ProfileHeader: who a member is, beside their main car (P-11) ----------
-     A raised block with their photo, name, a grey line, tagline, bio,
+     A raised block with their photo, name, a grey line, their one line,
      website, the buttons and a hint, the facts as a line under it, and the
      car's photo to the right from 1024px. On a phone the photo comes first.
      Nothing is drawn on the photo. */
+  /* Room under the top bar, as the Garage and a car's page have. */
   .profintro {
     display: grid;
     gap: var(--space-4);
+    padding-top: var(--space-3);
   }
   .profintro__photo {
     aspect-ratio: 16 / 9;
@@ -673,7 +675,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-    padding: var(--space-5);
+    padding: var(--space-4);
   }
   .profintro__who {
     display: flex;
@@ -690,19 +692,15 @@
     color: var(--ink-3);
     overflow-wrap: anywhere;
   }
+  /* Their one line (P-11), at the drawing's size: 17 on a phone, 20 from
+     1024px (Neil, 18 Dec 2026: the earlier 20 on a phone was too big). */
   .profintro__tagline {
-    margin: var(--space-2) 0 0;
-    max-width: 40ch;
-    font-size: var(--text-section);
-    line-height: var(--text-section--line-height);
-    color: var(--ink);
-    overflow-wrap: anywhere;
-  }
-  .profintro__bio {
-    margin: 0;
-    max-width: 62ch;
-    font-size: var(--text-body);
-    line-height: var(--text-body--line-height);
+    margin: var(--space-1) 0 0;
+    max-width: 34ch;
+    font-size: var(--text-body-17);
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    font-weight: 500;
     color: var(--ink-2);
     overflow-wrap: anywhere;
   }
@@ -732,6 +730,10 @@
     .profintro {
       grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
       align-items: stretch;
+      padding-top: var(--space-5);
+    }
+    .profintro__tagline {
+      font-size: var(--text-section);
     }
     /* The photo stands to the right, as tall as the block and its facts. */
     .profintro__photo {
