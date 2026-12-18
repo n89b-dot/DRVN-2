@@ -76,7 +76,13 @@ vi.mock("@/lib/marketplace/query", async (original) => ({
   },
 }));
 
-const { readKeptCards, readWall, readWallPage: readWallPageOrReset, WALL_PAGE_SIZE } = await import("./reads");
+const { readKeptCards, readWall, readWallNow, readWallPage: readWallPageOrReset, WALL_PAGE_SIZE } = await import("./reads");
+
+/** Kept parts read again as the action reads them: the wall once, then the parts. */
+async function keptFor(params: Params, identity: string, ids: string[]) {
+  const wall = await readWallNow(client(), ME, stateFrom(params));
+  return wall.identity !== identity ? { reset: true as const } : readKeptCards(client(), ME, wall, ids);
+}
 
 /** A page read on for the wall it was drawn as (`identity`); a wall that
  *  is no longer that one fails the test. */
@@ -572,10 +578,10 @@ describe("A wall is the one it was drawn as (night review, 6 and 7)", () => {
     db.parts = [part("kept", "s1", FOR_M3)];
     db.fitments = [{ listing_id: "kept", make: "BMW", model: "M3", year_start: 2001, year_end: 2006 }];
     const { identity } = await readWall(client(), ME, stateFrom({ whose: "car:m3" }));
-    const now = await readKeptCards(client(), ME, stateFrom({ whose: "car:m3" }), identity, ["kept"]);
+    const now = await keptFor({ whose: "car:m3" }, identity, ["kept"]);
     expect("cards" in now && fitLine(now.cards[0].fit, { carNamed: true })?.text).toBe("Fits");
     db.fitments = [];
-    const later = await readKeptCards(client(), ME, stateFrom({ whose: "car:m3" }), identity, ["kept"]);
+    const later = await keptFor({ whose: "car:m3" }, identity, ["kept"]);
     expect("cards" in later && later.cards[0].fit).toBeNull();
   });
 
@@ -583,12 +589,12 @@ describe("A wall is the one it was drawn as (night review, 6 and 7)", () => {
     db.cars = [M3];
     db.parts = [part("sold", "s1", [], { status: "sold" })];
     const { identity } = await readWall(client(), ME, stateFrom({ whose: "car:m3" }));
-    expect(await readKeptCards(client(), ME, stateFrom({ whose: "car:m3" }), identity, ["sold", "gone"])).toEqual({
+    expect(await keptFor({ whose: "car:m3" }, identity, ["sold", "gone"])).toEqual({
       cards: [expect.objectContaining({ id: "sold", status_flag: "sold", fit: null })],
       gone: ["gone"],
     });
     db.cars = [];
-    expect(await readKeptCards(client(), ME, stateFrom({ whose: "car:m3" }), identity, ["sold"])).toEqual({ reset: true });
+    expect(await keptFor({ whose: "car:m3" }, identity, ["sold"])).toEqual({ reset: true });
   });
 
   it("on Following a kept part says who, never fit", async () => {
@@ -597,7 +603,7 @@ describe("A wall is the one it was drawn as (night review, 6 and 7)", () => {
     db.parts = [part("kept", "s1", FOR_M3)];
     db.fitments = [{ listing_id: "kept", make: "BMW", model: "M3", year_start: null, year_end: null }];
     const { identity } = await readWall(client(), ME, stateFrom({ whose: "following" }));
-    const now = await readKeptCards(client(), ME, stateFrom({ whose: "following" }), identity, ["kept"]);
+    const now = await keptFor({ whose: "following" }, identity, ["kept"]);
     expect("cards" in now && now.cards[0]).toEqual(expect.objectContaining({ fit: null, shown_because: "You follow Seller s1" }));
   });
 });

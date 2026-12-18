@@ -1112,10 +1112,10 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     category: "commerce",
     status: "active",
     description:
-      "The one line that says why a part is shown for a car (PRD FT-1, FT-2), in `fitLine`'s words. \"Fits your …\" (the seller's own listing covers the car) is black with a tick; the others are grey. Where the page has already named the car, `fitLine(fit, { carNamed: true })` says only \"Fits\", and `more` adds a grey fact after a dot (\"Fits · Off a 2003 BMW M3\"). With no line it draws nothing.",
+      "The one line that says why a part is shown for a car (PRD FT-1, FT-2), in `fitLine`'s words. \"Fits your …\" (the seller's own listing covers the car) is black with a tick; the others are grey. Where the page has already named the car, `fitLine(fit, { carNamed: true })` says only \"Fits\", and `more` adds a grey fact after a dot (\"Fits · Off a 2003 BMW M3\"). `held` keeps a line's room while it is read again (Home after a Back): not seen, not read out. With no line it draws nothing.",
     use: "Wherever fit is said about one part: the part card, the part page's line under the car it came off. Also a card's why-line (\"You follow …\") as `{ text }`.",
     avoid: "Writing fit words by hand, or claiming fit from anything but `fitLine` (FT-3, FT-4). What the seller listed in full belongs in the part page's fit block, not here.",
-    states: ["stated (black, tick)", "not stated (grey)", "with a second fact (more)", "none (draws nothing)"],
+    states: ["stated (black, tick)", "not stated (grey)", "with a second fact (more)", "held (its room, unseen)", "none (draws nothing)"],
     cssRecipe: ".fitline",
   },
   {

@@ -1,7 +1,7 @@
 "use server";
 
 import type { ListingCardData } from "@/components/ui";
-import { readKeptCards, readWallPage, type WallPage } from "@/lib/home/reads";
+import { readKeptCards, readWallNow, readWallPage, type WallPage } from "@/lib/home/reads";
 import { reportError } from "@/lib/monitoring";
 import { parseWallState, WALL_IDENTITY } from "@/lib/home/rules";
 import { CATEGORIES } from "@/lib/marketplace/taxonomy";
@@ -111,10 +111,12 @@ export async function keptCards(
   const cards: ListingCardData[] = [];
   const gone: string[] = [];
   try {
-    // A hundred at a time: each read names its parts in the address.
+    // Their cars and follows once: is this still their wall?
+    const wall = await readWallNow(supabase, viewerId, readState);
+    if (wall.identity !== identity) return { ok: true, reset: true };
+    // Then a hundred parts at a time: each read names its parts in the address.
     for (let at = 0; at < wanted.length; at += 100) {
-      const read = await readKeptCards(supabase, viewerId, readState, identity, wanted.slice(at, at + 100));
-      if ("reset" in read) return { ok: true, reset: true };
+      const read = await readKeptCards(supabase, viewerId, wall, wanted.slice(at, at + 100));
       cards.push(...read.cards);
       gone.push(...read.gone);
     }

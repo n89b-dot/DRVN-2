@@ -30,14 +30,17 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/components/commerce", async (original) => ({
   ...(await original<typeof import("@/components/commerce")>()),
-  PartCard: ({ part, unchecked }: { part: ListingCardData; unchecked?: boolean }) => (
+  PartCard: ({ part, unchecked, holdLine }: { part: ListingCardData; unchecked?: boolean; holdLine?: boolean }) => (
     <article
       data-id={part.id}
       data-saved={part.viewer_saved ? "yes" : "no"}
       data-flag={part.status_flag ?? ""}
       data-price={part.price_cents}
       data-unchecked={unchecked ? "yes" : "no"}
-      data-fit={part.fit || part.shown_because || part.source_car_name ? "yes" : "no"}
+      // What the card says about fit, as the real one: nothing while it is
+      // unchecked or its line is held (whose room is kept: data-held).
+      data-fit={!unchecked && !holdLine && (part.fit || part.shown_because || part.source_car_name) ? "yes" : "no"}
+      data-held={holdLine ? "yes" : "no"}
     >
       {/* As Next's Link does: the page changes without the document leaving. */}
       <a href={`/listings/${part.id}`} onClick={(event) => event.preventDefault()}>
@@ -592,6 +595,7 @@ describe("Back to the wall after parts were listed (round 9, finding 16)", () =>
 describe("Home's wall says no more fit than is true now (night review, 6 and 7)", () => {
   const fitted = (n: number): ListingCardData => ({ ...card(n), fit: { kind: "seller_stated", car: { year: 2003, make: "BMW", model: "M3" } }, source_car_name: "2003 BMW M3" });
   const fitOf = (n: number) => host.querySelector<HTMLElement>(`[data-id="${card(n).id}"]`)?.dataset.fit;
+  const heldOf = (n: number) => host.querySelector<HTMLElement>(`[data-id="${card(n).id}"]`)?.dataset.held;
 
   async function keepFittedPages() {
     draw();
@@ -608,9 +612,14 @@ describe("Home's wall says no more fit than is true now (night review, 6 and 7)"
     keptCards.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
     await act(async () => draw());
     expect(fitOf(30)).toBe("no");
-    await act(async () => answer({ ok: true, cards: [fitted(30)], gone: [] }));
+    // Its line's room is kept, so Back never moves the wall below the first page.
+    expect(heldOf(30)).toBe("yes");
+    await act(async () => answer({ ok: true, cards: [fitted(30), card(31)], gone: [] }));
     expect(fitOf(30)).toBe("yes");
+    expect(heldOf(30)).toBe("no");
+    // Read again with no line: its room is given up.
     expect(fitOf(31)).toBe("no");
+    expect(heldOf(31)).toBe("no");
   });
 
   it("a read that fails never brings the old fit back", async () => {

@@ -733,26 +733,28 @@ export function flagFor(status: string | null): string | null {
   return "unavailable";
 }
 
+/** A wall as the member has it now: their cars and follows, read from the
+ *  session, what is chosen, checked against them, and what the wall is. */
+export type WallNow = { cars: HomeCar[]; followed: string[]; state: WallState; identity: string };
+
+export async function readWallNow(supabase: Client, viewerId: string, readState: (cars: HomeCar[]) => WallState): Promise<WallNow> {
+  const [{ cars }, followed] = await Promise.all([readHomeCars(supabase, viewerId), readFollowedSellers(supabase, viewerId)]);
+  const state = readState(cars);
+  return { cars, followed, state, identity: wallIdentity(viewerId, state, cars) };
+}
+
 /**
  * The cards a wall kept for Back, read again as they are now, for the wall
  * they are on (night review, finding 7): price and state, Save and Like,
  * and what each says about fit, from the listing's own fitment and source
  * car today, never from what was kept. A fit the seller has since removed,
  * a source car made private, a car of the member's replaced: none of it
- * survives. A part no longer readable is `gone`. A wall that is no longer
- * the one on screen (`identity`) is not read: it is to be drawn again.
+ * survives. A part no longer readable is `gone`. The wall is read once by
+ * the caller (`readWallNow`), who checks it is still the one on screen.
  * At most 100 parts a call (they are named in the address).
  */
-export async function readKeptCards(
-  supabase: Client,
-  viewerId: string,
-  readState: (cars: HomeCar[]) => WallState,
-  identity: string,
-  ids: string[]
-): Promise<{ reset: true } | { cards: ListingCardData[]; gone: string[] }> {
-  const [{ cars }, followed] = await Promise.all([readHomeCars(supabase, viewerId), readFollowedSellers(supabase, viewerId)]);
-  const state = readState(cars);
-  if (wallIdentity(viewerId, state, cars) !== identity) return { reset: true };
+export async function readKeptCards(supabase: Client, viewerId: string, wall: WallNow, ids: string[]): Promise<{ cards: ListingCardData[]; gone: string[] }> {
+  const { cars, followed, state } = wall;
   const plan = wallPlan(state, cars, followed);
   const wanted = ids.slice(0, 100);
   const result = await supabase.from("listings").select(`${CARD_COLUMNS}, status`).in("id", wanted).limit(wanted.length);

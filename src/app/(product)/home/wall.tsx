@@ -579,9 +579,10 @@ export function WallParts({
     const kept = recallWall(wallMemoryKey(viewer, identity, wallHref(drawn)));
     if (!kept) return null;
     const fresh = new Set(initialCards.map((card) => card.id));
-    // What they said about fit is not kept: drawn without it until each is
-    // read again for this wall (night review, finding 7).
-    const rest = kept.cards.filter((card) => !fresh.has(card.id)).map(withoutFit);
+    // What they said about fit is not shown: each says nothing about it until
+    // read again for this wall (night review, finding 7). Its line's room is
+    // kept, so Back never moves the wall below the first page (`holding`).
+    const rest = kept.cards.filter((card) => !fresh.has(card.id));
     return {
       ...kept,
       cards: [...initialCards, ...rest],
@@ -617,6 +618,12 @@ export function WallParts({
   // Kept parts whose Save, Like and state couldn't be read again: the wall
   // says so, with Try again, rather than showing them as if they were.
   const [unchecked, setUnchecked] = useState<string[]>([]);
+  // Kept parts whose line is being read again: nothing seen in it, its room
+  // kept. A part still unchecked holds its line too.
+  const [holding, setHolding] = useState<ReadonlySet<string>>(() => new Set(start?.stale ?? []));
+  // The wall is no longer the member's and is being drawn again: no card on
+  // it says anything about fit until it is.
+  const [redrawing, setRedrawing] = useState(false);
   // Each of them shows no price, Like, Save or cart until it is checked
   // (round 9, 13).
   const uncheckedIds = useMemo(() => new Set(unchecked), [unchecked]);
@@ -688,10 +695,11 @@ export function WallParts({
       if (read.reset) {
         forgetWall(memory.current);
         setCursor(null);
-        setCards((current) => current.map(withoutFit));
+        setRedrawing(true);
         router.refresh();
         return;
       }
+      setHolding((current) => new Set([...current].filter((id) => !read.now.has(id) && !read.gone.has(id))));
       setCards((current) =>
         current.map((card) => {
           const now = read.now.get(card.id);
@@ -815,7 +823,7 @@ export function WallParts({
           if (page.reset) {
             forgetWall(memory.current);
             setCursor(null);
-            setCards((current) => current.map(withoutFit));
+            setRedrawing(true);
             router.refresh();
             return;
           }
@@ -905,6 +913,7 @@ export function WallParts({
                 path="/home"
                 eager={index === 0}
                 unchecked={uncheckedIds.has(part.id)}
+                holdLine={redrawing || holding.has(part.id)}
                 carNamed={carNamed}
               />
             ),
