@@ -67,6 +67,7 @@
      sit in (cqi: their box) so a long amount still fits, on a phone too.
      The -long sizes are for an amount of eight characters or more. */
   --text-readout-3xl: clamp(44px, 27cqi, 148px);
+  --text-price-44-48: clamp(44px, 3.4vw, 48px); /* the asking price as it is typed (TextField money) */
   --text-readout-3xl--line-height: 0.88;
   --text-readout-3xl--letter-spacing: -0.06em;
   --text-readout-3xl--font-weight: 600;

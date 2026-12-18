@@ -176,7 +176,7 @@ test("sell pictures: a new listing, an imported draft and an edit, at 390, 1024 
               if (state === "new") {
                 await expect(page.getByRole("heading", { level: 1 })).toHaveText(/List a\s*part\./);
                 await expect(main.getByRole("heading", { name: "Already listed it somewhere else?", exact: true })).toBeVisible();
-                await expect(main.getByRole("heading", { name: "Start from scratch", exact: true })).toBeVisible();
+                await expect(main.getByRole("link", { name: /^Start from scratch/ })).toBeVisible();
               } else {
                 // An imported draft has chosen its way in: it says where it
                 // came from and what to look at, and the two ways in are gone.
@@ -184,7 +184,7 @@ test("sell pictures: a new listing, an imported draft and an edit, at 390, 1024 
                 await expect(main.getByText("Imported from forum.example.com — check the details before publishing.")).toBeVisible();
                 // Said in the import's list, and again under the price it is about.
                 await expect(main.getByRole("status").getByText("The post says $1,850 shipped: check the price and shipping.", { exact: true })).toBeVisible();
-                await expect(main.getByRole("heading", { name: "Start from scratch", exact: true })).toHaveCount(0);
+                await expect(main.getByRole("link", { name: /^Start from scratch/ })).toHaveCount(0);
                 await expect(page.locator("#sell-title")).toHaveValue("Akrapovič titanium slip-on exhaust");
               }
               const checklist = page.locator("#publish-checklist");
@@ -210,7 +210,7 @@ test("sell pictures: a new listing, an imported draft and an edit, at 390, 1024 
               }
             } else {
               await expect(page.locator("#publish-checklist")).toHaveCount(0);
-              await expect(main.getByRole("heading", { name: "Start from scratch", exact: true })).toHaveCount(0);
+              await expect(main.getByRole("link", { name: /^Start from scratch/ })).toHaveCount(0);
               await expect(bar).toContainText("Changes show on the market as soon as you save.");
               await expect(bar.getByRole("button", { name: "Save draft", exact: true })).toHaveCount(0);
             }
@@ -326,7 +326,7 @@ test("the pieces 6.3e changed, close up: the grades with their meanings, the no-
       // The band at the top: the needle under Photos, where the page is.
       await shoot("band", page.getByRole("navigation", { name: "Sections", exact: true }));
 
-      // Every grade with what it means, before one is chosen ("Not graded" is the start).
+      // The grades as pills, "Not graded" first and chosen; a grade's meaning is the line under them.
       const grades = page.getByRole("radiogroup", { name: /^Grade/ });
       await expect(grades.getByRole("radio", { name: /^Not graded/ })).toBeChecked();
       await shoot("grades", grades);
