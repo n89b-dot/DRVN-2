@@ -135,3 +135,16 @@ export const SegmentedHug: Example = {
     </div>
   ),
 };
+
+export const Dealt: Example = {
+  name: "Dealt in: the pills arrive one after another",
+  render: () => (
+    <FilterGroup ariaLabel="Which Performance part" sub scroll deal>
+      <FilterButton pressed>All Performance</FilterButton>
+      <FilterButton>Exhaust</FilterButton>
+      <FilterButton>Intakes</FilterButton>
+      <FilterButton>Turbos</FilterButton>
+      <FilterButton>Cooling</FilterButton>
+    </FilterGroup>
+  ),
+};

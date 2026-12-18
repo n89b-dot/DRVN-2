@@ -606,6 +606,33 @@ a.cartbtn:hover {
     font-size: var(--text-small);
     line-height: var(--text-small--line-height);
   }
+  /* FilterGroup `deal` (DESIGN.md, Unfold): as the row appears its pills are
+     dealt out, one after another in reading order. */
+  .filters--deal > :is(.fbtn, .chosen-piece) {
+    animation: deal var(--t-deal) var(--ease-spring) both;
+    animation-delay: calc(50ms + var(--deal-at, 0) * var(--t-deal-step));
+  }
+  .filters--deal > .fbtn:nth-child(2) {
+    --deal-at: 1;
+  }
+  .filters--deal > .fbtn:nth-child(3) {
+    --deal-at: 2;
+  }
+  .filters--deal > .fbtn:nth-child(4) {
+    --deal-at: 3;
+  }
+  .filters--deal > .fbtn:nth-child(5) {
+    --deal-at: 4;
+  }
+  .filters--deal > .fbtn:nth-child(6) {
+    --deal-at: 5;
+  }
+  .filters--deal > .fbtn:nth-child(7) {
+    --deal-at: 6;
+  }
+  .filters--deal > .fbtn:nth-child(n + 8) {
+    --deal-at: 7;
+  }
   /* Category tiles (FilterGroup `tiles`, FilterLink `tile`; PRD M-13): each
      category's shape over its name in a raised rounded square, three
      across, black when chosen. A plain chip in the group ("All parts")
@@ -910,7 +937,7 @@ a.cartbtn:hover {
   }
   .partcard__onphoto .savebtn:active::before,
   .partcard__onphoto .cartbtn:active::before {
-    scale: var(--press-scale);
+    scale: var(--press-scale-icon);
     transition-duration: var(--t-press);
   }
   .partcard__onphoto .savebtn.is-on,
@@ -1103,6 +1130,12 @@ a.cartbtn:hover {
   .likebtn__ico {
     width: 20px;
     height: 20px;
+    transition: scale var(--t-press-back) var(--ease-spring);
+  }
+  /* Give (DESIGN.md): a round icon button gives further than a pill. */
+  .likebtn:active .likebtn__ico {
+    scale: var(--press-scale-icon);
+    transition-duration: var(--t-press);
   }
   .likebtn.is-on .likebtn__ico {
     fill: currentColor;
@@ -1282,9 +1315,22 @@ a.cartbtn:hover {
     display: block;
     min-height: 1lh;
   }
+  /* Appear beside (DESIGN.md): Clear springs in from 70% after what it
+     clears has answered; it goes at once. */
+  .wallhead__clear,
+  .wallbar__clear {
+    transition:
+      scale var(--t-appear) var(--ease-spring) var(--t-fade-out),
+      opacity var(--t-fade) var(--ease-fade) var(--t-fade-out),
+      transform var(--t-press-back) var(--ease-spring),
+      background var(--t-fade-out) var(--ease-fade);
+  }
   .wallhead__clear.is-off,
   .wallbar__clear.is-off {
     visibility: hidden;
+    scale: 0.7;
+    opacity: 0;
+    transition: none;
   }
   /* A tap's new words arrive once, over the old as they fade out, in place
      (round 9): the old copy lies over the new and neither moves. */
@@ -1295,16 +1341,18 @@ a.cartbtn:hover {
     animation: wallhead-leave 200ms var(--ease-fade) both;
   }
   .wallhead__h1.is-arriving {
-    animation: wallhead-arrive 200ms var(--ease-fade) both;
+    animation: wallhead-arrive var(--t-say) var(--ease-settle) both;
   }
   @keyframes wallhead-leave {
     to {
       opacity: 0;
     }
   }
+  /* Say (DESIGN.md): the new words fade up from 8px below. */
   @keyframes wallhead-arrive {
     from {
       opacity: 0;
+      translate: 0 8px;
     }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -1360,6 +1408,20 @@ a.cartbtn:hover {
   @media (min-width: 1200px) {
     .wallhead .wallhead__said {
       font-size: var(--text-statement-xl-fit);
+    }
+  }
+  /* The wall's end: what is everything and the way wider, then the six
+     shapes; beside each other wide, the shapes at the foot. */
+  .wallend__say {
+    display: grid;
+    gap: var(--space-6);
+  }
+  @media (min-width: 901px) {
+    /* Through the wall: the panel's own rules come later in the cascade. */
+    .wall .wallend {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+      gap: var(--space-10);
     }
   }
   /* The bar: whose (once the band has gone), then the kinds and a chosen
@@ -1450,10 +1512,12 @@ a.cartbtn:hover {
     }
   }
   /* A chosen kind's ×: pressing it again clears it. */
+  /* Choose (DESIGN.md): the × grows in after the word. */
   .wallbar__x {
     width: 16px;
     height: 16px;
     opacity: 0.7;
+    animation: grow-in var(--t-grow) var(--ease-settle) both;
   }
   /* The turn at the start of a kind's own row: it follows from the kind. */
   .wallbar__step {
@@ -1462,6 +1526,25 @@ a.cartbtn:hover {
     width: 24px;
     min-height: 40px;
     color: var(--ink-2);
+  }
+  /* Unfold (DESIGN.md): the turn draws itself before the pills are dealt. */
+  .wallbar__step path {
+    stroke-dasharray: 40;
+    animation: trace var(--t-trace) var(--ease-fade) 40ms both;
+  }
+  /* Unfold: a kind's own row opens to its height when a kind is first
+     chosen; choosing another kind keeps it open and deals its pills again.
+     The clip keeps a margin so a pill's ring is never cut. */
+  .wallbar__fold {
+    display: grid;
+    grid-template-rows: 1fr;
+    animation: unfold var(--t-unfold) var(--ease-settle) both;
+  }
+  .wallbar__clip {
+    min-height: 0;
+    overflow: hidden;
+    margin: -4px;
+    padding: 4px;
   }
   /* Whose, made small (a Menu's opener): a grey pill with the choice's
      picture and a chevron, at the start of the bar. */

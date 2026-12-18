@@ -27,6 +27,7 @@ import {
   Button,
   ButtonLink,
   CategoryShape,
+  CategoryShapeRow,
   ColumnWall,
   FilterButton,
   FilterGroup,
@@ -381,21 +382,27 @@ export function WallBar({ cars }: { cars: VehicleSummary[] }) {
             })}
           </FilterGroup>
           {category && (
-            <FilterGroup ariaLabel={`Which ${category.label} part`} sub scroll>
-              <span className="wallbar__step" aria-hidden="true">
-                <Icon name="turn" className="h-5 w-5" />
-              </span>
-              <FilterButton pressed={!state.sub} onClick={() => go({ ...state, sub: null })}>
-                All {KIND_SHORT[category.slug] ?? category.label}
-              </FilterButton>
-              {category.subcategories.map((s) => (
-                <FilterButton key={s.slug} pressed={state.sub === s.slug} onClick={() => go({ ...state, sub: s.slug })}>
-                  {/* One word on a phone, as the kinds are ("Turbos"). */}
-                  <span className="wallbar__short">{s.short ?? s.label}</span>
-                  <span className="wallbar__full">{s.label}</span>
-                </FilterButton>
-              ))}
-            </FilterGroup>
+            // Unfold (DESIGN.md): the row opens when a kind is first chosen,
+            // and its pills are dealt out again for each kind.
+            <div className="wallbar__fold">
+              <div className="wallbar__clip">
+                <FilterGroup key={category.slug} ariaLabel={`Which ${category.label} part`} sub scroll deal>
+                  <span className="wallbar__step" aria-hidden="true">
+                    <Icon name="turn" className="h-5 w-5" />
+                  </span>
+                  <FilterButton pressed={!state.sub} onClick={() => go({ ...state, sub: null })}>
+                    All {KIND_SHORT[category.slug] ?? category.label}
+                  </FilterButton>
+                  {category.subcategories.map((s) => (
+                    <FilterButton key={s.slug} pressed={state.sub === s.slug} onClick={() => go({ ...state, sub: s.slug })}>
+                      {/* One word on a phone, as the kinds are ("Turbos"). */}
+                      <span className="wallbar__short">{s.short ?? s.label}</span>
+                      <span className="wallbar__full">{s.label}</span>
+                    </FilterButton>
+                  ))}
+                </FilterGroup>
+              </div>
+            </div>
           )}
         </div>
         {/* On a phone Clear stands here, at the end of the kinds it clears,
@@ -888,17 +895,21 @@ export function WallParts({
         </Alert>
       )}
       {!cursor && !incomplete && cards.length > 0 && (
-        <Panel>
-          <Statement as="h2">
-            {end.said.map((piece, index) =>
-              piece.strong ? (
-                <strong key={index}>{piece.text}</strong>
-              ) : (
-                <span key={index}>{piece.text}</span>
-              ),
-            )}
-          </Statement>
-          {wider}
+        <Panel className="wallend">
+          <div className="wallend__say">
+            <Statement as="h2">
+              {end.said.map((piece, index) =>
+                piece.strong ? (
+                  <strong key={index}>{piece.text}</strong>
+                ) : (
+                  <span key={index}>{piece.text}</span>
+                ),
+              )}
+            </Statement>
+            {wider}
+          </div>
+          {/* Close (DESIGN.md): the catalogue's six shapes, the chosen kind in ink. */}
+          <CategoryShapeRow chosen={drawn.cat} reveal />
         </Panel>
       )}
       {/* Nothing to show: the sentence above already says so; only the ways to widen. */}

@@ -49,6 +49,7 @@ export function FilterGroup({
   hug = false,
   sticky = false,
   tiles = false,
+  deal = false,
   lead,
   question,
   as = "div",
@@ -80,6 +81,10 @@ export function FilterGroup({
   tiles?: boolean;
   /** A control of the page's own at the row's start, kept in view when the row scrolls sideways. */
   lead?: ReactNode;
+  /** As the row appears, its pills are dealt out one after another
+   *  (DESIGN.md, Movement: Unfold). Give the group a `key` that changes
+   *  with what it lists to deal them again. */
+  deal?: boolean;
   className?: string;
   children: ReactNode;
 }) {
@@ -96,6 +101,7 @@ export function FilterGroup({
         segmented && hug && "filters--hug",
         sticky && "filters--sticky",
         tiles && "filters--tiles",
+        deal && "filters--deal",
         className
       )}
       role={as === "nav" ? undefined : "group"}

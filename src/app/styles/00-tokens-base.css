@@ -251,6 +251,18 @@
   --t-draw: 650ms;
   /* The theme turning over: the red line's one crossing. */
   --t-turn: 620ms;
+  /* DESIGN.md, Movement, "The patterns, with their times". */
+  --press-scale-icon: 0.88; /* Give: a round icon button gives further */
+  --t-grow: 320ms; /* Choose: the × grows in after the word */
+  --t-choose: 420ms; /* Choose: a category's shape turns its own way */
+  --t-unfold: 420ms; /* Unfold: a chosen pill's own row opens */
+  --t-deal: 480ms; /* Unfold: its pills are dealt out */
+  --t-deal-step: 28ms; /* ... one after another */
+  --t-trace: 300ms; /* Unfold: the turn arrow draws itself */
+  --t-appear: 420ms; /* Appear beside: Clear springs in */
+  --t-say: 360ms; /* Say: a statement's new words fade up */
+  --t-close: 720ms; /* Close: an ending's marks turn into place */
+  --t-close-step: 50ms; /* ... one after another */
 
   /* Content is at most 1240px wide (DESIGN.md, "Layout"). */
   --maxw: 1240px;

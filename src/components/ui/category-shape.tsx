@@ -53,7 +53,7 @@ export function CategoryShape({
   return (
     <svg
       viewBox="0 0 24 24"
-      className={cx("catshape", className)}
+      className={cx("catshape", `catshape--${category}`, className)}
       {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}
       focusable="false"
     >

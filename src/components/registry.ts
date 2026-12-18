@@ -411,9 +411,24 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     status: "active",
     description:
       "The solid shape of one of the six categories: a cross, an eight-sided nut, a square, a flat-topped round, five bars, a disc. The only solid icons in DRVN.",
-    use: "Beside a category's name, keyed by its catalogue slug (\"engine\"). It takes the colour of the words beside it, so a chosen category's shape is black.",
+    use: "Beside a category's name, keyed by its catalogue slug (\"engine\"). It takes the colour of the words beside it, so a chosen category's shape is black. In a pill that is chosen (`aria-pressed` or `.is-on`) it answers in its own way (DESIGN.md, Movement: Choose): the cross turns a quarter, the nut an eighth, the round flips, the bars press, the disc rolls, the square springs.",
     avoid: "Any other icon (every other icon is a line), or a shape with no name beside it where the name fits.",
     a11y: "Hidden from screen readers beside its name; give `label` only where it stands alone.",
+  },
+  {
+    name: "CategoryShapeRow",
+    importPath: UI,
+    file: "src/components/ui/category-shape-row.tsx",
+    layer: "primitive",
+    category: "commerce",
+    status: "active",
+    description:
+      "The six category shapes together as one mark: one row on a phone, two rows of three wide. With `chosen`, the other five step back. With `reveal`, they rise and turn into place one after another the first time the row is seen (DESIGN.md, Movement: Close); with less movement they are simply there.",
+    use: "An ending that speaks for the whole catalogue: Home's end panel. Built from CategoryShape.",
+    avoid: "A way to choose a category (that is a FilterButton or a FilterLink tile, with the name), or more than one on a page.",
+    variants: ["chosen", "reveal"],
+    a11y: "Decoration: hidden from screen readers.",
+    cssRecipe: ".shaperow",
   },
   {
     name: "PageFade",
@@ -1265,9 +1280,9 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     layer: "primitive",
     category: "navigation",
     status: "active",
-    description: "Labelled filter cluster: grey pills, the chosen one black, and when one is chosen the black piece slides to the new choice (ChosenPiece). `stack` is the first of two tiers and `sub` the second; `scroll` rows scroll sideways on phones and drop the leading label below 640px; `fit` is for a short, fixed set of segments that must all be visible on a phone — equal columns, icon over word, never a sideways scroll. `tiles` lays FilterLink tiles three across, with a plain chip (\"All parts\") across the whole row above them; `sticky` stays under the top bar while the page scrolls, on its own background to the page gutter, with no line under it; `lead` is room at its start for one control of the page's own (Home's \"whose parts\" button), kept in view when the row scrolls sideways; `question` opens a row that asks (\"Shopping for a vehicle?\") at body size, where `label` names. `as=\"nav\"` when the chips move between sections. `segmented` is one grey pill split into two or three equal halves, the width of its column; with `hug` it is only as wide as its words, on the left (Saved · Following).",
+    description: "Labelled filter cluster: grey pills, the chosen one black, and when one is chosen the black piece slides to the new choice (ChosenPiece). `stack` is the first of two tiers and `sub` the second; `scroll` rows scroll sideways on phones and drop the leading label below 640px; `fit` is for a short, fixed set of segments that must all be visible on a phone — equal columns, icon over word, never a sideways scroll. `tiles` lays FilterLink tiles three across, with a plain chip (\"All parts\") across the whole row above them; `sticky` stays under the top bar while the page scrolls, on its own background to the page gutter, with no line under it; `lead` is room at its start for one control of the page's own (Home's \"whose parts\" button), kept in view when the row scrolls sideways; `question` opens a row that asks (\"Shopping for a vehicle?\") at body size, where `label` names. `as=\"nav\"` when the chips move between sections. `segmented` is one grey pill split into two or three equal halves, the width of its column; with `hug` it is only as wide as its words, on the left (Saved · Following). `deal`: as the row appears its pills are dealt out one after another (DESIGN.md, Movement: Unfold); key the group by what it lists to deal them again.",
     use: "Filter bars.",
-    variants: ["stack", "sub", "scroll", "fit", "segmented", "hug", "tiles", "sticky", "lead", "question", "as nav"],
+    variants: ["stack", "sub", "scroll", "fit", "segmented", "hug", "tiles", "sticky", "lead", "question", "deal", "as nav"],
     cssRecipe: ".filters",
   },
   {

@@ -216,19 +216,19 @@ DRVN should feel good to use, so things move when you touch them. Movement answe
 
 ### The patterns, with their times
 
-Each movement above is one of these, so the same thing moves the same way on every page. They come from Tuner's Home drawing. The last column says what the app has today, not what is planned. `spring` and `settle` are the shared curves (`--ease-spring`, `--ease-settle`), `fade` is `--ease-fade`.
+Each movement above is one of these, so the same thing moves the same way on every page. They come from Tuner's Home drawing. The last column says what the app has today, not what is planned. The times are named values (`--t-say`, `--t-deal` and the rest, in the tokens), so a page that uses a pattern takes its time from there. `spring` and `settle` are the shared curves (`--ease-spring`, `--ease-settle`), `fade` is `--ease-fade`.
 
 | Pattern | What moves | Time | In the app |
 |---|---|---|---|
-| **Give** | A pressed control shrinks: a pill to 96%, a round icon button to 88%, a photo to 97.5% | 80ms down, back on spring | Pills and Home's photos yes; round icon buttons not yet |
-| **Choose** | The black piece slides to the chosen pill. A category's shape answers its own way: <ul><li>the cross turns a quarter;</li><li>the nut turns 135°;</li><li>the square springs from half its size;</li><li>the flat-topped round flips;</li><li>the bars grow from 30% of their height;</li><li>the disc slides in and grows.</li></ul>A × grows in after the word | piece 520ms spring; shape 420ms spring; × 320ms settle | The piece yes; shape and × not yet |
-| **Unfold** | A chosen pill's own row opens below it. Its pills are dealt out from the chosen one: from its place, 12px up and at 86%, one after another. A turn arrow draws itself before them | row 420ms settle; pills 480ms spring, 28ms apart from 50ms; arrow 300ms | Not yet |
-| **Appear beside** | A small control that comes with a choice (Clear) springs in from 70%, after what it belongs to | 420ms spring, 140ms after | Not yet |
-| **Say** | A statement's words change once, when the answer is in: the new words fade up from 8px below as the old fade | 360ms settle | A 200ms cross-fade, without the rise |
+| **Give** | A pressed control shrinks: a pill to 96%, a round icon button to 88%, a photo to 97.5% | 80ms down, back on spring | Pills, Home's photos and Home's round marks |
+| **Choose** | The black piece slides to the chosen pill. A category's shape answers its own way: <ul><li>the cross turns a quarter;</li><li>the nut turns 135°;</li><li>the square springs from half its size;</li><li>the flat-topped round flips;</li><li>the bars grow from 30% of their height;</li><li>the disc slides in and grows.</li></ul>A × grows in after the word | piece 520ms spring; shape 420ms spring; × 320ms settle | Yes: any chosen pill with a shape turns it (CategoryShape); the × on Home |
+| **Unfold** | A chosen pill's own row opens below it. Its pills are dealt out from the chosen one: from its place, 12px up and at 86%, one after another. A turn arrow draws itself before them | row 420ms settle; pills 480ms spring, 28ms apart from 50ms; arrow 300ms | The row, the arrow and the deal on Home (FilterGroup `deal`). The pills come from just above, not yet from the chosen pill's place |
+| **Appear beside** | A small control that comes with a choice (Clear) springs in from 70%, after what it belongs to | 420ms spring, 140ms after | Yes, Home |
+| **Say** | A statement's words change once, when the answer is in: the new words fade up from 8px below as the old fade | 360ms settle | On Home; the rise can still be cut short when the old words finish leaving |
 | **Swing** | The needle swings to the chosen word | chosen 520ms spring; on arrival 640ms settle | Yes |
 | **Narrow** | <ul><li>Parts that go shrink to 94% and fade.</li><li>Parts that stay glide to their places, in a wave down the screen.</li><li>New parts rise from 26px, one after another.</li><li>The list's height eases to its new size.</li></ul> | leave 180ms; glide 460 to 560ms settle, waved over 70ms; rise from 90ms, 30ms apart | Once the server answers, parts that stay glide (580ms) and new ones rise 24px, 40ms apart. Leaving, the wave and the height are not yet built |
 | **Arrive** | When a page opens, its rows come in, in reading order: a band's words from 18px to the right, a row of pills from 10px below | 520 to 560ms settle; 34 to 50ms apart | Yes, on Home |
-| **Close** | An ending's marks (Home's six category shapes) rise 16px and turn from -24° into place as it comes into view | 720ms spring, 50ms apart (970ms for all six) | Not yet |
+| **Close** | An ending's marks (Home's six category shapes) rise 16px and turn from -24° into place as it comes into view | 720ms spring, 50ms apart (970ms for all six) | Yes: CategoryShapeRow `reveal`, on Home's end |
 
 - The first answer comes at once. Nothing a person waits on takes longer than about 700ms. An ending's marks may run longer, because nothing waits on them.
 - Things that arrive together come one after another, 28 to 50ms apart, in reading order.
