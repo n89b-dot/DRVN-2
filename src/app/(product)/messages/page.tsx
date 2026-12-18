@@ -1,11 +1,10 @@
 import { redirect } from "next/navigation";
 
 import { EmptyState, PageFrame, SplitView } from "@/components/ui";
-import { resolveThreadTarget } from "@/features/commerce/conversations";
 import { readUnreadMessages } from "@/lib/shell-counts";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 
-import { loadConversationPane } from "./conversation-pane";
+import { loadConversationPane, peekTarget } from "./conversation-pane";
 import { MessagesHead } from "./messages-head";
 import { InboxPane, parseInboxParams, readInbox } from "./inbox-pane";
 
@@ -30,8 +29,9 @@ export default async function MessagesPage({
 
   const [unread, inbox] = await Promise.all([readUnreadMessages(supabase, user.id), readInbox(supabase, user.id, params)]);
   const newest = inbox.failed ? undefined : inbox.rows[0];
-  const target = newest ? await resolveThreadTarget(supabase, user.id, newest.id) : null;
-  const peek = newest && target ? await loadConversationPane({ supabase, me: user.id, target, routeId: newest.id, open: false }) : null;
+  const peek = newest
+    ? await loadConversationPane({ supabase, me: user.id, target: peekTarget(newest), routeId: newest.id, open: false })
+    : null;
 
   return (
     <PageFrame className="pb-6">
