@@ -317,7 +317,7 @@ function joined(pieces: SaidPiece[]): SaidPiece[] {
   const out: SaidPiece[] = [];
   for (const piece of pieces) {
     const last = out[out.length - 1];
-    if (last && !piece.line && Boolean(last.strong) === Boolean(piece.strong)) out[out.length - 1] = { ...last, text: last.text + piece.text };
+    if (last && Boolean(last.strong) === Boolean(piece.strong)) out[out.length - 1] = { ...last, text: last.text + piece.text };
     else out.push(piece);
   }
   return out;
