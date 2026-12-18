@@ -62,10 +62,10 @@ const PINNED_SLACK_PX = 160;
 const noSubscription = () => () => {};
 
 /**
- * Where the history scrolls: on a wide screen the thread is its own column
- * (the person and the deal stay above it, the composer below), on a phone
- * the page itself. Read from the stylesheet, so crossing the width moves
- * with it.
+ * Where the history scrolls: on a wide, tall window the thread is its own
+ * column (the person and the deal stay above it, the composer below); on a
+ * phone or a window under 860px tall, the page itself. Read from the
+ * stylesheet, so crossing either size moves with it.
  */
 function threadScroller(thread: HTMLElement | null): HTMLElement | null {
   if (!thread) return null;
@@ -96,8 +96,7 @@ function scrollToLatest(thread: HTMLElement | null, end: HTMLElement | null) {
   const own = threadScroller(thread);
   if (own) {
     own.scrollTop = own.scrollHeight;
-    // A window too short for the column under the page's head (its least
-    // height is 480): the page moves just enough to show the latest.
+    // The page moves just enough to show the latest, if it must.
     end.scrollIntoView({ block: "nearest", behavior: "instant" });
   } else end.scrollIntoView({ block: "end", behavior: "instant" });
 }

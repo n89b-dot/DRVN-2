@@ -101,17 +101,22 @@ test.describe("reading a conversation", () => {
 
   test("a new message doesn't pull a reader out of history, and follows a reader at the latest", async ({ page }) => {
     test.setTimeout(120_000);
-    await page.setViewportSize({ width: 1280, height: 700 });
+    // A tall window: beside the list the history is its own column.
+    await page.setViewportSize({ width: 1280, height: 900 });
     const fixture = await seedConversation(40, new Date(Date.now() - 3 * 60 * 60_000));
     try {
       await signIn(page, fixture.buyerEmail, fixture.password);
       await page.goto(`/messages/${fixture.offerId}`);
+      await expect(thread(page)).toHaveCSS("overflow-y", "auto");
       // It opens at the latest: the history column is scrolled to its end.
-      // The latest here is the offer, made after the 40 messages, so in a
-      // 700px window the 40th can sit just above the column's top.
+      // The latest here is the offer, made after the 40 messages, so the
+      // 40th can sit just above the column's top.
       await expect(thread(page).getByText("Earlier message 40")).toBeAttached();
       const fromEnd = () => thread(page).evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight);
       await expect.poll(fromEnd).toBeLessThan(2);
+      // The column ends inside the window: the composer at its foot is in
+      // view, never pushed below it (the column measures where it starts).
+      await expect(page.getByTestId("chat-composer")).toBeInViewport({ ratio: 1 });
 
       // Scrolled up, reading. Beside the list the history is its own column,
       // under the person and the deal; the page itself barely scrolls.
@@ -145,6 +150,49 @@ test.describe("reading a conversation", () => {
       if (second.error) throw second.error;
       await expect(thread(page).getByText("Arrived while you were at the bottom")).toBeInViewport({ timeout: 35_000 });
       await expect(page.getByRole("button", { name: /new message/ })).toHaveCount(0);
+    } finally {
+      for (const id of fixture.users.reverse()) await cleanupFixtureUser(id);
+    }
+  });
+
+  test("under 860px tall the conversation grows with the page, opens at the latest, and keeps a reader in history", async ({ page }) => {
+    test.setTimeout(120_000);
+    // A short window keeps the drawing's conversation: no column of its own,
+    // the page scrolls and the composer is pinned to the window's foot.
+    await page.setViewportSize({ width: 1280, height: 700 });
+    const fixture = await seedConversation(40, new Date(Date.now() - 3 * 60 * 60_000));
+    const send = (body: string) =>
+      fixture.admin.from("messages").insert({
+        offer_id: fixture.offerId,
+        listing_id: fixture.listingId,
+        sender_id: fixture.seller,
+        recipient_id: fixture.buyer,
+        body,
+      });
+    try {
+      // The newest item is a message, sent after the offer.
+      const newest = await send("The newest, sent before the visit");
+      if (newest.error) throw newest.error;
+      await signIn(page, fixture.buyerEmail, fixture.password);
+      await page.goto(`/messages/${fixture.offerId}`);
+      await expect(thread(page)).not.toHaveCSS("overflow-y", "auto");
+      // Opens at the latest: the newest message is in the window, not below
+      // it, and the composer is in view under it.
+      await expect(thread(page).getByText("The newest, sent before the visit")).toBeInViewport();
+      await expect(page.getByTestId("chat-composer")).toBeInViewport();
+
+      // Scrolled up, reading: a new message leaves the reader where they are.
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+      const arrived = await send("Arrived while you were reading up the page");
+      if (arrived.error) throw arrived.error;
+      const jump = page.getByRole("button", { name: /1 new message/ });
+      // Live delivery, or the 20-second fallback refresh.
+      await expect(jump).toBeInViewport({ timeout: 35_000 });
+      expect(await page.evaluate(() => window.scrollY)).toBeLessThan(50);
+
+      await jump.click();
+      await expect(thread(page).getByText("Arrived while you were reading up the page")).toBeInViewport();
     } finally {
       for (const id of fixture.users.reverse()) await cleanupFixtureUser(id);
     }
