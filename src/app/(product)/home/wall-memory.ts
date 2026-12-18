@@ -74,11 +74,18 @@ export function ensureEntryKey(again?: string | null): string | null {
  * The key for the wall on screen now. With `name`, the entry is given a
  * name if it has none: only after the page has drawn (in an effect), when
  * the history entry is the wall's own; while it is still drawing, a forward
- * visit is still on the entry it came from.
+ * visit is still on the entry it came from. The wall's identity is in it
+ * too: a car removed or matched afresh since makes it another wall, and
+ * nothing kept for the old one is shown on it.
  */
-export function wallMemoryKey(viewer: string, href: string, name = false): string | null {
+export function wallMemoryKey(viewer: string, identity: string, href: string, name = false): string | null {
   const entry = name ? ensureEntryKey() : existingEntryKey();
-  return entry ? `${viewer}|${entry}|${href}` : null;
+  return entry ? `${viewer}|${entry}|${identity}|${href}` : null;
+}
+
+/** The wall kept under this key is not to be shown again. */
+export function forgetWall(key: string | null): void {
+  if (key) kept.delete(key);
 }
 
 /** The entry this key names, named again if a refresh took its name away

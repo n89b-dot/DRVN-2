@@ -303,13 +303,21 @@ describe("Home: the sentence says what is showing (H-17)", () => {
 describe("Home: the end of the wall (H-20)", () => {
   it("one car: that is everything in what is chosen for it, then every car, then everything for it", () => {
     const end = wallEnd(state({ whose: "car:m3", cat: "engine", sub: "turbo" }), { what: "Turbos & Superchargers", car: "2003 BMW M3" });
-    expect(said(end.said)).toBe("[That is everything] in Turbos & Superchargers listed for your 2003 BMW M3.");
+    expect(said(end.said)).toBe("[That is everything] in Turbos & Superchargers shown for your 2003 BMW M3.");
     expect(end.wider.map((w) => w.label)).toEqual(["See Turbos & Superchargers for every car", "Everything for this car"]);
     expect(end.wider[0].state).toEqual({ whose: "all", cat: "engine", sub: "turbo" });
     expect(end.wider[1].state).toEqual({ whose: "car:m3", cat: null, sub: null });
     const whole = wallEnd(state({ whose: "car:m3" }), { what: null, car: "2003 BMW M3" });
-    expect(said(whole.said)).toBe("[That is everything] listed for your 2003 BMW M3.");
+    expect(said(whole.said)).toBe("[That is everything] shown for your 2003 BMW M3.");
     expect(whole.wider.map((w) => w.label)).toEqual(["See all parts"]);
+  });
+
+  it("a car's end claims no fit: its wall holds parts off the same model too, which may not fit (night review, finding 8)", () => {
+    for (const what of [null, "Turbos & Superchargers"]) {
+      const words = said(wallEnd(state({ whose: "car:m3", cat: what ? "engine" : null }), { what, car: "2003 BMW M3" }).said);
+      expect(words).not.toMatch(/listed for|fits?\b/i);
+      expect(words).toMatch(/shown for your 2003 BMW M3\.$/);
+    }
   });
 
   it("sellers you follow: everything from them, then from everyone", () => {

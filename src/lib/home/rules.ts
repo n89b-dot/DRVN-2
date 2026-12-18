@@ -365,14 +365,20 @@ export function kindWord(slug: string, label: string): string {
   return KIND_SHORT[slug] ?? label;
 }
 
+/** A wall's identity (`wallIdentity` in ./reads): 64 lowercase hex characters. */
+export const WALL_IDENTITY = /^[0-9a-f]{64}$/;
+
 /** A way on from the wall's end: the state it opens on Home, or a page. */
 export type Wider = { label: string } & ({ state: WallState; href?: never } | { href: string; state?: never });
 
 /**
  * H-20: the wall's end says that is everything for what is chosen, in the
  * words of what is chosen, and offers the way wider, never claiming there
- * is more: "[That is everything] in Exhaust & Downpipes listed for your
- * 2003 BMW M3." The first way is the next thing to press (black); the rest
+ * is more: "[That is everything] in Exhaust & Downpipes shown for your
+ * 2003 BMW M3." Shown for, not listed for: a car's wall holds parts whose
+ * sellers state they fit and parts off the same model, which may not, so
+ * the end claims no more fit than its cards do (night review, finding 8).
+ * The first way is the next thing to press (black); the rest
  * are outlined. With nothing narrowed by whose, the way wider is the
  * Marketplace, where a part can be searched for and filtered.
  */
@@ -383,7 +389,7 @@ export function wallEnd(
   const inWhat: SaidPiece[] = what ? [{ text: ` in ${what}` }] : [];
   if (state.whose !== "all") {
     const forCar = state.whose.startsWith("car:");
-    const whom = forCar && car ? ` listed for your ${car}.` : " from the sellers you follow.";
+    const whom = forCar && car ? ` shown for your ${car}.` : " from the sellers you follow.";
     const wider: Wider[] = [
       { state: { ...state, whose: "all" }, label: what ? `See ${what} ${forCar ? "for every car" : "from everyone"}` : "See all parts" },
     ];
