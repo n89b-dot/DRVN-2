@@ -38,29 +38,20 @@ export function ListingCartButton({ listingId, title }: { listingId: string; tit
     });
   }
 
-  // Said aloud from a region that is there before it is filled: one put in
-  // already filled may not be heard.
-  const said = (
-    <span className="sr-only" role="status">
-      {state?.ok ? "Added to cart" : ""}
-    </span>
-  );
   if (state?.ok) {
     return (
-      <>
-        {/* First in both, so it stays the same region as the button turns. */}
-        {said}
-        <a href="/cart" className="cartbtn" aria-label={`In cart — view cart (${title})`} data-tip="In cart">
-          {/* Tick (DESIGN.md, Movement): added, said on the button pressed. */}
-          <Icon name="check" className="tick cartbtn__ico" />
-        </a>
-      </>
+      <a href="/cart" className="cartbtn" aria-label={`In cart — view cart (${title})`} data-tip="In cart">
+        {/* Tick (DESIGN.md, Movement): added, said on the button pressed. */}
+        <Icon name="check" className="tick cartbtn__ico" />
+        <span className="sr-only" role="status">
+          Added to cart
+        </span>
+      </a>
     );
   }
   const failed = !pending && state?.error ? state.error : null;
   return (
     <>
-      {said}
       <Pressable
         type="button"
         disabled={pending}
