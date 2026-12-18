@@ -39,6 +39,19 @@ export const LongLabel: Example = {
   ),
 };
 
+export const Large: Example = {
+  name: "Large, a page's one main action (56px), beside the standard size",
+  render: () => (
+    <div className="flex flex-wrap items-center gap-3">
+      <Button size="l" variant="live">
+        Buy now
+      </Button>
+      <Button size="l">Add to cart</Button>
+      <Button>Make an offer</Button>
+    </div>
+  ),
+};
+
 export const Small: Example = {
   name: "Small, beside larger words",
   render: () => (

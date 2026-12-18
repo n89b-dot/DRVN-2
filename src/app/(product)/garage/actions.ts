@@ -687,8 +687,9 @@ export async function updateProfile(_prev: ActionState, formData: FormData): Pro
   if (!displayName) return { error: "Display name is required." };
   if (displayName.length > 80) return { error: "Keep the display name under 80 characters." };
 
-  const bio = String(formData.get("bio") ?? "").trim();
-  if (bio.length > 1000) return { error: "Keep the bio under 1000 characters." };
+  // No form asks for a bio (Neil, 18 Dec 2026: "Remove the field"), so a
+  // save never writes one: a bio written earlier is kept as it is, in the
+  // account's export and deleted with the account.
 
   const links = ["website", "instagram", "youtube"]
     .map((label) => ({ label, url: String(formData.get(`link_${label}`) ?? "").trim() }))
@@ -750,7 +751,6 @@ export async function updateProfile(_prev: ActionState, formData: FormData): Pro
     .update({
       display_name: displayName,
       headline: String(formData.get("headline") ?? "").trim() || null,
-      bio: bio || null,
       location: String(formData.get("location") ?? "").trim() || null,
       links,
       ...(place ?? {}),
@@ -775,7 +775,7 @@ export async function updateProfile(_prev: ActionState, formData: FormData): Pro
   }
 
   // Identity fields (display name, headline) are the account-search
-  // projection — resync. Location/bio changes are indexed nowhere (§22).
+  // projection — resync. Location changes are indexed nowhere (§22).
   revalidatePath("/profile");
   revalidatePath("/settings");
 

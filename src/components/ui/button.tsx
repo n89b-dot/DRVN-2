@@ -24,14 +24,16 @@ import { cx } from "@/lib/format";
  * - `quiet-destructive` — the same, for a row-level action that ends or
  *   removes something (delete a draft, withdraw).
  *
- * Sizes: `m` (default) is the 44px control. `s` is a 32px pill in the small
+ * Sizes: `m` (default) is the 44px control. `l` is the 56px pill for a
+ * page's one main action (Buy now, an offer's Accept), its words a step up.
+ * `s` is a 32px pill in the small
  * type, for an action that sits beside larger words and must not outweigh
  * them (Clear beside Home's sentence). Its reach is still 40px tall: an
  * invisible edge round it takes the tap (DESIGN.md, touch minimum). Only the
  * pill variants have it: the quiet ones are a different recipe that is not
  * positioned (`!static`), so an invisible edge would spread over its
- * neighbours. The types refuse `quiet` with `s`, and the class resolver
- * leaves it off.
+ * neighbours. The types refuse `quiet` with `s` or `l`, and the class
+ * resolver leaves them off.
  */
 export type ButtonVariant = "default" | "live" | "ghost" | "destructive" | "quiet" | "quiet-destructive";
 
@@ -46,24 +48,25 @@ const VARIANT_CLASS: Record<ButtonVariant, string> = {
   "quiet-destructive": "relbtn relbtn--danger !static",
 };
 
-export type ButtonSize = "m" | "s";
+export type ButtonSize = "m" | "s" | "l";
 
-/** The variants that have the small size: the pills (`.btn`). */
+/** The variants that have the small and large sizes: the pills (`.btn`). */
 export type SmallButtonVariant = Exclude<ButtonVariant, "quiet" | "quiet-destructive">;
 
 /** Pure class resolver — exported so the contract is unit-testable. A quiet
- *  variant never takes the small recipe, whatever it is asked for. */
+ *  variant never takes the small or large recipe, whatever it is asked for. */
 export function buttonClass(variant: ButtonVariant = "default", className?: string, size: ButtonSize = "m") {
-  const small = size === "s" && variant !== "quiet" && variant !== "quiet-destructive";
-  return cx(VARIANT_CLASS[variant], small && "btn--s", className);
+  const pill = variant !== "quiet" && variant !== "quiet-destructive";
+  return cx(VARIANT_CLASS[variant], pill && size === "s" && "btn--s", pill && size === "l" && "btn--l", className);
 }
 
 /** A variant, and the size only where the variant has it. */
 type ButtonAppearance =
   /** `m` (default), the 44px control. */
   | { variant?: ButtonVariant; size?: "m" }
-  /** `s`, the 32px pill with a 40px reach: pills only. */
-  | { variant?: SmallButtonVariant; size: "s" };
+  /** `s`, the 32px pill with a 40px reach; `l`, the 56px pill for a page's
+   *  one main action: pills only. */
+  | { variant?: SmallButtonVariant; size: "s" | "l" };
 
 type ButtonOwnProps = ButtonAppearance & {
   /** Defined loading state: disables the control, sets aria-busy, and swaps
