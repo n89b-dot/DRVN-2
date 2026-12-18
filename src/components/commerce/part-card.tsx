@@ -39,7 +39,8 @@ function stateWord(flag: string | null | undefined): string | null {
  * Home: the photo, with Save on its corner; the price with Like; the title;
  * why it is there (the fit line, or "You follow {name}").
  * A part that has gone (sold, held for a buyer, or taken off sale) stays where
- * it is and says so in its price row, with no Like, Save or cart. So does a
+ * it is and says so in its price row, with no Like, Save or cart — only the
+ * removal of a save the member already has (review finding 21). So does a
  * part whose state couldn't be checked (`unchecked`), with no price either,
  * until it is: what it costs, or whether it is for sale, isn't known.
  *
@@ -61,6 +62,7 @@ export function PartCard({
   inert = false,
   share = false,
   unchecked = false,
+  holdLine = false,
   carNamed = false,
   onMark,
 }: {
@@ -83,6 +85,9 @@ export function PartCard({
   /** Its state couldn't be checked (round 9, 13): no price, Like, Save or
    *  cart until it is. */
   unchecked?: boolean;
+  /** Its line is being read again (Home, after a Back): its room is kept,
+   *  nothing in it seen or read out, until the fresh card comes. */
+  holdLine?: boolean;
   /** The page names the one car every part on it is shown for (Home
    *  narrowed to a car): a stated fit says "Fits · Off a …", not the car. */
   carNamed?: boolean;
@@ -95,10 +100,17 @@ export function PartCard({
   const price = unchecked ? null : formatPrice(part.price_cents);
   // Your own part says nothing about fit: your garage matching the part you
   // are selling tells you nothing (the part page holds the same rule).
-  const fit = own ? null : fitLine(part.fit, { carNamed });
-  // On Home, a part with nothing to say about fit says what it came off, if anything.
+  // What the line says: about fit, else (on Home) why it is shown or what it
+  // came off. Your own part says nothing about fit.
+  const said = own ? null : fitLine(part.fit, { carNamed });
   const offCar = form === "home" && part.source_car_name ? `Off a ${part.source_car_name}` : null;
-  const why = fit ? null : form === "home" ? (part.shown_because ?? offCar) : null;
+  const saidWhy = said ? null : form === "home" ? (part.shown_because ?? offCar) : null;
+  // A part not checked, or not yet read again, says none of it: what it said
+  // may no longer be true (night review, finding 7). Being read again, the
+  // line keeps its room, unseen, so the wall below it does not move.
+  const quiet = unchecked || holdLine;
+  const fit = quiet ? null : said;
+  const why = quiet ? null : saidWhy;
   const beside = gone ?? conditionLabel(part.condition);
   // A part that has sold or is held for a buyer has no shipping to offer.
   const delivery = gone ? null : cardDeliveryLabel(part);
@@ -106,12 +118,26 @@ export function PartCard({
   // A part that has gone stays in place, says so, and can't be liked or
   // saved: there is nothing left to want (round 9, 3).
   const acts = !own && !inert && !gone;
+  // Review finding 21: but a save the member already has can still be
+  // removed — clearing Saved doesn't depend on the part being for sale.
+  // Never for a part whose state couldn't be checked, or signed out.
+  const removeOnly = !own && !inert && !unchecked && isLoggedIn && Boolean(gone) && Boolean(part.viewer_saved);
 
   // Signed out, Save and Like ask to sign in and come back to the part's own
   // page, which finishes the save or the like (`?action=`). The wall cannot:
-  // nothing there knows which part it was.
-  const save = acts && (
-    <SaveButton variant="icon" targetType="listing" targetId={part.id} itemLabel={part.title} path={href} initialSaved={Boolean(part.viewer_saved)} isLoggedIn={isLoggedIn} onSaved={onMark && ((value) => onMark(part.id, "saved", value))} />
+  // nothing there knows which part it was. On Saved, a change redraws Saved.
+  const save = (acts || removeOnly) && (
+    <SaveButton
+      variant="icon"
+      targetType="listing"
+      targetId={part.id}
+      itemLabel={part.title}
+      path={path === "/saved" ? "/saved" : href}
+      initialSaved={Boolean(part.viewer_saved)}
+      isLoggedIn={isLoggedIn}
+      removeOnly={removeOnly}
+      onSaved={onMark && ((value) => onMark(part.id, "saved", value))}
+    />
   );
   const like = acts && (
     <LikeButton targetId={part.id} path={href} initialLiked={Boolean(part.viewer_liked)} isLoggedIn={isLoggedIn} itemLabel={part.title} onLiked={onMark && ((value) => onMark(part.id, "liked", value))} />
@@ -177,7 +203,11 @@ export function PartCard({
             {delivery ? <p className="partcard__meta">{delivery}</p> : null}
           </>
         ) : null}
-        <FitLine fit={fit ?? (why ? { text: why } : null)} more={carNamed && fit ? offCar : null} />
+        {holdLine ? (
+          <FitLine fit={said ?? (saidWhy ? { text: saidWhy } : null)} more={carNamed && said ? offCar : null} held />
+        ) : (
+          <FitLine fit={fit ?? (why ? { text: why } : null)} more={carNamed && fit ? offCar : null} />
+        )}
         {form === "marketplace" && (part.seller || like) ? (
           <div className="partcard__foot">
             {/* With no seller (a member's own profile), the heart leads the

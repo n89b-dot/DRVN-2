@@ -9,7 +9,7 @@ import { navigation, Navigating, resetNavigation } from "./navigation.test-helpe
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-vi.mock("./actions", () => ({ loadMoreWall: vi.fn(), wallMarks: vi.fn() }));
+vi.mock("./actions", () => ({ loadMoreWall: vi.fn(), keptCards: vi.fn() }));
 vi.mock("next/navigation", async () => {
   const { router } = await import("./navigation.test-helper");
   return { useRouter: () => router };

@@ -115,10 +115,54 @@ describe("the part card (M-14)", () => {
     }
   });
 
+  it("a line being read again keeps its room, the same words unseen and unread, so nothing below moves (night review, 7)", () => {
+    const held = draw({ source_car_name: "2003 BMW M3" }, { form: "home", carNamed: true, holdLine: true });
+    const shown = draw({ source_car_name: "2003 BMW M3" }, { form: "home", carNamed: true });
+    expect(held).toMatch(/class="fitline is-stated is-held" aria-hidden="true"/);
+    // The same line, so the same height, whatever it wraps to.
+    expect(text(held)).toBe(text(shown));
+    // A part with no line holds no room.
+    expect(draw({ fit: null }, { form: "home", holdLine: true })).not.toContain("fitline");
+  });
+
+  it("a part not yet checked again says nothing about fit, what it came off or why it is shown (night review, 7)", () => {
+    const html = text(draw({ source_car_name: "2003 BMW M3", shown_because: "You follow Kaito" }, { form: "home", viewerId: "someone-else", unchecked: true }));
+    expect(html).not.toMatch(/Fits|Off a|You follow/);
+  });
+
   it("where the page names the car, a stated fit says Fits and what the part came off, not the car again", () => {
     const named = text(draw({ source_car_name: "2003 BMW M3" }, { form: "home", carNamed: true }));
     expect(named).toContain("Fits · Off a 2003 BMW M3");
     expect(named).not.toContain("Fits your");
     expect(text(draw({ source_car_name: "2003 BMW M3" }, { form: "home" }))).toContain("Fits your 2019 Volkswagen Golf R");
+  });
+
+  describe("review finding 21: a save on a part that has gone can still be removed", () => {
+    it("sold and reserved saved cards offer only Unsave, in both forms", () => {
+      for (const form of ["marketplace", "home"] as const) {
+        for (const flag of ["sold", "reserved"] as const) {
+          const html = draw({ status_flag: flag, viewer_saved: true }, { form });
+          expect(html).toContain('aria-label="Unsave Akrapovič Slip-On Line titanium exhaust"');
+          expect(html).not.toContain('aria-label="Save Akrapovič');
+          expect(html).not.toMatch(/aria-label="Like /);
+          expect(html).not.toMatch(/Add .* to cart|aria-label="Add/);
+        }
+      }
+    });
+
+    it("unsaved sold and reserved cards offer no Save", () => {
+      for (const flag of ["sold", "reserved"] as const) {
+        const html = draw({ status_flag: flag, viewer_saved: false });
+        expect(html).not.toContain("savebtn");
+      }
+    });
+
+    it("owner, inert, unchecked and signed-out cards stay without it", () => {
+      const gone = { status_flag: "sold", viewer_saved: true } as const;
+      expect(draw({ ...gone, seller_id: "me" })).not.toContain("savebtn");
+      expect(draw(gone, { inert: true })).not.toContain("savebtn");
+      expect(draw(gone, { unchecked: true, viewerId: "someone-else" })).not.toContain("savebtn");
+      expect(draw(gone, { isLoggedIn: false })).not.toContain("savebtn");
+    });
   });
 });

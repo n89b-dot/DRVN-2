@@ -76,7 +76,21 @@ vi.mock("@/lib/marketplace/query", async (original) => ({
   },
 }));
 
-const { readWall, readWallPage, WALL_PAGE_SIZE } = await import("./reads");
+const { readKeptCards, readWall, readWallNow, readWallPage: readWallPageOrReset, WALL_PAGE_SIZE } = await import("./reads");
+
+/** Kept parts read again as the action reads them: the wall once, then the parts. */
+async function keptFor(params: Params, identity: string, ids: string[]) {
+  const wall = await readWallNow(client(), ME, stateFrom(params));
+  return wall.identity !== identity ? { reset: true as const } : readKeptCards(client(), ME, wall, ids);
+}
+
+/** A page read on for the wall it was drawn as (`identity`); a wall that
+ *  is no longer that one fails the test. */
+async function readWallPage(...args: Parameters<typeof readWallPageOrReset>) {
+  const page = await readWallPageOrReset(...args);
+  if ("reset" in page) throw new Error("the wall was to be drawn again");
+  return page;
+}
 const { CAR_COUNT_CAP, MAX_SELLER_RUN, parseWallState, unseen } = await import("./rules");
 const { CATEGORIES } = await import("@/lib/marketplace/taxonomy");
 
@@ -135,6 +149,11 @@ function answer(kind: string, name: string, args: Record<string, unknown> | unde
   if (name === "listing_fitments") {
     const ids = call("in")?.[1] as string[];
     return { data: db.fitments.filter((f) => ids.includes(f.listing_id)), error: null };
+  }
+  if (name === "listings" && call("in")?.[0] === "id") {
+    // The kept parts, read again by id, whatever their state.
+    const ids = call("in")?.[1] as string[];
+    return { data: db.parts.filter((p) => ids.includes(p.id)).map((p) => ({ ...p, status: p.status ?? "active" })), error: null };
   }
   if (name === "listings") {
     const sellers = call("in")?.[1] as string[];
@@ -212,7 +231,7 @@ async function wholeWall(params: Params = {}) {
   const shown = [...first.cards];
   let cursor = first.cursor;
   for (let guard = 0; cursor && guard < 50; guard += 1) {
-    const page = await readWallPage(client(), ME, stateFrom(params), cursor);
+    const page = await readWallPage(client(), ME, stateFrom(params), cursor, first.identity);
     const fresh = unseen(page.cards, seen);
     for (const card of fresh) seen.add(card.id);
     shown.push(...fresh);
@@ -476,7 +495,7 @@ describe("When a read fails (RR-11)", () => {
     db.parts = Array.from({ length: 40 }, (_, i) => part(uid(i), "s1"));
     const first = await readWall(client(), ME, stateFrom({}));
     db.fails = (_kind, name) => name === "marketplace_page";
-    await expect(readWallPage(client(), ME, stateFrom({}), first.cursor!)).rejects.toThrow();
+    await expect(readWallPage(client(), ME, stateFrom({}), first.cursor!, first.identity)).rejects.toThrow();
   });
 
   it("unfollowing between pages carries on at the next tier, never ending early", async () => {
@@ -488,7 +507,7 @@ describe("When a read fails (RR-11)", () => {
     const seen = new Set(ids(first.cards));
     let cursor = first.cursor;
     for (let guard = 0; cursor && guard < 20; guard += 1) {
-      const page = await readWallPage(client(), ME, stateFrom({}), cursor);
+      const page = await readWallPage(client(), ME, stateFrom({}), cursor, first.identity);
       for (const card of page.cards) seen.add(card.id);
       cursor = page.cursor;
     }
@@ -500,7 +519,7 @@ describe("When a read fails (RR-11)", () => {
     db.parts = [...Array.from({ length: 30 }, (_, i) => part(uid(i), "s3", [], { source: FOR_M3 })), part("late", "s9"), part("last", "s2")];
     const first = await readWall(client(), ME, stateFrom({}));
     db.follows = ["s9"];
-    const page = await readWallPage(client(), ME, stateFrom({}), first.cursor!);
+    const page = await readWallPage(client(), ME, stateFrom({}), first.cursor!, first.identity);
     // The same-model parts go on from where they stopped, with the newly
     // followed seller's part merged in; only then the newest tier, whose
     // repeats the browser drops.
@@ -513,8 +532,79 @@ describe("When a read fails (RR-11)", () => {
   it("a position that is not one ends the wall instead of failing", async () => {
     db.parts = [part("a", "s1")];
     for (const bad of ["not-a-position", "", "x".repeat(700), Buffer.from('{"t":9,"p":[],"r":[null,0]}').toString("base64url"), Buffer.from('{"t":"near","p":["x"],"r":[null,0]}').toString("base64url"), Buffer.from('{"t":"elsewhere","p":{},"r":[null,0]}').toString("base64url")]) {
-      expect(await readWallPage(client(), ME, stateFrom({}), bad)).toEqual({ cards: [], cursor: null, incomplete: false });
+      expect(await readWallPage(client(), ME, stateFrom({}), bad, "a".repeat(64))).toEqual({ cards: [], cursor: null, incomplete: false });
     }
+  });
+});
+
+describe("A wall is the one it was drawn as (night review, 6 and 7)", () => {
+  const S15_AS_M3_SLUG = { ...SILVIA, slug: "m3" };
+
+  it("a page for a car that was removed is not read on as every car's: the wall is drawn again", async () => {
+    db.cars = [M3, SILVIA];
+    db.parts = Array.from({ length: 40 }, (_, i) => part(uid(i), "s1", FOR_M3));
+    const first = await readWall(client(), ME, stateFrom({ whose: "car:m3" }));
+    expect(first.cursor).not.toBeNull();
+    db.cars = [SILVIA];
+    const asked = db.asked.length;
+    expect(await readWallPageOrReset(client(), ME, stateFrom({ whose: "car:m3" }), first.cursor!, first.identity)).toEqual({ reset: true });
+    // Nothing of the wall itself was read: only who they are and what they drive.
+    expect(db.asked.slice(asked).some((q) => q.name === "marketplace_page")).toBe(false);
+  });
+
+  it("the same id and name with another year or catalogue match is another wall", async () => {
+    db.cars = [M3];
+    const first = await readWall(client(), ME, stateFrom({ whose: "car:m3" }));
+    for (const changed of [{ ...M3, year: 2004 }, { ...M3, catalog_model_id: 341 }, S15_AS_M3_SLUG]) {
+      db.cars = [changed];
+      expect(await readWallPageOrReset(client(), ME, stateFrom({ whose: "car:m3" }), first.cursor ?? "x", first.identity)).toEqual(
+        first.cursor ? { reset: true } : { cards: [], cursor: null, incomplete: false }
+      );
+      expect((await readWall(client(), ME, stateFrom({ whose: "car:m3" }))).identity).not.toBe(first.identity);
+    }
+  });
+
+  it("every car's wall changes with the garage's order, which decides whose fit a card shows", async () => {
+    db.cars = [M3, SILVIA];
+    const before = (await readWall(client(), ME, stateFrom({}))).identity;
+    db.mainCarId = M3.id;
+    const after = (await readWall(client(), ME, stateFrom({}))).identity;
+    expect(after).not.toBe(before);
+    expect(before).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it("a kept part says only what its listing says now: a fit the seller removed is gone", async () => {
+    db.cars = [M3];
+    db.parts = [part("kept", "s1", FOR_M3)];
+    db.fitments = [{ listing_id: "kept", make: "BMW", model: "M3", year_start: 2001, year_end: 2006 }];
+    const { identity } = await readWall(client(), ME, stateFrom({ whose: "car:m3" }));
+    const now = await keptFor({ whose: "car:m3" }, identity, ["kept"]);
+    expect("cards" in now && fitLine(now.cards[0].fit, { carNamed: true })?.text).toBe("Fits");
+    db.fitments = [];
+    const later = await keptFor({ whose: "car:m3" }, identity, ["kept"]);
+    expect("cards" in later && later.cards[0].fit).toBeNull();
+  });
+
+  it("a kept part sold or gone says so; a wall that changed is drawn again", async () => {
+    db.cars = [M3];
+    db.parts = [part("sold", "s1", [], { status: "sold" })];
+    const { identity } = await readWall(client(), ME, stateFrom({ whose: "car:m3" }));
+    expect(await keptFor({ whose: "car:m3" }, identity, ["sold", "gone"])).toEqual({
+      cards: [expect.objectContaining({ id: "sold", status_flag: "sold", fit: null })],
+      gone: ["gone"],
+    });
+    db.cars = [];
+    expect(await keptFor({ whose: "car:m3" }, identity, ["sold"])).toEqual({ reset: true });
+  });
+
+  it("on Following a kept part says who, never fit", async () => {
+    db.cars = [M3];
+    db.follows = ["s1"];
+    db.parts = [part("kept", "s1", FOR_M3)];
+    db.fitments = [{ listing_id: "kept", make: "BMW", model: "M3", year_start: null, year_end: null }];
+    const { identity } = await readWall(client(), ME, stateFrom({ whose: "following" }));
+    const now = await keptFor({ whose: "following" }, identity, ["kept"]);
+    expect("cards" in now && now.cards[0]).toEqual(expect.objectContaining({ fit: null, shown_because: "You follow Seller s1" }));
   });
 });
 

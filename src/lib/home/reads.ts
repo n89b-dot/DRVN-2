@@ -1,5 +1,7 @@
 import "server-only";
 
+import { createHash } from "node:crypto";
+
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { ListingCardData } from "@/components/ui";
@@ -300,6 +302,31 @@ async function buildCards(
 /** A followed seller's part says who, and nothing about fit: one line. */
 function asFollowed(card: ListingCardData): ListingCardData {
   return { ...card, shown_because: followLine(card.seller?.name), fit: null };
+}
+
+/**
+ * What a card says on this wall. On Following, who. On one car's wall, that
+ * car's evidence and nothing else (FT-2): it never keeps what another of
+ * the member's cars gives it, since the sentence names this car and the
+ * card says only "Fits". A year needed or outside the years is said; no
+ * evidence, or evidence not all read, says nothing. On every car, the first
+ * car it is shown for; a followed seller's part shown for none says who.
+ */
+function lineFor(
+  card: ListingCardData,
+  row: PartRow,
+  plan: WallPlan,
+  evidence: Evidence,
+  { following, followedSeller }: { /** The wall is Following. */ following: boolean; followedSeller: boolean }
+): ListingCardData {
+  if (following) return asFollowed(card);
+  if (plan.car) {
+    const { year, make, model } = plan.car;
+    const kind = evidence.complete ? evidenceKind(row, plan.car, evidence) : "unknown";
+    return { ...card, fit: kind === "unknown" ? null : { kind, car: { year, make, model } } };
+  }
+  if (followedSeller && !shownForCar(card.fit)) return asFollowed(card);
+  return card;
 }
 
 // ── Sellers to follow ──────────────────────────────────────────────────────
@@ -644,33 +671,40 @@ function cardsFor(plan: WallPlan, ordered: Taken[], cards: Map<string, ListingCa
   return ordered.flatMap((item): WallCard[] => {
     const card = cards.get(item.row.id);
     if (!card) return [];
+    const tier = plan.tiers[item.tier];
     const place = {
-      tier: plan.tiers[item.tier].name,
+      tier: tier.name,
       seller_run: sellerRuns(plan, item.tier),
       listed_at: item.row.published_at ?? item.row.created_at,
       read_at: readAt,
     };
-    return [{ ...lineFor(plan, item, card, evidence), ...place }];
+    return [{ ...lineFor(card, item.row, plan, evidence, { following: tier.line === "followed", followedSeller: tier.streams[item.stream]?.kind === "followed" }), ...place }];
   });
 }
 
-function lineFor(plan: WallPlan, item: Taken, card: ListingCardData, evidence: Evidence): ListingCardData {
-  const tier = plan.tiers[item.tier];
-  if (tier.line === "followed") return asFollowed(card);
-  if (tier.line === "car" && plan.car) {
-    // The wall is this car's: what a card says about fit is this car's
-    // evidence and nothing else (FT-2). It never keeps what another of the
-    // member's cars gives it: the sentence names this car and the card
-    // says only "Fits", so another car's fit would read as this one's.
-    // A year needed or outside the years is said; no evidence, or
-    // evidence not all read, says nothing.
-    const { year, make, model } = plan.car;
-    const kind = evidence.complete ? evidenceKind(item.row, plan.car, evidence) : "unknown";
-    return { ...card, fit: kind === "unknown" ? null : { kind, car: { year, make, model } } };
-  }
-  // A followed seller's part says so, unless it is shown for one of your cars.
-  if (tier.streams[item.stream]?.kind === "followed" && !shownForCar(card.fit)) return asFollowed(card);
-  return card;
+/**
+ * What a wall is, for the cards it can carry: the member, what is chosen,
+ * and the cars the fit on its cards is read against (one car's, or every
+ * car in the band's order, which decides whose fit a card shows). A page
+ * read on, or a card kept for Back, belongs to one wall: if a car was
+ * removed, replaced or matched to another model since, the wall is not the
+ * one its cards were read for, and nothing of it is carried over (night
+ * review, finding 6: a part shown "Fits" under another car's name).
+ */
+export function wallIdentity(viewerId: string, state: WallState, cars: HomeCar[]): string {
+  const against = state.whose.startsWith("car:") ? cars.filter((car) => `car:${car.slug}` === state.whose) : state.whose === "all" ? cars : [];
+  return createHash("sha256")
+    .update(
+      JSON.stringify([
+        1,
+        viewerId,
+        state.whose,
+        state.cat,
+        state.sub,
+        against.map((car) => [car.id, car.slug, car.catalog_make_id, car.catalog_model_id, car.make, car.model, car.year]),
+      ])
+    )
+    .digest("hex");
 }
 
 export type WallData = WallPage & {
@@ -682,6 +716,8 @@ export type WallData = WallPage & {
   count: number | null;
   /** H-21: on Following, for a member who follows nobody. */
   sellers: HomeSeller[];
+  /** What the wall is (`wallIdentity`): a page read on must be for the same one. */
+  identity: string;
 };
 
 /** The wall's first screen for what is chosen. */
@@ -697,18 +733,87 @@ export async function readWall(supabase: Client, viewerId: string, readState: (c
       : Promise.resolve(null),
     state.whose === "following" && !followed.length ? readSellersToFollow(supabase, viewerId) : Promise.resolve([]),
   ]);
-  return { ...page, state, cars, followCount: followed.length, plan: { car: plan.car, unmatched: plan.unmatched }, count, sellers };
+  return {
+    ...page,
+    state,
+    cars,
+    followCount: followed.length,
+    plan: { car: plan.car, unmatched: plan.unmatched },
+    count,
+    sellers,
+    identity: wallIdentity(viewerId, state, cars),
+  };
 }
 
 /**
  * The next page of the wall. Who the member follows and what they drive are
  * read here from their session, never taken from the caller; the state is
  * checked against their cars, and a cursor that is not one ends the wall.
+ * A page for a wall that is no longer the one on screen (`identity`: a car
+ * removed, replaced or matched afresh since) is not read: the wall is to be
+ * drawn again (`reset`), never carried on with another car's parts.
  */
-export async function readWallPage(supabase: Client, viewerId: string, readState: (cars: HomeCar[]) => WallState, token: string): Promise<WallPage> {
+export async function readWallPage(
+  supabase: Client,
+  viewerId: string,
+  readState: (cars: HomeCar[]) => WallState,
+  token: string,
+  identity: string
+): Promise<WallPage | { reset: true }> {
   const cursor = decodeWallCursor(token);
   if (!cursor) return { cards: [], cursor: null, incomplete: false };
   const [{ cars }, followed] = await Promise.all([readHomeCars(supabase, viewerId), readFollowedSellers(supabase, viewerId)]);
   const state = readState(cars);
+  if (wallIdentity(viewerId, state, cars) !== identity) return { reset: true };
   return readTiers(supabase, viewerId, wallPlan(state, cars, followed), state, cars, followed, cursor);
+}
+
+/** The card's word for a part's state: none while it is for sale; "unavailable"
+ *  for one paused, archived or no longer readable. */
+export function flagFor(status: string | null): string | null {
+  if (status === "active") return null;
+  if (status === "reserved" || status === "sold") return status;
+  return "unavailable";
+}
+
+/** A wall as the member has it now: their cars and follows, read from the
+ *  session, what is chosen, checked against them, and what the wall is. */
+export type WallNow = { cars: HomeCar[]; followed: string[]; state: WallState; identity: string };
+
+export async function readWallNow(supabase: Client, viewerId: string, readState: (cars: HomeCar[]) => WallState): Promise<WallNow> {
+  const [{ cars }, followed] = await Promise.all([readHomeCars(supabase, viewerId), readFollowedSellers(supabase, viewerId)]);
+  const state = readState(cars);
+  return { cars, followed, state, identity: wallIdentity(viewerId, state, cars) };
+}
+
+/**
+ * The cards a wall kept for Back, read again as they are now, for the wall
+ * they are on (night review, finding 7): price and state, Save and Like,
+ * and what each says about fit, from the listing's own fitment and source
+ * car today, never from what was kept. A fit the seller has since removed,
+ * a source car made private, a car of the member's replaced: none of it
+ * survives. A part no longer readable is `gone`. The wall is read once by
+ * the caller (`readWallNow`), who checks it is still the one on screen.
+ * At most 100 parts a call (they are named in the address).
+ */
+export async function readKeptCards(supabase: Client, viewerId: string, wall: WallNow, ids: string[]): Promise<{ cards: ListingCardData[]; gone: string[] }> {
+  const { cars, followed, state } = wall;
+  const plan = wallPlan(state, cars, followed);
+  const wanted = ids.slice(0, 100);
+  const result = await supabase.from("listings").select(`${CARD_COLUMNS}, status`).in("id", wanted).limit(wanted.length);
+  if (result.error) throw result.error;
+  const rows = result.data ?? [];
+  const { cards, evidence } = await buildCards(supabase, viewerId, rows, cars);
+  const following = new Set(followed);
+  const fresh = rows.flatMap((row) => {
+    const card = cards.get(row.id);
+    if (!card) return [];
+    const line = lineFor(card, row, plan, evidence, {
+      following: state.whose === "following",
+      followedSeller: Boolean(row.seller_id && following.has(row.seller_id)),
+    });
+    return [{ ...line, status_flag: flagFor(row.status) }];
+  });
+  const found = new Set(fresh.map((card) => card.id));
+  return { cards: fresh, gone: wanted.filter((id) => !found.has(id)) };
 }

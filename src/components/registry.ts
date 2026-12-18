@@ -1082,11 +1082,11 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     category: "card",
     status: "active",
     description:
-      "The part card (PRD M-14): one card wherever a part is for sale. A white block, the photo first (4:3, or square once the photo says so) with Save and Add to cart on solid round plates on its corner. **Marketplace** form: the car it came off as a link, the title, the price with the condition beside it, shipping or pickup, the fit line, the seller's photo and name with Like. **Home** form, shorter: Save on the photo; the price with Like, the title, and why it is there. A part that has gone stays in place, its photo muted, and says Sold, On hold or Not for sale in the price row, with no Like, Save or cart. With `share` (Home, the Marketplace) its photo grows into the part page's photo (SharedPhoto).",
+      "The part card (PRD M-14): one card wherever a part is for sale. A white block, the photo first (4:3, or square once the photo says so) with Save and Add to cart on solid round plates on its corner. **Marketplace** form: the car it came off as a link, the title, the price with the condition beside it, shipping or pickup, the fit line, the seller's photo and name with Like. **Home** form, shorter: Save on the photo; the price with Like, the title, and why it is there. A part that has gone stays in place, its photo muted, and says Sold, On hold or Not for sale in the price row, with no Like, Save or cart — only, signed in, the bookmark that removes a save the member already has. With `share` (Home, the Marketplace) its photo grows into the part page's photo (SharedPhoto).",
     use: "Any part for sale shown as a card: the Marketplace and a shop's Parts, Home, the part page's rails, Saved, the sign-in backdrop (`inert`). The fit line takes its words from `fitLine` and the card's `fit` (the kind of evidence and which car); with no evidence it says nothing. Your own part shows Edit on the photo's corner in place of the actions. Save and Like come marked from `withViewerMarks` (one read a screen).",
     avoid: "A rating, a small photo of the car, a description, a count of the seller's parts, or Buy now on a card (M-14). Words or badges on the photo (only its round controls go there), or a small photo of the car. A seller's own dense list (ListingRow).",
     variants: ["marketplace", "home"],
-    states: ["photo, none, or one that fails to load (the no-photo mark)", "sold or reserved (said beside the price; no cart, no shipping)", "your own part (Edit)", "signed out (actions ask to sign in)", "saved, liked", "a fit line, a follow line, or none", "carNamed: the page names the car, so a stated fit says \"Fits · Off a …\""],
+    states: ["photo, none, or one that fails to load (the no-photo mark)", "sold or reserved (said beside the price; no cart, no shipping)", "sold or reserved and saved (the bookmark removes the save; no new save)", "your own part (Edit)", "signed out (actions ask to sign in)", "saved, liked", "a fit line, a follow line, or none", "carNamed: the page names the car, so a stated fit says \"Fits · Off a …\""],
     a11y: "The title is the card's one link; the photo repeats it for a pointer only. Save, Add to cart and Like are each named for the part (\"Save {title}\"), so one card's are told from the next card's. Every action is 40px.",
     responsive: "Two across on a phone, in a PartGrid; as many as fit on a wider screen.",
     cssRecipe: ".partcard",
@@ -1127,10 +1127,10 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     category: "commerce",
     status: "active",
     description:
-      "The one line that says why a part is shown for a car (PRD FT-1, FT-2), in `fitLine`'s words. \"Fits your …\" (the seller's own listing covers the car) is black with a tick; the others are grey. Where the page has already named the car, `fitLine(fit, { carNamed: true })` says only \"Fits\", and `more` adds a grey fact after a dot (\"Fits · Off a 2003 BMW M3\"). With no line it draws nothing.",
+      "The one line that says why a part is shown for a car (PRD FT-1, FT-2), in `fitLine`'s words. \"Fits your …\" (the seller's own listing covers the car) is black with a tick; the others are grey. Where the page has already named the car, `fitLine(fit, { carNamed: true })` says only \"Fits\", and `more` adds a grey fact after a dot (\"Fits · Off a 2003 BMW M3\"). `held` keeps a line's room while it is read again (Home after a Back): not seen, not read out. With no line it draws nothing.",
     use: "Wherever fit is said about one part: the part card, the part page's line under the car it came off. Also a card's why-line (\"You follow …\") as `{ text }`.",
     avoid: "Writing fit words by hand, or claiming fit from anything but `fitLine` (FT-3, FT-4). What the seller listed in full belongs in the part page's fit block, not here.",
-    states: ["stated (black, tick)", "not stated (grey)", "with a second fact (more)", "none (draws nothing)"],
+    states: ["stated (black, tick)", "not stated (grey)", "with a second fact (more)", "held (its room, unseen)", "none (draws nothing)"],
     cssRecipe: ".fitline",
   },
   {

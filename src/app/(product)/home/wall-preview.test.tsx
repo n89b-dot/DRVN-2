@@ -15,8 +15,8 @@ import { navigation, Navigating, resetNavigation } from "./navigation.test-helpe
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const { loadMoreWall, wallMarks } = vi.hoisted(() => ({ loadMoreWall: vi.fn(), wallMarks: vi.fn() }));
-vi.mock("./actions", () => ({ loadMoreWall, wallMarks }));
+const { loadMoreWall, keptCards } = vi.hoisted(() => ({ loadMoreWall: vi.fn(), keptCards: vi.fn() }));
+vi.mock("./actions", () => ({ loadMoreWall, keptCards }));
 vi.mock("next/navigation", async () => {
   const { router } = await import("./navigation.test-helper");
   return { useRouter: () => router };
@@ -78,7 +78,7 @@ function draw(state: WallState, said: SaidPiece[], cards: WallCard[] = WALL, { i
         <Goer />
         <WallSentence said={said} />
         <WallAnswer>
-          <WallParts key={wallHref(state)} viewer="member-1" initialCards={cards} initialCursor={cursor} initialIncomplete={incomplete} end={{ said: [], wider: [] }} />
+          <WallParts key={wallHref(state)} viewer="member-1" identity={"d".repeat(64)} initialCards={cards} initialCursor={cursor} initialIncomplete={incomplete} end={{ said: [], wider: [] }} />
         </WallAnswer>
       </WallProvider>,
     ),
@@ -104,8 +104,8 @@ beforeEach(() => {
   (globalThis as { navigation?: unknown }).navigation = { currentEntry: { key: "entry-1" } };
   window.scrollTo = vi.fn() as typeof window.scrollTo;
   loadMoreWall.mockReset();
-  wallMarks.mockReset();
-  wallMarks.mockResolvedValue({ ok: true, saved: [], liked: [], parts: [] });
+  keptCards.mockReset();
+  keptCards.mockResolvedValue({ ok: true, cards: [], gone: [] });
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);

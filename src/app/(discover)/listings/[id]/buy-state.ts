@@ -36,8 +36,10 @@ export function partBuyState(input: {
   sellerCanTakePayment: boolean;
   /** Where the viewer's own live checkout for this part finishes. */
   ownHoldHref?: string | null;
+  /** Review finding 12: an accepted offer holds it, not a cart checkout. */
+  ownHoldIsOffer?: boolean;
 }): PartBuyState {
-  const { status, isOwn, sellerCanTakePayment, ownHoldHref } = input;
+  const { status, isOwn, sellerCanTakePayment, ownHoldHref, ownHoldIsOffer } = input;
   if (status === "reserved") {
     if (isOwn) {
       return {
@@ -45,6 +47,15 @@ export function partBuyState(input: {
         badge: "Reserved",
         tone: "spent",
         note: "A buyer is paying for this. It goes back on sale if the payment doesn't complete.",
+      };
+    }
+    if (ownHoldHref && ownHoldIsOffer) {
+      return {
+        buyable: false,
+        badge: "Your offer was accepted",
+        tone: "warn",
+        note: "Your accepted offer is holding this. Finish paying to keep it.",
+        finishHref: ownHoldHref,
       };
     }
     if (ownHoldHref) {
