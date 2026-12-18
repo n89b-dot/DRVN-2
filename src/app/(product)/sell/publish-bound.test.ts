@@ -11,6 +11,8 @@ const state = vi.hoisted(() => ({
   updates: [] as { value: unknown; filters: unknown[][] }[],
   order: [] as string[],
   agent: vi.fn(),
+  replayed: false,
+  mandate: null as Record<string, unknown> | null,
 }));
 
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
@@ -31,7 +33,9 @@ vi.mock("@/lib/supabase/server", () => ({
     auth: { getUser: async () => ({ data: { user: { id: "seller" } } }) },
     rpc: async (name: string) => {
       state.order.push(name);
-      return { data: { updated_at: "2026-12-17T10:00:30.000001+00:00", removed_image_urls: [] }, error: null };
+      const edit = { updated_at: "2026-12-17T10:00:30.000001+00:00", removed_image_urls: [], replayed: state.replayed };
+      if (name === "listing_edit_status") return { data: { committed: true, result: edit }, error: null };
+      return { data: edit, error: null };
     },
     from: (table: string) => {
       const filters: unknown[][] = [];
@@ -53,7 +57,7 @@ vi.mock("@/lib/supabase/server", () => ({
           state.updates.push({ value: update, filters });
           return { data: state.written, error: null };
         }
-        return { data: table === "listings" ? state.listing : null, error: null };
+        return { data: table === "listings" ? state.listing : table === "agent_mandates" ? state.mandate : null, error: null };
       };
       query.then = (resolve: (value: unknown) => unknown) => Promise.resolve({ count: 1, error: null }).then(resolve);
       return query;
@@ -61,7 +65,7 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
-import { setListingStatus, updateListing } from "./actions";
+import { checkListingEdit, setListingStatus, updateListing } from "./actions";
 
 function form(fields: Record<string, string>) {
   const data = new FormData();
@@ -76,6 +80,8 @@ beforeEach(() => {
   state.order.length = 0;
   state.agent.mockReset();
   state.agent.mockResolvedValue({});
+  state.replayed = false;
+  state.mandate = null;
 });
 
 describe("going live (round 9, finding 10)", () => {
@@ -154,5 +160,36 @@ describe("Publish on a draft (round 9, findings 10 and 15)", () => {
     expect(state.order).toEqual(["save_listing_edit", "live"]);
     expect(result).toMatchObject({ outcome: "saved", version: "2026-12-17T10:00:30.000001+00:00" });
     expect(result.error).toBe("Saved as a draft, but not published: It changed since this was saved — reload to see the latest, then try again.");
+  });
+
+  it("a replay of a publish that already went live says it is published, and sets the agent's limits (round 9, finding 11)", async () => {
+    state.replayed = true;
+    state.listing = { id: "listing-1", status: "active", price_cents: 50000 };
+    const result = await updateListing({}, publish());
+    expect(state.updates).toEqual([]);
+    expect(result.error).toBeUndefined();
+    expect(result.ok).toBe("Published. It's on the market now.");
+    expect(state.order).toEqual(["save_listing_edit", "agent"]);
+  });
+});
+
+describe("checking a save whose answer was lost (round 9, finding 11)", () => {
+  const LISTING = "6f1d1a52-5a3b-4c1e-9d2f-0a1b2c3d4e50";
+  const REQUEST = "6f1d1a52-5a3b-4c1e-9d2f-0a1b2c3d4e5f";
+
+  it("says whether it is live and the agent's limits on it, as read", async () => {
+    state.listing = { id: LISTING, status: "active" };
+    state.mandate = { status: "active" };
+    expect(await checkListingEdit(LISTING, REQUEST, true)).toEqual({ outcome: "saved", version: "2026-12-17T10:00:30.000001+00:00", live: true, agent: "on" });
+    state.listing = { id: LISTING, status: "draft" };
+    state.mandate = null;
+    expect(await checkListingEdit(LISTING, REQUEST, true)).toMatchObject({ live: false, agent: "off" });
+    state.mandate = { status: "paused" };
+    expect(await checkListingEdit(LISTING, REQUEST, true)).toMatchObject({ agent: "paused" });
+  });
+
+  it("leaves the agent unread when the form had none", async () => {
+    state.mandate = { status: "active" };
+    expect(await checkListingEdit(LISTING, REQUEST)).toMatchObject({ agent: null });
   });
 });

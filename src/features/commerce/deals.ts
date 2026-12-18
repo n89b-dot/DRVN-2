@@ -52,6 +52,8 @@ export type OfferDealRow = {
    *  'shipping_changed' (the seller changed how the part ships). */
   ended_reason?: string | null;
   title: string;
+  /** The listing's asking price: a seller's counter goes no higher. */
+  asking_cents?: number | null;
   image?: string | null;
 };
 

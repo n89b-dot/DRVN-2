@@ -64,7 +64,7 @@ export function CarBand({
       aria-pressed={chosen === value}
       onClick={() => onChoose(value)}
     >
-      {car && <Media src={car.cover_image_url ?? undefined} alt="" sizes="56px" fallback="car" focal={car.cover_focal} className="carband__img" />}
+      {car && <Media src={car.cover_image_url ?? undefined} alt="" sizes="60px" fallback="car" focal={car.cover_focal} className="carband__img" />}
       <span className={cx("carband__name", chosen !== value && "clamp2")}>{name}</span>
     </button>
   );

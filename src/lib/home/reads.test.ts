@@ -56,8 +56,14 @@ vi.mock("@/lib/supabase/admin", () => ({
 // seller's name from the row. Positions keep their real encoding.
 vi.mock("@/lib/marketplace/query", async (original) => ({
   ...(await original<typeof import("@/lib/marketplace/query")>()),
-  hydrateListingCards: async (_client: unknown, rows: { id: string; seller_id: string }[]): Promise<ListingCardData[]> =>
-    rows.map((row) => ({
+  hydrateListingCards: async (
+    _client: unknown,
+    rows: { id: string; seller_id: string; source_car_id?: string | null }[],
+    sourceCarsRead?: Map<string, { make: string | null; model: string | null }>
+  ): Promise<ListingCardData[]> => {
+    // As the real one: the cars the parts came off, read with the cards.
+    for (const car of db.sourceCars) if (rows.some((row) => row.source_car_id === car.id)) sourceCarsRead?.set(car.id, car);
+    return rows.map((row) => ({
       id: row.id,
       title: `Part ${row.id}`,
       price_cents: 1000,
@@ -66,7 +72,8 @@ vi.mock("@/lib/marketplace/query", async (original) => ({
       cover_url: null,
       seller_id: row.seller_id,
       seller: { name: `Seller ${row.seller_id}` },
-    })),
+    }));
+  },
 }));
 
 const { readWall, readWallPage, WALL_PAGE_SIZE } = await import("./reads");
@@ -493,7 +500,7 @@ describe("The wall's reads, counted", () => {
         "from saves", // which of the parts shown are saved
         "from likes", // and liked
         "from listing_fitments", // what the sellers stated
-        "from cars", // the cars the parts came off
+        // The cars the parts came off are read with the cards, once (round 9, 34).
       ].sort()
     );
   });

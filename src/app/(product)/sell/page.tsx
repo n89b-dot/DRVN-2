@@ -145,7 +145,7 @@ export default async function SellPage({
   ] = await Promise.all([
     supabase
       .from("cars")
-      .select("id, owner_id, make, model, year, created_at, cover_image_url")
+      .select("id, owner_id, make, model, year, created_at, cover_image_url, cover_focal_x, cover_focal_y")
       .eq("owner_id", user.id),
     getVehicleMakes(createAdminClient()),
     // Fail open for the UI gate only: a payments misconfig must not 500 the

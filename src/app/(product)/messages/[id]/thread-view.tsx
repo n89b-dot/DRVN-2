@@ -24,6 +24,8 @@ export type LiveOffer = {
   status: string;
   amountCents: number;
   counterAmountCents: number | null;
+  /** The listing's asking price: a seller's counter goes no higher. */
+  askingCents: number | null;
   incoming: boolean;
   title: string;
   expiresAt: string | null;
@@ -256,6 +258,7 @@ export function ThreadView({
               status={offer.status}
               amountCents={offer.amountCents}
               counterAmountCents={offer.counterAmountCents}
+              askingCents={offer.askingCents ?? undefined}
               incoming={offer.incoming}
               counterpartyName={otherName}
               partTitle={offer.title}

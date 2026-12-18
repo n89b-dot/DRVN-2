@@ -3,29 +3,32 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 
+import { CATEGORIES } from "../src/lib/marketplace/taxonomy";
 import { assertIsolatedTestTarget } from "../tests/support/test-target";
 
 /**
- * Home's sentence is two lines at every width (round 9), so choosing whose
- * parts to show never moves what is below it: the top of the band of cars
- * stays put for All parts, a car and Following, before and after the
- * server's count arrives, at 390, 768 and 1440 wide; for a car with a name
- * as long as "2022 BMW M4 Competition"; and for a car and a kind together
- * ("4 Engine parts for your"), the most ordinary second tap. Runs in all
- * three browser engines.
+ * Home's sentence (round 9). A tap changes it once, when the server has
+ * answered, from the old words to the new in place: never the wanted words
+ * first and the server's after. It keeps the same two lines for All parts,
+ * each car, Following, every kind, and a car with a kind, with a count, with
+ * none and when there is nothing, at 360, 390, 430, 768 and 1440 wide, for a
+ * name as long as "2013 Hyundai Genesis Coupe", so the band of cars below never
+ * moves. Each tap is recorded every frame: the heading's words and where the
+ * band is. Every kind and every part type is measured for overflow at the
+ * narrowest. Runs in all three browser engines.
  */
 assertIsolatedTestTarget({ url: process.env.NEXT_PUBLIC_SUPABASE_URL, projectRef: process.env.E2E_TEST_PROJECT_REF });
 const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
 const stamp = randomUUID().slice(0, 6);
-// A make of this test's own, as short as "BMW", so no other test's
+// A make of this test's own, as long as "Hyundai", so no other test's
 // catalogue rows are touched.
-const make = `X${stamp.slice(0, 2)}`;
+const make = `Hy${stamp.slice(0, 5)}`;
 const password = "home-sentence-fixture-only";
 const email = `home-sentence-${stamp}@example.test`;
 const made = { member: "", seller: "", make: 0, models: [] as number[] };
-// The long one is as long as "2022 BMW M4 Competition".
+// The long one is as long as "2013 Hyundai Genesis Coupe".
 const short = `2003 ${make} M3`;
-const long = `2022 ${make} M4 Competition`;
+const long = `2013 ${make} Genesis Coupe`;
 
 test.beforeAll(async () => {
   const user = await admin.auth.admin.createUser({ email, password, email_confirm: true });
@@ -39,7 +42,7 @@ test.beforeAll(async () => {
   made.make = makeRow.data.id;
   for (const [slug, model, year, parts] of [
     [`m3-${stamp}`, "M3", 2003, 4],
-    [`m4-${stamp}`, "M4 Competition", 2022, 1],
+    [`genesis-${stamp}`, "Genesis Coupe", 2013, 1],
   ] as const) {
     const modelRow = await admin.from("catalog_models").insert({ make_id: made.make, name: model }).select("id").single().throwOnError();
     made.models.push(modelRow.data.id);
@@ -121,49 +124,170 @@ const settled = (page: Page) =>
 
 const kinds = (page: Page) => page.getByRole("group", { name: "What kind of part" });
 
-/** Press a choice, and read the band's top at once, before the server's
- *  sentence (the count) is in, and again once it is. */
-async function choose(page: Page, where: "whose" | "kind" | "clear", name: string, final: RegExp) {
-  if (where === "clear") {
-    await page.getByRole("button", { name: "Clear", exact: true }).click();
-  } else {
-    const button = (where === "whose" ? band(page) : kinds(page)).getByRole("button", { name, exact: true });
-    await button.click();
-    await expect(button).toHaveAttribute("aria-pressed", "true");
-  }
-  const before = await bandTop(page);
+/** The six kinds: their full names, the one word a narrow bar uses, and
+ *  how the sentence says it ("Brake parts"). */
+const KINDS = [
+  { slug: "performance", label: "Performance", short: "Performance", word: "Performance" },
+  { slug: "engine", label: "Engine", short: "Engine", word: "Engine" },
+  { slug: "exterior-body", label: "Exterior & Body", short: "Exterior", word: "Exterior" },
+  { slug: "interior-lighting", label: "Interior & Lighting", short: "Interior", word: "Interior" },
+  { slug: "brakes-suspension", label: "Brakes & Suspension", short: "Brakes", word: "Brake" },
+  { slug: "wheels-tires", label: "Wheels & Tires", short: "Wheels", word: "Wheel" },
+];
+
+/** Every frame from now: the heading's words, where the band is on the
+ *  page (a slide in progress counts), and how many lines the sentence is. */
+const record = (page: Page) =>
+  page.evaluate(() => {
+    const w = window as unknown as { frames_: { text: string; top: number; lines: number }[]; recording: boolean };
+    w.frames_ = [];
+    w.recording = true;
+    const band = document.querySelector('[role="group"][aria-label="Whose parts to show"]')!;
+    const step = () => {
+      const said = document.querySelector("header h1")!.parentElement!;
+      const lineHeight = parseFloat(getComputedStyle(said).lineHeight);
+      w.frames_.push({
+        text: document.querySelector("header h1")?.textContent ?? "",
+        top: Math.round(band.getBoundingClientRect().top + window.scrollY),
+        lines: Math.round(document.querySelector("header h1")!.getBoundingClientRect().height / lineHeight),
+      });
+      if (w.recording) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+
+const stopRecording = (page: Page) =>
+  page.evaluate(() => {
+    const w = window as unknown as { frames_: { text: string; top: number; lines: number }[]; recording: boolean };
+    w.recording = false;
+    return w.frames_;
+  });
+
+type Tap = { where: "whose" | "kind" | "clear"; name: string | RegExp; final: RegExp };
+
+/** Press a choice, recording every frame until the new words are in and
+ *  nothing in the head is moving. */
+async function tap(page: Page, { where, name }: Tap, final: RegExp) {
+  await record(page);
+  if (where === "clear") await page.getByRole("button", { name: "Clear", exact: true }).click();
+  else await (where === "whose" ? band(page) : kinds(page)).getByRole("button", { name, exact: typeof name === "string" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(final);
   await settled(page);
-  return { before, after: await bandTop(page) };
+  // A few frames more, so a late second change would be seen.
+  await page.waitForTimeout(250);
+  return stopRecording(page);
 }
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const forCar = (car: string) => new RegExp(`^(?:\\d+\\+? (?:\\S+ )?parts? for your ${escape(car)}|Nothing listed for your ${escape(car)} yet)$`);
+const kindName = (kind: (typeof KINDS)[number]) => new RegExp(`^(?:${escape(kind.short)}|${escape(kind.label)})$`);
 
-for (const width of [390, 768, 1440]) {
-  test(`at ${width} wide, the band of cars stays put as whose changes, before and after the count (round 9)`, async ({ browser }, testInfo) => {
+for (const width of [360, 390, 430, 768, 1440]) {
+  test(`at ${width} wide, each tap changes the sentence once, on its two lines, and the band never moves (round 9)`, async ({ browser }, testInfo) => {
+    test.setTimeout(240_000);
     const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
     const { context, page } = await signedIn(browser, baseURL, width);
     try {
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Parts for sale, yours first");
       await settled(page);
       const start = await bandTop(page);
-      const steps: [where: "whose" | "kind" | "clear", name: string, final: RegExp][] = [
-        ["whose", short, forCar(short)],
-        ["whose", long, forCar(long)],
-        ["whose", "Following", /^You follow no one yet$/],
-        ["whose", "All parts", /^Parts for sale, yours first$/],
-        ["whose", short, forCar(short)],
-        ["kind", "Engine", new RegExp(`^4 Engine parts for your ${escape(short)}$`)],
-        ["clear", "Clear", /^Parts for sale, yours first$/],
+      const engine = KINDS[1];
+      const forLong = (kind: (typeof KINDS)[number]) =>
+        kind === engine ? new RegExp(`^1 Engine part for your ${escape(long)}$`) : new RegExp(`^No ${escape(kind.word)} parts for your ${escape(long)}$`);
+      // Whatever else the shared test database holds for a kind.
+      const forSale = (kind: (typeof KINDS)[number]) => new RegExp(`^(?:${escape(kind.word)} parts for sale|No ${escape(kind.word)} parts for sale right now)$`);
+      const steps: [Tap, RegExp][] = [
+        [{ where: "whose", name: short, final: /./ }, new RegExp(`^4 parts for your ${escape(short)}$`)],
+        [{ where: "whose", name: long, final: /./ }, new RegExp(`^1 part for your ${escape(long)}$`)],
+        // Every kind for the long name: one with a count, the rest with none.
+        ...KINDS.map((kind): [Tap, RegExp] => [{ where: "kind", name: kindName(kind), final: /./ }, forLong(kind)]),
+        [{ where: "whose", name: "Following", final: /./ }, /^You follow no one yet$/],
+        // Every kind for all parts, from Wheels & Tires (still chosen) round.
+        [{ where: "whose", name: "All parts", final: /./ }, forSale(KINDS[5])],
+        ...KINDS.slice(0, 5).map((kind): [Tap, RegExp] => [{ where: "kind", name: kindName(kind), final: /./ }, forSale(kind)]),
+        [{ where: "clear", name: "Clear", final: /./ }, /^Parts for sale, yours first$/],
       ];
-      for (const [where, name, final] of steps) {
-        const { before, after } = await choose(page, where, name, final);
-        expect(Math.abs(before - start), `${name}: the band moved before the count, from ${start} to ${before}`).toBeLessThanOrEqual(1);
-        expect(Math.abs(after - start), `${name}: the band moved once the count was in, from ${start} to ${after}`).toBeLessThanOrEqual(1);
+      for (const [step, final] of steps) {
+        const frames = await tap(page, step, final);
+        const what = `${String(step.name)} at ${width}`;
+        const changes = frames.filter((frame, i) => i > 0 && frame.text !== frames[i - 1].text).map((frame) => frame.text);
+        expect(changes, `${what}: the words changed ${changes.length} times: ${JSON.stringify(changes)}`).toHaveLength(1);
+        const tops = frames.map((frame) => frame.top);
+        expect(Math.max(...tops) - Math.min(...tops), `${what}: the band moved`).toBeLessThanOrEqual(1);
+        expect(Math.abs(tops[0] - start), `${what}: the band is not where it started`).toBeLessThanOrEqual(1);
+        expect([...new Set(frames.map((frame) => frame.lines))], `${what}: not two lines`).toEqual([2]);
       }
     } finally {
       await context.close();
     }
   });
 }
+
+test("several quick taps end in one change, to the last (round 9)", async ({ browser }, testInfo) => {
+  const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
+  const { context, page } = await signedIn(browser, baseURL, 390);
+  try {
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Parts for sale, yours first");
+    await settled(page);
+    // The server's answers are held until the last tap is made, so each tap
+    // is made while the ones before it are still out (taps quicker than the
+    // server), then all are let go at once.
+    let release: () => void = () => {};
+    const held = new Promise<void>((done) => (release = done));
+    const answer = (url: URL) => url.pathname === "/home";
+    await page.route(answer, async (route) => {
+      const headers = route.request().headers();
+      if (headers["rsc"] && !headers["next-router-prefetch"]) await held;
+      await route.continue().catch(() => {});
+    });
+    await record(page);
+    for (const name of [short, long, "Following"]) {
+      const button = band(page).getByRole("button", { name, exact: true });
+      await button.click();
+      await expect(button, "chosen at once").toHaveAttribute("aria-pressed", "true");
+    }
+    await expect(page.getByRole("heading", { level: 1 }), "the words wait for the server").toHaveText("Parts for sale, yours first");
+    release();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("You follow no one yet");
+    await page.unroute(answer);
+    await settled(page);
+    await page.waitForTimeout(250);
+    const frames = await stopRecording(page);
+    const changes = frames.filter((frame, i) => i > 0 && frame.text !== frames[i - 1].text).map((frame) => frame.text);
+    expect(changes).toEqual(["You follow no one yet"]);
+  } finally {
+    await context.close();
+  }
+});
+
+test("no kind or part type runs off a 360-wide phone, for the long name (round 9)", async ({ browser }, testInfo) => {
+  test.setTimeout(240_000);
+  const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
+  const { context, page } = await signedIn(browser, baseURL, 360);
+  try {
+    for (const category of CATEGORIES) {
+      for (const sub of [null, ...category.subcategories.map((s) => s.slug)]) {
+        const query = new URLSearchParams({ whose: `car:genesis-${stamp}`, cat: category.slug, ...(sub ? { sub } : {}) });
+        await page.goto(`/home?${query}`);
+        const heading = page.getByRole("heading", { level: 1 });
+        await expect(heading).toContainText(long);
+        const fit = await heading.evaluate((h1) => {
+          const said = h1.parentElement!;
+          const right = Math.max(...[...h1.querySelectorAll("span, strong")].map((el) => el.getBoundingClientRect().right));
+          const lineHeight = parseFloat(getComputedStyle(said).lineHeight);
+          return {
+            overflow: said.scrollWidth > said.clientWidth + 1 || right > document.documentElement.clientWidth,
+            dots: [...h1.querySelectorAll("*")].some((el) => getComputedStyle(el).textOverflow === "ellipsis"),
+            lines: Math.round(h1.getBoundingClientRect().height / lineHeight),
+          };
+        });
+        const what = `${category.label}${sub ? ` / ${sub}` : ""}`;
+        expect(fit.overflow, `${what} runs off the screen`).toBe(false);
+        expect(fit.dots, `${what} is cut off with dots`).toBe(false);
+        // A kind keeps to two lines; a part type may take another.
+        if (!sub) expect(fit.lines, `${what} is not two lines`).toBe(2);
+      }
+    }
+  } finally {
+    await context.close();
+  }
+});

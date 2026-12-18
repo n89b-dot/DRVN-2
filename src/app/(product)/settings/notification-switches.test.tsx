@@ -90,4 +90,53 @@ describe("Settings → Notifications (7.2)", () => {
     expect(sw("questions").checked).toBe(true);
     expect(sw("reviews").checked).toBe(false);
   });
+
+  it("a quick off, on, off whose first save fails ends off, as the database has it (round 9, finding 14)", async () => {
+    const answers: ((value: { ok?: string; error?: string }) => void)[] = [];
+    mocks.save.mockImplementation(() => new Promise((resolve) => answers.push(resolve)));
+    await draw({});
+    expect(sw("questions").checked).toBe(true);
+    await act(async () => sw("questions").click());
+    await act(async () => sw("questions").click());
+    await act(async () => sw("questions").click());
+    expect(sw("questions").checked).toBe(false);
+    await act(async () => answers[0]({ error: "That didn't save, so the switch is back as it was. Try again." }));
+    await flush();
+    // The older failure never undoes the newer change.
+    expect(sw("questions").checked).toBe(false);
+    await act(async () => answers[1]({ ok: "Saved" }));
+    await flush();
+    await act(async () => answers[2]({ ok: "Saved" }));
+    await flush();
+    expect(mocks.save.mock.calls.map((call) => call[1])).toEqual([false, true, false]);
+    expect(sw("questions").checked).toBe(false);
+    expect(sw("questions").getAttribute("aria-invalid")).not.toBe("true");
+    expect(container.textContent).toContain("Saved. Each switch saves as you change it.");
+  });
+
+  it("the newest change failing puts the switch back to what last saved, not to the change before it", async () => {
+    const answers: ((value: { ok?: string; error?: string }) => void)[] = [];
+    mocks.save.mockImplementation(() => new Promise((resolve) => answers.push(resolve)));
+    await draw({});
+    await act(async () => sw("questions").click()); // off
+    await act(async () => sw("questions").click()); // on
+    await act(async () => answers[0]({ error: "That didn't save, so the switch is back as it was. Try again." }));
+    await flush();
+    await act(async () => answers[1]({ error: "That didn't save, so the switch is back as it was. Try again." }));
+    await flush();
+    // Nothing saved: on, as it started.
+    expect(sw("questions").checked).toBe(true);
+    expect(sw("questions").getAttribute("aria-invalid")).toBe("true");
+  });
+
+  it("one switch's error stays when another switch saves", async () => {
+    mocks.save.mockResolvedValueOnce({ error: "That didn't save, so the switch is back as it was. Try again." }).mockResolvedValueOnce({ ok: "Saved" });
+    await draw({});
+    await act(async () => sw("questions").click());
+    await flush();
+    await act(async () => sw("reviews").click());
+    await flush();
+    expect(sw("questions").getAttribute("aria-invalid")).toBe("true");
+    expect(sw("reviews").checked).toBe(false);
+  });
 });

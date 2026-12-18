@@ -113,7 +113,7 @@ export function ObjectRow({
   state?: "done" | "gone" | "invalid";
   /** Leading media — `{src, alt}` renders the `.order__img` plate (with the
    *  undrawn fallback); use `leading` instead for an Avatar or custom node. */
-  media?: { src?: string; alt: string };
+  media?: { src?: string; alt: string; focal?: { x: number | null; y: number | null } | null };
   /** Wraps the media plate in its own link (rows whose body isn't a link). */
   mediaHref?: string;
   /** Custom leading node (e.g. `<Avatar/>`) when `media` doesn't fit. */
@@ -148,10 +148,10 @@ export function ObjectRow({
   const plate = media ? (
     mediaHref ? (
       <Link href={mediaHref} className="order__img">
-        <Media src={media.src} alt={media.alt} className="h-full w-full" sizes={MEDIA_SIZES.row} />
+        <Media src={media.src} alt={media.alt} className="h-full w-full" sizes={MEDIA_SIZES.row} focal={media.focal} />
       </Link>
     ) : (
-      <Media src={media.src} alt={media.alt} className="order__img" sizes={MEDIA_SIZES.row} />
+      <Media src={media.src} alt={media.alt} className="order__img" sizes={MEDIA_SIZES.row} focal={media.focal} />
     )
   ) : (
     leading ?? null

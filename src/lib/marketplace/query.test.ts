@@ -403,3 +403,29 @@ it("never names a private car a part came off, even to a client that can read ev
   expect(carReads[0]).toEqual(expect.arrayContaining([["eq", "is_public", true]]));
 });
 
+
+it("hands a caller the public cars the parts came off, as read for the cards, so Home never reads them again (round 9, 34)", async () => {
+  const carsAsked: unknown[][] = [];
+  const supabase = {
+    from: vi.fn((table: string) => {
+      const filters: unknown[] = [];
+      if (table === "cars") carsAsked.push(filters);
+      const query: Record<string, unknown> = {};
+      for (const method of ["select", "eq", "in", "order", "limit"]) {
+        query[method] = (...args: unknown[]) => {
+          filters.push([method, ...args]);
+          return query;
+        };
+      }
+      query.then = (resolve: (value: { data: unknown[] }) => unknown) =>
+        resolve({ data: table === "cars" ? [{ id: "donor", year: 2003, make: "BMW", model: "M3", slug: "m3", is_public: true }] : [] });
+      return query;
+    }),
+    rpc: vi.fn(async () => ({ data: [] })),
+  };
+  const read = new Map<string, { make: string | null; model: string | null }>();
+  await hydrateListingCards(supabase as never, [{ id: "a", title: "A", price_cents: 100, condition: "used", location: null, source_car_id: "donor" }] as never, read);
+  expect(carsAsked).toHaveLength(1);
+  expect(carsAsked[0]).toContainEqual(["eq", "is_public", true]);
+  expect([...read]).toEqual([["donor", { make: "BMW", model: "M3" }]]);
+});
