@@ -2664,6 +2664,88 @@
     fill: currentColor;
     stroke: none;
   }
+  /* Choose (DESIGN.md): a shape in a pill that has just been chosen answers
+     in its own way; the square springs. */
+  :is([aria-pressed="true"], .is-on) > .catshape {
+    animation: shape-pop var(--t-choose) var(--ease-spring);
+  }
+  :is([aria-pressed="true"], .is-on) > .catshape--performance {
+    animation-name: shape-turn;
+  }
+  :is([aria-pressed="true"], .is-on) > .catshape--engine {
+    animation-name: shape-nut;
+  }
+  :is([aria-pressed="true"], .is-on) > .catshape--interior-lighting {
+    animation-name: shape-flip;
+  }
+  :is([aria-pressed="true"], .is-on) > .catshape--brakes-suspension {
+    animation-name: shape-press;
+  }
+  :is([aria-pressed="true"], .is-on) > .catshape--wheels-tires {
+    animation-name: shape-roll;
+  }
+
+  /* CategoryShapeRow: the six shapes as one mark. The chosen one stays in
+     ink and the others step back. One row on a phone; two of three wide. */
+  .shaperow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .shaperow__s {
+    display: grid;
+    color: var(--ink);
+    transition: color var(--t-fade) var(--ease-fade);
+  }
+  .shaperow__s.is-off {
+    color: color-mix(in srgb, var(--ink-3) 46%, var(--canvas));
+  }
+  .shaperow__shape {
+    width: 32px;
+    height: 32px;
+  }
+  @media (min-width: 901px) {
+    .shaperow {
+      display: grid;
+      grid-template-columns: repeat(3, auto);
+      gap: var(--space-4);
+    }
+    .shaperow__shape {
+      width: 48px;
+      height: 48px;
+    }
+  }
+  /* Close (DESIGN.md): with `reveal`, the shapes wait, then rise and turn
+     into place one after another the first time the row is seen. */
+  .shaperow--reveal .shaperow__s {
+    animation: close-in var(--t-close) var(--ease-spring) both paused;
+    animation-delay: calc(var(--close-at, 0) * var(--t-close-step));
+  }
+  .shaperow--reveal.is-seen .shaperow__s {
+    animation-play-state: running;
+  }
+  .shaperow__s:nth-child(2) {
+    --close-at: 1;
+  }
+  .shaperow__s:nth-child(3) {
+    --close-at: 2;
+  }
+  .shaperow__s:nth-child(4) {
+    --close-at: 3;
+  }
+  .shaperow__s:nth-child(5) {
+    --close-at: 4;
+  }
+  .shaperow__s:nth-child(6) {
+    --close-at: 5;
+  }
+  /* With less movement the shapes are simply there: nothing waits. */
+  @media (prefers-reduced-motion: reduce) {
+    .shaperow--reveal .shaperow__s {
+      animation: none;
+    }
+  }
 
   @media (min-width: 768px) {
     .statement--m {

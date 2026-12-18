@@ -17,6 +17,7 @@ export {
 } from "./nav-routes";
 export { SellingNav } from "./selling-nav";
 export { CATEGORY_SHAPES, CategoryShape } from "./category-shape";
+export { CategoryShapeRow } from "./category-shape-row";
 export { Panel } from "./panel";
 export { Readout, type ReadoutSize } from "./readout";
 export { Ruler } from "./ruler";

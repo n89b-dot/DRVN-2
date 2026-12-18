@@ -119,3 +119,86 @@ describe("ChosenPiece remembered across pages (round 9)", () => {
     expect(piece.classList.contains("is-live")).toBe(false);
   });
 });
+
+/** A dealt row (FilterGroup `deal`): an arrow, then pills, one chosen. */
+function drawDealt(chosen: number, dealFrom?: () => number | null) {
+  const host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  const draw = (on: number) =>
+    act(() =>
+      root!.render(
+        <div className="filters filters--deal" data-testid="row">
+          <ChosenPiece dealFrom={dealFrom} />
+          <span className="wallbar__step" />
+          {Array.from({ length: 4 }, (_, i) => (
+            <button key={i} type="button" className="fbtn" aria-pressed={i === on} data-i={i}>
+              Pill {i}
+            </button>
+          ))}
+        </div>
+      )
+    );
+  draw(chosen);
+  return { row: host.querySelector<HTMLElement>("[data-testid=row]")!, choose: draw };
+}
+
+function land(row: HTMLElement, name = "deal") {
+  act(() => {
+    for (const pill of row.querySelectorAll(":scope > .fbtn")) {
+      const event = new Event("animationend", { bubbles: true });
+      Object.defineProperty(event, "animationName", { value: name });
+      pill.dispatchEvent(event);
+    }
+  });
+}
+
+describe("ChosenPiece in a dealt row (Astra 8)", () => {
+  it("the chosen pill paints its own black until every pill has landed, then the piece takes over without a slide", () => {
+    sizes(false);
+    const { row } = drawDealt(0);
+    const piece = row.querySelector<HTMLElement>(".chosen-piece")!;
+    expect(row.classList.contains("has-piece")).toBe(false);
+    land(row, "shape-turn");
+    expect(row.classList.contains("has-piece")).toBe(false);
+    land(row);
+    expect(row.classList.contains("has-piece")).toBe(true);
+    expect(piece.classList.contains("is-live")).toBe(false);
+    expect(piece.style.transform).toBe("translate(0px, 0px)");
+  });
+
+  it("a second choice during the deal ends it at once", async () => {
+    sizes(false);
+    const { row, choose } = drawDealt(0);
+    choose(2);
+    await act(() => new Promise((done) => requestAnimationFrame(() => done(undefined))));
+    expect(row.classList.contains("is-dealt")).toBe(true);
+    expect(row.classList.contains("has-piece")).toBe(true);
+  });
+
+  it("each pill is dealt from the side of what opened the row, 55% of the way, at most 140px", () => {
+    sizes(false);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ left: 0 } as DOMRect);
+    const { row } = drawDealt(0, () => 50);
+    const dx = [...row.querySelectorAll<HTMLElement>(":scope > .fbtn")].map((pill) => pill.style.getPropertyValue("--deal-x"));
+    // Centres at 50, 150, 250, 350: (50 - centre) × 0.55, held to ±140.
+    expect(dx).toEqual(["0px", "-55px", "-110px", "-140px"]);
+  });
+
+  it("a row that is not dealt is as it was", () => {
+    sizes(false);
+    drawRow(1);
+    expect(document.querySelector("[data-testid=row]")!.classList.contains("has-piece")).toBe(true);
+  });
+
+  it("with less movement the piece is there at once", () => {
+    sizes(false);
+    window.matchMedia = (() => ({ matches: true, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+    try {
+      const { row } = drawDealt(1);
+      expect(row.classList.contains("has-piece")).toBe(true);
+    } finally {
+      delete (window as { matchMedia?: unknown }).matchMedia;
+    }
+  });
+});

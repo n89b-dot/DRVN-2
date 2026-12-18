@@ -25,6 +25,7 @@ import * as Button from "./button.examples";
 import * as CarBand from "./car-band.examples";
 import * as CarHead from "./car-head.examples";
 import * as CarPill from "./car-pill.examples";
+import * as CategoryShapeRow from "./category-shape-row.examples";
 import * as CategoryShape from "./category-shape.examples";
 import * as CategoryTiles from "./category-tiles.examples";
 import * as ChatComposer from "./chat-composer.examples";
@@ -202,6 +203,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   CarBand,
   CarHead,
   CarPill,
+  CategoryShapeRow,
   CategoryShape,
   CategoryTiles,
   ChatComposer,
