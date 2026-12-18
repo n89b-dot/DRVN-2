@@ -23,7 +23,7 @@ image upload loop: validation, storage placement, GC staging).
 
 Source of truth: `src/components/registry.ts` (validated by `src/components/registry.test.ts`).
 
-### Primitives (145)
+### Primitives (146)
 
 | Component | Layer | Import from | What it is | Use it for |
 | --- | --- | --- | --- | --- |
@@ -131,6 +131,7 @@ Source of truth: `src/components/registry.ts` (validated by `src/components/regi
 | `RatingStars` | Primitive | `@/components/ui` | Read-only five-star display with sr-only value. — `.review__stars` | Displaying a rating. (The interactive picker is the review form's `.star-pick`.) |
 | `Readout` | Primitive | `@/components/ui` | A very large figure whose digits roll, units (or cents) first, when it changes. A price is given in cents, as stored, and drawn exactly as `formatPrice` writes it: "$130", "$129.99". Padding zeros and the marks before it ("$", "-") are in the second tone. A figure it cannot draw exactly draws nothing. | A figure that is always there and never grows: a price, an offer, "2 days", "30 days". The words it belongs to sit beside it. *Not for:* A number of parts, ever (a count is a word in a sentence), a figure that can grow without limit, or several on one view. |
 | `ResultNote` | Primitive | `@/components/ui` | Action outcome line — ok chip or error text, role=alert. Motion-driven enter/exit presence. | useActionState results next to a form. |
+| `RollingFigure` | Primitive | `@/components/ui` | A count as a word in a sentence, whose digits roll from what it was to what it is, units first. It takes the size and colour of the words around it, and each digit is as wide as itself, so nothing is laid out around how big the number is. | The count in Home's sentence when it is narrowed to one of the member's cars ("4 parts for your 2019 Toyota Supra"): given `from` (the figure it was, or 0 when the sentence had none) it rolls once as it is drawn. *Not for:* A price, an offer or any figure drawn large on its own (use `Readout`), a figure that changes while it is read, or a count laid out as a tile or a badge. |
 | `RowList` | Primitive | `@/components/ui` | Rows ruled one under the other inside a block: its rows lose their own plate and gain a rule between them. — `.rowlist` | A list of ObjectRows (orders, offers, jobs) in a Block. *Not for:* Rows that stand alone on the page. |
 | `RowMeta` | Primitive | `@/components/ui` | The detail line under a row's name: dim, small. `tone="attention"` marks a detail that needs acting on; `tone="ok"` one that is settled. — `.order__meta` | Dates, prices, counts and other facts under a row's title. *Not for:* A state the member should notice at a glance — Badge. |
 | `RowTitle` | Primitive | `@/components/ui` | The name line of a row: the thing's title, in the row's strong weight. With `href` it is a link that lights on hover. — `.order__name` | The title of a row in a list or table that is laid out by hand rather than with ObjectRow. *Not for:* A whole row — ObjectRow sets title and detail together. |

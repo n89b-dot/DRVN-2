@@ -4,6 +4,7 @@ import { useEffect } from "react";
 
 import { arriveMost, distances, durations, leaveScale } from "@/lib/motion";
 import { lessMovement } from "@/lib/motion/less-movement";
+import { createMovement, type Movement } from "@/lib/motion/movement";
 
 /**
  * Narrow (DESIGN.md, Movement): the one way a list answers a filter, shared
@@ -74,7 +75,7 @@ export function planNarrow(before: Map<string, NarrowSpot>, after: Map<string, N
   return { glide, rise, gone };
 }
 
-function curve(name: string, fallback: string) {
+export function curve(name: string, fallback: string) {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
 }
 
@@ -91,6 +92,11 @@ export function playNarrow(
   if (lessMovement()) return;
   const after = measure(items);
   const { glide, rise: risen, gone } = planNarrow(before, after);
+  // One movement, ended by less movement, or once its longest part is over.
+  const movement = createMovement();
+  const longest = (durations.settle + durations.wave + durations.riseStart + durations.riseStep * arriveMost + durations.slide) * 1000 + 100;
+  const over = setTimeout(() => movement.stop(), longest);
+  movement.own(() => clearTimeout(over));
   // The first item of a name, as `measure` keeps it, so the two agree.
   const byKey = new Map<string | null, HTMLElement>();
   for (const item of items) {
@@ -98,35 +104,16 @@ export function playNarrow(
     if (!byKey.has(key)) byKey.set(key, item);
   }
   const settle = curve("--ease-settle", "ease-out");
-  const fade = curve("--ease-fade", "ease-out");
 
   // What leaves goes first and fast.
-  for (const key of gone.slice(0, 12)) {
-    const spot = before.get(key)!;
-    const copy = spot.copy;
-    if (!copy) continue;
-    copy.classList.add("narrow__gone");
-    copy.setAttribute("aria-hidden", "true");
-    copy.setAttribute("inert", "");
-    copy.removeAttribute("id");
-    Object.assign(copy.style, { left: "0px", top: "0px", width: `${spot.w}px`, height: `${spot.h}px` });
-    ghostIn.append(copy);
-    const origin = copy.getBoundingClientRect();
-    copy.style.left = `${spot.x - (origin.left + window.scrollX)}px`;
-    copy.style.top = `${spot.y - (origin.top + window.scrollY)}px`;
-    const run = copy.animate?.([{ opacity: 1, scale: 1 }, { opacity: 0, scale: leaveScale }], {
-      duration: durations.leave * 1000,
-      easing: fade,
-      fill: "forwards",
-    });
-    if (run) run.onfinish = () => copy.remove();
-    else copy.remove();
-  }
+  leaveFrom(gone, before, ghostIn, 12, movement);
 
   // What stays glides, in a wave down the screen.
   const waved = [...glide].sort((a, b) => after.get(a.key)!.y - after.get(b.key)!.y);
   waved.forEach(({ key, dx, dy }, rank) => {
-    byKey.get(key)?.animate?.([{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }], {
+    const item = byKey.get(key);
+    if (!item) return;
+    movement.play(item, [{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }], {
       duration: durations.settle * 1000,
       delay: Math.min(durations.wave * 1000, rank * 14),
       easing: settle,
@@ -137,13 +124,53 @@ export function playNarrow(
 
   // What arrives comes after what moves, a step apart, at most six steps.
   risen.forEach((key, i) => {
-    byKey.get(key)?.animate?.([{ opacity: 0, translate: `0 ${rise}px` }, { opacity: 1, translate: "0 0" }], {
+    const item = byKey.get(key);
+    if (!item) return;
+    movement.play(item, [{ opacity: 0, translate: `0 ${rise}px` }, { opacity: 1, translate: "0 0" }], {
       duration: durations.slide * 1000,
       delay: (durations.riseStart + durations.riseStep * Math.min(i, arriveMost - 1)) * 1000,
       easing: settle,
       fill: "backwards",
     });
   });
+}
+
+/**
+ * What went leaves from where it stood: a copy of each one that was in view
+ * (taken by `measure` with `copies`) is drawn in `ghostIn` at its old place,
+ * shrinks to 94% and fades (`--t-leave`), then is taken away. At most
+ * `most` of them; the rest simply go. Never with reduce motion (`measure`
+ * takes no copies then).
+ */
+export function leaveFrom(gone: string[], before: Map<string, NarrowSpot>, ghostIn: HTMLElement, most: number, movement: Movement) {
+  const fade = curve("--ease-fade", "ease-out");
+  for (const key of gone.slice(0, most)) {
+    const spot = before.get(key);
+    const copy = spot?.copy;
+    if (!spot || !copy) continue;
+    copy.classList.add("narrow__gone");
+    copy.setAttribute("aria-hidden", "true");
+    copy.setAttribute("inert", "");
+    copy.removeAttribute("id");
+    copy.querySelectorAll("[id]").forEach((el) => el.removeAttribute("id"));
+    Object.assign(copy.style, { left: "0px", top: "0px", width: `${spot.w}px`, height: `${spot.h}px` });
+    ghostIn.append(copy);
+    const origin = copy.getBoundingClientRect();
+    copy.style.left = `${spot.x - (origin.left + window.scrollX)}px`;
+    copy.style.top = `${spot.y - (origin.top + window.scrollY)}px`;
+    // Gone however it ends: finished, cancelled, or its movement stopped.
+    movement.play(
+      copy,
+      [{ opacity: 1, scale: 1 }, { opacity: 0, scale: leaveScale }],
+      { duration: durations.leave * 1000, easing: fade, fill: "forwards" },
+      () => copy.remove()
+    );
+  }
+}
+
+/** Whether a list of this name still holds what it was asked from (for tests). */
+export function stillAsked(keep: string): boolean {
+  return asked.has(keep);
 }
 
 /** The page asked for a list of this name: the spots to move from, if any, now taken. */
@@ -195,7 +222,14 @@ export function useNarrowAsk({
     const ask = () => {
       const spots = snapshot();
       if (!spots) return;
-      asked.set(keep, { spots, at: Date.now(), path: window.location.pathname });
+      const entry = { spots, at: Date.now(), path: window.location.pathname };
+      asked.set(keep, entry);
+      // Its own expiry, which outlives this list: an answer with nothing to
+      // draw takes nothing, and the copies held to leave with must not stay
+      // (night review, finding 22).
+      setTimeout(() => {
+        if (asked.get(keep) === entry) asked.delete(keep);
+      }, WAIT_MOST);
       wait(true);
       // A change that never comes (a failed load) leaves the list as it was.
       clearTimeout(timer);
