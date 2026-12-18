@@ -87,6 +87,16 @@ export const YearLines: Example = {
   ),
 };
 
+export const GoneButSaved: Example = {
+  name: "Sold and on hold, already saved: only the bookmark to remove the save (no Like, cart or new save)",
+  render: () => (
+    <PartGrid label="Saved parts">
+      <PartCard key="a" part={{ ...PARTS.sold, viewer_saved: true }} isLoggedIn viewerId="me" path="/saved" />
+      <PartCard key="b" part={{ ...PARTS.sold, id: "pc-held", status_flag: "reserved", viewer_saved: true }} isLoggedIn viewerId="me" path="/saved" />
+    </PartGrid>
+  ),
+};
+
 export const Own: Example = {
   name: "Your own part: Edit on the photo, no Save, cart or Like",
   render: () => (
