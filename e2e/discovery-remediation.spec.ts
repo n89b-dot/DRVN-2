@@ -1676,6 +1676,104 @@ test("home wall: taps build on each other, and Back from a part keeps your place
       }
     });
 
+    await test.step("a sideways choice before the first is drawn keeps All parts in Back; once drawn, the next sideways choice replaces it (H-18, finding 8)", async () => {
+      const settled = () =>
+        expect
+          .poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running" && Number.isFinite(Number(a.effect?.getComputedTiming().endTime))).length), {
+            message: "nothing on the page is moving",
+          })
+          .toBe(0);
+      await page.goto("/home");
+      const wall = page.getByRole("list", { name: "Parts for sale" });
+      await expect(wall.getByRole("listitem")).toHaveCount(24);
+      const target = wall.getByRole("listitem").nth(6);
+      const title = ((await target.getByRole("heading").textContent()) ?? "").trim();
+      await target.scrollIntoViewIfNeeded();
+      await settled();
+      const top = await target.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+      const kinds = page.getByRole("group", { name: "What kind of part" }).getByRole("button");
+      // Hold the server's answer to the first kind until after the second is made.
+      let release: () => void = () => {};
+      const held = new Promise<void>((done) => (release = done));
+      const asked: string[] = [];
+      await page.route(
+        (url) => url.pathname === "/home" && url.searchParams.has("cat"),
+        async (route) => {
+          const headers = route.request().headers();
+          const cat = new URL(route.request().url()).searchParams.get("cat") ?? "";
+          if (headers["rsc"] && !headers["next-router-prefetch"]) {
+            asked.push(cat);
+            if (asked[0] === cat && asked.length === 1) await held;
+          }
+          await route.continue().catch(() => {});
+        }
+      );
+      await kinds.nth(1).click();
+      await expect.poll(() => asked.length, "the first kind is asked for").toBeGreaterThan(0);
+      await kinds.nth(2).click();
+      await expect(page, "the second kind wins").toHaveURL((url) => url.searchParams.get("cat") === asked.at(-1) && asked.at(-1) !== asked[0]);
+      release();
+      await page.waitForTimeout(800);
+      await expect(page, "the held answer, coming last, changes nothing").toHaveURL((url) => url.searchParams.get("cat") === asked.at(-1));
+      await page.unrouteAll({ behavior: "ignoreErrors" });
+      // Once drawn, a sideways choice replaces it: Back still goes to All parts.
+      await settled();
+      await kinds.nth(3).click();
+      await expect(page).toHaveURL((url) => url.searchParams.get("cat") !== asked.at(-1) && url.searchParams.has("cat"));
+      await settled();
+      await page.goBack();
+      await expect(page, "one Back reaches All parts").toHaveURL(/\/home$/);
+      const back = wall.getByRole("listitem").filter({ hasText: title });
+      await expect(back.getByRole("link", { name: title })).toBeInViewport();
+      await settled();
+      const landed = await back.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+      expect(Math.abs(landed - top), `the part is where it was, ${top}, not ${landed}`).toBeLessThanOrEqual(2);
+    });
+
+    await test.step("Back and Forward find the wall again without the Navigation API (finding 13)", async () => {
+      const older = await context.newPage();
+      // A browser with no Navigation API: the wall names the entry itself.
+      await older.addInitScript(() => {
+        Object.defineProperty(window, "navigation", { value: undefined, configurable: true, writable: true });
+      });
+      const settled = () =>
+        expect
+          .poll(() => older.evaluate(() => document.getAnimations().filter((a) => a.playState === "running" && Number.isFinite(Number(a.effect?.getComputedTiming().endTime))).length), {
+            message: "nothing on the page is moving",
+          })
+          .toBe(0);
+      await older.goto("/home");
+      expect(await older.evaluate(() => (window as { navigation?: unknown }).navigation)).toBeUndefined();
+      const wall = older.getByRole("list", { name: "Parts for sale" });
+      await expect(wall.getByRole("listitem")).toHaveCount(24);
+      await older.getByRole("button", { name: "Show more" }).scrollIntoViewIfNeeded();
+      await expect.poll(() => wall.getByRole("listitem").count()).toBeGreaterThan(26);
+      const loaded = await wall.getByRole("listitem").count();
+      const target = wall.getByRole("listitem").nth(26);
+      const title = ((await target.getByRole("heading").textContent()) ?? "").trim();
+      await target.scrollIntoViewIfNeeded();
+      await settled();
+      const top = await target.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+      for (const round of ["Back", "Back after Forward"]) {
+        if (round === "Back") {
+          await target.getByRole("link", { name: title }).click();
+          await expect(older).toHaveURL(/\/listings\//);
+        } else {
+          await older.goForward();
+          await expect(older).toHaveURL(/\/listings\//);
+        }
+        await older.goBack();
+        await expect(older).toHaveURL(/\/home$/);
+        const back = wall.getByRole("listitem").filter({ hasText: title });
+        await expect(back.getByRole("link", { name: title }), `${round}: the part is on screen again`).toBeInViewport();
+        expect(await wall.getByRole("listitem").count(), `${round}: what was loaded is there`).toBeGreaterThanOrEqual(loaded);
+        await settled();
+        const landed = await back.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+        expect(Math.abs(landed - top), `${round}: the part is where it was, ${top}, not ${landed}`).toBeLessThanOrEqual(2);
+      }
+      await older.close();
+    });
+
     await test.step("a cold load of the wall shifts the page less than 0.1, at 390 and 1440 (5.2c)", async () => {
       const signedIn = await context.storageState();
       for (const viewport of [
