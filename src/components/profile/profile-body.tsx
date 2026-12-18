@@ -147,6 +147,7 @@ export function ProfileBody({
         <section className="grid gap-3" aria-label={more ? "Main car" : "Car"}>
           <TileHead
             as="h2"
+            look="label"
             label={more ? "Main car" : "Car"}
             end={more ? <TextLink href={`${basePath}?view=garage`}>All cars →</TextLink> : undefined}
           />

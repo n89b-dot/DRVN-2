@@ -42,24 +42,23 @@ export const Default: Example = {
 };
 
 export const Owner: Example = {
-  name: "Your own profile: Edit profile, Share and View public, and a bio",
+  name: "Your own profile: one line about them, and Edit profile, Share and View public, small, on one row",
   render: () => (
     <ProfileHeader
       name="Marisol Vega"
       handle="@apexmarisol"
       details={["Austin, TX"]}
       tagline="Tenths at COTA. The M3 eats consumables so I don't have to."
-      bio="Track days most months. I sell what comes off the cars when it's replaced, with the miles it did."
       carPhotoUrl={PHOTO.golfRSide}
       action={
         <>
-          <Button onClick={() => {}}>
+          <Button size="s" onClick={() => {}}>
             Edit profile
           </Button>
-          <Button onClick={() => {}}>
+          <Button size="s" onClick={() => {}}>
             Share
           </Button>
-          <Button onClick={() => {}}>
+          <Button size="s" onClick={() => {}}>
             View public
           </Button>
         </>

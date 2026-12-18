@@ -75,6 +75,11 @@ export function useUploadQueue({
   // Bumped on unmount and on a target change. A job only reports — and
   // only gives back a slot — while its generation is still current.
   const generation = useRef(0);
+  // Whether the mount effect is in place, answers that came while it
+  // wasn't, and whether an unmount fenced the jobs (see the mount effect).
+  const mounted = useRef(false);
+  const parked = useRef<(() => void)[]>([]);
+  const fenced = useRef(false);
   const onUploadedRef = useRef(onUploaded);
   const pumpRef = useRef<() => void>(() => {});
   useEffect(() => {
@@ -132,14 +137,20 @@ export function useUploadQueue({
           failed: [{ file, reason: error instanceof Error && error.message ? error.message : "Upload failed.", retryable: true }],
         };
       }
-      // A newer generation already released every slot this one held.
-      if (startedIn !== generation.current) return;
-      try {
-        settle(id, result);
-      } finally {
-        active.current -= 1;
-        pumpRef.current();
-      }
+      const finish = () => {
+        // A newer generation already released every slot this one held.
+        if (startedIn !== generation.current) return;
+        try {
+          settle(id, result);
+        } finally {
+          active.current -= 1;
+          pumpRef.current();
+        }
+      };
+      // Between an effect's clean-up and its next run (see the mount
+      // effect below) the answer waits, and is delivered on the next run.
+      if (mounted.current) finish();
+      else parked.current.push(finish);
     };
 
     for (const id of startIds) {
@@ -210,24 +221,44 @@ export function useUploadQueue({
     update((current) => current.filter((item) => item.status !== "done"));
   }, [update]);
 
-  // Unmount: fence every job in flight and revoke previews. Mount (and a
-  // remount that kept state) puts back anything a fenced job left behind as
-  // "uploading", so a stale item can't hold the queue's slots forever.
+  // React may clean up this effect and run it again at once with the
+  // queue's state kept (Strict Mode on mount, Fast Refresh in development):
+  // that is not an unmount, and the uploads in flight carry on. Only when no
+  // run follows the clean-up is it one: then every job in flight is fenced
+  // and the previews revoked. Before, the clean-up fenced at once and the
+  // run after it marked every photo still uploading "Upload interrupted",
+  // though the server had taken it (walk-through 9: the first photo on a
+  // new listing). A run after a real fence (state kept, as a hidden page
+  // shown again) still puts back what the fence left "uploading", so a stale
+  // item can't hold the queue's slots forever.
   useEffect(() => {
-    if (queueRef.current.some((item) => item.status === "uploading")) {
-      update((current) =>
-        current.map((item) =>
-          item.status === "uploading"
-            ? { ...item, status: "failed", error: "Upload interrupted — try again.", retryable: true }
-            : item,
-        ),
-      );
+    mounted.current = true;
+    if (fenced.current) {
+      fenced.current = false;
+      if (queueRef.current.some((item) => item.status === "uploading")) {
+        update((current) =>
+          current.map((item) =>
+            item.status === "uploading"
+              ? { ...item, status: "failed", error: "Upload interrupted — try again.", retryable: true }
+              : item,
+          ),
+        );
+      }
     }
+    const waiting = parked.current;
+    parked.current = [];
+    for (const finish of waiting) finish();
     return () => {
-      // Fenced jobs never hand their slots back, so release them here.
-      generation.current += 1;
-      active.current = 0;
-      for (const item of queueRef.current) URL.revokeObjectURL(item.previewUrl);
+      mounted.current = false;
+      setTimeout(() => {
+        if (mounted.current) return;
+        // Fenced jobs never hand their slots back, so release them here.
+        generation.current += 1;
+        active.current = 0;
+        parked.current = [];
+        fenced.current = true;
+        for (const item of queueRef.current) URL.revokeObjectURL(item.previewUrl);
+      }, 0);
     };
   }, [update]);
 

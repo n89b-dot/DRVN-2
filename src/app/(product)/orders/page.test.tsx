@@ -5,6 +5,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({
   orders: { data: [] as unknown[] | null, count: 0 as number | null, error: null as unknown },
   counts: { count: 0 },
+  /** Answers a read before the defaults do (table, its eq filters, whether it
+   *  asked for a count); undefined falls through to them. */
+  answer: undefined as
+    | ((read: { table: string; eq: Record<string, unknown>; select: string }) => unknown)
+    | undefined,
   calls: [] as unknown[][],
 }));
 
@@ -20,23 +25,34 @@ vi.mock("next/navigation", () => ({
   unstable_rethrow: () => {},
 }));
 
-/** A query that answers whatever it is asked with `result`. */
-function query(result: unknown, record = false) {
+/** A query that answers whatever it is asked with `result`, unless
+ *  `state.answer` answers it first; `record` keeps its calls. */
+function query(table: string, result: () => unknown, record = false) {
   const chain: Record<string, unknown> = {};
+  const eq: Record<string, unknown> = {};
+  let select = "";
   for (const method of ["select", "eq", "in", "not", "or", "order", "range", "limit"]) {
     chain[method] = (...args: unknown[]) => {
       if (record) state.calls.push([method, ...args]);
+      if (method === "select") select = String(args[0]);
+      if (method === "eq") eq[String(args[0])] = args[1];
       return chain;
     };
   }
-  chain.then = (resolve: (value: unknown) => unknown) => Promise.resolve(result).then(resolve);
+  chain.then = (resolve: (value: unknown) => unknown) =>
+    Promise.resolve(state.answer?.({ table, eq, select }) ?? result()).then(resolve);
   return chain;
 }
 
 vi.mock("@/lib/supabase/page-context", () => ({
   getPageClient: async () => {
     let reads = 0;
-    return { from: () => ((reads += 1) === 1 ? query(state.orders, true) : query(state.counts)) };
+    return {
+      from: (table: string) => {
+        const read = (reads += 1);
+        return read === 1 ? query(table, () => state.orders, true) : query(table, () => state.counts);
+      },
+    };
   },
   getViewer: async () => ({ id: "me" }),
 }));
@@ -97,6 +113,7 @@ describe("Your orders (7.1b)", () => {
   beforeEach(() => {
     state.orders = { data: [], count: 0, error: null };
     state.counts = { count: 0 };
+    state.answer = undefined;
     state.calls = [];
   });
 
@@ -193,5 +210,54 @@ describe("Your orders (7.1b)", () => {
     const html = await render({ view: "sales" });
     expect(html).toContain('class="ordernext !mt-0 ordernext--wait"');
     expect(html).toContain('<span class="statusword statusword--info">Shipped</span>');
+  });
+});
+
+// Walk-through issue 4: a member who also sells opened Orders after paying
+// and saw only old sales. With no view asked for, Orders opens on the side
+// with the newest order, and on Purchases straight after a checkout.
+describe("which side Orders opens on (walk-through issue 4)", () => {
+  const sides = (bought: string | null, sold: string | null, listings = 1) =>
+    (read: { table: string; eq: Record<string, unknown>; select: string }) => {
+      if (read.table === "listings") return { count: listings };
+      if (read.table === "orders" && read.select === "created_at") {
+        const at = "buyer_id" in read.eq ? bought : sold;
+        return { data: at ? [{ created_at: at }] : [], error: null };
+      }
+      return undefined;
+    };
+
+  beforeEach(() => {
+    state.orders = { data: [], count: 0, error: null };
+    state.counts = { count: 0 };
+  });
+
+  it("opens on Purchases when the member's newest order is one they bought", async () => {
+    state.answer = sides("2026-12-17T19:04:00Z", "2026-12-01T10:00:00Z");
+    expect(await render({})).toMatch(/<a[^>]*aria-current="true"[^>]*>Purchases<\/a>/);
+  });
+
+  it("opens on Sales when their newest order is a sale", async () => {
+    state.answer = sides("2026-12-01T10:00:00Z", "2026-12-17T19:04:00Z");
+    expect(await render({})).toMatch(/<a[^>]*aria-current="true"[^>]*>Sales<\/a>/);
+  });
+
+  it("opens on Purchases straight after a checkout, whatever else is newer", async () => {
+    state.answer = sides(null, "2026-12-17T19:04:00Z");
+    expect(await render({ placed: "1" })).toMatch(/<a[^>]*aria-current="true"[^>]*>Purchases<\/a>/);
+  });
+
+  it("with no orders yet, a member who lists parts opens on Sales, and one who doesn't on Purchases", async () => {
+    state.answer = sides(null, null, 1);
+    expect(await render({})).toMatch(/<a[^>]*aria-current="true"[^>]*>Sales<\/a>/);
+    state.answer = sides(null, null, 0);
+    expect(await render({})).toMatch(/<a[^>]*aria-current="true"[^>]*>Purchases<\/a>/);
+  });
+
+  it("says the dispatch count is about sales", async () => {
+    state.answer = sides("2026-12-17T19:04:00Z", null);
+    state.counts = { count: 1 };
+    const html = await render({ view: "purchases" });
+    expect(html).toContain("1 sale to dispatch");
   });
 });
