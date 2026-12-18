@@ -479,6 +479,7 @@ export async function applyDisputeEvent(
             orderId: order.id,
             amountCents: remaining,
             reason: `Card dispute lost (${dispute.id})`,
+            cause: "card_dispute_lost",
           },
           order.total_cents
         );

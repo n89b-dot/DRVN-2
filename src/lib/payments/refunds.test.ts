@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { providerRefundMatchesOperation, reversalShareCents } from "./refunds";
 
@@ -95,5 +95,27 @@ describe("providerRefundMatchesOperation", () => {
         operationId: "44444444-4444-4444-8444-444444444444",
       })
     ).toBe(false);
+  });
+});
+
+// Review finding 4: the order's notice and email pick their words from who
+// asked for the refund. Only a lost card dispute is booked as the bank's.
+describe("recordExternalRefund names who asked for it (review finding 4)", () => {
+  async function requestedBy(cause?: "card_dispute_lost" | "external") {
+    const { recordExternalRefund } = await import("./refunds");
+    const rpc = async () => ({ data: { ok: false }, error: null });
+    const payments = { select: () => payments, eq: () => payments, maybeSingle: async () => ({ data: { provider_reference: "pi_1" }, error: null }) };
+    const admin = { from: () => payments, rpc: vi.fn(rpc) };
+    await recordExternalRefund(admin as never, { orderId: "o1", amountCents: 500, reason: "Card dispute lost (dp_1)", ...(cause ? { cause } : {}) });
+    return (admin.rpc.mock.calls[0] as unknown as [string, { p_requested_by: string }])[1].p_requested_by;
+  }
+
+  it("a lost card dispute is stripe:dispute_lost", async () => {
+    expect(await requestedBy("card_dispute_lost")).toBe("stripe:dispute_lost");
+  });
+
+  it("a dashboard refund never is, whatever its reason says", async () => {
+    expect(await requestedBy()).toBe("stripe:external");
+    expect(await requestedBy("external")).toBe("stripe:external");
   });
 });

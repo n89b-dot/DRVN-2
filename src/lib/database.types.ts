@@ -347,6 +347,12 @@ export type Order = {
   refund_offered_at: string | null;
   /** refund_offered_at + 48 hours, set by the database (20261107210300). */
   refund_offer_expires_at: string | null;
+  /** Why the order was refunded in full, from the refund DRVN recorded,
+   *  never from free text (20261226090000): late_capture (a payment that
+   *  arrived after checkout ended, returned to the buyer), card_dispute_lost,
+   *  payout_deadline, seller_cancel, return or other. Null: not refunded in
+   *  full. Money is read from the amounts, never from this. */
+  refund_cause: string | null;
   /** Frozen when the order became paid (20261107210300): the seller's
    *  dispatch deadline and the latest delivery date (shipping orders), or the
    *  date the item must be available (collection). */

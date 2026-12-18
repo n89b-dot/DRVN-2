@@ -344,6 +344,22 @@ describe("webhook persistence failures", () => {
     );
   });
 
+  it("review finding 4: a lost dispute is booked as the bank's, by who asked for it, not by its reason text", async () => {
+    const admin = adminWith(
+      { data: [{ order_id: "order_1" }], error: null },
+      { data: [{ id: "order_1", total_cents: 5000, refunded_cents: 1000 }], error: null },
+      { data: { refunded_cents: 5000 }, error: null },
+    );
+    const dispute = { id: "dp_1", payment_intent: "pi_1", status: "lost" } as Stripe.Dispute;
+    await expect(applyDisputeEvent(admin as never, dispute, true)).resolves.toBe("committed");
+    expect(paymentMocks.recordExternalRefund).toHaveBeenCalledWith(admin, {
+      orderId: "order_1",
+      amountCents: 4000,
+      reason: "Card dispute lost (dp_1)",
+      cause: "card_dispute_lost",
+    });
+  });
+
   it("returns retry for a lost dispute whose local mapping is not present yet", async () => {
     const admin = adminWith({ data: [], error: null });
     const dispute = { id: "dp_1", payment_intent: "pi_late", status: "lost" } as Stripe.Dispute;

@@ -3619,6 +3619,7 @@ export type Database = {
           platform_fee_cents: number
           platform_fee_refunded_cents: number
           pre_dispute_status: string | null
+          refund_cause: string | null
           refund_offer_cents: number | null
           refund_offer_expires_at: string | null
           refund_offered_at: string | null
@@ -3682,6 +3683,7 @@ export type Database = {
           platform_fee_cents?: number
           platform_fee_refunded_cents?: number
           pre_dispute_status?: string | null
+          refund_cause?: string | null
           refund_offer_cents?: number | null
           refund_offer_expires_at?: string | null
           refund_offered_at?: string | null
@@ -3745,6 +3747,7 @@ export type Database = {
           platform_fee_cents?: number
           platform_fee_refunded_cents?: number
           pre_dispute_status?: string | null
+          refund_cause?: string | null
           refund_offer_cents?: number | null
           refund_offer_expires_at?: string | null
           refund_offered_at?: string | null

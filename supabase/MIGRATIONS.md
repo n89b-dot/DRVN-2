@@ -49,6 +49,24 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 26 — a refund's notices come from the refund itself, worded by why DRVN made it
+
+`20261226090000_trusted_refund_notices.sql`. Adds one column, `orders.refund_cause` (members who are a party to the order may read it), restates one function (`public.notify_on_order_status`), drops one trigger and its function (`orders_notify_partial_refund`, `private.notify_on_partial_refund`) and adds one trigger and its function (`refund_operations_record_notice`, `private.record_refund_notice`). Changes no row and no money: `settle_refund_operation`, `purchase_finalize` and the provider ledger are as they were.
+
+Review findings 3, 4 and 14:
+
+- A payment that arrived after its checkout had ended was returned to the buyer without a word, because the order keeps its ended status and the notice was raised by a change of status. Now the order records `late_capture` when that refund is reserved, the buyer is told at once ("Your payment arrived after checkout ended") and again when it has been returned ("Your payment was refunded"); the seller, who never had the sale, is told nothing.
+- A refund's words were picked by matching the order's cancel reason, which is the seller's own text when they cancel: "Card dispute lost (…)" typed by a seller announced a bank dispute. A refund's notices, full or part, are now raised when its operation settles, once, and worded by who asked for it (`requested_by` and `actor_role`, written by DRVN). A lost card dispute is booked as `stripe:dispute_lost` (the app change in the same pull request); a dashboard refund stays `stripe:external` and gets the ordinary words. A replacement for a refund the provider failed after it had settled keeps the order's cause and announces nothing again.
+- A checkout that ended unpaid told the buyer everything in it was back on sale, which a suspended seller's part is not. It now says "The hold was released."
+
+`supabase/tests/plain_order_notices_guard.sql` and the new `supabase/tests/trusted_refund_notices_guard.sql` run the real refund and capture functions; `order_email_outbox_guard.sql`, `purchase_guard.sql` and `remediation_guard.sql` now refund through them too, since editing the order row no longer announces a refund. Existing rows are test data: no backfill.
+
+**Order with the app:** migration first. The app reads `orders.refund_cause` on the order page, the Orders list and the order emails; before the migration that read fails.
+
+| File | Applied to |
+| --- | --- |
+| `20261226090000_trusted_refund_notices.sql` | not applied |
+
 ## December 24 — "Fits my garage" and one vehicle walk the fit index, newest first
 
 `20261224090000_marketplace_fit_walk.sql`. Restates one function, `public.marketplace_query_sql`, with `create or replace`: its arguments, owner, access, `SECURITY INVOKER` and search path stay as they are. Changes no row.

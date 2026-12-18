@@ -46,7 +46,7 @@ export function partBuyState(input: {
         buyable: false,
         badge: "Reserved",
         tone: "spent",
-        note: "A buyer is paying for this. It goes back on sale if the payment doesn't complete.",
+        note: "A buyer is paying for this.",
       };
     }
     if (ownHoldHref && ownHoldIsOffer) {
@@ -71,7 +71,7 @@ export function partBuyState(input: {
       buyable: false,
       badge: "Reserved",
       tone: "spent",
-      note: "Someone is buying this right now. If the sale doesn't go through, it goes back on sale.",
+      note: "The part is reserved while another buyer pays.",
     };
   }
   if (status !== "active") {

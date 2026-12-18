@@ -17,8 +17,10 @@ function input(order: Partial<OrderTopInput["order"]>, rest: Partial<Omit<OrderT
       deliver_by: null,
       available_by: null,
       dispute_escalated_at: null,
+      total_cents: 5000,
       refunded_cents: 0,
       refunded_at: null,
+      refund_cause: null,
       refund_offer_cents: null,
       refund_offered_at: null,
       refund_offer_expires_at: null,
@@ -332,9 +334,12 @@ describe("a return's refund says where it stands (walk-through issue 6)", () => 
   });
 
   it("with the part back, it waits for the seller's check", () => {
-    for (const status of ["delivered", "received"]) {
-      expect(returnRefundNote(ret(status))).toBe("Agreed refund $50 — moves once the seller has checked the part.");
-    }
+    expect(returnRefundNote(ret("delivered"))).toBe("Agreed refund $50 — moves once the seller has checked the part.");
+  });
+
+  it("review finding 15: once the seller has confirmed it, only the refund is pending", () => {
+    expect(returnRefundNote(ret("received"))).toBe("Agreed refund $50 — the return was confirmed and the refund is pending.");
+    expect(returnStateWord("received")).toBe("Refund pending");
   });
 
   it("with DRVN support, it waits for their decision", () => {
@@ -348,19 +353,109 @@ describe("a return's refund says where it stands (walk-through issue 6)", () => 
 });
 
 // Walk-through issue 3: a checkout the buyer walked away from was never
-// paid; it did not fail. Nothing was charged and there is no one to message.
-describe("a checkout that was never paid", () => {
-  it("tells the buyer the checkout wasn't finished and nothing was charged", () => {
-    const top = orderTop(input({ status: "payment_failed" }));
-    expect(top.lead).toBe("Checkout not finished.");
-    expect(top.rest).toBe("Nothing was charged, and everything in it went back on sale.");
-    expect(`${top.lead} ${top.rest}`).not.toMatch(/fail/i);
-    expect(top.unpaid).toBe(true);
+// paid; it did not fail, and there is no one to message. Review finding 14:
+// it says only what the checkout did, never that a part is back on sale.
+describe("a checkout that was never paid (review finding 14)", () => {
+  it("tells both sides the checkout ended and its hold was released", () => {
+    for (const isSeller of [false, true]) {
+      const top = orderTop(input({ status: "payment_failed" }, { isSeller }));
+      expect(top.lead).toBe("Checkout ended.");
+      expect(top.rest).toBe("The hold was released.");
+      expect(`${top.lead} ${top.rest}`).not.toMatch(/fail|on sale|nothing was charged/i);
+      expect(top.unpaid).toBe(true);
+    }
   });
-  it("tells the seller it wasn't paid for", () => {
-    const top = orderTop(input({ status: "payment_failed" }, { isSeller: true }));
-    expect(top.lead).toBe("Not paid.");
-    expect(top.rest).toBe("The buyer didn't finish paying, so everything in it went back on sale.");
-    expect(top.unpaid).toBe(true);
+});
+
+// Review finding 3: a payment taken after its checkout had ended is returned
+// to the buyer. The page said "Nothing was charged" beside a real charge.
+describe("a payment that arrived after checkout ended (review finding 3)", () => {
+  const late = { status: "payment_failed" as const, refund_cause: "late_capture", total_cents: 5000 };
+
+  it("while it is being returned, the buyer is told so and not to pay again", () => {
+    const top = orderTop(input({ ...late, refunded_cents: 0 }));
+    expect(top.lead).toBe("Your payment arrived after checkout ended.");
+    expect(top.rest).toBe("We're returning it. You don't need to pay again.");
+    expect(top.action).toBeUndefined();
+  });
+
+  it("once returned, the buyer is told it was refunded", () => {
+    const top = orderTop(input({ ...late, refunded_cents: 5000 }));
+    expect(top.lead).toBe("Payment refunded.");
+    expect(top.rest).toBe("Your payment arrived after checkout ended and was returned.");
+    expect(top.note).toBe("refunded_bank");
+  });
+
+  it("a refund the provider took back reads as pending again: the money decides, not the cause", () => {
+    expect(orderTop(input({ ...late, refunded_cents: 2000 })).lead).toBe("Your payment arrived after checkout ended.");
+  });
+
+  it("the seller, who never had the sale, has nothing to dispatch or pay out", () => {
+    for (const refunded_cents of [0, 5000]) {
+      const top = orderTop(input({ ...late, refunded_cents }, { isSeller: true }));
+      expect(top.lead).toBe("Checkout ended.");
+      expect(top.rest).toBe("There is nothing to dispatch or pay out.");
+      expect(top.action).toBeUndefined();
+    }
+  });
+
+  it("a cancelled checkout's late payment reads the same", () => {
+    expect(orderTop(input({ ...late, status: "cancelled", refunded_cents: 5000 })).lead).toBe("Payment refunded.");
+  });
+
+  it("an ended checkout with no recorded late payment never claims nothing was charged", () => {
+    const top = orderTop(input({ status: "payment_failed", refund_cause: null }));
+    expect(`${top.lead} ${top.rest}`).not.toMatch(/nothing was charged/i);
+  });
+});
+
+// Review finding 4: a refund's words follow why it was refunded, as DRVN
+// recorded it; a reason a seller typed never picks them.
+describe("a refunded order's words follow the recorded cause (review finding 4)", () => {
+  const refunded = { status: "refunded" as const, refunded_cents: 5000, refunded_at: iso(-1) };
+
+  it("a card dispute the bank decided: the bank returned it, nothing is on its way from DRVN", () => {
+    const buyer = orderTop(input({ ...refunded, refund_cause: "card_dispute_lost" }));
+    expect(buyer.lead).toBe("Your bank returned your payment.");
+    expect(buyer.note).toBeUndefined();
+    expect(orderTop(input({ ...refunded, refund_cause: "card_dispute_lost" }, { isSeller: true })).lead).toBe("The buyer's bank took the payment back.");
+  });
+
+  it("the payout deadline: cancelled, the refund on its way", () => {
+    const buyer = orderTop(input({ ...refunded, refund_cause: "payout_deadline" }));
+    expect(`${buyer.lead} ${buyer.rest}`).toBe("Order cancelled. Your refund is on its way");
+    expect(orderTop(input({ ...refunded, refund_cause: "payout_deadline" }, { isSeller: true })).rest).toBe("Your payouts weren't set up in time");
+  });
+
+  it("a seller's cancellation, a return or anything else: an ordinary refund", () => {
+    for (const refund_cause of ["seller_cancel", "return", "other", null]) {
+      expect(orderTop(input({ ...refunded, refund_cause })).lead).toBe("Refunded.");
+    }
+  });
+});
+
+// Review finding 15: the seller confirmed the returned part; the refund is
+// with the card provider, or waiting to be tried again. The page told the
+// seller to check the part again, with no form to do it.
+describe("a confirmed return waits only for its refund (review finding 15)", () => {
+  const received = { status: "received", ship_by: null, seller_respond_by: iso(1) };
+
+  it("tells both sides the return was confirmed, with nothing to do and no countdown", () => {
+    const seller = orderTop(input({ status: "disputed" }, { isSeller: true, activeReturn: received }));
+    expect(seller.lead).toBe("Return confirmed.");
+    expect(seller.rest).toBe("We're processing the buyer's refund. You don't need to check the part again");
+    expect(seller.when).toBeUndefined();
+    expect(seller.action).toBeUndefined();
+    expect(seller.quiet ?? []).not.toContain("offer_refund");
+    const buyer = orderTop(input({ status: "disputed" }, { activeReturn: received }));
+    expect(buyer.lead).toBe("Return confirmed.");
+    expect(buyer.rest).toBe("We're processing your refund");
+    expect(buyer.quiet ?? []).not.toContain("accept_refund");
+  });
+
+  it("a part back with the seller but not yet checked still asks the seller to check it", () => {
+    const seller = orderTop(input({ status: "disputed" }, { isSeller: true, activeReturn: { ...received, status: "delivered" } }));
+    expect(seller.lead).toBe("Check the returned part");
+    expect(seller.when).toBeDefined();
   });
 });
