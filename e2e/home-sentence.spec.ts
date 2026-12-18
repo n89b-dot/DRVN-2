@@ -512,15 +512,18 @@ for (const width of [390, 768, 901, 1440]) {
   });
 }
 
-test("the sentence stands 32px above the band to 900px wide and 8px from 901px (Astra 10)", async ({ browser }, testInfo) => {
+// Measured on Tuner's Home: the band's words stand 22px under the sentence's
+// room on a phone and 40px under it wide. With the head's own 16px between,
+// that is 8px to 900px wide and 24px from 901px.
+test("the sentence stands 8px above the band to 900px wide and 24px from 901px, with the head's 16px between (Astra 10)", async ({ browser }, testInfo) => {
   const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
   const { context, page } = await signedIn(browser, baseURL, 900);
   try {
     // The sentence is the heading's own box, which holds Clear beside it.
     const margin = () => page.getByRole("heading", { level: 1 }).evaluate((h1) => getComputedStyle(h1.parentElement!).marginBottom);
-    await expect.poll(margin).toBe("32px");
-    await page.setViewportSize({ width: 901, height: 900 });
     await expect.poll(margin).toBe("8px");
+    await page.setViewportSize({ width: 901, height: 900 });
+    await expect.poll(margin).toBe("24px");
   } finally {
     await context.close();
   }
