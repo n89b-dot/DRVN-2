@@ -71,7 +71,9 @@ export function FormPage({
  * to say instead, shown only beside the list) or `show="detail"` (the list
  * goes, and `back` is a link to it, drawn only then). `head` sits above
  * both and switches with them: with `show="detail"` it shows only beside
- * the list, so a phone's open conversation starts at `back`.
+ * the list, so a phone's open conversation starts at `back`. With
+ * `show="list"` and `peek`, the pane holds a thing open as it is (Messages'
+ * newest conversation), still shown only beside the list.
  */
 export function SplitView(
   props:
@@ -109,13 +111,16 @@ export function SplitView(
         /** `list` only: what the pane says while nothing is open starts at
          *  its top (a block of words), not in its middle (a one-line prompt). */
         idleTop?: boolean;
+        /** `list` only: the pane holds a thing open (the newest), drawn as
+         *  an open one is, beside the list only. */
+        peek?: boolean;
         /** The pane: the thing open, or with `show="list"` what to say
          *  while nothing is. */
         children: ReactNode;
       },
 ) {
   if ("show" in props) {
-    const { inbox, show, paneLabel, back, head, idleTop = false, children } = props;
+    const { inbox, show, paneLabel, back, head, idleTop = false, peek = false, children } = props;
     return (
       <div className="splitinbox-room">
         {head ? <div className={cx("splitinbox__head", show === "detail" && "splitinbox__head--detail")}>{head}</div> : null}
@@ -127,7 +132,7 @@ export function SplitView(
                 ← {back.label}
               </TextLink>
             ) : null}
-            {show === "list" ? <div className={cx("splitinbox__empty", idleTop && "splitinbox__empty--top")}>{children}</div> : children}
+            {show === "list" && !peek ? <div className={cx("splitinbox__empty", idleTop && "splitinbox__empty--top")}>{children}</div> : children}
           </section>
         </div>
       </div>

@@ -61,7 +61,21 @@ const PINNED_SLACK_PX = 160;
 /** The browser's zone doesn't change while the page is open. */
 const noSubscription = () => () => {};
 
-function nearPageEnd(): boolean {
+/**
+ * Where the history scrolls: on a wide screen the thread is its own column
+ * (the person and the deal stay above it, the composer below), on a phone
+ * the page itself. Read from the stylesheet, so crossing the width moves
+ * with it.
+ */
+function threadScroller(thread: HTMLElement | null): HTMLElement | null {
+  if (!thread) return null;
+  const { overflowY } = getComputedStyle(thread);
+  return overflowY === "auto" || overflowY === "scroll" ? thread : null;
+}
+
+function nearLatest(thread: HTMLElement | null): boolean {
+  const own = threadScroller(thread);
+  if (own) return own.scrollTop + own.clientHeight >= own.scrollHeight - PINNED_SLACK_PX;
   const doc = document.documentElement;
   return window.innerHeight + window.scrollY >= doc.scrollHeight - PINNED_SLACK_PX;
 }
@@ -73,10 +87,15 @@ function nearPageEnd(): boolean {
  * reader far from the end — un-pinning them, so a message landing mid-scroll
  * showed "1 new message" instead of being followed. It also kept moving the
  * page after it looked settled: a reader who scrolled up at that moment was
- * carried a frame further down.
+ * carried a frame further down. With the thread as its own column only its
+ * history moves; the page stays where it is, with Messages' head in view.
+ * A pane that isn't drawn (a phone's list beside the newest) moves nothing.
  */
-function scrollToLatest(end: HTMLElement | null) {
-  end?.scrollIntoView({ block: "end", behavior: "instant" });
+function scrollToLatest(thread: HTMLElement | null, end: HTMLElement | null) {
+  if (!end || end.getClientRects().length === 0) return;
+  const own = threadScroller(thread);
+  if (own) own.scrollTop = own.scrollHeight;
+  else end.scrollIntoView({ block: "end", behavior: "instant" });
 }
 
 /**
@@ -122,6 +141,7 @@ export function ThreadView({
   initialTimeZone: string;
 }) {
   const endRef = useRef<HTMLDivElement>(null);
+  const threadRef = useRef<HTMLDivElement>(null);
   // An offer waiting on this member's decision is the view's black button.
   const decisionWaiting = liveOffers.some(offerWaitsOnReader);
   // RR-13: hydrate in the zone the server rendered in, then switch to the
@@ -157,21 +177,26 @@ export function ThreadView({
   });
   const [unseen, setUnseen] = useState(0);
   useEffect(() => {
+    const thread = threadRef.current;
     const onScroll = () => {
-      pinned.current = nearPageEnd();
+      pinned.current = nearLatest(thread);
       if (pinned.current) {
         seenCount.current = countRef.current;
         setUnseen(0);
       }
     };
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    thread?.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      thread?.removeEventListener("scroll", onScroll);
+    };
   }, []);
   useEffect(() => {
     if (viewingHistory || !latestId) return;
     if (!landed.current || pinned.current || latestMine) {
       landed.current = true;
-      scrollToLatest(endRef.current);
+      scrollToLatest(threadRef.current, endRef.current);
       pinned.current = true;
       seenCount.current = messageCount;
       setUnseen(0);
@@ -191,7 +216,7 @@ export function ThreadView({
         </FieldHint>
       )}
 
-      <div className="convthread" aria-live="polite" data-testid="conversation">
+      <div ref={threadRef} className="convthread" aria-live="polite" data-testid="conversation">
         {hasEarlier && earliest && (
           <div className="flex justify-center pb-2">
             <TextLink href={`${basePath}?before=${encodeURIComponent(earliest)}`}>
@@ -288,7 +313,7 @@ export function ThreadView({
               <Button
                 variant="live"
                 onClick={() => {
-                  scrollToLatest(endRef.current);
+                  scrollToLatest(threadRef.current, endRef.current);
                   pinned.current = true;
                   seenCount.current = messageCount;
                   setUnseen(0);

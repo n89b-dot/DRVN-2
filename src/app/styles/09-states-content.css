@@ -1328,9 +1328,11 @@
     justify-content: space-between;
     gap: 8px;
   }
+  /* Every name in 600; unread is told by the red dot (and the line's ink). */
   .convrow__name {
     font-size: var(--text-body);
-    font-weight: 500;
+    font-weight: 600;
+    letter-spacing: var(--text-control--letter-spacing);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -1349,16 +1351,15 @@
   }
   .convrow__preview {
     font-size: var(--text-small);
-    color: var(--ink-3);
+    color: var(--ink-2);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .convrow.is-unread .convrow__name {
-    font-weight: 600;
-  }
   .convrow.is-on .convrow__preview,
-  .convrow.is-on .convrow__when {
+  .convrow.is-on .convrow__when,
+  .convrow.is-on .dealchip--plain,
+  .convrow.is-on .dealchip--plain .dealchip__title {
     color: var(--canvas);
   }
   .convrow.is-unread:not(.is-on) .convrow__preview {
@@ -1380,11 +1381,9 @@
   .convrow.is-on .convrow__dot {
     background: var(--canvas);
   }
+  /* The row's second line: the deal said as words (a plain DealChip). */
   .convrow__deals {
     display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin-top: 4px;
     min-width: 0;
   }
   .dealchip {
@@ -1425,6 +1424,30 @@
   }
   .dealchip--ok .dealchip__title {
     color: inherit;
+  }
+  /* Plain: the same words on a line, unfilled, at the row's small size; the
+     part's name gives way first. */
+  .dealchip--plain {
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--ink-2);
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    overflow: hidden;
+  }
+  .dealchip--plain .dealchip__side {
+    font-weight: 400;
+  }
+  .dealchip--plain .dealchip__title {
+    flex: 0 1 auto;
+    max-width: none;
+  }
+  .dealchip--plain :is(.dealchip__side, .dealchip__label, .dealchip__more) {
+    flex: none;
+  }
+  .dealchip--plain.dealchip--move {
+    color: var(--ink);
   }
 
   /* A deal between the two people, in the conversation header: a raised
@@ -1479,6 +1502,26 @@
     font-size: var(--text-small-13);
     color: var(--ink-3);
     font-variant-numeric: tabular-nums;
+  }
+  /* Under 480px the action takes its own line under the words, so the
+     part's name has the card's width and two lines. */
+  @media (max-width: 479.98px) {
+    .dealcard {
+      grid-template-columns: 48px minmax(0, 1fr);
+    }
+    .dealcard > .btn {
+      grid-column: 1 / -1;
+      justify-self: start;
+    }
+    .dealcard__title {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      white-space: normal;
+      font-size: var(--text-body-15);
+      font-weight: 600;
+    }
   }
   .dealstrip {
     display: grid;
@@ -1610,6 +1653,26 @@
     .splitinbox--detail > .splitinbox__list {
       display: none;
     }
+    /* The newest conversation is open beside the list only on a wide
+       screen; a phone's list draws its row as any other. */
+    .convrow.is-peek {
+      background: transparent;
+      color: inherit;
+    }
+    .convrow.is-peek:hover {
+      background: var(--ghost);
+    }
+    .convrow.is-peek .convrow__when {
+      color: var(--ink-3);
+    }
+    .convrow.is-peek .convrow__preview,
+    .convrow.is-peek .dealchip--plain,
+    .convrow.is-peek .dealchip--plain .dealchip__title {
+      color: var(--ink-2);
+    }
+    .convrow.is-peek .convrow__dot {
+      background: var(--signal);
+    }
     .splitinbox--list > .splitinbox__pane {
       display: none;
     }
@@ -1624,8 +1687,28 @@
   }
   @container (min-width: 860px) {
     .splitinbox {
-      grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
-      gap: var(--space-6);
+      grid-template-columns: minmax(280px, 372px) minmax(0, 1fr);
+      gap: var(--space-5);
+    }
+    /* An open conversation is a column that fits the window under the
+       top bar and Messages' head (about 200px with the page's foot): the
+       person and the deal stay at its top, the composer at its foot, and
+       the history scrolls between them (ThreadView lands on its newest).
+       A short window gets 480px and the page scrolls. */
+    .splitinbox__pane:has(> .convthread) {
+      display: flex;
+      flex-direction: column;
+      height: calc(100dvh - 224px);
+      min-height: 480px;
+    }
+    .splitinbox__pane > .convthread {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      align-content: start;
+      margin-inline: calc(var(--space-2) * -1);
+      padding-inline: var(--space-2);
     }
     .splitinbox__list {
       position: sticky;
@@ -1662,20 +1745,33 @@
   .convhead__who {
     flex: 1 1 0;
     display: grid;
+    gap: 2px;
     min-width: 0;
-    line-height: 1.25;
   }
   .convhead__name {
     font-size: var(--text-section);
     font-weight: 600;
-    letter-spacing: -0.01em;
+    line-height: 1.1;
+    letter-spacing: var(--text-section--letter-spacing);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .convhead__sub {
     font-size: var(--text-small-13);
-    color: var(--ink-3);
+    color: var(--ink-2);
+  }
+  /* On a phone the person stays in view under the top bar while the
+     history scrolls under them. */
+  @container (max-width: 859.98px) {
+    .splitinbox__pane > .convhead {
+      position: sticky;
+      top: 64px;
+      z-index: 2;
+      margin-inline: calc(var(--space-4) * -1);
+      padding: var(--space-2) var(--space-4);
+      background: var(--raised);
+    }
   }
   .convhead__end {
     margin-left: auto;
