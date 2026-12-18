@@ -7,6 +7,7 @@ import { estimateCostUsd } from "@/lib/ai/config";
 import { providerRejected } from "@/lib/ai/outcome";
 import { databaseLedger, type SpendLedger } from "@/lib/ai/spend";
 import { logUsage, usageRecord } from "@/lib/ai/usage";
+import { reportError } from "@/lib/monitoring";
 
 import type { ImportConfig } from "../config";
 import type { NormalizedImportSource } from "../schema";
@@ -34,9 +35,34 @@ import { CATEGORIES } from "@/lib/marketplace/taxonomy";
  * `ai_unavailable`. Stub mode costs nothing and is not counted.
  */
 
+/** `detail` is why, in words that hold no secret, for the import's
+ *  `error_detail` and the log: the seller sees only the code's sentence. */
 export type AiExtractionOutcome =
   | { ok: true; raw: unknown }
-  | { ok: false; code: "ai_unavailable" | "ai_failed" | "ai_spend_cap" };
+  | { ok: false; code: "ai_unavailable" | "ai_failed" | "ai_spend_cap"; detail?: string };
+
+/**
+ * A provider error that is DRVN's own set-up, not the seller's post: a key
+ * the provider doesn't accept (401), one without access (403), or an account
+ * out of credit. Retrying the same post can't help, so it reads as
+ * `ai_unavailable`, and the log says what to fix (walk-through 8: every
+ * paste ended "We couldn't finish organizing the details" because the key
+ * was refused, and nothing said so).
+ */
+function setUpRefused(error: unknown): boolean {
+  const status = (error as { status?: unknown } | null)?.status;
+  if (status === 401 || status === 403) return true;
+  return status === 400 && /credit balance|billing/i.test(providerMessage(error));
+}
+
+/** The provider's own words for an error: its type and message, never the
+ *  request (no key, no source text). */
+function providerMessage(error: unknown): string {
+  const body = (error as { error?: { error?: { type?: unknown; message?: unknown } } } | null)?.error?.error;
+  const type = typeof body?.type === "string" ? body.type : error instanceof Error ? error.name : "error";
+  const message = typeof body?.message === "string" ? body.message : error instanceof Error ? error.message : String(error);
+  return `${type}: ${message}`.slice(0, 300);
+}
 
 export type ExtractionOptions = {
   /** The importing member: whose daily model spend this call counts against. */
@@ -254,17 +280,28 @@ async function extractWithAnthropic(
     inputTokens = response.usage.input_tokens;
     outputTokens = response.usage.output_tokens;
     // A refusal or a cut-off answer may not match the schema: not a listing.
-    if (response.stop_reason !== "end_turn") return { ok: false, code: "ai_failed" };
+    if (response.stop_reason !== "end_turn") return { ok: false, code: "ai_failed", detail: `the model stopped: ${response.stop_reason}` };
     const text = response.content
       .filter((block): block is Anthropic.TextBlock => block.type === "text")
       .map((block) => block.text)
       .join("");
-    if (!text) return { ok: false, code: "ai_failed" };
+    if (!text) return { ok: false, code: "ai_failed", detail: "the model's answer was empty" };
     // validate.ts re-checks every field; this only has to be JSON.
-    return { ok: true, raw: JSON.parse(text) as unknown };
+    try {
+      return { ok: true, raw: JSON.parse(text) as unknown };
+    } catch {
+      return { ok: false, code: "ai_failed", detail: "the model's answer was not JSON" };
+    }
   } catch (error) {
     if (providerRejected(error)) unresolvedUsd = 0;
-    return { ok: false, code: "ai_failed" };
+    const status = (error as { status?: unknown } | null)?.status;
+    const detail = `the model call failed${typeof status === "number" ? ` (${status})` : ""}: ${providerMessage(error)}`;
+    if (setUpRefused(error)) {
+      reportError("[listing-import] the model refused DRVN's set-up: check ANTHROPIC_API_KEY and the account's credit", { status, detail });
+      return { ok: false, code: "ai_unavailable", detail };
+    }
+    reportError("[listing-import] the model call failed", { status, detail });
+    return { ok: false, code: "ai_failed", detail };
   } finally {
     // Swaps the hold for what was used, or for the worst case when that is
     // unknown; nothing is stored for a call that certainly cost nothing.

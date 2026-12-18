@@ -30,7 +30,6 @@ export type SettingsProfile = {
   username: string;
   display_name: string;
   headline: string;
-  bio: string;
   location: string;
   country: string | null;
   store_note: string | null;
@@ -117,7 +116,7 @@ export async function loadSettings(supabase: Client, user: { id: string; email?:
   ] = await Promise.all([
     supabase
       .from("profiles")
-      .select("username, display_name, headline, bio, location, country, store_note, links, profile_type, updated_at")
+      .select("username, display_name, headline, location, country, store_note, links, profile_type, updated_at")
       .eq("id", user.id)
       .single(),
     readPayouts(user.id),
@@ -165,7 +164,6 @@ export async function loadSettings(supabase: Client, user: { id: string; email?:
       username: profile.username ?? "",
       display_name: profile.display_name ?? "",
       headline: profile.headline ?? "",
-      bio: profile.bio ?? "",
       location: profile.location ?? "",
       country: profile.country ?? null,
       store_note: profile.store_note ?? null,

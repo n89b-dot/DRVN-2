@@ -11,7 +11,6 @@ const base: SettingsData = {
     username: "apexdriver",
     display_name: "Apex Driver",
     headline: "",
-    bio: "",
     location: "Oakland, CA",
     country: "US",
     store_note: null,

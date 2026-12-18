@@ -51,7 +51,7 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 ## December 23 — a checkout's notice says everything in it is back on sale
 
-`20261223130000_order_notice_words.sql`. Restates one function (`public.notify_on_order_status`). Changes no row.
+`20261223150000_order_notice_words.sql`. Restates one function (`public.notify_on_order_status`). Changes no row.
 
 The buyer's notice of a checkout that ended unpaid said "the part is back on sale", though one checkout's order can hold several parts. It now says "everything in it is back on sale". `supabase/tests/plain_order_notices_guard.sql` checks the words.
 
@@ -59,7 +59,17 @@ The buyer's notice of a checkout that ended unpaid said "the part is back on sal
 
 | File | Applied to |
 | --- | --- |
-| `20261223130000_order_notice_words.sql` | not applied |
+| `20261223150000_order_notice_words.sql` | not applied |
+
+## December 23 — The garage catalogue gains the Hyundai Genesis Coupe
+
+`20261223140000_catalog_genesis_coupe.sql`. Adds one row, changes none. The catalogue a car is chosen from was filled from VehiclesDB, which has the Genesis saloon but no Genesis Coupe, so a member could add one only as the saloon (and its parts were read as the saloon's) or by typing it (a car with a make and no model, for which Home shows nothing). `catalog_models` gains "Genesis Coupe" under Hyundai, source `drvn_curated`, by name and only if missing; on a new database, where the catalogue is empty until `scripts/import-vehiclesdb.mjs` runs, the Hyundai make is made too, and the import takes both rows over by name. No generation: Hyundai has none in the catalogue and nothing that matches a car needs one. A car already saved as the saloon keeps its ids until its owner moves it. `supabase/tests/catalog_genesis_coupe_guard.sql` checks it.
+
+**Order with the app:** either order. No code reads the new row by name; the add-car form and Home's read only see one more model.
+
+| File | Applied to |
+| --- | --- |
+| `20261223140000_catalog_genesis_coupe.sql` | not applied |
 
 ## December 23 — order notices in plain words
 

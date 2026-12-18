@@ -118,10 +118,19 @@
   --text-statement-xl-fit: min(64px, calc(100cqi / 13.4), calc((100cqi - 96px) / 12.6));
   /* From 901 to 1199px, with no side menu: up to statement-l (48). */
   --text-statement-l-fit: min(48px, calc(100cqi / 13.4), calc((100cqi - 96px) / 12.6));
+  /* A page's lead after its statement (Lead): the owner's words about a
+     car. A size above body, 18 on a phone and 20 from 768px, never more
+     (Neil, 18 Dec 2026). */
+  --text-lead: 18px;
+  --text-lead--line-height: 1.3;
+  --text-lead--letter-spacing: -0.02em;
+  --text-lead--font-weight: 500;
+  --text-lead-wide: 20px;
   --text-title-26: 26px;
   --text-price-22: 22px;
   --text-title-22: 22px;
   --text-body-17: 17px;
+  --text-control-17: 17px; /* the large pill's words (Button size "l") */
   --text-body-15: 15px;
   --text-small-13: 13px;
   --text-label-11: 11px;
@@ -277,6 +286,8 @@
   /* Touch: nothing a thumb has to hit is under 40px; a control is 44. */
   --touch: 40px;
   --touch-control: 44px;
+  /* The large pill: a page's one main action (Buy now). */
+  --touch-large: 56px;
 
   /* Bottom-surface contract — one number every fixed bottom bar (buybar,
      savebar, thread composer) and every page-clearance rule agree on: the
