@@ -416,8 +416,10 @@ a.cartbtn:hover {
     background: var(--ink);
     color: var(--on-ink);
     font-family: var(--font-sans);
-    font-size: var(--text-control);
-    line-height: var(--text-control--line-height);
+    /* A chip is a step under a button: the small type, at the control's
+       weight (DESIGN.md, "Shape"). */
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
     font-weight: var(--text-control--font-weight);
     letter-spacing: var(--text-control--letter-spacing);
     text-transform: none;
@@ -457,8 +459,10 @@ a.cartbtn:hover {
     padding: 8px 16px;
     border-radius: var(--radius-pill);
     font-family: var(--font-sans);
-    font-size: var(--text-control);
-    line-height: var(--text-control--line-height);
+    /* A chip is a step under a button: the small type at the control's
+       weight, still 40px tall (DESIGN.md, "Shape"). */
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
     font-weight: var(--text-control--font-weight);
     letter-spacing: var(--text-control--letter-spacing);
     text-transform: none;
@@ -577,6 +581,10 @@ a.cartbtn:hover {
     min-width: 0;
     background: transparent;
     color: var(--ink-2);
+    /* A segmented pair is a page's tabs, not a row of chips: the control
+       type. */
+    font-size: var(--text-control);
+    line-height: var(--text-control--line-height);
   }
   .filters--seg .fbtn:hover {
     background: transparent;
@@ -599,12 +607,10 @@ a.cartbtn:hover {
     gap: 8px;
     margin-top: 0;
   }
-  /* Secondary refinements: the same pill a step smaller. The 40px touch
-     floor holds; the words give up a size instead. */
+  /* Secondary refinements: the same pill, closer in. The 40px touch
+     floor holds. */
   .filters--sub .fbtn {
     padding: 8px 12px;
-    font-size: var(--text-small);
-    line-height: var(--text-small--line-height);
   }
   /* Category tiles (FilterGroup `tiles`, FilterLink `tile`; PRD M-13): each
      category's shape over its name in a raised rounded square, three
@@ -622,6 +628,8 @@ a.cartbtn:hover {
     justify-content: flex-start;
     min-height: var(--touch-control);
     padding: 8px 20px;
+    font-size: var(--text-control);
+    line-height: var(--text-control--line-height);
   }
   /* A tile's name is at label size, so the longest ("Performance") keeps
      air on both sides of a third of the 304px column. */
@@ -1433,6 +1441,12 @@ a.cartbtn:hover {
   }
   .wallbar .filters > * {
     flex: none;
+  }
+  /* Home's kinds keep the control type: the bar is the page's own way in,
+     drawn as Home's drawing has it, not a row of chips. */
+  .wallbar .fbtn {
+    font-size: var(--text-control);
+    line-height: var(--text-control--line-height);
   }
   .wallbar__shape {
     width: 20px;
