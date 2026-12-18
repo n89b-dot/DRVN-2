@@ -1074,7 +1074,7 @@ What a person is told after an action, when there is nothing to show, and while 
 - **Use it for:** A route's loading.tsx, with the shape of the page that is coming and a label naming it.
 - **Not for:** Part cards (SkeletonCardGrid), the part page (SkeletonPdp), the console (SkeletonTable).
 - **Built from:** [SkeletonRows](#skeletonrows)
-- **Used by:** pages `/`, `/cars/[slug]`, `/garage`, `/garage/[id]/edit`, `/listings`, `/listings/[id]/edit`, `/offers`, `/offers/[id]`, `/orders`, `/orders/[id]`, `/profile`, `/sell`, `/settings`, `/u/[username]`
+- **Used by:** pages `/`, `/cars/[slug]`, `/cart`, `/checkout`, `/garage`, `/garage/[id]/edit`, `/listings`, `/listings/[id]/edit`, `/offers`, `/offers/[id]`, `/order-placed`, `/orders`, `/orders/[id]`, `/profile`, `/sell`, `/settings`, `/u/[username]`
 - **Import:** `@/components/ui` (Notes and loading)
 
 ### SkeletonPdp
