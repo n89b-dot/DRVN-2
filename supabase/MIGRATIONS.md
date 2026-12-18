@@ -49,6 +49,18 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 24 — "Fits my garage" and one vehicle walk the fit index, newest first
+
+`20261224090000_marketplace_fit_walk.sql`. Restates one function, `public.marketplace_query_sql`, with `create or replace`: its arguments, owner, access, `SECURITY INVOKER` and search path stay as they are. Changes no row.
+
+A newest-first page of one vehicle, or of the member's garage, with nothing else chosen now walks `listing_vehicle_fit_newest_idx` one make and model at a time. The years and kind of fit are checked on the index row and the part by key as it comes, and each walk stops at the page. A garage's cars of one model are walked once, with all their years. The page is the same parts in the same order as before; price order, counts, a vehicle together with the garage, and any other filter are read as they were. At two million parts the old reads timed out at 8 s for six or more popular cars, and for the commonest model in one year; the timings after are in `docs/performance/query-plans.md`, "Fits my garage walks the fit index". `supabase/tests/marketplace_fit_walk_guard.sql` checks every walked page against the old read.
+
+**Order with the app:** either. The app sends the same requests and gets the same answers.
+
+| File | Applied to |
+| --- | --- |
+| `20261224090000_marketplace_fit_walk.sql` | not applied |
+
 ## December 23 — My listings reads each listing's version with what it shows, and leaves out offers past their end
 
 `20261223100000_seller_listing_stats_version.sql`. Re-creates one function. Changes no row. `public.seller_listing_stats()` now also returns each listing's `updated_at`, from the same read as the title, price and status the row shows, so Publish and Relist in My listings make live the version the seller saw or nothing. An offer whose end has passed, though the sweep hasn't closed it yet, no longer heads a row, puts it under offer or sets its countdown. A new result column needs the function dropped first; it is created again as it was otherwise, with the same grants. `supabase/tests/seller_listing_stats_version_guard.sql` checks it.

@@ -16,6 +16,11 @@
 -- sort); docs/performance/query-plans.md says what that changes. A typed
 -- search is Postgres' capped one (20261011130000): the reference is the
 -- newest 1,001 matches the filters allow, then sorted as asked.
+-- The kind of fit and a seller left out (20261216100000), which the browse
+-- function doesn't know: those pages are checked against the same request
+-- read the old way, with a price ceiling no part passes over (2147483647),
+-- which keeps a newest page of one vehicle or of the garage off the fit
+-- index walk (20261224090000) and on the read it had before.
 \set ON_ERROR_STOP 1
 \pset pager off
 begin;
@@ -78,7 +83,8 @@ returns uuid[] language sql as $$
     p_ymin => coalesce((f->>'ymin')::int, 0), p_ymax => coalesce((f->>'ymax')::int, 9999),
     p_fit => coalesce((f->>'fit')::boolean, false), p_sort => sort,
     p_after_created => after_created, p_after_price => after_price, p_after_id => after_id,
-    p_before => before, p_offset => skip, p_limit => lim)
+    p_before => before, p_offset => skip, p_limit => lim,
+    p_fit_via => coalesce(f->>'via', ''), p_not_seller => (f->>'not_seller')::uuid)
 $$;
 
 create function pg_temp.new_count(f jsonb) returns int language sql as $$
@@ -164,6 +170,56 @@ begin
     end loop;
   end loop;
   raise notice 'pages and counts agree with marketplace_browse_rows: % checks', checks;
+
+  -- The kind of fit and a seller left out: walked against the old read.
+  checks := 0;
+  foreach who in array array['anon', 'member'] loop
+    perform set_config('role', case who when 'anon' then 'anon' else 'authenticated' end, true);
+    perform set_config('request.jwt.claims', case who when 'member' then json_build_object('sub', member, 'role', 'authenticated')::text else '' end, true);
+    perform set_config('statement_timeout', '0', true);
+    foreach f in array array['{"fit":true}', '{"vehicle":"900001-900101"}', '{"vehicle":"900001-900101","vyear":2015}',
+                             '{"vehicle":"900012-901203","vyear":2001}', '{"vehicle":"900037"}', '{"vehicle":"900040-904010"}']::jsonb[] loop
+      foreach sort in array array['stated', 'source', ''] loop -- here: the kind of fit
+        for pg in 0..1 loop -- here: no seller left out, then the member's own (or the commonest seller's)
+          if who = 'anon' and f ? 'fit' then continue; end if;
+          f := (f - 'via' - 'not_seller') || jsonb_build_object('via', sort)
+               || case when pg = 0 then '{}'::jsonb
+                       else jsonb_build_object('not_seller', coalesce(case who when 'member' then member end,
+                              (select seller_id from public.listings where status = 'active' group by 1 order by count(*) desc limit 1))) end;
+          foreach skip in array array[0, 25, 100] loop
+            ref := pg_temp.new_page(f || '{"max":2147483647}', 'newest', skip, 25, null, null, null, false);
+            got := pg_temp.new_page(f, 'newest', skip, 25, null, null, null, false);
+            if ref <> got then
+              raise exception '% % offset %: walked page differs from the old read (% vs % rows)', who, f, skip, cardinality(got), cardinality(ref);
+            end if;
+            checks := checks + 1;
+          end loop;
+          ref := pg_temp.new_page(f || '{"max":2147483647}', 'newest', 0, 100, null, null, null, false);
+          walk := '{}'; last_id := null; last_created := null;
+          for i in 1..4 loop
+            step := pg_temp.new_page(f, 'newest', 0, 25, last_created, null, last_id, false);
+            exit when cardinality(step) = 0;
+            walk := walk || step;
+            last_id := step[cardinality(step)];
+            select published_at into last_created from public.listings where id = last_id;
+          end loop;
+          if walk <> ref then
+            raise exception '% %: walking by position gave different parts than the old read', who, f;
+          end if;
+          if cardinality(walk) > 50 then
+            select published_at into last_created from public.listings where id = walk[51];
+            step := pg_temp.new_page(f, 'newest', 0, 25, last_created, null, walk[51], true);
+            if step <> pg_temp.new_page(f || '{"max":2147483647}', 'newest', 0, 25, last_created, null, walk[51], true)
+               or array(select x from unnest(step) with ordinality u(x, o) order by o desc) <> walk[26:50] then
+              raise exception '% %: paging back by position differs from the old read', who, f;
+            end if;
+          end if;
+          checks := checks + 2;
+        end loop;
+      end loop;
+    end loop;
+  end loop;
+  raise notice 'the kind of fit and a seller left out: walked pages agree with the old read: % checks', checks;
 end $$;
 
 rollback;
