@@ -7,6 +7,7 @@ import {
   Foot,
   PageFrame,
   PageSub,
+  SectionLabel,
   type SheetTab,
   SheetTabs,
   Statement,
@@ -56,23 +57,27 @@ export default async function GaragePage({
     ]);
     return (
       <PageFrame>
-        {/* The same space under the top bar as the Marketplace's head. */}
-        <header className="mb-6 grid gap-3 pt-4 md:mb-8">
-          <Statement size="m">
+        {/* The same space under the top bar as the Marketplace's head. A
+            grey label names the page; on a phone Add a car stands level with
+            it, seen at once, and from 768px it follows the line under the
+            statement, as drawn. */}
+        <header className="mb-6 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 pt-4 md:mb-8 md:grid-cols-1">
+          <SectionLabel as="p" className="col-start-1 row-start-1">Garage</SectionLabel>
+          {/* G-1: one Add a car on the page. With no cars it is the empty
+              state's own action instead. */}
+          {sheets.length > 0 && (
+            <div id="add-car" className="col-start-2 row-start-1 scroll-mt-24 md:col-start-1 md:row-start-4 md:mt-1">
+              <AddCarForm />
+            </div>
+          )}
+          <Statement size="m" className="col-span-2 md:col-span-1">
             Your cars, <strong>and the parts for them.</strong>
           </Statement>
           {/* With no cars the empty state says this, so it's said once. */}
           {sheets.length > 0 && (
-            <PageSub keep className="max-w-[640px]">
+            <PageSub keep className="col-span-2 max-w-[640px] md:col-span-1">
               Add the car you drive and DRVN shows you the parts listed for it.
             </PageSub>
-          )}
-          {/* G-1: one Add a car on the page. With no cars it is the empty
-              state's own action instead. */}
-          {sheets.length > 0 && (
-            <div id="add-car" className="mt-1 scroll-mt-24">
-              <AddCarForm />
-            </div>
           )}
         </header>
 
