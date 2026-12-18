@@ -174,9 +174,9 @@ a.cartbtn:hover {
     margin-bottom: var(--space-1);
   }
   .offerrow__amount {
-    font-size: var(--text-statement-s);
-    line-height: var(--text-statement-s--line-height);
-    letter-spacing: var(--text-statement-s--letter-spacing);
+    font-size: var(--text-amount-38);
+    line-height: 1;
+    letter-spacing: -0.05em;
     font-weight: var(--text-statement-s--font-weight);
     font-variant-numeric: tabular-nums;
   }

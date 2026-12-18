@@ -120,6 +120,7 @@
   --text-statement-l-fit: min(48px, calc(100cqi / 13.4), calc((100cqi - 96px) / 12.6));
   --text-title-26: 26px;
   --text-price-22: 22px;
+  --text-amount-38: 38px; /* an offer's amount in the Offers list (OfferRow) */
   --text-title-22: 22px;
   --text-body-17: 17px;
   --text-control-17: 17px; /* the large pill's words (Button size "l") */

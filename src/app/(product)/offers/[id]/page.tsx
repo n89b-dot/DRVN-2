@@ -362,8 +362,10 @@ export default async function OfferThreadPage({
         <div className="grid gap-1">
           <Readout cents={lead} size="3xl" announce />
           {(listing.price_cents != null || gap) && (
-            <p className="text-body text-ink-3">
-              on <b className="text-ink">{formatPrice(listing.price_cents)}</b> asking{gap && <> · {gap}</>}
+            // A line of its own under the amount, in the statement's second
+            // tone, the asking price in ink (20, then 22 wide).
+            <p className="text-section font-semibold leading-[1.1] tracking-[-0.03em] text-tone min-[901px]:text-title-22">
+              on <span className="text-ink">{formatPrice(listing.price_cents)}</span> asking{gap && <> · {gap}</>}
             </p>
           )}
         </div>

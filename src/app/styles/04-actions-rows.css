@@ -331,7 +331,7 @@
      last; from 901px one line, the same columns on every row. */
   .stockrow {
     display: grid;
-    grid-template-columns: 64px minmax(0, 1fr) auto;
+    grid-template-columns: 68px minmax(0, 1fr) auto;
     grid-template-areas:
       "img part part"
       "img price state"
@@ -343,11 +343,12 @@
     background: var(--raised);
     transition: background var(--t-fade-out) ease;
   }
+  /* The part's photo square, as the drawing has it. */
   .stockrow__img {
     grid-area: img;
     align-self: start;
-    width: 64px;
-    height: 48px; /* size */
+    width: 68px;
+    aspect-ratio: 1;
     border-radius: var(--radius-field);
     overflow: hidden;
     background: var(--canvas-3);
@@ -370,35 +371,97 @@
   }
   .stockrow__price {
     grid-area: price;
-    font-size: var(--text-price);
+    font-size: var(--text-price-22);
     font-weight: 600;
+    line-height: 1.1;
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.04em;
+  }
+  /* The column names over the stock rows, from 901px only: the rows'
+     own columns, in the small grey type. */
+  .stockhead {
+    display: none;
   }
   .stockrow__state {
     grid-area: state;
     justify-self: end;
   }
   @media (min-width: 901px) {
-    .stockrow {
-      grid-template-columns: 80px minmax(0, 2fr) minmax(0, 1fr) 6rem 5.5rem;
+    .stockrow,
+    .stockhead {
+      grid-template-columns: 76px minmax(0, 2fr) minmax(0, 1fr) 7rem 6rem;
       grid-template-areas: "img part car price state";
       gap: 0 16px;
       padding: 12px 24px 12px 12px;
     }
+    .stockhead {
+      display: grid;
+      padding-block: 0;
+      font-size: var(--text-small);
+      line-height: var(--text-small--line-height);
+      font-weight: 500;
+      color: var(--ink-3);
+    }
+    .stockhead > :nth-child(1) {
+      grid-column: 2;
+    }
+    .stockhead > :nth-child(3) {
+      text-align: right;
+    }
     .stockrow__img {
       align-self: center;
-      width: 80px;
-      height: 60px; /* size */
+      width: 76px;
     }
     .stockrow__price {
       text-align: right;
     }
   }
   @media (min-width: 1181px) {
-    .stockrow {
+    .stockrow,
+    .stockhead {
       gap: 0 24px;
     }
+  }
+
+  /* ---------- carpill: one of the member's cars as a grey pill (CarPill) ----------
+     The car's own photo in a 36px round, then its full name, which wraps
+     inside the pill. Presses in like a button. */
+  .carpill {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    max-width: 100%;
+    min-height: 48px;
+    padding: 6px var(--space-5) 6px 6px;
+    border-radius: var(--radius-block);
+    background: var(--canvas-2);
+    color: var(--ink);
+    font-size: var(--text-body-15);
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    transition:
+      background var(--t-fade-out) ease,
+      transform var(--t-press-back) var(--ease-spring);
+  }
+  .carpill:hover {
+    background: var(--canvas-3);
+  }
+  .carpill:active {
+    transform: scale(var(--press-scale));
+    transition-duration: var(--t-press);
+  }
+  .carpill__img {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-pill);
+    overflow: hidden;
+    background: var(--canvas-3);
+  }
+  .carpill__name {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   /* ---------- rowlist: ruled rows inside a tile ---------- */

@@ -1499,11 +1499,14 @@
        the grey page; on a white thread it becomes the grey block. */
     background: var(--raised);
   }
+  /* On the offer page the decision sits straight on the offer's white
+     block: no card of its own, its grey buttons grey. */
   .offercard--block {
     justify-self: stretch;
     width: 100%;
     margin-top: 0;
-    padding: 16px 20px;
+    padding: 0;
+    background: none;
   }
   /* The counter being written, in place of the decision's choices: the
      amount, the needle between its two ends, then Send and Cancel. */
@@ -1589,15 +1592,15 @@
     border-radius: var(--radius-block);
     background: var(--raised);
   }
-  .splitinbox__pane :is(.dealcard, .offercard) {
+  .splitinbox__pane :is(.dealcard, .offercard:not(.offercard--block)) {
     background: var(--canvas-2);
   }
   /* A grey button on the card's grey is drawn white, as Send is on the
      composer's grey, so its fill still shows; the black one stays black. */
-  .splitinbox__pane :is(.dealcard, .offercard) .btn:not(.btn--live, .btn--ghost) {
+  .splitinbox__pane :is(.dealcard, .offercard:not(.offercard--block)) .btn:not(.btn--live, .btn--ghost) {
     background: var(--raised);
   }
-  .splitinbox__pane :is(.dealcard, .offercard) .btn:not(.btn--live, .btn--ghost):hover {
+  .splitinbox__pane :is(.dealcard, .offercard:not(.offercard--block)) .btn:not(.btn--live, .btn--ghost):hover {
     background: var(--canvas-3);
   }
   .splitinbox__pane .chatbox {
@@ -2181,6 +2184,12 @@
   .stmtblock__go {
     align-self: flex-start;
   }
+  /* The things a block is about, as pills that wrap, under its line. */
+  .stmtblock__more {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
   /* As a row: the words at the left, the link at the right, as tall as the
      words need. On a phone the link drops under them. */
   .stmtblock--row {
@@ -2204,6 +2213,9 @@
       grid-column: 2;
       grid-row: 1 / span 2;
       align-self: end;
+    }
+    .stmtblock--row .stmtblock__more {
+      grid-column: 1 / -1;
     }
   }
   @media (min-width: 1181px) {
