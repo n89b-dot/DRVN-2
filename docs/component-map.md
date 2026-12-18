@@ -108,7 +108,7 @@ The frame every page sits in, its heading, and how things arrive on screen.
 - **Job:** The stroke icon set.
 - **Use it for:** Any inline icon; never ad-hoc SVGs.
 - **Built from:** no other shared component
-- **Used by:** components [AppShell](#appshell), [Badge](#badge), [BottomNav](#bottomnav), [ChatComposer](#chatcomposer), [EmptyState](#emptystate), [FinderRefineSheet](#finderrefinesheet), [FitLine](#fitline), [ListingCartButton](#listingcartbutton), [LivesheetBar](#livesheetbar), [Media](#media), [Menu](#menu), [PasswordField](#passwordfield), [SaveButton](#savebutton), [SearchField](#searchfield), [SettingRow](#settingrow), [SuggestingSearchField](#suggestingsearchfield); pages `/`, `/admin`, `/admin/settings`, `/home`, `/listings`, `/marketplace`, `/messages/[id]`; also `src/components/ui/search-clear.tsx`, `src/features/marketplace/saved-search-list.tsx`
+- **Used by:** components [AppShell](#appshell), [Badge](#badge), [BottomNav](#bottomnav), [BottomSheet](#bottomsheet), [ChatComposer](#chatcomposer), [EmptyState](#emptystate), [FilterButton](#filterbutton), [FinderRefineSheet](#finderrefinesheet), [FitLine](#fitline), [ListingCartButton](#listingcartbutton), [LivesheetBar](#livesheetbar), [Media](#media), [Menu](#menu), [PasswordField](#passwordfield), [SaveButton](#savebutton), [SearchField](#searchfield), [SettingRow](#settingrow), [SuggestingSearchField](#suggestingsearchfield); pages `/`, `/admin`, `/admin/settings`, `/home`, `/listings`, `/marketplace`, `/messages/[id]`; also `src/components/ui/search-clear.tsx`, `src/features/marketplace/saved-search-list.tsx`
 - **Import:** `@/components/ui` (Page frame)
 
 ### LivesheetBar
@@ -305,9 +305,9 @@ Menus, tabs, filters, steps and pages of results.
 
 ### FilterButton
 
-- **Job:** Filter as a button. `pressed` for a toggle; `selected` for a chip that opens something (a sheet of categories) and shows whether its filter is set.
+- **Job:** Filter as a button. `pressed` for a toggle; `selected` for a chip that opens something (a sheet of categories) and shows whether its filter is set; with `clear` that chip names what is chosen and ends in a × (a link back without it).
 - **Use it for:** Client-side filters, and the chip that opens a filter sheet.
-- **Built from:** no other shared component
+- **Built from:** [Icon](#icon)
 - **Used by:** pages `/home`, `/listings/[id]`, `/marketplace`; also `src/features/agent/agent-chat.tsx`, `src/features/marketplace/vehicle-control.tsx`
 - **Import:** `@/components/ui` (Moving around)
 
@@ -436,7 +436,7 @@ Things a person presses.
 
 ### Button
 
-- **Job:** The canonical action — `.btn` variants plus a defined loading state. Every variant is a 44px pill in the control type, sentence case as written, and gives under a press. `live` is the black pill, the next thing to press; `default` is grey; `ghost` is outlined; `destructive` is a grey pill whose words say what ends (red is never a button); `quiet` has no fill until hovered. Inside the panel the pills turn over with it. `size="s"` is a 32px pill in the small type whose invisible edge keeps a 40px reach, for an action beside larger words that must not outweigh them (Clear beside Home's sentence). Only the pill variants have it: the types refuse `quiet` with `s`, whose recipe is not positioned.
+- **Job:** The canonical action — `.btn` variants plus a defined loading state. Every variant is a 44px pill in the control type, sentence case as written, and gives under a press. `live` is the black pill, the next thing to press; `default` is grey; `ghost` is outlined; `destructive` is a grey pill whose words say what ends (red is never a button); `quiet` has no fill until hovered. Inside the panel the pills turn over with it. `size="s"` is a 32px pill in the small type whose invisible edge keeps a 40px reach, for an action beside larger words that must not outweigh them (Clear beside Home's sentence). `size="l"` is a 56px pill with its words a step up, for a page's one main action (Buy now, an offer's Accept). Only the pill variants have `s` and `l`: the types refuse `quiet` with them, whose recipe is not positioned.
 - **Use it for:** Every button. One `live` action — one black pill — to a view; the rest are grey. Where a component takes a class for its own trigger (ConfirmDialog `triggerClassName`), pass `buttonClass(variant, className, size)`.
 - **Built from:** no other shared component
 - **Used by:** components [ActionDialog](#actiondialog), [ChatComposer](#chatcomposer), [CheckoutSteps](#checkoutsteps), [ImportFlow](#importflow), [OfferDecision](#offerdecision), [ReportButton](#reportbutton), [SellForm](#sellform), [ShareButton](#sharebutton), [ThreadView](#threadview); pages `/`, `/admin`, `/admin-verify`, `/admin/agent`, `/admin/audit`, `/admin/cases`, `/admin/orders`, `/admin/settings`, `/cart`, `/checkout`, `/copyright`, `/garage`, `/garage/[id]/edit`, `/home`, `/listings/[id]`, `/login`, `/login/forgot`, `/login/reset`, `/marketplace`, `/notifications`, `/onboarding`, `/onboarding frame`, `/onboarding/car`, `/orders`, `/orders/[id]`, `/payouts`, `/profile`, `/sell`, `/settings`, `/signup`; also `src/features/agent/agent-chat.tsx`, `src/features/agent/approval-actions.tsx`, `src/features/commerce/add-to-car.tsx`, `src/features/commerce/cart-remove-button.tsx`, `src/features/commerce/message-seller.tsx`, `src/features/marketplace/retrieval-error.tsx`, `src/features/marketplace/sentence-filters.tsx`, `src/features/marketplace/vehicle-control.tsx`, `src/features/marketplace/vehicle-filter-field.tsx`, `src/features/social/block-button.tsx`, `src/features/social/remove-button.tsx`
@@ -519,8 +519,8 @@ Fields, choices, and the save row under a form.
 
 ### Checkbox
 
-- **Job:** Live-accent square checkbox with its label as one touch target. With `error` it takes a field's place: the error shows under it and is tied to it.
-- **Use it for:** Boolean options; a statement that must be ticked to go on (`error`).
+- **Job:** Live-accent square checkbox with its label as one touch target. With `error` it takes a field's place: the error shows under it and is tied to it. `look="pill"` draws it as a grey pill row that turns black when on, with a ring at its right that fills.
+- **Use it for:** Boolean options; a statement that must be ticked to go on (`error`); a filter among pills (`look="pill"`, the Marketplace's fit).
 - **Built from:** [FieldError](#fielderror), [FieldHint](#fieldhint)
 - **Used by:** components [CheckoutSteps](#checkoutsteps), [ImportFlow](#importflow), [SellForm](#sellform); pages `/copyright`, `/garage/[id]/edit`, `/listings/[id]`, `/marketplace`, `/onboarding`, `/settings`, `/signup`
 - **Import:** `@/components/ui` (Forms)
@@ -1141,9 +1141,9 @@ Things that open over the page.
 
 ### BottomSheet
 
-- **Job:** Compact bottom sheet; keeps children mounted; dissolves inline ≥ its breakpoint. On phones it adds a quiet dismiss word (`closeLabel`, default Done) under the content; pass `closeLabel={null}` when the content already ends in its own Done/Cancel so the two never stack.
+- **Job:** Compact bottom sheet; keeps children mounted; dissolves inline ≥ its breakpoint. On phones it adds a quiet dismiss word (`closeLabel`, default Done) under the content; pass `closeLabel={null}` when the content already ends in its own Done/Cancel so the two never stack. With `title` it has a head instead: the name and a round × that closes it.
 - **Use it for:** Compact-width pickers and refinements.
-- **Built from:** no other shared component
+- **Built from:** [Icon](#icon)
 - **Used by:** components [FinderRefineSheet](#finderrefinesheet); pages `/marketplace`; also `src/features/marketplace/vehicle-control.tsx`
 - **Import:** `@/components/ui` (Dialogs and sheets)
 
