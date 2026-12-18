@@ -1,6 +1,6 @@
 import { ConversationHead, DealCard } from "@/components/commerce";
 import { ButtonLink } from "@/components/ui";
-import { loadThread, markConversationRead, type resolveThreadTarget } from "@/features/commerce/conversations";
+import { loadThread, markConversationRead, type InboxRow, type resolveThreadTarget } from "@/features/commerce/conversations";
 import { composerAbout, defaultDealKey, shortTitle } from "@/features/commerce/deals";
 import { markNotificationsReadForPage } from "@/lib/notifications-read";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
@@ -13,6 +13,14 @@ import { ThreadView } from "./[id]/thread-view";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 type ThreadTarget = NonNullable<Awaited<ReturnType<typeof resolveThreadTarget>>>;
+
+/** The peek's thread, straight off its inbox row: a row is a conversation
+ *  (its id) with one other member (its person), which is all a thread needs
+ *  to be found. No second read: the inbox only lists the member's own
+ *  conversations, and the thread's reads are held to its members as well. */
+export function peekTarget(row: InboxRow): ThreadTarget {
+  return { conversationId: row.id, otherId: row.person.id, dealKey: null };
+}
 
 /**
  * One conversation as the pane beside the list draws it: who, the deals
