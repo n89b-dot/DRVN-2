@@ -36,6 +36,7 @@ import {
   Media,
   Menu,
   Panel,
+  RollingFigure,
   Statement,
   type ListingCardData,
 } from "@/components/ui";
@@ -54,6 +55,8 @@ import {
 import { cx } from "@/lib/format";
 import { useReducedMotion } from "@/lib/hooks/useReducedMotion";
 import { CATEGORIES, getCategory } from "@/lib/marketplace/taxonomy";
+import { durations, wallGlideMs } from "@/lib/motion";
+import { lessMovement } from "@/lib/motion/less-movement";
 import { carTitle } from "@/lib/vehicles/label";
 
 import { loadMoreWall, wallMarks, type WallMarks, type WallPartNow } from "./actions";
@@ -76,10 +79,9 @@ type Wall = {
   /** What the server last drew. */
   drawn: WallState;
   pending: boolean;
-  /** Choose: `toWall` also puts the member at the top of the wall, under the top bar. */
-  go: (next: WallState, options?: { toWall?: boolean }) => void;
+  /** Choose: from down the wall, it also brings the member back to the top. */
+  go: (next: WallState) => void;
   band: RefObject<HTMLDivElement | null>;
-  wallTop: RefObject<HTMLDivElement | null>;
 };
 
 /**
@@ -89,21 +91,51 @@ type Wall = {
  * tap, so a flag held for the visit made a later Back glide too. The note is
  * cleared once its wall is drawn, so Back and Forward draw still.
  */
-let tappedFor: string | null = null;
+let tappedFor: { href: string; far: boolean } | null = null;
 
-/** The member chose `href`: the wall drawn for it glides. */
-export function noteTap(href: string) {
-  tappedFor = href;
+/** The member chose `href`: the wall drawn for it moves. `far`: the page
+ *  was cut to the top from far down, so the wall arrives there afresh. */
+export function noteTap(href: string, far = false) {
+  tappedFor = { href, far };
 }
 
 /** Whether the wall for `href` was asked for by a tap. Read once, as it is drawn. */
 export function wasTapped(href: string) {
-  return tappedFor === href;
+  return tappedFor?.href === href;
+}
+
+/** Whether the tap for `href` cut the page to the top from far down. */
+export function tapWasFar(href: string) {
+  return tappedFor?.href === href && tappedFor.far;
 }
 
 /** The wall for `href` has been drawn: a later Back or Forward to it draws still. */
 export function tapAnswered(href: string) {
-  if (tappedFor === href) tappedFor = null;
+  if (tappedFor?.href === href) tappedFor = null;
+}
+
+/**
+ * Narrowing from down the wall brings the member back to the top, where the
+ * sentence answers (the drawing's home.js): a short way (within a screen
+ * and a half) is a smooth scroll, under the wall as it moves; a long way
+ * would be a blur, so it is a cut to the top and the wall arrives there
+ * afresh. Says whether it was the long way. With reduce motion it is a cut.
+ */
+export function backToTop(head: HTMLElement | null): boolean {
+  if (!head) return false;
+  // The top bar's height, as the bar under it holds: it stands at its foot.
+  const bar = document.querySelector<HTMLElement>(".wallbar");
+  const under = bar ? Number.parseFloat(getComputedStyle(bar).top) || 0 : 0;
+  const top = Math.max(0, Math.round(head.getBoundingClientRect().top + window.scrollY - under - 8));
+  const far = window.scrollY - top;
+  if (far <= 0) return false;
+  const reduce = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (far > window.innerHeight * 1.5 && !reduce) {
+    window.scrollTo({ top, behavior: "instant" });
+    return true;
+  }
+  window.scrollTo({ top, behavior: reduce ? "instant" : "smooth" });
+  return false;
 }
 
 const WallContext = createContext<Wall | null>(null);
@@ -127,25 +159,24 @@ export function WallProvider({
   // Held until the server has drawn it: the navigation keeps the transition open.
   const [wanted, want] = useOptimistic(state);
   const band = useRef<HTMLDivElement>(null);
-  const wallTop = useRef<HTMLDivElement>(null);
   const go = useCallback(
-    (next: WallState, options?: { toWall?: boolean }) => {
+    (next: WallState) => {
       const href = wallHref(next);
-      noteTap(href);
+      // At once, in the frame of the tap: the page goes back to the top
+      // while the new wall is asked for.
+      noteTap(href, backToTop(band.current?.closest("header") ?? null));
       const mode = historyMode(wanted, next);
       startTransition(() => {
         want(next);
         if (mode === "push") router.push(href, { scroll: false });
         else router.replace(href, { scroll: false });
       });
-      // Chosen from far down the wall: the new wall starts where the member is looking.
-      if (options?.toWall) wallTop.current?.scrollIntoView({ block: "start" });
     },
     [router, wanted, want],
   );
   return (
     <WallContext.Provider
-      value={{ state: wanted, drawn: state, pending, go, band, wallTop }}
+      value={{ state: wanted, drawn: state, pending, go, band }}
     >
       {children}
     </WallContext.Provider>
@@ -167,20 +198,38 @@ export function WallSentence({ said }: { said: SaidPiece[] }) {
   // new ones (derived from the change, during render, so both draw at once).
   const words = said.map((part) => part.text).join("");
   const reduce = useReducedMotion();
-  const [shown, setShown] = useState({ words, said, arriving: false });
+  const [shown, setShown] = useState<{ words: string; said: SaidPiece[]; arriving: boolean; rollFrom: number | null }>({
+    words,
+    said,
+    arriving: false,
+    rollFrom: null,
+  });
   const [leaving, setLeaving] = useState<{ words: string; said: SaidPiece[] } | null>(null);
   // Only the answer to the last tap changes the words: an earlier tap's
   // answer that arrives while a later one is still out is passed over, so
   // quick taps end in one change, to the last.
   const answered = wallHref(state) === wallHref(drawn);
   if (answered && shown.words !== words) {
-    setLeaving(reduce ? null : { words: shown.words, said: shown.said });
-    setShown({ words, said, arriving: !reduce });
+    const was = figureOf(shown.said);
+    const now = figureOf(said);
+    if (reduce) {
+      setLeaving(null);
+      setShown({ words, said, arriving: false, rollFrom: null });
+    } else if (was !== undefined && now !== undefined) {
+      // A count to a count (the drawing): the figure rolls from the old to
+      // the new, and the words around it change with no fade.
+      setLeaving(null);
+      setShown({ words, said, arriving: false, rollFrom: was });
+    } else {
+      // A count that first appears rolls up from 0 as its words fade up.
+      setLeaving({ words: shown.words, said: shown.said });
+      setShown({ words, said, arriving: true, rollFrom: now !== undefined ? 0 : null });
+    }
   }
   // Less movement asked for mid-change: the change is a cut.
-  if (reduce && (leaving || shown.arriving)) {
+  if (reduce && (leaving || shown.arriving || shown.rollFrom !== null)) {
     setLeaving(null);
-    setShown({ ...shown, arriving: false });
+    setShown({ ...shown, arriving: false, rollFrom: null });
   }
   const ref = useRef<HTMLHeadingElement>(null);
   useSlideBelow(ref);
@@ -202,7 +251,7 @@ export function WallSentence({ said }: { said: SaidPiece[] }) {
           setShown((current) => (current.words === arrived ? { ...current, arriving: false } : current));
         }}
       >
-        <Pieces said={shown.said} />
+        <Pieces said={shown.said} rollFrom={shown.rollFrom} />
       </h1>{" "}
       <ClearButton narrowed={narrowed} onClear={() => go(ALL_PARTS)} />
       {leaving && (
@@ -226,9 +275,22 @@ export function WallSentence({ said }: { said: SaidPiece[] }) {
   );
 }
 
-/** The sentence's pieces: the words that carry it in black. */
-function Pieces({ said }: { said: SaidPiece[] }) {
-  return <>{said.map((part, index) => (part.strong ? <strong key={index}>{part.text}</strong> : <span key={index}>{part.text}</span>))}</>;
+/** The sentence's pieces: the words that carry it in black. The count is a
+ *  word that rolls, from `rollFrom` when it is given. */
+function Pieces({ said, rollFrom = null }: { said: SaidPiece[]; rollFrom?: number | null }) {
+  return (
+    <>
+      {said.map((part, index) => {
+        const words = part.figure === undefined ? part.text : <RollingFigure value={part.figure} text={part.text} from={rollFrom} />;
+        return part.strong ? <strong key={index}>{words}</strong> : <span key={index}>{words}</span>;
+      })}
+    </>
+  );
+}
+
+/** The count in a sentence, if it has one. */
+function figureOf(said: SaidPiece[]): number | undefined {
+  return said.find((part) => part.figure !== undefined)?.figure;
 }
 
 /** Clear: back to all parts. It keeps its room with nothing chosen: there,
@@ -271,16 +333,15 @@ function useSlideBelow(heading: RefObject<HTMLElement | null>) {
       for (let next = said.nextElementSibling; next; next = next.nextElementSibling) below.push(next);
       for (let next = said.closest("header")?.nextElementSibling ?? null; next; next = next.nextElementSibling) below.push(next);
       for (const el of below) {
-        (el as HTMLElement).animate?.([{ translate: `0 ${-moved}px` }, { translate: "0 0" }], { duration: GLIDE_MS, easing });
+        // A wall that is narrowing places its own tiles from where they were seen.
+        if (el.querySelector("[data-narrowing]")) continue;
+        (el as HTMLElement).animate?.([{ translate: `0 ${-moved}px` }, { translate: "0 0" }], { duration: wallGlideMs(), easing });
       }
     });
     observer.observe(said);
     return () => observer.disconnect();
   }, [heading]);
 }
-
-/** The wall's own glide (ColumnWall). */
-const GLIDE_MS = 580;
 
 /** H-15's first step: whose parts. */
 export function WallBand({ cars }: { cars: VehicleSummary[] }) {
@@ -351,7 +412,7 @@ function WhoseButton({ cars }: { cars: VehicleSummary[] }) {
         key: whose,
         label: whoseName(whose, cars),
         picture: whosePicture(whose, cars),
-        onSelect: () => go({ ...state, whose }, { toWall: true }),
+        onSelect: () => go({ ...state, whose }),
       }))}
     />
   );
@@ -365,7 +426,7 @@ function WhoseButton({ cars }: { cars: VehicleSummary[] }) {
  * when it has to, never wraps.
  */
 export function WallBar({ cars }: { cars: VehicleSummary[] }) {
-  const { state, go, wallTop } = useWall();
+  const { state, go } = useWall();
   const category = state.cat ? getCategory(state.cat) : null;
   // The kind that opened the row below, for its pills to be dealt from.
   const rows = useRef<HTMLDivElement>(null);
@@ -377,7 +438,7 @@ export function WallBar({ cars }: { cars: VehicleSummary[] }) {
   };
   return (
     <>
-      <div ref={wallTop} className="wallbar__top" />
+      <div className="wallbar__top" />
       <div className="wallbar">
         <WhoseButton cars={cars} />
         <div ref={rows} className="wallbar__rows">
@@ -542,8 +603,10 @@ export function WallParts({
 }) {
   const router = useRouter();
   const { drawn, pending, go } = useWall();
-  // Drawn after a tap: the parts that stay glide from the last wall's places.
+  // Drawn after a tap: the parts move from the last wall's (ColumnWall).
+  // Cut to the top from far down, the wall arrives there afresh.
   const [glide] = useState(() => wasTapped(wallHref(drawn)));
+  const [fresh] = useState(() => tapWasFar(wallHref(drawn)));
   useEffect(() => tapAnswered(wallHref(drawn)), [drawn]);
   // Back or Forward to this wall: what was loaded, as it was kept. Read as
   // the wall is first drawn: after a Back the history entry is already the
@@ -590,6 +653,18 @@ export function WallParts({
   const scrollY = useRef(start?.scrollY ?? 0);
   const anchor = useRef<Kept["anchor"]>(start?.anchor ?? null);
   const wallEl = useRef<HTMLDivElement>(null);
+  // After a tap, the end's words fade up once what leaves has gone (the
+  // drawing); the wall's height brings the panel to its new place.
+  useLayoutEffect(() => {
+    if (!glide || lessMovement()) return;
+    wallEl.current?.querySelector<HTMLElement>(".wallend__say")?.animate?.([{ opacity: 0 }, { opacity: 1 }], {
+      duration: durations.say * 1000,
+      delay: durations.sayLeave * 1000,
+      easing: getComputedStyle(document.documentElement).getPropertyValue("--ease-fade").trim() || "ease-out",
+      fill: "backwards",
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the wall appears
+  }, []);
   // Kept parts whose Save, Like and state couldn't be read again: the wall
   // says so, with Try again, rather than showing them as if they were.
   const [unchecked, setUnchecked] = useState<string[]>([]);
@@ -843,6 +918,7 @@ export function WallParts({
           label="Parts for sale"
           keep="home-wall"
           glide={glide}
+          fresh={fresh}
           restore={Boolean(start)}
           enter={entering}
           // Keyed by the part, so a card drawn again keeps its place in its column.

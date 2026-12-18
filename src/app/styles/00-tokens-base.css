@@ -273,6 +273,9 @@
   --t-wave: 70ms; /* Narrow: what stays glides, in a wave down the screen at most this long */
   --t-rise-start: 90ms; /* Narrow: new parts rise after what stays has started */
   --t-rise-step: 30ms; /* ... one after another */
+  --t-wall: 460ms; /* Narrow, Home's wall: what stays glides and the wall's height eases */
+  --t-wall-wide: 560ms; /* ... from 901px wide */
+  --t-rise-fade: 300ms; /* Narrow, Home's wall: a new part fades in as it rises */
   --t-arrive: 520ms; /* Arrive: a page's first screen comes in */
   --t-arrive-step: 40ms; /* ... one row after another, at most six */
   --t-tick: 300ms; /* Tick: a tick draws itself (the turn arrow's time) */

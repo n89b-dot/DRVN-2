@@ -115,3 +115,110 @@ describe("ColumnWall, Back", () => {
     }
   });
 });
+
+/** Narrowed (the drawing's home.js, 18 Dec 2026): in the frame the new wall
+ *  is drawn, what went leaves from where it stood, what stays glides in a
+ *  short wave, what is new rises top row first, and the height eases. */
+describe("ColumnWall, narrowed as the drawing", () => {
+  // Where each tile stands on the screen, by its key; the wall's own box is at the top.
+  const spots: Record<string, { x: number; y: number }> = {};
+  let boxes: ReturnType<typeof vi.spyOn>;
+  beforeEach(() => {
+    window.scrollTo = (() => {}) as typeof window.scrollTo;
+    boxes = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const at = spots[this.dataset.key ?? ""] ?? { x: 0, y: 0 };
+      return { left: at.x, top: at.y, right: at.x + 100, bottom: at.y + 100, width: 100, height: 100, x: at.x, y: at.y, toJSON() {} } as DOMRect;
+    });
+  });
+  afterEach(() => boxes.mockRestore());
+
+  const wall = (keys: string[], glide: boolean, fresh = false) => (
+    <ColumnWall label="Parts for sale" keep="narrow-test" glide={glide} fresh={fresh} items={keys.map((key) => ({ key, content: <span>{key}</span> }))} />
+  );
+
+  function narrow(from: Array<[string, number, number]>, to: Array<[string, number, number]>, fresh = false) {
+    const host = document.createElement("div");
+    document.body.append(host);
+    for (const [key, x, y] of from) spots[key] = { x, y };
+    const first = createRoot(host);
+    act(() => first.render(wall(from.map(([key]) => key), false)));
+    act(() => first.unmount());
+    animate.mockClear();
+    for (const [key, x, y] of to) spots[key] = { x, y };
+    const next = createRoot(host);
+    act(() => next.render(wall(to.map(([key]) => key), true, fresh)));
+    const calls = animate.mock.calls.map((call, i) => ({
+      el: animate.mock.contexts[i] as HTMLElement,
+      frames: call[0] as Keyframe[],
+      timing: call[1] as KeyframeAnimationOptions,
+    }));
+    return { calls, done: () => act(() => next.unmount()) };
+  }
+
+  it("a part that went leaves from where it stood, shrinking and fading, first", () => {
+    const { calls, done } = narrow([["a", 0, 0], ["b", 400, 0]], [["b", 0, 0]]);
+    const leaving = calls.filter((call) => call.el.classList.contains("narrow__gone"));
+    expect(leaving.map((call) => call.el.dataset.key)).toEqual(["a"]);
+    expect(leaving[0].timing).toMatchObject({ duration: 180 });
+    expect(leaving[0].frames.at(-1)).toMatchObject({ opacity: 0, scale: 0.94 });
+    expect(leaving[0].el.getAttribute("aria-hidden")).toBe("true");
+    done();
+  });
+
+  it("what stays glides over the drawing's 460ms, in a wave by how far down the screen it stands", () => {
+    window.innerHeight = 1000;
+    const { calls, done } = narrow(
+      [["a", 400, 0], ["b", 400, 500]],
+      [["a", 0, 0], ["b", 0, 500]]
+    );
+    const glides = calls.filter((call) => call.el.dataset.key && !call.el.classList.contains("narrow__gone") && "translate" in (call.frames[0] ?? {}));
+    expect(glides.map((call) => [call.el.dataset.key, call.timing.duration, call.timing.delay])).toEqual([
+      ["a", 460, 0],
+      ["b", 460, 35],
+    ]);
+    expect(glides[0].frames[0]).toMatchObject({ translate: "400px 0px" });
+    done();
+  });
+
+  it("new parts in view rise after, top row first then left to right, 30ms apart; below the screen they are simply there", () => {
+    window.innerHeight = 1000;
+    const { calls, done } = narrow(
+      [["a", 0, 0]],
+      [["a", 0, 0], ["c", 400, 0], ["b", 0, 300], ["d", 0, 2000]]
+    );
+    const rising = calls.filter((call) => call.el.dataset.key && "translate" in (call.frames[0] ?? {}) && call.frames[0].translate === "0 24px");
+    expect(rising.map((call) => [call.el.dataset.key, call.timing.delay])).toEqual([
+      ["c", 90],
+      ["b", 120],
+    ]);
+    done();
+  });
+
+  it("cut to the top from far down, nothing glides: every part in view rises", () => {
+    window.innerHeight = 1000;
+    const { calls, done } = narrow([["a", 400, 0]], [["a", 0, 0]], true);
+    expect(calls.filter((call) => call.el.dataset.key === "a").map((call) => call.frames[0])).toEqual([{ translate: "0 24px" }, { opacity: 0 }]);
+    done();
+  });
+
+  it("the wall's height eases from the old to the new", () => {
+    const tall = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
+      return this.dataset.key ? 100 : this.tagName === "UL" ? Number.parseFloat(this.style.height) || 0 : 0;
+    });
+    try {
+      const { calls, done } = narrow([["a", 0, 0], ["b", 0, 100], ["c", 0, 200]], [["a", 0, 0]]);
+      const height = calls.find((call) => call.el.tagName === "UL");
+      expect(height?.frames).toEqual([{ height: "300px" }, { height: "100px" }]);
+      done();
+    } finally {
+      tall.mockRestore();
+    }
+  });
+
+  it("with reduce motion on, the new wall is a cut", () => {
+    window.matchMedia = (() => ({ matches: true, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+    const { calls, done } = narrow([["a", 400, 0], ["b", 0, 0]], [["a", 0, 0], ["c", 400, 0]]);
+    expect(calls).toEqual([]);
+    done();
+  });
+});

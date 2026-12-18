@@ -205,3 +205,39 @@ describe("Home's sentence (round 9)", () => {
     expect(clears[0].getAttribute("aria-hidden")).toBeNull();
   });
 });
+
+/** The count rolls (the drawing's T.figure; 18 Dec 2026). */
+describe("Home's sentence, its count", () => {
+  const car = (n: number, name: string): SaidPiece[] => [{ text: String(n), strong: true, figure: n }, { text: " parts for your " }, { text: name, strong: true }];
+  const m3 = { whose: "car:m3", cat: null, sub: null } as WallState;
+  const digits = () => [...host.querySelectorAll<HTMLElement>("h1 .rollfig__d")].map((d) => [d.style.getPropertyValue("--from"), d.style.getPropertyValue("--d")]);
+
+  it("from one count to another the figure rolls from the old, units first, and the words do not fade", () => {
+    draw(car(4, "2003 BMW M3"), m3);
+    expect(host.querySelector("h1 .rollfig")!.classList.contains("is-rolling")).toBe(false);
+    draw(car(12, "2019 Toyota Supra"), { whose: "car:supra", cat: null, sub: null } as WallState);
+    const h1 = host.querySelector("h1")!;
+    // Its text is the sentence exactly: the strip is the stylesheet's.
+    expect(h1.textContent).toBe("12 parts for your 2019 Toyota Supra");
+    expect(host.querySelector("h1 .rollfig")!.classList.contains("is-rolling")).toBe(true);
+    expect(digits()).toEqual([["0", "1"], ["4", "2"]]);
+    expect([...host.querySelectorAll<HTMLElement>("h1 .rollfig__d")].map((d) => d.style.getPropertyValue("--i"))).toEqual(["1", "0"]);
+    expect(h1.classList.contains("is-arriving")).toBe(false);
+    expect(host.querySelector(".wallhead__leaving")).toBeNull();
+  });
+
+  it("a count that first appears rolls up from 0 as its words fade up", () => {
+    draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
+    draw(car(9, "2003 BMW M3"), m3);
+    expect(host.querySelector("h1")!.classList.contains("is-arriving")).toBe(true);
+    expect(host.querySelector(".wallhead__leaving")).not.toBeNull();
+    expect(digits()).toEqual([["0", "9"]]);
+  });
+
+  it("with reduce motion on, the new count is a cut", () => {
+    motion(true);
+    draw(car(4, "2003 BMW M3"), m3);
+    draw(car(12, "2019 Toyota Supra"), { whose: "car:supra", cat: null, sub: null } as WallState);
+    expect(host.querySelector("h1 .rollfig")!.classList.contains("is-rolling")).toBe(false);
+  });
+});

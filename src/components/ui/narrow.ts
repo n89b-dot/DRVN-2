@@ -74,7 +74,7 @@ export function planNarrow(before: Map<string, NarrowSpot>, after: Map<string, N
   return { glide, rise, gone };
 }
 
-function curve(name: string, fallback: string) {
+export function curve(name: string, fallback: string) {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
 }
 
@@ -98,30 +98,9 @@ export function playNarrow(
     if (!byKey.has(key)) byKey.set(key, item);
   }
   const settle = curve("--ease-settle", "ease-out");
-  const fade = curve("--ease-fade", "ease-out");
 
   // What leaves goes first and fast.
-  for (const key of gone.slice(0, 12)) {
-    const spot = before.get(key)!;
-    const copy = spot.copy;
-    if (!copy) continue;
-    copy.classList.add("narrow__gone");
-    copy.setAttribute("aria-hidden", "true");
-    copy.setAttribute("inert", "");
-    copy.removeAttribute("id");
-    Object.assign(copy.style, { left: "0px", top: "0px", width: `${spot.w}px`, height: `${spot.h}px` });
-    ghostIn.append(copy);
-    const origin = copy.getBoundingClientRect();
-    copy.style.left = `${spot.x - (origin.left + window.scrollX)}px`;
-    copy.style.top = `${spot.y - (origin.top + window.scrollY)}px`;
-    const run = copy.animate?.([{ opacity: 1, scale: 1 }, { opacity: 0, scale: leaveScale }], {
-      duration: durations.leave * 1000,
-      easing: fade,
-      fill: "forwards",
-    });
-    if (run) run.onfinish = () => copy.remove();
-    else copy.remove();
-  }
+  leaveFrom(gone, before, ghostIn);
 
   // What stays glides, in a wave down the screen.
   const waved = [...glide].sort((a, b) => after.get(a.key)!.y - after.get(b.key)!.y);
@@ -144,6 +123,38 @@ export function playNarrow(
       fill: "backwards",
     });
   });
+}
+
+/**
+ * What went leaves from where it stood: a copy of each one that was in view
+ * (taken by `measure` with `copies`) is drawn in `ghostIn` at its old place,
+ * shrinks to 94% and fades (`--t-leave`), then is taken away. At most
+ * `most` of them; the rest simply go. Never with reduce motion (`measure`
+ * takes no copies then).
+ */
+export function leaveFrom(gone: string[], before: Map<string, NarrowSpot>, ghostIn: HTMLElement, most = 12) {
+  const fade = curve("--ease-fade", "ease-out");
+  for (const key of gone.slice(0, most)) {
+    const spot = before.get(key);
+    const copy = spot?.copy;
+    if (!spot || !copy) continue;
+    copy.classList.add("narrow__gone");
+    copy.setAttribute("aria-hidden", "true");
+    copy.setAttribute("inert", "");
+    copy.removeAttribute("id");
+    Object.assign(copy.style, { left: "0px", top: "0px", width: `${spot.w}px`, height: `${spot.h}px` });
+    ghostIn.append(copy);
+    const origin = copy.getBoundingClientRect();
+    copy.style.left = `${spot.x - (origin.left + window.scrollX)}px`;
+    copy.style.top = `${spot.y - (origin.top + window.scrollY)}px`;
+    const run = copy.animate?.([{ opacity: 1, scale: 1 }, { opacity: 0, scale: leaveScale }], {
+      duration: durations.leave * 1000,
+      easing: fade,
+      fill: "forwards",
+    });
+    if (run) run.onfinish = () => copy.remove();
+    else copy.remove();
+  }
 }
 
 /** The page asked for a list of this name: the spots to move from, if any, now taken. */

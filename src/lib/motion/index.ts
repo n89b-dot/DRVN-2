@@ -74,6 +74,12 @@ export const durations = {
   riseStart: 0.09,
   /** ... one after another. CSS `--t-rise-step`. */
   riseStep: 0.03,
+  /** Narrow, Home's wall: what stays glides and the wall's height eases. CSS `--t-wall`. */
+  wall: 0.46,
+  /** ... from 901px wide. CSS `--t-wall-wide`. */
+  wallWide: 0.56,
+  /** Narrow, Home's wall: a new part fades in as it rises. CSS `--t-rise-fade`. */
+  riseFade: 0.3,
   /** Arrive: a page's first screen comes in. CSS `--t-arrive`. */
   arrive: 0.52,
   /** ... one row after another. CSS `--t-arrive-step`. */
@@ -108,6 +114,16 @@ export const leaveScale = 0.94;
 
 /** Arrive: at most this many steps, however many rows a page has. */
 export const arriveMost = 6;
+
+/** Narrow, Home's wall: new parts in view rise at most this many steps apart. */
+export const wallRiseMost = 12;
+
+/** Narrow, Home's wall: how long its glide takes at this width, in ms
+ *  (`--t-wall`, `--t-wall-wide` from 901px, as the drawing's). */
+export function wallGlideMs(): number {
+  const wide = typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(min-width: 901px)").matches;
+  return (wide ? durations.wallWide : durations.wall) * 1000;
+}
 
 /* ------------------------------------------------------------------ */
 /* Curves                                                              */

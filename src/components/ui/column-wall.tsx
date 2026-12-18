@@ -3,6 +3,10 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 
 import { cx } from "@/lib/format";
+import { distances, durations, wallGlideMs, wallRiseMost } from "@/lib/motion";
+import { lessMovement } from "@/lib/motion/less-movement";
+
+import { curve, leaveFrom, measure, planNarrow, type NarrowSpot } from "./narrow";
 
 /**
  * A list laid in columns with no gaps under its shorter tiles (DESIGN.md,
@@ -27,13 +31,18 @@ import { cx } from "@/lib/format";
  * `items` are keyed by what each tile is, so a tile drawn again (its marks
  * read afresh) keeps its place.
  *
- * Narrowed (DESIGN.md, "Movement": the list dims while the new one loads and
- * the parts that go leave with it; parts that stay glide, new ones rise): a
- * wall given a `keep` name notes where its tiles
- * stood as it goes; the next wall of that name, drawn with `glide`, moves
- * the tiles it shares from there to their new places and lets the new ones
- * rise after them. Only when the caller says the change was asked for (a
- * tap), so a Back or a fresh visit draws the wall still.
+ * Narrowed (DESIGN.md, "Movement", Narrow; the drawing's home.js): a wall
+ * given a `keep` name notes, as it goes, where its tiles stood, a copy of
+ * each one in view and how tall it was. The next wall of that name, drawn
+ * with `glide`, then moves as the drawing does, in the frame it is drawn:
+ * the tiles that went leave from where they stood (they shrink to 94% and
+ * fade, `narrow.ts`), the tiles it shares glide to their new places in a
+ * short wave down the screen, the new ones in view rise after them, top row
+ * first, and the wall's height eases from the old to the new. With `fresh`
+ * (the page was cut to the top from far down) nothing glides: every tile in
+ * view rises. Only when the caller says the change was asked for (a tap),
+ * so a Back or a fresh visit draws the wall still; with reduce motion it is
+ * a cut.
  *
  * Back (`restore`): the tiles take the columns the last wall of that name
  * gave them. A tile keeps its column as photos load and heights change, so
@@ -46,6 +55,7 @@ export function ColumnWall({
   items,
   keep,
   glide = false,
+  fresh = false,
   restore = false,
   enter = false,
   className,
@@ -55,8 +65,10 @@ export function ColumnWall({
   items: Array<{ key: string; content: ReactNode }>;
   /** A name the wall's places are noted under as it goes, for the next. */
   keep?: string;
-  /** Glide from the last wall of this name: the member asked for this one. */
+  /** Move from the last wall of this name: the member asked for this one. */
   glide?: boolean;
+  /** With `glide`: the page was cut to the top, so every tile in view rises. */
+  fresh?: boolean;
   /** A Back to the last wall of this name: its tiles keep the columns they had. */
   restore?: boolean;
   /** Arriving on the page (not a Back, not a tap): the tiles in view rise
@@ -76,15 +88,17 @@ export function ColumnWall({
     if (list) placeWall(list, placed.current);
   });
 
-  // Narrowed: glide from where the last wall of this name left its tiles;
-  // note this wall's places as it goes.
+  // Narrowed: move from where the last wall of this name left its tiles;
+  // note this wall's places, and copies of what is in view, as it goes.
   useLayoutEffect(() => {
     const list = listRef.current;
-    if (!list || !keep) return;
+    const wall = wallRef.current;
+    if (!list || !wall || !keep) return;
     const before = glide ? kept.get(keep) : undefined;
-    if (before) glideFrom(list, before);
+    kept.delete(keep);
+    if (before) narrowWall(list, wall, before, fresh);
     return () => {
-      kept.set(keep, where(list));
+      kept.set(keep, { spots: measure(Array.from(list.children) as HTMLElement[], true), height: list.offsetHeight });
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once: as the wall comes and as it goes
   }, []);
@@ -121,53 +135,91 @@ export function ColumnWall({
   );
 }
 
-/** Where the last wall of each name left its tiles, on the page. */
-const kept = new Map<string, Map<string, Spot>>();
-export type Spot = { x: number; y: number };
-
-/** Where each tile (`data-key`) stands on the page. */
-export function where(list: HTMLElement): Map<string, Spot> {
-  const spots = new Map<string, Spot>();
-  for (const kid of Array.from(list.children) as HTMLElement[]) {
-    const key = kid.dataset.key;
-    if (!key) continue;
-    const box = kid.getBoundingClientRect();
-    spots.set(key, { x: box.left + window.scrollX, y: box.top + window.scrollY });
-  }
-  return spots;
-}
+/** Where the last wall of each name left its tiles, on the page (with a
+ *  copy of each one in view, to leave with), and how tall it was. */
+const kept = new Map<string, { spots: Map<string, NarrowSpot>; height: number }>();
 
 /**
- * Narrowed: which tiles glide, by how far (from their old place to the new),
- * and which rise because they are new. A tile within a pixel of its old
- * place stays still.
+ * The drawing's narrowing (home.js `lay`), from the last wall's tiles to
+ * this one's, in the frame this one is drawn:
+ *
+ * - What went leaves from where it stood (`leaveFrom`): it shrinks to 94%
+ *   and fades.
+ * - What stays glides (`--t-wall`, `--t-wall-wide` from 901px), each tile
+ *   in view a little after the one above it: up to `--t-wave`, by how far
+ *   down the screen it now stands. Below the screen, at once.
+ * - What is new rises `--rise-xl` into place and fades in (`--t-rise-fade`),
+ *   from `--t-rise-start`, `--t-rise-step` apart, top row first then left to
+ *   right, at most `wallRiseMost` steps; only what is in view.
+ * - The wall's height eases from the old to the new over the glide, so what
+ *   follows it slides rather than jumps.
  */
-export function planGlide(before: Map<string, Spot>, after: Map<string, Spot>) {
-  const glide: Array<{ key: string; dx: number; dy: number }> = [];
-  const rise: string[] = [];
-  for (const [key, now] of after) {
-    const then = before.get(key);
-    if (!then) rise.push(key);
-    else if (Math.abs(then.x - now.x) > 1 || Math.abs(then.y - now.y) > 1) glide.push({ key, dx: then.x - now.x, dy: then.y - now.y });
+function narrowWall(list: HTMLElement, ghostIn: HTMLElement, before: { spots: Map<string, NarrowSpot>; height: number }, fresh: boolean) {
+  if (lessMovement()) return;
+  const tiles = Array.from(list.children) as HTMLElement[];
+  const after = measure(tiles);
+  const { glide, rise, gone } = planNarrow(before.spots, after);
+  const byKey = new Map(tiles.map((tile) => [tile.dataset.key ?? "", tile]));
+  const settle = curve("--ease-settle", "ease-out");
+  const glideMs = wallGlideMs();
+  // While it moves the wall says so, so what moves around it (the head's
+  // slide, wall.tsx) leaves its tiles to it: they start where they were seen.
+  ghostIn.setAttribute("data-narrowing", "");
+  setTimeout(() => ghostIn.removeAttribute("data-narrowing"), glideMs + (durations.riseStart + durations.riseStep * wallRiseMost) * 1000);
+  // The screen, in the wall's own terms: from its top edge, or the screen's
+  // top if the wall starts above it.
+  const box = list.getBoundingClientRect();
+  const top = box.top + window.scrollY;
+  const view = Math.max(0, -box.top);
+  const fold = view + window.innerHeight;
+  const yOf = (key: string) => (after.get(key)?.y ?? top) - top;
+  const xOf = (key: string) => after.get(key)?.x ?? 0;
+
+  // What went leaves first, from where it stood.
+  leaveFrom(gone, before.spots, ghostIn, LEAVE_MOST);
+
+  // What stays glides, in a short wave down the screen. Cut to the top from
+  // far down, nothing glides: it all arrives afresh.
+  if (!fresh) {
+    for (const { key, dx, dy } of glide) {
+      const y = yOf(key);
+      const delay = y >= view && y < fold ? Math.round(((y - view) / (fold - view)) * durations.wave * 1000) : 0;
+      byKey.get(key)?.animate?.([{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }], {
+        duration: glideMs,
+        delay,
+        easing: settle,
+        // Held at the old place while it waits its turn in the wave.
+        fill: "backwards",
+      });
+    }
   }
-  return { glide, rise };
+
+  // What is new rises after what leaves has gone, top row first, then left
+  // to right. Below the screen it is simply there.
+  const arriving = (fresh ? [...after.keys()] : rise)
+    .filter((key) => {
+      const y = yOf(key);
+      return y + 40 > view && y < fold;
+    })
+    .sort((a, b) => yOf(a) - yOf(b) || xOf(a) - xOf(b));
+  arriving.forEach((key, rank) => {
+    const tile = byKey.get(key);
+    if (!tile) return;
+    const delay = (durations.riseStart + durations.riseStep * Math.min(rank, wallRiseMost - 1)) * 1000;
+    tile.animate?.([{ translate: `0 ${distances.xlarge}px` }, { translate: "0 0" }], { duration: glideMs, delay, easing: settle, fill: "backwards" });
+    tile.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: durations.riseFade * 1000, delay, easing: "ease", fill: "backwards" });
+    photosFadeUp(tile);
+  });
+
+  // The wall's height eases from the old to the new.
+  const height = list.offsetHeight;
+  if (Math.abs(height - before.height) > 1) {
+    list.animate?.([{ height: `${before.height}px` }, { height: `${height}px` }], { duration: glideMs, easing: settle });
+  }
 }
 
-/** Tiles that stay glide from where they stood; new ones rise after them. */
-export function glideFrom(list: HTMLElement, before: Map<string, Spot>) {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const { glide, rise } = planGlide(before, where(list));
-  const byKey = new Map((Array.from(list.children) as HTMLElement[]).map((kid) => [kid.dataset.key, kid]));
-  const easing = getComputedStyle(document.documentElement).getPropertyValue("--ease-settle").trim() || "ease-out";
-  for (const { key, dx, dy } of glide) {
-    byKey.get(key)?.animate?.([{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }], { duration: 580, easing });
-  }
-  // What arrives comes after what moves.
-  arrive(
-    rise.map((key) => byKey.get(key)).filter((kid): kid is HTMLElement => Boolean(kid)),
-    160
-  );
-}
+/** At most this many tiles leave from where they stood: about two screens' worth. */
+const LEAVE_MOST = 40;
 
 /**
  * Where each tile goes: `known[i]` is the column a tile already has (kept),
@@ -253,7 +305,7 @@ function placeWall(list: HTMLUListElement, state: Placed) {
 /** Tiles added later rise into place, a step apart; their photos fade up
  *  once loaded. Never with reduced movement. */
 function arrive(tiles: HTMLElement[], after = 0) {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (lessMovement()) return;
   const root = getComputedStyle(document.documentElement);
   const easing = root.getPropertyValue("--ease-settle").trim() || "ease-out";
   tiles.forEach((tile, i) => {
@@ -263,12 +315,17 @@ function arrive(tiles: HTMLElement[], after = 0) {
       easing,
       fill: "backwards",
     });
-    tile.querySelectorAll("img").forEach((img) => {
-      if (img.complete) return;
-      img.setAttribute("data-arriving", "");
-      const shown = () => img.removeAttribute("data-arriving");
-      img.addEventListener("load", shown, { once: true });
-      img.addEventListener("error", shown, { once: true });
-    });
+    photosFadeUp(tile);
+  });
+}
+
+/** A tile's photos that have not loaded yet fade up once they have. */
+function photosFadeUp(tile: HTMLElement) {
+  tile.querySelectorAll("img").forEach((img) => {
+    if (img.complete) return;
+    img.setAttribute("data-arriving", "");
+    const shown = () => img.removeAttribute("data-arriving");
+    img.addEventListener("load", shown, { once: true });
+    img.addEventListener("error", shown, { once: true });
   });
 }
