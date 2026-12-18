@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Fragment } from "react";
 
 import {
   Alert,
@@ -17,6 +18,7 @@ import {
 } from "@/components/ui";
 import { CarPill, ListingRow } from "@/components/commerce";
 import { carFocal } from "@/lib/cars/focal";
+import { orderCars, withMainCar } from "@/lib/cars/order";
 import { deliveryLabel } from "@/lib/marketplace/delivery";
 import { formatPrice } from "@/lib/payments/fee";
 import { timeLeftSaid } from "@/lib/format";
@@ -35,6 +37,9 @@ import { liveLine, needsYou, stockSaid } from "./statements";
 
 export const metadata = { title: "Selling - DRVN" };
 
+/** List from your garage shows this many cars as shortcuts. */
+const GARAGE_SHORTCUTS = 6;
+
 const money = (cents: number) => `$${(cents / 100).toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
 
 /**
@@ -50,7 +55,7 @@ export default async function SellingPage() {
   const user = await getViewer();
   if (!user) redirect("/login");
 
-  const [offersRead, tallyRes, questionsRes, toShipRes, ledgerRead, payoutSetup, soonestRes, viewTotal, recentRes, agentNeeds, carsRes] = await Promise.all([
+  const [offersRead, tallyRes, questionsRes, toShipRes, ledgerRead, payoutSetup, soonestRes, viewTotal, recentRes, agentNeeds, carsRes, mainCarRes] = await Promise.all([
     readOffersNeedingAttention(supabase, user.id),
     supabase.rpc("seller_register_tally", { p_seller: user.id }),
     supabase.rpc("seller_open_questions", { p_seller: user.id }),
@@ -88,13 +93,24 @@ export default async function SellingPage() {
     // The agent is opened from here and nowhere else in the navigation (PRD
     // 2026-12 AG-8). null while it is off for this member: no entry at all.
     agentTabOpen().then((open) => (open ? loadAgentNeedsCount(supabase, user.id) : null)),
-    // The member's cars, for List from your garage: each one a way to its mods.
+    // The member's cars, for List from your garage: each one a way to its
+    // mods. The main car, then the newest (P-5); review finding 19.
     supabase
       .from("cars")
-      .select("id, owner_id, year, make, model, cover_image_url, cover_focal_x, cover_focal_y")
+      .select("id, owner_id, year, make, model, cover_image_url, cover_focal_x, cover_focal_y, created_at")
       .eq("owner_id", user.id)
-      .order("created_at", { ascending: true })
-      .limit(6),
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(GARAGE_SHORTCUTS),
+    // The main car rides along on its own, so it leads even when it is
+    // older than the newest few read above (RR-12).
+    supabase
+      .from("profiles")
+      .select(
+        "main_car_id, main_car:cars!profiles_main_car_id_fkey(id, owner_id, year, make, model, cover_image_url, cover_focal_x, cover_focal_y, created_at)",
+      )
+      .eq("id", user.id)
+      .maybeSingle(),
   ]);
 
   // A read that failed is reported and said as couldn't load, never as an
@@ -134,7 +150,15 @@ export default async function SellingPage() {
 
   // A failed read leaves the block its words and its link, with no pills.
   if (carsRes.error) reportError("[selling] cars failed to load", carsRes.error);
-  const cars = carsRes.data ?? [];
+  if (mainCarRes.error) reportError("[selling] main car failed to load", mainCarRes.error);
+  const mainCar = mainCarRes.data
+    ? Array.isArray(mainCarRes.data.main_car)
+      ? mainCarRes.data.main_car[0]
+      : mainCarRes.data.main_car
+    : null;
+  const cars = carsRes.error
+    ? []
+    : orderCars(withMainCar(carsRes.data ?? [], mainCar, user.id), mainCarRes.data?.main_car_id).slice(0, GARAGE_SHORTCUTS);
 
   // R2-05: an unreadable ledger is unavailable, not $0.
   const ledger = ledgerRead.status === "ok" ? ledgerRead.ledger : null;
@@ -220,7 +244,6 @@ export default async function SellingPage() {
               "Answer these first: buyers are waiting on them."
             )
           }
-          link={needs.state === "waiting" ? { href: needs.items[0].href, label: needs.items[0].go } : undefined}
         >
           {needs.state === "nothing" ? (
             <>
@@ -231,13 +254,16 @@ export default async function SellingPage() {
               Couldn&apos;t check <strong>{needs.unchecked}.</strong>
             </>
           ) : (
-            // Plain words at the lead size; the way in is the link under them.
+            // Review finding 20: each thing waiting is its own way in — the
+            // whole phrase, count included, links to where it is answered.
             <>
               {needs.items.map((item, index) => (
-                <span key={item.href}>
+                <Fragment key={item.href}>
                   {index > 0 && ", "}
-                  <strong>{item.count}</strong> {item.rest}
-                </span>
+                  <TextLink tone="inline" href={item.href}>
+                    <strong>{item.count}</strong> {item.rest}
+                  </TextLink>
+                </Fragment>
               ))}
               .
             </>

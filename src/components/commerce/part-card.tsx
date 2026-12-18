@@ -39,7 +39,8 @@ function stateWord(flag: string | null | undefined): string | null {
  * Home: the photo, with Save on its corner; the price with Like; the title;
  * why it is there (the fit line, or "You follow {name}").
  * A part that has gone (sold, held for a buyer, or taken off sale) stays where
- * it is and says so in its price row, with no Like, Save or cart. So does a
+ * it is and says so in its price row, with no Like, Save or cart — only the
+ * removal of a save the member already has (review finding 21). So does a
  * part whose state couldn't be checked (`unchecked`), with no price either,
  * until it is: what it costs, or whether it is for sale, isn't known.
  *
@@ -103,12 +104,25 @@ export function PartCard({
   // A part that has gone stays in place, says so, and can't be liked or
   // saved: there is nothing left to want (round 9, 3).
   const acts = !own && !inert && !gone;
+  // Review finding 21: but a save the member already has can still be
+  // removed — clearing Saved doesn't depend on the part being for sale.
+  // Never for a part whose state couldn't be checked, or signed out.
+  const removeOnly = !own && !inert && !unchecked && isLoggedIn && Boolean(gone) && Boolean(part.viewer_saved);
 
   // Signed out, Save and Like ask to sign in and come back to the part's own
   // page, which finishes the save or the like (`?action=`). The wall cannot:
-  // nothing there knows which part it was.
-  const save = acts && (
-    <SaveButton variant="icon" targetType="listing" targetId={part.id} itemLabel={part.title} path={href} initialSaved={Boolean(part.viewer_saved)} isLoggedIn={isLoggedIn} />
+  // nothing there knows which part it was. On Saved, a change redraws Saved.
+  const save = (acts || removeOnly) && (
+    <SaveButton
+      variant="icon"
+      targetType="listing"
+      targetId={part.id}
+      itemLabel={part.title}
+      path={path === "/saved" ? "/saved" : href}
+      initialSaved={Boolean(part.viewer_saved)}
+      isLoggedIn={isLoggedIn}
+      removeOnly={removeOnly}
+    />
   );
   const like = acts && (
     <LikeButton targetId={part.id} path={href} initialLiked={Boolean(part.viewer_liked)} isLoggedIn={isLoggedIn} itemLabel={part.title} />
