@@ -357,6 +357,18 @@ export async function resolveThreadTarget(supabase: Supabase, me: string, id: st
   return { conversationId: pair?.id ?? null, otherId, dealKey };
 }
 
+/**
+ * Review finding 17: a history link's place, as the thread's own "Earlier
+ * messages" link writes it (the database's timestamp, microseconds kept).
+ * Anything else is no place at all: the page says so rather than quietly
+ * showing, and reading as seen, the latest messages.
+ */
+const THREAD_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/;
+
+export function validThreadBefore(value: unknown): value is string {
+  return typeof value === "string" && value.length <= 40 && THREAD_TIME.test(value) && Number.isFinite(Date.parse(value));
+}
+
 export type ThreadData = {
   person: Person;
   deals: Deal[];
@@ -367,6 +379,10 @@ export type ThreadData = {
   lastMessageDealKey: string | null;
   /** Raw offer rows, for the in-thread decision cards. */
   offers: OfferDealRow[];
+  /** Review finding 17: the messages couldn't be read. `messages` is then
+   *  empty because nothing was read, not because nothing was said, and
+   *  nothing may be marked read from it. */
+  messagesFailed: boolean;
 };
 
 export async function loadThread(
@@ -375,12 +391,15 @@ export async function loadThread(
   target: ThreadTarget,
   before?: string,
 ): Promise<ThreadData> {
-  let messagesQuery = target.conversationId
+  // A malformed place reads nothing (the page refuses it before this).
+  const badPlace = before !== undefined && !validThreadBefore(before);
+  let messagesQuery = target.conversationId && !badPlace
     ? supabase
         .from("messages")
         .select("id, sender_id, body, created_at, kind, attachments, order_id, offer_id, listing_id, read_at")
         .eq("conversation_id", target.conversationId)
         .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
         .limit(THREAD_WINDOW)
     : null;
   if (messagesQuery && before) messagesQuery = messagesQuery.lt("created_at", before);
@@ -390,6 +409,7 @@ export async function loadThread(
     loadDealRows(supabase, me, [target.otherId], { images: true }),
     messagesQuery ?? Promise.resolve({ data: [] as never[], error: null }),
   ]);
+  const messagesFailed = badPlace || Boolean(messagesRes.error);
   if (messagesRes.error) reportError("[messages] thread load failed", messagesRes.error);
 
   const rowsDesc = (messagesRes.data ?? []) as {
@@ -449,16 +469,35 @@ export async function loadThread(
     earliest,
     lastMessageDealKey: [...messages].reverse().find((m) => m.kind === "message")?.dealKey ?? null,
     offers: rows?.offers ?? [],
+    messagesFailed,
   };
 }
 
-/** Opening a conversation is the read receipt for everything in it. */
-export async function markConversationRead(supabase: Supabase, me: string, conversationId: string): Promise<void> {
+/** The messages a read of the thread showed the member that they haven't
+ *  read yet: sent to them, unread. Only these are marked read. */
+export function unreadShown(thread: Pick<ThreadData, "messages" | "messagesFailed">, me: string): string[] {
+  if (thread.messagesFailed) return [];
+  return thread.messages.filter((m) => m.sender_id !== me && !m.read_at).map((m) => m.id);
+}
+
+/**
+ * Review finding 17: opening a conversation is the read receipt for the
+ * messages it showed — the ones read successfully, by id. A message that
+ * arrives after the read, or an older one not loaded, stays unread.
+ */
+export async function markConversationRead(
+  supabase: Supabase,
+  me: string,
+  conversationId: string,
+  ids: string[],
+): Promise<void> {
+  if (!ids.length) return;
   const { error } = await supabase
     .from("messages")
     .update({ read_at: new Date().toISOString() })
     .eq("conversation_id", conversationId)
     .eq("recipient_id", me)
-    .is("read_at", null);
+    .is("read_at", null)
+    .in("id", ids);
   if (error) reportError("[messages] mark read failed", { conversationId, error });
 }

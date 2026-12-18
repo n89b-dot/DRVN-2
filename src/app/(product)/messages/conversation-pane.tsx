@@ -1,6 +1,12 @@
 import { ConversationHead, DealCard } from "@/components/commerce";
 import { ButtonLink } from "@/components/ui";
-import { loadThread, markConversationRead, type InboxRow, type resolveThreadTarget } from "@/features/commerce/conversations";
+import {
+  loadThread,
+  markConversationRead,
+  unreadShown,
+  type InboxRow,
+  type resolveThreadTarget,
+} from "@/features/commerce/conversations";
 import { composerAbout, defaultDealKey, shortTitle } from "@/features/commerce/deals";
 import { markNotificationsReadForPage } from "@/lib/notifications-read";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
@@ -50,8 +56,12 @@ export async function loadConversationPane({
    *  read, and the person's name is the page's h1. */
   open: boolean;
 }) {
-  const markRead = open && target.conversationId ? markConversationRead(supabase, me, target.conversationId) : Promise.resolve();
-  const [thread] = await Promise.all([loadThread(supabase, me, target, before), markRead]);
+  // Review finding 17: read first, then mark read only what was shown. A
+  // failed read marks nothing, and a message arriving in between stays new.
+  const thread = await loadThread(supabase, me, target, before);
+  if (open && target.conversationId) {
+    await markConversationRead(supabase, me, target.conversationId, unreadShown(thread, me));
+  }
 
   const { person, deals } = thread;
   const about = aboutParam && deals.some((d) => d.key === aboutParam) ? aboutParam : null;
@@ -73,7 +83,7 @@ export async function loadConversationPane({
       round: f.round_count ?? 0,
       amountShown: amountShownInThread(f.id, deals),
     }));
-  if (open) {
+  if (open && !thread.messagesFailed) {
     // A live offer is decided right here, so its bell notification is dealt
     // with too (as it is on /offers/[id]).
     const seenOffers = new Set(liveOffers.map((o) => `/offers/${o.id}`));
@@ -141,6 +151,7 @@ export async function loadConversationPane({
         liveOffers={liveOffers}
         composerDeals={composerAbout(deals)}
         composerDefault={composerDefault}
+        loadFailed={thread.messagesFailed}
         hasEarlier={thread.hasEarlier}
         earliest={thread.earliest}
         viewingHistory={Boolean(before)}
