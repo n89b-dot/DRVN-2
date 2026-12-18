@@ -536,7 +536,7 @@ Fields, choices, and the save row under a form.
 
 ### ChoiceGroup
 
-- **Job:** One choice from a handful, as a form's field: real radios drawn as FilterGroup's grey pills, the chosen one black with the black piece sliding to it. `tiles` for the six categories (each shape over its name), `rows` for a choice with a photo (a car) or with a meaning under its name (a grade).
+- **Job:** One choice from a handful, as a form's field: real radios drawn as FilterGroup's grey pills, the chosen one black with the black piece sliding to it. `segmented` for two or three short choices as one grey pill (a unit), `tiles` for the six categories (two across on a phone, three from 901px; the shape at the top-left, the name at the foot), `rows` for a choice with a photo (a car) or with a meaning under its name.
 - **Use it for:** A form's field with a handful of answers (category, condition, grade, how it ships, the source car). It posts what a select posts: with nothing chosen, the name with an empty value.
 - **Not for:** Filters that change the address (FilterGroup), more than about a dozen answers (a Select), or several answers at once (Checkboxes).
 - **Built from:** [CategoryShape](#categoryshape), [ChosenPiece](#chosenpiece), [Disclosure](#disclosure), [FieldError](#fielderror), [FieldHint](#fieldhint), [Media](#media)
@@ -713,7 +713,7 @@ Fields, choices, and the save row under a form.
 - **Use it for:** A preference that takes effect on its own: notification settings, a saved search's Tell me (inline).
 - **Not for:** Agreeing to something or choosing an option in a form that is sent with a button — Checkbox.
 - **Built from:** [FieldError](#fielderror), [FieldHint](#fieldhint)
-- **Used by:** pages `/garage/[id]/edit`, `/settings`; also `src/features/marketplace/saved-search-list.tsx`
+- **Used by:** components [SellForm](#sellform); pages `/garage/[id]/edit`, `/settings`; also `src/features/marketplace/saved-search-list.tsx`
 - **Import:** `@/components/ui` (Forms)
 
 ### TextArea
@@ -1686,7 +1686,7 @@ Workflows that live with their page and are not shared. Listed so you find them 
 
 - **Job:** The listing create/edit workflow (also used by Edit Listing).
 - **Use it for:** Feature-owned; compose FormSection/ValidationSummary/fields from it, don't fork it.
-- **Built from:** [ActionFooter](#actionfooter), [Alert](#alert), [Badge](#badge), [Block](#block), [Button](#button), [Checkbox](#checkbox), [ChoiceGroup](#choicegroup), [Deck](#deck), [Disclosure](#disclosure), [DropZone](#dropzone), [FieldError](#fielderror), [FieldGroup](#fieldgroup), [FieldHint](#fieldhint), [FieldRow](#fieldrow), [FormSection](#formsection), [FormSectionNav](#formsectionnav), [HiddenField](#hiddenfield), [Media](#media), [Note](#note), [Panel](#panel), [PhotoAction](#photoaction), [PhotoActionBar](#photoactionbar), [PhotoTag](#phototag), [PhotoTile](#phototile), [Radio](#radio), [SectionLabel](#sectionlabel), [SortableGrid](#sortablegrid), [SortableItem](#sortableitem), [Statement](#statement), [TextArea](#textarea), [TextField](#textfield), [TextLink](#textlink), [ValidationSummary](#validationsummary)
+- **Built from:** [ActionFooter](#actionfooter), [Alert](#alert), [Badge](#badge), [Block](#block), [Button](#button), [Checkbox](#checkbox), [ChoiceGroup](#choicegroup), [Deck](#deck), [Disclosure](#disclosure), [DropZone](#dropzone), [FieldError](#fielderror), [FieldGroup](#fieldgroup), [FieldHint](#fieldhint), [FieldRow](#fieldrow), [FormSection](#formsection), [FormSectionNav](#formsectionnav), [HiddenField](#hiddenfield), [Media](#media), [Note](#note), [Panel](#panel), [PhotoAction](#photoaction), [PhotoActionBar](#photoactionbar), [PhotoTag](#phototag), [PhotoTile](#phototile), [Radio](#radio), [SectionLabel](#sectionlabel), [SortableGrid](#sortablegrid), [SortableItem](#sortableitem), [Statement](#statement), [SwitchRow](#switchrow), [TextArea](#textarea), [TextField](#textfield), [TextLink](#textlink), [ValidationSummary](#validationsummary)
 - **Used by:** pages `/listings/[id]/edit`, `/sell`
 - **Import:** `@/app/(product)/sell/sell-form` (Buying and selling)
 

@@ -416,17 +416,18 @@
     min-height: 88px;
     border-radius: var(--radius-block);
   }
+  /* The "$" in the statement's second tone, as large as the figures. */
   .ctl__prefix--money span {
     padding: 0 0 0 20px;
-    font-size: var(--text-statement-l-32-48);
+    font-size: var(--text-price-44-48);
     font-weight: 600;
     letter-spacing: -0.04em;
-    color: var(--ink-3);
+    color: var(--tone);
   }
   .ctl__prefix--money .ctl {
     min-height: 88px;
     padding-left: 4px;
-    font-size: var(--text-statement-l-32-48);
+    font-size: var(--text-price-44-48);
     font-weight: 600;
     letter-spacing: -0.045em;
     font-variant-numeric: tabular-nums lining-nums;

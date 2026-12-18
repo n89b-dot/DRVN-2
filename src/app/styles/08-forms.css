@@ -1349,9 +1349,63 @@
     padding: 8px;
     margin: -8px;
   }
+  /* ChoiceGroup `segmented`: one grey pill as wide as its words, its
+     halves equal, the black piece under the chosen one (FilterGroup's
+     segmented pair, as a form's field). */
+  .choicegroup__row--seg {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    justify-self: start;
+    width: max-content;
+    max-width: 100%;
+    gap: 2px;
+    margin: 0;
+    padding: 4px;
+    border-radius: var(--radius-pill);
+    background: var(--canvas-2);
+  }
+  .choicegroup__row--seg > .fbtn {
+    min-width: 0;
+    background: transparent;
+    color: var(--ink-2);
+    font-size: var(--text-control);
+    line-height: var(--text-control--line-height);
+  }
+  .choicegroup__row--seg > .fbtn:hover {
+    background: transparent;
+    color: var(--ink);
+  }
+  .choicegroup__row--seg > .fbtn.is-on {
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+  .choicegroup__row--seg.has-piece > .fbtn.is-on {
+    background: transparent;
+  }
+  /* The sell form's categories: two across on a phone, three from 901px;
+     each tile's shape (32px) at its top-left and the name at its foot, in the
+     body's size. */
   .choicegroup__row--tiles {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .choicegroup .fbtn--tile {
+    align-items: flex-start;
+    justify-content: space-between;
+    min-height: 96px;
+    padding: var(--space-4);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    text-align: left;
+  }
+  @media (min-width: 901px) {
+    .choicegroup__row--tiles {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .choicegroup .fbtn--tile {
+      min-height: 104px;
+    }
   }
   .choicegroup__row--rows {
     display: grid;
