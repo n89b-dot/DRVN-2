@@ -76,3 +76,20 @@ export const Rows: Example = {
     </div>
   ),
 };
+
+export const Segmented: Example = {
+  name: "Segmented: a unit as one grey pill",
+  render: () => (
+    <ChoiceGroup
+      id="ex-choice-unit"
+      name="part_miles_unit"
+      legend="Unit"
+      look="segmented"
+      options={[
+        { value: "mi", label: "Miles" },
+        { value: "km", label: "Kilometres" },
+      ]}
+      defaultValue="mi"
+    />
+  ),
+};

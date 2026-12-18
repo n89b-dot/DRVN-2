@@ -362,7 +362,7 @@ export default async function SellPage({
           somewhere else, or fill the form in. A listing begun from the
           garage, an import or the agent has already chosen. */}
       {!initialValues && (
-        <div className="mb-3 grid gap-2 min-[701px]:grid-cols-2 min-[901px]:gap-3">
+        <div className="mb-3 grid gap-2 min-[701px]:grid-cols-[1.35fr_1fr] min-[901px]:gap-3">
           <Block as="form" action="/sell/import" method="get" className="grid content-start gap-3">
             <div className="grid gap-1">
               <h2 className="text-section font-semibold tracking-tight">Already listed it somewhere else?</h2>
@@ -386,14 +386,18 @@ export default async function SellPage({
               Paste your listing&apos;s text instead
             </TextLink>
           </Block>
-          <Block className="grid content-start gap-3">
-            <div className="grid gap-1">
-              <h2 className="text-section font-semibold tracking-tight">Start from scratch</h2>
-              <p className="text-small text-ink-2">Photos first, then the part, the car it came off and the price.</p>
-            </div>
-            <TextLink href="#sell-sec-photos" press className="justify-self-start">
-              Fill in the form →
-            </TextLink>
+          {/* The other way in is one grey block you press: on a phone a
+              single row, its name and "Fill in the form →". */}
+          <Block
+            quiet
+            href="#sell-sec-photos"
+            className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 min-[701px]:grid min-[701px]:content-between min-[701px]:gap-3"
+          >
+            <span className="grid gap-1">
+              <span className="text-section font-semibold tracking-tight">Start from scratch</span>
+              <span className="text-small text-ink-2 max-[700px]:hidden">Photos first, then the part, the car it came off and the price.</span>
+            </span>
+            <span className="text-body font-semibold">Fill in the form →</span>
           </Block>
         </div>
       )}
