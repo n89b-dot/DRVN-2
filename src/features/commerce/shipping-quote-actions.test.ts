@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   user: vi.fn(),
   listings: vi.fn(),
   adminListings: vi.fn(),
+  unpaid: vi.fn(),
   stored: vi.fn(),
   storedFilters: [] as [string, string, unknown][],
   insert: vi.fn(),
@@ -25,6 +26,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("@/lib/abuse-identity", () => ({ abuseIdentity: (_h: unknown, userId?: string) => (userId ? `user:${userId}` : "network:x") }));
 vi.mock("@/lib/cart", () => ({ getCartIds: mocks.cartIds }));
+vi.mock("@/lib/payments/connect", () => ({ sellersNotTakingPayment: mocks.unpaid }));
 vi.mock("@/lib/monitoring", () => ({ reportError: mocks.reportError }));
 vi.mock("@/lib/rate-limit", () => ({
   RATE_LIMITS: { shippingQuote: { action: "shipping-quote", limit: 30, windowSeconds: 600, failClosed: true } },
@@ -137,6 +139,7 @@ beforeEach(() => {
   mocks.user.mockResolvedValue({ data: { user: { id: "buyer-1" } } });
   mocks.listings.mockReturnValue({ data: [LISTING], error: null });
   mocks.adminListings.mockReturnValue({ data: [LISTING], error: null });
+  mocks.unpaid.mockResolvedValue(new Set());
   mocks.stored.mockResolvedValue({ data: [], error: null });
   mocks.allow.mockResolvedValue(true);
   mocks.getRates.mockResolvedValue({
@@ -165,6 +168,22 @@ describe("quoteCartShipping", () => {
     expect(result).toEqual({ groups: [] });
     expect(JSON.stringify(result)).not.toContain("Secret new title");
     expect(mocks.adminListings).not.toHaveBeenCalled();
+    expect(mocks.getRates).not.toHaveBeenCalled();
+  });
+
+  it("review finding 9: a part whose seller can't take payment is neither rated nor shown", async () => {
+    mocks.unpaid.mockResolvedValue(new Set(["seller-1"]));
+    const result = await quoteCartShipping({ groups: [] }, addressForm());
+    expect(result).toEqual({ groups: [] });
+    expect(mocks.getRates).not.toHaveBeenCalled();
+    expect(mocks.unpaid).toHaveBeenCalledWith(["seller-1"], { strict: true });
+  });
+
+  it("review finding 9: rates nothing when the basket's eligibility can't be read", async () => {
+    mocks.unpaid.mockRejectedValue(new Error("down"));
+    const result = await quoteCartShipping({ groups: [] }, addressForm());
+    expect(result.groups).toEqual([]);
+    expect(result.error).toBe("We couldn't check your basket. Try again.");
     expect(mocks.getRates).not.toHaveBeenCalled();
   });
 

@@ -18,6 +18,8 @@ const mocks = vi.hoisted(() => ({
   byOrder: vi.fn(),
   holds: vi.fn(),
   key: vi.fn(),
+  guest: vi.fn(),
+  steps: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -37,12 +39,20 @@ vi.mock("@/lib/checkout-data", () => ({
   loadCheckoutResume: mocks.resume,
   loadCheckoutResumeForOrder: mocks.byOrder,
   loadOwnCheckoutHolds: mocks.holds,
+  isOrderId: (value: unknown) => typeof value === "string" && /^[0-9a-f-]{36}$/.test(value),
 }));
+vi.mock("@/lib/guest-checkout", () => ({ readGuestOrders: mocks.guest }));
+vi.mock("@/lib/monitoring", () => ({ reportError: vi.fn() }));
 vi.mock("@/lib/checkout-key", () => ({ readCheckoutKey: mocks.key }));
 vi.mock("@/lib/payments/customers", () => ({ listSavedCards: async () => [] }));
 vi.mock("@/lib/payments/provider", () => ({ paymentsAreLive: () => false }));
 vi.mock("@/components/livesheet", () => ({ Rv: ({ children }: { children: ReactNode }) => <div>{children}</div> }));
-vi.mock("./checkout-steps", () => ({ CheckoutSteps: () => <form>steps</form> }));
+vi.mock("./checkout-steps", () => ({
+  CheckoutSteps: (props: Record<string, unknown>) => {
+    mocks.steps(props);
+    return <form>steps</form>;
+  },
+}));
 vi.mock("./checkout-totals-context", () => ({
   CheckoutHeadline: () => null,
   CheckoutHeadlineLabel: () => null,
@@ -65,30 +75,46 @@ async function render(params: Record<string, string> = {}) {
   return renderToStaticMarkup(await CheckoutPage({ searchParams: Promise.resolve(params) }));
 }
 
+const hold = (orderId: string, kind: "cart" | "offer" = "cart") => ({
+  kind,
+  orderId,
+  href: kind === "cart" ? `/checkout?order=${orderId}` : `/orders/${orderId}/checkout`,
+  title: "Intercooler",
+  reservedUntil: null,
+});
+const live = (orderIds = [ORDER], shipping: Record<string, unknown> = {}) => ({
+  state: "live",
+  attempt: { orderIds, resume: { shipping, quoteIds: {} } },
+});
+
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.user.mockReturnValue({ id: "buyer-1" });
   mocks.cart.mockResolvedValue(summary(0));
   mocks.inFlight.mockResolvedValue(summary(1));
-  mocks.resume.mockResolvedValue(null);
-  mocks.byOrder.mockResolvedValue(null);
-  mocks.holds.mockResolvedValue(new Map([["l0", `/checkout?order=${ORDER}`]]));
+  mocks.resume.mockResolvedValue({ state: "missing" });
+  mocks.byOrder.mockResolvedValue(live());
+  mocks.holds.mockResolvedValue(new Map([["l0", hold(ORDER)]]));
   mocks.key.mockResolvedValue(null);
+  mocks.guest.mockResolvedValue([]);
 });
 
 it("walk-through issue 2: with nothing new to buy, checkout opens the buyer's own held checkout by its order", async () => {
   await expect(render()).rejects.toThrow(`redirect:/checkout?order=${ORDER}`);
+  expect(mocks.byOrder).toHaveBeenCalledWith("buyer-1", ORDER);
 });
 
 it("an accepted offer's hold is finished on its own page, never folded into a cart checkout", async () => {
-  mocks.holds.mockResolvedValue(new Map([["l0", `/orders/${ORDER}/checkout`]]));
-  await expect(render()).resolves.toContain("steps");
+  mocks.holds.mockResolvedValue(new Map([["l0", hold(ORDER, "offer")]]));
+  await expect(render()).rejects.toThrow("redirect:/cart");
+  expect(mocks.byOrder).not.toHaveBeenCalled();
 });
 
 it("a checkout this browser can already resume by its key stays as it is", async () => {
   mocks.key.mockResolvedValue("22222222-2222-4222-8222-222222222222");
-  mocks.resume.mockResolvedValue({ shipping: {}, quoteIds: {} });
+  mocks.resume.mockResolvedValue(live());
   await expect(render()).resolves.toContain("steps");
+  expect(mocks.inFlight).toHaveBeenCalledWith("buyer-1", [ORDER]);
   expect(mocks.holds).not.toHaveBeenCalled();
 });
 
@@ -99,7 +125,66 @@ it("a cart with parts to buy checks those out", async () => {
 });
 
 it("a checkout opened by its order isn't sent anywhere else", async () => {
-  mocks.byOrder.mockResolvedValue({ resume: { shipping: {}, quoteIds: {} }, orderIds: [ORDER] });
   await expect(render({ order: ORDER })).resolves.toContain("steps");
   expect(mocks.holds).not.toHaveBeenCalled();
+  expect(mocks.steps).toHaveBeenCalledWith(expect.objectContaining({ orderId: ORDER }));
+});
+
+// Review finding 10: a fresh basket is a fresh checkout. An earlier pickup
+// checkout this browser remembers must not lend it its details or its key.
+it("review finding 10: a fresh basket ignores the remembered pickup checkout", async () => {
+  const remembered = "22222222-2222-4222-8222-222222222222";
+  mocks.key.mockResolvedValue(remembered);
+  mocks.resume.mockResolvedValue(live([ORDER], { isCollection: true }));
+  mocks.cart.mockResolvedValue({ ...summary(1), allowsCollection: false });
+
+  await expect(render()).resolves.toContain("steps");
+
+  expect(mocks.resume).not.toHaveBeenCalled();
+  const props = mocks.steps.mock.calls[0][0] as Record<string, unknown>;
+  expect(props.resume ?? null).toBeNull();
+  expect(props.idempotencyKey).not.toBe(remembered);
+  expect(props.bindBasket).toBe(true);
+});
+
+// Review finding 11: an explicit order is reopened, or the page says why.
+it("review finding 11: an explicit order that can't be reopened says so once, with no redirect", async () => {
+  for (const state of ["missing", "ended", "error"] as const) {
+    mocks.byOrder.mockResolvedValueOnce({ state });
+    const html = await render({ order: ORDER });
+    expect(html).toContain("We couldn&#x27;t reopen this checkout.");
+    expect(html).toContain("Nothing new was charged");
+    expect(html).toContain('href="/orders?view=purchases"');
+    expect(html.includes(`href="/checkout?order=${ORDER}"`)).toBe(state === "error");
+  }
+  expect(mocks.cart).not.toHaveBeenCalled();
+  expect(mocks.steps).not.toHaveBeenCalled();
+});
+
+it("review finding 11: a hold whose checkout can't be reopened is never redirected to", async () => {
+  mocks.byOrder.mockResolvedValue({ state: "missing" });
+  const html = await render();
+  expect(html).toContain("We couldn&#x27;t reopen this checkout.");
+  expect(mocks.steps).not.toHaveBeenCalled();
+});
+
+it("review finding 11: a basket that can't be read says so, never an empty cart", async () => {
+  mocks.cart.mockRejectedValue(new Error("payouts read failed"));
+  const html = await render();
+  expect(html).toContain("We couldn&#x27;t reopen this checkout.");
+  expect(html).toContain('href="/checkout"');
+});
+
+it("review finding 11: a guest's order link reopens nothing and redirects nowhere", async () => {
+  mocks.user.mockReturnValue(null);
+  const html = await render({ order: ORDER });
+  expect(html).toContain("We couldn&#x27;t reopen this checkout.");
+  expect(mocks.byOrder).not.toHaveBeenCalled();
+});
+
+it("review finding 10: a guest resumes only the orders this browser's receipt names", async () => {
+  mocks.user.mockReturnValue(null);
+  mocks.guest.mockResolvedValue([ORDER]);
+  await expect(render()).resolves.toContain("steps");
+  expect(mocks.inFlight).toHaveBeenCalledWith(null, [ORDER]);
 });

@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 
 import type { ShippingRateQuote } from "@/lib/database.types";
 import { reportError } from "@/lib/monitoring";
+import type { CheckoutListing } from "@/lib/checkout-data";
 import type { createAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -45,30 +46,22 @@ export type FulfillmentPlan = {
 export async function planCartFulfillment(
   admin: Admin,
   input: {
-    listingIds: string[];
+    /** Review finding 9: the basket's eligible parts, as `readCheckoutListings`
+     *  read them under the buyer's own permissions — the same set the
+     *  summary shows and the reservation is asked for. A part left out of
+     *  it (a seller who can't take payment, say) needs no quote here. */
+    listings: Pick<CheckoutListing, "id" | "title" | "shipping_mode" | "allows_collection">[];
     isCollection: boolean;
     /** listing_id → quote id, straight from the form (opaque ids only). */
     quoteIds: Record<string, string>;
     buyerId: string | null;
     destinationHash: string;
-    /** The titles the buyer may read (`readableListingTitles`). A part
-     *  missing from it is never named in a refusal (review finding 1). */
-    titles?: ReadonlyMap<string, string>;
   }
 ): Promise<{ plan?: FulfillmentPlan; error?: string }> {
-  const { data: listings, error } = await admin
-    .from("listings")
-    .select("id, shipping_mode, allows_collection, status")
-    .in("id", input.listingIds);
-  /** How a refusal names a part: its title when the buyer can read it. */
+  const active = input.listings;
+  /** How a refusal names a part: the title the buyer can read. */
   const named = (id: string, startsSentence = false) =>
-    input.titles?.get(id) ?? (startsSentence ? "One of your parts" : "one of your parts");
-  if (error || !listings) {
-    reportError("[checkout] fulfillment listing read failed", { error });
-    return { error: "Couldn't verify the basket. Try again." };
-  }
-
-  const active = listings.filter((l) => l.status === "active");
+    active.find((l) => l.id === id)?.title ?? (startsSentence ? "One of your parts" : "one of your parts");
   const overrides: Record<string, number> = {};
   const quotes = new Map<string, ShippingRateQuote>();
 

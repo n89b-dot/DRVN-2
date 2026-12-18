@@ -41,13 +41,15 @@ const mocks = vi.hoisted(() => ({
   quotesRead: vi.fn(),
   unpaid: vi.fn(),
   holds: vi.fn(),
+  eligible: vi.fn(),
+  resumeForOrder: vi.fn(),
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("next/headers", () => ({ headers: vi.fn() }));
 vi.mock("@/lib/abuse-identity", () => ({ abuseIdentity: vi.fn().mockReturnValue("network:203.0.113.9") }));
-vi.mock("@/lib/cart", () => ({ getCartIds: mocks.cartIds, removeCartIds: mocks.cartRemove, setCartIds: mocks.setCart }));
+vi.mock("@/lib/cart", () => ({ getCartIds: mocks.cartIds, removeCartIds: mocks.cartRemove, setCartIds: mocks.setCart, MAX_CART_ITEMS: 50 }));
 vi.mock("@/lib/guest-checkout", () => ({
   guestCheckoutIdentity: mocks.guestIdentity,
   isPlausibleEmail: vi.fn(() => true),
@@ -62,6 +64,8 @@ vi.mock("@/lib/checkout-key", async (importOriginal) => ({
 vi.mock("@/lib/checkout-data", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/checkout-data")>()),
   loadOwnCheckoutHolds: mocks.holds,
+  readCheckoutListings: mocks.eligible,
+  loadCheckoutResumeForOrder: mocks.resumeForOrder,
 }));
 vi.mock("./checkout-release", () => ({ releaseCartCheckout: mocks.release }));
 vi.mock("@/lib/age-confirmation-record", () => ({ recordAgeConfirmation: mocks.recordAge }));
@@ -248,7 +252,30 @@ beforeEach(() => {
   mocks.quotesRead.mockResolvedValue({ data: [], error: null });
   mocks.unpaid.mockResolvedValue(new Set());
   mocks.holds.mockResolvedValue(new Map());
+  // By default every requested part can be bought (review finding 9).
+  mocks.eligible.mockImplementation(async (_reader: unknown, ids: string[]) => ({
+    eligible: ids.map((id) => eligiblePart(id)),
+    unavailable: [],
+  }));
+  mocks.resumeForOrder.mockImplementation(async (_buyer: string, orderId: string) => ({
+    state: "live",
+    attempt: { orderIds: [orderId], resume: { shipping: {}, quoteIds: {} } },
+  }));
 });
+
+/** A part the basket read says can be bought. */
+function eligiblePart(id: string, overrides: Record<string, unknown> = {}) {
+  return {
+    id, title: id, price_cents: 5000, shipping_cents: 500, allows_collection: false, shipping_mode: "flat",
+    currency: "USD", status: "active", seller_id: "seller-1", weight_oz: null, length_in: null, width_in: null, height_in: null,
+    ...overrides,
+  };
+}
+
+/** A typed hold, as loadOwnCheckoutHolds now gives one (review finding 12). */
+function cartHold(orderId: string, title: string | null = null) {
+  return { kind: "cart", orderId, href: `/checkout?order=${orderId}`, title, reservedUntil: null };
+}
 
 function cartCheckoutForm(line1 = "10 Main Street") {
   const form = new FormData();
@@ -539,7 +566,7 @@ it("N85: says the buyer's own checkout holds the parts, not that they sold", asy
 
   const result = await checkoutCart({}, cartCheckoutForm());
 
-  expect(result.error).toContain("Your checkout is already holding these parts");
+  expect(result.error).toContain("These parts are already held for you");
   expect(result.error).not.toContain("sold");
   expect(mocks.createPayment).not.toHaveBeenCalled();
 });
@@ -570,10 +597,10 @@ it("N87: an empty cart on another device says the buyer's own checkout holds the
 
   const result = await checkoutCart({}, cartCheckoutForm());
 
-  expect(result.error).toContain("Your checkout is already holding these parts");
+  expect(result.error).toContain("These parts are already held for you");
   // Walk-through issue 2: a hold ends when the money job next runs after
   // its 15 minutes, so the words don't promise 15 exactly.
-  expect(result.error).toContain("the hold ends within half an hour");
+  expect(result.error).not.toMatch(/half an hour/);
   expect(mocks.purchaseBegin).not.toHaveBeenCalled();
 });
 
@@ -582,7 +609,7 @@ it("N87: an empty cart on another device says the buyer's own checkout holds the
 // their own held checkout, resumed by its order, instead of being refused.
 it("walk-through issue 2: an empty cart while the buyer's own checkout holds the parts opens that checkout", async () => {
   mocks.cartIds.mockResolvedValue([]);
-  mocks.holds.mockResolvedValue(new Map([["listing-1", "/checkout?order=11111111-1111-4111-8111-111111111111"]]));
+  mocks.holds.mockResolvedValue(new Map([["listing-1", cartHold("11111111-1111-4111-8111-111111111111")]]));
 
   await expect(checkoutCart({}, cartCheckoutForm())).rejects.toThrow(
     "redirect:/checkout?order=11111111-1111-4111-8111-111111111111"
@@ -600,7 +627,7 @@ it("walk-through issue 2: a cart whose parts the buyer's own checkout holds open
     data: [{ id: "order-9", order_items: [{ listing_id: "listing-1" }] }],
     error: null,
   });
-  mocks.holds.mockResolvedValue(new Map([["listing-1", "/checkout?order=11111111-1111-4111-8111-111111111111"]]));
+  mocks.holds.mockResolvedValue(new Map([["listing-1", cartHold("11111111-1111-4111-8111-111111111111")]]));
 
   await expect(checkoutCart({}, cartCheckoutForm())).rejects.toThrow(
     "redirect:/checkout?order=11111111-1111-4111-8111-111111111111"
@@ -608,14 +635,19 @@ it("walk-through issue 2: a cart whose parts the buyer's own checkout holds open
   expect(mocks.createPayment).not.toHaveBeenCalled();
 });
 
-it("N88: explains the unfinished-checkout cap instead of a generic failure", async () => {
+// Review finding 13: the database counts orders waiting for payment
+// (accepted offers included), not checkouts, and an accepted offer's hold
+// lasts a day: the refusal promises no count and no time.
+it("N88, review finding 13: unfinished-order refusal makes no checkout count or duration promise", async () => {
   mocks.cartIds.mockResolvedValue(["listing-1"]);
   mocks.purchaseBegin.mockResolvedValue({ data: null, error: { code: "P0001", message: "Too many unresolved checkouts" } });
 
   const result = await checkoutCart({}, cartCheckoutForm());
 
-  expect(result.error).toContain("5 checkouts waiting for payment");
-  expect(result.error).toContain("Nothing was charged");
+  expect(result.error).toBe(
+    "You have too many orders waiting for payment. Finish an order or wait for a hold to end, then try again. Nothing new was charged."
+  );
+  expect(result.error).not.toMatch(/\d|minute|hour|checkouts/);
   expect(mocks.reportError).not.toHaveBeenCalled();
   expect(mocks.createPayment).not.toHaveBeenCalled();
 });
@@ -679,9 +711,6 @@ it("review finding 1: does not disclose the changed title of a paused skipped li
 
   expect(result.payment?.breakdown?.skipped).toEqual(["An unavailable part"]);
   expect(JSON.stringify(result)).not.toContain("Secret new title");
-  // Delivery refusals name parts by the same readable titles only.
-  const planned = mocks.plan.mock.calls[0][1] as { titles: Map<string, string> };
-  expect([...planned.titles.values()]).toEqual(["Intercooler"]);
 });
 
 it("review finding 1: a paused skipped part is never named on the placed-order page either", async () => {
@@ -1329,4 +1358,178 @@ it("a Finish checkout order the buyer doesn't own resumes nothing", async () => 
   expect(mocks.purchaseBegin).not.toHaveBeenCalled();
   expect(mocks.createPayment).not.toHaveBeenCalled();
   expect(result.error).toBeDefined();
+});
+
+// Review finding 9: one basket for the summary, the plan and the reservation.
+// A DRVN-shipped part whose seller lost payouts is out of the summary, so the
+// page asked for no quote for it; it must not block the flat-rate part.
+it("review finding 9: checks out the flat-rate part when an excluded DRVN seller has no quote", async () => {
+  const form = cartCheckoutForm();
+  mocks.cartIds.mockResolvedValue(["22222222-2222-4222-8222-000000000001", "22222222-2222-4222-8222-000000000002"]);
+  mocks.eligible.mockResolvedValue({
+    eligible: [eligiblePart("22222222-2222-4222-8222-000000000002")],
+    unavailable: [{ id: "22222222-2222-4222-8222-000000000001", title: "An unavailable part" }],
+  });
+
+  await checkoutCart({}, form);
+
+  const planned = mocks.plan.mock.calls[0][1] as { listings: { id: string }[] };
+  expect(planned.listings.map((listing) => listing.id)).toEqual(["22222222-2222-4222-8222-000000000002"]);
+  expect(mocks.purchaseBegin).toHaveBeenCalledWith(expect.objectContaining({
+    p_listing_ids: ["22222222-2222-4222-8222-000000000002"],
+  }));
+});
+
+it("review finding 9: a basket whose eligibility can't be read reserves nothing", async () => {
+  mocks.cartIds.mockResolvedValue(["listing-1"]);
+  mocks.eligible.mockRejectedValue(new Error("payouts read failed"));
+
+  const result = await checkoutCart({}, cartCheckoutForm());
+
+  expect(result.error).toBe("We couldn't check the parts in your basket. Nothing was charged. Try again.");
+  expect(mocks.plan).not.toHaveBeenCalled();
+  expect(mocks.purchaseBegin).not.toHaveBeenCalled();
+});
+
+const SHOWN = "22222222-2222-4222-8222-000000000001";
+const ADDED_SINCE = "22222222-2222-4222-8222-000000000003";
+
+it("review finding 10: a changed cart cannot add an unseen line to a submitted basket", async () => {
+  // The page showed one part; another tab added a second before submitting.
+  mocks.cartIds.mockResolvedValue([SHOWN, ADDED_SINCE]);
+  const form = cartCheckoutForm();
+  form.append("basket_id", SHOWN);
+
+  await checkoutCart({}, form);
+
+  expect(mocks.purchaseBegin).toHaveBeenCalledWith(expect.objectContaining({ p_listing_ids: [SHOWN] }));
+  expect(mocks.cartRemove).not.toHaveBeenCalledWith(expect.arrayContaining([ADDED_SINCE]));
+});
+
+it("review finding 10: a shown part that stopped qualifying is named as left out before payment", async () => {
+  const other = "22222222-2222-4222-8222-000000000002";
+  mocks.cartIds.mockResolvedValue([SHOWN, other]);
+  mocks.eligible.mockResolvedValue({ eligible: [eligiblePart(SHOWN)], unavailable: [{ id: other, title: "An unavailable part" }] });
+  mocks.visibleRead.mockResolvedValue({ data: [{ id: SHOWN, title: "Intercooler" }, { id: other, title: "Downpipe" }], error: null });
+  mocks.itemsRead.mockResolvedValue({ data: [{ listing_id: SHOWN, title: "Intercooler", price_cents: 5000 }], error: null });
+  const form = cartCheckoutForm();
+  form.append("basket_id", SHOWN);
+  form.append("basket_id", other);
+
+  const result = await checkoutCart({}, form);
+
+  expect(mocks.purchaseBegin).toHaveBeenCalledWith(expect.objectContaining({ p_listing_ids: [SHOWN] }));
+  expect(result.payment?.breakdown?.skipped).toEqual(["Downpipe"]);
+});
+
+it("review finding 10: a basket the page didn't show refuses, reserving nothing", async () => {
+  mocks.cartIds.mockResolvedValue([SHOWN]);
+  mocks.eligible.mockResolvedValue({ eligible: [], unavailable: [{ id: SHOWN, title: "An unavailable part" }] });
+  const form = cartCheckoutForm();
+  form.append("basket_id", SHOWN);
+
+  const result = await checkoutCart({}, form);
+
+  expect(result.error).toBe("Your basket changed since this page loaded. Review your cart, then check out again. Nothing was charged.");
+  expect(mocks.purchaseBegin).not.toHaveBeenCalled();
+});
+
+it("review finding 10: a malformed basket is refused before anything is read", async () => {
+  const form = cartCheckoutForm();
+  form.append("basket_id", "not-a-part");
+  const result = await checkoutCart({}, form);
+  expect(result.error).toContain("Your basket changed");
+  expect(mocks.attemptRead).not.toHaveBeenCalled();
+  expect(mocks.purchaseBegin).not.toHaveBeenCalled();
+});
+
+it("review finding 10: a restart buys what the checkout reserved, never a part it skipped", async () => {
+  const attempt = attemptFromOtherDevice();
+  // Asked for listing-1 and listing-2; listing-2 was skipped (paused) then.
+  attempt.request_fingerprint = { ...attempt.request_fingerprint, ids: ["listing-1", "listing-2"] };
+  mocks.attemptRead.mockResolvedValue({ data: attempt, error: null });
+  mocks.replayOrdersRead.mockResolvedValue({ data: [{ id: ORDER_ID, status: "pending" }], error: null });
+  mocks.cartIds.mockResolvedValue([]);
+  const form = cartCheckoutForm("22 New Road");
+  form.set("order_id", ORDER_ID);
+
+  await expect(checkoutCart({}, form)).rejects.toThrow("redirect:/checkout?order=");
+
+  const begun = mocks.purchaseBegin.mock.calls[0][0] as Record<string, unknown>;
+  expect(begun.p_listing_ids).toEqual(["listing-1"]);
+  expect(mocks.setCart).toHaveBeenCalledWith(["listing-1"]);
+});
+
+it("review finding 10: a guest retry after reservation still finds its attempt and buys its own basket", async () => {
+  asGuest();
+  const shipping = { name: "Buyer One", line1: "10 Main Street", line2: null, city: "Detroit", postcode: "48201", country: "US", state: null, phone: null, isCollection: false };
+  // The cart still lists both parts; only listing-1 was reserved.
+  mocks.cartIds.mockResolvedValue(["listing-1", "listing-2"]);
+  const guestKey = createHash("sha256")
+    .update(JSON.stringify(["guest:device-1", FORM_KEY, shipping, ["listing-1", "listing-2"]]))
+    .digest("hex");
+  mocks.attemptRead.mockResolvedValue({
+    data: {
+      buyer_id: "guest-buyer-1",
+      request_fingerprint: { ids: ["listing-1"], shipping: {} },
+      result: { orders: [{ order_id: "order-1", seller_id: "seller-1", currency: "USD", subtotal_cents: 5000, shipping_cents: 500, platform_fee_cents: 550, total_cents: 5500, listing_ids: ["listing-1"] }], skipped: [] },
+    },
+    error: null,
+  });
+  mocks.replayOrdersRead.mockResolvedValue({ data: [{ id: "order-1", status: "pending" }], error: null });
+  // Now reserved, neither part is "eligible" to anyone: the retry must not ask.
+  mocks.eligible.mockResolvedValue({ eligible: [], unavailable: [] });
+  const form = cartCheckoutForm();
+  form.set("email", "guest@example.com");
+  form.set("age_confirmed", "yes");
+
+  await checkoutCart({}, form);
+
+  expect(mocks.attemptEq).toHaveBeenCalledWith("idempotency_key", guestKey);
+  expect(mocks.eligible).not.toHaveBeenCalled();
+  expect(mocks.purchaseBegin).toHaveBeenCalledWith(expect.objectContaining({
+    p_listing_ids: ["listing-1"],
+    p_idempotency_key: guestKey,
+  }));
+});
+
+// Review finding 11: "Finish checkout" on an order reopens it or nothing.
+it("review finding 11: a missing explicit attempt sends no purchase_begin call, even with a cart", async () => {
+  mocks.attemptRead.mockResolvedValue({ data: null, error: null });
+  mocks.cartIds.mockResolvedValue(["listing-1"]);
+  const form = cartCheckoutForm();
+  form.set("order_id", ORDER_ID);
+
+  const result = await checkoutCart({}, form);
+
+  expect(result.error).toBe("We couldn't reopen this checkout. Check your orders before trying to pay again. Nothing new was charged.");
+  expect(mocks.purchaseBegin).not.toHaveBeenCalled();
+});
+
+it("review finding 11: an explicit checkout that has ended is not turned into a new one", async () => {
+  mocks.attemptRead.mockResolvedValue({ data: attemptFromOtherDevice(), error: null });
+  mocks.replayOrdersRead.mockResolvedValue({ data: [{ id: ORDER_ID, status: "payment_failed" }], error: null });
+  mocks.cartIds.mockResolvedValue(["listing-1"]);
+  const form = cartCheckoutForm();
+  form.set("order_id", ORDER_ID);
+
+  const result = await checkoutCart({}, form);
+
+  expect(result.error).toContain("We couldn't reopen this checkout");
+  expect(mocks.purchaseBegin).not.toHaveBeenCalled();
+});
+
+it("review finding 11: a held checkout that can't be reopened is never redirected to", async () => {
+  mocks.cartIds.mockResolvedValue([]);
+  mocks.holds.mockResolvedValue(new Map([["listing-1", cartHold(ORDER_ID)]]));
+  mocks.resumeForOrder.mockResolvedValue({ state: "missing" });
+  mocks.replayOrdersRead.mockResolvedValue({
+    data: [{ id: ORDER_ID, status: "pending", order_items: [{ listing_id: "listing-1", title: "Intercooler" }] }],
+    error: null,
+  });
+
+  const result = await checkoutCart({}, cartCheckoutForm());
+
+  expect(mocks.redirect).not.toHaveBeenCalled();
+  expect(result.error).toContain("These parts are already held for you");
 });

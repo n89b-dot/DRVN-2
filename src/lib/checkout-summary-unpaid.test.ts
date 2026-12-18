@@ -46,7 +46,7 @@ beforeEach(() => {
 });
 
 it("walk-through issue 1: a part whose seller can't be paid yet is not in the checkout's lines or total", async () => {
-  const summary = await loadCartSummary();
+  const summary = await loadCartSummary("buyer-1");
   expect(summary.lines.map((line) => line.id)).toEqual(["a"]);
   expect(summary.goodsCents).toBe(1000);
   expect(summary.sellerCount).toBe(1);
@@ -59,7 +59,7 @@ it("walk-through issue 1: a part whose seller can't be paid yet is not in the ch
 it("walk-through issue 2: a part held by the buyer's other checkout is not in this checkout's lines or total", async () => {
   mocks.listings = [{ ...part("a", "paid-seller"), status: "reserved" }, part("b", "paid-seller")];
   mocks.unpaid.mockResolvedValue(new Set());
-  const summary = await loadCartSummary();
+  const summary = await loadCartSummary("buyer-1");
   expect(summary.lines.map((line) => line.id)).toEqual(["b"]);
   expect(summary.goodsCents).toBe(1000);
   expect(summary.totalCents).toBe(1000);

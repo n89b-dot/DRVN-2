@@ -87,3 +87,13 @@ it("walk-through issue 2: letting a checkout go says so plainly", async () => {
   mocks.release.mockResolvedValue({ outcome: "released" });
   expect((await removeFromCart(form())).ok).toBe("Checkout cancelled. Nothing was charged, and its parts are back on sale.");
 });
+
+it("review finding 12: removing an accepted offer's part from the cart releases nothing and keeps the offer", async () => {
+  mocks.user.mockReturnValue({ id: "buyer-1" });
+  const data = form();
+  data.set("cart_only", "1");
+  const result = await removeFromCart(data);
+  expect(mocks.release).not.toHaveBeenCalled();
+  expect(mocks.remove).toHaveBeenCalledWith(["part"]);
+  expect(result.ok).toBe("Removed from your cart. Your accepted offer is still open.");
+});

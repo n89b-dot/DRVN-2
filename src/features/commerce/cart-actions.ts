@@ -67,6 +67,16 @@ export async function removeFromCart(formData: FormData): Promise<CommerceState>
   const id = String(formData.get("listing_id") ?? "");
   if (!id) return { error: "Missing listing." };
 
+  // Review finding 12: an accepted offer's part comes out of the cart only.
+  // The offer is its own agreement: no payment is cancelled and no hold is
+  // released from here.
+  if (formData.get("cart_only") === "1") {
+    try { await removeCartIds([id]); }
+    catch { return { error: "Couldn't remove that part. Try again." }; }
+    revalidatePath("/cart");
+    return { ok: "Removed from your cart. Your accepted offer is still open." };
+  }
+
   // OS-W17 ("Edit cart"): a part the buyer's own unfinished checkout holds
   // can be removed too. That checkout's basket is released first (its
   // payment cancelled under the expiry rule), so what's left in the cart

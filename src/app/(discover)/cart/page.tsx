@@ -26,7 +26,10 @@ import {
 } from "@/components/ui";
 import { StatusChip, type StatusTone } from "@/components/commerce";
 import { getCartIds } from "@/lib/cart";
-import { loadOwnCheckoutHolds } from "@/lib/checkout-data";
+import { loadOwnCheckoutHolds, type CheckoutHold } from "@/lib/checkout-data";
+import { reservationHoldEndsAt } from "@/lib/checkout-hold";
+import { dayTimeIn } from "@/lib/format";
+import { readerTimeZone } from "@/lib/viewer-timezone-server";
 import { deliveryLabel } from "@/lib/marketplace/delivery";
 import { formatPrice, platformFeeCents } from "@/lib/payments/fee";
 import { sellersNotTakingPayment } from "@/lib/payments/connect";
@@ -62,8 +65,10 @@ type InvalidLine = {
 };
 
 /** OS-W17: a part the buyer's own unfinished checkout holds, and where that
- *  checkout is finished. */
-type HeldLine = { id: string; title: string; finishHref: string };
+ *  checkout is finished. Review finding 12: an accepted offer is its own
+ *  agreement — finished on its own page, and only taken out of the cart here,
+ *  never let go. */
+type HeldLine = { id: string; title: string; hold: CheckoutHold; endsAt: Date | null };
 
 export default async function CartPage({
   searchParams,
@@ -85,7 +90,16 @@ export default async function CartPage({
   // lists them (back from the payment step, or another device), so the
   // buyer can finish or remove them. An accepted offer's order is finished
   // on its own page and was never in the cart.
-  const heldByCartCheckout = [...ownHolds].filter(([, href]) => href.startsWith("/checkout")).map(([id]) => id);
+  const heldByCartCheckout = [...ownHolds].filter(([, hold]) => hold.kind === "cart").map(([id]) => id);
+  // Review finding 13: each order's own hold end (its earliest part's), as
+  // the database keeps it. No readable end, no time promised.
+  const holdEnds = new Map<string, Date | null>();
+  for (const hold of ownHolds.values()) {
+    if (holdEnds.has(hold.orderId)) continue;
+    const parts = [...ownHolds.values()].filter((other) => other.orderId === hold.orderId);
+    holdEnds.set(hold.orderId, reservationHoldEndsAt(parts.map((part) => ({ reserved_until: part.reservedUntil }))));
+  }
+  const zone = await readerTimeZone();
   const ids = [...new Set([...cartIds, ...heldByCartCheckout])];
   // OS-W31: checkout is open to everyone, guests included (their holds are
   // capped in the database, N89).
@@ -127,7 +141,12 @@ export default async function CartPage({
     // Checked first: a guest can't read a reserved listing at all, so their
     // own held part would otherwise read as deleted.
     if (heldFor && (!listing || listing.status === "reserved")) {
-      held.push({ id, title: listing?.title ?? "A part in your checkout", finishHref: heldFor });
+      held.push({
+        id,
+        title: heldFor.title ?? listing?.title ?? "A part in your checkout",
+        hold: heldFor,
+        endsAt: holdEnds.get(heldFor.orderId) ?? null,
+      });
       continue;
     }
     if (!listing) {
@@ -157,7 +176,9 @@ export default async function CartPage({
   const active = (listings ?? []).filter((l) => activeIds.has(l.id));
   // With nothing new to buy, where the summary's one "Finish checkout" goes:
   // a held cart checkout. Each held line also has its own.
-  const finishCartHref = held[0]?.finishHref ?? null;
+  const finishCartHref = held.find((line) => line.hold.kind === "cart")?.hold.href ?? null;
+  // `new Date()`, the purity lint's house pattern.
+  const now = new Date().getTime();
 
   // Sellers are separate orders, so show the split *before* paying rather than
   // surprising the buyer with N orders afterwards.
@@ -313,7 +334,7 @@ export default async function CartPage({
               parts below. */}
           {held.length > 0 && (
             <Block>
-              <TileHead label="In your checkout" />
+              <TileHead label={held.some((line) => line.hold.kind === "offer") ? "Held for you" : "In your checkout"} />
               <RowList>
                 {held.map((line) => (
                   <ObjectRow
@@ -324,13 +345,38 @@ export default async function CartPage({
                     <span className="min-w-0">
                       <RowTitle as="span" className="cartline__name">{line.title}</RowTitle>
                       <span className="block">
-                        <StatusChip tone="warn">Your checkout is holding this</StatusChip>
+                        <StatusChip tone="warn">
+                          {line.hold.kind === "offer" ? "Your offer was accepted" : "Your checkout is holding this"}
+                        </StatusChip>
                       </span>
+                      {line.endsAt && (
+                        <RowMeta as="span" className="block">
+                          {line.endsAt.getTime() > now ? (
+                            <>
+                              Held until{" "}
+                              <time dateTime={line.endsAt.toISOString()}>{dayTimeIn(line.endsAt, zone)}</time>
+                            </>
+                          ) : (
+                            "We're checking this payment."
+                          )}
+                        </RowMeta>
+                      )}
+                      {line.hold.kind === "offer" && (
+                        <RowMeta as="span" className="block">
+                          Removing it from your cart keeps your accepted offer.
+                        </RowMeta>
+                      )}
                       <span className="cartline__remove">
-                        <ButtonLink href={line.finishHref}>Finish checkout</ButtonLink>
-                        {/* Lets the whole checkout go (its payment cancelled
-                            first), so its parts are back on sale. */}
-                        <CartRemoveButton listingId={line.id} label="Let it go" pendingLabel="Letting it go…" />
+                        <ButtonLink href={line.hold.href}>Finish checkout</ButtonLink>
+                        {line.hold.kind === "offer" ? (
+                          // Takes it out of this cart only: the accepted
+                          // offer and its hold stay as they are.
+                          <CartRemoveButton listingId={line.id} label="Remove from cart" cartOnly />
+                        ) : (
+                          // Lets the whole checkout go (its payment cancelled
+                          // first), so its parts are back on sale.
+                          <CartRemoveButton listingId={line.id} label="Let it go" pendingLabel="Letting it go…" />
+                        )}
                       </span>
                     </span>
                   </ObjectRow>

@@ -192,9 +192,14 @@ export async function getConnectStatus(userId: string): Promise<ConnectStatus> {
  * The part page, the cart and add to cart ask this so a part that can't be
  * bought says so before anyone fills in a checkout. It is a courtesy read:
  * a failed one is reported and treated as "all can", because the database
- * still refuses to reserve such a seller's part at checkout.
+ * still refuses to reserve such a seller's part at checkout. Checkout's own
+ * basket asks `strict` (review finding 9): there a failed read throws, so
+ * nothing is planned or reserved on a guess.
  */
-export async function sellersNotTakingPayment(sellerIds: string[]): Promise<Set<string>> {
+export async function sellersNotTakingPayment(
+  sellerIds: string[],
+  options: { strict?: boolean } = {}
+): Promise<Set<string>> {
   const ids = [...new Set(sellerIds.filter(Boolean))];
   const blocked = new Set<string>();
   if (!ids.length) return blocked;
@@ -207,6 +212,7 @@ export async function sellersNotTakingPayment(sellerIds: string[]): Promise<Set<
     .in("id", ids);
   if (error || !Array.isArray(data)) {
     reportError("[connect] seller payment read failed", { error });
+    if (options.strict) throw new Error("Could not check seller payment eligibility");
     return blocked;
   }
   const rows = new Map(data.map((row) => [row.id, row]));
