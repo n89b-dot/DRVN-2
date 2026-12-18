@@ -246,3 +246,26 @@ revoke all on function public.apply_listing_agent_request(uuid, uuid, text, bool
   from public, anon, authenticated, service_role;
 grant execute on function public.apply_listing_agent_request(uuid, uuid, text, boolean, timestamptz, text, boolean, integer, integer, text, boolean)
   to authenticated;
+
+-- The agent audit records a tool only under a name on this list (anything
+-- else becomes unknown_tool), and the app's capability list must match it
+-- (src/lib/ai/tool-provenance.test.ts, N1075). apply_listing_agent_request is
+-- a member capability, never offered to the model; it is named here so an
+-- audit row for it is recorded truthfully. Restated as 20261208140000 left it,
+-- with that one name added; its grants are unchanged (no role may execute it).
+create or replace function public.agent_audit_vocabulary(p_list text)
+ returns text[]
+ language sql
+ immutable
+ set search_path to 'public', 'pg_temp'
+as $function$
+  select case p_list
+    when 'tool' then array['search_parts', 'browse_marketplace', 'read_listing_messages', 'read_listing', 'read_my_car', 'read_product',
+                           'fitment_evidence', 'price_comparables', 'list_my_cars', 'read_part_link', 'propose_build_change', 'draft_build_list',
+                           'find_parts_to_list', 'draft_listing_from_photos', 'move_offer', 'set_agent_limits', 'apply_listing_agent_request',
+                           'unknown_tool']
+    when 'id_key' then array['listingId', 'carId', 'replacesModId', 'modId', 'modIds', 'offerId', 'proposalId']
+    when 'code' then array['not_allowed', 'invalid_input', 'invalid_output', 'failed', 'stopped']
+    when 'turn' then array['ok', 'ai_disabled', 'model_error', 'refused', 'incomplete', 'not_allowed', 'spend_cap', 'paused', 'suspended', 'timeout']
+  end;
+$function$;
