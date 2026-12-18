@@ -20,7 +20,7 @@ export function CarPill({
   return (
     <Link href={href} className="carpill">
       <span className="carpill__img" aria-hidden="true">
-        <Media src={car.cover ?? undefined} alt="" className="h-full w-full" sizes="36px" fallback="car" focal={car.focal} />
+        <Media src={car.cover ?? undefined} alt="" className="h-full w-full" sizes="40px" fallback="car" focal={car.focal} />
       </span>
       <span className="carpill__name">{carTitle(car)}</span>
     </Link>

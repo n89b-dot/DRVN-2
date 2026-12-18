@@ -362,9 +362,10 @@ export default async function OfferThreadPage({
         <div className="grid gap-1">
           <Readout cents={lead} size="3xl" announce />
           {(listing.price_cents != null || gap) && (
-            // A line of its own under the amount, in the statement's second
-            // tone, the asking price in ink (20, then 22 wide).
-            <p className="text-section font-semibold leading-[1.1] tracking-[-0.03em] text-tone min-[901px]:text-title-22">
+            // A line of its own under the amount, the asking price in ink (20,
+            // then 22 wide). Grey is ink-3, not the statement's second tone:
+            // the tone falls under 4.5:1 at this size on the offer's grey.
+            <p className="text-section font-semibold leading-[1.1] tracking-[-0.03em] text-ink-3 min-[901px]:text-title-22">
               on <span className="text-ink">{formatPrice(listing.price_cents)}</span> asking{gap && <> · {gap}</>}
             </p>
           )}

@@ -91,7 +91,7 @@ export default async function SellingPage() {
     // The member's cars, for List from your garage: each one a way to its mods.
     supabase
       .from("cars")
-      .select("id, year, make, model, cover_image_url, cover_focal_x, cover_focal_y")
+      .select("id, owner_id, year, make, model, cover_image_url, cover_focal_x, cover_focal_y")
       .eq("owner_id", user.id)
       .order("created_at", { ascending: true })
       .limit(6),

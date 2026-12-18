@@ -3,7 +3,7 @@ import { CarPill } from "@/components/commerce";
 import { CARS } from "./fixtures";
 import type { Example, ExampleMeta } from "./types";
 
-export default { title: "Cards and rows/CarPill", component: CarPill } satisfies ExampleMeta;
+export default { title: "Buying and selling/CarPill", component: CarPill } satisfies ExampleMeta;
 
 const pill = (car: (typeof CARS)[keyof typeof CARS]) => (
   <CarPill

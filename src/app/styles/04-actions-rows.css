@@ -424,7 +424,7 @@
   }
 
   /* ---------- carpill: one of the member's cars as a grey pill (CarPill) ----------
-     The car's own photo in a 36px round, then its full name, which wraps
+     The car's own photo in a 40px round, then its full name, which wraps
      inside the pill. Presses in like a button. */
   .carpill {
     display: inline-flex;
@@ -432,7 +432,7 @@
     gap: var(--space-3);
     max-width: 100%;
     min-height: 48px;
-    padding: 6px var(--space-5) 6px 6px;
+    padding: var(--space-1) var(--space-5) var(--space-1) var(--space-1);
     border-radius: var(--radius-block);
     background: var(--canvas-2);
     color: var(--ink);
@@ -453,8 +453,8 @@
   }
   .carpill__img {
     flex: none;
-    width: 36px;
-    height: 36px;
+    width: 40px;
+    height: 40px;
     border-radius: var(--radius-pill);
     overflow: hidden;
     background: var(--canvas-3);
