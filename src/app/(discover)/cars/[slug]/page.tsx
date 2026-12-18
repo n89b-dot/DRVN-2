@@ -291,13 +291,9 @@ export default async function CarPage({
       />
 
       {/* N53: anyone but the owner can flag a car's details, words or
-          photos; and the builder's shop is one tap away. The owner gets the
-          way back to their Garage instead. */}
-      {isOwner ? (
-        <div className="mt-10 flex justify-end">
-          <TextLink tone="quiet" href="/garage">Your garage →</TextLink>
-        </div>
-      ) : (
+          photos; and the builder's shop is one tap away. The owner has no
+          foot: Manage at the top already opens the Garage. */}
+      {!isOwner && (
         <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
           <ReportButton subjectType="car" subjectId={car.id} subjectLabel="this car" triggerLabel="Report this car" isLoggedIn={Boolean(user)} />
           {owner?.username && <TextLink tone="quiet" href={profileHref(owner.username, "parts")}>{firstName(owner.display_name, owner.username)}&apos;s shop →</TextLink>}
