@@ -7,7 +7,8 @@ import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 
 import { loadConversationPane, peekTarget } from "./conversation-pane";
 import { MessagesHead } from "./messages-head";
-import { InboxPane, inboxQuery, parseInboxParams, readInbox } from "./inbox-pane";
+import { InboxPane, parseInboxParams, readInbox } from "./inbox-pane";
+import { PinPeek } from "./pin-peek";
 
 export const metadata = { title: "Messages - DRVN" };
 
@@ -19,9 +20,11 @@ export const metadata = { title: "Messages - DRVN" };
  * until it is opened; a phone shows the list alone.
  *
  * Review finding 2: the peek has a working reply box, so it is pinned for
- * the visit. The first render of /messages names it in the address
- * (`?peek=`), and every later render of that address — a live refresh, the
- * 20-second poll — draws that same conversation, however the list reorders.
+ * the visit. The first answer draws the newest as the peek, with no second
+ * round trip, and once the page is up `PinPeek` names it in the address
+ * (`?peek=`, where the pane is shown). Every later render of that address —
+ * a live refresh, the 20-second poll — draws that same conversation,
+ * however the list reorders.
  * A newer message elsewhere moves the list, never the conversation someone
  * may be typing in. Searching or filtering the list is a new address, which
  * pins its own newest; what was typed is kept by the reply box itself.
@@ -40,11 +43,6 @@ export default async function MessagesPage({
   const [unread, inbox] = await Promise.all([readUnreadMessages(supabase, user.id), readInbox(supabase, user.id, params)]);
   const pinned = raw.peek ? await pinnedPeek(supabase, user.id, raw.peek, inbox.failed ? [] : inbox.rows) : null;
   const newest = inbox.failed ? undefined : inbox.rows[0];
-  // No conversation pinned yet (or one that isn't the member's): pin the
-  // newest before anything can be typed in it.
-  if (!pinned && newest && newest.id !== raw.peek) {
-    redirect(`/messages${inboxQuery(params, { peek: newest.id })}`);
-  }
   const target = pinned ?? (newest ? peekTarget(newest) : null);
   const peekId = target?.conversationId ?? undefined;
   const peek = target && peekId
@@ -60,8 +58,13 @@ export default async function MessagesPage({
         paneLabel={peek ? `Conversation with ${peek.person.name}` : "Conversation"}
         inbox={<InboxPane supabase={supabase} me={user.id} params={params} loaded={inbox} peekId={peek ? peekId : undefined} />}
       >
-        {peek ? (
-          peek.pane
+        {peek && peekId ? (
+          <>
+            {/* No conversation pinned yet (or one that isn't the member's):
+                the newest is pinned once the page is up. */}
+            {peekId !== raw.peek && <PinPeek id={peekId} />}
+            {peek.pane}
+          </>
         ) : (
           <EmptyState icon="comment" title="Pick someone to talk to">
             Each conversation is one person — every order and offer between you, in one place.
