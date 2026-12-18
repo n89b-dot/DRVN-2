@@ -215,7 +215,10 @@ Environment (deployment platform). Boot-time validation:
 `src/instrumentation.ts` runs `validatePaymentsEnv()` (`src/lib/env.ts`). In
 **live-money mode** — `NODE_ENV=production` with Stripe selected — every row
 marked *required (live)* is checked together and the server refuses to start
-if any is missing or invalid.
+if any is missing or invalid. Rows marked *required (live key)* are checked
+the same way, but only when `STRIPE_SECRET_KEY` is a live key (`sk_live_` or
+`rk_live_`): staging, CI and local work run Stripe test keys and may leave
+them unset.
 
 | Variable | Live-money production | Notes |
 |---|---|---|
@@ -228,9 +231,9 @@ if any is missing or invalid.
 | `STRIPE_CONNECT_WEBHOOK_SECRET` | required (live) | signing secret of the Connect endpoint (`account.updated` on sellers' accounts) |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | required (live) | live publishable key |
 | `SENTRY_DSN` | required (live) | must be an `https:` DSN with a key and a numeric project path (`https://<key>@<host>/<project id>`) |
-| `EMAIL_PROVIDER` | recommended (live) | `resend`, the one transport (`src/lib/email/resend.ts`, #116). Unset: order emails are skipped as `email_off` (never sent later as a backlog) and saved-search digests are recorded unsent. The provider is the owner's to confirm (R-email) |
-| `EMAIL_FROM` | with `EMAIL_PROVIDER` | the sender, an address on the provider's verified sending domain, e.g. `DRVN <orders@<domain>>`. Without it email stays off and the misconfiguration is reported |
-| `RESEND_API_KEY` | with `EMAIL_PROVIDER=resend` | a sending-only Resend API key. Without it every email is refused as `rejected` |
+| `EMAIL_PROVIDER` | required (live key) | `resend`, the provider the build supports (`src/lib/email/resend.ts`, #116); boot refuses any other value. Order emails are on at launch (`docs/decisions/order-emails-at-launch.md`): unset, they are skipped as `email_off` and never sent later, so a live key refuses to boot without it. Without a live key it may be unset; saved-search digests are then recorded unsent. Whether Resend is the owner's choice is still open (R-email) |
+| `EMAIL_FROM` | required (live key) | the sender, an address on the provider's verified sending domain, e.g. `DRVN <orders@<domain>>`; boot refuses a value with no address. Without a live key, a provider set without it leaves email off and the misconfiguration is reported |
+| `RESEND_API_KEY` | required (live key), with `EMAIL_PROVIDER=resend` | a sending-only Resend API key (`re_…`). Without a live key, a provider set without it has every email refused as `rejected` |
 | `ADMIN_ALERT_WEBHOOK_URL` | required (live), `https:` | operator alerts (Slack-compatible body). Outside live-money mode it may be unset; alerts then accumulate as `disabled` outbox rows in Admin → Payments |
 | `NEXT_PUBLIC_SITE_URL` | required (live), `https:` | the canonical origin only — no path, query, fragment or credentials. Unset, links fall back to `https://` + Vercel's `VERCEL_PROJECT_PRODUCTION_URL` (set by the platform), then `http://localhost:3000` |
 | `DRVN_DEPLOY_ENV` | required (hosted) | `production` on the production project, `staging` on staging. Only `production` is indexable by search engines; any other value but those two refuses boot, and so does a hosted deploy without it (`src/lib/deployment.ts`). Fixed at build, like `NEXT_PUBLIC_*` (the build reads it through `vercel pull`, so it must not be marked Sensitive), and the build fails on the same shapes. Sitemaps are served only where it is `production`; everywhere else they answer 404. After each deploy the workflow checks the served `/robots.txt`, `X-Robots-Tag` and sitemaps against the deployment it meant to ship (`scripts/deploy.mjs version <origin> <sha> staging|production`) and fails the deploy if they disagree |
@@ -1191,8 +1194,10 @@ the alert was (last) turned on is mailed either, even when a long-open
 transaction pins the window's start id below it (`activated_at`). Records
 are kept 90 days. Sending goes
 through `src/lib/email/send.ts`, selected by `EMAIL_PROVIDER` and sent from
-`EMAIL_FROM`. No provider is chosen yet (R-email): until one is, digests are
-recorded and nothing is sent, and the route logs and returns `provider: null`.
+`EMAIL_FROM`. A live deployment always has a provider (§4: the three email
+variables are required with a live key). Without one (staging, CI or local
+work that leaves email off) digests are recorded and nothing is sent, and the
+route logs and returns `provider: null`.
 While `EMAIL_PROVIDER` is unset, `/api/health/workers` lists the job
 `drvn-saved-search-digests` and its family `savedSearchDigests` with
 `disabled: true` and does not judge them, as it does the `search` and

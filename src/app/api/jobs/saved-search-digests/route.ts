@@ -15,8 +15,9 @@ export const dynamic = "force-dynamic";
  * 20261107200300); each search's window is admitted once a day from 08:00
  * London, and the other runs retry sends. See src/lib/saved-search-digests.ts.
  *
- * With no email provider configured (R-email: none chosen yet) digests are
- * still admitted and recorded in saved_search_email_digests; nothing is sent,
+ * With no email provider configured (allowed only without a live Stripe
+ * key: src/lib/env.ts, orderEmailProblems) digests are still admitted and
+ * recorded in saved_search_email_digests; nothing is sent,
  * the log says so, and a digest not sent on its day is carried into the next
  * day's window.
  */

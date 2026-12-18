@@ -14,9 +14,12 @@ They go through the provider's API, not SMTP: `EMAIL_PROVIDER=resend`,
 `RESEND_API_KEY` (a sending-only key) and `EMAIL_FROM`, set on the hosting
 project (`docs/production-runbook.md` §4). The code supports Resend today,
 behind `src/lib/email/send.ts`, so another provider is one small file. Use
-the same verified domain as the SMTP settings below. **Resend is the
-suggestion, not yet Neil's confirmed choice (R-email).** Until it's set,
-order emails are skipped and none are sent later.
+the same verified domain as the SMTP settings below. **Order emails are on
+at launch** (`docs/decisions/order-emails-at-launch.md`): setting them up is
+a launch step, not something to turn on later. With a live Stripe key the
+app refuses to start without all three variables, because an order email
+with no provider is dropped, not delayed. Resend is the provider the build
+supports; whether it is Neil's choice is still open (R-email).
 
 There are no beta invitations: #126 removed the invite-only beta, so sign-up
 is open. Supabase's "Invite user" email is never used.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { clientAddressSource, databaseKeyProblems, hostedReasons, isolatedStripeTestStack, resolvePaymentsMode, stubOverrideProblem, supabaseKeyKind, validatePaymentsEnv, PaymentsConfigError } from "./env";
+import { TRANSPORTS } from "./email/send";
+import { clientAddressSource, databaseKeyProblems, EMAIL_PROVIDER_KEYS, hostedReasons, isolatedStripeTestStack, resolvePaymentsMode, stubOverrideProblem, supabaseKeyKind, validatePaymentsEnv, PaymentsConfigError } from "./env";
 
 /**
  * The fail-closed matrix. The one behavior these exist to pin down forever:
@@ -23,6 +24,9 @@ const LIVE = {
   NEXT_PUBLIC_SUPABASE_URL: "https://abcdefghijklmnopqrst.supabase.co",
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_x",
   SUPABASE_SECRET_KEY: "sb_secret_x",
+  EMAIL_PROVIDER: "resend",
+  EMAIL_FROM: "DRVN <orders@drvn.example>",
+  RESEND_API_KEY: "re_x",
 };
 
 describe("resolvePaymentsMode", () => {
@@ -342,5 +346,42 @@ describe("N962: each database key is the right kind, and no secret sits in a pub
     expect(databaseKeyProblems(both)).toHaveLength(2);
     const local = { NODE_ENV: "production", PAYMENTS_MODE: "stub", PAYMENTS_ALLOW_STUB_IN_PRODUCTION: "true", NEXT_PUBLIC_SITE_URL: "http://127.0.0.1:3000", NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321", NEXT_PUBLIC_SUPABASE_ANON_KEY: "anything", SUPABASE_SERVICE_ROLE_KEY: "anything" };
     expect(() => validatePaymentsEnv(local)).not.toThrow();
+  });
+});
+
+describe("order email is required with live payments, and only there (R-email)", () => {
+  const without = (...names: string[]) => Object.fromEntries(Object.entries(LIVE).filter(([name]) => !names.includes(name)));
+
+  it("R-email: a live Stripe key refuses to boot without the provider, the sender or the provider's key, naming each", () => {
+    for (const name of ["EMAIL_PROVIDER", "EMAIL_FROM", "RESEND_API_KEY"]) {
+      expect(() => validatePaymentsEnv(without(name)), `missing ${name}`).toThrow(new RegExp(`missing required configuration: .*${name}`));
+    }
+    // All three at once are named together, with everything else missing.
+    expect(() => validatePaymentsEnv(without("EMAIL_PROVIDER", "EMAIL_FROM", "RESEND_API_KEY", "SENTRY_DSN"))).toThrow(
+      "Live-money production is missing required configuration: SENTRY_DSN, EMAIL_PROVIDER, EMAIL_FROM, RESEND_API_KEY."
+    );
+    // A blank value is not a value.
+    expect(() => validatePaymentsEnv({ ...LIVE, EMAIL_FROM: "  " })).toThrow(/EMAIL_FROM/);
+  });
+
+  it("R-email: a provider the build has no transport for, a sender that is no address and a key that is not Resend's are refused", () => {
+    expect(() => validatePaymentsEnv({ ...LIVE, EMAIL_PROVIDER: "postmark" })).toThrow(/invalid: EMAIL_PROVIDER \(one of resend\)/);
+    expect(() => validatePaymentsEnv({ ...LIVE, EMAIL_PROVIDER: "toString" })).toThrow(/EMAIL_PROVIDER \(one of resend\)/);
+    expect(() => validatePaymentsEnv({ ...LIVE, EMAIL_FROM: "DRVN orders" })).toThrow(/EMAIL_FROM \(an address/);
+    expect(() => validatePaymentsEnv({ ...LIVE, RESEND_API_KEY: "sk_live_x" })).toThrow(/RESEND_API_KEY \(a Resend API key/);
+    for (const from of ["orders@drvn.example", "DRVN <orders@drvn.example>"]) {
+      expect(() => validatePaymentsEnv({ ...LIVE, EMAIL_FROM: from }), from).not.toThrow();
+    }
+  });
+
+  it("R-email: Stripe test keys (staging, CI's launch lane, local rehearsals) may run with email off", () => {
+    const test = { ...without("EMAIL_PROVIDER", "EMAIL_FROM", "RESEND_API_KEY"), STRIPE_SECRET_KEY: "sk_test_x", NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: "pk_test_x", DRVN_DEPLOY_ENV: "staging", VERCEL: "1" };
+    expect(validatePaymentsEnv(test).mode).toBe("stripe");
+    // A restricted live key is live money too.
+    expect(() => validatePaymentsEnv({ ...without("EMAIL_PROVIDER"), STRIPE_SECRET_KEY: "rk_live_x" })).toThrow(/EMAIL_PROVIDER/);
+  });
+
+  it("R-email: the providers the boot check knows are the transports the build has", () => {
+    expect(Object.keys(EMAIL_PROVIDER_KEYS).sort()).toEqual(Object.keys(TRANSPORTS).sort());
   });
 });
