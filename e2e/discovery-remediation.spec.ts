@@ -923,14 +923,14 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
                 "the kinds row starts at the page's edge",
               ).toBe(16);
             }
-            // The sentence's size: one size that wraps (Tuner's Home), 32px
-            // on a phone, and wide growing with the window from 44px to 64px
+            // The sentence's size: one size that wraps (Tuner's Home), 30px
+            // on a phone, and wide growing with the window from 44px to 66px
             // (4.3 of every 100px).
             const size = await page
               .getByRole("heading", { level: 1 })
               .evaluate((h1) => ({ font: parseFloat(getComputedStyle(h1).fontSize), window: window.innerWidth }));
-            if (width <= 900) expect(size.font, "the sentence's size").toBe(32);
-            else expect(size.font, "the sentence's size").toBeCloseTo(Math.min(64, Math.max(44, size.window * 0.043)), 0);
+            if (width <= 900) expect(size.font, "the sentence's size").toBe(30);
+            else expect(size.font, "the sentence's size").toBeCloseTo(Math.min(66, Math.max(44, size.window * 0.043)), 0);
             if (theme === "dark")
               await expect(page.locator("html")).toHaveAttribute(
                 "data-theme",

@@ -91,6 +91,13 @@ describe("Home's sentence (round 9)", () => {
     expect(h1.nextElementSibling?.textContent).toBe("Clear");
   });
 
+  it("sets the opening sentence on two lines, as its drawing has it: a break after the piece that asks for one, and the words still read as one sentence", () => {
+    draw([{ text: "Parts for sale, ", strong: true, breakAfter: true }, { text: "yours first" }]);
+    const h1 = host.querySelector("h1")!;
+    expect([...h1.children].map((el) => el.tagName)).toEqual(["STRONG", "BR", "SPAN"]);
+    expect(h1.textContent).toBe("Parts for sale, yours first");
+  });
+
   it("where the words have no space at the break, a screen reader still hears one", () => {
     draw([{ text: "Parts for sale", strong: true }, { text: ", newest first" }]);
     expect(host.querySelector("h1")!.textContent).toBe("Parts for sale, newest first");
