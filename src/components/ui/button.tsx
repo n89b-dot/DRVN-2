@@ -3,6 +3,8 @@ import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
 import { cx } from "@/lib/format";
 
+import { Icon } from "./icons";
+
 /**
  * The canonical action component — the `.btn` recipe as a semantic contract.
  *
@@ -72,6 +74,10 @@ type ButtonOwnProps = ButtonAppearance & {
   /** Defined loading state: disables the control, sets aria-busy, and swaps
    *  the label to `pendingLabel` so async work is always narrated. */
   loading?: boolean;
+  /** Tick (DESIGN.md, Movement): what it did has just been done ("Saved").
+   *  A tick draws itself before the words, in place. Set it when the work
+   *  finishes in front of the person, not on a page that opens done. */
+  done?: boolean;
   /** Label shown while `loading` — "Saving…", "Sending…". Falls back to the
    *  children so a caller can't render a busy button with no explanation. */
   pendingLabel?: ReactNode;
@@ -84,6 +90,7 @@ export function Button({
   variant = "default",
   size = "m",
   loading = false,
+  done = false,
   pendingLabel,
   className,
   children,
@@ -99,6 +106,7 @@ export function Button({
       aria-busy={loading || undefined}
       {...rest}
     >
+      {done && !loading && <Icon name="check" className="tick" />}
       {loading ? pendingLabel ?? children : children}
     </button>
   );

@@ -49,6 +49,9 @@ export function SaveButton({
   isLoggedIn: boolean;
 }) {
   const [saved, setSaved] = useState(initialSaved);
+  // Give (DESIGN.md): the mark springs in when the member turns it on, never
+  // when a page draws it already on.
+  const [turned, setTurned] = useState(false);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   // Signed out, the shared auth-intent dialog explains what the account is
@@ -85,6 +88,7 @@ export function SaveButton({
     }
     const next = !saved;
     setError(null);
+    setTurned(true);
     startTransition(async () => {
       try {
         const result = await toggleSave(targetType, targetId, path, next);
@@ -98,14 +102,24 @@ export function SaveButton({
 
   return (
     <>
-      <Pressable pressFeedback type="button" onClick={onClick} disabled={pending} className={variant === "button" ? toggleClass(saved) : cx("savebtn", variant === "round" && "savebtn--round", saved && "is-on")} aria-pressed={saved} aria-label={
+      <Pressable pressFeedback type="button" onClick={onClick} disabled={pending} data-turned={turned && saved && variant !== "button" ? "" : undefined} className={variant === "button" ? toggleClass(saved) : cx("savebtn", variant === "round" && "savebtn--round", saved && "is-on")} aria-pressed={saved} aria-label={
           itemLabel
             ? `${saved ? "Unsave" : "Save"} ${itemLabel}`
             : variant !== "button"
               ? saved ? "Saved — tap to remove" : "Save"
               : undefined
         } data-tip={variant !== "button" ? (saved ? "Saved" : "Save") : undefined}>
-        {variant !== "button" ? <Icon name="bookmark" className="savebtn__ico" /> : saved ? "Saved" : "Save"}
+        {variant !== "button" ? (
+          <Icon name="bookmark" className="savebtn__ico" />
+        ) : saved ? (
+          <>
+            {/* Tick: saved in front of the member, said in place. */}
+            {turned && <Icon name="check" className="tick" />}
+            Saved
+          </>
+        ) : (
+          "Save"
+        )}
       </Pressable>
       {error && <FieldError as="span" aria-live="polite">{error}</FieldError>}
       <AuthIntentDialog
@@ -160,6 +174,8 @@ export function LikeButton({
   variant?: "card" | "round";
 }) {
   const [liked, setLiked] = useState(initialLiked);
+  // The heart springs in when the member likes, never when it is drawn liked.
+  const [turned, setTurned] = useState(false);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [askAuth, setAskAuth] = useState(false);
@@ -193,6 +209,7 @@ export function LikeButton({
     const next = !liked;
     setError(null);
     setLiked(next);
+    setTurned(true);
     startTransition(async () => {
       try {
         const result = await toggleLike(targetType, targetId, path, next);
@@ -210,7 +227,7 @@ export function LikeButton({
 
   return (
     <>
-      <Pressable pressFeedback type="button" onClick={onClick} disabled={pending} className={cx("likebtn", variant === "round" && "likebtn--round", liked && "is-on")} aria-pressed={liked} aria-label={`Like ${itemLabel}`} data-tip={liked ? "Liked" : "Like"}>
+      <Pressable pressFeedback type="button" onClick={onClick} disabled={pending} data-turned={turned && liked ? "" : undefined} className={cx("likebtn", variant === "round" && "likebtn--round", liked && "is-on")} aria-pressed={liked} aria-label={`Like ${itemLabel}`} data-tip={liked ? "Liked" : "Like"}>
         <Icon name="heart" className="likebtn__ico" />
       </Pressable>
       {error && <FieldError as="span" aria-live="polite">{error}</FieldError>}
@@ -239,6 +256,8 @@ export function FollowButton({
   labels?: [string, string];
 }) {
   const [following, setFollowing] = useState(initialFollowing);
+  // Tick: a follow made in front of the member is said with a tick.
+  const [turned, setTurned] = useState(false);
   const [pending, startTransition] = useTransition();
   const [askAuth, setAskAuth] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -250,6 +269,7 @@ export function FollowButton({
     }
     const next = !following;
     setError(null);
+    setTurned(true);
     startTransition(async () => {
       try {
         const result = await toggleFollow(targetType, targetId, path, next);
@@ -264,6 +284,7 @@ export function FollowButton({
   return (
     <>
       <Pressable pressFeedback type="button" onClick={onClick} disabled={pending} className={primary ? buttonClass(following ? "ghost" : "live") : toggleClass(following)} aria-pressed={following}>
+        {following && turned && <Icon name="check" className="tick" />}
         {following ? labels[1] : labels[0]}
       </Pressable>
       {error && <FieldError as="span" aria-live="polite">{error}</FieldError>}

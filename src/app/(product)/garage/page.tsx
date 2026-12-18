@@ -90,7 +90,7 @@ export default async function GaragePage({
             ))}
           </ul>
         ) : (
-          <EmptyState reveal icon="garage" title="Your car goes here" hero action={<AddCarForm />}>
+          <EmptyState icon="garage" title="Your car goes here" hero action={<AddCarForm />}>
             Add the car you drive. Its photos, its mods and every part you sell off it live in one
             place, and DRVN shows you the parts listed for it.
           </EmptyState>

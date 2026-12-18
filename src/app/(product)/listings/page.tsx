@@ -12,6 +12,7 @@ import {
   FilterLink,
   Foot,
   Menu,
+  Narrowing,
   ObjectRow,
   PageFrame,
   PageHead,
@@ -246,7 +247,7 @@ export default async function SellerListingsPage({
   return (
     <PageFrame>
       <SellingNav current="listings" />
-      <PageHead reveal task>
+      <PageHead task>
         <SectionLabel>My listings</SectionLabel>
         <Statement>
           <strong>Every part</strong> you&apos;ve listed.
@@ -315,17 +316,19 @@ export default async function SellerListingsPage({
             </span>
           </div>
 
-          {rows.length === 0 ? (
-            <EmptyState icon="sell" title={`Nothing ${EMPTY_PHRASE[register]}`} action={<ButtonLink variant="quiet" href="/listings">Show all listings</ButtonLink>}>
-              No listings match this filter right now.
-            </EmptyState>
-          ) : (
-            <RowList as="ul">
-              {rows.map((row) => (
-                <ListingRow key={row.id} row={row} now={nowMs} timeZone={timeZone} />
-              ))}
-            </RowList>
-          )}
+          <Narrowing keep="my-listings">
+            {rows.length === 0 ? (
+              <EmptyState icon="sell" title={`Nothing ${EMPTY_PHRASE[register]}`} action={<ButtonLink variant="quiet" href="/listings">Show all listings</ButtonLink>}>
+                No listings match this filter right now.
+              </EmptyState>
+            ) : (
+              <RowList as="ul">
+                {rows.map((row) => (
+                  <ListingRow key={row.id} row={row} now={nowMs} timeZone={timeZone} />
+                ))}
+              </RowList>
+            )}
+          </Narrowing>
 
           <Pagination page={clampedPage} hasMore={hasMore} hrefFor={(p) => href({ page: p })} />
         </Block>
@@ -403,6 +406,7 @@ function ListingRow({ row, now, timeZone }: { row: ListingRowData; now: number; 
   return (
     <ObjectRow
       as="li"
+      itemKey={row.id}
       media={{ src: row.cover ?? undefined, alt: row.title }}
       mediaHref={row.status === "removed" ? undefined : open}
       title={

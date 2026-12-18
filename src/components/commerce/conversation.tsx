@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { Avatar, Media, SectionLabel } from "@/components/ui";
+import { Avatar, Media, Said, SectionLabel } from "@/components/ui";
 import { cx } from "@/lib/format";
 
 /**
@@ -77,7 +77,7 @@ export function DealChip({
       <span aria-hidden="true">·</span>
       <span className="dealchip__title">{title}</span>
       <span aria-hidden="true">·</span>
-      <span className="dealchip__label">{label}</span>
+      <span className="dealchip__label"><Said words={label}>{label}</Said></span>
       {more > 0 ? <span className="dealchip__more">+{more}</span> : null}
     </span>
   );

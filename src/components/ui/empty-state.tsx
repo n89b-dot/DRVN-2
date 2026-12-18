@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 
-import { Rv } from "@/components/livesheet";
 import { cx } from "@/lib/format";
 
 import { Block } from "./block";
@@ -16,18 +15,16 @@ import { SectionLabel } from "./section-label";
  *
  * `icon` names what is missing (Saved passes the bookmark); with none, no
  * mark is drawn. `action` renders after the body — a `ButtonLink`, a
- * `TextLink`, or a short form. `reveal` brings it in with the page's entrance
- * movement. `plain` draws it as a white block that leads with its words,
- * left-aligned at the lead size, with no mark: for a page whose heading
- * already says it is empty and whose block is the only thing under it (an
- * empty cart).
+ * `TextLink`, or a short form. `plain` draws it as a white block that leads
+ * with its words, left-aligned at the lead size, with no mark: for a page
+ * whose heading already says it is empty and whose block is the only thing
+ * under it (an empty cart).
  */
 export function EmptyState({
   icon,
   title,
   children,
   action,
-  reveal = false,
   hero = false,
   plain = false,
   className,
@@ -45,7 +42,6 @@ export function EmptyState({
   /** Body copy — rendered inside the `<p>`. */
   children?: ReactNode;
   action?: ReactNode;
-  reveal?: boolean;
   className?: string;
 }) {
   const body = (
@@ -61,7 +57,6 @@ export function EmptyState({
     </>
   );
   const cls = cx("undrawn", plain ? "undrawn--plain" : hero && "undrawn--hero", className);
-  if (reveal) return <Rv className={cls}>{body}</Rv>;
   return <div className={cls}>{body}</div>;
 }
 

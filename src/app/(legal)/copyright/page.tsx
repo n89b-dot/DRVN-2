@@ -29,7 +29,6 @@ export default function CopyrightPage() {
   return (
     <>
       <PageHead
-        reveal
         eyebrow={`Copyright · updated ${COPYRIGHT_UPDATED}`}
         title="Copyright notices."
         sub="If a listing or photo on DRVN copies your work without permission, tell us here. You don't need an account."

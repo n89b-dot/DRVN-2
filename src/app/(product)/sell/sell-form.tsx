@@ -1041,6 +1041,8 @@ export function SellForm({
           />
           {subcategories.length > 0 && (
             <ChoiceGroup
+              key={category}
+              deal
               id="sell-subcategory"
               name="subcategory"
               legend="Part type"

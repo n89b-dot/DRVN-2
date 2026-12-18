@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
-import { Rv } from "@/components/livesheet";
 import {
   buttonClass,
   ButtonLink,
@@ -384,7 +383,7 @@ export default async function OfferThreadPage({
             (OfferDecision renders nothing for a settled offer it didn't
             settle). The figure is the Readout above, so the card leaves it
             out; Accept still names it. */}
-        <Rv className="empty:hidden" stagger={1}>
+        <div className="empty:hidden">
           <OfferDecision
             offerId={offer.id}
             status={offer.status}
@@ -399,7 +398,7 @@ export default async function OfferThreadPage({
             askingCents={listing.price_cents}
             block
           />
-        </Rv>
+        </div>
 
         {/* Accepted offers name the order they became — by the canonical
             relation (0034), not by guessing at the buyer's recent orders. */}

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { StepperStep } from "@/components/ui";
+import { Said, type StepperStep } from "@/components/ui";
 import type { OrderStatus } from "@/lib/database.types";
 
 /**
@@ -48,13 +48,20 @@ export function StatusChip(
   props: { status: string; late?: boolean; tone?: never; children?: never } | { tone: StatusTone; children: ReactNode; status?: never; late?: never },
 ) {
   if (props.children !== undefined) {
-    return <span className={`statusword statusword--${props.tone}`}>{props.children}</span>;
+    const words = typeof props.children === "string" ? props.children : null;
+    return (
+      <span className={`statusword statusword--${props.tone}`}>
+        {words == null ? props.children : <Said words={words}>{words}</Said>}
+      </span>
+    );
   }
   const late = props.late ?? false;
   const key = late ? "late" : props.status!;
+  const word = statusWord(props.status!, { late });
+  // Say (DESIGN.md): a status that changes in front of the person is said.
   return (
     <span className={`statusword statusword--${statusTone(key)}`}>
-      {statusWord(props.status!, { late })}
+      <Said words={word}>{word}</Said>
     </span>
   );
 }

@@ -144,7 +144,7 @@ export default async function AdminPaymentsPage({
 
   return (
     <>
-      <PageHead reveal eyebrow="Payments">
+      <PageHead eyebrow="Payments">
         <Statement size="s">
           {stuck.length > 0 ? (
             <>

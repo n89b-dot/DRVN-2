@@ -42,9 +42,6 @@ vi.mock("@/lib/supabase/server", () => ({
 vi.mock("@/lib/payments/customers", () => ({ listSavedCards: async () => [] }));
 vi.mock("@/lib/monitoring", () => ({ reportError: vi.fn() }));
 vi.mock("@/features/commerce/actions", () => ({ completeReservedOrder: vi.fn() }));
-vi.mock("@/components/livesheet", () => ({
-  Rv: ({ children, className }: { children: ReactNode; className?: string }) => <div className={className}>{children}</div>,
-}));
 vi.mock("@/app/(discover)/checkout/checkout-steps", () => ({ CheckoutSteps: () => <div data-form="checkout" /> }));
 
 const { default: CompleteOrderPage } = await import("./page");

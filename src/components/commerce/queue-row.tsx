@@ -29,6 +29,7 @@ export function QueueRow({
   controls,
   titleOpens = false,
   testId,
+  itemKey,
 }: {
   /** The record this case opens. */
   href: string;
@@ -52,12 +53,16 @@ export function QueueRow({
   titleOpens?: boolean;
   /** A test id for the row ("report-row"). */
   testId?: string;
+  /** Its name in a list that narrows (ObjectRow's `itemKey`): the record's id,
+   *  where two rows can open the same thing (two reports on one part). */
+  itemKey?: string;
 }) {
   const titleLink = Boolean(controls) || titleOpens;
   return (
     <ObjectRow
       href={titleLink ? undefined : href}
       testId={testId}
+      itemKey={itemKey}
       className="queuerow"
       actionsUnder
       title={

@@ -9,13 +9,13 @@ export const Default: Example = {
   name: "A seller's figures: plain, live and nothing counted",
   render: () => (
     <div className="grid gap-3 sm:grid-cols-3">
-      <MetricCard label="Active listings" value="7" stagger={0}>
+      <MetricCard label="Active listings" value="7">
         <LiveDim label="On the marketplace" value="7 live · 12 total" />
       </MetricCard>
-      <MetricCard label="Offers" live valueLive value="3" stagger={1}>
+      <MetricCard label="Offers" live valueLive value="3">
         <LiveDim label="Oldest lapses in" value="2:14:09" live />
       </MetricCard>
-      <MetricCard label="Watchers" blank value="0" stagger={2}>
+      <MetricCard label="Watchers" blank value="0">
         <LiveDim label="Nothing measured yet" value="0" blank />
       </MetricCard>
     </div>

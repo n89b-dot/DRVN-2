@@ -41,8 +41,11 @@ export function ListingCartButton({ listingId, title }: { listingId: string; tit
   if (state?.ok) {
     return (
       <a href="/cart" className="cartbtn" aria-label={`In cart — view cart (${title})`} data-tip="In cart">
-        <Icon name="cart" className="cartbtn__ico" />
-        <Toast message="Added to cart ✓" />
+        {/* Tick (DESIGN.md, Movement): added, said on the button pressed. */}
+        <Icon name="check" className="tick cartbtn__ico" />
+        <span className="sr-only" role="status">
+          Added to cart
+        </span>
       </a>
     );
   }

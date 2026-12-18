@@ -18,17 +18,8 @@ describe("Block and Badge pass every prop to the element they draw", () => {
     expectAll(renderToStaticMarkup(<Block {...PROPS}>Body</Block>));
   });
 
-  it("Block with reveal", () => {
-    expectAll(renderToStaticMarkup(<Block reveal {...PROPS}>Body</Block>));
-  });
 
-  it("Block with stagger", () => {
-    expectAll(renderToStaticMarkup(<Block stagger={2} {...PROPS}>Body</Block>));
-  });
 
-  it("Block with immediate", () => {
-    expectAll(renderToStaticMarkup(<Block immediate {...PROPS}>Body</Block>));
-  });
 
   it("Block with href", () => {
     const html = renderToStaticMarkup(

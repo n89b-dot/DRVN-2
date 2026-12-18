@@ -96,7 +96,7 @@ export default async function OrderPlacedPage({
 
   return (
     <PageFrame width="narrow" className="pb-10">
-      <PageHead reveal>
+      <PageHead>
         <SectionLabel>{orders.length === 1 ? "Your order" : `${orders.length} orders`}</SectionLabel>
         {stillSettling ? (
           <Statement>
@@ -136,7 +136,7 @@ export default async function OrderPlacedPage({
         </Alert>
       )}
 
-      <Block reveal>
+      <Block>
         <TileHead label="What you bought" end={<SectionLabel>
             Ref {orders.map((o) => o.id.slice(0, 8).toUpperCase()).join(" · ")}
           </SectionLabel>} />
@@ -160,7 +160,7 @@ export default async function OrderPlacedPage({
 
       {/* What it came to, said once, with its parts under it. Nothing here is
           black: the next thing is in the guest's email, not on this page. */}
-      <Block reveal className="mt-4">
+      <Block className="mt-4">
         {/* "You paid" once the payment is confirmed; until then it isn't true yet. */}
         <SectionLabel className="block">{stillSettling ? "Total" : "You paid"}</SectionLabel>
         <Readout cents={total} size="m" />

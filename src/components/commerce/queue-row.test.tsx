@@ -32,7 +32,7 @@ describe("QueueRow (Tuner 7.3)", () => {
     expect(html).toContain('KW V3 coilover kit<span class="queuerow__ref"> a1b2c3d4</span>');
     expect(html).toContain("Marisol against Tommy · Not as described");
     expect(html).toContain('<span class="queuerow__quote">“The strut is bent.”</span>');
-    expect(html).toContain('<span class="queuerow__money">$1,895.00</span><span class="queuerow__age">6 days</span><span class="statusword statusword--danger">Over SLA</span>');
+    expect(html).toContain('<span class="queuerow__money">$1,895.00</span><span class="queuerow__age">6 days</span><span class="statusword statusword--danger"><span class="said"><span class="said__now">Over SLA</span></span></span>');
     // Nothing in the row is a control: the actions live on the record.
     expect(html.match(/<a /g)).toHaveLength(1);
     expect(html).not.toContain("<button");

@@ -38,6 +38,18 @@
     transform: scale(var(--press-scale));
     transition-duration: var(--t-press);
   }
+  /* Tick (DESIGN.md, Movement): something done, said where the finger is.
+     The tick draws itself (`--t-tick`) before the words, which say what was
+     done; nothing else moves. */
+  .tick {
+    width: 16px;
+    height: 16px;
+    flex: none;
+  }
+  .tick path {
+    stroke-dasharray: 24;
+    animation: tick-draw var(--t-tick) var(--ease-settle) both;
+  }
   /* The small pill (Button size "s"): 32px in the small type, for an
      action beside larger words (Clear beside Home's sentence). The edge
      round it is invisible and takes the tap, so its reach is 40px tall. */
@@ -115,7 +127,18 @@
     transition:
       transform var(--t-settle) var(--ease-settle),
       opacity var(--t-settle) ease,
-      background var(--t-fade-out) ease;
+      background var(--t-fade-out) ease,
+      scale var(--t-press-back) var(--ease-spring);
+  }
+  /* Give (DESIGN.md): a row that is a link gives a little under the finger
+     (98.5%) and springs back. Only the row's own link: never a button
+     beside it. */
+  a.order:active,
+  a.stockrow:active,
+  a.settingrow:active,
+  a.noticerow:active {
+    scale: var(--press-scale-row);
+    transition-duration: var(--t-press);
   }
   /* ObjectRow `quiet`: one row on a white block, on grey. */
   .order--quiet {
@@ -349,7 +372,9 @@
     padding: 12px 16px 12px 12px;
     border-radius: var(--r-block);
     background: var(--raised);
-    transition: background var(--t-fade-out) ease;
+    transition:
+      background var(--t-fade-out) ease,
+      scale var(--t-press-back) var(--ease-spring);
   }
   /* The part's photo square, as the drawing has it. */
   .stockrow__img {
@@ -884,6 +909,7 @@
     padding: 12px 16px;
     border-radius: var(--r-field);
     color: var(--ink);
+    transition: scale var(--t-press-back) var(--ease-spring);
   }
   .settingrow.is-fixed {
     grid-template-columns: minmax(0, 1fr);
@@ -943,6 +969,7 @@
     padding: 16px 0;
     color: var(--ink);
     border-bottom: 1px solid var(--hair);
+    transition: scale var(--t-press-back) var(--ease-spring);
   }
   .noticerow--last {
     border-bottom: 0;

@@ -162,7 +162,6 @@ export default async function AdminCopyrightPage({
   return (
     <>
       <PageHead
-        reveal
         eyebrow="Copyright"
         figure={oldest != null ? { value: oldest, unit: oldest === 1 ? "day" : "days", label: "the oldest has waited" } : undefined}
       >

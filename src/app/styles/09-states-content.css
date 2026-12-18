@@ -846,11 +846,27 @@
     border-top: 0;
   }
   .step__n {
+    position: relative;
     counter-increment: s;
     font-family: var(--font-sans);
     font-size: var(--text-label);
     color: var(--ink-3);
     letter-spacing: 0.1em;
+  }
+  /* Tick (DESIGN.md, Movement): a step done in front of the person draws
+     its tick, left to right, over its numeral's place. A transition, so a
+     page that opens with steps done draws them still. */
+  .step__n::after {
+    content: "✓";
+    position: absolute;
+    top: 0;
+    left: 0;
+    color: var(--ok);
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path var(--t-tick) var(--ease-settle);
+  }
+  .step.is-done .step__n::after {
+    clip-path: inset(0);
   }
   .step__n::before {
     content: "0" counter(s);
@@ -882,6 +898,7 @@
   }
   .step.is-done .step__n::before {
     content: "✓";
+    visibility: hidden;
   }
   .step.is-stop .step__n {
     color: var(--ink);
@@ -1055,6 +1072,12 @@
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     min-width: 0;
+  }
+  /* Send (DESIGN.md, Movement): the message just sent lifts into its place
+     from 8px below and 96%, on the spring (`--t-send`). */
+  .bubble.is-sent {
+    animation: send-lift var(--t-send) var(--ease-spring) both;
+    transform-origin: 100% 100%;
   }
   /* Every bubble has the block's corners. Where a run joins, the corners
      that meet on the sender's side are a field's: theirs on the left, yours
@@ -1319,6 +1342,12 @@
     position: relative;
     color: inherit;
     text-decoration: none;
+    transition: scale var(--t-press-back) var(--ease-spring);
+  }
+  /* Give: a conversation's row gives a little under the finger. */
+  .convrow:active {
+    scale: var(--press-scale-row);
+    transition-duration: var(--t-press);
   }
   .convrow + .convrow {
     margin-top: 2px;
@@ -1494,6 +1523,12 @@
     border-radius: var(--radius-block);
     background: var(--raised);
     min-width: 0;
+    transition: scale var(--t-press-back) var(--ease-spring);
+  }
+  /* Give: the deal's card gives a little when its title is pressed. */
+  .dealcard:has(.dealcard__title:active) {
+    scale: var(--press-scale-row);
+    transition-duration: var(--t-press);
   }
   /* A part's photo: a rounded square (a person is round). */
   .dealcard__img {
@@ -2187,8 +2222,40 @@
      Statement, Panel, Ruler, Readout and the six category shapes. Each is a
      component in src/components/ui; pages draw them, never these names. */
 
-  /* Statement: grey, with the words that carry it (<strong>) in black; with
-     none picked out, all black. Phone sizes here, wide ones below. */
+  /* Say (DESIGN.md, Movement): words that change in place (Said). The new
+     words fade up from 8px below as the old fade out over them, sooner.
+     In a line the words stay inline, so a link's underline still runs under
+     them: the old copy lies over the new from its start, and the new rise
+     by `top` (a relative inline box moves; a translated one does not). A
+     line of its own (`--block`) stands both in one cell, the wider of the
+     two. Neither moves the words around them. */
+  .said {
+    position: relative;
+  }
+  .said--block {
+    display: grid;
+  }
+  .said--block > * {
+    grid-area: 1 / 1;
+  }
+  .said__now {
+    position: relative;
+  }
+  .said__now.is-arriving {
+    animation: said-arrive var(--t-say) var(--ease-settle) both;
+  }
+  .said__was {
+    position: absolute;
+    top: 0;
+    left: 0;
+    white-space: nowrap;
+    pointer-events: none;
+    animation: said-leave var(--t-say-leave) var(--ease-fade) both;
+  }
+  .said--block > .said__was {
+    position: static;
+    white-space: normal;
+  }
   /* ---------- Lead: a page's few sentences after its statement ----------
      18 on a phone, 20 from 768px, weight 500. The picked words black, the
      rest the dark grey (the statement's lighter tone is for 24px and up). */
@@ -2213,6 +2280,8 @@
       font-size: var(--text-lead-wide);
     }
   }
+  /* Statement: grey, with the words that carry it (<strong>) in black; with
+     none picked out, all black. Phone sizes here, wide ones below. */
   .statement {
     margin: 0;
     font-size: var(--text-statement-s);

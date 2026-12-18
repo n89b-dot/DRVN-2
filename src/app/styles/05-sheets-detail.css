@@ -275,11 +275,6 @@
     background: var(--ink);
   }
 
-  /* ---------- reveals (spring + draw) ----------
-     The rise/fade itself is Motion-driven (Rv in src/components/livesheet.tsx,
-     recipe in src/lib/motion). CSS keeps only the `.is-in` draw cascade below
-     (dimline-h, live-word underline). */
-
   /* Cart line (its photo and price level with the name, as every ruled
      row's are): the name gets two lines and keeps the price beside it even
      in checkout's narrow summary; Remove sits under the name at its left

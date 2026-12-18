@@ -6,7 +6,6 @@ import { notFound, redirect } from "next/navigation";
 
 import { CheckoutSteps } from "@/app/(discover)/checkout/checkout-steps";
 import { listSavedCards } from "@/lib/payments/customers";
-import { Rv } from "@/components/livesheet";
 import { OrderNext } from "@/components/commerce";
 import {
   Block,
@@ -154,7 +153,7 @@ export default async function CompleteOrderPage({
   const firstListing = listingIds[0];
 
   const partBlock = (
-    <Block reveal>
+    <Block>
       <TileHead label={(items ?? []).length > 1 ? "The parts" : "The part"} />
       <RowList>
         {(items ?? []).map((item) => (
@@ -187,7 +186,7 @@ export default async function CompleteOrderPage({
   if (ended && expiresSoon) {
     return (
       <PageFrame width="narrow" className="pb-10">
-        <PageHead reveal task>
+        <PageHead task>
           <SectionLabel>Offer accepted · ref {ref}</SectionLabel>
           <Statement>
             <strong>The hold</strong> has ended.
@@ -218,7 +217,7 @@ export default async function CompleteOrderPage({
   }
 
   const money = (
-    <Block stagger={2}>
+    <Block>
       <TileHead label="The money" end={<SectionLabel>{order.currency}</SectionLabel>} />
       <div className="mt-2">
         <SummaryLine label="Agreed price" value={formatPrice(order.subtotal_cents)} />
@@ -234,7 +233,7 @@ export default async function CompleteOrderPage({
 
   return (
     <PageFrame width="wide" className="pb-10">
-      <PageHead reveal task>
+      <PageHead task>
         <SectionLabel>Offer accepted · ref {ref}</SectionLabel>
         {/* As on checkout. */}
         <Statement>Nearly yours.</Statement>
@@ -274,7 +273,7 @@ export default async function CompleteOrderPage({
         aside={<aside className="max-lg:order-first" aria-label="The money">{money}</aside>}
       >
         <div className="grid gap-4">
-          <Rv>
+          <div>
             <CheckoutSteps
               idempotencyKey={randomUUID()}
               allowsCollection={allowsCollection}
@@ -288,7 +287,7 @@ export default async function CompleteOrderPage({
               priceNote={priceLine?.text}
               fromCart={false}
             />
-          </Rv>
+          </div>
 
           {partBlock}
         </div>

@@ -1,4 +1,3 @@
-import { Rv } from "@/components/livesheet";
 import { MotionPolicy, PageHead } from "@/components/ui";
 
 import type { Example, ExampleMeta } from "./types";
@@ -15,9 +14,7 @@ export const Default: Example = {
   name: "Wrapping a page: what moves inside it follows the reader's reduce-motion setting",
   render: () => (
     <MotionPolicy>
-      <Rv>
-        <PageHead eyebrow="Marketplace" title="Used parts off modified cars" sub="With reduce motion on, this arrives without sliding in." />
-      </Rv>
+      <PageHead eyebrow="Marketplace" title="Used parts off modified cars" sub="With reduce motion on, this page arrives as a plain cut." />
     </MotionPolicy>
   ),
 };

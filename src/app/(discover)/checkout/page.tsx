@@ -3,7 +3,6 @@ import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { Rv } from "@/components/livesheet";
 import {
   Alert,
   Block,
@@ -108,7 +107,7 @@ export default async function CheckoutPage({
 
   return (
     <PageFrame width="wide" className="pb-10">
-      <PageHead reveal task>
+      <PageHead task>
         <SectionLabel>
           Secure checkout · {cart.lines.length} part{cart.lines.length === 1 ? "" : "s"}
         </SectionLabel>
@@ -119,11 +118,11 @@ export default async function CheckoutPage({
           (e.g. its delivery plan couldn't be finished): this is that
           checkout, and continuing retries it. A fixed code, never query text. */}
       {byOrder && resumeNote === "incomplete" && (
-        <Rv className="mb-4">
+        <div className="mb-4">
           <Alert ico="!" role="alert" title="Your checkout restarted, but didn't reach payment">
             Its parts are held for you. Continue with these details to try again. Nothing was charged.
           </Alert>
-        </Rv>
+        </div>
       )}
 
       <CheckoutTotalsProvider
@@ -132,7 +131,7 @@ export default async function CheckoutPage({
       <SplitView
         aside={
             <aside className="max-lg:hidden" aria-label="Order summary">
-              <Block reveal className="lg:sticky lg:top-20">
+              <Block className="lg:sticky lg:top-20">
                 {/* The total once, with its parts under it, then the lines. */}
                 <CheckoutHeadline />
                 <div className="mt-4">
@@ -184,7 +183,7 @@ export default async function CheckoutPage({
               total stays permanently on screen while shipping is entered, the
               full contents stay one tap away, and the authoritative final
               review remains the one inside CheckoutSteps at the payment step. */}
-          <Block reveal className="mb-4 lg:hidden">
+          <Block className="mb-4 lg:hidden">
             <details className="ordersum">
               <summary className="ordersum__line">
                 <span className="min-w-0">

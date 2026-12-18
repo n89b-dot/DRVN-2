@@ -21,7 +21,7 @@ export function arriveHome(scope: ParentNode = document): void {
     needle.animate?.([{ translate: `${-40 - nx}px 0` }, { translate: "0 0" }], { duration: 640, easing: settle, fill: "backwards" });
   }
   scope.querySelectorAll<HTMLElement>(".wallhead .carband__who").forEach((who, i) => {
-    who.animate?.([{ opacity: 0, translate: "18px 0" }, { opacity: 1, translate: "0 0" }], {
+    who.animate?.([{ opacity: 0, translate: "16px 0" }, { opacity: 1, translate: "0 0" }], {
       duration: 560,
       delay: 40 + 50 * Math.min(i, 8),
       easing: settle,
@@ -31,7 +31,7 @@ export function arriveHome(scope: ParentNode = document): void {
   // The first row of the bar: the categories.
   const categories = scope.querySelector<HTMLElement>(".wallbar__rows > *");
   categories?.querySelectorAll<HTMLElement>(".fbtn").forEach((chip, i) => {
-    chip.animate?.([{ opacity: 0, translate: "0 10px" }, { opacity: 1, translate: "0 0" }], {
+    chip.animate?.([{ opacity: 0, translate: "0 8px" }, { opacity: 1, translate: "0 0" }], {
       duration: 520,
       delay: 120 + 34 * Math.min(i, 12),
       easing: settle,

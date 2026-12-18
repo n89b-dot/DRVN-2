@@ -97,7 +97,7 @@ export default async function PickupRedeemPage({
         </Statement>
       </PageHead>
 
-      <Block reveal>
+      <Block>
         {itemsError || !items?.length ? (
           <Alert tone="warn" className="mb-4" title="The parts in this order couldn't be loaded.">
             Check them on <TextLink href={`/orders/${id}`}>the order</TextLink> before you hand anything over.
@@ -138,7 +138,7 @@ export default async function PickupRedeemPage({
       {/* With a scanned pass, the buyer's code is the other way to confirm,
           on its own with its own grey button. */}
       {redeemable && token && (
-        <Block quiet reveal className="mt-4">
+        <Block quiet className="mt-4">
           <TileHead label="Or type the buyer's code" />
           <RedeemPickupForm orderId={id} byCode />
         </Block>

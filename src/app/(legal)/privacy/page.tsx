@@ -29,7 +29,6 @@ export default function PrivacyPage() {
   return (
     <>
       <PageHead
-        reveal
         eyebrow={<>Privacy Policy · updated {UPDATED}</>}
         title="What we hold, and why."
         sub="Short version: enough to run a home for your car and a parts marketplace, nothing to sell to anyone else."

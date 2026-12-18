@@ -95,6 +95,7 @@ import * as Message from "./message.examples";
 import * as MetricCard from "./metric-card.examples";
 import * as MobileActionBar from "./mobile-action-bar.examples";
 import * as MotionPolicy from "./motion-policy.examples";
+import * as Narrowing from "./narrowing.examples";
 import * as Note from "./note.examples";
 import * as NoticeRow from "./notice-row.examples";
 import * as ObjectRow from "./object-row.examples";
@@ -135,7 +136,7 @@ import * as RowList from "./row-list.examples";
 import * as RowMeta from "./row-meta.examples";
 import * as RowTitle from "./row-title.examples";
 import * as Ruler from "./ruler.examples";
-import * as Rv from "./rv.examples";
+import * as Said from "./said.examples";
 import * as ScrollActiveIntoView from "./scroll-active-into-view.examples";
 import * as SearchField from "./search-field.examples";
 import * as SectionLabel from "./section-label.examples";
@@ -273,6 +274,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   MetricCard,
   MobileActionBar,
   MotionPolicy,
+  Narrowing,
   Note,
   NoticeRow,
   ObjectRow,
@@ -313,7 +315,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   RowMeta,
   RowTitle,
   Ruler,
-  Rv,
+  Said,
   ScrollActiveIntoView,
   SearchField,
   SectionLabel,

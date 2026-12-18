@@ -18,7 +18,6 @@ export function MetricCard({
   value,
   valueLive = false,
   blank = false,
-  stagger = 0,
   footer,
   href,
   valueTitle,
@@ -36,7 +35,6 @@ export function MetricCard({
   valueLive?: boolean;
   /** Dim the numeral (`.num-giant--blank`) — nothing counted yet. */
   blank?: boolean;
-  stagger?: number;
   /** Floor-pinned slot — a `jumplink` to the surface being measured. */
   footer?: ReactNode;
   /** The whole card is a door to what it counts, with an arrow in its corner. */
@@ -48,7 +46,7 @@ export function MetricCard({
   children?: ReactNode;
 }) {
   return (
-    <Block href={href} stagger={stagger} className={cx(footer ? "flex flex-col" : undefined, className)}>
+    <Block href={href} className={cx(footer ? "flex flex-col" : undefined, className)}>
       <SectionLabel variant={live ? "attention" : "label"}>{label}</SectionLabel>
       <p className={cx("num-giant mt-1", blank && "num-giant--blank", valueLive && !blank && "text-ink")} title={valueTitle}>
         {value}

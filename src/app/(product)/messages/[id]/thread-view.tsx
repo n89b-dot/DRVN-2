@@ -179,13 +179,38 @@ export function ThreadView({
     countRef.current = messageCount;
   });
   const [unseen, setUnseen] = useState(0);
+  // Send: a message of the member's own lifts once, when it comes in as the
+  // newest while they were already at the latest. Coming back to the latest
+  // from earlier messages, or opening the thread, lifts nothing.
+  const [sendSeen, setSendSeen] = useState(() => ({
+    latestId,
+    history: viewingHistory,
+    known: new Set(messages.map((m) => m.id)),
+    sent: null as string | null,
+  }));
+  if (sendSeen.latestId !== latestId || sendSeen.history !== viewingHistory) {
+    const fresh = !viewingHistory && !sendSeen.history && latestMine && latestId && !sendSeen.known.has(latestId);
+    setSendSeen({
+      latestId,
+      history: viewingHistory,
+      known: new Set([...sendSeen.known, ...messages.map((m) => m.id)]),
+      sent: fresh ? latestId : null,
+    });
+  }
+  const justSent = sendSeen.sent;
   // Beside the list, the conversation is a column that ends at the foot of
   // the window: it is told where it starts (--pane-top), since the page's
   // head above it changes height with the window and the title's size.
   useEffect(() => {
     const pane = threadRef.current?.parentElement;
     if (!pane?.classList.contains("splitinbox__pane")) return;
-    const fit = () => pane.style.setProperty("--pane-top", `${Math.round(pane.getBoundingClientRect().top + window.scrollY)}px`);
+    // From the layout, not the box drawn: while the page arrives its blocks
+    // are still rising (a translate), which the drawn box would count.
+    const fit = () => {
+      let top = 0;
+      for (let el: HTMLElement | null = pane; el; el = el.offsetParent as HTMLElement | null) top += el.offsetTop;
+      pane.style.setProperty("--pane-top", `${Math.round(top)}px`);
+    };
     fit();
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
@@ -281,7 +306,12 @@ export function ThreadView({
               foot={item.seen ? "Seen" : undefined}
             >
               {item.messages.map((m) => (
-                <MessageBubble key={m.id} photos={m.photos} photoAlt={`Photo from ${item.me ? "you" : otherName}`}>
+                <MessageBubble
+                  key={m.id}
+                  photos={m.photos}
+                  photoAlt={`Photo from ${item.me ? "you" : otherName}`}
+                  sent={m.id === justSent}
+                >
                   {m.body || undefined}
                 </MessageBubble>
               ))}

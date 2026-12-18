@@ -137,7 +137,7 @@ export default async function AdminAuditPage({
 
   return (
     <>
-      <PageHead reveal eyebrow="Audit log">
+      <PageHead eyebrow="Audit log">
         <Statement size="s">
           {pendingOps.length > 0 ? (
             <>

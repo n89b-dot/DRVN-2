@@ -38,14 +38,10 @@ export function DocsPagehead({
   );
 }
 
-/**
- * A drawn-in horizontal dimension line. `.dimline-h` scales from 0 until an
- * ancestor carries `.is-in` (normally added by the reveal observer); docs
- * pages render settled, so the wrapper supplies it.
- */
+/** A horizontal dimension line. */
 export function Rule({ className = "" }: { className?: string }) {
   return (
-    <div className={`is-in ${className}`} aria-hidden="true">
+    <div className={className} aria-hidden="true">
       <div className="dimline-h" />
     </div>
   );

@@ -99,6 +99,7 @@ export function ObjectRow({
   below,
   more,
   quiet = false,
+  itemKey,
   className,
   children,
 }: {
@@ -139,6 +140,10 @@ export function ObjectRow({
   className?: string;
   /** The row's test id, for a row a test finds by what it is ("report-row"). */
   testId?: string;
+  /** The row's name in a list that narrows (`data-key`, Narrowing): for rows
+   *  whose first links can go to the same place (two unpaid orders both to
+   *  checkout). Without it a row is known by where its first link goes. */
+  itemKey?: string;
   /** Extra direct children after the meta line (rare). */
   children?: ReactNode;
 }) {
@@ -212,17 +217,17 @@ export function ObjectRow({
   const rowClass = cx("order", state && `is-${state}`, actionsUnder && "order--under", quiet && "order--quiet", className);
   if (href) {
     return (
-      <Link href={href} className={rowClass} data-testid={testId}>
+      <Link href={href} className={rowClass} data-testid={testId} data-key={itemKey}>
         {body}
       </Link>
     );
   }
   if (onClick) {
     return (
-      <button type="button" className={rowClass} data-testid={testId} onClick={onClick}>
+      <button type="button" className={rowClass} data-testid={testId} data-key={itemKey} onClick={onClick}>
         {body}
       </button>
     );
   }
-  return <Tag className={rowClass} data-testid={testId}>{body}</Tag>;
+  return <Tag className={rowClass} data-testid={testId} data-key={itemKey}>{body}</Tag>;
 }

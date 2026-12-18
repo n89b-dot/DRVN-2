@@ -47,7 +47,7 @@ export function CategoryPicker({
         ))}
       </FilterGroup>
       {category && types && types.length > 0 && (
-        <FilterGroup as="nav" ariaLabel={`${category.label} part types`} sub className="!m-0">
+        <FilterGroup key={category.slug} deal as="nav" ariaLabel={`${category.label} part types`} sub className="!m-0">
           <FilterLink href={categoryHref(filters, category.slug)} selected={!subcategory} aria-current={subcategory ? undefined : "page"}>
             All {category.label}
           </FilterLink>

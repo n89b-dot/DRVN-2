@@ -1,6 +1,5 @@
 import Link from "next/link";
 
-import { Rv } from "@/components/livesheet";
 import {
   Alert,
   Block,
@@ -214,7 +213,7 @@ export default async function CartPage({
 
   return (
     <PageFrame width="wide" className="pb-10">
-      <PageHead reveal task>
+      <PageHead task>
         {/* No count with nothing to buy: "0 parts" over "Your cart is empty." said it twice. */}
         <SectionLabel>{active.length ? <>Cart · {active.length} part{active.length === 1 ? "" : "s"}</> : "Cart"}</SectionLabel>
         {ids.length === 0 ? (
@@ -227,15 +226,15 @@ export default async function CartPage({
       </PageHead>
 
       {checkoutError && (
-        <Rv className="mb-4">
+        <div className="mb-4">
           <Alert ico="!" role="alert" title={checkoutError.title}>
             {checkoutError.body}
           </Alert>
-        </Rv>
+        </div>
       )}
 
       {ids.length === 0 ? (
-        <Rv>
+        <div>
           <EmptyState
             plain
             action={
@@ -246,7 +245,7 @@ export default async function CartPage({
           >
             Parts you add from the marketplace collect here until you check out.
           </EmptyState>
-        </Rv>
+        </div>
       ) : (
         <SplitView
           as="section"
@@ -255,7 +254,7 @@ export default async function CartPage({
           className="items-start max-lg:gap-4"
           aside={
               <aside aria-label="Order summary">
-              <Block stagger={sellerIds.length} className="lg:sticky lg:top-20">
+              <Block className="lg:sticky lg:top-20">
                 {/* The total, said once with its parts under it. Below
                     1024px the bar at the foot of the screen says it, beside
                     the page's one black button, so here it stands down. */}
@@ -313,7 +312,7 @@ export default async function CartPage({
               own checkout or let go; the cart's button checks out only the
               parts below. */}
           {held.length > 0 && (
-            <Block reveal>
+            <Block>
               <TileHead label="In your checkout" />
               <RowList>
                 {held.map((line) => (
@@ -341,7 +340,7 @@ export default async function CartPage({
           )}
 
           {invalid.length > 0 && (
-            <Block reveal>
+            <Block>
               <TileHead label={<>{invalid.length} part{invalid.length === 1 ? "" : "s"} can&apos;t be bought right now</>} />
               <RowList>
                 {invalid.map((line) => (
@@ -369,19 +368,18 @@ export default async function CartPage({
           )}
 
           {mixedFulfilment && (
-            <Rv>
+            <div>
               <Alert ico="⚠" title={<>Collection isn&apos;t offered for this basket</>}>
                 Some parts here support collection and some don&apos;t — a basket can only check
                 out one way. Buy the collection-only parts separately if you&apos;d rather pick
                 them up.
               </Alert>
-            </Rv>
+            </div>
           )}
 
           {/* This plate deliberately has no dashed mark. */}
           {active.length === 0 && invalid.length > 0 && held.length === 0 && (
             <EmptyState
-              reveal
               title="Nothing left to buy"
               action={
                 <ButtonLink href="/marketplace" variant="ghost">
@@ -393,13 +391,13 @@ export default async function CartPage({
             </EmptyState>
           )}
 
-          {sellerIds.map((sellerId, index) => {
+          {sellerIds.map((sellerId) => {
             const lines = active.filter((l) => l.seller_id === sellerId);
             const sellerGoods = lines.reduce((sum, l) => sum + l.price_cents, 0);
             const sellerShipping = lines.reduce((sum, l) => sum + (l.shipping_cents ?? 0), 0);
 
             return (
-              <Block key={sellerId} stagger={index}>
+              <Block key={sellerId}>
                 <TileHead label={<>From {sellerName(sellerId)} · one order</>} />
                 <RowList>
                   {lines.map((listing) => (

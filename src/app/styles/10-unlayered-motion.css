@@ -203,6 +203,41 @@ html[data-turning]::view-transition-new(turnline) {
 /* Choose: a chosen category's shape answers in its own way. The cross turns
    a quarter, the nut an eighth, the round flips, the bars press flat, the
    disc rolls in; the square springs. */
+/* Say: new words fade up from 8px below; the old fade out (Said). */
+@keyframes said-arrive {
+  from {
+    opacity: 0;
+    top: var(--rise-s);
+  }
+}
+@keyframes said-leave {
+  to {
+    opacity: 0;
+  }
+}
+/* Send: a message just sent lifts into its place. */
+@keyframes send-lift {
+  from {
+    opacity: 0;
+    translate: 0 var(--rise-s);
+    scale: 0.96;
+  }
+}
+/* Tick: a tick draws itself, along its stroke. */
+@keyframes tick-draw {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+/* Give: a mark turned on (Save, Like) springs in from 70%. */
+@keyframes mark-on {
+  from {
+    scale: 0.7;
+  }
+}
 @keyframes shape-pop {
   from {
     scale: 0.5;
@@ -248,6 +283,13 @@ html[data-turning]::view-transition-new(turnline) {
 @keyframes unfold {
   from {
     grid-template-rows: 0fr;
+  }
+}
+/* Unfold: what a Disclosure opens comes down from under its words. */
+@keyframes unfold-down {
+  from {
+    opacity: 0;
+    translate: 0 calc(-1 * var(--rise-s));
   }
 }
 @keyframes deal {

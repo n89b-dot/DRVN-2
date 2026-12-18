@@ -4,6 +4,7 @@ import {
   EmptyState,
   Pagination,
   RowMeta,
+  Said,
 } from "@/components/ui";
 import { COUNT_CAP, type ListingPage } from "@/lib/marketplace/query";
 import { withParams } from "@/lib/url-params";
@@ -112,7 +113,7 @@ export function MarketplaceResults({
   const summary = (
     <div className={cx("mb-4 flex flex-wrap items-center gap-x-4 gap-y-2", quietHeading ? "justify-end" : "justify-between", !headingOnPhone && !headEndOnPhone && "max-[639px]:absolute")} role="status" aria-live="polite" aria-atomic="true">
       {/* A long search word breaks rather than running off a phone. */}
-      {!(noneAtAll && !store) && <h2 className={cx("min-w-0 text-section [overflow-wrap:anywhere]", quietHeading && "sr-only", quietPhoneHeading && "max-[639px]:sr-only")}>{words}</h2>}
+      {!(noneAtAll && !store) && <h2 className={cx("min-w-0 text-section [overflow-wrap:anywhere]", quietHeading && "sr-only", quietPhoneHeading && "max-[639px]:sr-only")}><Said block words={words}>{words}</Said></h2>}
       {headEnd}
     </div>
   );

@@ -185,7 +185,7 @@ export default async function AdminOrderPage({
         <TextLink href="/admin/orders">← Orders</TextLink>
       </nav>
 
-      <PageHead reveal eyebrow={`${order.id.slice(0, 8)} · placed ${days(order.created_at)} · ${formatPrice(order.total_cents)}`}>
+      <PageHead eyebrow={`${order.id.slice(0, 8)} · placed ${days(order.created_at)} · ${formatPrice(order.total_cents)}`}>
         {/* The state is the first word, in ink; the part follows in grey. */}
         <Statement size="s">
           <strong>{statusWord(order.status)}:</strong> {title}

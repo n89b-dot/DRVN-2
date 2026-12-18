@@ -13,16 +13,18 @@ import {
   FilterGroup,
   FilterLink,
   Foot,
+  Narrowing,
   ObjectRow,
   PageFrame,
   PageHead,
   PageSub,
-  Statement,
   Pagination,
   RowList,
   RowMeta,
   RowTitle,
+  Said,
   SellingNav,
+  Statement,
   TextLink,
   TileHead,
 } from "@/components/ui";
@@ -326,6 +328,7 @@ export default async function OrdersPage({
         // accepted offer's own page, or the cart's checkout resumed, as the
         // order's page links it.
         href={!isSale && order.status === "pending" ? finishCheckoutHref(order) : `/orders/${order.id}`}
+        itemKey={order.id}
         media={{ src: cover, alt: leadTitle }}
       >
         <span className="min-w-0">
@@ -374,7 +377,6 @@ export default async function OrdersPage({
     <PageFrame>
       <SellingNav current="orders" />
       <PageHead
-        reveal
         task
         eyebrow={
           <>
@@ -394,7 +396,9 @@ export default async function OrdersPage({
                 >
                   <AttentionText>
                     {/* Said as sales: it shows over Purchases too. */}
-                    {needsDispatchCount} {needsDispatchCount === 1 ? "sale" : "sales"} to dispatch
+                    <Said words={`${needsDispatchCount}`}>
+                      {needsDispatchCount} {needsDispatchCount === 1 ? "sale" : "sales"} to dispatch
+                    </Said>
                   </AttentionText>
                 </TextLink>
               </>
@@ -470,92 +474,95 @@ export default async function OrdersPage({
       </FilterGroup>
       )}
 
-      {ordersError ? (
-        // A read that failed is said, not drawn as an empty list: "No sales
-        // yet" when there are sales would be wrong about the member's money.
-        <Alert
-          role="alert"
-          title="Your orders didn't load"
-          after={
-            <ButtonLink variant="live" href={withParams("/orders", params, {})}>
-              Try again
-            </ButtonLink>
-          }
-        >
-          This page couldn&apos;t read them just now. Your orders themselves aren&apos;t affected.
-        </Alert>
-      ) : rows.length > 0 ? (
-        // A white block: the rows are the page's content, not a summary
-        // beside it (they had looked grey beside Offers' white).
-        <Block stagger={1}>
-          <TileHead
-            label={
-              <>
-                {total === 1 ? "1 order" : `${total} orders`}
-                {total > PAGE_SIZE && (
-                  <>
-                    {" · "}
-                    showing {firstOnPage}–{lastOnPage}
-                  </>
-                )}
-              </>
+      <Narrowing keep="orders">
+        {ordersError ? (
+          // A read that failed is said, not drawn as an empty list: "No sales
+          // yet" when there are sales would be wrong about the member's money.
+          <Alert
+            role="alert"
+            title="Your orders didn't load"
+            after={
+              <ButtonLink variant="live" href={withParams("/orders", params, {})}>
+                Try again
+              </ButtonLink>
             }
-          />
-          <RowList>
-            {rows.map((o) => (
-              <Fragment key={o.id}>
-                <OrderRow order={o} />
-                {view === "purchases" && o.status === "shipped" && (
-                  <div className="flex items-center justify-between gap-3 border-t border-[color:var(--rule-soft)] px-1 py-2">
-                    <RowMeta as="span">Has this arrived?</RowMeta>
-                    {/* Grey here: a list can hold several. */}
-                    <ReceivedButton orderId={o.id} quiet />
-                  </div>
-                )}
-              </Fragment>
-            ))}
-          </RowList>
-        </Block>
-      ) : (
-        <EmptyState
-          icon="box"
-          title={
-            state || rawStatus
-              ? "Nothing in this state"
+          >
+            This page couldn&apos;t read them just now. Your orders themselves aren&apos;t affected.
+          </Alert>
+        ) : rows.length > 0 ? (
+          // A white block: the rows are the page's content, not a summary
+          // beside it (they had looked grey beside Offers' white).
+          <Block>
+            <TileHead
+              label={
+                <>
+                  {total === 1 ? "1 order" : `${total} orders`}
+                  {total > PAGE_SIZE && (
+                    <>
+                      {" · "}
+                      showing {firstOnPage}–{lastOnPage}
+                    </>
+                  )}
+                </>
+              }
+            />
+            <RowList>
+              {rows.map((o) => (
+                <Fragment key={o.id}>
+                  <OrderRow order={o} />
+                  {view === "purchases" && o.status === "shipped" && (
+                    // Known by its order, so it leaves, glides and rises with its row.
+                    <div data-key={`${o.id}:arrived`} className="flex items-center justify-between gap-3 border-t border-[color:var(--rule-soft)] px-1 py-2">
+                      <RowMeta as="span">Has this arrived?</RowMeta>
+                      {/* Grey here: a list can hold several. */}
+                      <ReceivedButton orderId={o.id} quiet />
+                    </div>
+                  )}
+                </Fragment>
+              ))}
+            </RowList>
+          </Block>
+        ) : (
+          <EmptyState
+            icon="box"
+            title={
+              state || rawStatus
+                ? "Nothing in this state"
+                : view === "purchases"
+                  ? "No purchases yet"
+                  : "No sales yet"
+            }
+            action={
+              state || rawStatus ? (
+                <ButtonLink
+                  variant="ghost"
+                  href={withParams("/orders", params, {
+                    state: undefined,
+                    status: undefined,
+                    page: undefined,
+                  })}
+                >
+                  Show all orders
+                </ButtonLink>
+              ) : view === "purchases" ? (
+                <ButtonLink variant="ghost" href="/marketplace">
+                  Browse the marketplace
+                </ButtonLink>
+              ) : (
+                <ButtonLink variant="ghost" href="/listings">
+                  My listings
+                </ButtonLink>
+              )
+            }
+          >
+            {state || rawStatus
+              ? "No orders match this filter right now."
               : view === "purchases"
-                ? "No purchases yet"
-                : "No sales yet"
-          }
-          action={
-            state || rawStatus ? (
-              <ButtonLink
-                variant="ghost"
-                href={withParams("/orders", params, {
-                  state: undefined,
-                  status: undefined,
-                  page: undefined,
-                })}
-              >
-                Show all orders
-              </ButtonLink>
-            ) : view === "purchases" ? (
-              <ButtonLink variant="ghost" href="/marketplace">
-                Browse the marketplace
-              </ButtonLink>
-            ) : (
-              <ButtonLink variant="ghost" href="/listings">
-                My listings
-              </ButtonLink>
-            )
-          }
-        >
-          {state || rawStatus
-            ? "No orders match this filter right now."
-            : view === "purchases"
-              ? "Buy a part or have an offer accepted and it'll show up here."
-              : "When a buyer checks out one of your parts, the order lands here with what to do next."}
-        </EmptyState>
-      )}
+                ? "Buy a part or have an offer accepted and it'll show up here."
+                : "When a buyer checks out one of your parts, the order lands here with what to do next."}
+          </EmptyState>
+        )}
+      </Narrowing>
 
       <Pagination
         page={page}

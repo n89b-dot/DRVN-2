@@ -1,6 +1,6 @@
 import { OfferList, OfferRow, StatusChip } from "@/components/commerce";
 import { AskAgentButton } from "@/features/agent/ask-agent-button";
-import { Alert, ButtonLink, EmptyState, FilterGroup, FilterLink, Note, Pagination, RowMeta, TextLink } from "@/components/ui";
+import { Alert, ButtonLink, EmptyState, FilterGroup, FilterLink, Note, Narrowing, Pagination, RowMeta, Said, TextLink } from "@/components/ui";
 import { dayIn, timeLeftSaid } from "@/lib/format";
 import { reportError } from "@/lib/monitoring";
 import { liveAmountCents } from "@/lib/offer-amount";
@@ -308,79 +308,81 @@ export function OffersListPane({
         </FilterGroup>
       )}
 
-      {data.failed ? (
-        <Alert tone="live" title="Couldn't load offers">
-          Refresh the page to try again.
-        </Alert>
-      ) : data.items.length > 0 ? (
-        <div className="grid gap-2">
-          <div className="flex items-center justify-between gap-3">
-            <RowMeta as="p">
-              {data.total === 1 ? "1 offer" : `${data.total} offers`}
-              {data.total > OFFERS_PAGE_SIZE && <> · showing {from + 1}–{from + data.items.length}</>}
-            </RowMeta>
-            {ask && <AskAgentButton about={params.listing ? { kind: "listing", id: params.listing } : null} />}
+      <Narrowing keep="offers">
+        {data.failed ? (
+          <Alert tone="live" title="Couldn't load offers">
+            Refresh the page to try again.
+          </Alert>
+        ) : data.items.length > 0 ? (
+          <div className="grid gap-2">
+            <div className="flex items-center justify-between gap-3">
+              <RowMeta as="p">
+                {data.total === 1 ? "1 offer" : `${data.total} offers`}
+                {data.total > OFFERS_PAGE_SIZE && <> · showing {from + 1}–{from + data.items.length}</>}
+              </RowMeta>
+              {ask && <AskAgentButton about={params.listing ? { kind: "listing", id: params.listing } : null} />}
+            </div>
+            <OfferList label="Offers">
+              {data.items.map((offer) => {
+                const live = offer.status === "open" || offer.status === "countered";
+                const flag = offer.needsYou ? "Needs you" : offer.unread ? "New message" : null;
+                return (
+                  <OfferRow
+                    key={offer.id}
+                    href={`/offers/${offer.id}${offersQuery(state)}`}
+                    active={offer.id === activeId}
+                    photo={offer.cover}
+                    title={offer.title}
+                    leadCents={liveAmountCents({ amount_cents: offer.amountCents, counter_amount_cents: offer.counterCents })}
+                    offeredCents={offer.counterCents != null ? offer.amountCents : null}
+                    askingCents={offer.askingCents}
+                    flag={flag}
+                    meta={
+                      <>
+                        {/* A date or a time left moves down whole, never split. */}
+                        {data.role === "received" ? `${offer.name} offered` : `To ${offer.name}`} ·{" "}
+                        <span className="whitespace-nowrap">{dayIn(offer.createdAt, zone)}</span>
+                        {live && timeLeft(offer.expiresAt) && (
+                          <>
+                            {" · "}
+                            <span className="whitespace-nowrap">{timeLeft(offer.expiresAt)}</span>
+                          </>
+                        )}
+                      </>
+                    }
+                    status={<StatusChip status={offer.status} />}
+                  />
+                );
+              })}
+            </OfferList>
           </div>
-          <OfferList label="Offers">
-            {data.items.map((offer) => {
-              const live = offer.status === "open" || offer.status === "countered";
-              const flag = offer.needsYou ? "Needs you" : offer.unread ? "New message" : null;
-              return (
-                <OfferRow
-                  key={offer.id}
-                  href={`/offers/${offer.id}${offersQuery(state)}`}
-                  active={offer.id === activeId}
-                  photo={offer.cover}
-                  title={offer.title}
-                  leadCents={liveAmountCents({ amount_cents: offer.amountCents, counter_amount_cents: offer.counterCents })}
-                  offeredCents={offer.counterCents != null ? offer.amountCents : null}
-                  askingCents={offer.askingCents}
-                  flag={flag}
-                  meta={
-                    <>
-                      {/* A date or a time left moves down whole, never split. */}
-                      {data.role === "received" ? `${offer.name} offered` : `To ${offer.name}`} ·{" "}
-                      <span className="whitespace-nowrap">{dayIn(offer.createdAt, zone)}</span>
-                      {live && timeLeft(offer.expiresAt) && (
-                        <>
-                          {" · "}
-                          <span className="whitespace-nowrap">{timeLeft(offer.expiresAt)}</span>
-                        </>
-                      )}
-                    </>
-                  }
-                  status={<StatusChip status={offer.status} />}
-                />
-              );
-            })}
-          </OfferList>
-        </div>
-      ) : (
-        <EmptyState
-          title={filtered ? "No offers here" : data.role === "received" ? "No offers yet" : "You haven't made an offer"}
-          action={
-            filtered ? (
-              <ButtonLink href={link({ listing: undefined, status: undefined })}>
-                Show all offers
-              </ButtonLink>
-            ) : data.role === "received" ? (
-              <ButtonLink href="/listings">
-                My listings
-              </ButtonLink>
-            ) : (
-              <ButtonLink href="/marketplace">
-                Browse the marketplace
-              </ButtonLink>
-            )
-          }
-        >
-          {filtered
-            ? "Nothing matches this filter right now."
-            : data.role === "received"
-              ? "When someone offers on one of your listings it lands here. A lowest-offer floor on each listing (set it when you edit) declines lowballs for you."
-              : "Make an offer from any part's page and it's tracked here until the seller answers."}
-        </EmptyState>
-      )}
+        ) : (
+          <EmptyState
+            title={filtered ? "No offers here" : data.role === "received" ? "No offers yet" : "You haven't made an offer"}
+            action={
+              filtered ? (
+                <ButtonLink href={link({ listing: undefined, status: undefined })}>
+                  Show all offers
+                </ButtonLink>
+              ) : data.role === "received" ? (
+                <ButtonLink href="/listings">
+                  My listings
+                </ButtonLink>
+              ) : (
+                <ButtonLink href="/marketplace">
+                  Browse the marketplace
+                </ButtonLink>
+              )
+            }
+          >
+            {filtered
+              ? "Nothing matches this filter right now."
+              : data.role === "received"
+                ? "When someone offers on one of your listings it lands here. A lowest-offer floor on each listing (set it when you edit) declines lowballs for you."
+                : "Make an offer from any part's page and it's tracked here until the seller answers."}
+          </EmptyState>
+        )}
+      </Narrowing>
 
       <Pagination
         page={params.page}
@@ -400,7 +402,9 @@ export function OffersAttention({ waiting }: { waiting: number | null }) {
   return (
     <>
       {" · "}
-      <strong className="font-semibold text-ink">{waiting} waiting on you</strong>
+      <strong className="font-semibold text-ink">
+        <Said words={`${waiting}`}>{waiting} waiting on you</Said>
+      </strong>
     </>
   );
 }

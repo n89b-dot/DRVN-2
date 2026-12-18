@@ -73,6 +73,7 @@ export function ChoiceGroup({
   disabled = false,
   fold,
   foldSummary = (hidden: number) => `${hidden} more`,
+  deal = false,
   className,
 }: {
   id: string;
@@ -96,6 +97,10 @@ export function ChoiceGroup({
    *  fold, its name follows them. */
   foldSummary?: (hidden: number) => string;
   /** Layout only: margins. */
+  /** Unfold (DESIGN.md, Movement): as the group appears, its pills are
+   *  dealt out one after another. Give it a `key` that changes with what it
+   *  lists (Sell's part types, by category) to deal them again. */
+  deal?: boolean;
   className?: string;
 }) {
   const own = useId();
@@ -178,6 +183,7 @@ export function ChoiceGroup({
           look === "segmented" && "choicegroup__row--seg",
           look === "tiles" && "choicegroup__row--tiles",
           look === "rows" && "choicegroup__row--rows",
+          deal && "filters--deal",
         )}
       >
         <ChosenPiece />

@@ -227,7 +227,7 @@
     background: var(--canvas-3);
   }
   .menu__opener--round:active {
-    transform: scale(var(--press-scale));
+    transform: scale(var(--press-scale-icon));
     transition-duration: var(--t-press);
   }
   .menu__chev {
@@ -966,6 +966,11 @@
     text-decoration-thickness: 1px;
     text-underline-offset: 4px;
   }
+  /* Unfold (DESIGN.md, Movement): a Disclosure's contents come down from
+     under its words as it opens. */
+  .unfolds[open] > :not(summary) {
+    animation: unfold-down var(--t-unfold) var(--ease-settle);
+  }
   /* The label has to be true in both states, so the disclosure carries both
      and shows the one that applies — "View order details" still reading as
      the invitation while the list is already open would be a lie. */
@@ -1306,7 +1311,8 @@
     height: 24px;
     border-radius: 50%;
     background: var(--raised);
-    transition: transform var(--t-settle) var(--ease-settle);
+    /* Give (DESIGN.md): the knob is small and touched, so it springs. */
+    transition: transform var(--t-grow) var(--ease-spring);
   }
   input.switch:checked {
     background: var(--ink);

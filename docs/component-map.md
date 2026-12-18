@@ -6,7 +6,7 @@ Which component to use for what. Find the job you need, open the component, and 
 
 ## I need to …
 
-- **lay out a page, head it, or bring things on screen:** [AppShell](#appshell), [AttentionText](#attentiontext), [AuthFrame](#authframe), [AuthHead](#authhead), [AuthOr](#author), [ColumnWall](#columnwall), [Deck](#deck), [Foot](#foot), [FormPage](#formpage), [Icon](#icon), [Lead](#lead), [LivesheetBar](#livesheetbar), [MotionPolicy](#motionpolicy), [PageFade](#pagefade), [PageFrame](#pageframe), [PageHead](#pagehead), [PageSub](#pagesub), [Prose](#prose), [Rv](#rv), [SectionLabel](#sectionlabel), [SharedPhoto](#sharedphoto), [SplitView](#splitview), [Statement](#statement), [TileHead](#tilehead), [Wordmark](#wordmark)
+- **lay out a page, head it, or bring things on screen:** [AppShell](#appshell), [AttentionText](#attentiontext), [AuthFrame](#authframe), [AuthHead](#authhead), [AuthOr](#author), [ColumnWall](#columnwall), [Deck](#deck), [Foot](#foot), [FormPage](#formpage), [Icon](#icon), [Lead](#lead), [LivesheetBar](#livesheetbar), [MotionPolicy](#motionpolicy), [Narrowing](#narrowing), [PageFade](#pagefade), [PageFrame](#pageframe), [PageHead](#pagehead), [PageSub](#pagesub), [Prose](#prose), [Said](#said), [SectionLabel](#sectionlabel), [SharedPhoto](#sharedphoto), [SplitView](#splitview), [Statement](#statement), [TileHead](#tilehead), [Wordmark](#wordmark)
 - **let a person move around: a menu, tabs, filters, steps, pages of results:** [BottomNav](#bottomnav), [Breadcrumb](#breadcrumb), [CarBand](#carband), [CategoryTiles](#categorytiles), [ChosenPiece](#chosenpiece), [CurrentFilter](#currentfilter), [CursorPagination](#cursorpagination), [FilterButton](#filterbutton), [FilterCount](#filtercount), [FilterGroup](#filtergroup), [FilterLabel](#filterlabel), [FilterLink](#filterlink), [Finder](#finder), [FormSectionNav](#formsectionnav), [Pagination](#pagination), [Ruler](#ruler), [ScrollActiveIntoView](#scrollactiveintoview), [SellingNav](#sellingnav), [SettingGroup](#settinggroup), [SettingRow](#settingrow), [SheetTabs](#sheettabs), [Stepper](#stepper)
 - **let a person do something: a button or a link:** [Button](#button), [ButtonLink](#buttonlink), [Disclosure](#disclosure), [PhotoAction](#photoaction), [PhotoActionBar](#photoactionbar), [Pressable](#pressable), [ShareButton](#sharebutton), [TextLink](#textlink)
 - **ask for input: a field, a choice, a save row:** [ActionFooter](#actionfooter), [Checkbox](#checkbox), [ChoiceGroup](#choicegroup), [ComboField](#combofield), [CountedField](#countedfield), [FieldError](#fielderror), [FieldGroup](#fieldgroup), [FieldHint](#fieldhint), [FieldRow](#fieldrow), [FieldSuccess](#fieldsuccess), [FormField](#formfield), [FormSection](#formsection), [FormStatus](#formstatus), [HiddenField](#hiddenfield), [PasswordField](#passwordfield), [PlainInput](#plaininput), [PlainSelect](#plainselect), [PlainTextArea](#plaintextarea), [Radio](#radio), [SearchField](#searchfield), [Select](#select), [SuggestingSearchField](#suggestingsearchfield), [SwitchRow](#switchrow), [TextArea](#textarea), [TextField](#textfield), [ValidationSummary](#validationsummary)
@@ -108,7 +108,7 @@ The frame every page sits in, its heading, and how things arrive on screen.
 - **Job:** The stroke icon set.
 - **Use it for:** Any inline icon; never ad-hoc SVGs.
 - **Built from:** no other shared component
-- **Used by:** components [AppShell](#appshell), [Badge](#badge), [BottomNav](#bottomnav), [BottomSheet](#bottomsheet), [ChatComposer](#chatcomposer), [EmptyState](#emptystate), [FilterButton](#filterbutton), [FinderRefineSheet](#finderrefinesheet), [FitLine](#fitline), [ListingCartButton](#listingcartbutton), [LivesheetBar](#livesheetbar), [Media](#media), [Menu](#menu), [PasswordField](#passwordfield), [SaveButton](#savebutton), [SearchField](#searchfield), [SettingRow](#settingrow), [SuggestingSearchField](#suggestingsearchfield), [VehicleCard](#vehiclecard); pages `/`, `/admin`, `/admin/settings`, `/garage`, `/home`, `/listings`, `/listings/[id]`, `/marketplace`, `/messages/[id]`; also `src/components/ui/search-clear.tsx`, `src/features/marketplace/saved-search-list.tsx`
+- **Used by:** components [ActionFooter](#actionfooter), [AppShell](#appshell), [Badge](#badge), [BottomNav](#bottomnav), [BottomSheet](#bottomsheet), [Button](#button), [ChatComposer](#chatcomposer), [EmptyState](#emptystate), [FilterButton](#filterbutton), [FinderRefineSheet](#finderrefinesheet), [FitLine](#fitline), [FollowButton](#followbutton), [ListingCartButton](#listingcartbutton), [LivesheetBar](#livesheetbar), [Media](#media), [Menu](#menu), [PasswordField](#passwordfield), [SaveButton](#savebutton), [SearchField](#searchfield), [SettingRow](#settingrow), [SuggestingSearchField](#suggestingsearchfield), [VehicleCard](#vehiclecard); pages `/`, `/admin`, `/admin/settings`, `/garage`, `/home`, `/listings`, `/listings/[id]`, `/marketplace`, `/messages/[id]`; also `src/components/ui/search-clear.tsx`, `src/features/marketplace/save-search-button.tsx`, `src/features/marketplace/saved-search-list.tsx`
 - **Import:** `@/components/ui` (Page frame)
 
 ### Lead
@@ -137,6 +137,15 @@ The frame every page sits in, its heading, and how things arrive on screen.
 - **Used by:** pages `root frame`
 - **Import:** `@/components/ui` (Page frame)
 
+### Narrowing
+
+- **Job:** Narrow (DESIGN.md, Movement) for a list a row of filters narrows: while the page loads other filters the list dims; then rows that went leave first (94%, fading, 180ms), rows that stayed glide to their new places in a wave, and new rows rise 12px after them (24px with `cards`). A new page of the same list, a Back or a refresh is still.
+- **Use it for:** Around the list-or-empty part of a page under its filters: Saved's parts (`cards`), My listings, Offers, Orders, Notifications, the staff queues. Rows need nothing of their own: each is known by its `data-key` or the path its first link goes to.
+- **Not for:** A list that is not narrowed by filters on the same page, a table (DataTable), or the Marketplace's results (PartGrid `narrows` does that). Never nest two.
+- **Built from:** no other shared component
+- **Used by:** pages `/admin/cases`, `/admin/disputes`, `/admin/reports`, `/listings`, `/notifications`, `/offers`, `/orders`, `/saved`
+- **Import:** `@/components/ui` (Page frame)
+
 ### PageFade
 
 - **Job:** The short fade when the page changes: the page that leaves fades out over the one that has arrived. Drawn by the browser's view transitions; the frame stays still.
@@ -157,9 +166,9 @@ The frame every page sits in, its heading, and how things arrive on screen.
 
 ### PageHead
 
-- **Job:** Page header: mono eyebrow, display h1, dim sub line, revealed on entry. `task` is the smaller head of a page where the member is mid-job; its sub line drops on a phone unless `keepSub`. Leave `title` out when the head lays out its own heading. `figure` puts one whole figure, its unit and a small label beside the head (a staff queue's oldest wait); on a phone it drops under it.
+- **Job:** Page header: mono eyebrow, display h1, dim sub line. `task` is the smaller head of a page where the member is mid-job; its sub line drops on a phone unless `keepSub`. Leave `title` out when the head lays out its own heading. `figure` puts one whole figure, its unit and a small label beside the head (a staff queue's oldest wait); on a phone it drops under it.
 - **Use it for:** The head of every page instead of hand-assembling `.pagehead` markup.
-- **Built from:** [PageSub](#pagesub), [Readout](#readout), [Rv](#rv), [SectionLabel](#sectionlabel)
+- **Built from:** [PageSub](#pagesub), [Readout](#readout), [SectionLabel](#sectionlabel)
 - **Used by:** components [PageProblem](#pageproblem); pages `/admin`, `/admin/agent`, `/admin/agent/members/[id]`, `/admin/audit`, `/admin/cases`, `/admin/copyright`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/orders/[id]`, `/admin/payments`, `/admin/products`, `/admin/reports`, `/admin/settings`, `/admin/users`, `/admin/users/[id]`, `/cart`, `/checkout`, `/copyright`, `/docs`, `/fees`, `/garage/[id]/edit`, `/listings`, `/listings/[id]/edit`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/orders/[id]/pickup`, `/payouts`, `/privacy`, `/protection`, `/saved`, `/sell`, `/settings`, `/terms`
 - **Import:** `@/components/ui` (Page frame)
 
@@ -181,13 +190,14 @@ The frame every page sits in, its heading, and how things arrive on screen.
 - **Used by:** pages `/copyright`, `/fees`, `/privacy`, `/protection`, `/terms`
 - **Import:** `@/components/ui` (Page frame)
 
-### Rv
+### Said
 
-- **Job:** Livesheet spring reveal, staggered per index, reduced-motion safe. Motion for React drives the animation (shared `reveal` recipe from `src/lib/motion`).
-- **Use it for:** Entry reveal on page heads, tiles, cards. Pass `immediate` around a page's leading media (hero, first card) so it renders settled — a hidden hero delays the largest paint.
+- **Job:** Say (DESIGN.md, Movement): words that change in place, once, when the answer is in. The new words fade up from 8px below as the old fade out over them, sooner; both stand in one place, so nothing around them moves. The first draw is still.
+- **Use it for:** Words a page changes in front of the person: a status word (StatusChip and DealChip use it), a count that changes after an action ("2 waiting on you"), a list's line after a filter (Marketplace's results). Pass the text as `words`; `block` for a line of its own.
+- **Not for:** Words that only differ because a new page opened (they are drawn still anyway), a figure of money or time (Readout rolls those), or a whole paragraph.
 - **Built from:** no other shared component
-- **Used by:** components [Block](#block), [EmptyState](#emptystate), [PageHead](#pagehead); pages `/cart`, `/checkout`, `/offers/[id]`, `/orders/[id]/checkout`
-- **Import:** `@/components/livesheet` (Page frame)
+- **Used by:** components [DealChip](#dealchip), [StatusChip](#statuschip); pages `/offers`, `/orders`; also `src/features/marketplace/results.tsx`
+- **Import:** `@/components/ui` (Page frame)
 
 ### SectionLabel
 
@@ -447,7 +457,7 @@ Things a person presses.
 
 - **Job:** The canonical action — `.btn` variants plus a defined loading state. Every variant is a 44px pill in the control type, sentence case as written, and gives under a press. `live` is the black pill, the next thing to press; `default` is grey; `ghost` is outlined; `destructive` is a grey pill whose words say what ends (red is never a button); `quiet` has no fill until hovered. Inside the panel the pills turn over with it. `size="s"` is a 32px pill in the small type whose invisible edge keeps a 40px reach, for an action beside larger words that must not outweigh them (Clear beside Home's sentence). `size="l"` is a 56px pill with its words a step up, for a page's one main action (Buy now, an offer's Accept). Only the pill variants have `s` and `l`: the types refuse `quiet` with them, whose recipe is not positioned.
 - **Use it for:** Every button. One `live` action — one black pill — to a view; the rest are grey. Where a component takes a class for its own trigger (ConfirmDialog `triggerClassName`), pass `buttonClass(variant, className, size)`.
-- **Built from:** no other shared component
+- **Built from:** [Icon](#icon)
 - **Used by:** components [ActionDialog](#actiondialog), [ChatComposer](#chatcomposer), [CheckoutSteps](#checkoutsteps), [ImportFlow](#importflow), [OfferDecision](#offerdecision), [ReportButton](#reportbutton), [SellForm](#sellform), [ShareButton](#sharebutton), [ThreadView](#threadview); pages `/`, `/admin`, `/admin-verify`, `/admin/agent`, `/admin/audit`, `/admin/cases`, `/admin/orders`, `/admin/settings`, `/cart`, `/checkout`, `/copyright`, `/garage`, `/garage/[id]/edit`, `/home`, `/listings/[id]`, `/login`, `/login/forgot`, `/login/reset`, `/marketplace`, `/notifications`, `/onboarding`, `/onboarding frame`, `/onboarding/car`, `/orders`, `/orders/[id]`, `/payouts`, `/profile`, `/sell`, `/settings`, `/signup`; also `src/features/agent/agent-chat.tsx`, `src/features/agent/approval-actions.tsx`, `src/features/commerce/add-to-car.tsx`, `src/features/commerce/cart-remove-button.tsx`, `src/features/commerce/message-seller.tsx`, `src/features/marketplace/retrieval-error.tsx`, `src/features/marketplace/sentence-filters.tsx`, `src/features/marketplace/vehicle-control.tsx`, `src/features/marketplace/vehicle-filter-field.tsx`, `src/features/social/block-button.tsx`, `src/features/social/remove-button.tsx`
 - **Import:** `@/components/ui` (Actions)
 
@@ -522,7 +532,7 @@ Fields, choices, and the save row under a form.
 - **Job:** The save row — aux slot, status chip/error, actions. `floating`: a white bar at the foot of the screen while its form is on screen, the state of the work on the left and the actions on the right.
 - **Use it for:** Form commit rows. `floating` for a long form whose commit would be screens away (list a part, edit a listing).
 - **Not for:** A floating footer beside a MobileActionBar on the same form: one commit, one bar.
-- **Built from:** [Badge](#badge), [FieldError](#fielderror)
+- **Built from:** [Badge](#badge), [FieldError](#fielderror), [Icon](#icon)
 - **Used by:** components [SellForm](#sellform); pages `/garage/[id]/edit`, `/settings`
 - **Import:** `@/components/ui` (Forms)
 
@@ -755,10 +765,10 @@ A part, a car or an order shown as a card or a row.
 
 ### Block
 
-- **Job:** The raised box that holds one section of a page. `quiet` sinks it for secondary content; `href` makes the whole box a link that lifts on hover; `reveal` / `stagger` bring it in with the page's entrance motion.
+- **Job:** The raised box that holds one section of a page. `quiet` sinks it for secondary content; `href` makes the whole box a link that lifts on hover.
 - **Use it for:** Any boxed section: a form section, a summary beside a list, a settings group, a figure on a dashboard.
 - **Not for:** A thing someone browses or buys — use the card family (PartCard, CarCard). A row in a list — ObjectRow.
-- **Built from:** [Rv](#rv)
+- **Built from:** no other shared component
 - **Used by:** components [AgentResultCard](#agentresultcard), [CheckoutSteps](#checkoutsteps), [DangerPanel](#dangerpanel), [FormSection](#formsection), [ImportFlow](#importflow), [MetricCard](#metriccard), [OrderNext](#ordernext), [PageProblem](#pageproblem), [ProfileHeader](#profileheader), [SellForm](#sellform), [SkeletonPdp](#skeletonpdp), [SkeletonTable](#skeletontable), [StatementBlock](#statementblock), [ValidationSummary](#validationsummary); pages `/`, `/admin/agent`, `/admin/agent/members/[id]`, `/admin/audit`, `/admin/orders/[id]`, `/admin/users`, `/admin/users/[id]`, `/agent`, `/cars/[slug]`, `/cart`, `/checkout`, `/docs`, `/docs/components`, `/fees`, `/garage`, `/garage/[id]/edit`, `/listings`, `/listings/[id]`, `/listings/[id]/edit`, `/notifications`, `/offers`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/orders/[id]/pickup`, `/payouts`, `/protection`, `/saved`, `/sell`
 - **Import:** `@/components/ui` (Cards and rows)
 
@@ -1000,7 +1010,7 @@ Figures, ratings, labelled values and the small marks that say what state someth
 - **Job:** Order/offer lifecycle state as a word in ink after a dot in the state's colour (`statusTone`: green done or paid, amber held or due, blue on its way, deep red failed, grey over). `late` says "Late" in amber. Its words come from `statusWord`, which a filter for a state uses too. Given words as children and a `tone`, it says a state that isn't an order's the same way (a cart line "Already sold").
 - **Use it for:** Orders, offers, and anywhere an order-family status appears; OrderNext's label; why a cart line can't be bought. A filter for one state takes its words from `statusWord`.
 - **Not for:** A count or a category — Badge with a tone.
-- **Built from:** no other shared component
+- **Built from:** [Said](#said)
 - **Used by:** components [ListingRow](#listingrow); pages `/admin/agent`, `/admin/audit`, `/admin/cases`, `/admin/copyright`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/orders/[id]`, `/admin/payments`, `/admin/products`, `/admin/reports`, `/admin/settings`, `/admin/users`, `/admin/users/[id]`, `/cart`, `/garage/[id]/edit`, `/listings`, `/listings/[id]/edit`, `/offers`, `/offers/[id]`, `/orders`, `/orders/[id]`, `/payouts`
 - **Import:** `@/components/commerce` (Facts and states)
 
@@ -1037,9 +1047,9 @@ What a person is told after an action, when there is nothing to show, and while 
 
 ### EmptyState
 
-- **Job:** The undrawn grey block — the page's icon on a raised circle (no `icon`, no mark), title (left out where the page's heading already says it), body, optional action; `reveal` brings it in with the page. `hero` draws it taller when it is the page's whole content; `plain` draws a white block that leads with its words, left-aligned, for a page whose heading already says it is empty (the cart).
+- **Job:** The undrawn grey block — the page's icon on a raised circle (no `icon`, no mark), title (left out where the page's heading already says it), body, optional action. `hero` draws it taller when it is the page's whole content; `plain` draws a white block that leads with its words, left-aligned, for a page whose heading already says it is empty (the cart).
 - **Use it for:** Every empty collection or missing object.
-- **Built from:** [Icon](#icon), [Rv](#rv)
+- **Built from:** [Icon](#icon)
 - **Used by:** components [ProfileBody](#profilebody); pages `/admin`, `/agent`, `/cars/[slug]`, `/cart`, `/garage`, `/listings`, `/listings/[id]`, `/messages`, `/notifications`, `/offers`, `/orders`, `/payouts`, `/saved`, `/sell/import`, `/settings`; also `src/features/marketplace/results.tsx`, `src/features/marketplace/retrieval-error.tsx`
 - **Import:** `@/components/ui` (Notes and loading)
 
@@ -1115,7 +1125,7 @@ What a person is told after an action, when there is nothing to show, and while 
 - **Job:** Bottom-center transient confirmation, portalled to <body>.
 - **Use it for:** Post-action confirmations that need no reply.
 - **Built from:** no other shared component
-- **Used by:** components [ListingCartButton](#listingcartbutton); pages `/admin`, `/settings`; also `src/features/marketplace/save-search-button.tsx`
+- **Used by:** components [ListingCartButton](#listingcartbutton); pages `/admin`, `/settings`
 - **Import:** `@/components/ui` (Notes and loading)
 
 ### UnconfirmedOutcome
@@ -1502,7 +1512,7 @@ Offers, orders, deals and the agent.
 - **Job:** A deal between two people in one line — side (Buying/Selling), part, where it stands.
 - **Use it for:** Inbox rows, `plain` (words on the row's line, unfilled; `more` adds "+N"). Tone `move` = it's your turn (ink and weight), `ok` = going well, `quiet` = nothing for you to do.
 - **Not for:** A bare order/offer status — StatusChip.
-- **Built from:** no other shared component
+- **Built from:** [Said](#said)
 - **Used by:** pages `/messages`
 - **Import:** `@/components/commerce` (Buying and selling)
 
@@ -1620,7 +1630,7 @@ Workflows that live with their page and are not shared. Listed so you find them 
 
 - **Job:** Follow toggle with configurable labels. `primary`: the page's one black button, black until followed and grey after (a profile's head); without it, grey until followed (a row).
 - **Use it for:** A member's profile (`primary`) and rows that suggest a member to follow. Only a member can be followed, not a car.
-- **Built from:** [AuthIntentDialog](#authintentdialog), [FieldError](#fielderror), [Pressable](#pressable)
+- **Built from:** [AuthIntentDialog](#authintentdialog), [FieldError](#fielderror), [Icon](#icon), [Pressable](#pressable)
 - **Used by:** pages `/home`, `/u/[username]`
 - **Import:** `@/features/social/buttons` (Members)
 

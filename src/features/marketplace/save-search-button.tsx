@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 
-import { AuthIntentDialog, FieldError, HiddenField, TextLink, Toast } from "@/components/ui";
+import { AuthIntentDialog, FieldError, HiddenField, Icon, TextLink } from "@/components/ui";
 
 import { marketplaceHref } from "@/lib/marketplace/state";
 import type { SavedSearchState } from "./saved-search-actions";
@@ -64,10 +64,16 @@ export function SaveSearchButton({
       {Object.entries(params).map(([key, value]) => (
         <HiddenField key={key} name={`p_${key}`} value={value} />
       ))}
-      <TextLink type="submit" disabled={pending} press>
-        {pending ? "Saving…" : "Save search"}
+      <TextLink type="submit" disabled={pending || Boolean(state.ok)} press>
+        {/* Tick (DESIGN.md, Movement): saved, said where it was pressed. */}
+        {state.ok && <Icon name="check" className="tick" />}
+        {pending ? "Saving…" : state.ok ? "Search saved" : "Save search"}
       </TextLink>
-      {state.ok && <Toast message={state.ok} />}
+      {state.ok && (
+        <span className="sr-only" role="status">
+          {state.ok}
+        </span>
+      )}
       {state.error && (
         <FieldError as="span">{state.error}</FieldError>
       )}

@@ -125,4 +125,11 @@ describe("ChoiceGroup (Tuner 6.3d)", () => {
     draw(<ChoiceGroup id="c" name="condition" legend="Condition" options={OPTIONS} disabled />);
     expect([...host.querySelectorAll<HTMLInputElement>("input")].every((r) => r.disabled || r.type === "hidden")).toBe(true);
   });
+
+  it("deals its pills out when asked to (Unfold)", () => {
+    draw(<ChoiceGroup id="c" name="kind" legend="Part type" options={OPTIONS} deal />);
+    expect(host.querySelector(".choicegroup__row")?.classList.contains("filters--deal")).toBe(true);
+    draw(<ChoiceGroup id="c" name="kind" legend="Part type" options={OPTIONS} />);
+    expect(host.querySelector(".filters--deal")).toBeNull();
+  });
 });

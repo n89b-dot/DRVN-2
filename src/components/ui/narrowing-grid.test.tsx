@@ -69,7 +69,7 @@ const draw = (keys: string[], refuse = false) => {
     )
   );
   host.querySelectorAll<HTMLElement>("li").forEach((li) => {
-    li.getBoundingClientRect = () => ({ left: spot[li.dataset.key!] ?? 0, top: 0 }) as DOMRect;
+    li.getBoundingClientRect = () => ({ left: spot[li.dataset.key!] ?? 0, top: 0, bottom: 200, width: 200, height: 200 }) as DOMRect;
   });
 };
 const list = () => host.querySelector("ul")!;
@@ -94,9 +94,16 @@ describe("NarrowingGrid (round 9, 26)", () => {
     Object.assign(spot, { b: 0, c: 600, d: 300 });
     draw(["b", "c", "d"]);
     expect(list().hasAttribute("data-waiting")).toBe(false);
-    // b glides from 300 to 0; c has not moved; d is new and rises.
-    expect(animate.mock.contexts.map((el) => (el as HTMLElement).dataset.key)).toEqual(["b", "d"]);
-    expect(animate.mock.calls[0][0][0]).toEqual({ translate: "300px 0px" });
+    // a went: a copy of it leaves where it stood, first and fast. b glides
+    // from 300 to 0; c has not moved; d is new and rises after them.
+    expect(animate.mock.contexts.map((el) => (el as HTMLElement).dataset.key)).toEqual(["a", "b", "d"]);
+    const gone = animate.mock.contexts[0] as HTMLElement;
+    expect(gone.classList.contains("narrow__gone")).toBe(true);
+    expect(gone.getAttribute("aria-hidden")).toBe("true");
+    expect(animate.mock.calls[0][0]).toEqual([{ opacity: 1, scale: 1 }, { opacity: 0, scale: 0.94 }]);
+    expect(animate.mock.calls[0][1]).toMatchObject({ duration: 180 });
+    expect(animate.mock.calls[1][0][0]).toEqual({ translate: "300px 0px" });
+    expect(animate.mock.calls[2][1]).toMatchObject({ delay: 90 });
   });
 
   it("the dim goes when the new list is the same parts in the same order", () => {

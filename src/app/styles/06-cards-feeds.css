@@ -151,6 +151,12 @@ a.cartbtn:hover {
     background: var(--raised);
     color: var(--ink);
     text-decoration: none;
+    transition: scale var(--t-press-back) var(--ease-spring);
+  }
+  /* Give: the offer's row gives a little under the finger. */
+  .offerrow:active {
+    scale: var(--press-scale-row);
+    transition-duration: var(--t-press);
   }
   .offerrow:hover {
     background: var(--canvas-2);
@@ -818,10 +824,20 @@ a.cartbtn:hover {
       gap: 24px 20px;
     }
   }
-  /* NarrowingGrid: dimmed while the list asked for loads. */
-  .partgrid__list[data-waiting] {
+  /* NarrowingGrid and Narrowing (Narrow): dimmed while the list asked for
+     loads. */
+  .partgrid__list[data-waiting],
+  .narrowing[data-waiting] {
     opacity: 0.4;
     transition: opacity var(--t-fade) var(--ease-fade);
+  }
+  /* A row or a part that went, leaving from where it stood (./narrow.ts):
+     drawn in its list, so it keeps the list's look, over the rows. */
+  .narrow__gone {
+    position: absolute;
+    margin: 0;
+    box-sizing: border-box;
+    pointer-events: none;
   }
   .partgrid__item {
     display: flex;
@@ -949,7 +965,7 @@ a.cartbtn:hover {
   /* Movement (DESIGN.md): the photo gives under the finger while the part is
      pressed, and springs back; under a pointer it draws a little closer. */
   .partcard:has(.partcard__photo:active, .partcard__title a:active) .partcard__media {
-    scale: 0.975;
+    scale: var(--press-scale-photo);
     transition-duration: var(--t-press);
   }
   @media (hover: hover) {
@@ -1210,6 +1226,12 @@ a.cartbtn:hover {
     height: 20px;
     transition: scale var(--t-press-back) var(--ease-spring);
   }
+  /* Give (DESIGN.md): a mark the member turns on springs in from 70%, once.
+     Never when a page draws it already on (the button marks the turn). */
+  .likebtn[data-turned] .likebtn__ico,
+  .savebtn[data-turned] .savebtn__ico {
+    animation: mark-on var(--t-grow) var(--ease-spring);
+  }
   /* Give (DESIGN.md): a round icon button gives further than a pill. */
   .likebtn:active .likebtn__ico {
     scale: var(--press-scale-icon);
@@ -1260,6 +1282,13 @@ a.cartbtn:hover {
     padding: var(--space-2);
     border-radius: var(--radius-block);
     background: var(--raised);
+    transition: scale var(--t-press-back) var(--ease-spring);
+  }
+  /* Give: the car's card gives a little when its photo or its name is
+     pressed, never for the buttons under it. */
+  .gcard:has(.gcard__photo:active, .gcard__name a:active) {
+    scale: var(--press-scale-row);
+    transition-duration: var(--t-press);
   }
   .gcard__photo {
     position: relative;

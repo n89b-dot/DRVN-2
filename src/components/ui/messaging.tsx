@@ -248,15 +248,20 @@ export function MessageBubble({
   children,
   photos,
   photoAlt = "Photo",
+  sent = false,
 }: {
   children?: ReactNode;
   /** Already-resolved (signed) image URLs; each opens full size. */
   photos?: string[];
   photoAlt?: string;
+  /** Send (DESIGN.md, Movement): the member's own message, sent while they
+   *  watch. It lifts into its place from just below, a little small, on the
+   *  spring. Only for the one just sent, never a thread opened. */
+  sent?: boolean;
 }) {
   const hasPhotos = Boolean(photos && photos.length);
   return (
-    <div className={cx("bubble", hasPhotos && "bubble--photos")}>
+    <div className={cx("bubble", hasPhotos && "bubble--photos", sent && "is-sent")}>
       {hasPhotos && (
         <div className="bubble__photos">
           {photos!.map((src, i) => (
