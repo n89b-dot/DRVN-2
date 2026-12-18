@@ -198,6 +198,7 @@ export function FilterButton({
   count,
   live,
   clear,
+  icon,
   className,
   children,
   type = "button",
@@ -210,6 +211,8 @@ export function FilterButton({
   live?: boolean;
   /** Where the × goes, and what it says to a screen reader ("Show all parts"). */
   clear?: { href: string; label: string };
+  /** With `clear`: a mark before the name (a category's shape). */
+  icon?: ReactNode;
   className?: string;
   children: ReactNode;
 } & ComponentPropsWithoutRef<"button">) {
@@ -217,7 +220,9 @@ export function FilterButton({
     return (
       <span className={cx("fbtn fbtn--clear is-on", className)}>
         <button type={type} className="fbtn__name" {...rest}>
-          {children}
+          {icon}
+          {/* The name holds to one line and ends in "…" when long. */}
+          <span className="fbtn__words">{children}</span>
         </button>
         <Link href={clear.href} className="fbtn__x" aria-label={clear.label}>
           <Icon name="close" className="h-4 w-4" />
