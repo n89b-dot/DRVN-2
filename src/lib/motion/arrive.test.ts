@@ -101,4 +101,18 @@ describe("what rises on the first screen", () => {
     await Promise.resolve();
     expect(animate).toHaveBeenCalledTimes(1);
   });
+
+  it("with reduce motion on, a page from another section is a plain cut", async () => {
+    window.matchMedia = ((query: string) => ({ matches: query.includes("reduce") }) as MediaQueryList) as typeof window.matchMedia;
+    try {
+      page("/orders", [0]);
+      arrivePage();
+      page("/offers", [0, 100]);
+      arrivePage();
+      await Promise.resolve();
+      expect(animate).not.toHaveBeenCalled();
+    } finally {
+      delete (window as { matchMedia?: unknown }).matchMedia;
+    }
+  });
 });

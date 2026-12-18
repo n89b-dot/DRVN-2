@@ -15,11 +15,15 @@
  * - never a part reached from its card, whose photo is already moving
  *   (SharedPhoto).
  *
+ * With reduce motion on, nothing arrives: the page is a plain cut.
+ *
  * Blocks that ask during the same commit are gathered, put in document
  * order, and the ones on the first screen rise; a block inside another that
  * rises goes with it. Anything that mounts later on the same visit (a sheet,
  * a page of results) is still.
  */
+
+import { lessMovement } from "./less-movement";
 
 /** Sections that never arrive: the staff console, auth and the legal pages. */
 const STILL =
@@ -86,7 +90,7 @@ export function visitArrives(): boolean {
   listen();
   const path = window.location.pathname;
   const now = performance.now();
-  if (visit && visit.path === path) return visit.arrives && now - visit.at < WINDOW;
+  if (visit && visit.path === path) return visit.arrives && now - visit.at < WINDOW && !lessMovement();
   const arrives = arrivesOn({
     path,
     from: visit?.path ?? null,
@@ -94,7 +98,7 @@ export function visitArrives(): boolean {
     fromCard: now - fromCardAt < 5000,
   });
   visit = { path, arrives, at: now };
-  return arrives;
+  return arrives && !lessMovement();
 }
 
 const waiting = new Set<HTMLElement>();

@@ -6,7 +6,7 @@ Which component to use for what. Find the job you need, open the component, and 
 
 ## I need to …
 
-- **lay out a page, head it, or bring things on screen:** [AppShell](#appshell), [AttentionText](#attentiontext), [AuthFrame](#authframe), [AuthHead](#authhead), [AuthOr](#author), [ColumnWall](#columnwall), [Deck](#deck), [Foot](#foot), [FormPage](#formpage), [Icon](#icon), [LivesheetBar](#livesheetbar), [Narrowing](#narrowing), [PageFade](#pagefade), [PageFrame](#pageframe), [PageHead](#pagehead), [PageSub](#pagesub), [Prose](#prose), [Said](#said), [SectionLabel](#sectionlabel), [SharedPhoto](#sharedphoto), [SplitView](#splitview), [Statement](#statement), [TileHead](#tilehead), [Wordmark](#wordmark)
+- **lay out a page, head it, or bring things on screen:** [AppShell](#appshell), [AttentionText](#attentiontext), [AuthFrame](#authframe), [AuthHead](#authhead), [AuthOr](#author), [ColumnWall](#columnwall), [Deck](#deck), [Foot](#foot), [FormPage](#formpage), [Icon](#icon), [LivesheetBar](#livesheetbar), [MotionPolicy](#motionpolicy), [Narrowing](#narrowing), [PageFade](#pagefade), [PageFrame](#pageframe), [PageHead](#pagehead), [PageSub](#pagesub), [Prose](#prose), [Said](#said), [SectionLabel](#sectionlabel), [SharedPhoto](#sharedphoto), [SplitView](#splitview), [Statement](#statement), [TileHead](#tilehead), [Wordmark](#wordmark)
 - **let a person move around: a menu, tabs, filters, steps, pages of results:** [BottomNav](#bottomnav), [Breadcrumb](#breadcrumb), [CarBand](#carband), [CategoryTiles](#categorytiles), [ChosenPiece](#chosenpiece), [CurrentFilter](#currentfilter), [CursorPagination](#cursorpagination), [FilterButton](#filterbutton), [FilterCount](#filtercount), [FilterGroup](#filtergroup), [FilterLabel](#filterlabel), [FilterLink](#filterlink), [Finder](#finder), [FormSectionNav](#formsectionnav), [Pagination](#pagination), [Ruler](#ruler), [ScrollActiveIntoView](#scrollactiveintoview), [SellingNav](#sellingnav), [SettingGroup](#settinggroup), [SettingRow](#settingrow), [SheetTabs](#sheettabs), [Stepper](#stepper)
 - **let a person do something: a button or a link:** [Button](#button), [ButtonLink](#buttonlink), [Disclosure](#disclosure), [PhotoAction](#photoaction), [PhotoActionBar](#photoactionbar), [Pressable](#pressable), [ShareButton](#sharebutton), [TextLink](#textlink)
 - **ask for input: a field, a choice, a save row:** [ActionFooter](#actionfooter), [Checkbox](#checkbox), [ChoiceGroup](#choicegroup), [ComboField](#combofield), [CountedField](#countedfield), [FieldError](#fielderror), [FieldGroup](#fieldgroup), [FieldHint](#fieldhint), [FieldRow](#fieldrow), [FieldSuccess](#fieldsuccess), [FormField](#formfield), [FormSection](#formsection), [FormStatus](#formstatus), [HiddenField](#hiddenfield), [PasswordField](#passwordfield), [PlainInput](#plaininput), [PlainSelect](#plainselect), [PlainTextArea](#plaintextarea), [Radio](#radio), [SearchField](#searchfield), [Select](#select), [SuggestingSearchField](#suggestingsearchfield), [SwitchRow](#switchrow), [TextArea](#textarea), [TextField](#textfield), [ValidationSummary](#validationsummary)
@@ -113,10 +113,19 @@ The frame every page sits in, its heading, and how things arrive on screen.
 
 ### LivesheetBar
 
-- **Job:** The top bar (64px; 56 on a phone). One search to a page, labelled “Search parts”: a field from 901px (on the Marketplace it is that page's search, and the page's own field is not drawn), and on a phone a button that opens the field over the bar, not drawn where the page has its own search. Cart for everyone, bell and saved for members, counts in black, the theme switch. Signed out it is the public header, a rounded bar of its own colour floating over the page's top: wordmark, search, then Marketplace, Sell, the icons, Sign in and a grey Join DRVN on the right. On a phone the round menu button opens the phone menu, a drawer from the left that pushes the page aside and dims it, and closes with a press on the page, Escape, a sideways drag to the left or a new page: the member on one line (or the DRVN mark, then Join DRVN and Sell my parts) and Close, every section in two tones in a list that scrolls, and a foot that never scrolls: Sign out (a form POST to /logout) when signed in, on one line with the moon, the members' only theme control besides the bar's.
+- **Job:** The top bar (64px; 56 on a phone). One search to a page, labelled “Search parts”: a field from 901px (on the Marketplace it is that page's search, and the page's own field is not drawn), and on a phone a button that opens the field over the bar, not drawn where the page has its own search. Cart for everyone, bell and saved for members, counts in black, the theme switch. Signed out it is the public header, a rounded bar of its own colour floating over the page's top: wordmark, search, then Marketplace, Sell, the icons, Sign in and a grey Join DRVN on the right. On a phone the round menu button opens the phone menu, a drawer from the left that pushes the page aside and dims it, and closes with a press on the page, Escape, a sideways drag to the left or a new page (a cut with reduced motion): the member on one line (or the DRVN mark, then Join DRVN and Sell my parts) and Close, every section in two tones in a list that scrolls, and a foot that never scrolls: Sign out (a form POST to /logout) when signed in, on one line with the moon, the members' only theme control besides the bar's.
 - **Use it for:** Via AppShell / group layouts only.
 - **Built from:** [Avatar](#avatar), [ButtonLink](#buttonlink), [Icon](#icon), [Wordmark](#wordmark)
 - **Used by:** components [AppShell](#appshell); pages `/`
+- **Import:** `@/components/ui` (Page frame)
+
+### MotionPolicy
+
+- **Job:** App-level Motion for React policy: with reduce motion on, every Motion animation is a cut. The movement values live in `src/lib/motion`.
+- **Use it for:** Mounted once in the root layout. Never nest a second one.
+- **Not for:** Per-feature MotionConfig overrides — the global policy is the contract.
+- **Built from:** no other shared component
+- **Used by:** pages `root frame`
 - **Import:** `@/components/ui` (Page frame)
 
 ### Narrowing
@@ -192,7 +201,7 @@ The frame every page sits in, its heading, and how things arrive on screen.
 
 ### SharedPhoto
 
-- **Job:** A photo the browser carries from one page to the next: wrap it on both pages in a SharedPhoto with the same name (`partPhotoName(id)`) and, as the page changes, the one grows into the other and goes back the same way (React's ViewTransition, `.part-photo` in 10-unlayered-motion.css). It moves on nothing else. Without view transitions the page simply changes.
+- **Job:** A photo the browser carries from one page to the next: wrap it on both pages in a SharedPhoto with the same name (`partPhotoName(id)`) and, as the page changes, the one grows into the other and goes back the same way (React's ViewTransition, `.part-photo` in 10-unlayered-motion.css). It moves on nothing else. Without view transitions, or with reduce motion, the page simply changes.
 - **Use it for:** The part card's photo on Home and the Marketplace (PartCard `share`) and the first photo on the part's page (Gallery `share`).
 - **Not for:** A photo that can be on the page twice under one name (a rail, a list that repeats a part): the browser drops the whole movement.
 - **Built from:** no other shared component
@@ -279,7 +288,7 @@ Menus, tabs, filters, steps and pages of results.
 
 *Internal.*
 
-- **Job:** The black piece under the chosen chip or tab. It finds the one chosen sibling by its state and slides there on the shared spring when the choice moves, across wrapped lines and inside a sideways scroll; with none or several chosen it stands down and each chosen sibling draws its own black. In a dealt row (FilterGroup `deal`) it waits until the pills have landed, the chosen pill painting its own black meanwhile, and a choice during the deal ends it at once; every other row is unchanged.
+- **Job:** The black piece under the chosen chip or tab. It finds the one chosen sibling by its state and slides there on the shared spring when the choice moves, across wrapped lines and inside a sideways scroll; with none or several chosen it stands down and each chosen sibling draws its own black. In a dealt row (FilterGroup `deal`) it waits until the pills have landed, the chosen pill painting its own black meanwhile, and a choice during the deal ends it at once; every other row is unchanged. A cut with reduced movement.
 - **Use it for:** Drawn by FilterGroup, SheetTabs and SellingNav as the first child of their row. `remember` names a row each page draws afresh, so the piece slides on from the page before.
 - **Not for:** Placing it on a page, or in a row of toggles where several can be chosen at once (it stands down there anyway).
 - **Built from:** no other shared component
@@ -1457,7 +1466,7 @@ Offers, orders, deals and the agent.
 
 ### CategoryShapeRow
 
-- **Job:** The six category shapes together as one mark: one row on a phone, two rows of three wide. With `chosen`, the other five step back. With `reveal`, they rise and turn into place one after another the first time the row is seen (DESIGN.md, Movement: Close).
+- **Job:** The six category shapes together as one mark: one row on a phone, two rows of three wide. With `chosen`, the other five step back. With `reveal`, they rise and turn into place one after another the first time the row is seen (DESIGN.md, Movement: Close); with less movement they are simply there.
 - **Use it for:** An ending that speaks for the whole catalogue: Home's end panel. Built from CategoryShape.
 - **Not for:** A way to choose a category (that is a FilterButton or a FilterLink tile, with the name), or more than one on a page.
 - **Built from:** [CategoryShape](#categoryshape)

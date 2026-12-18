@@ -100,4 +100,21 @@ describe("Narrowing", () => {
     draw(["o2", "o1"]);
     expect(animate).not.toHaveBeenCalled();
   });
+
+  it("with reduce motion on, the new rows are a plain cut: nothing leaves, glides or rises", () => {
+    const before = window.matchMedia;
+    window.matchMedia = ((query: string) => ({ matches: query.includes("reduce") }) as MediaQueryList) as typeof window.matchMedia;
+    try {
+      Object.assign(top, { o1: 0, o2: 100 });
+      draw(["o1", "o2"]);
+      press("Paid");
+      Object.assign(top, { o2: 0, o3: 100 });
+      draw(["o2", "o3"]);
+      expect(wrap().hasAttribute("data-waiting")).toBe(false);
+      expect(animate).not.toHaveBeenCalled();
+      expect(host.querySelector(".narrow__gone")).toBeNull();
+    } finally {
+      window.matchMedia = before;
+    }
+  });
 });

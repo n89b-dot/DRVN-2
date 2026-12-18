@@ -336,7 +336,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
       "Say (DESIGN.md, Movement): words that change in place, once, when the answer is in. The new words fade up from 8px below as the old fade out over them, sooner; both stand in one place, so nothing around them moves. The first draw is still.",
     use: "Words a page changes in front of the person: a status word (StatusChip and DealChip use it), a count that changes after an action (\"2 waiting on you\"), a list's line after a filter (Marketplace's results). Pass the text as `words`; `block` for a line of its own.",
     avoid: "Words that only differ because a new page opened (they are drawn still anyway), a figure of money or time (Readout rolls those), or a whole paragraph.",
-    a11y: "The old copy is hidden from screen readers, so the new words are heard once; inside a live region they are announced as they arrive.",
+    a11y: "A plain cut with reduce motion on (the stylesheet ends both fades at once, so the old copy still goes). The old copy is hidden from screen readers, so the new words are heard once; inside a live region they are announced as they arrive.",
   },
   {
     name: "Narrowing",
@@ -349,7 +349,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
       "Narrow (DESIGN.md, Movement) for a list a row of filters narrows: while the page loads other filters the list dims; then rows that went leave first (94%, fading, 180ms), rows that stayed glide to their new places in a wave, and new rows rise 12px after them (24px with `cards`). A new page of the same list, a Back or a refresh is still.",
     use: "Around the list-or-empty part of a page under its filters: Saved's parts (`cards`), My listings, Offers, Orders, Notifications, the staff queues. Rows need nothing of their own: each is known by its `data-key` or the path its first link goes to.",
     avoid: "A list that is not narrowed by filters on the same page, a table (DataTable), or the Marketplace's results (PartGrid `narrows` does that). Never nest two.",
-    a11y: "Moves only what is drawn: what left is a copy hidden from screen readers and from the pointer, gone in 180ms. The dim is never the only sign: the filter's pill already says what was chosen.",
+    a11y: "A plain cut with reduce motion on. Moves only what is drawn: what left is a copy hidden from screen readers and from the pointer, gone in 180ms. The dim is never the only sign: the filter's pill already says what was chosen.",
   },
   {
     name: "StatementBlock",

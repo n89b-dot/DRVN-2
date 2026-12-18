@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 
-const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+import { LESS_MOVEMENT_QUERY as REDUCED_MOTION_QUERY } from "@/lib/motion/less-movement";
 
 /**
  * Tracks the user's OS-level "reduce motion" preference.

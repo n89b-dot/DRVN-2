@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 
 import { arriveMost, distances, durations, leaveScale } from "@/lib/motion";
+import { lessMovement } from "@/lib/motion/less-movement";
 
 /**
  * Narrow (DESIGN.md, Movement): the one way a list answers a filter, shared
@@ -18,6 +19,10 @@ import { arriveMost, distances, durations, leaveScale } from "@/lib/motion";
  *
  * Only position, size and fade move. The list's height is not animated: it
  * is the new list's at once, and only what is in it glides.
+ *
+ * With reduce motion on the new list is a plain cut: nothing leaves, glides
+ * or rises (the dim while it loads is a state, and the stylesheet cuts its
+ * fade).
  */
 
 /** Where an item stood, on the page, and a copy of it to leave with. */
@@ -47,7 +52,7 @@ export function measure(items: HTMLElement[], copies = false): Map<string, Narro
     const box = item.getBoundingClientRect();
     const spot: NarrowSpot = { x: box.left + window.scrollX, y: box.top + window.scrollY, w: box.width, h: box.height };
     // Only what can be seen leaves: a copy of the rest would move unseen.
-    if (copies && box.bottom >= 0 && box.top <= fold) spot.copy = item.cloneNode(true) as HTMLElement;
+    if (copies && !lessMovement() && box.bottom >= 0 && box.top <= fold) spot.copy = item.cloneNode(true) as HTMLElement;
     spots.set(key, spot);
   }
   return spots;
@@ -80,6 +85,7 @@ export function playNarrow(
   before: Map<string, NarrowSpot>,
   { ghostIn, rise = distances.xlarge }: { ghostIn: HTMLElement; rise?: number }
 ) {
+  if (lessMovement()) return;
   const after = measure(items);
   const { glide, rise: risen, gone } = planNarrow(before, after);
   const byKey = new Map(items.map((item) => [itemKey(item), item]));
