@@ -238,6 +238,12 @@ html[data-turning]::view-transition-new(turnline) {
     scale: 0.7;
   }
 }
+/* Roll (DESIGN.md): RollingFigure's strip comes from the figure it was. */
+@keyframes rollfig-roll {
+  from {
+    translate: 0 calc(-0.5lh + var(--from) * -1lh);
+  }
+}
 @keyframes shape-pop {
   from {
     scale: 0.5;

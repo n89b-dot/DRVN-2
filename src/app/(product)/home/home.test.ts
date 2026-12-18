@@ -34,7 +34,7 @@ describe("Home is one wall of parts (H-15, H-16)", () => {
 
   it("changes what is chosen through the address, with the history rule, keeping the scroll (H-18)", () => {
     const wall = source("wall.tsx");
-    expect(wall).toMatch(/historyMode\(wanted, next\)/);
+    expect(wall).toMatch(/historyMode\(committed\.current, next\)/);
     expect(wall).toMatch(/router\.push\(href, \{ scroll: false \}\)/);
     expect(wall).toMatch(/router\.replace\(href, \{ scroll: false \}\)/);
     expect(wall).toMatch(/startTransition/);
