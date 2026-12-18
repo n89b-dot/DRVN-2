@@ -1,14 +1,17 @@
 "use server";
 
-import { readWallPage, type WallPage } from "@/lib/home/reads";
-import { viewerMarks } from "@/lib/marketplace/query";
-import { parseWallState } from "@/lib/home/rules";
+import type { ListingCardData } from "@/components/ui";
+import { readKeptCards, readWallNow, readWallPage, type WallPage } from "@/lib/home/reads";
+import { reportError } from "@/lib/monitoring";
+import { parseWallState, WALL_IDENTITY } from "@/lib/home/rules";
 import { CATEGORIES } from "@/lib/marketplace/taxonomy";
 import { createClient } from "@/lib/supabase/server";
 
 import { MARKS_MOST } from "./wall-memory";
 
-export type MoreWall = ({ ok: true } & WallPage) | { ok: false };
+/** `reset`: the wall on screen is no longer the one the member has (a car
+ *  removed or matched afresh since): it is drawn again, not read on. */
+export type MoreWall = ({ ok: true; reset?: false } & WallPage) | { ok: true; reset: true } | { ok: false };
 
 /**
  * The wall's next page, as the member scrolls (H-16).
@@ -22,9 +25,11 @@ export type MoreWall = ({ ok: true } & WallPage) | { ok: false };
 export async function loadMoreWall(
   params: { whose?: string; cat?: string; sub?: string },
   cursor: string,
+  identity: string,
 ): Promise<MoreWall> {
   if (typeof cursor !== "string" || !params || typeof params !== "object")
     return { ok: false };
+  if (typeof identity !== "string" || !WALL_IDENTITY.test(identity)) return { ok: false };
   const clean = (value: unknown) =>
     typeof value === "string" && value.length <= 120 ? value : undefined;
   const raw = {
@@ -55,8 +60,9 @@ export async function loadMoreWall(
           categories: CATEGORIES,
         }),
       cursor,
+      identity,
     );
-    return { ok: true, ...page };
+    return "reset" in page ? { ok: true, reset: true } : { ok: true, ...page };
   } catch {
     // Already reported where it failed. The wall offers to try again.
     return { ok: false };
@@ -65,70 +71,58 @@ export async function loadMoreWall(
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** A kept part as it is now: its state word for the card ("sold",
- *  "reserved", "unavailable"; none when for sale) and its price. */
-export type WallPartNow = { id: string; status_flag: string | null; price_cents: number | null };
-
-export type WallMarks =
+/** Parts the wall kept from an earlier visit, as they are now. */
+export type KeptCards =
   | {
       ok: true;
-      saved: string[];
-      liked: string[];
-      /** Each part asked about, as it is now; null when that couldn't be read. */
-      parts: WallPartNow[] | null;
+      reset?: false;
+      /** Each part read afresh: price, state, Save and Like, and its line for this wall. */
+      cards: ListingCardData[];
+      /** Parts no longer readable: unavailable, with nothing said about fit. */
+      gone: string[];
     }
+  /** The wall is no longer the one the member has: it is drawn again. */
+  | { ok: true; reset: true }
   | { ok: false };
 
-/** The card's word for a part's state: none while it is for sale; "unavailable"
- *  for one paused, archived or no longer readable. */
-function flagFor(status: string | null): string | null {
-  if (status === "active") return null;
-  if (status === "reserved" || status === "sold") return status;
-  return "unavailable";
-}
-
 /**
- * Save and Like for parts the wall kept from an earlier visit, read again
- * when the member comes Back, so a part saved on its own page shows saved.
- * Only the member's own marks, read under their session.
+ * The parts a wall kept for Back, read again when the member comes Back
+ * (night review, finding 7): a part saved on its own page shows saved, one
+ * sold since says so, and what it says about fit is read from the listing
+ * as it is now, for this wall, never kept. Read under the member's session,
+ * for their own cars, for the wall `params` and `identity` name.
  */
-export async function wallMarks(ids: string[]): Promise<WallMarks> {
-  if (!Array.isArray(ids)) return { ok: false };
-  const wanted = [
-    ...new Set(ids.filter((id) => typeof id === "string" && UUID.test(id))),
-  ].slice(0, MARKS_MOST);
-  if (!wanted.length) return { ok: true, saved: [], liked: [], parts: [] };
+export async function keptCards(
+  params: { whose?: string; cat?: string; sub?: string },
+  identity: string,
+  ids: string[],
+): Promise<KeptCards> {
+  if (!params || typeof params !== "object" || !Array.isArray(ids)) return { ok: false };
+  if (typeof identity !== "string" || !WALL_IDENTITY.test(identity)) return { ok: false };
+  const wanted = [...new Set(ids.filter((id) => typeof id === "string" && UUID.test(id)))].slice(0, MARKS_MOST);
+  if (!wanted.length) return { ok: true, cards: [], gone: [] };
+  const clean = (value: unknown) => (typeof value === "string" && value.length <= 120 ? value : undefined);
+  const raw = { whose: clean(params.whose), cat: clean(params.cat), sub: clean(params.sub) };
   const supabase = await createClient();
   const { data: verified } = await supabase.auth.getClaims();
-  const viewerId =
-    typeof verified?.claims.sub === "string" && verified.claims.sub
-      ? verified.claims.sub
-      : null;
+  const viewerId = typeof verified?.claims.sub === "string" && verified.claims.sub ? verified.claims.sub : null;
   if (!viewerId) return { ok: false };
-  const saved: string[] = [];
-  const liked: string[] = [];
-  const now = new Map<string, { status: string; price_cents: number }>();
-  let partsRead = true;
-  // A hundred at a time: each read names its parts in the address.
-  for (let at = 0; at < wanted.length; at += 100) {
-    const chunk = wanted.slice(at, at + 100);
-    const [marks, listings] = await Promise.all([
-      viewerMarks(supabase, viewerId, chunk, "home"),
-      // Whether each is still for sale, and at what price: a part sold or
-      // paused since it was kept says so on its card (the member's own
-      // reading rights: one they can no longer see is unavailable).
-      supabase.from("listings").select("id, status, price_cents").in("id", chunk).limit(chunk.length),
-    ]);
-    saved.push(...marks.saved);
-    liked.push(...marks.liked);
-    if (listings.error) partsRead = false;
-    for (const row of listings.data ?? []) now.set(row.id, { status: row.status, price_cents: row.price_cents });
+  const readState = (cars: { slug: string }[]) => parseWallState(raw, { carSlugs: cars.map((car) => car.slug), categories: CATEGORIES });
+  const cards: ListingCardData[] = [];
+  const gone: string[] = [];
+  try {
+    // Their cars and follows once: is this still their wall?
+    const wall = await readWallNow(supabase, viewerId, readState);
+    if (wall.identity !== identity) return { ok: true, reset: true };
+    // Then a hundred parts at a time: each read names its parts in the address.
+    for (let at = 0; at < wanted.length; at += 100) {
+      const read = await readKeptCards(supabase, viewerId, wall, wanted.slice(at, at + 100));
+      cards.push(...read.cards);
+      gone.push(...read.gone);
+    }
+  } catch (error) {
+    reportError("[home] kept parts read failed", error);
+    return { ok: false };
   }
-  const parts = partsRead
-    ? wanted.map((id) => {
-        const row = now.get(id);
-        return { id, status_flag: flagFor(row?.status ?? null), price_cents: row?.price_cents ?? null };
-      })
-    : null;
-  return { ok: true, saved, liked, parts };
+  return { ok: true, cards, gone };
 }

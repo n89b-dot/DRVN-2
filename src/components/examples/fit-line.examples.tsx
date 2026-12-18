@@ -28,3 +28,13 @@ export const CarNamed: Example = {
   name: "The page has named the car: Fits, and what it came off",
   render: () => <FitLine fit={{ text: "Fits", stated: true }} more="Off a 2003 BMW M3" />,
 };
+
+export const Held: Example = {
+  name: "Being read again: its room kept, nothing seen or read out",
+  render: () => (
+    <div className="max-w-[240px]">
+      <FitLine fit={{ text: `Fits your ${LONG_CAR_NAME}`, stated: true }} held />
+      <p>The line below a held one stays where it was.</p>
+    </div>
+  ),
+};

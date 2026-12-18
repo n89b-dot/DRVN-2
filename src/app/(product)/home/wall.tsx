@@ -62,9 +62,9 @@ import { lessMovement } from "@/lib/motion/less-movement";
 import { playLoose } from "@/lib/motion/movement";
 import { carTitle } from "@/lib/vehicles/label";
 
-import { loadMoreWall, wallMarks, type WallMarks, type WallPartNow } from "./actions";
+import { keptCards, loadMoreWall, type KeptCards } from "./actions";
 import { arriveHome } from "./arrival";
-import { cameByHistory, keepEntryName, keepWall, MARKS_MOST, recallWall, wallMemoryKey, type Kept } from "./wall-memory";
+import { cameByHistory, forgetWall, keepEntryName, keepWall, MARKS_MOST, recallWall, wallMemoryKey, type Kept } from "./wall-memory";
 
 /**
  * Home's wall in the browser (PRD H-15 to H-20). What is chosen lives in the
@@ -627,34 +627,41 @@ function tileInView(wall: HTMLElement | null): Kept["anchor"] {
 }
 
 type KeptRead = {
-  asked: Set<string>;
-  saved: Set<string>;
-  liked: Set<string>;
-  now: Map<string, WallPartNow>;
-  /** Parts whose state couldn't be read. */
+  /** The wall is no longer the one the member has: it is drawn again. */
+  reset: boolean;
+  /** Each part read afresh, for this wall. */
+  now: Map<string, ListingCardData>;
+  /** Parts no longer readable. */
+  gone: Set<string>;
+  /** Parts that couldn't be read. */
   missed: string[];
 };
 
-/** Save, Like and state for every kept part, a read of MARKS_MOST at a time. */
-async function readKept(ids: string[]): Promise<KeptRead> {
-  const read: KeptRead = { asked: new Set(), saved: new Set(), liked: new Set(), now: new Map(), missed: [] };
+/** What a kept card said about fit, and what it came off: none of it is kept
+ *  (night review, finding 7). It says it again once read afresh. */
+export function withoutFit(card: ListingCardData): ListingCardData {
+  return { ...card, fit: null, shown_because: null, source_car_name: null, source_car_slug: null };
+}
+
+/** Every kept part as it is now, for this wall, a read of MARKS_MOST at a time. */
+async function readKept(wall: WallState, identity: string, ids: string[]): Promise<KeptRead> {
+  const read: KeptRead = { reset: false, now: new Map(), gone: new Set(), missed: [] };
+  const params = { whose: wall.whose, cat: wall.cat ?? undefined, sub: wall.sub ?? undefined };
   for (let at = 0; at < ids.length; at += MARKS_MOST) {
     const batch = ids.slice(at, at + MARKS_MOST);
-    let marks: WallMarks;
+    let kept: KeptCards;
     try {
-      marks = await wallMarks(batch);
+      kept = await keptCards(params, identity, batch);
     } catch {
-      marks = { ok: false };
+      kept = { ok: false };
     }
-    if (!marks.ok) {
+    if (!kept.ok) {
       read.missed.push(...batch);
       continue;
     }
-    if (!marks.parts) read.missed.push(...batch);
-    for (const id of batch) read.asked.add(id);
-    for (const id of marks.saved) read.saved.add(id);
-    for (const id of marks.liked) read.liked.add(id);
-    for (const part of marks.parts ?? []) read.now.set(part.id, part);
+    if (kept.reset) return { ...read, reset: true };
+    for (const card of kept.cards) read.now.set(card.id, card);
+    for (const id of kept.gone) read.gone.add(id);
   }
   return read;
 }
@@ -680,6 +687,7 @@ function placeOf(wall: HTMLElement | null, kept: Pick<Kept, "anchor" | "scrollY"
  */
 export function WallParts({
   viewer,
+  identity,
   initialCards,
   initialCursor,
   initialIncomplete,
@@ -688,6 +696,9 @@ export function WallParts({
 }: {
   /** The signed-in member: the wall's memory is theirs alone. */
   viewer: string;
+  /** What the wall is (the server's `wallIdentity`): pages read on, and
+   *  cards kept for Back, are for this wall alone. */
+  identity: string;
   initialCards: ListingCardData[];
   initialCursor: string | null;
   initialIncomplete: boolean;
@@ -713,9 +724,12 @@ export function WallParts({
   // what is already shown (round 9, 12): parts listed since, and pages the
   // old wall had run out of, are still reached.
   const [start] = useState(() => {
-    const kept = recallWall(wallMemoryKey(viewer, wallHref(drawn)));
+    const kept = recallWall(wallMemoryKey(viewer, identity, wallHref(drawn)));
     if (!kept) return null;
     const fresh = new Set(initialCards.map((card) => card.id));
+    // What they said about fit is not shown: each says nothing about it until
+    // read again for this wall (night review, finding 7). Its line's room is
+    // kept, so Back never moves the wall below the first page (`holding`).
     const rest = kept.cards.filter((card) => !fresh.has(card.id));
     return {
       ...kept,
@@ -769,6 +783,12 @@ export function WallParts({
   // Kept parts whose Save, Like and state couldn't be read again: the wall
   // says so, with Try again, rather than showing them as if they were.
   const [unchecked, setUnchecked] = useState<string[]>([]);
+  // Kept parts whose line is being read again: nothing seen in it, its room
+  // kept. A part still unchecked holds its line too.
+  const [holding, setHolding] = useState<ReadonlySet<string>>(() => new Set(start?.stale ?? []));
+  // The wall is no longer the member's and is being drawn again: no card on
+  // it says anything about fit until it is.
+  const [redrawing, setRedrawing] = useState(false);
   // Each of them shows no price, Like, Save or cart until it is checked
   // (round 9, 13).
   const uncheckedIds = useMemo(() => new Set(unchecked), [unchecked]);
@@ -777,7 +797,7 @@ export function WallParts({
   // The key this wall is kept under, read once the page has drawn and the
   // history entry is this one; and, after a Back, the member's place.
   useLayoutEffect(() => {
-    memory.current = wallMemoryKey(viewer, wallHref(drawn), true);
+    memory.current = wallMemoryKey(viewer, identity, wallHref(drawn), true);
     // At once, not a glide: the page's `scroll-behavior: smooth` would
     // otherwise slide Home down from the top on every Back, and the slide
     // was cut short (left at 1630, landed at 1592). As in Messages.
@@ -833,24 +853,37 @@ export function WallParts({
   // a time. One sold, paused or taken down since says so on its card, in
   // place: a tile never goes from under the member's eyes. A read that
   // fails leaves its parts unchecked, and the wall says so.
-  const applyKept = useCallback((read: KeptRead) => {
-    setCards((current) =>
-      current.map((card) => {
-        if (!read.asked.has(card.id)) return card;
-        const part = read.now.get(card.id);
-        return {
-          ...card,
-          viewer_saved: read.saved.has(card.id),
-          viewer_liked: read.liked.has(card.id),
-          ...(part ? { status_flag: part.status_flag, price_cents: part.price_cents ?? card.price_cents } : {}),
-        };
-      }),
-    );
-    setUnchecked(read.missed);
-  }, []);
+  const applyKept = useCallback(
+    (read: KeptRead) => {
+      // A car removed or matched afresh since: this wall is not the member's
+      // now. It is drawn again, with nothing kept.
+      if (read.reset) {
+        forgetWall(memory.current);
+        setCursor(null);
+        setRedrawing(true);
+        router.refresh();
+        return;
+      }
+      setHolding((current) => new Set([...current].filter((id) => !read.now.has(id) && !read.gone.has(id))));
+      setCards((current) =>
+        current.map((card) => {
+          const now = read.now.get(card.id);
+          if (now) return now;
+          // No longer readable: unavailable, in place, saying nothing about fit.
+          if (read.gone.has(card.id)) return { ...withoutFit(card), status_flag: "unavailable" };
+          return card;
+        }),
+      );
+      setUnchecked(read.missed);
+    },
+    [router],
+  );
+  const check = useCallback((ids: string[]) => void readKept(drawn, identity, ids).then(applyKept), [drawn, identity, applyKept]);
   useEffect(() => {
-    if (start?.stale.length) void readKept(start.stale).then(applyKept);
-  }, [start, applyKept]);
+    if (start?.stale.length) check(start.stale);
+    // Once, for the parts kept when the wall was drawn.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [start]);
 
   // Write the place down where the wall is kept. Never while a choice is
   // out (the place it was made from is the one Back returns to), nor once
@@ -973,9 +1006,19 @@ export function WallParts({
               sub: drawn.sub ?? undefined,
             },
             from,
+            identity,
           );
           if (!page.ok) {
             setFailed(true);
+            return;
+          }
+          // A car removed or matched afresh since: nothing more is read on
+          // under this heading; the wall is drawn again (night review, 6).
+          if (page.reset) {
+            forgetWall(memory.current);
+            setCursor(null);
+            setRedrawing(true);
+            router.refresh();
             return;
           }
           const fresh = unseen(page.cards, shown.current);
@@ -994,7 +1037,7 @@ export function WallParts({
         inFlight.current = false;
       }
     });
-  }, [cursor, drawn, pending]);
+  }, [cursor, drawn, identity, pending, router]);
 
   const again = () => {
     retrying.current = true;
@@ -1067,6 +1110,7 @@ export function WallParts({
                 path="/home"
                 eager={index === 0}
                 unchecked={uncheckedIds.has(part.id)}
+                holdLine={redrawing || holding.has(part.id)}
                 carNamed={carNamed}
               />
             ),
@@ -1075,7 +1119,7 @@ export function WallParts({
       )}
       {unchecked.length > 0 && (
         <Alert role="alert" title="Parts from your last visit couldn't be checked, so some may have sold since.">
-          <Button variant="ghost" onClick={() => void readKept(unchecked).then(applyKept)}>
+          <Button variant="ghost" onClick={() => check(unchecked)}>
             Try again
           </Button>
         </Alert>

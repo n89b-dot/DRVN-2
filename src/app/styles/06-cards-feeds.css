@@ -1167,6 +1167,10 @@ a.cartbtn:hover {
     color: var(--ink);
     font-weight: 600;
   }
+  /* A line being read again: its room, nothing seen (FitLine `held`). */
+  .fitline.is-held {
+    visibility: hidden;
+  }
   /* A second fact after the fit, grey whatever the fit's tone. */
   .fitline__more {
     color: var(--ink-3);
