@@ -176,6 +176,18 @@ html[data-turning]::view-transition-new(turnline) {
 /* Choose: a chosen category's shape answers in its own way. The cross turns
    a quarter, the nut an eighth, the round flips, the bars press flat, the
    disc rolls in; the square springs. */
+/* Say: new words fade up from 8px below; the old fade out (Said). */
+@keyframes said-arrive {
+  from {
+    opacity: 0;
+    translate: 0 var(--rise-s);
+  }
+}
+@keyframes said-leave {
+  to {
+    opacity: 0;
+  }
+}
 /* Give: a mark turned on (Save, Like) springs in from 70%. */
 @keyframes mark-on {
   from {

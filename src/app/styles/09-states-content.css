@@ -2064,6 +2064,26 @@
 
   /* Statement: grey, with the words that carry it (<strong>) in black; with
      none picked out, all black. Phone sizes here, wide ones below. */
+  /* Say (DESIGN.md, Movement): words that change in place (Said). The new
+     words fade up from 8px below as the old fade out over them, sooner.
+     Both copies stand in one cell, so neither moves the words around them;
+     while both are there the box is the wider of the two. */
+  .said {
+    display: inline-grid;
+  }
+  .said--block {
+    display: grid;
+  }
+  .said > * {
+    grid-area: 1 / 1;
+  }
+  .said__now.is-arriving {
+    animation: said-arrive var(--t-say) var(--ease-settle) both;
+  }
+  .said__was {
+    pointer-events: none;
+    animation: said-leave var(--t-say-leave) var(--ease-fade) both;
+  }
   .statement {
     margin: 0;
     font-size: var(--text-statement-s);

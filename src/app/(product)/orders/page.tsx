@@ -17,12 +17,13 @@ import {
   PageFrame,
   PageHead,
   PageSub,
-  Statement,
   Pagination,
   RowList,
   RowMeta,
   RowTitle,
+  Said,
   SellingNav,
+  Statement,
   TextLink,
   TileHead,
 } from "@/components/ui";
@@ -364,7 +365,9 @@ export default async function OrdersPage({
                   tone="inline"
                   className="decoration-dotted underline-offset-4"
                 >
-                  <AttentionText>{needsDispatchCount} to dispatch</AttentionText>
+                  <AttentionText>
+                    <Said words={`${needsDispatchCount}`}>{needsDispatchCount} to dispatch</Said>
+                  </AttentionText>
                 </TextLink>
               </>
             )}

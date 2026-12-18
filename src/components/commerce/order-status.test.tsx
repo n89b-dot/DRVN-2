@@ -58,14 +58,14 @@ describe("StatusChip: the colour on the dot, the word in ink (7.1a)", () => {
 
   it("says the state in sentence case, and Late in amber", () => {
     expect(renderToStaticMarkup(<StatusChip status="requires_action" />)).toBe(
-      '<span class="statusword statusword--warn">Requires action</span>',
+      '<span class="statusword statusword--warn"><span class="said"><span class="said__now">Requires action</span></span></span>',
     );
-    expect(renderToStaticMarkup(<StatusChip status="shipped" late />)).toBe('<span class="statusword statusword--warn">Late</span>');
+    expect(renderToStaticMarkup(<StatusChip status="shipped" late />)).toBe('<span class="statusword statusword--warn"><span class="said"><span class="said__now">Late</span></span></span>');
   });
 
   it("says another thing's state in its own words and colour (7.2b)", () => {
     const html = renderToStaticMarkup(<StatusChip tone="info">Clearing</StatusChip>);
-    expect(html).toBe('<span class="statusword statusword--info">Clearing</span>');
+    expect(html).toBe('<span class="statusword statusword--info"><span class="said"><span class="said__now">Clearing</span></span></span>');
   });
 });
 

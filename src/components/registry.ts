@@ -312,6 +312,19 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     responsive: "One size up from 768px wide, except `s` and `lead` (one step, at 1200px). Long words break rather than widen the page.",
   },
   {
+    name: "Said",
+    importPath: UI,
+    file: "src/components/ui/said.tsx",
+    layer: "primitive",
+    category: "motion",
+    status: "active",
+    description:
+      "Say (DESIGN.md, Movement): words that change in place, once, when the answer is in. The new words fade up from 8px below as the old fade out over them, sooner; both stand in one place, so nothing around them moves. The first draw is still.",
+    use: "Words a page changes in front of the person: a status word (StatusChip and DealChip use it), a count that changes after an action (\"2 waiting on you\"), a list's line after a filter (Marketplace's results). Pass the text as `words`; `block` for a line of its own.",
+    avoid: "Words that only differ because a new page opened (they are drawn still anyway), a figure of money or time (Readout rolls those), or a whole paragraph.",
+    a11y: "The old copy is hidden from screen readers, so the new words are heard once; inside a live region they are announced as they arrive.",
+  },
+  {
     name: "StatementBlock",
     importPath: UI,
     file: "src/components/ui/statement-block.tsx",

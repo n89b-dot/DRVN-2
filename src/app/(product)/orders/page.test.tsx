@@ -149,7 +149,7 @@ describe("Your orders (7.1b)", () => {
     const html = await render({ view: "sales" });
     expect(html).not.toContain("tile--deep");
     expect(html).not.toContain('class="pipe');
-    expect(html).toContain('<span class="statusword statusword--ok">Paid</span>');
+    expect(html).toContain('<span class="statusword statusword--ok"><span class="said"><span class="said__now">Paid</span></span></span>');
     // Your move: in ink with a solid dot.
     expect(html).toMatch(/<span class="ordernext !mt-0" data-testid="order-next-action">.*Dispatch required<\/span>/);
   });
@@ -162,7 +162,7 @@ describe("Your orders (7.1b)", () => {
     };
     state.counts = { count: 1 };
     const html = await render({ view: "purchases" });
-    expect(html).toContain('<span class="statusword statusword--warn">Late</span>');
+    expect(html).toContain('<span class="statusword statusword--warn"><span class="said"><span class="said__now">Late</span></span></span>');
     // Confirming it arrived is the buyer's move, so the line is in ink; the button in the list is grey.
     expect(html).toMatch(/<span class="ordernext !mt-0" data-testid="order-next-action">/);
     expect(html).toContain('data-quiet="true"');
@@ -173,6 +173,6 @@ describe("Your orders (7.1b)", () => {
     state.counts = { count: 1 };
     const html = await render({ view: "sales" });
     expect(html).toContain('class="ordernext !mt-0 ordernext--wait"');
-    expect(html).toContain('<span class="statusword statusword--info">Shipped</span>');
+    expect(html).toContain('<span class="statusword statusword--info"><span class="said"><span class="said__now">Shipped</span></span></span>');
   });
 });

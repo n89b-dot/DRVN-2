@@ -1,6 +1,6 @@
 import { OfferList, OfferRow, StatusChip } from "@/components/commerce";
 import { AskAgentButton } from "@/features/agent/ask-agent-button";
-import { Alert, ButtonLink, EmptyState, FilterGroup, FilterLink, Note, Pagination, RowMeta, TextLink } from "@/components/ui";
+import { Alert, ButtonLink, EmptyState, FilterGroup, FilterLink, Note, Pagination, RowMeta, Said, TextLink } from "@/components/ui";
 import { dayIn, timeLeftSaid } from "@/lib/format";
 import { reportError } from "@/lib/monitoring";
 import { liveAmountCents } from "@/lib/offer-amount";
@@ -400,7 +400,9 @@ export function OffersAttention({ waiting }: { waiting: number | null }) {
   return (
     <>
       {" · "}
-      <strong className="font-semibold text-ink">{waiting} waiting on you</strong>
+      <strong className="font-semibold text-ink">
+        <Said words={`${waiting}`}>{waiting} waiting on you</Said>
+      </strong>
     </>
   );
 }
