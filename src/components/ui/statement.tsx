@@ -11,13 +11,14 @@ import { cx } from "@/lib/format";
  *
  * A car's name is ordinary text in it and wraps. Sizes, phone first then
  * from 768px wide: `s` 32 · `m` 32 then 40 (the default) · `l` 40 then 48 ·
- * `xl` 48 then 64. `lead` is for a page that is its sentence (Home): 32 on
+ * `xl` 48 then 64. `page` is a page's own name in a large head
+ * (Marketplace): 40 on a phone, growing with the window to 64. `lead` is for a page that is its sentence (Home): 32 on
  * a phone and up to 1200px, then 64. `xs` is the small statement inside a
  * block (StatementBlock): 24, then 32 from 1181px. Inside a `Panel` it takes the panel's
  * two tones.
  * With nothing to say it draws nothing.
  */
-export type StatementSize = "xs" | "s" | "m" | "l" | "xl" | "lead";
+export type StatementSize = "xs" | "s" | "m" | "l" | "xl" | "page" | "lead";
 type StatementElement = "h1" | "h2" | "h3" | "p" | "div";
 
 export function Statement({

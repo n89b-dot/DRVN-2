@@ -1,4 +1,4 @@
-import { SectionLabel, Statement } from "@/components/ui";
+import { PageSub, SectionLabel, Statement } from "@/components/ui";
 
 import { OffersAttention } from "./offers-list";
 
@@ -15,11 +15,11 @@ export function OffersHead({ waiting, as }: { waiting: number | null; as: "h1" |
         Negotiations
         <OffersAttention waiting={waiting} />
       </SectionLabel>
-      <Statement as={as} size="s">
+      <Statement as={as} size="m">
         Offers
       </Statement>
       {/* On a phone the line goes, so the first offer lands high. */}
-      <p className="hidden text-body text-ink-3 sm:block">Answer what&apos;s come in, track what you&apos;ve sent, open any thread.</p>
+      <PageSub className="hidden sm:block">Answer what&apos;s come in, track what you&apos;ve sent, open any thread.</PageSub>
     </header>
   );
 }
