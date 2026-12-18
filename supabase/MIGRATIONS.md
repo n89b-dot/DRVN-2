@@ -49,6 +49,16 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 23 — The garage catalogue gains the Hyundai Genesis Coupe
+
+`20261223140000_catalog_genesis_coupe.sql`. Adds one row, changes none. The catalogue a car is chosen from was filled from VehiclesDB, which has the Genesis saloon but no Genesis Coupe, so a member could add one only as the saloon (and its parts were read as the saloon's) or by typing it (a car with a make and no model, for which Home shows nothing). `catalog_models` gains "Genesis Coupe" under Hyundai, source `drvn_curated`, by name and only if missing; on a new database, where the catalogue is empty until `scripts/import-vehiclesdb.mjs` runs, the Hyundai make is made too, and the import takes both rows over by name. No generation: Hyundai has none in the catalogue and nothing that matches a car needs one. A car already saved as the saloon keeps its ids until its owner moves it. `supabase/tests/catalog_genesis_coupe_guard.sql` checks it.
+
+**Order with the app:** either order. No code reads the new row by name; the add-car form and Home's read only see one more model.
+
+| File | Applied to |
+| --- | --- |
+| `20261223140000_catalog_genesis_coupe.sql` | not applied |
+
 ## December 23 — My listings reads each listing's version with what it shows, and leaves out offers past their end
 
 `20261223100000_seller_listing_stats_version.sql`. Re-creates one function. Changes no row. `public.seller_listing_stats()` now also returns each listing's `updated_at`, from the same read as the title, price and status the row shows, so Publish and Relist in My listings make live the version the seller saw or nothing. An offer whose end has passed, though the sweep hasn't closed it yet, no longer heads a row, puts it under offer or sets its countdown. A new result column needs the function dropped first; it is created again as it was otherwise, with the same grants. `supabase/tests/seller_listing_stats_version_guard.sql` checks it.
