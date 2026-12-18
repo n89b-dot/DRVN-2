@@ -185,8 +185,9 @@ export function WallSentence({ said }: { said: SaidPiece[] }) {
   const ref = useRef<HTMLHeadingElement>(null);
   useSlideBelow(ref);
   // Clear beside the heading, not in it, so the page's title is only its
-  // words. It always keeps its room, shown or not, so it never changes the
-  // sentence's height. On a phone it stands in the bar instead (WallBar).
+  // words: at the right of the first line at every width, small, where it
+  // is seen apart from the filters. It always keeps its room, shown or not,
+  // so it never moves the sentence.
   const narrowed = wallHref(state) !== wallHref(ALL_PARTS);
   return (
     <Statement as="div" size="lead" className="wallhead__said">
@@ -215,8 +216,10 @@ export function WallSentence({ said }: { said: SaidPiece[] }) {
         >
           <SentenceLines said={leaving.said} />
         </div>
-      )}{" "}
-      <ClearButton narrowed={narrowed} onClear={() => go(ALL_PARTS)} className="wallhead__clear" />
+      )}
+      <span className="wallhead__clearat">
+        <ClearButton narrowed={narrowed} onClear={() => go(ALL_PARTS)} />
+      </span>
     </Statement>
   );
 }
@@ -242,11 +245,11 @@ function SentenceLines({ said }: { said: SaidPiece[] }) {
 
 /** Clear: back to all parts. It keeps its room with nothing chosen: there,
  *  hidden, out of the tab order and inert. */
-function ClearButton({ narrowed, onClear, className }: { narrowed: boolean; onClear: () => void; className: string }) {
+function ClearButton({ narrowed, onClear }: { narrowed: boolean; onClear: () => void }) {
   return (
     <Button
       size="s"
-      className={cx(className, !narrowed && "is-off")}
+      className={cx("wallhead__clear", !narrowed && "is-off")}
       onClick={onClear}
       aria-hidden={narrowed ? undefined : true}
       tabIndex={narrowed ? undefined : -1}
@@ -376,7 +379,6 @@ function WhoseButton({ cars }: { cars: VehicleSummary[] }) {
 export function WallBar({ cars }: { cars: VehicleSummary[] }) {
   const { state, go, wallTop } = useWall();
   const category = state.cat ? getCategory(state.cat) : null;
-  const narrowed = wallHref(state) !== wallHref(ALL_PARTS);
   // The kind that opened the row below, for its pills to be dealt from.
   const rows = useRef<HTMLDivElement>(null);
   const dealFrom = () => {
@@ -431,11 +433,6 @@ export function WallBar({ cars }: { cars: VehicleSummary[] }) {
               </div>
             </div>
           )}
-        </div>
-        {/* On a phone Clear stands here, at the end of the kinds it clears,
-            so the sentence's first line has the page's whole width. */}
-        <div className="wallbar__end">
-          <ClearButton narrowed={narrowed} onClear={() => go(ALL_PARTS)} className="wallbar__clear" />
         </div>
       </div>
     </>
