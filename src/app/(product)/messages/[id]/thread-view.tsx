@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import {
+  Alert,
   Button,
   FieldHint,
   MessageBubble,
@@ -112,14 +113,15 @@ export function ThreadView({
   me,
   otherId,
   otherName,
-  messages,
-  events,
+  messages: loadedMessages,
+  events: loadedEvents,
+  loadFailed = false,
   aboutLabels,
   liveOffers,
   composerDeals,
   composerDefault,
-  hasEarlier,
-  earliest,
+  hasEarlier: loadedHasEarlier,
+  earliest: loadedEarliest,
   viewingHistory,
   basePath,
   initialTimeZone,
@@ -130,6 +132,10 @@ export function ThreadView({
   otherName: string;
   messages: TimelineMessage[];
   events: DealEvent[];
+  /** Review finding 17: this render's read of the messages failed. The
+   *  thread last shown stays on screen (and the reply being written with
+   *  it), and the failure is said. */
+  loadFailed?: boolean;
   /** deal key → short part name, for the run's "about" tag. */
   aboutLabels: Record<string, string>;
   liveOffers: LiveOffer[];
@@ -145,6 +151,31 @@ export function ThreadView({
 }) {
   const endRef = useRef<HTMLDivElement>(null);
   const threadRef = useRef<HTMLDivElement>(null);
+  // Review finding 17: what is drawn is the last thread read successfully.
+  const [shown, setShown] = useState(() => ({
+    loaded: !loadFailed,
+    messages: loadedMessages,
+    events: loadedEvents,
+    hasEarlier: loadedHasEarlier,
+    earliest: loadedEarliest,
+  }));
+  if (
+    !loadFailed &&
+    (shown.messages !== loadedMessages ||
+      shown.events !== loadedEvents ||
+      shown.hasEarlier !== loadedHasEarlier ||
+      shown.earliest !== loadedEarliest ||
+      !shown.loaded)
+  ) {
+    setShown({
+      loaded: true,
+      messages: loadedMessages,
+      events: loadedEvents,
+      hasEarlier: loadedHasEarlier,
+      earliest: loadedEarliest,
+    });
+  }
+  const { messages, events, hasEarlier, earliest } = shown;
   // An offer waiting on this member's decision is the view's black button.
   const decisionWaiting = liveOffers.some(offerWaitsOnReader);
   // RR-13: hydrate in the zone the server rendered in, then switch to the
@@ -168,17 +199,22 @@ export function ThreadView({
   const latest = messages.at(-1);
   const latestId = latest?.id ?? null;
   const latestMine = latest?.sender_id === me;
-  const messageCount = messages.length;
   const pinned = useRef(true);
   const landed = useRef(false);
-  // How many messages the reader had at the latest; a refresh can bring
-  // several at once, and the button counts all of them.
-  const seenCount = useRef(0);
-  const countRef = useRef(messageCount);
-  useEffect(() => {
-    countRef.current = messageCount;
-  });
-  const [unseen, setUnseen] = useState(0);
+  // Review finding 18: new messages are counted by which ones arrived, not
+  // by how long the window is (the window stops growing at its limit). The
+  // ids of the window last processed, and the incoming messages that came
+  // in below the reader since they were last at the latest.
+  const previousIds = useRef(new Set(messages.map((m) => m.id)));
+  const unseenIds = useRef(new Set<string>());
+  // More arrived in one refresh than the window holds: no exact count.
+  const unseenUncounted = useRef(false);
+  const [unseen, setUnseen] = useState<number | "many">(0);
+  const clearUnseen = () => {
+    unseenIds.current.clear();
+    unseenUncounted.current = false;
+    setUnseen(0);
+  };
   // Send: a message of the member's own lifts once, when it comes in as the
   // newest while they were already at the latest. Coming back to the latest
   // from earlier messages, or opening the thread, lifts nothing.
@@ -220,7 +256,8 @@ export function ThreadView({
     const onScroll = () => {
       pinned.current = nearLatest(thread);
       if (pinned.current) {
-        seenCount.current = countRef.current;
+        unseenIds.current.clear();
+        unseenUncounted.current = false;
         setUnseen(0);
       }
     };
@@ -232,17 +269,34 @@ export function ThreadView({
     };
   }, []);
   useEffect(() => {
-    if (viewingHistory || !latestId) return;
-    if (!landed.current || pinned.current || latestMine) {
+    const previous = previousIds.current;
+    const current = new Set(messages.map((m) => m.id));
+    previousIds.current = current;
+    // History is not the live window: coming back from it counts nothing.
+    const counting = !viewingHistory && Boolean(latestId);
+    const landing = counting && (!landed.current || pinned.current || latestMine);
+    if (!counting || landing) {
+      unseenIds.current.clear();
+      unseenUncounted.current = false;
+    }
+    if (landing) {
       landed.current = true;
       scrollToLatest(threadRef.current, endRef.current);
       pinned.current = true;
-      seenCount.current = messageCount;
-      setUnseen(0);
-    } else {
-      setUnseen(Math.max(1, messageCount - seenCount.current));
     }
-  }, [viewingHistory, latestId, latestMine, messageCount]);
+    if (counting && !landing) {
+      // Two windows that share nothing: more came than the window holds.
+      if (previous.size && ![...current].some((id) => previous.has(id))) unseenUncounted.current = true;
+      for (const message of messages) {
+        if (!previous.has(message.id) && message.sender_id !== me && message.kind === "message") {
+          unseenIds.current.add(message.id);
+        }
+      }
+      setUnseen(unseenUncounted.current ? "many" : unseenIds.current.size);
+    } else {
+      setUnseen(0);
+    }
+  }, [messages, viewingHistory, latestId, latestMine, me]);
 
   return (
     <>
@@ -255,6 +309,23 @@ export function ThreadView({
         </FieldHint>
       )}
 
+      {loadFailed && (
+        <Alert
+          ico="!"
+          role="alert"
+          title={shown.loaded ? "We couldn't refresh this conversation" : "We couldn't load these messages"}
+          after={
+            <div className="mt-2">
+              <TextLink href={basePath}>{viewingHistory ? "Back to the latest" : "Try again"}</TextLink>
+            </div>
+          }
+        >
+          {shown.loaded
+            ? "What was here is still shown, and your reply is kept. Nothing new was marked as read."
+            : "Nothing was marked as read."}
+        </Alert>
+      )}
+
       <div ref={threadRef} className="convthread" aria-live="polite" data-testid="conversation">
         {hasEarlier && earliest && (
           <div className="flex justify-center pb-2">
@@ -264,7 +335,7 @@ export function ThreadView({
           </div>
         )}
 
-        {timeline.length === 0 && (
+        {timeline.length === 0 && shown.loaded && (
           <FieldHint className="text-center">
             Nothing said yet. Questions about fitment, condition or delivery go here — {otherName} sees them straight away.
           </FieldHint>
@@ -353,17 +424,16 @@ export function ThreadView({
           defaultDealKey={composerDefault}
           quiet={decisionWaiting}
           floating={
-            unseen > 0 ? (
+            unseen === "many" || unseen > 0 ? (
               <Button
                 variant="live"
                 onClick={() => {
                   scrollToLatest(threadRef.current, endRef.current);
                   pinned.current = true;
-                  seenCount.current = messageCount;
-                  setUnseen(0);
+                  clearUnseen();
                 }}
               >
-                {unseen === 1 ? "1 new message" : `${unseen} new messages`} ↓
+                {unseen === "many" ? "New messages" : unseen === 1 ? "1 new message" : `${unseen} new messages`} ↓
               </Button>
             ) : undefined
           }
