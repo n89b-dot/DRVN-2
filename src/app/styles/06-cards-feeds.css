@@ -1325,11 +1325,14 @@ a.cartbtn:hover {
   }
   /* Clear follows the last word of the sentence it clears, wrapping with
      the words, so it has room however long the car's name is: the small
-     pill (32, with its 40 reach), centred on the line it ends. Appear
-     beside (DESIGN.md): it springs in from 70% after what it clears has
-     answered; it goes at once. */
+     pill (32, with its 40 reach), centred on the line it ends. Its margins
+     take back 8px above and below, so it never makes its line taller than
+     the words' (the head's height stays three lines); its reach is its own
+     edge, not its margin. Appear beside (DESIGN.md): it springs in from 70%
+     after what it clears has answered; it goes at once. */
   .wallhead__clear {
     vertical-align: middle;
+    margin-block: calc(-1 * var(--space-2));
     transition:
       scale var(--t-appear) var(--ease-spring) var(--t-fade-out),
       opacity var(--t-fade) var(--ease-fade) var(--t-fade-out),
