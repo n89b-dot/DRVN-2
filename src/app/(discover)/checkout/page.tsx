@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import {
   Alert,
   Block,
+  ButtonLink,
   FieldHint,
   Foot,
   Note,
@@ -22,12 +23,17 @@ import {
   TextLink,
 } from "@/components/ui";
 import {
+  isOrderId,
   loadCartSummary,
   loadCheckoutResume,
   loadCheckoutResumeForOrder,
   loadInFlightCheckout,
   loadOwnCheckoutHolds,
+  type CartSummary,
+  type CheckoutResume,
 } from "@/lib/checkout-data";
+import { readGuestOrders } from "@/lib/guest-checkout";
+import { reportError } from "@/lib/monitoring";
 import { readCheckoutKey } from "@/lib/checkout-key";
 import { listSavedCards } from "@/lib/payments/customers";
 import { formatPrice } from "@/lib/payments/fee";
@@ -61,49 +67,19 @@ export default async function CheckoutPage({
     data: { user },
   } = await supabase.auth.getUser();
 
-  // OS-W17: "Finish checkout" on an order carries the order, so a signed-in
-  // buyer can finish on a device that has neither this checkout's key nor
-  // its cart. The order must be theirs and its cart checkout still live;
-  // anything else falls back to this device's own checkout.
-  const byOrder = await loadCheckoutResumeForOrder(user?.id ?? null, typeof order === "string" ? order : null);
-
-  // Submitting the shipping step reserves every listing in the basket, and a
-  // server action re-renders the route it ran on — so by the time this runs
-  // again mid-payment the cart legitimately holds nothing `active`. Falling
-  // back to the in-flight orders keeps the buyer on the Payment Element
-  // instead of bouncing them to /cart with the charge already started.
-  const cartSummary = byOrder
-    ? null
-    : await loadCartSummary().then((summary) => (summary.lines.length ? summary : null));
-
-  // OS-W17 (N85): one key per checkout, not per render. A checkout that has
-  // reserved the basket left its key in a cookie; rendering it back means a
-  // reload resumes that attempt (and its payment) instead of starting a
-  // second one that finds the buyer's own parts reserved. A member also gets
-  // the details it was started with, so resuming is one press.
-  const rememberedKey = await readCheckoutKey();
-  const keyedResume = byOrder ? null : await loadCheckoutResume(user?.id ?? null, rememberedKey);
-
-  // Walk-through issue 2: a member who went back from the payment step has
-  // nothing new to buy, and their own checkout holds the parts. Unless this
-  // browser can resume it by its key, it is opened by its order, so
-  // Continue carries on with that checkout (and its payment) instead of a
-  // fresh one their own hold refuses.
-  if (user && !byOrder && !cartSummary && !keyedResume) {
-    const held = [...(await loadOwnCheckoutHolds(user.id)).values()].find((href) => href.startsWith("/checkout?order="));
-    if (held) redirect(held);
+  // Review findings 10 and 11: one checkout is chosen, and everything on the
+  // page — its parts, totals, delivery details and key — is that checkout's.
+  const selection = await selectCheckout(user?.id ?? null, order);
+  if (selection.kind === "empty") redirect("/cart");
+  if (selection.kind === "recovery-error") {
+    return <RecoveryError retryHref={selection.retry ? checkoutHref(order) : null} />;
   }
-
-  const cart = byOrder
-    ? await loadInFlightCheckout(user?.id ?? null, byOrder.orderIds)
-    : (cartSummary ?? (await loadInFlightCheckout(user?.id ?? null)));
-  if (!cart?.lines.length) redirect("/cart");
+  const { cart, key: idempotencyKey } = selection;
+  const resume = selection.kind === "resume" ? selection.resume : null;
+  const byOrderId = selection.kind === "resume" ? selection.orderId : undefined;
 
   // Guest checkout remains available outside the controlled-beta rollout.
   const savedCards = user ? await listSavedCards(user.id).catch(() => []) : [];
-
-  const idempotencyKey = rememberedKey ?? randomUUID();
-  const resume = byOrder?.resume ?? keyedResume;
 
   return (
     <PageFrame width="wide" className="pb-10">
@@ -117,7 +93,7 @@ export default async function CheckoutPage({
       {/* A restarted checkout reserved its parts but stopped before payment
           (e.g. its delivery plan couldn't be finished): this is that
           checkout, and continuing retries it. A fixed code, never query text. */}
-      {byOrder && resumeNote === "incomplete" && (
+      {byOrderId && resumeNote === "incomplete" && (
         <div className="mb-4">
           <Alert ico="!" role="alert" title="Your checkout restarted, but didn't reach payment">
             Its parts are held for you. Continue with these details to try again. Nothing was charged.
@@ -226,15 +202,19 @@ export default async function CheckoutPage({
           <CheckoutSteps
             idempotencyKey={idempotencyKey}
             resume={resume}
-            orderId={byOrder && typeof order === "string" ? order : undefined}
+            orderId={byOrderId}
             needsEmail={!user}
-            allowsCollection={cart.allowsCollection || Boolean(resume?.shipping.isCollection)}
+            // A resumed checkout keeps the delivery it was started with; a
+            // fresh one offers what its own parts allow (finding 10).
+            allowsCollection={resume ? resume.shipping.isCollection : cart.allowsCollection}
             mixedFulfilment={cart.mixedFulfilment}
             items={cart.lines.map((line) => ({
               id: line.id,
               title: line.title,
               priceLabel: formatPrice(line.priceCents),
             }))}
+            // The parts shown are the parts bought (finding 10).
+            bindBasket
             subtotalLabel={formatPrice(cart.goodsCents)}
             total={formatPrice(cart.totalCents)}
             savedCards={savedCards}
@@ -266,6 +246,122 @@ export default async function CheckoutPage({
       </CheckoutTotalsProvider>
 
       <Foot left="DRVN — nothing is charged until you confirm" right={<Link href="/cart">← Back to cart</Link>} />
+    </PageFrame>
+  );
+}
+
+type CheckoutSelection =
+  /** The cart's own eligible parts, as a new checkout with a new key. */
+  | { kind: "fresh"; cart: CartSummary; key: string }
+  /** A member's live checkout: its own orders and its own details. */
+  | { kind: "resume"; cart: CartSummary; key: string; resume: CheckoutResume; orderId?: string }
+  /** A guest's live checkout, from this browser's signed receipt. */
+  | { kind: "guest-resume"; cart: CartSummary; key: string }
+  | { kind: "recovery-error"; retry: boolean }
+  | { kind: "empty" };
+
+/**
+ * Which checkout this page is (review findings 10 and 11), in this order:
+ *  1. `?order=` opens that checkout, verified as the member's and still
+ *     live, or says it can't be reopened; signed out, it asks to sign in
+ *     and comes back here. It never redirects anywhere else.
+ *  2. Parts in the cart that can be bought now: a new checkout of exactly
+ *     those, with a new key and none of an earlier checkout's details.
+ *  3. The member's checkout this browser started (its remembered key).
+ *  4. The member's newest held cart checkout, verified before redirecting
+ *     to it, so the redirect can't come back here.
+ *  5. A guest's checkout named by this browser's signed receipt.
+ */
+async function selectCheckout(userId: string | null, order: string | string[] | undefined): Promise<CheckoutSelection> {
+  const rememberedKey = await readCheckoutKey();
+
+  if (order !== undefined) {
+    if (!isOrderId(order)) return { kind: "recovery-error", retry: false };
+    // A Finish checkout link from Orders, opened once the session ended:
+    // sign in, then come back to this same checkout.
+    if (!userId) redirect(`/login?next=${encodeURIComponent(`/checkout?order=${order}`)}`);
+    const lookup = await loadCheckoutResumeForOrder(userId, order);
+    if (lookup.state !== "live") return { kind: "recovery-error", retry: lookup.state === "error" };
+    const cart = await loadInFlightCheckout(userId, lookup.attempt.orderIds);
+    if (!cart?.lines.length) return { kind: "recovery-error", retry: true };
+    return { kind: "resume", cart, key: rememberedKey ?? randomUUID(), resume: lookup.attempt.resume, orderId: order };
+  }
+
+  let fresh: CartSummary;
+  try {
+    fresh = await loadCartSummary(userId);
+  } catch (error) {
+    reportError("[checkout] basket unreadable", { error });
+    return { kind: "recovery-error", retry: true };
+  }
+  if (fresh.lines.length) return { kind: "fresh", cart: fresh, key: randomUUID() };
+
+  if (userId) {
+    // Submitting the shipping step reserves the basket, and a server action
+    // re-renders the route it ran on: with nothing left to buy afresh, the
+    // checkout being paid is drawn back from its own orders, so the buyer
+    // stays on the Payment Element.
+    const remembered = await loadCheckoutResume(userId, rememberedKey);
+    if (remembered.state === "error") return { kind: "recovery-error", retry: true };
+    if (remembered.state === "live" && rememberedKey) {
+      const cart = await loadInFlightCheckout(userId, remembered.attempt.orderIds);
+      if (!cart?.lines.length) return { kind: "recovery-error", retry: true };
+      return { kind: "resume", cart, key: rememberedKey, resume: remembered.attempt.resume };
+    }
+    // Walk-through issue 2: back from the payment step, or on another
+    // device: carry on with the member's own held cart checkout, by its
+    // order. Only one verified as live is redirected to.
+    const holds = [...(await loadOwnCheckoutHolds(userId)).values()].filter((hold) => hold.kind === "cart");
+    const tried = new Set<string>();
+    for (const hold of holds) {
+      if (tried.has(hold.orderId)) continue;
+      tried.add(hold.orderId);
+      const lookup = await loadCheckoutResumeForOrder(userId, hold.orderId);
+      if (lookup.state === "live") redirect(hold.href);
+      if (lookup.state === "error") return { kind: "recovery-error", retry: true };
+    }
+    return holds.length ? { kind: "recovery-error", retry: false } : { kind: "empty" };
+  }
+
+  const receipt = await readGuestOrders();
+  const cart = receipt.length ? await loadInFlightCheckout(null, receipt) : null;
+  return cart?.lines.length ? { kind: "guest-resume", cart, key: rememberedKey ?? randomUUID() } : { kind: "empty" };
+}
+
+function checkoutHref(order: string | string[] | undefined): string {
+  return typeof order === "string" && isOrderId(order) ? `/checkout?order=${order}` : "/checkout";
+}
+
+/** Review finding 11: said once, never a redirect back to itself. */
+function RecoveryError({ retryHref }: { retryHref: string | null }) {
+  return (
+    <PageFrame className="pb-10">
+      <PageHead task>
+        <SectionLabel>Secure checkout</SectionLabel>
+        <Statement>We couldn&apos;t reopen this checkout.</Statement>
+      </PageHead>
+      <Alert
+        ico="!"
+        role="alert"
+        title="Nothing new was charged"
+        after={
+          <div className="mt-3 flex flex-wrap gap-3">
+            <ButtonLink href="/orders?view=purchases" variant="live">
+              Your orders
+            </ButtonLink>
+            {retryHref && (
+              <ButtonLink href={retryHref} variant="ghost">
+                Try again
+              </ButtonLink>
+            )}
+            <ButtonLink href="/cart" variant="ghost">
+              Back to cart
+            </ButtonLink>
+          </div>
+        }
+      >
+        Check your orders before trying to pay again.
+      </Alert>
     </PageFrame>
   );
 }

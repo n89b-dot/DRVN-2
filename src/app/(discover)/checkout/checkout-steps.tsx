@@ -102,6 +102,7 @@ export function CheckoutSteps({
   priceNote,
   fromCart = true,
   resume = null,
+  bindBasket = false,
 }: {
   idempotencyKey: string;
   /** OS-W17 (N85): the details an in-flight checkout was started with, so a
@@ -117,6 +118,9 @@ export function CheckoutSteps({
   /** Line items for the pre-payment review — optional so callers that don't
    *  have a full cart breakdown (e.g. a single reserved order) still work. */
   items?: ReviewItem[];
+  /** Cart checkout (review finding 10): the form carries the parts shown,
+   *  and the checkout buys those only — never a part added since. */
+  bindBasket?: boolean;
   subtotalLabel?: string;
   shippingLabel?: string;
   total: string;
@@ -435,6 +439,7 @@ export function CheckoutSteps({
           <fieldset disabled={!ready} className="contents">
           <HiddenField name="idempotency_key" value={idempotencyKey} />
           {orderId && <HiddenField name="order_id" value={orderId} />}
+          {bindBasket && items?.map((item) => <HiddenField key={item.id} name="basket_id" value={item.id} />)}
           {resumedQuotes.map(([listingId, quoteId]) => (
             <HiddenField key={listingId} name={`quote_${listingId}`} value={quoteId} />
           ))}

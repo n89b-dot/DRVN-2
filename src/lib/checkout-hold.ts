@@ -1,8 +1,9 @@
 /**
- * When an accepted offer's hold on the part ends (N97).
+ * When a hold on a part ends (N97): an accepted offer's, or a cart
+ * checkout's (review finding 13: the cart shows each hold's own end).
  *
  * The hold is persisted on the reserved listing (`listings.reserved_until`,
- * set by offer_accept_begin); the reservation expiry worker releases the
+ * set by offer_accept_begin and purchase_begin); the expiry worker releases the
  * order once any of its parts' reservations lapse, so the earliest one is
  * the order's deadline. No readable value means no promise on the page —
  * never a date derived from when the order was created.

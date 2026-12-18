@@ -33,7 +33,7 @@ import { createClient } from "@/lib/supabase/server";
 import { reportError } from "@/lib/monitoring";
 
 import { readerTimeZone } from "@/lib/viewer-timezone-server";
-import { holdLeft, reservationHoldEndsAt } from "./hold";
+import { holdLeft, reservationHoldEndsAt } from "@/lib/checkout-hold";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
