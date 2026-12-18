@@ -71,3 +71,22 @@ it("draws a rail and a bottom bar with no Explore and no Agent", () => {
   // N-4: the unread count the shell was handed reaches the bar's Messages dot.
   expect(host.querySelector('.bnav a[href="/messages"] .railrow__dot')).not.toBeNull();
 });
+
+/** Walk-through 12: on a computer Sign out was only on the Settings page. */
+it("the menu's foot signs out on a computer, under who is signed in", () => {
+  const host = new JSDOM(
+    renderToStaticMarkup(
+      <AppShell signedIn initialNight={false} initialRailOpen me={{ name: "Kaito", avatarUrl: null }}>
+        <h1>Page</h1>
+      </AppShell>,
+    ),
+  ).window.document;
+  const foot = host.querySelector(".rail__foot")!;
+  const form = foot.querySelector("form")!;
+  expect(form.getAttribute("action")).toBe("/logout");
+  expect(form.getAttribute("method")).toBe("post");
+  expect(form.querySelector('button[type="submit"]')?.textContent).toBe("Sign out");
+  // After the member's name, before List a part.
+  const order = [...foot.children].map((el) => el.className || el.tagName.toLowerCase());
+  expect(order).toEqual(["rail__me", "form", expect.stringContaining("rail__cta")]);
+});
