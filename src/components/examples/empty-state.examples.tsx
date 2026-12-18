@@ -27,6 +27,15 @@ export const WithAction: Example = {
   ),
 };
 
+export const Plain: Example = {
+  name: "Plain: a white block that leads with its words (the empty cart)",
+  render: () => (
+    <EmptyState plain action={<ButtonLink href="/marketplace" variant="live">Browse the marketplace</ButtonLink>}>
+      Parts you add from the marketplace collect here until you check out.
+    </EmptyState>
+  ),
+};
+
 export const LongName: Example = {
   name: "A long car name",
   render: () => (

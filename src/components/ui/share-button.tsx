@@ -23,8 +23,9 @@ export function ShareButton({
   title?: string;
   variant?: ButtonVariant;
   label?: string;
-  /** `s`, the small pill, where it sits in a row of small ones (your own
-   *  profile's head). A quiet variant has no small size. */
+  /** The pill's size, passed to Button: `s` where it sits in a row of
+   *  small ones (your own profile's head), `l` beside large ones. A quiet
+   *  variant has neither. */
   size?: ButtonSize;
   className?: string;
 }) {
@@ -47,7 +48,7 @@ export function ShareButton({
   }
 
   return (
-    <Button {...(size === "s" && variant !== "quiet" && variant !== "quiet-destructive" ? { variant, size } : { variant })} onClick={share} className={className}>
+    <Button {...(variant !== "quiet" && variant !== "quiet-destructive" ? { variant, size } : { variant })} onClick={share} className={className}>
       {/* The label changes, so the change itself is what gets announced. */}
       <span aria-live="polite">{copied ? "Link copied" : label}</span>
     </Button>

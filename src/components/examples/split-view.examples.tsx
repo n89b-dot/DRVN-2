@@ -70,3 +70,23 @@ export const InboxDetail: Example = {
     </SplitView>
   ),
 };
+
+export const InboxPeek: Example = {
+  name: "Peek: the newest open beside the list on a wide screen; on a phone only the list shows",
+  render: () => (
+    <SplitView
+      show="list"
+      peek
+      paneLabel={`Conversation with ${MEMBERS.kaito.name}`}
+      inbox={
+        <div className="grid gap-1">
+          <ConversationRow href="#kaito" active peek name={MEMBERS.kaito.name} avatar={null} when="2026-12-14T16:56:00Z" whenLabel="1d" preview="Dropped off at the depot." />
+          <ConversationRow href="#marisol" name={MEMBERS.marisol.name} avatar={null} when="2026-12-13T08:20:00Z" whenLabel="2d" preview="I can hold them until Friday." />
+        </div>
+      }
+    >
+      <ConversationHead name={MEMBERS.kaito.name} sub="@kaito · 1 deal with you" />
+      <Block>{LONG_NOTE}</Block>
+    </SplitView>
+  ),
+};

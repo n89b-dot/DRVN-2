@@ -227,7 +227,8 @@ export function ImportFlow({
                 id="import-url"
                 name="source_url"
                 label="Paste the listing URL"
-                placeholder="https://…  — Facebook Marketplace, a forum thread, anywhere"
+                placeholder="https://…"
+                hint="Facebook Marketplace, a forum thread, anywhere."
                 inputMode="url"
                 autoComplete="off"
                 className="max-w-none"
@@ -236,7 +237,8 @@ export function ImportFlow({
               />
               {attestField}
               <div className="flex flex-wrap items-center gap-3">
-                <Button type="submit" variant="live" disabled={urlPending}>
+                {/* The page's one action: the large pill, across the block on a phone. */}
+                <Button type="submit" variant="live" size="l" disabled={urlPending} className="max-[700px]:w-full">
                   {urlPending ? "Starting…" : "Import listing"}
                 </Button>
                 <TextLink onClick={() => setPasteOpen(true)}>
@@ -275,7 +277,7 @@ export function ImportFlow({
               />
               {attestField}
               <div className="flex flex-wrap items-center gap-3">
-                <Button type="submit" variant="live" disabled={pastePending}>
+                <Button type="submit" variant="live" size="l" disabled={pastePending} className="max-[700px]:w-full">
                   {pastePending ? "Starting…" : "Build my listing"}
                 </Button>
                 {!pasteRequired && (
@@ -286,8 +288,9 @@ export function ImportFlow({
               </div>
             </form>
           )}
-          {/* Said once on the page: the foot leaves the 48 hours out. */}
-          <Note>
+          {/* Said once on the page: the foot leaves the 48 hours out. Blocks
+              are told apart by colour, so no line above it. */}
+          <Note plain>
             DRVN reads only the page you paste. Nothing publishes without you,
             and an import you do not finish expires after 48 hours.
           </Note>

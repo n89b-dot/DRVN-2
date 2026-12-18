@@ -89,10 +89,10 @@
      (Cancel this order, Report a problem, Try again in an empty state,
      Answer it in an alert); the black one stays black. Button and
      ButtonLink both draw `.btn`, so this one rule covers them. */
-  :is(.tile--deep, .undrawn, .alert) .btn:not(.btn--live, .btn--ghost) {
+  :is(.tile--deep, .undrawn:not(.undrawn--plain), .alert) .btn:not(.btn--live, .btn--ghost) {
     background: var(--raised);
   }
-  :is(.tile--deep, .undrawn, .alert) .btn:not(.btn--live, .btn--ghost):hover {
+  :is(.tile--deep, .undrawn:not(.undrawn--plain), .alert) .btn:not(.btn--live, .btn--ghost):hover {
     background: var(--canvas-3);
   }
   /* Red is never a button (DESIGN.md, "Colour": deep red is an error, in
@@ -277,7 +277,8 @@
     list-style: none;
   }
   /* The car a part came off, on the part page: one raised block holding a
-     small square photo, a grey line, the car's name and a chevron, and
+     small landscape photo (4:3, as every car photo is), a grey line, the
+     car's name and a drawn chevron, and
      under it the part's fit line. Nothing is written on the photo. */
   .vehicle-source {
     display: grid;
@@ -293,14 +294,14 @@
     padding-inline: 8px;
   }
   .vehicle--source {
-    grid-template-columns: 72px minmax(0, 1fr) auto;
+    grid-template-columns: 76px minmax(0, 1fr) auto;
     gap: 12px;
     align-items: center;
     color: var(--ink);
   }
   .vehicle--source .vehicle__img {
-    width: 72px;
-    aspect-ratio: 1;
+    width: 76px;
+    aspect-ratio: 4 / 3;
     border-radius: var(--radius-field);
     background: var(--canvas-3);
   }
@@ -311,7 +312,7 @@
     color: var(--ink-3);
   }
   .vehicle--source .vehicle__name {
-    font-weight: 500;
+    font-weight: 600;
     overflow-wrap: anywhere;
   }
   .vehicle--source .vehicle__stats {
@@ -320,10 +321,17 @@
     color: var(--ink-2);
   }
   .vehicle--source .vehicle__go {
-    padding-right: 8px;
-    font-family: inherit;
-    font-size: var(--text-body);
+    display: flex;
+    padding-right: 4px;
     color: var(--ink-3);
+  }
+  @media (min-width: 901px) {
+    .vehicle--source {
+      grid-template-columns: 92px minmax(0, 1fr) auto;
+    }
+    .vehicle--source .vehicle__img {
+      width: 92px;
+    }
   }
   /* ---------- stock rows: the seller's own parts (ListingRow stock) ----------
      Each part a white row of its own, not a ruled line in a tile. On a phone
@@ -331,7 +339,7 @@
      last; from 901px one line, the same columns on every row. */
   .stockrow {
     display: grid;
-    grid-template-columns: 64px minmax(0, 1fr) auto;
+    grid-template-columns: 68px minmax(0, 1fr) auto;
     grid-template-areas:
       "img part part"
       "img price state"
@@ -343,11 +351,12 @@
     background: var(--raised);
     transition: background var(--t-fade-out) ease;
   }
+  /* The part's photo square, as the drawing has it. */
   .stockrow__img {
     grid-area: img;
     align-self: start;
-    width: 64px;
-    height: 48px; /* size */
+    width: 68px;
+    aspect-ratio: 1;
     border-radius: var(--radius-field);
     overflow: hidden;
     background: var(--canvas-3);
@@ -370,35 +379,97 @@
   }
   .stockrow__price {
     grid-area: price;
-    font-size: var(--text-price);
+    font-size: var(--text-price-22);
     font-weight: 600;
+    line-height: 1.1;
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.04em;
+  }
+  /* The column names over the stock rows, from 901px only: the rows'
+     own columns, in the small grey type. */
+  .stockhead {
+    display: none;
   }
   .stockrow__state {
     grid-area: state;
     justify-self: end;
   }
   @media (min-width: 901px) {
-    .stockrow {
-      grid-template-columns: 80px minmax(0, 2fr) minmax(0, 1fr) 6rem 5.5rem;
+    .stockrow,
+    .stockhead {
+      grid-template-columns: 76px minmax(0, 2fr) minmax(0, 1fr) 7rem 6rem;
       grid-template-areas: "img part car price state";
       gap: 0 16px;
       padding: 12px 24px 12px 12px;
     }
+    .stockhead {
+      display: grid;
+      padding-block: 0;
+      font-size: var(--text-small);
+      line-height: var(--text-small--line-height);
+      font-weight: 500;
+      color: var(--ink-3);
+    }
+    .stockhead > :nth-child(1) {
+      grid-column: 2;
+    }
+    .stockhead > :nth-child(3) {
+      text-align: right;
+    }
     .stockrow__img {
       align-self: center;
-      width: 80px;
-      height: 60px; /* size */
+      width: 76px;
     }
     .stockrow__price {
       text-align: right;
     }
   }
   @media (min-width: 1181px) {
-    .stockrow {
+    .stockrow,
+    .stockhead {
       gap: 0 24px;
     }
+  }
+
+  /* ---------- carpill: one of the member's cars as a grey pill (CarPill) ----------
+     The car's own photo in a 40px round, then its full name, which wraps
+     inside the pill. Presses in like a button. */
+  .carpill {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    max-width: 100%;
+    min-height: 48px;
+    padding: var(--space-1) var(--space-5) var(--space-1) var(--space-1);
+    border-radius: var(--radius-block);
+    background: var(--canvas-2);
+    color: var(--ink);
+    font-size: var(--text-body-15);
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    transition:
+      background var(--t-fade-out) ease,
+      transform var(--t-press-back) var(--ease-spring);
+  }
+  .carpill:hover {
+    background: var(--canvas-3);
+  }
+  .carpill:active {
+    transform: scale(var(--press-scale));
+    transition-duration: var(--t-press);
+  }
+  .carpill__img {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-pill);
+    overflow: hidden;
+    background: var(--canvas-3);
+  }
+  .carpill__name {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   /* ---------- rowlist: ruled rows inside a tile ---------- */

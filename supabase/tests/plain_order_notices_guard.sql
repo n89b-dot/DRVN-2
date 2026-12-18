@@ -27,7 +27,9 @@ begin
   if k <> 0 then raise exception 'FAIL 1a: the seller was told of a checkout nobody paid for (%)', k; end if;
   select * into n from public.notifications where user_id = buyer and href = '/orders/' || o;
   if not found then raise exception 'FAIL 1b: the buyer was not told their checkout ended'; end if;
-  if n.title <> 'Your checkout ended' or n.body not like 'You didn''t finish paying, so nothing was charged%'
+  -- One checkout's order can hold several parts: the words never say "the part".
+  if n.title <> 'Your checkout ended'
+     or n.body <> 'You didn''t finish paying, so nothing was charged and everything in it is back on sale.'
      or n.body ilike '%verified absence%' or n.title ilike '%fail%' then
     raise exception 'FAIL 1c: the buyer''s notice is not in plain words: % / %', n.title, n.body;
   end if;

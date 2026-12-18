@@ -138,13 +138,14 @@ test("selling pictures: a new seller and a shop, at 390, 1024 and 1440, light an
         /^1 part sold\.$/,
         /1 draft/,
         // The time left in words, with a number, never a dash.
-        /^Oldest offer lapses in \d+ (hours?|minutes?|days?)\.$/,
+        /^Answer these first: the oldest offer lapses in \d+ (hours?|minutes?|days?)\.$/,
+        /2 offers waiting on you/,
         LONG,
         "+ $85 shipping · Pickup available",
         "Pickup only",
         /^From your 2024 Lotus Emira$/,
       ],
-      links: [/^2 offers waiting on you$/],
+      links: [/^Open Offers/],
     },
   ];
   for (const shot of shots) {
@@ -180,7 +181,8 @@ test("selling pictures: a new seller and a shop, at 390, 1024 and 1440, light an
             await expect(main.getByText(/lapses in —/)).toHaveCount(0);
             await expect(main.getByRole("link", { name: /^new listing$/i })).toHaveCount(0);
             // No count is drawn as a large figure: under the page's own
-            // sentence, no words on the page are larger than 32px.
+            // sentence, nothing is larger than Needs you's lead statement
+            // (32, then 40 wide).
             const largest = await main.evaluate((root) => {
               let px = 0;
               for (const el of root.querySelectorAll("*")) {
@@ -190,7 +192,7 @@ test("selling pictures: a new seller and a shop, at 390, 1024 and 1440, light an
               }
               return px;
             });
-            expect(largest).toBeLessThanOrEqual(32);
+            expect(largest).toBeLessThanOrEqual(40);
             // Nothing pushes the page sideways.
             expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
             // The window is made as tall as the page and drawn as it is (a

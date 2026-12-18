@@ -29,6 +29,9 @@ export type CheckoutBreakdown = {
   lines?: { id: string; title: string; priceCents: number }[];
   /** Parts in the cart that were not available, so aren't in this payment. */
   skipped?: string[];
+  /** Parts in the cart that the buyer's own other checkout holds, so aren't
+   *  in this payment either (walk-through issue 2). */
+  held?: string[];
 };
 
 export type CheckoutOutcome = {
