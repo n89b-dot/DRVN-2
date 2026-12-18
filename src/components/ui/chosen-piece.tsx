@@ -179,10 +179,18 @@ export function ChosenPiece({ remember, dealFrom }: { remember?: string; dealFro
     // While a chip of the row's own has a keyboard ring, the row says so
     // (`data-ring`), so a row that fades at its edge can stand the fade down
     // (Home's bar). Read from the focus itself: WebKit does not always
-    // re-read a stylesheet's `:has(:focus-visible)` when focus moves.
-    const ring = () => {
+    // re-read a stylesheet's `:has(:focus-visible)` when focus moves, and
+    // may only count the focus as seen after its event, so it is read
+    // again on the next frame.
+    let ringFrame = 0;
+    const markRing = () => {
       const at = document.activeElement;
       row.toggleAttribute("data-ring", !!at && at.parentElement === row && at.matches(":focus-visible"));
+    };
+    const ring = () => {
+      markRing();
+      cancelAnimationFrame(ringFrame);
+      ringFrame = requestAnimationFrame(markRing);
     };
     row.addEventListener("focusin", ring);
     row.addEventListener("focusout", ring);
@@ -198,6 +206,7 @@ export function ChosenPiece({ remember, dealFrom }: { remember?: string; dealFro
       row.removeEventListener("focusin", reveal);
       row.removeEventListener("focusin", ring);
       row.removeEventListener("focusout", ring);
+      cancelAnimationFrame(ringFrame);
       row.removeAttribute("data-ring");
       changes.disconnect();
       sizes?.disconnect();
