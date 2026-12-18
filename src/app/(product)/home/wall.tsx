@@ -32,6 +32,7 @@ import {
   CategoryShapeRow,
   ColumnWall,
   FilterButton,
+  forgetNarrowing,
   FilterGroup,
   Icon,
   Media,
@@ -39,20 +40,19 @@ import {
   Panel,
   RollingFigure,
   Statement,
-  type ListingCardData,
 } from "@/components/ui";
 import type { VehicleSummary } from "@/components/ui/vehicle-card";
 import {
-  AHEAD_FRESH_MS,
   ALL_PARTS,
   KIND_SHORT,
   historyMode,
-  narrowLocally,
+  previewFrom,
   previewSentence,
   unseen,
   wallHref,
-  wholeWall,
+  type PreviewSource,
   type SaidPiece,
+  type WallCard,
   type WallState,
   type Whose,
   type Wider,
@@ -62,11 +62,12 @@ import { useReducedMotion } from "@/lib/hooks/useReducedMotion";
 import { CATEGORIES, getCategory } from "@/lib/marketplace/taxonomy";
 import { durations, wallGlideMs } from "@/lib/motion";
 import { lessMovement } from "@/lib/motion/less-movement";
+import { playLoose } from "@/lib/motion/movement";
 import { carTitle } from "@/lib/vehicles/label";
 
 import { loadMoreWall, wallMarks, type WallMarks, type WallPartNow } from "./actions";
 import { arriveHome } from "./arrival";
-import { keepWall, MARKS_MOST, recallWall, wallMemoryKey, type Kept } from "./wall-memory";
+import { cameByHistory, keepEntryName, keepWall, MARKS_MOST, recallWall, wallMemoryKey, type Kept } from "./wall-memory";
 
 /**
  * Home's wall in the browser (PRD H-15 to H-20). What is chosen lives in the
@@ -87,64 +88,54 @@ type Wall = {
   /** Choose: from down the wall, it also brings the member back to the top. */
   go: (next: WallState) => void;
   band: RefObject<HTMLDivElement | null>;
-  /** What a wall does as a choice is made, before the page moves: it writes
-   *  down where the member was, for Back, and stops writing (WallParts). */
-  holds: RefObject<Set<() => void>>;
-  /** The parts Home already has for the wall wanted, shown until the server answers. */
-  preview: Preview | null;
-  /** The cards on screen and the wall they are known to belong to. */
-  onScreenRef: RefObject<OnScreen | null>;
+  /** The wall on screen writes down where the member is, for Back
+   *  (WallParts); a choice freezes it at the place it was made from. */
+  record: (recorder: Recorder) => () => void;
+  /** Why the wall for `href` is drawn: a tap (the member chose it; `far`
+   *  when the page was cut to the top from far down) or not (a Back, a
+   *  Forward, a refresh, a fresh visit), which draws still. Read as it is
+   *  drawn: the note goes once the tap is answered. */
+  tapFor: (href: string) => { far: boolean } | null;
+  /** Whether a tap's answer was drawn just now: what it moves may move. */
+  answering: () => boolean;
   /** Counts each arrival on the page (not a Back, not a tap): the sentence's
    *  count rolls up from 0 with it, as the drawing does. */
   arrival: number;
   arrive: () => void;
+  /** At a tap, the cards on screen that belong to the wall wanted, shown
+   *  until the server answers (design C). */
+  preview: Preview | null;
+  /** The wall on screen offers its cards for a preview, as they are now. */
+  offer: (source: () => PreviewSource<WallCard> | null) => () => void;
+  /** A preview was drawn for `href`: the answer glides from it, never
+   *  arriving afresh a second time. */
+  calm: (href: string) => void;
 };
 
 /**
- * A preview (docs/plans/2026-12-home-narrows-in-place.md): cards Home
- * already has for the wall wanted, never a count or an ending. `waiting`:
- * a later tap had none of its own, so this one stays, dimmed, until the
- * server answers. `key` changes only with new cards, so a preview kept
- * through a later tap is not drawn again.
+ * A preview (docs/plans/2026-12-home-narrows-in-place.md, design C): cards
+ * on screen for the wall wanted, never a count or an ending. `displayed` is
+ * the wall they belong to and `said` its words, with no figure. A later tap
+ * with none of its own keeps them, dimmed (`waiting`), under their own
+ * words: they never become the cards of a wall they were not read for.
+ * `key` changes only with new cards, so cards kept are not drawn again.
  */
-type Preview = { key: string; state: WallState; cards: ListingCardData[]; said: SaidPiece[] | null; waiting: boolean };
-type OnScreen = { state: WallState; cards: ListingCardData[] };
+type Preview = { key: string; requested: WallState; displayed: WallState; cards: WallCard[]; said: SaidPiece[]; waiting: boolean };
+
+/** The preview drawn now, if any: the one for the wall wanted, until the server answers it. */
+function previewShown(preview: Preview | null, state: WallState, drawn: WallState): Preview | null {
+  const href = wallHref(state);
+  return preview && wallHref(preview.requested) === href && href !== wallHref(drawn) ? preview : null;
+}
 
 /**
- * The wall the member last tapped for, by its address. A tap's new wall
- * glides from the last; a Back, a Forward or a fresh visit draws it still.
- * Noted by address, not as "tapped on this visit": the page is kept across a
- * tap, so a flag held for the visit made a later Back glide too. The note is
- * cleared once its wall is drawn, so Back and Forward draw still.
+ * Where the member is on the wall, written down for Back as they scroll.
+ * A choice freezes it before the page goes back to the top: the place it
+ * was made from is the one Back returns to, whatever happens on the page
+ * until the choice is answered or comes to nothing. Nothing else lets go
+ * of it: a slow answer is not a failed one.
  */
-let tappedFor: { href: string; far: boolean } | null = null;
-
-/** The member chose `href`: the wall drawn for it moves. `far`: the page
- *  was cut to the top from far down, so the wall arrives there afresh. */
-export function noteTap(href: string, far = false) {
-  tappedFor = { href, far };
-}
-
-/** Whether the wall for `href` was asked for by a tap. Read once, as it is drawn. */
-export function wasTapped(href: string) {
-  return tappedFor?.href === href;
-}
-
-/** Whether the tap for `href` cut the page to the top from far down. */
-export function tapWasFar(href: string) {
-  return tappedFor?.href === href && tappedFor.far;
-}
-
-/** A preview for `href` is on screen: the wall that confirms it glides from
- *  the preview, wherever the tap was; it never arrives afresh a second time. */
-export function tapShown(href: string) {
-  if (tappedFor?.href === href) tappedFor = { href, far: false };
-}
-
-/** The wall for `href` has been drawn: a later Back or Forward to it draws still. */
-export function tapAnswered(href: string) {
-  if (tappedFor?.href === href) tappedFor = null;
-}
+export type Recorder = { freeze: () => void; release: () => void };
 
 /**
  * Narrowing from down the wall brings the member back to the top, where the
@@ -179,128 +170,139 @@ export function useWall(): Wall {
   return wall;
 }
 
-/** Run `run` once the page is idle; returns the cancel. */
-function whenIdle(run: () => void): () => void {
-  if (typeof window.requestIdleCallback === "function") {
-    const id = window.requestIdleCallback(run, { timeout: 3000 });
-    return () => window.cancelIdleCallback(id);
-  }
-  const id = window.setTimeout(run, 1200);
-  return () => window.clearTimeout(id);
-}
+/** A choice made and not yet answered. */
+type Choice = { id: number; to: WallState };
 
 /**
- * Home reads ahead the first cards of each wall the band offers, so a tap
- * has parts to show at once (POST /api/home/wall). Once the wall drawn is
- * usable, while the page is idle; again after each answer and when the tab
- * comes back, if what was read is over a minute old. A tap cancels it.
+ * Home's choices (H-18), as one small machine. While no choice is out, the
+ * wall writes down where the member is. A choice freezes that place, puts
+ * the member at the top and asks for the new wall; a second choice before
+ * the first is answered keeps the first place, and is a push or a replace
+ * by the entry that is really there (the first choice's push may not have
+ * happened yet). The choice ends when its wall is drawn, or when the
+ * navigation ends without it (then the old wall writes again). Never by
+ * time: a slow answer is not a failed one.
  */
-function useReadAhead(drawnHref: string) {
-  const ahead = useRef<{ at: number; walls: Map<string, ListingCardData[]> } | null>(null);
-  const reading = useRef<AbortController | null>(null);
-  const read = useCallback(() => {
-    if (reading.current || typeof fetch !== "function") return;
-    if (ahead.current && Date.now() - ahead.current.at < AHEAD_FRESH_MS) return;
-    const control = new AbortController();
-    reading.current = control;
-    fetch("/api/home/wall", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ mode: "ahead" }),
-      credentials: "same-origin",
-      signal: control.signal,
-    })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((answer: { walls?: { href: string; cards: ListingCardData[] }[] } | null) => {
-        if (control.signal.aborted || !Array.isArray(answer?.walls)) return;
-        ahead.current = { at: Date.now(), walls: new Map(answer.walls.map((wall) => [wall.href, wall.cards])) };
-      })
-      // No preview then: every tap waits for the server, as it would have.
-      .catch(() => {})
-      .finally(() => {
-        if (reading.current === control) reading.current = null;
-      });
-  }, []);
-  const cancel = useCallback(() => {
-    reading.current?.abort();
-    reading.current = null;
-  }, []);
-  useEffect(() => whenIdle(read), [read, drawnHref]);
-  useEffect(() => {
-    const back = () => {
-      if (document.visibilityState === "visible") read();
-    };
-    document.addEventListener("visibilitychange", back);
-    return () => {
-      document.removeEventListener("visibilitychange", back);
-      cancel();
-    };
-  }, [read, cancel]);
-  /** What was read, while it is under a minute old. */
-  const fresh = useCallback(() => (ahead.current && Date.now() - ahead.current.at < AHEAD_FRESH_MS ? ahead.current.walls : null), []);
-  return { fresh, cancel };
-}
-
 export function WallProvider({
   state,
-  hasCars = false,
+  cars = [],
   children,
 }: {
   state: WallState;
-  /** The member has a car: the sentence says so (a preview's words too). */
-  hasCars?: boolean;
+  /** The member's cars, for a preview's words. */
+  cars?: readonly { slug: string; year: number | null; make: string | null; model: string | null }[];
   children: ReactNode;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   // Held until the server has drawn it: the navigation keeps the transition open.
   const [wanted, want] = useOptimistic(state);
+  // Which choice the last finished navigation was for: set inside it, so it
+  // lands when that navigation does, answered or not.
+  const [settled, setSettled] = useState(0);
   const band = useRef<HTMLDivElement>(null);
-  const holds = useRef(new Set<() => void>());
-  const onScreenRef = useRef<OnScreen | null>(null);
-  const [preview, setPreview] = useState<Preview | null>(null);
-  const ahead = useReadAhead(wallHref(state));
+  const recorder = useRef<Recorder | null>(null);
+  const choice = useRef<Choice | null>(null);
+  const sequence = useRef(0);
+  // The wall last drawn by the server: what Back would leave from.
+  const committed = useRef(state);
+  const tap = useRef<{ href: string; far: boolean } | null>(null);
+  const answeredAt = useRef(Number.NEGATIVE_INFINITY);
   const [arrival, setArrival] = useState(0);
   const arrive = useCallback(() => setArrival((n) => n + 1), []);
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const screen = useRef<(() => PreviewSource<WallCard> | null) | null>(null);
+  const offer = useCallback((source: () => PreviewSource<WallCard> | null) => {
+    screen.current = source;
+    return () => {
+      if (screen.current === source) screen.current = null;
+    };
+  }, []);
+  const calm = useCallback((href: string) => {
+    if (tap.current?.href === href) tap.current = { href, far: false };
+  }, []);
   const go = useCallback(
     (next: WallState) => {
       const href = wallHref(next);
+      const out = choice.current;
       // The choice already wanted (the chosen car or part type pressed
       // again): nothing to ask, so nothing moves, as the drawing returns.
-      if (href === wallHref(wanted)) return;
-      // The wall showing writes its place down first: going back to the top
-      // below must not become where Back returns to.
-      for (const hold of holds.current) hold();
+      if (href === wallHref(out?.to ?? committed.current)) return;
+      // The wall showing freezes its place first: going back to the top
+      // below must not become where Back returns to. A choice already out
+      // froze it where the member was.
+      if (!out) recorder.current?.freeze();
       // At once, in the frame of the tap: the page goes back to the top
       // while the new wall is asked for.
-      noteTap(href, backToTop(band.current?.closest("header") ?? null));
-      // In the same frame, the parts Home already has for it: what is on
-      // screen, then what was read ahead. Reading ahead stops for the tap.
-      ahead.cancel();
-      const whole = wholeWall(next);
-      const read = ahead.fresh()?.get(wallHref(whole));
-      const cards = narrowLocally(next, [...(onScreenRef.current ? [onScreenRef.current] : []), ...(read ? [{ state: whole, cards: read }] : [])]);
-      const showing = wallHref(wanted) !== wallHref(state);
+      const far = backToTop(band.current?.closest("header") ?? null);
+      tap.current = { href, far: far || Boolean(out && tap.current?.far) };
+      const id = (sequence.current += 1);
+      choice.current = { id, to: next };
+      // In the same frame, the cards on screen for it, under words that say
+      // what they are (design C). A tap with none keeps a preview showing,
+      // dimmed under its own words; else the wall dims as before.
+      const cards = previewFrom(next, screen.current?.() ?? null, { now: Date.now() });
+      const said = cards ? previewSentence(next, cars) : null;
       setPreview((current) =>
-        cards
-          ? { key: href, state: next, cards, said: previewSentence(next, hasCars), waiting: false }
-          : // None of its own: a preview already showing stays, dimmed; else the wall dims as before.
-            current && showing && wallHref(current.state) === wallHref(wanted)
-            ? { ...current, state: next, said: null, waiting: true }
+        cards && said
+          ? { key: String(id), requested: next, displayed: next, cards, said, waiting: false }
+          : current && out && wallHref(current.requested) === wallHref(out.to)
+            ? { ...current, requested: next, waiting: true }
             : null,
       );
-      const mode = historyMode(wanted, next);
+      // Push or replace by the entry that is there now, not the choice still
+      // out: its push has not happened, and a replace would take the wall
+      // the member left out of Back.
+      const mode = historyMode(committed.current, next);
       startTransition(() => {
         want(next);
+        setSettled(id);
         if (mode === "push") router.push(href, { scroll: false });
         else router.replace(href, { scroll: false });
       });
     },
-    [router, wanted, want, state, ahead, hasCars],
+    [router, want, cars],
   );
+  // Before paint, as each wall is drawn: what is drawn is now what Back
+  // would leave from; the choice out ends, answered or not.
+  useLayoutEffect(() => {
+    committed.current = state;
+    const out = choice.current;
+    if (!out) {
+      tap.current = null;
+      return;
+    }
+    if (wallHref(state) === wallHref(out.to)) {
+      // Answered: the frozen wall has gone with its place; the new one writes.
+      choice.current = null;
+      tap.current = null;
+      answeredAt.current = performance.now();
+      setPreview(null);
+    } else if (!pending && settled === out.id) {
+      // The navigation is over and its wall never came: the wall on screen
+      // writes down where the member is again.
+      choice.current = null;
+      tap.current = null;
+      recorder.current?.release();
+      setPreview(null);
+    }
+  }, [state, pending, settled]);
+  const record = useCallback((mine: Recorder) => {
+    recorder.current = mine;
+    return () => {
+      if (recorder.current === mine) recorder.current = null;
+    };
+  }, []);
+  // Every wall drawn, whatever it was (no parts, a car the catalogue does
+  // not know, sellers to follow): the last wall's places are let go, so a
+  // later wall never moves from tiles that went before (finding 20). After
+  // the walls' own effects, so a wall drawn now has taken them first.
+  useLayoutEffect(() => forgetNarrowing(HOME_WALL), [state]);
+  const tapFor = useCallback((href: string) => (tap.current?.href === href ? { far: tap.current.far } : null), []);
+  const answering = useCallback(() => performance.now() - answeredAt.current < wallGlideMs() + 100, []);
   return (
     <WallContext.Provider
-      value={{ state: wanted, drawn: state, pending, go, band, holds, preview, onScreenRef, arrival, arrive }}
+      value={{ state: wanted, drawn: state, pending, go, band, record, tapFor, answering, arrival, arrive, preview, offer, calm }}
     >
       {children}
     </WallContext.Provider>
@@ -317,7 +319,7 @@ export function WallProvider({
  * the tap was taken, and several quick taps end in one change, to the last.
  */
 export function WallSentence({ said }: { said: SaidPiece[] }) {
-  const { state, drawn, go, preview, arrival } = useWall();
+  const { state, drawn, go, arrival, tapFor, preview } = useWall();
   // The words that were showing, kept for the moment they fade out over the
   // new ones (derived from the change, during render, so both draw at once).
   const words = said.map((part) => part.text).join("");
@@ -332,15 +334,19 @@ export function WallSentence({ said }: { said: SaidPiece[] }) {
   // Only the answer to the last tap changes the words: an earlier tap's
   // answer that arrives while a later one is still out is passed over, so
   // quick taps end in one change, to the last.
-  // A preview's words change it at the tap, when they are all known (no
-  // figure): the same words the server then draws, so it changes once.
+  // A preview's words change it at the tap (design C): they say what the
+  // cards under them are, with no figure. A tap with no preview leaves the
+  // words as they were, over the dimmed wall, until the server answers.
   const answered = wallHref(state) === wallHref(drawn);
-  const target = answered ? said : preview && wallHref(preview.state) === wallHref(state) ? preview.said : null;
+  const showing = answered ? null : previewShown(preview, state, drawn);
+  const target = answered ? said : (showing?.said ?? null);
   const targetWords = target?.map((part) => part.text).join("") ?? null;
   if (target && targetWords !== null && shown.words !== targetWords) {
     const was = figureOf(shown.said);
     const now = figureOf(target);
-    if (reduce) {
+    // Only a tap and its answer move: Back, Forward and a refresh draw the
+    // sentence still, whatever it said before (finding 12).
+    if (reduce || !tapFor(wallHref(answered ? drawn : state))) {
       setLeaving(null);
       setShown({ words: targetWords, said: target, arriving: false, rollFrom: null });
     } else if (was !== undefined && now !== undefined) {
@@ -460,6 +466,7 @@ function ClearButton({ narrowed, onClear }: { narrowed: boolean; onClear: () => 
  * than jumping. Never with reduce motion.
  */
 function useSlideBelow(heading: RefObject<HTMLElement | null>) {
+  const { answering } = useWall();
   useLayoutEffect(() => {
     const said = heading.current?.parentElement;
     if (!said || typeof ResizeObserver === "undefined") return;
@@ -475,15 +482,17 @@ function useSlideBelow(heading: RefObject<HTMLElement | null>) {
       const below: Element[] = [];
       for (let next = said.nextElementSibling; next; next = next.nextElementSibling) below.push(next);
       for (let next = said.closest("header")?.nextElementSibling ?? null; next; next = next.nextElementSibling) below.push(next);
+      // Only as a tap's answer is drawn: a Back draws still.
+      if (!answering()) return;
       for (const el of below) {
         // A wall that is narrowing places its own tiles from where they were seen.
         if (el.querySelector("[data-narrowing]")) continue;
-        (el as HTMLElement).animate?.([{ translate: `0 ${-moved}px` }, { translate: "0 0" }], { duration: wallGlideMs(), easing });
+        playLoose(el as HTMLElement, [{ translate: `0 ${-moved}px` }, { translate: "0 0" }], { duration: wallGlideMs(), easing });
       }
     });
     observer.observe(said);
     return () => observer.disconnect();
-  }, [heading]);
+  }, [heading, answering]);
 }
 
 /** H-15's first step: whose parts. */
@@ -651,6 +660,9 @@ export function leavesTheWall(event: {
   return link.origin === window.location.origin;
 }
 
+/** The name Home's wall keeps its places under, for the next wall to move from. */
+const HOME_WALL = "home-wall";
+
 /** A page can come back with nothing new on it (every part already shown).
  *  The wall then reads on, this many times, before it waits to be asked. */
 const EMPTY_PAGE_TRIES = 3;
@@ -658,8 +670,6 @@ const EMPTY_PAGE_TRIES = 3;
 const HANDS = ["pointerdown", "wheel", "touchstart", "keydown"] as const;
 /** How long after a Back the wall holds its place against the browser's own restore. */
 const HOLD_MS = 1500;
-/** How long a choice holds the wall's place for Back while its new wall comes. */
-const CHOICE_HOLD_MS = 10_000;
 
 /**
  * The tile the member is looking at: the one a third of the way down the
@@ -710,6 +720,90 @@ async function readKept(ids: string[]): Promise<KeptRead> {
   return read;
 }
 
+/** Save and Like as the member has left them on screen since the wall was
+ *  drawn: a preview draws each part as it is now, not as it was read. */
+type Marks = Map<string, { saved?: boolean; liked?: boolean }>;
+
+function withMarks(card: WallCard, marks: Marks): WallCard {
+  const mark = marks.get(card.id);
+  return mark ? { ...card, viewer_saved: mark.saved ?? card.viewer_saved, viewer_liked: mark.liked ?? card.viewer_liked } : card;
+}
+
+/** Writes down each Save and Like the member makes on the wall. */
+function useMarks() {
+  const marks = useRef<Marks>(new Map());
+  const onMark = useCallback((id: string, mark: "saved" | "liked", value: boolean) => {
+    marks.current.set(id, { ...marks.current.get(id), [mark]: value });
+  }, []);
+  return { marks, onMark };
+}
+
+/** The wall's cards, as ColumnWall draws them. */
+function wallItems(
+  cards: WallCard[],
+  { carNamed, unchecked, onMark }: { carNamed: boolean; unchecked?: ReadonlySet<string>; onMark: (id: string, mark: "saved" | "liked", value: boolean) => void },
+) {
+  // Keyed by the part, so a card drawn again keeps its place in its column.
+  return cards.map((part, index) => ({
+    key: part.id,
+    content: (
+      // Keyed by the marks too: Save and Like read again after Back draw afresh.
+      <PartCard
+        key={`${part.viewer_saved ? 1 : 0}${part.viewer_liked ? 1 : 0}`}
+        part={part}
+        form="home"
+        share
+        isLoggedIn
+        path="/home"
+        eager={index === 0}
+        unchecked={unchecked?.has(part.id)}
+        carNamed={carNamed}
+        onMark={onMark}
+      />
+    ),
+  }));
+}
+
+/**
+ * The wall, or at a tap the cards on screen for the new one, until the
+ * server answers (design C). With none, the wall the server drew stays,
+ * dimmed, as before.
+ */
+export function WallAnswer({ children }: { children: ReactNode }) {
+  const { state, drawn, preview } = useWall();
+  const showing = previewShown(preview, state, drawn);
+  return showing ? <WallPreview key={showing.key} preview={showing} /> : children;
+}
+
+/**
+ * A preview: no count, no ending and no reading on, which only the server's
+ * whole answer may give. Busy until it answers; dimmed and not to be
+ * pressed when a later tap had nothing of its own to show.
+ */
+function WallPreview({ preview }: { preview: Preview }) {
+  const { tapFor, calm, offer } = useWall();
+  const href = wallHref(preview.requested);
+  const [tapped] = useState(() => tapFor(href));
+  useEffect(() => calm(href), [calm, href]);
+  const { marks, onMark } = useMarks();
+  // A later tap narrows these in turn, only while they are this wall's.
+  useEffect(() => {
+    if (preview.waiting) return;
+    return offer(() => ({ state: preview.displayed, cards: preview.cards.map((card) => withMarks(card, marks.current)), complete: true }));
+  }, [preview, offer, marks]);
+  return (
+    <div className="wall" aria-busy="true" data-pending={preview.waiting || undefined} data-preview="" inert={preview.waiting}>
+      <ColumnWall
+        label="Parts for sale"
+        keep={HOME_WALL}
+        glide={tapped !== null}
+        fresh={Boolean(tapped?.far)}
+        items={wallItems(preview.cards, { carNamed: preview.displayed.whose.startsWith("car:"), onMark })}
+      />
+    </div>
+  );
+}
+
 /** Where the page goes so the tile kept in view is where it was. */
 function placeOf(wall: HTMLElement | null, kept: Pick<Kept, "anchor" | "scrollY">): number {
   const tile = kept.anchor
@@ -729,77 +823,6 @@ function placeOf(wall: HTMLElement | null, kept: Pick<Kept, "anchor" | "scrollY"
  * parts loaded, the position and the scroll. The server's fresh first page
  * wins over what was kept, and Save and Like are read again for the rest.
  */
-/** The wall's cards, as ColumnWall draws them. */
-function wallItems(cards: ListingCardData[], carNamed: boolean, unchecked?: Set<string>) {
-  // Keyed by the part, so a card drawn again keeps its place in its column.
-  return cards.map((part, index) => ({
-    key: part.id,
-    content: (
-      // Keyed by the marks too: Save and Like read again after Back draw afresh.
-      <PartCard
-        key={`${part.viewer_saved ? 1 : 0}${part.viewer_liked ? 1 : 0}`}
-        part={part}
-        form="home"
-        share
-        isLoggedIn
-        path="/home"
-        eager={index === 0}
-        unchecked={unchecked?.has(part.id)}
-        carNamed={carNamed}
-      />
-    ),
-  }));
-}
-
-/**
- * The wall, or at a tap the parts Home already has for the new one, until
- * the server answers (docs/plans/2026-12-home-narrows-in-place.md): they
- * move in the frame of the tap, as the drawing does, and the server's wall
- * then glides from them. With none, the wall the server drew stays, dimmed,
- * as before.
- */
-export function WallAnswer({ children }: { children: ReactNode }) {
-  const { state, drawn, preview } = useWall();
-  const href = wallHref(state);
-  if (preview && wallHref(preview.state) === href && href !== wallHref(drawn)) {
-    return <WallPreview key={preview.key} preview={preview} />;
-  }
-  return children;
-}
-
-/**
- * A preview: no count, no ending and no reading on, which only the server's
- * whole answer may give. Busy until it answers; dimmed only when a later
- * tap had nothing of its own to show.
- */
-function WallPreview({ preview }: { preview: Preview }) {
-  const { onScreenRef } = useWall();
-  const href = wallHref(preview.state);
-  const [glide] = useState(() => wasTapped(href));
-  const [fresh] = useState(() => tapWasFar(href));
-  useEffect(() => tapShown(href), [href]);
-  // A later tap narrows these in turn, but only while they are this wall's.
-  useEffect(() => {
-    if (preview.waiting) return;
-    const mine = { state: preview.state, cards: preview.cards };
-    onScreenRef.current = mine;
-    return () => {
-      if (onScreenRef.current === mine) onScreenRef.current = null;
-    };
-  }, [preview, onScreenRef]);
-  return (
-    <div className="wall" aria-busy="true" data-pending={preview.waiting || undefined} data-preview="">
-      <ColumnWall
-        label="Parts for sale"
-        keep="home-wall"
-        glide={glide}
-        fresh={fresh}
-        items={wallItems(preview.cards, preview.state.whose.startsWith("car:"))}
-      />
-    </div>
-  );
-}
-
 export function WallParts({
   viewer,
   initialCards,
@@ -810,7 +833,7 @@ export function WallParts({
 }: {
   /** The signed-in member: the wall's memory is theirs alone. */
   viewer: string;
-  initialCards: ListingCardData[];
+  initialCards: WallCard[];
   initialCursor: string | null;
   initialIncomplete: boolean;
   end: { said: SaidPiece[]; wider: Wider[] };
@@ -818,12 +841,14 @@ export function WallParts({
   carNamed?: boolean;
 }) {
   const router = useRouter();
-  const { drawn, pending, go, holds, onScreenRef, arrive } = useWall();
+  const { drawn, pending, go, record, tapFor, arrive, offer } = useWall();
   // Drawn after a tap: the parts move from the last wall's (ColumnWall).
   // Cut to the top from far down, the wall arrives there afresh.
-  const [glide] = useState(() => wasTapped(wallHref(drawn)));
-  const [fresh] = useState(() => tapWasFar(wallHref(drawn)));
-  useEffect(() => tapAnswered(wallHref(drawn)), [drawn]);
+  const [tapped] = useState(() => tapFor(wallHref(drawn)));
+  const glide = tapped !== null;
+  const fresh = Boolean(tapped?.far);
+  // Back or Forward to the wall, read once as it is drawn.
+  const [traversed] = useState(cameByHistory);
   // Back or Forward to this wall: what was loaded, as it was kept. Read as
   // the wall is first drawn: after a Back the history entry is already the
   // wall's own. The server's fresh first page leads, parts listed since
@@ -849,7 +874,7 @@ export function WallParts({
   });
   // Arriving on the page, not a Back and not a tap: the head comes in, then
   // the wall rises, once (the drawing; round 9, 25).
-  const [entering] = useState(() => !start && !glide);
+  const [entering] = useState(() => !start && !glide && !traversed);
   useEffect(() => {
     if (entering) arriveHome();
   }, [entering]);
@@ -877,7 +902,8 @@ export function WallParts({
   // drawing); the wall's height brings the panel to its new place.
   useLayoutEffect(() => {
     if (!glide || lessMovement()) return;
-    wallEl.current?.querySelector<HTMLElement>(".wallend__say")?.animate?.([{ opacity: 0 }, { opacity: 1 }], {
+    const say = wallEl.current?.querySelector<HTMLElement>(".wallend__say");
+    if (say) playLoose(say, [{ opacity: 0 }, { opacity: 1 }], {
       duration: durations.say * 1000,
       delay: durations.sayLeave * 1000,
       easing: getComputedStyle(document.documentElement).getPropertyValue("--ease-fade").trim() || "ease-out",
@@ -891,21 +917,27 @@ export function WallParts({
   // Each of them shows no price, Like, Save or cart until it is checked
   // (round 9, 13).
   const uncheckedIds = useMemo(() => new Set(unchecked), [unchecked]);
-  // What a tap can narrow at once: the parts on screen, known to be this
-  // wall's. Not one that couldn't be checked.
-  useEffect(() => {
-    const mine = { state: drawn, cards: cards.filter((card) => !uncheckedIds.has(card.id)) };
-    onScreenRef.current = mine;
-    return () => {
-      if (onScreenRef.current === mine) onScreenRef.current = null;
-    };
-  }, [drawn, cards, uncheckedIds, onScreenRef]);
+  // Kept parts not yet checked again after a Back: never in a preview until
+  // they are (finding 5). Their cards show as they were meanwhile.
+  const [checking, setChecking] = useState<ReadonlySet<string>>(() => new Set(start?.stale ?? []));
+  const { marks, onMark } = useMarks();
+  // What a tap can narrow at once: the cards on screen, this wall's, as the
+  // member has left their Save and Like, and whether all of it was read.
+  useEffect(
+    () =>
+      offer(() => ({
+        state: drawn,
+        cards: cards.filter((card) => !uncheckedIds.has(card.id) && !checking.has(card.id)).map((card) => withMarks(card, marks.current)),
+        complete: !incomplete,
+      })),
+    [offer, drawn, cards, uncheckedIds, checking, incomplete, marks],
+  );
   const retrying = useRef(false);
 
   // The key this wall is kept under, read once the page has drawn and the
   // history entry is this one; and, after a Back, the member's place.
   useLayoutEffect(() => {
-    memory.current = wallMemoryKey(viewer, wallHref(drawn));
+    memory.current = wallMemoryKey(viewer, wallHref(drawn), true);
     // At once, not a glide: the page's `scroll-behavior: smooth` would
     // otherwise slide Home down from the top on every Back, and the slide
     // was cut short (left at 1630, landed at 1592). As in Messages.
@@ -975,13 +1007,18 @@ export function WallParts({
       }),
     );
     setUnchecked(read.missed);
+    setChecking(new Set());
   }, []);
   useEffect(() => {
     if (start?.stale.length) void readKept(start.stale).then(applyKept);
   }, [start, applyKept]);
 
-  // Write the place down where the wall is kept.
+  // Write the place down where the wall is kept. Never while a choice is
+  // out (the place it was made from is the one Back returns to), nor once
+  // a tap has taken the member away.
+  const frozen = useRef(false);
   function keepPlace() {
+    keepEntryName(memory.current, wallHref(drawn));
     const kept = recallWall(memory.current);
     if (kept) keepWall(memory.current, { ...kept, scrollY: scrollY.current, anchor: anchor.current });
   }
@@ -993,6 +1030,9 @@ export function WallParts({
   // where the member tapped, not to where the page drifted after.
   const leaving = useRef(false);
   function keepPlaceAtTap(event: ReactMouseEvent) {
+    // The dimmed wall while a choice is out: nothing on it moves the place
+    // the choice was made from (finding 10).
+    if (frozen.current || leaving.current) return;
     scrollY.current = window.scrollY;
     // The part tapped is the one to find again: Back puts it where it was,
     // even if parts above it have come or gone since (round 9).
@@ -1019,35 +1059,31 @@ export function WallParts({
   // before the next page scrolls to its top; a scroll whose frame has not
   // run yet is still written down then, at the place the scroll saw.
   //
-  // A choice (in the band, the bar, the whose menu or the end) holds the
+  // A choice (in the band, the bar, the whose menu or the end) freezes the
   // place where the member was, before the page goes back to the top: that
-  // scroll, and any until this wall has gone, is not theirs to return to.
-  // A second quick choice keeps the first place. A choice whose wall never
-  // came lets go after a while.
+  // scroll, and any until this wall has gone, is not theirs to return to. It
+  // is let go only if the choice comes to nothing (WallProvider).
   useLayoutEffect(() => {
     let frame = 0;
-    let chosen = false;
-    let letGoTimer: ReturnType<typeof setTimeout> | undefined;
-    const hold = () => {
-      if (!chosen) {
-        cancelAnimationFrame(frame);
-        frame = 0;
+    function freeze() {
+      if (frozen.current) return;
+      cancelAnimationFrame(frame);
+      frame = 0;
+      if (!leaving.current) {
         scrollY.current = window.scrollY;
         anchor.current = tileInView(wallEl.current);
         keepPlace();
       }
-      chosen = true;
-      clearTimeout(letGoTimer);
-      letGoTimer = setTimeout(() => (chosen = false), CHOICE_HOLD_MS);
-    };
-    const held = holds.current;
-    held.add(hold);
+      frozen.current = true;
+    }
+    const unrecord = record({ freeze, release: () => (frozen.current = false) });
     const onScroll = () => {
-      if (leaving.current || chosen) return;
+      if (leaving.current || frozen.current) return;
       scrollY.current = window.scrollY;
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         frame = 0;
+        if (frozen.current) return;
         anchor.current = tileInView(wallEl.current);
         keepPlace();
       });
@@ -1060,16 +1096,17 @@ export function WallParts({
     window.addEventListener("scroll", onScroll, { passive: true });
     for (const hand of HANDS) window.addEventListener(hand, stays, { capture: true, passive: true });
     return () => {
-      held.delete(hold);
-      clearTimeout(letGoTimer);
+      unrecord();
       if (frame) {
         cancelAnimationFrame(frame);
-        keepPlace();
+        if (!frozen.current) keepPlace();
       }
       window.removeEventListener("scroll", onScroll);
       for (const hand of HANDS) window.removeEventListener(hand, stays, { capture: true });
     };
-  }, [holds]);
+    // keepPlace reads only refs: the listening lasts as long as the wall.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [record]);
 
   // Try again after a tier failed: the server's new first screen replaces this one.
   useEffect(() => {
@@ -1082,7 +1119,8 @@ export function WallParts({
   }, [initialCards, initialCursor, initialIncomplete]);
 
   const more = useCallback(() => {
-    if (inFlight.current || !cursor) return;
+    // The dimmed wall reads no further: it is being replaced.
+    if (inFlight.current || !cursor || pending) return;
     inFlight.current = true;
     setFailed(false);
     startLoading(async () => {
@@ -1117,7 +1155,7 @@ export function WallParts({
         inFlight.current = false;
       }
     });
-  }, [cursor, drawn]);
+  }, [cursor, drawn, pending]);
 
   const again = () => {
     retrying.current = true;
@@ -1127,7 +1165,7 @@ export function WallParts({
   // Read on as the end of the wall comes near.
   useEffect(() => {
     const el = sentinel.current;
-    if (!el || !cursor || failed || typeof IntersectionObserver === "undefined")
+    if (!el || !cursor || failed || pending || typeof IntersectionObserver === "undefined")
       return;
     const watch = new IntersectionObserver(
       ([entry]) => entry.isIntersecting && more(),
@@ -1135,7 +1173,7 @@ export function WallParts({
     );
     watch.observe(el);
     return () => watch.disconnect();
-  }, [cursor, failed, more]);
+  }, [cursor, failed, pending, more]);
 
   const wider =
     end.wider.length > 0 ? (
@@ -1165,16 +1203,18 @@ export function WallParts({
       onClickCapture={keepPlaceAtTap}
       aria-busy={pending || loading}
       data-pending={pending || undefined}
+      // Dimmed while it is being replaced: nothing on it can be pressed.
+      inert={pending}
     >
       {cards.length > 0 && (
         <ColumnWall
           label="Parts for sale"
-          keep="home-wall"
+          keep={HOME_WALL}
           glide={glide}
           fresh={fresh}
           restore={Boolean(start)}
           enter={entering}
-          items={wallItems(cards, carNamed, uncheckedIds)}
+          items={wallItems(cards, { carNamed, unchecked: uncheckedIds, onMark })}
         />
       )}
       {unchecked.length > 0 && (
@@ -1233,7 +1273,7 @@ export function WallParts({
             {wider}
           </div>
           {/* Close (DESIGN.md): the catalogue's six shapes, the chosen kind in ink. */}
-          <CategoryShapeRow chosen={drawn.cat} reveal />
+          <CategoryShapeRow chosen={drawn.cat} reveal={!start && !traversed} />
         </Panel>
       )}
       {/* Nothing to show: the sentence above already says so; only the ways to widen. */}

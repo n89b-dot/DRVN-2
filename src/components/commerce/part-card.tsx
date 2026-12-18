@@ -62,6 +62,7 @@ export function PartCard({
   share = false,
   unchecked = false,
   carNamed = false,
+  onMark,
 }: {
   part: ListingCardData;
   form?: PartCardForm;
@@ -85,6 +86,8 @@ export function PartCard({
   /** The page names the one car every part on it is shown for (Home
    *  narrowed to a car): a stated fit says "Fits · Off a …", not the car. */
   carNamed?: boolean;
+  /** Told when the member saves or likes the part here, or takes it back. */
+  onMark?: (id: string, mark: "saved" | "liked", value: boolean) => void;
 }) {
   const href = listingHref(part.id, path);
   const own = Boolean(viewerId && part.seller_id === viewerId);
@@ -108,10 +111,10 @@ export function PartCard({
   // page, which finishes the save or the like (`?action=`). The wall cannot:
   // nothing there knows which part it was.
   const save = acts && (
-    <SaveButton variant="icon" targetType="listing" targetId={part.id} itemLabel={part.title} path={href} initialSaved={Boolean(part.viewer_saved)} isLoggedIn={isLoggedIn} />
+    <SaveButton variant="icon" targetType="listing" targetId={part.id} itemLabel={part.title} path={href} initialSaved={Boolean(part.viewer_saved)} isLoggedIn={isLoggedIn} onSaved={onMark && ((value) => onMark(part.id, "saved", value))} />
   );
   const like = acts && (
-    <LikeButton targetId={part.id} path={href} initialLiked={Boolean(part.viewer_liked)} isLoggedIn={isLoggedIn} itemLabel={part.title} />
+    <LikeButton targetId={part.id} path={href} initialLiked={Boolean(part.viewer_liked)} isLoggedIn={isLoggedIn} itemLabel={part.title} onLiked={onMark && ((value) => onMark(part.id, "liked", value))} />
   );
   const cart = acts && form === "marketplace" && !gone && <ListingCartButton listingId={part.id} title={part.title} />;
   const edit = own && !inert && (

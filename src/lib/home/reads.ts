@@ -24,8 +24,7 @@ import {
   mergeNewest,
   byNewest,
   SUGGESTED_SELLER_LIMIT,
-  ALL_PARTS,
-  wallHref,
+  type WallCard,
   type WallState,
 } from "./rules";
 
@@ -482,7 +481,7 @@ export function decodeWallCursor(token: string | null | undefined): Cursor | nul
 }
 
 export type WallPage = {
-  cards: ListingCardData[];
+  cards: WallCard[];
   /** Where the next page reads from; null at the end. */
   cursor: string | null;
   /** A tier could not be read, so the end may not say "That is everything". */
@@ -511,7 +510,7 @@ async function readTiers(
   followed: string[],
   cursor: Cursor | null
 ): Promise<WallPage> {
-  const picked = await pickTiers(supabase, viewerId, plan, narrow, followed, cursor, WALL_PAGE_SIZE);
+  const picked = await pickTiers(supabase, viewerId, plan, narrow, followed, cursor);
   const { cards, evidence } = await buildCards(
     supabase,
     viewerId,
@@ -531,9 +530,7 @@ async function pickTiers(
   plan: WallPlan,
   narrow: Narrow,
   followed: string[],
-  cursor: Cursor | null,
-  /** Cards a page: WALL_PAGE_SIZE, or AHEAD_PAGE_SIZE when read ahead. */
-  size: number
+  cursor: Cursor | null
 ): Promise<Picked> {
   const from = resume(plan, cursor);
   if (!from) return { ordered: [], cursor: null, incomplete: false };
@@ -543,7 +540,7 @@ async function pickTiers(
   if (!tiers.length) return { ordered: [], cursor: null, incomplete: false };
   // The tier read on from reads a page; the ones after it read more, so a
   // page still fills after the parts an earlier tier showed are left out.
-  const limitFor = (k: number) => (k === 0 ? size : size * 2) + 1;
+  const limitFor = (k: number) => (k === 0 ? WALL_PAGE_SIZE : WALL_PAGE_SIZE * 2) + 1;
 
   const reads = await Promise.all(
     tiers.map((tier, k) =>
@@ -590,7 +587,7 @@ async function pickTiers(
     const positions = tier.streams.map((_, s) => (k === 0 ? firstPositions[s] : null));
     let stopped = false;
     for (const item of merged) {
-      if (taken.length >= size || bounds.some((bound) => byNewest(item, bound) > 0)) {
+      if (taken.length >= WALL_PAGE_SIZE || bounds.some((bound) => byNewest(item, bound) > 0)) {
         stopped = true;
         break;
       }
@@ -613,7 +610,7 @@ async function pickTiers(
 
   // B-1: at most three in a row from one seller where followed sellers'
   // parts are merged in, carried on from where the last page ended.
-  const runs = (tier: number) => plan.tiers[tier]?.streams.some((stream) => stream.kind === "followed") ?? false;
+  const runs = (tier: number) => sellerRuns(plan, tier);
   const before = taken.filter((item) => !runs(item.tier));
   const inRuns = taken.filter((item) => runs(item.tier));
   let ordered = taken;
@@ -633,28 +630,47 @@ async function pickTiers(
   return { ordered, cursor: next ? encodeWallCursor(next) : null, incomplete };
 }
 
-/** Each row's card, saying what this wall says about it (H-19, FT-2). */
-function cardsFor(plan: WallPlan, ordered: Taken[], cards: Map<string, ListingCardData>, evidence: Evidence): ListingCardData[] {
-  return ordered.flatMap((item) => {
+/** B-1 holds in this tier: followed sellers' parts are merged into it. */
+function sellerRuns(plan: WallPlan, tier: number): boolean {
+  return plan.tiers[tier]?.streams.some((stream) => stream.kind === "followed") ?? false;
+}
+
+/** Each row's card, saying what this wall says about it (H-19, FT-2), and
+ *  where it stands on the wall, so Home can narrow the cards on screen at a
+ *  tap (`previewFrom`): its tier, whether B-1 holds there, when it was
+ *  listed, and when this read was made. */
+function cardsFor(plan: WallPlan, ordered: Taken[], cards: Map<string, ListingCardData>, evidence: Evidence): WallCard[] {
+  const readAt = Date.now();
+  return ordered.flatMap((item): WallCard[] => {
     const card = cards.get(item.row.id);
     if (!card) return [];
-    const tier = plan.tiers[item.tier];
-    if (tier.line === "followed") return [asFollowed(card)];
-    if (tier.line === "car" && plan.car) {
-      // The wall is this car's: what a card says about fit is this car's
-      // evidence and nothing else (FT-2). It never keeps what another of the
-      // member's cars gives it: the sentence names this car and the card
-      // says only "Fits", so another car's fit would read as this one's.
-      // A year needed or outside the years is said; no evidence, or
-      // evidence not all read, says nothing.
-      const { year, make, model } = plan.car;
-      const kind = evidence.complete ? evidenceKind(item.row, plan.car, evidence) : "unknown";
-      return [{ ...card, fit: kind === "unknown" ? null : { kind, car: { year, make, model } } }];
-    }
-    // A followed seller's part says so, unless it is shown for one of your cars.
-    if (tier.streams[item.stream]?.kind === "followed" && !shownForCar(card.fit)) return [asFollowed(card)];
-    return [card];
+    const place = {
+      tier: plan.tiers[item.tier].name,
+      seller_run: sellerRuns(plan, item.tier),
+      listed_at: item.row.published_at ?? item.row.created_at,
+      read_at: readAt,
+    };
+    return [{ ...lineFor(plan, item, card, evidence), ...place }];
   });
+}
+
+function lineFor(plan: WallPlan, item: Taken, card: ListingCardData, evidence: Evidence): ListingCardData {
+  const tier = plan.tiers[item.tier];
+  if (tier.line === "followed") return asFollowed(card);
+  if (tier.line === "car" && plan.car) {
+    // The wall is this car's: what a card says about fit is this car's
+    // evidence and nothing else (FT-2). It never keeps what another of the
+    // member's cars gives it: the sentence names this car and the card
+    // says only "Fits", so another car's fit would read as this one's.
+    // A year needed or outside the years is said; no evidence, or
+    // evidence not all read, says nothing.
+    const { year, make, model } = plan.car;
+    const kind = evidence.complete ? evidenceKind(item.row, plan.car, evidence) : "unknown";
+    return { ...card, fit: kind === "unknown" ? null : { kind, car: { year, make, model } } };
+  }
+  // A followed seller's part says so, unless it is shown for one of your cars.
+  if (tier.streams[item.stream]?.kind === "followed" && !shownForCar(card.fit)) return asFollowed(card);
+  return card;
 }
 
 export type WallData = WallPage & {
@@ -695,65 +711,4 @@ export async function readWallPage(supabase: Client, viewerId: string, readState
   const [{ cars }, followed] = await Promise.all([readHomeCars(supabase, viewerId), readFollowedSellers(supabase, viewerId)]);
   const state = readState(cars);
   return readTiers(supabase, viewerId, wallPlan(state, cars, followed), state, cars, followed, cursor);
-}
-
-// ── Read ahead (docs/plans/2026-12-home-narrows-in-place.md, step 3) ─────────
-
-/** Cards a wall read ahead: two rows on most screens, never a whole page. */
-export const AHEAD_PAGE_SIZE = 12;
-/** At most this many walls are read ahead: all parts, the first two cars
- *  of the band (where it opens, so in view) and Following. A tap on another
- *  car waits for the server, as before. */
-export const AHEAD_CAR_LIMIT = 2;
-/** Walls whose rows are read at once: few, so a tap's own reads are not crowded out. */
-const AHEAD_AT_ONCE = 2;
-
-export type AheadWall = {
-  /** The wall, as its address names it: no kind chosen. */
-  href: string;
-  /** Its first cards, as its own page would draw them (fit lines its own). */
-  cards: ListingCardData[];
-};
-
-/**
- * The first cards of the walls the band shows first, so a tap can answer at
- * once with parts Home already has (a preview: never a count or an ending):
- * all parts, the band's first AHEAD_CAR_LIMIT cars, and Following if they
- * follow anyone. Each wall's rows are read as its own page reads them, at
- * AHEAD_PAGE_SIZE with no kind chosen (a kind filters what is here,
- * `narrowLocally`); the cards of all of them are then filled in one round,
- * each saying what its own wall says. The cars and follows are read from
- * the session; the caller names nothing. A wall that cannot be read is left
- * out, and its tap waits for the server.
- */
-export async function readWallsAhead(supabase: Client, viewerId: string): Promise<AheadWall[]> {
-  const [{ cars }, followed] = await Promise.all([readHomeCars(supabase, viewerId), readFollowedSellers(supabase, viewerId)]);
-  const states: WallState[] = [
-    ALL_PARTS,
-    ...cars.slice(0, AHEAD_CAR_LIMIT).map((car): WallState => ({ whose: `car:${car.slug}`, cat: null, sub: null })),
-    ...(followed.length ? [{ whose: "following", cat: null, sub: null } as WallState] : []),
-  ];
-  const picked: { state: WallState; plan: WallPlan; ordered: Taken[] }[] = [];
-  for (let at = 0; at < states.length; at += AHEAD_AT_ONCE) {
-    const batch = await Promise.all(
-      states.slice(at, at + AHEAD_AT_ONCE).map(async (state) => {
-        const plan = wallPlan(state, cars, followed);
-        if (plan.unmatched || !plan.tiers.length) return null;
-        try {
-          const { ordered } = await pickTiers(supabase, viewerId, plan, state, followed, null, AHEAD_PAGE_SIZE);
-          return { state, plan, ordered };
-        } catch (error) {
-          reportError("[home] read ahead failed", error);
-          return null;
-        }
-      })
-    );
-    for (const wall of batch) if (wall) picked.push(wall);
-  }
-  // One round of covers, sellers, marks and fitments for every wall's rows,
-  // a part on two walls read once.
-  const rows = new Map<string, PartRow>();
-  for (const wall of picked) for (const item of wall.ordered) rows.set(item.row.id, item.row);
-  const { cards, evidence } = await buildCards(supabase, viewerId, [...rows.values()], cars);
-  return picked.map((wall) => ({ href: wallHref(wall.state), cards: cardsFor(wall.plan, wall.ordered, cards, evidence) }));
 }

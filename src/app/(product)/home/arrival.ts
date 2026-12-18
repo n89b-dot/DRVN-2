@@ -1,3 +1,5 @@
+import { playLoose } from "@/lib/motion/movement";
+
 /**
  * Arriving on Home (the drawing's home.js; round 9, 25): once, and short.
  * The needle comes in from the edge to the chosen whose, the people and cars
@@ -18,10 +20,10 @@ export function arriveHome(scope: ParentNode = document): void {
   const needle = gauge?.querySelector<HTMLElement>(".ruler__needle");
   if (gauge && needle) {
     const nx = Number.parseFloat(getComputedStyle(gauge).getPropertyValue("--nx")) || 0;
-    needle.animate?.([{ translate: `${-40 - nx}px 0` }, { translate: "0 0" }], { duration: 640, easing: settle, fill: "backwards" });
+    playLoose(needle, [{ translate: `${-40 - nx}px 0` }, { translate: "0 0" }], { duration: 640, easing: settle, fill: "backwards" });
   }
   scope.querySelectorAll<HTMLElement>(".wallhead .carband__who").forEach((who, i) => {
-    who.animate?.([{ opacity: 0, translate: "16px 0" }, { opacity: 1, translate: "0 0" }], {
+    playLoose(who, [{ opacity: 0, translate: "16px 0" }, { opacity: 1, translate: "0 0" }], {
       duration: 560,
       delay: 40 + 50 * Math.min(i, 8),
       easing: settle,
@@ -31,7 +33,7 @@ export function arriveHome(scope: ParentNode = document): void {
   // The first row of the bar: the categories.
   const categories = scope.querySelector<HTMLElement>(".wallbar__rows > *");
   categories?.querySelectorAll<HTMLElement>(".fbtn").forEach((chip, i) => {
-    chip.animate?.([{ opacity: 0, translate: "0 8px" }, { opacity: 1, translate: "0 0" }], {
+    playLoose(chip, [{ opacity: 0, translate: "0 8px" }, { opacity: 1, translate: "0 0" }], {
       duration: 520,
       delay: 120 + 34 * Math.min(i, 12),
       easing: settle,

@@ -44,14 +44,15 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     // The bar's word for it, short where room is short (round 9).
     categoryLabel: kind.word,
     subLabel: kind.sub,
-    count: wall.count,
+    // A tier that failed may hold parts: no total then (finding 22).
+    count: wall.incomplete ? null : wall.count,
     empty: empty && !wall.plan.unmatched && !(state.whose === "following" && wall.followCount === 0),
     hasCars: wall.cars.length > 0,
   });
 
   return (
     <PageFrame>
-      <WallProvider state={state} hasCars={wall.cars.length > 0}>
+      <WallProvider state={state} cars={wall.cars}>
         <header className="wallhead">
           <WallSentence
             said={

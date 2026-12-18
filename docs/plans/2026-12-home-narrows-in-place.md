@@ -2,8 +2,8 @@
 
 **Status: planned 17 December 2026, rewritten 18 December 2026 after review; partly built 18 December 2026.**
 
-- Built: step 1b (the fit read, #385); step 2 (cards carry their kind); step 3 (`readWallsAhead`, a page size of 12); step 4's `{ mode: "ahead" }` in `src/app/api/home/wall/route.ts`; step 5's `narrowLocally`; step 7 (the movement, #389). A tap shows a preview from the parts on screen, then those read ahead, in the frame of the tap; a sentence without a figure changes with it; the server's wall then glides from it.
-- Not built yet: step 4's `{ mode: "wall" }` (a tap still asks through the router, so its answer is a navigation), step 6 (history of Home's own, `popstate`), and checking kept cards when the server answers. Until then the server's first page replaces the preview whole, through the glide.
+- Built: step 1b (the fit read, #385); step 2 (cards carry their kind, tier and when they were read); step 5's previews from the cards on screen (`previewFrom` in `rules.ts`, design C); step 7 (the movement, #389). A tap shows the cards on screen that belong to the new wall, in the frame of the tap, under words that say what they are and never a figure; the server's wall then glides from them.
+- Not built: reading ahead (step 3) and the Route Handler (step 4). They are kept on branch `tuner/home-read-ahead` and come back later behind a switch that is off. Step 6 (history of Home's own, `popstate`) is not built either. Until then a tap still asks through the router, so the server's answer is a navigation, and its first page replaces the preview whole, through the glide.
 
 - Step 1, the measurement, is done. It missed its targets, so step 1b comes before anything else (see "What is built").
 - This is piece three of the Home-against-Tuner report. Pieces one and two are PRs #357 and #358.
@@ -18,7 +18,7 @@ In Tuner the wall answers in the same frame as the tap:
 - the parts that stay glide to their new places, in a wave down the screen;
 - new parts rise after them;
 - the wall's height eases to its new size;
-- the sentence changes once, to the new words.
+- the sentence changes to the new words.
 
 Today the app changes the address, waits for the server to draw the new wall, and dims the old wall meanwhile. That wait is a few hundred milliseconds on a good connection and seconds on a bad one. The movement can't start until the parts are there, so the parts have to be there before the tap.
 
@@ -34,23 +34,27 @@ A preview may be short. That is better than a wrong count, an ending that isn't 
 
 ## Where a preview comes from
 
-Each tap is previewed from the first of these that has parts for it. Every tap also asks the server, whatever the preview.
+Built today: source 1 only. Every tap also asks the server, whatever the preview.
 
 1. **What is on the screen.**
    - Narrowing deeper only takes parts away: a kind within the same whose, or a part type within the kind.
-   - The loaded cards are filtered by their category and subcategory, in the order they are in (`narrowLocally`).
+   - The loaded cards are filtered by their category and subcategory (`previewFrom`). Each tier keeps its order; where the seller-run rule (B-1) holds, it is applied again, since filtering can bring one seller's parts together.
+   - Only from a wall read whole: a tier that failed, or fit evidence not all read, gives no preview.
+   - Never a part sold, reserved or unavailable, the member's own, one not yet checked again after Back, or one the server read a minute ago or more.
    - Only cards already known to be this member's, for this whose, are filtered. A card is never moved into another car's wall because of what its fit line says.
-2. **What was read ahead.**
+   - A later tap with no cards of its own keeps the preview showing, dimmed and not to be pressed, under its own words. Its cards never become another wall's.
+2. **What was read ahead** (not built; branch `tuner/home-read-ahead`).
    - Once the first wall is usable, while the phone is idle, Home reads the first page of the other walls the band offers. Those are all parts, each of the member's cars in the band (at most six, `HOME_CAR_LIMIT`), and Following if they follow anyone.
    - It considers at most eight walls, and reuses the first page already drawn when that page answers one of them.
    - Each page is read without a kind chosen, and a kind filters it (source 1). Twelve cards of a wall may hold none of a rarer kind. Then there is no preview, and the wall dims (see "The rule").
    - The whole garage still decides All parts. The six-car limit applies to the band.
 3. **The server's answer** (see "Reconciling" below).
 
-The sentence changes once, when all its words are known:
+The sentence says what the cards under it are:
 
-- **Without a figure** ("Performance parts for sale"), the words are known at the tap, so it changes with the preview.
-- **With a figure** ("4 Performance parts for your 2022 BMW M4"), the figure comes only from a fresh count for exactly that choice. Or it comes from a complete result that settles the total. Otherwise the sentence waits for the server, as today.
+- **With a preview**, it changes at the tap to that wall's words with no figure ("Performance parts for sale", "Engine parts for your 2022 BMW M4"). A car's wall has a figure once the server answers, so its sentence changes twice: the words at the tap, then the count.
+- **Without a preview**, the old words stay over the old, dimmed wall until the server answers. Nothing is said about a wall not drawn.
+- **A figure** comes only from the server's complete answer for exactly that choice.
 - **An incomplete page never supplies a total.** It never supplies an ending ("That is everything") either.
 
 ## How a tap reaches the server
@@ -196,7 +200,7 @@ The design has to hold with millions of catalogue models and a separate car for 
   - "A kept part leaves after its category or fitment changes".
 - `rules.test.ts`:
   - "A new listing pushes the twelfth card onto page two without deleting it";
-  - the pure `narrowLocally` cases.
+  - the pure `previewFrom` cases.
 - `wall.test.tsx`: "A failed check keeps an unchecked card and offers a retry".
 - `route.test.ts`:
   - "An unsigned or cross-origin request can't read walls";
