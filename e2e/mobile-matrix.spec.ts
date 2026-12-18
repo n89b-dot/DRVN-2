@@ -319,7 +319,9 @@ test.describe.serial("authenticated matrix @ 390x844", () => {
     // and it is hidden at this width.
     const needsYou = page.locator("main").getByText("Needs you", { exact: true }).first();
     await expect(needsYou).toBeVisible();
-    const offerRow = page.locator("main").getByRole("link", { name: /offers? waiting on you/i }).first();
+    // The count in words, and the way in under it.
+    await expect(page.locator("main").getByText(/offers? waiting on you/i).first()).toBeVisible();
+    const offerRow = page.locator("main").getByRole("link", { name: /^Open Offers/ }).first();
     await expect(offerRow).toBeVisible();
     expect((await offerRow.boundingBox())!.y).toBeLessThan(VIEWPORTS.phone.height);
 
