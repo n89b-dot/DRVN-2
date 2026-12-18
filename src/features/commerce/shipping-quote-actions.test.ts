@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   cartIds: vi.fn(),
   user: vi.fn(),
   listings: vi.fn(),
+  adminListings: vi.fn(),
   stored: vi.fn(),
   storedFilters: [] as [string, string, unknown][],
   insert: vi.fn(),
@@ -39,16 +40,20 @@ vi.mock("./fulfillment", () => ({
   loadFulfillmentProfile: async () => ({ address_verified_at: "2026-11-01T00:00:00Z", easypost_end_shipper_id: "es_1" }),
   shipFromAddress: () => ({ ...mocks.shipFrom }),
 }));
+/** A listings read that resolves through `source` whatever filters it chains. */
+function listingsChain(source: () => unknown) {
+  const chain = { select: () => chain, in: () => chain, eq: () => chain, then: (r: (v: unknown) => unknown) => Promise.resolve(source()).then(r) };
+  return chain;
+}
+
+// The visitor's own client: listings are read under their permissions.
 vi.mock("@/lib/supabase/server", () => ({
-  createClient: async () => ({ auth: { getUser: mocks.user } }),
+  createClient: async () => ({ auth: { getUser: mocks.user }, from: () => listingsChain(mocks.listings) }),
 }));
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
     from: (table: string) => {
-      if (table === "listings") {
-        const chain = { select: () => chain, in: () => chain, eq: () => chain, then: (r: (v: unknown) => unknown) => Promise.resolve(mocks.listings()).then(r) };
-        return chain;
-      }
+      if (table === "listings") return listingsChain(mocks.adminListings);
       // shipping_rate_quotes: a read (select…limit) or an insert(…).select().
       const read: Record<string, unknown> = {};
       for (const method of ["eq", "is", "gt", "order"]) {
@@ -131,6 +136,7 @@ beforeEach(() => {
   mocks.cartIds.mockResolvedValue(["listing-1"]);
   mocks.user.mockResolvedValue({ data: { user: { id: "buyer-1" } } });
   mocks.listings.mockReturnValue({ data: [LISTING], error: null });
+  mocks.adminListings.mockReturnValue({ data: [LISTING], error: null });
   mocks.stored.mockResolvedValue({ data: [], error: null });
   mocks.allow.mockResolvedValue(true);
   mocks.getRates.mockResolvedValue({
@@ -145,6 +151,20 @@ describe("quoteCartShipping", () => {
     mocks.cartIds.mockResolvedValue([]);
     await expect(quoteCartShipping({ groups: [] }, addressForm())).resolves.toEqual({ groups: [] });
     expect(mocks.allow).not.toHaveBeenCalled();
+    expect(mocks.getRates).not.toHaveBeenCalled();
+  });
+
+  it("review finding 1: never rates or names a cart part the visitor can no longer read", async () => {
+    // The seller paused the part and renamed it; only a privileged read sees it.
+    const hidden = { ...LISTING, title: "Secret new title", weight_oz: null };
+    mocks.adminListings.mockReturnValue({ data: [hidden], error: null });
+    mocks.listings.mockReturnValue({ data: [], error: null });
+
+    const result = await quoteCartShipping({ groups: [] }, addressForm());
+
+    expect(result).toEqual({ groups: [] });
+    expect(JSON.stringify(result)).not.toContain("Secret new title");
+    expect(mocks.adminListings).not.toHaveBeenCalled();
     expect(mocks.getRates).not.toHaveBeenCalled();
   });
 

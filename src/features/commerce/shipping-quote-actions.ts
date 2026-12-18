@@ -81,7 +81,10 @@ export async function quoteCartShipping(
   } = await supabase.auth.getUser();
 
   const admin = createAdminClient();
-  const { data: listings } = await admin
+  // Review finding 1: the lines are read under the visitor's own
+  // permissions, so a part they can no longer read (paused, or a suspended
+  // seller's) is neither rated nor named in a message.
+  const { data: listings } = await supabase
     .from("listings")
     .select(
       "id, title, seller_id, status, shipping_mode, weight_oz, length_in, width_in, height_in, currency"

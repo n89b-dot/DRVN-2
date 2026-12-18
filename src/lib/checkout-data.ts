@@ -353,11 +353,12 @@ export async function loadCartSummary(): Promise<CartSummary> {
   const goodsCents = active.reduce((sum, l) => sum + l.price_cents, 0);
   const shippingCents = active.reduce((sum, l) => sum + (l.shipping_cents ?? 0), 0);
 
-  // Ids present in the cookie but missing from the query result are hard
-  // deleted, not just inactive — they still belong in "unavailable" rather
-  // than vanishing from the summary entirely.
+  // Ids present in the cookie but missing from the buyer's own read are
+  // deleted, paused or hidden from them — they still belong in "unavailable"
+  // rather than vanishing, but never say "deleted" (an unreadable listing may
+  // only be paused) and never carry a title (review finding 1).
   const returnedIds = new Set((listings ?? []).map((l) => l.id));
-  const deleted = ids.filter((id) => !returnedIds.has(id)).map((id) => ({ id, title: "Deleted listing" }));
+  const deleted = ids.filter((id) => !returnedIds.has(id)).map((id) => ({ id, title: "An unavailable part" }));
 
   const collectionCapable = active.filter((l) => l.allows_collection).length;
 

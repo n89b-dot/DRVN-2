@@ -51,12 +51,18 @@ export async function planCartFulfillment(
     quoteIds: Record<string, string>;
     buyerId: string | null;
     destinationHash: string;
+    /** The titles the buyer may read (`readableListingTitles`). A part
+     *  missing from it is never named in a refusal (review finding 1). */
+    titles?: ReadonlyMap<string, string>;
   }
 ): Promise<{ plan?: FulfillmentPlan; error?: string }> {
   const { data: listings, error } = await admin
     .from("listings")
-    .select("id, title, shipping_mode, allows_collection, status")
+    .select("id, shipping_mode, allows_collection, status")
     .in("id", input.listingIds);
+  /** How a refusal names a part: its title when the buyer can read it. */
+  const named = (id: string, startsSentence = false) =>
+    input.titles?.get(id) ?? (startsSentence ? "One of your parts" : "one of your parts");
   if (error || !listings) {
     reportError("[checkout] fulfillment listing read failed", { error });
     return { error: "Couldn't verify the basket. Try again." };
@@ -73,7 +79,7 @@ export async function planCartFulfillment(
     const refusing = active.filter((l) => !l.allows_collection);
     if (refusing.length) {
       return {
-        error: `Local pickup isn't offered for ${refusing[0].title} — choose delivery instead.`,
+        error: `Local pickup isn't offered for ${named(refusing[0].id)} — choose delivery instead.`,
       };
     }
     // Collected orders charge no shipping: override every line to zero (the
@@ -85,14 +91,14 @@ export async function planCartFulfillment(
   for (const listing of active) {
     if (listing.shipping_mode === "pickup_only") {
       return {
-        error: `${listing.title} is local pickup only — it can't be shipped.`,
+        error: `${named(listing.id, true)} is local pickup only — it can't be shipped.`,
       };
     }
     if (listing.shipping_mode !== "drvn") continue;
 
     const quoteId = input.quoteIds[listing.id];
     if (!quoteId) {
-      return { error: `Pick a shipping service for ${listing.title}.` };
+      return { error: `Pick a shipping service for ${named(listing.id)}.` };
     }
     const { data: quote } = await admin
       .from("shipping_rate_quotes")
@@ -120,7 +126,7 @@ export async function planCartFulfillment(
         rejection,
       });
       return {
-        error: `The shipping rate for ${listing.title} expired — refresh the rates and pick again.`,
+        error: `The shipping rate for ${named(listing.id)} expired — refresh the rates and pick again.`,
       };
     }
     overrides[listing.id] = quote.amount_cents;

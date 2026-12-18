@@ -29,6 +29,7 @@ import { cartCheckoutRequestKey, forgetCheckoutKey, rememberCheckoutKey } from "
 import { CART_ATTEMPT_COLUMNS, findOwnCartAttemptForOrder, isOrderId, loadOwnCheckoutHolds } from "@/lib/checkout-data";
 import type { CheckoutBreakdown, CommerceState, CheckoutOutcome, ShippingDetails } from "./action-types";
 import { releaseCartCheckout } from "./checkout-release";
+import { describeParts, readableListingTitles, type VisitorReader } from "./listing-titles";
 
 const PAYMENT_SETTLED_ORDER_STATUSES = new Set([
   "paid",
@@ -52,25 +53,27 @@ const RELEASE_UNRESOLVED_MESSAGE =
   "Your earlier payment for these parts is still being confirmed, so they stay held for now. Check your orders in a few minutes before trying again. Nothing new was charged.";
 
 /** The listings among `listingIds` that the buyer's own unfinished
- *  checkouts are holding. A failed read holds nothing (the caller falls back
- *  to its general message). */
+ *  checkouts are holding, each with the title its order item froze (the
+ *  buyer's own record, never the listing's current title: review finding 1).
+ *  A failed read holds nothing (the caller falls back to its general
+ *  message). */
 async function ownHeldListingIds(
   admin: ReturnType<typeof createAdminClient>,
   buyerId: string,
   /** Omitted: every listing the buyer's unfinished checkouts hold. */
   listingIds?: string[]
-): Promise<Set<string>> {
+): Promise<Map<string, string | null>> {
   const { data, error } = await admin
     .from("orders")
-    .select("id, order_items(listing_id)")
+    .select("id, order_items(listing_id, title)")
     .eq("buyer_id", buyerId)
     .in("status", LIVE_ORDER_STATUSES);
-  if (error || !Array.isArray(data)) return new Set();
+  if (error || !Array.isArray(data)) return new Map();
   const wanted = listingIds ? new Set(listingIds) : null;
-  const held = new Set<string>();
+  const held = new Map<string, string | null>();
   for (const order of data) {
     for (const item of order.order_items ?? []) {
-      if (item.listing_id && (!wanted || wanted.has(item.listing_id))) held.add(item.listing_id);
+      if (item.listing_id && (!wanted || wanted.has(item.listing_id))) held.set(item.listing_id, item.title ?? null);
     }
   }
   return held;
@@ -218,7 +221,7 @@ async function admittedBreakdown(
   const breakdown: CheckoutBreakdown = {
     goodsCents: result.orders.reduce((sum, order) => sum + order.subtotal_cents, 0),
     shippingCents: result.orders.reduce((sum, order) => sum + order.shipping_cents, 0),
-    skipped: skipped.length ? skipped.map((s) => s.title) : undefined,
+    skipped: skipped.length ? [describeParts(skipped.map((s) => s.title))] : undefined,
   };
   const { data: items, error } = await admin
     .from("order_items")
@@ -254,6 +257,9 @@ async function optionalUser() {
 async function purchaseListings(
   buyerId: string,
   listingIds: string[],
+  /** The visitor's own client (anonymous for a guest): every title the
+   *  buyer is shown is read through it (review finding 1). */
+  reader: VisitorReader,
   options: {
     idempotencyKey?: string;
     checkoutRequestKey?: string;
@@ -270,13 +276,17 @@ async function purchaseListings(
 
   if (!listingIds.length) return { ...empty, error: "Nothing to buy." };
 
-  // Titles for the receipt/skip messages — read before the claim mutates state.
-  const { data: requested } = await admin
-    .from("listings")
-    .select("id, title, seller_id")
-    .in("id", listingIds);
-  const titleFor = (id: string) =>
-    requested?.find((l) => l.id === id)?.title ?? "That part";
+  // Titles for the receipt/skip messages — read before the claim mutates
+  // state, under the buyer's own permissions (review finding 1): a part they
+  // can't read (paused, or a suspended seller's) is never named, whatever
+  // its title is now. Null is "an unavailable part" when shown.
+  const [titles, { data: requested }] = await Promise.all([
+    readableListingTitles(reader, listingIds),
+    // Which seller a part belongs to only picks the refusal message; it is
+    // never shown, so it is read with the admin client.
+    admin.from("listings").select("id, seller_id").in("id", listingIds),
+  ]);
+  const titleFor = (id: string): string | null => titles.get(id) ?? null;
 
   // The saved Stripe customer is read before anything is reserved: a failed
   // read throws (it must not pass for "no customer"), and failing here leaves
@@ -705,7 +715,7 @@ export async function checkoutCart(
   _prev: CommerceState,
   formData: FormData
 ): Promise<CommerceState> {
-  const { user } = await optionalUser();
+  const { supabase: reader, user } = await optionalUser();
 
   const { shipping, error: shippingError } = readShipping(formData);
   if (shippingError) return { error: shippingError };
@@ -949,7 +959,7 @@ export async function checkoutCart(
         const href = await ownHeldCheckoutHref(user.id, ids);
         if (href) redirect(href);
       }
-      heldOut = [...held];
+      heldOut = [...held.keys()];
       ids = fresh;
     }
   }
@@ -1057,6 +1067,7 @@ export async function checkoutCart(
       quoteIds,
       buyerId,
       destinationHash,
+      titles: await readableListingTitles(reader, ids),
     });
     if (planError || !planned) return { error: planError ?? "Couldn't verify delivery options." };
     plan = planned;
@@ -1090,7 +1101,9 @@ export async function checkoutCart(
     guestHolds = true;
   }
 
-  const outcome = await purchaseListings(buyerId, ids, {
+  // The visitor's own client, read before any guest account was resolved: a
+  // guest stays anonymous for every title they are shown.
+  const outcome = await purchaseListings(buyerId, ids, reader, {
     useSavedCustomer: Boolean(user),
     idempotencyKey,
     checkoutRequestKey: checkoutRequestKey ?? undefined,
@@ -1142,10 +1155,16 @@ export async function checkoutCart(
     // keeps resuming it by order), so nothing is remembered for it. (A
     // restarted one was handled above.)
     if (!resumingByOrder) await rememberCheckoutKey(effectiveRawKey);
-    if (heldOut.length && outcome.payment.breakdown) {
-      const { data: heldListings } = await createAdminClient().from("listings").select("id, title").in("id", heldOut);
-      const titles = (heldListings ?? []).map((listing) => listing.title);
-      if (titles.length) return { payment: { ...outcome.payment, breakdown: { ...outcome.payment.breakdown, held: titles } } };
+    if (user && heldOut.length && outcome.payment.breakdown) {
+      // Review finding 1: only parts the buyer's own live checkout really
+      // holds are named, by the title their order item froze. A cart line
+      // the earlier checkout skipped (paused since, say) is in no order and
+      // is not described as held; a live listing title is never read here.
+      const held = await ownHeldListingIds(createAdminClient(), user.id, heldOut);
+      const titles = heldOut.filter((id) => held.has(id)).map((id) => held.get(id) ?? null);
+      if (titles.length) {
+        return { payment: { ...outcome.payment, breakdown: { ...outcome.payment.breakdown, held: [describeParts(titles)] } } };
+      }
     }
     return { payment: outcome.payment };
   }
@@ -1170,7 +1189,7 @@ export async function checkoutCart(
   if (outcome.skipped.length) {
     params.set(
       "skipped",
-      outcome.skipped.map((s) => s.title).join(", ").slice(0, 300)
+      describeParts(outcome.skipped.map((s) => s.title)).slice(0, 300)
     );
   }
 

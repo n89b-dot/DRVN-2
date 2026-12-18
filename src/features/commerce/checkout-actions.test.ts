@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   purchaseBegin: vi.fn(),
   cartFreeze: vi.fn(),
   listingRead: vi.fn(),
+  visibleRead: vi.fn(),
   plan: vi.fn(),
   paymentMapWrite: vi.fn(),
   paymentMapRead: vi.fn(),
@@ -78,8 +79,12 @@ vi.mock("@/lib/rate-limit", () => ({ RATE_LIMITS: {}, allowAction: vi.fn().mockR
 vi.mock("@/lib/analytics", () => ({ capture: vi.fn() }));
 vi.mock("@/lib/purchase-analytics", () => ({ bindCheckoutAnalytics: mocks.bindAnalytics }));
 vi.mock("@/lib/monitoring", () => ({ reportError: mocks.reportError }));
+// The visitor's own client: the titles a buyer is shown are read through it.
 vi.mock("@/lib/supabase/server", () => ({
-  createClient: async () => ({ auth: { getUser: mocks.auth } }),
+  createClient: async () => {
+    const visible = { select: () => visible, in: mocks.visibleRead };
+    return { auth: { getUser: mocks.auth }, from: () => visible };
+  },
 }));
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => {
@@ -216,6 +221,8 @@ beforeEach(() => {
   });
   mocks.cartFreeze.mockResolvedValue({ data: { ok: true, replayed: false }, error: null });
   mocks.listingRead.mockResolvedValue({ data: [{ id: "listing-1", title: "Intercooler" }], error: null });
+  // By default the buyer can read what the admin client can.
+  mocks.visibleRead.mockImplementation((...args: unknown[]) => mocks.listingRead(...args));
   mocks.plan.mockResolvedValue({ plan: { overrides: {}, quotes: new Map() } });
   mocks.paymentMapWrite.mockResolvedValue({
     data: [{ order_id: "order-1", provider: "stripe", provider_reference: "pi_1" }],
@@ -409,7 +416,7 @@ it("walk-through issue 2: a stale page's checkout pays for the new parts only, a
   const { form, attempt } = durableCartAttempt();
   mocks.attemptRead.mockResolvedValue({ data: attempt, error: null });
   mocks.replayOrdersRead.mockResolvedValue({
-    data: [{ id: "order-1", status: "pending", order_items: [{ listing_id: "listing-1" }] }],
+    data: [{ id: "order-1", status: "pending", order_items: [{ listing_id: "listing-1", title: "Intercooler" }] }],
     error: null,
   });
   mocks.cartIds.mockResolvedValue(["listing-1", "listing-2"]);
@@ -644,6 +651,129 @@ it("N485: the payment step's breakdown is what the server reserved, not the page
       skipped: ["Downpipe"],
     },
   }));
+});
+
+// Review finding 1: the seller paused a cart part and changed its title. The
+// buyer's own read can't see it; only the admin client can.
+it("review finding 1: does not disclose the changed title of a paused skipped listing", async () => {
+  mocks.cartIds.mockResolvedValue(["listing-1", "listing-2"]);
+  mocks.listingRead.mockResolvedValue({
+    data: [{ id: "listing-1", title: "Intercooler" }, { id: "listing-2", title: "Secret new title" }],
+    error: null,
+  });
+  mocks.visibleRead.mockResolvedValue({ data: [{ id: "listing-1", title: "Intercooler" }], error: null });
+  mocks.purchaseBegin.mockResolvedValue({
+    data: {
+      orders: [{
+        order_id: "order-1", seller_id: "seller-1", currency: "USD",
+        subtotal_cents: 5000, shipping_cents: 500, platform_fee_cents: 550, total_cents: 5500,
+        listing_ids: ["listing-1"],
+      }],
+      skipped: [{ listing_id: "listing-2", reason: "unavailable" }],
+    },
+    error: null,
+  });
+  mocks.itemsRead.mockResolvedValue({ data: [{ listing_id: "listing-1", title: "Intercooler", price_cents: 5000 }], error: null });
+
+  const result = await checkoutCart({}, cartCheckoutForm());
+
+  expect(result.payment?.breakdown?.skipped).toEqual(["An unavailable part"]);
+  expect(JSON.stringify(result)).not.toContain("Secret new title");
+  // Delivery refusals name parts by the same readable titles only.
+  const planned = mocks.plan.mock.calls[0][1] as { titles: Map<string, string> };
+  expect([...planned.titles.values()]).toEqual(["Intercooler"]);
+});
+
+it("review finding 1: a paused skipped part is never named on the placed-order page either", async () => {
+  mocks.cartIds.mockResolvedValue(["listing-1", "listing-2"]);
+  mocks.listingRead.mockResolvedValue({
+    data: [{ id: "listing-1", title: "Intercooler" }, { id: "listing-2", title: "Secret new title" }],
+    error: null,
+  });
+  mocks.visibleRead.mockResolvedValue({ data: [{ id: "listing-1", title: "Intercooler" }], error: null });
+  mocks.purchaseBegin.mockResolvedValue({
+    data: {
+      orders: [{
+        order_id: "order-1", seller_id: "seller-1", currency: "USD",
+        subtotal_cents: 5000, shipping_cents: 500, platform_fee_cents: 550, total_cents: 5500,
+        listing_ids: ["listing-1"],
+      }],
+      skipped: [{ listing_id: "listing-2", reason: "unavailable" }],
+    },
+    error: null,
+  });
+  mocks.createPayment.mockResolvedValue({ status: "succeeded", reference: "pi_succeeded" });
+  mocks.orderRead.mockResolvedValue({ data: { status: "paid" }, error: null });
+
+  await expect(checkoutCart({}, cartCheckoutForm())).rejects.toThrow(
+    "redirect:/orders/order-1?placed=1&skipped=An+unavailable+part"
+  );
+});
+
+it("review finding 1: does not describe a skipped listing as held without an order item", async () => {
+  // The earlier checkout was asked for listing-1 but skipped it (paused), so
+  // no order item holds it. listing-2 is new beside that checkout.
+  const { form, attempt } = durableCartAttempt();
+  mocks.attemptRead.mockResolvedValue({ data: attempt, error: null });
+  mocks.replayOrdersRead.mockResolvedValue({
+    data: [{ id: "order-1", status: "pending", order_items: [] }],
+    error: null,
+  });
+  mocks.cartIds.mockResolvedValue(["listing-1", "listing-2"]);
+  mocks.listingRead.mockResolvedValue({
+    data: [{ id: "listing-1", title: "Secret new title" }, { id: "listing-2", title: "Downpipe" }],
+    error: null,
+  });
+  mocks.visibleRead.mockResolvedValue({ data: [{ id: "listing-2", title: "Downpipe" }], error: null });
+  mocks.purchaseBegin.mockResolvedValue({
+    data: {
+      orders: [{
+        order_id: "order-2", seller_id: "seller-1", currency: "USD",
+        subtotal_cents: 8000, shipping_cents: 700, platform_fee_cents: 870, total_cents: 8700,
+        listing_ids: ["listing-2"],
+      }],
+      skipped: [],
+    },
+    error: null,
+  });
+  mocks.itemsRead.mockResolvedValue({ data: [{ listing_id: "listing-2", title: "Downpipe", price_cents: 8000 }], error: null });
+
+  const result = await checkoutCart({}, form);
+
+  expect(result.payment?.breakdown?.held).toBeUndefined();
+  expect(JSON.stringify(result)).not.toContain("Secret new title");
+});
+
+it("review finding 1: uses the held order snapshot after a listing title changes", async () => {
+  const { form, attempt } = durableCartAttempt();
+  mocks.attemptRead.mockResolvedValue({ data: attempt, error: null });
+  mocks.replayOrdersRead.mockResolvedValue({
+    data: [{ id: "order-1", status: "pending", order_items: [{ listing_id: "listing-1", title: "Intercooler" }] }],
+    error: null,
+  });
+  mocks.cartIds.mockResolvedValue(["listing-1", "listing-2"]);
+  // The seller renamed the reserved part since it was held.
+  mocks.listingRead.mockResolvedValue({
+    data: [{ id: "listing-1", title: "Renamed since" }, { id: "listing-2", title: "Downpipe" }],
+    error: null,
+  });
+  mocks.purchaseBegin.mockResolvedValue({
+    data: {
+      orders: [{
+        order_id: "order-2", seller_id: "seller-1", currency: "USD",
+        subtotal_cents: 8000, shipping_cents: 700, platform_fee_cents: 870, total_cents: 8700,
+        listing_ids: ["listing-2"],
+      }],
+      skipped: [],
+    },
+    error: null,
+  });
+  mocks.itemsRead.mockResolvedValue({ data: [{ listing_id: "listing-2", title: "Downpipe", price_cents: 8000 }], error: null });
+
+  const result = await checkoutCart({}, form);
+
+  expect(result.payment?.breakdown?.held).toEqual(["Intercooler"]);
+  expect(JSON.stringify(result)).not.toContain("Renamed since");
 });
 
 it("journals and freezes authenticated delivery before crossing the provider boundary", async () => {
