@@ -447,7 +447,7 @@ Things a person presses.
 - **Job:** The action contract as a real link. The same variants and sizes as Button: `size="s"` for the pills only.
 - **Use it for:** CTAs that navigate — keeps middle-click/new-tab semantics.
 - **Built from:** no other shared component
-- **Used by:** components [AppShell](#appshell), [AuthIntentDialog](#authintentdialog), [GarageCarCard](#garagecarcard), [LivesheetBar](#livesheetbar), [PartCard](#partcard), [ProfileBody](#profilebody); pages `/`, `/account-deletion/[reference]`, `/admin`, `/admin/agent`, `/agent`, `/cars/[slug]`, `/cart`, `/email-change`, `/garage`, `/home`, `/listings`, `/listings/[id]`, `/listings/[id]/edit`, `/login/reset`, `/messages`, `/messages/[id]`, `/notifications`, `/offers`, `/offers/[id]`, `/onboarding/car`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/payouts`, `/profile`, `/saved`, `/selling`, `/settings`, `/signup`, `/u/[username]`; also `src/features/agent/agent-chat.tsx`, `src/features/agent/agent-panel.tsx`, `src/features/agent/approval-actions.tsx`, `src/features/agent/ask-agent-button.tsx`, `src/features/agent/open-agent-button.tsx`, `src/features/commerce/message-seller.tsx`, `src/features/marketplace/results.tsx`
+- **Used by:** components [AppShell](#appshell), [AuthIntentDialog](#authintentdialog), [GarageCarCard](#garagecarcard), [LivesheetBar](#livesheetbar), [PartCard](#partcard), [ProfileBody](#profilebody); pages `/`, `/account-deletion/[reference]`, `/admin`, `/admin/agent`, `/agent`, `/cars/[slug]`, `/cart`, `/email-change`, `/garage`, `/home`, `/listings`, `/listings/[id]`, `/listings/[id]/edit`, `/login/reset`, `/messages`, `/notifications`, `/offers`, `/offers/[id]`, `/onboarding/car`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/payouts`, `/profile`, `/saved`, `/selling`, `/settings`, `/signup`, `/u/[username]`; also `src/features/agent/agent-chat.tsx`, `src/features/agent/agent-panel.tsx`, `src/features/agent/approval-actions.tsx`, `src/features/agent/ask-agent-button.tsx`, `src/features/agent/open-agent-button.tsx`, `src/features/commerce/message-seller.tsx`, `src/features/marketplace/results.tsx`
 - **Import:** `@/components/ui` (Actions)
 
 ### Disclosure
@@ -1350,12 +1350,12 @@ Conversations between members.
 - **Use it for:** The top of an open conversation in Messages. `level="h1"` where the conversation is the page (/messages/[id]); h2 under a page statement.
 - **Not for:** A member's profile head (ProfileHeader); the inbox row (ConversationRow).
 - **Built from:** [Avatar](#avatar)
-- **Used by:** pages `/messages/[id]`
+- **Used by:** pages `/messages`
 - **Import:** `@/components/commerce` (Messages)
 
 ### ConversationRow
 
-- **Job:** One person in the inbox — avatar, name, when, last line, unread dot, and the deals between you as DealChips.
+- **Job:** One person in the inbox, in two lines — avatar, name, when and the unread dot, then the deal between you (a plain DealChip, "+1" for more) or, with none, the last thing said.
 - **Use it for:** The /messages people list (one row per person, never per deal).
 - **Not for:** Order or offer ledgers — ObjectRow / ListingRow.
 - **Built from:** [Avatar](#avatar)
@@ -1467,13 +1467,13 @@ Offers, orders, deals and the agent.
 - **Job:** A deal in a conversation header — part photo, "Selling · Paid", title link, price, one action.
 - **Use it for:** The deal strip above a conversation (active deals first, up to three).
 - **Built from:** [Media](#media)
-- **Used by:** pages `/messages/[id]`
+- **Used by:** pages `/messages`
 - **Import:** `@/components/commerce` (Buying and selling)
 
 ### DealChip
 
 - **Job:** A deal between two people in one line — side (Buying/Selling), part, where it stands.
-- **Use it for:** Inbox rows. Tone `move` = it's your turn (red), `ok` = going well, `quiet` = nothing for you to do.
+- **Use it for:** Inbox rows, `plain` (words on the row's line, unfilled; `more` adds "+N"). Tone `move` = it's your turn (ink and weight), `ok` = going well, `quiet` = nothing for you to do.
 - **Not for:** A bare order/offer status — StatusChip.
 - **Built from:** no other shared component
 - **Used by:** pages `/messages`
@@ -1668,5 +1668,5 @@ Workflows that live with their page and are not shared. Listed so you find them 
 - **Job:** One person's conversation: runs, events and day breaks in the reader's timezone, live offer decisions, the composer, live updates.
 - **Use it for:** Feature-owned; its grammar is MessageRun/MessageBubble/ThreadEvent/ChatComposer.
 - **Built from:** [Button](#button), [ConversationComposer](#conversationcomposer), [FieldHint](#fieldhint), [MessageBubble](#messagebubble), [MessageRun](#messagerun), [OfferDecision](#offerdecision), [TextLink](#textlink), [ThreadDivider](#threaddivider), [ThreadEvent](#threadevent)
-- **Used by:** pages `/messages/[id]`
+- **Used by:** pages `/messages`
 - **Import:** `@/app/(product)/messages/[id]/thread-view` (Messages)
