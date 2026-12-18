@@ -167,9 +167,9 @@ describe("Home, as a member sees it (H-15 to H-21)", () => {
     state.params = { whose: "car:m3", cat: CATEGORIES[0].slug };
     state.wall = wall({ plan: { car: m3, unmatched: false }, count: 3 });
     let html = await render();
-    expect(text(html)).toContain("That is everything for what is chosen.");
-    expect(text(html)).toContain("Every category");
-    expect(text(html)).toContain("All parts");
+    expect(text(html)).toContain("That is everything in Performance listed for your 2003 BMW M3.");
+    expect(text(html)).toContain("See Performance for every car");
+    expect(text(html)).toContain("Everything for this car");
     state.wall = wall({ cursor: "more" });
     html = await render();
     expect(text(html)).not.toContain("That is everything");

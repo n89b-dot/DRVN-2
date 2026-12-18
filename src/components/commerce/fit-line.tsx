@@ -10,13 +10,19 @@ import { cx } from "@/lib/format";
  *
  * The part card's line and the part page's line are this one piece, so the
  * words and the look are the same wherever fit is said.
+ *
+ * `more` adds a grey second fact after a dot, on the same line: where the
+ * page has named the car, "Fits · Off a 2003 BMW M3".
  */
 export function FitLine({
   fit,
+  more,
   className,
 }: {
   /** What `fitLine` returned, or a why-line ("You follow …") as `{ text }`. */
   fit: { text: string; stated?: boolean } | null | undefined;
+  /** A grey fact after the line, after a dot ("Off a 2003 BMW M3"). */
+  more?: string | null;
   /** Layout only. */
   className?: string;
 }) {
@@ -24,7 +30,10 @@ export function FitLine({
   return (
     <p className={cx("fitline", fit.stated && "is-stated", className)}>
       {fit.stated ? <Icon name="check" className="fitline__tick" /> : null}
-      <span>{fit.text}</span>
+      <span>
+        {fit.text}
+        {more ? <span className="fitline__more"> · {more}</span> : null}
+      </span>
     </p>
   );
 }

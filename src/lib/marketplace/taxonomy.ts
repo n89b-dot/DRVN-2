@@ -7,7 +7,9 @@ export type Category = {
   slug: string;
   label: string;
   icon: CategoryIcon;
-  subcategories: { slug: string; label: string }[];
+  /** `short`: the word a chip has room for on a phone ("Turbos" for
+   *  "Turbos & Superchargers"); the label where it is missing. */
+  subcategories: { slug: string; label: string; short?: string }[];
 };
 
 export type CategoryIcon =
@@ -24,11 +26,11 @@ export const CATEGORIES: Category[] = [
     label: "Performance",
     icon: "turbo",
     subcategories: [
-      { slug: "exhaust", label: "Exhaust & Downpipes" },
+      { slug: "exhaust", label: "Exhaust & Downpipes", short: "Exhaust" },
       { slug: "intake", label: "Intakes" },
-      { slug: "turbo", label: "Turbos & Superchargers" },
-      { slug: "intercoolers", label: "Intercoolers & Cooling" },
-      { slug: "tuning", label: "Tuning & Electronics" },
+      { slug: "turbo", label: "Turbos & Superchargers", short: "Turbos" },
+      { slug: "intercoolers", label: "Intercoolers & Cooling", short: "Cooling" },
+      { slug: "tuning", label: "Tuning & Electronics", short: "Tuning" },
       { slug: "fueling", label: "Fueling" },
     ],
   },
@@ -37,11 +39,11 @@ export const CATEGORIES: Category[] = [
     label: "Engine",
     icon: "engine",
     subcategories: [
-      { slug: "internals", label: "Internals & Rotating Assembly" },
-      { slug: "drivetrain", label: "Drivetrain & Clutch" },
+      { slug: "internals", label: "Internals & Rotating Assembly", short: "Internals" },
+      { slug: "drivetrain", label: "Drivetrain & Clutch", short: "Drivetrain" },
       { slug: "transmission", label: "Transmission" },
-      { slug: "engine-mounts", label: "Mounts & Bushings" },
-      { slug: "maintenance", label: "Maintenance & OEM Parts" },
+      { slug: "engine-mounts", label: "Mounts & Bushings", short: "Mounts" },
+      { slug: "maintenance", label: "Maintenance & OEM Parts", short: "OEM parts" },
     ],
   },
   {
@@ -49,10 +51,10 @@ export const CATEGORIES: Category[] = [
     label: "Exterior & Body",
     icon: "body",
     subcategories: [
-      { slug: "aero", label: "Aero & Splitters" },
-      { slug: "bumpers", label: "Bumpers & Grilles" },
-      { slug: "hoods", label: "Hoods & Fenders" },
-      { slug: "spoilers", label: "Spoilers & Wings" },
+      { slug: "aero", label: "Aero & Splitters", short: "Aero" },
+      { slug: "bumpers", label: "Bumpers & Grilles", short: "Bumpers" },
+      { slug: "hoods", label: "Hoods & Fenders", short: "Hoods" },
+      { slug: "spoilers", label: "Spoilers & Wings", short: "Wings" },
       { slug: "mirrors-trim", label: "Mirrors & Trim" },
     ],
   },
@@ -61,11 +63,11 @@ export const CATEGORIES: Category[] = [
     label: "Interior & Lighting",
     icon: "interior",
     subcategories: [
-      { slug: "seats", label: "Seats & Harnesses" },
-      { slug: "steering", label: "Steering Wheels" },
-      { slug: "gauges", label: "Gauges & Displays" },
-      { slug: "headlights", label: "Headlights & Taillights" },
-      { slug: "interior-trim", label: "Interior Trim" },
+      { slug: "seats", label: "Seats & Harnesses", short: "Seats" },
+      { slug: "steering", label: "Steering Wheels", short: "Steering wheels" },
+      { slug: "gauges", label: "Gauges & Displays", short: "Gauges" },
+      { slug: "headlights", label: "Headlights & Taillights", short: "Lights" },
+      { slug: "interior-trim", label: "Interior Trim", short: "Trim" },
     ],
   },
   {
@@ -73,11 +75,11 @@ export const CATEGORIES: Category[] = [
     label: "Brakes & Suspension",
     icon: "brakes",
     subcategories: [
-      { slug: "big-brake-kits", label: "Big Brake Kits" },
+      { slug: "big-brake-kits", label: "Big Brake Kits", short: "Big brake kits" },
       { slug: "pads-rotors", label: "Pads & Rotors" },
-      { slug: "coilovers", label: "Coilovers & Springs" },
-      { slug: "sway-bars", label: "Sway Bars & Arms" },
-      { slug: "air-ride", label: "Air Ride" },
+      { slug: "coilovers", label: "Coilovers & Springs", short: "Coilovers" },
+      { slug: "sway-bars", label: "Sway Bars & Arms", short: "Sway bars" },
+      { slug: "air-ride", label: "Air Ride", short: "Air ride" },
     ],
   },
   {
@@ -87,8 +89,8 @@ export const CATEGORIES: Category[] = [
     subcategories: [
       { slug: "wheels", label: "Wheels" },
       { slug: "tires", label: "Tires" },
-      { slug: "spacers-hardware", label: "Spacers & Hardware" },
-      { slug: "tpms", label: "TPMS & Accessories" },
+      { slug: "spacers-hardware", label: "Spacers & Hardware", short: "Hardware" },
+      { slug: "tpms", label: "TPMS & Accessories", short: "TPMS" },
     ],
   },
 ];

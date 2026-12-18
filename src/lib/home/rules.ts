@@ -1,4 +1,4 @@
-import { marketplaceHref } from "@/lib/marketplace/state";
+import { categoryHref, marketplaceHref } from "@/lib/marketplace/state";
 
 /**
  * Home's fixed rules (PRD H-14 to H-21). Home is one wall of parts, narrowed
@@ -244,14 +244,21 @@ export function chosenCar<C extends { slug: string }>(state: WallState, cars: re
 
 // ── The wall's sentence (H-17) and its end (H-20) ───────────────────────────
 
-/** A piece of the sentence: `strong` pieces carry it, the rest is grey. */
-export type SaidPiece = { text: string; strong?: boolean };
+/** A piece of the sentence: `strong` pieces carry it, the rest is grey.
+ *  `line` starts the second line at this piece (sentenceLines). */
+export type SaidPiece = { text: string; strong?: boolean; line?: boolean };
 
 /**
  * The sentence at the top of the wall: what is showing, in words. A figure
  * only when narrowed to one of the member's cars (the count, "99+" past the
  * cap); with nothing to show it says so. It never says the parts fit: each
  * card says what is known (rule 7).
+ *
+ * Black is what the member chose, and only that (DESIGN.md, Type): the
+ * figure, the kind, the part type and whose. "parts", "for sale" and "No"
+ * stay grey: "[Performance] parts for sale", "[9] [Engine] parts for your
+ * [2003 BMW M3]". With nothing chosen no word is picked out, so the lead is
+ * black: "[Parts for sale,] yours first".
  */
 export function wallSentence({
   state,
@@ -273,39 +280,55 @@ export function wallSentence({
   empty: boolean;
   hasCars: boolean;
 }): SaidPiece[] {
-  const where: SaidPiece[] = subLabel
-    ? [{ text: " in " }, { text: subLabel, strong: true }]
-    : categoryLabel
-      ? [{ text: " in " }, { text: categoryLabel, strong: true }]
-      : [];
   const whose: SaidPiece[] = car
     ? [{ text: " for your " }, { text: car, strong: true }]
     : state.whose === "following"
       ? [{ text: " from " }, { text: "sellers you follow", strong: true }]
       : [];
+  // The kind leads the noun ("[Engine] parts"); a part type follows it
+  // ("parts in [Turbo]"), as the bar names them.
+  const noun = (word: string): SaidPiece[] =>
+    subLabel
+      ? [{ text: word }, { text: " in " }, { text: subLabel, strong: true }]
+      : categoryLabel
+        ? [{ text: categoryLabel, strong: true }, { text: ` ${word}` }]
+        : [{ text: word }];
 
   // With nothing to show it says so in as few words as the count would take,
-  // so it keeps the same two lines (round 9): "No Performance parts for your
-  // / 2013 Hyundai Genesis Coupe", "No parts from / sellers you follow".
+  // so it keeps the same two lines (round 9): "No [Performance] parts for
+  // your / [2013 Hyundai Genesis Coupe]", "No parts from / [sellers you
+  // follow]". With nothing chosen at all, nothing is picked out: all black.
   if (empty) {
-    if (state.whose === "all" && !where.length) return [{ text: "Nothing is for sale ", strong: true }, { text: "right now", strong: true }];
-    const none: SaidPiece[] = subLabel
-      ? [{ text: "No parts", strong: true }, ...where]
-      : [{ text: `No ${categoryLabel ? `${categoryLabel} ` : ""}parts`, strong: true }];
-    if (state.whose === "all") return [...none, { text: " for sale right now" }];
-    return [...none, ...whose];
+    if (state.whose === "all" && !categoryLabel && !subLabel) return [{ text: "Nothing is for sale ", strong: true }, { text: "right now", strong: true }];
+    const none = joined([{ text: "No " }, ...noun("parts")]);
+    return joined([...none, ...(state.whose === "all" ? [{ text: " for sale right now", line: true }] : whose)]);
   }
 
   if (car) {
     const figure = count === null ? null : count > CAR_COUNT_CAP ? `${CAR_COUNT_CAP}+` : String(count);
-    const one = count === 1;
-    const noun = subLabel ? (one ? "part" : "parts") : `${categoryLabel ? `${categoryLabel} ` : ""}${one ? "part" : "parts"}`;
-    const lead = figure ? `${figure} ${noun}` : noun.charAt(0).toUpperCase() + noun.slice(1);
-    return [{ text: lead, strong: true }, ...(subLabel ? where : []), ...whose];
+    const word = count === 1 ? "part" : "parts";
+    return joined([...(figure ? [{ text: figure, strong: true }, { text: " " }] : []), ...capital(noun(word), !figure), ...whose]);
   }
-  if (!where.length && !whose.length) return hasCars ? [{ text: "Parts for sale, ", strong: true }, { text: "yours first" }] : [{ text: "Parts for sale", strong: true }, { text: ", newest first" }];
-  if (categoryLabel && !subLabel) return [{ text: `${categoryLabel} parts`, strong: true }, ...(whose.length ? whose : [{ text: " for sale" }])];
-  return [{ text: "Parts", strong: true }, ...where, ...(whose.length ? whose : [{ text: " for sale" }])];
+  if (!categoryLabel && !subLabel && !whose.length) return hasCars ? [{ text: "Parts for sale, ", strong: true }, { text: "yours first" }] : [{ text: "Parts for sale", strong: true }, { text: ", newest first" }];
+  return joined([...capital(noun("parts"), true), ...(whose.length ? whose : [{ text: " for sale", line: true }])]);
+}
+
+/** Pieces of the same tone side by side become one. */
+function joined(pieces: SaidPiece[]): SaidPiece[] {
+  const out: SaidPiece[] = [];
+  for (const piece of pieces) {
+    const last = out[out.length - 1];
+    if (last && !piece.line && Boolean(last.strong) === Boolean(piece.strong)) out[out.length - 1] = { ...last, text: last.text + piece.text };
+    else out.push(piece);
+  }
+  return out;
+}
+
+/** The sentence's first word with a capital, when it opens the sentence. */
+function capital(pieces: SaidPiece[], opens: boolean): SaidPiece[] {
+  if (!opens || !pieces.length) return pieces;
+  const [first, ...rest] = pieces;
+  return [{ ...first, text: first.text.charAt(0).toUpperCase() + first.text.slice(1) }, ...rest];
 }
 
 /**
@@ -318,8 +341,10 @@ export function wallSentence({
  * it all on the first line (the second keeps its height on the page).
  */
 export function sentenceLines(pieces: SaidPiece[]): [SaidPiece[], SaidPiece[]] {
-  // Whose: a black name after "your " or " from ".
-  const whose = pieces.findIndex((piece, i) => i > 0 && piece.strong && !pieces[i - 1].strong && /(?:\byour | from )$/.test(pieces[i - 1].text));
+  // A piece that says where the line breaks; else whose: a black name after
+  // "your " or " from ".
+  const marked = pieces.findIndex((piece, i) => i > 0 && piece.line);
+  const whose = marked > 0 ? marked : pieces.findIndex((piece, i) => i > 0 && piece.strong && !pieces[i - 1].strong && /(?:\byour | from )$/.test(pieces[i - 1].text));
   const at = whose > 0 ? whose : pieces.length > 1 ? pieces.length - 1 : pieces.length;
   const first = pieces.slice(0, at);
   const second = pieces.slice(at);
@@ -352,26 +377,39 @@ export function kindWord(slug: string, label: string): string {
   return KIND_SHORT[slug] ?? label;
 }
 
-/** A way to widen the wall at its end: the state it opens, and its words. */
-export type Wider = { state: WallState; label: string };
+/** A way on from the wall's end: the state it opens on Home, or a page. */
+export type Wider = { label: string } & ({ state: WallState; href?: never } | { href: string; state?: never });
 
 /**
- * H-20: the wall's end says that is everything for what is chosen, and
- * offers to widen it, one step at a time, never claiming there is more.
+ * H-20: the wall's end says that is everything for what is chosen, in the
+ * words of what is chosen, and offers the way wider, never claiming there
+ * is more: "[That is everything] in Exhaust & Downpipes listed for your
+ * 2003 BMW M3." The first way is the next thing to press (black); the rest
+ * are outlined. With nothing narrowed by whose, the way wider is the
+ * Marketplace, where a part can be searched for and filtered.
  */
 export function wallEnd(
   state: WallState,
-  { categoryLabel }: { categoryLabel: string | null }
+  { what, car }: { /** The part type's full name, else the kind's. */ what: string | null; car: string | null }
 ): { said: SaidPiece[]; wider: Wider[] } {
-  const wider: Wider[] = [];
-  if (state.sub && categoryLabel) wider.push({ state: { ...state, sub: null }, label: `All of ${categoryLabel}` });
-  if (state.cat) wider.push({ state: { ...state, cat: null, sub: null }, label: "Every category" });
-  if (state.whose !== "all") wider.push({ state: { ...state, whose: "all" }, label: "All parts" });
-  const narrowed = state.whose !== "all" || state.cat !== null;
+  const inWhat: SaidPiece[] = what ? [{ text: ` in ${what}` }] : [];
+  if (state.whose !== "all") {
+    const forCar = state.whose.startsWith("car:");
+    const whom = forCar && car ? ` listed for your ${car}.` : " from the sellers you follow.";
+    const wider: Wider[] = [
+      { state: { ...state, whose: "all" }, label: what ? `See ${what} ${forCar ? "for every car" : "from everyone"}` : "See all parts" },
+    ];
+    if (state.cat) wider.push({ state: { ...state, cat: null, sub: null }, label: forCar ? "Everything for this car" : "Everything from them" });
+    return { said: joined([{ text: "That is everything", strong: true }, ...inWhat, { text: whom }]), wider };
+  }
+  if (state.cat) {
+    const wider: Wider[] = [];
+    if (state.sub) wider.push({ state: { ...state, sub: null }, label: "Every part type" });
+    wider.push({ href: categoryHref({}, state.cat, state.sub ?? undefined), label: "Open in Marketplace" });
+    return { said: joined([{ text: "That is everything", strong: true }, ...inWhat, { text: "." }]), wider };
+  }
   return {
-    said: narrowed
-      ? [{ text: "That is everything ", strong: true }, { text: "for what is chosen." }]
-      : [{ text: "That is everything ", strong: true }, { text: "for sale right now." }],
-    wider,
+    said: [{ text: "That is every part", strong: true }, { text: " for sale right now." }],
+    wider: [{ href: marketplaceHref({}), label: "Search and filter in Marketplace" }],
   };
 }
