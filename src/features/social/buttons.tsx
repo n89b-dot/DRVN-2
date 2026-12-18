@@ -49,6 +49,9 @@ export function SaveButton({
   isLoggedIn: boolean;
 }) {
   const [saved, setSaved] = useState(initialSaved);
+  // Give (DESIGN.md): the mark springs in when the member turns it on, never
+  // when a page draws it already on.
+  const [turned, setTurned] = useState(false);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   // Signed out, the shared auth-intent dialog explains what the account is
@@ -85,6 +88,7 @@ export function SaveButton({
     }
     const next = !saved;
     setError(null);
+    setTurned(true);
     startTransition(async () => {
       try {
         const result = await toggleSave(targetType, targetId, path, next);
@@ -98,7 +102,7 @@ export function SaveButton({
 
   return (
     <>
-      <Pressable pressFeedback type="button" onClick={onClick} disabled={pending} className={variant === "button" ? toggleClass(saved) : cx("savebtn", variant === "round" && "savebtn--round", saved && "is-on")} aria-pressed={saved} aria-label={
+      <Pressable pressFeedback type="button" onClick={onClick} disabled={pending} data-turned={turned && saved && variant !== "button" ? "" : undefined} className={variant === "button" ? toggleClass(saved) : cx("savebtn", variant === "round" && "savebtn--round", saved && "is-on")} aria-pressed={saved} aria-label={
           itemLabel
             ? `${saved ? "Unsave" : "Save"} ${itemLabel}`
             : variant !== "button"
@@ -160,6 +164,8 @@ export function LikeButton({
   variant?: "card" | "round";
 }) {
   const [liked, setLiked] = useState(initialLiked);
+  // The heart springs in when the member likes, never when it is drawn liked.
+  const [turned, setTurned] = useState(false);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [askAuth, setAskAuth] = useState(false);
@@ -193,6 +199,7 @@ export function LikeButton({
     const next = !liked;
     setError(null);
     setLiked(next);
+    setTurned(true);
     startTransition(async () => {
       try {
         const result = await toggleLike(targetType, targetId, path, next);
@@ -210,7 +217,7 @@ export function LikeButton({
 
   return (
     <>
-      <Pressable pressFeedback type="button" onClick={onClick} disabled={pending} className={cx("likebtn", variant === "round" && "likebtn--round", liked && "is-on")} aria-pressed={liked} aria-label={`Like ${itemLabel}`} data-tip={liked ? "Liked" : "Like"}>
+      <Pressable pressFeedback type="button" onClick={onClick} disabled={pending} data-turned={turned && liked ? "" : undefined} className={cx("likebtn", variant === "round" && "likebtn--round", liked && "is-on")} aria-pressed={liked} aria-label={`Like ${itemLabel}`} data-tip={liked ? "Liked" : "Like"}>
         <Icon name="heart" className="likebtn__ico" />
       </Pressable>
       {error && <FieldError as="span" aria-live="polite">{error}</FieldError>}

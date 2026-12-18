@@ -144,6 +144,12 @@ a.cartbtn:hover {
     background: var(--raised);
     color: var(--ink);
     text-decoration: none;
+    transition: scale var(--t-press-back) var(--ease-spring);
+  }
+  /* Give: the offer's row gives a little under the finger. */
+  .offerrow:active {
+    scale: var(--press-scale-row);
+    transition-duration: var(--t-press);
   }
   .offerrow:hover {
     background: var(--canvas-2);
@@ -1128,6 +1134,12 @@ a.cartbtn:hover {
     height: 20px;
     transition: scale var(--t-press-back) var(--ease-spring);
   }
+  /* Give (DESIGN.md): a mark the member turns on springs in from 70%, once.
+     Never when a page draws it already on (the button marks the turn). */
+  .likebtn[data-turned] .likebtn__ico,
+  .savebtn[data-turned] .savebtn__ico {
+    animation: mark-on var(--t-grow) var(--ease-spring);
+  }
   /* Give (DESIGN.md): a round icon button gives further than a pill. */
   .likebtn:active .likebtn__ico {
     scale: var(--press-scale-icon);
@@ -1174,6 +1186,13 @@ a.cartbtn:hover {
     padding: var(--space-2);
     border-radius: var(--radius-block);
     background: var(--raised);
+    transition: scale var(--t-press-back) var(--ease-spring);
+  }
+  /* Give: the car's card gives a little when its photo or its name is
+     pressed, never for the buttons under it. */
+  .gcard:has(.gcard__photo:active, .gcard__name a:active) {
+    scale: var(--press-scale-row);
+    transition-duration: var(--t-press);
   }
   .gcard__photo {
     display: block;

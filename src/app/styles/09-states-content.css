@@ -1286,6 +1286,12 @@
     position: relative;
     color: inherit;
     text-decoration: none;
+    transition: scale var(--t-press-back) var(--ease-spring);
+  }
+  /* Give: a conversation's row gives a little under the finger. */
+  .convrow:active {
+    scale: var(--press-scale-row);
+    transition-duration: var(--t-press);
   }
   .convrow + .convrow {
     margin-top: 2px;
@@ -1438,6 +1444,12 @@
     border-radius: var(--radius-block);
     background: var(--raised);
     min-width: 0;
+    transition: scale var(--t-press-back) var(--ease-spring);
+  }
+  /* Give: the deal's card gives a little when its title is pressed. */
+  .dealcard:has(.dealcard__title:active) {
+    scale: var(--press-scale-row);
+    transition-duration: var(--t-press);
   }
   /* A part's photo: a rounded square (a person is round). */
   .dealcard__img {

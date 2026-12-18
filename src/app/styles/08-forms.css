@@ -221,7 +221,7 @@
     background: var(--canvas-3);
   }
   .menu__opener--round:active {
-    transform: scale(var(--press-scale));
+    transform: scale(var(--press-scale-icon));
     transition-duration: var(--t-press);
   }
   .menu__chev {
@@ -1232,7 +1232,8 @@
     height: 24px;
     border-radius: 50%;
     background: var(--raised);
-    transition: transform var(--t-settle) var(--ease-settle);
+    /* Give (DESIGN.md): the knob is small and touched, so it springs. */
+    transition: transform var(--t-grow) var(--ease-spring);
   }
   input.switch:checked {
     background: var(--ink);

@@ -488,8 +488,9 @@
     background: var(--canvas-2);
     color: var(--ink);
   }
+  /* Give: a round icon button gives further than a pill. */
   .topbar__ico:active {
-    transform: scale(var(--press-scale));
+    transform: scale(var(--press-scale-icon));
     transition-duration: var(--t-press);
   }
   .topbar__ico.is-here {
@@ -758,7 +759,7 @@
     transition: transform var(--t-press-back) var(--ease-spring);
   }
   .bnav__item:active .bnav__ico {
-    transform: scale(var(--press-scale));
+    transform: scale(var(--press-scale-icon));
     transition-duration: var(--t-press);
   }
   .bnav__item--primary .bnav__ico {

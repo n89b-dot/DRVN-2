@@ -108,7 +108,18 @@
     transition:
       transform var(--t-settle) var(--ease-settle),
       opacity var(--t-settle) ease,
-      background var(--t-fade-out) ease;
+      background var(--t-fade-out) ease,
+      scale var(--t-press-back) var(--ease-spring);
+  }
+  /* Give (DESIGN.md): a row that is a link gives a little under the finger
+     (98.5%) and springs back. Only the row's own link: never a button
+     beside it. */
+  a.order:active,
+  a.stockrow:active,
+  a.settingrow:active,
+  a.noticerow:active {
+    scale: var(--press-scale-row);
+    transition-duration: var(--t-press);
   }
   /* ObjectRow `quiet`: one row on a white block, on grey. */
   .order--quiet {
@@ -334,7 +345,9 @@
     padding: 12px 16px 12px 12px;
     border-radius: var(--r-block);
     background: var(--raised);
-    transition: background var(--t-fade-out) ease;
+    transition:
+      background var(--t-fade-out) ease,
+      scale var(--t-press-back) var(--ease-spring);
   }
   .stockrow__img {
     grid-area: img;
@@ -806,6 +819,7 @@
     padding: 12px 16px;
     border-radius: var(--r-field);
     color: var(--ink);
+    transition: scale var(--t-press-back) var(--ease-spring);
   }
   .settingrow.is-fixed {
     grid-template-columns: minmax(0, 1fr);
@@ -865,6 +879,7 @@
     padding: 16px 0;
     color: var(--ink);
     border-bottom: 1px solid var(--hair);
+    transition: scale var(--t-press-back) var(--ease-spring);
   }
   .noticerow--last {
     border-bottom: 0;

@@ -176,6 +176,12 @@ html[data-turning]::view-transition-new(turnline) {
 /* Choose: a chosen category's shape answers in its own way. The cross turns
    a quarter, the nut an eighth, the round flips, the bars press flat, the
    disc rolls in; the square springs. */
+/* Give: a mark turned on (Save, Like) springs in from 70%. */
+@keyframes mark-on {
+  from {
+    scale: 0.7;
+  }
+}
 @keyframes shape-pop {
   from {
     scale: 0.5;
