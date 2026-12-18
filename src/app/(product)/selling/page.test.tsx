@@ -19,7 +19,7 @@ function query(table: string) {
   const filters: unknown[][] = [];
   mocks.filters[table] = filters;
   const builder: Record<string, unknown> = {};
-  for (const method of ["select", "eq", "in", "not", "order", "limit"]) {
+  for (const method of ["select", "eq", "in", "not", "gt", "order", "limit"]) {
     builder[method] = (...args: unknown[]) => {
       filters.push([method, ...args]);
       return builder;
@@ -109,4 +109,15 @@ it("review finding 20: all three waiting counts are independently reachable", as
   expect(html).toMatch(/<a href="\/orders\?view=sales&amp;status=paid"[^>]*><strong>1 order<\/strong> to dispatch<\/a>/);
   // No link wraps another.
   expect(html).not.toMatch(/<a [^>]*>(?:(?!<\/a>).)*<a /);
+});
+
+it("review finding 16: the soonest offer end counts only offers still ahead", async () => {
+  const before = Date.now();
+  await render();
+  const ahead = mocks.filters.offers.find(([method, column]) => method === "gt" && column === "expires_at");
+  expect(ahead, "the soonest-offer read filters to offers still ahead").toBeDefined();
+  // The time it compares with is now, as an ISO time, not a fixed date.
+  expect(Date.parse(ahead![2] as string)).toBeGreaterThanOrEqual(before - 1000);
+  expect(Date.parse(ahead![2] as string)).toBeLessThanOrEqual(Date.now());
+  expect(mocks.filters.offers).toContainEqual(["eq", "status", "open"]);
 });
