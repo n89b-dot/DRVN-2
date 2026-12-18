@@ -507,6 +507,15 @@
   .carintro__name {
     overflow-wrap: anywhere;
   }
+  /* A car's name is the page title: 32 on a phone (DESIGN.md,
+     statement-s), so a long name takes two lines, not three; the large
+     head's 48 from 768px is the Statement's own. */
+  @media (max-width: 767px) {
+    .carintro__name.statement--l {
+      font-size: var(--text-statement-s);
+      line-height: var(--text-statement-s--line-height);
+    }
+  }
   /* Compact (Manage): a small photo beside the name at every width, so the
      head names the car without outweighing the form under it. */
   /* Doubled so it holds over the large head's columns from 1024px. */

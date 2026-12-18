@@ -194,7 +194,10 @@ export function ComboField({
           }}
         />
         {open && (
-          <div className="combo__pop">
+          // With nothing to choose, the menu's words stand in the page under
+          // the field instead of floating over what is below it (walk-through
+          // 7: "No matches." covered Add to Garage).
+          <div className={cx("combo__pop", !loading && matches.length === 0 && "combo__pop--flow")}>
             <ul id={listboxId} role="listbox" aria-label={typeof label === "string" ? label : undefined} className="combo__list">
               {loading ? (
                 <li className="combo__note" role="presentation">

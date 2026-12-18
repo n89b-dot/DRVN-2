@@ -38,6 +38,8 @@ const mocks = vi.hoisted(() => ({
   setCart: vi.fn(),
   shipWrite: vi.fn(),
   quotesRead: vi.fn(),
+  unpaid: vi.fn(),
+  holds: vi.fn(),
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -56,6 +58,10 @@ vi.mock("@/lib/checkout-key", async (importOriginal) => ({
   rememberCheckoutKey: mocks.rememberKey,
   forgetCheckoutKey: mocks.forgetKey,
 }));
+vi.mock("@/lib/checkout-data", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/checkout-data")>()),
+  loadOwnCheckoutHolds: mocks.holds,
+}));
 vi.mock("./checkout-release", () => ({ releaseCartCheckout: mocks.release }));
 vi.mock("@/lib/age-confirmation-record", () => ({ recordAgeConfirmation: mocks.recordAge }));
 vi.mock("./checkout-shipping", () => ({
@@ -66,6 +72,7 @@ vi.mock("./checkout-shipping", () => ({
 vi.mock("@/lib/payments/provider", () => ({
   getPaymentProvider: () => ({ name: "stripe", createPayment: mocks.createPayment }),
 }));
+vi.mock("@/lib/payments/connect", () => ({ sellersNotTakingPayment: mocks.unpaid }));
 vi.mock("@/lib/payments/customers", () => ({ getStripeCustomerId: vi.fn().mockResolvedValue("cus_buyer") }));
 vi.mock("@/lib/rate-limit", () => ({ RATE_LIMITS: {}, allowAction: vi.fn().mockResolvedValue(true), rateLimitMessage: vi.fn() }));
 vi.mock("@/lib/analytics", () => ({ capture: vi.fn() }));
@@ -232,6 +239,8 @@ beforeEach(() => {
   mocks.setCart.mockResolvedValue(undefined);
   mocks.shipWrite.mockResolvedValue({ error: null });
   mocks.quotesRead.mockResolvedValue({ data: [], error: null });
+  mocks.unpaid.mockResolvedValue(new Set());
+  mocks.holds.mockResolvedValue(new Map());
 });
 
 function cartCheckoutForm(line1 = "10 Main Street") {
@@ -371,18 +380,38 @@ it("N86: a different shipping service releases and restarts rather than refusing
   expect(result.payment).toBeDefined();
 });
 
-it("N86: a changed cart releases the old basket and reserves the new one", async () => {
+// Walk-through issue 2: a cart with new parts beside a live checkout is two
+// things. Continue checks out the new parts on their own; the held checkout
+// is left exactly as it is (finished from the cart), and its parts are never
+// reserved again.
+it("walk-through issue 2: new parts beside the buyer's held checkout check out on their own, leaving the hold alone", async () => {
   const { form, attempt } = durableCartAttempt();
   mocks.attemptRead.mockResolvedValue({ data: attempt, error: null });
-  mocks.replayOrdersRead.mockResolvedValue({ data: [{ id: "order-1", status: "pending" }], error: null });
+  mocks.replayOrdersRead.mockResolvedValue({
+    data: [{ id: "order-1", status: "pending", order_items: [{ listing_id: "listing-1" }] }],
+    error: null,
+  });
   mocks.cartIds.mockResolvedValue(["listing-1", "listing-2"]);
 
   await checkoutCart({}, form);
 
-  expect(mocks.release).toHaveBeenCalledTimes(1);
-  expect(mocks.purchaseBegin).toHaveBeenCalledWith(expect.objectContaining({
-    p_listing_ids: ["listing-1", "listing-2"],
-  }));
+  expect(mocks.release).not.toHaveBeenCalled();
+  const begun = mocks.purchaseBegin.mock.calls[0][0] as Record<string, unknown>;
+  expect(begun.p_listing_ids).toEqual(["listing-2"]);
+  expect(begun.p_idempotency_key).not.toBe(attempt.idempotency_key);
+});
+
+it("walk-through issue 2: a part the buyer's own checkout holds is never reserved again by a cart checkout", async () => {
+  mocks.cartIds.mockResolvedValue(["listing-1", "listing-2"]);
+  mocks.replayOrdersRead.mockResolvedValue({
+    data: [{ id: "order-9", status: "pending", order_items: [{ listing_id: "listing-1" }] }],
+    error: null,
+  });
+
+  await checkoutCart({}, cartCheckoutForm());
+
+  expect(mocks.release).not.toHaveBeenCalled();
+  expect(mocks.purchaseBegin).toHaveBeenCalledWith(expect.objectContaining({ p_listing_ids: ["listing-2"] }));
 });
 
 it("N86: keeps the hold and starts nothing when the earlier payment can't be resolved", async () => {
@@ -467,6 +496,23 @@ it("N85: says the buyer's own checkout holds the parts, not that they sold", asy
   expect(mocks.createPayment).not.toHaveBeenCalled();
 });
 
+it("walk-through issue 1: a part whose seller can't be paid yet is refused in the product's words", async () => {
+  mocks.cartIds.mockResolvedValue(["listing-1"]);
+  mocks.listingRead.mockResolvedValue({ data: [{ id: "listing-1", title: "Intercooler", seller_id: "seller-unpaid" }], error: null });
+  mocks.purchaseBegin.mockResolvedValue({
+    data: { orders: [], skipped: [{ listing_id: "listing-1", reason: "unavailable" }] },
+    error: null,
+  });
+  mocks.unpaid.mockResolvedValue(new Set(["seller-unpaid"]));
+
+  const result = await checkoutCart({}, cartCheckoutForm());
+
+  expect(mocks.unpaid).toHaveBeenCalledWith(["seller-unpaid"]);
+  expect(result.error).toContain("can't take payment yet");
+  expect(result.error).not.toContain("sold");
+  expect(mocks.createPayment).not.toHaveBeenCalled();
+});
+
 it("N87: an empty cart on another device says the buyer's own checkout holds the parts", async () => {
   mocks.cartIds.mockResolvedValue([]);
   mocks.replayOrdersRead.mockResolvedValue({
@@ -477,7 +523,41 @@ it("N87: an empty cart on another device says the buyer's own checkout holds the
   const result = await checkoutCart({}, cartCheckoutForm());
 
   expect(result.error).toContain("Your checkout is already holding these parts");
+  // Walk-through issue 2: a hold ends when the money job next runs after
+  // its 15 minutes, so the words don't promise 15 exactly.
+  expect(result.error).toContain("the hold ends within half an hour");
   expect(mocks.purchaseBegin).not.toHaveBeenCalled();
+});
+
+// Walk-through issue 2: Back from the payment step, then Continue again on a
+// checkout page that didn't know the checkout. The buyer carries on with
+// their own held checkout, resumed by its order, instead of being refused.
+it("walk-through issue 2: an empty cart while the buyer's own checkout holds the parts opens that checkout", async () => {
+  mocks.cartIds.mockResolvedValue([]);
+  mocks.holds.mockResolvedValue(new Map([["listing-1", "/checkout?order=11111111-1111-4111-8111-111111111111"]]));
+
+  await expect(checkoutCart({}, cartCheckoutForm())).rejects.toThrow(
+    "redirect:/checkout?order=11111111-1111-4111-8111-111111111111"
+  );
+  expect(mocks.purchaseBegin).not.toHaveBeenCalled();
+});
+
+it("walk-through issue 2: a cart whose parts the buyer's own checkout holds opens that checkout, not a refusal", async () => {
+  mocks.cartIds.mockResolvedValue(["listing-1"]);
+  mocks.purchaseBegin.mockResolvedValue({
+    data: { orders: [], skipped: [{ listing_id: "listing-1", reason: "unavailable" }] },
+    error: null,
+  });
+  mocks.replayOrdersRead.mockResolvedValue({
+    data: [{ id: "order-9", order_items: [{ listing_id: "listing-1" }] }],
+    error: null,
+  });
+  mocks.holds.mockResolvedValue(new Map([["listing-1", "/checkout?order=11111111-1111-4111-8111-111111111111"]]));
+
+  await expect(checkoutCart({}, cartCheckoutForm())).rejects.toThrow(
+    "redirect:/checkout?order=11111111-1111-4111-8111-111111111111"
+  );
+  expect(mocks.createPayment).not.toHaveBeenCalled();
 });
 
 it("N88: explains the unfinished-checkout cap instead of a generic failure", async () => {
