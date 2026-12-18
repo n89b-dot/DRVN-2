@@ -52,3 +52,15 @@ it("walk-through issue 1: a part whose seller can't be paid yet is not in the ch
   expect(summary.sellerCount).toBe(1);
   expect(summary.unavailable.map((line) => line.id)).toContain("b");
 });
+
+// Walk-through issue 2 (a): a cart holding a part the buyer's own checkout
+// holds, plus a new one. The checkout page's summary is the new part alone,
+// so the form shows the set and total the action will reserve.
+it("walk-through issue 2: a part held by the buyer's other checkout is not in this checkout's lines or total", async () => {
+  mocks.listings = [{ ...part("a", "paid-seller"), status: "reserved" }, part("b", "paid-seller")];
+  mocks.unpaid.mockResolvedValue(new Set());
+  const summary = await loadCartSummary();
+  expect(summary.lines.map((line) => line.id)).toEqual(["b"]);
+  expect(summary.goodsCents).toBe(1000);
+  expect(summary.totalCents).toBe(1000);
+});

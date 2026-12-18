@@ -739,6 +739,10 @@ export async function checkoutCart(
    *  which is all the restarted checkout may buy (never this device's other
    *  cart lines, which that checkout was not opened for). */
   let restartBasket: string[] | undefined;
+  /** Cart parts left out because the buyer's own other checkout holds them:
+   *  the payment step names them, so the buyer confirms knowing what this
+   *  payment is for. */
+  let heldOut: string[] = [];
 
   let replay:
     | {
@@ -886,6 +890,7 @@ export async function checkoutCart(
           : cartIds.filter((id) => !requested.has(id) && !ownHeld.has(id));
 
         if (newParts.length) {
+          heldOut = cartIds.filter((id) => !newParts.includes(id));
           cartIds = newParts;
           startNewAttempt();
         } else if (quoteSelectionChanged || detailsChanged) {
@@ -944,6 +949,7 @@ export async function checkoutCart(
         const href = await ownHeldCheckoutHref(user.id, ids);
         if (href) redirect(href);
       }
+      heldOut = [...held];
       ids = fresh;
     }
   }
@@ -1136,6 +1142,11 @@ export async function checkoutCart(
     // keeps resuming it by order), so nothing is remembered for it. (A
     // restarted one was handled above.)
     if (!resumingByOrder) await rememberCheckoutKey(effectiveRawKey);
+    if (heldOut.length && outcome.payment.breakdown) {
+      const { data: heldListings } = await createAdminClient().from("listings").select("id, title").in("id", heldOut);
+      const titles = (heldListings ?? []).map((listing) => listing.title);
+      if (titles.length) return { payment: { ...outcome.payment, breakdown: { ...outcome.payment.breakdown, held: titles } } };
+    }
     return { payment: outcome.payment };
   }
 

@@ -27,7 +27,7 @@ it("Edit cart: removing a part the buyer's checkout holds releases that checkout
   expect(mocks.release).toHaveBeenCalledWith(expect.anything(), { listingId: "part", buyerId: "buyer" });
   expect(mocks.release.mock.invocationCallOrder[0]).toBeLessThan(mocks.remove.mock.invocationCallOrder[0]);
   expect(mocks.remove).toHaveBeenCalledWith(["part"]);
-  expect(result.ok).toContain("Let go.");
+  expect(result.ok).toContain("Checkout cancelled.");
 });
 it("Edit cart: a guest's held part is released through this browser's signed receipt", async () => {
   mocks.user.mockReturnValue(null);
@@ -85,5 +85,5 @@ it("walk-through issue 2: another visitor's Let it go releases nothing and reads
 
 it("walk-through issue 2: letting a checkout go says so plainly", async () => {
   mocks.release.mockResolvedValue({ outcome: "released" });
-  expect((await removeFromCart(form())).ok).toBe("Let go. Nothing was charged, and the parts in that checkout are back on sale.");
+  expect((await removeFromCart(form())).ok).toBe("Checkout cancelled. Nothing was charged, and its parts are back on sale.");
 });
