@@ -1681,6 +1681,9 @@ a.cartbtn:hover {
   }
   @media (max-width: 900px) {
     .wallbar__top {
+      /* The drawing has 38px from the row of cars to the bar on a phone:
+         the band's 32 and the head's 8 make 40, with nothing more here. */
+      margin-top: 0;
       scroll-margin-top: 56px;
     }
   }
