@@ -63,12 +63,14 @@ let root: Root;
 const entry = { key: "entry-1" };
 
 /** A choice made outside the wall (the bar, the band, the whose menu). */
-const chooser: { choose: (() => void) | null } = { choose: null };
+const chooser: { choose: (() => void) | null; same: (() => void) | null } = { choose: null, same: null };
 const choose = () => chooser.choose!();
+const same = () => chooser.same!();
 function Chooser() {
   const { go } = useWall();
   useEffect(() => {
     chooser.choose = () => go({ whose: "all", cat: "wheels", sub: null });
+    chooser.same = () => go(ALL_PARTS);
   });
   return null;
 }
@@ -431,6 +433,19 @@ describe("Home's wall: the place a tap leaves from wins (5.2b)", () => {
     await scrollTo(0);
     backToTheWall();
     expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1630, behavior: "instant" });
+  });
+
+  it("pressing the choice already made does nothing: no hold, no scroll (the drawing)", async () => {
+    draw();
+    await loadSecondPage();
+    await scrollTo(1630);
+    const scrolls = vi.mocked(window.scrollTo).mock.calls.length;
+    act(() => same());
+    expect(vi.mocked(window.scrollTo).mock.calls.length).toBe(scrolls);
+    // Not held: the member's next scroll is written down as usual.
+    await scrollTo(1700);
+    backToTheWall();
+    expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1700, behavior: "instant" });
   });
 
   it("a second choice before the wall answers keeps the first place", async () => {

@@ -1629,6 +1629,12 @@ test("home wall: taps build on each other, and Back from a part keeps your place
       // A choice takes the page back to Home's top: smoothly from near it,
       // a cut from far down. Neither is where Back returns to; the place is
       // written down before the page moves.
+      const settled = () =>
+        expect
+          .poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length), {
+            message: "nothing on the page is moving",
+          })
+          .toBe(0);
       for (const { far, nth } of [
         { far: false, nth: 6 },
         { far: true, nth: 26 },
@@ -1643,7 +1649,9 @@ test("home wall: taps build on each other, and Back from a part keeps your place
         const target = wall.getByRole("listitem").nth(nth);
         const title = ((await target.getByRole("heading").textContent()) ?? "").trim();
         await target.scrollIntoViewIfNeeded();
-        await page.waitForTimeout(300);
+        // Measured once nothing moves: the wall rises as Home opens (24px),
+        // and a part measured mid-rise stands 24px from where it rests.
+        await settled();
         const left = await page.evaluate(() => window.scrollY);
         const top = await target.evaluate((el) => Math.round(el.getBoundingClientRect().top));
         const viewport = page.viewportSize()!.height;
@@ -1660,6 +1668,7 @@ test("home wall: taps build on each other, and Back from a part keeps your place
         await expect(page).toHaveURL(/\/home$/);
         const back = wall.getByRole("listitem").filter({ hasText: title });
         await expect(back.getByRole("link", { name: title }), "the part is on screen again").toBeInViewport();
+        await settled();
         const landed = await back.evaluate((el) => Math.round(el.getBoundingClientRect().top));
         expect(Math.abs(landed - top), `the part is where it was, ${top}, not ${landed}`).toBeLessThanOrEqual(2);
       }

@@ -212,7 +212,7 @@ DRVN should feel good to use, so things move when you touch them. Movement answe
 | You choose something | The black piece slides to it. The needle swings to its place |
 | A list is narrowed | It answers the choice at once. When matching parts are already there, the list narrows in place; otherwise it dims while the answer arrives. Parts that go leave first, parts that stay glide, and new parts rise. The server confirms the result ([decision](docs/decisions/home-narrows-in-place.md); built: the dim while the answer arrives, leaving first, the glide in a wave, the rise and, on Home, the eased height, the rolling count and narrowing in place: the parts on screen, or read ahead for each wall the band offers, show at the tap with no count or ending, and the server's wall glides from them). Chosen from down Home's wall, the page goes back to its top: a smooth scroll within a screen and a half, otherwise a cut, and the wall arrives there afresh |
 | A status or a count changes | Its new words fade up as the old ones fade |
-| A figure changes | Its digits roll. A figure never rolls up from zero as a page opens |
+| A figure changes | Its digits roll. A figure never rolls up from zero as a page opens, except Home's count, which rolls up from 0 as Home opens, as its drawing does (never after a Back) |
 | Something is done | A tick draws itself where you pressed, in place of a message that floats up |
 | You send a message | It lifts into its place in the thread |
 | You open a part | Its photo grows into the part page's photo, and goes back the same way |
