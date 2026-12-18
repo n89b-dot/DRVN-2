@@ -178,17 +178,23 @@ describe("Home's sentence (round 9)", () => {
     expect(host.querySelector("h1")!.classList.contains("is-arriving")).toBe(false);
   });
 
-  it("on a phone Clear stands in the bar, beside the kinds, ready once something is chosen", () => {
+  it("Clear stands in the head, the one Clear on Home, ready once something is chosen; the bar has none", () => {
     act(() =>
       root.render(
         <WallProvider state={{ whose: "all", cat: "engine", sub: null } as WallState}>
+          <header>
+            <WallSentence said={[{ text: "Engine parts for sale, ", strong: true }, { text: "yours first" }]} />
+          </header>
           <WallBar cars={[]} />
         </WallProvider>
       )
     );
-    const clear = host.querySelector(".wallbar__clear") as HTMLButtonElement;
-    expect(clear.textContent).toBe("Clear");
-    expect(clear.hasAttribute("inert")).toBe(false);
-    expect(clear.getAttribute("aria-hidden")).toBeNull();
+    const clears = [...host.querySelectorAll("button")].filter((b) => b.textContent === "Clear");
+    expect(clears).toHaveLength(1);
+    // Beside the heading, not in it: the page's title is only its words.
+    expect(clears[0].closest("h1")).toBeNull();
+    expect(clears[0].closest(".wallhead__said")).not.toBeNull();
+    expect(clears[0].hasAttribute("inert")).toBe(false);
+    expect(clears[0].getAttribute("aria-hidden")).toBeNull();
   });
 });
