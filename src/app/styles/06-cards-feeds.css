@@ -619,6 +619,50 @@ a.cartbtn:hover {
   .filters--sub .fbtn {
     padding: 8px 12px;
   }
+  /* FilterButton `clear`: one black pill holding the chosen thing's name
+     (which still opens its sheet) and a × that lets it go. The name gives
+     way to an ellipsis before the × does. */
+  .fbtn--clear {
+    gap: 0;
+    padding: 0;
+  }
+  .fbtn__name {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    max-width: 16ch;
+    min-height: inherit;
+    padding: 0 var(--space-1) 0 var(--space-4);
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    cursor: pointer;
+  }
+  .fbtn__words {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .fbtn__x {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: var(--touch);
+    min-height: inherit;
+    color: inherit;
+    opacity: 0.7;
+  }
+  .fbtn__x:hover {
+    opacity: 1;
+  }
+  .fbtn__name:focus-visible,
+  .fbtn__x:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+    border-radius: var(--radius-pill);
+  }
   /* Category tiles (FilterGroup `tiles`, FilterLink `tile`; PRD M-13): each
      category's shape over its name in a raised rounded square, three
      across, black when chosen. A plain chip in the group ("All parts")
@@ -642,9 +686,12 @@ a.cartbtn:hover {
      air on both sides of a third of the 304px column. */
   .fbtn--tile {
     flex-direction: column;
+    justify-content: flex-start;
     gap: 8px;
-    min-height: 72px;
-    padding: 12px 4px;
+    /* One height for every tile: a shape and a name on two lines fit, so a
+       row of one-line names is as tall as a row with a two-line one. */
+    min-height: 96px;
+    padding: 16px 4px 12px;
     border-radius: var(--radius-photo);
     background: var(--raised);
     font-size: var(--text-label);
@@ -653,7 +700,13 @@ a.cartbtn:hover {
   .fbtn--tile:not(.is-on):hover {
     background: var(--canvas-2);
   }
-  .bsheet__panel .fbtn--tile:not(.is-on) {
+  /* With a category chosen, "All parts" is raised like the tiles beside
+     it (grey in a sheet, as they are). */
+  .filters--tiles > .fbtn:not(.fbtn--tile, .is-on) {
+    background: var(--raised);
+  }
+  .bsheet__panel .fbtn--tile:not(.is-on),
+  .bsheet__panel .filters--tiles > .fbtn:not(.fbtn--tile, .is-on) {
     background: var(--canvas-2);
   }
   .bsheet__panel .fbtn--tile:not(.is-on):hover {
@@ -959,7 +1012,7 @@ a.cartbtn:hover {
     flex-direction: column;
     gap: 4px;
     min-width: 0;
-    padding: 12px 4px 0;
+    padding: var(--space-2) var(--space-2) 0;
   }
   .partcard__car {
     font-size: var(--text-small);
@@ -982,9 +1035,9 @@ a.cartbtn:hover {
   }
   .partcard__title {
     font-size: var(--text-body);
-    line-height: 1.25;
+    line-height: 1.2;
     font-weight: 600;
-    letter-spacing: var(--text-control--letter-spacing);
+    letter-spacing: -0.02em;
     overflow-wrap: anywhere;
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -1029,7 +1082,7 @@ a.cartbtn:hover {
     font-size: var(--text-price-22);
     line-height: var(--text-price--line-height);
     font-weight: 600;
-    letter-spacing: -0.03em;
+    letter-spacing: -0.04em;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
