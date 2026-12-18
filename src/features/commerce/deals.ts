@@ -126,7 +126,7 @@ export function orderDeal(order: OrderDealRow, me: string): Deal {
       if (buying) action = { label: "Pay now", href: `/orders/${order.id}/checkout` };
       break;
     case "payment_failed":
-      label = "Payment failed";
+      label = "Not paid";
       break;
     case "paid":
       if (order.is_collection) {
