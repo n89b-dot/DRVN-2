@@ -146,7 +146,7 @@ export function ThreadView({
   const decisionWaiting = liveOffers.some(offerWaitsOnReader);
   // RR-13: hydrate in the zone the server rendered in, then switch to the
   // reader's real zone. The member frame remembers it for the next server
-  // render (../../reader-time-zone.tsx).
+  // render (src/lib/reader-time-zone.tsx).
   const timeZone = useSyncExternalStore(
     noSubscription,
     () => validTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone) ?? initialTimeZone,

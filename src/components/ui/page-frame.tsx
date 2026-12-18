@@ -128,7 +128,7 @@ export function SplitView(
           <aside className="splitinbox__list">{inbox}</aside>
           <section className="splitinbox__pane" aria-label={paneLabel}>
             {show === "detail" && back ? (
-              <TextLink href={back.href} className="splitinbox__back">
+              <TextLink href={back.href} press className="splitinbox__back">
                 ← {back.label}
               </TextLink>
             ) : null}
