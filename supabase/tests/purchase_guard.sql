@@ -76,7 +76,14 @@ begin
 
   -- ---------- 3. idempotent replay ----------
   -- A double-submitted checkout must return the original result, not a second order.
+  -- Walk-through issue 2: coming back to a checkout replays it, and a replay
+  -- never lengthens the hold. The hold is set as if most of its window had
+  -- passed; the replay must leave it there.
+  update public.listings set reserved_until = now() + interval '3 minutes' where id = v_listing;
   v_replay := public.purchase_begin(v_buyer_a, array[v_listing], 'test-key-a');
+  if (select reserved_until from public.listings where id = v_listing) <> now() + interval '3 minutes' then
+    raise exception 'FAIL: replaying a checkout lengthened its hold';
+  end if;
   if v_replay <> v_result_a then
     raise exception 'FAIL: replay with the same idempotency key changed the result: % vs %',
       v_replay, v_result_a;

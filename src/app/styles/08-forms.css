@@ -110,6 +110,12 @@
     box-shadow: var(--shadow-float);
     overflow: hidden;
   }
+  /* Nothing to choose: the words stand under the field, in the page, so
+     they cover nothing below it. */
+  .combo__pop--flow {
+    position: static;
+    margin-top: 8px;
+  }
   .combo__list {
     list-style: none;
     margin: 0;

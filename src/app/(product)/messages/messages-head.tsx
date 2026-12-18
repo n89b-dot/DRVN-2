@@ -14,7 +14,7 @@ export function MessagesHead({ unread, as }: { unread: number | null; as: "h1" |
   if (unread == null) {
     return (
       <header className="mb-6 grid gap-3 pt-4">
-        <Statement as={as} size="s">
+        <Statement as={as} size="m">
           Messages
         </Statement>
         <Alert tone="live" title="Couldn't load what's unread">
@@ -26,7 +26,7 @@ export function MessagesHead({ unread, as }: { unread: number | null; as: "h1" |
   return (
     <header className="mb-6 grid gap-2 pt-4">
       <SectionLabel>Messages</SectionLabel>
-      <Statement as={as} size="s">
+      <Statement as={as} size="m">
         {unread > 0 ? (
           <>
             <strong>{unread} unread</strong> {unread === 1 ? "conversation" : "conversations"}.

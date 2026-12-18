@@ -41,6 +41,8 @@ export type OrderTop = {
   quiet?: TopAction[];
   body?: TopBody;
   note?: TopNote;
+  /** A checkout nobody paid for: no sale, so nothing to message about. */
+  unpaid?: true;
 };
 
 export type OrderTopInput = {
@@ -211,7 +213,12 @@ export function orderTop(input: OrderTopInput): OrderTop {
     case "cancelled":
       return { lead: "Cancelled." };
     case "payment_failed":
-      return { lead: "Payment failed." };
+      // Walk-through issue 3: the checkout ended before anyone paid (walked
+      // away from, or ended before payment). Nothing failed and nothing was
+      // charged.
+      return isBuyer
+        ? { lead: "Checkout not finished.", rest: "Nothing was charged, and the part went back on sale.", unpaid: true }
+        : { lead: "Not paid.", rest: "The buyer didn't finish paying, so the part went back on sale.", unpaid: true };
     case "completed":
       return { lead: "Completed." };
     default:
