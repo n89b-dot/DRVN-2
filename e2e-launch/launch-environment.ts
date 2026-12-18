@@ -38,6 +38,17 @@ function laneValues(): Record<string, string> {
     // it would be refused by the provider, which the app treats as the
     // model being unavailable.
     ANTHROPIC_API_KEY: `sk-ant-lane-${secret()}`,
+    // Order email is on at launch (docs/decisions/order-emails-at-launch.md),
+    // so the lane runs with a provider, a sender and a key, and its health
+    // judges the email families. Nothing is sent: emails are queued, and
+    // only the money pass and the digest job send them, which the lane never
+    // calls and no schedule on its isolated stack can reach (it has no worker
+    // address). Were one ever sent, the key is not a real one and the sender
+    // is on a domain that cannot exist (.invalid), so it could not be
+    // delivered. tests/ci/launch-lane.test.ts holds the specs to that.
+    EMAIL_PROVIDER: "resend",
+    EMAIL_FROM: "DRVN <orders@drvn-launch-lane.invalid>",
+    RESEND_API_KEY: `re_lane_${secret()}`,
   };
 }
 
