@@ -106,7 +106,12 @@ test.describe("reading a conversation", () => {
     try {
       await signIn(page, fixture.buyerEmail, fixture.password);
       await page.goto(`/messages/${fixture.offerId}`);
-      await expect(thread(page).getByText("Earlier message 40")).toBeInViewport();
+      // It opens at the latest: the history column is scrolled to its end.
+      // The latest here is the offer, made after the 40 messages, so in a
+      // 700px window the 40th can sit just above the column's top.
+      await expect(thread(page).getByText("Earlier message 40")).toBeAttached();
+      const fromEnd = () => thread(page).evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight);
+      await expect.poll(fromEnd).toBeLessThan(2);
 
       // Scrolled up, reading. Beside the list the history is its own column,
       // under the person and the deal; the page itself barely scrolls.
