@@ -49,6 +49,18 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 23 — a checkout's notice says everything in it is back on sale
+
+`20261223130000_order_notice_words.sql`. Restates one function (`public.notify_on_order_status`). Changes no row.
+
+The buyer's notice of a checkout that ended unpaid said "the part is back on sale", though one checkout's order can hold several parts. It now says "everything in it is back on sale". `supabase/tests/plain_order_notices_guard.sql` checks the words.
+
+**Order with the app:** either order.
+
+| File | Applied to |
+| --- | --- |
+| `20261223130000_order_notice_words.sql` | not applied |
+
 ## December 23 — order notices in plain words
 
 `20261223120000_plain_order_notices.sql`. Restates one function (`public.notify_on_order_status`). Changes no row.

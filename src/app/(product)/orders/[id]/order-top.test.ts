@@ -321,14 +321,14 @@ describe("a checkout that was never paid", () => {
   it("tells the buyer the checkout wasn't finished and nothing was charged", () => {
     const top = orderTop(input({ status: "payment_failed" }));
     expect(top.lead).toBe("Checkout not finished.");
-    expect(top.rest).toContain("Nothing was charged");
+    expect(top.rest).toBe("Nothing was charged, and everything in it went back on sale.");
     expect(`${top.lead} ${top.rest}`).not.toMatch(/fail/i);
     expect(top.unpaid).toBe(true);
   });
   it("tells the seller it wasn't paid for", () => {
     const top = orderTop(input({ status: "payment_failed" }, { isSeller: true }));
     expect(top.lead).toBe("Not paid.");
-    expect(top.rest).toContain("back on sale");
+    expect(top.rest).toBe("The buyer didn't finish paying, so everything in it went back on sale.");
     expect(top.unpaid).toBe(true);
   });
 });
