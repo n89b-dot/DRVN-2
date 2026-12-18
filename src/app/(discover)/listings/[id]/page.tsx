@@ -54,7 +54,7 @@ import { MessageSellerButton } from "@/features/commerce/message-seller";
 import { PurchaseActions } from "./purchase-actions";
 import { partBuyState } from "./buy-state";
 import { sellersNotTakingPayment } from "@/lib/payments/connect";
-import { loadOwnCheckoutHolds } from "@/lib/checkout-data";
+import { loadOwnCheckoutHolds, type CheckoutHold } from "@/lib/checkout-data";
 import { AskAgentButton } from "@/features/agent/ask-agent-button";
 import { agentStepOpen, agentTabOpen } from "@/lib/agent/beta";
 import { loadAgentMode } from "@/lib/agent/member-mode";
@@ -352,13 +352,14 @@ export default async function ListingPage({
   // checkout is holding it).
   const [unpaidSellers, ownHolds] = await Promise.all([
     isActive && !isOwn ? sellersNotTakingPayment([listing.seller_id]) : Promise.resolve(new Set<string>()),
-    listing.status === "reserved" && !isOwn ? loadOwnCheckoutHolds(user?.id ?? null) : Promise.resolve(new Map<string, string>()),
+    listing.status === "reserved" && !isOwn ? loadOwnCheckoutHolds(user?.id ?? null) : Promise.resolve(new Map<string, CheckoutHold>()),
   ]);
   const buyState = partBuyState({
     status: listing.status,
     isOwn,
     sellerCanTakePayment: !unpaidSellers.has(listing.seller_id),
-    ownHoldHref: ownHolds.get(listing.id),
+    ownHoldHref: ownHolds.get(listing.id)?.href,
+    ownHoldIsOffer: ownHolds.get(listing.id)?.kind === "offer",
   });
   const statusWords = buyState.badge;
   const watching = watchCount ?? 0;

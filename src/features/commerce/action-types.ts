@@ -37,8 +37,9 @@ export type CheckoutBreakdown = {
 export type CheckoutOutcome = {
   error?: string;
   orderIds: string[];
-  purchased: { listingId: string; title: string }[];
-  skipped: { listingId: string; title: string; reason: string }[];
+  /** A null title is a part the buyer can't read (review finding 1). */
+  purchased: { listingId: string; title: string | null }[];
+  skipped: { listingId: string; title: string | null; reason: string }[];
   /** Async processor: the buyer still has to confirm in the browser. Orders
    *  stay pending and listings reserved until the webhook settles them. */
   payment?: CheckoutPayment;

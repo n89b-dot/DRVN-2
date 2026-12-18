@@ -10,6 +10,7 @@ import { getShippingProvider, integratedShippingEnabled } from "@/lib/shipping/p
 import { ShippingProviderError } from "@/lib/shipping/types";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { readCheckoutListings, type CheckoutListing } from "@/lib/checkout-data";
 
 import { hashDestination } from "./checkout-shipping";
 import {
@@ -81,14 +82,18 @@ export async function quoteCartShipping(
   } = await supabase.auth.getUser();
 
   const admin = createAdminClient();
-  const { data: listings } = await admin
-    .from("listings")
-    .select(
-      "id, title, seller_id, status, shipping_mode, weight_oz, length_in, width_in, height_in, currency"
-    )
-    .in("id", ids)
-    .eq("status", "active")
-    .eq("shipping_mode", "drvn");
+  // Review findings 1 and 9: the lines are the checkout's own eligible
+  // parts (`readCheckoutListings`, under the visitor's own permissions), so a
+  // part the buyer can't read, or whose seller can't take payment, is
+  // neither rated nor named. A failed read rates nothing.
+  let eligible: CheckoutListing[];
+  try {
+    ({ eligible } = await readCheckoutListings(supabase, ids, user?.id ?? null));
+  } catch (error) {
+    reportError("[shipping] checkout parts unreadable", { error });
+    return { groups: [], error: "We couldn't check your basket. Try again." };
+  }
+  const listings = eligible.filter((listing) => listing.shipping_mode === "drvn");
   if (!listings?.length) return { groups: [] };
 
   const provider = getShippingProvider();
