@@ -873,9 +873,10 @@ a.cartbtn:hover {
     display: grid;
     grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
     align-items: start;
-    /* DESIGN.md, Layout: 8px apart on a phone, 20 across and 24 down wider.
-       The wall's script reads these two gaps, so they are said once. */
-    gap: 8px;
+    /* DESIGN.md, Layout: Home's wall is 12px apart on a phone (its
+       drawing's), 20 across and 24 down wider. The wall's script reads these
+       two gaps, so they are said once. */
+    gap: 12px;
     margin: 0;
     padding: 0;
     list-style: none;
