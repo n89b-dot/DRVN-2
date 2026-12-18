@@ -49,6 +49,20 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 26 — the seller's counts read live offers by one rule
+
+`20261226110000_seller_live_offer_counts.sql`. Adds one function, `public.live_listing_offers` (caller's rights, signed-in members and the server), and restates `public.seller_listing_stats` and `public.seller_register_tally` to read it. Changes no row.
+
+Review finding 16: the register's rows left out an offer past its expiry that the sweep had not closed, while its tally and the listing page's owner panel still counted it. With 51 listings under offer and one expired, the tally said 51, the rows came to 50, page two of "Under offer" was empty and the page did not fall back to page one. Now all three read `live_listing_offers` (open or countered, no expiry or one still ahead), and the rows break a `created_at` tie by id so pages never repeat or skip a row. Offer RLS still decides which offers a member sees.
+
+`supabase/tests/seller_live_offer_counts_guard.sql` seeds 52 listings with an expired and an ending-now offer among them.
+
+**Order with the app:** migration first. The listing page reads `live_listing_offers` for the owner panel and the buyer's own offer; before the migration those reads fail (the owner count reads as none, and the buyer's own offer is not found).
+
+| File | Applied to |
+| --- | --- |
+| `20261226110000_seller_live_offer_counts.sql` | not applied |
+
 ## December 26 — a listing save turns the seller's agent on or off once, and never from an old form
 
 `20261226100000_listing_agent_request_outcome.sql`. Adds one column to each of `private.listing_creation_requests` and `private.listing_edit_requests` (`agent_result`), and three functions: `private.listing_agent_stamp` (closed), `public.listing_agent_snapshot` and `public.apply_listing_agent_request` (both for signed-in members only). Changes no row.

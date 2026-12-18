@@ -7648,6 +7648,16 @@ export type Database = {
         Returns: Json
       }
       listing_agent_snapshot: { Args: { p_listing: string }; Returns: Json }
+      live_listing_offers: {
+        Args: { p_listing: string }
+        Returns: Database["public"]["Tables"]["offers"]["Row"][]
+        SetofOptions: {
+          from: "*"
+          to: "offers"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       listing_edit_status: {
         Args: { p_listing: string; p_request: string }
         Returns: Json

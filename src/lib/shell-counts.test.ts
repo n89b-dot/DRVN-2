@@ -77,12 +77,17 @@ it("6.4c: who's waiting is null when it can't be read, so Messages never says 'N
 });
 
 /** Two offer counts: the seller's open offers, then the member's countered ones. */
-function offersClient(received: { count: number | null; error: unknown }, made: { count: number | null; error: unknown }) {
+function offersClient(received: { count: number | null; error: unknown }, made: { count: number | null; error: unknown }, filters: unknown[][] = []) {
   const answers = [received, made];
   const from = vi.fn(() => {
     const answer = answers.shift()!;
     const query: Record<string, unknown> = {};
-    for (const method of ["select", "eq"]) query[method] = () => query;
+    const mine: unknown[] = [];
+    filters.push(mine);
+    for (const method of ["select", "eq", "or"]) query[method] = (...args: unknown[]) => {
+      mine.push([method, ...args]);
+      return query;
+    };
     query.then = (resolve: (v: unknown) => unknown) => Promise.resolve(answer).then(resolve);
     return query;
   });
@@ -96,4 +101,14 @@ it("offers needing attention: a failed read is null for a page that says it in w
   expect(await readOffersNeedingAttention(offersClient(failed, ok), "member")).toBeNull();
   expect(await readOffersNeedingAttention(offersClient(ok, failed), "member")).toBeNull();
   expect(await loadOffersNeedingAttention(offersClient(failed, ok), "member")).toBe(0);
+});
+
+it("expired offers create no attention badge: both counts take only offers with no expiry or one still ahead (review finding 16)", async () => {
+  const filters: unknown[][] = [];
+  await readOffersNeedingAttention(offersClient({ count: 0, error: null }, { count: 0, error: null }, filters), "member");
+  expect(filters).toHaveLength(2);
+  for (const query of filters) {
+    const live = (query as unknown[][]).find((call) => call[0] === "or");
+    expect(live?.[1]).toMatch(/^expires_at\.is\.null,expires_at\.gt\.\d{4}-\d{2}-\d{2}T/);
+  }
 });
