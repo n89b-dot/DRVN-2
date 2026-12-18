@@ -170,7 +170,7 @@ export function OfferDecision({
     typedCents == null || range.high == null || range.high <= range.low ? null : (typedCents - range.low) / (range.high - range.low);
 
   function check(cents: number | null): string | null {
-    if (cents == null) return "Enter an amount.";
+    if (cents == null) return typed.includes(",") && /\d/.test(typed) ? COMMA_SAID : "Enter an amount.";
     if (cents <= range.low) return `A counter goes above ${range.lowSaid.toLowerCase()} of ${formatPrice(range.low)}.`;
     if (range.high != null && (range.highIncluded ? cents > range.high : cents >= range.high)) {
       return sellerCounter
@@ -246,7 +246,9 @@ export function OfferDecision({
       </div>
       <div className="flex flex-wrap gap-2">
         <Button type="submit" variant="live" loading={sellerCounter ? responding : counteringBack} pendingLabel="Sending…">
+          {/* Says the amount it will send, as it will be sent. */}
           {sellerCounter ? "Send counter" : "Send counter-offer"}
+          {typedCents != null && ` ${formatPrice(typedCents)}`}
         </Button>
         <Button onClick={closeCounter}>Cancel</Button>
       </div>
@@ -316,9 +318,18 @@ export function OfferDecision({
   );
 }
 
-/** An amount typed in dollars ("1,250", "$1250.5") as cents, or null. */
+/** What a comma that isn't a thousands mark is told. */
+const COMMA_SAID = "A comma only marks thousands, as in 1,250. For cents, use a point, as in 12.50.";
+
+/**
+ * An amount typed in dollars ("1,250", "$12,500.50", "1250.5") as cents, or
+ * null. A comma counts only as a thousands mark, between groups of three
+ * digits: "12,50" or "1,25" is refused, never read as 1,250 or 125.
+ */
 export function parseCents(typed: string): number | null {
-  const clean = typed.replace(/[$,\s]/g, "");
+  const bare = typed.replace(/[$\s]/g, "");
+  if (bare.includes(",") && !/^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(bare)) return null;
+  const clean = bare.replace(/,/g, "");
   if (!/^\d+(\.\d{1,2})?$/.test(clean)) return null;
   const cents = Math.round(Number(clean) * 100);
   return Number.isSafeInteger(cents) && cents > 0 ? cents : null;

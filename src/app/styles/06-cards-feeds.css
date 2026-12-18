@@ -1216,6 +1216,8 @@ a.cartbtn:hover {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
     padding-top: var(--space-6);
+    /* The sentence is sized to this column (--text-statement-s-fit). */
+    container-type: inline-size;
   }
   .wallhead__ask {
     color: var(--ink-2);
@@ -1242,31 +1244,51 @@ a.cartbtn:hover {
     display: block;
     min-height: 1lh;
   }
-  .wallhead__clear.is-off {
+  .wallhead__clear.is-off,
+  .wallbar__clear.is-off {
     visibility: hidden;
   }
-  /* On a phone (to 900px) Clear stands at the right end of the first line, so a car's
-     name has the whole second line. */
-  @media (max-width: 900px) {
-    .wallhead__line:first-child {
-      padding-right: 88px;
-    }
-    .wallhead__clear {
-      position: absolute;
-      top: calc(var(--text-statement-s) * var(--text-statement-s--line-height) / 2);
-      right: 0;
-      translate: 0 -50%;
+  /* A tap's new words arrive once, over the old as they fade out, in place
+     (round 9): the old copy lies over the new and neither moves. */
+  .wallhead__leaving {
+    position: absolute;
+    inset: 0 0 auto;
+    pointer-events: none;
+    animation: wallhead-leave 200ms var(--ease-fade) both;
+  }
+  .wallhead__h1.is-arriving {
+    animation: wallhead-arrive 200ms var(--ease-fade) both;
+  }
+  @keyframes wallhead-leave {
+    to {
+      opacity: 0;
     }
   }
-  /* On a narrow phone (to 480px) the sentence is a step smaller, so a car's
-     full name, or "4 Engine parts for your" beside Clear, fits its line
-     (round 9). Longer still wraps, and what is below slides. */
-  @media (max-width: 480px) {
+  @keyframes wallhead-arrive {
+    from {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .wallhead__leaving {
+      display: none;
+    }
+    .wallhead__h1.is-arriving {
+      animation: none;
+    }
+  }
+  /* To 900px Clear stands in the bar (wallbar__clear), so the first line has
+     the whole width, and the sentence is sized to its column, so "99+
+     Performance parts for your" fills no more than its line and a name as
+     long as "2013 Hyundai Genesis Coupe" no more than the second (round 9).
+     A longer name, or a part type, may take another line; what is below
+     then slides, once. */
+  @media (max-width: 900px) {
     .wallhead .wallhead__said {
-      font-size: var(--text-statement-s-28);
+      font-size: var(--text-statement-s-fit);
     }
     .wallhead__clear {
-      top: calc(var(--text-statement-s-28) * var(--text-statement-s--line-height) / 2);
+      display: none;
     }
   }
   /* From 901px Clear follows the last word, on the second line (a break,
@@ -1276,12 +1298,26 @@ a.cartbtn:hover {
     .wallhead__line {
       display: inline;
     }
+    .wallhead__leaving {
+      display: block;
+    }
     .wallhead__line:first-child::after {
       content: "\A";
       white-space: pre;
     }
     .wallhead__clear {
       vertical-align: middle;
+    }
+    .wallbar__clear {
+      display: none;
+    }
+  }
+  /* From 1200px the lead is 64; beside the side menu Home's sentence is
+     sized to its column up to it, so a car's full name and Clear keep to the
+     second line (round 9). */
+  @media (min-width: 1200px) {
+    .wallhead .wallhead__said {
+      font-size: var(--text-statement-xl-fit);
     }
   }
   /* The bar: whose (once the band has gone), then the kinds and a chosen
@@ -1315,6 +1351,16 @@ a.cartbtn:hover {
     align-content: start;
     gap: var(--space-2);
     margin-right: calc(var(--gutter, 0px) * -1);
+  }
+  /* Clear, on a phone: at the end of the bar, beside the kinds' first row.
+     The rows then stop short of it rather than running to the edge. */
+  .wallbar__clear {
+    flex: none;
+  }
+  @media (max-width: 900px) {
+    .wallbar__rows {
+      margin-right: 0;
+    }
   }
   /* Each row is one line at every width and scrolls sideways when it has to.
      It starts where the page does (a phone's scrolling row would bleed into

@@ -74,7 +74,8 @@ export function ProfileHeader({
    *  garage mark; a member with no car gets no box, the block taking the
    *  full width. */
   carPhotoUrl?: string | null;
-  /** They have a car anyone can see, photo or not. */
+  /** They have a car, photo or not: one anyone can see, or on the owner's
+   *  own page any of theirs (a private car's photo is still never shown). */
   hasCar?: boolean;
   /** That cover's saved framing, so the lead crops it as everywhere else. */
   carPhotoFocal?: { x: number | null; y: number | null } | null;

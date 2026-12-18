@@ -10,6 +10,8 @@ import {
   emptySellerRun,
   followLine,
   historyMode,
+  KIND_SHORT,
+  kindWord,
   MAX_SELLER_RUN,
   mergeNewest,
   notOwn,
@@ -24,6 +26,7 @@ import {
   type SellerRun,
   type WallState,
 } from "./rules";
+import { CATEGORIES } from "@/lib/marketplace/taxonomy";
 
 type Part = { id: string; seller_id: string };
 
@@ -281,9 +284,14 @@ describe("Home: the sentence says what is showing (H-17)", () => {
   it("with nothing to show, it says so for what is chosen", () => {
     expect(said(wallSentence({ ...base, state: ALL_PARTS, empty: true }))).toBe("[Nothing is for sale ][right now]");
     expect(said(wallSentence({ ...base, state: state({ whose: "car:m3", cat: "exhaust" }), car: "2003 BMW M3", categoryLabel: "Exhaust", empty: true }))).toBe(
-      "[Nothing] in [Exhaust] listed for your [2003 BMW M3] yet"
+      "[No Exhaust parts] for your [2003 BMW M3]"
     );
-    expect(said(wallSentence({ ...base, state: state({ whose: "following" }), empty: true }))).toBe("[Nothing] from [sellers you follow] right now");
+    expect(said(wallSentence({ ...base, state: state({ whose: "car:m3" }), car: "2003 BMW M3", empty: true }))).toBe("[No parts] for your [2003 BMW M3]");
+    expect(
+      said(wallSentence({ ...base, state: state({ whose: "car:m3", cat: "engine", sub: "turbo" }), car: "2003 BMW M3", categoryLabel: "Engine", subLabel: "Turbo", empty: true }))
+    ).toBe("[No parts] in [Turbo] for your [2003 BMW M3]");
+    expect(said(wallSentence({ ...base, state: state({ whose: "following" }), empty: true }))).toBe("[No parts] from [sellers you follow]");
+    expect(said(wallSentence({ ...base, state: state({ cat: "engine" }), categoryLabel: "Engine", empty: true }))).toBe("[No Engine parts] for sale right now");
   });
 });
 
@@ -292,23 +300,21 @@ describe("Home: the sentence is two lines, whose on the second (round 9)", () =>
   const lines = (pieces: Parameters<typeof sentenceLines>[0]) => sentenceLines(pieces).map(said);
 
   it("breaks before whose, or before the ending, and the words are unchanged", () => {
-    const car = { ...base, state: state({ whose: "car:m4" }), car: "2022 BMW M4 Competition" };
+    const car = { ...base, state: state({ whose: "car:m4" }), car: "2013 Hyundai Genesis Coupe" };
     expect(lines(wallSentence({ ...base, state: ALL_PARTS }))).toEqual(["[Parts for sale, ]", "yours first"]);
     expect(lines(wallSentence({ ...base, state: ALL_PARTS, hasCars: false }))).toEqual(["[Parts for sale],", "newest first"]);
-    expect(lines(wallSentence({ ...car, count: 9 }))).toEqual(["[9 parts] for your ", "[2022 BMW M4 Competition]"]);
-    // The count arriving changes only the first line.
-    expect(lines(wallSentence({ ...car, count: null }))[1]).toBe(lines(wallSentence({ ...car, count: 9 }))[1]);
-    expect(lines(wallSentence({ ...car, count: 2, categoryLabel: "Engine", subLabel: "Turbo" }))).toEqual(["[2 parts] in [Turbo] for your ", "[2022 BMW M4 Competition]"]);
+    // The car's name alone on the second line (round 9).
+    expect(lines(wallSentence({ ...car, count: 9 }))).toEqual(["[9 parts] for your ", "[2013 Hyundai Genesis Coupe]"]);
+    expect(lines(wallSentence({ ...car, count: 100, categoryLabel: "Performance" }))).toEqual(["[99+ Performance parts] for your ", "[2013 Hyundai Genesis Coupe]"]);
+    expect(lines(wallSentence({ ...car, count: 2, categoryLabel: "Engine", subLabel: "Turbo" }))).toEqual(["[2 parts] in [Turbo] for your ", "[2013 Hyundai Genesis Coupe]"]);
+    expect(lines(wallSentence({ ...car, count: 0, categoryLabel: "Performance", empty: true }))).toEqual(["[No Performance parts] for your ", "[2013 Hyundai Genesis Coupe]"]);
     expect(lines(wallSentence({ ...base, state: state({ cat: "engine" }), categoryLabel: "Engine" }))).toEqual(["[Engine parts]", " for sale"]);
     expect(lines(wallSentence({ ...base, state: state({ cat: "engine", sub: "turbo" }), categoryLabel: "Engine", subLabel: "Turbo" }))).toEqual(["[Parts] in [Turbo]", " for sale"]);
     expect(lines(wallSentence({ ...base, state: state({ whose: "following" }) }))).toEqual(["[Parts] from ", "[sellers you follow]"]);
     expect(lines(wallSentence({ ...base, state: ALL_PARTS, empty: true }))).toEqual(["[Nothing is for sale ]", "[right now]"]);
-    expect(lines(wallSentence({ ...base, state: state({ whose: "following" }), empty: true }))).toEqual(["[Nothing] from ", "[sellers you follow] right now"]);
+    expect(lines(wallSentence({ ...base, state: state({ whose: "following" }), empty: true }))).toEqual(["[No parts] from ", "[sellers you follow]"]);
     expect(lines([{ text: "You follow ", strong: true }, { text: "no one yet", strong: true }])).toEqual(["[You follow ]", "[no one yet]"]);
-    expect(lines([{ text: "No part can be matched to your " }, { text: "2003 BMW M3", strong: true }, { text: " yet" }])).toEqual([
-      "No part can be matched to your ",
-      "[2003 BMW M3] yet",
-    ]);
+    expect(lines([{ text: "No part can be matched to your " }, { text: "2003 BMW M3", strong: true }])).toEqual(["No part can be matched to your ", "[2003 BMW M3]"]);
   });
 
   it("a sentence of one piece stays on the first line", () => {
@@ -330,5 +336,12 @@ describe("Home: the end of the wall (H-20)", () => {
     const end = wallEnd(ALL_PARTS, { categoryLabel: null });
     expect(said(end.said)).toBe("[That is everything ]for sale right now.");
     expect(end.wider).toEqual([]);
+  });
+});
+
+describe("Home: a kind in the sentence is the bar's word (round 9)", () => {
+  it("one word, said naturally", () => {
+    expect(CATEGORIES.map((c) => kindWord(c.slug, c.label))).toEqual(["Performance", "Engine", "Exterior", "Interior", "Brake", "Wheel"]);
+    expect(CATEGORIES.map((c) => KIND_SHORT[c.slug])).toEqual(["Performance", "Engine", "Exterior", "Interior", "Brakes", "Wheels"]);
   });
 });

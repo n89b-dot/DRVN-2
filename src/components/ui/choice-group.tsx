@@ -22,6 +22,8 @@ export type ChoiceOption = {
    *  no-photo mark, and leaving it out draws no photo box (a choice that is
    *  not a car). */
   photo?: string | null;
+  /** The photo's saved framing, kept in its crop (a car's cover). */
+  focal?: { x: number | null; y: number | null } | null;
 };
 
 /**
@@ -126,7 +128,7 @@ export function ChoiceGroup({
         {look === "tiles" && option.shape && <CategoryShape category={option.shape} />}
         {look === "rows" && option.photo !== undefined && (
           <span className="choice__photo" aria-hidden="true">
-            <Media src={option.photo ?? undefined} alt="" className="h-full w-full" sizes="60px" fallback="car" />
+            <Media src={option.photo ?? undefined} alt="" className="h-full w-full" sizes="60px" fallback="car" focal={option.focal} />
           </span>
         )}
         {option.meaning != null ? (
