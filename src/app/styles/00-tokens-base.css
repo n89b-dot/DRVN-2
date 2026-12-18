@@ -67,11 +67,12 @@
      sit in (cqi: their box) so a long amount still fits, on a phone too.
      The -long sizes are for an amount of eight characters or more. */
   --text-readout-3xl: clamp(44px, 27cqi, 148px);
+  --text-price-44-48: clamp(44px, 3.4vw, 48px); /* the asking price as it is typed (TextField money) */
   --text-readout-3xl--line-height: 0.88;
   --text-readout-3xl--letter-spacing: -0.06em;
   --text-readout-3xl--font-weight: 600;
   --text-readout-3xl-long: clamp(36px, 19cqi, 148px);
-  --text-readout-2xl: clamp(40px, 27cqi, 78px);
+  --text-readout-2xl: clamp(40px, 20cqi, 78px); /* ~64 in a phone's panel, 78 in the wide rail */
   --text-readout-2xl--line-height: 1;
   --text-readout-2xl--letter-spacing: -0.05em;
   --text-readout-2xl--font-weight: 600;
@@ -128,6 +129,7 @@
   --text-lead-wide: 20px;
   --text-title-26: 26px;
   --text-price-22: 22px;
+  --text-amount-38: 38px; /* an offer's amount in the Offers list (OfferRow) */
   --text-title-22: 22px;
   --text-body-17: 17px;
   --text-control-17: 17px; /* the large pill's words (Button size "l") */

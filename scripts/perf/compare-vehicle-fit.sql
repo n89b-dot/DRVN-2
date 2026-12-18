@@ -1,8 +1,10 @@
 -- The vehicle rule at volume: marketplace_browse_rows (reading
 -- listing_vehicle_fit, 20261011100000) against the browse function as it
 -- was (running marketplace_match_evidence per part), for several vehicles
--- and years, as a visitor and as a member with a garage. DISPOSABLE
--- DATABASES ONLY. Slow on purpose: the old function is the slow one.
+-- and years, as a visitor and as a member with a garage. The same requests
+-- newest first through marketplace_page (which walks the fit index, from
+-- 20261224090000) must give the first 100 of those parts in the same order.
+-- DISPOSABLE DATABASES ONLY. Slow on purpose: the old function is the slow one.
 \set ON_ERROR_STOP 1
 begin;
 set local statement_timeout = 0;
@@ -33,32 +35,66 @@ as $function$
  and (trim(p_query)='' or l.id in(select public.marketplace_search_ids(p_query)));
 $function$;
 
+-- Each case is its own statement: Postgres 17 keeps the memory of every call
+-- a statement makes until the statement ends.
+create function pg_temp.check_vehicle(member uuid, vehicle text, yr int, fit boolean) returns text language plpgsql as $$
+declare
+  a uuid[]; b uuid[]; walk uuid[]; step uuid[];
+  last_id uuid; last_created timestamptz;
+begin
+  perform set_config('statement_timeout', '0', true);
+  perform set_config('role', case when member is null then 'anon' else 'authenticated' end, true);
+  perform set_config('request.jwt.claims', case when member is null then '' else json_build_object('sub', member, 'role', 'authenticated')::text end, true);
+  a := array(select id from public.marketplace_browse_rows(p_vehicle => vehicle, p_vyear => yr, p_fit => fit) order by id);
+  b := array(select id from pg_temp.reference_browse(p_vehicle => vehicle, p_vyear => yr, p_fit => fit) order by published_at desc, id desc);
+  if a <> array(select x from unnest(b) x order by x) then
+    raise exception '% year % fit %: % parts by the rows, % by the evidence', vehicle, yr, fit, cardinality(a), cardinality(b);
+  end if;
+  -- Newest first, 25 at a time by position, as the app pages.
+  walk := '{}';
+  for i in 1..4 loop
+    step := array(select id from public.marketplace_page(p_vehicle => vehicle, p_vyear => yr, p_fit => fit, p_sort => 'newest',
+                    p_after_created => last_created, p_after_id => last_id, p_limit => 25));
+    exit when cardinality(step) = 0;
+    walk := walk || step;
+    last_id := step[cardinality(step)];
+    select published_at into last_created from public.listings where id = last_id;
+  end loop;
+  perform set_config('role', 'supabase_admin', true);
+  if walk <> coalesce(b[1:100], '{}') then
+    raise exception '% year % fit %: the walked pages differ from the evidence, newest first', vehicle, yr, fit;
+  end if;
+  return format('%s parts, identical; first %s newest the same in order', cardinality(a), cardinality(walk));
+end $$;
+
 -- This script's own helpers are called while acting as other roles. A new
 -- function is closed by default (architecture plan 2, item A3), so they are opened here.
 grant execute on all routines in schema pg_temp to public;
-do $$
-declare
-  member uuid := (select owner_id from public.cars group by owner_id
-                  having count(*) between 2 and 3 and bool_or(make = 'Make1' and model = 'Model1') order by owner_id limit 1);
-  v record; a uuid[]; b uuid[]; checks int := 0; parts bigint := 0;
-begin
-  for v in select * from (values ('900012-901203', 0), ('900012-901203', 2001), ('900003', 0), ('900003', 1999),
-                                 ('900020-902002', 2010), ('900001-900101', 2015), ('900037', 0)) x(vehicle, yr) loop
-    perform set_config('role', 'anon', true);
-    a := array(select id from public.marketplace_browse_rows(p_vehicle => v.vehicle, p_vyear => v.yr) order by id);
-    b := array(select id from pg_temp.reference_browse(p_vehicle => v.vehicle, p_vyear => v.yr) order by id);
-    perform set_config('role', 'supabase_admin', true);
-    if a <> b then raise exception 'vehicle % year %: % parts by the rows, % by the evidence', v.vehicle, v.yr, cardinality(a), cardinality(b); end if;
-    checks := checks + 1; parts := parts + cardinality(a);
-    raise notice 'vehicle % year %: % parts, identical', v.vehicle, v.yr, cardinality(a);
-  end loop;
-  perform set_config('role', 'authenticated', true);
-  perform set_config('request.jwt.claims', json_build_object('sub', member, 'role', 'authenticated')::text, true);
-  a := array(select id from public.marketplace_browse_rows(p_fit => true) order by id);
-  b := array(select id from pg_temp.reference_browse(p_fit => true) order by id);
-  perform set_config('role', 'supabase_admin', true);
-  if a <> b then raise exception 'fits my garage: % parts by the rows, % by the evidence', cardinality(a), cardinality(b); end if;
-  raise notice 'fits my garage (member %): % parts, identical', member, cardinality(a);
-  raise notice 'vehicle rule agrees at volume: % comparisons, % parts', checks + 1, parts + cardinality(a);
-end $$;
+
+select owner_id as member from public.cars group by owner_id
+having count(*) between 2 and 3 and bool_or(make = 'Make1' and model = 'Model1') order by owner_id limit 1 \gset
+
+-- -v sample=1 compares four cases only, the quickest defensible set at 2M:
+-- a model nothing is listed for (added here and rolled back), the rarest
+-- model with parts, a six-car garage (fit-walk.sh's member) and the
+-- commonest model. Otherwise every case runs; -v from=N skips the first N
+-- of the vehicle list to pick up after a stopped run.
+\if :{?from}
+\else
+\set from 0
+\endif
+\if :{?sample}
+insert into public.catalog_models (make_id, name) values (900039, 'Zz no parts') returning make_id || '-' || id as no_parts \gset
+select format('select %L as vehicle, 0 as year, pg_temp.check_vehicle(null, %L, 0, false) as result', v, v)
+from unnest(array[:'no_parts', '900039-903910']) with ordinality u(v, o) order by o \gexec
+select 'six-car garage' as vehicle, pg_temp.check_vehicle(md5('fitwalk:6')::uuid, '', 0, true) as result;
+select '900001-900101' as vehicle, 0 as year, pg_temp.check_vehicle(null, '900001-900101', 0, false) as result;
+\else
+select format('select %L as vehicle, %s as year, pg_temp.check_vehicle(null, %L, %s, false) as result', vehicle, yr, vehicle, yr)
+from (values ('900012-901203', 0), ('900012-901203', 2001), ('900003', 0), ('900003', 1999),
+             ('900020-902002', 2010), ('900001-900101', 2015), ('900037', 0)) with ordinality x(vehicle, yr, o)
+order by o offset :from \gexec
+select 'fits my garage' as vehicle, pg_temp.check_vehicle(:'member', '', 0, true) as result;
+\endif
+\echo == every check above passed (a difference stops the script with an error)
 rollback;

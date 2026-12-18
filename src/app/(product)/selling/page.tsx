@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Fragment } from "react";
 
 import {
   Alert,
@@ -16,7 +15,8 @@ import {
   TextLink,
   TileHead,
 } from "@/components/ui";
-import { ListingRow } from "@/components/commerce";
+import { CarPill, ListingRow } from "@/components/commerce";
+import { carFocal } from "@/lib/cars/focal";
 import { deliveryLabel } from "@/lib/marketplace/delivery";
 import { formatPrice } from "@/lib/payments/fee";
 import { timeLeftSaid } from "@/lib/format";
@@ -50,7 +50,7 @@ export default async function SellingPage() {
   const user = await getViewer();
   if (!user) redirect("/login");
 
-  const [offersRead, tallyRes, questionsRes, toShipRes, ledgerRead, payoutSetup, soonestRes, viewTotal, recentRes, agentNeeds] = await Promise.all([
+  const [offersRead, tallyRes, questionsRes, toShipRes, ledgerRead, payoutSetup, soonestRes, viewTotal, recentRes, agentNeeds, carsRes] = await Promise.all([
     readOffersNeedingAttention(supabase, user.id),
     supabase.rpc("seller_register_tally", { p_seller: user.id }),
     supabase.rpc("seller_open_questions", { p_seller: user.id }),
@@ -88,6 +88,13 @@ export default async function SellingPage() {
     // The agent is opened from here and nowhere else in the navigation (PRD
     // 2026-12 AG-8). null while it is off for this member: no entry at all.
     agentTabOpen().then((open) => (open ? loadAgentNeedsCount(supabase, user.id) : null)),
+    // The member's cars, for List from your garage: each one a way to its mods.
+    supabase
+      .from("cars")
+      .select("id, owner_id, year, make, model, cover_image_url, cover_focal_x, cover_focal_y")
+      .eq("owner_id", user.id)
+      .order("created_at", { ascending: true })
+      .limit(6),
   ]);
 
   // A read that failed is reported and said as couldn't load, never as an
@@ -124,6 +131,10 @@ export default async function SellingPage() {
     delivery: deliveryLabel(l),
     sourceCar: carTitle(Array.isArray(l.source_car) ? l.source_car[0] : l.source_car) || null,
   }));
+
+  // A failed read leaves the block its words and its link, with no pills.
+  if (carsRes.error) reportError("[selling] cars failed to load", carsRes.error);
+  const cars = carsRes.data ?? [];
 
   // R2-05: an unreadable ledger is unavailable, not $0.
   const ledger = ledgerRead.status === "ok" ? ledgerRead.ledger : null;
@@ -204,9 +215,12 @@ export default async function SellingPage() {
             ) : needs.unchecked ? (
               `Couldn't check ${needs.unchecked}: try again in a moment.`
             ) : lapsesIn ? (
-              `Oldest offer lapses in ${lapsesIn}.`
-            ) : null
+              `Answer these first: the oldest offer lapses in ${lapsesIn}.`
+            ) : (
+              "Answer these first: buyers are waiting on them."
+            )
           }
+          link={needs.state === "waiting" ? { href: needs.items[0].href, label: needs.items[0].go } : undefined}
         >
           {needs.state === "nothing" ? (
             <>
@@ -217,14 +231,13 @@ export default async function SellingPage() {
               Couldn&apos;t check <strong>{needs.unchecked}.</strong>
             </>
           ) : (
+            // Plain words at the lead size; the way in is the link under them.
             <>
               {needs.items.map((item, index) => (
-                <Fragment key={item.href}>
+                <span key={item.href}>
                   {index > 0 && ", "}
-                  <TextLink tone="inline" href={item.href}>
-                    <strong>{item.count}</strong> {item.rest}
-                  </TextLink>
-                </Fragment>
+                  <strong>{item.count}</strong> {item.rest}
+                </span>
               ))}
               .
             </>
@@ -308,6 +321,13 @@ export default async function SellingPage() {
             end={<TextLink href="/listings">All listings →</TextLink>}
           />
           <div className="grid gap-2">
+            {/* The rows' column names, wide only: the rows are links, not a table. */}
+            <div className="stockhead" aria-hidden="true">
+              <span>Part</span>
+              <span>Source car</span>
+              <span>Asking</span>
+              <span>Status</span>
+            </div>
             {recent.map((listing) => (
               <ListingRow key={listing.id} listing={listing} form="stock" />
             ))}
@@ -320,6 +340,17 @@ export default async function SellingPage() {
       <StatementBlock
         row
         line="Parts off a car in your garage carry the car with them: open the car's mods and use List it on the line."
+        more={
+          cars.length > 0
+            ? cars.map((car) => (
+                <CarPill
+                  key={car.id}
+                  href={`/garage?car=${encodeURIComponent(car.id)}&view=mods`}
+                  car={{ year: car.year, make: car.make, model: car.model, cover: car.cover_image_url, focal: carFocal(car) }}
+                />
+              ))
+            : undefined
+        }
         link={{ href: "/garage", label: "Open the Garage" }}
       >
         List <strong>from your garage.</strong>

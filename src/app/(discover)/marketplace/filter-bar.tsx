@@ -100,7 +100,7 @@ export function FilterBar({
         clear={filters.q ? "search" : "text"}
         className="mt-4 min-[901px]:hidden"
       />
-      <FilterGroup sticky ariaLabel="Shop" className="!mb-2 !mt-2 min-[1024px]:!hidden">
+      <FilterGroup sticky ariaLabel="Shop" className="filters--tools !mb-2 !mt-2 min-[1024px]:!hidden">
         <FilterButton
           selected={activeCount > 0}
           aria-haspopup="dialog"
@@ -192,6 +192,7 @@ export function FilterBar({
           </FormField>
           {showFitToggle && (
             <Checkbox
+              look="pill"
               name="fit"
               value="1"
               defaultChecked={filters.fit === "1"}

@@ -17,7 +17,7 @@ export const Default: Example = {
         when="2026-12-14T16:56:00Z"
         whenLabel="1d"
         preview="Dropped off at the depot. Tracking is on the order."
-        deals={<DealChip side="buying" title="Akrapovič exhaust" label="On its way" tone="ok" />}
+        deals={<DealChip plain side="buying" title="Akrapovič exhaust" label="On its way" tone="ok" />}
       />
       <ConversationRow
         href="#marisol"
@@ -27,7 +27,7 @@ export const Default: Example = {
         whenLabel="2h"
         preview="Do you still want the TE37s? I can hold them until Friday."
         unread={2}
-        deals={<DealChip side="buying" title="Volk Racing TE37 18x9.5" label="Your offer" />}
+        deals={<DealChip plain side="buying" title="Volk Racing TE37 18x9.5" label="Your offer" />}
       />
       <ConversationRow
         href="#tommy"
@@ -42,7 +42,7 @@ export const Default: Example = {
 };
 
 export const ManyDeals: Example = {
-  name: "Two deals with one person",
+  name: "Two deals with one person: the open one, and +1",
   render: () => (
     <div className="max-w-[360px]">
       <ConversationRow
@@ -52,12 +52,25 @@ export const ManyDeals: Example = {
         whenLabel="1h"
         preview="Could you wrap the bolster edges when you pack them? The intake can wait until next month."
         unread={1}
-        deals={
-          <>
-            <DealChip side="selling" title="Recaro Pole Position seats" label="Ship it" tone="move" />
-            <DealChip side="selling" title="Alfa Romeo carbon intake housing" label="Offer open" tone="move" />
-          </>
-        }
+        deals={<DealChip plain side="selling" title="Recaro Pole Position seats" label="Ship it" tone="move" more={1} />}
+      />
+    </div>
+  ),
+};
+
+export const Peek: Example = {
+  name: "The newest, open beside the list without being read (black only beside a pane)",
+  render: () => (
+    <div className="max-w-[360px]">
+      <ConversationRow
+        href="#kaito"
+        active
+        peek
+        name={MEMBERS.kaito.name}
+        avatar={MEMBERS.kaito.avatar_url}
+        when="2026-12-14T16:56:00Z"
+        whenLabel="1d"
+        preview="Dropped off at the depot. Tracking is on the order."
       />
     </div>
   ),

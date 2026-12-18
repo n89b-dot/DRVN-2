@@ -149,6 +149,11 @@
   font-size: var(--text-small);
   font-weight: 600;
 }
+/* The Marketplace's phone tools (Filters, Categories, Sort) are a control's
+   44px, a step up from the chips under them. Home's sticky bar is not this. */
+.filters--tools > :is(.fbtn, .sortsel) {
+  min-height: var(--touch-control);
+}
 /* Under 360px the Marketplace's sticky row closes its pills up, so Filters,
    Categories and "Newest" keep one row; a longer sort still wraps. */
 @media (max-width: 359.98px) {
