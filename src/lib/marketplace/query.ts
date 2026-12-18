@@ -117,7 +117,11 @@ type HydratableListingRow = {
  */
 export async function hydrateListingCards(
   supabase: SupabaseClient<Database>,
-  rows: HydratableListingRow[]
+  rows: HydratableListingRow[],
+  /** Filled with the public cars the parts came off, as read here, for a
+   *  caller that also needs their make and model (Home's fit line), so it
+   *  never reads them twice (round 9, 34). */
+  sourceCarsRead?: Map<string, { make: string | null; model: string | null }>
 ): Promise<ListingCardData[]> {
   if (!rows.length) return [];
   const ids = rows.map((r) => r.id);
@@ -199,6 +203,7 @@ export async function hydrateListingCards(
   );
 
   const sourceById = new Map((sourceCars ?? []).filter((c) => c.is_public).map((c) => [c.id, c]));
+  for (const [id, car] of sourceById) sourceCarsRead?.set(id, { make: car.make, model: car.model });
 
   return rows.map((r) => {
     const source = r.source_car_id ? sourceById.get(r.source_car_id) : null;

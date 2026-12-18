@@ -32,6 +32,7 @@ import { PAYOUTS_NOT_READY_CODE } from "@/lib/payments/payout-readiness";
 import { MAX_SHIPPING_CENTS, PAYOUTS_REQUIRED, PHOTO_REQUIRED, listingWriteRefusal } from "./listing-refusal";
 import { saveListingAgent } from "@/features/agent/actions";
 import { creationPayloadHash, editPayloadHash } from "./payload-hash";
+import type { EditCheck as RecoveredEdit } from "./edit-recovery";
 
 export type SellState = {
   error?: string;
@@ -562,7 +563,11 @@ export async function updateListing(_prev: SellState, formData: FormData): Promi
   // limits are set once it is live (the agent acts only on a live listing).
   if (formData.get("publish") === "1") {
     const published = await changeListingStatus(supabase, user.id, id, "active", { version: result.updated_at, fromDraft: true });
-    if (published.error) {
+    // A replay of a publish whose answer was lost: the first attempt may
+    // already have made it live, which is no longer a draft at that version.
+    // Said as what is in place (round 9, finding 11), never "not published".
+    const alreadyLive = published.error && result.replayed ? await listingIsLive(supabase, user.id, id) : false;
+    if (published.error && !alreadyLive) {
       return {
         error: `Saved as a draft, but not published: ${published.error}`,
         needsOnboarding: published.needsOnboarding,
@@ -642,16 +647,43 @@ async function readListingEdit(
  * first attempt can't still land, which is why the form resubmits the same
  * request id — a replay, never a second edit.
  */
-export async function checkListingEdit(
-  listingId: string,
-  requestId: string
-): Promise<{ outcome: "saved"; version: string } | { outcome: "not_found" | "unavailable" }> {
-  const { supabase } = await requireUser();
+async function listingIsLive(supabase: Awaited<ReturnType<typeof createClient>>, userId: string, id: string): Promise<boolean> {
+  const { data, error } = await supabase.from("listings").select("status").eq("id", id).eq("seller_id", userId).maybeSingle();
+  if (error) reportError("[sell] replayed publish's listing unread", { id, error });
+  return data?.status === "active";
+}
+
+export async function checkListingEdit(listingId: string, requestId: string, readAgent = false): Promise<RecoveredEdit> {
+  const { supabase, user } = await requireUser();
   if (!UUID.test(listingId) || !UUID.test(requestId)) return { outcome: "unavailable" };
   const check = await readListingEdit(supabase, listingId, requestId);
   if (check.outcome !== "saved") return check;
   revalidateListingEdit(listingId, null);
-  return { outcome: "saved", version: check.result.updated_at! };
+  // What is in place now, besides the edit (round 9, finding 11): the same
+  // request may have published it and set the agent's limits, or stopped
+  // before either. Read, never written.
+  const [listingRes, mandateRes] = await Promise.all([
+    supabase.from("listings").select("status").eq("id", listingId).eq("seller_id", user.id).maybeSingle(),
+    readAgent
+      ? supabase
+          .from("agent_mandates")
+          .select("status")
+          .eq("owner_id", user.id)
+          .eq("listing_id", listingId)
+          .eq("scope", "seller")
+          .in("status", ["active", "paused"])
+          .limit(1)
+          .maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+  ]);
+  if (listingRes.error) reportError("[sell] recovered edit's listing unread", { listingId, error: listingRes.error });
+  if (mandateRes.error) reportError("[sell] recovered edit's agent limits unread", { listingId, error: mandateRes.error });
+  return {
+    outcome: "saved",
+    version: check.result.updated_at!,
+    live: listingRes.error || !listingRes.data ? null : listingRes.data.status === "active",
+    agent: !readAgent || mandateRes.error ? null : mandateRes.data ? (mandateRes.data.status === "active" ? "on" : "paused") : "off",
+  };
 }
 
 const SETTABLE_STATUSES: ListingStatus[] = ["draft", "active", "paused", "sold", "archived"];

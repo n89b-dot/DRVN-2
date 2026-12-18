@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { editFingerprint, requestForEdit, settleEarlierEdits, type EditCheck } from "./edit-recovery";
+import { editFingerprint, recoveredEditSaid, requestForEdit, settleEarlierEdits, type EditCheck } from "./edit-recovery";
 
 /** A status check that answers from a table and records what it was asked. */
 function checker(answers: Record<string, EditCheck>) {
@@ -125,5 +125,29 @@ describe("a photo's size is not a change to the edit (Tuner 5.1)", () => {
     const next = requestForEdit(sent, edited, newId);
     expect(next.request.id).toBe("request-2");
     expect(next.earlier).toBe(first.request.id);
+  });
+});
+
+describe("recoveredEditSaid (round 9, finding 11)", () => {
+  const saved = (live: boolean | null, agent: "on" | "paused" | "off" | null) => ({ outcome: "saved" as const, version: "v", live, agent });
+
+  it("publishing: says whether it is live, then the agent's limits", () => {
+    expect(recoveredEditSaid({ publishing: true, agent: null }, saved(true, null))).toEqual({ ok: "Published. It's on the market now." });
+    expect(recoveredEditSaid({ publishing: true, agent: "on" }, saved(true, "on"))).toEqual({ ok: "Published. It's on the market now." });
+    expect(recoveredEditSaid({ publishing: true, agent: "on" }, saved(true, "off")).ok).toBe(
+      "Published. It's on the market now, but your agent's limits aren't set. Save again to set them."
+    );
+    expect(recoveredEditSaid({ publishing: true, agent: "on" }, saved(false, "off"))).toEqual({
+      error: "Saved as a draft, but not published. Publish again to put it on the market.",
+    });
+    expect(recoveredEditSaid({ publishing: true, agent: null }, saved(null, null)).error).toContain("couldn't check whether it was published");
+  });
+
+  it("an edit: Listing updated only when the agent's limits asked for are in place", () => {
+    expect(recoveredEditSaid({ publishing: false, agent: null }, saved(true, null))).toEqual({ ok: "Listing updated." });
+    expect(recoveredEditSaid({ publishing: false, agent: "on" }, saved(true, "on"))).toEqual({ ok: "Listing updated." });
+    expect(recoveredEditSaid({ publishing: false, agent: "on" }, saved(true, "paused")).ok).toContain("it is paused and isn't handling offers");
+    expect(recoveredEditSaid({ publishing: false, agent: "off" }, saved(true, "on")).ok).toContain("your agent is still handling offers");
+    expect(recoveredEditSaid({ publishing: false, agent: "on" }, saved(true, null)).ok).toContain("we couldn't check whether your agent's limits are set");
   });
 });

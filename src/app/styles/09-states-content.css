@@ -2374,8 +2374,9 @@
     .carband__in {
       gap: 32px;
     }
+    /* 3:2 at both sizes, as "Frame the cover" previews it (round 9, 19). */
     .carband__img {
-      width: 56px;
+      width: 60px;
       height: 40px;
     }
   }

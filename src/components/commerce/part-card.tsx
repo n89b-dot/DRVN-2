@@ -39,7 +39,9 @@ function stateWord(flag: string | null | undefined): string | null {
  * Home: the photo, with Save on its corner; the price with Like; the title;
  * why it is there (the fit line, or "You follow {name}").
  * A part that has gone (sold, held for a buyer, or taken off sale) stays where
- * it is and says so in its price row, with no Like, Save or cart.
+ * it is and says so in its price row, with no Like, Save or cart. So does a
+ * part whose state couldn't be checked (`unchecked`), with no price either,
+ * until it is: what it costs, or whether it is for sale, isn't known.
  *
  * The photo is 4:3, or square when the part says its photo is (`cover_shape`,
  * 5.1). On it are only the round controls, on solid plates, never words about
@@ -58,6 +60,7 @@ export function PartCard({
   prefetch = false,
   inert = false,
   share = false,
+  unchecked = false,
 }: {
   part: ListingCardData;
   form?: PartCardForm;
@@ -75,10 +78,14 @@ export function PartCard({
   /** Its photo grows into the part page's photo, and back (SharedPhoto).
    *  Only where the part is on the page once: Home and the Marketplace. */
   share?: boolean;
+  /** Its state couldn't be checked (round 9, 13): no price, Like, Save or
+   *  cart until it is. */
+  unchecked?: boolean;
 }) {
   const href = listingHref(part.id, path);
   const own = Boolean(viewerId && part.seller_id === viewerId);
-  const gone = stateWord(part.status_flag);
+  const gone = unchecked ? "Couldn't check" : stateWord(part.status_flag);
+  const price = unchecked ? null : formatPrice(part.price_cents);
   // Your own part says nothing about fit: your garage matching the part you
   // are selling tells you nothing (the part page holds the same rule).
   const fit = own ? null : fitLine(part.fit);
@@ -145,7 +152,7 @@ export function PartCard({
         ) : null}
         {form === "home" ? (
           <div className="partcard__priceline">
-            <p className="partcard__price">{formatPrice(part.price_cents)}</p>
+            {price ? <p className="partcard__price">{price}</p> : null}
             {gone ? <span className="partcard__beside">{gone}</span> : like}
           </div>
         ) : null}
@@ -157,7 +164,7 @@ export function PartCard({
         {form === "marketplace" ? (
           <>
             <p className="partcard__priceline">
-              <span className="partcard__price">{formatPrice(part.price_cents)}</span>
+              {price ? <span className="partcard__price">{price}</span> : null}
               {beside ? <span className="partcard__beside">{beside}</span> : null}
             </p>
             {delivery ? <p className="partcard__meta">{delivery}</p> : null}

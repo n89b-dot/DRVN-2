@@ -67,6 +67,16 @@ The kinds are the same, so the order emails queued from them are too. `supabase/
 | --- | --- |
 | `20261223120000_plain_order_notices.sql` | not applied |
 
+## December 23 — My listings reads each listing's version with what it shows, and leaves out offers past their end
+
+`20261223100000_seller_listing_stats_version.sql`. Re-creates one function. Changes no row. `public.seller_listing_stats()` now also returns each listing's `updated_at`, from the same read as the title, price and status the row shows, so Publish and Relist in My listings make live the version the seller saw or nothing. An offer whose end has passed, though the sweep hasn't closed it yet, no longer heads a row, puts it under offer or sets its countdown. A new result column needs the function dropped first; it is created again as it was otherwise, with the same grants. `supabase/tests/seller_listing_stats_version_guard.sql` checks it.
+
+**Order with the app:** migration first. The app before it ignores the new column; the app after it needs the column to publish from My listings.
+
+| File | Applied to |
+| --- | --- |
+| `20261223100000_seller_listing_stats_version.sql` | not applied |
+
 ## December 23 — an automatic refund the card provider refuses stops
 
 `20261223090000_refund_retry_limit.sql`. Adds three columns, four functions, a trigger and an index; restates six functions. Changes no row.
@@ -89,7 +99,7 @@ Rows already refused before this migration have no `failed_at` and are not count
 
 | File | Applied to |
 | --- | --- |
-| `20261223090000_refund_retry_limit.sql` | not applied |
+| `20261223090000_refund_retry_limit.sql` | shared-dev 2026-12-17; staging 2026-12-17 |
 
 ## December 22 — the order page and the return action share one rule
 
@@ -111,7 +121,7 @@ The order page used to hide the "ask for the part back" form only for a case ope
 
 | File | Applied to |
 | --- | --- |
-| `20261222040000_protection_return_rule.sql` | not applied |
+| `20261222040000_protection_return_rule.sql` | shared-dev 2026-12-17; staging 2026-12-17 |
 
 ## December 22 — support can decide an escalated return
 
@@ -130,7 +140,7 @@ A return the seller contests is escalated, and nothing could finish it for its o
 
 | File | Applied to |
 | --- | --- |
-| `20261222050000_staff_return_decision.sql` | not applied |
+| `20261222050000_staff_return_decision.sql` | shared-dev 2026-12-17; staging 2026-12-17 |
 
 ## December 22 — a return's review case opens with the return's own change, and never resets one staff have taken
 
@@ -150,7 +160,7 @@ The tracking pass applies the update again if the case can't be written, and tak
 
 | File | Applied to |
 | --- | --- |
-| `20261222030000_return_review_case.sql` | not applied |
+| `20261222030000_return_review_case.sql` | shared-dev 2026-12-17; staging 2026-12-17 |
 
 ## December 22 — an open payment recovery is found by its correlation id
 
@@ -160,7 +170,7 @@ The tracking pass applies the update again if the case can't be written, and tak
 
 | File | Applied to |
 | --- | --- |
-| `20261222020000_payment_request_correlation_index.sql` | not applied |
+| `20261222020000_payment_request_correlation_index.sql` | shared-dev 2026-12-17; staging 2026-12-17 |
 
 ## December 22 — a return counts as delivered only when the parcel is tied to the address it was authorized for
 
@@ -179,7 +189,7 @@ The address is kept on the return (`destination_*`) when the return is first aut
 
 | File | Applied to |
 | --- | --- |
-| `20261222010000_return_delivery_destination.sql` | not applied |
+| `20261222010000_return_delivery_destination.sql` | shared-dev 2026-12-17; staging 2026-12-17 |
 
 ## December 22 — a return and a staff refund never add up to more than the order
 
@@ -195,7 +205,7 @@ The address is kept on the return (`destination_*`) when the return is first aut
 
 | File | Applied to |
 | --- | --- |
-| `20261222000000_return_refund_cap.sql` | not applied |
+| `20261222000000_return_refund_cap.sql` | shared-dev 2026-12-17; staging 2026-12-17 |
 
 ## December 21 — when Stripe says the seller can be paid, the payout deadline cancels nothing
 
@@ -214,7 +224,7 @@ In the app, a pass that finds the seller payable cancels nothing, whatever the r
 
 | File | Applied to |
 | --- | --- |
-| `20261221230000_payout_deadline_payable.sql` | not applied |
+| `20261221230000_payout_deadline_payable.sql` | shared-dev 2026-12-17; staging 2026-12-17 |
 
 ## December 21 — one rule decides whether a dispute clock may refund a case
 
@@ -232,7 +242,7 @@ The day-10 clock (its list `dispute_sla_due` and `begin_dispute_sla_refund`) and
 
 | File | Applied to |
 | --- | --- |
-| `20261221220000_case_clock_rule.sql` | not applied |
+| `20261221220000_case_clock_rule.sql` | shared-dev 2026-12-17; staging 2026-12-17 |
 
 ## December 21 — a case can't close or reopen while its refund is on its way
 
@@ -248,7 +258,7 @@ The day-10 clock (its list `dispute_sla_due` and `begin_dispute_sla_refund`) and
 
 | File | Applied to |
 | --- | --- |
-| `20261221210000_case_refund_bound.sql` | not applied |
+| `20261221210000_case_refund_bound.sql` | shared-dev 2026-12-17; staging 2026-12-17 |
 
 ## December 21 — a guest's delivery name stays in the order's delivery details
 
@@ -258,7 +268,7 @@ The day-10 clock (its list `dispute_sla_due` and `begin_dispute_sla_refund`) and
 
 | File | Applied to |
 | --- | --- |
-| `20261221200000_guest_name_private.sql` | not applied |
+| `20261221200000_guest_name_private.sql` | shared-dev 2026-12-17; staging 2026-12-17 |
 
 ## December 21 — staff can release a checkout whose payment was never created
 
@@ -268,7 +278,7 @@ The day-10 clock (its list `dispute_sla_due` and `begin_dispute_sla_refund`) and
 
 | File | Applied to |
 | --- | --- |
-| `20261221190000_release_uncreated_payment.sql` | not applied |
+| `20261221190000_release_uncreated_payment.sql` | shared-dev 2026-12-17; staging 2026-12-17 |
 
 ## December 21 — a checkout's recovery case closes only once the checkout is settled
 
@@ -278,7 +288,7 @@ The day-10 clock (its list `dispute_sla_due` and `begin_dispute_sla_refund`) and
 
 | File | Applied to |
 | --- | --- |
-| `20261221180000_request_recovery_closes_settled.sql` | not applied |
+| `20261221180000_request_recovery_closes_settled.sql` | shared-dev 2026-12-17; staging 2026-12-17 |
 
 ## December 21 — no protection return while a refund is on its way
 
@@ -288,7 +298,7 @@ The day-10 clock (its list `dispute_sla_due` and `begin_dispute_sla_refund`) and
 
 | File | Applied to |
 | --- | --- |
-| `20261221170000_no_return_while_refunding.sql` | not applied |
+| `20261221170000_no_return_while_refunding.sql` | shared-dev 2026-12-17; staging 2026-12-17 |
 
 ## December 21 — an order's ops case opens from the app
 
@@ -298,7 +308,7 @@ The day-10 clock (its list `dispute_sla_due` and `begin_dispute_sla_refund`) and
 
 | File | Applied to |
 | --- | --- |
-| `20261221160000_ops_case_order_index_full.sql` | not applied |
+| `20261221160000_ops_case_order_index_full.sql` | shared-dev 2026-12-17; staging 2026-12-17 |
 
 ## December 21 — a seller Stripe says is payable keeps their sale
 
@@ -308,7 +318,7 @@ The day-10 clock (its list `dispute_sla_due` and `begin_dispute_sla_refund`) and
 
 | File | Applied to |
 | --- | --- |
-| `20261221150000_payout_deadline_recheck.sql` | not applied |
+| `20261221150000_payout_deadline_recheck.sql` | shared-dev 2026-12-17; staging 2026-12-17 |
 
 ## December 21 — changing how a listing ships ends its live offers
 
@@ -324,7 +334,7 @@ The day-10 clock (its list `dispute_sla_due` and `begin_dispute_sla_refund`) and
 
 | File | Applied to |
 | --- | --- |
-| `20261221140000_shipping_change_ends_offers.sql` | not applied |
+| `20261221140000_shipping_change_ends_offers.sql` | shared-dev 2026-12-17; staging 2026-12-17 |
 
 ## December 21 — a refused payment no longer holds back an account deletion
 
@@ -334,7 +344,7 @@ The day-10 clock (its list `dispute_sla_due` and `begin_dispute_sla_refund`) and
 
 | File | Applied to |
 | --- | --- |
-| `20261221130000_deletion_ignores_refused_payment.sql` | not applied |
+| `20261221130000_deletion_ignores_refused_payment.sql` | shared-dev 2026-12-17; staging 2026-12-17 |
 
 ## December 21 — no protection return on a part that was never sent
 
@@ -344,7 +354,7 @@ The day-10 clock (its list `dispute_sla_due` and `begin_dispute_sla_refund`) and
 
 | File | Applied to |
 | --- | --- |
-| `20261221120000_return_needs_sent_part.sql` | not applied |
+| `20261221120000_return_needs_sent_part.sql` | shared-dev 2026-12-17; staging 2026-12-17 |
 
 ## December 21 — no refund offer is made or accepted while a return is under way
 
@@ -354,7 +364,7 @@ The day-10 clock (its list `dispute_sla_due` and `begin_dispute_sla_refund`) and
 
 | File | Applied to |
 | --- | --- |
-| `20261221110000_no_refund_offer_during_return.sql` | not applied |
+| `20261221110000_no_refund_offer_during_return.sql` | shared-dev 2026-12-17; staging 2026-12-17 |
 
 ## December 21 — accepting a refund offer claims it and reserves its refund in one step
 
@@ -364,7 +374,7 @@ The day-10 clock (its list `dispute_sla_due` and `begin_dispute_sla_refund`) and
 
 | File | Applied to |
 | --- | --- |
-| `20261221100000_refund_offer_claim.sql` | not applied |
+| `20261221100000_refund_offer_claim.sql` | shared-dev 2026-12-17; staging 2026-12-17 |
 
 ## December 21 — the day-10 refund of an unanswered dispute checks the dispute again as it reserves
 
@@ -374,7 +384,7 @@ The day-10 clock (its list `dispute_sla_due` and `begin_dispute_sla_refund`) and
 
 | File | Applied to |
 | --- | --- |
-| `20261221090000_dispute_sla_refund_rechecked.sql` | not applied |
+| `20261221090000_dispute_sla_refund_rechecked.sql` | shared-dev 2026-12-17; staging 2026-12-17 |
 
 ## December 20 — a save tells the owner nothing across a block
 

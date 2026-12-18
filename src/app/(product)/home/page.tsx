@@ -5,7 +5,7 @@ import { AccountRowList } from "@/components/commerce";
 import { Alert, PageFrame } from "@/components/ui";
 import { FollowButton } from "@/features/social/buttons";
 import { readWall } from "@/lib/home/reads";
-import { parseWallState, wallEnd, wallHref, wallSentence } from "@/lib/home/rules";
+import { kindWord, parseWallState, wallEnd, wallHref, wallSentence } from "@/lib/home/rules";
 import { CATEGORIES, getCategory } from "@/lib/marketplace/taxonomy";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 import { carTitle } from "@/lib/vehicles/label";
@@ -42,7 +42,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const said = wallSentence({
     state,
     car: car ? carTitle(car) : null,
-    categoryLabel: category?.label ?? null,
+    // The bar's word for it, so the first line fits a phone (round 9).
+    categoryLabel: category ? kindWord(category.slug, category.label) : null,
     subLabel: sub?.label ?? null,
     count: wall.count,
     empty: empty && !wall.plan.unmatched && !(state.whose === "following" && wall.followCount === 0),
@@ -54,12 +55,11 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       <WallProvider state={state}>
         <header className="wallhead">
           <WallSentence
-            cars={wall.cars}
             said={
               state.whose === "following" && wall.followCount === 0
                 ? [{ text: "You follow ", strong: true }, { text: "no one yet", strong: true }]
                 : wall.plan.unmatched && car
-                  ? [{ text: "No part can be matched to your ", strong: false }, { text: carTitle(car), strong: true }, { text: " yet" }]
+                  ? [{ text: "No part can be matched to your " }, { text: carTitle(car), strong: true }]
                   : said
             }
           />

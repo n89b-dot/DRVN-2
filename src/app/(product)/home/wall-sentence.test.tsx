@@ -3,14 +3,14 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ALL_PARTS, type SaidPiece } from "@/lib/home/rules";
+import { ALL_PARTS, type SaidPiece, type WallState } from "@/lib/home/rules";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 vi.mock("./actions", () => ({ loadMoreWall: vi.fn(), wallMarks: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }) }));
 
-const { WallProvider, WallSentence } = await import("./wall");
+const { WallBar, WallProvider, WallSentence } = await import("./wall");
 
 /** The sentence on two lines at every width, and what is below sliding when
  *  its height changes after all (round 9). */
@@ -57,7 +57,7 @@ function draw(said: SaidPiece[], state = ALL_PARTS) {
     root.render(
       <WallProvider state={state}>
         <header>
-          <WallSentence said={said} cars={[]} />
+          <WallSentence said={said} />
           <div data-below="band">band</div>
         </header>
         <div data-below="bar">bar</div>
@@ -105,5 +105,44 @@ describe("Home's sentence (round 9)", () => {
     height = 120;
     act(() => resized());
     expect(animate).not.toHaveBeenCalled();
+  });
+
+  it("a tap's new words arrive once, over the old as they fade, and the heading is only the new", () => {
+    draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
+    expect(host.querySelector(".wallhead__leaving")).toBeNull();
+    draw([{ text: "4 Engine parts", strong: true }, { text: " for your " }, { text: "2003 BMW M3", strong: true }], { whose: "car:m3", cat: "engine", sub: null } as WallState);
+    expect(host.querySelector("h1")!.textContent).toBe("4 Engine parts for your 2003 BMW M3");
+    expect(host.querySelectorAll("h1")).toHaveLength(1);
+    const leaving = host.querySelector(".wallhead__leaving")!;
+    expect(leaving.textContent).toBe("Parts for sale, yours first");
+    expect(leaving.getAttribute("aria-hidden")).toBe("true");
+    expect(host.querySelector("h1")!.classList.contains("is-arriving")).toBe(true);
+    // Gone once it has faded.
+    // (React listens for the prefixed name where jsdom has no AnimationEvent.)
+    act(() => {
+      for (const name of ["animationend", "webkitAnimationEnd"]) leaving.dispatchEvent(new Event(name, { bubbles: true }));
+    });
+    expect(host.querySelector(".wallhead__leaving")).toBeNull();
+  });
+
+  it("the same words drawn again change nothing", () => {
+    draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
+    draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
+    expect(host.querySelector(".wallhead__leaving")).toBeNull();
+    expect(host.querySelector("h1")!.classList.contains("is-arriving")).toBe(false);
+  });
+
+  it("on a phone Clear stands in the bar, beside the kinds, ready once something is chosen", () => {
+    act(() =>
+      root.render(
+        <WallProvider state={{ whose: "all", cat: "engine", sub: null } as WallState}>
+          <WallBar cars={[]} />
+        </WallProvider>
+      )
+    );
+    const clear = host.querySelector(".wallbar__clear") as HTMLButtonElement;
+    expect(clear.textContent).toBe("Clear");
+    expect(clear.hasAttribute("inert")).toBe(false);
+    expect(clear.getAttribute("aria-hidden")).toBeNull();
   });
 });

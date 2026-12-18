@@ -29,6 +29,7 @@ import {
 } from "@/components/ui";
 import { DISPUTE_WINDOW_DAYS, SELLER_RESPONSE_DAYS } from "@/features/commerce/disputes";
 import { MarketplaceViewEvent } from "@/features/marketplace/view-events";
+import { carFocal } from "@/lib/cars/focal";
 import { reportError } from "@/lib/monitoring";
 
 import { ListingPhotos } from "./listing-photos";
@@ -81,7 +82,7 @@ const loadSourceCar = cache(async (carId: string) => {
   const supabase = await createClient();
   return supabase
     .from("cars")
-    .select("id, slug, make, model, year, is_public, cover_image_url")
+    .select("id, slug, make, model, year, is_public, cover_image_url, cover_focal_x, cover_focal_y")
     .eq("id", carId)
     .maybeSingle();
 });
@@ -445,6 +446,7 @@ export default async function ListingPage({
                 make: sourceVehicle.make,
                 model: sourceVehicle.model,
                 cover_image_url: sourceVehicle.cover_image_url,
+                cover_focal: carFocal(sourceVehicle),
               }}
               meta={isOwn ? "Your car" : `${sellerName}'s car`}
               // The build page offers "Back to the part" (and, through

@@ -7,6 +7,7 @@ import {
   useContext,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useOptimistic,
   useRef,
   useState,
@@ -38,11 +39,11 @@ import {
 import type { VehicleSummary } from "@/components/ui/vehicle-card";
 import {
   ALL_PARTS,
+  KIND_SHORT,
   historyMode,
   sentenceLines,
   unseen,
   wallHref,
-  wallSentence,
   type SaidPiece,
   type WallState,
   type Whose,
@@ -149,45 +150,88 @@ export function WallProvider({
 }
 
 /**
- * The sentence: grey, with the words that carry it in black (H-17). The
- * server's words for what it drew; while a tap is unanswered, the words for
- * what is wanted, without a count until the server has one.
+ * The sentence: grey, with the words that carry it in black (H-17). It is
+ * the server's, for what it drew: a tap changes it once, when the server has
+ * answered, from the old words to the new in place (a short cross-fade; a
+ * plain swap with reduce motion). Until then the chosen button and the
+ * dimmed wall say the tap was taken, and several quick taps end in one
+ * change, to the last.
  */
-export function WallSentence({ said, cars }: { said: SaidPiece[]; cars: VehicleSummary[] }) {
+export function WallSentence({ said }: { said: SaidPiece[] }) {
   const { state, drawn, go } = useWall();
-  const shown = wallHref(state) === wallHref(drawn) ? said : wantedSentence(state, cars);
-  // Two lines at every width (round 9): what on the first, whose or the
-  // ending on the second, so choosing never changes how many lines it takes.
-  const [first, second] = sentenceLines(shown);
-  const piece = (part: SaidPiece, index: number) =>
-    part.strong ? <strong key={index}>{part.text}</strong> : <span key={index}>{part.text}</span>;
-  // The words as one sentence for a screen reader: a space where the line
-  // breaks, if the words do not already have one.
-  const firstText = first.map((part) => part.text).join("");
-  const spaced = /\s$/.test(firstText) || /^\s/.test(second[0]?.text ?? "") || !second.length;
-  // Clear beside the heading, not in it, so the page's title is only its
-  // words. It always keeps its room, shown or not, so it never changes the
-  // sentence's height.
-  const narrowed = wallHref(state) !== wallHref(ALL_PARTS);
+  // The words that were showing, kept for the moment they fade out over the
+  // new ones (derived from the change, during render, so both draw at once).
+  const words = said.map((part) => part.text).join("");
+  const [shown, setShown] = useState({ words, said });
+  const [leaving, setLeaving] = useState<{ words: string; said: SaidPiece[] } | null>(null);
+  // Only the answer to the last tap changes the words: an earlier tap's
+  // answer that arrives while a later one is still out is passed over, so
+  // quick taps end in one change, to the last.
+  const answered = wallHref(state) === wallHref(drawn);
+  if (answered && shown.words !== words) {
+    setLeaving(shown);
+    setShown({ words, said });
+  }
   const ref = useRef<HTMLHeadingElement>(null);
   useSlideBelow(ref);
+  // Clear beside the heading, not in it, so the page's title is only its
+  // words. It always keeps its room, shown or not, so it never changes the
+  // sentence's height. On a phone it stands in the bar instead (WallBar).
+  const narrowed = wallHref(state) !== wallHref(ALL_PARTS);
   return (
     <Statement as="div" size="lead" className="wallhead__said">
-      <h1 ref={ref} className="wallhead__h1">
-        <span className="wallhead__line">{first.map(piece)}</span>
-        {spaced ? null : " "}
-        <span className="wallhead__line">{second.map(piece)}</span>
-      </h1>{" "}
-      <Button
-        className={cx("wallhead__clear", !narrowed && "is-off")}
-        onClick={() => go(ALL_PARTS)}
-        aria-hidden={narrowed ? undefined : true}
-        tabIndex={narrowed ? undefined : -1}
-        inert={!narrowed}
-      >
-        Clear
-      </Button>
+      <h1 ref={ref} key={shown.words} className={cx("wallhead__h1", leaving && "is-arriving")}>
+        <SentenceLines said={shown.said} />
+      </h1>
+      {leaving && (
+        // The old words, over the new as they fade out. Never read out: the
+        // heading is the one sentence a screen reader hears.
+        <div
+          key={leaving.words}
+          className="wallhead__h1 wallhead__leaving"
+          aria-hidden="true"
+          onAnimationEnd={() => setLeaving(null)}
+        >
+          <SentenceLines said={leaving.said} />
+        </div>
+      )}{" "}
+      <ClearButton narrowed={narrowed} onClear={() => go(ALL_PARTS)} className="wallhead__clear" />
     </Statement>
+  );
+}
+
+/** A sentence's two lines (sentenceLines), as one sentence to a screen reader. */
+function SentenceLines({ said }: { said: SaidPiece[] }) {
+  // Two lines at every width (round 9): what on the first, whose or the
+  // ending on the second, so choosing never changes how many lines it takes.
+  const [first, second] = sentenceLines(said);
+  const piece = (part: SaidPiece, index: number) =>
+    part.strong ? <strong key={index}>{part.text}</strong> : <span key={index}>{part.text}</span>;
+  // A space where the line breaks, if the words do not already have one.
+  const firstText = first.map((part) => part.text).join("");
+  const spaced = /\s$/.test(firstText) || /^\s/.test(second[0]?.text ?? "") || !second.length;
+  return (
+    <>
+      <span className="wallhead__line">{first.map(piece)}</span>
+      {spaced ? null : " "}
+      <span className="wallhead__line">{second.map(piece)}</span>
+    </>
+  );
+}
+
+/** Clear: back to all parts. It keeps its room with nothing chosen: there,
+ *  hidden, out of the tab order and inert. */
+function ClearButton({ narrowed, onClear, className }: { narrowed: boolean; onClear: () => void; className: string }) {
+  return (
+    <Button
+      className={cx(className, !narrowed && "is-off")}
+      onClick={onClear}
+      aria-hidden={narrowed ? undefined : true}
+      tabIndex={narrowed ? undefined : -1}
+      inert={!narrowed}
+    >
+      Clear
+    </Button>
   );
 }
 
@@ -225,24 +269,6 @@ function useSlideBelow(heading: RefObject<HTMLElement | null>) {
 /** The wall's own glide (ColumnWall). */
 const GLIDE_MS = 580;
 
-function wantedSentence(state: WallState, cars: VehicleSummary[]): SaidPiece[] {
-  const car = cars.find((c) => `car:${c.slug}` === state.whose);
-  const category = state.cat ? getCategory(state.cat) : null;
-  const sub =
-    category && state.sub
-      ? category.subcategories.find((s) => s.slug === state.sub)
-      : null;
-  return wallSentence({
-    state,
-    car: car ? carTitle(car) : null,
-    categoryLabel: category?.label ?? null,
-    subLabel: sub?.label ?? null,
-    count: null,
-    empty: false,
-    hasCars: cars.length > 0,
-  });
-}
-
 /** H-15's first step: whose parts. */
 export function WallBand({ cars }: { cars: VehicleSummary[] }) {
   const { state, go, band } = useWall();
@@ -268,8 +294,8 @@ function whoseName(whose: Whose, cars: VehicleSummary[]): string {
 function whosePicture(whose: Whose, cars: VehicleSummary[]): ReactNode {
   if (whose === "all") return <Icon name="grid" className="h-5 w-5" />;
   if (whose === "following") return <Icon name="people" className="h-5 w-5" />;
-  const photo = cars.find((c) => `car:${c.slug}` === whose)?.cover_image_url;
-  return <Media src={photo ?? undefined} alt="" sizes="48px" fallback="car" className="h-full w-full" />;
+  const car = cars.find((c) => `car:${c.slug}` === whose);
+  return <Media src={car?.cover_image_url ?? undefined} alt="" sizes="48px" fallback="car" focal={car?.cover_focal} className="h-full w-full" />;
 }
 
 /**
@@ -318,16 +344,6 @@ function WhoseButton({ cars }: { cars: VehicleSummary[] }) {
   );
 }
 
-/** A category's name where the row is short of room: one word. */
-const SHORT: Record<string, string> = {
-  performance: "Performance",
-  engine: "Engine",
-  "exterior-body": "Exterior",
-  "interior-lighting": "Interior",
-  "brakes-suspension": "Brakes",
-  "wheels-tires": "Wheels",
-};
-
 /**
  * H-15's second and third steps: what kind, then which exactly. One bar that
  * holds at the top as the wall scrolls: whose (once the band has gone), the
@@ -338,6 +354,7 @@ const SHORT: Record<string, string> = {
 export function WallBar({ cars }: { cars: VehicleSummary[] }) {
   const { state, go, wallTop } = useWall();
   const category = state.cat ? getCategory(state.cat) : null;
+  const narrowed = wallHref(state) !== wallHref(ALL_PARTS);
   return (
     <>
       <div ref={wallTop} className="wallbar__top" />
@@ -354,7 +371,7 @@ export function WallBar({ cars }: { cars: VehicleSummary[] }) {
                   onClick={() => go({ ...state, cat: chosen ? null : c.slug, sub: null })}
                 >
                   <CategoryShape category={c.slug} className="wallbar__shape" />
-                  <span className="wallbar__short">{SHORT[c.slug] ?? c.label}</span>
+                  <span className="wallbar__short">{KIND_SHORT[c.slug] ?? c.label}</span>
                   <span className="wallbar__full">{c.label}</span>
                   {chosen && <Icon name="close" className="wallbar__x" />}
                 </FilterButton>
@@ -367,7 +384,7 @@ export function WallBar({ cars }: { cars: VehicleSummary[] }) {
                 <Icon name="turn" className="h-5 w-5" />
               </span>
               <FilterButton pressed={!state.sub} onClick={() => go({ ...state, sub: null })}>
-                All {SHORT[category.slug] ?? category.label}
+                All {KIND_SHORT[category.slug] ?? category.label}
               </FilterButton>
               {category.subcategories.map((s) => (
                 <FilterButton key={s.slug} pressed={state.sub === s.slug} onClick={() => go({ ...state, sub: s.slug })}>
@@ -377,6 +394,9 @@ export function WallBar({ cars }: { cars: VehicleSummary[] }) {
             </FilterGroup>
           )}
         </div>
+        {/* On a phone Clear stands here, at the end of the kinds it clears,
+            so the sentence's first line has the page's whole width. */}
+        <ClearButton narrowed={narrowed} onClear={() => go(ALL_PARTS)} className="wallbar__clear" />
       </div>
     </>
   );
@@ -501,7 +521,10 @@ export function WallParts({
   // the wall is first drawn: after a Back the history entry is already the
   // wall's own. The server's fresh first page leads, parts listed since
   // included, then what was kept, never a part twice (round 9, finding 16);
-  // the member's place is held by the tile they were looking at.
+  // the member's place is held by the tile they were looking at. Reading on
+  // goes from the fresh first page's place, not the old wall's, skipping
+  // what is already shown (round 9, 12): parts listed since, and pages the
+  // old wall had run out of, are still reached.
   const [start] = useState(() => {
     const kept = recallWall(wallMemoryKey(viewer, wallHref(drawn)));
     if (!kept) return null;
@@ -510,7 +533,10 @@ export function WallParts({
     return {
       ...kept,
       cards: [...initialCards, ...rest],
-      incomplete: kept.incomplete || initialIncomplete,
+      cursor: initialCursor,
+      // Every page after the first is read again, and says again if a tier
+      // couldn't be read.
+      incomplete: initialIncomplete,
       stale: rest.map((card) => card.id),
     };
   });
@@ -539,6 +565,9 @@ export function WallParts({
   // Kept parts whose Save, Like and state couldn't be read again: the wall
   // says so, with Try again, rather than showing them as if they were.
   const [unchecked, setUnchecked] = useState<string[]>([]);
+  // Each of them shows no price, Like, Save or cart until it is checked
+  // (round 9, 13).
+  const uncheckedIds = useMemo(() => new Set(unchecked), [unchecked]);
   const retrying = useRef(false);
 
   // The key this wall is kept under, read once the page has drawn and the
@@ -791,6 +820,7 @@ export function WallParts({
                 isLoggedIn
                 path="/home"
                 eager={index === 0}
+                unchecked={uncheckedIds.has(part.id)}
               />
             ),
           }))}
