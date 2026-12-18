@@ -7639,6 +7639,7 @@ export type Database = {
           unread_count: number
         }[]
       }
+      listing_agent_snapshot: { Args: { p_listing: string }; Returns: Json }
       listing_commercial_snapshot: {
         Args: {
           p_listing_id: string
@@ -7646,17 +7647,6 @@ export type Database = {
           p_shipping_cents: number
         }
         Returns: Json
-      }
-      listing_agent_snapshot: { Args: { p_listing: string }; Returns: Json }
-      live_listing_offers: {
-        Args: { p_listing: string }
-        Returns: Database["public"]["Tables"]["offers"]["Row"][]
-        SetofOptions: {
-          from: "*"
-          to: "offers"
-          isOneToOne: false
-          isSetofReturn: true
-        }
       }
       listing_edit_status: {
         Args: { p_listing: string; p_request: string }
@@ -7705,6 +7695,31 @@ export type Database = {
           listing_id: string
           watchers: number
         }[]
+      }
+      live_listing_offers: {
+        Args: { p_listing: string }
+        Returns: {
+          amount_cents: number
+          buyer_id: string
+          counter_amount_cents: number | null
+          countered_at: string | null
+          created_at: string
+          ended_reason: string | null
+          expires_at: string | null
+          id: string
+          last_round_id: string | null
+          listing_id: string
+          responded_at: string | null
+          round_count: number
+          status: string
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "offers"
+          isOneToOne: false
+          isSetofReturn: true
+        }
       }
       mark_due_transfer_intents: { Args: never; Returns: number }
       mark_media_deletion_uncertain: {

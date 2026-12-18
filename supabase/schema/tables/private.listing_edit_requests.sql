@@ -7,10 +7,14 @@ create table private.listing_edit_requests (
   expected_updated_at timestamp with time zone not null,
   payload_hash text not null,
   result jsonb not null,
-  created_at timestamp with time zone default now() not null
+  created_at timestamp with time zone default now() not null,
+  agent_result jsonb
 );
 
 alter table private.listing_edit_requests enable row level security;
+
+-- Comments
+comment on column private.listing_edit_requests.agent_result is 'What this edit request did to the listing''s seller agent, with the choice it was made for (apply_listing_agent_request). Null until the agent step ran.';
 
 -- Constraints
 alter table private.listing_edit_requests add constraint listing_edit_requests_listing_id_fkey FOREIGN KEY (listing_id) REFERENCES public.listings(id) ON DELETE CASCADE;

@@ -51,6 +51,8 @@ declare
     'discard_listing_creation(uuid,text)',             -- same request, abandoned
     'execute_admin_command(text,uuid,text,jsonb)',     -- refuses anyone but an admin
     'listing_edit_status(uuid,uuid)',                  -- the caller's own edit request on their own listing
+    'apply_listing_agent_request(uuid,uuid,text,boolean,timestamp with time zone,text,boolean,integer,integer,text,boolean)', -- the caller's own listing save's agent step, on their own request and listing; the mandate functions it calls check the rest (review finding 5, 20261226100000)
+    'listing_agent_snapshot(uuid)',                    -- the caller's own listing's seller agent and its stamp; refuses any other listing and a suspended caller (20261226100000)
     'listing_question_parent_matches(uuid,uuid)',      -- boolean: a reply's parent is on a listing the caller can see
     'listing_enquiry_reply_allowed(uuid,uuid)',        -- boolean, true only for the listing's own seller answering a buyer who asked about it (R-directcontact, 20261107220600)
     'my_car_vin(uuid)',                                -- the caller's own car's VIN (20261004160000)
