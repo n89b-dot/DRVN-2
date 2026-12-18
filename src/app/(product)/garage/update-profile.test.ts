@@ -66,3 +66,11 @@ describe("saving a profile over the one that loaded (round 9, finding 9)", () =>
     expect(result.error).toBe("Your profile changed since this page loaded. Reload it, then save again.");
   });
 });
+
+describe("no form asks for a bio (Neil, 18 Dec 2026)", () => {
+  it("a save never writes the bio, so one written earlier is kept", async () => {
+    await updateProfile({}, form({ display_name: "Dana", bio: "Sent by an old form", profile_revision: "2026-12-17T10:00:00+00:00" }));
+    expect(mocks.update).toHaveBeenCalledTimes(1);
+    expect(mocks.update.mock.calls[0][0]).not.toHaveProperty("bio");
+  });
+});

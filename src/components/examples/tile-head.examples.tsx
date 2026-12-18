@@ -1,4 +1,4 @@
-import { Badge, ButtonLink, TileHead } from "@/components/ui";
+import { Badge, ButtonLink, TextLink, TileHead } from "@/components/ui";
 
 import { LONG_CAR_NAME } from "./fixtures";
 import type { Example, ExampleMeta } from "./types";
@@ -39,4 +39,9 @@ export const AsHeading: Example = {
 export const Item: Example = {
   name: "Naming one part, not a section",
   render: () => <TileHead names="item" label="Akrapovič Slip-On Line titanium exhaust" />,
+};
+
+export const AsLabel: Example = {
+  name: "Drawn as the short grey label, for a head that only says what the row under it is",
+  render: () => <TileHead as="h2" look="label" label="Main car" end={<TextLink href="#">All cars →</TextLink>} />,
 };

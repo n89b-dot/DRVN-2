@@ -16,6 +16,7 @@ export function TileHead({
   end,
   optional,
   names = "section",
+  look = "heading",
   as,
   className,
 }: {
@@ -27,6 +28,10 @@ export function TileHead({
   /** What the label names: the section (default, a heading label), or the
    *  one thing the box is about (a part's name, in a row title's type). */
   names?: "section" | "item";
+  /** A section's label drawn as a heading (default), or as the short grey
+   *  label above what it names (DESIGN.md), for a head that only says what
+   *  the row under it is ("Main car"). */
+  look?: "heading" | "label";
   /** Trailing slot — a count chip, a "View all →" jumplink. */
   end?: ReactNode;
   /** Adds the quiet "optional" after the label, as a field's label has it. */
@@ -39,7 +44,7 @@ export function TileHead({
       {names === "item" ? (
         <RowTitle as="span">{named}</RowTitle>
       ) : (
-        <SectionLabel as={as} variant="heading">{named}</SectionLabel>
+        <SectionLabel as={as} variant={look === "label" ? "label" : "heading"}>{named}</SectionLabel>
       )}
       {end}
     </div>

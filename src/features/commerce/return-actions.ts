@@ -24,7 +24,13 @@ import { completeReturn, RETURN_SHIP_DAYS } from "./returns";
  * refund engine via completeReturn().
  */
 
-export type ReturnState = { error?: string; ok?: string; labelUrl?: string };
+export type ReturnState = {
+  error?: string;
+  ok?: string;
+  labelUrl?: string;
+  /** Said next to the field it is about (walk-through issue 5). */
+  fieldErrors?: { carrier?: string; tracking_number?: string };
+};
 
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -252,6 +258,24 @@ export async function markReturnShipped(
     p_return: returnId, p_actor: user.id, p_carrier: carrier, p_tracking: tracking,
   });
   if (transitioned.error || !(transitioned.data as { ok?: boolean } | null)?.ok) {
+    // Walk-through issue 5: what the buyer can put right is said next to
+    // the field it is about, never as a label problem.
+    const refused = transitioned.error?.message ?? "";
+    if (/Carrier and tracking are required/.test(refused)) {
+      return {
+        fieldErrors: {
+          ...(carrier ? {} : { carrier: "Enter the carrier." }),
+          ...(tracking ? {} : { tracking_number: "Enter the tracking number." }),
+        },
+      };
+    }
+    if (/Tracking differs from the prepaid label/.test(refused)) {
+      return {
+        fieldErrors: {
+          tracking_number: "That isn't the number on your prepaid label. Leave it empty to use the label's.",
+        },
+      };
+    }
     reportError("[returns] dispatch transition failed", { returnId, error: transitioned.error });
     return { error: "Couldn't confirm dispatch. Check that any prepaid label is ready, then retry with the same tracking." };
   }
