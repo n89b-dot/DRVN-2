@@ -115,7 +115,7 @@ export const leaveScale = 0.94;
 /** Arrive: at most this many steps, however many rows a page has. */
 export const arriveMost = 6;
 
-/** Narrow, Home's wall: new parts in view rise at most this many steps apart. */
+/** Narrow, Home's wall: new parts in view all rise, at most this many steps apart. */
 export const wallRiseMost = 12;
 
 /** Narrow, Home's wall: how long its glide takes at this width, in ms

@@ -215,14 +215,18 @@ describe("ColumnWall, narrowed as the drawing", () => {
     }
   });
 
-  it("only what is on screen rises, at most twelve; what is below the screen is simply there (finding 17)", () => {
+  it("every new tile on screen rises, the steps stopping after twelve; what is below the screen is simply there (finding 17)", () => {
     window.innerHeight = 800;
     const from: Array<[string, number, number]> = [["a", 0, 0]];
     const to: Array<[string, number, number]> = [["a", 0, 0], ...Array.from({ length: 15 }, (_, i) => [`n${i}`, (i % 3) * 200, 100 + Math.floor(i / 3) * 120] as [string, number, number]), ["far", 0, 1650]];
     const { calls, done } = narrow(from, to);
     const rising = calls.filter((call) => call.frames[0]?.translate === "0 24px").map((call) => call.el.dataset.key);
-    expect(rising).toHaveLength(12);
+    expect(rising).toHaveLength(15);
     expect(rising).not.toContain("far");
+    // As the drawing: 90ms, then 30ms a tile, no later than the twelfth's.
+    const delays = calls.filter((call) => call.frames[0]?.translate === "0 24px").map((call) => Math.round(Number(call.timing.delay)));
+    expect(delays.slice(0, 3)).toEqual([90, 120, 150]);
+    expect(delays.slice(11)).toEqual([420, 420, 420, 420]);
     expect(calls.filter((call) => call.el.dataset.key === "far")).toEqual([]);
     done();
   });

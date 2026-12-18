@@ -201,7 +201,8 @@ const GLIDE_MOST = 24;
  *   down the screen it now stands. Below the screen, at once.
  * - What is new rises `--rise-xl` into place and fades in (`--t-rise-fade`),
  *   from `--t-rise-start`, `--t-rise-step` apart, top row first then left to
- *   right, at most `wallRiseMost` steps; only what is in view.
+ *   right; every new tile in view rises, the steps stopping after
+ *   `wallRiseMost` (the drawing's `Math.min(rank, 11) * 30`).
  * - The wall's height eases from the old to the new over the glide, so what
  *   follows it slides rather than jumps.
  */
@@ -251,16 +252,17 @@ function narrowWall(list: HTMLElement, ghostIn: HTMLElement, before: { spots: Ma
   }
 
   // What is new rises after what leaves has gone, top row first, then left
-  // to right: only what is on screen, at most `wallRiseMost`. Below the
-  // screen it is simply there.
+  // to right: every new tile on screen, as the drawing (home.js), the steps
+  // stopping after `wallRiseMost` so a tall window's later rows rise with
+  // the twelfth. Below the screen it is simply there: being on screen is
+  // what bounds the work (finding 17).
   (fresh ? [...after.keys()] : rise)
     .filter((key) => onScreen(after.get(key)))
     .sort((a, b) => after.get(a)!.y - after.get(b)!.y || after.get(a)!.x - after.get(b)!.x)
-    .slice(0, wallRiseMost)
     .forEach((key, rank) => {
       const tile = byKey.get(key);
       if (!tile) return;
-      const delay = (durations.riseStart + durations.riseStep * rank) * 1000;
+      const delay = (durations.riseStart + durations.riseStep * Math.min(rank, wallRiseMost - 1)) * 1000;
       movement.play(tile, [{ translate: `0 ${distances.xlarge}px` }, { translate: "0 0" }], { duration: glideMs, delay, easing: settle, fill: "backwards" });
       movement.play(tile, [{ opacity: 0 }, { opacity: 1 }], { duration: durations.riseFade * 1000, delay, easing: "ease", fill: "backwards" });
       photosFadeUp(tile, movement);
