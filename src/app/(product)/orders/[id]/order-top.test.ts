@@ -346,3 +346,21 @@ describe("a return's refund says where it stands (walk-through issue 6)", () => 
     expect(returnRefundNote({ status: "approved", refund_amount_cents: null, label_deduction_cents: 0 })).toBeNull();
   });
 });
+
+// Walk-through issue 3: a checkout the buyer walked away from was never
+// paid; it did not fail. Nothing was charged and there is no one to message.
+describe("a checkout that was never paid", () => {
+  it("tells the buyer the checkout wasn't finished and nothing was charged", () => {
+    const top = orderTop(input({ status: "payment_failed" }));
+    expect(top.lead).toBe("Checkout not finished.");
+    expect(top.rest).toContain("Nothing was charged");
+    expect(`${top.lead} ${top.rest}`).not.toMatch(/fail/i);
+    expect(top.unpaid).toBe(true);
+  });
+  it("tells the seller it wasn't paid for", () => {
+    const top = orderTop(input({ status: "payment_failed" }, { isSeller: true }));
+    expect(top.lead).toBe("Not paid.");
+    expect(top.rest).toContain("back on sale");
+    expect(top.unpaid).toBe(true);
+  });
+});

@@ -10,6 +10,7 @@ const state = vi.hoisted(() => ({
   answer: undefined as
     | ((read: { table: string; eq: Record<string, unknown>; select: string }) => unknown)
     | undefined,
+  calls: [] as unknown[][],
 }));
 
 // The reader's zone is a cookie; here it is not known yet.
@@ -25,14 +26,19 @@ vi.mock("next/navigation", () => ({
 }));
 
 /** A query that answers whatever it is asked with `result`, unless
- *  `state.answer` answers it first. */
-function query(table: string, result: () => unknown) {
+ *  `state.answer` answers it first; `record` keeps its calls. */
+function query(table: string, result: () => unknown, record = false) {
   const chain: Record<string, unknown> = {};
   const eq: Record<string, unknown> = {};
   let select = "";
-  for (const method of ["in", "not", "or", "order", "range", "limit"]) chain[method] = () => chain;
-  chain.select = (columns: string) => ((select = columns), chain);
-  chain.eq = (column: string, value: unknown) => ((eq[column] = value), chain);
+  for (const method of ["select", "eq", "in", "not", "or", "order", "range", "limit"]) {
+    chain[method] = (...args: unknown[]) => {
+      if (record) state.calls.push([method, ...args]);
+      if (method === "select") select = String(args[0]);
+      if (method === "eq") eq[String(args[0])] = args[1];
+      return chain;
+    };
+  }
   chain.then = (resolve: (value: unknown) => unknown) =>
     Promise.resolve(state.answer?.({ table, eq, select }) ?? result()).then(resolve);
   return chain;
@@ -44,7 +50,7 @@ vi.mock("@/lib/supabase/page-context", () => ({
     return {
       from: (table: string) => {
         const read = (reads += 1);
-        return query(table, () => (read === 1 ? state.orders : state.counts));
+        return read === 1 ? query(table, () => state.orders, true) : query(table, () => state.counts);
       },
     };
   },
@@ -108,6 +114,7 @@ describe("Your orders (7.1b)", () => {
     state.orders = { data: [], count: 0, error: null };
     state.counts = { count: 0 };
     state.answer = undefined;
+    state.calls = [];
   });
 
   it("says a read that failed, instead of an empty list", async () => {
@@ -127,8 +134,20 @@ describe("Your orders (7.1b)", () => {
     expect(active).not.toContain("requires action");
     // A state chosen on its own shows as the current filter, the same way.
     const one = await render({ view: "purchases", status: "payment_failed" });
-    expect(one).toContain("Payment failed");
+    expect(one).toContain("Not paid");
     expect(one).not.toContain("payment failed");
+  });
+
+  it("walk-through issue 3: a checkout the buyer walked away from isn't listed as a purchase", async () => {
+    await render({ view: "purchases" });
+    expect(state.calls).toContainEqual(["not", "status", "in", "(payment_failed)"]);
+    expect(state.calls).toContainEqual(["or", 'status.neq.cancelled,cancel_reason.is.null,cancel_reason.neq."checkout not completed in time"']);
+    // A checkout still waiting for payment stays, so the buyer can finish it.
+    expect(state.calls).not.toContainEqual(["not", "status", "in", "(pending,requires_action,payment_failed)"]);
+    // The state asked for on its own still shows (the escape hatch).
+    state.calls = [];
+    await render({ view: "purchases", status: "payment_failed" });
+    expect(state.calls.some((call) => call[0] === "not")).toBe(false);
   });
 
   it("keeps a row's date whole, so it moves down as one", async () => {

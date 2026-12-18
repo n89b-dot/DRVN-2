@@ -611,9 +611,11 @@ export default async function OrderDetailPage({
             )}
             {top.quiet?.includes("return_jump") && <ButtonLink href="#return">See the return</ButtonLink>}
             {top.quiet?.includes("offer_refund") && <RefundOfferDialog orderId={id} totalCents={order.total_cents} />}
-            <ButtonLink href={`/messages/${id}`}>
-              {isBuyer ? "Message the seller" : "Message the buyer"}
-            </ButtonLink>
+            {!top.unpaid && (
+              <ButtonLink href={`/messages/${id}`}>
+                {isBuyer ? "Message the seller" : "Message the buyer"}
+              </ButtonLink>
+            )}
           </>
         }
         body={
