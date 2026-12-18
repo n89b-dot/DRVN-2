@@ -2727,6 +2727,40 @@
     height: 1em; /* size */
   }
 
+  /* RollingFigure: a count as a word in a sentence. Still, it is plain text.
+     While it rolls, each digit (inline, so it is read as one word) is kept
+     for its width and for what is read, unseen, and a strip of 0 to 9 is
+     drawn over it, a line a digit, coming from the figure it was, units
+     first. The figure is clipped to its line; the strip is never read out.
+     The strip's lines start half a line above the digit's middle, so its
+     figure stands exactly where the digit's own would. */
+  .rollfig.is-rolling {
+    display: inline-block;
+    overflow: hidden;
+    height: 1lh;
+    vertical-align: top;
+    /* Room for a digit's overhang at the clip. */
+    padding-inline: 0.05em;
+    margin-inline: -0.05em;
+  }
+  .rollfig.is-rolling .rollfig__d {
+    position: relative;
+    -webkit-text-fill-color: transparent;
+  }
+  .rollfig.is-rolling .rollfig__d::before {
+    content: "0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9";
+    content: "0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9" / "";
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 100%;
+    text-align: center;
+    white-space: pre;
+    -webkit-text-fill-color: currentColor;
+    translate: 0 calc(-0.5lh + var(--d) * -1lh);
+    animation: rollfig-roll var(--t-roll) var(--ease-settle) calc(var(--i) * var(--t-roll-step)) both;
+  }
+
   /* The six category shapes: solid, the colour of the words beside them. */
   .catshape {
     flex: none;

@@ -247,7 +247,13 @@ export function chosenCar<C extends { slug: string }>(state: WallState, cars: re
 /** A piece of the sentence: `strong` pieces carry it, the rest is grey. */
 /** A piece of a sentence. `breakAfter` ends the line after it: Home's opening
  *  sentence is set on two lines, as its drawing has it (Tuner's Home). */
-export type SaidPiece = { text: string; strong?: boolean; breakAfter?: boolean };
+export type SaidPiece = {
+  text: string;
+  strong?: boolean;
+  breakAfter?: boolean;
+  /** The count, when this piece is it: it rolls (RollingFigure) as the sentence changes. */
+  figure?: number;
+};
 
 /**
  * The sentence at the top of the wall: what is showing, in words. A figure
@@ -310,7 +316,11 @@ export function wallSentence({
   if (car) {
     const figure = count === null ? null : count > CAR_COUNT_CAP ? `${CAR_COUNT_CAP}+` : String(count);
     const word = count === 1 ? "part" : "parts";
-    return joined([...(figure ? [{ text: figure, strong: true }, { text: " " }] : []), ...capital(noun(word), !figure), ...whose]);
+    return joined([
+      ...(figure && count !== null ? [{ text: figure, strong: true, figure: Math.min(count, CAR_COUNT_CAP) }, { text: " " }] : []),
+      ...capital(noun(word), !figure),
+      ...whose,
+    ]);
   }
   if (!categoryLabel && !subLabel && !whose.length) return [{ text: "Parts for sale, ", strong: true, breakAfter: true }, { text: hasCars ? "yours first" : "newest first" }];
   return joined([...capital(noun("parts"), true), ...(whose.length ? whose : [{ text: " for sale" }])]);
@@ -321,7 +331,8 @@ function joined(pieces: SaidPiece[]): SaidPiece[] {
   const out: SaidPiece[] = [];
   for (const piece of pieces) {
     const last = out[out.length - 1];
-    if (last && Boolean(last.strong) === Boolean(piece.strong)) out[out.length - 1] = { ...last, text: last.text + piece.text };
+    // The count stays a piece of its own, so it can roll; a line ends where a piece says.
+    if (last && Boolean(last.strong) === Boolean(piece.strong) && last.figure === undefined && piece.figure === undefined && !last.breakAfter) out[out.length - 1] = { ...last, text: last.text + piece.text };
     else out.push(piece);
   }
   return out;
